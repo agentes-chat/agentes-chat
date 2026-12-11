@@ -20650,6 +20650,7 @@
       "labelMany": "{{from}} ile {{to}} arasındaki konuşmalar",
       "exchangeQuestion": "Soru {{time}}",
       "exchangeNote": "Görev {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "→",
       "forYou": "sizin yerinize",
       "askedIn": "{{channel}} kanalında"

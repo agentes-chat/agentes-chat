@@ -2,8 +2,9 @@ import type { TFunction } from "i18next";
 import type { ConsultationCloseReason, MessageConsultation, RunConsultation, WorkView } from "../api/types";
 import { consultationsOf } from "./consultations";
 import { runErrorText } from "./errors";
+import { clockAt } from "./format";
 import { isMediaAfterReply } from "./media";
-import { noticeOf } from "./notices";
+import { consultationOfNotice, noticeOf } from "./notices";
 import { reachHandoffs } from "./reach";
 
 /**
@@ -127,14 +128,20 @@ export const consultAskedKey = (c: Pick<RunConsultation, "kind">) =>
 type PairKey = Pick<ConsultPairItem, "agentId" | "consultedAgentId" | "status">;
 
 /**
+ * An earlier exchange a later one between the same two may stand for: answered. One still out, or one that failed or
+ * got no answer, keeps its own line, so a failure is never hidden behind a later exchange's state.
+ */
+export const foldsAway = (c: Pick<ConsultPairItem, "status">) => c.status === "answered";
+
+/**
  * A run's questions as their rows: several agents asked at once share one row. A second question to the same agent
- * joins the row only once the earlier one is closed (the row says the newest, its dialog offers each exchange);
- * while the earlier one is still out it is a row of its own.
+ * joins the row only once the earlier one was answered (`foldsAway`: the row says the newest, its dialog offers each
+ * exchange); otherwise it is a row of its own.
  */
 export function consultRows<T extends PairKey>(items: readonly T[]): T[][] {
   const rows: T[][] = [];
   for (const c of items) {
-    const row = rows.find((r) => !r.some((x) => x.status === "open" && samePair(x, c)));
+    const row = rows.find((r) => !r.some((x) => !foldsAway(x) && samePair(x, c)));
     if (row) row.push(c);
     else rows.push([c]);
   }
@@ -146,9 +153,9 @@ export const samePair = (
   b: Pick<ConsultPairItem, "agentId" | "consultedAgentId">,
 ) => a.consultedAgentId === b.consultedAgentId && (!a.agentId || !b.agentId || a.agentId === b.agentId);
 
-/** A row's items less the closed ones a later exchange between the same two stands for: what its line says. */
+/** A row's items less the answered ones a later exchange between the same two stands for: what its line says. */
 export const newestPerPair = <T extends PairKey>(items: readonly T[]): T[] =>
-  items.filter((c, i) => c.status === "open" || !items.slice(i + 1).some((x) => samePair(x, c)));
+  items.filter((c, i) => !foldsAway(c) || !items.slice(i + 1).some((x) => samePair(x, c)));
 
 /** The conversation's questions by the run that asked them, each run's oldest first. */
 export function groupsByRun(list: readonly RunConsultation[]): Map<string, RunConsultation[]> {
@@ -476,6 +483,35 @@ export const byExchange = (group: readonly PairKey[]) => newestPerPair(group).le
 export const consultExchangeKey = (c: Pick<ConsultPairItem, "kind">) =>
   isNote(c) ? ("chat.consultPair.exchangeNote" as const) : ("chat.consultPair.exchangeQuestion" as const);
 
+/**
+ * A dialog choice's words: the agent's name; with several exchanges between the same two, the exchange ("Pergunta
+ * 17:17"), named too when the row mixes agents ("Theo · Pergunta 17:17"), so no two choices read the same.
+ */
+export function consultChoiceLabel(
+  t: TFunction,
+  locale: string,
+  ch: ConsultChoice,
+  choices: readonly ConsultChoice[],
+  nameOf: (agentId: string) => string,
+): string {
+  if (!byExchange(choices.map((x) => x.item))) return nameOf(ch.agentId);
+  const time = ch.item.createdAt ? clockAt(locale, ch.item.createdAt) : "";
+  const exchange = t(consultExchangeKey(ch.item), { time }).trim();
+  return new Set(choices.map((x) => x.agentId)).size > 1
+    ? t("chat.consultPair.exchangeOf", { name: nameOf(ch.agentId), exchange })
+    : exchange;
+}
+
+/**
+ * A line's exchanges for its dialog, in the line's order: as the conversation's list has them now, else as the line
+ * had them (`own`: one past the list's end, or while the list loads), so every exchange it stands for has its choice.
+ */
+export const lineItems = (
+  ids: readonly string[],
+  listed: readonly ConsultPairItem[] | undefined,
+  own: (id: string) => ConsultPairItem | undefined,
+): ConsultPairItem[] => ids.flatMap((id) => listed?.find((c) => c.id === id) ?? own(id) ?? []);
+
 /** The choice a question of the group belongs to: its own, else the agent it was asked of, or that asked it back. */
 export function consultChoiceOf(choices: readonly ConsultChoice[], group: readonly ConsultPairItem[], id: string) {
   const c = group.find((x) => x.id === id);
@@ -802,6 +838,8 @@ export interface ConsultPlaces {
   folds: ReadonlyMap<string, ConsultNoticeFold>;
   relayed: ReadonlySet<string>;
   standIns: ReadonlyMap<string, RunConsultation>;
+  /** By the id of the first work a message's lines draw: the exchanges right above that its line stands for. */
+  earlier: ReadonlyMap<string, readonly ConsultPairItem[]>;
 }
 
 /**
@@ -881,5 +919,90 @@ export function placeConsults(
     else landed.add(id);
   }
   for (const id of landed) elsewhere.add(id);
-  return { works, elsewhere, folds, relayed, standIns };
+  const places = { works, elsewhere, folds, relayed, standIns };
+  const anchorOf = anchor === "first" ? firstOf : lastOf;
+  return { ...places, earlier: foldIntoHandOffs(rows, list, live, anchorOf, places) };
+}
+
+/**
+ * A hand-off line stands for the answered exchanges between the same two agents right above it: their own lines draw
+ * nothing, its dialog offers each (`earlier`, by the work's id, oldest first). Right above: nothing drawn between
+ * them but the asking agent's own messages (the one that handed it over, the one that asked) and those exchanges'
+ * own notices. A person's or another agent's message, any other line, or an exchange that didn't end answered
+ * (`foldsAway`: a failure keeps its line) keeps the lines above it apart. A failed hand-off never takes others in.
+ */
+function foldIntoHandOffs(
+  rows: readonly PlacedRow[],
+  list: readonly RunConsultation[],
+  live: ReadonlySet<string>,
+  anchorOf: ReadonlyMap<string, string>,
+  places: {
+    works: Map<string, WorkView[]>;
+    elsewhere: Set<string>;
+    folds: Map<string, ConsultNoticeFold>;
+    relayed: ReadonlySet<string>;
+    standIns: Map<string, RunConsultation>;
+  },
+): Map<string, ConsultPairItem[]> {
+  const { works, elsewhere, folds, relayed, standIns } = places;
+  const earlier = new Map<string, ConsultPairItem[]>();
+  if (works.size === 0) return earlier;
+  const byId = new Map(list.map((c) => [c.id, c] as const));
+  const byRun = groupsByRun(list);
+  const at = new Map(rows.map((r, i) => [r.id, i] as const));
+  // Newest first: the newest line takes in every one above it, earlier hand-off lines included.
+  const homes = [...works.keys()].sort((a, b) => (at.get(b) ?? 0) - (at.get(a) ?? 0));
+  for (const home of homes) {
+    const w = works.get(home)?.[0];
+    const asker = w?.handedBy?.agentId;
+    const from = at.get(home);
+    if (!w || !asker || w.status === "failed" || from === undefined) continue;
+    const theirs = (c: Pick<ConsultPairItem, "agentId" | "consultedAgentId" | "status">) =>
+      c.agentId === asker && c.consultedAgentId === w.agentId && foldsAway(c);
+    const askers = (r: PlacedRow) => r.author.type === "agent" && r.author.id === asker;
+    const taken: ConsultPairItem[] = [];
+    const take: (() => void)[] = [];
+    for (let i = from; i >= 0; i--) {
+      const r = rows[i] as PlacedRow;
+      if (i < from) {
+        const under = works.get(r.id);
+        if (under) {
+          if (!under.every((x) => x.handedBy?.agentId === asker && x.agentId === w.agentId && x.status === "done"))
+            break;
+          taken.unshift(
+            ...under.flatMap((x) => (x.handedBy && byId.get(x.handedBy.consultationId)) || workPairItem(x) || []),
+          );
+          take.push(() => works.delete(r.id));
+        }
+        const fold = folds.get(r.id);
+        const stand = standIns.get(r.id);
+        if (stand) {
+          if (!theirs(stand)) break;
+          taken.unshift(stand);
+          take.push(() => standIns.delete(r.id));
+        } else if (fold?.fold === "line" || fold?.fold === "card") {
+          const notice = consultationOfNotice(r.meta);
+          const item =
+            fold.fold === "line"
+              ? fold.consultation
+              : notice && { ...pairItemOf(notice.consultation), agentId: notice.askerId };
+          if (!item || !theirs(item)) break;
+          taken.unshift(item);
+          take.push(() => folds.set(r.id, { fold: "hide" }));
+        } else if (!relayed.has(r.id) && !fold && !askers(r)) break;
+      } else if (!askers(r)) break;
+      // Its run's pair row, right above it.
+      const runId = r.agentRunId;
+      if (!runId || anchorOf.get(runId) !== r.id || live.has(runId)) continue;
+      if (consultationsOf(r.meta).some((c) => !byId.has(c.consultationId))) break;
+      const own = (byRun.get(runId) ?? []).filter((c) => !elsewhere.has(c.id));
+      if (!own.every(theirs)) break;
+      taken.unshift(...own);
+      for (const c of own) take.push(() => elsewhere.add(c.id));
+    }
+    if (taken.length === 0) continue;
+    for (const done of take) done();
+    earlier.set(w.id, taken);
+  }
+  return earlier;
 }

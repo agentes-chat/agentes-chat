@@ -21405,6 +21405,7 @@
       "labelMany": "Conversazioni di {{from}} con {{to}}",
       "exchangeQuestion": "Domanda {{time}}",
       "exchangeNote": "Attività {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "ha chiesto a",
       "forYou": "per te",
       "askedIn": "in {{channel}}"

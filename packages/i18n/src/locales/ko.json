@@ -20020,6 +20020,7 @@
       "labelMany": "{{from}}와 {{to}}의 대화",
       "exchangeQuestion": "질문 {{time}}",
       "exchangeNote": "작업 {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "→",
       "forYou": "나 대신",
       "askedIn": "{{channel}}에서"

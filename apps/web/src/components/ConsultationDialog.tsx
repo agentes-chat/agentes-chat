@@ -4,12 +4,13 @@ import {
   type ConsultLineState,
   type ConsultPairItem,
   consultChoiceKey,
+  consultChoiceLabel,
   consultChoiceOf,
   consultChoices,
-  consultExchangeKey,
   consultLineState,
   consultPivot,
   consultReasonText,
+  lineItems,
   openableConsultation,
 } from "@agenteschat/client/lib/consult-group";
 import { clockAt, dayLabel, joinNames, namesText } from "@agenteschat/client/lib/format";
@@ -81,7 +82,12 @@ export function ConsultationDialog({
   // The row's questions as the conversation's list has them now: an answer arriving shows on its choice.
   const listed = useConsultations(org.id, channelId, Boolean(group && group.length > 1));
   const items = useMemo(
-    () => (group ?? []).map((g) => listed.data?.find((c) => c.id === g.id) ?? g),
+    () =>
+      lineItems(
+        (group ?? []).map((g) => g.id),
+        listed.data,
+        (id) => group?.find((g) => g.id === id),
+      ),
     [group, listed.data],
   );
   // On the opened agent's own exchange as its asker asked it, so the title and "Falar com" stay on the asker.
@@ -227,7 +233,8 @@ export function ConsultationDialog({
               ? who(
                   dir.agentById.get(choices[0]?.agentId ?? ""),
                   namesText(t, agents.map(nameOf), 1),
-                  choices[0]?.state,
+                  // Several exchanges: the newest, the one likeliest still out, says where the line stands.
+                  (exchanges ? choices.at(-1) : choices[0])?.state,
                 )
               : who(consulted, to.name, state)}
           </span>
@@ -264,11 +271,7 @@ export function ConsultationDialog({
             options={choices.map((ch) => ({
               value: ch.opens,
               mark: <AgentAvatar agentId={ch.agentId} size="xs" name={nameOf(ch.agentId)} state="idle" />,
-              label: exchanges
-                ? t(consultExchangeKey(ch.item), {
-                    time: ch.item.createdAt ? clockAt(i18n.language, ch.item.createdAt) : "",
-                  }).trim()
-                : nameOf(ch.agentId),
+              label: consultChoiceLabel(t, i18n.language, ch, choices, nameOf),
               hint: t(consultChoiceKey(ch.state, ch.item)),
             }))}
           />

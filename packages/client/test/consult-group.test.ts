@@ -6,6 +6,7 @@ import {
   consultAskedKey,
   consultBlocksNearEnd,
   consultChoiceKey,
+  consultChoiceLabel,
   consultChoiceOf,
   consultChoices,
   consultExchangeKey,
@@ -23,6 +24,7 @@ import {
   foldsNotice,
   groupsByRun,
   handOffOf,
+  lineItems,
   newestPerPair,
   pairItemOf,
   placeConsults,
@@ -30,6 +32,7 @@ import {
   shownConsultations,
 } from "../src/lib/consult-group";
 import { consultTimeText } from "../src/lib/consultations";
+import { clockAt } from "../src/lib/format";
 
 const T0 = Date.parse("2026-10-29T10:00:00Z");
 const iso = (s: number) => new Date(T0 + s * 1000).toISOString();
@@ -154,8 +157,13 @@ describe("consultRows", () => {
     expect(consultRows([answered, open]).map((r) => r.map((c) => c.id))).toEqual([["a", "b"]]);
     expect(newestPerPair([answered, open]).map((c) => c.id)).toEqual(["b"]);
     expect(byExchange([answered, open])).toBe(true);
-    // The first still out: each is a row of its own.
+    // The first still out, failed or unanswered: each is a row of its own, the failure saying itself.
     expect(consultRows([q({ id: "a" }), open]).map((r) => r.map((c) => c.id))).toEqual([["a"], ["b"]]);
+    for (const status of ["failed", "expired"] as const) {
+      const ended = q({ id: "a", status, answeredAt: iso(30) });
+      expect(consultRows([ended, open]).map((r) => r.map((c) => c.id))).toEqual([["a"], ["b"]]);
+      expect(byExchange([ended, open])).toBe(false);
+    }
     // Another pair: one row of two agents, nothing folds.
     const rio = q({ id: "c", consultedAgentId: "rio" });
     expect(newestPerPair([answered, rio])).toHaveLength(2);
@@ -397,6 +405,52 @@ describe("consultChoices (the dialog of a row of several)", () => {
     // The row may open on the question back: it is still that agent's choice.
     expect(consultChoiceOf(choices, group, "q2")?.agentId).toBe("theo");
     expect(consultChoiceOf(choices, group, "nope")).toBeUndefined();
+  });
+
+  test("a row that mixes agents and repeats a pair: each exchange's choice keeps its agent's name", () => {
+    const t = ((key: string, v: Record<string, string>) =>
+      key.endsWith("exchangeOf")
+        ? `${v.name} · ${v.exchange}`
+        : `${key.endsWith("exchangeNote") ? "Tarefa" : "Pergunta"} ${v.time}`) as unknown as TFunction;
+    const names: Record<string, string> = { theo: "Theo", iris: "Iris" };
+    const nameOf = (id: string) => names[id] ?? id;
+    const at = (s: number) => clockAt("pt-BR", iso(s));
+    const done = { status: "answered", answer: "ok", answeredAt: iso(30) } as const;
+    const mixed = [
+      q({ id: "a", ...done }),
+      q({ id: "b", consultedAgentId: "iris", ...done }),
+      q({ id: "c", createdAt: iso(120) }),
+    ];
+    const choices = consultChoices(mixed, now, "lia");
+    expect(choices.map((ch) => consultChoiceLabel(t, "pt-BR", ch, choices, nameOf))).toEqual([
+      `Theo · Pergunta ${at(0)}`,
+      `Iris · Pergunta ${at(0)}`,
+      `Theo · Pergunta ${at(120)}`,
+    ]);
+    // One agent, several exchanges: the exchange alone. Several agents once each: the name alone.
+    const one = consultChoices(
+      [mixed[0] as RunConsultation, q({ id: "d", kind: "note", createdAt: iso(60) })],
+      now,
+      "lia",
+    );
+    expect(one.map((ch) => consultChoiceLabel(t, "pt-BR", ch, one, nameOf))).toEqual([
+      `Pergunta ${at(0)}`,
+      `Tarefa ${at(60)}`,
+    ]);
+    const two = consultChoices(mixed.slice(0, 2), now, "lia");
+    expect(two.map((ch) => consultChoiceLabel(t, "pt-BR", ch, two, nameOf))).toEqual(["Theo", "Iris"]);
+  });
+
+  test("a line's exchanges as the list has them, else as the line had them, in the line's order", () => {
+    const own = new Map([["old", q({ id: "old", status: "answered" })]]);
+    const listed = [q({ id: "new", status: "answered" }), q({ id: "old", status: "answered", answer: "listed" })];
+    expect(lineItems(["old", "new"], listed, (id) => own.get(id)).map((c) => [c.id, c.answer])).toEqual([
+      ["old", "listed"],
+      ["new", null],
+    ]);
+    // Past the list's end, or while it loads: the line's own; one known nowhere has no choice.
+    expect(lineItems(["old", "gone"], [], (id) => own.get(id)).map((c) => c.id)).toEqual(["old"]);
+    expect(lineItems(["old"], undefined, (id) => own.get(id)).map((c) => c.id)).toEqual(["old"]);
   });
 
   test("each says where it stands in a word: answered, at work, waiting, unanswered", () => {
@@ -783,6 +837,67 @@ describe("one question or hand-off is one row (placeConsults)", () => {
     const meta = { reach: [{ agentId: "atlas", handle: "atlas", reason: "not_in_channel", consultationId: "q1" }] };
     const rows = [row("r", "lodi", "lodi", { meta, handedWorks: [work()] }), ...chat(5), notice("n")];
     expect(drawn(rows, [ask(answered)])).toEqual([]);
+  });
+
+  describe("a hand-off line takes in the answered exchanges between the same two right above it", () => {
+    const note = (id: string, runId: string, over: Partial<RunConsultation> = {}) =>
+      ask({ id, runId, kind: "note", createdAt: iso(200), ...over });
+    const handOff = (id: string, over: Partial<WorkView> = {}) => work(id, { agentId: "atlas", ...over });
+    /** The asked question's own line far above (on its answer's notice), then the reply that hands work over. */
+    const shape = (between: Row[] = []) => [
+      row("r", "lodi", "lodi"),
+      ...chat(4),
+      notice("n"),
+      ...between,
+      row("m", "lodi", "lodi-2", { handedWorks: [handOff("q2")] }),
+    ];
+    const list = [ask(answered), note("q2", "lodi-2")];
+
+    test("the answered question's line and the later hand-off, the asker's reply between: one line, the newest", () => {
+      const places = placeConsults(shape(), list);
+      expect(places.earlier.get("w-q2")?.map((c) => c.id)).toEqual(["q1"]);
+      expect(drawn(shape(), list)).toEqual(["m work q2"]);
+      // The asker's other words between them don't keep them apart either.
+      expect(drawn(shape([row("more", "lodi", null)]), list)).toEqual(["m work q2"]);
+    });
+
+    test("asked and handed in one turn: the pair row above the reply folds into the line under it", () => {
+      const rows = [row("m", "lodi", "lodi", { handedWorks: [handOff("q2")] }), notice("n")];
+      const places = placeConsults(rows, [ask(answered), note("q2", "lodi")]);
+      expect(places.earlier.get("w-q2")?.map((c) => c.id)).toEqual(["q1"]);
+      expect(places.elsewhere.has("q1")).toBe(true);
+    });
+
+    test("a person's or another agent's message between keeps them apart", () => {
+      expect(drawn(shape([row("p", "ana", null)]), list)).toEqual(["m work q2", "n landed"]);
+      expect(drawn(shape([row("x", "rio", "rio-run")]), list)).toEqual(["m work q2", "n landed"]);
+      expect(placeConsults(shape([row("p", "ana", null)]), list).earlier.size).toBe(0);
+    });
+
+    test("an exchange that failed keeps its line, and a failed hand-off takes none in", () => {
+      const failed = [ask({ status: "failed", answer: "no", answeredAt: iso(80) }), note("q2", "lodi-2")];
+      expect(drawn(shape(), failed)).toEqual(["m work q2", "n landed"]);
+      const rows = [
+        ...shape().slice(0, -1),
+        row("m", "lodi", "lodi-2", { handedWorks: [handOff("q2", { status: "failed" })] }),
+      ];
+      expect(drawn(rows, list)).toEqual(["m work q2", "n landed"]);
+    });
+
+    test("another pair stays its own line", () => {
+      const other = [ask({ ...answered, consultedAgentId: "rio" }), note("q2", "lodi-2")];
+      expect(drawn(shape(), other)).toEqual(["m work q2", "n landed"]);
+    });
+
+    test("an earlier done hand-off to the same agent on an earlier reply of the asker's", () => {
+      const rows = [
+        row("m1", "lodi", "lodi-1", { handedWorks: [handOff("q1", { status: "done", askerRunId: "lodi-1" })] }),
+        row("m2", "lodi", "lodi-2", { handedWorks: [handOff("q2")] }),
+      ];
+      const places = placeConsults(rows, [note("q1", "lodi-1", answered), note("q2", "lodi-2")]);
+      expect(places.earlier.get("w-q2")?.map((c) => c.id)).toEqual(["q1"]);
+      expect([...places.works.keys()]).toEqual(["m2"]);
+    });
   });
 });
 

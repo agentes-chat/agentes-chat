@@ -31,6 +31,23 @@ import { usePresenceOf } from "../status/hooks";
 import { AgentTalkCard } from "./AgentTalkCard";
 import { sameItems, useRowConsultsPart, useRowDirectory } from "./row-data";
 
+/** Each exchange as the line that last opened its screen had it: the screen offers it while the list lacks it. */
+// ponytail: kept for the app's life, one small entry per exchange opened; drop when a line's items travel with its route.
+const lineOwn = new Map<string, ConsultPairItem>();
+export const lineOwnItem = (id: string) => lineOwn.get(id);
+
+/** Opens an exchange's screen from a line that stands for `items` (one choice each when two or more). */
+export function openConsultLine(id: string, channelId: string, items: readonly ConsultPairItem[]) {
+  for (const x of items) lineOwn.set(x.id, x);
+  router.push(
+    consultationHref(
+      id,
+      channelId,
+      items.map((x) => x.id),
+    ),
+  );
+}
+
 /** A question's state in words, on the conversation's screen ("A Iris espera uma aprovação"). */
 export const consultLineLabel = (
   t: TFunction,
@@ -106,11 +123,12 @@ export function useConsultById(channelId: string, id: string | undefined): RunCo
  * "Levou 40 s"). Right before the reply of the run that asked, for an answer whose reply is farther up or not here, for
  * another agent's request in a DM (`handed`: no state until it ends), for a hand-off on a reach line, and for talk rows
  * folded together (`askers`: each row's asker). A tap opens what the two agents said for it, read only
- * (`ConsultationScreen`). A second question to the same agent is a card of its own while the first is still out, and
- * folds into it once that one closed (`consultRows`).
+ * (`ConsultationScreen`). A second question to the same agent folds into the card once the first was answered, and is a
+ * card of its own otherwise (`consultRows`).
  */
 export function ConsultPairRow({ items, ...row }: PairRowProps) {
-  return consultRows(items).map((own) => <PairRow key={own[0]?.id} {...row} items={own} />);
+  // Keyed by its newest: an earlier one folding in leaves the card already on screen where it is.
+  return consultRows(items).map((own) => <PairRow key={own.at(-1)?.id} {...row} items={own} />);
 }
 
 interface PairRowProps {
@@ -135,7 +153,6 @@ function PairRow({ askerId, askers, channelId, items, handed = false }: PairRowP
   const pair = consultPair(shown, now, several ? undefined : askerId, handed ? null : mine);
   if (!pair) return null;
   const opens = openableConsultation(pair.opens);
-  const ids = items.map((x) => x.id);
   const opened = items.find((x) => x.id === pair.opens) ?? items[0];
   const from = dir.agentById.get(opened?.agentId ?? askerId)?.name ?? t("mobile.chat.someone");
   // Another agent's request in this DM says nothing of its state until it ends: what it does shows here meanwhile.
@@ -147,7 +164,7 @@ function PairRow({ askerId, askers, channelId, items, handed = false }: PairRowP
       working={quiet ? [] : talkCardWorking(items, pair)}
       question={talkCardQuestion(items, pair)}
       foot={quiet ? null : talkCardFoot(t, pair)}
-      onOpen={opens ? () => router.push(consultationHref(opens, channelId, ids)) : undefined}
+      onOpen={opens ? () => openConsultLine(opens, channelId, items) : undefined}
       hint={opened ? consultReasonText(t, opened, from) : null}
     />
   );

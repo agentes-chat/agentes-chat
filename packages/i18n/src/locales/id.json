@@ -20088,6 +20088,7 @@
       "labelMany": "Percakapan {{from}} dengan {{to}}",
       "exchangeQuestion": "Pertanyaan {{time}}",
       "exchangeNote": "Tugas {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "meminta",
       "forYou": "untukmu",
       "askedIn": "di {{channel}}"

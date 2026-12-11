@@ -70,6 +70,7 @@ const EMPTY: ConsultGroups = {
   folds: new Map(),
   relayed: new Set(),
   standIns: new Map(),
+  earlier: new Map(),
 };
 const ConsultGroupsContext = createContext<ConsultGroups>(EMPTY);
 export const ConsultGroupsProvider = ConsultGroupsContext.Provider;
@@ -78,6 +79,9 @@ export const useOpenConsultation = () => useContext(ConsultGroupsContext).open;
 const NO_WORKS: readonly WorkView[] = [];
 /** The works this message's run handed over that draw their lines under it: the run's last message here. */
 export const useHandedWorks = (messageId: string) => useContext(ConsultGroupsContext).works.get(messageId) ?? NO_WORKS;
+/** The exchanges right above a message's first hand-off line that the line stands for (`ConsultPlaces.earlier`). */
+export const useEarlierTalks = (workId: string | undefined) =>
+  useContext(ConsultGroupsContext).earlier.get(workId ?? "");
 
 const RELOAD_ON = new Set(["agent.consulting", "agent.consulted", "agent.consultation"]);
 
@@ -175,11 +179,12 @@ export function useConsultById(channelId: string, id: string | undefined): RunCo
  * that asked, for an answer whose reply is farther up or not here, for another agent's request in a DM (`handed`), for
  * a hand-off by direct message on a reach line, and for talk rows folded together (`askers`: each row's asker). A click
  * opens what the two agents said for it in a dialog; an old question with no id of its own opens under the line. A
- * second question to the same agent is a line of its own while the first is still out, and folds into it once that one
- * closed (`consultRows`).
+ * second question to the same agent folds into the line once the first was answered, and is a line of its own otherwise
+ * (`consultRows`).
  */
 export function ConsultPairRow({ items, ...row }: PairRowProps) {
-  return consultRows(items).map((own) => <PairRow key={own[0]?.id} {...row} items={own} />);
+  // Keyed by its newest: an earlier one folding in leaves the line already on screen where it is.
+  return consultRows(items).map((own) => <PairRow key={own.at(-1)?.id} {...row} items={own} />);
 }
 
 interface PairRowProps {

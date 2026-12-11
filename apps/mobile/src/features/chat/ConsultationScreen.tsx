@@ -1,13 +1,13 @@
 import { useConsultations, useExchangeConversation } from "@agenteschat/client";
 import {
-  byExchange,
   consultChoiceKey,
+  consultChoiceLabel,
   consultChoiceOf,
   consultChoices,
-  consultExchangeKey,
   consultLineState,
   consultPivot,
   consultReasonText,
+  lineItems,
   openableConsultation,
 } from "@agenteschat/client/lib/consult-group";
 import { clockAt, namesText } from "@agenteschat/client/lib/format";
@@ -40,7 +40,7 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { FocusLive, goBack } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { ChatSkeleton } from "./ChatSkeleton";
-import { consultLineLabel } from "./ConsultGroup";
+import { consultLineLabel, lineOwnItem } from "./ConsultGroup";
 import { requestComposerText } from "./composer-request";
 import { RowLookContext, useConversationLook } from "./look";
 import { MessageRow } from "./MessageRow";
@@ -106,8 +106,9 @@ function Consultation({
   const several = Boolean(group && group.length > 1);
   const listed = useConsultations(orgId, channelId, several && Boolean(channelId));
   const items = useMemo(
-    // In the line's order (the list's is newest first): the choices read as asked.
-    () => (several ? (group ?? []).flatMap((id) => listed.data?.find((x) => x.id === id) ?? []) : []),
+    // In the line's order (the list's is newest first): the choices read as asked. One the list lacks (past its end,
+    // or while it loads) as the line had it, as on the web.
+    () => (several ? lineItems(group ?? [], listed.data, lineOwnItem) : []),
     [several, group, listed.data],
   );
   // Several agents asking one ("Theo and Iris ⇄ Atlas"): one choice per asker, the agent they asked naming the screen.
@@ -118,7 +119,6 @@ function Consultation({
   // On the chosen agent's own exchange as its asker asked it, so the title and "Falar com" stay on the asker.
   const consultationId = choices.length > 1 && picked ? picked.opens : pick;
   const nameOf = (id: string) => dir.agentById.get(id)?.name ?? t("mobile.chat.someone");
-  const exchanges = byExchange(items);
   // Each agent once: several exchanges with one agent name the screen as the one exchange does.
   const agents = [...new Set(choices.map((ch) => ch.agentId))];
   // The question whose two agents' whole conversation was asked for: another choice opens on its own exchange again.
@@ -246,11 +246,7 @@ function Consultation({
                 key: ch.opens,
                 label: (
                   <>
-                    {exchanges
-                      ? t(consultExchangeKey(ch.item), {
-                          time: ch.item.createdAt ? clockAt(i18n.language, ch.item.createdAt) : "",
-                        }).trim()
-                      : nameOf(ch.agentId)}{" "}
+                    {consultChoiceLabel(t, i18n.language, ch, choices, nameOf)}{" "}
                     <Text variant="footnote" tone="faint">
                       {t(consultChoiceKey(ch.state, ch.item))}
                     </Text>

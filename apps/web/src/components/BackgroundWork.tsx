@@ -8,7 +8,7 @@ import {
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent } from "@agenteschat/client/lib/audience";
-import { workPairItem } from "@agenteschat/client/lib/consult-group";
+import { type ConsultPairItem, workPairItem } from "@agenteschat/client/lib/consult-group";
 import { upperFirst } from "@agenteschat/client/lib/format";
 import { heldBack } from "@agenteschat/client/lib/issues";
 import {
@@ -84,11 +84,26 @@ function useWorkLine(work: WorkView, inUpdatesThread = false) {
  * Rio", red, why in its tip) that opens each one's line under it. Their end is said here alone: the helper's own
  * report and the answer's notice give way to it (`handedReportsShown`, `consultNoticeFolds`).
  */
-export function HandedWorkLines({ works, askerId }: { works: readonly WorkView[]; askerId: string }) {
+export function HandedWorkLines({
+  works,
+  askerId,
+  before,
+}: {
+  works: readonly WorkView[];
+  askerId: string;
+  /** The exchanges right above that the first line stands for (`ConsultPlaces.earlier`). */
+  before?: readonly ConsultPairItem[] | undefined;
+}) {
   const { t } = useTranslation();
-  return handedRows(t, works).map((row) =>
+  return handedRows(t, works).map((row, i) =>
     row.kind === "one" ? (
-      <HandedWorkLine key={row.work.id} work={row.work} earlier={row.earlier} askerId={askerId} />
+      <HandedWorkLine
+        key={row.work.id}
+        work={row.work}
+        earlier={row.earlier}
+        before={i === 0 ? before : undefined}
+        askerId={askerId}
+      />
     ) : (
       <HandedFailedLine key={row.works[0]?.id} works={row.works} text={row.text} askerId={askerId} />
     ),
@@ -119,11 +134,14 @@ function HandedFailedLine({ works, text, askerId }: { works: WorkView[]; text: s
 export function HandedWorkLine({
   work,
   earlier,
+  before = [],
   askerId,
 }: {
   work: WorkView;
-  /** Finished hand-offs to the same agent right before it: its dialog offers each. */
-  earlier?: readonly WorkView[];
+  /** Done hand-offs to the same agent right before it: its dialog offers each. */
+  earlier?: readonly WorkView[] | undefined;
+  /** Answered exchanges between the same two right above it: its dialog offers each too. */
+  before?: readonly ConsultPairItem[] | undefined;
   askerId: string;
 }) {
   const actions = useChannelActions();
@@ -138,7 +156,8 @@ export function HandedWorkLine({
     else actions?.jumpTo?.(messageId);
   };
   const result = h.result?.messageId;
-  const group = earlier?.length ? [...earlier, work].flatMap((w) => workPairItem(w) ?? []) : undefined;
+  const own = [...before, ...[...(earlier ?? []), work].flatMap((w) => workPairItem(w) ?? [])];
+  const group = own.length > 1 ? own : undefined;
   const open =
     talk && actions?.openConsultation
       ? () => actions.openConsultation?.(talk, group)

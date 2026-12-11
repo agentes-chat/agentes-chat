@@ -20028,6 +20028,7 @@
       "labelMany": "{{from}}と{{to}}の会話",
       "exchangeQuestion": "質問 {{time}}",
       "exchangeNote": "タスク {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "→",
       "forYou": "あなたの代わりに",
       "askedIn": "{{channel}} で"

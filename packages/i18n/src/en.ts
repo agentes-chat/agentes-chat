@@ -22148,6 +22148,8 @@ export const en = {
       exchangeQuestion: "Question {{time}}",
       /** The same, for work handed off (`tell_agent`). */
       exchangeNote: "Task {{time}}",
+      /** A choice of that dialog when it mixes agents: "Theo · Question 17:17". */
+      exchangeOf: "{{name}} · {{exchange}}",
       /** Between the two names on another agent's request in this agent's DM: "Atlas asked Ada · subject". */
       askedHere: "asked",
       /** After the second name on that row: the person it was for ("Atlas asked Ada for you"). */

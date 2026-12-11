@@ -74,8 +74,8 @@ const question = (over: Partial<RunConsultation>): RunConsultation => ({
 });
 
 /**
- * Lodi asked Ada and Atlas a question each (one row: a second question to the same agent is a row of its own):
- * `answered` of them came back.
+ * Lodi asked Ada and Atlas a question each (one row: a second question to the same agent joins it only once the
+ * first was answered, a row of its own otherwise): `answered` of them came back.
  */
 const asksTwo = (answered: number) => (s: FakeState) => {
   lodiDm(s, {});

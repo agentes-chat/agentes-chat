@@ -50957,6 +50957,9 @@
   "chat.consultPair.exchangeNote": {
     "value": "Task {{time}}"
   },
+  "chat.consultPair.exchangeOf": {
+    "value": "{{name}} · {{exchange}}"
+  },
   "chat.consultPair.askedHere": {
     "value": "asked"
   },

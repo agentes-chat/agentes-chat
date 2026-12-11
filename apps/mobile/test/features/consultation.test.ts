@@ -16,8 +16,11 @@ test("two agents' conversation opens on its screen, with the conversation that a
   expect(consultationHref("q1", "c1", ["q1"])).toBe("/consultation/q1?channel=c1");
   expect(consultationHref("q2", "c1", ["q1", "q2"])).toBe("/consultation/q2?channel=c1&group=q1,q2");
   const group = readFileSync(join(import.meta.dir, "../../src/features/chat/ConsultGroup.tsx"), "utf8");
-  expect(group).toContain("const ids = items.map((x) => x.id);");
-  expect(group).toContain("consultationHref(opens, channelId, ids)");
+  // The line keeps its own exchanges for its screen, which offers one the list lacks as the line had it (`lineItems`).
+  expect(group).toContain("for (const x of items) lineOwn.set(x.id, x);");
+  expect(group).toContain("onOpen={opens ? () => openConsultLine(opens, channelId, items) : undefined}");
+  const screen = readFileSync(join(import.meta.dir, "../../src/features/chat/ConsultationScreen.tsx"), "utf8");
+  expect(screen).toContain("lineItems(group ?? [], listed.data, lineOwnItem)");
   const route = readFileSync(join(import.meta.dir, "../../app/(app)/consultation/[id].tsx"), "utf8");
   expect(route).toContain('group.split(",").filter(isSafeId)');
 });

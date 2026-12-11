@@ -20102,6 +20102,7 @@
       "labelMany": "{{from}} 与 {{to}} 的对话",
       "exchangeQuestion": "提问 {{time}}",
       "exchangeNote": "任务 {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "请求",
       "forYou": "替你",
       "askedIn": "在 {{channel}}"

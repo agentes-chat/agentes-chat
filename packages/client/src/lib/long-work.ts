@@ -200,14 +200,12 @@ const handedWhy = (t: TFunction, w: Pick<WorkView, "errorCode">) =>
 
 /**
  * A reply's hand-off lines: one per work, but two or more that failed for one reason are one line, where the first
- * was. A work right after finished ones handed to the same agent is their line (`earlier`, oldest first): it says the
- * newest, its dialog offers each.
+ * was. A work right after done ones handed to the same agent is their line (`earlier`, oldest first): it says the
+ * newest, its dialog offers each. One that failed or was stopped keeps its own line.
  */
 export type HandedRow =
   | { kind: "one"; work: WorkView; earlier?: WorkView[] }
   | { kind: "failed"; works: WorkView[]; text: string };
-
-const workEnded = (w: Pick<WorkView, "status">) => w.status !== "queued" && w.status !== "live";
 
 export function handedRows(t: TFunction, works: readonly WorkView[]): HandedRow[] {
   const failed = new Map<string, WorkView[]>();
@@ -226,7 +224,7 @@ export function handedRows(t: TFunction, works: readonly WorkView[]): HandedRow[
       const prev = out.at(-1);
       if (
         prev?.kind === "one" &&
-        workEnded(prev.work) &&
+        prev.work.status === "done" &&
         prev.work.agentId === w.agentId &&
         prev.work.handedBy?.agentId === w.handedBy?.agentId
       )

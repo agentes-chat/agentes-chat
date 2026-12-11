@@ -22056,6 +22056,7 @@
       "labelMany": "Rozmowy {{from}} z {{to}}",
       "exchangeQuestion": "Pytanie {{time}}",
       "exchangeNote": "Zadanie {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "→",
       "forYou": "za ciebie",
       "askedIn": "w {{channel}}"

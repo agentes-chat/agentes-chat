@@ -302,6 +302,70 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
     expect(within(panel() as HTMLElement).queryByRole("button", { name: "Ver a conversa inteira" })).toBeNull();
   });
 
+  test("asked, answered, then handed work in its reply: one line under the reply, the dialog offering both", async () => {
+    const q1 = consultation({ status: "answered", answer: ANSWER, answeredAt: ago(42), createdAt: ago(44) });
+    const q2 = consultation({ id: "q2", kind: "note", question: "Monte o relatório", createdAt: ago(41) });
+    const state = withTalk(withAsk([q2, q1], true), q2);
+    (state.messages.find((m) => m.id === "msg-asked") as Message).handedWorks = [handedWork("q2")];
+    await open(state);
+    const lines = [...document.querySelectorAll(".talk-line")] as HTMLElement[];
+    // The question's own line above the reply is gone: the hand-off's line under it says the newest.
+    expect(lines.map((l) => [words(l), talkState(l)?.words, l.hasAttribute("data-handoff")])).toEqual([
+      ["Ada ⇄ Atlas", "trabalhando", true],
+    ]);
+    await act(async () => fireEvent.click(lines[0]?.querySelector(".talk-line__open") as HTMLElement));
+    await settle(3);
+    const choices = within(panel() as HTMLElement).getAllByRole("radio");
+    expect(choices.map((c) => c.textContent)).toEqual([
+      `Pergunta ${clockAt("pt-BR", q1.createdAt)}respondeu`,
+      `Tarefa ${clockAt("pt-BR", q2.createdAt)}trabalhando`,
+    ]);
+    expect(choices[1]?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  test("a person's message between the answered question and the hand-off keeps the two lines", async () => {
+    const q1 = consultation({
+      runId: "r-before",
+      status: "answered",
+      answer: ANSWER,
+      answeredAt: ago(80),
+      createdAt: ago(90),
+    });
+    const q2 = consultation({ id: "q2", kind: "note", question: "Monte o relatório", createdAt: ago(41) });
+    const state = withAsk([q2, q1]);
+    (state.messages.find((m) => m.id === "msg-asked") as Message).handedWorks = [handedWork("q2")];
+    state.messages.push(
+      {
+        id: "msg-before",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ADA_ID },
+        body: "Atlas confirmou a curva.",
+        mentionedAgentIds: [],
+        agentRunId: "r-before",
+        meta: {},
+        createdAt: ago(70),
+      },
+      {
+        id: "msg-person",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "person", id: "u-joao" },
+        body: "Agora monte o relatório.",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: ago(60),
+      },
+    );
+    state.messages.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    await open(state);
+    const lines = [...document.querySelectorAll(".talk-line")] as HTMLElement[];
+    expect(lines.map((l) => [words(l), l.hasAttribute("data-handoff")])).toEqual([
+      ["Ada ⇄ Atlas", false],
+      ["Ada ⇄ Atlas", true],
+    ]);
+  });
+
   test("a question its helper moved to the background is one line, with the work's state", async () => {
     const c = consultation({});
     const state = withTalk(withAsk([c]), c);
