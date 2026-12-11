@@ -12,6 +12,7 @@ import { deliverNotice, publishDelivery } from "./delivery";
 import { eligibleChannelAgents } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
 import { publishChannelEvent, publishMessageCreated } from "./events";
+import { returnsDueOnWorkEnd } from "./follow-through";
 import { cutMarked, cutText } from "./format";
 import { linkIssueToWork, setWorkIssueState } from "./issues";
 import { deliverLive, renderSteered } from "./live-steer";
@@ -1247,6 +1248,7 @@ export async function endWork(
           maxAttempts: 3,
         });
     }
+    await returnsDueOnWorkEnd(tx, work);
     const released = await releaseQueuedWorks(tx, work.orgId);
     return { work: closed ?? work, end, released, status };
   });

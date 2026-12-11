@@ -8,10 +8,12 @@ import {
   addChannelMember,
   addRunStep,
   agentProposalOf,
+  agentStatuses,
   answerQuestion,
   type CardDelegate,
   cancelRun,
   checkInWork,
+  comesBackHere,
   continueRun,
   createAgent,
   createAgentRuns,
@@ -24,6 +26,8 @@ import {
   drainOutbox,
   endWork,
   enqueue,
+  FOLLOW_UP_JOB,
+  FOLLOW_UP_TOOL,
   followUpWork,
   insertMessage,
   invokeToolForRun,
@@ -36,6 +40,7 @@ import {
   notifyMessage,
   openDm,
   POST_UPDATE_TOOL,
+  pendingReturns,
   postPersonMessage,
   postWorkUpdate,
   reconcileWorks,
@@ -1996,4 +2001,36 @@ test("an answer that comes after the work reported is read and answered home, no
   const said = (await messages()).find((m) => m.agentRunId === woken?.id);
   expect(said?.body).toBe("Chegou: aqui está o resultado.");
   expect(said?.threadId).toBeNull();
+});
+
+test("passed on to a work that reports in another thread: the promise rests on it, and a return set for it comes at its end", async () => {
+  f = await setup({ workTools: true, followUps: true });
+  const run = await working("@dev roda a migração da cobrança");
+  const { work } = await moved(run, { title: "Migração da cobrança" });
+  // Another thread of the channel; the work reports in its own.
+  const reply = await working("@dev quando a migração acabar, manda o resultado aqui");
+  const call = (name: string, input: Record<string, unknown>) =>
+    invokeToolForRun(
+      { ...deps(), tools: f.tools ?? null },
+      { orgId: f.org.id, agentId: f.agent.id, runId: reply.id, machineId: "" },
+      { id: `${name}-1`, name, input },
+    );
+  expect(await comesBackHere(f.db, reply)).toBe(false);
+  expect((await call(STEER_WORK_TOOL, { work_id: work.id })).result.isError).toBeFalsy();
+  expect(await comesBackHere(f.db, reply)).toBe(true);
+
+  const set = await call(FOLLOW_UP_TOOL, { minutes: 20, note: "Mandar o resultado aqui.", about: "resultado" });
+  const line = /Follow-up (\S+) set/.exec(set.result.content)?.[1];
+  await finishRun(reply.id);
+  expect((await pendingReturns(f.db, f.owner.id, f.org.id)).map((r) => r.messageId)).toEqual([line as string]);
+
+  await endWork(deps(), (await runById(run.id)) as AgentRun, "done");
+  const [wake] = (await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, FOLLOW_UP_JOB))).filter(
+    (j) => j.payload.messageId === line,
+  );
+  expect(wake?.nextAttemptAt.getTime()).toBeLessThanOrEqual(Date.now());
+  await drainOutbox(f.db, f.handlers);
+  expect(await pendingReturns(f.db, f.owner.id, f.org.id)).toEqual([]);
+  const status = (await agentStatuses(f.db, f.owner.id, f.org.id)).find((s) => s.agentId === f.agent.id);
+  expect(status?.work?.state).not.toBe("later");
 });
