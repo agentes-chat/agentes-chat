@@ -22,7 +22,16 @@ import {
 import { exposedToolName } from "../src/connectors/mcp";
 import { carriesCredential, maskCredentials } from "../src/tool-detail";
 import { CREDENTIAL_REFUSAL } from "../src/tools/gateway";
-import { REFUSALS, takeWhy, toolKind, toolPolicy, WHY_MIN_CHARS, WHY_REFUSAL, withWhy } from "../src/tools/run-policy";
+import {
+  outsideReadOnlyCode,
+  REFUSALS,
+  takeWhy,
+  toolKind,
+  toolPolicy,
+  WHY_MIN_CHARS,
+  WHY_REFUSAL,
+  withWhy,
+} from "../src/tools/run-policy";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -61,6 +70,86 @@ const person: RunAuthority = { kind: "person", personId: "user_ana" };
 const builtIn = (name: string, scope = "") => ({ name, scope, connectionId: null });
 const app = (name: string, scope: string, sensitive = false) => ({ name, scope, connectionId: "conn_1", sensitive });
 const decide = (authority: RunAuthority, tool: Parameters<typeof toolPolicy>[1]) => toolPolicy(authority, tool).action;
+
+describe("a command an outside-fed run may run with no card (`outsideReadOnlyCode`)", () => {
+  const hooked: RunAuthority = { kind: "routine", personId: null, brief: { ...briefOf("act"), webhook: true } };
+  const reads = (code: string, authority: RunAuthority = hooked, extra: Record<string, unknown> = {}) =>
+    outsideReadOnlyCode(authority, builtIn("run_code", "sandbox:run"), { id: "1", language: "bash", code, ...extra });
+
+  test("the plain reads pass", () => {
+    for (const code of [
+      "grep -n x file",
+      "grep -in -A 3 -e x src/a.ts",
+      "rg -n x src",
+      "rg -n --type ts -g '!dist' x src | head -n 20",
+      "sed -n '1,40p' f",
+      "git log -5",
+      "git log --oneline main..HEAD",
+      "cd repos/x && git show HEAD~1 --stat",
+      "git show HEAD:src/a.ts",
+      "ls -la repos/app",
+      "tail -n 50 logs/app.log | wc -l",
+    ])
+      expect([code, reads(code)]).toEqual([code, true]);
+  });
+
+  test("anything off the list, a path outside, a secret, keys or a run it doesn't cover doesn't", () => {
+    for (const code of [
+      "cd /proc/self && cat environ",
+      "cd /proc/self && cut -z -c1-20 environ",
+      "cd /etc && cat shadow",
+      "cd /var/lib/agentes-runner && cat x",
+      "cd .. && cat etc/shadow",
+      "cd ~/Library/Keychains && ls",
+      "cd accounts/claude/a1 && cat auth.json",
+      "cd repos && cd x && ls",
+      "cat /etc/hosts",
+      "cat ../x",
+      "cat repos/app/.env",
+      "cat *",
+      "cat credentials.json",
+      "cat certs/server.pem",
+      "uniq a b",
+      "identify https://example.com/a.png",
+      "date -f/etc/hosts",
+      "grep --recur KEY .",
+      "grep --dereference-rec KEY .",
+      "grep -d rec KEY .",
+      "grep -rn KEY .",
+      "grep -f patterns.txt src",
+      "rg -. -l s .",
+      "rg --hidden x",
+      "rg -uu x",
+      "rg -g '.env' x",
+      "rg -g '*.pem' x",
+      "ls -R",
+      "git show HEAD:credentials.json",
+      "git show HEAD:.env",
+      "git blame --contents=/var/lib/agentes-runner/token -- README.md",
+      "git blame --cont=x README.md",
+      "git -c core.pager=x log",
+      "git log --output=out.txt",
+      "git diff --ext-diff",
+      "git diff --no-index a b",
+      "git grep -O x",
+      "git push",
+      "sed -n '1w copy.txt' a.ts",
+      "sed '1,4p' a.ts",
+      "grep x a.ts > out.txt",
+      "grep x a.ts; rm a.ts",
+      "grep x a.ts && rm a.ts",
+      "cat $(echo a)",
+      "LC_ALL=C grep x a.ts",
+      "c?t a.ts",
+    ])
+      expect([code, reads(code)]).toEqual([code, false]);
+    expect(reads("grep -n x file", hooked, { keys: ["GITHUB_TOKEN"] })).toBe(false);
+    expect(reads("grep -n x file", routine("act"))).toBe(false);
+    expect(reads("grep -n x file", { kind: "unattended", personId: null, reason: "app", brief: briefOf("act") })).toBe(
+      false,
+    );
+  });
+});
 
 describe("run policy table", () => {
   test("classifies tools by name, scope and whether they are a connected app's", () => {

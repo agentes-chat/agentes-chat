@@ -133,12 +133,15 @@ files runs with no card on a run a webhook's calls feed. Such cards protect noth
 without reading. Now a `run_code` bash call that `outsideReadOnlyCode` (`run-policy.ts`) proves read-only runs with no
 card at "risky" and isn't refused at "never". At "always" it still asks.
 
-What counts as read-only is the computer's own plan-turn rule (`readOnlyCall` in the "plan" profile, `NO_SCOPE`): no
-write, no network, no secret named, every part of a pipeline a read, and anything it can't parse (`$(…)`, `$VAR`,
-loops) asks. On top of that it is kept to what `read_file` would open: no hidden path (`.env`, `.git`, `HEAD:.env`),
-no `grep` that walks folders (it reads hidden files; `rg` skips them and ignored files, unless told not to), and no
-`gh` (it reaches the network). A leading `cd <folder> &&` is allowed. `sed -n` printing lines (`10,20p`, `/x/p`) is now
-a read everywhere `readOnlyCall` is used.
+What counts as read-only is a strict list, not the computer's plan-turn rule (`readOnlyCall`), which was built for a
+person's own plan turns and lets through commands that write or reach the network (`uniq a b`, `date -s`, ImageMagick's
+`identify` on a URL). Only these run: `grep` and `rg` with their listed options (never recursion or hidden files),
+`sed -n` printing lines (`10,20p`, `/x/p`), `head`/`tail` (`-n`, `-c`), `wc`, `ls` (not `-R`), `cat`, and `git`'s
+`log`/`show`/`diff`/`blame`/`status`/`grep` without options that write, read a file from elsewhere or run a program
+(`--contents`, `--output`, `--ext-diff`, `-c`, `--no-index`, `-O`), piped into one another. One leading
+`cd <folder> &&` is allowed. Every path, the `cd` folder's and `git show`'s `rev:path` included, is relative, never
+leaves its folder (`..`), has no hidden part and names no secret (`isSecretRead`, plus `accounts`, `secrets`, `token`,
+`auth.json`); no globs, redirects, substitutions, variables or lists, and no Vault keys (`keys`). Anything else asks.
 
 Everything else keeps `outsideWrite` as it was: writes, fetches, python and js, scripts, `start_task`,
 `run_skill_script`, `desktop_do` and `apps_act`. A run an app's message started (`fromApp`) isn't covered: it asks

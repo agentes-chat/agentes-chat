@@ -1,4 +1,4 @@
-import { NO_SCOPE, readOnlyCall, simpleCommands } from "@agenteschat/adapters/command-policy";
+import { isSecretRead, shellWords } from "@agenteschat/adapters/command-policy";
 import { and, type Executor, eq, schema } from "@agenteschat/db";
 import { fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
@@ -469,29 +469,161 @@ const runsCode = (tool: PolicyTool) => !tool.connectionId && RUNS_CODE.get(tool.
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
   outsideFed(authority) && (toolKind(tool).kind === "external" || runsCode(tool));
 
-/** `cd <folder> &&` in front of a command: where it runs, which says nothing about what it does. */
-const LEADING_CD = /^\s*cd\s+([\w.~/@+=:,%-]+)\s*&&/;
-/** A path with a hidden part (`.env`, `a/.git`, `HEAD:.env`), where keys and sign-ins live: read_file never opens one. */
-const HIDDEN = /(^|[/:])\.(?!\.?([/:]|$))/;
-/** A grep that walks folders, hidden files and all. */
-const GREP_RECURSES = /^-[a-zA-Z]*[rR]|^--(dereference-)?recursive$|^--directories=recurse$|^recurse$/;
-/** rg's own skip of hidden and ignored files turned off, or binary files printed. */
-const RG_UNHIDES = /^-[a-zA-Z]*[uaL]|^--(hidden|no-ignore.*|unrestricted|text|follow|binary)$/;
+/** Folders and files with keys or sign-ins under names `isSecretRead` leaves to its own lists. */
+const SECRET_SEGMENT = /^(accounts|secrets?|token(\.(json|txt))?|auth\.json)$/i;
 
-/** What a command proven to read (`readOnlyCall`) may still not do on a run outside text feeds. */
-function outsideReadRefuses(argv: readonly string[]): boolean {
+/**
+ * A path an outside-fed read may name, after a leading `cd`'s folder: relative, never leaving that folder (`..`), no
+ * hidden part (where keys and sign-ins live), no secret's name, and no glob, which could stand for one.
+ */
+function readablePath(p: string, cd: string, globs = false): boolean {
+  if (!p || p.startsWith("-") || p.startsWith("/") || p.startsWith("~") || p.includes("\\") || /^[a-z]:/i.test(p))
+    return false;
+  if (!globs && /[*?[]/.test(p)) return false;
+  const full = cd ? `${cd}/${p}` : p;
+  return (
+    !full.split("/").some((s) => (s.startsWith(".") && s !== ".") || SECRET_SEGMENT.test(s)) && !isSecretRead(full)
+  );
+}
+
+/** An rg `-g` glob: one that names no hidden or secret file (`-g` overrides rg's own ignore rules). */
+const readableGlob = (g: string) => {
+  const q = g.replace(/^!/, "");
+  return readablePath(q.replace(/[*?]/g, "x"), "") && !isSecretRead(q);
+};
+
+const COUNT = /^[+-]?\d+$/;
+const count = (v: string) => COUNT.test(v);
+const any = () => true;
+
+/**
+ * A command's allowed options: single-letter flags (`bool`), single-letter options with a value (`value`, glued or
+ * next), long options (`long`, null when it takes no value), and whether its first operand is a pattern rather than a
+ * path (`pattern`; `-e` gives it instead).
+ */
+interface ReadSpec {
+  bool: string;
+  value?: Record<string, (v: string) => boolean>;
+  long?: Record<string, ((v: string) => boolean) | null>;
+  pattern?: true;
+}
+
+const READ_SPECS: Record<string, ReadSpec> = {
+  grep: { bool: "nilcvwEFHho", value: { e: any, A: count, B: count, C: count }, pattern: true },
+  rg: {
+    bool: "nilcwF",
+    value: { e: any, g: readableGlob, A: count, B: count, C: count },
+    long: { type: (v) => /^\w+$/.test(v), "no-heading": null },
+    pattern: true,
+  },
+  sed: { bool: "n", pattern: true },
+  head: { bool: "", value: { n: count, c: count } },
+  tail: { bool: "", value: { n: count, c: count } },
+  wc: { bool: "lwcm" },
+  ls: { bool: "lah1" },
+  cat: { bool: "" },
+};
+
+/** A `sed -n` script that only prints lines (`10,20p`, `/foo/p`, `$p`): no command that writes, reads or runs a file. */
+const SED_ADDRESS = String.raw`(?:\d+|\$|\/(?:[^/\\\n]|\\.)*\/)`;
+const SED_PRINT = new RegExp(`^(?:${SED_ADDRESS}(?:,${SED_ADDRESS})?p;?)+$`);
+
+/** The operands of `args` when every option is in `spec`, with the pattern apart; null otherwise. */
+function readArgs(spec: ReadSpec, args: readonly string[]): { pattern?: string; operands: string[] } | null {
+  let pattern: string | undefined;
+  let given = !spec.pattern;
+  let ended = false;
+  const operands: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] as string;
+    if (ended || !a.startsWith("-") || a === "-") {
+      if (given) operands.push(a);
+      else [pattern, given] = [a, true];
+    } else if (a === "--") ended = true;
+    else if (a.startsWith("--")) {
+      const eq = a.indexOf("=");
+      const name = a.slice(2, eq < 0 ? undefined : eq);
+      const check = spec.long && Object.hasOwn(spec.long, name) ? spec.long[name] : undefined;
+      if (check === undefined) return null;
+      if (check === null) {
+        if (eq >= 0) return null;
+        continue;
+      }
+      const v = eq < 0 ? args[++i] : a.slice(eq + 1);
+      if (v === undefined || !check(v)) return null;
+    } else
+      for (let j = 1; j < a.length; j++) {
+        const c = a[j] as string;
+        if (spec.bool.includes(c)) continue;
+        const check = spec.value && Object.hasOwn(spec.value, c) ? spec.value[c] : undefined;
+        const v = a.slice(j + 1) || args[++i];
+        if (!check || v === undefined || !check(v)) return null;
+        if (c === "e") given = true;
+        break;
+      }
+  }
+  return given ? { pattern, operands } : null;
+}
+
+const GIT_READS = new Set(["log", "show", "diff", "blame", "status", "grep"]);
+/** git options that write a file, read one from anywhere, run a program or point git elsewhere (and abbreviations). */
+const GIT_REFUSED = [
+  "contents",
+  "output",
+  "ext-diff",
+  "open-files-in-pager",
+  "no-index",
+  "git-dir",
+  "work-tree",
+  "exec-path",
+  "orderfile",
+  "config",
+  "textconv",
+];
+
+function gitReads(args: readonly string[], cd: string): boolean {
+  const [sub = "", ...rest] = args;
+  if (!GIT_READS.has(sub)) return false;
+  let pattern = sub === "grep";
+  let ended = false;
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i] as string;
+    if (!ended && a === "--") ended = true;
+    else if (!ended && a.startsWith("--")) {
+      const eq = a.indexOf("=");
+      const name = a.slice(2, eq < 0 ? undefined : eq);
+      if (GIT_REFUSED.some((r) => r.startsWith(name))) return false;
+      if (eq >= 0 && !readablePath(a.slice(eq + 1), cd, true)) return false;
+    } else if (!ended && a.startsWith("-")) {
+      if (/[oOcf]/.test(a)) return false;
+      if (pattern && a === "-e") [pattern, i] = [false, i + 1];
+    } else if (pattern) pattern = false;
+    else {
+      const colon = a.indexOf(":");
+      if (colon >= 0 ? colon < a.length - 1 && !readablePath(a.slice(colon + 1), cd) : !readablePath(a, cd))
+        return false;
+    }
+  }
+  return true;
+}
+
+/** One command of an outside-fed read's pipeline, on the strict list (`outsideReadOnlyCode`). */
+function outsideReadAllowed(argv: readonly string[], cd: string): boolean {
   const [cmd = "", ...args] = argv;
-  if (cmd === "gh" || argv.some((a) => HIDDEN.test(a))) return true;
-  if (cmd === "grep" || cmd === "egrep" || cmd === "fgrep") return args.some((a) => GREP_RECURSES.test(a));
-  return cmd === "rg" && args.some((a) => RG_UNHIDES.test(a));
+  if (cmd === "git") return gitReads(args, cd);
+  const spec = Object.hasOwn(READ_SPECS, cmd) ? READ_SPECS[cmd] : undefined;
+  const read = spec && readArgs(spec, args);
+  if (!read || (cmd === "sed" && !(args.includes("-n") && SED_PRINT.test(read.pattern ?? "")))) return false;
+  return read.operands.every((p) => readablePath(p, cd));
 }
 
 /**
  * A `run_code` bash call that only reads, on a run a webhook's calls feed (ADR 0252, addendum 2026-12-11): it runs with
- * no card at "risky" and isn't refused at "never", since read_file reads the same files there unasked. Proven by the
- * computer's own plan-turn rule (`readOnlyCall`: no write, no network, no secret, every part of a pipeline a read,
- * anything it can't parse asks), and kept to what read_file would open: no hidden path, no grep that walks folders
- * (rg skips hidden and ignored files), no gh. An app's message isn't covered: its run asks before reads too.
+ * no card at "risky" and isn't refused at "never". A strict list, since text from outside chose the command: grep and
+ * rg (never recursing into hidden files), `sed -n` printing lines, head, tail, wc, ls, cat and git's reading
+ * subcommands, each with its listed options, piped into one another, after one optional `cd <folder> &&`; every path
+ * relative and inside, no hidden or secret name, no Vault keys. No redirect, substitution, variable or list: anything
+ * else asks. An app's message isn't covered: its run asks before reads too.
  */
 export function outsideReadOnlyCode(
   authority: RunAuthority | null,
@@ -500,17 +632,23 @@ export function outsideReadOnlyCode(
 ): boolean {
   if (!fedByWebhook(authority) || fromApp(authority) || tool.name !== "run_code" || !runsCode(tool)) return false;
   if (input.language !== "bash" || typeof input.code !== "string") return false;
-  let command = input.code;
-  for (let cd = LEADING_CD.exec(command); cd; cd = LEADING_CD.exec(command)) {
-    if (HIDDEN.test(cd[1] as string) || cd[1]?.startsWith("-")) return false;
-    command = command.slice(cd[0].length);
+  if (Array.isArray(input.keys) ? input.keys.length > 0 : input.keys != null) return false;
+  let words = shellWords(input.code);
+  if (!words) return false;
+  let cd = "";
+  if (words[0]?.text === "cd" && !words[0].op) {
+    const [, target, and] = words;
+    if (!target || target.op || and?.text !== "&&" || !readablePath(target.text, "")) return false;
+    cd = target.text;
+    words = words.slice(3);
   }
-  const cmds = simpleCommands(command);
-  return (
-    !!cmds &&
-    readOnlyCall("Bash", { command }, NO_SCOPE, "plan") &&
-    !cmds.some((s) => outsideReadRefuses(s.argv) || s.reads.some((r) => HIDDEN.test(r)))
-  );
+  const parts: string[][] = [[]];
+  for (const w of words) {
+    if (w.op === "pipe") parts.push([]);
+    else if (w.op) return false;
+    else parts.at(-1)?.push(w.text);
+  }
+  return parts.every((argv) => argv.length > 0 && outsideReadAllowed(argv, cd));
 }
 
 /** `data.refusal` of an `outsideWrite` call refused at "never" (`chat.work.refusal.outsideFed`). */

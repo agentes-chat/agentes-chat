@@ -625,7 +625,7 @@ describe("code a customer's words could have written", () => {
     "sed -n '1,40p' packages/engine/src/executor.ts",
     "ls -la repos/app",
     "cd repos/app && git log --oneline -5",
-    "rg -n insertMessage packages | head -20",
+    "rg -n insertMessage packages | head -n 20",
   ];
   const ASKS = [
     "curl -s https://example.com/x",
