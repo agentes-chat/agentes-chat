@@ -2,9 +2,11 @@
 
 /**
  * The calls, by their short paths: a view of a page or a screen (`e`), an event (`ce`), the signed-in person (`i`),
- * how long a view lasted (`b`) and a visit coming back after a while (`h`).
+ * how long a view lasted (`b`) and a visit coming back after a while (`h`); on the web, what the page's clicks say
+ * (`r/init` once a page load, then `r/signals`, ADR 0295). A page capture for the heatmaps (`r/snapshot`) goes apart,
+ * as a file (`TrackerCapture`).
  */
-export const TRACKER_CALLS = ["e", "ce", "i", "b", "h"] as const;
+export const TRACKER_CALLS = ["e", "ce", "i", "b", "h", "r/init", "r/signals"] as const;
 export type TrackerCall = (typeof TRACKER_CALLS)[number];
 
 /** Every event the apps send, by name: one list, so a collector's dashboards and funnels can be set up from it. */
@@ -157,16 +159,173 @@ export interface HeartbeatBody {
   sessionId: string;
 }
 
+/**
+ * Clicks and heatmaps (ADR 0295): what the web app's pages say about how they are used. A page is its route's template
+ * on the app's origin (`https://app.example.com/org/$orgId/c/$channelId`), never an address with its ids.
+ */
+export type FrictionSignalType = "rage_click" | "dead_click" | "back_nav" | "form_abandon";
+
+/**
+ * Friction on a page: three or more fast clicks on one thing (`rage_click`), a click on something that promised an
+ * action and did nothing (`dead_click`), the back button (`back_nav`, `detail` the page it led to), a form filled in
+ * and left (`form_abandon`, `count` its fields).
+ */
+export interface FrictionSignal {
+  type: FrictionSignalType;
+  ts: number;
+  url: string;
+  selector?: string;
+  /** The element's label, only when it is the app's own words (`isClickLabel`). */
+  text?: string;
+  count?: number;
+  detail?: string;
+}
+
+/** A click: the element it means, and for the heatmaps where in it, which of its selector's matches, the page's px. */
+export interface PageClick {
+  ts: number;
+  url: string;
+  selector: string;
+  text?: string;
+  tag: string;
+  /** A link's page, as a template on the app's origin. */
+  href?: string;
+  interactive: boolean;
+  /** Inside the element, 0 to 1. */
+  rx?: number;
+  ry?: number;
+  /** Which of the elements sharing `selector` it was. */
+  nth?: number;
+  px?: number;
+  py?: number;
+  /** The viewport's width. */
+  vw?: number;
+}
+
+/** A page shown. */
+export interface PageShown {
+  ts: number;
+  url: string;
+  vw?: number;
+}
+
+/** How far down a page was read, when it was left or hidden. */
+export interface PageScroll {
+  ts: number;
+  url: string;
+  depth: number;
+  height: number;
+  vw: number;
+  vh: number;
+}
+
+/** Once a page load: `r/init`. */
+export interface SignalsStartBody {
+  sid: string;
+  vid: string;
+  url: string;
+}
+
+/** What the collector takes: friction signals at all, clicks and pages, and the heatmaps' positions and captures. */
+export interface SignalsStartAnswer {
+  signals: boolean;
+  clicks: boolean;
+  heatmaps: boolean;
+}
+
+/** A batch: `r/signals`. */
+export interface SignalsBody {
+  sid: string;
+  vid: string;
+  signals: FrictionSignal[];
+  clicks?: PageClick[];
+  views?: PageShown[];
+  scrolls?: PageScroll[];
+}
+
+/** The collector asks for a capture of a page (`r/snapshot`), at most now and then. */
+export interface SignalsAnswer {
+  snapshot?: { url: string };
+}
+
+/** A page capture's fields beside its file (`r/snapshot`): whose, which page, the viewport and the page's height. */
+export interface PageCaptureMeta {
+  sid: string;
+  vid: string;
+  url: string;
+  vw: number;
+  vh: number;
+  height: number;
+}
+
+/** What the server takes of clicks and captures, at most. */
+export const CLICK_LIMITS = {
+  /** A batch's body. */
+  bodyBytes: 64 * 1024,
+  signalsPerBatch: 50,
+  /** Clicks, pages and scrolls per batch, each. */
+  clicksPerBatch: 25,
+  /** A page capture's file, gzip. */
+  captureBytes: 3 * 1024 * 1024,
+  /** The same file unzipped: the server reads every capture through, and takes none larger. */
+  captureRawBytes: 12 * 1024 * 1024,
+  url: 500,
+  selector: 300,
+  /** A click's label. */
+  label: 40,
+  labelWords: 5,
+  detail: 200,
+  viewport: 10_000,
+  pagePx: 1_000_000,
+} as const;
+
+/** A page: http(s), the app's host, a template's path, no query or fragment. */
+export const PAGE_URL = /^https?:\/\/[A-Za-z0-9.-]{1,253}(:\d{1,5})?\/[A-Za-z0-9/_$[\].:-]{0,199}$/;
+
+/**
+ * Whether a label reads as a control's name ("Close", "See plans") and not as data: short, few words, no e-mail,
+ * fewer than 4 digits. The app sends only its own words besides (`catalogWords`, ADR 0295); the server checks both
+ * again.
+ */
+export function isClickLabel(text: string): boolean {
+  if (!text || text.length > CLICK_LIMITS.label) return false;
+  if (text.split(/\s+/).length > CLICK_LIMITS.labelWords) return false;
+  if (/\S@\S/.test(text)) return false;
+  return (text.match(/\d/g)?.length ?? 0) < 4;
+}
+
+/**
+ * The app's own words, from its catalogs of strings (one i18n bundle each): every string as the screens show it, but
+ * those with a placeholder or markup, never shown as written (what fills them may be anyone's). The only words a click
+ * may name or a page capture may show (ADR 0295), for the web app and the server alike.
+ */
+export function catalogWords(bundles: readonly unknown[], into = new Set<string>()): Set<string> {
+  const walk = (node: unknown) => {
+    if (typeof node === "string") {
+      if (node.includes("{{") || node.includes("<")) return;
+      const said = node.replace(/\s+/g, " ").trim();
+      if (said) into.add(said);
+    } else if (node && typeof node === "object") for (const child of Object.values(node)) walk(child);
+  };
+  for (const bundle of bundles) walk(bundle);
+  return into;
+}
+
 export interface TrackerBodies {
   e: ViewBody;
   ce: EventBody;
   i: IdentifyBody;
   b: DurationBody;
   h: HeartbeatBody;
+  "r/init": SignalsStartBody;
+  "r/signals": SignalsBody;
 }
 
 /** Posts one call to the app's server: the answer's JSON (what `i` reads), or null. Rejects when it didn't get there. */
 export type TrackerSend = <C extends TrackerCall>(call: C, body: TrackerBodies[C]) => Promise<unknown>;
+
+/** Posts a page capture (`r/snapshot`): its fields and its gzip file. Rejects when it didn't get there. */
+export type TrackerCapture = (meta: PageCaptureMeta, file: Blob) => Promise<unknown>;
 
 /** The `utm_*` part of an address's query (`?a=1&utm_source=x` → `?utm_source=x`), else "". */
 export function utmQuery(search: string): string {
