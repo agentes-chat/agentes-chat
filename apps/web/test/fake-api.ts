@@ -3667,15 +3667,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           });
         }
       },
-      stopReason: async (orgId, runId, reason) => {
-        log("agents.stopReason", orgId, runId, reason);
-        // The notice the agent reads keeps the reason, as the server's does.
-        for (const m of state.messages) {
-          const notice = m.meta?.notice as { kind?: string; refs?: Record<string, string> } | undefined;
-          if (notice?.kind === "run_stopped" && notice.refs?.runId === runId)
-            m.meta = { ...m.meta, notice: { ...notice, refs: { ...notice.refs, reason } } };
-        }
-      },
       continueRun: async (orgId, runId) => {
         log("agents.continueRun", orgId, runId);
         return { runId: `${runId}-continued` };

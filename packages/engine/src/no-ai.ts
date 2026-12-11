@@ -228,24 +228,31 @@ export async function postNoAiCard(
 /** `bodyCode` of the right hand's line that another AI answered for its plan (`postStandInLine`). */
 export const STAND_IN_LINE = "right_hand_stand_in";
 
-const STAND_IN_TEXT: Record<StandInWhy, (via: string, plan: string) => string> = {
-  needsComputer: (via, plan) => `Answered with ${via}: ${plan} needs a computer.`,
-  away: (via, plan) => `Answered with ${via}: the computer ${plan} is on is away.`,
-  notShared: (via, plan) => `Answered with ${via}: ${plan} serves only its owner.`,
-  limit: (via, plan) => `Answered with ${via}: ${plan} reached its limit.`,
-  cant: (via, plan) => `Answered with ${via}: ${plan} can't think right now.`,
+const STAND_IN_WHY: Record<StandInWhy, (plan: string) => string> = {
+  needsComputer: (plan) => `The ${plan} account needs a computer`,
+  away: (plan) => `The computer the ${plan} account is on is away`,
+  notShared: (plan) => `The ${plan} account serves only whoever connected it`,
+  limit: (plan) => `The ${plan} account reached its limit`,
+  cant: (plan) => `The ${plan} account can't think right now`,
 };
+
+const standInText = (s: Pick<RightHandStandIn, "via" | "plan" | "viaKind">, why: StandInWhy) =>
+  `${STAND_IN_WHY[why](s.plan)}, so I answered with ${
+    s.viaKind === "key" ? "the workspace's API key (billed by use)" : `the ${s.via} account`
+  }.`;
 
 /**
  * The right hand answered with another AI than its plan (`rightHandStandIn`): one quiet line under its reply says with
- * what and why, with "Change" in the apps. Once per conversation every `NO_AI_CARD_EVERY_MS`. It rides on `meta.noAi`
- * (with `standIn`) so the apps draw it where a no-AI card goes; it is never one (`bodyCode` is its own).
+ * what and why, with "See accounts" in the apps. Once per conversation every `NO_AI_CARD_EVERY_MS`. It rides on
+ * `meta.noAi` (with `standIn`) so the apps draw it where a no-AI card goes; it is never one (`bodyCode` is its own).
+ * Another plan of the same maker answering is the usual failover, at no extra cost: no line.
  */
 export async function postStandInLine(
   deps: { db: Database; pubsub: PubSub },
   run: AgentRun,
-  standIn: Pick<RightHandStandIn, "via" | "plan" | "code">,
+  standIn: Pick<RightHandStandIn, "via" | "plan" | "code" | "viaKind" | "sameMaker">,
 ): Promise<Message | null> {
+  if (standIn.viaKind === "plan" && standIn.sameMaker) return null;
   const { db } = deps;
   const threadId = replyThreadOf(run);
   const why = standInWhy(standIn.code);
@@ -273,15 +280,15 @@ export async function postStandInLine(
       channelId: run.channelId,
       threadId,
       author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
-      body: STAND_IN_TEXT[why](standIn.via, standIn.plan),
+      body: standInText(standIn, why),
       meta: {
-        ...bodyCode(STAND_IN_LINE, { via: standIn.via, plan: standIn.plan, why }),
+        ...bodyCode(STAND_IN_LINE, { via: standIn.via, plan: standIn.plan, why, viaKind: standIn.viaKind }),
         noAi: {
           agentId: run.agentId,
           forUserId: trigger ? await requesterOf(tx, trigger) : null,
           reason: standIn.code,
           intent: "task",
-          standIn: { via: standIn.via, plan: standIn.plan, why },
+          standIn: { via: standIn.via, plan: standIn.plan, why, viaKind: standIn.viaKind },
           runId: run.id,
         },
       },

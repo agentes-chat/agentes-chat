@@ -17253,8 +17253,7 @@
       "notRestartable": "这个回答已经开始，无法重新开始。请重新发送你的消息。",
       "notRestartableVoice": "这个回答已经开始，无法重新开始。请重新录制你的消息。",
       "cancelForbidden": "只有提问者、智能体负责人或管理员可以停止它。",
-      "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。",
-      "stopReasonForbidden": "只有停止它的人可以说明原因。"
+      "answerForbidden": "只有提问者、智能体负责人或管理员可以执行此操作。"
     },
     "artifact": {
       "fileTooLarge": "文件超过 {{max}} MB，这是单个文件的上限。",
@@ -19936,12 +19935,21 @@
       "action": "打开智能体"
     },
     "standIn": {
-      "needsComputer": "已用{{via}}回答：{{plan}}需要一台电脑。",
-      "away": "已用{{via}}回答：{{plan}}所在的电脑当前离开。",
-      "notShared": "已用{{via}}回答：{{plan}}只为连接它的人服务。",
-      "limit": "已用{{via}}回答：{{plan}}已达上限。",
-      "cant": "已用{{via}}回答：{{plan}}现在无法思考。",
-      "change": "更改"
+      "key": {
+        "needsComputer": "{{plan}} 账户需要一台电脑，所以我用工作区的 API 密钥（按用量计费）回答了。",
+        "away": "{{plan}} 账户所在的电脑当前离开，所以我用工作区的 API 密钥（按用量计费）回答了。",
+        "notShared": "{{plan}} 账户只为连接它的人服务，所以我用工作区的 API 密钥（按用量计费）回答了。",
+        "limit": "{{plan}} 账户已达上限，所以我用工作区的 API 密钥（按用量计费）回答了。",
+        "cant": "{{plan}} 账户现在无法思考，所以我用工作区的 API 密钥（按用量计费）回答了。"
+      },
+      "plan": {
+        "needsComputer": "{{plan}} 账户需要一台电脑，所以我用 {{via}} 账户回答了。",
+        "away": "{{plan}} 账户所在的电脑当前离开，所以我用 {{via}} 账户回答了。",
+        "notShared": "{{plan}} 账户只为连接它的人服务，所以我用 {{via}} 账户回答了。",
+        "limit": "{{plan}} 账户已达上限，所以我用 {{via}} 账户回答了。",
+        "cant": "{{plan}} 账户现在无法思考，所以我用 {{via}} 账户回答了。"
+      },
+      "accounts": "查看账户"
     },
     "noInternet": {
       "back": "已恢复联网 · {{time}}",
@@ -19950,8 +19958,6 @@
       "ownerTurnsOn": "{{owner}} 可以在 {{computer}} 的页面重新开启。",
       "undo": "撤销"
     },
-    "automatic": "自动",
-    "automaticTip": "由 agentes.chat 撰写，而不是智能体的 AI",
     "spilled": {
       "full": "在 {{to}} 上思考：{{from}} 已满载。",
       "away": "在 {{to}} 上思考：{{from}} 不在线。",
@@ -22402,10 +22408,7 @@
     "stopped": {
       "line": "你停止了 {{agent}}",
       "lineBy": "{{name}} 停止了 {{agent}}",
-      "reason": "原因：“{{reason}}”",
-      "sayWhy": "说明原因",
-      "whyPlaceholder": "想说明原因吗？（可选）",
-      "send": "发送"
+      "reason": "原因：“{{reason}}”"
     },
     "activity": "最近 30 分钟",
     "failed": "无法停止，请重试。",

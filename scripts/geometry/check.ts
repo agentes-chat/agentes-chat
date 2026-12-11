@@ -380,6 +380,7 @@ export const SELF_TESTED = [
   "stampout",
   "stampover",
   "msgaside",
+  "plateover",
   "strayend",
   "formfill",
   "imgsize",

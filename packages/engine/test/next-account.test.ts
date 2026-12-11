@@ -1680,7 +1680,7 @@ test("Lodi on its person's plan at the limit goes on with their next account ins
   expect(said.filter((m) => m.meta.bodyCode === STAND_IN_LINE)).toEqual([]);
 });
 
-test("Lodi at its person's limit with no other account of theirs: a plan that serves everyone stands in, with its line", async () => {
+test("Lodi at its person's limit with no other account of theirs: a plan that serves everyone stands in, with no line", async () => {
   // ADR 0137 §7 (amended 2026-11-15) over ADR 0041 §6 for the right hand: it moves only onto the person's accounts, and
   // with none it is answered by what can think for them rather than failing on its no-AI line.
   f = await setup({ rightHand: true });
@@ -1728,9 +1728,8 @@ test("Lodi at its person's limit with no other account of theirs: a plan that se
   expect(moveOf(run)).toBeUndefined();
   const said = await listMessages(fx.db, ada.id, fx.org.id, dm.id);
   expect(said.filter((m) => m.meta.bodyCode === "plan_account_moved")).toEqual([]);
-  expect(said.filter((m) => m.meta.bodyCode === STAND_IN_LINE).map((m) => m.body)).toEqual([
-    "Answered with b001: a001 reached its limit.",
-  ]);
+  // Another Claude plan answering is the usual failover, at no extra cost: nothing to say under the reply.
+  expect(said.filter((m) => m.meta.bodyCode === STAND_IN_LINE)).toEqual([]);
 });
 
 test("Lodi's long work on its person's other account it moved to stops at that plan's line, though its paid extra usage is open", async () => {

@@ -18899,7 +18899,6 @@ export const en = {
       notRestartableVoice: "This answer had already started, so it can't start over. Record your message again.",
       cancelForbidden: "Only who asked, the agent's owner or an admin can stop it.",
       answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
-      stopReasonForbidden: "Only who stopped it can say why.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}} MB, the limit per file.",
@@ -21924,16 +21923,29 @@ export const en = {
       action: "Open agent",
     },
     /**
-     * Under the right hand's reply when another AI answered for its plan (`meta.noAi.standIn`): `via` is what answered
-     * (a key's or a plan's name, "Acme OpenAI"), `plan` the plan that couldn't ("Claude Max"). "Change" opens its page.
+     * Under the right hand's reply when its own plan couldn't answer and something that costs differently did
+     * (`meta.noAi.standIn`): `plan` is the account that couldn't ("Claude Max"). `key`: the workspace's API key
+     * answered, billed by use. `plan` group: another maker's plan answered, `via` its name ("ChatGPT Plus"). Another
+     * plan of the same maker answering says nothing. "See accounts" opens the workspace's AI accounts.
      */
     standIn: {
-      needsComputer: "Answered with {{via}}: {{plan}} needs a computer.",
-      away: "Answered with {{via}}: the computer {{plan}} is on is away.",
-      notShared: "Answered with {{via}}: {{plan}} serves only its owner.",
-      limit: "Answered with {{via}}: {{plan}} reached its limit.",
-      cant: "Answered with {{via}}: {{plan}} can't think right now.",
-      change: "Change",
+      key: {
+        needsComputer:
+          "The {{plan}} account needs a computer, so I answered with the workspace's API key (billed by use).",
+        away: "The computer the {{plan}} account is on is away, so I answered with the workspace's API key (billed by use).",
+        notShared:
+          "The {{plan}} account serves only whoever connected it, so I answered with the workspace's API key (billed by use).",
+        limit: "The {{plan}} account reached its limit, so I answered with the workspace's API key (billed by use).",
+        cant: "The {{plan}} account can't think right now, so I answered with the workspace's API key (billed by use).",
+      },
+      plan: {
+        needsComputer: "The {{plan}} account needs a computer, so I answered with the {{via}} account.",
+        away: "The computer the {{plan}} account is on is away, so I answered with the {{via}} account.",
+        notShared: "The {{plan}} account serves only whoever connected it, so I answered with the {{via}} account.",
+        limit: "The {{plan}} account reached its limit, so I answered with the {{via}} account.",
+        cant: "The {{plan}} account can't think right now, so I answered with the {{via}} account.",
+      },
+      accounts: "See accounts",
     },
     /** An agent's no-internet line (`bodyCode` `no_internet`) and its way out. */
     noInternet: {
@@ -21947,8 +21959,6 @@ export const en = {
       undo: "Undo",
     },
     /** Beside the time of a line the server wrote for an agent (`bodyCode`), not its AI, and its tip. */
-    automatic: "Automatic",
-    automaticTip: "Written by agentes.chat, not by the agent's AI",
     /**
      * Under a reply that thought on another computer because the agent's own was full or away (`meta.spilled`, ADR
      * 0233): `to` and `from` are computers' names, `itsComputer` stands in for an unknown `from`.
@@ -24726,9 +24736,6 @@ export const en = {
       line: "You stopped {{agent}}",
       lineBy: "{{name}} stopped {{agent}}",
       reason: "Reason: “{{reason}}”",
-      sayWhy: "Add a reason",
-      whyPlaceholder: "Want to say why? (optional)",
-      send: "Send",
     },
     activity: "Last 30 min",
     failed: "Couldn't stop it. Try again.",

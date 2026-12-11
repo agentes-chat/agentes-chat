@@ -482,6 +482,12 @@ test("an event pill's mark sits on its sentence's first line and its time on tha
   );
   for (const words of [".ac-eventpill__text", ".ac-eventpill__time"])
     expect(rule(words)).toContain("align-self: baseline;");
+  // Inside a message it starts where the words start, its actions from the same edge; alone in the conversation, centred.
+  expect(rule(".ac-eventpill")).toContain("align-items: center;");
+  expect(rule(".ac-msg__body > .ac-eventpill")).toContain("align-items: flex-start;");
+  expect(css).toContain(
+    ".ac-msg__body > .ac-eventpill > .ac-eventpill__frame,\n.ac-msg__body > .ac-eventpill .ac-eventpill__actions {\n  justify-content: flex-start;",
+  );
 });
 
 test("a glyph inside words sits on their capitals (Icon inline), with its size for the formula", async () => {
