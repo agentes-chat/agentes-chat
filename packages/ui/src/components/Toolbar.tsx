@@ -7,7 +7,6 @@ import {
   useRef,
 } from "react";
 import { cx } from "../cx";
-import { useScrollEdges } from "../hooks/useScrollEdges";
 import { Icon, type IconName } from "../icons/Icon";
 import { CountChip } from "./Chip";
 
@@ -144,10 +143,7 @@ export function Toolbar({
   label?: string;
 }) {
   const bar = useRef<HTMLDivElement>(null);
-  const row = useRef<HTMLDivElement>(null);
   const searched = Boolean(search);
-  // The filters' row, where it slides sideways (a phone, a stacked bar), fades at the side with more, reduced motion too.
-  useScrollEdges(row, [Boolean(children)], "x");
   useLayoutEffect(() => {
     const el = bar.current;
     if (!searched || !el || typeof ResizeObserver === "undefined") return;
@@ -176,13 +172,11 @@ export function Toolbar({
       {children &&
         (label ? (
           // biome-ignore lint/a11y/useSemanticElements: a group of filters
-          <div ref={row} className="ac-toolbar__filters" role="group" aria-label={label}>
+          <div className="ac-toolbar__filters" role="group" aria-label={label}>
             {children}
           </div>
         ) : (
-          <div ref={row} className="ac-toolbar__filters">
-            {children}
-          </div>
+          <div className="ac-toolbar__filters">{children}</div>
         ))}
       {actions && <div className="ac-toolbar__actions">{actions}</div>}
     </div>

@@ -27682,16 +27682,7 @@
   "recurrence.onThe": {
     "value": "On the"
   },
-  "recurrence.nth.one": {
-    "value": "{{n}}st"
-  },
-  "recurrence.nth.two": {
-    "value": "{{n}}nd"
-  },
-  "recurrence.nth.few": {
-    "value": "{{n}}rd"
-  },
-  "recurrence.nth.other": {
+  "recurrence.nth": {
     "value": "{{n}}th"
   },
   "recurrence.last": {

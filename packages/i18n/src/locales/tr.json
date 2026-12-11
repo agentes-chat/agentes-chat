@@ -11328,12 +11328,7 @@
     },
     "onDay": "Ayın şu günü",
     "onThe": "Ayın",
-    "nth": {
-      "one": "{{n}}.",
-      "two": "{{n}}.",
-      "few": "{{n}}.",
-      "other": "{{n}}."
-    },
+    "nth": "{{n}}.",
     "last": "son",
     "lastBusinessDay": "Son iş gününde",
     "yearlyOn": "Her yıl {{date}} tarihinde",

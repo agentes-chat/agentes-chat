@@ -72,7 +72,6 @@ export function AccentRow() {
       {editable && (
         <Popover
           label={t("orgAccent.label")}
-          className="settings-accent__pop"
           side="bottom"
           align="end"
           open={open}

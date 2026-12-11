@@ -1,6 +1,5 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx";
-import { useCentreCurrent } from "../hooks/useCentreCurrent";
 import { useScrollEdges } from "../hooks/useScrollEdges";
 import { Button, type ButtonProps } from "./Button";
 import { CountChip } from "./Chip";
@@ -52,8 +51,6 @@ export function Segmented<V extends string>({
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const row = useRef<HTMLDivElement>(null);
   useScrollEdges(row, [options.length], "x");
-  // A track too narrow for its choices slides: the chosen one stands in its middle, whole, clear of the fades.
-  useCentreCurrent(row, value, '[aria-checked="true"]');
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
   const chosen = options.findIndex((o) => o.value === value);
   const index = Math.max(0, chosen);

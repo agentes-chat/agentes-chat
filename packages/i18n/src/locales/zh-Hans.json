@@ -10971,12 +10971,7 @@
     },
     "onDay": "在第几天",
     "onThe": "在",
-    "nth": {
-      "one": "第 {{n}} 个",
-      "two": "第 {{n}} 个",
-      "few": "第 {{n}} 个",
-      "other": "第 {{n}} 个"
-    },
+    "nth": "第 {{n}} 个",
     "last": "最后一个",
     "lastBusinessDay": "在最后一个工作日",
     "yearlyOn": "每年 {{date}}",

@@ -10928,12 +10928,7 @@
     },
     "onDay": "日付",
     "onThe": "曜日指定",
-    "nth": {
-      "one": "第{{n}}",
-      "two": "第{{n}}",
-      "few": "第{{n}}",
-      "other": "第{{n}}"
-    },
+    "nth": "第{{n}}",
     "last": "最終",
     "lastBusinessDay": "最終平日",
     "yearlyOn": "毎年{{date}}",

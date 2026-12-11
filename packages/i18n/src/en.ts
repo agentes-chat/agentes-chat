@@ -12269,13 +12269,7 @@ export const en = {
     },
     onDay: "On day",
     onThe: "On the",
-    /** Which of a weekday in the month, by the language's ordinal rule (one: 1st, 21st; two: 2nd; few: 3rd; other: 4th). Same text in each when your language has one form. */
-    nth: {
-      one: "{{n}}st",
-      two: "{{n}}nd",
-      few: "{{n}}rd",
-      other: "{{n}}th",
-    },
+    nth: "{{n}}th",
     last: "last",
     lastBusinessDay: "On the last weekday",
     yearlyOn: "Every year on {{date}}",

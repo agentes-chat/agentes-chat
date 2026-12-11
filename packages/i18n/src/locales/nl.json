@@ -11440,12 +11440,7 @@
     },
     "onDay": "Op dag",
     "onThe": "Op de",
-    "nth": {
-      "one": "{{n}}e",
-      "two": "{{n}}e",
-      "few": "{{n}}e",
-      "other": "{{n}}e"
-    },
+    "nth": "{{n}}e",
     "last": "laatste",
     "lastBusinessDay": "Op de laatste werkdag",
     "yearlyOn": "Elk jaar op {{date}}",

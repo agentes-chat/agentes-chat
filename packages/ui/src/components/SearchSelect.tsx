@@ -166,8 +166,6 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
             aria-label={rest["aria-label"]}
             aria-describedby={wiring["aria-describedby"]}
             aria-invalid={wiring["aria-invalid"]}
-            // Its placeholder in a placeholder's tone, as `Select`'s: never read as a value already chosen.
-            data-placeholder={chosen || renderValue ? undefined : ""}
             onKeyDown={(e) => {
               // The keys that open `Select`'s list open this one too.
               if (open || !["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) return;
@@ -183,7 +181,7 @@ export function SearchSelect<V extends string = string, O extends SelectOption<V
                   <ChosenValue option={chosen} />
                 </span>
               ) : (
-                <span className="ac-select__text">{placeholder}</span>
+                placeholder
               )}
             </span>
             <svg className="ac-select__chev" viewBox="0 0 20 20" aria-hidden="true">

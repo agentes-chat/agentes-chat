@@ -104,7 +104,7 @@ describe("Toolbar", () => {
     }
   });
 
-  test("a toolbar without a search wraps as it is: only its filters' row is watched, for its fades", () => {
+  test("a toolbar without a search wraps as it is: nothing measures it", () => {
     const ro = observe();
     try {
       const { container } = render(
@@ -112,32 +112,11 @@ describe("Toolbar", () => {
           <button type="button">Rotinas</button>
         </Toolbar>,
       );
-      expect(ro.callbacks).toHaveLength(1);
-      ro.resize();
+      expect(ro.callbacks).toEqual([]);
       expect(container.querySelector(".ac-toolbar")?.hasAttribute("data-stack")).toBe(false);
     } finally {
       ro.restore();
     }
-  });
-});
-
-describe("Toolbar's filters", () => {
-  test("a row that slides fades at the side with more to see", () => {
-    const { container } = render(
-      <Toolbar search={<SearchField aria-label="Buscar" />}>
-        <FilterToggle pressed={false} onPressedChange={() => {}}>
-          Minhas
-        </FilterToggle>
-      </Toolbar>,
-    );
-    const row = container.querySelector(".ac-toolbar__filters") as HTMLElement;
-    Object.defineProperty(row, "clientWidth", { value: 200 });
-    Object.defineProperty(row, "scrollWidth", { value: 480 });
-    act(() => {
-      row.dispatchEvent(new Event("scroll"));
-    });
-    expect(row.dataset.fadeEnd).toBe("true");
-    expect(row.dataset.fadeStart).toBe("false");
   });
 });
 

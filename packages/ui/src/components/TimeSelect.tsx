@@ -1,5 +1,5 @@
 import { Popover as RPopover } from "radix-ui";
-import { type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
 import { useFieldControl } from "./Field";
@@ -82,22 +82,14 @@ export function TimeSelect({ value, onChange, step = 15, id, disabled, className
     }
     return Math.max(0, options.indexOf(value));
   })();
-  // Only a list that really scrolls is scrolled (never a layout-less test DOM).
-  const scrollTo = useCallback((el: HTMLElement | null, i: number, block: ScrollLogicalPosition) => {
-    const box = el?.parentElement;
+  useEffect(() => {
+    if (!open) return;
+    const i = active >= 0 ? active : anchorIndex;
+    const box = list.current?.parentElement;
+    // Only scroll a list that actually scrolls (never in layout-less test DOMs).
     if (!box || box.scrollHeight <= box.clientHeight) return;
-    el?.querySelector(`[data-index="${i}"]`)?.scrollIntoView?.({ block });
-  }, []);
-  // The list mounts a render after `open` (its portal): its ref brings the value, or what is typed, to its middle as it
-  // comes in and again as typing moves it. The keys move it by the nearest edge, the pointer never: a row half in view
-  // under it would snap the list away.
-  const listRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      list.current = el;
-      scrollTo(el, anchorIndex, "center");
-    },
-    [scrollTo, anchorIndex],
-  );
+    list.current?.querySelector(`[data-index="${i}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, active, anchorIndex]);
 
   const commit = (next: string | null) => {
     if (next && next !== value) onChange(next);
@@ -110,10 +102,9 @@ export function TimeSelect({ value, onChange, step = 15, id, disabled, className
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const from = active >= 0 ? active : anchorIndex;
-      const next = Math.min(options.length - 1, Math.max(0, open ? from + (e.key === "ArrowDown" ? 1 : -1) : from));
+      const next = open ? from + (e.key === "ArrowDown" ? 1 : -1) : from;
       setOpen(true);
-      setActive(next);
-      if (open) scrollTo(list.current, next, "nearest");
+      setActive(Math.min(options.length - 1, Math.max(0, next)));
     } else if (e.key === "Enter") {
       e.preventDefault();
       commit(open && active >= 0 ? (options[active] ?? null) : normalizeTime(draft));
@@ -179,7 +170,7 @@ export function TimeSelect({ value, onChange, step = 15, id, disabled, className
             if (e.target instanceof Node && input?.contains(e.target)) e.preventDefault();
           }}
         >
-          <div ref={listRef} role="listbox" id={listId} aria-label={rest["aria-label"]}>
+          <div ref={list} role="listbox" id={listId} aria-label={rest["aria-label"]}>
             {options.map((o, i) => (
               <div
                 key={o}
@@ -188,12 +179,8 @@ export function TimeSelect({ value, onChange, step = 15, id, disabled, className
                 tabIndex={-1}
                 data-index={i}
                 aria-selected={o === value}
-                // Until the keys or the pointer move, the plate is on the value (or what is typed), as a select's.
-                data-active={i === (active >= 0 ? active : anchorIndex) || undefined}
+                data-active={i === (active >= 0 ? active : -1) || undefined}
                 className="ac-menu__item ac-time__option"
-                onPointerMove={() => {
-                  if (active !== i) setActive(i);
-                }}
                 // Keep focus in the text box: pick on pointer down.
                 onPointerDown={(e) => {
                   e.preventDefault();

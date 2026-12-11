@@ -18,6 +18,12 @@
   gap: 8px 12px;
   min-width: 0;
 }
+.cal-page__new .ac-kbd {
+  margin-left: 6px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+  box-shadow: none;
+}
 /* Compact buttons on a track: corners stay concentric (button radius + the 2px inset). */
 .cal-nav {
   display: inline-flex;

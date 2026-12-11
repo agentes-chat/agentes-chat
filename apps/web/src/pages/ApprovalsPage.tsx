@@ -58,6 +58,7 @@ import {
   FactStrip,
   Icon,
   type IconName,
+  Kbd,
   LimitLine,
   Locked,
   limitShown,
@@ -1093,8 +1094,9 @@ function DecisionBar({
       <div className="ap-bar__acts ac-tail">
         <Locked when={deciding}>
           <ApprovalMore approval={a} agent={agent} also={also} />
-          <Button size="sm" kbd={["R"]} onClick={onRefuse}>
+          <Button size="sm" onClick={onRefuse}>
             {t("approval.refuse")}
+            <Kbd>R</Kbd>
           </Button>
           <ApproveButton approval={a} tip={note} />
         </Locked>

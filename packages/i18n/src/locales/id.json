@@ -10984,12 +10984,7 @@
     },
     "onDay": "Pada tanggal",
     "onThe": "Pada",
-    "nth": {
-      "one": "ke-{{n}}",
-      "two": "ke-{{n}}",
-      "few": "ke-{{n}}",
-      "other": "ke-{{n}}"
-    },
+    "nth": "ke-{{n}}",
     "last": "terakhir",
     "lastBusinessDay": "Pada hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",

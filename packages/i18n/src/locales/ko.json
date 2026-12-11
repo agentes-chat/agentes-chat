@@ -10922,12 +10922,7 @@
     },
     "onDay": "날짜",
     "onThe": "순서",
-    "nth": {
-      "one": "{{n}}번째",
-      "two": "{{n}}번째",
-      "few": "{{n}}번째",
-      "other": "{{n}}번째"
-    },
+    "nth": "{{n}}번째",
     "last": "마지막",
     "lastBusinessDay": "마지막 평일",
     "yearlyOn": "매년 {{date}}",

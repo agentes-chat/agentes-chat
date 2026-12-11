@@ -4729,10 +4729,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
   border-radius: var(--radius-agent);
   box-shadow: inset 0 0 0 1px var(--line2);
 }
-/* Controls of its own: the kit's room for them, so the chosen swatch's ring stays inside the popover's edge. */
-.settings-accent__pop {
-  --menu-pad: var(--space-2);
-}
 .settings-accent {
   display: flex;
   flex-direction: column;
@@ -6742,7 +6738,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   font-variant-ligatures: none;
   font-size: 13px;
   line-height: 1.7;
-  resize: none;
+  resize: vertical;
   transition:
     box-shadow 0.18s var(--out),
     background-color 0.15s;
@@ -9745,7 +9741,12 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   box-shadow: var(--e2), var(--field-ring);
 }
 .newag__money-field .ac-input-affix__prefix {
-  padding-inline-end: var(--space-1);
+  padding: 0 4px 0 14px;
+  color: var(--muted);
+}
+.newag__money-field .ac-input-affix input {
+  padding-right: 14px;
+  color: var(--ink);
 }
 .newag__money-field .ac-input-affix input::placeholder {
   color: var(--muted);
@@ -10256,6 +10257,13 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   background: var(--surface-sunken);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
+}
+.agp-brainseg {
+  display: flex;
+  width: 100%;
+}
+.agp-brainseg .ac-seg__item {
+  flex: 1;
 }
 .agp-brainsel .newag__sel-value {
   gap: 10px;
@@ -13055,8 +13063,8 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
 /* "Personalizar a barra lateral": a line per tool, the choices of every line starting in one column. */
 .sidebar-setup {
   display: grid;
-  /* Icon, name, choices, the two arrows (one group, 8 apart). A long name wraps before a line's choices are cut. */
-  grid-template-columns: auto minmax(0, max-content) minmax(max-content, 1fr) auto;
+  /* Icon, name, choices, the two arrows (one group, 8 apart). A long name wraps before the row does. */
+  grid-template-columns: auto minmax(0, max-content) 1fr auto;
   column-gap: 12px;
   margin: 0;
   padding: 0;
