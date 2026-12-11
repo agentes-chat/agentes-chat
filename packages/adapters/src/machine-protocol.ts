@@ -2948,6 +2948,10 @@ export interface CursorModelInfo {
   contextWindow?: number;
   /** Devin, on the runner only (never sent): its variants' ids, the CLI's default first (`devinVariant`). */
   variants?: string[];
+  /** Claude Code (`CLI_MODEL_LISTS_PROTOCOL`): the model an alias runs now (`opus` → `claude-opus-5-5`). */
+  resolved?: string;
+  /** Claude Code: one of its older models, listed apart from its main ones. */
+  overflow?: boolean;
 }
 
 /** Most models kept from `agent models` (and a Devin account's families, ADR 0253), and their longest id and label. */
@@ -4937,6 +4941,8 @@ export function parseCursorModels(v: unknown): CursorModelInfo[] {
       ...(m.inPlan === true ? { inPlan: true } : {}),
       ...(m.free === true ? { free: true } : {}),
       ...devinModelFields(m),
+      ...(isString(m.resolved) && /^[\w.:/-]{1,80}$/.test(m.resolved) ? { resolved: m.resolved } : {}),
+      ...(m.overflow === true ? { overflow: true } : {}),
     });
     if (out.length >= CURSOR_MODEL_LIMITS.models) break;
   }

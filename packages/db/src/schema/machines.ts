@@ -83,8 +83,11 @@ export interface MachineExecutors {
     outSince?: string;
     /** The owner's user-scope MCP servers, names only (runner protocol 100, ADR 0032 addendum 2026-12-02). */
     mcpServers?: { name: string; type: "stdio" | "http" | "sse"; needs?: string[]; optional?: string[] }[];
-    /** The models it lists (runner protocol 110): its stream-json `initialize` answer. */
-    models?: { id: string; label?: string }[];
+    /**
+     * The models it lists (runner protocol 110): its stream-json `initialize` answer. `resolved`: what an alias runs now;
+     * `overflow`: an older model it lists apart.
+     */
+    models?: { id: string; label?: string; resolved?: string; overflow?: boolean }[];
   };
   /**
    * `path`: the copy its runner starts, the newest it found. `loggedIn`/`authMethod`/`plan`: its own sign-in as its

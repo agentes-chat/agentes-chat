@@ -224,9 +224,9 @@ test("hello: Claude Code's own models, as its stream-json initialize lists them"
     }),
   ].join("\n");
   const models = [
-    { id: "opus", label: "Opus 5.5" },
-    { id: "zephyr", label: "Zephyr 1" },
-    { id: "claude-opus-4-6", label: "Opus 4.6" },
+    { id: "opus", label: "Opus 5.5", resolved: "claude-opus-5-5" },
+    { id: "zephyr", label: "Zephyr 1", resolved: "claude-zephyr-1" },
+    { id: "claude-opus-4-6", label: "Opus 4.6", overflow: true },
   ];
   expect(parseClaudeModels(answer)).toEqual(models);
   expect(parseClaudeModels("not json\n")).toEqual([]);

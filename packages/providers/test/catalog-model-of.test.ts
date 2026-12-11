@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { catalogModelOf, isKnownModel } from "../src/catalog";
+import { catalogModelOf, isKnownModel, MODEL_CATALOG, pricedModelOf } from "../src/catalog";
 
 /*
  * `catalogModelOf` cuts a closing `[…]` by index instead of `/\[[^\]]*\]$/`, which backtracks on a long run of `[`
@@ -33,4 +33,21 @@ test("a long run of [ is read at once", () => {
   expect(catalogModelOf(`[${"[".repeat(100_000)}`)).toBeNull();
   expect(catalogModelOf(`claude-opus-5-5${"[".repeat(100_000)}]`)).toBe("claude-opus-5-5");
   expect(performance.now() - started).toBeLessThan(500);
+});
+
+test("a model newer than the catalog is priced at its maker's most expensive, marked estimated", () => {
+  expect(pricedModelOf("claude-opus-5-5[1m]")).toEqual({ id: "claude-opus-5-5", estimated: false });
+  const top = (maker: string) =>
+    Math.max(...Object.values(MODEL_CATALOG).flatMap((m) => (m.provider === maker ? [m.prices.output] : [])));
+  for (const [model, maker] of [
+    ["claude-zephyr-1", "anthropic"],
+    ["gpt-9-nova", "openai"],
+  ] as const) {
+    const priced = pricedModelOf(model);
+    expect(priced?.estimated).toBe(true);
+    expect(MODEL_CATALOG[priced?.id ?? ""]).toMatchObject({ provider: maker, prices: { output: top(maker) } });
+  }
+  // A name of no known family has no price, as before.
+  expect(pricedModelOf("composer-9")).toBeNull();
+  expect(pricedModelOf(null)).toBeNull();
 });

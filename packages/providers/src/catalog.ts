@@ -869,6 +869,31 @@ export function catalogModelOf(model: string | null | undefined): string | null 
   return base && isKnownModel(base) ? base : null;
 }
 
+const MAKER_NAMES: readonly (readonly [RegExp, string])[] = [
+  [/^(claude-|(fable|opus|sonnet|haiku)$)/i, "anthropic"],
+  [/^(gpt-|o\d)/i, "openai"],
+  [/^gemini-/i, "gemini"],
+  [/^grok-/i, "xai"],
+];
+
+/** Whose model a name is, by its family or the catalog; null for a name neither knows. */
+export const makerOfModel = (v: string): string | null =>
+  MAKER_NAMES.find(([names]) => names.test(v))?.[1] ?? MODEL_CATALOG[catalogModelOf(v) ?? ""]?.provider ?? null;
+
+/**
+ * The catalog row a model's tokens are priced at: its own, else (a model newer than the catalog) its maker's most
+ * expensive, `estimated`, so a person's AI limit still counts it; null for a name of no known family.
+ */
+export function pricedModelOf(model: string | null | undefined): { id: string; estimated: boolean } | null {
+  const id = catalogModelOf(model);
+  if (id) return { id, estimated: false };
+  const maker = model ? makerOfModel(model) : null;
+  let top: [string, ModelInfo] | undefined;
+  for (const row of Object.entries(MODEL_CATALOG))
+    if (row[1].provider === maker && (!top || row[1].prices.output > top[1].prices.output)) top = row;
+  return top ? { id: top[0], estimated: true } : null;
+}
+
 /** A model's prices, or a throw: we never make a call we can't price. */
 function infoOf(model: string): ModelInfo {
   const info = modelInfo(model);

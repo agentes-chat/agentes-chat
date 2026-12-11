@@ -44,6 +44,7 @@ import {
   isAutoModel,
   isContextLimit,
   MODEL_CATALOG,
+  makerOfModel,
   modelProvider,
   parseCustomModel,
 } from "@agenteschat/providers";
@@ -346,22 +347,43 @@ export const codexModels = (): BrainModelOption[] =>
 
 /**
  * A brain's own choices (`CLAUDE_CODE_MODELS`, `codexModels`) with what its CLI lists on the agent's computer (runner
- * protocol 110): the reserve as it is, then each listed model it lacks (by value or catalog model), named as the CLI
- * names it. So a model newer than the catalog shows the day the CLI offers it, with no price or window until a row
- * lands; a runner that lists none shows the reserve alone.
+ * protocol 110), so a model newer than the catalog shows the day the CLI offers it:
+ * - the reserve in its order. An alias the CLI says runs another model now (`resolved`) takes the CLI's name and that
+ *   model's catalog row (none: no price or window until a row lands), and the model it ran before follows it by its
+ *   full id, so an agent can stay on it.
+ * - then each listed model none of those runs, by the CLI's name. Its older ones (`overflow`) only when it is
+ *   `current`, the agent's own choice.
+ *
+ * A runner that lists none shows the reserve alone.
  */
-export const withListed = (
+export function withListed(
   reserve: readonly BrainModelOption[],
-  listed: readonly { id: string; label?: string }[] = [],
-): BrainModelOption[] => [
-  ...reserve,
-  ...listed
-    .filter((m) => !reserve.some((r) => r.value === m.id || r.modelId === m.id))
-    .map((m) => {
-      const modelId = catalogModelOf(m.id);
-      return { value: m.id, label: m.label || m.id, ...(modelId ? { modelId } : {}) };
-    }),
-];
+  listed: readonly { id: string; label?: string; resolved?: string; overflow?: boolean }[] = [],
+  current?: string | null,
+): BrainModelOption[] {
+  const out: BrainModelOption[] = [];
+  /** The model each choice runs now. */
+  const runs: string[] = [];
+  for (const r of reserve) {
+    const resolved = listed.find((m) => m.id === r.value)?.resolved;
+    if (!resolved || !r.modelId || (catalogModelOf(resolved) ?? resolved) === r.modelId) {
+      out.push(r);
+      runs.push(r.modelId ?? r.value);
+      continue;
+    }
+    const { modelId: before, ...alias } = r;
+    const now = catalogModelOf(resolved);
+    const label = listed.find((m) => m.id === r.value)?.label || r.label;
+    out.push({ ...alias, label, ...(now ? { modelId: now } : {}) }, { value: before, label: r.label, modelId: before });
+    runs.push(resolved, before);
+  }
+  for (const m of listed) {
+    if (out.some((o) => o.value === m.id) || runs.includes(m.id) || (m.overflow && m.id !== current)) continue;
+    const modelId = catalogModelOf(m.resolved ?? m.id);
+    out.push({ value: m.id, label: m.label || m.id, ...(modelId ? { modelId } : {}) });
+  }
+  return out;
+}
 
 /**
  * The model choices of a brain (none for the model brain: it uses the agent's model). A coding plan's are in its
@@ -370,15 +392,20 @@ export const withListed = (
 export function brainModelOptions(
   kind: BrainKind,
   machine?: { executors?: schema.MachineExecutors | null } | null,
+  current?: string | null,
 ): BrainModelOption[] {
-  return modelChoices(kind, machine).map((o) =>
+  return modelChoices(kind, machine, current).map((o) =>
     o.modelId ? { ...o, contextWindow: contextWindowOf(catalogModelOf(o.modelId) ?? o.modelId) } : o,
   );
 }
 
-function modelChoices(kind: BrainKind, machine?: { executors?: schema.MachineExecutors | null } | null) {
-  if (kind === "claude_code") return withListed(CLAUDE_CODE_MODELS, machine?.executors?.claude?.models);
-  if (kind === "codex") return withListed(codexModels(), machine?.executors?.codex?.models);
+function modelChoices(
+  kind: BrainKind,
+  machine?: { executors?: schema.MachineExecutors | null } | null,
+  current?: string | null,
+) {
+  if (kind === "claude_code") return withListed(CLAUDE_CODE_MODELS, machine?.executors?.claude?.models, current);
+  if (kind === "codex") return withListed(codexModels(), machine?.executors?.codex?.models, current);
   if (kind === "cursor") return cursorModels(machine?.executors?.cursor?.models);
   if (kind === "opencode") return opencodeModels(machine?.executors?.opencode?.models);
   if (kind === "grok") return grokModels(machine?.executors?.grok?.models);
@@ -426,26 +453,21 @@ export const brainOfMaker = (maker: string) =>
 const PLAN_OF_MAKER: Record<string, string> = { anthropic: "Claude", openai: "ChatGPT", gemini: "Gemini", xai: "Grok" };
 
 /** Each maker's model names, catalog or not ("gpt-6.1", a Claude Code alias). */
-const MAKER_NAMES: readonly (readonly [RegExp, string])[] = [
-  [/^(claude-|(fable|opus|sonnet|haiku)$)/i, "anthropic"],
-  [/^(gpt-|o\d)/i, "openai"],
-  [/^gemini-/i, "gemini"],
-  [/^grok-/i, "xai"],
-];
-
-/** Whose model a name is, by its family or the catalog; null for a name neither knows. */
-const makerOfModel = (v: string): string | null =>
-  MAKER_NAMES.find(([names]) => names.test(v))?.[1] ?? MODEL_CATALOG[catalogModelOf(v) ?? ""]?.provider ?? null;
-
 /**
  * A model for a brain, as stored: null = the brain's default. Claude Code
  * takes its aliases, a full Claude id, a coding plan's model or a one-word
  * name its CLI may list before our aliases know it; Codex any
  * model name (a new one may come out before our catalog knows it) but another
  * maker's (Codex, Antigravity and Grok Build run their maker's alone); the
- * model brain none.
+ * model brain none. `machine`: the agent's computer, whose CLI says which
+ * model each alias runs now.
  */
-export function normalizeBrainModel(kind: BrainKind, value: unknown, stored?: string | null): string | null {
+export function normalizeBrainModel(
+  kind: BrainKind,
+  value: unknown,
+  stored?: string | null,
+  machine?: { executors?: schema.MachineExecutors | null } | null,
+): string | null {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string") throw new ValidationError("The model is a name", "brain.invalid_model");
   const v = value.trim();
@@ -457,7 +479,10 @@ export function normalizeBrainModel(kind: BrainKind, value: unknown, stored?: st
   // "Automático": each run picks the tier (`auto-model.ts`).
   if (v.toLowerCase() === AUTO_MODEL) return AUTO_MODEL;
   if (kind === "claude_code") {
-    const alias = CLAUDE_CODE_MODELS.find((o) => o.value === v.toLowerCase() || o.modelId === v);
+    // A full id is kept as the alias that runs it on the computer (`withListed`): one its alias moved on from stays.
+    const alias = brainModelOptions(kind, machine).find(
+      (o) => CLAUDE_CODE_MODELS.some((a) => a.value === o.value) && (o.value === v.toLowerCase() || o.modelId === v),
+    );
     if (alias) return alias.value;
     if (/^claude-[a-z0-9.-]{1,60}$/.test(v) || isPlanModelId(v)) return v;
     // A name its CLI lists that our aliases don't know yet (`withListed`): one word, as Claude Code names its models.
@@ -581,8 +606,12 @@ function outdatedCli(machine: MachineLike, cli: FloorCli): NonNullable<BrainOpti
  * check the engine makes per run): an older runner is `runner_old`.
  * (Missions' legacy executor tasks keep their own check, `machineExecutors`.)
  * `chat`: for turns that run no commands (the team's right hand, `RIGHT_HAND_TURN`), which no sandbox has to hold.
+ * `current`: the model the agent has, listed by its CLI's name even when the CLI lists it among its older ones.
  */
-export function brainOptions(machine: MachineLike | null, { chat = false } = {}): BrainOption[] {
+export function brainOptions(
+  machine: MachineLike | null,
+  { chat = false, current }: { chat?: boolean; current?: string | null } = {},
+): BrainOption[] {
   // Only which CLIs are installed: `machineExecutors` lists none with commands off, but commands are judged below.
   const found = machine ? machineExecutors({ ...machine, execAllowed: true }) : null;
   const computer = (kind: "claude_code" | "codex", executor: "claude" | "codex"): BrainOption => {
@@ -610,7 +639,7 @@ export function brainOptions(machine: MachineLike | null, { chat = false } = {})
       ...(reason ? { reason } : {}),
       ...(outdated ? { outdated } : {}),
       ...(!reason && sandbox === "unelevated" ? { sandbox: "partial" as const } : {}),
-      models: brainModelOptions(kind, machine),
+      models: brainModelOptions(kind, machine, current),
       defaultModel: defaultBrainModel(kind),
     };
   };
@@ -898,6 +927,7 @@ async function candidateMachines(
   orgId: string,
   admin: boolean,
   current: string | null,
+  model?: string | null,
 ): Promise<BrainMachineOptions[]> {
   const rows = await db
     .select()
@@ -909,7 +939,13 @@ async function candidateMachines(
         (admin || m.kind !== "connected" || m.pairedByUserId === userId || m.id === current) &&
         (mayBeHome(m) || m.id === current),
     )
-    .map((m) => ({ machineId: m.id, name: m.name, online: shownReachable(m), os: m.os, options: brainOptions(m) }));
+    .map((m) => ({
+      machineId: m.id,
+      name: m.name,
+      online: shownReachable(m),
+      os: m.os,
+      options: brainOptions(m, { current: model }),
+    }));
 }
 
 async function agentMachine(db: Database, orgId: string, machineId: string | null) {
@@ -939,7 +975,7 @@ function view(
     computer: machine
       ? { machineId: machine.id, name: machine.name, online: shownOnline(machine), os: machine.os }
       : null,
-    options: brainOptions(machine, { chat: isRightHand(agent) }),
+    options: brainOptions(machine, { chat: isRightHand(agent), current: agent.brainModel }),
     machines,
     canEdit: true,
     account: agent.brainAccountId,
@@ -1317,7 +1353,7 @@ async function setPersonalSignIn(
   }
   const model =
     input.model !== undefined
-      ? normalizeBrainModel(brain, input.model, kindChanged ? null : current?.brainModel)
+      ? normalizeBrainModel(brain, input.model, kindChanged ? null : current?.brainModel, machine)
       : kindChanged
         ? isAutoModel(current?.brainModel)
           ? AUTO_MODEL
@@ -1364,7 +1400,7 @@ export async function getAgentBrain(
   const { providerCredentials } = schema;
   const [machine, machines, accounts, keys, inUse] = await Promise.all([
     machineLook,
-    candidateMachines(deps.db, userId, orgId, admin, agent.machineId),
+    candidateMachines(deps.db, userId, orgId, admin, agent.machineId, agent.brainModel),
     machineLook.then((m) => brainAccounts(deps.db, userId, orgId, agent, m, admin, roleIds)),
     deps.db
       .select({ id: providerCredentials.id, provider: providerCredentials.provider })
@@ -1489,7 +1525,7 @@ export async function setAgentBrain(
   const changed = brain !== from;
   const [machine, machines] = await Promise.all([
     agentMachine(deps.db, orgId, agent.machineId),
-    candidateMachines(deps.db, userId, orgId, admin, agent.machineId),
+    candidateMachines(deps.db, userId, orgId, admin, agent.machineId, agent.brainModel),
   ]);
   if (changed && isComputerBrain(brain)) {
     const option = brainOptions(machine, { chat: rightHand }).find((o) => o.kind === brain);
@@ -1509,7 +1545,7 @@ export async function setAgentBrain(
   const carried = isAutoModel(agent.brainModel) ? AUTO_MODEL : null;
   const model =
     input.model !== undefined
-      ? normalizeBrainModel(brain, input.model, changed ? null : agent.brainModel)
+      ? normalizeBrainModel(brain, input.model, changed ? null : agent.brainModel, machine)
       : brain === "model" || changed
         ? carried
         : agent.brainModel;
@@ -2035,7 +2071,7 @@ async function missionBrainView(
     effectiveBrain,
     effectiveModel:
       effectiveBrain === "model" ? null : (mission.brainModel ?? agentModel ?? defaultBrainModel(effectiveBrain)),
-    options: brainOptions(machine),
+    options: brainOptions(machine, { current: mission.brainModel ?? agentModel }),
     canSetBrain: actor && mission.status === "proposed",
     canSetModel: actor && open,
   };
@@ -2073,8 +2109,11 @@ export async function setMissionBrain(
     });
   }
   const effective = isBrainKind(brain) ? brain : executorBrain(mission.executor);
+  const machine =
+    isComputerBrain(effective) && (brainChanged || input.model !== undefined)
+      ? await agentMachine(deps.db, orgId, mission.machineId)
+      : null;
   if (brainChanged && isComputerBrain(effective)) {
-    const machine = await agentMachine(deps.db, orgId, mission.machineId);
     const option = brainOptions(machine).find((o) => o.kind === effective);
     if (!option?.available) {
       throw new ConflictError(
@@ -2088,7 +2127,7 @@ export async function setMissionBrain(
     input.model !== undefined
       ? effective === "model" && (input.model === null || input.model === "")
         ? null
-        : normalizeBrainModel(effective, input.model, brainChanged ? null : mission.brainModel)
+        : normalizeBrainModel(effective, input.model, brainChanged ? null : mission.brainModel, machine)
       : brainChanged
         ? null
         : mission.brainModel;
@@ -2160,6 +2199,7 @@ export function brainModelLabel(
   kind: BrainKind,
   model: string | null | undefined,
   provider?: string | null,
+  machine?: { executors?: schema.MachineExecutors | null } | null,
 ): string | null {
   if (kind === "model") return null;
   const plan = kind === "claude_code" ? planOf(provider) : undefined;
@@ -2167,7 +2207,9 @@ export function brainModelLabel(
   const stored = model ?? defaultBrainModel(kind);
   if (!stored) return null;
   const value = kind === "claude_code" && !isAutoModel(stored) ? claudeCodeModel(undefined, stored) : stored;
-  return brainModelOptions(kind).find((o) => o.value === value)?.label ?? value;
+  // By the name its computer's CLI gives it (`withListed`); a full id by its alias's name while the alias runs it.
+  const options = brainModelOptions(kind, machine, value);
+  return (options.find((o) => o.value === value) ?? options.find((o) => o.modelId === value))?.label ?? value;
 }
 
 /**
@@ -2274,7 +2316,7 @@ export async function agentBrainSummaries(
     const canOpen = Boolean(person && (row?.createdBy === viewerId || person.admin));
     out.set(a.id, {
       kind,
-      model: brainModelLabel(kind, a.brainModel, provider),
+      model: brainModelLabel(kind, a.brainModel, provider, machine),
       ...(kind !== "model" && computer ? { computer } : {}),
       ...(provider ? { provider } : {}),
       ...(plan ? { account: plan.account } : {}),

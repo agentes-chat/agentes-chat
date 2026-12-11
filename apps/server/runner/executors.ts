@@ -914,8 +914,8 @@ async function claudeModels(run: Run, key: string): Promise<CursorModelInfo[]> {
 }
 
 /**
- * The models in Claude Code's answer to `initialize` (`value`, `displayName`), `default` left out: an agent with no
- * model already runs the brain's default.
+ * The models in Claude Code's answer to `initialize` (`value`, `displayName`, `resolvedModel` when an alias, `overflow`
+ * for its older ones), `default` left out: an agent with no model already runs the brain's default.
  */
 export function parseClaudeModels(output: string): CursorModelInfo[] {
   for (const line of output.split(/\r?\n/)) {
@@ -929,10 +929,16 @@ export function parseClaudeModels(output: string): CursorModelInfo[] {
     if (!Array.isArray(models)) continue;
     return models
       .filter(
-        (m): m is { value: string; displayName?: unknown } => typeof m?.value === "string" && m.value !== "default",
+        (m): m is { value: string; displayName?: unknown; resolvedModel?: unknown; overflow?: unknown } =>
+          typeof m?.value === "string" && m.value !== "default",
       )
       .slice(0, CURSOR_MODEL_LIMITS.models)
-      .map((m) => ({ id: m.value, ...(typeof m.displayName === "string" ? { label: m.displayName } : {}) }));
+      .map((m) => ({
+        id: m.value,
+        ...(typeof m.displayName === "string" ? { label: m.displayName } : {}),
+        ...(typeof m.resolvedModel === "string" && m.resolvedModel !== m.value ? { resolved: m.resolvedModel } : {}),
+        ...(m.overflow === true ? { overflow: true } : {}),
+      }));
   }
   return [];
 }

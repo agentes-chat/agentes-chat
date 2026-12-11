@@ -78,6 +78,7 @@ describe("brain settings", () => {
     expect(normalizeBrainModel("claude_code", "claude-fable-5-2")).toBe("fable");
     expect(brainModelId("claude_code", "fable")).toBe("claude-fable-5-2");
     expect(brainModelLabel("claude_code", "fable")).toBe("Fable 5.2");
+    expect(brainModelLabel("claude_code", "claude-fable-5-2")).toBe("Fable 5.2");
     expect(brainModelOptions("codex").every((o) => o.modelId?.startsWith("gpt"))).toBe(true);
     // Codex offers the catalog's OpenAI rows, the Astras among them; the newest Sol is its default.
     expect(brainModelOptions("codex").map((o) => o.label)).toEqual([
@@ -162,10 +163,11 @@ describe("brain settings", () => {
       claude: {
         version: "2.1.400",
         models: [
-          { id: "opus", label: "Opus 9" },
+          { id: "opus", label: "Opus 5.5", resolved: "claude-opus-5-5" },
           { id: "claude-opus-5-5", label: "Opus 5.5" },
-          { id: "zephyr", label: "Zephyr 1" },
+          { id: "zephyr", label: "Zephyr 1", resolved: "claude-zephyr-1" },
           { id: "claude-sonnet-5-5-20260101", label: "Sonnet 5.5 (dated)" },
+          { id: "claude-opus-4-8", label: "Opus 4.8", overflow: true },
         ],
       },
       codex: {
@@ -180,7 +182,8 @@ describe("brain settings", () => {
     };
     const options = brainOptions(mac({ executors }));
     const claude = options.find((o) => o.kind === "claude_code")?.models ?? [];
-    // Its aliases as they were (order, names, catalog models), then what only the CLI lists, by the CLI's name.
+    // Its aliases as they were (order, names, catalog models), then what only the CLI lists, by the CLI's name; its
+    // older models (overflow) are left out.
     expect(claude.map((o) => [o.value, o.label, o.modelId ?? null])).toEqual([
       ["fable", "Fable 5.2", "claude-fable-5-2"],
       ["opus", "Opus 5.5", "claude-opus-5-5"],
@@ -189,6 +192,14 @@ describe("brain settings", () => {
       ["zephyr", "Zephyr 1", null],
       ["claude-sonnet-5-5-20260101", "Sonnet 5.5 (dated)", "claude-sonnet-5-5"],
     ]);
+    // An agent already on an older one keeps it, by the CLI's name, on its page and its card.
+    const kept = brainOptions(mac({ executors }), { current: "claude-opus-4-8" });
+    expect(kept.find((o) => o.kind === "claude_code")?.models.at(-1)).toEqual({
+      value: "claude-opus-4-8",
+      label: "Opus 4.8",
+    });
+    expect(brainModelLabel("claude_code", "claude-opus-4-8", null, { executors })).toBe("Opus 4.8");
+    expect(brainModelLabel("claude_code", "zephyr", null, { executors })).toBe("Zephyr 1");
     expect(claude.find((o) => o.value === "sonnet")?.recommended).toBe(true);
     const codex = options.find((o) => o.kind === "codex")?.models ?? [];
     expect(codex.slice(0, -2)).toEqual(brainModelOptions("codex"));
@@ -209,6 +220,37 @@ describe("brain settings", () => {
     // "Automático" and another plan's model still run Sonnet there.
     expect(claudeCodeModel(undefined, "auto")).toBe("sonnet");
     expect(claudeCodeModel(undefined, "deepseek-v4.1-flash")).toBe("sonnet");
+  });
+
+  test("Claude Code: an alias its CLI moved to a newer model shows that one, and the one before stays by its full id", () => {
+    const listed = [
+      { id: "opus", label: "Opus 9", resolved: "claude-opus-9" },
+      { id: "sonnet", label: "Sonnet 5.5", resolved: "claude-sonnet-5-5" },
+      { id: "claude-opus-5-5", label: "Opus 5.5", overflow: true },
+      { id: "claude-opus-9", label: "Opus 9 (full id)" },
+    ];
+    const models = withListed(CLAUDE_CODE_MODELS, listed);
+    expect(models.map((o) => [o.value, o.label, o.modelId ?? null])).toEqual([
+      ["fable", "Fable 5.2", "claude-fable-5-2"],
+      // No catalog row yet: no price or window, the CLI's name.
+      ["opus", "Opus 9", null],
+      ["claude-opus-5-5", "Opus 5.5", "claude-opus-5-5"],
+      ["sonnet", "Sonnet 5.5", "claude-sonnet-5-5"],
+      ["haiku", "Haiku 5.5", "claude-haiku-5-5"],
+    ]);
+    // Picking the one before on that computer pins it: saved and run by its full id, never turned back into the
+    // alias; the new one's full id is kept as the alias.
+    const machine = { executors: { claude: { version: "2.1.500", models: listed }, detectedAt: "x" } };
+    expect(normalizeBrainModel("claude_code", "claude-opus-5-5", null, machine)).toBe("claude-opus-5-5");
+    expect(claudeCodeModel(undefined, "claude-opus-5-5")).toBe("claude-opus-5-5");
+    expect(normalizeBrainModel("claude_code", "claude-opus-9", null, machine)).toBe("claude-opus-9");
+    expect(normalizeBrainModel("claude_code", "claude-sonnet-5-5", null, machine)).toBe("sonnet");
+    // Where no computer says so, a full id is kept as the alias our list maps it to, as before.
+    expect(normalizeBrainModel("claude_code", "claude-opus-5-5")).toBe("opus");
+    // A moved alias the catalog knows takes that row.
+    expect(
+      withListed(CLAUDE_CODE_MODELS, [{ id: "opus", label: "Fable 5.2", resolved: "claude-fable-5-2" }])[1],
+    ).toEqual({ value: "opus", label: "Fable 5.2", modelId: "claude-fable-5-2" });
   });
 
   test("options: on Windows, Codex needs a runner that runs its turns there", () => {
