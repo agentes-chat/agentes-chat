@@ -2340,7 +2340,7 @@
       },
       "routines": {
         "title": "Routines en missies",
-        "help": "Als ze stoppen, mislukken of op hun computer wachten"
+        "help": "Als ze stoppen, mislukken of op hun computer wachten, en widgetmeldingen"
       },
       "computers": {
         "title": "Computers",
@@ -3362,6 +3362,7 @@
       "empty_reply": "de AI stopte zonder een antwoord te schrijven",
       "empty_reply_limit": "de AI bereikte zijn uitvoerlimiet vóór het antwoord",
       "account_missing": "het gekozen account staat niet meer op de computer",
+      "plan_not_shared": "zijn AI-account beantwoordt de persoon die het vroeg niet",
       "provider_no_credit": "geen tegoed meer bij {{provider}}",
       "provider_invalid_key": "sleutel geweigerd door {{provider}}",
       "credential_unreadable": "de opgeslagen sleutel gaat niet open"
@@ -5246,7 +5247,8 @@
     "line": "Ging verder met het account <to/> omdat het account <from/> bijna aan zijn limiet zit",
     "extra": "Ging verder met het account <to/> omdat het account <from/> in betaald extra gebruik zou gaan",
     "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan",
-    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd"
+    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd",
+    "not_shared": "Ging verder met het account <to/> omdat het account <from/> de persoon die het vroeg niet beantwoordt"
   },
   "channelRefs": {
     "list": "Kanalen",
@@ -7415,6 +7417,7 @@
         "cli_sandbox": "Het programma {{brain}} kan zijn sandbox niet starten op deze computer. Kies een andere AI in de instellingen van de agent.",
         "cli_system": "Het programma {{brain}} werkt nog niet op het systeem van deze computer. Kies een andere AI in de instellingen van de agent.",
         "account_missing": "Het account dat voor deze agent gekozen is staat niet meer op zijn computer. Kies een ander in de instellingen van de agent of voeg het opnieuw toe.",
+        "plan_not_shared": "Het AI-account van de agent beantwoordt de persoon die het vroeg niet. Kies een ander account in de instellingen van de agent of laat dit account die persoon beantwoorden.",
         "windows_sandbox": "Codex kon op deze Windows-computer geen isolatie voor zijn opdrachten starten. Kies Claude of een API-sleutel voor deze agent, of werk de computer bij naar Windows 11 24H2 of nieuwer, met de nieuwste updates.",
         "our_error": "Er ging iets mis aan onze kant en de taak is gestopt. Vraag het over een poosje opnieuw.",
         "unknown": "Mislukt."
@@ -21323,6 +21326,7 @@
       "usage_credits_ended": "Het {{plan}}-tegoed is ook op.",
       "usage_wait_canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
       "usage_wait_archived": "Het draait niet: de agent is gearchiveerd.",
+      "usage_wait_failed": "Het stopte door een fout en draait niet als de limiet opnieuw begint.",
       "usage_wait_closed_solved": "Ik heb niet geantwoord: {{name}} heeft het al geregeld.",
       "usage_wait_closed_withdrawn": "Ik heb niet geantwoord: {{name}} zei dat het niet meer nodig is.",
       "usage_wait_closed_task_canceled": "Ik heb niet geantwoord: {{name}} heeft de taak geannuleerd.",

@@ -2491,7 +2491,7 @@
       },
       "routines": {
         "title": "Rutyny i misje",
-        "help": "Gdy się zatrzymają, nie powiodą lub czekają na swój komputer"
+        "help": "Gdy się zatrzymają, nie powiodą lub czekają na swój komputer, oraz alerty widżetów"
       },
       "computers": {
         "title": "Komputery",
@@ -3641,6 +3641,7 @@
       "empty_reply": "AI skończyła bez napisania odpowiedzi",
       "empty_reply_limit": "AI osiągnęła limit wyjścia przed odpowiedzią",
       "account_missing": "wybranego konta nie ma już na komputerze",
+      "plan_not_shared": "jego konto AI nie odpowiada osobie, która pytała",
       "provider_no_credit": "brak środków w {{provider}}",
       "provider_invalid_key": "klucz odrzucony przez {{provider}}",
       "credential_unreadable": "zapisanego klucza nie da się otworzyć"
@@ -5591,7 +5592,8 @@
     "line": "Kontynuował na koncie <to/>, bo konto <from/> jest blisko limitu",
     "extra": "Kontynuował na koncie <to/>, bo konto <from/> weszłoby w płatne dodatkowe użycie",
     "busy": "Kontynuowano na koncie <to/>, bo konto <from/> odpowiadało już na tyle rozmów naraz, ile może",
-    "signed_out": "Kontynuował na koncie <to/>, bo konto <from/> jest wylogowane"
+    "signed_out": "Kontynuował na koncie <to/>, bo konto <from/> jest wylogowane",
+    "not_shared": "Kontynuował na koncie <to/>, bo konto <from/> nie odpowiada osobie, która pytała"
   },
   "channelRefs": {
     "list": "Kanały",
@@ -7951,6 +7953,7 @@
         "cli_sandbox": "Program {{brain}} nie może uruchomić swojego sandboxa na tym komputerze. Wybierz inną AI w ustawieniach agenta.",
         "cli_system": "Program {{brain}} nie działa jeszcze w systemie tego komputera. Wybierz inną AI w ustawieniach agenta.",
         "account_missing": "Konta wybranego dla tego agenta nie ma już na jego komputerze. Wybierz inne w ustawieniach agenta albo dodaj je ponownie.",
+        "plan_not_shared": "Konto AI agenta nie odpowiada osobie, która pytała. Wybierz inne konto w ustawieniach agenta albo pozwól temu odpowiadać tej osobie.",
         "windows_sandbox": "Codex nie mógł uruchomić żadnej izolacji dla swoich poleceń na tym komputerze z Windows. Wybierz Claude albo klucz API dla tego agenta lub zaktualizuj komputer do Windows 11 24H2 lub nowszego, z najnowszymi aktualizacjami.",
         "our_error": "Coś poszło nie tak po naszej stronie i zadanie się zatrzymało. Poproś ponownie za chwilę.",
         "unknown": "Błąd."
@@ -22587,6 +22590,7 @@
       "usage_credits_ended": "Kredyty {{plan}} też się skończyły.",
       "usage_wait_canceled": "Anulowano. Nie uruchomi się, gdy limit się odnowi.",
       "usage_wait_archived": "Nie uruchomi się: agent został zarchiwizowany.",
+      "usage_wait_failed": "Zatrzymało się na błędzie i nie uruchomi się, gdy limit się odnowi.",
       "usage_wait_closed_solved": "Nie odpowiedziałem: {{name}} już się tym zajął.",
       "usage_wait_closed_withdrawn": "Nie odpowiedziałem: {{name}} napisał, że to już niepotrzebne.",
       "usage_wait_closed_task_canceled": "Nie odpowiedziałem: {{name}} anulował zadanie.",

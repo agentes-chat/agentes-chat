@@ -466,12 +466,12 @@ const Run = z
           name: z.string(),
         }),
         to: z.object({ id: z.uuid(), name: z.string() }),
-        cause: z.enum(["limit", "line", "extra", "busy", "signed_out"]),
+        cause: z.enum(["limit", "line", "extra", "busy", "signed_out", "not_shared"]),
       })
       .nullable()
       .openapi({
         description:
-          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, or its sign-in ended). Said in its details, never in the chat.",
+          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, its sign-in ended, or the account not answering the person who asked). Said in its details, never in the chat.",
       }),
   })
   .openapi("Run");

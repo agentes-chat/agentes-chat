@@ -3632,9 +3632,9 @@ export interface RunAccountSwitch {
   to: RunAccount;
   /**
    * Its plan's limit, the pause line (99%) of long work, the paid extra usage `from` would go into, `from` busy with all
-   * the runs it takes at once, or `from` signed out.
+   * the runs it takes at once, `from` signed out, or `from` not answering the person who asked.
    */
-  cause: "limit" | "line" | "extra" | "busy" | "signed_out";
+  cause: "limit" | "line" | "extra" | "busy" | "signed_out" | "not_shared";
 }
 
 export interface RunStep {

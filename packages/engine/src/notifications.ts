@@ -203,8 +203,8 @@ export const NOTIFICATION_KINDS = [
    */
   "app_created",
   /**
-   * A widget's alert condition was met (ADR 0135 §6): whoever turned its alert on hears what the agent saw, waiting,
-   * one row per widget merging while open (`widget-alert:<widgetId>`), `source.widgetId`, `source.dashboardId`,
+   * A widget's alert condition was met (ADR 0135 §6): whoever turned its alert on hears what the agent saw, unread,
+   * one row per widget merging while unread (`widget-alert:<widgetId>`), `source.widgetId`, `source.dashboardId`,
    * `source.agentId`, the widget's title in `source.label`, the agent's words in `latest.text`.
    */
   "widget_alert",
@@ -548,7 +548,7 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   // One per approval card: requests joining it update it, read or not (`notifyApproval`).
   "approval",
   "app_created",
-  // A widget's alerts while one is open: the latest words replace the older ones.
+  // A widget's alerts while one is unread: the latest words replace the older ones.
   "widget_alert",
   // An agent's changes to a skill gather in one row while unread (`notifySkillUpdate` `edited`); its other notices
   // have a key of their own each.

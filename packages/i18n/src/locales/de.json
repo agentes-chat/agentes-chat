@@ -2343,7 +2343,7 @@
       },
       "routines": {
         "title": "Routinen und Missionen",
-        "help": "Wenn sie anhalten, fehlschlagen oder auf ihren Computer warten"
+        "help": "Wenn sie anhalten, fehlschlagen oder auf ihren Computer warten, und Widget-Alarme"
       },
       "computers": {
         "title": "Computer",
@@ -3362,6 +3362,7 @@
       "empty_reply": "die KI hat ohne Antwort aufgehört",
       "empty_reply_limit": "die KI hat ihr Ausgabelimit vor der Antwort erreicht",
       "account_missing": "das gewählte Konto ist nicht mehr auf dem Computer",
+      "plan_not_shared": "sein KI-Konto antwortet der Person nicht, die gefragt hat",
       "provider_no_credit": "kein Guthaben mehr bei {{provider}}",
       "provider_invalid_key": "Schlüssel von {{provider}} abgelehnt",
       "credential_unreadable": "der gespeicherte Schlüssel lässt sich nicht öffnen"
@@ -5249,7 +5250,8 @@
     "line": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> fast am Limit ist",
     "extra": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> in die kostenpflichtige Zusatznutzung gehen würde",
     "busy": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> schon so viele Gespräche gleichzeitig beantwortet hat, wie es kann",
-    "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist"
+    "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist",
+    "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat"
   },
   "channelRefs": {
     "list": "Kanäle",
@@ -7386,6 +7388,7 @@
         "cli_sandbox": "Das Programm {{brain}} kann seine Sandbox auf diesem Computer nicht starten. Wähle in den Einstellungen des Agenten eine andere KI.",
         "cli_system": "Das Programm {{brain}} läuft noch nicht auf dem System dieses Computers. Wähle in den Einstellungen des Agenten eine andere KI.",
         "account_missing": "Das für diesen Agenten gewählte Konto ist nicht mehr auf seinem Computer. Wähl in den Einstellungen des Agenten ein anderes oder füg es erneut hinzu.",
+        "plan_not_shared": "Das KI-Konto des Agenten antwortet der Person nicht, die gefragt hat. Wähl in den Einstellungen des Agenten ein anderes Konto oder lass dieses ihr antworten.",
         "windows_sandbox": "Codex konnte auf diesem Windows-Computer keine Isolierung für seine Befehle starten. Wähle Claude oder einen API-Schlüssel für diesen Agenten oder aktualisiere den Computer auf Windows 11 24H2 oder neuer, mit den neuesten Updates.",
         "our_error": "Bei uns ist etwas schiefgelaufen, und die Aufgabe wurde angehalten. Frag gleich noch einmal.",
         "unknown": "Fehlgeschlagen."
@@ -21249,6 +21252,7 @@
       "usage_credits_ended": "Das {{plan}}-Guthaben ist auch aufgebraucht.",
       "usage_wait_canceled": "Abgebrochen. Es läuft nicht, wenn das Limit zurückgesetzt ist.",
       "usage_wait_archived": "Es läuft nicht: Der Agent wurde archiviert.",
+      "usage_wait_failed": "Es ist mit einem Fehler angehalten und läuft nicht, wenn das Limit zurückgesetzt ist.",
       "usage_wait_closed_solved": "Ich habe nicht geantwortet: {{name}} hat sich schon darum gekümmert.",
       "usage_wait_closed_withdrawn": "Ich habe nicht geantwortet: {{name}} sagte, dass es nicht mehr nötig ist.",
       "usage_wait_closed_task_canceled": "Ich habe nicht geantwortet: {{name}} hat die Aufgabe abgebrochen.",

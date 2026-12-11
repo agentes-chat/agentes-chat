@@ -2417,7 +2417,7 @@
       },
       "routines": {
         "title": "Routines et missions",
-        "help": "Quand elles s'arrêtent, échouent ou attendent leur ordinateur"
+        "help": "Quand elles s'arrêtent, échouent ou attendent leur ordinateur, et les alertes des widgets"
       },
       "computers": {
         "title": "Ordinateurs",
@@ -3500,6 +3500,7 @@
       "empty_reply": "l'IA a terminé sans écrire de réponse",
       "empty_reply_limit": "l'IA a atteint sa limite de sortie avant de répondre",
       "account_missing": "le compte choisi n'est plus sur l'ordinateur",
+      "plan_not_shared": "son compte d'IA ne répond pas à la personne qui a demandé",
       "provider_no_credit": "plus de crédit chez {{provider}}",
       "provider_invalid_key": "clé refusée par {{provider}}",
       "credential_unreadable": "la clé enregistrée ne s'ouvre pas"
@@ -5416,7 +5417,8 @@
     "line": "A continué avec le compte <to/> car le compte <from/> approche de sa limite",
     "extra": "A continué avec le compte <to/> car le compte <from/> passerait en usage supplémentaire payant",
     "busy": "A continué avec le compte <to/> car le compte <from/> répondait déjà à autant de conversations qu'il peut à la fois",
-    "signed_out": "A continué avec le compte <to/> car le compte <from/> est déconnecté"
+    "signed_out": "A continué avec le compte <to/> car le compte <from/> est déconnecté",
+    "not_shared": "A continué avec le compte <to/> car le compte <from/> ne répond pas à la personne qui a demandé"
   },
   "channelRefs": {
     "list": "Canaux",
@@ -7662,6 +7664,7 @@
         "cli_sandbox": "Le programme {{brain}} ne peut pas démarrer sa sandbox sur cet ordinateur. Choisissez une autre IA dans les paramètres de l'agent.",
         "cli_system": "Le programme {{brain}} ne fonctionne pas encore sur le système de cet ordinateur. Choisissez une autre IA dans les paramètres de l'agent.",
         "account_missing": "Le compte choisi pour cet agent n'est plus sur son ordinateur. Choisissez-en un autre dans les paramètres de l'agent, ou ajoutez-le à nouveau.",
+        "plan_not_shared": "Le compte d'IA de l'agent ne répond pas à la personne qui a demandé. Choisissez un autre compte dans les paramètres de l'agent, ou laissez celui-ci lui répondre.",
         "windows_sandbox": "Codex n'a pu démarrer aucune isolation pour ses commandes sur cet ordinateur Windows. Choisissez Claude ou une clé API pour cet agent, ou mettez l'ordinateur à jour vers Windows 11 24H2 ou plus récent, avec ses dernières mises à jour.",
         "our_error": "Un problème est survenu de notre côté et la tâche s'est arrêtée. Redemandez dans un moment.",
         "unknown": "Échec."
@@ -21913,6 +21916,7 @@
       "usage_credits_ended": "Les crédits {{plan}} sont épuisés aussi.",
       "usage_wait_canceled": "Annulé. Ça ne s'exécutera pas quand la limite se renouvellera.",
       "usage_wait_archived": "Ça ne s'exécutera pas : l'agent a été archivé.",
+      "usage_wait_failed": "Ça s'est arrêté sur une erreur et ne s'exécutera pas quand la limite se renouvellera.",
       "usage_wait_closed_solved": "Je n'ai pas répondu : {{name}} s'en est déjà occupé.",
       "usage_wait_closed_withdrawn": "Je n'ai pas répondu : {{name}} a dit que ce n'était plus nécessaire.",
       "usage_wait_closed_task_canceled": "Je n'ai pas répondu : {{name}} a annulé la tâche.",

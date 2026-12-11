@@ -2414,7 +2414,7 @@
       },
       "routines": {
         "title": "Routine e missioni",
-        "help": "Quando si fermano, non riescono o aspettano il loro computer"
+        "help": "Quando si fermano, non riescono o aspettano il loro computer, e gli avvisi dei widget"
       },
       "computers": {
         "title": "Computer",
@@ -3496,6 +3496,7 @@
       "empty_reply": "l'IA ha finito senza scrivere una risposta",
       "empty_reply_limit": "l'IA ha raggiunto il limite di output prima di rispondere",
       "account_missing": "l'account scelto non è più sul computer",
+      "plan_not_shared": "il suo account IA non risponde a chi ha chiesto",
       "provider_no_credit": "credito esaurito su {{provider}}",
       "provider_invalid_key": "chiave rifiutata da {{provider}}",
       "credential_unreadable": "la chiave salvata non si apre"
@@ -5422,7 +5423,8 @@
     "line": "Ha continuato con l’account <to/> perché l’account <from/> è vicino al limite",
     "extra": "Ha continuato con l’account <to/> perché l’account <from/> passerebbe all’uso extra a pagamento",
     "busy": "Ha continuato con l'account <to/> perché l'account <from/> stava già rispondendo a tutte le conversazioni che può gestire insieme",
-    "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso"
+    "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso",
+    "not_shared": "Ha continuato con l’account <to/> perché l’account <from/> non risponde a chi ha chiesto"
   },
   "channelRefs": {
     "list": "Canali",
@@ -7672,6 +7674,7 @@
         "cli_sandbox": "Il programma {{brain}} non riesce ad avviare la sua sandbox su questo computer. Scegli un'altra IA nelle impostazioni dell'agente.",
         "cli_system": "Il programma {{brain}} non funziona ancora sul sistema di questo computer. Scegli un'altra IA nelle impostazioni dell'agente.",
         "account_missing": "L'account scelto per questo agente non è più sul suo computer. Scegline un altro nelle impostazioni dell'agente o aggiungilo di nuovo.",
+        "plan_not_shared": "L'account IA dell'agente non risponde a chi ha chiesto. Scegli un altro account nelle impostazioni dell'agente o lascia che questo risponda a quella persona.",
         "windows_sandbox": "Codex non è riuscito ad avviare alcun isolamento per i suoi comandi su questo computer Windows. Scegli Claude o una chiave API per questo agente, oppure aggiorna il computer a Windows 11 24H2 o successivo, con gli ultimi aggiornamenti.",
         "our_error": "Qualcosa è andato storto da parte nostra e l'attività si è fermata. Richiedilo tra poco.",
         "unknown": "Non riuscita."
@@ -21930,6 +21933,7 @@
       "usage_credits_ended": "Anche i crediti di {{plan}} sono finiti.",
       "usage_wait_canceled": "Annullato. Non partirà quando il limite si rinnova.",
       "usage_wait_archived": "Non partirà: l'agente è stato archiviato.",
+      "usage_wait_failed": "Si è fermato per un errore e non partirà quando il limite si rinnova.",
       "usage_wait_closed_solved": "Non ho risposto: {{name}} se n'è già occupato.",
       "usage_wait_closed_withdrawn": "Non ho risposto: {{name}} ha detto che non serve più.",
       "usage_wait_closed_task_canceled": "Non ho risposto: {{name}} ha annullato l'attività.",

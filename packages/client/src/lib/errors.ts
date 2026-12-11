@@ -1392,7 +1392,8 @@ export function failedRunFix(
   who: { keys: boolean; admin: boolean; owner: boolean },
 ): "useKey" | "changeModel" | "changeAccount" | null {
   if (CHANGE_MODEL_FAILURES.has(code ?? "")) return who.admin || who.owner ? "changeModel" : null;
-  if (code === "run.account_missing") return who.admin || who.owner ? "changeAccount" : null;
+  if (code === "run.account_missing" || code === "run.plan_not_shared")
+    return who.admin || who.owner ? "changeAccount" : null;
   return code && KEY_FAILURES.has(code) && who.keys ? "useKey" : null;
 }
 

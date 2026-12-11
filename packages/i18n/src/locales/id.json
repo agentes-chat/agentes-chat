@@ -2262,7 +2262,7 @@
       },
       "routines": {
         "title": "Rutinitas dan misi",
-        "help": "Saat berhenti, gagal, atau menunggu komputernya"
+        "help": "Saat berhenti, gagal, atau menunggu komputernya, dan peringatan widget"
       },
       "computers": {
         "title": "Komputer",
@@ -3218,6 +3218,7 @@
       "empty_reply": "AI selesai tanpa menulis jawaban",
       "empty_reply_limit": "AI mencapai batas output sebelum menjawab",
       "account_missing": "akun yang dipilih sudah tidak ada di komputer",
+      "plan_not_shared": "akun AI-nya tidak menjawab orang yang bertanya",
       "provider_no_credit": "kredit di {{provider}} habis",
       "provider_invalid_key": "kunci ditolak oleh {{provider}}",
       "credential_unreadable": "kunci yang tersimpan tidak bisa dibuka"
@@ -5064,7 +5065,8 @@
     "line": "Lanjut dengan akun <to/> karena akun <from/> hampir mencapai batasnya",
     "extra": "Lanjut dengan akun <to/> karena akun <from/> akan masuk ke penggunaan tambahan berbayar",
     "busy": "Lanjut dengan akun <to/> karena akun <from/> sudah menjawab percakapan sebanyak yang bisa ditanganinya sekaligus",
-    "signed_out": "Lanjut dengan akun <to/> karena akun <from/> sudah keluar"
+    "signed_out": "Lanjut dengan akun <to/> karena akun <from/> sudah keluar",
+    "not_shared": "Lanjut dengan akun <to/> karena akun <from/> tidak menjawab orang yang bertanya"
   },
   "channelRefs": {
     "list": "Kanal",
@@ -7107,6 +7109,7 @@
         "cli_sandbox": "Program {{brain}} tidak bisa menjalankan sandbox-nya di komputer ini. Pilih AI lain di pengaturan agen.",
         "cli_system": "Program {{brain}} belum berjalan di sistem komputer ini. Pilih AI lain di pengaturan agen.",
         "account_missing": "Akun yang dipilih untuk agen ini sudah tidak ada di komputernya. Pilih akun lain di pengaturan agen, atau tambahkan lagi.",
+        "plan_not_shared": "Akun AI agen tidak menjawab orang yang bertanya. Pilih akun lain di pengaturan agen, atau izinkan akun ini menjawab orang itu.",
         "windows_sandbox": "Codex tidak dapat memulai isolasi apa pun untuk perintahnya di komputer Windows ini. Pilih Claude atau kunci API untuk agen ini, atau perbarui komputer ke Windows 11 24H2 atau yang lebih baru, dengan pembaruan terbarunya.",
         "our_error": "Ada yang salah di pihak kami dan tugasnya berhenti. Minta lagi sebentar lagi.",
         "unknown": "Gagal."
@@ -20597,6 +20600,7 @@
       "usage_credits_ended": "Kredit {{plan}} juga sudah habis.",
       "usage_wait_canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
       "usage_wait_archived": "Tidak akan berjalan: agennya diarsipkan.",
+      "usage_wait_failed": "Berhenti karena galat dan tidak akan berjalan saat batasnya diatur ulang.",
       "usage_wait_closed_solved": "Aku tidak menjawab: {{name}} sudah menanganinya.",
       "usage_wait_closed_withdrawn": "Aku tidak menjawab: {{name}} bilang itu sudah tidak perlu.",
       "usage_wait_closed_task_canceled": "Aku tidak menjawab: {{name}} membatalkan tugasnya.",

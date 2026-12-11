@@ -2414,7 +2414,7 @@
       },
       "routines": {
         "title": "Rutinas y misiones",
-        "help": "Cuando se detienen, fallan o esperan su computadora"
+        "help": "Cuando se detienen, fallan o esperan su computadora, y alertas de widgets"
       },
       "computers": {
         "title": "Computadoras",
@@ -3493,6 +3493,7 @@
       "empty_reply": "la IA terminó sin escribir una respuesta",
       "empty_reply_limit": "la IA llegó a su límite de salida antes de responder",
       "account_missing": "la cuenta elegida ya no está en la computadora",
+      "plan_not_shared": "su cuenta de IA no atiende a quien lo pidió",
       "provider_no_credit": "sin crédito en {{provider}}",
       "provider_invalid_key": "clave rechazada por {{provider}}",
       "credential_unreadable": "la clave guardada no se puede abrir"
@@ -5409,7 +5410,8 @@
     "line": "Siguió con la cuenta <to/> porque la cuenta <from/> está cerca de su límite",
     "extra": "Siguió con la cuenta <to/> porque la cuenta <from/> entraría en el uso extra de pago",
     "busy": "Siguió con la cuenta <to/> porque la cuenta <from/> ya estaba respondiendo todas las conversaciones que puede a la vez",
-    "signed_out": "Siguió con la cuenta <to/> porque se cerró la sesión de la cuenta <from/>"
+    "signed_out": "Siguió con la cuenta <to/> porque se cerró la sesión de la cuenta <from/>",
+    "not_shared": "Siguió con la cuenta <to/> porque la cuenta <from/> no atiende a quien lo pidió"
   },
   "channelRefs": {
     "list": "Canales",
@@ -7624,6 +7626,7 @@
         "cli_sandbox": "El programa {{brain}} no puede iniciar su sandbox en esta computadora. Elige otra IA en la configuración del agente.",
         "cli_system": "El programa {{brain}} todavía no funciona en el sistema de esta computadora. Elige otra IA en la configuración del agente.",
         "account_missing": "La cuenta elegida para este agente ya no está en su computadora. Elige otra en la configuración del agente o agrégala de nuevo.",
+        "plan_not_shared": "La cuenta de IA del agente no atiende a quien lo pidió. Elige otra cuenta en la configuración del agente o deja que esta atienda a esa persona.",
         "windows_sandbox": "Codex no pudo iniciar ningún aislamiento para sus comandos en esta computadora con Windows. Elige Claude o una clave de API para este agente, o actualiza la computadora a Windows 11 24H2 o posterior, con sus últimas actualizaciones.",
         "our_error": "Algo salió mal de nuestro lado y la tarea se detuvo. Pide de nuevo en un rato.",
         "unknown": "Falló."
@@ -21821,6 +21824,7 @@
       "usage_credits_ended": "Los créditos de {{plan}} también se acabaron.",
       "usage_wait_canceled": "Cancelado. No se ejecutará cuando el límite se renueve.",
       "usage_wait_archived": "No se ejecutará: el agente fue archivado.",
+      "usage_wait_failed": "Se detuvo por un error y no se ejecutará cuando el límite se renueve.",
       "usage_wait_closed_solved": "No respondí: {{name}} ya se encargó.",
       "usage_wait_closed_withdrawn": "No respondí: {{name}} dijo que ya no hace falta.",
       "usage_wait_closed_task_canceled": "No respondí: {{name}} canceló la tarea.",

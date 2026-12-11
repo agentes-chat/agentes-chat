@@ -2468,7 +2468,10 @@ export const ptBR = {
       mentions: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
-      routines: { title: "Rotinas e missões", help: "Quando param, falham ou esperam o computador" },
+      routines: {
+        title: "Rotinas e missões",
+        help: "Quando param, falham ou esperam o computador, e alertas de widgets",
+      },
       computers: { title: "Computadores", help: "Um computador entrou ou ficou pronto" },
       reactions: { title: "Reações", help: "Quando reagem a uma mensagem sua" },
     },
@@ -3532,6 +3535,7 @@ export const ptBR = {
       empty_reply: "a IA terminou sem escrever uma resposta",
       empty_reply_limit: "a IA chegou ao limite de saída antes de responder",
       account_missing: "a conta escolhida não está mais no computador",
+      plan_not_shared: "a conta de IA dele não atende quem pediu",
       provider_no_credit: "sem crédito no {{provider}}",
       provider_invalid_key: "chave recusada pelo {{provider}}",
       credential_unreadable: "a chave salva não abre",
@@ -5679,6 +5683,7 @@ export const ptBR = {
     extra: "Seguiu na conta <to/> porque a conta <from/> entraria no uso extra pago",
     busy: "Seguiu na conta <to/> porque a conta <from/> já estava respondendo o máximo de conversas ao mesmo tempo",
     signed_out: "Seguiu na conta <to/> porque o login da conta <from/> acabou",
+    not_shared: "Seguiu na conta <to/> porque a conta <from/> não atende quem pediu",
   },
   channelRefs: {
     list: "Canais",
@@ -8023,6 +8028,8 @@ export const ptBR = {
           "O {{brain}} ainda não roda no sistema deste computador. Escolha outra IA nas configurações do agente.",
         account_missing:
           "A conta escolhida para este agente não está mais no computador dele. Escolha outra nas configurações do agente ou adicione de novo.",
+        plan_not_shared:
+          "A conta de IA do agente não atende quem pediu. Escolha outra conta nas configurações do agente ou deixe esta atender essa pessoa.",
         /** A Codex turn on a Windows computer where no sandbox could hold its commands (runner `windows_sandbox`). */
         windows_sandbox:
           "O Codex não conseguiu isolar os comandos dele neste computador com Windows. Escolha o Claude ou uma chave de API para este agente, ou atualize o computador para o Windows\u00a011\u00a024H2 ou mais novo, com as atualizações em dia.",
@@ -22320,6 +22327,7 @@ export const ptBR = {
       usage_credits_ended: "Os créditos do {{plan}} também acabaram.",
       usage_wait_canceled: "Cancelado. Não vai rodar quando o limite voltar.",
       usage_wait_archived: "Não vai rodar: o agente foi arquivado.",
+      usage_wait_failed: "Parou com um erro e não vai rodar quando o limite voltar.",
       usage_wait_closed_solved: "Não respondi: {{name}} já cuidou disso.",
       usage_wait_closed_withdrawn: "Não respondi: {{name}} disse que não precisa mais.",
       usage_wait_closed_task_canceled: "Não respondi: {{name}} cancelou a tarefa.",

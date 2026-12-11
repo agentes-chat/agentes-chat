@@ -2337,7 +2337,7 @@
       },
       "routines": {
         "title": "Rutinler ve misyonlar",
-        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde"
+        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde ve widget uyarıları"
       },
       "computers": {
         "title": "Bilgisayarlar",
@@ -3356,6 +3356,7 @@
       "empty_reply": "yapay zekâ yanıt yazmadan bitirdi",
       "empty_reply_limit": "yapay zekâ yanıt vermeden çıktı sınırına ulaştı",
       "account_missing": "seçilen hesap artık bilgisayarda değil",
+      "plan_not_shared": "yapay zekâ hesabı soran kişiye yanıt vermiyor",
       "provider_no_credit": "{{provider}} hesabında kredi kalmadı",
       "provider_invalid_key": "anahtar {{provider}} tarafından reddedildi",
       "credential_unreadable": "kayıtlı anahtar açılamıyor"
@@ -5220,7 +5221,8 @@
     "line": "<from/> hesabı sınırına yaklaştığı için <to/> hesabıyla devam etti",
     "extra": "<from/> hesabı ücretli ek kullanıma geçeceği için <to/> hesabıyla devam etti",
     "busy": "<from/> hesabı aynı anda yanıtlayabileceği kadar sohbeti zaten yanıtladığı için <to/> hesabıyla devam etti",
-    "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti"
+    "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti",
+    "not_shared": "<from/> hesabı soran kişiye yanıt vermediği için <to/> hesabıyla devam etti"
   },
   "channelRefs": {
     "list": "Kanallar",
@@ -7354,6 +7356,7 @@
         "cli_sandbox": "{{brain}} programı bu bilgisayarda sandbox'ını başlatamıyor. Ajanın ayarlarından başka bir yapay zekâ seçin.",
         "cli_system": "{{brain}} programı henüz bu bilgisayarın sisteminde çalışmıyor. Ajanın ayarlarından başka bir yapay zekâ seçin.",
         "account_missing": "Bu ajan için seçilen hesap artık bilgisayarında değil. Ajanın ayarlarından başka bir hesap seçin ya da yeniden ekleyin.",
+        "plan_not_shared": "Ajanın yapay zekâ hesabı soran kişiye yanıt vermiyor. Ajanın ayarlarından başka bir hesap seçin ya da bu hesabın o kişiye yanıt vermesine izin verin.",
         "windows_sandbox": "Codex bu Windows bilgisayarda komutları için hiçbir yalıtım başlatamadı. Bu ajan için Claude'u ya da bir API anahtarını seçin veya bilgisayarı en son güncellemeleriyle Windows 11 24H2 ya da daha yeni bir sürüme güncelleyin.",
         "our_error": "Bizim tarafımızda bir şeyler ters gitti ve görev durdu. Birazdan yeniden isteyin.",
         "unknown": "Başarısız oldu."
@@ -21165,6 +21168,7 @@
       "usage_credits_ended": "{{plan}} kredileri de bitti.",
       "usage_wait_canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
       "usage_wait_archived": "Çalışmayacak: ajan arşivlendi.",
+      "usage_wait_failed": "Bir hatayla durdu ve sınır sıfırlanınca çalışmayacak.",
       "usage_wait_closed_solved": "Yanıt vermedim: {{name}} bununla zaten ilgilendi.",
       "usage_wait_closed_withdrawn": "Yanıt vermedim: {{name}} artık gerek olmadığını söyledi.",
       "usage_wait_closed_task_canceled": "Yanıt vermedim: {{name}} görevi iptal etti.",

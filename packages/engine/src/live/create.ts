@@ -1,4 +1,5 @@
 import { serverText } from "@agenteschat/i18n";
+import { spreadsheetFromData } from "@agenteschat/live";
 import type * as Y from "yjs";
 import {
   type ArtifactActor,
@@ -12,7 +13,9 @@ import {
   moveToSharedDrive,
 } from "../artifacts";
 import { ValidationError } from "../errors";
+import { tableWorkbook } from "../office/csv";
 import { lineLocale, personLocale } from "../requester";
+import { originOfActor } from "./access";
 import { liveProblems, newLiveDoc, overLimit } from "./preview";
 
 /**
@@ -76,6 +79,32 @@ export async function createLiveFile(
   } finally {
     doc.destroy();
   }
+}
+
+/**
+ * A table (column names and rows of text) as a live spreadsheet: what an agent saves as a table or a CSV, and an old
+ * table opened as one. One sheet named after the file, its header row bold and frozen.
+ */
+export function createTableSpreadsheet(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  input: {
+    title: string;
+    columns: readonly string[];
+    rows: readonly (readonly string[])[];
+    channelId?: string | null;
+    threadId?: string | null;
+    note?: string;
+    sharing?: FileSharing;
+  },
+): Promise<ArtifactView> {
+  const { columns, rows, ...file } = input;
+  return createLiveFile(deps, actor, orgId, {
+    ...file,
+    kind: "spreadsheet",
+    init: (doc) => spreadsheetFromData(doc, tableWorkbook(input.title, columns, rows), originOfActor(actor)),
+  });
 }
 
 /** The first sheet's name in the language of whoever makes the file: a person's own, else the one behind the run. */

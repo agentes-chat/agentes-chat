@@ -200,13 +200,17 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
     const when = typeof resetsAt === "string" ? usageWhen(t, locale, resetsAt) : "";
     const said = t(`chat.body.${code}`, { ...params, when, defaultValue: body });
     const text = creditsEnded(t, m.usageWait, params.plan, said);
-    // Someone said not to run it, or its agent was archived: the promise above no longer holds.
+    // Someone said not to run it, its agent was archived, or it failed meanwhile: the promise above no longer holds.
     const wait = m.usageWait as { canceled?: unknown; reason?: unknown } | undefined;
     if (wait?.canceled !== true) return text;
     const why =
       wait.reason === "archived"
         ? t("chat.body.usage_wait_archived", { defaultValue: "It won't run: the agent was archived." })
-        : t("chat.body.usage_wait_canceled", { defaultValue: "Canceled. It won't run when the limit is back." });
+        : wait.reason === "failed"
+          ? t("chat.body.usage_wait_failed", {
+              defaultValue: "It stopped on an error and won't run when the limit is back.",
+            })
+          : t("chat.body.usage_wait_canceled", { defaultValue: "Canceled. It won't run when the limit is back." });
     return `${text}\n\n_${why}_`;
   }
   // Long work paused near a limit (ADR 0118): its window in the reader's words.

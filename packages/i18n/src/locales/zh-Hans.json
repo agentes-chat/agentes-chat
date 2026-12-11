@@ -2262,7 +2262,7 @@
       },
       "routines": {
         "title": "例行工作和专项任务",
-        "help": "它们停止、失败或等待电脑时"
+        "help": "它们停止、失败或等待电脑时，以及小组件提醒"
       },
       "computers": {
         "title": "电脑",
@@ -3221,6 +3221,7 @@
       "empty_reply": "AI 没有写回复就结束了",
       "empty_reply_limit": "AI 在回复前达到了输出上限",
       "account_missing": "所选账号已不在电脑上",
+      "plan_not_shared": "它的 AI 账号不回复提问的人",
       "provider_no_credit": "{{provider}} 的余额已用完",
       "provider_invalid_key": "密钥被 {{provider}} 拒绝",
       "credential_unreadable": "保存的密钥无法打开"
@@ -5046,7 +5047,8 @@
     "line": "因 <from/> 账号接近上限，改用 <to/> 账号继续",
     "extra": "因 <from/> 账号将进入付费额外用量，改用 <to/> 账号继续",
     "busy": "<from/> 账号已在同时回复它能承担的最多对话，因此改用 <to/> 账号继续",
-    "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续"
+    "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续",
+    "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续"
   },
   "channelRefs": {
     "list": "频道",
@@ -7117,6 +7119,7 @@
         "cli_sandbox": "程序 {{brain}} 无法在这台电脑上启动它的沙盒。请在智能体设置中选择其他 AI。",
         "cli_system": "程序 {{brain}} 暂时还不能在这台电脑的系统上运行。请在智能体设置中选择其他 AI。",
         "account_missing": "为这个智能体选择的账号已不在它的电脑上。请在智能体设置中选择另一个账号，或重新添加。",
+        "plan_not_shared": "智能体的 AI 账号不回复提问的人。请在智能体设置中选择另一个账号，或允许这个账号回复此人。",
         "windows_sandbox": "Codex 在这台 Windows 电脑上无法为它的命令启动任何隔离。请为这个智能体选择 Claude 或 API 密钥，或把电脑更新到 Windows 11 24H2 或更高版本，并装好最新更新。",
         "our_error": "我们这边出了点问题，任务已停止。请稍后再提一次。",
         "unknown": "失败。"
@@ -20615,6 +20618,7 @@
       "usage_credits_ended": "{{plan}} 的积分也用完了。",
       "usage_wait_canceled": "已取消。限额重置后不会运行。",
       "usage_wait_archived": "不会运行：该智能体已归档。",
+      "usage_wait_failed": "因错误停止，限额重置后不会运行。",
       "usage_wait_closed_solved": "我没有回复：{{name}} 已经处理好了。",
       "usage_wait_closed_withdrawn": "我没有回复：{{name}} 说已经不需要了。",
       "usage_wait_closed_task_canceled": "我没有回复：{{name}} 取消了任务。",

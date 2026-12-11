@@ -28,11 +28,13 @@ import {
   TEXT_ARTIFACT_KINDS,
   tableToCsv,
   updateArtifact,
+  validateContent,
 } from "./artifacts";
 import { deleteFolder, folderByPath, folderPath, pathWithin, updateFolder } from "./drive-folders";
 import { NotFoundError } from "./errors";
 import type { ModelFile } from "./file-reader";
 import { andList, plural } from "./format";
+import { createTableSpreadsheet } from "./live/create";
 import { DRIVE_FILE_ACTION, driveFileDone } from "./lodi-actions/knowledge";
 import { personBehindCall } from "./requester";
 import { replyThreadOf } from "./runs";
@@ -230,7 +232,7 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "create_artifact",
       description:
-        "Save a file people can open in the Drive: a document written in Markdown (reports, plans: a live document people and you then edit together, changed with edit_document), a table, a diff, a Mermaid diagram (org charts, flows) or a self-contained HTML page. Use it for anything longer than a chat message or meant to be kept. Its result says who sees it: tell people that, never more.",
+        "Save a file people can open in the Drive: a document written in Markdown (reports, plans: a live document people and you then edit together, changed with edit_document), a spreadsheet from columns and rows (kind table: a live spreadsheet, changed with edit_spreadsheet; create_spreadsheet also takes formulas and several sheets), a diff, a Mermaid diagram (org charts, flows) or a self-contained HTML page. Use it for anything longer than a chat message or meant to be kept. Its result says who sees it: tell people that, never more.",
       scope: "drive:write",
       inputSchema: {
         type: "object",
@@ -247,6 +249,19 @@ export function createArtifactToolSource(deps: ArtifactDeps): ToolSource {
       async execute(input, ctx) {
         try {
           const kind = input.kind as ArtifactKind;
+          // A table is made as a live spreadsheet: one kind of sheet people and agents edit together.
+          if (kind === "table") {
+            const table = validateContent(contentFrom(kind, input)) as Extract<ArtifactContent, { kind: "table" }>;
+            const a = await createTableSpreadsheet(deps, actorOf(ctx), ctx.orgId, {
+              title: str(input.title),
+              columns: table.columns,
+              rows: table.rows,
+            });
+            return {
+              content: `Saved "${a.title}" (spreadsheet) as artifact ${a.id}, version 1. ${await fileLanded(deps, ctx, a.id, input.shared_drive, input.folder)}`,
+              data: { artifact: { id: a.id, version: a.version, title: a.title } },
+            };
+          }
           const a = await createArtifact(deps, actorOf(ctx), ctx.orgId, {
             title: str(input.title),
             content: contentFrom(kind, input),

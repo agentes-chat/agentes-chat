@@ -2567,7 +2567,10 @@ export const en = {
       mentions: { title: "Mentions and direct messages", help: "When someone calls you or sends you a message" },
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
-      routines: { title: "Routines and missions", help: "When they stop, fail or wait for their computer" },
+      routines: {
+        title: "Routines and missions",
+        help: "When they stop, fail or wait for their computer, and widget alerts",
+      },
       computers: { title: "Computers", help: "A computer joined or is ready" },
       reactions: { title: "Reactions", help: "When someone reacts to a message of yours" },
     },
@@ -3753,6 +3756,7 @@ export const en = {
       empty_reply: "the AI ended without writing a reply",
       empty_reply_limit: "the AI hit its output limit before replying",
       account_missing: "the chosen account isn't on the computer anymore",
+      plan_not_shared: "its AI account doesn't answer the person who asked",
       provider_no_credit: "no credit left at {{provider}}",
       provider_invalid_key: "key refused by {{provider}}",
       credential_unreadable: "the saved key can't be opened",
@@ -5926,6 +5930,7 @@ export const en = {
     extra: "Went on with the <to/> account because the <from/> account would go into paid extra usage",
     busy: "Went on with the <to/> account because the <from/> account was already answering as many conversations as it can at once",
     signed_out: "Went on with the <to/> account because the <from/> account is signed out",
+    not_shared: "Went on with the <to/> account because the <from/> account doesn't answer the person who asked",
   },
   channelRefs: {
     list: "Channels",
@@ -8279,6 +8284,9 @@ export const en = {
           "The {{brain}} program doesn't run on this computer's system yet. Choose another AI in the agent's settings.",
         account_missing:
           "The account chosen for this agent isn't on its computer anymore. Choose another one in the agent's settings, or add it again.",
+        /** Its AI account's "Answer everyone" leaves out the person behind the run, and no other account of the order takes them. */
+        plan_not_shared:
+          "The agent's AI account doesn't answer the person who asked. Choose another account in the agent's settings, or let this one answer them.",
         /** A Codex turn on a Windows computer where no sandbox could hold its commands (runner `windows_sandbox`). */
         windows_sandbox:
           "Codex couldn't start any isolation for its commands on this Windows computer. Choose Claude or an API key for this agent, or update the computer to Windows\u00a011\u00a024H2 or newer, with its latest updates.",
@@ -22773,6 +22781,7 @@ export const en = {
       usage_credits_ended: "The {{plan}} credits ran out too.",
       usage_wait_canceled: "Canceled. It won't run when the limit is back.",
       usage_wait_archived: "It won't run: the agent was archived.",
+      usage_wait_failed: "It stopped on an error and won't run when the limit is back.",
       usage_wait_closed_solved: "I didn't answer: {{name}} already took care of it.",
       usage_wait_closed_withdrawn: "I didn't answer: {{name}} said it's no longer needed.",
       usage_wait_closed_task_canceled: "I didn't answer: {{name}} canceled the task.",

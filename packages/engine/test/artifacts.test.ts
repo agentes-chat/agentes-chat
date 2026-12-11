@@ -41,9 +41,8 @@ afterEach(async () => {
 const DRIVE = ["drive:read", "drive:write"].map((scope) => ({ connectionId: null, scope }));
 const last = (req: ModelRequest) => JSON.stringify(req.messages.at(-1)?.content);
 
-/** The agent writes a report (a table) when asked, and a v2 when asked to fix it. */
-function driveAgent() {
-  let artifactId = "";
+/** The agent writes a report (a table) when asked, and a v2 of `artifactId` (else the file it saved) when asked to fix it. */
+function driveAgent(artifactId = "") {
   return (req: ModelRequest) => {
     const text = last(req);
     const saved = /artifact ([0-9a-f-]{36})/.exec(text);
@@ -94,7 +93,7 @@ const post = (body: string, channelId?: string) =>
 const person = (userId: string) => ({ type: "person" as const, userId });
 
 describe("artifacts made by agents", () => {
-  test("an agent creates a table, updates it to v2, and a person downloads it", async () => {
+  test("an agent's table is a live spreadsheet, in the channel it was asked in", async () => {
     f = await setup({ artifactTools: true, reply: driveAgent() });
     await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
     const events = f.listen(f.general.id);
@@ -102,17 +101,29 @@ describe("artifacts made by agents", () => {
     await drainOutbox(f.db, f.handlers);
 
     const [created] = await f.db.select().from(schema.artifacts);
-    expect(created).toMatchObject({ kind: "table", title: "Relatório de março", currentVersion: 1 });
+    expect(created).toMatchObject({ kind: "spreadsheet", title: "Relatório de março", currentVersion: 1 });
     // Asked in the channel: the file and the reply are in the channel itself.
     expect(created).toMatchObject({ channelId: f.general.id, threadId: null, createdByType: "agent" });
     const reply = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).at(-1);
     expect(reply?.meta.artifacts).toEqual([{ id: created?.id, version: 1, title: "Relatório de março" }]);
     await Bun.sleep(5);
     expect(events.some((e) => e.type === "artifact.created")).toBe(true);
+  });
 
+  test("an agent updates an old table to v2, and a person downloads it", async () => {
+    let oldId = "";
+    f = await setup({ artifactTools: true, reply: (req: ModelRequest) => driveAgent(oldId)(req) });
+    const old = await createArtifact(
+      f.artifactDeps,
+      { type: "agent", agentId: f.agent.id, channelId: f.general.id },
+      f.org.id,
+      { title: "Relatório de março", content: { kind: "table", columns: ["Mês", "Vendas"], rows: [["Março", "10"]] } },
+    );
+    oldId = old.id;
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
     await post("@dev corrige o relatório, vendas foram 12");
     await drainOutbox(f.db, f.handlers);
-    const id = created?.id ?? "";
+    const id = old.id;
     const v2 = await getArtifact(f.artifactDeps, person(f.owner.id), f.org.id, id);
     expect(v2).toMatchObject({ version: 2, shownVersion: 2 });
     expect(v2.content).toEqual({ kind: "table", columns: ["Mês", "Vendas"], rows: [["Março", "12"]] });
