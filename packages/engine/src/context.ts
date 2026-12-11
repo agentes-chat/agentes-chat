@@ -3144,7 +3144,10 @@ const isAnchor = (id: string) => Number.parseInt(id.replace(/-/g, "").slice(-6),
 
 /** Messages at the end of the history always read whole. */
 export const KEEP_WHOLE = 8;
-/** An older message longer than this reads as its start (`OLD_MESSAGE_START`) and the id `expand` reopens it by. */
+/**
+ * An older message (not a person's own) longer than this reads as its start (`OLD_MESSAGE_START`) and the id `expand`
+ * reopens it by.
+ */
 export const LONG_OLD_MESSAGE = 1500;
 const OLD_MESSAGE_START = 600;
 
@@ -3184,8 +3187,9 @@ export function toTurns(
       break;
     }
   }
+  // A person's own words stay whole: their briefs and constraints are what the run answers to, and rarely long.
   history.forEach((m, i) => {
-    if (i < cutBefore && m.id !== currentId) cutIds.add(m.id);
+    if (i < cutBefore && m.id !== currentId && (m.authorType !== "person" || relayedPersonMessage(m))) cutIds.add(m.id);
   });
   for (const m of history) {
     // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9).
