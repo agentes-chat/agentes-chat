@@ -39,7 +39,6 @@ import {
   type EndpointNet,
   editAgent,
   editorsOf,
-  endpointOrgsOf,
   getAgent,
   getAgentBrain,
   getAgentProposal,
@@ -54,6 +53,7 @@ import {
   listsAgentTo,
   listTeamTemplates,
   type Membership,
+  modelListOrgsOf,
   moveAgentToGroup,
   NEW_AGENT_DEFAULTS,
   NotFoundError,
@@ -446,7 +446,7 @@ export function agentRoutes(deps: AppDeps) {
         {
           defaultModel: NEW_AGENT_DEFAULTS.model,
           planModels: learnedPlanModels(),
-          models: (await pickerModels(db, await endpointOrgsOf(db, c.get("user").id))).map(([id, m]) => ({
+          models: (await pickerModels(db, await modelListOrgsOf(db, c.get("user").id))).map(([id, m]) => ({
             id,
             label: m.label,
             provider: m.provider,
