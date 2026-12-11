@@ -149,7 +149,12 @@ export function summary(models: readonly NewModel[]): string {
   return [
     "New models on OpenRouter's public list (`bun scripts/model-catalog.ts`), added with its prices and windows.",
     "Check each against the provider's own model and pricing pages, set `tier`, `recommended`, `efforts` and the",
-    "rest by hand, then mark this ready. A model not to carry goes in `IGNORED` in the script instead.",
+    "rest by hand, then mark this ready. A model not to carry goes in `IGNORED` in the script: closing this pull",
+    "request does not stop its rows from coming back once anything else is new.",
+    "",
+    "Edits pushed here are kept: once this branch has a commit of anyone but the bot, or is marked ready, the daily",
+    "run only comments with what it finds. CI does not start on the bot's pushes: close and reopen this pull request",
+    "(or push a commit) to run the checks before merging.",
     "",
     "| Provider | Id | Name | Input / output per MTok | Window | OpenRouter id |",
     "| --- | --- | --- | --- | --- | --- |",

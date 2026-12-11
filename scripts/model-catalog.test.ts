@@ -41,6 +41,8 @@ const body = {
     listed("anthropic/claude-opus-9.1:extended", NOW - DAY),
     listed("~anthropic/claude-opus-latest", NOW - DAY),
     listed("anthropic/claude-opus-9.1-0101", NOW - DAY),
+    // The id is written into catalog.ts in a comment: parseOpenRouterModels's id shape keeps a line break out.
+    listed("anthropic/claude-opus-9.2\nprocess.exit(1)", NOW - DAY),
     listed("openai/gpt-9-nova", NOW - 10 * DAY),
     listed("openai/gpt-9.1-nova", NOW - 2 * DAY, { overrides: [{ min_prompt_tokens: 272_001, prompt: "0.000006" }] }),
     listed("openai/gpt-9.1-skipped", NOW - 2 * DAY),
