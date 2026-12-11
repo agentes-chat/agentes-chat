@@ -1,8 +1,8 @@
 import type { Dirent } from "node:fs";
-import { lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, realpath, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { ASK_AGAIN, inBrowserProfile, isSecretRead } from "@agenteschat/adapters/command-policy";
+import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-policy";
 import {
   type AgentScope,
   browserSetupOf,
@@ -47,7 +47,7 @@ import { allowedMerge, commandApproval, mergeOf, ownBranches } from "./command-g
 import type { DesktopManager } from "./desktop";
 import { type DesktopSessions, freeMemoryNow, MIN_FREE_BYTES } from "./desktop-session";
 import type { EgressShare } from "./egress-share";
-import { RunnerError, toMachineError } from "./errors";
+import { errnoCode, RunnerError, toMachineError } from "./errors";
 import { MAX_OUTPUT_BYTES, runCommand } from "./exec";
 import { type CacheFill, type CloneSlots, gitSync } from "./git";
 import { isGitInternalPath, touchesGitInternals } from "./git-guard";
@@ -56,9 +56,12 @@ import { missionWorktree } from "./mission-worktree";
 import { permissionOfOutput, screenRefused } from "./os-permissions";
 import {
   agentWorkspace,
+  closedToRead,
   hiddenIn,
+  hiddenPart,
   isAbsoluteRequest,
   isInside,
+  openReal,
   type Resolved,
   resolveForAgent,
   resolveInWorkspace,
@@ -645,9 +648,9 @@ async function refuseSecretFile(ctx: HandlerContext, secrets: Secrets, requested
 }
 
 /**
- * A path named like a key, a token or an env file (`isSecretRead`) inside the folder it was found in, as asked or
- * through its links: the file tools leave it out in every folder, as run_code's commands and Claude Code's own Read
- * refuse it, not only in the agent's home (`hiddenIn`).
+ * A path the file tools keep closed (`closedToRead`: named like a key, a token or an env file, a repository's `.git`,
+ * an account's folder) inside the folder it was found in, as asked or through its links: left out in every folder, as
+ * run_code's commands and Claude Code's own Read refuse it, not only in the agent's home (`hiddenIn`).
  */
 function refuseSecretName(ctx: HandlerContext, target: Resolved, requested: string) {
   const root = target.root ?? ctx.workspaceReal;
@@ -659,10 +662,10 @@ function refuseSecretName(ctx: HandlerContext, target: Resolved, requested: stri
     : isInside(root, path.resolve(typed))
       ? inRoot(path.resolve(typed))
       : path.basename(typed);
-  if (isSecretRead(inRoot(target.abs)) || isSecretRead(asked)) {
+  if (closedToRead(inRoot(target.abs)) || closedToRead(asked)) {
     throw new RunnerError(
       "bad_request",
-      `${requested} is named like a key, a token or an env file, so the file tools leave it out. It stays on this computer.`,
+      `${requested} is where keys, tokens or sign-ins are kept (a key's or an env file's name, a repository's .git, an account's folder), so the file tools leave it out. It stays on this computer.`,
     );
   }
 }
@@ -674,16 +677,27 @@ async function doRead(
 ): Promise<MachineReplies["read"]> {
   const target = await resolveToRead(ctx, requireString(req.path, "path"));
   if (!target.exists) return { base64: null, size: 0 };
-  const st = await stat(target.abs);
-  if (st.isDirectory()) throw new RunnerError("bad_request", `${req.path} is a folder`);
-  if (!st.isFile()) throw new RunnerError("bad_request", `${req.path} is not a regular file`);
-  const limit = Math.min(
-    clampInt(req.maxBytes, 0, MAX_INLINE_FILE_BYTES, MAX_INLINE_FILE_BYTES),
-    MAX_INLINE_FILE_BYTES,
-  );
-  if (st.size > limit) throw new RunnerError("too_large", `The file has ${st.size} bytes (max ${limit})`);
-  const data = await readFile(target.abs);
-  if (data.byteLength > limit) throw new RunnerError("too_large", `The file is larger than ${limit} bytes`);
+  // Checked again right before reading: a part of the path swapped for a link since it was resolved is refused.
+  const file = await openReal(target.abs).catch((err: unknown) => {
+    // Windows opens no folder to read.
+    if (errnoCode(err) === "EISDIR") throw new RunnerError("bad_request", `${req.path} is a folder`);
+    throw err;
+  });
+  let data: Buffer;
+  try {
+    const st = await file.stat();
+    if (st.isDirectory()) throw new RunnerError("bad_request", `${req.path} is a folder`);
+    if (!st.isFile()) throw new RunnerError("bad_request", `${req.path} is not a regular file`);
+    const limit = Math.min(
+      clampInt(req.maxBytes, 0, MAX_INLINE_FILE_BYTES, MAX_INLINE_FILE_BYTES),
+      MAX_INLINE_FILE_BYTES,
+    );
+    if (st.size > limit) throw new RunnerError("too_large", `The file has ${st.size} bytes (max ${limit})`);
+    data = await file.readFile();
+    if (data.byteLength > limit) throw new RunnerError("too_large", `The file is larger than ${limit} bytes`);
+  } finally {
+    await file.close();
+  }
   // A file a command wrote a value into (`env > dump.txt`) goes back to the model like command output: redacted.
   if (secrets) {
     const text = data.toString("utf8");
@@ -734,8 +748,10 @@ async function doList(
   ctx: HandlerContext,
   req: Extract<MachineRequest, { op: "list" }>,
 ): Promise<MachineReplies["list"]> {
-  const target = await resolveToRead(ctx, typeof req.path === "string" ? req.path : "");
+  const requested = typeof req.path === "string" ? req.path : "";
+  const target = await resolveToRead(ctx, requested);
   if (!target.exists) return { entries: [] };
+  refuseSecretName(ctx, target, requested);
   const root = target.root ?? ctx.workspaceReal;
   const st = await stat(target.abs);
   if (!st.isDirectory()) return { entries: [{ path: target.rel, isDir: false, size: st.size }] };
@@ -790,6 +806,12 @@ async function doSearch(
   const target = await resolveToRead(ctx, requested);
   if (!target.exists) throw new RunnerError("not_found", `${requested || "Your folder"} doesn't exist`);
   refuseSecretName(ctx, target, requested);
+  if (hiddenPart(path.relative(target.root ?? ctx.workspaceReal, target.abs))) {
+    throw new RunnerError(
+      "bad_request",
+      `${requested} is hidden, and search_files leaves hidden files and folders out. Read a file there with read_file.`,
+    );
+  }
   // Files that hold the agent's saved secrets, found once: the walk leaves them out.
   const held = new Set<string>();
   for (const file of secrets?.files ?? []) {

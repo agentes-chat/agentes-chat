@@ -1,10 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
 import { MAX_INLINE_FILE_BYTES } from "@agenteschat/adapters/machine-protocol";
+import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import { type HandlerContext, handleRequest, type RequestScope } from "../../runner/handlers";
-import { searchFiles } from "../../runner/search";
+import { openReal } from "../../runner/paths";
+import { globMatch, searchFiles } from "../../runner/search";
 import { errorCode, removeDirs, tempDir } from "./helpers";
 
 const dirs: string[] = [];
@@ -79,8 +81,8 @@ test.skipIf(!posix)(
       ],
       truncated: false,
     });
-    // Named as the start, a hidden folder of the agent's own is searched, as read_file reads it; a secret one never.
-    expect((await search(ctx, { path: path.join(granted, ".hidden") })).hits).toHaveLength(1);
+    // Nothing hidden is searched, named as the start either.
+    expect(await errorCode(() => search(ctx, { path: path.join(granted, ".hidden") }))).toBe("bad_request");
     expect(await errorCode(() => search(ctx, { path: path.join(granted, ".env") }))).toBe("bad_request");
     expect(await errorCode(() => search(ctx, { path: outside }))).toBe("not_allowed");
     expect(await errorCode(() => search(ctx, { path: path.join(granted, "out-dir") }))).toBe("not_allowed");
@@ -165,4 +167,111 @@ test("search: a pattern that backtracks without end is stopped by the budget, no
   });
   expect(found).toEqual({ hits: [], truncated: true });
   expect(Date.now() - started).toBeLessThan(5000);
+});
+
+test.skipIf(!posix)(
+  "a repository's .git and an account's folder are closed to read, list and search alike",
+  async () => {
+    const { ctx, granted } = setup();
+    put(path.join(granted, "repo", ".git", "config"), "[remote]\n\turl = https://u:needle@example.com/r.git\n");
+    put(path.join(granted, "repo", "src", "a.ts"), "needle\n");
+    put(path.join(granted, "accounts", "codex", "acct1", "config.toml"), "needle\n");
+    put(path.join(granted, "src", "accounts", "users", "list.ts"), "needle\n");
+    const at = (p: string) => path.join(granted, ...p.split("/"));
+    const read = (p: string) => handleRequest(ctx, { op: "read", path: p, maxBytes: 1000, agent: AGENT }, scope());
+    const list = (p: string) => handleRequest(ctx, { op: "list", path: p, depth: 1, agent: AGENT }, scope());
+    for (const p of ["repo/.git", "repo/.git/config", "accounts/codex/acct1", "accounts/codex/acct1/config.toml"]) {
+      expect(await errorCode(() => read(at(p)))).toBe("bad_request");
+      expect(await errorCode(() => list(at(p)))).toBe("bad_request");
+      expect(await errorCode(() => search(ctx, { path: at(p) }))).toBe("bad_request");
+    }
+    // The agent's own folder, by relative path.
+    put(path.join(ctx.workspaceReal, "dev-0193aaaa", ".git", "config"), "token\n");
+    expect(await errorCode(() => read(".git/config"))).toBe("bad_request");
+    expect(await errorCode(() => search(ctx, { path: ".git" }))).toBe("bad_request");
+    // A repository's code and a folder of code merely called accounts stay readable.
+    expect((await search(ctx, { path: granted })).hits.map((h) => h.path)).toEqual([
+      `${granted}/repo/src/a.ts`.split(path.sep).join("/"),
+      `${granted}/src/accounts/users/list.ts`.split(path.sep).join("/"),
+    ]);
+  },
+);
+
+test("search: a saved value is redacted from the whole file before matching, over several lines too", async () => {
+  const root = tempDir("search-");
+  dirs.push(root);
+  const key = "MULTI_LINE_SECRET_PART_ONE\nMULTI_LINE_SECRET_PART_TWO";
+  put(path.join(root, "dump.txt"), `-----BEGIN KEY-----\n${key}\n-----END KEY-----\nAPI=abcd1234xyz\n`);
+  const redact = (t: string) =>
+    redactSecrets(t, [
+      { name: "KEY", value: key },
+      { name: "API", value: "abcd1234xyz" },
+    ]);
+  const run = (pattern: string) =>
+    searchFiles({ root, start: { abs: root, rel: "" }, pattern, maxResults: 200, contextLines: 0, redact });
+  expect((await run("MULTI")).hits).toEqual([]);
+  expect((await run("secret:KEY")).hits).toEqual([{ path: "dump.txt", line: 2, text: "[secret:KEY]" }]);
+  // No oracle: a guess at a saved value's start finds nothing, right or wrong.
+  for (const guess of ["API=a", "API=b", "API=abcd1", "API=abcd2"]) expect((await run(guess)).hits).toEqual([]);
+  // Lines are counted in the file as read_file shows it: the two lines of the key are one there.
+  expect((await run("API=")).hits).toEqual([{ path: "dump.txt", line: 4, text: "API=[secret:API]" }]);
+});
+
+test("glob: a pattern of many stars is matched in a blink, as a shell would", async () => {
+  expect(globMatch("*.ts", "a.ts")).toBe(true);
+  expect(globMatch("*.ts", "a.tsx")).toBe(false);
+  expect(globMatch("test_?.py", "test_1.py")).toBe(true);
+  expect(globMatch("a*b*c", "aXXbYYc")).toBe(true);
+  expect(globMatch("a*b*c", "aXXbYY")).toBe(false);
+  expect(globMatch("*", "")).toBe(true);
+  const root = tempDir("search-");
+  dirs.push(root);
+  put(path.join(root, `${"a".repeat(200)}.txt`), "needle\n");
+  const started = Date.now();
+  const found = await searchFiles({
+    root,
+    start: { abs: root, rel: "" },
+    pattern: "needle",
+    glob: `${"*".repeat(99)}z`,
+    maxResults: 10,
+    contextLines: 0,
+  });
+  expect(found).toEqual({ hits: [], truncated: false });
+  expect(Date.now() - started).toBeLessThan(1000);
+});
+
+test.skipIf(!posix)("a file or a folder swapped for a link out after the walk saw it is not read", async () => {
+  const root = tempDir("search-");
+  const outside = tempDir("out-");
+  dirs.push(root, outside);
+  put(path.join(root, "a", "first.txt"), "x\n");
+  put(path.join(root, "a", "second.txt"), "needle\n");
+  put(path.join(root, "b", "c.txt"), "needle\n");
+  put(path.join(outside, "second.txt"), "needle outside\n");
+  put(path.join(outside, "c.txt"), "needle outside\n");
+  let swapped = false;
+  const found = await searchFiles({
+    root,
+    start: { abs: root, rel: "" },
+    pattern: "needle",
+    maxResults: 10,
+    contextLines: 0,
+    // Called for each file right before it is opened: the moment to swap the rest of the tree.
+    skip: () => {
+      if (!swapped) {
+        swapped = true;
+        renameSync(path.join(root, "a"), path.join(root, "a-old"));
+        symlinkSync(outside, path.join(root, "a"));
+        renameSync(path.join(root, "b"), path.join(root, "b-old"));
+        symlinkSync(outside, path.join(root, "b"));
+      }
+      return false;
+    },
+  });
+  expect(found).toEqual({ hits: [], truncated: false });
+  // read_file's own last check: the real path it resolved is no longer its real path.
+  const real = path.join(root, "a-old", "second.txt");
+  renameSync(path.join(root, "a-old"), path.join(root, "a-moved"));
+  symlinkSync(path.join(root, "a-moved"), path.join(root, "a-old"));
+  expect(await errorCode(() => openReal(real))).toBe("outside_workspace");
 });

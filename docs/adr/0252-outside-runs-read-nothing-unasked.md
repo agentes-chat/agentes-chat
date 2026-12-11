@@ -140,15 +140,23 @@ grows into a second command policy that has to stay as tight as the first.
    `read_file`'s at every level and for every run: no card in a webhook's run, a card in a run an app's message
    started, none in a person's run.
 2. **The runner does the search itself** (op `search`, `SEARCH_PROTOCOL` 110; `runner/search.ts`), never through
-   grep or rg, with `read`'s checks on every file it reaches: inside the folder by real path, a link followed only to
-   a file inside it and never into a folder, hidden files and folders below the start left out, `node_modules` left
-   out, files named like a key, a token or an env file (`isSecretRead`) left out, as are files holding the agent's
-   saved secrets, files over 5 MB and binary files. The pattern is matched in a worker thread, ended with the budget,
-   so a pattern that backtracks without end can't freeze the runner. An older runner gets "needs an update" from the
-   server instead of the call.
+   grep or rg, with `read`'s checks on every file it reaches: inside the folder by real path, checked again right
+   before each file is opened and each folder listed (a part swapped for a link since is refused), a link followed
+   only to a file inside it and never into a folder, hidden files and folders left out (a hidden start is refused),
+   `node_modules` left out, what the file tools keep closed (`closedToRead`, point 3) left out, as are files holding
+   the agent's saved secrets, files over 5 MB and binary files. Each file is redacted whole with the agent's saved
+   values before it is split into lines and matched, as `read_file` redacts it: a value over several lines is hidden
+   too, and a pattern never runs on a saved value, so hits can't spell one out piece by piece. The pattern is matched
+   in a worker thread, ended with the budget, so a pattern that backtracks without end can't freeze the runner; the
+   glob on names is matched without a regular expression, for the same reason. An older runner gets "needs an update"
+   from the server instead of the call.
 3. **`read_file` refuses secret names in every folder.** It checked them only in the agent's home; in the agent's
    folder and in a granted folder it read `.env`, `id_ed25519` or `deploy.pem`, which `run_code`'s commands and Claude
    Code's own Read refuse. The runner now refuses a path named so inside the folder it was found in, as asked or
-   through its links, for `read_file`, `upload_file`, `export_file` and `review_media` alike.
+   through its links, for `read_file`, `upload_file`, `export_file` and `review_media` alike. The same closed set
+   (`closedToRead`) also takes a repository's `.git` (a remote's URL in its config can carry a token) and a sign-in's
+   whole account folder (`accounts/<kind>/<id>`), and `list_files` and `search_files` refuse it as a start just as
+   `read_file` refuses it. Other hidden files stay readable by name (`.gitignore`, `.github/…`, a mission's
+   `.agentes/`).
 4. The tool descriptions and a webhook routine's prompt point agents at `read_file`, `list_files` and `search_files`
    for reading code.

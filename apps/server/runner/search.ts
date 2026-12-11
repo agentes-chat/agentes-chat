@@ -1,12 +1,11 @@
 import { type EventEmitter, once } from "node:events";
 import type { Dirent } from "node:fs";
-import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
-import { isSecretRead } from "@agenteschat/adapters/command-policy";
 import { type FileMatch, MAX_INLINE_FILE_BYTES } from "@agenteschat/adapters/machine-protocol";
 import { RunnerError } from "./errors";
-import { isInside } from "./paths";
+import { closedToRead, hiddenPart, isInside, openReal } from "./paths";
 
 /** How long one search may take; past it, what was found so far comes back `truncated`. */
 export const SEARCH_BUDGET_MS = 10_000;
@@ -50,25 +49,39 @@ export interface SearchOptions {
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const globRe = (glob: string) =>
-  new RegExp(
-    `^${glob
-      .split("")
-      .map((c) => (c === "*" ? ".*" : c === "?" ? "." : escapeRe(c)))
-      .join("")}$`,
-  );
-const slashed = (p: string) => p.split(path.sep).join("/");
-const hiddenUnder = (base: string, abs: string) =>
-  path
-    .relative(base, abs)
-    .split(path.sep)
-    .some((part) => part.startsWith("."));
+
+/**
+ * A whole name against shell `*` and `?`, two pointers and no RegExp: a run of stars, translated to `.*.*…`, backtracks
+ * exponentially, and the glob is tried on the runner's own thread, not in the matcher's worker.
+ */
+export function globMatch(glob: string, name: string): boolean {
+  let g = 0;
+  let n = 0;
+  let star = -1;
+  let from = 0;
+  while (n < name.length) {
+    if (g < glob.length && (glob[g] === "?" || glob[g] === name[n])) {
+      g++;
+      n++;
+    } else if (g < glob.length && glob[g] === "*") {
+      star = g++;
+      from = n;
+    } else if (star >= 0) {
+      g = star + 1;
+      n = ++from;
+    } else {
+      return false;
+    }
+  }
+  while (glob[g] === "*") g++;
+  return g === glob.length;
+}
 
 /**
  * `search` (`SEARCH_PROTOCOL`): every file it reaches passes `read`'s checks. It stays inside `root` by real path,
- * follows a link only to a file inside it and never into a folder, and leaves out hidden files and folders below the
- * start, files named like a key, a token or an env file (`isSecretRead`, as run_code's commands and Claude Code's Read
- * refuse them), files over `read`'s limit and binary files.
+ * follows a link only to a file inside it and never into a folder, and leaves out hidden files and folders, what the
+ * file tools keep closed (`closedToRead`: names like a key, a token or an env file, a repository's `.git`, account
+ * folders), files over `read`'s limit and binary files.
  */
 export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]; truncated: boolean }> {
   const source = o.regex ? o.pattern : escapeRe(o.pattern);
@@ -78,7 +91,8 @@ export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]
   } catch (error) {
     throw new RunnerError("bad_request", `The pattern isn't a valid regular expression: ${(error as Error).message}`);
   }
-  const named = o.glob?.trim() ? globRe(o.glob.trim()) : null;
+  const glob = o.glob?.trim();
+  const named = (name: string) => !glob || globMatch(glob, name);
   const deadline = Date.now() + (o.budgetMs ?? SEARCH_BUDGET_MS);
   const hits: FileMatch[] = [];
   let matches = 0;
@@ -101,14 +115,35 @@ export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]
     }
   };
 
+  /** A plain file inside `root` by real path, opened as it is now (a link, or a part of its path swapped since the walk saw it, is checked here, right before reading); null when it is left out. */
+  const readInside = async (abs: string): Promise<Buffer | null> => {
+    const real = await realpath(abs).catch(() => null);
+    if (!real || !isInside(o.root, real) || o.skip?.(real)) return null;
+    const rel = path.relative(o.root, real);
+    if (hiddenPart(rel) || closedToRead(rel)) return null;
+    const file = await openReal(real).catch(() => null);
+    if (!file) return null;
+    try {
+      const st = await file.stat();
+      if (!st.isFile() || st.size > MAX_INLINE_FILE_BYTES) return null;
+      const data = await file.readFile();
+      return data.byteLength > MAX_INLINE_FILE_BYTES || data.subarray(0, BINARY_PROBE).includes(0) ? null : data;
+    } catch {
+      return null;
+    } finally {
+      await file.close();
+    }
+  };
+
   /** False when the search is over (the cap or the budget). */
   const searchFile = async (abs: string, shown: string): Promise<boolean> => {
-    if (o.skip?.(abs)) return true;
-    const st = await stat(abs).catch(() => null);
-    if (!st?.isFile() || st.size > MAX_INLINE_FILE_BYTES) return true;
-    const data = await readFile(abs).catch(() => null);
-    if (!data || data.byteLength > MAX_INLINE_FILE_BYTES || data.subarray(0, BINARY_PROBE).includes(0)) return true;
-    const lines = data.toString("utf8").split(/\r?\n/);
+    const data = await readInside(abs);
+    if (!data) return true;
+    // Redacted whole before it is split or matched: a value over several lines (a PEM key) is hidden too, and a
+    // pattern never runs on a saved value, so hits can't spell one out piece by piece. Lines are counted as read_file
+    // shows the file.
+    const raw = data.toString("utf8");
+    const lines = (o.redact ? o.redact(raw) : raw).split(/\r?\n/);
     const left = o.maxResults - matches;
     const found = await match(lines, left + 1);
     if (found === null) {
@@ -121,8 +156,7 @@ export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]
     for (const i of matched) {
       const last = Math.min(lines.length - 1, i + o.contextLines);
       for (let j = Math.max(shownTo + 1, i - o.contextLines); j <= last; j++) {
-        // Redacted whole before it is cut, so no part of a saved value is left at the cut.
-        const line = o.redact ? o.redact(lines[j] ?? "") : (lines[j] ?? "");
+        const line = lines[j] ?? "";
         hits.push({
           path: shown,
           line: j + 1,
@@ -139,6 +173,8 @@ export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]
   const walk = async (dir: string, rel: string): Promise<boolean> => {
     let items: Dirent[];
     try {
+      // The walk joins real names onto a real start, so a folder whose real path differs was swapped for a link.
+      if ((await realpath(dir)) !== dir) return true;
       items = await readdir(dir, { withFileTypes: true });
     } catch {
       return true; // a folder it can't read: left out
@@ -152,24 +188,16 @@ export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]
       if (item.name.startsWith(".")) continue;
       const abs = path.join(dir, item.name);
       const shown = rel ? `${rel.replace(/\/+$/, "")}/${item.name}` : item.name;
-      if (isSecretRead(slashed(path.relative(o.root, abs)))) continue;
+      if (closedToRead(path.relative(o.root, abs))) continue;
       if (item.isDirectory()) {
         if (SKIPPED_DIRS.has(item.name)) continue;
         if (!(await walk(abs, shown))) return false;
         continue;
       }
-      let real = abs;
-      if (item.isSymbolicLink()) {
-        const target = await realpath(abs).catch(() => null);
-        if (!target || !isInside(o.root, target)) continue;
-        if (hiddenUnder(isInside(o.start.abs, target) ? o.start.abs : o.root, target)) continue;
-        if (isSecretRead(slashed(path.relative(o.root, target)))) continue;
-        real = target;
-      } else if (!item.isFile()) {
-        continue;
-      }
-      if (named && !named.test(item.name)) continue;
-      if (!(await searchFile(real, shown))) return false;
+      // A link is read only when it reaches a plain file inside the folder (`readInside`), never a folder.
+      if (!item.isFile() && !item.isSymbolicLink()) continue;
+      if (!named(item.name)) continue;
+      if (!(await searchFile(abs, shown))) return false;
     }
     return true;
   };
@@ -177,7 +205,7 @@ export async function searchFiles(o: SearchOptions): Promise<{ hits: FileMatch[]
   try {
     const st = await stat(o.start.abs);
     if (st.isDirectory()) await walk(o.start.abs, o.start.rel);
-    else if (!named || named.test(path.basename(o.start.abs))) await searchFile(o.start.abs, o.start.rel);
+    else if (named(path.basename(o.start.abs))) await searchFile(o.start.abs, o.start.rel);
   } finally {
     await worker.terminate();
   }
