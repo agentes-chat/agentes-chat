@@ -2349,8 +2349,7 @@
       "skip": "Atla",
       "sharedBy": "{{name}} bu bağlantıyı paylaştı",
       "waitLead": "Bir yönetici onaylar onaylamaz katılırsınız. Uygulamayı kapatabilirsiniz: size e-postayla haber veririz.",
-      "waitLeadOpen": "Uygulama açıksa, onaylandığı anda kendiliğinden katılırsınız. Kapalıysa e-postayla haber veririz.",
-      "passwordLead": "Şifrenizi girin, hemen katılın."
+      "waitLeadOpen": "Uygulama açıksa, onaylandığı anda kendiliğinden katılırsınız. Kapalıysa e-postayla haber veririz."
     }
   },
   "joinRequests": {

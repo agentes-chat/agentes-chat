@@ -2565,8 +2565,7 @@
       "skip": "Pomiń",
       "sharedBy": "{{name}} udostępnia ten link",
       "waitLead": "Wejdziesz, gdy tylko administrator to zatwierdzi. Możesz zamknąć aplikację: damy ci znać e-mailem.",
-      "waitLeadOpen": "Z otwartą aplikacją wejdziesz od razu po zatwierdzeniu. Gdy jest zamknięta, damy ci znać e-mailem.",
-      "passwordLead": "Twoje hasło i już jesteś w środku."
+      "waitLeadOpen": "Z otwartą aplikacją wejdziesz od razu po zatwierdzeniu. Gdy jest zamknięta, damy ci znać e-mailem."
     }
   },
   "joinRequests": {

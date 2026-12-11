@@ -213,6 +213,10 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-foot {
   margin: 0;
 }
+/* The last link keeps its full stop: never a "." alone on a line. */
+.sk-foot__end {
+  white-space: nowrap;
+}
 @media (max-width: 760px) {
   .sk-list,
   .sk-list:has(.sk-row[data-for]) {
@@ -806,4 +810,20 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
   font-size: 14px;
   line-height: 20px;
   color: var(--ink-muted);
+}
+
+/* A phone: a smaller tile beside the title alone (its capitals at the tile's top); when to use it goes under both, at
+   the page's width (a tile never owns a column of three lines). */
+@media (max-width: 640px) {
+  .sk-one__head > .sk-mark--xl {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-btn);
+  }
+  .sk-one__titles {
+    display: contents;
+  }
+  .sk-one__lines {
+    grid-column: 1 / -1;
+  }
 }

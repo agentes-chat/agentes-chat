@@ -2349,8 +2349,7 @@
       "skip": "Overslaan",
       "sharedBy": "{{name}} heeft deze link gedeeld",
       "waitLead": "Je bent binnen zodra een beheerder je goedkeurt. Je kunt de app sluiten: we laten het je per e-mail weten.",
-      "waitLeadOpen": "Is de app open, dan kom je vanzelf binnen zodra ze je goedkeuren. Is hij dicht, dan laten we het je per e-mail weten.",
-      "passwordLead": "Je wachtwoord, en je bent binnen."
+      "waitLeadOpen": "Is de app open, dan kom je vanzelf binnen zodra ze je goedkeuren. Is hij dicht, dan laten we het je per e-mail weten."
     }
   },
   "joinRequests": {

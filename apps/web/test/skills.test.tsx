@@ -342,7 +342,9 @@ describe("a skill's page", () => {
     const { router } = await page(`/${review.id}`, state, api);
     expect(one().querySelector("h1")?.textContent).toBe("Revisão de PR");
     const body = one().querySelector(".sk-one__body") as HTMLElement;
-    expect(within(body).getByRole("heading", { name: "Revisão de PR" })).toBeTruthy();
+    // Its text's first heading only said its name again, under the page's own title: it isn't shown twice.
+    expect(within(body).queryByRole("heading", { name: "Revisão de PR" })).toBeNull();
+    expect(body.textContent).toContain("Leia o diff inteiro.");
     expect(body.querySelector("pre.code-card__code code")?.textContent).toBe("bun test");
     // Its files, scripts too for who manages it; one an older import only listed isn't one it uses.
     const files = [...one().querySelectorAll(".sk-files__one")].map((f) => f.textContent);
@@ -1028,7 +1030,7 @@ describe("agent skills", () => {
   test("Skills for one agent: what it already knows, and Ensinar for the rest", async () => {
     const { state, api, weekly } = await seeded();
     await page(`?for=${ADA_ID}`, state, api);
-    expect(skillsPage().textContent).toContain("O que a Ada sabe, e o que o time pode ensinar a ela.");
+    expect(skillsPage().textContent).toContain("O que a Ada sabe.");
     expect(within(skillsPage()).getByRole("combobox", { name: "Para" }).textContent).toContain("Ada");
     expect(row("Revisão de PR").textContent).toContain("Já sabe");
     await click(within(row("Relatório semanal")).getByRole("button", { name: "Ensinar" }));

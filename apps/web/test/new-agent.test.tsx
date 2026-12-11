@@ -1585,7 +1585,7 @@ describe("Criar agente: nothing leaves the steps", () => {
     expect(step.textContent).not.toContain("abre Conectores");
     await click(within(step).getByRole("button", { name: "Conectar outro app" }));
     const picker = screen().getByRole("dialog", { name: "Apps da Iris" });
-    expect(picker.textContent).toContain("Um app conectado entra na lista na hora. Os outros você conecta aqui mesmo.");
+    expect(picker.querySelector(".ac-dialog__desc")).toBeNull();
     expect(picker.textContent).toContain("Na lista");
     expect(picker.textContent).not.toContain("cartão");
     expect(within(picker).queryAllByRole("link")).toEqual([]);

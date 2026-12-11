@@ -48,6 +48,20 @@ describe("the screens before the app never leave anyone without a way on", () =>
     expect(reset).not.toContain("onBack=");
     expect(reset).toContain('{pending ? null : <Quiet label={t("mobile.auth.connect.notNow")} onPress={leave} />}');
     expect(reset.match(/label=\{t\("mobile\.reset\.toSignIn"\)\} onPress=\{toSignIn\}/g)?.length).toBe(2);
+    // An expired link says why, as the web's does.
+    expect(reset).toContain('subtitle={t("auth.reset.expiredLead")}');
+  });
+
+  test("the address an invitation is for wraps whole, its mark on the first line, never cut", () => {
+    const parts = src("features/auth/invite-parts.tsx");
+    const locked = parts.slice(
+      parts.indexOf("export function LockedEmail("),
+      parts.indexOf("export function ErrorLine("),
+    );
+    expect(locked).not.toContain("numberOfLines");
+    expect(locked).toContain('<LineIcon variant="subhead" name="lock"');
+    const screen = flat("features/auth/InviteScreen.tsx");
+    expect(screen).toContain('<Text variant="body">{invitation.email}</Text>');
   });
 
   test("the link's three steps keep one sky, each on its own screen", () => {

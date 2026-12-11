@@ -2606,7 +2606,6 @@ export const featureKeysEn = {
       waitLead: "You're in as soon as an admin approves. You can close the app: we'll let you know by email.",
       /** Waiting, said as it happens: open, the app lets you in by itself; closed, the e-mail does. */
       waitLeadOpen: "With the app open, you're in by yourself once they approve. Closed, we'll tell you by email.",
-      passwordLead: "Your password, and you're in.",
     },
   },
   joinRequests: {

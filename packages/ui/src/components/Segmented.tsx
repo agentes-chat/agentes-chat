@@ -3,26 +3,25 @@ import { cx } from "../cx";
 import { useCentreCurrent } from "../hooks/useCentreCurrent";
 import { useScrollEdges } from "../hooks/useScrollEdges";
 import { Button, type ButtonProps } from "./Button";
-import { CountChip } from "./Chip";
 import { useFieldControl } from "./Field";
 
 export interface SegmentedOption<V extends string> {
   value: V;
   label: ReactNode;
-  /** A small neutral count chip after the label (e.g. Missões 1); hidden when 0 or absent. */
+  /** A quiet number after the label (Missions 1), a step darker on the chosen one; hidden when 0 or absent. */
   count?: number;
   /** A small mark before the label (a level's pixel swatch). */
   mark?: ReactNode;
   /** Hover text (e.g. what the option means). */
   title?: string;
-  /** A quiet number after the label, no chip (filters: "Tudo 14"); shown as given, hidden when absent. */
+  /** The same quiet number, shown as given, 0 too (filters: All 14); hidden when absent. */
   hint?: number | string;
   /** This one can't be chosen (the rest can): faded alone, so the chosen one still reads as chosen. */
   disabled?: boolean;
 }
 
 /**
- * A segmented control: one choice of a few, a raised pill slides (spring)
+ * A segmented control: one choice of a few, a plate lifted off the track slides (spring)
  * under the chosen one. Radio semantics (`radiogroup` / `radio`), arrows move.
  * A value no option has (several things that differ) shows no choice, and Tab
  * reaches the first option. Inside a `Field` (with `group`) it takes the field's full width and label.
@@ -127,8 +126,8 @@ export function Segmented<V extends string>({
         >
           {o.mark}
           {o.label}
-          {o.hint != null && o.hint !== "" ? <span className="ac-seg__hint">{o.hint}</span> : null}
-          {o.count ? <CountChip size={size === "sm" ? "sm" : undefined}>{o.count}</CountChip> : null}
+          {o.hint != null && o.hint !== "" ? <span className="ac-seg__count ac-num">{o.hint}</span> : null}
+          {o.count ? <span className="ac-seg__count ac-num">{o.count}</span> : null}
         </button>
       ))}
     </div>

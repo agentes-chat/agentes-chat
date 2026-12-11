@@ -2452,7 +2452,6 @@ export const featureKeysPtBR = {
       waitLead: "Você entra assim que um admin aprovar. Pode fechar o app: avisamos no seu e-mail.",
       /** A espera, dita como acontece: aberto, o app deixa você entrar sozinho; fechado, o e-mail avisa. */
       waitLeadOpen: "Com o app aberto, você entra sozinho quando aprovarem. Fechado, avisamos no seu e-mail.",
-      passwordLead: "Sua senha, e você já entra.",
     },
   },
   joinRequests: {

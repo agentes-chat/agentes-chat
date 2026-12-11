@@ -5810,9 +5810,6 @@
   "invite.join.waitLeadOpen": {
     "value": "With the app open, you're in by yourself once they approve. Closed, we'll tell you by email."
   },
-  "invite.join.passwordLead": {
-    "value": "Your password, and you're in."
-  },
   "joinRequests.share": {
     "value": "Share the link"
   },

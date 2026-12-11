@@ -187,7 +187,9 @@ describe("the wiki", () => {
     // One column: what is around the page comes after its text, no side column.
     expect(screen().queryByRole("complementary", { name: "Sobre a página" })).toBeNull();
     const aside = screen().getByRole("region", { name: "Sobre a página" });
-    expect(aside.textContent).toContain("por Ada, a pedido de Walter");
+    // Its one version names who made it and for whom: no second "por Ada" line under it.
+    expect(aside.textContent).toContain("Ada a pedido de Walter");
+    expect(aside.textContent).not.toContain("por Ada, a pedido de Walter");
     expect(within(aside).getByRole("region", { name: "Agentes que usam esta página" }).textContent).toContain(
       "Nenhum agente consultou ainda",
     );

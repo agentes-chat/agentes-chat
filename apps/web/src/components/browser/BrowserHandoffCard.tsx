@@ -114,12 +114,14 @@ export function BrowserHandoffCard({ handoff }: { handoff: BrowserHandoff }) {
           status === "done"
             ? current.controllerUserId === me.user.id
               ? t(onDesktop ? "desktop.card.doneByYou" : "browser.card.doneByYou", { time, ...g, agent: name })
-              : t(onDesktop ? "desktop.card.doneBy" : "browser.card.doneBy", {
-                  ...g,
-                  time,
-                  agent: name,
-                  name: helper ?? "",
-                })
+              : helper
+                ? t(onDesktop ? "desktop.card.doneBy" : "browser.card.doneBy", {
+                    ...g,
+                    time,
+                    agent: name,
+                    name: helper,
+                  })
+                : t(onDesktop ? "desktop.card.doneAt" : "browser.card.doneAt", { ...g, time, agent: name })
             : status === "failed"
               ? t("browser.card.failed")
               : status === "cancelled"
@@ -157,7 +159,6 @@ export function BrowserHandoffCard({ handoff }: { handoff: BrowserHandoff }) {
             </RequestTile>
           ),
           title: onDesktop ? t("desktop.card.where", g) : t("browser.card.where", g),
-          detail: agent?.handle ? `@${agent.handle}` : undefined,
           ...(waiting ? { more: t("ask.seeScreen") } : {}),
         }}
         open={!opensDesktop && showBrowser}

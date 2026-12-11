@@ -48,6 +48,7 @@ import {
   SKILL_UPDATE_TOAST,
   type SkillText,
   searchRepos,
+  skillBodyToRead,
   skillChangedMeanwhile,
   skillPendingViews,
   skillPickOf,
@@ -545,7 +546,7 @@ export function SkillScreen({ id }: { id: string }) {
               {manages ? <Gap /> : null}
               <GroupedList>
                 <View style={styles.page}>
-                  <MessageText body={s.body} />
+                  <MessageText body={skillBodyToRead(s.body, s.name)} />
                 </View>
               </GroupedList>
             </>

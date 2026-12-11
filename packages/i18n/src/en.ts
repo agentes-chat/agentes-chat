@@ -581,14 +581,14 @@ export const en = {
       server: "You look after the server and Postgres",
       care: "Updates and backups are yours",
       off: "The agents stop when it's off",
-      license: "Free forever, AGPL license",
+      license: "AGPL license",
       continue: "Continue on my server",
       address: "Server address",
       connect: "Connect",
       invalid: "That isn't an address. Write it as in the browser, for example agentes.example.com.",
       unreachable: "We didn't find agentes.chat at {{host}}. Check the address and that the server is on.",
       none: "Don't have one yet?",
-      noneLink: "See how to get yours, free",
+      noneLink: "See how to get one",
     },
     get: {
       title: "Get your own server",
@@ -763,7 +763,7 @@ export const en = {
       confirmYes: "Yes, sign the app in",
       confirmNo: "This wasn't me",
       done: "All set.",
-      doneLead: "You're signed in to the agentes app. You can close this tab.",
+      doneLead: "You're signed in to the agentes.chat app. You can close this tab.",
       /** Under "All set." once the browser hands the person back to the desktop app (and alone after a connector's sign-in). */
       back: "Going back to the app.",
       /** The button that opens the desktop app when the browser didn't, or the person dismissed its question. */
@@ -771,8 +771,8 @@ export const en = {
       expired: "This request expired.",
       expiredLead: "Go back to the app and choose {{provider}} again.",
       handover: "Signing in with your account from the other device…",
-      handoverFailed: "The code expired or was already used.",
-      handoverFailedLead: "Sign in with your email, or show a new code on the other device.",
+      handoverFailed: "This code no longer works.",
+      handoverFailedLead: "Sign in here, or show a new code on the other device.",
       /** The handover page gave up: `service` is GitHub, or `signInService` for a sign-in alone. */
       notFinished: "{{service}} didn't finish",
       signInService: "Sign-in",
@@ -823,6 +823,8 @@ export const en = {
       done: "New password saved.",
       doneLead: "Your other sessions were signed out.",
       expired: "This link expired.",
+      /** Why, under it: a reset link works once and for an hour (the server's `resetPasswordTokenExpiresIn`). */
+      expiredLead: "Each link works once, for an hour.",
       askAgain: "Ask for another link",
     },
     owner: {
@@ -853,6 +855,7 @@ export const en = {
     askNewFailed:
       "We couldn't ask from here. Someone may have cancelled this link or sent a newer invitation. Look for the latest invitation email, or ask whoever invited you.",
     // The invitation's page, in the sign-in's language: the workspace on top, its first agent asking (ADR 0090).
+    /** Under the workspace's name, for an invitation link: who shared it. */
     from: "Invited by {{name}}",
     crew_one: "{{names}} works there",
     crew_other: "{{names}} work there",
@@ -862,27 +865,26 @@ export const en = {
     hello: "Hi. {{name}} invited you to {{org}}.",
     helloNoName: "Hi. {{org}} invited you.",
     /** The roles the invitation gives (ADR 0184), as the email names them. */
-    helloAs: "Hi. {{name}} invited you to {{org}}, as {{roles}}.",
+    /** The page's header names the workspace, so the titles with roles leave it out. */
+    helloAs: "Hi. {{name}} invited you, as {{roles}}.",
     helloAsNoName: "Hi. {{org}} invited you, as {{roles}}.",
     nameLead: "First: what does the team call you?",
     newPasswordLead: "You'll use it to get into {{org}} now and every time after.",
     enter: "Join {{org}}",
     calledYou: "{{name}} invited you to {{org}}.",
     calledYouNoName: "{{org}} invited you.",
-    calledYouAs: "{{name}} invited you to {{org}}, as {{roles}}.",
+    calledYouAs: "{{name}} invited you, as {{roles}}.",
     calledYouAsNoName: "{{org}} invited you, as {{roles}}.",
-    signedInLead: "You're signed in as {{email}}. Just join.",
-    passwordLead: "{{name}} invited you to {{org}}. Your password, and you're in.",
-    passwordLeadNoName: "{{org}} invited you. Your password, and you're in.",
-    socialLead: "Your account signs in with {{providers}}. Continue here.",
-    otherTitle: "This invitation is for {{email}}.",
-    otherLead: "You're signed in as {{other}}. Sign in with the invited email and you'll land in {{org}}.",
+    signedInLead: "You're signed in as {{email}}.",
+    passwordLead: "Enter your password to join.",
+    socialLead: "Your account signs in with {{providers}}.",
+    otherTitle: "This invitation is for another email.",
     switch: "Sign in as {{email}}",
     fullTitle: "{{org}} has no seat left right now.",
     fullLead:
       "Your invitation still works. Ask whoever invited you to open a seat, and you join through this same link.",
     usedTitle: "You're already in {{org}}.",
-    usedLead: "This invitation was used on {{date}}. Just open it.",
+    usedLead: "This invitation was used on {{date}}.",
     open: "Open {{org}}",
     expiredOn: "This invitation expired on {{date}}.",
     expiredAsk: "{{name}} can send another. Shall I ask?",
@@ -909,9 +911,6 @@ export const en = {
     enterPersonal: "Join",
     calledYouPersonal: "{{name}} invited you in.",
     calledYouNoNamePersonal: "You were invited to a personal workspace.",
-    passwordLeadPersonal: "{{name}} invited you. Your password, and you're in.",
-    passwordLeadNoNamePersonal: "You were invited. Your password, and you're in.",
-    otherLeadPersonal: "You're signed in as {{other}}. Sign in with the invited email to get in.",
     fullTitlePersonal: "This workspace has no seat left right now.",
     enteringPersonal: "Joining",
     usedTitlePersonal: "You're already in.",
@@ -1073,9 +1072,7 @@ export const en = {
         later: "Connect later",
         /** "Connect later" asks first: without an AI the first delivery doesn't happen. */
         skipTitle: "Continue without an AI?",
-        skipText: "Without an AI, {{name}} doesn't make the first delivery or answer. He waits until you connect one.",
-        skipText_female:
-          "Without an AI, {{name}} doesn't make the first delivery or answer. She waits until you connect one.",
+        skipText: "Without an AI, {{name}} doesn't answer or make the first delivery.",
         skipGo: "Continue without AI",
         connectNow: "Connect now",
       },
@@ -1949,9 +1946,7 @@ export const en = {
       /** The button's dialog: what the person already uses, in two groups. */
       startTitle: "Start from what you already use",
       startAi: "Your AI",
-      startAiLine: "Suggests the first agent from what you already do",
       startApps: "Agents from another app",
-      startAppsLine: "Brings the agents with their instructions and routines",
       /** The last row of each group: every other AI (the ask flow's own row), every other app (the import's list). */
       startMoreAi: "Another AI",
       startMoreApp: "Another app",
@@ -2006,8 +2001,7 @@ export const en = {
           role: "Marketing",
           heading: "{{name}}, for marketing",
           does: "Finds what people say about {{org}} online and brings what needs an answer.",
-          connect: "He starts with the web already. Connect to go further",
-          connect_female: "She starts with the web already. Connect to go further",
+          connect: "Connect where you post",
           today: "what people say about {{org}} online",
           working: "{{name}} is looking for what people say about {{org}}",
           instructions:
@@ -2221,16 +2215,15 @@ export const en = {
      * in. `{{org}}`: the workspace's name. `{{first}}`: the person's first name.
      */
     member: {
-      title: "Welcome to {{org}}, {{first}}",
-      titleNoName: "Welcome to {{org}}",
-      titlePersonal: "Welcome, {{first}}",
-      titleNoNamePersonal: "Welcome",
-      /** What people do here, under the team. */
-      intro: "Here, each person brings the agent that solves a problem of theirs.",
+      title: "Welcome, {{first}}",
+      titleNoName: "Welcome",
+      /** What people do here, under the team: the only place the workspace's name shows. */
+      intro: "At {{org}}, everyone brings an agent for a problem of their own.",
+      introPersonal: "Here, everyone brings an agent for a problem of their own.",
       /** Without the permission to create agents: one line, then the way into the workspace. */
-      noPermission: "To create your agent, ask an admin for the permission to create agents.",
-      enter: "Open {{org}}",
-      enterPersonal: "Open the workspace",
+      noPermission: "Ask an admin to let you create agents.",
+      /** The workspace's name is the intro's: the button says what it does at any length. */
+      enter: "Open the workspace",
       /** The way into the workspace with no agent of theirs yet, beside the logo. */
       later: "Not now, open {{org}}",
       laterPersonal: "Not now, open the workspace",
@@ -9328,8 +9321,6 @@ export const en = {
     picker: {
       title: "{{name}}'s apps",
       titleBlank: "The agent's apps",
-      lead: "A connected app goes on the card at once. Connect any other right here.",
-      leadList: "A connected app goes on the list at once. Connect any other right here.",
       suggested: "Suggested for {{name}}",
       suggestedBlank: "Suggested",
       use: "Use",
@@ -12648,7 +12639,7 @@ export const en = {
     /** The Skills page (its own page, the sidebar's "Skills"). */
     page: {
       meta: "What {{org}}'s team knows how to do.",
-      metaFor: "What {{name}} knows, and what the team can teach them.",
+      metaFor: "What {{name}} knows.",
       for: "For",
       forEveryone: "All agents",
       teachNew: "Teach something new",
@@ -13815,7 +13806,7 @@ export const en = {
       resize: "List width",
       /** Beside a local project's name in the list. */
       local: "on the computer",
-      empty: "The sessions you open, or are called into, show here.",
+      empty: "Sessions you start or join show up here.",
     },
     home: {
       /** The home's title, under the agent in cubes (the mode's name, the same in every language). */
@@ -13835,7 +13826,6 @@ export const en = {
       /** A name with no owner: a new project only on the agent's computer, no remote. */
       newLocal: "New project on the computer: {{name}}",
       useRepo: "Use {{repo}}",
-      repoNote: "A name with no owner starts a project on the agent's computer only, with no remote repository.",
       hint: "@ calls someone into the session",
       start: "Start",
     },
@@ -13846,10 +13836,9 @@ export const en = {
       more: "More",
       openPr: "Open PR #{{number}}",
       close: "Close the session",
-      closeHint: "It leaves the list: the worktree goes, the branch stays",
+      closeHint: "Removes the worktree, keeps the branch",
       /** Under Close the session in the session's ⋯ menu, where the computer keeps uncommitted work (ADR 0215 §17). */
-      closeHintKeeps:
-        "It leaves the list: the worktree goes, the branch stays, and what isn't committed is kept on the computer",
+      closeHintKeeps: "Removes the worktree, keeps the branch and what isn't committed",
       /** Asked before closing the session while open files have changes not saved. */
       closeDirtyTitle: "Close the session without saving?",
       closeDirty_one: "{{count}} open file has changes you didn't save. They're lost when it closes.",
@@ -14694,7 +14683,7 @@ export const en = {
     deleteText:
       "It goes to the wiki's trash for 30 days, and you can restore it from there. Meanwhile, links to it become “page to create”.",
     deleted: "{{title}} moved to the trash.",
-    noBacklinksHint: "No page links here yet. Write [[{{title}}]] in another one.",
+    noBacklinksHint: "No page links here yet.",
     allVersions: "See all {{count}} versions",
     historyText: "Every save is a version, with who made it and who asked for it.",
     pickVersion: "Pick a version to see what changed.",
@@ -14708,7 +14697,7 @@ export const en = {
       week_other: "{{count}} uses this week",
       last: "{{name}} used it {{when}}",
       lastIn: "{{name}} used it {{when}}, answering in #{{channel}}",
-      none: "No agent has used it yet. It goes into answers when someone asks about the subject.",
+      none: "No agent has used it yet.",
     },
     editedWhen: "edited {{when}}",
     access: {
@@ -15672,7 +15661,7 @@ export const en = {
     path: "Folder path",
     up: "Up one level",
     folderEmptyTitle: "This folder is empty",
-    folderEmptyText: "Drop files here, or upload them. Dragging a file onto a folder moves it.",
+    folderEmptyText: "Drop files here, or upload them.",
     folderEmptyViewer: "Files put in this folder show up here.",
     move: "Move",
     moveToMenu: "Move to",
@@ -19460,7 +19449,7 @@ export const en = {
       removeAll: "Remove for everyone",
       removeAgent: "Only for {{name}}",
       removeTitle: "Remove {{folder}}?",
-      removeText: "No agent uses this folder on this computer anymore. To allow it again, only on the computer itself.",
+      removeText: "No agent here can use this folder anymore. Only the computer itself can allow it again.",
       removeAgentTitle: "Take {{folder}} away from {{name}}?",
       removeAgentText: "{{name}} stops using this folder. The other agents keep it.",
       remove: "Remove",
@@ -19916,7 +19905,6 @@ export const en = {
       step1: "Get the agentes.chat app on it:",
       step2: "Open it and sign in as yourself.",
       step3: "Click Allow when it asks to let {{org}}'s agents use it.",
-      shows: "It shows up here by itself, only for you until you share it.",
       waiting: "Waiting for a computer of yours…",
       connected: "Connected: {{name}}",
       orLine: "Or paste one line in its terminal",
@@ -23538,6 +23526,8 @@ export const en = {
       continue: "Continue",
       doneBy: "Done by {{name}} at {{time}}. {{agent}} read the page again and went on.",
       doneByYou: "Done by you at {{time}}. {{agent}} read the page again and went on.",
+      /** Done by someone the screen can't name (no longer in the workspace, or the agent itself). */
+      doneAt: "Done at {{time}}. {{agent}} read the page again and went on.",
       failed: "Didn't work.",
       expired: "Nobody opened it in time. {{name}} stopped and said so.",
       cancelled: "Request cancelled.",
@@ -24282,6 +24272,8 @@ export const en = {
       where: "On {{name}}'s screen",
       doneBy: "Done by {{name}} at {{time}}. {{agent}} looked at the screen again and went on.",
       doneByYou: "Done by you at {{time}}. {{agent}} looked at the screen again and went on.",
+      /** Done by someone the screen can't name (no longer in the workspace, or the agent itself). */
+      doneAt: "Done at {{time}}. {{agent}} looked at the screen again and went on.",
     },
     /** What the agent did on its desktop, on its message after the run (ADR 0062); the rest is the browser card's. */
     after: {
@@ -24936,7 +24928,6 @@ export const en = {
       how: "How it updates",
       next: "{{name}}'s routine · next {{when}}",
       noRoutine: "Doesn't update by itself",
-      askAnytime: "You can ask for an update in the menu",
       editRoutine: "Edit routine",
       changeAlert: "Change",
       reads: "What {{name}} reads to build it",
@@ -25031,11 +25022,9 @@ export const en = {
     onHomeDone: "Home now shows this dashboard",
     groups: {
       workspace: "Workspace",
-      workspaceHint: "everyone sees",
       roles: "Your roles",
       rolesHint: "you're in {{roles}}",
       mine: "Only yours",
-      mineHint: "nobody else sees",
     },
     audience: {
       label: "Who sees",
@@ -25179,8 +25168,7 @@ export const en = {
       testFirst: "Test it first to see the real result",
       titleField: "Title",
       titlePlaceholder: "Title · {{name}} suggests one on the test",
-      cardSubtitle:
-        "Write on the card what you want to see. Its parts change who looks after it, when it updates, the alert and its size.",
+      cardSubtitle: "Write on the card what you want to see.",
       pinTitle: "Pin a block from the chat",
       pinSubtitle: "The card comes from the chat. You choose its title and whether it is redone.",
       pickFromChat: "Choose a block an agent already sent:",
@@ -25198,7 +25186,6 @@ export const en = {
       stop: "Stop",
       stillWorking: "Still working. Real data can take a minute or two.",
       failedTitle: "{{name}} couldn't build it",
-      staleHint: "Test again to see how it looks.",
       whoButton: "Who looks after it: {{name}}",
       whoHint: "Whoever looks after it builds the widget from what it reads through its connectors.",
       alert: "Alert",
@@ -25851,9 +25838,8 @@ export const en = {
       wiki: {
         title: "The wiki is {{org}}'s documentation",
         titlePersonal: "The wiki keeps what matters",
-        text: "The company's shared documentation: processes, prices, how to talk to customers. The agents read it before they answer and write to it when they learn something new.",
-        textPersonal:
-          "Your notes in one place: bills, documents, how you like things done. Your agents read them before they answer and write when they learn something new.",
+        text: "The agents read it before they answer, and add what they learn.",
+        textPersonal: "Your notes in one place. Your agents read them before they answer, and add what they learn.",
         /** The picture's pages: one being written in front, two behind it. Sample titles. */
         pages: { left: "Prices", right: "What {{org}} does", front: "Customer service" },
         pagesPersonal: { left: "Documents", right: "About me", front: "Household bills" },
@@ -25900,8 +25886,7 @@ export const en = {
         left_one: "Just one thing left.",
         left_other: "{{count}} things left.",
         /** The same list stays on the right hand's card, in the person's conversation with it. `{{name}}`: its name. */
-        later:
-          "If you leave it for later, this list stays in your conversation with {{name}}, for you to finish whenever you like.",
+        later: "This list stays in your conversation with {{name}}.",
         none: "Everything is in place. Now just talk to the team.",
         nonePersonal: "Everything is in place. Now just talk to your agents.",
         /** Someone who doesn't own the workspace, their own first agent with no AI yet. `{{name}}`: the agent's name. */
@@ -26094,7 +26079,7 @@ export const en = {
         slides: "Presentation fonts",
         document: "Document fonts",
       },
-      fileFontsNote: "They apply to the whole file. A text with a font of its own keeps it.",
+      fileFontsNote: "For the whole file. Text with its own font keeps it.",
       headingFont: "Heading font",
       bodyFont: "Text font",
       bring: "Bring a font from the Drive",
@@ -26521,7 +26506,6 @@ export const en = {
       spreadsheetHint: "Numbers and formulas, as a team",
       slidesHint: "Slides to show",
       canvasHint: "Images, notes and loose ideas",
-      documentHint: "Text written together",
       /** The name a new file starts with, selected so the person types its own. */
       untitled: {
         spreadsheet: "Untitled spreadsheet",
@@ -26993,8 +26977,6 @@ export const en = {
         title: "Blank canvas",
         text: "Drag images here, add notes or ask an agent for images in the conversation.",
         readOnly: "Nothing on this canvas yet.",
-        note: "New note",
-        upload: "Upload an image",
       },
       /** What a shape's text box says while it is empty, and its name for screen readers. */
       placeholders: {

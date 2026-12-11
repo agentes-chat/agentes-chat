@@ -513,28 +513,16 @@
   list-style: none;
 }
 .nac-pick__row {
-  gap: 12px;
-  min-height: 52px;
   padding-block: var(--action-clear);
   border-top: 1px solid var(--line);
 }
 .nac-pick__row:first-child {
   border-top: 0;
 }
-.nac-pick__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.nac-pick__text b {
-  font-weight: 600;
-}
-.nac-pick__text small {
-  overflow: hidden;
+/* What the app reaches, whole: under the name's line, never cut. */
+.nac-pick__desc {
   color: var(--ink-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 .nac-pick__on {
   gap: 6px;

@@ -7016,27 +7016,22 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 }
 
 /*
- * Segmented control with the sliding pill. The track is a control of the ruler (40, or 32 small); items sit
- * 4px inside (3px small) with concentric corners (outer radius − inset).
+ * Segmented control with the sliding plate. The track is a control of the ruler (40, or 32 small); items sit
+ * 4px inside (3px small) with concentric corners (outer radius − inset). The chosen one is a loose plate on the track:
+ * no edge on either, the plate lifted by a short shadow (below).
  */
 .ac-seg {
   --seg-h: var(--control-h-md);
   --seg-r: var(--control-r-md);
   --seg-in: 4px;
-  /* The chosen plate's edge, 3:1 against the track in both themes: the choice shows without reading the words. Drawn
-     on the plate's own edge, so the track's inset stays whole around it and no second border shows. */
-  --seg-plate-ring: inset 0 0 0 1px color-mix(in srgb, var(--ink) 50%, transparent);
   position: relative;
   display: inline-flex;
   box-sizing: border-box;
   height: var(--seg-h);
   padding: var(--seg-in);
   border-radius: var(--seg-r);
-  /* Stands off any surface (the page's own tone included): a darker track with a hairline. */
-  background: color-mix(in srgb, var(--ink) 8%, var(--bg));
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  /* A tint of ink over whatever it sits on (the page, a card, a dialog), so it stands off each of them the same. */
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   /* Its choices' own width, also in a column that stretches its children (a dialog's body, a page): only a form's
      choice fills its column, below. Never wider than its place: a long list scrolls sideways (the pill with it). */
   width: fit-content;
@@ -7216,7 +7211,6 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
-/* A count inside a segment ("Missões 1"): neutral chip, the segment grows to fit. */
 /* The count chip (CountChip): one look for every neutral count. */
 .ac-countchip {
   --count-h: 18px;
@@ -7240,14 +7234,14 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   background: var(--ink);
   color: var(--bg);
 }
-/* On the track the chip needs its own tone; on the raised pill the usual sunken one. */
-.ac-seg__item .ac-countchip {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: var(--ink2);
+/* A count inside a segment (Missions 1, a segmented tab's too): a quiet number after the words, no chip; a step darker
+   on the chosen one. */
+.ac-seg__count,
+.ac-seg__item .ac-tab__count {
+  color: var(--faint);
 }
-.ac-seg__item[data-on] .ac-countchip {
-  background: var(--sunken);
-  color: var(--ink2);
+.ac-seg__item[data-on] :is(.ac-seg__count, .ac-tab__count) {
+  color: var(--muted);
 }
 .ac-seg--sm {
   --seg-h: var(--control-h-sm);
@@ -7260,12 +7254,6 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 }
 .ac-seg__item[data-on] {
   color: var(--ink);
-}
-.ac-seg__hint {
-  margin-left: 6px;
-  font-weight: 500;
-  font-size: 12px;
-  color: var(--muted);
 }
 html:not([data-pointer]) .ac-seg__item:focus-visible {
   outline: none;
@@ -7289,26 +7277,32 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   transform: translateX(var(--x));
   border-radius: calc(var(--seg-r) - var(--seg-in));
   background: var(--raised);
-  /* A ring and a drop of its own: on a white card the raised tone alone is too close to the track's. */
+  /* Lifted, not outlined: a half-pixel edge of shadow and a short drop, so the plate reads off the track on its own. */
   box-shadow:
-    var(--seg-plate-ring),
-    0 1px 2px rgba(23, 23, 22, 0.12),
-    var(--top);
+    0 0 0 0.5px rgba(23, 23, 22, 0.14),
+    0 1px 2px rgba(23, 23, 22, 0.1),
+    0 3px 8px -3px rgba(23, 23, 22, 0.12);
+}
+/* A new choice slides the plate over (the first place is taken at once: the plate appears there). */
+@media (prefers-reduced-motion: no-preference) {
+  .ac-seg__pill {
+    transition:
+      transform 0.34s var(--spring),
+      width 0.34s var(--spring);
+  }
 }
 /*
- * Dark: the raised tone and the track were the same near-black, so the chosen segment vanished. The track
- * sinks below the page and the pill lifts above it.
+ * Dark: the track is a lighter tint of ink over the surface and the plate a step lighter again, with a line of light
+ * on its top edge: a shadow alone doesn't show on near-black.
  */
 [data-theme="dark"] .ac-seg {
-  background: color-mix(in srgb, #000 35%, var(--bg));
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 [data-theme="dark"] .ac-seg__pill {
-  background: color-mix(in srgb, var(--ink) 13%, var(--raised));
+  background: color-mix(in srgb, var(--ink) 20%, var(--raised));
   box-shadow:
-    var(--seg-plate-ring),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    var(--top);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 /* Tool review pixels: swatch, subject strip, proportion bar, marks. */

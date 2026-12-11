@@ -2453,8 +2453,7 @@
       "skip": "Salta",
       "sharedBy": "{{name}} ha condiviso questo link",
       "waitLead": "Entri appena un admin approva. Puoi chiudere l'app: ti avvisiamo via email.",
-      "waitLeadOpen": "Con l'app aperta, entri in automatico appena approvano. Se è chiusa, ti avvisiamo via email.",
-      "passwordLead": "La tua password, ed entri."
+      "waitLeadOpen": "Con l'app aperta, entri in automatico appena approvano. Se è chiusa, ti avvisiamo via email."
     }
   },
   "joinRequests": {

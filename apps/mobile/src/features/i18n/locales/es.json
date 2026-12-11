@@ -2453,8 +2453,7 @@
       "skip": "Omitir",
       "sharedBy": "{{name}} compartió este enlace",
       "waitLead": "Entras en cuanto un admin te apruebe. Puedes cerrar la app: te avisamos por correo.",
-      "waitLeadOpen": "Con la app abierta, entras automáticamente cuando te aprueben. Si está cerrada, te avisamos por correo.",
-      "passwordLead": "Tu contraseña y listo, ya entras."
+      "waitLeadOpen": "Con la app abierta, entras automáticamente cuando te aprueben. Si está cerrada, te avisamos por correo."
     }
   },
   "joinRequests": {

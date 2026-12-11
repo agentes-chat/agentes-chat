@@ -2349,8 +2349,7 @@
       "skip": "Überspringen",
       "sharedBy": "{{name}} hat diesen Link geteilt",
       "waitLead": "Du bist drin, sobald ein Admin zustimmt. Du kannst die App schließen: Wir sagen dir per E-Mail Bescheid.",
-      "waitLeadOpen": "Bei offener App bist du von selbst drin, sobald sie zustimmen. Ist sie geschlossen, sagen wir dir per E-Mail Bescheid.",
-      "passwordLead": "Dein Passwort, und du bist drin."
+      "waitLeadOpen": "Bei offener App bist du von selbst drin, sobald sie zustimmen. Ist sie geschlossen, sagen wir dir per E-Mail Bescheid."
     }
   },
   "joinRequests": {

@@ -1284,7 +1284,7 @@
     "value": "The agents stop when it's off"
   },
   "hosting.own.license": {
-    "value": "Free forever, AGPL license"
+    "value": "AGPL license"
   },
   "hosting.own.continue": {
     "value": "Continue on my server"
@@ -1305,7 +1305,7 @@
     "value": "Don't have one yet?"
   },
   "hosting.own.noneLink": {
-    "value": "See how to get yours, free"
+    "value": "See how to get one"
   },
   "hosting.get.title": {
     "value": "Get your own server"
@@ -1731,7 +1731,7 @@
     "value": "All set."
   },
   "auth.desktop.doneLead": {
-    "value": "You're signed in to the agentes app. You can close this tab."
+    "value": "You're signed in to the agentes.chat app. You can close this tab."
   },
   "auth.desktop.back": {
     "value": "Going back to the app."
@@ -1749,10 +1749,10 @@
     "value": "Signing in with your account from the other device…"
   },
   "auth.desktop.handoverFailed": {
-    "value": "The code expired or was already used."
+    "value": "This code no longer works."
   },
   "auth.desktop.handoverFailedLead": {
-    "value": "Sign in with your email, or show a new code on the other device."
+    "value": "Sign in here, or show a new code on the other device."
   },
   "auth.desktop.notFinished": {
     "value": "{{service}} didn't finish"
@@ -1850,6 +1850,9 @@
   "auth.reset.expired": {
     "value": "This link expired."
   },
+  "auth.reset.expiredLead": {
+    "value": "Each link works once, for an hour."
+  },
   "auth.reset.askAgain": {
     "value": "Ask for another link"
   },
@@ -1941,7 +1944,7 @@
     "value": "Hi. {{org}} invited you."
   },
   "invite.helloAs": {
-    "value": "Hi. {{name}} invited you to {{org}}, as {{roles}}."
+    "value": "Hi. {{name}} invited you, as {{roles}}."
   },
   "invite.helloAsNoName": {
     "value": "Hi. {{org}} invited you, as {{roles}}."
@@ -1962,28 +1965,22 @@
     "value": "{{org}} invited you."
   },
   "invite.calledYouAs": {
-    "value": "{{name}} invited you to {{org}}, as {{roles}}."
+    "value": "{{name}} invited you, as {{roles}}."
   },
   "invite.calledYouAsNoName": {
     "value": "{{org}} invited you, as {{roles}}."
   },
   "invite.signedInLead": {
-    "value": "You're signed in as {{email}}. Just join."
+    "value": "You're signed in as {{email}}."
   },
   "invite.passwordLead": {
-    "value": "{{name}} invited you to {{org}}. Your password, and you're in."
-  },
-  "invite.passwordLeadNoName": {
-    "value": "{{org}} invited you. Your password, and you're in."
+    "value": "Enter your password to join."
   },
   "invite.socialLead": {
-    "value": "Your account signs in with {{providers}}. Continue here."
+    "value": "Your account signs in with {{providers}}."
   },
   "invite.otherTitle": {
-    "value": "This invitation is for {{email}}."
-  },
-  "invite.otherLead": {
-    "value": "You're signed in as {{other}}. Sign in with the invited email and you'll land in {{org}}."
+    "value": "This invitation is for another email."
   },
   "invite.switch": {
     "value": "Sign in as {{email}}"
@@ -1998,7 +1995,7 @@
     "value": "You're already in {{org}}."
   },
   "invite.usedLead": {
-    "value": "This invitation was used on {{date}}. Just open it."
+    "value": "This invitation was used on {{date}}."
   },
   "invite.open": {
     "value": "Open {{org}}"
@@ -2062,15 +2059,6 @@
   },
   "invite.calledYouNoNamePersonal": {
     "value": "You were invited to a personal workspace."
-  },
-  "invite.passwordLeadPersonal": {
-    "value": "{{name}} invited you. Your password, and you're in."
-  },
-  "invite.passwordLeadNoNamePersonal": {
-    "value": "You were invited. Your password, and you're in."
-  },
-  "invite.otherLeadPersonal": {
-    "value": "You're signed in as {{other}}. Sign in with the invited email to get in."
   },
   "invite.fullTitlePersonal": {
     "value": "This workspace has no seat left right now."
@@ -2433,8 +2421,7 @@
     "value": "Continue without an AI?"
   },
   "onboarding.flow.ai.skipText": {
-    "value": "Without an AI, {{name}} doesn't make the first delivery or answer. He waits until you connect one.",
-    "female": "Without an AI, {{name}} doesn't make the first delivery or answer. She waits until you connect one."
+    "value": "Without an AI, {{name}} doesn't answer or make the first delivery."
   },
   "onboarding.flow.ai.skipGo": {
     "value": "Continue without AI"
@@ -4374,14 +4361,8 @@
   "onboarding.areas.startAi": {
     "value": "Your AI"
   },
-  "onboarding.areas.startAiLine": {
-    "value": "Suggests the first agent from what you already do"
-  },
   "onboarding.areas.startApps": {
     "value": "Agents from another app"
-  },
-  "onboarding.areas.startAppsLine": {
-    "value": "Brings the agents with their instructions and routines"
   },
   "onboarding.areas.startMoreAi": {
     "value": "Another AI"
@@ -4507,8 +4488,7 @@
     "value": "Finds what people say about {{org}} online and brings what needs an answer."
   },
   "onboarding.areas.list.marketing.connect": {
-    "value": "He starts with the web already. Connect to go further",
-    "female": "She starts with the web already. Connect to go further"
+    "value": "Connect where you post"
   },
   "onboarding.areas.list.marketing.today": {
     "value": "what people say about {{org}} online"
@@ -4937,27 +4917,21 @@
     "value": "Couldn't make the photo. Try again."
   },
   "onboarding.member.title": {
-    "value": "Welcome to {{org}}, {{first}}"
-  },
-  "onboarding.member.titleNoName": {
-    "value": "Welcome to {{org}}"
-  },
-  "onboarding.member.titlePersonal": {
     "value": "Welcome, {{first}}"
   },
-  "onboarding.member.titleNoNamePersonal": {
+  "onboarding.member.titleNoName": {
     "value": "Welcome"
   },
   "onboarding.member.intro": {
-    "value": "Here, each person brings the agent that solves a problem of theirs."
+    "value": "At {{org}}, everyone brings an agent for a problem of their own."
+  },
+  "onboarding.member.introPersonal": {
+    "value": "Here, everyone brings an agent for a problem of their own."
   },
   "onboarding.member.noPermission": {
-    "value": "To create your agent, ask an admin for the permission to create agents."
+    "value": "Ask an admin to let you create agents."
   },
   "onboarding.member.enter": {
-    "value": "Open {{org}}"
-  },
-  "onboarding.member.enterPersonal": {
     "value": "Open the workspace"
   },
   "onboarding.member.later": {
@@ -20597,12 +20571,6 @@
   "newAgentCard.picker.titleBlank": {
     "value": "The agent's apps"
   },
-  "newAgentCard.picker.lead": {
-    "value": "A connected app goes on the card at once. Connect any other right here."
-  },
-  "newAgentCard.picker.leadList": {
-    "value": "A connected app goes on the list at once. Connect any other right here."
-  },
   "newAgentCard.picker.suggested": {
     "value": "Suggested for {{name}}"
   },
@@ -28656,7 +28624,7 @@
     "value": "What {{org}}'s team knows how to do."
   },
   "skills.page.metaFor": {
-    "value": "What {{name}} knows, and what the team can teach them."
+    "value": "What {{name}} knows."
   },
   "skills.page.for": {
     "value": "For"
@@ -31218,7 +31186,7 @@
     "value": "on the computer"
   },
   "codeSessions.list.empty": {
-    "value": "The sessions you open, or are called into, show here."
+    "value": "Sessions you start or join show up here."
   },
   "codeSessions.home.mode": {
     "value": "Coding mode"
@@ -31256,9 +31224,6 @@
   "codeSessions.home.useRepo": {
     "value": "Use {{repo}}"
   },
-  "codeSessions.home.repoNote": {
-    "value": "A name with no owner starts a project on the agent's computer only, with no remote repository."
-  },
   "codeSessions.home.hint": {
     "value": "@ calls someone into the session"
   },
@@ -31284,10 +31249,10 @@
     "value": "Close the session"
   },
   "codeSessions.view.closeHint": {
-    "value": "It leaves the list: the worktree goes, the branch stays"
+    "value": "Removes the worktree, keeps the branch"
   },
   "codeSessions.view.closeHintKeeps": {
-    "value": "It leaves the list: the worktree goes, the branch stays, and what isn't committed is kept on the computer"
+    "value": "Removes the worktree, keeps the branch and what isn't committed"
   },
   "codeSessions.view.closeDirtyTitle": {
     "value": "Close the session without saving?"
@@ -33251,7 +33216,7 @@
     "value": "{{title}} moved to the trash."
   },
   "wiki.noBacklinksHint": {
-    "value": "No page links here yet. Write [[{{title}}]] in another one."
+    "value": "No page links here yet."
   },
   "wiki.allVersions": {
     "value": "See all {{count}} versions"
@@ -33290,7 +33255,7 @@
     "value": "{{name}} used it {{when}}, answering in #{{channel}}"
   },
   "wiki.uses.none": {
-    "value": "No agent has used it yet. It goes into answers when someone asks about the subject."
+    "value": "No agent has used it yet."
   },
   "wiki.editedWhen": {
     "value": "edited {{when}}"
@@ -35600,7 +35565,7 @@
     "value": "This folder is empty"
   },
   "drive.folderEmptyText": {
-    "value": "Drop files here, or upload them. Dragging a file onto a folder moves it."
+    "value": "Drop files here, or upload them."
   },
   "drive.folderEmptyViewer": {
     "value": "Files put in this folder show up here."
@@ -44987,7 +44952,7 @@
     "value": "Remove {{folder}}?"
   },
   "machines.access.removeText": {
-    "value": "No agent uses this folder on this computer anymore. To allow it again, only on the computer itself."
+    "value": "No agent here can use this folder anymore. Only the computer itself can allow it again."
   },
   "machines.access.removeAgentTitle": {
     "value": "Take {{folder}} away from {{name}}?"
@@ -46059,9 +46024,6 @@
   },
   "devices.computer.step3": {
     "value": "Click Allow when it asks to let {{org}}'s agents use it."
-  },
-  "devices.computer.shows": {
-    "value": "It shows up here by itself, only for you until you share it."
   },
   "devices.computer.waiting": {
     "value": "Waiting for a computer of yours…"
@@ -53764,6 +53726,9 @@
   "browser.card.doneByYou": {
     "value": "Done by you at {{time}}. {{agent}} read the page again and went on."
   },
+  "browser.card.doneAt": {
+    "value": "Done at {{time}}. {{agent}} read the page again and went on."
+  },
   "browser.card.failed": {
     "value": "Didn't work."
   },
@@ -55264,6 +55229,9 @@
   "desktop.card.doneByYou": {
     "value": "Done by you at {{time}}. {{agent}} looked at the screen again and went on."
   },
+  "desktop.card.doneAt": {
+    "value": "Done at {{time}}. {{agent}} looked at the screen again and went on."
+  },
   "desktop.after.titleNoSite": {
     "value": "Used the screen"
   },
@@ -56690,9 +56658,6 @@
   "widgets.panel.noRoutine": {
     "value": "Doesn't update by itself"
   },
-  "widgets.panel.askAnytime": {
-    "value": "You can ask for an update in the menu"
-  },
   "widgets.panel.editRoutine": {
     "value": "Edit routine"
   },
@@ -56927,9 +56892,6 @@
   "dashboards.groups.workspace": {
     "value": "Workspace"
   },
-  "dashboards.groups.workspaceHint": {
-    "value": "everyone sees"
-  },
   "dashboards.groups.roles": {
     "value": "Your roles"
   },
@@ -56938,9 +56900,6 @@
   },
   "dashboards.groups.mine": {
     "value": "Only yours"
-  },
-  "dashboards.groups.mineHint": {
-    "value": "nobody else sees"
   },
   "dashboards.audience.label": {
     "value": "Who sees"
@@ -57279,7 +57238,7 @@
     "value": "Title · {{name}} suggests one on the test"
   },
   "dashboards.newWidget.cardSubtitle": {
-    "value": "Write on the card what you want to see. Its parts change who looks after it, when it updates, the alert and its size."
+    "value": "Write on the card what you want to see."
   },
   "dashboards.newWidget.pinTitle": {
     "value": "Pin a block from the chat"
@@ -57331,9 +57290,6 @@
   },
   "dashboards.newWidget.failedTitle": {
     "value": "{{name}} couldn't build it"
-  },
-  "dashboards.newWidget.staleHint": {
-    "value": "Test again to see how it looks."
   },
   "dashboards.newWidget.whoButton": {
     "value": "Who looks after it: {{name}}"
@@ -58659,10 +58615,10 @@
     "value": "The wiki keeps what matters"
   },
   "arrival.welcome.wiki.text": {
-    "value": "The company's shared documentation: processes, prices, how to talk to customers. The agents read it before they answer and write to it when they learn something new."
+    "value": "The agents read it before they answer, and add what they learn."
   },
   "arrival.welcome.wiki.textPersonal": {
-    "value": "Your notes in one place: bills, documents, how you like things done. Your agents read them before they answer and write when they learn something new."
+    "value": "Your notes in one place. Your agents read them before they answer, and add what they learn."
   },
   "arrival.welcome.wiki.pages.left": {
     "value": "Prices"
@@ -58761,7 +58717,7 @@
     }
   },
   "arrival.welcome.ready.later": {
-    "value": "If you leave it for later, this list stays in your conversation with {{name}}, for you to finish whenever you like."
+    "value": "This list stays in your conversation with {{name}}."
   },
   "arrival.welcome.ready.none": {
     "value": "Everything is in place. Now just talk to the team."
@@ -59176,7 +59132,7 @@
     "value": "Document fonts"
   },
   "live.type.fileFontsNote": {
-    "value": "They apply to the whole file. A text with a font of its own keeps it."
+    "value": "For the whole file. Text with its own font keeps it."
   },
   "live.type.headingFont": {
     "value": "Heading font"
@@ -60128,9 +60084,6 @@
   },
   "live.kinds.canvasHint": {
     "value": "Images, notes and loose ideas"
-  },
-  "live.kinds.documentHint": {
-    "value": "Text written together"
   },
   "live.kinds.untitled.spreadsheet": {
     "value": "Untitled spreadsheet"
@@ -61181,12 +61134,6 @@
   },
   "live.canvas.empty.readOnly": {
     "value": "Nothing on this canvas yet."
-  },
-  "live.canvas.empty.note": {
-    "value": "New note"
-  },
-  "live.canvas.empty.upload": {
-    "value": "Upload an image"
   },
   "live.canvas.placeholders.note": {
     "value": "Write something"

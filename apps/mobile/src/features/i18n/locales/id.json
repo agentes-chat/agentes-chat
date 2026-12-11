@@ -2241,8 +2241,7 @@
       "skip": "Lewati",
       "sharedBy": "{{name}} membagikan tautan ini",
       "waitLead": "Kamu masuk begitu admin menyetujui. Kamu boleh menutup aplikasi: kami akan mengabari lewat email.",
-      "waitLeadOpen": "Kalau aplikasi terbuka, kamu langsung masuk sendiri begitu disetujui. Kalau tertutup, kami kabari lewat email.",
-      "passwordLead": "Kata sandimu, dan kamu langsung masuk."
+      "waitLeadOpen": "Kalau aplikasi terbuka, kamu langsung masuk sendiri begitu disetujui. Kalau tertutup, kami kabari lewat email."
     }
   },
   "joinRequests": {

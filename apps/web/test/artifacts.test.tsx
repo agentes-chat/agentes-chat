@@ -27,6 +27,7 @@ import { HTML_SANDBOX, HtmlFrame, withShim } from "@/components/artifacts/HtmlFr
 import { setMermaidRenderer } from "@/components/artifacts/Mermaid";
 import { Markdown, parseMarkdown } from "@/lib/markdown";
 import { ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { hintOf, shownText } from "./hint";
 import { renderApp, screen, settle, showIn } from "./render";
 
 const saved: { url: string; name: string }[] = [];
@@ -1239,7 +1240,9 @@ describe("deleting a file", () => {
     await act(async () => api.artifacts.remove(ORG_ID, chart.id));
     await click(screen().getByRole("button", { name: "Lixeira" }));
     await settle(4);
-    expect(screen().getByText(/não contam no armazenamento/)).toBeTruthy();
+    // Who may restore and the storage are the header's ⓘ, not a card over the list.
+    expect(hintOf("Lixeira do Drive").text).toContain("não contam no armazenamento");
+    expect(shownText(document.body)).not.toContain("não contam no armazenamento");
     await click(screen().getByRole("button", { name: "Apagar para sempre: Organograma do time" }));
     const confirm = screen().getByRole("dialog", { name: "Apagar “Organograma do time” para sempre?" });
     await click(within(confirm).getByRole("button", { name: "Apagar para sempre" }));
