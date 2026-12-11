@@ -397,11 +397,24 @@ describe("the presence badge (ADR 0084)", () => {
     expect(tones(away)).toContain("ac-presence__mark");
     expect(tones(online)).not.toContain("ac-presence__mark");
     expect(tones(online)).toContain("ac-presence__light");
-    expect(tones(offline)).not.toContain("ac-presence__mark");
-    expect(tones(offline)).toContain("ac-presence__ring");
+    // An outline is one tone, its base: dithered, its light pixels fell under 3:1 on white.
+    expect(tones(offline)).toEqual(["ac-presence__ring", "ac-presence__base"]);
     // Without its ring, 9 pixels of 1 px; the dotted outline leaves its holes empty (no ring to fill them).
     expect(hidden?.getAttribute("viewBox")).toBe("0 0 9 9");
-    expect(tones(hidden)).toEqual(["ac-presence__base", "ac-presence__light"]);
+    expect(tones(hidden)).toEqual(["ac-presence__base"]);
+  });
+
+  test("a count given as words or a number wears the count badge, in the presence badge's place", () => {
+    const { container } = render(
+      <>
+        <Avatar name="Walter" presence="online" badge="12" />
+        <Avatar name="Walter" badge={3} />
+      </>,
+    );
+    const [words, number] = Array.from(container.querySelectorAll(".ac-avatar"));
+    expect(words?.querySelector(".ac-avatar__badge--count > .ac-count")?.textContent).toBe("12");
+    expect(words?.querySelector(".ac-presence")).toBeNull();
+    expect(number?.querySelector(".ac-avatar__badge--count > .ac-count")?.textContent).toBe("3");
   });
 });
 

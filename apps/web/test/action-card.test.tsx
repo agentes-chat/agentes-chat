@@ -310,6 +310,18 @@ describe("what waits on a plan's limit: Não rodar", () => {
     expect(within(done).queryByRole("button", { name: "Não rodar" })).toBeNull();
   });
 
+  test("for who may change its AI: Adicionar outra conta opens its Quem pensa in place, never another page", async () => {
+    const state = seedState();
+    state.messages.push(note("w-add", {}));
+    await open(state);
+    const row = screen()
+      .getAllByRole("article")
+      .find((a) => a.textContent?.includes("Respondo assim que ele renovar")) as HTMLElement;
+    await click(within(row).getByRole("button", { name: "Adicionar outra conta" }));
+    await settle(8);
+    expect(screen().getByRole("dialog", { name: /^Quem pensa pel[oa] Atlas$/ })).toBeTruthy();
+  });
+
   test("a note that speaks for later turns in its conversation says how many it stops", async () => {
     const state = seedState();
     state.messages.push(note("w-three", { runIds: ["r-2", "r-3"] }));

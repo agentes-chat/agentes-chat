@@ -359,6 +359,7 @@ function FlowScreen({
       locked={locked}
       bare={bare}
       more={more}
+      {...(more && ask.machine ? { machine: ask.machine } : {})}
       onAccount={() => {
         setAccountAdded(true);
         void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });

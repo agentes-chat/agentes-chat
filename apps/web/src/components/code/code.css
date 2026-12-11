@@ -63,11 +63,14 @@
   font-weight: 650;
   letter-spacing: -0.01em;
 }
+/* It scrolls, so it clips: its first row's ring keeps its room over it, the margin giving it back (the head's foot is
+   empty there). */
 .code-list__scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0 8px 12px;
+  margin-top: calc(-1 * var(--ring-room));
+  padding: var(--ring-room) 8px 12px;
 }
 .code-list__empty {
   margin: 12px 10px;
@@ -1297,7 +1300,7 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
 .code-repopop__list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-height: 0;
   margin-top: 6px;
   overflow-y: auto;
@@ -1306,10 +1309,10 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 36px;
+  min-height: var(--menu-item-h);
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--ink2);
   font: inherit;
@@ -1326,6 +1329,11 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   color: var(--ink);
   font-weight: 600;
 }
+/* The list scrolls with its rows at its edges: the ring goes inside, where the list can't clip it. */
+html:not([data-pointer]) .code-repopop__row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
 .code-repopop__row .ac-icon {
   flex: none;
   color: var(--faint);
@@ -1337,7 +1345,9 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   white-space: nowrap;
 }
 .code-repopop__where {
+  flex: none;
   margin-left: auto;
+  white-space: nowrap;
   color: var(--faint);
   font-size: 12px;
   font-weight: 500;

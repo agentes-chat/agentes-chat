@@ -842,7 +842,16 @@ export function ChannelPage({
     return (
       <main className="shell__main">
         <div className="page page--mid">
-          <EmptyState icon="channel">{t("channel.notFound")}</EmptyState>
+          <EmptyState
+            icon="channel"
+            actions={
+              <Button asChild>
+                <Link to="/">{t("empty.goHome")}</Link>
+              </Button>
+            }
+          >
+            {t("channel.notFound")}
+          </EmptyState>
         </div>
       </main>
     );

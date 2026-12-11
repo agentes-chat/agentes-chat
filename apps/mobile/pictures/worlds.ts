@@ -1,4 +1,5 @@
 import type { ApiClient, Approval, CodeSession, DriveFolder } from "@agenteschat/client";
+import { macWith, planAccount, used } from "../../web/stories/agents/limits";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import {
@@ -6,6 +7,7 @@ import {
   ATLAS_ID,
   ENG_ID,
   type FakeState,
+  fakeAgentBrain,
   GENERAL_ID,
   LODI_ID,
   meWithRole,
@@ -234,6 +236,67 @@ const views = (title: string): World => ({
   },
 });
 
+/** The Claude accounts on the MacBook and Atlas's ChatGPT one, at its limit. */
+const WORK = planAccount("acct_work", "Work", 40);
+const PERSONAL = planAccount("acct_personal", "Personal", 10);
+const CHATGPT = planAccount("acct_chatgpt", "Work", 100, "codex");
+
+/**
+ * Ada and Atlas on plans on Walter's MacBook, for what their "Thinks with" says of a limit: Ada on Claude's Work with
+ * Personal after it, Atlas alone on ChatGPT at its limit, its wait in #eng. `ownFirst`: Ada alone on Work instead,
+ * beside the MacBook's own Claude sign-in.
+ */
+const limits = (ownFirst: boolean): World => {
+  const claude = ownFirst ? [WORK] : [WORK, PERSONAL];
+  return {
+    signedIn: true,
+    state: (state) => {
+      team(state);
+      for (const a of state.agents) {
+        if (a.id === ADA_ID)
+          a.brain = { kind: "claude_code", model: "Sonnet 5.5", computer: "MacBook", account: "Work" };
+        if (a.id === ATLAS_ID) a.brain = { kind: "codex", model: "GPT-6 Sol", computer: "MacBook", account: "Work" };
+      }
+      state.messages.push({
+        id: "w-line",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ATLAS_ID },
+        body: "The ChatGPT plan hit its limit",
+        mentionedAgentIds: [],
+        agentRunId: "r-w-line",
+        createdAt: ago(5),
+        meta: {
+          bodyCode: "plan_limit_wait_unknown",
+          bodyParams: { plan: "ChatGPT" },
+          usageWait: { code: "plan_limit", runId: "r-w-line", forUserId: "u-joao" },
+        },
+      });
+      return state;
+    },
+    prepare: (api) => {
+      teamApi(api);
+      macWith(api, [...claude, CHATGPT], ownFirst ? { claude_code: { plan: "max", usage: used(30) } } : undefined);
+      for (const id of [ADA_ID, ATLAS_ID]) void api.sandbox.setTarget(ORG_ID, id, "machine_1");
+      api.agents.brain = async (_orgId, agentId) =>
+        agentId === ATLAS_ID
+          ? fakeAgentBrain(ATLAS_ID, {
+              brain: "codex",
+              effectiveModel: "gpt-6-sol",
+              account: CHATGPT.id,
+              accounts: [CHATGPT],
+            })
+          : fakeAgentBrain(ADA_ID, {
+              brain: "claude_code",
+              effectiveModel: "sonnet",
+              account: WORK.id,
+              accounts: claude,
+              ...(ownFirst ? { ownUsage: { claude_code: used(30) } } : {}),
+            });
+    },
+  };
+};
+
 export const WORLDS: Record<string, World> = {
   team: { signedIn: true, state: team, prepare: teamApi },
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
@@ -381,5 +444,7 @@ export const WORLDS: Record<string, World> = {
       api.code.get = async () => failed;
     },
   },
+  limits: limits(false),
+  "limits-own": limits(true),
   "signed-out": { signedIn: false },
 };

@@ -1175,6 +1175,10 @@ html:not([data-pointer]) .thread-line:focus-visible {
 }
 /* Under the panel the whole window dims like under a dialog (`--scrim`, so both read the same in each theme), the
    sidebar too, and a click there closes the panel. */
+/* A pointer's way out of the panel (Esc is the keys'): never ringed, it covers the window. */
+html:not([data-pointer]) .thread-panel__scrim:focus-visible {
+  outline: none;
+}
 .thread-panel__scrim {
   position: fixed;
   z-index: var(--z-scrim);
@@ -1312,7 +1316,12 @@ html:not([data-pointer]) .thread-line:focus-visible {
     transform: translateX(16px);
   }
 }
-/* The pinned bar: one slim line under the conversation's header, the latest pin; a click lists them all. */
+/* The pinned bar: one slim line under the conversation's header, the latest pin; a click lists them all. As wide as the
+   conversation, which clips: its ring goes inside. */
+html:not([data-pointer]) .pinbar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
 .pinbar {
   display: flex;
   align-items: center;

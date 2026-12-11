@@ -213,7 +213,6 @@ function CheckRow({
   return (
     <SettingRow
       id={id}
-      className="rh-check"
       lead={
         <Checkbox
           id={id}

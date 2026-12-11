@@ -4292,6 +4292,7 @@
     "line": "プランがリセットされる{{when}}に再開します。簡単な返信は引き続き行えます。",
     "changeModel": "モデルを変更",
     "changeAccount": "別のアカウントを選ぶ",
+    "addAccount": "別のアカウントを追加",
     "chooseBrain": "考える人を選ぶ",
     "raiseBudget": "予算を増やす",
     "lineUnknown": "プランがリセットされしだい再開します。簡単な返信は引き続き行えます。",
@@ -6499,7 +6500,15 @@
         "accountAlso": "{{agents}}も使用中",
         "accountOf": "{{name}}のもの",
         "accountOthers": "workspace 全体で使えるプランには持ち主が表示されます。",
-        "movesOn": "上限に達したら次のアカウントで続けます",
+        "limit": {
+          "next": "上限に達したら、{{first}}で続けます。",
+          "two": "上限に達したら、{{first}}、次に{{second}}で続けます。",
+          "more_other": "上限に達したら、{{first}}、次に{{second}}、ほか{{count}}件で続けます。",
+          "waits": "上限に達したら、リセットされるまで待ちます。",
+          "now": "その間は{{account}}で続けます。",
+          "waitsNow": "リセットされるまで待ちます。",
+          "ownFirst": "このコンピューターのアカウントを先に使う"
+        },
         "pinned": "このアカウントのみ",
         "pinnedHint": "上限に達したら、次のアカウントに移らず、このアカウントのリセットを待ちます。",
         "addAccount": "アカウントを追加",
@@ -6710,8 +6719,6 @@
           "title": "{{name}}の考えるAI",
           "only": "{{name}}だけに適用されます。",
           "more": "その他のオプション",
-          "limitBack": "{{account}}は{{when}}に戻ります",
-          "limitSoon": "{{account}}はプランが更新されたら戻ります",
           "limitHelp": "それまでの間、{{name}}は接続済みの別のアカウントで考えられます。",
           "fullWait": "このアカウントでは、{{name}}はプランが更新されるまで待ちます。",
           "switchTo": "{{label}}に切り替え",
@@ -10928,7 +10935,12 @@
     },
     "onDay": "日付",
     "onThe": "曜日指定",
-    "nth": "第{{n}}",
+    "nth": {
+      "one": "第{{n}}",
+      "two": "第{{n}}",
+      "few": "第{{n}}",
+      "other": "第{{n}}"
+    },
     "last": "最終",
     "lastBusinessDay": "最終平日",
     "yearlyOn": "毎年{{date}}",
@@ -11807,8 +11819,7 @@
       "geminiNotShared": "Googleはここで使用量を共有していません。Antigravityアプリで確認してください。",
       "offer": {
         "use": "{{label}}を使う（{{pct}}%）",
-        "useUnknown": "{{label}}を使う",
-        "connect": "別のアカウントを接続"
+        "useUnknown": "{{label}}を使う"
       }
     }
   },
@@ -18411,7 +18422,9 @@
         "paused": "一時停止中",
         "offline": "オフライン"
       },
-      "saved": "{{name}}は{{computer}}を使うようになりました。"
+      "saved": "{{name}}は{{computer}}を使うようになりました。",
+      "rightHandHint": "各自が自分用を選びます。",
+      "rightHandPick": "自分用を選ぶ"
     },
     "about": "このコンピューターについて",
     "how": "コンピューターのしくみ",

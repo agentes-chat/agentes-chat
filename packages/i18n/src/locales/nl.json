@@ -4484,6 +4484,7 @@
     "line": "Gaat {{when}} verder, als het abonnement opnieuw begint. Snelle antwoorden gaan door.",
     "changeModel": "Model wijzigen",
     "changeAccount": "Ander account kiezen",
+    "addAccount": "Nog een account toevoegen",
     "chooseBrain": "Kiezen wie denkt",
     "raiseBudget": "Budget verhogen",
     "lineUnknown": "Gaat verder zodra het abonnement opnieuw begint. Snelle antwoorden gaan door.",
@@ -6798,7 +6799,16 @@
         "accountAlso": "Ook gebruikt door {{agents}}",
         "accountOf": "Van {{name}}",
         "accountOthers": "Abonnementen voor de hele workspace laten zien van wie ze zijn.",
-        "movesOn": "Gaat bij een limiet verder met het volgende account",
+        "limit": {
+          "next": "Bij de limiet gaat het verder met {{first}}.",
+          "two": "Bij de limiet gaat het verder met {{first}}, daarna met {{second}}.",
+          "more_one": "Bij de limiet gaat het verder met {{first}}, daarna met {{second}} en {{count}} ander.",
+          "more_other": "Bij de limiet gaat het verder met {{first}}, daarna met {{second}} en {{count}} andere.",
+          "waits": "Bij de limiet wacht het tot het account is gereset.",
+          "now": "Gaat intussen verder met {{account}}.",
+          "waitsNow": "Wacht tot het account is gereset.",
+          "ownFirst": "Eerst het account van deze computer gebruiken"
+        },
         "pinned": "Alleen dit account",
         "pinnedHint": "Wacht bij een limiet tot dit account is gereset, in plaats van naar het volgende te gaan.",
         "addAccount": "Account toevoegen",
@@ -7015,8 +7025,6 @@
           "title": "Wie denkt voor {{name}}",
           "only": "Alleen voor {{name}}.",
           "more": "Meer opties",
-          "limitBack": "{{account}} is {{when}} terug",
-          "limitSoon": "{{account}} is terug als het abonnement vernieuwt",
           "limitHelp": "Tot die tijd kan {{name}} denken met een ander account dat al gekoppeld is.",
           "fullWait": "Op dit account wacht {{name}} tot het abonnement vernieuwt.",
           "switchTo": "Overstappen naar {{label}}",
@@ -11440,7 +11448,12 @@
     },
     "onDay": "Op dag",
     "onThe": "Op de",
-    "nth": "{{n}}e",
+    "nth": {
+      "one": "{{n}}e",
+      "two": "{{n}}e",
+      "few": "{{n}}e",
+      "other": "{{n}}e"
+    },
     "last": "laatste",
     "lastBusinessDay": "Op de laatste werkdag",
     "yearlyOn": "Elk jaar op {{date}}",
@@ -12366,8 +12379,7 @@
       "geminiNotShared": "Google deelt het gebruik hier niet. Bekijk het in de Antigravity-app.",
       "offer": {
         "use": "{{label}} gebruiken ({{pct}}%)",
-        "useUnknown": "{{label}} gebruiken",
-        "connect": "Ander account koppelen"
+        "useUnknown": "{{label}} gebruiken"
       }
     }
   },
@@ -19144,7 +19156,9 @@
         "paused": "gepauzeerd",
         "offline": "offline"
       },
-      "saved": "{{name}} gebruikt nu {{computer}}."
+      "saved": "{{name}} gebruikt nu {{computer}}.",
+      "rightHandHint": "Iedereen kiest er zelf een.",
+      "rightHandPick": "Kies de jouwe"
     },
     "about": "Over deze computer",
     "how": "Zo werken computers",

@@ -270,6 +270,12 @@ export function ordinalForm(locale: string, n: number): Intl.LDMLPluralRule {
   return (["other", "one", "two", "few"] as const)[n % 10] ?? "other";
 }
 
+/** "1st", "4º", "4." from a key holding the language's ordinal forms (`one`, `two`, `few`, `other`). */
+export function ordinalText(t: TFunction, locale: string, key: "queue.nth" | "recurrence.nth", n: number) {
+  const form = ordinalForm(locale, n);
+  return t(`${key}.${form === "one" || form === "two" || form === "few" ? form : "other"}`, { n });
+}
+
 /** "terça-feira, 14 de outubro de 2026 às 21:10" (tooltip on a message's time). */
 export const formatFullDate = (locale: string, iso: string) =>
   dateFormat(locale, { dateStyle: "full", timeStyle: "short" }).format(new Date(iso));

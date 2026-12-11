@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ORG_ID, screen } from "../app";
+import { keyFocus, onPage } from "../plays";
 
 const meta = {
   title: "Web/AI accounts/Connectors",
@@ -31,6 +32,13 @@ const GITHUB = `${SETTINGS}?service=on:conn-gh`;
 
 /** The store: featured services, the categories, what is already connected. */
 export const Store: StoryObj = screen(STORE, {});
+
+/** A category reached by Tab: its ring whole inside the strip, which scrolls sideways and clips what it holds. */
+export const StoreCategoryFocused: StoryObj = screen(STORE, {
+  play: async () => {
+    await keyFocus(await onPage(".store-cats button"));
+  },
+});
 
 /** A connected service's dialog: its account, who uses it, what agents can do with it, its routine. */
 export const ServicePage: StoryObj = screen(GITHUB, {});

@@ -4643,6 +4643,7 @@
     "line": "Reprend {{when}}, au renouvellement de l'abonnement. Les réponses rapides continuent.",
     "changeModel": "Changer de modèle",
     "changeAccount": "Choisir un autre compte",
+    "addAccount": "Ajouter un autre compte",
     "chooseBrain": "Choisir qui réfléchit",
     "raiseBudget": "Augmenter le budget",
     "lineUnknown": "Reprend dès le renouvellement de l'abonnement. Les réponses rapides continuent.",
@@ -7023,7 +7024,17 @@
         "accountAlso": "Aussi utilisé par {{agents}}",
         "accountOf": "De {{name}}",
         "accountOthers": "Les forfaits qui servent tout le workspace indiquent à qui ils sont.",
-        "movesOn": "Continue avec le compte suivant à la limite",
+        "limit": {
+          "next": "À la limite, continue avec {{first}}.",
+          "two": "À la limite, continue avec {{first}}, puis avec {{second}}.",
+          "more_one": "À la limite, continue avec {{first}}, puis avec {{second}} et {{count}} autre.",
+          "more_many": "À la limite, continue avec {{first}}, puis avec {{second}} et {{count}} autres.",
+          "more_other": "À la limite, continue avec {{first}}, puis avec {{second}} et {{count}} autres.",
+          "waits": "À la limite, attend que le compte se réinitialise.",
+          "now": "Continue avec {{account}} en attendant.",
+          "waitsNow": "Attend que le compte se réinitialise.",
+          "ownFirst": "Utiliser d'abord le compte de cet ordinateur"
+        },
         "pinned": "Ce compte uniquement",
         "pinnedHint": "À la limite, attend que ce compte se réinitialise au lieu de passer au suivant.",
         "addAccount": "Ajouter un compte",
@@ -7246,8 +7257,6 @@
           "title": "Qui réfléchit pour {{name}}",
           "only": "Seulement pour {{name}}.",
           "more": "Plus d'options",
-          "limitBack": "{{account}} revient {{when}}",
-          "limitSoon": "{{account}} revient quand l'abonnement se renouvelle",
           "limitHelp": "En attendant, {{name}} peut réfléchir avec un autre compte déjà connecté.",
           "fullWait": "Sur ce compte, {{name}} attend que le forfait se renouvelle.",
           "switchTo": "Passer à {{label}}",
@@ -11813,7 +11822,12 @@
     },
     "onDay": "Le jour",
     "onThe": "Le",
-    "nth": "{{n}}e",
+    "nth": {
+      "one": "{{n}}er",
+      "two": "{{n}}e",
+      "few": "{{n}}e",
+      "other": "{{n}}e"
+    },
     "last": "dernier",
     "lastBusinessDay": "Le dernier jour ouvré",
     "yearlyOn": "Chaque année le {{date}}",
@@ -12775,8 +12789,7 @@
       "geminiNotShared": "Google ne partage pas l'utilisation ici. Consultez-la dans l'app Antigravity.",
       "offer": {
         "use": "Utiliser {{label}} ({{pct}} %)",
-        "useUnknown": "Utiliser {{label}}",
-        "connect": "Connecter un autre compte"
+        "useUnknown": "Utiliser {{label}}"
       }
     }
   },
@@ -19684,7 +19697,9 @@
         "paused": "en pause",
         "offline": "hors ligne"
       },
-      "saved": "{{name}} utilise désormais {{computer}}."
+      "saved": "{{name}} utilise désormais {{computer}}.",
+      "rightHandHint": "Chaque personne choisit le sien.",
+      "rightHandPick": "Choisir le vôtre"
     },
     "about": "À propos de cet ordinateur",
     "how": "Comment fonctionnent les ordinateurs",

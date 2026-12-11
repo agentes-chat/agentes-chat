@@ -504,7 +504,7 @@ export function DrivePage({
     <div className={cx("page drive drive-drop", drop.over && "drive-drop--over")} {...drop.props} {...pageMenu}>
       {drop.over && <DropOverlay />}
       {filePicker.input}
-      <div className="drive__main">
+      <div className="drive__main ac-bulkbar-room">
         <PageHeader
           title={trashOpen ? t("artifacts.trashTitle") : (here?.name ?? t("drive.title"))}
           meta={trashOpen ? t("artifacts.trashHint") : here ? undefined : t("drive.subtitle")}

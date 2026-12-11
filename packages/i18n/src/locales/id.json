@@ -4309,6 +4309,7 @@
     "line": "Lanjut {{when}}, saat paket diatur ulang. Balasan singkat tetap jalan.",
     "changeModel": "Ganti model",
     "changeAccount": "Pilih akun lain",
+    "addAccount": "Tambah akun lain",
     "chooseBrain": "Pilih siapa yang berpikir",
     "raiseBudget": "Naikkan anggaran",
     "lineUnknown": "Lanjut begitu paket diatur ulang. Balasan singkat tetap jalan.",
@@ -6521,7 +6522,15 @@
         "accountAlso": "Juga dipakai oleh {{agents}}",
         "accountOf": "Milik {{name}}",
         "accountOthers": "Paket yang melayani seluruh workspace menunjukkan pemiliknya.",
-        "movesOn": "Lanjut dengan akun berikutnya saat mencapai batas",
+        "limit": {
+          "next": "Saat mencapai batas, lanjut dengan {{first}}.",
+          "two": "Saat mencapai batas, lanjut dengan {{first}}, lalu {{second}}.",
+          "more_other": "Saat mencapai batas, lanjut dengan {{first}}, lalu {{second}} dan {{count}} lainnya.",
+          "waits": "Saat mencapai batas, menunggu akunnya direset.",
+          "now": "Sementara itu lanjut dengan {{account}}.",
+          "waitsNow": "Menunggu akunnya direset.",
+          "ownFirst": "Pakai akun komputer ini dulu"
+        },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
         "addAccount": "Tambah akun",
@@ -6732,8 +6741,6 @@
           "title": "Siapa yang berpikir untuk {{name}}",
           "only": "Hanya untuk {{name}}.",
           "more": "Opsi lainnya",
-          "limitBack": "{{account}} kembali {{when}}",
-          "limitSoon": "{{account}} kembali saat paketnya diperbarui",
           "limitHelp": "Sementara itu {{name}} bisa berpikir dengan akun lain yang sudah terhubung.",
           "fullWait": "Di akun ini {{name}} menunggu sampai paketnya diperbarui.",
           "switchTo": "Ganti ke {{label}}",
@@ -10984,7 +10991,12 @@
     },
     "onDay": "Pada tanggal",
     "onThe": "Pada",
-    "nth": "ke-{{n}}",
+    "nth": {
+      "one": "ke-{{n}}",
+      "two": "ke-{{n}}",
+      "few": "ke-{{n}}",
+      "other": "ke-{{n}}"
+    },
     "last": "terakhir",
     "lastBusinessDay": "Pada hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",
@@ -11863,8 +11875,7 @@
       "geminiNotShared": "Google tidak membagikan pemakaian di sini. Lihat di aplikasi Antigravity.",
       "offer": {
         "use": "Pakai {{label}} ({{pct}}%)",
-        "useUnknown": "Pakai {{label}}",
-        "connect": "Hubungkan akun lain"
+        "useUnknown": "Pakai {{label}}"
       }
     }
   },
@@ -18471,7 +18482,9 @@
         "paused": "dijeda",
         "offline": "offline"
       },
-      "saved": "{{name}} sekarang memakai {{computer}}."
+      "saved": "{{name}} sekarang memakai {{computer}}.",
+      "rightHandHint": "Setiap orang memilih sendiri.",
+      "rightHandPick": "Pilih punyamu"
     },
     "about": "Tentang komputer ini",
     "how": "Cara kerja komputer",

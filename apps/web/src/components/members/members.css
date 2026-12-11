@@ -49,11 +49,6 @@
 .members-side__head .ac-grouphead__count {
   font-weight: 400;
 }
-/* Its mark leads the words, on their capitals' middle, as the kit's heading places an icon. */
-.members-side__head .ac-grouphead__title > .ac-rolemark:first-child {
-  flex: none;
-  translate: 0 calc(10px - var(--cap-mid) - 50%);
-}
 /* Last in the list, for who manages the channel: the channel details' add flow, a row as a member's, its plus tile
    where a face is (the dialogs' tile, ringed by a hairline here, no dashes). */
 .members-side__add {

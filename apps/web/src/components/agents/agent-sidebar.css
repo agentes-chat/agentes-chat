@@ -89,6 +89,15 @@
   background: var(--raised);
   box-shadow: 0 0 0 1px var(--line);
 }
+/* The screen fills the frame, which clips, and its picture covers it: the frame draws the screen's ring. */
+html:not([data-pointer]) .dm-side__screen:focus-visible {
+  outline: none;
+}
+html:not([data-pointer]) .dm-side__frame:has(> .dm-side__screen:focus-visible) {
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--focus-ring);
+}
 .dm-side__screen {
   position: relative;
   display: block;

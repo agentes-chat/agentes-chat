@@ -15,6 +15,15 @@
   .bad-platein--line { border-top: 1px solid #ccc; }
   .bad-platein--line::before, .good-platein::before { inset: 0; }
   .bad-cardbleed, .good-cardbleed { margin-inline: calc(-1 * var(--card-pad)); }
+  .fx-ring { outline: none; }
+  .fx-ring:focus { box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.2); }
+  .fx-within { display: flex; height: 40px; }
+  .fx-within:focus-within { box-shadow: 0 0 0 3px #000; }
+  .fx-mark { position: relative; outline: none; }
+  .fx-mark::before { content: ""; position: absolute; inset: 0; }
+  .fx-mark:focus::before { box-shadow: 0 0 0 3px #000; }
+  .fx-fold::details-content { overflow: clip; }
+  .fx-fold.good-focusring--fold::details-content { padding: 0 4px 4px; margin: 0 -4px -4px; }
   .fx-press::after { content: ""; position: absolute; inset: 0; }
   .good-covered > .fx-above { position: relative; z-index: 1; }
 </style>
@@ -76,6 +85,8 @@
 
 <div class="ac-form bad-stack" style="display: flex; flex-direction: column; gap: 16px; width: 200px"><div>Um</div><div style="margin-top: 12px">Dois</div></div>
 <div class="ac-form good-stack" style="display: flex; flex-direction: column; gap: 16px; width: 200px"><div>Um</div><div>Dois</div></div>
+<div class="ac-form good-stack--room" style="display: flex; flex-direction: column; gap: 16px; width: 200px"><div>Um</div><div style="margin: -4px; padding: 4px; overflow-x: auto">Dois</div><div>Três</div></div>
+<div class="ac-form bad-stack--surface" style="display: flex; flex-direction: column; gap: 16px; width: 200px"><div>Um</div><div style="margin: -4px; padding: 4px; background: #eee">Dois</div></div>
 
 <div class="ac-msg__head bad-nameless" style="display: flex; gap: 8px; width: 300px"><span class="ac-msg__author"></span><span class="ac-msg__time">17:03</span></div>
 <div class="ac-msg__head good-nameless" style="display: flex; gap: 8px; width: 300px"><span class="ac-msg__author">Lodi</span><span class="ac-msg__time">17:03</span></div>
@@ -140,6 +151,8 @@
 <span class="ac-avatar ac-avatar--lg good-iconmid--large" style="font-family: var(--font-sans)"><span class="ac-avatar__initials">MA</span></span>
 <p style="margin: 0; font: 15px/22px var(--font-sans)">Feito por <span class="ac-who bad-iconmid--who"><span class="ac-avatar ac-avatar--xs" style="vertical-align: 0"><span class="ac-avatar__initials">AL</span></span><b>Ana Lima</b></span></p>
 <p style="margin: 0; font: 15px/22px var(--font-sans)">Feito por <span class="ac-who good-iconmid--who"><span class="ac-avatar ac-avatar--xs"><span class="ac-avatar__initials">AL</span></span><b>Ana Lima</b></span></p>
+<label class="bad-iconmid--pill ac-pill"><button type="button" role="checkbox" aria-checked="false" class="ac-check" style="font: revert"></button><span>#eng</span></label>
+<label class="good-iconmid--pill ac-pill"><button type="button" role="checkbox" aria-checked="false" class="ac-check"></button><span>#eng</span></label>
 
 <div class="bad-fieldwidth" style="display: flex; flex-direction: column; gap: 16px; width: 280px"><div class="ac-field"><span class="ac-field__label">Responsável</span><div class="ac-select"><button type="button" class="ac-select__trigger"><span class="ac-select__value">Ada</span></button></div></div><div class="ac-field"><span class="ac-field__label">Quem vê</span><button type="button" class="ac-btn" style="align-self: flex-start">Todos</button></div></div>
 <div class="good-fieldwidth" style="display: flex; flex-direction: column; gap: 16px; width: 280px"><div class="ac-field"><span class="ac-field__label">Responsável</span><div class="ac-select"><button type="button" class="ac-select__trigger"><span class="ac-select__value">Ada</span></button></div></div><div class="ac-field"><span class="ac-field__label">Quem vê</span><div class="ac-select"><button type="button" class="ac-select__trigger"><span class="ac-select__value">Todos</span></button></div></div></div>
@@ -160,6 +173,19 @@
 <div style="display: flex; width: 300px; overflow: hidden"><div style="content-visibility: hidden; contain-intrinsic-size: 20px 40px"><div class="good-clip--skipped" style="width: 120px; height: 40px; border-radius: 12px; box-shadow: 0 0 0 1px #000">Card</div></div></div>
 <div style="display: flex; box-sizing: border-box; width: 300px; overflow-x: auto; padding: 4px 0 4px 4px"><div style="flex: none; width: 176px"></div><div class="bad-clip--scroll" style="flex: none; width: 120px; height: 40px; border-radius: 12px; box-shadow: 0 0 0 1px #000">Card</div></div>
 <div style="display: flex; box-sizing: border-box; width: 300px; overflow-x: auto; padding: 4px 0 4px 4px"><div style="flex: none; width: 176px"></div><div class="good-clip--scroll" style="flex: none; width: 120px; height: 40px; border-radius: 12px; box-shadow: 0 0 0 1px #000">Card</div><div style="flex: none; width: 120px"></div></div>
+<!-- Focused, a control's ring stays inside each box that clips it, an open fold's content too: on the control, on a box around it (`:focus-within`), on its `::before`. A box it escapes (not its containing block) and a side with more to scroll to cut nothing for good. -->
+<div class="bad-focusring" style="width: 240px; overflow: hidden"><input class="fx-ring" style="display: block; box-sizing: border-box; width: 100%; height: 40px"></div>
+<div class="good-focusring" style="width: 240px; overflow: hidden; padding: 4px"><input class="fx-ring" style="display: block; box-sizing: border-box; width: 100%; height: 40px"></div>
+<div style="width: 240px; overflow: hidden"><div class="fx-within bad-focusring--within"><input style="flex: 1; min-width: 0; border: 0; outline: none"></div></div>
+<div style="width: 240px; overflow: hidden; padding: 3px"><div class="fx-within good-focusring--within"><input style="flex: 1; min-width: 0; border: 0; outline: none"></div></div>
+<div style="width: 240px; overflow: hidden"><button type="button" class="fx-mark bad-focusring--mark" style="display: block; width: 100%; height: 40px">Abrir</button></div>
+<div style="width: 240px; overflow: hidden; padding: 3px"><button type="button" class="fx-mark good-focusring--mark" style="display: block; width: 100%; height: 40px">Abrir</button></div>
+<details class="fx-fold bad-focusring--fold" open style="width: 240px"><summary>Mais</summary><div style="padding-top: 8px"><input class="fx-ring" style="display: block; box-sizing: border-box; width: 100%; height: 40px"></div></details>
+<details class="fx-fold good-focusring--fold" open style="width: 240px"><summary>Mais</summary><div style="padding-top: 8px"><input class="fx-ring" style="display: block; box-sizing: border-box; width: 100%; height: 40px"></div></details>
+<div style="position: relative; width: 240px; height: 56px"><div style="height: 20px; overflow: hidden"><input class="fx-ring good-focusring--escape" style="position: absolute; top: 8px; left: 8px; box-sizing: border-box; width: 200px; height: 40px"></div></div>
+<div style="width: 240px; height: 46px; overflow-y: auto"><input class="fx-ring good-focusring--scroll" style="display: block; box-sizing: border-box; margin: 4px 4px 0; width: 200px; height: 40px"><div style="height: 80px"></div></div>
+<div style="width: 240px; height: 46px; overflow: hidden"><div style="height: 46px; overflow-y: auto"><input class="fx-ring good-focusring--nested" style="display: block; box-sizing: border-box; margin: 4px 4px 0; width: 200px; height: 40px"><div style="height: 80px"></div></div></div>
+<div style="width: 240px; overflow: hidden" aria-hidden="true"><button type="button" tabindex="-1" class="fx-ring good-focusring--hidden" style="display: block; width: 100%; height: 40px">Abrir</button></div>
 
 <div class="bad-cascadeorder">Na ordem do build</div>
 <div class="good-cascadeorder">Na camada do kit</div>

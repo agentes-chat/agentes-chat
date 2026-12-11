@@ -5080,6 +5080,8 @@ export const en = {
     /** Buttons under a wait's note, to the agent's page. */
     changeModel: "Change model",
     changeAccount: "Choose another account",
+    /** One more account of its AI on its computer, under a plan's limit and the account in use ("Quem pensa"). */
+    addAccount: "Add another account",
     /** An agent left without what it thought with (a plan not saved, its owner's plan gone): its "Quem pensa". */
     chooseBrain: "Choose who thinks",
     raiseBudget: "Raise the budget",
@@ -7557,8 +7559,26 @@ export const en = {
         accountOf: "{{name}}'s",
         /** Under the accounts when other people's plans are listed (`canUseOthersPlans`). */
         accountOthers: "Plans that serve the whole workspace show whose they are.",
-        /** Under the account in use when its runs go on with the next account of the order (ADR 0041 §6). */
-        movesOn: "Goes on with the next account at a limit",
+        /**
+         * Under the account in use: what its runs do at its plan's limit (ADR 0041 §6), the accounts they go on with in
+         * order (`first`, `second`: account names), else that it waits for its own.
+         */
+        limit: {
+          next: "At its limit, goes on with {{first}}.",
+          two: "At its limit, goes on with {{first}}, then {{second}}.",
+          more_one: "At its limit, goes on with {{first}}, then {{second}} and {{count}}\u00a0more.",
+          more_other: "At its limit, goes on with {{first}}, then {{second}} and {{count}}\u00a0more.",
+          waits: "At its limit, waits for it to reset.",
+          /** At its limit now: the next account of the order takes its runs until it resets. */
+          now: "Goes on with {{account}} meanwhile.",
+          /** At its limit now, no account of the order with room. */
+          waitsNow: "Waits for it to reset.",
+          /**
+           * The way out on an added account nothing follows: the agent thinks with the computer's own sign-in instead,
+           * this account next after it.
+           */
+          ownFirst: "Use this computer's account first",
+        },
         pinned: "This account only",
         pinnedHint: "At a limit, waits for this account to reset instead of moving to the next.",
         addAccount: "Add account",
@@ -7810,10 +7830,6 @@ export const en = {
           only: "Only for {{name}}.",
           /** A line on the first screen that opens effort, speed, context and the rest. */
           more: "More options",
-          /** `when` is a day and a time ("Saturday at 18:00"). */
-          limitBack: "{{account}} is back {{when}}",
-          /** When the time it's back isn't known. */
-          limitSoon: "{{account}} is back when the plan renews",
           limitHelp: "Meanwhile {{name}} can think with another account that's already connected.",
           /** Under the list, with an account at its limit picked: the row above says until when. */
           fullWait: "On this account {{name}} waits until the plan renews.",
@@ -12269,7 +12285,13 @@ export const en = {
     },
     onDay: "On day",
     onThe: "On the",
-    nth: "{{n}}th",
+    /** Which of a weekday in the month, by the language's ordinal rule (one: 1st, 21st; two: 2nd; few: 3rd; other: 4th). Same text in each when your language has one form. */
+    nth: {
+      one: "{{n}}st",
+      two: "{{n}}nd",
+      few: "{{n}}rd",
+      other: "{{n}}th",
+    },
     last: "last",
     lastBusinessDay: "On the last weekday",
     yearlyOn: "Every year on {{date}}",
@@ -13228,7 +13250,6 @@ export const en = {
       offer: {
         use: "Use {{label}} ({{pct}}%)",
         useUnknown: "Use {{label}}",
-        connect: "Connect another account",
       },
     },
   },
@@ -20318,6 +20339,10 @@ export const en = {
       pick: "{{name}}'s computer",
       state: { online: "online", paused: "paused", offline: "offline" },
       saved: "{{name}} now uses {{computer}}.",
+      /** Under the right hand's row: each person picks its computer for their own chats, on its page. */
+      rightHandHint: "Each person picks their own.",
+      /** The link after it, to the right hand's page at its Computer row. */
+      rightHandPick: "Choose yours",
     },
     about: "About this computer",
     how: "How computers work",

@@ -768,11 +768,6 @@ a.dv-row__detail {
   flex: none;
   overflow: hidden;
 }
-.dv-qr__code > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 .dv-qr__text {
   display: flex;
   flex-direction: column;

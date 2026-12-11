@@ -1090,6 +1090,14 @@ describe("Logo, Icon, Meter", () => {
     const meter = body().getByRole("meter", { name: "Orçamento usado" });
     expect(meter.getAttribute("aria-valuenow")).toBe("12.3");
     expect((meter.firstElementChild as HTMLElement).style.width).toBe("31%");
+    expect(meter.hasAttribute("data-over")).toBe(false);
+  });
+
+  test("a meter past its max says so (red), one at its max does not", () => {
+    render(<Meter value={55} max={40} label="Acima" />);
+    render(<Meter value={40} max={40} label="No limite" />);
+    expect(body().getByRole("meter", { name: "Acima" }).hasAttribute("data-over")).toBe(true);
+    expect(body().getByRole("meter", { name: "No limite" }).hasAttribute("data-over")).toBe(false);
   });
 
   test("step track: nodes carry no words, one line tells one step whole (the waiting one, else the pointed or pressed)", () => {

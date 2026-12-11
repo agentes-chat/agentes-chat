@@ -79,9 +79,6 @@ export function AuthorizePage({ requestId, error }: { requestId: string; error: 
   );
 }
 
-/** The page's end states: the card's own content, never a dashed box inside it. */
-const STATE = "consent__state";
-
 /** A refusal's mark: a stop for what won't go, time for what waits, and a retry for a server out of reach for now. */
 const ERROR_ICONS: Partial<Record<PageError, IconName>> = {
   expirado: "waiting",
@@ -94,7 +91,6 @@ function ConsentErrorCard({ t, error, onRetry }: { t: TFunction; error: PageErro
   return (
     <Card padded as="div" className="consent">
       <EmptyState
-        className={STATE}
         icon={ERROR_ICONS[error] ?? "block"}
         title={t(`apps.consent.error.${error}`)}
         actions={
@@ -146,7 +142,7 @@ function Consent({ t, requestId }: { t: TFunction; requestId: string }) {
   if (outcome?.kind === "allowed") {
     return (
       <Card padded as="div" className="consent">
-        <EmptyState className={`${STATE} ${STATE}--ok`} icon="check" title={t("apps.consent.doneTitle")}>
+        <EmptyState className="consent__state--ok" icon="check" title={t("apps.consent.doneTitle")}>
           <span role="status">
             {outcome.app ? t("apps.consent.done", { app: outcome.app }) : t("apps.consent.doneNameless")}
           </span>
@@ -157,7 +153,7 @@ function Consent({ t, requestId }: { t: TFunction; requestId: string }) {
   if (outcome?.kind === "denied") {
     return (
       <Card padded as="div" className="consent">
-        <EmptyState className={STATE} icon="block" title={t("apps.consent.cancelledTitle")}>
+        <EmptyState icon="block" title={t("apps.consent.cancelledTitle")}>
           {t("apps.consent.cancelled")}
         </EmptyState>
       </Card>
@@ -187,7 +183,6 @@ function Consent({ t, requestId }: { t: TFunction; requestId: string }) {
     return (
       <Card padded as="div" className="consent">
         <EmptyState
-          className={STATE}
           icon="home"
           title={t("apps.consent.error.noWorkspace")}
           actions={

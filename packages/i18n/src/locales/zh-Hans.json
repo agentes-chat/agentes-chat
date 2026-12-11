@@ -4294,6 +4294,7 @@
     "line": "套餐重置后，将于{{when}}继续。快速回复不受影响。",
     "changeModel": "更换模型",
     "changeAccount": "选择其他账号",
+    "addAccount": "再添加一个账号",
     "chooseBrain": "选择由谁思考",
     "raiseBudget": "提高预算",
     "lineUnknown": "套餐一重置就会继续。快速回复不受影响。",
@@ -6520,7 +6521,15 @@
         "accountAlso": "{{agents}} 也在使用",
         "accountOf": "{{name}} 的",
         "accountOthers": "服务整个 workspace 的套餐会显示属于谁。",
-        "movesOn": "达到限额时改用下一个账号",
+        "limit": {
+          "next": "达到限额时，改用 {{first}} 继续。",
+          "two": "达到限额时，改用 {{first}}，然后是 {{second}}。",
+          "more_other": "达到限额时，改用 {{first}}，然后是 {{second}}，另有 {{count}} 个。",
+          "waits": "达到限额时，等账号重置。",
+          "now": "在此期间改用 {{account}} 继续。",
+          "waitsNow": "等账号重置。",
+          "ownFirst": "先用此电脑的账号"
+        },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
         "addAccount": "添加账号",
@@ -6731,8 +6740,6 @@
           "title": "{{name}} 的思考方式",
           "only": "仅适用于 {{name}}。",
           "more": "更多选项",
-          "limitBack": "{{account}} {{when}}恢复",
-          "limitSoon": "{{account}} 会在套餐续期后恢复",
           "limitHelp": "在此期间，{{name}} 可以用另一个已连接的账号思考。",
           "fullWait": "在这个账号上，{{name}} 会等到套餐续期。",
           "switchTo": "切换到 {{label}}",
@@ -10971,7 +10978,12 @@
     },
     "onDay": "在第几天",
     "onThe": "在",
-    "nth": "第 {{n}} 个",
+    "nth": {
+      "one": "第 {{n}} 个",
+      "two": "第 {{n}} 个",
+      "few": "第 {{n}} 个",
+      "other": "第 {{n}} 个"
+    },
     "last": "最后一个",
     "lastBusinessDay": "在最后一个工作日",
     "yearlyOn": "每年 {{date}}",
@@ -11859,8 +11871,7 @@
       "geminiNotShared": "Google 不在这里提供用量数据。请在 Antigravity 应用中查看。",
       "offer": {
         "use": "使用 {{label}}（{{pct}}%）",
-        "useUnknown": "使用 {{label}}",
-        "connect": "连接其他账号"
+        "useUnknown": "使用 {{label}}"
       }
     }
   },
@@ -18480,7 +18491,9 @@
         "paused": "已暂停",
         "offline": "离线"
       },
-      "saved": "{{name}} 现在使用 {{computer}}。"
+      "saved": "{{name}} 现在使用 {{computer}}。",
+      "rightHandHint": "每个人各自选择。",
+      "rightHandPick": "选择你的"
     },
     "about": "关于这台电脑",
     "how": "电脑如何运作",

@@ -4863,6 +4863,7 @@ export const ptBR = {
     /** Buttons under a wait's note, to the agent's page. */
     changeModel: "Trocar modelo",
     changeAccount: "Escolher outra conta",
+    addAccount: "Adicionar outra conta",
     /** An agent left without what it thought with (a plan not saved, its owner's plan gone): its "Quem pensa". */
     chooseBrain: "Escolher quem pensa",
     raiseBudget: "Aumentar orçamento",
@@ -7301,7 +7302,16 @@ export const ptBR = {
         accountOf: "De {{name}}",
         /** Under the accounts when other people's plans are listed (`canUseOthersPlans`). */
         accountOthers: "Os planos que atendem o workspace todo mostram de quem são.",
-        movesOn: "Segue na próxima conta no limite",
+        limit: {
+          next: "No limite, segue com {{first}}.",
+          two: "No limite, segue com {{first}} e depois com {{second}}.",
+          more_one: "No limite, segue com {{first}}, depois com {{second}} e mais\u00a0{{count}}.",
+          more_other: "No limite, segue com {{first}}, depois com {{second}} e mais\u00a0{{count}}.",
+          waits: "No limite, espera a conta renovar.",
+          now: "Enquanto isso, segue com {{account}}.",
+          waitsNow: "Espera a conta renovar.",
+          ownFirst: "Usar primeiro a conta deste computador",
+        },
         pinned: "Só esta conta",
         pinnedHint: "No limite, espera esta conta renovar em vez de seguir na próxima.",
         addAccount: "Adicionar conta",
@@ -7562,10 +7572,6 @@ export const ptBR = {
           only_female: "Vale só para a {{name}}.",
           /** A line on the first screen that opens effort, speed, context and the rest. */
           more: "Mais opções",
-          /** `when` is a day and a time ("sábado às 18:00"). */
-          limitBack: "{{account}} volta {{when}}",
-          /** When the time it's back isn't known. */
-          limitSoon: "{{account}} volta quando o plano renovar",
           limitHelp: "Enquanto isso o {{name}} pode pensar com outra conta que já está conectada.",
           limitHelp_female: "Enquanto isso a {{name}} pode pensar com outra conta que já está conectada.",
           /** Under the list, with an account at its limit picked: the row above says until when. */
@@ -12073,7 +12079,12 @@ export const ptBR = {
     },
     onDay: "No dia",
     onThe: "Na",
-    nth: "{{n}}ª",
+    nth: {
+      one: "{{n}}ª",
+      two: "{{n}}ª",
+      few: "{{n}}ª",
+      other: "{{n}}ª",
+    },
     last: "última",
     lastBusinessDay: "No último dia útil",
     yearlyOn: "Todo ano em {{date}}",
@@ -13052,7 +13063,6 @@ export const ptBR = {
       offer: {
         use: "Usar {{label}} ({{pct}}%)",
         useUnknown: "Usar {{label}}",
-        connect: "Conectar outra conta",
       },
     },
   },
@@ -19954,6 +19964,10 @@ export const ptBR = {
       pick: "Computador de {{name}}",
       state: { online: "online", paused: "pausado", offline: "offline" },
       saved: "{{name}} agora usa {{computer}}.",
+      /** Sob a linha do braço direito: cada pessoa escolhe o computador dele nas próprias conversas, na página dele. */
+      rightHandHint: "Cada pessoa escolhe o seu.",
+      /** O link depois dela, para a página do braço direito na linha Computador. */
+      rightHandPick: "Escolher o seu",
     },
     /** The workspace computer's page ends with its help page's link. */
     about: "Sobre este computador",

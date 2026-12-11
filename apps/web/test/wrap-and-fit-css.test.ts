@@ -27,7 +27,8 @@ test("a settings row's control centres on its words, the row one compact control
   // Several controls (a day, an hour and a button) wrap among themselves, never past the row's edge.
   expect(last(top, ".ac-setrow__end", "flex-wrap")).toBe("wrap");
   expect(last(top, ".ac-setrow__end", "max-width")).toBe("100%");
-  // On a phone a switch or a chevron stays centred on the words; any other end sits on the first line's top.
+  // On a phone a switch, a chevron or a title alone stays centred on the words; what ends a row of several lines sits
+  // on the first line's top.
   const phone = atRule(css, "@media (max-width: 760px)");
   expect(last(phone, ".ac-setrow:is(.ac-setrow--toggle,.ac-setrow--open)", "align-items")).toBe("center");
 });

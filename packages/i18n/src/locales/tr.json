@@ -4458,6 +4458,7 @@
     "line": "{{when}}, plan sıfırlanınca devam eder. Hızlı yanıtlar sürer.",
     "changeModel": "Modeli değiştir",
     "changeAccount": "Başka hesap seç",
+    "addAccount": "Başka hesap ekle",
     "chooseBrain": "Kimin düşüneceğini seç",
     "raiseBudget": "Bütçeyi artır",
     "lineUnknown": "Plan sıfırlanır sıfırlanmaz devam eder. Hızlı yanıtlar sürer.",
@@ -6746,7 +6747,16 @@
         "accountAlso": "{{agents}} da kullanıyor",
         "accountOf": "{{name}} hesabı",
         "accountOthers": "Tüm workspace'e hizmet eden planlar kime ait olduklarını gösterir.",
-        "movesOn": "Sınıra gelince bir sonraki hesapla devam eder",
+        "limit": {
+          "next": "Sınıra gelince {{first}} ile devam eder.",
+          "two": "Sınıra gelince {{first}}, sonra {{second}} ile devam eder.",
+          "more_one": "Sınıra gelince {{first}}, sonra {{second}} ve {{count}} hesap daha ile devam eder.",
+          "more_other": "Sınıra gelince {{first}}, sonra {{second}} ve {{count}} hesap daha ile devam eder.",
+          "waits": "Sınıra gelince hesabın sıfırlanmasını bekler.",
+          "now": "Bu arada {{account}} ile devam eder.",
+          "waitsNow": "Hesabın sıfırlanmasını bekler.",
+          "ownFirst": "Önce bu bilgisayarın hesabını kullan"
+        },
         "pinned": "Yalnızca bu hesap",
         "pinnedHint": "Sınıra gelince bir sonraki hesaba geçmek yerine bu hesabın sıfırlanmasını bekler.",
         "addAccount": "Hesap ekle",
@@ -6963,8 +6973,6 @@
           "title": "{{name}} için kim düşünüyor",
           "only": "Yalnızca {{name}} için.",
           "more": "Diğer seçenekler",
-          "limitBack": "{{account}} {{when}} geri dönüyor",
-          "limitSoon": "{{account}} plan yenilenince geri dönüyor",
           "limitHelp": "Bu arada {{name}}, zaten bağlı olan başka bir hesapla düşünebilir.",
           "fullWait": "Bu hesapta {{name}}, plan yenilenene kadar bekler.",
           "switchTo": "{{label}} hesabına geç",
@@ -11328,7 +11336,12 @@
     },
     "onDay": "Ayın şu günü",
     "onThe": "Ayın",
-    "nth": "{{n}}.",
+    "nth": {
+      "one": "{{n}}.",
+      "two": "{{n}}.",
+      "few": "{{n}}.",
+      "other": "{{n}}."
+    },
     "last": "son",
     "lastBusinessDay": "Son iş gününde",
     "yearlyOn": "Her yıl {{date}} tarihinde",
@@ -12245,8 +12258,7 @@
       "geminiNotShared": "Google kullanımı burada paylaşmıyor. Antigravity uygulamasında görebilirsiniz.",
       "offer": {
         "use": "{{label}} kullan (%{{pct}})",
-        "useUnknown": "{{label}} kullan",
-        "connect": "Başka bir hesap bağla"
+        "useUnknown": "{{label}} kullan"
       }
     }
   },
@@ -18999,7 +19011,9 @@
         "paused": "duraklatıldı",
         "offline": "çevrimdışı"
       },
-      "saved": "{{name}} artık {{computer}} kullanıyor."
+      "saved": "{{name}} artık {{computer}} kullanıyor.",
+      "rightHandHint": "Herkes kendi bilgisayarını seçer.",
+      "rightHandPick": "Kendi bilgisayarını seç"
     },
     "about": "Bu bilgisayar hakkında",
     "how": "Bilgisayarlar nasıl çalışır",

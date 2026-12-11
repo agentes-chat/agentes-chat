@@ -4808,6 +4808,7 @@
     "line": "Wznowi {{when}}, gdy plan się odnowi. Szybkie odpowiedzi działają dalej.",
     "changeModel": "Zmień model",
     "changeAccount": "Wybierz inne konto",
+    "addAccount": "Dodaj kolejne konto",
     "chooseBrain": "Wybierz, kto myśli",
     "raiseBudget": "Zwiększ budżet",
     "lineUnknown": "Wznowi, gdy tylko plan się odnowi. Szybkie odpowiedzi działają dalej.",
@@ -7285,7 +7286,18 @@
         "accountAlso": "Używane też przez: {{agents}}",
         "accountOf": "Należy do: {{name}}",
         "accountOthers": "Plany obsługujące cały workspace pokazują, czyje są.",
-        "movesOn": "Po dojściu do limitu działa dalej na następnym koncie",
+        "limit": {
+          "next": "Po dojściu do limitu przechodzi na {{first}}.",
+          "two": "Po dojściu do limitu przechodzi na {{first}}, potem na {{second}}.",
+          "more_one": "Po dojściu do limitu przechodzi na {{first}}, potem na {{second}} i jeszcze {{count}}.",
+          "more_few": "Po dojściu do limitu przechodzi na {{first}}, potem na {{second}} i jeszcze {{count}}.",
+          "more_many": "Po dojściu do limitu przechodzi na {{first}}, potem na {{second}} i jeszcze {{count}}.",
+          "more_other": "Po dojściu do limitu przechodzi na {{first}}, potem na {{second}} i jeszcze {{count}}.",
+          "waits": "Po dojściu do limitu czeka na odnowienie konta.",
+          "now": "W tym czasie przechodzi na {{account}}.",
+          "waitsNow": "Czeka na odnowienie konta.",
+          "ownFirst": "Najpierw użyj konta tego komputera"
+        },
         "pinned": "Tylko to konto",
         "pinnedHint": "Po dojściu do limitu czeka na odnowienie tego konta zamiast przejść na następne.",
         "addAccount": "Dodaj konto",
@@ -7514,8 +7526,6 @@
           "title": "Kto myśli za agenta {{name}}",
           "only": "Tylko dla: {{name}}.",
           "more": "Więcej opcji",
-          "limitBack": "{{account}} wraca {{when}}",
-          "limitSoon": "{{account}} wraca, gdy plan się odnowi",
           "limitHelp": "W międzyczasie {{name}} może myśleć z innym kontem, które jest już połączone.",
           "fullWait": "Na tym koncie {{name}} czeka, aż plan się odnowi.",
           "switchTo": "Przełącz na {{label}}",
@@ -12224,7 +12234,12 @@
     },
     "onDay": "Dnia",
     "onThe": "W",
-    "nth": "{{n}}.",
+    "nth": {
+      "one": "{{n}}.",
+      "two": "{{n}}.",
+      "few": "{{n}}.",
+      "other": "{{n}}."
+    },
     "last": "ostatni",
     "lastBusinessDay": "W ostatni dzień roboczy",
     "yearlyOn": "Co roku {{date}}",
@@ -13226,8 +13241,7 @@
       "geminiNotShared": "Google nie udostępnia tutaj danych o użyciu. Sprawdź je w aplikacji Antigravity.",
       "offer": {
         "use": "Użyj {{label}} ({{pct}}%)",
-        "useUnknown": "Użyj {{label}}",
-        "connect": "Połącz inne konto"
+        "useUnknown": "Użyj {{label}}"
       }
     }
   },
@@ -20312,7 +20326,9 @@
         "paused": "wstrzymany",
         "offline": "offline"
       },
-      "saved": "{{name}} używa teraz: {{computer}}."
+      "saved": "{{name}} używa teraz: {{computer}}.",
+      "rightHandHint": "Każdy wybiera własny.",
+      "rightHandPick": "Wybierz swój"
     },
     "about": "O tym komputerze",
     "how": "Jak działają komputery",

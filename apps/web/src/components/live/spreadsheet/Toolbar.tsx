@@ -192,7 +192,7 @@ export function SheetToolbar(props: ToolbarProps) {
   return (
     <div
       ref={bar}
-      className="sheet-tools"
+      className="sheet-tools ac-rings-inside"
       data-sides={sides}
       role="toolbar"
       aria-label={t("live.sheet.toolbar")}

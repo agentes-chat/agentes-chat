@@ -29,6 +29,11 @@ export const IconOnly: Story = {
   args: { icon: "more", iconOnly: true, "aria-label": "More options", children: undefined },
 };
 export const Keys: Story = { args: { variant: "primary", children: "Send", kbd: ["⌘", "↵"] } };
+/** Off, the main action keeps its face, faded with its keys, and its width: it doesn't move when it turns on. */
+export const KeysOff: Story = {
+  name: "Keys, off",
+  args: { variant: "primary", children: "Create task", kbd: ["Ctrl", "↵"], disabled: true },
+};
 export const Loading: Story = { args: { variant: "primary", loading: true } };
 export const Disabled: Story = { args: { disabled: true } };
 export const Block: Story = { parameters: { layout: "padded" }, args: { block: true, variant: "primary" } };

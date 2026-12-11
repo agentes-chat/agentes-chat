@@ -4290,6 +4290,7 @@
     "line": "요금제가 초기화되는 {{when}}에 이어서 해요. 간단한 답변은 계속돼요.",
     "changeModel": "모델 변경",
     "changeAccount": "다른 계정 선택",
+    "addAccount": "다른 계정 추가",
     "chooseBrain": "생각할 대상 선택",
     "raiseBudget": "예산 늘리기",
     "lineUnknown": "요금제가 초기화되면 바로 이어서 해요. 간단한 답변은 계속돼요.",
@@ -6497,7 +6498,15 @@
         "accountAlso": "{{agents}}도 사용 중",
         "accountOf": "{{name}}님의 계정",
         "accountOthers": "workspace 전체를 지원하는 플랜에는 소유자가 표시돼요.",
-        "movesOn": "한도에 도달하면 다음 계정으로 이어서 해요",
+        "limit": {
+          "next": "한도에 도달하면 {{first}}(으)로 이어서 해요.",
+          "two": "한도에 도달하면 {{first}}, 그다음 {{second}}(으)로 이어서 해요.",
+          "more_other": "한도에 도달하면 {{first}}, 그다음 {{second}} 외 {{count}}개로 이어서 해요.",
+          "waits": "한도에 도달하면 초기화될 때까지 기다려요.",
+          "now": "그동안 {{account}}(으)로 이어서 해요.",
+          "waitsNow": "초기화될 때까지 기다려요.",
+          "ownFirst": "이 컴퓨터의 계정 먼저 사용"
+        },
         "pinned": "이 계정만",
         "pinnedHint": "한도에 도달하면 다음 계정으로 넘어가지 않고 이 계정이 초기화될 때까지 기다려요.",
         "addAccount": "계정 추가",
@@ -6708,8 +6717,6 @@
           "title": "{{name}}의 생각하는 AI",
           "only": "{{name}}에게만 적용돼요.",
           "more": "옵션 더 보기",
-          "limitBack": "{{account}}은(는) {{when}}에 돌아와요",
-          "limitSoon": "{{account}}은(는) 요금제가 갱신되면 돌아와요",
           "limitHelp": "그동안 {{name}}은(는) 이미 연결된 다른 계정으로 생각할 수 있어요.",
           "fullWait": "이 계정에서는 {{name}}이(가) 플랜이 갱신될 때까지 기다려요.",
           "switchTo": "{{label}}(으)로 바꾸기",
@@ -10922,7 +10929,12 @@
     },
     "onDay": "날짜",
     "onThe": "순서",
-    "nth": "{{n}}번째",
+    "nth": {
+      "one": "{{n}}번째",
+      "two": "{{n}}번째",
+      "few": "{{n}}번째",
+      "other": "{{n}}번째"
+    },
     "last": "마지막",
     "lastBusinessDay": "마지막 평일",
     "yearlyOn": "매년 {{date}}",
@@ -11801,8 +11813,7 @@
       "geminiNotShared": "Google은 여기에 사용량을 공유하지 않아요. Antigravity 앱에서 확인하세요.",
       "offer": {
         "use": "{{label}} 사용({{pct}}%)",
-        "useUnknown": "{{label}} 사용",
-        "connect": "다른 계정 연결"
+        "useUnknown": "{{label}} 사용"
       }
     }
   },
@@ -18403,7 +18414,9 @@
         "paused": "일시 중지됨",
         "offline": "오프라인"
       },
-      "saved": "이제 {{name}}은(는) {{computer}}을(를) 사용해요."
+      "saved": "이제 {{name}}은(는) {{computer}}을(를) 사용해요.",
+      "rightHandHint": "각자 자기 컴퓨터를 골라요.",
+      "rightHandPick": "내 컴퓨터 고르기"
     },
     "about": "이 컴퓨터에 대해 알아보기",
     "how": "컴퓨터 작동 방식",

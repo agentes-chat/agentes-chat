@@ -1,4 +1,4 @@
-import { ADA_ID, ENG_ID, GENERAL_ID } from "../../web/test/fake-api";
+import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID } from "../../web/test/fake-api";
 import {
   DESIGN_ID,
   DM_ADA_ID,
@@ -417,6 +417,38 @@ export const SHOTS: Shot[] = [
     world: "views-worst",
     route: "(app)/(main,sheet)/chat/[channelId].tsx",
     path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "AI accounts",
+    screen: "Thinks with",
+    state: "Goes on with the next account",
+    world: "limits",
+    route: "(app)/(main,sheet)/agent-ai/[id].tsx",
+    path: `/agent-ai/${ADA_ID}`,
+  },
+  {
+    area: "AI accounts",
+    screen: "Thinks with",
+    state: "Waits at its limit",
+    world: "limits",
+    route: "(app)/(main,sheet)/agent-ai/[id].tsx",
+    path: `/agent-ai/${ATLAS_ID}`,
+  },
+  {
+    area: "Chat",
+    screen: "Conversation",
+    state: "Waiting at a plan's limit",
+    world: "limits",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${ENG_ID}`,
+  },
+  {
+    area: "AI accounts",
+    screen: "Thinks with",
+    state: "This computer's account first",
+    world: "limits-own",
+    route: "(app)/(main,sheet)/agent-ai/[id].tsx",
+    path: `/agent-ai/${ADA_ID}`,
   },
   {
     area: "Onboarding",
