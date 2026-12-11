@@ -127,11 +127,18 @@ and an agent that never asks has them refused (`outsideWrite`, `packages/engine/
 
 ## Addendum (2026-12-11): every routine's run names its routine; email and connector events are outside text
 
-- `fed` gains `event`: an email a routine's mailbox received (`email.received`) or a connector's event
-  (`RoutineBrief.inbound`, `fedByInbound` in `authority.ts`) fed the run. Anyone may send an email, so a server serves
-  such a call what it serves any other fed call. A connector event the team's own systems write (a deploy, a CI result)
-  opts out where it is defined (`internal` in `connector-triggers.ts`). Core's own write rules for these runs are
-  unchanged (`outsideFed`); their reads of other people's records and this claim go by `outsideText`.
+- `fed` gains `event`: a routine event anyone outside could have written fed the run (`RoutineBrief.inbound`,
+  `fedByInbound` in `authority.ts`): an email its mailbox received, a message to the workspace's Telegram bot, a
+  connector's event, a Sentry error (its text carries end users' input), and a pull request event unless people with
+  write access wrote it from no fork (GitHub's `author_association`). Every routine event takes a side in
+  `ROUTINE_EVENT_TEXT` (`routine-inbound.ts`; the type and a test force the choice for a new one); a connector event
+  the team's own systems write opts out where it is defined (`internal` in `connector-triggers.ts`). A server serves
+  such a call what it serves any other fed call. Core's own write rules for these runs are unchanged (`outsideFed`);
+  their reads of other people's records and this claim go by `outsideText`.
+- Such a run's brief names what it is about, only as a server or provider verified it (`RoutineBrief.about`): the
+  items that started it (the emails, their threads) and the one person who wrote them (a sender Gmail's DMARC verdict
+  or MillionSend's `sender_trust` authenticated, Telegram's user id). An unverified From line, or several senders,
+  names nobody. Core uses it to let reads about that person run unasked (ADR 0294).
 - `routine` and `group` are signed on every routine-rooted run (a routine's own run, or a run its report or work
   woke), fed or not: a hook the workspace marked as its own systems' drops `fed`, and a server that knows a routine as
   one fed by customers still holds it by its id.

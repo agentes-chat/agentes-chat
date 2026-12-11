@@ -45,6 +45,11 @@ export interface MailSummary {
   unread: boolean;
   flagged?: boolean;
   hasAttachments: boolean;
+  /**
+   * The receiving server checked that `from` sent it: Gmail's own `Authentication-Results` says DMARC passed for the
+   * From domain. Absent where the provider doesn't say (IMAP, Outlook): a From line anyone could have written.
+   */
+  fromVerified?: true;
 }
 
 export interface MailAttachment {

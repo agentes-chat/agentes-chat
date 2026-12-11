@@ -154,10 +154,36 @@ test("ingestMail filters, deduplicates and merges a burst into one routine run",
     routineId: routine.id,
     trigger: "event",
     inbound: true,
-    inboundVia: account.id,
+    // The emails that started it; no sender: there are three, and no provider verified any.
+    about: ["a1", "a2", "a3"],
   });
   expect(asked?.meta.routineBrief).not.toHaveProperty("webhook");
   expect(asked?.body).toBe("Triage new support mail");
+});
+
+test("an email's run is about its one verified sender, never an unverified From line", async () => {
+  m = await mailSetup();
+  const account = await imapAccount(m);
+  await giveMail(m, account.id, "read");
+  const routine = await emailRoutine(m, account.id, {});
+  const watch = await watchOf(m, routine.id);
+  if (!watch) throw new Error("no watch");
+  await ingestMail(m.deps, watch.id, [
+    mail("v1", "Ana@Acme.com", "My order", { threadId: "t1", fromVerified: true }),
+    mail("v2", "ana@acme.com", "Again", { fromVerified: true }),
+  ]);
+  await drainOutbox(m.f.db, m.f.handlers);
+  const briefOf = async () =>
+    (await m.f.db.select().from(schema.messages)).find((x) => x.body.includes("Triage new support mail"))?.meta
+      .routineBrief;
+  expect(await briefOf()).toMatchObject({ inbound: true, about: ["v1", "t1", "v2", "ana@acme.com"] });
+
+  // One more email whose From line no provider checked: the run names no sender.
+  await m.f.db.delete(schema.messages);
+  await m.f.db.delete(schema.routineRuns);
+  await ingestMail(m.deps, watch.id, [mail("u1", "ana@acme.com")]);
+  await drainOutbox(m.f.db, m.f.handlers);
+  expect(await briefOf()).toMatchObject({ inbound: true, about: ["u1"] });
 });
 
 test("Composio webhooks: bad signature refused; new mail fires the routine; expiry asks to reconnect", async () => {

@@ -195,6 +195,7 @@ async function fireTelegramRoutines(
         chat_id: m.chatId,
         chat: m.chatTitle,
         from: m.sender,
+        from_id: m.senderId,
         text: m.text,
         message_id: m.messageId,
       },
