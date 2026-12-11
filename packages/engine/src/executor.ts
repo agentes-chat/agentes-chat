@@ -186,6 +186,7 @@ import {
   kickRoomQueue,
   publishQueueChanged,
   type RoomWaitCause,
+  roomClearOn,
   roomGate,
   roomHead,
   signInSlotOf,
@@ -458,8 +459,10 @@ import {
   SPILL_AFTER_MS,
   type SpillCause,
   type SpillRecord,
+  spillGoesHome,
   spillMayHelp,
   spillPlan,
+  spillStillHelps,
   spillTarget,
 } from "./spill";
 import { billingHold, standingErrorDetail, standingRefusal } from "./standing";
@@ -1495,6 +1498,12 @@ async function executeRunInner(
         code: sql<string | null>`${runState}->'waitingForBrain'->>'code'`,
         people: sql<boolean | null>`(${runState}->>'roomPeople')::boolean`,
         spilled: sql<boolean>`${runState} ? 'spill'`,
+        spillFrom: sql<string | null>`${runState}->'spill'->>'from'`,
+        spillTo: sql<string | null>`${runState}->'spill'->>'to'`,
+        // Opens the transcript only for a spilled run: a turn cut mid-work stays where it spilled.
+        spillStays: sql<
+          boolean | null
+        >`case when ${runState} ? 'spill' then coalesce(jsonb_array_length(${agentRuns.transcript}->'interruptedTurn'->'executed'), 0) > 0 or ${agentRuns.transcript}->'interruptedTurn'->>'cause' = 'plan_limit' end`,
         roomSince: sql<string | null>`${runState}->>'roomWaitSince'`,
         spillLooked: sql<string | null>`${runState}->>'spillLookedAt'`,
         source: sql<string | null>`${runState}->'waitingForBrain'->>'source'`,
@@ -1591,7 +1600,17 @@ async function executeRunInner(
             Date.now() - Number(row.spillLooked ?? 0) >= SPILL_AFTER_MS)) &&
         !row.spilled &&
         (await spillMayHelp(db, row.orgId, row.machineId).catch(() => false));
-      if (head && head.id !== runId && !spill) {
+      // A turn that spilled here and waits in this line goes home instead once home has room again, or once this
+      // computer no longer takes spill-over: claimed, the turn's start sends it back (`spillGoesHome`).
+      const lineAt = row.machineId;
+      const home = async () =>
+        row.spilled &&
+        row.spillStays !== true &&
+        row.spillFrom !== null &&
+        row.spillTo === lineAt &&
+        (!(await spillStillHelps(db, row.orgId, { from: row.spillFrom, to: lineAt }).catch(() => true)) ||
+          (await roomClearOn(db, row.orgId, row.spillFrom).catch(() => false)));
+      if (head && head.id !== runId && !spill && !(await home())) {
         const at = Date.now() + COMPUTER_BUSY_RETRY_MS;
         await enqueue(db, {
           orgId: row.orgId,
@@ -3823,18 +3842,29 @@ async function executeRunInner(
       },
     ).catch(() => {});
   }
-  // A run that spilled over thinks on in its session there; that computer gone, its own takes it in a fresh session
-  // (the one there isn't on its disk), the conversation so far in its first prompt.
+  // A run that spilled over thinks on in its session there; that computer gone, no longer helping, or refusing it for
+  // room while its own has room again (`spillGoesHome`), its own takes it in a fresh session (the one there isn't on
+  // its disk), the conversation so far in its first prompt.
   const spilled = transcript.spill;
   const homeSession = brainPlan.kind !== "model" ? brainPlan.session : undefined;
   if (spilled && homeSession) {
-    const there = await spillPlan(deps, agent, brainPlan, spilled.to, homeSession);
+    const cut = transcript.interruptedTurn;
+    const stays = turnStaysOnItsComputer(cut?.executed.length ?? 0, cut?.cause);
+    const waitingThere = transcript.roomWaitSince !== undefined;
+    const targetHelps = stays || (await spillStillHelps(db, run.orgId, spilled).catch(() => true));
+    const homeHasRoom =
+      !stays && targetHelps && waitingThere && (await roomClearOn(db, run.orgId, spilled.from).catch(() => false));
+    const there = spillGoesHome({ stays, targetHelps, waitingThere, homeHasRoom })
+      ? null
+      : await spillPlan(deps, agent, brainPlan, spilled.to, homeSession);
     if (there) brainPlan = there;
     else {
       const fresh = Bun.randomUUIDv7();
       await db.update(agentRuns).set({ brainSessionId: fresh }).where(eq(agentRuns.id, run.id));
       brainPlan = { ...brainPlan, session: { ...homeSession, id: fresh, resume: false } };
       delete transcript.spill;
+      // Its place in that computer's line is free: the next one there asks now.
+      if (waitingThere) await kickRoomQueue(db, spilled.to).catch(() => {});
     }
   }
   /** The agent as its plan sees it (`thinkingAgent`): the right hand's owner is its plan's. */

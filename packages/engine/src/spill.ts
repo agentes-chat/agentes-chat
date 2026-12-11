@@ -322,10 +322,10 @@ const workspaceLetsDevicesHelp = sql`coalesce((select s.devices_help from ${sche
 
 /**
  * Online computers of the workspace other than `home` whose owner lets them help ("Help when the team's computer is
- * full or away", `spill_own`), in a workspace that lets devices help, with nothing in their line. Never a server
- * install (an OS user per agent): the agent has no user of its own there.
+ * full or away", `spill_own`), in a workspace that lets devices help. Never a server install (an OS user per agent):
+ * the agent has no user of its own there.
  */
-const spillable = (orgId: string, home: string) =>
+const helps = (orgId: string, home: string) =>
   and(
     eq(machines.orgId, orgId),
     ne(machines.id, home),
@@ -336,10 +336,43 @@ const spillable = (orgId: string, home: string) =>
     eq(machines.spillOwn, true),
     workspaceLetsDevicesHelp,
     sql`${machines.executors}->>'mode' is distinct from 'system'`,
+  );
+
+/** Computers that help (`helps`) with nothing in their line: a run may spill to one now. */
+const spillable = (orgId: string, home: string) =>
+  and(
+    helps(orgId, home),
     sql`not exists (select 1 from ${agentRuns} w where w.org_id = ${machines.orgId}
       and w.waiting_machine_id = ${machines.id} and w.status = 'waiting_input'
       and coalesce(w.state, w.transcript)->'waitingForBrain'->>'code' = 'busy')`,
   );
+
+/**
+ * Whether the computer a run spilled to (`spill.to`) still helps the runs of `spill.from`: its line isn't asked, the
+ * run may be in it.
+ */
+export async function spillStillHelps(db: Executor, orgId: string, spill: Pick<SpillRecord, "from" | "to">) {
+  const [row] = await db
+    .select({ id: machines.id })
+    .from(machines)
+    .where(and(helps(orgId, spill.from), eq(machines.id, spill.to)))
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Whether a spilled run goes back to its own computer, in a fresh session there, before its next turn, though the one
+ * it spilled to could still think (`spillPlan`): that one stopped helping (`spillStillHelps`), or it waits in line
+ * there for room while its own computer has clear headroom again (`roomClearOn`). Without this, a run refused for
+ * room where it spilled asks there again every few seconds for as long as that computer stays online. Never a
+ * turn that worked there and was cut (`stays`, `turnStaysOnItsComputer`): only that session may finish it.
+ */
+export const spillGoesHome = (s: {
+  stays: boolean;
+  targetHelps: boolean;
+  waitingThere: boolean;
+  homeHasRoom: boolean;
+}) => !s.stays && (!s.targetHelps || (s.waitingThere && s.homeHasRoom));
 
 /** The computers `owner` chose for their agents' work (`spill_first`), free to take a turn now. */
 const chosenBy = (owner: string) => and(eq(machines.spillFirst, true), eq(machines.pairedByUserId, owner));
