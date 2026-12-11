@@ -1407,6 +1407,37 @@ test("a computer brain cut off calls after its last words posts none of them: la
   expect(last?.body).not.toContain("start it again");
 });
 
+test("a computer brain's turn that ends in an error is closed: its cleanup runs, nothing it subscribed to stays", async () => {
+  f = await setup({ reply: () => ({ chunks: ["Answered through the API."] }) });
+  await computerAgent(f);
+  let started = 0;
+  let closed = 0;
+  const brain: Brain = {
+    kind: "claude_code",
+    async *run() {
+      started++;
+      // As Claude Code's brain: a subscription to the computer's events, let go in `finally`.
+      try {
+        yield { type: "error", code: "executor_crashed", message: "Claude Code exited", retryable: false };
+      } finally {
+        closed++;
+      }
+    },
+  };
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev hi");
+  await drainOutbox(f.db, handlers);
+  // `return()` resumes the generator on a later tick.
+  await Bun.sleep(0);
+
+  expect(started).toBeGreaterThan(0);
+  expect(closed).toBe(started);
+});
+
 test("sent on after its turn, a computer brain that opens again with the same line and asks posts that line once", async () => {
   const opening = 'Vou procurar a integração do serviço de cobrança e consultar os gastos de "acme".';
   f = await setup({ askUser: true, judge: (kind) => (kind === "follow_through" ? "continue" : undefined) });
