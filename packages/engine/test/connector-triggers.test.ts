@@ -378,6 +378,12 @@ describe("what outside text fed a routine's run, and what it is about", () => {
     expect(inboundOfRun({ type: "github.pr_comment", summary: "" }, null).inbound).toBe(true);
     // A deploy and an issue a person filed are the team's.
     expect(inboundOfRun({ type: "deploy.succeeded", summary: "" }, null).inbound).toBe(false);
-    expect(inboundOfRun({ type: "sentry.issue_created", summary: "" }, null).inbound).toBe(true);
+    // A Sentry error is about its issue.
+    const sentry = { type: "sentry.issue_created", summary: "", issueId: "4512", url: "https://sentry.example/i/4512" };
+    expect(inboundOfRun(sentry, null)).toEqual({
+      inbound: true,
+      about: ["4512", "https://sentry.example/i/4512"],
+      within: [],
+    });
   });
 });
