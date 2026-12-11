@@ -54,6 +54,13 @@ const mailItems = (event: Payload): InboundItem[] =>
 const telegramItems = (event: Payload): InboundItem[] =>
   eventsOf(event).map((e) => ({ ids: [], sender: typeof e.from_id === "string" && e.from_id ? e.from_id : null }));
 
+/** The Sentry issue each error is (its id and address, as Sentry's signed call says). */
+const sentryItems = (event: Payload): InboundItem[] =>
+  eventsOf(event).map((e) => ({
+    ids: [e.issueId, e.url].filter((v): v is string => typeof v === "string" && v !== ""),
+    sender: null,
+  }));
+
 /** A connector's calls, as its provider verified them (`EventDef.subject`). */
 const hookItems = (event: Payload, source: unknown): InboundItem[] =>
   (Array.isArray(event.calls) ? event.calls : []).map(
@@ -85,7 +92,8 @@ export function inboundOfRun(
     if (!eventsOf(event).some(side)) return none;
     items = [];
   } else {
-    items = type === "email.received" ? mailItems(event) : type === "telegram.message" ? telegramItems(event) : [];
+    const of = { "email.received": mailItems, "telegram.message": telegramItems, "sentry.issue_created": sentryItems };
+    items = (of[type as keyof typeof of] ?? (() => []))(event);
   }
   const senders = new Set(items.map((i) => i.sender ?? ""));
   const [sender] = senders;
