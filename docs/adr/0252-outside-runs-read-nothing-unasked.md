@@ -135,13 +135,17 @@ card at "risky" and isn't refused at "never". At "always" it still asks.
 
 What counts as read-only is a strict list, not the computer's plan-turn rule (`readOnlyCall`), which was built for a
 person's own plan turns and lets through commands that write or reach the network (`uniq a b`, `date -s`, ImageMagick's
-`identify` on a URL). Only these run: `grep` and `rg` with their listed options (never recursion or hidden files),
+`identify` on a URL). Only these run: `grep` and `rg` with their listed options (never recursion, hidden files or
+`rg -g`),
 `sed -n` printing lines (`10,20p`, `/x/p`), `head`/`tail` (`-n`, `-c`), `wc`, `ls` (not `-R`), `cat`, and `git`'s
 `log`/`show`/`diff`/`blame`/`status`/`grep` without options that write, read a file from elsewhere or run a program
-(`--contents`, `--output`, `--ext-diff`, `-c`, `--no-index`, `-O`), piped into one another. One leading
+or search untracked files (`--contents`, `--output`, `--ext-diff`, `--stdin`, `--untracked`, `--no-index`, and every
+short option that takes a value, such as `-c`, `-O`, `-S`, `-L`), piped into one another. One leading
 `cd <folder> &&` is allowed. Every path, the `cd` folder's and `git show`'s `rev:path` included, is relative, never
 leaves its folder (`..`), has no hidden part and names no secret (`isSecretRead`, plus `accounts`, `secrets`, `token`,
-`auth.json`); no globs, redirects, substitutions, variables or lists, and no Vault keys (`keys`). Anything else asks.
+`auth.json`); a git argument never opens with `:` (index stages, pathspec magic). No `*`, `?` or `[` outside quotes,
+since bash expands a bare one into file names even in a pattern's slot, and none in any word but a quoted grep, rg or
+git grep pattern; no redirects, substitutions, variables or lists, and no Vault keys (`keys`). Anything else asks.
 
 Everything else keeps `outsideWrite` as it was: writes, fetches, python and js, scripts, `start_task`,
 `run_skill_script`, `desktop_do` and `apps_act`. A run an app's message started (`fromApp`) isn't covered: it asks

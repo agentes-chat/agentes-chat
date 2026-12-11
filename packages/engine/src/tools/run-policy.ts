@@ -472,25 +472,41 @@ export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): 
 /** Folders and files with keys or sign-ins under names `isSecretRead` leaves to its own lists. */
 const SECRET_SEGMENT = /^(accounts|secrets?|token(\.(json|txt))?|auth\.json)$/i;
 
+const GLOB = /[*?[]/;
+
 /**
  * A path an outside-fed read may name, after a leading `cd`'s folder: relative, never leaving that folder (`..`), no
  * hidden part (where keys and sign-ins live), no secret's name, and no glob, which could stand for one.
  */
-function readablePath(p: string, cd: string, globs = false): boolean {
+function readablePath(p: string, cd: string): boolean {
   if (!p || p.startsWith("-") || p.startsWith("/") || p.startsWith("~") || p.includes("\\") || /^[a-z]:/i.test(p))
     return false;
-  if (!globs && /[*?[]/.test(p)) return false;
+  if (GLOB.test(p)) return false;
   const full = cd ? `${cd}/${p}` : p;
   return (
     !full.split("/").some((s) => (s.startsWith(".") && s !== ".") || SECRET_SEGMENT.test(s)) && !isSecretRead(full)
   );
 }
 
-/** An rg `-g` glob: one that names no hidden or secret file (`-g` overrides rg's own ignore rules). */
-const readableGlob = (g: string) => {
-  const q = g.replace(/^!/, "");
-  return readablePath(q.replace(/[*?]/g, "x"), "") && !isSecretRead(q);
-};
+/**
+ * Whether `code` has a glob character outside quotes. shellWords drops quoting, so after it `'.*'` and `.*` look alike,
+ * yet bash expands the bare one into file names (hidden ones included) wherever it stands, a pattern's slot too.
+ */
+function unquotedGlob(code: string): boolean {
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i] as string;
+    if (c === "\\") {
+      if (GLOB.test(code[i + 1] ?? "")) return true;
+      i++;
+    } else if (c === "'") {
+      i = code.indexOf("'", i + 1);
+      if (i < 0) return true;
+    } else if (c === '"') {
+      for (i++; i < code.length && code[i] !== '"'; i++) if (code[i] === "\\") i++;
+    } else if (GLOB.test(c)) return true;
+  }
+  return false;
+}
 
 const COUNT = /^[+-]?\d+$/;
 const count = (v: string) => COUNT.test(v);
@@ -512,7 +528,7 @@ const READ_SPECS: Record<string, ReadSpec> = {
   grep: { bool: "nilcvwEFHho", value: { e: any, A: count, B: count, C: count }, pattern: true },
   rg: {
     bool: "nilcwF",
-    value: { e: any, g: readableGlob, A: count, B: count, C: count },
+    value: { e: any, A: count, B: count, C: count },
     long: { type: (v) => /^\w+$/.test(v), "no-heading": null },
     pattern: true,
   },
@@ -566,7 +582,10 @@ function readArgs(spec: ReadSpec, args: readonly string[]): { pattern?: string; 
 }
 
 const GIT_READS = new Set(["log", "show", "diff", "blame", "status", "grep"]);
-/** git options that write a file, read one from anywhere, run a program or point git elsewhere (and abbreviations). */
+/**
+ * git options that write a file, read one from anywhere (a pattern, revs or paths file, stdin), search files git doesn't
+ * track (ignored ones included), run a program or point git elsewhere; any abbreviation of one too.
+ */
 const GIT_REFUSED = [
   "contents",
   "output",
@@ -579,7 +598,38 @@ const GIT_REFUSED = [
   "orderfile",
   "config",
   "textconv",
+  "stdin",
+  "file",
+  "ignore-revs-file",
+  "pathspec-from-file",
+  "untracked",
+  "no-exclude-standard",
 ];
+/** git long options that may carry a glued `=value`, by exact name; none takes a path. */
+const GIT_VALUED = new Set([
+  "format",
+  "pretty",
+  "since",
+  "until",
+  "after",
+  "before",
+  "author",
+  "committer",
+  "max-count",
+  "skip",
+  "date",
+  "abbrev",
+  "stat",
+  "diff-filter",
+]);
+/** git short flags that take no value in log, show, diff, blame, status and grep, or a count (`-5`). */
+const GIT_SHORT = /^-(?:\d+|[pbwilvhHEFsnaq]+)$/;
+/** A git operand's path parts: the whole, or what follows a `rev:` (first colon and last). */
+const gitPaths = (a: string) => {
+  const first = a.indexOf(":");
+  if (first < 0) return [a];
+  return [a.slice(first + 1), a.slice(a.lastIndexOf(":") + 1)].filter(Boolean);
+};
 
 function gitReads(args: readonly string[], cd: string): boolean {
   const [sub = "", ...rest] = args;
@@ -588,21 +638,22 @@ function gitReads(args: readonly string[], cd: string): boolean {
   let ended = false;
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i] as string;
-    if (!ended && a === "--") ended = true;
+    // A leading colon is an index stage (`:0:.env`) or pathspec magic (`:(icase).env`).
+    if (a.startsWith(":")) return false;
+    if (!ended && a === "--") [ended, pattern] = [true, false];
     else if (!ended && a.startsWith("--")) {
       const eq = a.indexOf("=");
       const name = a.slice(2, eq < 0 ? undefined : eq);
       if (GIT_REFUSED.some((r) => r.startsWith(name))) return false;
-      if (eq >= 0 && !readablePath(a.slice(eq + 1), cd, true)) return false;
+      if (eq >= 0 && (!GIT_VALUED.has(name) || /[~*?[]/.test(a.slice(eq + 1)))) return false;
+    } else if (!ended && pattern && a === "-e") {
+      const p = rest[i + 1];
+      if (p === undefined || p.startsWith(":")) return false;
+      [pattern, i] = [false, i + 1];
     } else if (!ended && a.startsWith("-")) {
-      if (/[oOcf]/.test(a)) return false;
-      if (pattern && a === "-e") [pattern, i] = [false, i + 1];
+      if (!GIT_SHORT.test(a)) return false;
     } else if (pattern) pattern = false;
-    else {
-      const colon = a.indexOf(":");
-      if (colon >= 0 ? colon < a.length - 1 && !readablePath(a.slice(colon + 1), cd) : !readablePath(a, cd))
-        return false;
-    }
+    else if (!gitPaths(a).every((p) => readablePath(p, cd))) return false;
   }
   return true;
 }
@@ -613,16 +664,19 @@ function outsideReadAllowed(argv: readonly string[], cd: string): boolean {
   if (cmd === "git") return gitReads(args, cd);
   const spec = Object.hasOwn(READ_SPECS, cmd) ? READ_SPECS[cmd] : undefined;
   const read = spec && readArgs(spec, args);
-  if (!read || (cmd === "sed" && !(args.includes("-n") && SED_PRINT.test(read.pattern ?? "")))) return false;
+  if (!read) return false;
+  if (cmd === "sed" && !(args.includes("-n") && SED_PRINT.test(read.pattern ?? "") && !GLOB.test(read.pattern ?? "")))
+    return false;
   return read.operands.every((p) => readablePath(p, cd));
 }
 
 /**
  * A `run_code` bash call that only reads, on a run a webhook's calls feed (ADR 0252, addendum 2026-12-11): it runs with
  * no card at "risky" and isn't refused at "never". A strict list, since text from outside chose the command: grep and
- * rg (never recursing into hidden files), `sed -n` printing lines, head, tail, wc, ls, cat and git's reading
+ * rg (never recursing into hidden files, no `-g`), `sed -n` printing lines, head, tail, wc, ls, cat and git's reading
  * subcommands, each with its listed options, piped into one another, after one optional `cd <folder> &&`; every path
- * relative and inside, no hidden or secret name, no Vault keys. No redirect, substitution, variable or list: anything
+ * relative and inside, no hidden or secret name, no Vault keys. No glob outside quotes, and none in any word but a
+ * grep, rg or git grep pattern. No redirect, substitution, variable or list: anything
  * else asks. An app's message isn't covered: its run asks before reads too.
  */
 export function outsideReadOnlyCode(
@@ -633,6 +687,7 @@ export function outsideReadOnlyCode(
   if (!fedByWebhook(authority) || fromApp(authority) || tool.name !== "run_code" || !runsCode(tool)) return false;
   if (input.language !== "bash" || typeof input.code !== "string") return false;
   if (Array.isArray(input.keys) ? input.keys.length > 0 : input.keys != null) return false;
+  if (unquotedGlob(input.code)) return false;
   let words = shellWords(input.code);
   if (!words) return false;
   let cd = "";
