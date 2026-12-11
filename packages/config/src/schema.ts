@@ -1582,6 +1582,13 @@ export const envVars = {
       "The parent domain the web tracker's cookies go on (`.example.com`), shared with a website there. Unset: the browser's own storage, for this server's site alone.",
     section: "Product analytics",
   },
+  ANALYTICS_WEB_SCRIPT_URL: {
+    schema: z.url({ protocol: /^https$/ }).optional(),
+    description:
+      "An extra analytics script for the web app, loaded only for signed-in people with analytics on. Needs `ANALYTICS_API_URL`. Unset (default): none.",
+    section: "Product analytics",
+    example: "https://example.com/analytics.js",
+  },
   LOG_LEVEL: {
     schema: z.enum(["debug", "info", "warn", "error"]).default("info"),
     description: "Minimum log level written to stdout.",

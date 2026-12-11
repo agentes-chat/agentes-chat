@@ -317,6 +317,8 @@ export interface AuthConfig {
     cookieDomain: string | null;
     /** The law asks first where I am: with nobody signed in, nothing is tracked. */
     asks: boolean;
+    /** The web app's extra analytics script (`ANALYTICS_WEB_SCRIPT_URL`). Null or absent: none. */
+    scriptUrl?: string | null;
   } | null;
   /** An outside chat surface is bridged (ADR 0187); whether I may link it is `surfaces.list().allowed`. */
   surface?: boolean;
