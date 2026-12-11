@@ -133,7 +133,7 @@ export const tokensOf = (u: Counts) => u.input + u.output + u.cacheRead + u.cach
 
 /**
  * What these tokens (an hour's or a day's) would cost through the API, in nano-USD: a model newer than the catalog at
- * its maker's most expensive (`pricedModelOf`); null for a model of no known maker.
+ * its family's newest row (`pricedModelOf`); null for a model of no known maker.
  */
 export function apiNano(model: string | null, u: Counts): number | null {
   const id = pricedModelOf(model)?.id;

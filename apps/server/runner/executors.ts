@@ -883,8 +883,10 @@ async function detectVersion(run: Run, name: "claude" | "codex"): Promise<Probe>
 
 /**
  * Claude Code's models as it lists them (`CLI_MODEL_LISTS_PROTOCOL`): its stream-json `initialize` answers with its
- * `/model` choices. No turn starts (stdin closes after the request), and no settings file loads, so none of the
- * owner's hooks run.
+ * `/model` choices. No turn starts (stdin closes after the request), no settings file loads, so none of the owner's
+ * hooks run, and `--strict-mcp-config` with no `--mcp-config` starts none of their MCP servers (leaving out the
+ * settings files alone still starts them). `--setting-sources=` is the empty value in one argument, so no shell or
+ * launcher on the way can drop it.
  */
 export const CLAUDE_MODELS_ARGS = [
   "-p",
@@ -894,8 +896,8 @@ export const CLAUDE_MODELS_ARGS = [
   "stream-json",
   "--verbose",
   "--no-session-persistence",
-  "--setting-sources",
-  "",
+  "--strict-mcp-config",
+  "--setting-sources=",
 ];
 const CLAUDE_MODELS_REQUEST = `${JSON.stringify({ type: "control_request", request_id: "models", request: { subtype: "initialize" } })}\n`;
 /** Its list changes with its version or sign-in, and now and then with what Anthropic rolls out: asked again this often. */

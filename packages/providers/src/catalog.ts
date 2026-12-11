@@ -881,17 +881,56 @@ export const makerOfModel = (v: string): string | null =>
   MAKER_NAMES.find(([names]) => names.test(v))?.[1] ?? MODEL_CATALOG[catalogModelOf(v) ?? ""]?.provider ?? null;
 
 /**
- * The catalog row a model's tokens are priced at: its own, else (a model newer than the catalog) its maker's most
- * expensive, `estimated`, so a person's AI limit still counts it; null for a name of no known family.
+ * Each maker's family words, in the order a name is matched (`flash-lite` is a `lite` before a `flash`), with the
+ * tier a family priced by none of its own rows takes (`mini` at the small model's price).
+ */
+const FAMILIES: Record<string, readonly (readonly [string, ModelTier?])[]> = {
+  anthropic: [["haiku", "small"], ["sonnet", "medium"], ["opus", "large"], ["fable"]],
+  openai: [["luna", "small"], ["terra", "medium"], ["sol", "medium"], ["astra"], ["mini", "small"], ["nano", "small"]],
+  gemini: [
+    ["lite", "small"],
+    ["flash", "small"],
+    ["pro", "large"],
+  ],
+};
+
+const nameWords = (name: string) => name.toLowerCase().split(/[^a-z0-9]+/);
+/** A catalog id's version, by its numbers in order (`gpt-6.2-sol` → 6, 2; `claude-fable-5-2` → 5, 2). */
+const versionOf = (id: string) => (id.match(/\d+/g) ?? []).map(Number);
+function newer(a: string, b: string) {
+  const [x, y] = [versionOf(a), versionOf(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++)
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+}
+const newest = (ids: string[]) =>
+  ids.reduce<string | undefined>((best, id) => (!best || newer(id, best) ? id : best), undefined);
+
+/**
+ * The catalog row a model the catalog lacks is priced at until its row lands: the newest row of its family (a new
+ * `claude-haiku-6` at Haiku 5.5's price), else the newest row of that family's tier, else its maker's dearest by
+ * output, so a budget errs high only when nothing closer is known. Null for a maker with no rows.
+ */
+export function estimatedPriceRow(model: string, maker: string | null = makerOfModel(model)): string | null {
+  const own = Object.keys(MODEL_CATALOG).filter((id) => MODEL_CATALOG[id]?.provider === maker);
+  if (own.length === 0) return null;
+  const words = nameWords(model);
+  const family = FAMILIES[maker ?? ""]?.find(([w]) => words.includes(w));
+  const byFamily = family && newest(own.filter((id) => nameWords(id).includes(family[0])));
+  const byTier = family?.[1] && newest(own.filter((id) => MODEL_CATALOG[id]?.tier === family[1]));
+  const prices = (id: string) => MODEL_CATALOG[id]?.prices.output ?? 0;
+  return byFamily || byTier || own.reduce((top, id) => (prices(id) > prices(top) ? id : top));
+}
+
+/**
+ * The catalog row a model's tokens are priced at: its own, else (a model newer than the catalog) `estimatedPriceRow`,
+ * `estimated`, so a person's AI limit still counts it; null for a name of no known maker.
  */
 export function pricedModelOf(model: string | null | undefined): { id: string; estimated: boolean } | null {
   const id = catalogModelOf(model);
   if (id) return { id, estimated: false };
-  const maker = model ? makerOfModel(model) : null;
-  let top: [string, ModelInfo] | undefined;
-  for (const row of Object.entries(MODEL_CATALOG))
-    if (row[1].provider === maker && (!top || row[1].prices.output > top[1].prices.output)) top = row;
-  return top ? { id: top[0], estimated: true } : null;
+  const row = model ? estimatedPriceRow(model) : null;
+  return row ? { id: row, estimated: true } : null;
 }
 
 /** A model's prices, or a throw: we never make a call we can't price. */

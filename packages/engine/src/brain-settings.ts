@@ -377,8 +377,12 @@ export function withListed(
     out.push({ ...alias, label, ...(now ? { modelId: now } : {}) }, { value: before, label: r.label, modelId: before });
     runs.push(resolved, before);
   }
-  for (const m of listed) {
-    if (out.some((o) => o.value === m.id) || runs.includes(m.id) || (m.overflow && m.id !== current)) continue;
+  const shown = listed.filter((m) => !m.overflow || m.id === current);
+  // A full id the CLI also lists under a new alias shows once, as the alias.
+  const aliased = new Set(shown.flatMap((m) => (m.resolved ? [m.resolved] : [])));
+  for (const m of shown) {
+    if (out.some((o) => o.value === m.id) || runs.includes(m.id)) continue;
+    if (!m.resolved && aliased.has(m.id) && m.id !== current) continue;
     const modelId = catalogModelOf(m.resolved ?? m.id);
     out.push({ value: m.id, label: m.label || m.id, ...(modelId ? { modelId } : {}) });
   }
@@ -460,7 +464,7 @@ const PLAN_OF_MAKER: Record<string, string> = { anthropic: "Claude", openai: "Ch
  * model name (a new one may come out before our catalog knows it) but another
  * maker's (Codex, Antigravity and Grok Build run their maker's alone); the
  * model brain none. `machine`: the agent's computer, whose CLI says which
- * model each alias runs now.
+ * model each alias runs now and which one-word names it takes.
  */
 export function normalizeBrainModel(
   kind: BrainKind,
@@ -485,8 +489,10 @@ export function normalizeBrainModel(
     );
     if (alias) return alias.value;
     if (/^claude-[a-z0-9.-]{1,60}$/.test(v) || isPlanModelId(v)) return v;
-    // A name its CLI lists that our aliases don't know yet (`withListed`): one word, as Claude Code names its models.
-    if (!isClaudeListedName(v)) {
+    // A name its CLI lists that our aliases don't know yet (`withListed`): one word, as Claude Code names its models,
+    // and on the agent's computer one its CLI does list (another maker's is refused below, saying whose it is).
+    const unlisted = machine && !machine.executors?.claude?.models?.some((m) => m.id === v) && !makerOfModel(v);
+    if (!isClaudeListedName(v) || unlisted) {
       const brain = { brain: kind };
       throw new ValidationError(
         "Choose Fable, Opus, Sonnet, Haiku or one of the plan's models",
@@ -1205,8 +1211,8 @@ async function setPersonalBrain(
   }
   const changed = !current || current.brain !== brain || current.brainAccountId !== account.id;
   let moved: { id: string } | undefined;
+  const machine = await agentMachine(db, orgId, account.machineId);
   if (changed) {
-    const machine = await agentMachine(db, orgId, account.machineId);
     const option = brainOptions(machine, { chat: true }).find((o) => o.kind === brain);
     if (!machine || !option?.available) {
       throw new ConflictError(
@@ -1242,7 +1248,7 @@ async function setPersonalBrain(
   const carried = isAutoModel(current?.brainModel) ? AUTO_MODEL : null;
   const model =
     input.model !== undefined
-      ? normalizeBrainModel(brain, input.model, kindChanged ? null : current?.brainModel)
+      ? normalizeBrainModel(brain, input.model, kindChanged ? null : current?.brainModel, machine)
       : kindChanged
         ? carried
         : (current?.brainModel ?? null);

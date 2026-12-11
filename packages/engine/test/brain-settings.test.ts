@@ -166,6 +166,7 @@ describe("brain settings", () => {
           { id: "opus", label: "Opus 5.5", resolved: "claude-opus-5-5" },
           { id: "claude-opus-5-5", label: "Opus 5.5" },
           { id: "zephyr", label: "Zephyr 1", resolved: "claude-zephyr-1" },
+          { id: "claude-zephyr-1", label: "Zephyr 1 (full id)" },
           { id: "claude-sonnet-5-5-20260101", label: "Sonnet 5.5 (dated)" },
           { id: "claude-opus-4-8", label: "Opus 4.8", overflow: true },
         ],
@@ -182,8 +183,8 @@ describe("brain settings", () => {
     };
     const options = brainOptions(mac({ executors }));
     const claude = options.find((o) => o.kind === "claude_code")?.models ?? [];
-    // Its aliases as they were (order, names, catalog models), then what only the CLI lists, by the CLI's name; its
-    // older models (overflow) are left out.
+    // Its aliases as they were (order, names, catalog models), then what only the CLI lists, by the CLI's name (a
+    // new alias's full id once, as the alias); its older models (overflow) are left out.
     expect(claude.map((o) => [o.value, o.label, o.modelId ?? null])).toEqual([
       ["fable", "Fable 5.2", "claude-fable-5-2"],
       ["opus", "Opus 5.5", "claude-opus-5-5"],
@@ -216,6 +217,12 @@ describe("brain settings", () => {
     expect(normalizeBrainModel("codex", "gpt-9-nova")).toBe("gpt-9-nova");
     expect(brainModelLabel("claude_code", "zephyr")).toBe("zephyr");
     expect(() => normalizeBrainModel("claude_code", "Not A Model")).toThrow("Choose Fable");
+    expect(() => normalizeBrainModel("claude_code", "default")).toThrow("Choose Fable");
+    // On a computer, only a one-word name its CLI lists: a typo isn't saved to run as `--model typo`.
+    expect(normalizeBrainModel("claude_code", "zephyr", null, { executors })).toBe("zephyr");
+    expect(() => normalizeBrainModel("claude_code", "zephyrr", null, { executors })).toThrow("Choose Fable");
+    expect(() => normalizeBrainModel("claude_code", "zephyr", null, mac())).toThrow("Choose Fable");
+    expect(normalizeBrainModel("claude_code", "zephyr", "zephyr", mac())).toBe("zephyr");
     expect(() => normalizeBrainModel("claude_code", "gpt-9-nova")).toThrow("doesn't run on");
     // "Automático" and another plan's model still run Sonnet there.
     expect(claudeCodeModel(undefined, "auto")).toBe("sonnet");

@@ -497,12 +497,13 @@ export const planModelById = (id: string): PlanModel | undefined =>
 export const isPlanModelId = (v: string) => planModelById(v) !== undefined;
 
 /**
- * A one-word name Claude Code may list before our aliases know it (a new alias): never "auto" nor any plan's model,
- * one its live list dropped included.
+ * A one-word name Claude Code may list before our aliases know it (a new alias): never "auto", "default" (its own
+ * default, never listed as a choice) nor any plan's model, one its live list dropped included.
  */
 export const isClaudeListedName = (v: string) =>
   /^[a-z][a-z0-9.-]{0,40}$/.test(v) &&
   v !== AUTO_MODEL &&
+  v !== "default" &&
   !isPlanModelId(v) &&
   !PLAN_IDS.some((p) => CODING_PLANS[p].claudeCode.models.some((m) => m.id === v));
 

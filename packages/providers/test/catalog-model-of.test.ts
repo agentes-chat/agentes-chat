@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { catalogModelOf, isKnownModel, MODEL_CATALOG, pricedModelOf } from "../src/catalog";
+import { catalogModelOf, estimatedPriceRow, isKnownModel, MODEL_CATALOG, pricedModelOf } from "../src/catalog";
 
 /*
  * `catalogModelOf` cuts a closing `[…]` by index instead of `/\[[^\]]*\]$/`, which backtracks on a long run of `[`
@@ -35,7 +35,22 @@ test("a long run of [ is read at once", () => {
   expect(performance.now() - started).toBeLessThan(500);
 });
 
-test("a model newer than the catalog is priced at its maker's most expensive, marked estimated", () => {
+test("a model newer than the catalog is priced by its family's newest row, then its tier's, then its maker's dearest", () => {
+  expect(pricedModelOf("claude-haiku-6")).toEqual({ id: "claude-haiku-5-5", estimated: true });
+  expect(pricedModelOf("claude-fable-6")).toEqual({ id: "claude-fable-5-2", estimated: true });
+  expect(estimatedPriceRow("gpt-7-sol")).toBe("gpt-6.2-sol");
+  expect(estimatedPriceRow("gpt-7-astra")).toBe("gpt-6.2-astra");
+  expect(estimatedPriceRow("gpt-7-mini")).toBe("gpt-6-luna");
+  expect(estimatedPriceRow("o5-nano")).toBe("gpt-6-luna");
+  expect(estimatedPriceRow("gemini-4-flash-lite")).toBe("gemini-3.5-flash-lite");
+  expect(estimatedPriceRow("gemini-4-flash")).toBe("gemini-3.8-flash");
+  expect(estimatedPriceRow("gemini-4-pro")).toBe("gemini-4-argon");
+  // A provider's own list names the maker even where the name doesn't.
+  expect(estimatedPriceRow("nova-haiku", "anthropic")).toBe("claude-haiku-5-5");
+  expect(estimatedPriceRow("nova", "unknown-maker")).toBeNull();
+});
+
+test("a model of no known family is priced at its maker's most expensive, marked estimated", () => {
   expect(pricedModelOf("claude-opus-5-5[1m]")).toEqual({ id: "claude-opus-5-5", estimated: false });
   const top = (maker: string) =>
     Math.max(...Object.values(MODEL_CATALOG).flatMap((m) => (m.provider === maker ? [m.prices.output] : [])));
