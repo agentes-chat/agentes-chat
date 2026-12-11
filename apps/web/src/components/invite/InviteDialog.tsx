@@ -329,7 +329,7 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
         <DialogBody className="invite-dialog" onKeyDown={onKeys}>
           <FormStack>
             <LocalOnlyInvites />
-            <MembersFull />
+            <MembersFull onChat={onClose} />
             <OnlyYouNote orgId={org.id} viewerId={me.user.id} />
             {!byLink && (
               <Segmented

@@ -22497,13 +22497,15 @@
       "full": "Deze werkruimte heeft {{members}} van de {{limit}} mensen.",
       "fullOne": "In deze werkruimte past 1 persoon.",
       "fullAdmin": "Upgrade het abonnement om meer mensen toe te voegen.",
-      "fullSubscribe": "Neem een abonnement om meer mensen toe te voegen.",
-      "subscribe": "Abonneren",
+      "fullTeam": "Het abonnement van deze werkruimte is ingesteld door het agentes.chat-team. Chat met ons om meer mensen toe te voegen.",
       "upgrade": "Abonnement upgraden",
-      "approveSubscribe": "Neem een abonnement om goed te keuren.",
       "approveUpgrade": "Upgrade het abonnement om goed te keuren.",
+      "approveTeam": "Vraag ons om meer plekken om goed te keuren.",
+      "approveAskPayer": "Vraag {{payer}}, die voor deze werkruimte betaalt, om goed te keuren.",
+      "approveAsk": "Vraag degene die voor deze werkruimte betaalt, om goed te keuren.",
       "approveMember": "Vraag degene die de werkruimte beheert om ruimte te maken om goed te keuren.",
       "approvePhone": "Er is geen plek meer in het abonnement, dus dit verzoek kan nog niet worden goedgekeurd.",
+      "approvePhoneTeam": "Vraag het agentes.chat-team om meer plekken om goed te keuren.",
       "fullMember": "Vraag degene die de werkruimte beheert om ruimte te maken.",
       "fullAddSeat": "Alle betaalde plekken zijn bezet. Voeg een plek toe in Abonnement en facturatie.",
       "fullTop": "Dit abonnement heeft geen ruimte voor meer mensen. Kies een ander abonnement in Abonnement en facturatie.",
@@ -22513,7 +22515,8 @@
       "fullAskPayerTop": "Vraag {{payer}}, die voor deze werkruimte betaalt, om een ander abonnement te kiezen.",
       "fullAskTop": "Vraag degene die voor deze werkruimte betaalt om een ander abonnement te kiezen.",
       "fullPhone": "Alle betaalde plekken zijn bezet. Neem contact op met degene die voor deze werkruimte betaalt.",
-      "fullPhonePayer": "Alle betaalde plekken zijn bezet."
+      "fullPhonePayer": "Alle betaalde plekken zijn bezet.",
+      "fullPhoneTeam": "Het abonnement van deze werkruimte is ingesteld door het agentes.chat-team. Vraag het team om meer mensen toe te voegen."
     },
     "storage": {
       "meter": "Je hebt {{used}} van {{limit}} gebruikt.",

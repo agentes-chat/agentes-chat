@@ -25,48 +25,63 @@ export const membersFullText = (t: TFunction, members: number, limit: number) =>
   limit === 1 ? t("limits.members.fullOne") : t("limits.members.full", { members, limit });
 
 /**
+ * How whoever manages billing gets more room in a full workspace, on a server with a billing service: `team`, no one
+ * pays (a plan the agentes.chat team set up), so they ask the team; `upgrade`, they pay; `ask`, someone else pays and
+ * only the payer can.
+ */
+export function membersRoomWay(limits: WorkspaceLimits | undefined): "team" | "upgrade" | "ask" {
+  const payer = limits?.members.payer;
+  return !payer ? "team" : payer.you ? "upgrade" : "ask";
+}
+
+/**
  * Who makes room in a full workspace, and how. Whoever manages billing (`billing`: the permission, on a server with a
- * billing service) adds a seat below the plan's top, or changes plans at it; when the billing service says someone
- * else pays, only the payer can, so they ask the payer, by name when they see it. Anyone else asks whoever runs the
- * workspace. When the billing service says no top: upgrading the plan, or subscribing to one when no one pays.
+ * billing service) and pays adds a seat below the plan's top, or changes plans at it (or, with no top said, upgrades);
+ * when someone else pays, they ask the payer, by name when they see it; when no one pays, the agentes.chat team. Anyone
+ * else asks whoever runs the workspace.
  */
 export function membersFullWho(t: TFunction, limits: WorkspaceLimits | undefined, billing: boolean) {
   const canAddSeats = limits?.members.canAddSeats === true;
   if (!billing) return t(canAddSeats ? "limits.members.fullMemberSeat" : "limits.members.fullMember");
-  const payer = limits?.members.payer;
-  if (!canAddSeats && limits?.members.max == null)
-    return t(payer ? "limits.members.fullAdmin" : "limits.members.fullSubscribe");
-  if (!payer || payer.you) return t(canAddSeats ? "limits.members.fullAddSeat" : "limits.members.fullTop");
-  if (payer.name) {
-    return t(canAddSeats ? "limits.members.fullAskPayerSeat" : "limits.members.fullAskPayerTop", { payer: payer.name });
+  const way = membersRoomWay(limits);
+  if (way === "team") return t("limits.members.fullTeam");
+  if (way === "upgrade") {
+    if (canAddSeats) return t("limits.members.fullAddSeat");
+    return t(limits?.members.max == null ? "limits.members.fullAdmin" : "limits.members.fullTop");
   }
+  const payer = limits?.members.payer?.name;
+  if (payer) return t(canAddSeats ? "limits.members.fullAskPayerSeat" : "limits.members.fullAskPayerTop", { payer });
   return t(canAddSeats ? "limits.members.fullAskSeat" : "limits.members.fullAskTop");
 }
 
 /**
- * The billing button's words beside a full workspace: no one pays for a plan (the billing service names no payer), so
- * subscribing is the way; else the plan grows.
- */
-export const membersMoreKey = (limits: WorkspaceLimits | undefined) =>
-  limits?.members.payer ? "limits.members.upgrade" : "limits.members.subscribe";
-
-/**
- * Why a request to join can't be approved in a full workspace, said on its row and on its Aprovar: what makes room
- * for whoever manages billing (`billing`, as in `membersFullWho`), whom to ask for anyone else.
+ * Why a request to join can't be approved in a full workspace, said on its row and on its Aprovar: for whoever manages
+ * billing (`billing`, as in `membersFullWho`), the way `membersRoomWay` says; whom to ask for anyone else.
  */
 export function approveWaitsText(t: TFunction, limits: WorkspaceLimits | undefined, billing: boolean) {
   if (!billing) return t("limits.members.approveMember");
-  return t(limits?.members.payer ? "limits.members.approveUpgrade" : "limits.members.approveSubscribe");
+  const way = membersRoomWay(limits);
+  if (way !== "ask") return t(way === "team" ? "limits.members.approveTeam" : "limits.members.approveUpgrade");
+  const payer = limits?.members.payer?.name;
+  return payer ? t("limits.members.approveAskPayer", { payer }) : t("limits.members.approveAsk");
 }
 
 /**
  * The phone's words for who makes room (App Store 3.1.1: nothing to buy, no way to a purchase): on a server with a
- * billing service, that the paid seats are taken and, to anyone but the payer, to talk to whoever pays. Without
- * one, as everywhere.
+ * billing service, that the paid seats are taken and, to anyone but the payer, to talk to whoever pays; when no one
+ * pays, to ask the agentes.chat team. Without one, as everywhere.
  */
 export function membersFullWhoPhone(t: TFunction, limits: WorkspaceLimits | undefined, billingService: boolean) {
   if (!billingService) return membersFullWho(t, limits, false);
-  return t(limits?.members.payer?.you ? "limits.members.fullPhonePayer" : "limits.members.fullPhone");
+  const way = membersRoomWay(limits);
+  if (way === "team") return t("limits.members.fullPhoneTeam");
+  return t(way === "upgrade" ? "limits.members.fullPhonePayer" : "limits.members.fullPhone");
+}
+
+/** Why a request waits, on the phone's card: no way to a purchase (App Store 3.1.1), as `membersFullWhoPhone`. */
+export function approveWaitsPhoneText(t: TFunction, limits: WorkspaceLimits | undefined, billing: boolean) {
+  if (!billing) return t("limits.members.approveMember");
+  return t(membersRoomWay(limits) === "team" ? "limits.members.approvePhoneTeam" : "limits.members.approvePhone");
 }
 
 /**

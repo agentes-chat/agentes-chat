@@ -18,7 +18,7 @@ import { errorCode } from "@agenteschat/client/lib/errors";
 import { formatShortDate, joinNames, relativeTime, timeLeft } from "@agenteschat/client/lib/format";
 import { approvalCargos, linkNeedsAttention } from "@agenteschat/client/lib/invite-start";
 import { approvalNews, JOIN_REASON_MAX, sendsEmail, waitsForRoom } from "@agenteschat/client/lib/join-requests";
-import { approveWaitsText, membersFull, membersMoreKey } from "@agenteschat/client/lib/limits";
+import { approveWaitsText, membersFull } from "@agenteschat/client/lib/limits";
 import { sortRoles } from "@agenteschat/client/lib/roles";
 import {
   Alert,
@@ -49,7 +49,6 @@ import { useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlanHold } from "@/components/ai/plan-hold";
-import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { useFilterCopy } from "@/components/filters";
 import { useCopied } from "@/components/invite/copied";
 import { EditInvitationDialog, EditLinkDialog } from "@/components/invite/EditDialogs";
@@ -57,7 +56,7 @@ import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { MarkOf } from "@/components/invite/InviteFields";
 import { LocalOnlyInvites } from "@/components/invite/InviteLinkPanel";
 import { givesText, State, Who, whenWords } from "@/components/invite/InviteRows";
-import { MembersFull, useBillingAccess } from "@/components/Limits";
+import { MembersFull, MembersRoomButton, useBillingAccess } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { RolesPicker } from "@/components/roles/RolesPicker";
 import { SettingsHeadActions } from "@/components/SettingsHead";
@@ -447,12 +446,7 @@ function WaitingRequests({
                     <span className="ac-mediarow__body members-row__more">
                       {waits && (
                         <State icon="alert" tone="soon">
-                          {roomText}{" "}
-                          {billing && (
-                            <BillingLinkButton orgId={org.id} from="invite_full" variant="link">
-                              {t(membersMoreKey(limits))}
-                            </BillingLinkButton>
-                          )}
+                          {roomText} {billing && <MembersRoomButton variant="link" />}
                         </State>
                       )}
                       {outsideOf && <State icon="info">{t("members.requests.outsideSeat")}</State>}

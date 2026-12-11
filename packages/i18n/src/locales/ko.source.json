@@ -54842,26 +54842,32 @@
   "limits.members.fullAdmin": {
     "value": "Upgrade the plan to bring more people in."
   },
-  "limits.members.fullSubscribe": {
-    "value": "Subscribe to a plan to bring more people in."
-  },
-  "limits.members.subscribe": {
-    "value": "Subscribe"
+  "limits.members.fullTeam": {
+    "value": "This workspace's plan was set up by the agentes.chat team. To bring more people in, chat with us."
   },
   "limits.members.upgrade": {
     "value": "Upgrade plan"
   },
-  "limits.members.approveSubscribe": {
-    "value": "To approve, subscribe to a plan."
-  },
   "limits.members.approveUpgrade": {
     "value": "To approve, upgrade the plan."
+  },
+  "limits.members.approveTeam": {
+    "value": "To approve, ask us for more room."
+  },
+  "limits.members.approveAskPayer": {
+    "value": "To approve, ask {{payer}}, who pays for this workspace."
+  },
+  "limits.members.approveAsk": {
+    "value": "To approve, ask whoever pays for this workspace."
   },
   "limits.members.approveMember": {
     "value": "To approve, ask whoever runs the workspace to make room."
   },
   "limits.members.approvePhone": {
     "value": "There's no room left on the plan, so this request can't be approved yet."
+  },
+  "limits.members.approvePhoneTeam": {
+    "value": "To approve, ask the agentes.chat team for more room."
   },
   "limits.members.fullMember": {
     "value": "Ask whoever runs the workspace to make room."
@@ -54892,6 +54898,9 @@
   },
   "limits.members.fullPhonePayer": {
     "value": "Every paid seat is taken."
+  },
+  "limits.members.fullPhoneTeam": {
+    "value": "This workspace's plan was set up by the agentes.chat team. To bring more people in, ask the team."
   },
   "limits.storage.meter": {
     "value": "You've used {{used}} of {{limit}}."

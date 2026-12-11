@@ -17,7 +17,7 @@ import {
   type RefusedPick,
 } from "@agenteschat/client/lib/invite-start";
 import { approvalNews, JOIN_REASON_MAX, waitsForRoom } from "@agenteschat/client/lib/join-requests";
-import { membersFull } from "@agenteschat/client/lib/limits";
+import { approveWaitsPhoneText, membersFull } from "@agenteschat/client/lib/limits";
 import { can } from "@agenteschat/client/lib/permissions";
 import { Fragment, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -189,6 +189,7 @@ function RequestCard({
   const busy = approve.isPending || deny.isPending;
   const linkFull = r.link?.full === true;
   const waits = waitsForRoom(r, full);
+  const limits = useWorkspaceLimits(orgId).data;
   // Someone else answered first, or it ran out: said in words, and the list refreshes (the hooks refetch).
   const failed = (e: unknown) => {
     errorHaptic();
@@ -320,11 +321,7 @@ function RequestCard({
           ) : null}
           {linkFull ? <Note icon="x">{t("errors.join.linkFullApproval")}</Note> : null}
           {/* No way to a purchase on the phone (App Store 3.1.1): whoever manages billing reads why, not where. */}
-          {waits ? (
-            <Note icon="x">
-              {t(can(org, "manage_billing") ? "limits.members.approvePhone" : "limits.members.approveMember")}
-            </Note>
-          ) : null}
+          {waits ? <Note icon="x">{approveWaitsPhoneText(t, limits, can(org, "manage_billing"))}</Note> : null}
           {r.outsideOf ? <Note icon="info">{t("members.requests.outsideSeat")}</Note> : null}
           <View style={styles.acts}>
             <View style={styles.grow}>

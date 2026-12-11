@@ -24059,19 +24059,27 @@ export const en = {
       full: "This workspace has {{members}} of {{limit}} people.",
       fullOne: "This workspace has room for 1 person.",
       fullAdmin: "Upgrade the plan to bring more people in.",
-      /** To whoever manages billing when no one pays for a plan (none yet, or one that ended). */
-      fullSubscribe: "Subscribe to a plan to bring more people in.",
-      /** The billing button beside a full workspace, when no one pays for a plan. */
-      subscribe: "Subscribe",
-      /** The billing button beside a full workspace, when someone pays for its plan. */
+      /**
+       * To whoever manages billing when no one pays: a plan the agentes.chat team set up, which only the team changes.
+       * Followed by the "Chat with us" button that opens the support chat.
+       */
+      fullTeam: "This workspace's plan was set up by the agentes.chat team. To bring more people in, chat with us.",
+      /** The billing button beside a full workspace, to whoever pays for its plan. */
       upgrade: "Upgrade plan",
-      /** On a request to join that can't be approved in a full workspace, to whoever manages billing. */
-      approveSubscribe: "To approve, subscribe to a plan.",
+      /** On a request to join that can't be approved in a full workspace, to whoever manages billing and pays. */
       approveUpgrade: "To approve, upgrade the plan.",
+      /** The same when no one pays (a plan the agentes.chat team set up). Followed by "Chat with us". */
+      approveTeam: "To approve, ask us for more room.",
+      /** The same when someone else pays: only the payer changes the plan. */
+      approveAskPayer: "To approve, ask {{payer}}, who pays for this workspace.",
+      /** The same when the payer's name can't be shown. */
+      approveAsk: "To approve, ask whoever pays for this workspace.",
       /** The same, to anyone else. */
       approveMember: "To approve, ask whoever runs the workspace to make room.",
       /** The same on the phone, to whoever manages billing: no purchase and no way to one (App Store 3.1.1). */
       approvePhone: "There's no room left on the plan, so this request can't be approved yet.",
+      /** The same on the phone when no one pays (a plan the agentes.chat team set up). No link. */
+      approvePhoneTeam: "To approve, ask the agentes.chat team for more room.",
       fullMember: "Ask whoever runs the workspace to make room.",
       /** To whoever manages billing, below the plan's top. "Plan and billing" is the section in Settings. */
       fullAddSeat: "Every paid seat is taken. Add a seat in Plan and billing.",
@@ -24089,6 +24097,9 @@ export const en = {
       fullPhone: "Every paid seat is taken. Talk to whoever pays for this workspace.",
       /** On the phone, to the payer. */
       fullPhonePayer: "Every paid seat is taken.",
+      /** On the phone, when no one pays (a plan the agentes.chat team set up). No link. */
+      fullPhoneTeam:
+        "This workspace's plan was set up by the agentes.chat team. To bring more people in, ask the team.",
     },
     storage: {
       meter: "You've used {{used}} of {{limit}}.",

@@ -23783,13 +23783,15 @@
       "full": "Ta przestrzeń robocza ma {{members}} z {{limit}} osób.",
       "fullOne": "W tej przestrzeni roboczej mieści się 1 osoba.",
       "fullAdmin": "Rozszerz plan, aby dodać więcej osób.",
-      "fullSubscribe": "Wykup plan, aby dodać więcej osób.",
-      "subscribe": "Subskrybuj",
+      "fullTeam": "Plan tej przestrzeni roboczej ustawił zespół agentes.chat. Aby dodać więcej osób, napisz do nas na czacie.",
       "upgrade": "Rozszerz plan",
-      "approveSubscribe": "Aby zatwierdzić, wykup plan.",
       "approveUpgrade": "Aby zatwierdzić, rozszerz plan.",
+      "approveTeam": "Aby zatwierdzić, poproś nas o więcej miejsc.",
+      "approveAskPayer": "Aby zatwierdzić, poproś osobę płacącą za tę przestrzeń roboczą ({{payer}}).",
+      "approveAsk": "Aby zatwierdzić, poproś osobę płacącą za tę przestrzeń roboczą.",
       "approveMember": "Aby zatwierdzić, poproś osobę, która zarządza przestrzenią roboczą, o zwolnienie miejsca.",
       "approvePhone": "W planie nie ma już miejsca, więc tej prośby nie można jeszcze zatwierdzić.",
+      "approvePhoneTeam": "Aby zatwierdzić, poproś zespół agentes.chat o więcej miejsc.",
       "fullMember": "Poproś osobę, która zarządza przestrzenią roboczą, o zwolnienie miejsca.",
       "fullAddSeat": "Wszystkie opłacone miejsca są zajęte. Dodaj miejsce w sekcji Plan i płatności.",
       "fullTop": "Ten plan nie mieści więcej osób. Zmień plan w sekcji Plan i płatności.",
@@ -23799,7 +23801,8 @@
       "fullAskPayerTop": "Poproś osobę płacącą za tę przestrzeń roboczą ({{payer}}) o zmianę planu.",
       "fullAskTop": "Poproś osobę płacącą za tę przestrzeń roboczą o zmianę planu.",
       "fullPhone": "Wszystkie opłacone miejsca są zajęte. Skontaktuj się z osobą płacącą za tę przestrzeń roboczą.",
-      "fullPhonePayer": "Wszystkie opłacone miejsca są zajęte."
+      "fullPhonePayer": "Wszystkie opłacone miejsca są zajęte.",
+      "fullPhoneTeam": "Plan tej przestrzeni roboczej ustawił zespół agentes.chat. Aby dodać więcej osób, poproś zespół."
     },
     "storage": {
       "meter": "Wykorzystano {{used}} z {{limit}}.",

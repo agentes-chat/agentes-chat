@@ -6,17 +6,18 @@ import {
   membersFull,
   membersFullText,
   membersFullWho,
-  membersMoreKey,
+  membersRoomWay,
   STORAGE_NEAR,
   storageLevel,
 } from "@agenteschat/client/lib/limits";
 import { can } from "@agenteschat/client/lib/permissions";
-import { Meter, SettingNote, SettingRow } from "@agenteschat/ui";
+import { type ButtonProps, Meter, SettingNote, SettingRow } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BillingLinkButton, useOpenBilling } from "@/components/BillingLinkButton";
 import { useOrg } from "@/components/org-context";
+import { SupportChatButton } from "@/components/SupportChat";
 import { usePaidPlan } from "@/lib/paid-return";
 import { usePlanOffer } from "@/lib/plan-offer";
 import { useToast } from "@/lib/toast";
@@ -33,8 +34,31 @@ export function useBillingAccess() {
   return can(org, "manage_billing") && Boolean(billingUrl);
 }
 
-/** No one more fits: who can make room, and how. Nothing while there is room or no limit. */
-export function MembersFull() {
+/**
+ * The way to more room beside a full workspace's words, for whoever manages billing: the support chat when no one pays
+ * (a plan the agentes.chat team set up), the plan's upgrade when they pay; nothing when someone else does.
+ */
+export function MembersRoomButton({
+  onChat,
+  ...button
+}: { onChat?: () => void } & Pick<ButtonProps, "size" | "variant">) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const way = membersRoomWay(useWorkspaceLimits(org.id).data);
+  if (way === "team") return <SupportChatButton {...button} onOpen={onChat} />;
+  if (way === "ask") return null;
+  return (
+    <BillingLinkButton orgId={org.id} from="invite_full" {...button}>
+      {t("limits.members.upgrade")}
+    </BillingLinkButton>
+  );
+}
+
+/**
+ * No one more fits: who can make room, and how; `onChat` before the support chat opens. Nothing while there is room or
+ * no limit.
+ */
+export function MembersFull({ onChat }: { onChat?: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const limits = useWorkspaceLimits(org.id).data;
@@ -43,11 +67,7 @@ export function MembersFull() {
   if (!full) return null;
   return (
     <SettingRow title={membersFullText(t, full.members, full.limit)} status={membersFullWho(t, limits, billing)}>
-      {billing && (
-        <BillingLinkButton orgId={org.id} from="invite_full" size="sm">
-          {t(membersMoreKey(limits))}
-        </BillingLinkButton>
-      )}
+      {billing && <MembersRoomButton size="sm" onChat={onChat} />}
     </SettingRow>
   );
 }

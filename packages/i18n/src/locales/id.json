@@ -21714,13 +21714,15 @@
       "full": "Ruang kerja ini berisi {{members}} dari {{limit}} orang.",
       "fullOne": "Ruang kerja ini muat untuk 1 orang.",
       "fullAdmin": "Tingkatkan paket untuk mengajak lebih banyak orang.",
-      "fullSubscribe": "Berlangganan paket untuk mengajak lebih banyak orang.",
-      "subscribe": "Berlangganan",
+      "fullTeam": "Paket ruang kerja ini disiapkan oleh tim agentes.chat. Untuk mengajak lebih banyak orang, chat dengan kami.",
       "upgrade": "Tingkatkan paket",
-      "approveSubscribe": "Untuk menyetujui, berlangganan paket dulu.",
       "approveUpgrade": "Untuk menyetujui, tingkatkan paket.",
+      "approveTeam": "Untuk menyetujui, minta kursi tambahan kepada kami.",
+      "approveAskPayer": "Untuk menyetujui, minta kepada {{payer}}, yang membayar ruang kerja ini.",
+      "approveAsk": "Untuk menyetujui, minta kepada orang yang membayar ruang kerja ini.",
       "approveMember": "Untuk menyetujui, minta pengelola ruang kerja untuk memberi tempat.",
       "approvePhone": "Paket sudah tidak punya tempat lagi, jadi permintaan ini belum bisa disetujui.",
+      "approvePhoneTeam": "Untuk menyetujui, minta kursi tambahan kepada tim agentes.chat.",
       "fullMember": "Minta pengelola ruang kerja untuk memberi tempat.",
       "fullAddSeat": "Semua kursi berbayar sudah terisi. Tambahkan kursi di Paket dan tagihan.",
       "fullTop": "Paket ini tidak bisa menampung lebih banyak orang. Ganti paket di Paket dan tagihan.",
@@ -21730,7 +21732,8 @@
       "fullAskPayerTop": "Minta {{payer}}, yang membayar ruang kerja ini, untuk mengganti paket.",
       "fullAskTop": "Minta orang yang membayar ruang kerja ini untuk mengganti paket.",
       "fullPhone": "Semua kursi berbayar sudah terisi. Hubungi orang yang membayar ruang kerja ini.",
-      "fullPhonePayer": "Semua kursi berbayar sudah terisi."
+      "fullPhonePayer": "Semua kursi berbayar sudah terisi.",
+      "fullPhoneTeam": "Paket ruang kerja ini disiapkan oleh tim agentes.chat. Untuk mengajak lebih banyak orang, minta kepada tim."
     },
     "storage": {
       "meter": "Kamu sudah memakai {{used}} dari {{limit}}.",

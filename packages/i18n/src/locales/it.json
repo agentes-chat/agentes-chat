@@ -23116,13 +23116,15 @@
       "full": "Questo spazio di lavoro ha {{members}} persone su {{limit}}.",
       "fullOne": "In questo spazio di lavoro c'è posto per 1 persona.",
       "fullAdmin": "Passa a un piano superiore per far entrare altre persone.",
-      "fullSubscribe": "Abbonati a un piano per far entrare altre persone.",
-      "subscribe": "Abbonati",
+      "fullTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chatta con noi.",
       "upgrade": "Passa a un piano superiore",
-      "approveSubscribe": "Per approvare, abbonati a un piano.",
       "approveUpgrade": "Per approvare, passa a un piano superiore.",
+      "approveTeam": "Per approvare, chiedici più posti.",
+      "approveAskPayer": "Per approvare, chiedi a {{payer}}, che paga questo spazio di lavoro.",
+      "approveAsk": "Per approvare, chiedi a chi paga questo spazio di lavoro.",
       "approveMember": "Per approvare, chiedi a chi gestisce lo spazio di lavoro di fare spazio.",
       "approvePhone": "Nel piano non c'è più posto, quindi questa richiesta non si può ancora approvare.",
+      "approvePhoneTeam": "Per approvare, chiedi più posti al team di agentes.chat.",
       "fullMember": "Chiedi a chi gestisce lo spazio di lavoro di fare spazio.",
       "fullAddSeat": "Tutti i posti pagati sono occupati. Aggiungi un posto in Piano e fatturazione.",
       "fullTop": "Questo piano non accoglie altre persone. Cambia piano in Piano e fatturazione.",
@@ -23132,7 +23134,8 @@
       "fullAskPayerTop": "Chiedi a {{payer}}, che paga questo spazio di lavoro, di cambiare piano.",
       "fullAskTop": "Chiedi a chi paga questo spazio di lavoro di cambiare piano.",
       "fullPhone": "Tutti i posti pagati sono occupati. Rivolgiti a chi paga questo spazio di lavoro.",
-      "fullPhonePayer": "Tutti i posti pagati sono occupati."
+      "fullPhonePayer": "Tutti i posti pagati sono occupati.",
+      "fullPhoneTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chiedi al team."
     },
     "storage": {
       "meter": "Hai usato {{used}} su {{limit}}.",

@@ -23605,19 +23605,28 @@ export const ptBR = {
       full: "Este workspace está com {{members}} de {{limit}} pessoas.",
       fullOne: "Neste workspace cabe 1 pessoa.",
       fullAdmin: "Aumente o plano para trazer mais gente.",
-      /** To whoever manages billing when no one pays for a plan (none yet, or one that ended). */
-      fullSubscribe: "Assine um plano para trazer mais gente.",
-      /** The billing button beside a full workspace, when no one pays for a plan. */
-      subscribe: "Assinar",
-      /** The billing button beside a full workspace, when someone pays for its plan. */
+      /**
+       * To whoever manages billing when no one pays: a plan the agentes.chat team set up, which only the team changes.
+       * Followed by the "Fale com a gente" button that opens the support chat.
+       */
+      fullTeam:
+        "O plano deste workspace foi liberado pelo time da agentes.chat. Para trazer mais gente, fale com a gente.",
+      /** The billing button beside a full workspace, to whoever pays for its plan. */
       upgrade: "Aumentar o plano",
-      /** On a request to join that can't be approved in a full workspace, to whoever manages billing. */
-      approveSubscribe: "Para aprovar, assine um plano.",
+      /** On a request to join that can't be approved in a full workspace, to whoever manages billing and pays. */
       approveUpgrade: "Para aprovar, aumente o plano.",
+      /** The same when no one pays (a plan the agentes.chat team set up). Followed by "Fale com a gente". */
+      approveTeam: "Para aprovar, peça mais vagas para a gente.",
+      /** The same when someone else pays: only the payer changes the plan. */
+      approveAskPayer: "Para aprovar, peça a {{payer}}, que paga este workspace.",
+      /** The same when the payer's name can't be shown. */
+      approveAsk: "Para aprovar, peça a quem paga este workspace.",
       /** The same, to anyone else. */
       approveMember: "Para aprovar, peça a quem administra o workspace para abrir espaço.",
       /** The same on the phone, to whoever manages billing: no purchase and no way to one (App Store 3.1.1). */
       approvePhone: "Não há mais vaga no plano, então este pedido ainda não pode ser aprovado.",
+      /** The same on the phone when no one pays (a plan the agentes.chat team set up). No link. */
+      approvePhoneTeam: "Para aprovar, peça mais vagas ao time da agentes.chat.",
       fullMember: "Peça a quem administra o workspace para abrir espaço.",
       /** To whoever manages billing, below the plan's top. "Plano e cobrança" is the section in Settings. */
       fullAddSeat: "Todas as vagas pagas estão ocupadas. Adicione uma vaga em Plano e cobrança.",
@@ -23635,6 +23644,9 @@ export const ptBR = {
       fullPhone: "Todas as vagas pagas estão ocupadas. Fale com quem paga este workspace.",
       /** On the phone, to the payer. */
       fullPhonePayer: "Todas as vagas pagas estão ocupadas.",
+      /** On the phone, when no one pays (a plan the agentes.chat team set up). No link. */
+      fullPhoneTeam:
+        "O plano deste workspace foi liberado pelo time da agentes.chat. Para trazer mais gente, peça ao time.",
     },
     storage: {
       meter: "Vocês usaram {{used}} de {{limit}}.",
