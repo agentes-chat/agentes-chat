@@ -16,7 +16,7 @@ import {
 } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { MODEL_CATALOG } from "@agenteschat/providers";
-import { CODING_PLANS, learnPlanModels, planOf } from "@agenteschat/providers/plans";
+import { CODING_PLANS, claudeCodeModel, learnPlanModels, planOf } from "@agenteschat/providers/plans";
 import {
   ConflictError,
   canTalkTo,
@@ -45,6 +45,7 @@ import {
   defaultBrainModel,
   executorBrain,
   normalizeBrainModel,
+  withListed,
 } from "../src/brain-settings";
 import { contextFields, recordPlanUsage, speedFields } from "../src/brains/claude-code";
 import { brainAccountFor, brainSpeedFor, planIsOwners } from "../src/brains/select";
@@ -154,6 +155,60 @@ describe("brain settings", () => {
     expect(brainModelId("claude_code", "opus")).toBe("claude-opus-5-5");
     expect(brainModelId("claude_code", null)).toBe("claude-sonnet-5-5");
     expect(brainModelId("codex", "gpt-6.1-codex")).toBe("gpt-6.1-codex");
+  });
+
+  test("Claude Code and Codex: what the computer's CLI lists joins their own list, so a newer model shows", () => {
+    const executors = {
+      claude: {
+        version: "2.1.400",
+        models: [
+          { id: "opus", label: "Opus 9" },
+          { id: "claude-opus-5-5", label: "Opus 5.5" },
+          { id: "zephyr", label: "Zephyr 1" },
+          { id: "claude-sonnet-5-5-20260101", label: "Sonnet 5.5 (dated)" },
+        ],
+      },
+      codex: {
+        version: "codex-cli 0.180.0",
+        models: [
+          { id: "gpt-6.2-sol", label: "gpt-6.2-sol from the CLI" },
+          { id: "gpt-9-nova", label: "GPT-9 Nova" },
+          { id: "gpt-9-nova-mini" },
+        ],
+      },
+      detectedAt: "x",
+    };
+    const options = brainOptions(mac({ executors }));
+    const claude = options.find((o) => o.kind === "claude_code")?.models ?? [];
+    // Its aliases as they were (order, names, catalog models), then what only the CLI lists, by the CLI's name.
+    expect(claude.map((o) => [o.value, o.label, o.modelId ?? null])).toEqual([
+      ["fable", "Fable 5.2", "claude-fable-5-2"],
+      ["opus", "Opus 5.5", "claude-opus-5-5"],
+      ["sonnet", "Sonnet 5.5", "claude-sonnet-5-5"],
+      ["haiku", "Haiku 5.5", "claude-haiku-5-5"],
+      ["zephyr", "Zephyr 1", null],
+      ["claude-sonnet-5-5-20260101", "Sonnet 5.5 (dated)", "claude-sonnet-5-5"],
+    ]);
+    expect(claude.find((o) => o.value === "sonnet")?.recommended).toBe(true);
+    const codex = options.find((o) => o.kind === "codex")?.models ?? [];
+    expect(codex.slice(0, -2)).toEqual(brainModelOptions("codex"));
+    expect(codex.slice(-2)).toEqual([
+      { value: "gpt-9-nova", label: "GPT-9 Nova" },
+      { value: "gpt-9-nova-mini", label: "gpt-9-nova-mini" },
+    ]);
+    // A runner that lists nothing (older than protocol 110) shows the catalog's alone.
+    expect(brainOptions(mac()).find((o) => o.kind === "codex")?.models).toEqual(brainModelOptions("codex"));
+    expect(withListed(CLAUDE_CODE_MODELS)).toEqual([...CLAUDE_CODE_MODELS]);
+    // A listed model with no catalog row is picked and saved as is, and runs as is on Claude's own sign-in.
+    expect(normalizeBrainModel("claude_code", "zephyr")).toBe("zephyr");
+    expect(claudeCodeModel(undefined, "zephyr")).toBe("zephyr");
+    expect(normalizeBrainModel("codex", "gpt-9-nova")).toBe("gpt-9-nova");
+    expect(brainModelLabel("claude_code", "zephyr")).toBe("zephyr");
+    expect(() => normalizeBrainModel("claude_code", "Not A Model")).toThrow("Choose Fable");
+    expect(() => normalizeBrainModel("claude_code", "gpt-9-nova")).toThrow("doesn't run on");
+    // "Automático" and another plan's model still run Sonnet there.
+    expect(claudeCodeModel(undefined, "auto")).toBe("sonnet");
+    expect(claudeCodeModel(undefined, "deepseek-v4.1-flash")).toBe("sonnet");
   });
 
   test("options: on Windows, Codex needs a runner that runs its turns there", () => {

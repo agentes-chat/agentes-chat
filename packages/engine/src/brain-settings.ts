@@ -60,6 +60,7 @@ import {
   DEVIN_MODELS,
   GROK_BUILD_MODELS,
   isAntigravityGemini,
+  isClaudeListedName,
   isPlanModelId,
   OPENCODE_FREE_MODELS,
   planModel,
@@ -344,6 +345,25 @@ export const codexModels = (): BrainModelOption[] =>
     .map(([id, m]) => ({ value: id, label: m.label, modelId: id, ...(m.recommended ? { recommended: true } : {}) }));
 
 /**
+ * A brain's own choices (`CLAUDE_CODE_MODELS`, `codexModels`) with what its CLI lists on the agent's computer (runner
+ * protocol 110): the reserve as it is, then each listed model it lacks (by value or catalog model), named as the CLI
+ * names it. So a model newer than the catalog shows the day the CLI offers it, with no price or window until a row
+ * lands; a runner that lists none shows the reserve alone.
+ */
+export const withListed = (
+  reserve: readonly BrainModelOption[],
+  listed: readonly { id: string; label?: string }[] = [],
+): BrainModelOption[] => [
+  ...reserve,
+  ...listed
+    .filter((m) => !reserve.some((r) => r.value === m.id || r.modelId === m.id))
+    .map((m) => {
+      const modelId = catalogModelOf(m.id);
+      return { value: m.id, label: m.label || m.id, ...(modelId ? { modelId } : {}) };
+    }),
+];
+
+/**
  * The model choices of a brain (none for the model brain: it uses the agent's model). A coding plan's are in its
  * catalog (`@agenteschat/providers/plans`), which the apps read.
  */
@@ -357,8 +377,8 @@ export function brainModelOptions(
 }
 
 function modelChoices(kind: BrainKind, machine?: { executors?: schema.MachineExecutors | null } | null) {
-  if (kind === "claude_code") return [...CLAUDE_CODE_MODELS];
-  if (kind === "codex") return codexModels();
+  if (kind === "claude_code") return withListed(CLAUDE_CODE_MODELS, machine?.executors?.claude?.models);
+  if (kind === "codex") return withListed(codexModels(), machine?.executors?.codex?.models);
   if (kind === "cursor") return cursorModels(machine?.executors?.cursor?.models);
   if (kind === "opencode") return opencodeModels(machine?.executors?.opencode?.models);
   if (kind === "grok") return grokModels(machine?.executors?.grok?.models);
@@ -419,7 +439,8 @@ const makerOfModel = (v: string): string | null =>
 
 /**
  * A model for a brain, as stored: null = the brain's default. Claude Code
- * takes its aliases, a full Claude id or a coding plan's model; Codex any
+ * takes its aliases, a full Claude id, a coding plan's model or a one-word
+ * name its CLI may list before our aliases know it; Codex any
  * model name (a new one may come out before our catalog knows it) but another
  * maker's (Codex, Antigravity and Grok Build run their maker's alone); the
  * model brain none.
@@ -439,6 +460,15 @@ export function normalizeBrainModel(kind: BrainKind, value: unknown, stored?: st
     const alias = CLAUDE_CODE_MODELS.find((o) => o.value === v.toLowerCase() || o.modelId === v);
     if (alias) return alias.value;
     if (/^claude-[a-z0-9.-]{1,60}$/.test(v) || isPlanModelId(v)) return v;
+    // A name its CLI lists that our aliases don't know yet (`withListed`): one word, as Claude Code names its models.
+    if (!isClaudeListedName(v)) {
+      const brain = { brain: kind };
+      throw new ValidationError(
+        "Choose Fable, Opus, Sonnet, Haiku or one of the plan's models",
+        "brain.invalid_model",
+        brain,
+      );
+    }
   } else if (!FREE_MODEL.test(v))
     throw new ValidationError("That isn't a model name", "brain.invalid_model", { brain: kind });
   const maker = makerOfModel(v);
@@ -450,11 +480,6 @@ export function normalizeBrainModel(kind: BrainKind, value: unknown, stored?: st
       "brain.invalid_model",
       { brain: kind, model: v, maker },
     );
-  }
-  if (kind === "claude_code") {
-    throw new ValidationError("Choose Fable, Opus, Sonnet, Haiku or one of the plan's models", "brain.invalid_model", {
-      brain: kind,
-    });
   }
   // OpenCode runs `--model provider/model` (its runner refuses anything else).
   if (kind === "opencode" && !/^[\w.-]{1,40}\/[\w.:-]{1,79}$/.test(v)) {
@@ -585,7 +610,7 @@ export function brainOptions(machine: MachineLike | null, { chat = false } = {})
       ...(reason ? { reason } : {}),
       ...(outdated ? { outdated } : {}),
       ...(!reason && sandbox === "unelevated" ? { sandbox: "partial" as const } : {}),
-      models: brainModelOptions(kind),
+      models: brainModelOptions(kind, machine),
       defaultModel: defaultBrainModel(kind),
     };
   };
