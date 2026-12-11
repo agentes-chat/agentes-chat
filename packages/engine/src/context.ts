@@ -56,6 +56,7 @@ import { deviceRoster, osName, switchesOff } from "./device-resolve";
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { cutText, stringsOf } from "./format";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
+import { handOffThreadsBlock, openHandOffThreads } from "./hand-off-threads";
 import { type AppAuthor, appAuthorOf } from "./integrations/author";
 import { issueWorkBrief, issueWorkOf } from "./issue-work";
 import { openTasksBrief } from "./issues";
@@ -98,7 +99,7 @@ import { seatPlace } from "./right-hand-seats";
 import { isRoutineRoomKey, type RoutineBrief, routineAccessOf, routineBriefOf, routineReportOf } from "./routine-brief";
 import { WEBHOOK_EVENT, webhookEventText } from "./routine-hooks";
 import { heldHere } from "./run-inbox";
-import { inChannelRun } from "./run-scope";
+import { handOffThreadOf, inChannelRun, inHandOffThread } from "./run-scope";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { REQUEST_SECRET_TOOL, SITE_SECRET_TTL_TEXT, secretStillHeld } from "./secrets";
 import { type VoiceStatus, voiceStatusText } from "./speech-settings";
@@ -972,6 +973,12 @@ export async function buildRunContext(
   // Like the open tasks: not for a routine's own task, and not between agents (that run answers one agent).
   const handOffs =
     options.routine || run.background || isAgentOnlyDm(channel) ? null : handOffsFrom(db, run).catch(() => null);
+  // Its open hand-off threads (ADR 0095 addendum of 2026-12-09), also between agents: a run there opens its own. Only
+  // with tools, the only way to write to one.
+  const handOffThreads =
+    !options.toolsAvailable || options.routine || run.background
+      ? null
+      : openHandOffThreads(db, run, channel.kind === "dm" && !isAgentOnlyDm(channel)).catch(() => null);
   // Its code sessions everyone here also takes part in (ADR 0215 §19): like the open tasks, not for a routine's own
   // task nor background work, and not inside a session or between agents, where no person reads.
   const sessionsHere =
@@ -1016,6 +1023,14 @@ export async function buildRunContext(
   // A routine's background run (ADR 0053 §4): its room's history (earlier briefs) is no conversation;
   // it reads its brief, and what people said where it reports comes in the routine block.
   const background = run.background;
+  // Two agents' DM holds one conversation per hand-off thread (ADR 0095 addendum of 2026-12-09): a run of one reads
+  // that thread alone, like a code session's, and the DM's other runs leave every such thread out.
+  const agentsOnly = !background && isAgentOnlyDm(channel);
+  const ownHandOff =
+    agentsOnly &&
+    Boolean(
+      handOffThreadOf(rootIsTrigger ? trigger.meta : await rootMetaOf(db, run.orgId, run.channelId, run.threadRootId)),
+    );
   const rootTime = rootIsTrigger
     ? sql`${trigger.createdAt.toISOString()}::timestamptz`
     : sql`(select ${messages.createdAt} from ${messages} where ${messages.id} = ${run.threadRootId} and ${messages.orgId} = ${run.orgId})`;
@@ -1036,7 +1051,7 @@ export async function buildRunContext(
           .limit(options.maxMessages),
     // A code session's conversation is its own thread, after the range it was opened from: nothing comes before the
     // main one, and one added beside it starts without the others' history (ADR 0215 §16).
-    background || (!range && channel.kind === "code")
+    background || (!range && (channel.kind === "code" || ownHandOff))
       ? Promise.resolve([] as Message[])
       : range
         ? // The range instead of "the channel before the root": its messages still in the
@@ -1072,6 +1087,7 @@ export async function buildRunContext(
                 sql`${messages.threadId} is distinct from ${run.threadRootId}::uuid`,
                 postedBySql(messages, { createdAt: rootTime, id: run.threadRootId }),
                 ne(messages.id, run.threadRootId),
+                agentsOnly ? sql`not ${inHandOffThread(sql`${messages}`)}` : undefined,
               ),
             )
             .orderBy(desc(messages.createdAt), desc(messages.id))
@@ -1790,6 +1806,12 @@ export async function buildRunContext(
           return text ? [{ turn: true, found: true, text }] : [];
         })
       : []),
+    ...(handOffThreads
+      ? await handOffThreads.then((rows) => {
+          const text = rows && handOffThreadsBlock(rows);
+          return text ? [{ turn: true, found: true, text }] : [];
+        })
+      : []),
   ];
   // Breakpoints: after the organization's block (shared by its agents), and after the last block that changes only
   // with settings (the agent's, what it can do, its team, its skills); what follows changes from run to run.
@@ -1889,6 +1911,15 @@ export function handOffsBlock(rows: HandOff[], zone: string, now = new Date(), p
     ...lines,
     `Each outcome reaches you here by itself, even after your turn ends; what you handed off in one turn comes back together. Until then don't check on it, send it again or do its part. If someone asks, say who has what and since when; never say ${personal ? "another agent" : "a colleague"} hasn't answered or that nothing happened while its part is open.`,
   ].join("\n");
+}
+
+/** The meta of a thread's root, read by its org, channel and id (`messages` is partitioned by time, ADR 0009). */
+async function rootMetaOf(db: Database, orgId: string, channelId: string, rootId: string) {
+  const [root] = await db
+    .select({ meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.channelId, channelId), eq(messages.id, rootId)));
+  return root?.meta ?? null;
 }
 
 /** The root of a thread made from a range carries only its title: say what it is. */

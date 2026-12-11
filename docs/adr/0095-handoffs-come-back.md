@@ -183,3 +183,42 @@ conversation, from its first message: the 5-minute exchanges above chained a who
 - **"See the whole conversation"** (`?whole=1`) adds the two agents' other questions asked from the same conversation,
   each read by the same rules, and stays on the one that was open. Never what they said for other conversations, and
   not from a hand-off's trace in the asked agent's DM.
+
+## Addendum (2026-12-09): a thread per hand-off, opened, written to and closed by the sender
+
+An agent that hands two tasks to the same colleague (an orchestrator passing issue #10 and issue #11 to the agent that
+writes specs) put both in the main timeline of their DM: the second note joined the run already at work on the first
+(one active run per agent there, and a question to a person holds no messages, `run-hold.ts`), and a fresh run still read
+the earlier exchange for the same person. The tasks mixed. A channel per task lost the hand-off: no row, so nothing came
+back.
+
+- **`thread` on `tell_agent` and `ask_agent`.** Left out: the DM's main timeline, as before. `"new"` (with an optional
+  `title`): the note or question opens a thread of its own in the two agents' DM; its root keeps `meta.handOffThread`
+  (`by`, the agent that opened it, and the title), a `threads` row holds the title and the state, and the result gives
+  the thread's id. An id: the note goes there as a reply, only into an open thread the same agent opened in its DM
+  with that colleague (`openHandOffRoot` in `hand-off-threads.ts`). The same-note check counts that thread alone.
+- **One run per thread.** `startOrJoinRun` reads the root's meta, not the tool's input, so a note parked for its agent's
+  line, held by the brakes (ADR 0131) or by a stretch (ADR 0089) lands in the same place: its run answers in the thread
+  under the root (`reply_in_thread`, the place rule of ADR 0214), joins nothing of the main timeline, and a reply in the
+  thread joins that thread's run or starts one there. Each thread's run has its own questions to people, its own work
+  (ADR 0121: the work's report still goes home) and its own result, which comes back as every hand-off's does.
+- **A thread's run reads that thread only**: its root and its replies, nothing of the main timeline nor of other threads,
+  as a code session's conversation does (ADR 0215 §16). The agent's instructions, memory and skills still apply. The
+  DM's other runs leave every hand-off thread out (`inHandOffThread` in `run-scope.ts`, read by org, channel and id:
+  `messages` is partitioned by time, ADR 0009).
+- **The sender keeps track.** "# Your threads with other agents" lists the open hand-off threads it opened from the
+  conversation it works in (in a person's DM, from anywhere in it), with id, colleague, title and how the colleague's
+  latest run there stands, for 14 days (`openHandOffThreads`), also inside an agents' DM, where an agent in the middle
+  opens its own.
+- **`close_thread`.** Only the agent that opened it closes it. The row says `closed`, at the word of the person behind
+  the call (`closed_by`: so the agents' own messages there don't reopen it; a person's reply still does, as in any
+  thread); nothing is deleted, people still read it. What the thread still owed closes as `stopped`, already reported,
+  and the colleague's runs there stop (`hand_off_thread_closed`, a system stop reason: what they were sent and didn't
+  read goes with them, as for a closed code session), each told who stopped it and why. Nothing more can be sent to it.
+  It reaches beyond the run's conversation, so it is an `elsewhere` tool (`run-policy.ts`, a routine's reach like
+  `tell_agent`), and the confidential lock refuses it as it refuses `tell_agent`.
+- **Limits stay**: long work per agent and per workspace (`WORK_LIMITS`), the computer's line, the stretch limits and
+  the depth of a chain count each thread's run as any other.
+
+Left out: the apps show a hand-off thread as any thread of the agents' DM (ADR 0034 addendum of 2026-10-30) with its
+title; nothing of the web or the phone changes.
