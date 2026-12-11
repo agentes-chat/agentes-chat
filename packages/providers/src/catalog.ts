@@ -142,10 +142,13 @@ export interface ModelInfo {
   /** A workspace endpoint's name (ADR 0146), which the pickers group its models under. */
   endpoint?: string;
   /**
-   * Listed by a workspace's own key but not in the catalog yet (`estimatedModelInfo`): priced at its provider's dearest
-   * known rates, never a pick for Automático, routing, the judge or summaries, never run on the platform key.
+   * Listed by a workspace's own key but not in the catalog yet (`estimatedModelInfo`): priced at its family's dearest
+   * known rates (else its provider's), never a pick for Automático, routing, the judge or summaries, never run on the
+   * platform key.
    */
   estimated?: true;
+  /** An estimated model's keys that list it (credential ids): a picker offers it where one of them is. */
+  listedBy?: string[];
 }
 
 /** The sizes "Automático" chooses between: a fast cheap model, the everyday one, the strongest. */
@@ -825,21 +828,79 @@ export const estimatedModelsOf = (orgId: string): [string, ModelInfo][] => [...(
 export const estimatedModelOf = (orgId: string, id: string) => estimated.get(orgId)?.get(id);
 
 /**
- * A listed model without a catalog row, priced so budgets err high: each rate is the highest of any of its provider's
- * catalog rows (long-context prices included), so a model dearer than every known one is the only gap. No reasoning,
- * effort or thinking flags: the adapters send it plain. Its window is what the list said, else `DEFAULT_CONTEXT_WINDOW`.
+ * Lines older than the catalog's rows that providers still list, as id prefixes (up to a `-` or `.`). A key's list
+ * leaves them out (`parseProviderModels`): an estimate follows its family's catalog rows (`estimatedModelInfo`), and
+ * an older line can cost more than its family's newest, as Claude Opus 4 and 4.1 do at $15 / $75 against Opus 5.5's
+ * $4 / $20.
+ */
+export const OLDER_MODEL_LINES: Partial<Record<ProviderId, readonly string[]>> = {
+  anthropic: [
+    "claude-instant",
+    "claude-1",
+    "claude-2",
+    "claude-3",
+    "claude-opus-4",
+    "claude-sonnet-4",
+    "claude-haiku-4",
+  ],
+  openai: ["gpt-3", "gpt-4", "gpt-4o", "gpt-5", "o1", "o3", "o4"],
+  gemini: ["gemini-1", "gemini-2"],
+  moonshot: ["kimi-k1", "kimi-k2"],
+};
+
+export const isOlderModelLine = (provider: ProviderId, id: string) =>
+  (OLDER_MODEL_LINES[provider] ?? []).some(
+    (line) => id === line || id.startsWith(`${line}-`) || id.startsWith(`${line}.`),
+  );
+
+/**
+ * A model's family: its name less the maker's word and every part with a digit, versions and dates alike
+ * (`claude-opus-5-5-20261101` → `opus`, `gpt-6.2-sol` → `sol`, `gemini-3.5-flash-lite` → `flash-lite`); "" for none.
+ */
+export const modelFamily = (model: string) =>
+  model
+    .toLowerCase()
+    .split(/[-.:/_@]/)
+    .slice(1)
+    .filter((part) => part && !/\d/.test(part))
+    .join("-");
+
+/**
+ * A listed model without a catalog row, priced so budgets err high: each rate is the highest of its family's catalog
+ * rows (`modelFamily`), so never below the family's newest, else of all its provider's rows; long-context prices kept
+ * from the dearest above the lowest threshold. Null when the provider has no catalog row: nothing to price it by. No
+ * reasoning, effort or thinking flags: the adapters send it plain. Its window is what the list said, else
+ * `DEFAULT_CONTEXT_WINDOW`.
  */
 export function estimatedModelInfo(
   provider: ProviderId,
   model: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number },
-): ModelInfo {
-  const rows = Object.values(MODEL_CATALOG).filter((m) => m.provider === provider);
-  const top = (k: keyof TokenPrices) =>
-    Math.max(0, ...rows.flatMap((m) => [m.prices[k], m.longContext?.prices[k] ?? 0]));
+): ModelInfo | null {
+  const own = Object.entries(MODEL_CATALOG).filter(([, m]) => m.provider === provider);
+  const family = modelFamily(model.id);
+  const kin = family ? own.filter(([id]) => modelFamily(id) === family) : [];
+  const rows = (kin.length > 0 ? kin : own).map(([, m]) => m);
+  if (rows.length === 0) return null;
+  const top = (all: TokenPrices[]): TokenPrices => ({
+    input: Math.max(...all.map((p) => p.input)),
+    output: Math.max(...all.map((p) => p.output)),
+    cacheRead: Math.max(...all.map((p) => p.cacheRead)),
+    cacheWrite: Math.max(...all.map((p) => p.cacheWrite)),
+  });
+  const base = rows.map((m) => m.prices);
+  const long = rows.flatMap((m) => (m.longContext ? [m.longContext] : []));
   return {
     provider,
     label: model.label ?? model.id,
-    prices: { input: top("input"), output: top("output"), cacheRead: top("cacheRead"), cacheWrite: top("cacheWrite") },
+    prices: top(base),
+    ...(long.length > 0
+      ? {
+          longContext: {
+            aboveInputTokens: Math.min(...long.map((l) => l.aboveInputTokens)),
+            prices: top([...base, ...long.map((l) => l.prices)]),
+          },
+        }
+      : {}),
     contextWindow: model.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
     ...(model.maxOutputTokens ? { maxOutputTokens: model.maxOutputTokens } : {}),
     serverSideFallback: false,

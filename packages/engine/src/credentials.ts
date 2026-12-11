@@ -218,7 +218,10 @@ const listedRows = (db: Executor, orgId: string) =>
 export async function loadListedModels(db: Executor, orgId: string) {
   const models: Record<string, ModelInfo> = {};
   for (const r of await listedRows(db, orgId))
-    for (const m of r.options.listed?.models ?? []) models[m.id] ??= estimatedModelInfo(r.provider, m);
+    for (const m of r.options.listed?.models ?? []) {
+      const info = models[m.id] ?? estimatedModelInfo(r.provider, m);
+      if (info) models[m.id] = { ...info, listedBy: [...(info.listedBy ?? []), r.id] };
+    }
   setEstimatedModels(orgId, models);
 }
 
@@ -249,17 +252,17 @@ async function listKey(db: Executor, deps: NonNullable<typeof listing>, orgId: s
   let models = r.options.listed?.models ?? [];
   try {
     const key = await decryptCredential(db, deps.keyWrappers(), orgId, r.id);
-    if (!key) return;
-    models = await listProviderModels(
-      r.provider,
-      {
-        apiKey: key.apiKey,
-        ...(key.workspaceId ? { workspaceId: key.workspaceId } : {}),
-        ...(key.options?.organization ? { organization: key.options.organization } : {}),
-        ...(key.options?.project ? { project: key.options.project } : {}),
-      },
-      deps.fetch,
-    );
+    if (key)
+      models = await listProviderModels(
+        r.provider,
+        {
+          apiKey: key.apiKey,
+          ...(key.workspaceId ? { workspaceId: key.workspaceId } : {}),
+          ...(key.options?.organization ? { organization: key.options.organization } : {}),
+          ...(key.options?.project ? { project: key.options.project } : {}),
+        },
+        deps.fetch,
+      );
   } catch {
     // Kept: the last list (a model an agent runs stays callable through a provider's bad hour).
   }

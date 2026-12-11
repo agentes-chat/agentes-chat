@@ -1,3 +1,4 @@
+import { isOlderModelLine, MODEL_CATALOG } from "./catalog";
 import { readModelList } from "./custom";
 
 /**
@@ -28,20 +29,21 @@ const MODEL_ID = /^[\w.:/@+-]{1,200}$/;
 const DATED = /-(\d{8}|\d{4}-\d{2}-\d{2})$/;
 
 /**
- * Chat models the adapters can run. OpenAI's list also has audio, speech, image, embedding and moderation models, its
- * pre-reasoning lines (gpt-3/4, which refuse the Responses call's reasoning fields) and `-pro` ones priced far above
- * any catalog row; Anthropic's and Gemini's old lines go too.
+ * Chat models the adapters can run, less the catalog's older lines (`isOlderModelLine`). OpenAI's list also has audio,
+ * speech, image, embedding and moderation models, and `-pro` ones priced far above any catalog row.
  */
 const CHAT: Record<ListedProvider, (id: string) => boolean> = {
   openai: (id) =>
-    /^(gpt-([5-9]|\d{2,})|o\d)/.test(id) &&
+    /^(gpt-|o\d)/.test(id) &&
     !/(audio|realtime|tts|transcribe|image|search|embedding|moderation|deep-research|-pro\b)/.test(id),
-  anthropic: (id) => id.startsWith("claude-") && !/^claude-(\d|instant)/.test(id),
-  gemini: (id) =>
-    id.startsWith("gemini-") && !/^gemini-[12]\./.test(id) && !/(embedding|image|tts|audio|live)/.test(id),
+  anthropic: (id) => id.startsWith("claude-"),
+  gemini: (id) => id.startsWith("gemini-") && !/(embedding|image|tts|audio|live)/.test(id),
   deepseek: (id) => id.startsWith("deepseek-"),
   moonshot: (id) => id.startsWith("kimi-") && !id.includes("vision"),
 };
+
+/** The listing provider whose ids look like `id`; undefined for none. */
+export const listedProviderOf = (id: string) => LISTED_PROVIDERS.find((p) => CHAT[p](id));
 
 const LIST: Record<ListedProvider, (key: ListKey) => { url: string; headers: Record<string, string> }> = {
   openai: (k) => ({
@@ -76,7 +78,8 @@ const text = (v: unknown) => (typeof v === "string" && v.trim() && v.length <= 1
 /**
  * A provider's model list as chat models: `{ data: [{ id, display_name?, max_input_tokens?, max_tokens? }] }`
  * (OpenAI-shaped and Anthropic's) or Gemini's `{ models: [{ name: "models/…", displayName, inputTokenLimit,
- * outputTokenLimit, supportedGenerationMethods }] }`. A dated snapshot goes when its undated id is listed too.
+ * outputTokenLimit, supportedGenerationMethods }] }`. A dated snapshot goes when its undated id is listed too or is a
+ * catalog row.
  */
 export function parseProviderModels(provider: ListedProvider, body: unknown): ListedModel[] {
   const root = obj(body);
@@ -85,7 +88,7 @@ export function parseProviderModels(provider: ListedProvider, body: unknown): Li
   for (const r of rows) {
     if (!r) continue;
     const raw = typeof r.id === "string" ? r.id : typeof r.name === "string" ? r.name.replace(/^models\//, "") : "";
-    if (!MODEL_ID.test(raw) || !CHAT[provider](raw) || out.has(raw)) continue;
+    if (!MODEL_ID.test(raw) || !CHAT[provider](raw) || isOlderModelLine(provider, raw) || out.has(raw)) continue;
     const methods = r.supportedGenerationMethods;
     if (Array.isArray(methods) && !methods.includes("generateContent")) continue;
     const label = text(r.display_name) ?? text(r.displayName);
@@ -98,7 +101,10 @@ export function parseProviderModels(provider: ListedProvider, body: unknown): Li
       ...(output ? { maxOutputTokens: output } : {}),
     });
   }
-  return [...out.values()].filter((m) => !(DATED.test(m.id) && out.has(m.id.replace(DATED, "")))).slice(0, MAX_LISTED);
+  const undatedKnown = (id: string) => out.has(id) || Object.hasOwn(MODEL_CATALOG, id);
+  return [...out.values()]
+    .filter((m) => !(DATED.test(m.id) && undatedKnown(m.id.replace(DATED, ""))))
+    .slice(0, MAX_LISTED);
 }
 
 /** The chat models a provider lists for this key (`parseProviderModels`); throws a `ProviderError` when it can't. */

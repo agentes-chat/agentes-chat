@@ -5,6 +5,7 @@ import {
   estimatedModelInfo,
   MODEL_TIERS,
   modelForTier,
+  ProviderError,
   routerModelOf,
   setEstimatedModels,
 } from "@agenteschat/providers";
@@ -69,6 +70,12 @@ test("a model the workspace's key lists before the catalog has it: picked, saved
 
   const listed = (await pickerModels(f.db, [f.org.id])).filter(([, m]) => m.estimated);
   expect(listed.map(([id, m]) => [id, m.provider])).toEqual([["gpt-7-nova", "openai"]]);
+  // Tagged with the key that lists it, so the every-workspace picker offers it only where that key is.
+  const [openaiKey] = await f.db
+    .select()
+    .from(schema.providerCredentials)
+    .where(eq(schema.providerCredentials.provider, "openai"));
+  expect(listed[0]?.[1].listedBy).toEqual([openaiKey?.id as string]);
   expect(openai.asked).toEqual([`https://api.openai.com/v1/models Bearer ${KEY}`]);
   // Within the hour the stored list answers: no second ask.
   await pickerModels(f.db, [f.org.id]);
@@ -79,7 +86,8 @@ test("a model the workspace's key lists before the catalog has it: picked, saved
   expect(f.openaiProvider.calls[0]?.request.model).toBe("gpt-7-nova");
 
   const [row] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.agentId, f.agent.id));
-  const { prices } = estimatedModelInfo("openai", { id: "gpt-7-nova" });
+  const prices = estimatedModelInfo("openai", { id: "gpt-7-nova" })?.prices;
+  if (!prices) throw new Error("estimated");
   expect(row).toMatchObject({ model: "gpt-7-nova", costEstimated: true, credentialId: expect.any(String) });
   expect(row?.costNanoUsd).toBe(1000 * prices.input + 100 * prices.output);
   expect(result.costNanoUsd).toBe(row?.costNanoUsd as number);
@@ -118,6 +126,20 @@ test("a list that fails keeps the last one, and is asked again only after the ho
   // The failed ask waits the hour like a good one.
   await pickerModels(f.db, [f.org.id]);
   expect(openai.asked).toHaveLength(2);
+});
+
+test("a model its key stops listing fails as the provider's missing model, which says to choose another", async () => {
+  f = await setup({ reply: () => ({ chunks: ["ok"] }) });
+  let list = LISTED;
+  await withOpenAIKey(f, fakeOpenAI(() => Response.json({ data: list })).http);
+  await pickerModels(f.db, [f.org.id]);
+  await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { model: "gpt-7-nova" });
+  list = [{ id: "gpt-6.2-sol" }];
+  await refreshListedModels(f.db, f.org.id, true);
+  const failed = await call(f).catch((e: unknown) => e);
+  expect(failed).toBeInstanceOf(ProviderError);
+  expect(failed).toMatchObject({ status: 404, retryable: false, provider: "OpenAI" });
+  expect(f.openaiProvider.calls).toHaveLength(0);
 });
 
 test("Automático, routing and the judge never pick a model priced by estimate", async () => {

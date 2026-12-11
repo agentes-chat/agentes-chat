@@ -1738,8 +1738,10 @@ export interface Model {
   endpoint?: { credentialId: string; name: string };
   /** No prices known: its calls cost 0, so a budget can't count money for it. */
   unpriced?: boolean;
-  /** Listed by the workspace's own key before agentes.chat has its prices: priced at its provider's dearest rates. */
+  /** Listed by the workspace's own key before agentes.chat has its prices: priced at its family's dearest rates. */
   estimated?: boolean;
+  /** With `estimated`, on the list of every workspace: the keys (credential ids) that list it. */
+  listedBy?: string[];
 }
 
 export interface AgentUsage {

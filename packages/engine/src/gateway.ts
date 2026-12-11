@@ -28,6 +28,7 @@ import {
   keyCheckRequest,
   keyFailureWords,
   keyRefusalOf,
+  listedProviderOf,
   looksLikeImageModel,
   MAX_IMAGE_PROMPT_CHARS,
   MAX_VIDEO_PROMPT_CHARS,
@@ -503,6 +504,18 @@ export function createModelGateway(deps: ModelGatewayDeps) {
   }
 
   /**
+   * Why a model can't run: one named like a listing provider's (its key stopped listing it) fails as that provider's
+   * missing model, so the run says to choose another.
+   */
+  function unknownModel(model: string) {
+    const gone = listedProviderOf(model);
+    if (!gone) return new ValidationError(`Model ${model} is not in the catalog`);
+    const error = new ProviderError(`${model} is not in the catalog or in what this workspace's keys list`, false, 404);
+    error.provider = label(gone);
+    return error;
+  }
+
+  /**
    * A model's entry from the catalog, OpenRouter's list (read first when due) or the workspace's keys' lists, or why
    * there is none. Called once its key resolved: no key, no read of OpenRouter's list. A model priced by estimate runs
    * only on the workspace's own key: the platform's is never billed on a guess.
@@ -522,7 +535,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     if (!isOpenRouterModel(model)) {
       await loadListedModels(db, orgId);
       const listed = estimatedModelOf(orgId, model);
-      if (!listed) throw new ValidationError(`Model ${model} is not in the catalog`);
+      if (!listed) throw unknownModel(model);
       if (key.credentialId === null)
         throw new MissingCredentialError(
           `${listed.label} isn't priced here yet, so it runs only on the workspace's own ${label(listed.provider)} key.`,
@@ -1092,7 +1105,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       // Every agent has a budget: its own, else the organization's default.
       const agent = await withEffectiveBudget(db, row);
       const providerId = await providerOf(agent.orgId, agent.model);
-      if (!providerId) throw new ValidationError(`Model ${agent.model} is not in the catalog`);
+      if (!providerId) throw unknownModel(agent.model);
       const provider = providerFor(providerId);
       const key = await agentKey(agent, providerId);
       const info = await infoFor(agent.orgId, agent.model, key);
@@ -1723,7 +1736,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     async complete(call: OrgCall): Promise<GatewayResult> {
       await assertCanWork(db, call.orgId);
       const providerId = await providerOf(call.orgId, call.model);
-      if (!providerId) throw new ValidationError(`Model ${call.model} is not in the catalog`);
+      if (!providerId) throw unknownModel(call.model);
       const provider = providerFor(providerId);
       const key = await orgKey(call.orgId, providerId, call.model);
       const info = await infoFor(call.orgId, call.model, key);
