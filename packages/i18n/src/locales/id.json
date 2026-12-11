@@ -16098,7 +16098,10 @@
       "pick": "Pilih agen",
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
-      "levelOf": "Akses {{name}}"
+      "levelOf": "Akses {{name}}",
+      "all": "Semua",
+      "allLevel": "Akses semua yang dipilih",
+      "mixed": "Campuran"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",

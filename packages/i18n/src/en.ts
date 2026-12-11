@@ -17660,6 +17660,12 @@ export const en = {
       done: "Done",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "{{name}}'s access",
+      /** First in a list of agents: every one of them, its check picking them all and its level one for all. */
+      all: "All",
+      /** The level menu after "All": one level for every agent picked. */
+      allLevel: "Access for everyone picked",
+      /** That menu's word while the agents picked have different levels. */
+      mixed: "Mixed",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",

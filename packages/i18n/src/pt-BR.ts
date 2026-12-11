@@ -17448,6 +17448,12 @@ export const ptBR = {
       done: "Pronto",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "Acesso de {{name}}",
+      /** First in a list of agents: every one of them, its check picking them all and its level one for all. */
+      all: "Todos",
+      /** The level menu after "Todos": one level for every agent picked. */
+      allLevel: "Acesso de todos os escolhidos",
+      /** That menu's word while the agents picked have different levels. */
+      mixed: "Vários",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",

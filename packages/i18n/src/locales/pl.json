@@ -17825,7 +17825,10 @@
       "picked_many": "Wybrano {{count}} agentów",
       "picked_other": "Wybrano {{count}} agenta",
       "done": "Gotowe",
-      "levelOf": "Dostęp: {{name}}"
+      "levelOf": "Dostęp: {{name}}",
+      "all": "Wszyscy",
+      "allLevel": "Dostęp: wszyscy wybrani",
+      "mixed": "Różne"
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",

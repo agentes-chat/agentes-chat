@@ -40958,6 +40958,15 @@
   "connectorUse.who.levelOf": {
     "value": "{{name}}'s access"
   },
+  "connectorUse.who.all": {
+    "value": "All"
+  },
+  "connectorUse.who.allLevel": {
+    "value": "Access for everyone picked"
+  },
+  "connectorUse.who.mixed": {
+    "value": "Mixed"
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },

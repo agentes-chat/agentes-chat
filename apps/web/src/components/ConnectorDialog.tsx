@@ -37,6 +37,7 @@ import {
   levelOfUse,
   MCP_MARK,
   namesAndMore,
+  sharedLevel,
   type ToolUse,
   toolGroups,
   toolUseOf,
@@ -432,11 +433,14 @@ function WhoPage({ item }: { item: ConnectedItem }) {
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     }
   };
-  // A check on gives the connection's top level (an agent already on part of it keeps that); off takes it away.
-  const check = (id: string, on: boolean) => {
-    const to = on ? checkedLevel(levels, level(id)) : "none";
-    if (to !== "custom") void save([{ id, to }]);
-  };
+  // A check on gives the connection's top level (an agent already on part of it keeps that); off takes it away. "Todos"
+  // checks (or unchecks) every agent it lists at once.
+  const check = (ids: string[], on: boolean) =>
+    void save(
+      ids
+        .map((id) => ({ id, to: on ? checkedLevel(levels, level(id)) : "none" }))
+        .filter((c): c is { id: string; to: Level } => c.to !== "custom"),
+    );
   if (!loaded)
     return (
       <DialogBody className="conn-page">
@@ -453,13 +457,28 @@ function WhoPage({ item }: { item: ConnectedItem }) {
   const tail = (a: Agent) =>
     choices.length > 0 && level(a.id) !== "none" ? (
       <LevelMenu
-        name={a.name}
+        label={t("connectorUse.who.levelOf", { name: a.name })}
         value={level(a.id)}
         choices={choices}
         busy={busy}
         onChange={(to) => void save([{ id: a.id, to }])}
       />
     ) : null;
+  // At the end of "Todos": one level for every agent listed that has it, theirs while they share one ("Vários" while
+  // they differ), so a level isn't changed one agent at a time.
+  const allTail = (agents: Agent[]) => {
+    const ids = agents.filter((a) => level(a.id) !== "none").map((a) => a.id);
+    if (choices.length === 0 || ids.length === 0) return null;
+    return (
+      <LevelMenu
+        label={t("connectorUse.who.allLevel")}
+        value={sharedLevel(ids.map(level))}
+        choices={choices}
+        busy={busy}
+        onChange={(to) => void save(ids.map((id) => ({ id, to })))}
+      />
+    );
+  };
   // Under its name, its role; with no level to pick, the part it has, when it has only part.
   const line = (a: Agent) => {
     const l = level(a.id);
@@ -478,7 +497,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
                 line={line(a)}
                 checked={level(a.id) !== "none"}
                 busy={busy}
-                onChange={(on) => check(a.id, on)}
+                onChange={(on) => check([a.id], on)}
                 tail={tail(a)}
               />
             ))}
@@ -541,6 +560,13 @@ function WhoPage({ item }: { item: ConnectedItem }) {
                     <p className="small muted">{t("connectorUse.who.none")}</p>
                   ) : (
                     <ul className="conn-who__list" aria-label={t("connectorUse.who.picked", { count: chosen.length })}>
+                      {/* With two or more, "Todos" first: one level for all of them. */}
+                      {chosen.length > 1 && choices.length > 0 && (
+                        <li className="conn-who__row ac-mediarow ac-mediarow--row ac-mediarow--control">
+                          <AllLine />
+                          {allTail(chosen)}
+                        </li>
+                      )}
                       {chosen.map((a) => (
                         <li key={a.id} className="conn-who__row ac-mediarow ac-mediarow--row ac-mediarow--control">
                           <AgentLine agent={a} line={line(a)} />
@@ -565,6 +591,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
         checked={(id) => level(id) !== "none"}
         line={line}
         tail={tail}
+        allTail={allTail}
         busy={busy}
         onToggle={check}
         onClose={() => {
@@ -578,18 +605,19 @@ function WhoPage({ item }: { item: ConnectedItem }) {
 }
 
 /**
- * An agent's level at the end of its row: the level in words and a menu of the ones to pick. "Personalizado" (tools
- * picked one by one on the agent's page) is only shown as what it is now: picking a level replaces it.
+ * A level at the end of a row (an agent's, or "Todos"'s for every agent listed): the level in words and a menu of the
+ * ones to pick. "Personalizado" (tools picked one by one on the agent's page) is only shown as what it is now: picking
+ * a level replaces it. `null`: the agents differ, "Vários", none of the levels checked.
  */
 function LevelMenu({
-  name,
+  label: named,
   value,
   choices,
   busy,
   onChange,
 }: {
-  name: string;
-  value: LevelState;
+  label: string;
+  value: LevelState | null;
   choices: Level[];
   busy: boolean;
   onChange: (level: Level) => void;
@@ -599,28 +627,22 @@ function LevelMenu({
     ...choices.map((l) => ({ value: l as LevelState, label: t(`access.level.${l}`) })),
     ...(value === "custom" ? [{ value: "custom" as LevelState, label: t("access.level.custom") }] : []),
   ];
-  const named = t("connectorUse.who.levelOf", { name });
+  const words = value ? t(`access.level.${value}`) : t("connectorUse.who.mixed");
   return (
     <span className="ac-mediarow__end">
       <Menu
         label={named}
         align="end"
         trigger={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="conn-level"
-            disabled={busy}
-            aria-label={`${named}: ${t(`access.level.${value}`)}`}
-          >
-            {t(`access.level.${value}`)}
+          <Button variant="ghost" size="sm" className="conn-level" disabled={busy} aria-label={`${named}: ${words}`}>
+            {words}
             <Icon name="chevronDown" size={14} className="conn-level__more" />
           </Button>
         }
       >
         <MenuRadioGroup
-          label={name}
-          value={value}
+          label={named}
+          value={value ?? ""}
           onValueChange={(l) => l !== "custom" && onChange(l as Level)}
           options={options}
         />
@@ -634,13 +656,49 @@ function LevelMenu({
  * one line, the kit's list row (`ac-mediarow`). As a label it toggles the check before it.
  */
 function AgentLine({ agent, line, htmlFor }: { agent: Agent; line: string | null; htmlFor?: string }) {
+  return (
+    <RowLine
+      face={<AgentAvatar agentId={agent.id} name={agent.name} size="sm" />}
+      name={agent.name}
+      line={line}
+      htmlFor={htmlFor}
+      agent
+    />
+  );
+}
+
+/** "Todos", first in a list of agents: the group's mark where an agent's face is, then the word. */
+function AllLine({ htmlFor }: { htmlFor?: string }) {
+  const { t } = useTranslation();
+  return (
+    <RowLine
+      face={<Icon name="members" size={20} className="conn-who__all" />}
+      name={t("connectorUse.who.all")}
+      line={null}
+      htmlFor={htmlFor}
+    />
+  );
+}
+
+/** A row's lead in a list of agents: its face (or a mark), its name and its line; `agent` marks an agent's. */
+function RowLine({
+  face,
+  name,
+  line,
+  htmlFor,
+  agent = false,
+}: {
+  face: ReactNode;
+  name: string;
+  line: string | null;
+  htmlFor?: string | undefined;
+  agent?: boolean;
+}) {
   const parts = (
     <>
-      <span className="ac-mediarow__face">
-        <AgentAvatar agentId={agent.id} name={agent.name} size="sm" />
-      </span>
-      <span className="ac-mediarow__head conn-who__agent">
-        <b>{agent.name}</b>
+      <span className="ac-mediarow__face">{face}</span>
+      <span className={agent ? "ac-mediarow__head conn-who__agent" : "ac-mediarow__head"}>
+        <b>{name}</b>
         {line && <span className="ac-mediarow__meta">{line}</span>}
       </span>
     </>
@@ -672,11 +730,34 @@ function AgentCheck({
 }) {
   const id = `conn-who-${agent.id}`;
   return (
+    <CheckRow id={id} checked={checked} busy={busy} onChange={onChange} tail={tail}>
+      <AgentLine agent={agent} line={line} htmlFor={id} />
+    </CheckRow>
+  );
+}
+
+/** A pick row: its check, what it checks (a label for the check), and what ends it. */
+function CheckRow({
+  id,
+  checked,
+  busy,
+  onChange,
+  tail,
+  children,
+}: {
+  id: string;
+  checked: boolean | "indeterminate";
+  busy: boolean;
+  onChange: (on: boolean) => void;
+  tail?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
     <div className="scope-row conn-who__row conn-who__row--check">
       <span className="conn-who__check">
         <Checkbox id={id} checked={checked} disabled={busy} onCheckedChange={onChange} />
       </span>
-      <AgentLine agent={agent} line={line} htmlFor={id} />
+      {children}
       {tail}
     </div>
   );
@@ -684,7 +765,8 @@ function AgentCheck({
 
 /**
  * "Escolher agentes": a check per agent over the connection's dialog, a search once the list is long, each check saved
- * at once; "Pronto" closes it.
+ * at once; "Pronto" closes it. "Todos" heads the list: its check picks (or unpicks) every agent shown, its level puts
+ * every one picked at one level.
  */
 function AgentsPickDialog({
   open,
@@ -693,6 +775,7 @@ function AgentsPickDialog({
   checked,
   line,
   tail,
+  allTail,
   busy,
   onToggle,
   onClose,
@@ -704,8 +787,10 @@ function AgentsPickDialog({
   line: (agent: Agent) => string | null;
   /** After a checked agent's name: its level, to pick. */
   tail: (agent: Agent) => ReactNode;
+  /** After "Todos": the level of every agent of these that is checked. */
+  allTail: (agents: Agent[]) => ReactNode;
   busy: boolean;
-  onToggle: (agentId: string, on: boolean) => void;
+  onToggle: (agentIds: string[], on: boolean) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -713,6 +798,7 @@ function AgentsPickDialog({
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? agents.filter((a) => `${a.name} ${a.role}`.toLocaleLowerCase().includes(q)) : agents;
   const count = agents.filter((a) => checked(a.id)).length;
+  const shownChecked = shown.filter((a) => checked(a.id)).length;
   return (
     <Dialog
       open={open}
@@ -737,6 +823,22 @@ function AgentsPickDialog({
         emptyText={t("agentPicker.empty", { q: query.trim() })}
       >
         <div className="conn-who">
+          {shown.length > 1 && (
+            <CheckRow
+              id="conn-who-all"
+              checked={shownChecked === shown.length ? true : shownChecked > 0 ? "indeterminate" : false}
+              busy={busy}
+              onChange={(on) =>
+                onToggle(
+                  shown.map((a) => a.id),
+                  on,
+                )
+              }
+              tail={allTail(shown)}
+            >
+              <AllLine htmlFor="conn-who-all" />
+            </CheckRow>
+          )}
           {shown.map((a) => (
             <AgentCheck
               key={a.id}
@@ -744,7 +846,7 @@ function AgentsPickDialog({
               line={line(a)}
               checked={checked(a.id)}
               busy={busy}
-              onChange={(on) => onToggle(a.id, on)}
+              onChange={(on) => onToggle([a.id], on)}
               tail={tail(a)}
             />
           ))}
