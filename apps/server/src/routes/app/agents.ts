@@ -456,6 +456,7 @@ export function agentRoutes(deps: AppDeps) {
             ...(m.pick !== undefined ? { pick: m.pick } : {}),
             ...(m.tier ? { tier: m.tier } : {}),
             ...pickerEndpoint(id, m),
+            ...(m.estimated ? { estimated: true } : {}),
           })),
         },
         200,

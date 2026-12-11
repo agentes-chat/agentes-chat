@@ -8197,6 +8197,7 @@
       "opus": "Lange, schwierige Aufgaben",
       "haiku": "Schnell und günstig",
       "other": "US$ {{input}} / US$ {{output}} pro Million Tokens",
+      "estimated": "Preis geschätzt: bis zu US$ {{input}} / US$ {{output}} pro Million Tokens",
       "free": "Kostenlos, mit Tageslimit"
     },
     "price": "US$ {{input}} / {{output}} pro Million Tokens",

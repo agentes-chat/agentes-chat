@@ -7904,6 +7904,7 @@
       "opus": "Tugas panjang dan sulit",
       "haiku": "Cepat dan murah",
       "other": "US$ {{input}} / US$ {{output}} per sejuta token",
+      "estimated": "Harga perkiraan: hingga US$ {{input}} / US$ {{output}} per sejuta token",
       "free": "Gratis, dengan batas harian"
     },
     "price": "US$ {{input}} / {{output}} per sejuta token",

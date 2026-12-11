@@ -20069,6 +20069,9 @@
   "newAgent.modelDesc.other": {
     "value": "US$ {{input}} / US$ {{output}} per million tokens"
   },
+  "newAgent.modelDesc.estimated": {
+    "value": "Price estimated: up to US$ {{input}} / US$ {{output}} per million tokens"
+  },
   "newAgent.modelDesc.free": {
     "value": "Free, with a daily limit"
   },

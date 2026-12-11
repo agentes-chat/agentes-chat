@@ -7909,6 +7909,7 @@
       "opus": "长时间、高难度的任务",
       "haiku": "快速又便宜",
       "other": "每百万 token US$ {{input}} / US$ {{output}}",
+      "estimated": "价格为估算：每百万 token 最高 US$ {{input}} / US$ {{output}}",
       "free": "免费，每日有限额"
     },
     "price": "每百万 token US$ {{input}} / {{output}}",

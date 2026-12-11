@@ -141,6 +141,11 @@ export interface ModelInfo {
   unpriced?: true;
   /** A workspace endpoint's name (ADR 0146), which the pickers group its models under. */
   endpoint?: string;
+  /**
+   * Listed by a workspace's own key but not in the catalog yet (`estimatedModelInfo`): priced at its provider's dearest
+   * known rates, never a pick for Automático, routing, the judge or summaries, never run on the platform key.
+   */
+  estimated?: true;
 }
 
 /** The sizes "Automático" chooses between: a fast cheap model, the everyday one, the strongest. */
@@ -796,12 +801,60 @@ export const customModelsOf = (orgId: string): [string, ModelInfo][] => [...(cus
 export const customModelOf = (orgId: string, id: string) => custom.get(orgId)?.get(id);
 
 /**
- * A model of the catalog, of a list read at run time or of an endpoint loaded in this process (also one removed
- * since, for the cost of a call still running); undefined for any other id.
+ * Models a workspace's own provider key lists that the catalog doesn't have yet, by organization, under the provider's
+ * own ids: the day a catalog row lands, the catalog wins. Never in `listedModels`, so no tier, router or cheap pick.
+ */
+const estimated = new Map<string, Map<string, ModelInfo>>();
+/** Every estimated model this process has loaded, for `modelInfo` (pricing); who may call one is `estimatedModelOf`. */
+const lastEstimated = new Map<string, ModelInfo>();
+
+/** Replaces an organization's estimated models; catalog ids are dropped, an empty record forgets them. */
+export function setEstimatedModels(orgId: string, models: Record<string, ModelInfo>) {
+  const entries = Object.entries(models).filter(([id]) => !Object.hasOwn(MODEL_CATALOG, id));
+  if (entries.length === 0) {
+    estimated.delete(orgId);
+    return;
+  }
+  for (const [id, info] of entries) lastEstimated.set(id, info);
+  estimated.set(orgId, new Map(entries));
+}
+
+export const estimatedModelsOf = (orgId: string): [string, ModelInfo][] => [...(estimated.get(orgId) ?? [])];
+
+/** One estimated model of this organization; undefined for a catalog model or another workspace's. */
+export const estimatedModelOf = (orgId: string, id: string) => estimated.get(orgId)?.get(id);
+
+/**
+ * A listed model without a catalog row, priced so budgets err high: each rate is the highest of any of its provider's
+ * catalog rows (long-context prices included), so a model dearer than every known one is the only gap. No reasoning,
+ * effort or thinking flags: the adapters send it plain. Its window is what the list said, else `DEFAULT_CONTEXT_WINDOW`.
+ */
+export function estimatedModelInfo(
+  provider: ProviderId,
+  model: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number },
+): ModelInfo {
+  const rows = Object.values(MODEL_CATALOG).filter((m) => m.provider === provider);
+  const top = (k: keyof TokenPrices) =>
+    Math.max(0, ...rows.flatMap((m) => [m.prices[k], m.longContext?.prices[k] ?? 0]));
+  return {
+    provider,
+    label: model.label ?? model.id,
+    prices: { input: top("input"), output: top("output"), cacheRead: top("cacheRead"), cacheWrite: top("cacheWrite") },
+    contextWindow: model.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
+    ...(model.maxOutputTokens ? { maxOutputTokens: model.maxOutputTokens } : {}),
+    serverSideFallback: false,
+    structuredOutput: false,
+    estimated: true,
+  };
+}
+
+/**
+ * A model of the catalog, of a list read at run time, of an endpoint or a key's list loaded in this process (also one
+ * removed since, for the cost of a call still running); undefined for any other id.
  */
 export function modelInfo(model: string): ModelInfo | undefined {
   if (Object.hasOwn(MODEL_CATALOG, model)) return MODEL_CATALOG[model];
-  return isCustomModel(model) ? lastKnown.get(model) : listed.get(model);
+  return isCustomModel(model) ? lastKnown.get(model) : (listed.get(model) ?? lastEstimated.get(model));
 }
 
 /** Every model: the catalog's, then the listed ones in their list's order. */
@@ -848,7 +901,11 @@ export function modelForTier(provider: string, tier: ModelTier): string | null {
 /** The model's context window in tokens (`DEFAULT_CONTEXT_WINDOW` when the catalog doesn't say). */
 export const contextWindowOf = (model: string) => modelInfo(model)?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
 
-export const isKnownModel = (model: string) => modelInfo(model) !== undefined;
+/** A model with real prices: the catalog's, a list's or an endpoint's, never an estimated one. */
+export const isKnownModel = (model: string) => {
+  const info = modelInfo(model);
+  return info !== undefined && !info.estimated;
+};
 
 /**
  * `name` without a closing `[…]` (`claude-opus-5-5[1m]` → `claude-opus-5-5`), as `/\[[^\]]*\]$/` would cut it: from

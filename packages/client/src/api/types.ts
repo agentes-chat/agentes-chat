@@ -1738,6 +1738,8 @@ export interface Model {
   endpoint?: { credentialId: string; name: string };
   /** No prices known: its calls cost 0, so a budget can't count money for it. */
   unpriced?: boolean;
+  /** Listed by the workspace's own key before agentes.chat has its prices: priced at its provider's dearest rates. */
+  estimated?: boolean;
 }
 
 export interface AgentUsage {

@@ -8147,6 +8147,7 @@
       "opus": "Uzun, zor görevler",
       "haiku": "Hızlı ve ucuz",
       "other": "Milyon token başına US$ {{input}} / US$ {{output}}",
+      "estimated": "Tahmini fiyat: milyon token başına en fazla US$ {{input}} / US$ {{output}}",
       "free": "Ücretsiz, günlük sınırla"
     },
     "price": "Milyon token başına US$ {{input}} / {{output}}",

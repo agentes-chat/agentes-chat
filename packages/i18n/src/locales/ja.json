@@ -7872,6 +7872,7 @@
       "opus": "長く難しいタスク向け",
       "haiku": "高速で低コスト",
       "other": "100万トークンあたりUS$ {{input}} / US$ {{output}}",
+      "estimated": "推定価格: 100万トークンあたり最大 US$ {{input}} / US$ {{output}}",
       "free": "無料、1日の上限あり"
     },
     "price": "100万トークンあたりUS$ {{input}} / {{output}}",

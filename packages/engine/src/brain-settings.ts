@@ -90,7 +90,7 @@ import { recordAudit } from "./audit";
 import { BRAIN_NAMES, type BrainKind, brainRunsOn, type ComputerBrainKind, isComputerBrain } from "./brains/types";
 import { caches } from "./cache";
 import { fetchesCli } from "./cli-fetch";
-import { defaultCredentials, providerKeyOf } from "./credentials";
+import { defaultCredentials, modelInfoFor, providerKeyOf } from "./credentials";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import {
   accountDisplayName,
@@ -1023,7 +1023,9 @@ async function workspaceKey(db: Database, agent: Agent) {
 async function keyInUse(db: Database, agent: Agent) {
   const pinned = parseCustomModel(agent.model)?.credentialId ?? agent.credentialId;
   const [provider, defaults, rows] = await Promise.all([
-    isAutoModel(agent.model) ? orgModelProvider(db, agent.orgId) : modelProvider(agent.model),
+    isAutoModel(agent.model)
+      ? orgModelProvider(db, agent.orgId)
+      : (modelProvider(agent.model) ?? modelInfoFor(db, agent.model, agent.orgId).then((m) => m?.provider)),
     defaultCredentials(db, agent.orgId),
     db
       .select({

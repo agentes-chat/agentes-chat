@@ -8232,6 +8232,7 @@
       "opus": "Lange, moeilijke taken",
       "haiku": "Snel en goedkoop",
       "other": "US$ {{input}} / US$ {{output}} per miljoen tokens",
+      "estimated": "Prijs geschat: tot US$ {{input}} / US$ {{output}} per miljoen tokens",
       "free": "Gratis, met een daglimiet"
     },
     "price": "US$ {{input}} / {{output}} per miljoen tokens",

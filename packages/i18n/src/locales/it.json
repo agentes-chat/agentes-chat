@@ -8500,6 +8500,7 @@
       "opus": "Attività lunghe e difficili",
       "haiku": "Veloce ed economico",
       "other": "US$ {{input}} / US$ {{output}} per milione di token",
+      "estimated": "Prezzo stimato: fino a US$ {{input}} / US$ {{output}} per milione di token",
       "free": "Gratis, con un limite giornaliero"
     },
     "price": "US$ {{input}} / {{output}} per milione di token",

@@ -1173,6 +1173,10 @@ export const Model = z
       .boolean()
       .optional()
       .openapi({ description: "No prices known: its calls cost 0, so a budget can't count money for it." }),
+    estimated: z.boolean().optional().openapi({
+      description:
+        "Listed by the workspace's own key before the catalog has its prices: priced at its provider's dearest known rates, so budgets err high. Runs only on that key; Automático never picks it.",
+    }),
   })
   .openapi("Model");
 

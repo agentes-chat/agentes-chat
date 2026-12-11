@@ -7870,6 +7870,7 @@
       "opus": "길고 어려운 작업",
       "haiku": "빠르고 저렴함",
       "other": "100만 토큰당 US$ {{input}} / US$ {{output}}",
+      "estimated": "예상 가격: 100만 토큰당 최대 US$ {{input}} / US$ {{output}}",
       "free": "무료, 하루 한도 있음"
     },
     "price": "100만 토큰당 US$ {{input}} / {{output}}",
