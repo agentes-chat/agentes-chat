@@ -1,0 +1,60 @@
+name: Model catalog
+
+# The providers' new models (packages/providers/src/catalog.ts): once a day, the models OpenRouter's public list
+# (no key, no paid call) has that the catalog lacks, with their prices and windows (`bun scripts/model-catalog.ts`),
+# as one draft pull request on the branch catalog/new-models, updated in place. Never merged here: a person checks
+# each row on the provider's own pages, sets its tier and the rest, and merges it. Nothing new: nothing is opened.
+on:
+  schedule:
+    - cron: "37 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: model-catalog
+  cancel-in-progress: false
+
+jobs:
+  models:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: New models
+        id: models
+        run: |
+          bun scripts/model-catalog.ts | tee summary.md
+          if git diff --quiet -- packages/providers/src/catalog.ts; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            bunx biome format --write packages/providers/src/catalog.ts
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Pull request
+        if: steps.models.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="catalog/new-models"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # main's own date on the commit: the same main and the same rows make the same commit, so an unchanged
+          # day pushes nothing.
+          export GIT_AUTHOR_DATE="$(git log -1 --format=%cI)" GIT_COMMITTER_DATE="$(git log -1 --format=%cI)"
+          git switch -c "$branch"
+          git add packages/providers/src/catalog.ts
+          git commit -m "feat(providers): new models from OpenRouter's public list, for review"
+          git push --force origin "$branch"
+          open="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --body-file summary.md
+          else
+            gh pr create --draft --base main --head "$branch" --title "Catalog: new models" --body-file summary.md
+          fi
