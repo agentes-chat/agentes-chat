@@ -1449,6 +1449,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PATCH",
           json: { personal: false },
         }),
+      setOpenToOutside: (orgId, connectionId, open) =>
+        request<Connection>(`${org(orgId)}/connectors/${enc(connectionId)}`, {
+          method: "PATCH",
+          json: { openToOutside: open },
+        }),
       disconnect: (orgId, connectionId) =>
         request<void>(`${org(orgId)}/connectors/${enc(connectionId)}`, { method: "DELETE" }),
     },

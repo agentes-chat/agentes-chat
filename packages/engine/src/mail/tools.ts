@@ -304,6 +304,8 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
         sensitive:
           effect === "delete" || (effect === "send" && askToSend) || account.askActions.includes(actionOf(verb)),
         ...(effect === "read" ? { readsOutside: true as const } : {}),
+        // Other people's mail: a run outside text started reads it only with a person's yes (ADR 0294).
+        people: true,
         ...(owner
           ? { approvers: (_input, ctx, requestedBy) => ownerApprovers(ctx.db, ctx.orgId, owner, requestedBy) }
           : {}),

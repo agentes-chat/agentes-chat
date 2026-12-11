@@ -6370,6 +6370,13 @@ export const ptBR = {
       routine: "rotina «{{name}}»",
       unattended: "sem ninguém acompanhando",
     },
+    /** A read of an app that keeps other people's records, in a run someone outside started (ADR 0294). */
+    outsideRead: {
+      line: "Quer ler {{app}} numa conversa que alguém de fora começou. {{app}} guarda dados de outras pessoas.",
+      /** An admin's link under that line: lets outside conversations read the app unasked. */
+      open: "Liberar {{app}} para conversas de fora",
+      opened: "Conversas de fora agora leem {{app}} sem perguntar.",
+    },
     said: "<b>{{name}}:</b> “{{text}}”",
     /** A request in the conversation, as the agent asking (ApprovalAsk). */
     askPlain: "Preciso do seu ok para seguir:",
@@ -10386,7 +10393,7 @@ export const ptBR = {
       /** A switch on the address's settings: the workspace's own systems call it (an alert, a deploy). */
       trustedSwitch: "Vem de um sistema nosso",
       trustedSwitchHelp:
-        "Ligue só se quem chama este endereço é um sistema da equipe, como um alerta ou um deploy. Assim a rotina roda comandos no computador como nas outras vezes. Deixe desligado se o texto pode vir de clientes ou de fora.",
+        "Só para sistemas da equipe (alertas, deploys). Um chat, formulário ou e-mail de clientes vem de fora: deixe desligado.",
       /** Why the switch is off for everyone but the routine's creator. */
       trustedCreatorOnly: "Só quem criou a rotina pode ligar.",
       methods: "Métodos aceitos",
@@ -16313,6 +16320,13 @@ export const ptBR = {
     connectedAs: "Conectado como {{account}}",
     reconnectAdds: "Reconecte o {{name}} para os agentes também poderem {{what}}.",
     sendsToo: "Envia também: <names/>. Para mudar, use Reconectar.",
+    /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
+    outside: {
+      title: "Conversas de fora podem ler",
+      help: "Agentes que respondem a clientes, e-mails e webhooks leem este app sem perguntar. Deixe desligado se ele guarda dados de outras pessoas.",
+      /** Instead of the switch, for a server the operator listed that limits such reads itself. */
+      scoped: "Este servidor limita sozinho o que conversas de fora leem.",
+    },
     adds: { github_project: "usar o GitHub Projects (ler quadros e mover cards)" },
     toolsCount_one: "{{count}} ferramenta",
     toolsCount_other: "{{count}} ferramentas",

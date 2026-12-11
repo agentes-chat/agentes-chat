@@ -6094,6 +6094,11 @@
       "routine": "routine « {{name}} »",
       "unattended": "personne ne regardait"
     },
+    "outsideRead": {
+      "line": "Veut lire {{app}} dans une conversation lancée par quelqu’un d’extérieur à l’équipe. {{app}} contient des données d’autres personnes.",
+      "open": "Laisser les conversations extérieures lire {{app}}",
+      "opened": "Les conversations extérieures lisent maintenant {{app}} sans demander."
+    },
     "said": "<b>{{name}} :</b> « {{text}} »",
     "askPlain": "J'ai besoin de votre accord pour continuer :",
     "askPlainOther": "J'ai besoin d'un accord pour continuer :",
@@ -10016,7 +10021,7 @@
       "nobody": "Les exécutions lancées par un appel fonctionnent sans les e-mails, le Vault ni la mémoire de la personne qui a créé la routine.",
       "trusted": "Les appels viennent des propres systèmes de votre espace de travail : les exécutions qu'ils lancent fonctionnent avec les e-mails, le Vault et la mémoire de la personne qui a créé la routine.",
       "trustedSwitch": "Vient d'un de nos systèmes",
-      "trustedSwitchHelp": "Activez-le seulement si ce qui appelle cette adresse est un système de l'équipe, comme une alerte ou un déploiement. La routine exécute alors des commandes sur l'ordinateur comme lors de ses autres exécutions. Laissez-le désactivé si le texte peut venir de clients ou de l'extérieur.",
+      "trustedSwitchHelp": "Seulement pour les systèmes de l’équipe (alertes, déploiements). Un chat, un formulaire ou un e-mail de clients vient de l’extérieur : laisse désactivé.",
       "trustedCreatorOnly": "Seule la personne qui a créé la routine peut l'activer.",
       "methods": "Méthodes acceptées",
       "methodsHelp": "L’adresse ne répond qu’aux méthodes cochées. Avec GET, les paramètres de l’URL sont les données de l’appel.",
@@ -16081,6 +16086,11 @@
     "connectedAs": "Connecté en tant que {{account}}",
     "reconnectAdds": "Reconnectez {{name}} pour que les agents puissent aussi {{what}}.",
     "sendsToo": "Envoie aussi : <names/>. Pour changer cela, utilisez Reconnecter.",
+    "outside": {
+      "title": "Les conversations extérieures peuvent lire",
+      "help": "Les agents qui répondent aux clients, aux e-mails et aux webhooks lisent cette app sans demander. Laisse désactivé si elle contient des données d’autres personnes.",
+      "scoped": "Ce serveur limite lui-même ce que lisent les conversations extérieures."
+    },
     "adds": {
       "github_project": "utiliser GitHub Projects (lire les tableaux et déplacer les cartes)"
     },

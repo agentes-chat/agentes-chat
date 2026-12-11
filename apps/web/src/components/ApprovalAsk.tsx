@@ -46,7 +46,7 @@ import { Button, cx, type IconName } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AheadLine, ApprovalMore, CancelAhead } from "@/components/ApprovalItem";
+import { AheadLine, ApprovalMore, CancelAhead, OutsideReadLine } from "@/components/ApprovalItem";
 import { hasOwnMark } from "@/components/ConnectorIcon";
 import { useOrg } from "@/components/org-context";
 import { inlineWords, Markdown } from "@/lib/markdown";
@@ -233,7 +233,12 @@ export function ApprovalAsk({
           {requester && <p className="rq__origin">{requester}</p>}
         </>
       }
-      body={<AheadLine approval={approval} className="ap-ask__ahead" />}
+      body={
+        <>
+          <AheadLine approval={approval} className="ap-ask__ahead" />
+          <OutsideReadLine approval={approval} className="ap-ask__ahead" />
+        </>
+      }
       actions={
         !pending || !approval.canDecide ? undefined : refusing ? (
           <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />

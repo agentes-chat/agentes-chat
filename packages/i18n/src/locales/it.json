@@ -6099,6 +6099,11 @@
       "routine": "routine «{{name}}»",
       "unattended": "nessuno guardava"
     },
+    "outsideRead": {
+      "line": "Vuole leggere {{app}} in una conversazione avviata da qualcuno esterno al team. {{app}} contiene dati di altre persone.",
+      "open": "Lascia che le conversazioni esterne leggano {{app}}",
+      "opened": "Le conversazioni esterne ora leggono {{app}} senza chiedere."
+    },
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Mi serve il tuo OK per andare avanti:",
     "askPlainOther": "Mi serve un OK per andare avanti:",
@@ -10034,7 +10039,7 @@
       "nobody": "Le esecuzioni avviate da una chiamata funzionano senza la posta, il Vault e la memoria di chi ha creato la routine.",
       "trusted": "Le chiamate arrivano dai sistemi del tuo workspace: le esecuzioni che avviano funzionano con la posta, il Vault e la memoria di chi ha creato la routine.",
       "trustedSwitch": "Arriva da un nostro sistema",
-      "trustedSwitchHelp": "Attivalo solo se chi chiama questo indirizzo è un sistema del team, come un avviso o un deploy. Così la routine esegue comandi sul computer come nelle altre esecuzioni. Lascialo spento se il testo può arrivare da clienti o dall'esterno.",
+      "trustedSwitchHelp": "Solo per i sistemi del team (avvisi, deploy). Una chat, un modulo o un’email dei clienti arriva dall’esterno: lascialo spento.",
       "trustedCreatorOnly": "Solo chi ha creato la routine può attivarlo.",
       "methods": "Metodi accettati",
       "methodsHelp": "L’indirizzo risponde solo ai metodi selezionati. Con GET, i parametri della query dell’URL sono i dati della chiamata.",
@@ -16104,6 +16109,11 @@
     "connectedAs": "Collegato come {{account}}",
     "reconnectAdds": "Ricollega {{name}} così gli agenti possono anche {{what}}.",
     "sendsToo": "Invia anche: <names/>. Per cambiare, usa Ricollega.",
+    "outside": {
+      "title": "Le conversazioni esterne possono leggere",
+      "help": "Gli agenti che rispondono a clienti, email e webhook leggono questa app senza chiedere. Lascialo spento se contiene dati di altre persone.",
+      "scoped": "Questo server limita da solo ciò che leggono le conversazioni esterne."
+    },
     "adds": {
       "github_project": "usare GitHub Projects (leggere le board e spostare le schede)"
     },

@@ -95,6 +95,17 @@ export const connectorConnections = pgTable(
     instructions: text(),
     /** A server by address: agents granted its tools get `instructions` (who may change the connection turns it off). */
     useInstructions: boolean().notNull().default(true),
+    /**
+     * Runs outside text started (a customer, an email, a webhook's caller, an app's message) read this app unasked,
+     * though it keeps other people's records (ADR 0294). Only who may change the connection turns it on.
+     */
+    openToOutside: boolean().notNull().default(false),
+    /**
+     * A listed server by address said at its last listing that it holds fed calls to their verified subject itself
+     * (`initialize`'s `experimental["chat.agentes/caller"].fed = "scoped"`, ADR 0181): its screen says so, and a run
+     * that starts before the next listing reads it as said. Its runs go by each listing's own word.
+     */
+    scopesOutside: boolean().notNull().default(false),
     /** `active`, or `needs_reconnect` (a Composio account that stopped working: no tools until Reconectar). */
     status: text().notNull().default("active"),
     /** Why it needs reconnecting. */

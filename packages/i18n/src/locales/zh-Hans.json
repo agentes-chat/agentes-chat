@@ -5679,6 +5679,11 @@
       "routine": "例行工作“{{name}}”",
       "unattended": "无人值守"
     },
+    "outsideRead": {
+      "line": "想在团队外部人员发起的对话中读取 {{app}}。{{app}} 保存着其他人的数据。",
+      "open": "允许外部对话读取 {{app}}",
+      "opened": "外部对话现在无需询问即可读取 {{app}}。"
+    },
     "said": "<b>{{name}}：</b>“{{text}}”",
     "askPlain": "需要你同意才能继续：",
     "askPlainOther": "需要有人同意才能继续：",
@@ -9353,7 +9358,7 @@
       "nobody": "由调用触发的运行不会使用创建者的邮件、Vault 和记忆。",
       "trusted": "调用来自你工作区自己的系统：由它们触发的运行会使用创建者的邮件、Vault 和记忆。",
       "trustedSwitch": "来自我们自己的系统",
-      "trustedSwitchHelp": "仅当调用此地址的是团队自己的系统（例如告警或部署）时才开启。开启后，这个例行工作会像其他运行一样在电脑上运行命令。如果文本可能来自客户或外部，请保持关闭。",
+      "trustedSwitchHelp": "仅用于团队自己的系统(告警、部署)。客户的聊天、表单或邮件来自外部，请保持关闭。",
       "trustedCreatorOnly": "只有创建此例行工作的人才能开启。",
       "methods": "接受的方法",
       "methodsHelp": "该地址只响应勾选的方法。使用 GET 时，URL 的查询参数就是这次调用的数据。",
@@ -14981,6 +14986,11 @@
     "connectedAs": "已连接为 {{account}}",
     "reconnectAdds": "重新连接 {{name}}，让智能体也能{{what}}。",
     "sendsToo": "还会发送：<names/>。要更改，请使用“重新连接”。",
+    "outside": {
+      "title": "外部对话可以读取",
+      "help": "回复客户、邮件和 Webhook 的智能体无需询问即可读取此应用。如果它保存着其他人的数据，请保持关闭。",
+      "scoped": "此服务器会自行限制外部对话能读取的内容。"
+    },
     "adds": {
       "github_project": "使用 GitHub Projects（读取看板并移动卡片）"
     },

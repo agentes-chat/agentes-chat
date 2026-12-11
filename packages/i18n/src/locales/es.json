@@ -6087,6 +6087,11 @@
       "routine": "rutina «{{name}}»",
       "unattended": "nadie mirando"
     },
+    "outsideRead": {
+      "line": "Quiere leer {{app}} en una conversación que empezó alguien de fuera del equipo. {{app}} guarda datos de otras personas.",
+      "open": "Permitir que las conversaciones de fuera lean {{app}}",
+      "opened": "Las conversaciones de fuera ahora leen {{app}} sin preguntar."
+    },
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Necesito tu OK para seguir:",
     "askPlainOther": "Necesito un OK para seguir:",
@@ -9965,7 +9970,7 @@
       "nobody": "Las ejecuciones iniciadas por una llamada funcionan sin el correo, el Vault ni la memoria de quien creó la rutina.",
       "trusted": "Las llamadas vienen de los propios sistemas de tu espacio de trabajo: las ejecuciones que inician funcionan con el correo, el Vault y la memoria de quien creó la rutina.",
       "trustedSwitch": "Viene de un sistema nuestro",
-      "trustedSwitchHelp": "Actívalo solo si quien llama a esta dirección es un sistema del equipo, como una alerta o un deploy. Así la rutina ejecuta comandos en la computadora como en las demás ejecuciones. Déjalo apagado si el texto puede venir de clientes o de fuera.",
+      "trustedSwitchHelp": "Solo para sistemas del propio equipo (alertas, despliegues). Un chat, formulario o correo de clientes viene de fuera: déjalo apagado.",
       "trustedCreatorOnly": "Solo quien creó la rutina puede activarlo.",
       "methods": "Métodos aceptados",
       "methodsHelp": "La dirección solo responde a los métodos marcados. Con GET, los parámetros de la URL son los datos de la llamada.",
@@ -16004,6 +16009,11 @@
     "connectedAs": "Conectado como {{account}}",
     "reconnectAdds": "Vuelve a conectar {{name}} para que los agentes también puedan {{what}}.",
     "sendsToo": "También envía: <names/>. Para cambiarlo, usa Volver a conectar.",
+    "outside": {
+      "title": "Las conversaciones de fuera pueden leer",
+      "help": "Los agentes que responden a clientes, correos y webhooks leen esta app sin preguntar. Déjalo apagado si guarda datos de otras personas.",
+      "scoped": "Este servidor limita por sí mismo lo que leen las conversaciones de fuera."
+    },
     "adds": {
       "github_project": "usar GitHub Projects (leer tableros y mover tarjetas)"
     },

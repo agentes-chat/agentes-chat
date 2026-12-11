@@ -210,6 +210,8 @@ export function createDatabaseToolSource(deps: DatabaseToolDeps): ToolSource {
       connectorLabel: connection.label,
       service: "postgres",
       sensitive: false,
+      // Its rows are other people's: a run outside text started reads them only with a person's yes (ADR 0294).
+      people: true,
       ...extra,
     });
 

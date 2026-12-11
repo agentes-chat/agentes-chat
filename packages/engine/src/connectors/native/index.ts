@@ -18,7 +18,7 @@ import {
   openConnectionSecret,
   toolPrefixOfConnection,
 } from "../connections";
-import { exposedToolName } from "../mcp";
+import { exposedToolName, outsideFlags } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
 import { NATIVE_SERVICES } from "./services";
 import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
@@ -93,6 +93,7 @@ export function createNativeConnectorToolSource(
             ...(mapped.sensitive && !mapped.askAlways ? { rememberAs: verb } : {}),
             ahead: true,
             ...(tool.external ? { external: true } : {}),
+            ...outsideFlags(connection, false),
             describe: (input) => ({
               title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${verb}`,
               detail: Object.entries(input)

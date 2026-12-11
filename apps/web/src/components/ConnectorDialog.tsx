@@ -9,6 +9,7 @@ import {
   useDisconnect,
   useGitHubApp,
   useMoveConnectionToTeam,
+  useOpenToOutside,
   useRenameConnection,
   useRoutineAction,
   useRoutines,
@@ -29,6 +30,7 @@ import {
   connectedItems,
   connectionActs,
   itemName,
+  outsideSetting,
   reconnectAddsText,
 } from "@agenteschat/client/lib/connected";
 import {
@@ -327,6 +329,7 @@ export function ConnectorDialog({
                 onOpen={() => setPage("tools")}
               />
               {routine && acts.change && <RoutineRow app={item.def?.id ?? null} />}
+              <OutsideRow item={item} editable={acts.change} />
             </SettingRows>
             {item.toolsError && <Alert>{t("toolReview.unreadable", { reason: item.toolsError })}</Alert>}
           </DialogBody>
@@ -947,6 +950,33 @@ export function ServerInstructions({ server }: { server: CustomServer }) {
       </SettingRow>
       <FoldedBody body={view.text} plain />
     </section>
+  );
+}
+
+/**
+ * "Conversas de fora podem ler" (ADR 0294), for an app that keeps other people's records: whether agents answering
+ * customers, emails and webhooks read it unasked, saved at once by who may change the connection. A server that limits
+ * such reads itself says so instead of the switch.
+ */
+function OutsideRow({ item, editable }: { item: ConnectedItem; editable: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const save = useOpenToOutside(org.id);
+  const setting = outsideSetting(item);
+  if (!setting) return null;
+  const title = t("connectors.outside.title");
+  if (setting.scoped) return <SettingRow title={title} status={t("connectors.outside.scoped")} />;
+  return (
+    <SettingRow title={title} hint={{ name: t("common.about", { label: title }), text: t("connectors.outside.help") }}>
+      <Switch
+        checked={save.isPending ? !setting.on : setting.on}
+        disabled={!editable || save.isPending}
+        onCheckedChange={(open) =>
+          save.mutate({ id: item.id, open }, { onError: (e) => toast.show(errorText(t, e, i18n.language), "error") })
+        }
+      />
+    </SettingRow>
   );
 }
 

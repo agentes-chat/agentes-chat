@@ -69,6 +69,7 @@ import {
   ApprovalAheadLine,
   ApprovalChangePreview,
   ApprovalMark,
+  ApprovalOutsideLine,
   ApprovalPreview,
   ApprovalWarningLine,
   approvalHeadline,
@@ -553,6 +554,7 @@ function ApprovalGroupItem({
           </Text>
         ) : null}
         <ApprovalAheadLine approval={a} />
+        <ApprovalOutsideLine approval={a} />
       </Pressable>
       {/* Its own decision under its words, never beside them. */}
       {a.canDecide ? (
@@ -636,7 +638,13 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
       lead={decided ? "" : (approvalWords(a) ?? "")}
       notice={<ApprovalWarningLine approval={a} />}
       preview={preview}
-      body={!decided && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
+      body={
+        decided ? undefined : aheadPhase(a) === "asking" && a.runAt ? (
+          <ApprovalAheadLine approval={a} />
+        ) : a.outsideRead ? (
+          <ApprovalOutsideLine approval={a} />
+        ) : undefined
+      }
       see={{ label: t("approval.seeRequest"), onPress: () => router.push(`/approval/${a.id}`) }}
       foot={
         footShown ? (

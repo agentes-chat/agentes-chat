@@ -3802,6 +3802,20 @@ export function useMoveConnectionToTeam(orgId: string) {
   });
 }
 
+/** "Conversas de fora podem ler" on a connection (ADR 0294): its card and its approvals' line read it again. */
+export function useOpenToOutside(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, open }: { id: string; open: boolean }) => api.connectors.setOpenToOutside(orgId, id, open),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: keys.connections(orgId) }),
+        qc.invalidateQueries({ queryKey: keys.customServers(orgId) }),
+      ]),
+  });
+}
+
 /** Where the phone app's OAuth lands: the callback hands `state` and `code` back to the app. */
 export const APP_OAUTH_RETURN = "app:connectors";
 

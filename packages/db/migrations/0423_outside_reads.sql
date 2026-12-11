@@ -1,0 +1,2 @@
+ALTER TABLE "connector_connections" ADD COLUMN "open_to_outside" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "connector_connections" ADD COLUMN "scopes_outside" boolean DEFAULT false NOT NULL;

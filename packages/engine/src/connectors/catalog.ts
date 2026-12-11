@@ -50,6 +50,17 @@ export type ConnectorCategory =
   | "automation"
   | "social";
 
+/**
+ * Catalog groups whose apps keep the team's own work (code, docs, tasks, its own posts), not other people's records
+ * (ADR 0294): a run outside text started reads them unasked. Every other group keeps people's records (a CRM's
+ * contacts, a desk's tickets, payments, an email list, analytics, an automation's accounts).
+ */
+export const TEAM_DATA_CATEGORIES: ReadonlySet<ConnectorCategory> = new Set(["dev", "docs", "product", "social"]);
+
+/** Whether an app keeps other people's records: its own word (`people`), else its group's. */
+export const keepsPeople = (entry: { category: ConnectorCategory; people?: boolean }) =>
+  entry.people ?? !TEAM_DATA_CATEGORIES.has(entry.category);
+
 export interface ConnectorDefinition {
   id: string;
   label: string;
@@ -83,6 +94,8 @@ export interface ConnectorDefinition {
   address?: "optional" | "required";
   /** Sent with every request to its MCP server, besides the sign-in. */
   headers?: Record<string, string>;
+  /** Whether it keeps other people's records, where its category says otherwise (`keepsPeople`, ADR 0294). */
+  people?: boolean;
   scopes: Record<string, ConnectorScope>;
   tools: Record<string, ConnectorTool>;
 }
@@ -539,6 +552,8 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
   telegram: {
     id: "telegram",
     category: "social",
+    // The bot's chats are what people wrote to it.
+    people: true,
     label: "Telegram",
     description: "A Telegram bot of yours: its chats, groups and channels.",
     serverUrl: "https://api.telegram.org",

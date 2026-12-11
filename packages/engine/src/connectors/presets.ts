@@ -37,6 +37,8 @@ export interface McpPreset {
   label: string;
   description: string;
   category: ConnectorCategory;
+  /** Whether it keeps other people's records, where its category says otherwise (`keepsPeople`, ADR 0294). */
+  people?: boolean;
   /** Icon name in the app's icon set (falls back to a generic plug). */
   icon: string;
   serverUrl: string;
@@ -299,6 +301,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "slack",
     category: "product",
+    // Direct messages and private channels.
+    people: true,
     label: "Slack",
     description: "Slack channels, messages and threads.",
     icon: "slack",
@@ -330,6 +334,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "microsoft-teams",
     category: "product",
+    // Chats and private channels.
+    people: true,
     label: "Microsoft Teams",
     description: "Microsoft Teams teams, channels, chats and meetings.",
     icon: "microsoft-teams",
@@ -423,6 +429,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "supabase",
     category: "dev",
+    // A production database: its users' rows.
+    people: true,
     label: "Supabase",
     description: "Supabase projects, database and functions.",
     icon: "supabase",
@@ -431,6 +439,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "supabase-readonly",
     category: "dev",
+    // A production database: its users' rows.
+    people: true,
     label: "Supabase (read-only)",
     description: "Read-only queries on Supabase projects: SQL runs as a read-only Postgres user.",
     icon: "supabase",
@@ -575,6 +585,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "canva",
     category: "marketing",
+    // Designs and templates: the team's own work.
+    people: false,
     label: "Canva",
     description: "Canva designs and templates.",
     icon: "canva",
@@ -623,6 +635,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "neon",
     category: "dev",
+    // A production database: its users' rows.
+    people: true,
     label: "Neon",
     description: "Neon Postgres projects, branches and queries.",
     icon: "neon",
@@ -631,6 +645,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "prisma",
     category: "dev",
+    // A production database: its users' rows.
+    people: true,
     label: "Prisma",
     description: "Prisma Postgres databases, backups and queries.",
     icon: "prisma",
@@ -639,6 +655,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "planetscale",
     category: "dev",
+    // A production database: its users' rows.
+    people: true,
     label: "PlanetScale",
     description: "PlanetScale databases, branches, schema, queries and Insights.",
     icon: "planetscale",
@@ -745,6 +763,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "resend",
     category: "dev",
+    // Who each email went to.
+    people: true,
     label: "Resend",
     description: "Resend emails, domains and audiences.",
     icon: "resend",
@@ -1108,6 +1128,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "semrush",
     category: "marketing",
+    // Public search data.
+    people: false,
     label: "Semrush",
     description: "Semrush keyword, domain and backlink data.",
     icon: "semrush",
@@ -1118,6 +1140,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "ahrefs",
     category: "marketing",
+    // Public search data.
+    people: false,
     label: "Ahrefs",
     description: "Ahrefs keyword, backlink and site data.",
     icon: "ahrefs",
@@ -1166,6 +1190,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "instagram",
     category: "social",
+    // Direct messages.
+    people: true,
     label: "Instagram",
     description: "Instagram business and creator accounts: posts, stories, insights and direct messages.",
     icon: "instagram",
@@ -1373,6 +1399,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "whatsapp",
     category: "social",
+    // Customers' messages.
+    people: true,
     label: "WhatsApp",
     description: "WhatsApp Business messages and templates.",
     icon: "whatsapp",

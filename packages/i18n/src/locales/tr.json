@@ -5884,6 +5884,11 @@
       "routine": "“{{name}}” rutini",
       "unattended": "kimse izlemiyordu"
     },
+    "outsideRead": {
+      "line": "Ekip dışından birinin başlattığı bir konuşmada {{app}} okumak istiyor. {{app}} başka kişilerin verilerini tutuyor.",
+      "open": "Dışarıdan gelen konuşmaların {{app}} okumasına izin ver",
+      "opened": "Dışarıdan gelen konuşmalar artık {{app}} uygulamasını sormadan okuyor."
+    },
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
@@ -9623,7 +9628,7 @@
       "nobody": "Bir çağrıyla başlayan çalıştırmalar, rutini oluşturan kişinin e-postası, Vault'u ve hafızası olmadan çalışır.",
       "trusted": "Çağrılar çalışma alanının kendi sistemlerinden gelir: başlattıkları çalıştırmalar, rutini oluşturan kişinin e-postası, Vault'u ve hafızasıyla çalışır.",
       "trustedSwitch": "Kendi sistemimizden geliyor",
-      "trustedSwitchHelp": "Yalnızca bu adresi ekibin bir sistemi, örneğin bir uyarı ya da bir dağıtım çağırıyorsa açın. Böylece rutin, diğer çalıştırmalarında olduğu gibi bilgisayarda komut çalıştırır. Metin müşterilerden ya da dışarıdan gelebiliyorsa kapalı bırakın.",
+      "trustedSwitchHelp": "Yalnızca ekibin kendi sistemleri için (uyarılar, dağıtımlar). Müşterilerden gelen sohbet, form veya e-posta dışarıdan gelir: kapalı bırak.",
       "trustedCreatorOnly": "Bunu yalnızca rutini oluşturan kişi açabilir.",
       "methods": "Kabul edilen yöntemler",
       "methodsHelp": "Adres yalnızca işaretli yöntemlere yanıt verir. GET ile URL'nin sorgu parametreleri çağrının verisi olur.",
@@ -15448,6 +15453,11 @@
     "connectedAs": "{{account}} olarak bağlı",
     "reconnectAdds": "Ajanlar {{what}} diye {{name}} bağlantısını yeniden kurun.",
     "sendsToo": "Şunları da gönderir: <names/>. Değiştirmek için Yeniden bağla'yı kullanın.",
+    "outside": {
+      "title": "Dışarıdan gelen konuşmalar okuyabilir",
+      "help": "Müşterilere, e-postalara ve webhook'lara yanıt veren ajanlar bu uygulamayı sormadan okur. Başka kişilerin verilerini tutuyorsa kapalı bırak.",
+      "scoped": "Bu sunucu dışarıdan gelen konuşmaların ne okuduğunu kendisi sınırlar."
+    },
     "adds": {
       "github_project": "GitHub Projects'i de kullanabilsin (panoları okuyup kartları taşıyabilsin)"
     },

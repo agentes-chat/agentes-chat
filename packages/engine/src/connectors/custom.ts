@@ -15,6 +15,7 @@ import { can, requirePermission } from "../organizations";
 import { firstIn, productEvent } from "../product-events";
 import { isAgentesCloud } from "../telemetry";
 import { neutralizeUntrusted } from "../untrusted";
+import { CONNECTOR_CATALOG, keepsPeople } from "./catalog";
 import {
   classifyByRules,
   classifyTools,
@@ -85,6 +86,16 @@ const { connectorConnections, customTools, oauthStates, agentScopes, agents } = 
 
 export const CUSTOM_PREFIX = "custom:";
 export const isCustom = (c: Pick<ConnectorConnection, "connector">) => c.connector.startsWith(CUSTOM_PREFIX);
+
+/**
+ * Whether a connection's app keeps other people's records (ADR 0294): its catalog entry's or its preset's word, and
+ * yes for a server by address with no preset (nothing says what it holds).
+ */
+export function connectionKeepsPeople(connection: Pick<ConnectorConnection, "connector" | "serverUrl">): boolean {
+  const entry = isCustom(connection) ? presetForServer(connection.serverUrl) : CONNECTOR_CATALOG[connection.connector];
+  return entry ? keepsPeople(entry) : true;
+}
+
 export type ToolAccess = "read" | "write" | "approval";
 const ACCESS: readonly ToolAccess[] = ["read", "write", "approval"];
 /** An admin's decision on a tool: how it may be used, or `off` (never offered to agents, not asked again). */
@@ -236,6 +247,10 @@ export interface CustomServerView {
   ownerUserId: string | null;
   /** A personal connection's agents (a grant of their own on it), in the list only. */
   agentIds?: string[];
+  /** Runs outside text started (ADR 0294): as `connectionView` says them. */
+  keepsPeople: boolean;
+  openToOutside: boolean;
+  scopesOutside: boolean;
 }
 
 export type CustomConnectStart =
@@ -338,6 +353,20 @@ export async function keepInstructions(
   caches.connections.delete(`${c.orgId}:active`);
 }
 
+/** Keeps a listing's word on whether the server scopes fed calls itself, when it changed (`scopes_outside`). */
+export async function keepScopesOutside(
+  db: Database,
+  c: Pick<ConnectorConnection, "id" | "orgId" | "scopesOutside">,
+  said: boolean,
+) {
+  if (c.scopesOutside === said) return;
+  await db
+    .update(connectorConnections)
+    .set({ scopesOutside: said })
+    .where(and(eq(connectorConnections.id, c.id), eq(connectorConnections.orgId, c.orgId)));
+  caches.connections.delete(`${c.orgId}:active`);
+}
+
 /** Kept instructions as a run's prompt holds them: neutralised, then cut. */
 function instructionsShown(said: string | null): CustomServerView["instructions"] {
   if (!said) return null;
@@ -370,6 +399,9 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
       reviewedAt: null,
       createdAt: c.createdAt.toISOString(),
       ownerUserId: c.ownerUserId,
+      keepsPeople: connectionKeepsPeople(c),
+      openToOutside: c.openToOutside,
+      scopesOutside: c.scopesOutside,
     };
   }
   const mine = tools.filter((t) => t.connectionId === c.id);
@@ -392,6 +424,9 @@ function view(c: ConnectorConnection, tools: ToolRow[], whole = true, actorId?: 
     reviewedAt: c.reviewedAt ? c.reviewedAt.toISOString() : null,
     createdAt: c.createdAt.toISOString(),
     ownerUserId: c.ownerUserId,
+    keepsPeople: connectionKeepsPeople(c),
+    openToOutside: c.openToOutside,
+    scopesOutside: c.scopesOutside,
   };
 }
 

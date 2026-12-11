@@ -5698,6 +5698,11 @@
       "routine": "rutinitas “{{name}}”",
       "unattended": "tidak ada yang memantau"
     },
+    "outsideRead": {
+      "line": "Ingin membaca {{app}} dalam percakapan yang dimulai orang di luar tim. {{app}} menyimpan data orang lain.",
+      "open": "Izinkan percakapan dari luar membaca {{app}}",
+      "opened": "Percakapan dari luar sekarang membaca {{app}} tanpa bertanya."
+    },
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Aku perlu persetujuanmu untuk lanjut:",
     "askPlainOther": "Aku perlu persetujuan untuk lanjut:",
@@ -9351,7 +9356,7 @@
       "nobody": "Eksekusi yang dimulai oleh panggilan berjalan tanpa email, Vault, dan memori pembuat rutinitas.",
       "trusted": "Panggilan berasal dari sistem workspace-mu sendiri: eksekusi yang dimulainya berjalan dengan email, Vault, dan memori pembuat rutinitas.",
       "trustedSwitch": "Dari sistem kita sendiri",
-      "trustedSwitchHelp": "Nyalakan hanya jika yang memanggil alamat ini adalah sistem tim, seperti peringatan atau deploy. Dengan begitu rutinitas ini menjalankan perintah di komputer seperti pada eksekusi lainnya. Biarkan mati jika teksnya bisa datang dari pelanggan atau pihak luar.",
+      "trustedSwitchHelp": "Hanya untuk sistem milik tim (peringatan, deploy). Chat, formulir, atau email dari pelanggan datang dari luar: biarkan mati.",
       "trustedCreatorOnly": "Hanya pembuat rutinitas ini yang bisa menyalakannya.",
       "methods": "Metode yang diterima",
       "methodsHelp": "Alamat ini hanya menjawab metode yang dicentang. Dengan GET, parameter kueri URL menjadi data panggilan.",
@@ -14972,6 +14977,11 @@
     "connectedAs": "Terhubung sebagai {{account}}",
     "reconnectAdds": "Hubungkan ulang {{name}} agar agen juga bisa {{what}}.",
     "sendsToo": "Juga mengirim: <names/>. Untuk mengubahnya, pakai Hubungkan ulang.",
+    "outside": {
+      "title": "Percakapan dari luar boleh membaca",
+      "help": "Agen yang menjawab pelanggan, email, dan webhook membaca aplikasi ini tanpa bertanya. Biarkan mati jika aplikasi ini menyimpan data orang lain.",
+      "scoped": "Server ini sendiri membatasi apa yang dibaca percakapan dari luar."
+    },
     "adds": {
       "github_project": "memakai GitHub Projects (membaca papan dan memindahkan kartu)"
     },

@@ -1,5 +1,11 @@
 import type { Agent, Approval, Member } from "@agenteschat/client";
-import { useCancelApproval, useDecideApproval, useDecideApprovals, useRoutineZone } from "@agenteschat/client";
+import {
+  useCancelApproval,
+  useDecideApproval,
+  useDecideApprovals,
+  useOpenToOutside,
+  useRoutineZone,
+} from "@agenteschat/client";
 import {
   type ApprovalAction,
   aheadPhase,
@@ -15,8 +21,10 @@ import {
   approveAlwaysLabel,
   decisionOutcome,
 } from "@agenteschat/client/lib/approval-words";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { can } from "@agenteschat/client/lib/permissions";
 import { Button, cx, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -172,6 +180,49 @@ export function AheadLine({ approval, className }: { approval: Approval; classNa
     <p className={cx(className, "ac-iconline")}>
       <Icon name="calendar" size={16} />
       <span>{t("approval.ahead.line", { when: nextLabel(i18n.language, approval.runAt, zone) })}</span>
+    </p>
+  );
+}
+
+/**
+ * A read someone outside the team asked for of an app that keeps other people's records (ADR 0294): why it asks, and
+ * for who may change connections its "Liberar … para conversas de fora", which turns the connection's switch on.
+ */
+export function OutsideReadLine({ approval, className }: { approval: Approval; className: string }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const open = useOpenToOutside(org.id);
+  const read = approval.outsideRead;
+  if (!read || approval.status !== "pending") return null;
+  const mayOpen = read.connectionId !== null && can(org, "manage_connectors");
+  return (
+    <p className={cx(className, "ac-iconline")}>
+      <Icon name="shield" size={16} />
+      <span>
+        {t("approval.outsideRead.line", { app: read.app })}
+        {mayOpen && (
+          <>
+            {" "}
+            <Button
+              variant="link"
+              disabled={open.isPending}
+              onClick={(e) => {
+                e.stopPropagation();
+                open.mutate(
+                  { id: read.connectionId ?? "", open: true },
+                  {
+                    onSuccess: () => toast.show(t("approval.outsideRead.opened", { app: read.app }), "info"),
+                    onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
+                  },
+                );
+              }}
+            >
+              {t("approval.outsideRead.open", { app: read.app })}
+            </Button>
+          </>
+        )}
+      </span>
     </p>
   );
 }

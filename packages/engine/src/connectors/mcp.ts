@@ -40,10 +40,12 @@ import {
   COMPOSIO_EXECUTOR,
   classifiedTools,
   composioActions,
+  connectionKeepsPeople,
   customScope,
   instructionsOf,
   isCustom,
   keepInstructions,
+  keepScopesOutside,
   SERVER_INSTRUCTIONS_MAX_CHARS,
   syncCustomTools,
   type ToolAccess,
@@ -84,13 +86,28 @@ export interface McpSession {
   serverInfo?(): McpServerInfo | null;
   /** What the server said in `initialize` on how to use it (`instructions`); null when it said nothing. */
   instructions?(): string | null;
+  /** The capabilities the server declared in `initialize`; null when it declared none. */
+  capabilities?(): Record<string, unknown> | null;
   close(): Promise<void>;
 }
 
-/** A server's tools as one listing gave them, with its own instructions from the same session. */
+/**
+ * A server's tools as one listing gave them, with its own instructions from the same session, and whether it said
+ * there that it holds fed calls to their verified subject itself (`scopesFed`).
+ */
 interface ServerListing {
   tools: McpTool[];
   instructions: string | null;
+  scopesOutside: boolean;
+}
+
+/**
+ * Whether a session's server declared in `initialize` that it serves a fed call only what belongs to that call's
+ * verified subject (ADR 0181 addendum of 2026-12-11). Only a vouched server's word counts (`customToolsOf`).
+ */
+export function scopesFed(session: Pick<McpSession, "capabilities">): boolean {
+  const experimental = session.capabilities?.()?.experimental as Record<string, unknown> | undefined;
+  return (experimental?.[CALLER_META_KEY] as { fed?: unknown } | undefined)?.fed === "scoped";
 }
 
 /**
@@ -198,6 +215,7 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
     },
     serverInfo: () => (client.getServerVersion() as McpServerInfo | undefined) ?? null,
     instructions: () => client.getInstructions() ?? null,
+    capabilities: () => (client.getServerCapabilities() as Record<string, unknown> | undefined) ?? null,
     close: () => client.close(),
   };
 }
@@ -486,7 +504,9 @@ export function createConnectorToolSource(
         ),
       );
     const tools = rows.filter((r) => pinned(r.name));
-    return tools.length > 0 ? { tools, instructions: connection.instructions ?? null } : null;
+    return tools.length > 0
+      ? { tools, instructions: connection.instructions ?? null, scopesOutside: connection.scopesOutside }
+      : null;
   }
 
   function refreshTools(connection: ConnectorConnection, key: string): Promise<ServerListing> {
@@ -525,16 +545,21 @@ export function createConnectorToolSource(
     if (auth === null) throw new Error("no installation of the GitHub App to list GitHub's tools with");
     const listed = await withSession(
       connection,
-      async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s) }),
+      async (s) => ({ tools: await s.listTools(), instructions: instructionsOf(s), scopesOutside: scopesFed(s) }),
       auth,
     );
+    // Only a server the operator listed is believed (its screen too): any other could free its reads by saying so.
+    listed.scopesOutside &&= !composioServiceOf(connection.serverUrl) && listedSecret(connection) !== undefined;
     const reclassify = isCustom(connection)
       ? () => syncCustomTools({ ...deps, connect }, connection).finally(() => reclassified++)
       : undefined;
     const tools = await applyToolPins({ ...deps, reclassify }, connection, listed.tools, pinnedTool(connection));
     // What its screen shows is what agents read: a server that changed its words alone is kept here.
-    if (isCustom(connection)) await keepInstructions(deps.db, connection, listed.instructions).catch(() => {});
-    return { tools, instructions: listed.instructions };
+    if (isCustom(connection)) {
+      await keepInstructions(deps.db, connection, listed.instructions).catch(() => {});
+      await keepScopesOutside(deps.db, connection, listed.scopesOutside).catch(() => {});
+    }
+    return { tools, instructions: listed.instructions, scopesOutside: listed.scopesOutside };
   }
 
   /**
@@ -672,6 +697,10 @@ export function createConnectorToolSource(
     // Never Composio's: no server at its address ever reads a request of ours, so none is the operator's own.
     const vouched = !composio && listedSecret(connection) !== undefined;
     const named = auditLabel(connection);
+    // What a run outside text started may read of it unasked (ADR 0294): a server that holds such calls to their
+    // subject itself, said in this same listing and only by a vouched one, else nothing of other people's records
+    // unless an admin opened the connection to outside conversations.
+    const outside = outsideFlags(connection, vouched && listed.scopesOutside);
     return classified.flatMap((row): ToolDefinition[] => {
       const tool = byName.get(row.name);
       const access = row.access as ToolAccess;
@@ -704,6 +733,7 @@ export function createConnectorToolSource(
         ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
         external: true, // whatever the server returns is third-party text
         ...(vouched ? { server: "vouched" as const } : {}),
+        ...outside,
         ...(instructions ? { serverInstructions: instructions } : {}),
         // The executor names what each call does. A Composio action, and a custom server's own tool, is one action.
         // "Aprovar sempre" keeps either by the server's own name.
@@ -836,6 +866,7 @@ export function createConnectorToolSource(
         ahead: true,
         external: true, // whatever the server returns is third-party text
         server: "catalog",
+        ...outsideFlags(connection, false),
         describe: (input) => ({
           title: mapped.title ? fillTitle(mapped.title, input) : `${def.label}: ${tool.name}`,
           detail: `${def.id}.${tool.name} · ${Object.entries(input)
@@ -887,6 +918,19 @@ export function createConnectorToolSource(
     }
     return out;
   }
+}
+
+/**
+ * A connected app's tool flags for runs outside text started (ADR 0294): `scopesOutside` when its server holds such
+ * calls to their subject itself, else `people` when its app keeps other people's records and its connection isn't
+ * open to outside conversations.
+ */
+export function outsideFlags(
+  connection: Pick<ConnectorConnection, "connector" | "serverUrl" | "openToOutside">,
+  scopes: boolean,
+): Pick<ToolDefinition, "people" | "scopesOutside"> {
+  if (scopes) return { scopesOutside: true };
+  return !connection.openToOutside && connectionKeepsPeople(connection) ? { people: true } : {};
 }
 
 const DRIVE_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
