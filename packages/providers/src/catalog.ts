@@ -918,7 +918,8 @@ export function estimatedPriceRow(model: string, maker: string | null = makerOfM
   const families = FAMILIES[maker ?? ""] ?? [];
   const at = families.findIndex(([w]) => words.includes(w));
   const family = families[at];
-  // A row of an earlier word is that family's (`gemini-3-flash-lite` is no `flash`).
+  // A row of an earlier word is that family's (`gemini-3-flash-lite` is no `flash`). So a `*-sol-mini` row never
+  // prices a new `mini` model, which takes the small tier's row instead.
   const earlier = families.slice(0, at).map(([w]) => w);
   const ofFamily = (id: string) => {
     const w = nameWords(id);

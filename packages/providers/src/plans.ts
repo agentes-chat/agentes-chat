@@ -510,13 +510,17 @@ export const isClaudeListedName = (v: string) =>
 /**
  * The `--model` of a Claude Code turn for a stored value: an alias as is (on a plan, the plan names its model);
  * with a plan, one of its models by id; without one, `fable`, a Claude id or a one-word name its CLI listed that our
- * aliases don't know yet. Anything else (another plan's model, none) runs `sonnet`.
+ * aliases don't know yet, each also with a context variant (`opus[1m]`), kept whole. Anything else (another plan's
+ * model, none) runs `sonnet`.
  */
 export function claudeCodeModel(plan: CodingPlan | undefined, value: unknown): string {
   if (isAlias(value)) return value;
   if (typeof value !== "string") return "sonnet";
   if (plan) return plan.claudeCode.models.some((m) => m.id === value) ? value : "sonnet";
-  return isClaudeOnlyAlias(value) || /^claude-/.test(value) || isClaudeListedName(value) ? value : "sonnet";
+  const name = value.replace(/\[\w+\]$/, "");
+  return isAlias(name) || isClaudeOnlyAlias(name) || /^claude-/.test(name) || isClaudeListedName(name)
+    ? value
+    : "sonnet";
 }
 
 /**

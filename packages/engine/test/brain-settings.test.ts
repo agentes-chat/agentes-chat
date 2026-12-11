@@ -270,6 +270,15 @@ describe("brain settings", () => {
     expect(brainModelLabel("claude_code", "claude-fable-5-2[1m]", null, withVariant)).toBe("Fable 5.2 · 1M");
     expect(() => normalizeBrainModel("claude_code", "claude-fable-5-2[1m]", null, machine)).toThrow("Choose Fable");
     expect(() => normalizeBrainModel("claude_code", "claude-fable-5-2[1m]")).toThrow("Choose Fable");
+    expect(brainModelOptions("claude_code", withVariant).at(-1)?.contextWindow).toBe(1_000_000);
+    // A variant of an alias runs whole, never as `sonnet`.
+    const aliasVariant = { id: "opus[1m]", label: "Opus", resolved: "claude-opus-5-5" };
+    const withAliasVariant = {
+      executors: { claude: { version: "2.1.500", models: [...variants, aliasVariant] }, detectedAt: "x" },
+    };
+    expect(normalizeBrainModel("claude_code", "opus[1m]", null, withAliasVariant)).toBe("opus[1m]");
+    expect(claudeCodeModel(undefined, "opus[1m]")).toBe("opus[1m]");
+    expect(brainModelLabel("claude_code", "opus[1m]", null, withAliasVariant)).toBe("Opus 5.5 · 1M");
     // A moved alias the catalog knows takes that row.
     expect(
       withListed(CLAUDE_CODE_MODELS, [{ id: "opus", label: "Fable 5.2", resolved: "claude-fable-5-2" }])[1],
