@@ -23096,8 +23096,15 @@
   "limits": {
     "members": {
       "full": "Cet espace de travail compte {{members}} personnes sur {{limit}}.",
-      "fullOne": "L'abonnement agentes.chat de cet espace de travail est prévu pour 1 personne.",
-      "fullAdmin": "Pour faire venir plus de monde, consultez les options de l'abonnement agentes.chat.",
+      "fullOne": "Cet espace de travail peut accueillir 1 personne.",
+      "fullAdmin": "Passez à un abonnement supérieur pour faire venir plus de monde.",
+      "fullSubscribe": "Souscrivez un abonnement pour faire venir plus de monde.",
+      "subscribe": "S'abonner",
+      "upgrade": "Changer d'abonnement",
+      "approveSubscribe": "Pour approuver, souscrivez un abonnement.",
+      "approveUpgrade": "Pour approuver, passez à un abonnement supérieur.",
+      "approveMember": "Pour approuver, demandez à la personne qui gère l'espace de travail de faire de la place.",
+      "approvePhone": "Il n'y a plus de place dans l'abonnement, cette demande ne peut donc pas encore être approuvée.",
       "fullMember": "Demandez à la personne qui gère l'espace de travail de faire de la place.",
       "fullAddSeat": "Toutes les places payées sont prises. Ajoutez une place dans Abonnement et facturation.",
       "fullTop": "Cet abonnement ne peut pas accueillir plus de personnes. Changez d'abonnement dans Abonnement et facturation.",

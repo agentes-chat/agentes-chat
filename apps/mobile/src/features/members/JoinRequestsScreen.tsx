@@ -156,7 +156,7 @@ function RequestCard({
   onSend: (url: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { orgId } = useOrg();
+  const { orgId, org } = useOrg();
   const c = useColors();
   const surface = useSurface();
   const reduced = useReducedMotion();
@@ -188,6 +188,7 @@ function RequestCard({
   const [reason, setReason] = useState("");
   const busy = approve.isPending || deny.isPending;
   const linkFull = r.link?.full === true;
+  const waits = waitsForRoom(r, full);
   // Someone else answered first, or it ran out: said in words, and the list refreshes (the hooks refetch).
   const failed = (e: unknown) => {
     errorHaptic();
@@ -318,6 +319,12 @@ function RequestCard({
             <Note icon="lock">{t("invites.roleLeftOut", { count: leftOut.length, roles: joinNames(leftOut, t) })}</Note>
           ) : null}
           {linkFull ? <Note icon="x">{t("errors.join.linkFullApproval")}</Note> : null}
+          {/* No way to a purchase on the phone (App Store 3.1.1): whoever manages billing reads why, not where. */}
+          {waits ? (
+            <Note icon="x">
+              {t(can(org, "manage_billing") ? "limits.members.approvePhone" : "limits.members.approveMember")}
+            </Note>
+          ) : null}
           {r.outsideOf ? <Note icon="info">{t("members.requests.outsideSeat")}</Note> : null}
           <View style={styles.acts}>
             <View style={styles.grow}>
@@ -327,7 +334,7 @@ function RequestCard({
                 icon="check"
                 label={t("members.requests.approve")}
                 loading={approve.isPending}
-                disabled={busy || waitsForRoom(r, full) || linkFull || !draft}
+                disabled={busy || waits || linkFull || !draft}
                 onPress={() => void approveIt()}
               />
             </View>

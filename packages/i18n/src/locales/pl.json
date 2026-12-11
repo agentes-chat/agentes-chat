@@ -23781,8 +23781,15 @@
   "limits": {
     "members": {
       "full": "Ta przestrzeń robocza ma {{members}} z {{limit}} osób.",
-      "fullOne": "Plan agentes.chat tej przestrzeni roboczej obejmuje 1 osobę.",
-      "fullAdmin": "Aby dodać więcej osób, zobacz opcje planu agentes.chat.",
+      "fullOne": "W tej przestrzeni roboczej mieści się 1 osoba.",
+      "fullAdmin": "Rozszerz plan, aby dodać więcej osób.",
+      "fullSubscribe": "Wykup plan, aby dodać więcej osób.",
+      "subscribe": "Subskrybuj",
+      "upgrade": "Rozszerz plan",
+      "approveSubscribe": "Aby zatwierdzić, wykup plan.",
+      "approveUpgrade": "Aby zatwierdzić, rozszerz plan.",
+      "approveMember": "Aby zatwierdzić, poproś osobę, która zarządza przestrzenią roboczą, o zwolnienie miejsca.",
+      "approvePhone": "W planie nie ma już miejsca, więc tej prośby nie można jeszcze zatwierdzić.",
       "fullMember": "Poproś osobę, która zarządza przestrzenią roboczą, o zwolnienie miejsca.",
       "fullAddSeat": "Wszystkie opłacone miejsca są zajęte. Dodaj miejsce w sekcji Plan i płatności.",
       "fullTop": "Ten plan nie mieści więcej osób. Zmień plan w sekcji Plan i płatności.",

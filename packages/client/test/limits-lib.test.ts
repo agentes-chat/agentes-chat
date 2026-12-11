@@ -3,7 +3,14 @@ import type { TFunction } from "i18next";
 import { ApiError } from "../src/api/http";
 import type { WorkspaceLimits } from "../src/api/types";
 import { errorText, invitedErrorText } from "../src/lib/errors";
-import { membersFull, membersFullWho, membersFullWhoPhone, storageLevel } from "../src/lib/limits";
+import {
+  approveWaitsText,
+  membersFull,
+  membersFullWho,
+  membersFullWhoPhone,
+  membersMoreKey,
+  storageLevel,
+} from "../src/lib/limits";
 
 /** The key and its values, so a test sees which words were picked (the words themselves: packages/i18n). */
 const t = ((key: string, o?: Record<string, unknown>) =>
@@ -29,7 +36,7 @@ describe("a workspace's limits in words (ADR 0079)", () => {
     expect(membersFull(undefined)).toBeNull();
   });
 
-  test("who makes room: a seat below the plan's top, another plan at it; general words when no top is said", () => {
+  test("who makes room: a seat below the plan's top, another plan at it; subscribing when no top and no payer is said", () => {
     const seats = (limit: number, max: number | null) =>
       ({
         ...limits({ members: [limit, limit] }),
@@ -38,11 +45,16 @@ describe("a workspace's limits in words (ADR 0079)", () => {
     expect(membersFullWho(t, seats(12, 15), true)).toBe("limits.members.fullAddSeat");
     expect(membersFullWho(t, seats(15, 15), true)).toBe("limits.members.fullTop");
     expect(membersFullWho(t, seats(1, 1), true)).toBe("limits.members.fullTop");
-    expect(membersFullWho(t, seats(10, null), true)).toBe("limits.members.fullAdmin");
+    expect(membersFullWho(t, seats(10, null), true)).toBe("limits.members.fullSubscribe");
     expect(membersFullWho(t, seats(12, 15), false)).toBe("limits.members.fullMemberSeat");
     expect(membersFullWho(t, seats(15, 15), false)).toBe("limits.members.fullMember");
     // A server older than the plan's top, or none at all.
-    expect(membersFullWho(t, limits({ members: [2, 2] }), true)).toBe("limits.members.fullAdmin");
+    expect(membersFullWho(t, limits({ members: [2, 2] }), true)).toBe("limits.members.fullSubscribe");
+    // Someone pays and no top is said: the plan grows.
+    const payer = { you: true, name: null };
+    expect(membersFullWho(t, { ...seats(10, null), members: { ...seats(10, null).members, payer } }, true)).toBe(
+      "limits.members.fullAdmin",
+    );
     expect(membersFullWho(t, undefined, false)).toBe("limits.members.fullMember");
   });
 
@@ -74,6 +86,17 @@ describe("a workspace's limits in words (ADR 0079)", () => {
     expect(membersFullWhoPhone(t, limits({ members: [2, 2] }), true)).toBe("limits.members.fullPhone");
     // A self-hosted server: no billing service, the words as everywhere.
     expect(membersFullWhoPhone(t, limits({ members: [2, 2] }), false)).toBe("limits.members.fullMember");
+  });
+
+  test("a request that waits for room: subscribing when no one pays, upgrading when someone does, else whom to ask", () => {
+    const full = (payer: { you: boolean; name: string | null } | null) =>
+      ({ ...limits({ members: [1, 1] }), members: { used: 1, limit: 1, payer } }) satisfies WorkspaceLimits;
+    expect(approveWaitsText(t, full(null), true)).toBe("limits.members.approveSubscribe");
+    expect(approveWaitsText(t, full({ you: true, name: null }), true)).toBe("limits.members.approveUpgrade");
+    expect(approveWaitsText(t, full(null), false)).toBe("limits.members.approveMember");
+    expect(membersMoreKey(full(null))).toBe("limits.members.subscribe");
+    expect(membersMoreKey(undefined)).toBe("limits.members.subscribe");
+    expect(membersMoreKey(full({ you: false, name: "Ana" }))).toBe("limits.members.upgrade");
   });
 
   test("files: near from 80%, full at the limit; nothing to say without a limit or on the workspace's own bucket", () => {

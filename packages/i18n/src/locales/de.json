@@ -22375,8 +22375,15 @@
   "limits": {
     "members": {
       "full": "Dieser Workspace hat {{members}} von {{limit}} Personen.",
-      "fullOne": "Der agentes.chat-Tarif dieses Workspace reicht für 1 Person.",
-      "fullAdmin": "Um mehr Personen dazuzuholen, sieh dir die Optionen des agentes.chat-Tarifs an.",
+      "fullOne": "In diesen Workspace passt 1 Person.",
+      "fullAdmin": "Erweitere den Tarif, um mehr Personen dazuzuholen.",
+      "fullSubscribe": "Schließe einen Tarif ab, um mehr Personen dazuzuholen.",
+      "subscribe": "Abonnieren",
+      "upgrade": "Tarif erweitern",
+      "approveSubscribe": "Zum Freigeben schließe einen Tarif ab.",
+      "approveUpgrade": "Zum Freigeben erweitere den Tarif.",
+      "approveMember": "Zum Freigeben bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
+      "approvePhone": "Im Tarif ist kein Platz mehr frei, daher kann diese Anfrage noch nicht freigegeben werden.",
       "fullMember": "Bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
       "fullAddSeat": "Alle bezahlten Plätze sind belegt. Füge unter Tarif und Abrechnung einen Platz hinzu.",
       "fullTop": "Dieser Tarif fasst keine weiteren Personen. Wechsle den Tarif unter Tarif und Abrechnung.",

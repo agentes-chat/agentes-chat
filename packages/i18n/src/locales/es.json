@@ -22958,8 +22958,15 @@
   "limits": {
     "members": {
       "full": "Este espacio de trabajo tiene {{members}} de {{limit}} personas.",
-      "fullOne": "El plan de agentes.chat de este espacio de trabajo es para 1 persona.",
-      "fullAdmin": "Para sumar más personas, mira las opciones del plan de agentes.chat.",
+      "fullOne": "En este espacio de trabajo cabe 1 persona.",
+      "fullAdmin": "Mejora el plan para sumar más personas.",
+      "fullSubscribe": "Suscríbete a un plan para sumar más personas.",
+      "subscribe": "Suscribirse",
+      "upgrade": "Mejorar el plan",
+      "approveSubscribe": "Para aprobar, suscríbete a un plan.",
+      "approveUpgrade": "Para aprobar, mejora el plan.",
+      "approveMember": "Para aprobar, pide a quien administra el espacio de trabajo que haga lugar.",
+      "approvePhone": "No queda lugar en el plan, así que esta solicitud todavía no se puede aprobar.",
       "fullMember": "Pide a quien administra el espacio de trabajo que haga lugar.",
       "fullAddSeat": "Todos los lugares pagados están ocupados. Agrega un lugar en Plan y facturación.",
       "fullTop": "Este plan no admite más personas. Cambia de plan en Plan y facturación.",

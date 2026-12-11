@@ -23603,8 +23603,21 @@ export const ptBR = {
   limits: {
     members: {
       full: "Este workspace está com {{members}} de {{limit}} pessoas.",
-      fullOne: "No plano do agentes.chat deste workspace cabe 1 pessoa.",
-      fullAdmin: "Para chamar mais gente, veja as opções do plano do agentes.chat.",
+      fullOne: "Neste workspace cabe 1 pessoa.",
+      fullAdmin: "Aumente o plano para trazer mais gente.",
+      /** To whoever manages billing when no one pays for a plan (none yet, or one that ended). */
+      fullSubscribe: "Assine um plano para trazer mais gente.",
+      /** The billing button beside a full workspace, when no one pays for a plan. */
+      subscribe: "Assinar",
+      /** The billing button beside a full workspace, when someone pays for its plan. */
+      upgrade: "Aumentar o plano",
+      /** On a request to join that can't be approved in a full workspace, to whoever manages billing. */
+      approveSubscribe: "Para aprovar, assine um plano.",
+      approveUpgrade: "Para aprovar, aumente o plano.",
+      /** The same, to anyone else. */
+      approveMember: "Para aprovar, peça a quem administra o workspace para abrir espaço.",
+      /** The same on the phone, to whoever manages billing: no purchase and no way to one (App Store 3.1.1). */
+      approvePhone: "Não há mais vaga no plano, então este pedido ainda não pode ser aprovado.",
       fullMember: "Peça a quem administra o workspace para abrir espaço.",
       /** To whoever manages billing, below the plan's top. "Plano e cobrança" is the section in Settings. */
       fullAddSeat: "Todas as vagas pagas estão ocupadas. Adicione uma vaga em Plano e cobrança.",

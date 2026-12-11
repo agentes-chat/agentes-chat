@@ -6,6 +6,7 @@ import {
   membersFull,
   membersFullText,
   membersFullWho,
+  membersMoreKey,
   STORAGE_NEAR,
   storageLevel,
 } from "@agenteschat/client/lib/limits";
@@ -26,7 +27,7 @@ import { useToast } from "@/lib/toast";
  */
 
 /** Owners and admins, on a server with a billing service: they get the way to the plan's options. */
-function useBillingAccess() {
+export function useBillingAccess() {
   const { org } = useOrg();
   const billingUrl = useAuthConfig().data?.billingUrl;
   return can(org, "manage_billing") && Boolean(billingUrl);
@@ -44,7 +45,7 @@ export function MembersFull() {
     <SettingRow title={membersFullText(t, full.members, full.limit)} status={membersFullWho(t, limits, billing)}>
       {billing && (
         <BillingLinkButton orgId={org.id} from="invite_full" size="sm">
-          {t("billing.open")}
+          {t(membersMoreKey(limits))}
         </BillingLinkButton>
       )}
     </SettingRow>

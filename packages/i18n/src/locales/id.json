@@ -21712,8 +21712,15 @@
   "limits": {
     "members": {
       "full": "Ruang kerja ini berisi {{members}} dari {{limit}} orang.",
-      "fullOne": "Paket agentes.chat ruang kerja ini hanya untuk 1 orang.",
-      "fullAdmin": "Untuk mengajak lebih banyak orang, lihat pilihan paket agentes.chat.",
+      "fullOne": "Ruang kerja ini muat untuk 1 orang.",
+      "fullAdmin": "Tingkatkan paket untuk mengajak lebih banyak orang.",
+      "fullSubscribe": "Berlangganan paket untuk mengajak lebih banyak orang.",
+      "subscribe": "Berlangganan",
+      "upgrade": "Tingkatkan paket",
+      "approveSubscribe": "Untuk menyetujui, berlangganan paket dulu.",
+      "approveUpgrade": "Untuk menyetujui, tingkatkan paket.",
+      "approveMember": "Untuk menyetujui, minta pengelola ruang kerja untuk memberi tempat.",
+      "approvePhone": "Paket sudah tidak punya tempat lagi, jadi permintaan ini belum bisa disetujui.",
       "fullMember": "Minta pengelola ruang kerja untuk memberi tempat.",
       "fullAddSeat": "Semua kursi berbayar sudah terisi. Tambahkan kursi di Paket dan tagihan.",
       "fullTop": "Paket ini tidak bisa menampung lebih banyak orang. Ganti paket di Paket dan tagihan.",

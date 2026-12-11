@@ -22291,8 +22291,15 @@
   "limits": {
     "members": {
       "full": "Bu çalışma alanında {{limit}} kişiden {{members}} kişi var.",
-      "fullOne": "Bu çalışma alanının agentes.chat planı 1 kişiliktir.",
-      "fullAdmin": "Daha fazla kişi eklemek için agentes.chat planının seçeneklerine bakın.",
+      "fullOne": "Bu çalışma alanında 1 kişilik yer var.",
+      "fullAdmin": "Daha fazla kişi eklemek için planı yükseltin.",
+      "fullSubscribe": "Daha fazla kişi eklemek için bir plana abone olun.",
+      "subscribe": "Abone ol",
+      "upgrade": "Planı yükselt",
+      "approveSubscribe": "Onaylamak için bir plana abone olun.",
+      "approveUpgrade": "Onaylamak için planı yükseltin.",
+      "approveMember": "Onaylamak için çalışma alanını yöneten kişiden yer açmasını isteyin.",
+      "approvePhone": "Planda yer kalmadı, bu yüzden bu istek henüz onaylanamaz.",
       "fullMember": "Yer açması için çalışma alanını yöneten kişiye sorun.",
       "fullAddSeat": "Ücreti ödenmiş tüm yerler dolu. Plan ve faturalandırma bölümünden bir yer ekleyin.",
       "fullTop": "Bu plan daha fazla kişi alamıyor. Plan ve faturalandırma bölümünden planı değiştirin.",

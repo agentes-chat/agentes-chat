@@ -24057,8 +24057,21 @@ export const en = {
   limits: {
     members: {
       full: "This workspace has {{members}} of {{limit}} people.",
-      fullOne: "This workspace's agentes.chat plan fits 1 person.",
-      fullAdmin: "To bring more people in, see the agentes.chat plan's options.",
+      fullOne: "This workspace has room for 1 person.",
+      fullAdmin: "Upgrade the plan to bring more people in.",
+      /** To whoever manages billing when no one pays for a plan (none yet, or one that ended). */
+      fullSubscribe: "Subscribe to a plan to bring more people in.",
+      /** The billing button beside a full workspace, when no one pays for a plan. */
+      subscribe: "Subscribe",
+      /** The billing button beside a full workspace, when someone pays for its plan. */
+      upgrade: "Upgrade plan",
+      /** On a request to join that can't be approved in a full workspace, to whoever manages billing. */
+      approveSubscribe: "To approve, subscribe to a plan.",
+      approveUpgrade: "To approve, upgrade the plan.",
+      /** The same, to anyone else. */
+      approveMember: "To approve, ask whoever runs the workspace to make room.",
+      /** The same on the phone, to whoever manages billing: no purchase and no way to one (App Store 3.1.1). */
+      approvePhone: "There's no room left on the plan, so this request can't be approved yet.",
       fullMember: "Ask whoever runs the workspace to make room.",
       /** To whoever manages billing, below the plan's top. "Plan and billing" is the section in Settings. */
       fullAddSeat: "Every paid seat is taken. Add a seat in Plan and billing.",

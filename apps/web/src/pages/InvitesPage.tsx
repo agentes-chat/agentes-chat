@@ -18,7 +18,7 @@ import { errorCode } from "@agenteschat/client/lib/errors";
 import { formatShortDate, joinNames, relativeTime, timeLeft } from "@agenteschat/client/lib/format";
 import { approvalCargos, linkNeedsAttention } from "@agenteschat/client/lib/invite-start";
 import { approvalNews, JOIN_REASON_MAX, sendsEmail, waitsForRoom } from "@agenteschat/client/lib/join-requests";
-import { membersFull } from "@agenteschat/client/lib/limits";
+import { approveWaitsText, membersFull, membersMoreKey } from "@agenteschat/client/lib/limits";
 import { sortRoles } from "@agenteschat/client/lib/roles";
 import {
   Alert,
@@ -42,12 +42,14 @@ import {
   SearchField,
   SwapLabel,
   Textarea,
+  Tip,
   Toolbar,
 } from "@agenteschat/ui";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlanHold } from "@/components/ai/plan-hold";
+import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { useFilterCopy } from "@/components/filters";
 import { useCopied } from "@/components/invite/copied";
 import { EditInvitationDialog, EditLinkDialog } from "@/components/invite/EditDialogs";
@@ -55,7 +57,7 @@ import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { MarkOf } from "@/components/invite/InviteFields";
 import { LocalOnlyInvites } from "@/components/invite/InviteLinkPanel";
 import { givesText, State, Who, whenWords } from "@/components/invite/InviteRows";
-import { MembersFull } from "@/components/Limits";
+import { MembersFull, useBillingAccess } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { RolesPicker } from "@/components/roles/RolesPicker";
 import { SettingsHeadActions } from "@/components/SettingsHead";
@@ -287,7 +289,10 @@ function WaitingRequests({
   const list = useJoinRequests(org.id);
   const approve = useApproveJoinRequest(org.id);
   const deny = useDenyJoinRequest(org.id);
-  const full = membersFull(useWorkspaceLimits(org.id).data) !== null;
+  const limits = useWorkspaceLimits(org.id).data;
+  const full = membersFull(limits) !== null;
+  const billing = useBillingAccess();
+  const roomText = approveWaitsText(t, limits, billing);
   const cargos = useRoles(org.id);
   const orgRoles = cargos.data?.roles ?? [];
   // A request starts on the link's cargos the approver may give: until those load it would read as none. A failed
@@ -378,6 +383,7 @@ function WaitingRequests({
               const link = r.link;
               const gives = link ? givesText(t, link, look) : "";
               const linkIsFull = link?.full === true;
+              const waits = waitsForRoom(r, full);
               const above = approvalCargos(orgRoles, link?.roleIds ?? []).leftOut;
               return (
                 // biome-ignore lint/a11y/useSemanticElements: a row of the list, named for who it is about
@@ -410,19 +416,21 @@ function WaitingRequests({
                       label={t("members.requests.roleOf", { name: r.name })}
                       disabled={answering || !cargosLoaded}
                     />
-                    <Button
-                      ref={(el) => {
-                        if (el) approveButtons.current.set(r.id, el);
-                        else approveButtons.current.delete(r.id);
-                      }}
-                      size="sm"
-                      variant="primary"
-                      disabled={answering || waitsForRoom(r, full) || linkIsFull || !cargosLoaded}
-                      loading={approve.isPending && approve.variables?.id === r.id}
-                      onClick={() => approveOne(r)}
-                    >
-                      {t("members.requests.approve")}
-                    </Button>
+                    <Tip tip={waits ? roomText : null} look="ac-msg__note-tip ac-glass" align="end" button>
+                      <Button
+                        ref={(el) => {
+                          if (el) approveButtons.current.set(r.id, el);
+                          else approveButtons.current.delete(r.id);
+                        }}
+                        size="sm"
+                        variant="primary"
+                        disabled={answering || waits || linkIsFull || !cargosLoaded}
+                        loading={approve.isPending && approve.variables?.id === r.id}
+                        onClick={() => approveOne(r)}
+                      >
+                        {t("members.requests.approve")}
+                      </Button>
+                    </Tip>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -435,8 +443,18 @@ function WaitingRequests({
                       {t("members.requests.deny")}
                     </Button>
                   </span>
-                  {(gives || linkIsFull || above.length > 0 || outsideOf) && (
+                  {(gives || linkIsFull || waits || above.length > 0 || outsideOf) && (
                     <span className="ac-mediarow__body members-row__more">
+                      {waits && (
+                        <State icon="alert" tone="soon">
+                          {roomText}{" "}
+                          {billing && (
+                            <BillingLinkButton orgId={org.id} from="invite_full" variant="link">
+                              {t(membersMoreKey(limits))}
+                            </BillingLinkButton>
+                          )}
+                        </State>
+                      )}
                       {outsideOf && <State icon="info">{t("members.requests.outsideSeat")}</State>}
                       {gives && <span className="small muted">{t("invites.withLink", { gives })}</span>}
                       {above.length > 0 && (
