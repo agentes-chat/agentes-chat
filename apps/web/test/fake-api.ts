@@ -4683,7 +4683,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     memory: {
       list: async (_orgId, agentId) => structuredClone(state.memories.filter((m) => m.agentId === agentId)),
       listAll: async () => structuredClone(state.memories),
-      edit: async (orgId, id, text) => patchMemory(orgId, id, { text }),
+      edit: async (orgId, id, text, title) => patchMemory(orgId, id, title === undefined ? { text } : { text, title }),
       setPinned: async (orgId, id, pinned) => patchMemory(orgId, id, { pinned }),
       setArchived: async (orgId, id, archived) => patchMemory(orgId, id, { archived }),
       confirm: async (orgId, id) => patchMemory(orgId, id, { confirmed: true }),
@@ -5020,11 +5020,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   function patchMemory(
     orgId: string,
     id: string,
-    patch: { text?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
+    patch: { text?: string; title?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
   ) {
     log("memory.patch", orgId, id, patch);
     const m = state.memories.find((x) => x.id === id);
     if (!m) throw new ApiError(404, "not_found", "Memory not found");
+    // As the server: a new text clears the old title unless one comes with it.
+    if (patch.title !== undefined) m.summary = patch.title.trim() || null;
+    else if (patch.text !== undefined && patch.text !== m.text) m.summary = null;
     if (patch.text !== undefined && patch.text !== m.text) {
       m.supersedes = m.text;
       m.text = patch.text;

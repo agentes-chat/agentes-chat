@@ -18725,6 +18725,12 @@
   "memory.text": {
     "value": "Text"
   },
+  "memory.summaryLabel": {
+    "value": "Title"
+  },
+  "memory.summaryHint": {
+    "value": "One plain line shown above the text. Leave it empty to show the text alone."
+  },
   "memory.editHelp": {
     "value": "The previous version stays in the history. {{source}}"
   },

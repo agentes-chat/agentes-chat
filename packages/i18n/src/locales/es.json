@@ -7826,6 +7826,8 @@
     "how": "Cómo funciona la memoria",
     "editTitle": "Editar {{kind}}",
     "text": "Texto",
+    "summaryLabel": "Título",
+    "summaryHint": "Una línea sencilla que se muestra encima del texto. Déjala vacía para mostrar solo el texto.",
     "editHelp": "La versión anterior queda en el historial. {{source}}",
     "origin": {
       "person": "Escrito por {{name}}",

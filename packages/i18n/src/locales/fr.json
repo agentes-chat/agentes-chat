@@ -7878,6 +7878,8 @@
     "how": "Comment fonctionne la mémoire",
     "editTitle": "Modifier : {{kind}}",
     "text": "Texte",
+    "summaryLabel": "Titre",
+    "summaryHint": "Une ligne simple affichée au-dessus du texte. Laissez-la vide pour n'afficher que le texte.",
     "editHelp": "La version précédente reste dans l'historique. {{source}}",
     "origin": {
       "person": "Écrit par {{name}}",

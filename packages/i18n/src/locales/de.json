@@ -7587,6 +7587,8 @@
     "how": "So funktioniert das Gedächtnis",
     "editTitle": "{{kind}} bearbeiten",
     "text": "Text",
+    "summaryLabel": "Titel",
+    "summaryHint": "Eine einfache Zeile über dem Text. Leer lassen, um nur den Text anzuzeigen.",
     "editHelp": "Die vorherige Version bleibt im Verlauf. {{source}}",
     "origin": {
       "person": "Geschrieben von {{name}}",

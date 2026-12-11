@@ -782,6 +782,56 @@ describe("edit and proposals (human gate)", () => {
     });
     expect(edited).toMatchObject({ version: 2, pinned: true, content: "HQ is in Olinda", createdByKind: "person" });
   });
+
+  test("a person renames an item: a new version with the same text; a text edit alone clears the old title", async () => {
+    f = await setup();
+    const note = await consolidateItem(f.db, {
+      orgId: f.org.id,
+      kind: "note",
+      scopeType: "agent",
+      scopeId: f.agent.id,
+      agentId: f.agent.id,
+      channelIds: [],
+      title: "Ajouter du crédit à un compte",
+      content: "POST /credits with the account id and the amount.",
+    });
+    const renamed = await editContextItem(f.db, f.owner.id, f.org.id, note.item.id, {
+      title: "  Add credit to an account  ",
+    });
+    expect(renamed).toMatchObject({
+      version: 2,
+      title: "Add credit to an account",
+      content: "POST /credits with the account id and the amount.",
+      createdByKind: "person",
+    });
+    const [old] = await f.db.select().from(schema.contextItems).where(eq(schema.contextItems.id, note.item.id));
+    expect(old).toMatchObject({ status: "archived", supersededBy: renamed.id, title: "Ajouter du crédit à un compte" });
+
+    // The same title again changes nothing; pinning keeps it.
+    expect(
+      (await editContextItem(f.db, f.owner.id, f.org.id, renamed.id, { title: "Add credit to an account" })).id,
+    ).toBe(renamed.id);
+    expect(await editContextItem(f.db, f.owner.id, f.org.id, renamed.id, { pinned: true })).toMatchObject({
+      id: renamed.id,
+      title: "Add credit to an account",
+    });
+
+    // New text with a title keeps both; new text alone clears the summary of the old text.
+    const both = await editContextItem(f.db, f.owner.id, f.org.id, renamed.id, {
+      content: "POST /v2/credits with the account id and the amount.",
+      title: "Add credit to an account",
+    });
+    expect(both).toMatchObject({ version: 3, title: "Add credit to an account" });
+    const textOnly = await editContextItem(f.db, f.owner.id, f.org.id, both.id, {
+      content: "Credits: POST /v2/credits.",
+    });
+    expect(textOnly).toMatchObject({ version: 4, title: "" });
+
+    const member = await addMember(f.db, f.org.id, "member");
+    await expect(editContextItem(f.db, member.id, f.org.id, textOnly.id, { title: "Mine now" })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+  });
 });
 
 describe("memory privacy (what a person may see and change)", () => {

@@ -5735,7 +5735,7 @@ export function useAgentForYou(orgId: string, agentId: string, enabled = true) {
 }
 
 type MemoryChange =
-  | { type: "edit"; id: string; text: string }
+  | { type: "edit"; id: string; text: string; title?: string }
   | { type: "pin"; id: string; pinned: boolean }
   | { type: "archive"; id: string; archived: boolean }
   | { type: "confirm"; id: string }
@@ -5743,7 +5743,10 @@ type MemoryChange =
 
 /** What a memory change does to the memory as listed, or null where only the answer knows (made the team's). */
 function memoryPatch(action: MemoryChange): Partial<Memory> | null {
-  if (action.type === "edit") return { text: action.text };
+  if (action.type === "edit")
+    return action.title === undefined
+      ? { text: action.text }
+      : { text: action.text, summary: action.title.trim() || null };
   if (action.type === "pin") return { pinned: action.pinned };
   if (action.type === "archive") return { archived: action.archived };
   if (action.type === "confirm") return { verified: true, lowTrust: false };
@@ -5764,7 +5767,7 @@ export function useMemoryAction(orgId: string, agentId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (action: MemoryChange) => {
-      if (action.type === "edit") return api.memory.edit(orgId, action.id, action.text);
+      if (action.type === "edit") return api.memory.edit(orgId, action.id, action.text, action.title);
       if (action.type === "pin") return api.memory.setPinned(orgId, action.id, action.pinned);
       if (action.type === "confirm") return api.memory.confirm(orgId, action.id);
       if (action.type === "team") return api.memory.makeTeam(orgId, action.id);
