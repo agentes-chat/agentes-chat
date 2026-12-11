@@ -1343,7 +1343,8 @@ async function queueWorkFollowUp(
     dedupeKey: `${WORK_FOLLOW_UP_JOB}:${work.id}:${runId}`,
     maxAttempts: 4,
   });
-  return end === "continued" ? [] : settleSteeredReturns(tx, work, asks);
+  // At a continued end only the held asks are followed up now (the asker's own ones go on with Continuar).
+  return settleSteeredReturns(tx, work, end === "continued" ? held : asks);
 }
 
 /** What a follow-up's notice quotes of one message at most. */

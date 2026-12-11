@@ -2055,7 +2055,7 @@ test("a return set after passing an ask on to a work is kept by the work's follo
   expect(status?.work?.state).not.toBe("later");
 });
 
-test("an end Continuar can go on from leaves the return set after passing an ask on to it", async () => {
+test("an end Continuar can go on from settles the return of a held ask, which its follow-up carries", async () => {
   f = await setup({ workTools: true, followUps: true });
   const bia = await member("bia");
   // Bia's ask waits for the work's end, which follows it up even when Continuar can go on.
@@ -2069,6 +2069,21 @@ test("an end Continuar can go on from leaves the return set after passing an ask
   });
   await endWork(deps(), failed, "failed");
   expect(await followUpJobs()).toHaveLength(1);
+  expect(await returnState(line)).toBe("done");
+});
+
+test("an end Continuar can go on from leaves the asker's own return set, since Continuar carries that ask", async () => {
+  f = await setup({ workTools: true, followUps: true });
+  const { run, turn } = await steeredFromElsewhere();
+  const line = await returnIn(turn.id);
+  await finishRun(turn.id);
+  const failed = await finishRun(run.id, {
+    status: "failed",
+    error: "provider_error: down@Claude: overloaded",
+    transcript: TRANSCRIPT,
+  });
+  await endWork(deps(), failed, "failed");
+  expect(await followUpJobs()).toHaveLength(0);
   expect(await returnState(line)).toBe("pending");
 });
 
