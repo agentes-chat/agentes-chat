@@ -1481,23 +1481,29 @@ export async function routeMessage(
   }
   // Nothing could read it: rules in code, for a person's message only.
   if (!result && !byAgent) {
-    // With no step to read it (none set up, or the month's platform AI used up), a message with words in a
-    // conversation with an agent goes on with it: the agent the person talks with (the one that just spoke only when
-    // it wasn't answering another person: R3 trusts the author's own talk), else in a thread of their own the last
-    // agent that spoke there. A step that failed instead takes the default pick below.
-    const answeredOther = otherPerson(recent.find((m) => m.authorUserId)?.authorUserId);
+    // With no step to read it, a message with words in a conversation with an agent goes on with it: the agent the
+    // person talks with, else in a thread the last agent that spoke there. Past the month's platform AI that is all.
+    // With no step set up at all, only in the message's own conversation: the agent that just spoke there only when
+    // it wasn't answering another person (R3 trusts the author's own talk), and a thread's last agent only in a
+    // thread of their own. A step that failed instead takes the default pick below.
+    const here = recent.filter((m) => m.threadId === message.threadId);
+    const spokeHere =
+      continues && here[0]?.authorAgentId && candidateIds.has(here[0].authorAgentId) ? here[0].authorAgentId : null;
+    const threadAgent = message.threadId
+      ? (conversation.find((m) => m.authorAgentId && candidateIds.has(m.authorAgentId))?.authorAgentId ?? null)
+      : null;
     const goesOn =
       failures.length === 0 &&
       !namesPerson &&
       !peopleTalking &&
       !options.forSomeoneElse &&
       /[\p{L}\p{N}]/u.test(saidText)
-        ? (repliedAgentId ??
-          lastTalkedTo ??
-          (answeredOther ? null : justSpokeId) ??
-          (message.threadId && !otherPerson(root?.authorUserId)
-            ? (conversation.find((m) => m.authorAgentId && candidateIds.has(m.authorAgentId))?.authorAgentId ?? null)
-            : null))
+        ? platformCapped
+          ? (talkingWith ?? threadAgent)
+          : (repliedAgentId ??
+            lastTalkedTo ??
+            (otherPerson(here.find((m) => m.authorUserId)?.authorUserId) ? null : spokeHere) ??
+            (otherPerson(root?.authorUserId) ? null : threadAgent))
         : null;
     const rule: { rule: Extract<DecidedBy, { step: "rule" }>["rule"]; agentId: string } | null = repliedAgentId
       ? { rule: "reply", agentId: repliedAgentId }
@@ -1510,8 +1516,14 @@ export async function routeMessage(
             : null;
     // With no step at all (a workspace signed in to AI plans only), what a person says to the room still gets one
     // agent: the channel's responsible agent, else its oldest agent, so the room is never silent and always hears the
-    // same one. Not what names a person or another agent, nor a reply in another person's thread.
-    const roomAgent = leadAgentId && candidateIds.has(leadAgentId) ? leadAgentId : members[0]?.agentId;
+    // same one. Past the month's platform AI, and for an integration app's posts, only a responsible agent set for it.
+    // Not what names a person or another agent, nor a reply in another person's thread.
+    const roomAgent =
+      leadAgentId && candidateIds.has(leadAgentId)
+        ? leadAgentId
+        : platformCapped || app
+          ? undefined
+          : members[0]?.agentId;
     const roomPick =
       roomAgent &&
       !namesPerson &&

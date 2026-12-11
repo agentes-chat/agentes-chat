@@ -210,15 +210,20 @@ only), a channel with two or more agents answered only a reply, the one agent, a
 and, since 2026-12-05, a lead someone had set. Anything else read "No agent will answer without an @", also right after
 the person had been talking with one of the agents.
 
-- **A talk goes on** (`routeMessage`, `rule:follow_up`): with no step to read it, a person's message with words that
-  names no person, comes while people aren't talking among themselves and isn't for someone else goes to the agent they
-  are talking with (the agent that just spoke only when it wasn't answering another person, as R3 trusts the author's
-  own talk), else, in a thread they started, to the last agent that spoke there (not in another person's thread). This was the rule past the month's platform AI only; it now holds whenever no step could read the message.
-  A step that tried and failed keeps R5's default pick.
+- **A talk goes on** (`routeMessage`, `rule:follow_up`): with no step set up, a person's message with words that names
+  no person, comes while people aren't talking among themselves and isn't for someone else goes to the agent they are
+  talking with, else, in a thread they started, to the last agent that spoke there (not in another person's thread).
+  "The agent that just spoke" is read in the message's own conversation only (a reply inside some thread doesn't take
+  a new room message), and only when it wasn't answering another person, as R3 trusts the author's own talk. A step
+  that tried and failed keeps R5's default pick.
+- **Past the month's platform AI nothing changes**: a workspace with Jev and no small model past its cap keeps the
+  2026-12-05 rules exactly (the talk goes on as before, only a set lead takes the room, else `platform_cap`).
 - **The room gets one agent**: what a person says to the room with no step goes to the channel's responsible agent,
   else to its oldest agent, as a default pick it may pass on, under the hour's default cap. Not an ok, nor what names a
-  person or another agent, comes while people talk among themselves, or replies in another person's thread. This
-  replaces the 2026-12-05 line "Without a lead, rules alone still wake nobody".
+  person or another agent, comes while people talk among themselves, or replies in another person's thread. An
+  integration app's post (ADR 0251) goes only to a lead set for the channel, never to the oldest agent, so an alerts
+  channel doesn't wake an agent on every post. This replaces the 2026-12-05 line "Without a lead, rules alone still
+  wake nobody".
 - **No lead is set for it.** The oldest agent is chosen when routing, only while no step can read the message, so a
   workspace with Jev or a small model routes as before, and nothing a lead carries (its turn on the room's picks,
   `channel.lead_turn` after other agents' work, team-watch's notices of unanswered room messages) reaches a channel

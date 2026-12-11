@@ -1616,6 +1616,29 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     expect(await route(none, inThread.id)).toMatchObject({ selected: [], reason: "mention_needed" });
   });
 
+  test("with no step to read it, an agent that just spoke in a thread doesn't take what is said to the room", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    const root = await say("lista de compras do escritório", 4 * 3600);
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: root.id,
+      author: { type: "agent", agentId: ada.id, runId: null, hop: 1, stretchId: null },
+      body: "Anotei café e papel.",
+      createdAt: ago(30),
+    });
+    const room = await say("alguém sabe o horário da reunião de hoje?", 10);
+    expect((await route(none, room.id)).selected).toEqual([f.agent.id]);
+    expect(await reasonOf(room.id)).toBe("default; best");
+  });
+
   test("with no step to read the room, the responsible agent's picks stop at the hour's cap, and the decision says so", async () => {
     f = await setup();
     const ada = await withAda();
