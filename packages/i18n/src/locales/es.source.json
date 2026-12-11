@@ -40401,6 +40401,9 @@
   "toolNames.label.list_files": {
     "value": "List files"
   },
+  "toolNames.label.search_files": {
+    "value": "Search files"
+  },
   "toolNames.label.run_code": {
     "value": "Run code"
   },
@@ -53190,6 +53193,12 @@
   },
   "builtinTools.list_files.description": {
     "value": "Lists the files in the code environment."
+  },
+  "builtinTools.search_files.label": {
+    "value": "Search environment"
+  },
+  "builtinTools.search_files.description": {
+    "value": "Finds text in the files of the code environment."
   },
   "builtinTools.export_file.label": {
     "value": "Save to Drive"

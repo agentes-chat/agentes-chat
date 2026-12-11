@@ -125,3 +125,30 @@ The rest of what such a run reaches follows `outsideFed` too:
   (`outsideWrite`), each call asks a person at "risky" and "always", no "Aprovar sempre" rule covers it, a routine's
   own actions never include it, and at "never" it is refused (`REFUSALS.outsideCode`) instead of run. A webhook
   routine's prompt says so instead of pointing it at `run_code`.
+
+## Addendum (2026-12-11): reading code in a webhook's run is `search_files`, not a bash allowlist
+
+With `run_code` asking in every run outside text feeds, an agent reading a repository there (`grep`, `sed -n`,
+`git log`) opened a card per command while `read_file` on the same files ran with none. Letting a strict list of
+read-only bash commands through was weighed and dropped: a command line can't be proven read-only against the file
+system it runs on (a link out of the folder, a hidden or secret-named file, a flag that writes), so each such list
+grows into a second command policy that has to stay as tight as the first.
+
+1. **`search_files`** (scope `sandbox:files`, a read in `READS`) finds a pattern (as written, or a JavaScript regular
+   expression with `regex`) in the files under a path, on the computer: matching lines as `path:line:text`, with up
+   to 5 lines of context, at most 200 matches, `truncated` past the cap or a 10-second budget. Its card behaviour is
+   `read_file`'s at every level and for every run: no card in a webhook's run, a card in a run an app's message
+   started, none in a person's run.
+2. **The runner does the search itself** (op `search`, `SEARCH_PROTOCOL` 110; `runner/search.ts`), never through
+   grep or rg, with `read`'s checks on every file it reaches: inside the folder by real path, a link followed only to
+   a file inside it and never into a folder, hidden files and folders below the start left out, `node_modules` left
+   out, files named like a key, a token or an env file (`isSecretRead`) left out, as are files holding the agent's
+   saved secrets, files over 5 MB and binary files. The pattern is matched in a worker thread, ended with the budget,
+   so a pattern that backtracks without end can't freeze the runner. An older runner gets "needs an update" from the
+   server instead of the call.
+3. **`read_file` refuses secret names in every folder.** It checked them only in the agent's home; in the agent's
+   folder and in a granted folder it read `.env`, `id_ed25519` or `deploy.pem`, which `run_code`'s commands and Claude
+   Code's own Read refuse. The runner now refuses a path named so inside the folder it was found in, as asked or
+   through its links, for `read_file`, `upload_file`, `export_file` and `review_media` alike.
+4. The tool descriptions and a webhook routine's prompt point agents at `read_file`, `list_files` and `search_files`
+   for reading code.

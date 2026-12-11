@@ -15840,6 +15840,7 @@
       "read_file": "파일 읽기",
       "write_file": "파일 쓰기",
       "list_files": "파일 목록 조회",
+      "search_files": "파일 검색",
       "run_code": "코드 실행",
       "run_skill_script": "스킬 스크립트 실행",
       "start_task": "컴퓨터에서 작업 시작",
@@ -20961,6 +20962,10 @@
     "list_files": {
       "label": "환경 파일 목록",
       "description": "코드 환경의 파일을 나열해요."
+    },
+    "search_files": {
+      "label": "환경 검색",
+      "description": "코드 환경의 파일에서 텍스트를 찾아요."
     },
     "export_file": {
       "label": "Drive에 저장",

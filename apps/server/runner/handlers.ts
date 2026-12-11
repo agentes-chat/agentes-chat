@@ -2,7 +2,7 @@ import type { Dirent } from "node:fs";
 import { lstat, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-policy";
+import { ASK_AGAIN, inBrowserProfile, isSecretRead } from "@agenteschat/adapters/command-policy";
 import {
   type AgentScope,
   browserSetupOf,
@@ -23,6 +23,7 @@ import {
   type RunnerFrame,
   type RunnerPause,
   type RunnerTools,
+  SEARCH_LIMITS,
   STEER_LIMITS,
   TASK_LIMIT_BOUNDS,
 } from "@agenteschat/adapters/machine-protocol";
@@ -53,12 +54,21 @@ import { isGitInternalPath, touchesGitInternals } from "./git-guard";
 import { type McpTaskInfo, redactDeep } from "./mcp";
 import { missionWorktree } from "./mission-worktree";
 import { permissionOfOutput, screenRefused } from "./os-permissions";
-import { agentWorkspace, hiddenIn, isInside, resolveForAgent } from "./paths";
+import {
+  agentWorkspace,
+  hiddenIn,
+  isAbsoluteRequest,
+  isInside,
+  type Resolved,
+  resolveForAgent,
+  resolveInWorkspace,
+} from "./paths";
 import type { PhoneManager, PhoneRequest } from "./phones";
 import { pullFile } from "./pull";
 import { type FetchLike, pushPath } from "./push";
 import { openDesktopStream } from "./rfb";
 import type { Spawn } from "./scope-gate";
+import { searchFiles } from "./search";
 import { agentSecrets, handleSecret, holdsSecretFile } from "./secrets";
 import type { DataSockets } from "./streams";
 import type { TaskManager } from "./tasks";
@@ -166,6 +176,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "read",
   "write",
   "list",
+  "search",
   "push",
   "pull",
   "task.start",
@@ -211,6 +222,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   read: "agent",
   write: "agent",
   list: "agent",
+  search: "agent",
   push: "agent",
   pull: "agent",
   // Keys and staged boxes stay in the root supervisor until DB-committed activation.
@@ -623,11 +635,35 @@ async function doExec(
  */
 async function refuseSecretFile(ctx: HandlerContext, secrets: Secrets, requested: string) {
   const target = await resolveToRead(ctx, requested);
+  if (target.exists) refuseSecretName(ctx, target, requested);
   if (inBrowserProfile(target.abs)) {
     throw new RunnerError("bad_request", `${requested} holds your browser's logins. It stays on this computer.`);
   }
   if (secrets && (await holdsSecretFile(ctx.workspaceReal, secrets.files, target.abs))) {
     throw new RunnerError("bad_request", `${requested} holds a secret. It stays on this computer.`);
+  }
+}
+
+/**
+ * A path named like a key, a token or an env file (`isSecretRead`) inside the folder it was found in, as asked or
+ * through its links: the file tools leave it out in every folder, as run_code's commands and Claude Code's own Read
+ * refuse it, not only in the agent's home (`hiddenIn`).
+ */
+function refuseSecretName(ctx: HandlerContext, target: Resolved, requested: string) {
+  const root = target.root ?? ctx.workspaceReal;
+  const inRoot = (abs: string) => path.relative(root, abs).split(path.sep).join("/");
+  const typed = requested.trim();
+  const tilde = /^~([/\\]|$)/.test(typed);
+  const asked = !(tilde || isAbsoluteRequest(requested))
+    ? typed.replace(/\\/g, "/")
+    : isInside(root, path.resolve(typed))
+      ? inRoot(path.resolve(typed))
+      : path.basename(typed);
+  if (isSecretRead(inRoot(target.abs)) || isSecretRead(asked)) {
+    throw new RunnerError(
+      "bad_request",
+      `${requested} is named like a key, a token or an env file, so the file tools leave it out. It stays on this computer.`,
+    );
   }
 }
 
@@ -742,6 +778,36 @@ async function doList(
   };
   await walk(target.abs, target.rel, 1);
   return { entries };
+}
+
+async function doSearch(
+  ctx: HandlerContext,
+  req: Extract<MachineRequest, { op: "search" }>,
+  secrets: Secrets,
+): Promise<MachineReplies["search"]> {
+  const pattern = requireString(req.pattern, "pattern");
+  const requested = typeof req.path === "string" ? req.path : "";
+  const target = await resolveToRead(ctx, requested);
+  if (!target.exists) throw new RunnerError("not_found", `${requested || "Your folder"} doesn't exist`);
+  refuseSecretName(ctx, target, requested);
+  // Files that hold the agent's saved secrets, found once: the walk leaves them out.
+  const held = new Set<string>();
+  for (const file of secrets?.files ?? []) {
+    const found = await resolveInWorkspace(ctx.workspaceReal, file).catch(() => null);
+    if (found?.exists) held.add(found.abs);
+  }
+  return searchFiles({
+    root: target.root ?? ctx.workspaceReal,
+    start: target,
+    pattern,
+    regex: req.regex === true,
+    ...(typeof req.glob === "string" ? { glob: req.glob } : {}),
+    caseInsensitive: req.caseInsensitive === true,
+    maxResults: clampInt(req.maxResults, 1, SEARCH_LIMITS.maxResults, SEARCH_LIMITS.maxResults),
+    contextLines: clampInt(req.contextLines, 0, SEARCH_LIMITS.contextLines, 0),
+    skip: (abs) => inBrowserProfile(abs) || held.has(abs),
+    ...(secrets ? { redact: secrets.redact } : {}),
+  });
 }
 
 export const PAUSED = "The owner paused this computer. Nothing new starts here until it's resumed.";
@@ -1049,6 +1115,8 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
       return doWrite(ctx, req);
     case "list":
       return doList(ctx, req);
+    case "search":
+      return doSearch(ctx, req, secrets);
     case "push":
       await refuseSecretFile(ctx, secrets, requireString(req.path, "path"));
       return pushPath({
@@ -1902,6 +1970,7 @@ function describeOp(req: MachineRequest): string {
     case "read":
     case "write":
     case "list":
+    case "search":
     case "push":
     case "pull":
       return `${req.op} ${String(req.path ?? "") || "."}`;

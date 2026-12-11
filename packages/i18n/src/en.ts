@@ -17487,6 +17487,7 @@ export const en = {
       read_file: "Read file",
       write_file: "Write file",
       list_files: "List files",
+      search_files: "Search files",
       run_code: "Run code",
       run_skill_script: "Run skill script",
       start_task: "Start task on the computer",
@@ -23263,6 +23264,10 @@ export const en = {
     list_files: {
       label: "List environment",
       description: "Lists the files in the code environment.",
+    },
+    search_files: {
+      label: "Search environment",
+      description: "Finds text in the files of the code environment.",
     },
     export_file: {
       label: "Save to Drive",

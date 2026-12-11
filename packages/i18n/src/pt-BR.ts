@@ -17255,6 +17255,7 @@ export const ptBR = {
       read_file: "Ler arquivo",
       write_file: "Escrever arquivo",
       list_files: "Listar arquivos",
+      search_files: "Buscar nos arquivos",
       run_code: "Rodar código",
       run_skill_script: "Rodar script da skill",
       start_task: "Iniciar tarefa no computador",
@@ -22786,6 +22787,10 @@ export const ptBR = {
     list_files: {
       label: "Listar o ambiente",
       description: "Lista os arquivos do ambiente de código.",
+    },
+    search_files: {
+      label: "Buscar no ambiente",
+      description: "Encontra um texto nos arquivos do ambiente de código.",
     },
     export_file: {
       label: "Salvar no Drive",
