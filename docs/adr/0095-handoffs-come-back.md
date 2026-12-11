@@ -203,7 +203,7 @@ woke the next day to answer a question nobody needed anymore. A handed report sh
 - **A handed report once.** The report and its copy home (`meta.handedReport`) carry the same run, so the talk's list
   (`exchangeMessages`) drops the copy when the report itself is in it. The web dialog and the phone screen share it.
 
-## Addendum (2026-12-11): a channel's first agent is its responsible agent, and a talk goes on with no step
+## Addendum (2026-12-11): with no step, a talk goes on and the room still gets one agent
 
 With no step to read a message (no Jev, no small model, the plan step off, as on a new self-host signed in to AI plans
 only), a channel with two or more agents answered only a reply, the one agent, a follow-up of the person's own message
@@ -212,15 +212,14 @@ the person had been talking with one of the agents.
 
 - **A talk goes on** (`routeMessage`, `rule:follow_up`): with no step to read it, a person's message with words that
   names no person, comes while people aren't talking among themselves and isn't for someone else goes to the agent they
-  are talking with, else, in a thread, to the last agent that spoke there. This was the rule past the month's platform
-  AI only; it now holds whenever no step could read the message. A step that tried and failed keeps R5's default pick.
-- **The first agent is the lead** (`leadFirstAgent` in `channels.ts`): a regular channel that gets an agent while it has
-  no lead and no other live agent makes it responsible for the channel, whether the agent is added from the channel
-  (`addChannelMember`, also each agent a new channel is created with, in order) or from its own page
-  (`setAgentChannels`). Not one that answers only when mentioned. People change or clear it as before; a cleared lead
-  stays cleared while other agents join. Existing channels are left as they are (no backfill): a channel with agents
-  and no lead may have been cleared on purpose.
-- **The trade-off:** the lead takes what is said to the room with a step too (2026-11-23 above), so in a new channel a
-  question to every agent that names none gets the first agent's one answer until people clear the lead or set another.
-- "No agent will answer without an @" stays for the rest: people talking among themselves, an ok, a message naming a
-  person, or a channel whose lead was cleared.
+  are talking with (the agent that just spoke only when it wasn't answering another person, as R3 trusts the author's
+  own talk), else, in a thread they started, to the last agent that spoke there (not in another person's thread). This was the rule past the month's platform AI only; it now holds whenever no step could read the message.
+  A step that tried and failed keeps R5's default pick.
+- **The room gets one agent**: what a person says to the room with no step goes to the channel's responsible agent,
+  else to its oldest agent, as a default pick it may pass on, under the hour's default cap. Not an ok, nor what names a
+  person or another agent, comes while people talk among themselves, or replies in another person's thread. This
+  replaces the 2026-12-05 line "Without a lead, rules alone still wake nobody".
+- **No lead is set for it.** The oldest agent is chosen when routing, only while no step can read the message, so a
+  workspace with Jev or a small model routes as before, and nothing a lead carries (its turn on the room's picks,
+  `channel.lead_turn` after other agents' work, team-watch's notices of unanswered room messages) reaches a channel
+  nobody gave a lead. To keep an agent from answering the room, set it to answer only when mentioned.

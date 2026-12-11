@@ -334,40 +334,6 @@ describe("a channel's responsible agent (ADR 0095)", () => {
     expect(await lead()).toBe(f.agent.id);
   });
 
-  test("is the first agent a channel gets, until people change or clear it", async () => {
-    const leadOf = async (channelId: string) =>
-      (await f.db.select().from(schema.channels).where(eq(schema.channels.id, channelId)))[0]?.leadAgentId ?? null;
-    const ada = await createAgent(
-      f.db,
-      f.owner.id,
-      f.org.id,
-      { name: "Ada", handle: "ada", role: "Finance", credentialId: f.credential.id },
-      { model: "claude-sonnet-5-5" },
-    );
-    const finance = await createChannel(f.db, f.owner.id, f.org.id, {
-      name: "Finance",
-      members: [{ agentId: ada.id }, { agentId: f.agent.id }],
-    });
-    expect(await leadOf(finance.id)).toBe(ada.id);
-    // Cleared on purpose, an agent that joins later doesn't take it.
-    await setLead(null, f.owner.id, finance.id);
-    await removeChannelMember(f.db, f.owner.id, f.org.id, finance.id, { agentId: f.agent.id });
-    await addChannelMember(f.db, f.owner.id, f.org.id, finance.id, { agentId: f.agent.id });
-    expect(await leadOf(finance.id)).toBeNull();
-    // One that answers only when mentioned never becomes it; one added from its own page does.
-    const ops = await createChannel(f.db, f.owner.id, f.org.id, { name: "Ops" });
-    await addChannelMember(f.db, f.owner.id, f.org.id, ops.id, { agentId: ada.id, autoReply: false });
-    expect(await leadOf(ops.id)).toBeNull();
-    await removeChannelMember(f.db, f.owner.id, f.org.id, ops.id, { agentId: ada.id });
-    await setAgentChannels(f.db, f.owner.id, f.org.id, f.agent.id, [
-      { channelId: f.general.id },
-      { channelId: ops.id },
-    ]);
-    expect(await leadOf(ops.id)).toBe(f.agent.id);
-    // A channel that already had agents and no lead stays as it is.
-    expect(await lead()).toBeNull();
-  });
-
   test("stops being it when it leaves, from the channel or from its own page, or is deleted", async () => {
     await setLead(f.agent.id);
     await removeChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { agentId: f.agent.id });

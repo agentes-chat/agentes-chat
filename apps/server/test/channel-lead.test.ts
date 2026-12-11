@@ -22,9 +22,6 @@ test("PATCH sets leadAgentId to one of the channel's agents and the list carries
   const setLead = (leadAgentId: string | null, as = api) =>
     as(`/channels/${channelId}`, { method: "PATCH", json: { leadAgentId } });
 
-  // The channel's first agent is responsible for it from the start; people clear it or set it again.
-  expect((await listed())?.leadAgentId).toBe(agentId);
-  expect((await setLead(null)).status).toBe(200);
   expect((await listed())?.leadAgentId).toBeNull();
   const set = await setLead(agentId);
   expect(set.status).toBe(200);

@@ -966,24 +966,6 @@ async function requirePlacesAgent(
 }
 
 /**
- * A regular channel's first agent becomes its responsible agent (ADR 0095, addendum of 2026-12-11), so with no step to
- * read a message the room still has an agent answering. Only while it has no lead and no other live agent; one that
- * answers only when mentioned never becomes it. People change or clear it after.
- */
-export async function leadFirstAgent(db: Executor, orgId: string, channelId: string, agentId: string) {
-  const set = rowsOf(
-    await db.execute(sql`update ${channels} c set lead_agent_id = ${agentId}::uuid
-      where c.id = ${channelId}::uuid and c.org_id = ${orgId}::uuid and c.kind = 'channel' and c.lead_agent_id is null
-        and exists (select 1 from ${channelMembers} cm where cm.channel_id = c.id and cm.agent_id = ${agentId}::uuid
-          and cm.auto_reply)
-        and not exists (select 1 from ${channelMembers} cm join ${agents} a on a.id = cm.agent_id
-          where cm.channel_id = c.id and cm.agent_id <> ${agentId}::uuid and a.archived_at is null)
-      returning 1`),
-  );
-  if (set.length > 0) caches.channels.delete(`${orgId}:${channelId}`);
-}
-
-/**
  * Adds a person or an agent of the same organization to a channel. A person:
  * the channel's creator or `manage_channels`. An agent: `requirePlacesAgent`,
  * as on its page (an agent works only where its owner or an admin allowed it).
@@ -1059,7 +1041,6 @@ export async function addChannelMember(
     .values({ orgId, channelId, agentId: member.agentId, autoReply })
     .onConflictDoUpdate({ target: [channelMembers.channelId, channelMembers.agentId], set: { autoReply } });
   if (!already && channel.kind === "channel") await noteJoined(db, orgId, channelId, actorId);
-  if (!already) await leadFirstAgent(db, orgId, channelId, member.agentId);
   caches.channelMembers.delete(`${orgId}:${channelId}`);
   caches.scopes.deletePrefix(`${orgId}:${member.agentId}:visible`);
   await publishChannelEvent(options.pubsub, {

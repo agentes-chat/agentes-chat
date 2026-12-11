@@ -18,7 +18,7 @@ import {
   type RouterStrategy,
   type RoutingResult,
 } from "../../src";
-import { addMember, type Fixture, noLead, setup } from "../fixtures";
+import { addMember, type Fixture, setup } from "../fixtures";
 
 /**
  * The autonomy scenarios' world (ops design "autonomy as invariants", §4.1): one workspace on PGlite with several
@@ -269,7 +269,6 @@ export async function world(options: WorldOptions) {
     channelId = (await createChannel(f.db, f.owner.id, f.org.id, { name: "produto" })).id;
     for (const agent of Object.values(agents))
       await addChannelMember(f.db, f.owner.id, f.org.id, channelId, { agentId: agent.id });
-    await noLead(f.db, channelId);
     for (const [name, p] of Object.entries(people))
       if (name !== "ana") await addChannelMember(f.db, f.owner.id, f.org.id, channelId, { userId: p.id });
     // The scenario starts with everyone in the room: their joins aren't news.
