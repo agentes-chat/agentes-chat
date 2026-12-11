@@ -1839,6 +1839,7 @@
           "member": "Je viens de rejoindre l'espace de travail de {{org}} sur agentes.chat et je veux commencer avec un agent IA qui me décharge d'un travail répétitif de mon rôle dans l'équipe.",
           "personal": "Je veux commencer à utiliser agentes.chat avec un agent IA qui me décharge d'un travail répétitif, au travail ou en dehors.",
           "cron": "Donne aussi le jour et l'heure de chaque routine sous forme de cron à 5 champs, dans mon fuseau horaire.",
+          "limits": "Sois bref : un nom de {{name}} caractères maximum, un rôle de {{role}} maximum, la raison en {{why}} maximum, jusqu'à {{tasks}} responsabilités de {{task}} caractères maximum chacune et jusqu'à {{today}} livrables du premier jour.",
           "send": "4. Réponds uniquement avec un JSON dans ce format, sans texte avant ni après :",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"chaque lundi à 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2901,6 +2902,7 @@
       "onlyYou": "Liez-le uniquement si c'est vous.",
       "askedBy": "Cet expéditeur a demandé à lier votre compte",
       "onlyIfAsked": "Liez-le uniquement si c'est vous et si vous venez de le demander sur {{surface}}.",
+      "askExpired": "Cette demande a expiré (elle dure 10 minutes). Redemande sur {{surface}}, ou associe le compte ici :",
       "shared": "Cet expéditeur est déjà lié à un autre compte. Les deux restent liés, et sur {{surface}} vous choisissez celui auquel vous parlez.",
       "digits": "Les deux chiffres de la conversation",
       "digitsHint": "Saisissez les deux chiffres que {{surface}} vous affiche. Vous avez un seul essai.",
@@ -18497,6 +18499,11 @@
       "tasksOwnerOnly": "Seule la personne qui a connecté cet ordinateur peut changer le nombre de tâches qu'il exécute en même temps.",
       "tasksCloud": "Le Cloud dimensionne lui-même la place de cet ordinateur pour les tâches.",
       "notHome": "Les agents vivent sur l'ordinateur du workspace et utilisent celui-ci quand ils le nomment."
+    },
+    "brain": {
+      "invalidModel": "Cette IA ne peut pas utiliser ce modèle. Choisis-en un autre dans la liste.",
+      "invalidEffort": "Ce modèle n'accepte pas ce niveau d'effort. Choisis-en un autre.",
+      "invalid": "Ce serveur n'accepte pas ce choix d'IA. Choisis à nouveau dans la liste."
     },
     "machine": {
       "forbidden": "Seul un admin, ou la personne qui a connecté l'ordinateur, peut faire cela.",

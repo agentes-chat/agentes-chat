@@ -1917,6 +1917,9 @@ export const en = {
           personal:
             "I want to start using agentes.chat with an AI agent that takes a repetitive piece of work off my day, at work or outside it.",
           cron: "Also give each routine's day and time as a 5-field cron, in my time zone.",
+          /** The limits the answer is kept within (longer text is cut): characters, and how many items a list keeps. */
+          limits:
+            "Keep it short: name up to {{name}} characters, role up to {{role}}, why up to {{why}}, up to {{tasks}} responsibilities of up to {{task}} characters each, and up to {{today}} first-day deliveries.",
           send: "4. Answer only with a JSON in this format, with no text before or after it:",
           example:
             '{"about":"…","options":[{"name":"…","role":"…","why":"…","tasks":["…","…","…"],"apps":["…"],"routine":{"title":"…","schedule":"every Monday at 8:00","cron":"0 8 * * 1","prompt":"…"},"today":["…","…"],"instructions":"…"}]}',
@@ -3136,6 +3139,8 @@ export const en = {
       askedBy: "This sender asked to link your account",
       /** Under that sender, in place of `onlyYou`. */
       onlyIfAsked: "Link it only if this is you and you asked for it on {{surface}} just now.",
+      /** Over the code, when that request's email opened the dialog after the request ran out (it lasts 10 minutes). */
+      askExpired: "This request has expired (it lasts 10 minutes). Ask again on {{surface}}, or link here:",
       /** On the confirm step when the sender is linked to another account too. It never says which account. */
       shared:
         "This sender is already linked to another account. Both stay linked, and on {{surface}} you choose which one you talk to.",
@@ -18962,6 +18967,12 @@ export const en = {
       tasksOwnerOnly: "Only the person who connected this computer can change how many tasks it runs at once.",
       tasksCloud: "The Cloud sizes this computer's room for tasks itself.",
       notHome: "Agents live on the workspace computer and use this one when they name it.",
+    },
+    /** An agent's AI choice the server refused: the model, the effort or the AI itself. */
+    brain: {
+      invalidModel: "This AI can't use that model. Choose another one from the list.",
+      invalidEffort: "This model doesn't take that effort level. Choose another one.",
+      invalid: "This server doesn't take that AI choice. Choose again from the list.",
     },
     machine: {
       forbidden: "Only an admin, or whoever connected the computer, can do that.",

@@ -1767,6 +1767,7 @@
           "member": "agentes.chat'te {{org}} çalışma alanına az önce katıldım ve ekipteki rolümden tekrar eden bir işi günümden alacak bir yapay zeka ajanıyla başlamak istiyorum.",
           "personal": "agentes.chat'i, iş ya da iş dışı fark etmeden günümden tekrar eden bir işi alacak bir yapay zeka ajanıyla kullanmaya başlamak istiyorum.",
           "cron": "Her rutinin gününü ve saatini de benim saat dilimimde 5 alanlı bir cron olarak ver.",
+          "limits": "Kısa tut: ad en fazla {{name}} karakter, rol en fazla {{role}}, neden en fazla {{why}}, her biri en fazla {{task}} karakter olan en fazla {{tasks}} sorumluluk ve en fazla {{today}} ilk gün teslimatı.",
           "send": "4. Yalnızca bu biçimde bir JSON ile yanıt ver, öncesinde ya da sonrasında metin olmasın:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"her pazartesi 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2805,6 +2806,7 @@
       "onlyYou": "Yalnızca bu sizseniz bağlayın.",
       "askedBy": "Bu gönderen hesabınızı bağlamak istedi",
       "onlyIfAsked": "Yalnızca bu sizseniz ve bunu az önce {{surface}} üzerinden siz istediyseniz bağlayın.",
+      "askExpired": "Bu isteğin süresi doldu (10 dakika geçerlidir). {{surface}} üzerinden yeniden iste veya buradan bağla:",
       "shared": "Bu gönderen zaten başka bir hesaba bağlı. İkisi de bağlı kalır ve {{surface}} üzerinde hangisiyle konuşacağınızı siz seçersiniz.",
       "digits": "Sohbetteki iki rakam",
       "digitsHint": "{{surface}} uygulamasının size gösterdiği iki rakamı yazın. Tek deneme hakkınız var.",
@@ -17822,6 +17824,11 @@
       "tasksOwnerOnly": "Bu bilgisayarın aynı anda kaç görev çalıştıracağını yalnızca onu bağlayan kişi değiştirebilir.",
       "tasksCloud": "Bu bilgisayarın görevler için yerini Cloud kendisi belirler.",
       "notHome": "Ajanlar workspace bilgisayarında yaşar ve adını söylediklerinde bunu kullanır."
+    },
+    "brain": {
+      "invalidModel": "Bu yapay zekâ o modeli kullanamaz. Listeden başka bir model seç.",
+      "invalidEffort": "Bu model o efor seviyesini desteklemiyor. Başka birini seç.",
+      "invalid": "Bu sunucu o yapay zekâ seçimini kabul etmiyor. Listeden yeniden seç."
     },
     "machine": {
       "forbidden": "Bunu yalnızca bir yönetici veya bilgisayarı bağlayan kişi yapabilir.",

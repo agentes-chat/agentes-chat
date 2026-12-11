@@ -1767,6 +1767,7 @@
           "member": "Ik ben net lid geworden van de werkruimte van {{org}} op agentes.chat en ik wil beginnen met een AI-agent die me terugkerend werk uit mijn rol in het team uit handen neemt.",
           "personal": "Ik wil beginnen met agentes.chat, met een AI-agent die me terugkerend werk uit handen neemt, op het werk of daarbuiten.",
           "cron": "Geef ook de dag en tijd van elke routine als cron met 5 velden, in mijn tijdzone.",
+          "limits": "Houd het kort: een naam van maximaal {{name}} tekens, een rol van maximaal {{role}}, het waarom in maximaal {{why}}, maximaal {{tasks}} verantwoordelijkheden van elk maximaal {{task}} tekens en maximaal {{today}} opleveringen op de eerste dag.",
           "send": "4. Antwoord alleen met een JSON in dit formaat, zonder tekst ervoor of erna:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"elke maandag om 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2808,6 +2809,7 @@
       "onlyYou": "Koppel het alleen als jij dit bent.",
       "askedBy": "Deze afzender vroeg om je account te koppelen",
       "onlyIfAsked": "Koppel het alleen als jij dit bent en je er zojuist zelf om vroeg op {{surface}}.",
+      "askExpired": "Dit verzoek is verlopen (het geldt 10 minuten). Vraag het opnieuw in {{surface}}, of koppel het hier:",
       "shared": "Deze afzender is al aan een ander account gekoppeld. Beide blijven gekoppeld, en in {{surface}} kies je met welk account je praat.",
       "digits": "De twee cijfers uit de chat",
       "digitsHint": "Typ de twee cijfers die {{surface}} je toont. Je hebt één poging.",
@@ -17965,6 +17967,11 @@
       "tasksOwnerOnly": "Alleen wie deze computer heeft gekoppeld, kan wijzigen hoeveel taken hij tegelijk uitvoert.",
       "tasksCloud": "De Cloud bepaalt zelf hoeveel ruimte deze computer heeft voor taken.",
       "notHome": "Agents wonen op de computer van de workspace en gebruiken deze als ze hem bij naam noemen."
+    },
+    "brain": {
+      "invalidModel": "Deze AI kan dat model niet gebruiken. Kies een ander model uit de lijst.",
+      "invalidEffort": "Dit model ondersteunt dat inspanningsniveau niet. Kies een ander.",
+      "invalid": "Deze server accepteert die AI-keuze niet. Kies opnieuw uit de lijst."
     },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",

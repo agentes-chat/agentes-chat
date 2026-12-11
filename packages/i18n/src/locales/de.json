@@ -1767,6 +1767,7 @@
           "member": "Ich bin gerade dem Workspace von {{org}} auf agentes.chat beigetreten und möchte mit einem KI-Agenten anfangen, der mir eine wiederkehrende Arbeit aus meiner Rolle im Team abnimmt.",
           "personal": "Ich möchte mit agentes.chat anfangen, und zwar mit einem KI-Agenten, der mir eine wiederkehrende Arbeit abnimmt, bei der Arbeit oder außerhalb.",
           "cron": "Gib außerdem Tag und Uhrzeit jeder Routine als Cron mit 5 Feldern an, in meiner Zeitzone.",
+          "limits": "Halte es kurz: Name bis zu {{name}} Zeichen, Rolle bis zu {{role}}, Begründung bis zu {{why}}, bis zu {{tasks}} Aufgaben mit je bis zu {{task}} Zeichen und bis zu {{today}} Ergebnisse für den ersten Tag.",
           "send": "4. Antworte nur mit einem JSON in diesem Format, ohne Text davor oder danach:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"jeden Montag um 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2811,6 +2812,7 @@
       "onlyYou": "Verknüpfe ihn nur, wenn du das bist.",
       "askedBy": "Dieser Absender möchte dein Konto verknüpfen",
       "onlyIfAsked": "Verknüpfe ihn nur, wenn du das bist und gerade selbst auf {{surface}} darum gebeten hast.",
+      "askExpired": "Diese Anfrage ist abgelaufen (sie gilt 10 Minuten). Frag noch einmal in {{surface}} oder verknüpfe es hier:",
       "shared": "Dieser Absender ist bereits mit einem anderen Konto verknüpft. Beide bleiben verknüpft, und in {{surface}} wählst du, mit welchem du sprichst.",
       "digits": "Die zwei Ziffern aus dem Chat",
       "digitsHint": "Gib die zwei Ziffern ein, die {{surface}} dir zeigt. Du hast einen Versuch.",
@@ -17900,6 +17902,11 @@
       "tasksOwnerOnly": "Nur wer diesen Computer verbunden hat, kann ändern, wie viele Aufgaben er gleichzeitig ausführt.",
       "tasksCloud": "Die Cloud bemisst den Platz dieses Computers für Aufgaben selbst.",
       "notHome": "Agenten leben auf dem Computer des Workspace und nutzen diesen, wenn sie ihn beim Namen nennen."
+    },
+    "brain": {
+      "invalidModel": "Diese KI kann dieses Modell nicht nutzen. Wähle ein anderes aus der Liste.",
+      "invalidEffort": "Dieses Modell unterstützt diese Denkstufe nicht. Wähle eine andere.",
+      "invalid": "Dieser Server nimmt diese KI-Auswahl nicht an. Wähle erneut aus der Liste."
     },
     "machine": {
       "forbidden": "Das kann nur ein Admin oder die Person, die den Computer verbunden hat.",

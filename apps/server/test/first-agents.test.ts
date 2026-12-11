@@ -131,18 +131,16 @@ describe("reading and pasting", () => {
     expect((await proposals())[0]?.agentId).toBeNull();
   });
 
-  test("400 with what is wrong: the engine's limits first_agents.invalid, a wrong shape invalid_request", async () => {
+  test("400 with what is wrong: an empty part first_agents.invalid, a wrong shape invalid_request", async () => {
     const { owner, orgId } = await setup();
     const me = api(owner, orgId);
     const none = await me.paste(body([]));
     expect(none.status).toBe(400);
     expect(none.json.error.code).toBe("first_agents.invalid");
-    const four = await me.paste(body([option(), option(), option(), option()]));
-    expect(four.json.error.code).toBe("first_agents.invalid");
-    const long = await me.paste(body([option({ name: "x".repeat(31) })]));
-    expect(long.status).toBe(400);
-    expect(long.json.error).toMatchObject({ code: "first_agents.invalid" });
-    expect(long.json.error.message).toContain("options.0.name");
+    const blank = await me.paste(body([option({ name: " " })]));
+    expect(blank.status).toBe(400);
+    expect(blank.json.error).toMatchObject({ code: "first_agents.invalid" });
+    expect(blank.json.error.message).toContain("options.0.name");
     const shape = await me.paste({ options: "three agents" });
     expect(shape.status).toBe(400);
     expect(shape.json.error.code).toBe("invalid_request");

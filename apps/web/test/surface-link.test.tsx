@@ -158,7 +158,7 @@ describe("the outside chat app's row in Notificações", () => {
   test("a sender who asked from the chat app: the email's link opens the confirm step, which takes the two digits", async () => {
     const state = seedState();
     state.surface = { name: "Example Chat", digits: "42", links: [link({ asked: true })] };
-    await renderApp(`/org/${ORG_ID}/settings/notifications?link=1`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/settings/notifications?link=asked`, { api: createFakeApi(state) });
     await settle(6);
     const dialog = dialogOf("Este é o seu Example Chat?");
     expect(calls(state, "surfaces.mintCode")).toEqual([]);
@@ -190,10 +190,26 @@ describe("the outside chat app's row in Notificações", () => {
     expect(dialogOf("Example Chat vinculado")).toBeTruthy();
   });
 
+  test("the request's email after the request ran out: the code step says so first; the row's Vincular doesn't", async () => {
+    const state = seedState();
+    state.surface = { name: "Example Chat", links: [] };
+    await renderApp(`/org/${ORG_ID}/settings/notifications?link=asked`, { api: createFakeApi(state) });
+    await settle(6);
+    const dialog = dialogOf(/Fale com/);
+    expect(dialog.querySelector(".surface-link > :first-child")?.textContent).toBe(
+      "Esse pedido já expirou (vale 10 minutos). Peça de novo no Example Chat, ou vincule por aqui:",
+    );
+    cleanup();
+    const { app } = await notifications({ name: "Example Chat", links: [] });
+    await click(screen().getByRole("button", { name: "Vincular" }));
+    expect(app.router.state.location.search).toMatchObject({ link: 1 });
+    expect(dialogOf(/Fale com/).textContent).not.toContain("expirou");
+  });
+
   test("an asked link's one try: wrong digits say the request was canceled, and offer a code instead", async () => {
     const state = seedState();
     state.surface = { name: "Example Chat", digits: "42", links: [link({ asked: true })] };
-    await renderApp(`/org/${ORG_ID}/settings/notifications?link=1`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/settings/notifications?link=asked`, { api: createFakeApi(state) });
     await settle(6);
     const dialog = dialogOf("Este é o seu Example Chat?");
     const group = within(dialog).getByRole("group", { name: "Os dois dígitos da conversa" });

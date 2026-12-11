@@ -1694,6 +1694,7 @@
           "member": "Aku baru bergabung ke ruang kerja {{org}} di agentes.chat dan aku ingin mulai dengan satu agen AI yang mengambil alih pekerjaan berulang dari peranku di tim.",
           "personal": "Aku ingin mulai memakai agentes.chat dengan satu agen AI yang mengambil alih pekerjaan berulang dari hariku, di tempat kerja atau di luar.",
           "cron": "Berikan juga hari dan jam tiap rutinitas sebagai cron 5 kolom, dalam zona waktuku.",
+          "limits": "Buat singkat: nama paling banyak {{name}} karakter, peran paling banyak {{role}}, alasan paling banyak {{why}}, paling banyak {{tasks}} tanggung jawab masing-masing paling banyak {{task}} karakter, dan paling banyak {{today}} hasil di hari pertama.",
           "send": "4. Jawab hanya dengan JSON dalam format ini, tanpa teks sebelum atau sesudahnya:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"setiap Senin pukul 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2714,6 +2715,7 @@
       "onlyYou": "Tautkan hanya jika ini kamu.",
       "askedBy": "Pengirim ini meminta menautkan akunmu",
       "onlyIfAsked": "Tautkan hanya jika ini kamu dan kamu baru saja memintanya di {{surface}}.",
+      "askExpired": "Permintaan ini sudah kedaluwarsa (berlaku 10 menit). Minta lagi di {{surface}}, atau tautkan di sini:",
       "shared": "Pengirim ini sudah tertaut ke akun lain. Keduanya tetap tertaut, dan di {{surface}} kamu memilih akun mana yang kamu ajak bicara.",
       "digits": "Dua angka dari chat",
       "digitsHint": "Ketik dua angka yang ditampilkan {{surface}} kepadamu. Kamu punya satu kali percobaan.",
@@ -17302,6 +17304,11 @@
       "tasksOwnerOnly": "Hanya orang yang menghubungkan komputer ini yang bisa mengubah berapa tugas yang dijalankannya sekaligus.",
       "tasksCloud": "Cloud menentukan sendiri ruang komputer ini untuk tugas.",
       "notHome": "Agen tinggal di komputer workspace dan memakai komputer ini saat menyebut namanya."
+    },
+    "brain": {
+      "invalidModel": "AI ini tidak bisa memakai model itu. Pilih model lain dari daftar.",
+      "invalidEffort": "Model ini tidak menerima tingkat usaha itu. Pilih yang lain.",
+      "invalid": "Server ini tidak menerima pilihan AI itu. Pilih lagi dari daftar."
     },
     "machine": {
       "forbidden": "Hanya Admin, atau orang yang menghubungkan komputer, yang bisa melakukan itu.",

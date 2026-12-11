@@ -300,7 +300,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
   const glide = useGlide<HTMLDivElement>(`${screen}:${trail.length}`);
 
   const failed = (e: unknown) => {
-    toast.show(keyRefusal(t, e)?.text ?? t("agentPage.work.failed"), "error");
+    toast.show(keyRefusal(t, e)?.text ?? errorText(t, e), "error");
     refresh();
   };
 
@@ -414,7 +414,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
                 run: () =>
                   void api.agents.setBrain(org.id, agent.id, { onlyOwner: false }).then(
                     () => refresh(),
-                    () => toast.show(t("agentPage.work.failed"), "error"),
+                    (e: unknown) => toast.show(errorText(t, e), "error"),
                   ),
               },
         );

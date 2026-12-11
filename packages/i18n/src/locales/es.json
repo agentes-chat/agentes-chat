@@ -1839,6 +1839,7 @@
           "member": "Acabo de entrar al espacio de trabajo de {{org}} en agentes.chat y quiero empezar con un agente de IA que me quite de encima un trabajo que se repite en mi rol en el equipo.",
           "personal": "Quiero empezar a usar agentes.chat con un agente de IA que me quite de encima un trabajo que se repite, en el trabajo o fuera de él.",
           "cron": "Indica también el día y la hora de cada rutina como un cron de 5 campos, en mi zona horaria.",
+          "limits": "Sé breve: nombre de hasta {{name}} caracteres, cargo de hasta {{role}}, el porqué en hasta {{why}}, hasta {{tasks}} responsabilidades de hasta {{task}} caracteres cada una y hasta {{today}} entregas del primer día.",
           "send": "4. Responde solo con un JSON en este formato, sin texto antes ni después:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"cada lunes a las 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2898,6 +2899,7 @@
       "onlyYou": "Vincúlalo solo si eres tú.",
       "askedBy": "Este remitente pidió vincular tu cuenta",
       "onlyIfAsked": "Vincúlalo solo si eres tú y lo pediste en {{surface}} hace un momento.",
+      "askExpired": "Esta solicitud ya caducó (dura 10 minutos). Pídelo de nuevo en {{surface}} o vincula desde aquí:",
       "shared": "Este remitente ya está vinculado a otra cuenta. Las dos siguen vinculadas, y en {{surface}} eliges con cuál hablas.",
       "digits": "Los dos dígitos del chat",
       "digitsHint": "Escribe los dos dígitos que te muestra {{surface}}. Tienes un solo intento.",
@@ -18420,6 +18422,11 @@
       "tasksOwnerOnly": "Solo quien conectó esta computadora puede cambiar cuántas tareas ejecuta a la vez.",
       "tasksCloud": "La Cloud dimensiona por sí misma el espacio de este ordenador para tareas.",
       "notHome": "Los agentes viven en la computadora del workspace y usan esta cuando la nombran."
+    },
+    "brain": {
+      "invalidModel": "Esta IA no puede usar ese modelo. Elige otro de la lista.",
+      "invalidEffort": "Este modelo no acepta ese nivel de esfuerzo. Elige otro.",
+      "invalid": "Este servidor no acepta esa elección de IA. Elige de nuevo en la lista."
     },
     "machine": {
       "forbidden": "Solo un admin, o quien conectó la computadora, puede hacer eso.",

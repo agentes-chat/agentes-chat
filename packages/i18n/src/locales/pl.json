@@ -1913,6 +1913,7 @@
           "member": "Od niedawna jestem w przestrzeni roboczej {{org}} w agentes.chat i chcę zacząć z agentem AI, który zdejmie z mojego dnia powtarzalną pracę z mojej roli w zespole.",
           "personal": "Chcę zacząć korzystać z agentes.chat z agentem AI, który zdejmie z mojego dnia powtarzalną pracę, w pracy i poza nią.",
           "cron": "Podaj też dzień i godzinę każdej rutyny jako cron z 5 polami, w mojej strefie czasowej.",
+          "limits": "Pisz krótko: imię do {{name}} znaków, rola do {{role}}, uzasadnienie do {{why}}, do {{tasks}} obowiązków po maksymalnie {{task}} znaków każdy i do {{today}} rezultatów pierwszego dnia.",
           "send": "4. Odpowiedz wyłącznie JSON-em w tym formacie, bez tekstu przed nim ani po nim:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"w każdy poniedziałek o 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2991,6 +2992,7 @@
       "onlyYou": "Połącz tylko, jeśli to ty.",
       "askedBy": "Ten nadawca poprosił o połączenie twojego konta",
       "onlyIfAsked": "Połącz tylko, jeśli to ty i ta prośba przed chwilą wyszła od ciebie w {{surface}}.",
+      "askExpired": "Ta prośba wygasła (jest ważna 10 minut). Poproś ponownie w {{surface}} albo połącz konto tutaj:",
       "shared": "Ten nadawca jest już połączony z innym kontem. Oba pozostają połączone, a w {{surface}} wybierasz, z którym rozmawiasz.",
       "digits": "Dwie cyfry z czatu",
       "digitsHint": "Wpisz dwie cyfry, które pokazuje ci {{surface}}. Masz jedną próbę.",
@@ -19119,6 +19121,11 @@
       "tasksOwnerOnly": "Tylko osoba, która podłączyła ten komputer, może zmienić, ile zadań wykonuje naraz.",
       "tasksCloud": "Cloud sam ustala, ile miejsca na zadania ma ten komputer.",
       "notHome": "Agenci działają na komputerze workspace i używają tego, gdy podadzą jego nazwę."
+    },
+    "brain": {
+      "invalidModel": "Ta AI nie może używać tego modelu. Wybierz inny z listy.",
+      "invalidEffort": "Ten model nie obsługuje tego poziomu wysiłku. Wybierz inny.",
+      "invalid": "Ten serwer nie przyjmuje takiego wyboru AI. Wybierz ponownie z listy."
     },
     "machine": {
       "forbidden": "Może to zrobić tylko administrator albo osoba, która podłączyła komputer.",

@@ -72,7 +72,7 @@ const FirstAgents = z
 
 /**
  * What the person pastes from their AI, as `firstAgentsInput` reads it (a null reads as left out). Only its shape here:
- * the engine checks its lengths and counts, so a long name answers `first_agents.invalid` with what is wrong.
+ * the engine cuts what passes a limit and answers `first_agents.invalid`, with what is wrong, for an empty part.
  */
 const FirstAgentsBody = z
   .object({
