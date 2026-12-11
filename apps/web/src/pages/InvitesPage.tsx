@@ -60,6 +60,7 @@ import { MembersFull, MembersRoomButton, useBillingAccess } from "@/components/L
 import { useOrg } from "@/components/org-context";
 import { RolesPicker } from "@/components/roles/RolesPicker";
 import { SettingsHeadActions } from "@/components/SettingsHead";
+import { useSupportChat } from "@/components/SupportChat";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { copyText } from "@/lib/context-menu";
@@ -291,7 +292,8 @@ function WaitingRequests({
   const limits = useWorkspaceLimits(org.id).data;
   const full = membersFull(limits) !== null;
   const billing = useBillingAccess();
-  const roomText = approveWaitsText(t, limits, billing);
+  const chat = useSupportChat().chat !== null;
+  const roomText = approveWaitsText(t, limits, billing, org.standing, chat);
   const cargos = useRoles(org.id);
   const orgRoles = cargos.data?.roles ?? [];
   // A request starts on the link's cargos the approver may give: until those load it would read as none. A failed

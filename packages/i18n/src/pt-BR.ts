@@ -23625,7 +23625,10 @@ export const ptBR = {
       approveMember: "Para aprovar, peça a quem administra o workspace para abrir espaço.",
       /** The same on the phone, to whoever manages billing: no purchase and no way to one (App Store 3.1.1). */
       approvePhone: "Não há mais vaga no plano, então este pedido ainda não pode ser aprovado.",
-      /** The same on the phone when no one pays (a plan the agentes.chat team set up). No link. */
+      /**
+       * The same on the phone when no one pays (a plan the agentes.chat team set up), and on the web where no support
+       * chat opens. No link.
+       */
       approvePhoneTeam: "Para aprovar, peça mais vagas ao time da agentes.chat.",
       fullMember: "Peça a quem administra o workspace para abrir espaço.",
       /** To whoever manages billing, below the plan's top. "Plano e cobrança" is the section in Settings. */
@@ -23644,7 +23647,10 @@ export const ptBR = {
       fullPhone: "Todas as vagas pagas estão ocupadas. Fale com quem paga este workspace.",
       /** On the phone, to the payer. */
       fullPhonePayer: "Todas as vagas pagas estão ocupadas.",
-      /** On the phone, when no one pays (a plan the agentes.chat team set up). No link. */
+      /**
+       * On the phone, when no one pays (a plan the agentes.chat team set up), and on the web where no support chat
+       * opens. No link.
+       */
       fullPhoneTeam:
         "O plano deste workspace foi liberado pelo time da agentes.chat. Para trazer mais gente, peça ao time.",
     },

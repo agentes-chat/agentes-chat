@@ -24078,7 +24078,10 @@ export const en = {
       approveMember: "To approve, ask whoever runs the workspace to make room.",
       /** The same on the phone, to whoever manages billing: no purchase and no way to one (App Store 3.1.1). */
       approvePhone: "There's no room left on the plan, so this request can't be approved yet.",
-      /** The same on the phone when no one pays (a plan the agentes.chat team set up). No link. */
+      /**
+       * The same on the phone when no one pays (a plan the agentes.chat team set up), and on the web where no support
+       * chat opens. No link.
+       */
       approvePhoneTeam: "To approve, ask the agentes.chat team for more room.",
       fullMember: "Ask whoever runs the workspace to make room.",
       /** To whoever manages billing, below the plan's top. "Plan and billing" is the section in Settings. */
@@ -24097,7 +24100,10 @@ export const en = {
       fullPhone: "Every paid seat is taken. Talk to whoever pays for this workspace.",
       /** On the phone, to the payer. */
       fullPhonePayer: "Every paid seat is taken.",
-      /** On the phone, when no one pays (a plan the agentes.chat team set up). No link. */
+      /**
+       * On the phone, when no one pays (a plan the agentes.chat team set up), and on the web where no support chat
+       * opens. No link.
+       */
       fullPhoneTeam:
         "This workspace's plan was set up by the agentes.chat team. To bring more people in, ask the team.",
     },

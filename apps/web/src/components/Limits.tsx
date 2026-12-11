@@ -17,7 +17,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { BillingLinkButton, useOpenBilling } from "@/components/BillingLinkButton";
 import { useOrg } from "@/components/org-context";
-import { SupportChatButton } from "@/components/SupportChat";
+import { SupportChatButton, useSupportChat } from "@/components/SupportChat";
 import { usePaidPlan } from "@/lib/paid-return";
 import { usePlanOffer } from "@/lib/plan-offer";
 import { useToast } from "@/lib/toast";
@@ -36,7 +36,8 @@ export function useBillingAccess() {
 
 /**
  * The way to more room beside a full workspace's words, for whoever manages billing: the support chat when no one pays
- * (a plan the agentes.chat team set up), the plan's upgrade when they pay; nothing when someone else does.
+ * (a plan the agentes.chat team set up), the plan's upgrade when they pay or the plan is on a billing hold; nothing when
+ * someone else pays.
  */
 export function MembersRoomButton({
   onChat,
@@ -44,7 +45,7 @@ export function MembersRoomButton({
 }: { onChat?: () => void } & Pick<ButtonProps, "size" | "variant">) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const way = membersRoomWay(useWorkspaceLimits(org.id).data);
+  const way = membersRoomWay(useWorkspaceLimits(org.id).data, org.standing);
   if (way === "team") return <SupportChatButton {...button} onOpen={onChat} />;
   if (way === "ask") return null;
   return (
@@ -64,9 +65,13 @@ export function MembersFull({ onChat }: { onChat?: () => void }) {
   const limits = useWorkspaceLimits(org.id).data;
   const full = membersFull(limits);
   const billing = useBillingAccess();
+  const chat = useSupportChat().chat !== null;
   if (!full) return null;
   return (
-    <SettingRow title={membersFullText(t, full.members, full.limit)} status={membersFullWho(t, limits, billing)}>
+    <SettingRow
+      title={membersFullText(t, full.members, full.limit)}
+      status={membersFullWho(t, limits, billing, org.standing, chat)}
+    >
       {billing && <MembersRoomButton size="sm" onChat={onChat} />}
     </SettingRow>
   );

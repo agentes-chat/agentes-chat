@@ -321,7 +321,9 @@ function RequestCard({
           ) : null}
           {linkFull ? <Note icon="x">{t("errors.join.linkFullApproval")}</Note> : null}
           {/* No way to a purchase on the phone (App Store 3.1.1): whoever manages billing reads why, not where. */}
-          {waits ? <Note icon="x">{approveWaitsPhoneText(t, limits, can(org, "manage_billing"))}</Note> : null}
+          {waits ? (
+            <Note icon="x">{approveWaitsPhoneText(t, limits, can(org, "manage_billing"), org?.standing)}</Note>
+          ) : null}
           {r.outsideOf ? <Note icon="info">{t("members.requests.outsideSeat")}</Note> : null}
           <View style={styles.acts}>
             <View style={styles.grow}>

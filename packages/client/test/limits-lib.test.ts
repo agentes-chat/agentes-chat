@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import { ApiError } from "../src/api/http";
-import type { WorkspaceLimits } from "../src/api/types";
+import type { OrgStanding, WorkspaceLimits } from "../src/api/types";
 import { errorText, invitedErrorText } from "../src/lib/errors";
 import {
   approveWaitsPhoneText,
@@ -27,6 +27,12 @@ const limits = (over: { members?: [number, number | null]; storage?: [number, nu
     uploads: { usedBytes24h: 0, limitBytesPerDay: null },
   } satisfies WorkspaceLimits;
 };
+
+/** Full, with no payer: a plan the agentes.chat team set up, or one canceled or unpaid. */
+const noPayer = {
+  ...limits({ members: [1, 1] }),
+  members: { used: 1, limit: 1, payer: null },
+} satisfies WorkspaceLimits;
 
 describe("a workspace's limits in words (ADR 0079)", () => {
   test("full only at the limit; no limit is never full", () => {
@@ -104,6 +110,33 @@ describe("a workspace's limits in words (ADR 0079)", () => {
     expect(approveWaitsPhoneText(t, full(null), true)).toBe("limits.members.approvePhoneTeam");
     expect(approveWaitsPhoneText(t, full({ you: true, name: null }), true)).toBe("limits.members.approvePhone");
     expect(approveWaitsPhoneText(t, full({ you: false, name: "Ana" }), true)).toBe("limits.members.approvePhone");
+  });
+
+  test("no payer on a billing hold: a canceled or unpaid plan's way back is billing, never the team", () => {
+    for (const reason of ["payment", "unpaid", "ended"]) {
+      const held = { state: "hold", reason } as const;
+      expect(membersRoomWay(noPayer, held)).toBe("upgrade");
+      expect(membersFullWho(t, noPayer, true, held)).toBe("limits.members.fullAdmin");
+      expect(approveWaitsText(t, noPayer, true, held)).toBe("limits.members.approveUpgrade");
+      expect(membersFullWhoPhone(t, noPayer, true, held)).toBe("limits.members.fullPhonePayer");
+      expect(approveWaitsPhoneText(t, noPayer, true, held)).toBe("limits.members.approvePhone");
+    }
+    const notHeld: (Pick<OrgStanding, "state" | "reason"> | null | undefined)[] = [
+      null,
+      undefined,
+      { state: "active", reason: null },
+      { state: "hold", reason: "review" },
+    ];
+    for (const standing of notHeld) {
+      expect(membersRoomWay(noPayer, standing)).toBe("team");
+      expect(membersFullWho(t, noPayer, true, standing)).toBe("limits.members.fullTeam");
+      expect(approveWaitsText(t, noPayer, true, standing)).toBe("limits.members.approveTeam");
+    }
+  });
+
+  test("no payer and no support chat here: ask the agentes.chat team, never chat with us", () => {
+    expect(membersFullWho(t, noPayer, true, null, false)).toBe("limits.members.fullPhoneTeam");
+    expect(approveWaitsText(t, noPayer, true, null, false)).toBe("limits.members.approvePhoneTeam");
   });
 
   test("files: near from 80%, full at the limit; nothing to say without a limit or on the workspace's own bucket", () => {
