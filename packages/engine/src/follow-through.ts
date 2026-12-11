@@ -207,10 +207,15 @@ const wakingReminders = (db: Executor, run: Pick<AgentRun, "orgId" | "agentId" |
     )
     .limit(1);
 
-/** The run passed a message on to the work with `steer_work`, whichever conversation the work reports to. */
+/**
+ * The run passed a message on to the work with `steer_work`, whichever conversation the work reports to. Its call's
+ * result says it did: the call's step is written before the tool's checks run, so a refused one has one too.
+ */
 const steeredBy = (runId: SQL, workId: SQL) =>
-  sql`exists (select 1 from ${agentRunSteps} s where s.run_id = ${runId} and s.kind = 'tool_call'
-    and s.data->>'name' = ${STEER_WORK_TOOL} and s.data->'input'->>'work_id' = ${workId})`;
+  sql`exists (select 1 from ${agentRunSteps} s join ${agentRunSteps} r on r.run_id = s.run_id and r.kind = 'tool_result'
+      and r.data->>'toolUseId' = s.data->>'toolUseId' and r.data->>'isError' is distinct from 'true'
+    where s.run_id = ${runId} and s.kind = 'tool_call'
+      and s.data->>'name' = ${STEER_WORK_TOOL} and s.data->'input'->>'work_id' = ${workId})`;
 
 /**
  * Whatever run set it, the agent comes back to this conversation by itself: a follow-up still to come (the person's,
@@ -330,19 +335,40 @@ export const cancelRunReturns = async (
   );
 
 /**
- * A work ended: the returns still to come that a run set after passing a message on to it (`steer_work`) come now,
- * not at their time. What they waited on is over, and the agent goes back where it said it would.
+ * A work ended and its follow-up (`work_follow_up`) brings the agent back with `asks`, what was passed on to it: a
+ * return still to come that a run set after passing its message on (`steer_work`) is kept by that, so it is done now
+ * rather than waking the agent a second time at its time. The lines it settled.
  */
-export const returnsDueOnWorkEnd = (db: Executor, work: { id: string; orgId: string; agentId: string }) =>
-  db.execute(sql`update ${outbox} o set next_attempt_at = now()
-    from ${messages} m
-    where o.org_id = ${work.orgId}::uuid and o.kind = ${FOLLOW_UP_JOB} and o.status = 'pending'
-      and o.next_attempt_at > now()
-      and m.id = (o.payload->>'messageId')::uuid and m.org_id = o.org_id
-      and m.created_at > ${new Date(Date.now() - RETURN_LIVES_MS).toISOString()}::timestamptz
-      and m.author_agent_id = ${work.agentId}::uuid and m.deleted_at is null
-      and m.meta->'notice'->>'kind' = 'follow_up' and m.meta->'notice'->'refs'->>'state' = 'pending'
-      and ${steeredBy(sql`(m.meta->'notice'->'refs'->>'runId')::uuid`, sql`${work.id}::text`)}`);
+export async function settleSteeredReturns(
+  tx: Executor,
+  work: { id: string; orgId: string; agentId: string; channelId: string },
+  asks: string[],
+) {
+  const runId = sql`(${messages.meta}->'notice'->'refs'->>'runId')::uuid`;
+  const lines = await tx
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, work.orgId),
+        eq(messages.channelId, work.channelId),
+        eq(messages.authorAgentId, work.agentId),
+        isNull(messages.deletedAt),
+        gt(messages.createdAt, new Date(Date.now() - RETURN_LIVES_MS)),
+        sql`${messages.meta}->'notice'->>'kind' = 'follow_up'`,
+        sql`${messages.meta}->'notice'->'refs'->>'state' = 'pending'`,
+        sql`exists (select 1 from ${agentRuns} r where r.id = ${runId} and r.org_id = ${work.orgId}::uuid
+          and r.trigger_message_id = any(${`{${asks.join(",")}}`}::uuid[]))`,
+        steeredBy(runId, sql`${work.id}::text`),
+      ),
+    );
+  const settled: Message[] = [];
+  for (const line of lines) {
+    const row = await settle(tx, { id: line.id, orgId: work.orgId }, "done");
+    if (row) settled.push(row);
+  }
+  return settled;
+}
 
 /** Cancels these lines still pending as the agent's own (`agent:<id>`); how many it canceled. */
 async function cancelOwn(
