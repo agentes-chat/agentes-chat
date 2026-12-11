@@ -14,6 +14,7 @@ import {
   autoModelFor,
   BudgetExceededError,
   createCredential,
+  createOrganization,
   enableModelListing,
   modelInfoFor,
   pickerModels,
@@ -165,4 +166,50 @@ test("another workspace can't run a model only this one's key lists", async () =
   await withOpenAIKey(f, fakeOpenAI().http);
   await pickerModels(f.db, [f.org.id]);
   expect(await modelInfoFor(f.db, "gpt-7-nova", crypto.randomUUID())).toBeUndefined();
+});
+
+test("a model two workspaces' keys list is offered in each: the picker keeps both keys", async () => {
+  f = await setup({ reply: () => ({ chunks: ["ok"] }) });
+  await withOpenAIKey(f, fakeOpenAI().http);
+  const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Other" });
+  await createCredential(f.db, f.keyWrapper, f.owner.id, other.id, {
+    provider: "openai",
+    label: "OpenAI",
+    apiKey: KEY,
+  });
+  try {
+    const keys = await f.db
+      .select({ id: schema.providerCredentials.id })
+      .from(schema.providerCredentials)
+      .where(eq(schema.providerCredentials.provider, "openai"));
+    const nova = (await pickerModels(f.db, [f.org.id, other.id])).find(([id]) => id === "gpt-7-nova")?.[1];
+    expect(nova?.listedBy?.slice().sort()).toEqual(keys.map((k) => k.id).sort());
+  } finally {
+    setEstimatedModels(other.id, {});
+  }
+});
+
+test("a key that can't be opened keeps its last list and waits the hour like any other", async () => {
+  f = await setup({ reply: () => ({ chunks: ["ok"] }) });
+  const openai = fakeOpenAI();
+  await withOpenAIKey(f, openai.http);
+  let opened = 0;
+  enableModelListing({
+    keyWrappers: () => {
+      opened++;
+      return [];
+    },
+    fetch: openai.http,
+  });
+  await pickerModels(f.db, [f.org.id]);
+  const first = opened;
+  await pickerModels(f.db, [f.org.id]);
+  expect(openai.asked).toHaveLength(0);
+  expect(first).toBeGreaterThan(0);
+  expect(opened).toBe(first);
+  const [cred] = await f.db
+    .select()
+    .from(schema.providerCredentials)
+    .where(eq(schema.providerCredentials.provider, "openai"));
+  expect(cred?.options.listed).toMatchObject({ at: expect.any(String), models: [] });
 });

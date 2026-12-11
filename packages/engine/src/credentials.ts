@@ -168,7 +168,12 @@ export async function pickerModels(db: Executor, orgIds: readonly string[] = [])
     await loadEndpointModels(db, orgId);
     await refreshListedModels(db, orgId);
   }
-  const estimated = new Map(orgIds.flatMap((orgId) => estimatedModelsOf(orgId)));
+  // One id listed by several workspaces keeps every workspace's keys, so each picker still offers it.
+  const estimated = new Map<string, ModelInfo>();
+  for (const [id, info] of orgIds.flatMap((orgId) => estimatedModelsOf(orgId))) {
+    const seen = estimated.get(id);
+    estimated.set(id, seen ? { ...info, listedBy: [...(seen.listedBy ?? []), ...(info.listedBy ?? [])] } : info);
+  }
   return [...listedModels(), ...orgIds.flatMap((orgId) => customModelsOf(orgId)), ...estimated];
 }
 

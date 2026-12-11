@@ -96,6 +96,11 @@ test("an estimated model costs its family's dearest catalog rates, else its prov
       prices: { input: 4000, output: 15000, cacheRead: 400, cacheWrite: 5000 },
     },
   });
+  // A family priced by its tier: the tier's dearest rates.
+  const small = Object.values(MODEL_CATALOG).filter((m) => m.provider === "openai" && m.tier === "small");
+  expect(estimatedModelInfo("openai", { id: "gpt-7-mini" })?.prices.output).toBe(
+    Math.max(...small.map((m) => m.prices.output)),
+  );
   // A family the catalog doesn't know: the provider's dearest rates.
   const openai = Object.values(MODEL_CATALOG).filter((m) => m.provider === "openai");
   const info = estimatedModelInfo("openai", { id: "gpt-7-nova" });
