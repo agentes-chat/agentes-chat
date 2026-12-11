@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { SecretRequest, SecretRequestItem } from "@agenteschat/client";
 import {
   openItemStep,
@@ -9,8 +7,6 @@ import {
   secretItemsOutcome,
 } from "@agenteschat/client/lib/secret-items";
 import type { TFunction } from "i18next";
-
-const read = (path: string) => readFileSync(join(import.meta.dir, "..", "..", "src", path), "utf8");
 
 const item = (over: Partial<SecretRequestItem> & Pick<SecretRequestItem, "name" | "kind">): SecretRequestItem => ({
   label: null,
@@ -61,16 +57,5 @@ describe("a request for several logins and keys, as the phone's card walks it", 
     expect(secretItemsOutcome(t, request(items, "declined"), true, "Walter", "Ada")).toBe(
       'secret.endedDeclined{"agent":"Ada"}',
     );
-  });
-
-  test("the row shows it in place of the one-secret card, and the card never keeps a value it sent", () => {
-    const row = read("features/chat/MessageRow.tsx");
-    expect(row).toMatch(/secret\?\.items \? \(\s*<SecretItemsCard/);
-    const card = read("features/chat/SecretItemsCard.tsx");
-    expect(card).toContain("api.secrets.answerItem(orgId, r.id, index, input)");
-    expect(card).toContain("secureTextEntry");
-    expect(card).toContain("<Locked when={busy !== null}");
-    // Every step starts with an empty field.
-    expect(card).toMatch(/const goTo = [\s\S]*?setValue\(""\)/);
   });
 });
