@@ -504,6 +504,9 @@ export function accountRoutes(deps: AppDeps) {
                   description:
                     "The law asks first where this request came from (the EEA, the UK, Switzerland, or a place this server can't tell): with nobody signed in, the apps don't track.",
                 }),
+                scriptUrl: z.string().nullable().openapi({
+                  description: "The web app's extra analytics script (`ANALYTICS_WEB_SCRIPT_URL`). Null: none.",
+                }),
               })
               .nullable()
               .openapi({
@@ -571,6 +574,7 @@ export function accountRoutes(deps: AppDeps) {
             cookiePrefix: analytics.cookiePrefix,
             cookieDomain: analytics.cookieDomain,
             asks: asksFirst(c.req.raw.headers),
+            scriptUrl: analytics.webScriptUrl,
           },
           surface: surfaceOn() !== null,
           localOnly: localOnly(config),

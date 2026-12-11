@@ -115,6 +115,11 @@ to be known there by their e-mail too.
    }
    ```
 
+11. **An extra script, only for people who allow it.** `ANALYTICS_WEB_SCRIPT_URL` (with `ANALYTICS_API_URL`) names a
+    script the web app adds to its page (`apps/web/src/lib/analytics/page-script.ts`), for a signed-in person with
+    analytics on, once they open a workspace's page. When that changes, the page fires `productanalytics` on `window`
+    (`detail.on`). Unset: nothing.
+
 ## Consequences
 
 - An installation picks its collector with env vars alone, with no collector's code in the repository or the apps; a

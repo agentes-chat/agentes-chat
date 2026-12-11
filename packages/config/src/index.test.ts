@@ -367,6 +367,7 @@ describe("loadConfig", () => {
       key: "collector-key",
       cookiePrefix: "site_",
       cookieDomain: ".example.com",
+      webScriptUrl: null,
     });
     expect(redactConfig(on).ANALYTICS_API_KEY).toBe("********");
     expect(productAnalyticsOf(loadConfig({ ...valid, ANALYTICS_API_URL: "https://collector.example" }))).toEqual({
@@ -374,9 +375,24 @@ describe("loadConfig", () => {
       key: null,
       cookiePrefix: "pa_",
       cookieDomain: null,
+      webScriptUrl: null,
     });
     expect(() => loadConfig({ ...valid, ANALYTICS_API_KEY: "collector-key" })).toThrow(/need ANALYTICS_API_URL/);
     expect(() => loadConfig({ ...valid, ANALYTICS_COOKIE_DOMAIN: ".example.com" })).toThrow(/need ANALYTICS_API_URL/);
+    const script = "https://scripts.example/analytics.js";
+    expect(() => loadConfig({ ...valid, ANALYTICS_WEB_SCRIPT_URL: script })).toThrow(/need ANALYTICS_API_URL/);
+    expect(
+      productAnalyticsOf(
+        loadConfig({ ...valid, ANALYTICS_API_URL: "https://collector.example", ANALYTICS_WEB_SCRIPT_URL: script }),
+      )?.webScriptUrl,
+    ).toBe(script);
+    expect(() =>
+      loadConfig({
+        ...valid,
+        ANALYTICS_API_URL: "https://collector.example",
+        ANALYTICS_WEB_SCRIPT_URL: "http://scripts.example/analytics.js",
+      }),
+    ).toThrow(/ANALYTICS_WEB_SCRIPT_URL/);
     expect(() => loadConfig({ ...valid, ANALYTICS_API_URL: "not an address" })).toThrow(/ANALYTICS_API_URL/);
     const collector = { ...valid, ANALYTICS_API_URL: "https://collector.example" };
     expect(() => loadConfig({ ...collector, ANALYTICS_COOKIE_PREFIX: "a b" })).toThrow(/ANALYTICS_COOKIE_PREFIX/);
