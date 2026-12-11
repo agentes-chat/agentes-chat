@@ -308,6 +308,7 @@ export async function setup(
       sql`${schema.agentScopes.agentId} = ${agent.id} and ${schema.agentScopes.scope} in ('sandbox:run', 'browser:use', 'desktop:use', 'issues:write')`,
     );
   await addChannelMember(db, owner.id, org.id, general.id, { agentId: agent.id });
+  await noLead(db, general.id);
 
   const provider: FakeProvider = createFakeProvider(options.reply);
   const openaiProvider: FakeProvider = createFakeProvider(options.reply);
@@ -565,3 +566,10 @@ export async function settleQueued(f: Fixture) {
  */
 export const answerSteering = (f: Fixture, run: AgentRun, hooks: Partial<LiveSteeringHooks> = {}) =>
   listenLiveSteering(f, run, null, { take: async () => [], onRead: () => {}, ...hooks });
+
+/**
+ * Its first agent became the channel's responsible agent (`leadFirstAgent`): tests of the routing rules start from a
+ * channel with none.
+ */
+export const noLead = (db: Database, channelId: string) =>
+  db.update(schema.channels).set({ leadAgentId: null }).where(sql`${schema.channels.id} = ${channelId}`);

@@ -1562,6 +1562,33 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     expect(await route(none, toDev.id)).toMatchObject({ selected: [], reason: "mention_needed" });
   });
 
+  test("with no step to read it, a person still talking with an agent keeps it", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    const before = await say("alguém sabe quando vence o certificado do site?", 50);
+    expect(await route(none, before.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    await byAgent(ada.id, "Vence dia 20. Quer que eu renove?", 40);
+    const next = await say("quero, e o domínio vence quando?", 30);
+    expect((await route(none, next.id)).selected).toEqual([ada.id]);
+    const [decision] = await f.db
+      .select()
+      .from(schema.routingDecisions)
+      .where(eq(schema.routingDecisions.messageId, next.id));
+    expect(decision?.strategy).toBe("rule:follow_up");
+    // An ok still needs an @.
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    const thanks = await say("valeu", 20);
+    expect(await route(none, thanks.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+  });
+
   test("with no step to read the room, the responsible agent's picks stop at the hour's cap, and the decision says so", async () => {
     f = await setup();
     const ada = await withAda();

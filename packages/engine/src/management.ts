@@ -15,6 +15,7 @@ import {
   channelNameFor,
   channelRoleIds,
   dropRoleLeavers,
+  leadFirstAgent,
   managesChannel,
   placesAgentsIn,
   readableChannelIds,
@@ -600,6 +601,7 @@ export async function setAgentChannels(
         .onConflictDoNothing()
         .returning({ id: channelMembers.id });
       if (fresh.length > 0 && c.kind === "channel") await noteJoined(tx, orgId, c.id, actorId);
+      if (fresh.length > 0) await leadFirstAgent(tx, orgId, c.id, agentId);
     }
     for (const c of retuned) {
       await tx
@@ -609,8 +611,8 @@ export async function setAgentChannels(
     }
   });
   caches.channelMembers.deletePrefix(`${orgId}:`);
-  // The rows of the channels it left: their responsible agent may have gone with it.
-  for (const c of removing) caches.channels.delete(`${orgId}:${c.id}`);
+  // The rows of the channels it left or joined: their responsible agent may have changed with it.
+  for (const c of [...removing, ...adding]) caches.channels.delete(`${orgId}:${c.id}`);
   caches.scopes.deletePrefix(`${orgId}:${agentId}:visible`);
   // Each channel's members column follows, as when it is added or taken out from the channel itself.
   const member = (autoReply?: boolean) => ({

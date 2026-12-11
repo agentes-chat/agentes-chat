@@ -1481,10 +1481,15 @@ export async function routeMessage(
   }
   // Nothing could read it: rules in code, for a person's message only.
   if (!result && !byAgent) {
-    // With no step to read it (the month's platform AI used up), a message with words in a conversation with an agent
-    // goes on with it: the agent the person talks with, else in a thread the last agent that spoke there.
+    // With no step to read it (none set up, or the month's platform AI used up), a message with words in a
+    // conversation with an agent goes on with it: the agent the person talks with, else in a thread the last agent
+    // that spoke there. A step that failed instead takes the default pick below.
     const goesOn =
-      platformCapped && !namesPerson && !peopleTalking && !options.forSomeoneElse && /[\p{L}\p{N}]/u.test(saidText)
+      failures.length === 0 &&
+      !namesPerson &&
+      !peopleTalking &&
+      !options.forSomeoneElse &&
+      /[\p{L}\p{N}]/u.test(saidText)
         ? (talkingWith ??
           (message.threadId
             ? (conversation.find((m) => m.authorAgentId && candidateIds.has(m.authorAgentId))?.authorAgentId ?? null)

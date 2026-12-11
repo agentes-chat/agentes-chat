@@ -34,7 +34,7 @@ import {
   standingJudge,
   withJudgeFallback,
 } from "../src";
-import { addMember, type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, noLead, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -573,6 +573,7 @@ describe("the agent a person last talked to", () => {
       const now = Date.now();
       const channel = await createChannel(f.db, f.owner.id, f.org.id, { name: `private-${n}` });
       for (const a of [theo, ada]) await addChannelMember(f.db, f.owner.id, f.org.id, channel.id, { agentId: a.id });
+      await noLead(f.db, channel.id);
       const said: string[] = [];
       const say = async ([author, text, minutesAgo, routedTo, more]: Said) => {
         const m = await insertMessage(f.db, {
@@ -1137,6 +1138,7 @@ describe("a message for the agents always gets one (R5)", () => {
       const channel = await createChannel(f.db, f.owner.id, f.org.id, { name: `engenharia-${n}` });
       await addChannelMember(f.db, f.owner.id, f.org.id, channel.id, { userId: bruno.id });
       for (const a of [caio, ada]) await addChannelMember(f.db, f.owner.id, f.org.id, channel.id, { agentId: a.id });
+      await noLead(f.db, channel.id);
       const say = async ([author, text, minutesAgo, routedTo, strategy]: Line) => {
         const m = await insertMessage(f.db, {
           orgId: f.org.id,

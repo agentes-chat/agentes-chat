@@ -202,3 +202,25 @@ woke the next day to answer a question nobody needed anymore. A handed report sh
   pause near the limit (`usage_pause`), one click from going on, up to a day.
 - **A handed report once.** The report and its copy home (`meta.handedReport`) carry the same run, so the talk's list
   (`exchangeMessages`) drops the copy when the report itself is in it. The web dialog and the phone screen share it.
+
+## Addendum (2026-12-11): a channel's first agent is its responsible agent, and a talk goes on with no step
+
+With no step to read a message (no Jev, no small model, the plan step off, as on a new self-host signed in to AI plans
+only), a channel with two or more agents answered only a reply, the one agent, a follow-up of the person's own message
+and, since 2026-12-05, a lead someone had set. Anything else read "No agent will answer without an @", also right after
+the person had been talking with one of the agents.
+
+- **A talk goes on** (`routeMessage`, `rule:follow_up`): with no step to read it, a person's message with words that
+  names no person, comes while people aren't talking among themselves and isn't for someone else goes to the agent they
+  are talking with, else, in a thread, to the last agent that spoke there. This was the rule past the month's platform
+  AI only; it now holds whenever no step could read the message. A step that tried and failed keeps R5's default pick.
+- **The first agent is the lead** (`leadFirstAgent` in `channels.ts`): a regular channel that gets an agent while it has
+  no lead and no other live agent makes it responsible for the channel, whether the agent is added from the channel
+  (`addChannelMember`, also each agent a new channel is created with, in order) or from its own page
+  (`setAgentChannels`). Not one that answers only when mentioned. People change or clear it as before; a cleared lead
+  stays cleared while other agents join. Existing channels are left as they are (no backfill): a channel with agents
+  and no lead may have been cleared on purpose.
+- **The trade-off:** the lead takes what is said to the room with a step too (2026-11-23 above), so in a new channel a
+  question to every agent that names none gets the first agent's one answer until people clear the lead or set another.
+- "No agent will answer without an @" stays for the rest: people talking among themselves, an ok, a message naming a
+  person, or a channel whose lead was cleared.
