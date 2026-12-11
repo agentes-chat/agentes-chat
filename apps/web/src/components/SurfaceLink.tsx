@@ -167,7 +167,12 @@ export function SurfacePrefRow() {
       </SettingRow>
       {row.kind === "active" && <SurfaceWorkspaceRow link={row.link} surface={surface} data={links.data} />}
       {row.kind === "active" && <SurfaceNudgeRows link={row.link} surface={surface} assistant={assistant} />}
-      <SurfaceLinkDialog open={open !== null} asked={open === "asked"} onClose={() => setOpen(null)} />
+      <SurfaceLinkDialog
+        open={open !== null}
+        asked={open === "asked"}
+        onStartAgain={() => setOpen(1)}
+        onClose={() => setOpen(null)}
+      />
       <Dialog
         open={unlinking !== null}
         onOpenChange={(o) => !o && !remove.isPending && setUnlinking(null)}
@@ -329,15 +334,19 @@ function SurfaceNudgeRows({
  * link with the code typed in), the wait for it to arrive, then the person checks the sender that sent it and
  * confirms. The code answers in the workspace these settings are in. A sender who asked from the surface instead
  * (`asked`, where the request's email opens this with `?link=asked`) lands on the confirm step, which then takes the
- * two digits the chat there shows. Opened from that email after the request ran out, the code step says so first.
+ * two digits the chat there shows. Opened from that email after the request ran out, the code step says so first;
+ * once the person starts again (Não sou eu, or a new code after a refused confirm) it is no longer that request, and
+ * `onStartAgain` drops `asked`.
  */
 export function SurfaceLinkDialog({
   open,
   asked = false,
+  onStartAgain,
   onClose,
 }: {
   open: boolean;
   asked?: boolean;
+  onStartAgain?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -407,6 +416,7 @@ export function SurfaceLinkDialog({
         );
       setFailure(null);
       setSent(false);
+      onStartAgain?.();
       void code.refetch();
     };
     if (!pending) return fresh();

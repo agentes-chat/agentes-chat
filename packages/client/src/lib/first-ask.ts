@@ -7,8 +7,11 @@ import { APP_CLIENTS, type AppClient } from "./app-clients";
  * phone's onboarding.
  */
 
-/** The engine's `FIRST_AGENT_LIMITS` (packages/engine/src/first-agents.ts) the pasted answer is cut to. */
-const LIMITS = { name: 30, role: 40, why: 280, tasks: 4, task: 120, today: 3 } as const;
+/**
+ * The engine's `FIRST_AGENT_LIMITS` (packages/engine/src/first-agents.ts) the pasted answer is cut to; the client can't
+ * import the engine, so apps/server/test/first-agents.test.ts keeps the two equal.
+ */
+export const FIRST_ASK_LIMITS = { name: 30, role: 40, why: 280, tasks: 4, task: 120, today: 3 } as const;
 
 /** Who asks: a team's owner, a member who just joined, or a personal workspace. */
 export type AskVariant = "team" | "member" | "personal";
@@ -52,7 +55,7 @@ export function askPrompt(t: TFunction, variant: AskVariant, org: string, json =
     ? t(`onboarding.ask.prompt.json.${variant}`, { org })
     : t(`onboarding.ask.prompt.${variant}.open`, { org });
   const design = json
-    ? [t("onboarding.ask.prompt.json.cron"), t("onboarding.ask.prompt.json.limits", LIMITS)].reduce(
+    ? [t("onboarding.ask.prompt.json.cron"), t("onboarding.ask.prompt.json.limits", FIRST_ASK_LIMITS)].reduce(
         (a, b) => t("common.joinSentences", { a, b }),
         t("onboarding.ask.prompt.design"),
       )

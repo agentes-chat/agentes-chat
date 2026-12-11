@@ -21,7 +21,7 @@ test("matching, pending, changed and newer-database cases", () => {
   const hash = checkMigrations([{ hash: "x", createdAt: 1 }], known);
   expect(hash).toContain("Migration 0000_init does not match");
   expect(hash).toContain("index 0 (hash: expected a, found x)");
-  expect(hash).toContain("Send a report");
+  expect(hash).toContain("Send a report in the desktop app, or open an issue");
   const date = checkMigrations(
     [
       { hash: "a", createdAt: 1 },

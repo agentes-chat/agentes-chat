@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { FIRST_ASK_LIMITS } from "@agenteschat/client/lib/first-ask";
 import { and, eq, schema, sql } from "@agenteschat/db";
-import { setBillingHold } from "@agenteschat/engine";
+import { FIRST_AGENT_LIMITS, setBillingHold } from "@agenteschat/engine";
 import { callTool, connectApp, mcp } from "./ai-apps";
 import {
   type Browser,
@@ -81,6 +82,11 @@ const api = (b: Browser, orgId: string) => ({
 });
 
 const proposals = () => t.db.select().from(schema.firstAgentProposals);
+
+test("the limits the paste request states are the engine's, which cuts the answer to them", () => {
+  for (const key of Object.keys(FIRST_ASK_LIMITS) as (keyof typeof FIRST_ASK_LIMITS)[])
+    expect<[string, number]>([key, FIRST_ASK_LIMITS[key]]).toEqual([key, FIRST_AGENT_LIMITS[key]]);
+});
 
 describe("reading and pasting", () => {
   test("none yet, then my newest, nulls read as left out; signed out is 401", async () => {
