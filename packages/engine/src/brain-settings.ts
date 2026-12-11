@@ -403,9 +403,14 @@ export function brainModelOptions(
   machine?: { executors?: schema.MachineExecutors | null } | null,
   current?: string | null,
 ): BrainModelOption[] {
-  return modelChoices(kind, machine, current).map((o) =>
-    o.modelId ? { ...o, contextWindow: contextWindowOf(catalogModelOf(o.modelId) ?? o.modelId) } : o,
-  );
+  return modelChoices(kind, machine, current).map((o) => {
+    if (!o.modelId) return o;
+    // A `[1m]` variant thinks with a 1M-token window, not its model's own.
+    const contextWindow = /\[1m\]$/i.test(o.value)
+      ? 1_000_000
+      : contextWindowOf(catalogModelOf(o.modelId) ?? o.modelId);
+    return { ...o, contextWindow };
+  });
 }
 
 function modelChoices(
