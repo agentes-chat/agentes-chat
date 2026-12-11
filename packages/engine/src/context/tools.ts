@@ -365,7 +365,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             minLength: 3,
             maxLength: 120,
             description:
-              "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids, e.g. 'Listar os modelos da API da Acme'. The technical detail goes in how.",
+              "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids, e.g. 'List the Acme API's models'. The technical detail goes in how.",
           },
           key: {
             type: "string",
@@ -1522,7 +1522,7 @@ async function saveForTeam(
  * from any conversation, lands on the same key and replaces or strengthens the old one.
  */
 const PLAIN_TITLE =
-  "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).";
+  "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids (shown first; content holds the detail).";
 const KEY_DESCRIPTION =
   "A short, stable name for what this is about, in English, technical words welcome ('northwind api list models'; for a term, the term itself). The same thing always gets the same key; two different things never share one.";
 
