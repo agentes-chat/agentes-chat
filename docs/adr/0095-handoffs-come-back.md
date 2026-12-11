@@ -230,13 +230,14 @@ the deeper ones (lead to helper) nowhere, each opening only its own exchange.
   thread's root. A line down the chain opens its exchange from the person's conversation
   (`consultationConversation` accepts a consultation whose work reports there). The web and the phone draw the root's
   lines as any message's. The thread's works are read by `agent_works.handed_thread_id` on their own index.
-- **One coordinator per job** (`leadAlreadyOn`). `tell_agent` and `ask_agent` start nothing for an agent that another
-  agent of the job already has an open question or hand-off to: one of the caller's own delegates, at any depth, from
-  any run of the caller's agent in the same conversation and thread, or an agent above the caller in the chain its run
-  answers (a right hand that handed the helper work next to the lead). The caller is told who coordinates it and that
-  nothing was sent, with no promise of a result: what the helper needs goes through that agent, and a question goes
-  to it instead. An agent's @mention handed on as a note (`settleReach`) counts that open row as its delivery. Once
-  the row closes, the agent may be asked again.
+- **One coordinator per job** (`leadAlreadyOn`). `tell_agent` starts nothing for an agent that another agent of the
+  job already handed open work to: one of the caller's own delegates, at any depth, from any run of the caller's agent
+  in the same conversation and thread, or an agent above the caller in the chain its run answers (a right hand that
+  handed the helper work next to the lead). The caller is told who coordinates it and that nothing was sent, with no
+  promise of a result: what the helper needs goes through that agent, or, when that agent is above the caller, in the
+  caller's reply to it. Questions (`ask_agent`) are not held to it: helpers of one lead may ask each other, since a
+  question makes no double work. An agent's @mention handed on as a note (`settleReach`) counts that open hand-off as
+  its delivery. Once the hand-off closes, the agent may be given work again.
 - **The lead finishes first.** A lead that finishes while what it handed on is still out keeps its row open
   (`settleOwed`), so the agent above hears once, when the lead's result is whole. A lead that failed or was stopped
   closes its row at once, and the judge decides as for any failure whether the agent above has a step of its own.

@@ -270,8 +270,6 @@ export function createAskAgentToolSource(
       // no second request on their behalf (ADR 0034 addendum).
       const same = await sameRequestRun(db, ctx, target.id);
       if (same) return same;
-      const lead = await leadAlreadyOn(db, ctx, target.id);
-      if (lead) return throughLead("ask", handle, lead, target.id);
       // This run may itself answer a consultation: the chain goes on from there.
       const chain = [...(await chainOf(db, ctx)), ctx.agentId];
       if (chain.includes(target.id)) {
@@ -437,7 +435,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
       const same = await sameRequestRun(db, ctx, target.id);
       if (same) return same;
       const lead = await leadAlreadyOn(db, ctx, target.id);
-      if (lead) return throughLead("tell", handle, lead, target.id);
+      if (lead) return throughLead(handle, lead, target.id);
       const atLimit = await refusedAtLimit(db, reached.run, target.id);
       if (atLimit) return atLimit;
       let waitsForRoom = false;
@@ -736,17 +734,18 @@ async function mentionNoteOpen(db: Executor, ctx: Pick<ToolContext, "orgId" | "r
 }
 
 /**
- * One coordinator per job: the agent that already brought `targetAgentId` into this conversation's job, with an open
- * question or hand-off to it. Either one of the caller's own delegates (at any depth), from any run of the caller's
- * agent in this channel and thread, so a later turn woken by a result counts too; or an agent above the caller in the
- * chain this run answers (it handed that agent work next to the caller's). Null when none.
+ * One coordinator per job: the agent that already handed `targetAgentId` work in this conversation's job, still open.
+ * Either one of the caller's own delegates (at any depth), from any run of the caller's agent in this channel and
+ * thread, so a later turn woken by a result counts too; or an agent above the caller in the chain this run answers
+ * (`above`: it handed that agent work next to the caller's). Only work counts: questions between helpers of one lead
+ * make no double work. Null when none.
  */
 export async function leadAlreadyOn(
   db: Executor,
   ctx: Pick<ToolContext, "orgId" | "agentId" | "runId" | "channelId" | "threadRootId">,
   targetAgentId: string,
-): Promise<{ id: string; handle: string } | null> {
-  const [row] = rowsOf<{ id: string; handle: string }>(
+): Promise<{ id: string; handle: string; above: boolean } | null> {
+  const [row] = rowsOf<{ id: string; handle: string; above: boolean }>(
     await db.execute(sql`with recursive delegates(run_id, depth) as (
         select c.target_run_id, 1 from ${agentConsultations} c
         join ${agentRuns} r on r.id = c.asker_run_id
@@ -766,10 +765,10 @@ export async function leadAlreadyOn(
         join above u on c.target_run_id = u.run_id
         where c.org_id = ${ctx.orgId}::uuid and u.depth < ${MAX_HANDOFF_LINKS}
       )
-      select c.id, a.handle from ${agentConsultations} c
+      select c.id, a.handle, c.asker_run_id in (select run_id from above) as above from ${agentConsultations} c
       join ${agents} a on a.id = c.asker_agent_id
       where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_agent_id = ${targetAgentId}::uuid
-        and c.asker_agent_id <> ${ctx.agentId}::uuid
+        and c.kind = 'note' and c.asker_agent_id <> ${ctx.agentId}::uuid
         and (c.asker_run_id in (select run_id from delegates) or c.asker_run_id in (select run_id from above))
         and not ${headsUpSql(sql`c`)}
       limit 1`),
@@ -778,14 +777,16 @@ export async function leadAlreadyOn(
 }
 
 /**
- * What `tell_agent` and `ask_agent` answer when another agent of the job already brought that agent in
- * (`leadAlreadyOn`): nothing starts, and no result is promised, since what comes of it goes to whoever brought it in.
+ * What `tell_agent` answers when another agent of the job already handed that agent work (`leadAlreadyOn`): nothing
+ * starts, and no result is promised, since what comes of it goes to whoever handed it. A lead above the caller hears
+ * the caller's reply, so that is where the need goes.
  */
-const throughLead = (tool: "ask" | "tell", handle: string, lead: { handle: string }, agentId: string): ToolOutput => ({
-  content:
-    tool === "ask"
-      ? `@${handle} is already on this job through @${lead.handle}, which coordinates it, so nothing was asked. Ask @${lead.handle} instead, or go on without it.`
-      : `@${handle} is already on this job through @${lead.handle}, which coordinates it: one agent leads a job, so nothing was sent. What @${handle} needs from you goes through @${lead.handle}. Carry on with your own part.`,
+const throughLead = (handle: string, lead: { handle: string; above: boolean }, agentId: string): ToolOutput => ({
+  content: `@${handle} is already on this job through @${lead.handle}, which coordinates it: one agent leads a job, so nothing was sent. ${
+    lead.above
+      ? `Say what you need from @${handle} in your reply to @${lead.handle}.`
+      : `What @${handle} needs from you goes through @${lead.handle}.`
+  } Carry on with your own part.`,
   data: { agentNote: { duplicate: true, agentId, through: lead.handle } },
 });
 

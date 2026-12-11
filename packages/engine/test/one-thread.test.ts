@@ -162,26 +162,25 @@ describe("one subject, one thread: a turn that hands work on goes on under the m
 });
 
 describe("one coordinator per job", () => {
-  for (const tool of ["tell_agent", "ask_agent"] as const)
-    test(`${tool} to an agent a delegate already brought in starts nothing and names the lead`, async () => {
-      f = await setup({ askAgent: true });
-      const { dev, mila } = await chain();
-      const before = (await consultations()).length;
-      const out = await call(
-        dev,
-        tool,
-        tool === "tell_agent"
-          ? { agent: "@mila", message: "Write the pricing copy." }
-          : { agent: "@mila", question: "What copy goes on the pricing page?" },
-      );
-      expect(out?.content).toBe(
-        tool === "tell_agent"
-          ? "@mila is already on this job through @atlas, which coordinates it: one agent leads a job, so nothing was sent. What @mila needs from you goes through @atlas. Carry on with your own part."
-          : "@mila is already on this job through @atlas, which coordinates it, so nothing was asked. Ask @atlas instead, or go on without it.",
-      );
-      expect(out?.data).toMatchObject({ agentNote: { duplicate: true, agentId: mila.id, through: "atlas" } });
-      expect(await consultations()).toHaveLength(before);
-    });
+  test("tell_agent to an agent a delegate already brought in starts nothing and names the lead", async () => {
+    f = await setup({ askAgent: true });
+    const { dev, mila } = await chain();
+    const before = (await consultations()).length;
+    const out = await tell(dev, "@mila", "Write the pricing copy.");
+    expect(out?.content).toBe(
+      "@mila is already on this job through @atlas, which coordinates it: one agent leads a job, so nothing was sent. What @mila needs from you goes through @atlas. Carry on with your own part.",
+    );
+    expect(out?.data).toMatchObject({ agentNote: { duplicate: true, agentId: mila.id, through: "atlas" } });
+    expect(await consultations()).toHaveLength(before);
+  });
+
+  test("a question to that agent still goes: questions make no double work", async () => {
+    f = await setup({ askAgent: true });
+    const { dev, mila } = await chain();
+    const out = await call(dev, "ask_agent", { agent: "@mila", question: "What copy goes on the pricing page?" });
+    expect(out?.content).not.toContain("already on this job");
+    expect((await consultations()).filter((c) => c.targetAgentId === mila.id && c.kind === "question")).toHaveLength(1);
+  });
 
   test("the lead may not hand work to an agent the one above it already handed work to", async () => {
     f = await setup({ askAgent: true });
@@ -194,6 +193,8 @@ describe("one coordinator per job", () => {
     const toAtlas = (await consultations()).find((c) => c.targetAgentId === atlas.id);
     const before = (await consultations()).length;
     const out = await tell(await runOf(toAtlas?.targetRunId), "@mila", "Write the copy for the pricing page.");
+    // Dev hears Atlas's reply, so that is where Atlas's need goes.
+    expect(out?.content).toContain("Say what you need from @mila in your reply to @dev.");
     expect(out?.data).toMatchObject({ agentNote: { duplicate: true, agentId: mila.id, through: "dev" } });
     expect(await consultations()).toHaveLength(before);
   });
