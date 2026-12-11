@@ -390,7 +390,7 @@ export function createApp(options: AppOptions) {
   const app = new OpenAPIHono();
   app.onError((error, c) => {
     // A typed-in address refused for being on a private network says so in the log too: a self-hoster who meant
-    // to reach it sees which host and which settings allow it (ADR 0210).
+    // to reach it sees which host and which settings allow it (ADR 0294).
     if (error instanceof ValidationError && error.code === "url.internal") {
       log.warn("outbound address refused: private network", {
         host: error.params?.host,

@@ -140,7 +140,7 @@ const loopbackListed = (address: string, host: string) =>
 
 /**
  * The networks a self-hosted server's operator lets typed-in addresses reach (`OUTBOUND_ALLOW_HOSTS`,
- * `OUTBOUND_ALLOW_CIDRS`, ADR 0210): a Tailscale tailnet, a LAN. Set once at boot; called with nothing, it clears
+ * `OUTBOUND_ALLOW_CIDRS`, ADR 0294): a Tailscale tailnet, a LAN. Set once at boot; called with nothing, it clears
  * both. Hosts are names (`nas.example.com`) or suffixes (`*.tail1234.ts.net`); ranges are CIDRs or single addresses.
  * Throws on an entry that isn't one (the config refuses those first).
  */
@@ -209,7 +209,7 @@ const httpNotListed = (host: string) =>
   );
 
 /**
- * What a check lets through past the defaults. `localMcp`: the address of a custom MCP server (ADR 0210, MCP
+ * What a check lets through past the defaults. `localMcp`: the address of a custom MCP server (ADR 0294, MCP
  * addendum): on hosts and ranges the operator listed, http:// too, and loopback listed literally. An http:// address
  * still never reaches a public host, where what it carries (a key, a token) would cross the internet in clear text.
  */

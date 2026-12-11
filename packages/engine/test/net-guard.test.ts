@@ -257,7 +257,7 @@ test("outboundFetch is the plain fetch where the operator lets workspaces reach 
 
 /**
  * A self-hosted server on a private network (a Tailscale tailnet, a LAN) reaches the servers its operator names in
- * `OUTBOUND_ALLOW_HOSTS` / `OUTBOUND_ALLOW_CIDRS` (ADR 0210); loopback and metadata addresses stay out regardless.
+ * `OUTBOUND_ALLOW_HOSTS` / `OUTBOUND_ALLOW_CIDRS` (ADR 0294); loopback and metadata addresses stay out regardless.
  */
 const tailnet = async () => ["100.101.102.103"];
 

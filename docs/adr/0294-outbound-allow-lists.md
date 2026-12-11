@@ -1,7 +1,9 @@
-# 0210. Private networks a self-hosted server may reach: allow-lists
+# 0294. Private networks a self-hosted server may reach: allow-lists
 
 - Status: Accepted
 - Date: 2026-11-20
+- Numbered 0210 until 2026-12-09: it reached main three hours after ADR 0210 (agents in the Dynamic Island), which
+  kept the number
 - Extends: ADR 0019 (`outboundFetch` and the private switch), ADR 0144 (`publicHttpsFetch`), ADR 0146
   (`MODEL_ENDPOINTS_PRIVATE`, `allowsPrivateEndpoints`)
 - Code: `packages/engine/src/net-guard.ts` (`allowOutbound`, `refusedAddress`, `alwaysBlocked`,

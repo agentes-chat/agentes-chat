@@ -218,6 +218,9 @@ jobs:
           cat "$RUNNER_TEMP/ui-counters.txt"
           { echo '```'; cat "$RUNNER_TEMP/ui-counters.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      - name: ADR check's own test
+        if: success() || failure()
+        run: bun test scripts/check-adrs.test.ts
       - name: Dependency licenses (no GPL, AGPL, source-available or unlicensed packages)
         if: success() || failure()
         run: |
@@ -606,6 +609,11 @@ jobs:
       - name: Boundaries (no cloud/ or ee/ imports, no internal notes in public files)
         if: success() || failure()
         run: bun run check:boundaries
+      # Branches opened together each take "the next" ADR number; this is where both merge. Its own test runs in the
+      # check job: `bun test` loads the web's DOM preload, which needs the packages this job doesn't install.
+      - name: ADR numbers and index (one number and one row each)
+        if: success() || failure()
+        run: bun run check:adrs
 
   # System mode's isolation on real kernels, as root (apps/server/test/runner/isolation.root.test.ts): real
   # agent users, slices, the loopback table and the bind policy, then what each agent reaches, with real Gradle,

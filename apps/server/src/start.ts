@@ -457,7 +457,7 @@ async function boot(
   // ADR 0237: people's computers lend their internet to this server's own computer and its reads of web pages, except
   // where a provisioner makes the workspaces' computers (the Cloud), which borrow alone.
   setServerLending(config.MACHINE_PROVISIONING !== "external");
-  // The private hosts and ranges the operator named pass every guard for typed addresses (ADR 0210). agentes.chat
+  // The private hosts and ranges the operator named pass every guard for typed addresses (ADR 0294). agentes.chat
   // Cloud never lets a workspace reach a private network, whatever is set.
   const outboundLists = { hosts: config.OUTBOUND_ALLOW_HOSTS, cidrs: config.OUTBOUND_ALLOW_CIDRS };
   if (!isAgentesCloud(config.PUBLIC_URL)) allowOutbound(outboundLists);
@@ -1088,7 +1088,7 @@ function mailAdapters(
       })
     : null;
   // A mail server named by a person never resolves to our network (private, loopback, metadata), unless the
-  // operator allowed that host or range (ADR 0210): the same check as when the account was saved.
+  // operator allowed that host or range (ADR 0294): the same check as when the account was saved.
   const checkHost = async (host: string) => {
     const checked = await publicHostAddress(host);
     if (!checked.ok) throw new Error(checked.reason === "blocked" ? "blocked host" : `no address for ${host}`);

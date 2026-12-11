@@ -63,7 +63,7 @@ can't push.
 
 An address a person types (a GitLab of their own, a git server) is checked as every typed address is
 (`assertPublicHttpsUrl`) and fetched through the guard that keeps private networks out (`outboundFetch`), unless the
-operator allowed them (ADR 0210).
+operator allowed them (ADR 0294).
 
 ### 3. How a repository is named
 

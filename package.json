@@ -14,6 +14,7 @@
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
+    "check:adrs": "bun scripts/check-adrs.ts",
     "check:boundaries": "bun scripts/check-boundaries.ts",
     "check:licenses": "bun scripts/check-licenses.ts",
     "check:migrations": "bun scripts/check-migrations.ts",
