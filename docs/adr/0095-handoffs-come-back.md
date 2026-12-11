@@ -202,3 +202,32 @@ woke the next day to answer a question nobody needed anymore. A handed report sh
   pause near the limit (`usage_pause`), one click from going on, up to a day.
 - **A handed report once.** The report and its copy home (`meta.handedReport`) carry the same run, so the talk's list
   (`exchangeMessages`) drops the copy when the report itself is in it. The web dialog and the phone screen share it.
+
+## Addendum (2026-12-11): one subject, one thread, one coordinator
+
+A small request to the right hand became seven hand-offs: it handed steps straight to the helpers of an agent that
+leads a team while that lead coordinated the same helpers, and the person's conversation showed one line per pair,
+the deeper ones (lead to helper) nowhere, each opening only its own exchange.
+
+- **A turn that hands work on goes on in a thread** (`moveHandOffTurnToThread`, `works.ts`). A run asked at the top
+  of a person's channel or DM (not an agents' DM, not long work, not a routine's background run) that calls
+  `tell_agent` (not a heads-up) or `ask_agent` sets its own `reply_in_thread`, so the rest of its turn lands under the
+  message that asked, its live row moves there (`agent.idle` where it was, `agent.thinking` in the thread, `run.moved`
+  read by `adoptWork`), and `consultationOrigin` returns that message as the chain's thread: every delegate's
+  updates, questions, cards and report, at any depth, land in it, and so do the later turns woken by what comes back
+  (`placeAfter`, ADR 0214). A reply that hands nothing on stays where it was asked. Words posted before the hand-off
+  stay where they were.
+- **The thread shows the whole chain.** Listing a thread (`listMessages` with `threadId`) puts every work handed into
+  it (`agent_works.handed_thread_id`), at any depth, on its root in start order, each with its real asker ("CTO ⇄
+  Developer"); the main timeline draws a work's line only under a message in the thread it reports to or that
+  thread's root. A line down the chain opens its exchange from the person's conversation
+  (`consultationConversation` accepts a consultation whose work reports there). The web and the phone draw the root's
+  lines as any message's.
+- **One coordinator per job** (`leadAlreadyOn`). `tell_agent` and `ask_agent` start nothing for an agent that one of
+  the caller's own delegates, at any depth, already has an open question or hand-off to, from any run of the caller's
+  agent in the same conversation and thread: the caller is told "@developer is already on this through @cto; its
+  result reaches you." Once that row closes, the agent may be asked again.
+- **The lead finishes first** (`senderGoesOn`). When the results that came back include a delegate whose run still
+  waits on what it handed on, the agent above it is not woken: the lead's own result follows.
+- **The right hand's prompt** says to hand work for an agent that leads others to that agent once and let it bring in
+  its team, never to hand work to its helpers itself.

@@ -67,7 +67,7 @@ import { noAgentText } from "./team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { untrustedBlock } from "./untrusted";
 import { USAGE_WAIT_CODES } from "./usage-pause";
-import { handOverWork } from "./works";
+import { handOverWork, moveHandOffTurnToThread } from "./works";
 import { inWorkspaceWords } from "./workspace-mode";
 
 const {
@@ -270,6 +270,8 @@ export function createAskAgentToolSource(
       // no second request on their behalf (ADR 0034 addendum).
       const same = await sameRequestRun(db, ctx, target.id);
       if (same) return same;
+      const lead = await leadAlreadyOn(db, ctx, target.id);
+      if (lead) return throughLead(handle, lead, target.id);
       // This run may itself answer a consultation: the chain goes on from there.
       const chain = [...(await chainOf(db, ctx)), ctx.agentId];
       if (chain.includes(target.id)) {
@@ -283,6 +285,7 @@ export function createAskAgentToolSource(
       // The answering run is one more that agents start on their own (ADR 0089).
       const atLimit = await refusedAtLimit(db, reached.run, target.id);
       if (atLimit) return atLimit;
+      if (await moveHandOffTurnToThread({ db, pubsub: deps.pubsub }, ctx)) ctx.replyInThread = true;
 
       const waitId = `${ASYNC_WAIT}${Bun.randomUUIDv7()}`;
       const consultationId = Bun.randomUUIDv7();
@@ -433,6 +436,8 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
       // The person already asked that agent here: no second request on their behalf (ADR 0034 addendum).
       const same = await sameRequestRun(db, ctx, target.id);
       if (same) return same;
+      const lead = await leadAlreadyOn(db, ctx, target.id);
+      if (lead) return throughLead(handle, lead, target.id);
       const atLimit = await refusedAtLimit(db, reached.run, target.id);
       if (atLimit) return atLimit;
       let waitsForRoom = false;
@@ -441,6 +446,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
       const headsUp = input.heads_up === true || copy;
       // Nobody asked for it directly: the note meets the brakes on unrequested work before it wakes anyone (ADR 0131).
       const braked = !headsUp && (await runAuthorityById(db, ctx.orgId, ctx.runId)).kind !== "person";
+      if (!headsUp && (await moveHandOffTurnToThread({ db, pubsub: deps.pubsub }, ctx))) ctx.replyInThread = true;
       const sent = await sendNote(db, {
         orgId: ctx.orgId,
         agentId: ctx.agentId,
@@ -511,7 +517,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         : here && isAgentOnlyDm(here)
           ? `Handed to @${handle}. Your answer goes back once @${handle} is done, together with what came of it: do your own part now, then end your turn saying what you handed on. If what comes back needs a step from you (a fix, another check, putting the parts together), you are woken here to take it first.`
           : handedWork
-            ? `Handed to @${handle}; it's on it. The people here follow its progress, its questions and its result from @${handle} itself, under your reply: you are not woken to relay what comes of it, only when a step of your own waits on it (checking or approving it, passing it on to another agent, publishing). Tell the people in a line who has it, without promising a time or to report back, and don't offer a check or a step they didn't ask for; then do your own part or end your turn.`
+            ? `Handed to @${handle}; it's on it. The people here follow its progress, its questions and its result from @${handle} itself, in this thread: you are not woken to relay what comes of it, only when a step of your own waits on it (checking or approving it, passing it on to another agent, publishing). Tell the people in a line who has it, without promising a time or to report back, and don't offer a check or a step they didn't ask for; then do your own part or end your turn.`
             : `Handed to @${handle}; it's on it, and the people here can see that. What comes of it reaches you here by itself once everything you handed off this turn is back. Tell the people in a line who has it, without promising a time, then do your own part or end your turn.`;
       const [row] = waitsForRoom
         ? []
@@ -727,6 +733,46 @@ async function mentionNoteOpen(db: Executor, ctx: Pick<ToolContext, "orgId" | "r
     .limit(1);
   return row ?? null;
 }
+
+/**
+ * One coordinator per job: the agent that already brought `targetAgentId` into this conversation's job, when one of
+ * the caller's own delegates (at any depth) has an open question or hand-off to it. Its runs here are every run of
+ * the caller's agent in this channel and thread, so a later turn woken by a result counts too. Null when none.
+ */
+async function leadAlreadyOn(
+  db: Executor,
+  ctx: Pick<ToolContext, "orgId" | "agentId" | "channelId" | "threadRootId">,
+  targetAgentId: string,
+): Promise<string | null> {
+  const [row] = rowsOf<{ handle: string }>(
+    await db.execute(sql`with recursive delegates(run_id, depth) as (
+        select c.target_run_id, 1 from ${agentConsultations} c
+        join ${agentRuns} r on r.id = c.asker_run_id
+        where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_run_id is not null
+          and r.org_id = ${ctx.orgId}::uuid and r.agent_id = ${ctx.agentId}::uuid
+          and r.channel_id = ${ctx.channelId}::uuid and r.thread_root_id = ${ctx.threadRootId}::uuid
+        union
+        select c.target_run_id, d.depth + 1 from ${agentConsultations} c
+        join delegates d on c.asker_run_id = d.run_id
+        where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_run_id is not null
+          and d.depth < ${MAX_HANDOFF_LINKS}
+      )
+      select a.handle from ${agentConsultations} c
+      join ${agents} a on a.id = c.asker_agent_id
+      where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_agent_id = ${targetAgentId}::uuid
+        and c.asker_agent_id <> ${ctx.agentId}::uuid
+        and c.asker_run_id in (select run_id from delegates)
+        and not ${headsUpSql(sql`c`)}
+      limit 1`),
+  );
+  return row?.handle ?? null;
+}
+
+/** What `tell_agent` and `ask_agent` answer when a delegate already brought that agent in (`leadAlreadyOn`). */
+const throughLead = (handle: string, lead: string, agentId: string): ToolOutput => ({
+  content: `@${handle} is already on this through @${lead}; its result reaches you. Carry on.`,
+  data: { agentNote: { duplicate: true, agentId, through: lead } },
+});
 
 /** The agents already in the chain of consultations a run answers, for a note sent from outside a tool call. */
 export const chainOfRun = (db: Executor, orgId: string, runId: string) => chainOf(db, { orgId, runId });
@@ -1795,6 +1841,9 @@ async function senderGoesOn(deps: Deps, asker: AgentRun, rows: AgentConsultation
   );
   if (rows.some((r) => !home.has(r.id))) return false;
   if (asker.status === "queued" || asker.status === "running") return true;
+  // A lead still waiting on what it handed on finishes first: its own result comes after.
+  for (const r of rows)
+    if (r.targetRunId && (await sentOpen(deps.db, { id: r.targetRunId, orgId: r.orgId }))) return false;
   // Read from the database, not this process's sealed runs: the sender's run ended, maybe in another process or
   // before a restart, and a confidential thread's words never reach the judge (ADR 0190).
   if (await threadIsConfidential(deps.db, asker.orgId, asker.threadRootId)) return false;
@@ -2498,6 +2547,9 @@ export async function consultationConversation(
         // answer gets it as a `consult_reply` notice in the conversation that woke it, which links to this.
         or(
           askedHere,
+          // Work handed on down a chain that reports here (`handOverWork`): its asker ran in an agents' DM.
+          sql`exists (select 1 from ${agentWorks} w where w.org_id = ${orgId}::uuid
+            and w.consultation_id = ${agentConsultations.id} and w.channel_id = ${channelId}::uuid)`,
           sql`exists (select 1 from ${messages} m where m.org_id = ${orgId}::uuid and m.channel_id = ${channelId}::uuid
             and m.created_at >= ${agentConsultations.createdAt} and m.deleted_at is null
             and m.meta->'notice'->>'kind' = 'consult_reply'
