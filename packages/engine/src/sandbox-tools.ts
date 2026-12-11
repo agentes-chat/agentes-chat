@@ -37,7 +37,6 @@ import {
   getArtifact,
   storedFileOfArtifact,
   tableToCsv,
-  updateArtifact,
 } from "./artifacts";
 import { recordAudit } from "./audit";
 import { fedByRoutine, runAuthorityById } from "./authority";
@@ -52,7 +51,8 @@ import { openForModel } from "./file-reader";
 import { syntaxError } from "./file-syntax";
 import { clockOf, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
-import { createTableSpreadsheet } from "./live/create";
+import { saveTable, saveVersion } from "./live/create";
+import type { LiveDocs } from "./live/docs";
 import { fullMachinePath, pathInOwnFolder, requestFolderAccess } from "./machine-access";
 import {
   HOLD_MAX_MS,
@@ -725,6 +725,8 @@ export function createSandboxToolSource(
     pubsub?: PubSub;
     /** The Vault (ADR 0144): `run_code` takes saved keys (`keys`) for one command. Without it, no `keys`. */
     vault?: VaultDeps;
+    /** Live files' documents: a CSV exported again to the spreadsheet it made becomes its cells. None: refused. */
+    live?: LiveDocs;
   },
 ): ToolSource {
   /**
@@ -798,7 +800,7 @@ export function createSandboxToolSource(
   };
   /**
    * Text from the computer as a native Drive file: a new one, or a new version of `artifactId`. A new CSV is a live
-   * spreadsheet; a new version of an old table stays a table.
+   * spreadsheet, and a CSV sent to a spreadsheet becomes its cells; a new version of an old table stays a table.
    */
   const saveNative = (
     ctx: ToolContext,
@@ -809,7 +811,7 @@ export function createSandboxToolSource(
   ) => {
     const actor = actorOf(ctx);
     if (artifactId)
-      return updateArtifact(deps.artifacts, actor, ctx.orgId, artifactId, {
+      return saveVersion(deps.artifacts, deps.live, actor, ctx.orgId, artifactId, {
         content,
         note: str(input.note) || `Atualizado a partir de ${path}`,
         title: str(input.title) || str(input.name) || undefined,
@@ -817,7 +819,7 @@ export function createSandboxToolSource(
     const title = str(input.title) || str(input.name) || path.split("/").at(-1) || path;
     const table = content as { kind?: unknown; columns: string[]; rows: string[][] };
     return table.kind === "table"
-      ? createTableSpreadsheet(deps.artifacts, actor, ctx.orgId, { title, columns: table.columns, rows: table.rows })
+      ? saveTable(deps.artifacts, actor, ctx.orgId, { title, columns: table.columns, rows: table.rows })
       : createArtifact(deps.artifacts, actor, ctx.orgId, { title, content });
   };
   /**

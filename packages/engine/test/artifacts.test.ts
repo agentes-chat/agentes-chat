@@ -11,6 +11,7 @@ import {
   createChannel,
   deleteArtifact,
   drainOutbox,
+  exportLive,
   ForbiddenError,
   getArtifact,
   grantScopes,
@@ -28,6 +29,7 @@ import {
   ValidationError,
   validateContent,
 } from "../src";
+import { saveTable } from "../src/live/create";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -35,6 +37,7 @@ afterEach(async () => {
   // Some tests don't set up a database: close each one once.
   const current = f;
   f = undefined as unknown as Fixture;
+  await current?.live?.stop();
   await current?.close();
 });
 
@@ -93,8 +96,8 @@ const post = (body: string, channelId?: string) =>
 const person = (userId: string) => ({ type: "person" as const, userId });
 
 describe("artifacts made by agents", () => {
-  test("an agent's table is a live spreadsheet, in the channel it was asked in", async () => {
-    f = await setup({ artifactTools: true, reply: driveAgent() });
+  test("an agent's table is a live spreadsheet, in the channel it was asked in, and a new table is its version 2", async () => {
+    f = await setup({ artifactTools: true, live: true, reply: driveAgent() });
     await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
     const events = f.listen(f.general.id);
     await post("@dev faz um relatório de março");
@@ -108,6 +111,31 @@ describe("artifacts made by agents", () => {
     expect(reply?.meta.artifacts).toEqual([{ id: created?.id, version: 1, title: "Relatório de março" }]);
     await Bun.sleep(5);
     expect(events.some((e) => e.type === "artifact.created")).toBe(true);
+
+    // update_artifact with columns and rows: the same file, its cells the new table, as version 2.
+    await post("@dev corrige o relatório, vendas foram 12");
+    await drainOutbox(f.db, f.handlers);
+    const files = await f.db.select().from(schema.artifacts);
+    expect(files).toMatchObject([{ id: created?.id, kind: "spreadsheet", currentVersion: 2 }]);
+    const live = f.live as NonNullable<Fixture["live"]>;
+    const csv = await exportLive({ ...f.artifactDeps, live }, person(f.owner.id), f.org.id, created?.id ?? "", "csv");
+    expect(new TextDecoder().decode(csv.body)).toBe("Mês,Vendas\r\nMarço,12\r\n");
+  });
+
+  test("a table with more cells than a spreadsheet holds is saved as a plain table", async () => {
+    f = await setup();
+    const agent = { type: "agent" as const, agentId: f.agent.id, channelId: f.general.id };
+    const columns = Array.from({ length: 31 }, (_, i) => `c${i}`);
+    const rows = Array.from({ length: 10_000 }, () => columns.map(() => "1"));
+    expect(await saveTable(f.artifactDeps, agent, f.org.id, { title: "Grande", columns, rows })).toMatchObject({
+      kind: "table",
+    });
+    const small = await saveTable(f.artifactDeps, agent, f.org.id, {
+      title: "Pequena",
+      columns,
+      rows: rows.slice(0, 2),
+    });
+    expect(small.kind).toBe("spreadsheet");
   });
 
   test("an agent updates an old table to v2, and a person downloads it", async () => {
