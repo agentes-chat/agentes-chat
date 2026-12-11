@@ -41,9 +41,12 @@ export function matchesMailFilter(filter: MailFilter, m: MailSummary) {
   return true;
 }
 
-interface QueuedMail {
+export interface QueuedMail {
   id: string;
+  threadId?: string;
   from: string;
+  /** The sender's address, lowercase, when the provider verified it (`MailSummary.fromVerified`). */
+  verifiedFrom?: string;
   subject: string;
   date: string;
   snippet: string;
@@ -109,7 +112,9 @@ export async function ingestMail(
     .map(
       (m): QueuedMail => ({
         id: oneLine(m.id, 200),
+        ...(m.threadId ? { threadId: oneLine(m.threadId, 200) } : {}),
         from: oneLine(formatAddress(m.from), 120),
+        ...(m.fromVerified && m.from ? { verifiedFrom: m.from.address.toLowerCase() } : {}),
         subject: oneLine(m.subject, 150),
         date: m.date,
         snippet: oneLine(m.snippet, 200),

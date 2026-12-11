@@ -58,7 +58,22 @@ interface EventDef {
    * (`RoutineBrief.inbound`). Absent: anyone outside may have written it, as anyone may send an email.
    */
   internal?: true;
+  /** What one call is about, as the provider verified it (`InboundItem`); absent: nothing verified. */
+  subject?(payload: unknown): InboundItem | null;
 }
+
+/**
+ * One item outside text brought (an email, a message): the ids of the item itself, where it sits, and its sender's
+ * address or id when the provider verified who sent it (`RoutineBrief.about`).
+ */
+export interface InboundItem {
+  ids: string[];
+  within?: string[];
+  sender?: string | null;
+}
+
+/** MillionSend's verdict that a sender passed authentication (`screening.sender_trust`). */
+const MILLIONSEND_UNVERIFIED = new Set(["unauthenticated", "failed"]);
 
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 
@@ -115,8 +130,32 @@ const EVENTS: Record<ConnectorEventId, EventDef> = {
       const email = record(data?.email) ?? {};
       return emailPasses({ ...email, subject: email.subject ?? record(data?.thread)?.subject }, filter);
     },
+    subject(payload) {
+      const data = record(record(payload)?.data);
+      const email = record(data?.email);
+      if (!data || !email) return null;
+      const text = (v: unknown) => (typeof v === "string" && v ? [v] : []);
+      const trust = record(email.screening)?.sender_trust;
+      const verified = typeof trust === "string" && !MILLIONSEND_UNVERIFIED.has(trust);
+      return {
+        ids: [...text(email.id), ...text(data.email_id), ...text(data.thread_id)],
+        within: text(data.inbox_id),
+        sender: verified ? (parseAddressList(email.from)[0]?.address.toLowerCase() ?? null) : null,
+      };
+    },
   },
 };
+
+/** What a connector event's call is about (`EventDef.subject`), from its JSON body; null when nothing is verified. */
+export function connectorSubject(source: unknown, body: string): InboundItem | null {
+  const def = sourceOf(source) && EVENTS[(source as ConnectorTriggerSource).event];
+  if (!def?.subject) return null;
+  try {
+    return def.subject(JSON.parse(body));
+  } catch {
+    return null;
+  }
+}
 
 /** The events a connection's service has as routine triggers (none for most). */
 export const connectorEventsOf = (serverUrl: string): ConnectorEventId[] => {

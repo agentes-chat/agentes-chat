@@ -45,10 +45,8 @@ import {
   type ConnectorTriggerSource,
   checkConnectorTrigger,
   connectorNotYours,
-  inboundSource,
   isConnectorEvent,
   normalizeConnectorFilter,
-  sourceOf,
   syncConnectorTrigger,
 } from "./connector-triggers";
 import { type ContextDeps, schedulesOf } from "./context/summaries";
@@ -112,6 +110,7 @@ import {
   routineHookKeys,
   WEBHOOK_EVENT,
 } from "./routine-hooks";
+import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
 import { pauseRoutine, personCanPost, type RoutinePausedReason } from "./routine-state";
@@ -2700,14 +2699,9 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           .from(schema.routineHooks)
           .where(eq(schema.routineHooks.routineId, routine.id))
       : [];
-  // An email its mailbox received or a connector's event: outside text, and the mailbox or connection it came through,
-  // the one source its job reads.
-  const inboundVia =
-    run.event?.type === "email.received"
-      ? String(run.event.accountId ?? "")
-      : run.event?.type === WEBHOOK_EVENT && hook?.source && !hook.trusted && inboundSource(hook.source)
-        ? (sourceOf(hook.source)?.connectionId ?? "")
-        : null;
+  // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request),
+  // and what it is about as the provider verified it.
+  const inbound = inboundOfRun(run.event ?? null, hook ?? null);
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -2719,7 +2713,13 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     report: routineReportOf(routine.report),
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
-    ...(inboundVia !== null ? { inbound: true as const, ...(inboundVia ? { inboundVia } : {}) } : {}),
+    ...(inbound.inbound
+      ? {
+          inbound: true as const,
+          ...(inbound.about.length > 0 ? { about: inbound.about } : {}),
+          ...(inbound.within.length > 0 ? { within: inbound.within } : {}),
+        }
+      : {}),
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),
