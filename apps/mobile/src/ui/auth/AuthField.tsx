@@ -33,6 +33,8 @@ export const AuthField = forwardRef<
           ? { borderWidth: 1, borderColor: colors.outline }
           : { boxShadow: `${shadows.e1}, ${shadows.top}` }),
         paddingVertical: 12,
+        // A box of a few lines starts its words at the top, as a text area does (Android centred them).
+        textAlignVertical: props.multiline ? "top" : undefined,
         fontSize,
         color: colors.ink,
         letterSpacing: spacing || undefined,

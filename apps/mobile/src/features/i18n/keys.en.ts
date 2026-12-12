@@ -2670,9 +2670,9 @@ export const featureKeysEn = {
     shareMessage: "Join {{org}} on agentes.chat: {{url}}",
     failed: "Couldn't save. Try again.",
     /** The phone's first question (ADR 0159): the person by name, and that it can change. */
-    purposeLead: "Hi, {{first}}. You can change it later without losing anything.",
+    purposeLead: "Hi, {{first}}. You can change it later.",
     /** On the name's step: where the suggested name came from, and who sees it. */
-    nameFrom: "The name came from your e-mail, {{domain}}.",
+    nameFrom: "The name came from your email, {{domain}}.",
     nameSeen: "The whole team sees the name and the logo.",
     logoFailed: "The logo didn't go through. You can change it in Settings.",
     /** On the work step, over the list of jobs (after "Ask your AI"). */

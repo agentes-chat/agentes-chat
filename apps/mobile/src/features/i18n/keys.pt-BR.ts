@@ -2515,7 +2515,7 @@ export const featureKeysPtBR = {
     shareMessage: "Entre na {{org}} no agentes.chat: {{url}}",
     failed: "Não deu para salvar. Tente de novo.",
     /** A primeira pergunta no celular (ADR 0159): a pessoa pelo nome, e que dá para trocar. */
-    purposeLead: "Oi, {{first}}. Dá para trocar depois, sem perder nada.",
+    purposeLead: "Oi, {{first}}. Dá para trocar depois.",
     /** No passo do nome: de onde veio o nome sugerido, e quem o vê. */
     nameFrom: "O nome veio do seu e-mail, {{domain}}.",
     nameSeen: "O time todo vê o nome e o logo.",
