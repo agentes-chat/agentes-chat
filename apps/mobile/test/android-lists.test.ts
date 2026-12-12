@@ -118,11 +118,8 @@ describe("Android's grouped lists are Material 3's lists", () => {
 
   test("what a row is set to is its summary under the label, in the secondary ink, as a setting's", () => {
     // A figure (a count, a share used) stays at the row's end, Material's trailing supporting text.
-    expect(grouped).toContain(
-      'const summary = ANDROID && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";',
-    );
     expect(grouped).toMatch(
-      /\{summary \? \(\s*<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{1\} style=\{\{ color: valueColor \}\}>/,
+      /\{summary \? \(\s*<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{summaryLines\} style=\{\{ color: valueColor \}\}>/,
     );
     expect(grouped).toContain("{summary ? null : valueLeading || valueNote ? (");
     expect(grouped).toMatch(
@@ -179,7 +176,6 @@ describe("Android's grouped lists are Material 3's lists", () => {
   });
 
   test("a labeled field is stacked, its label in Material's label medium over its value, the row at least 56", () => {
-    expect(grouped).toContain("if (stacked || ANDROID)");
     expect(grouped).toContain("fieldLabel: { fontWeight: weights.medium, letterSpacing: 0.5 },");
     expect(grouped).toContain("stack: { minHeight: M3_ROW.oneLine },");
     expect(grouped).toContain("{onPress && !ANDROID ? (");

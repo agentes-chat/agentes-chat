@@ -39,7 +39,7 @@ import { Text, textLineOf } from "./Text";
 import { ToggleSwitch } from "./Toggle";
 import { useFontScale } from "./text-scale";
 import { motion, useTheme } from "./theme";
-import { leadBox, weights } from "./type-scale";
+import { leadBox, listTextLayout, weights } from "./type-scale";
 
 const ANDROID = Platform.OS === "android";
 
@@ -604,9 +604,9 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
 function Row({
   label,
   labelParts,
-  labelLines = 1,
+  labelLines: requestedLabelLines,
   sub,
-  subLines = 1,
+  subLines: requestedSubLines,
   subTone = "faint",
   below,
   belowText,
@@ -646,6 +646,12 @@ function Row({
 }: RowProps & { said?: string; labelAfter?: ReactNode }) {
   const { colors: c } = useTheme();
   const fontScale = useFontScale();
+  const { stacked, labelLines, subLines, summaryLines } = listTextLayout(
+    ANDROID ? "android" : "ios",
+    fontScale,
+    requestedLabelLines,
+    requestedSubLines,
+  );
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.
   const menuOver = !ANDROID && Boolean(actions?.items.length);
@@ -690,9 +696,9 @@ function Row({
           : valueTone === "ink"
             ? c.ink2
             : quiet;
-  // Android: what the row is set to is its summary under the label (Material's supporting text, as a setting's), its
-  // note after it on that line; a value drawn with a picture (`valueLeading`: a face, a count) stays with it at the end.
-  const summary = ANDROID && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";
+  // On Android and at accessibility sizes, stack a setting and its note under the label. A picture or a figure
+  // belongs with its value at the end of the row.
+  const summary = stacked && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";
   // A choice on Android: a radio at the row's start, chosen or not, where iOS checks the chosen one at the end.
   const radio = ANDROID && checked !== undefined;
   // Android: a lone action leads with its icon (the trash for a destructive one), and a row on a sheet with the list's
@@ -731,7 +737,7 @@ function Row({
   // two-line row is on both systems: on the label's first line the tile stood above the words and the small line read
   // as hanging under it. Android's list puts everything at the top past two lines of text (the lead, the words and the
   // end alike), and a tree's rows there too, so its lines meet the portraits.
-  const wraps = laid.label + (sub ? laid.sub : 0) > 2;
+  const wraps = laid.label + (sub ? laid.sub : 0) + (summary ? 1 : 0) > 2;
   const tall =
     !flat &&
     (ANDROID
@@ -861,7 +867,7 @@ function Row({
   const under = (
     <>
       {summary ? (
-        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: valueColor }}>
+        <Text variant={SMALL_TEXT.variant} numberOfLines={summaryLines} style={{ color: valueColor }}>
           {summary}
         </Text>
       ) : null}
@@ -1167,7 +1173,8 @@ interface GroupedFieldProps {
  * over its value, as Material's text fields have it.
  */
 export function GroupedField({ label, hint, children, onPress, stacked = false }: GroupedFieldProps) {
-  if (stacked || ANDROID)
+  const layout = listTextLayout(ANDROID ? "android" : "ios", useFontScale());
+  if (stacked || layout.stacked)
     return (
       <StackedField label={label} {...(hint ? { hint } : {})} {...(onPress ? { onPress } : {})}>
         {children}

@@ -19,6 +19,7 @@ import { rippleOf } from "./ripple";
 import { searchCancelVisible } from "./searchMode";
 import { systemText } from "./Text";
 import { motion, useTheme } from "./theme";
+import { CHROME_MAX_SCALE } from "./type-scale";
 
 /**
  * "Cancelar" comes in from the right as the field gives it room (the field's width moves on screen: ease-in-out) and
@@ -196,7 +197,9 @@ export function SearchField({
         }}
       >
         {recipientLabel ? (
-          <RNText style={[systemText("body"), { color: colors.muted }]}>{recipientLabel}</RNText>
+          <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[systemText("body"), { color: colors.muted }]}>
+            {recipientLabel}
+          </RNText>
         ) : (
           <Icon name="search" size={18} color={colors.faint} />
         )}
@@ -231,7 +234,11 @@ export function SearchField({
             hitSlop={8}
             style={({ pressed }) => ({ paddingLeft: 12, paddingVertical: 8, opacity: pressed ? 0.4 : 1 })}
           >
-            <RNText numberOfLines={1} style={[systemText("body"), { color: colors.ink }]}>
+            <RNText
+              numberOfLines={1}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={[systemText("body"), { color: colors.ink }]}
+            >
               {t("mobile.common.cancel")}
             </RNText>
           </Pressable>
