@@ -47,6 +47,11 @@ export interface McpPreset {
    * Postgres user). Every other tool keeps our usual suggestion.
    */
   readTools?: readonly string[];
+  /**
+   * Tools that always ask a person first, by name, whatever the server's annotations say: they spend the person's
+   * credits at the vendor, or change their account at once. `reason` is the one the tools' screen shows.
+   */
+  askTools?: readonly { match: RegExp; reason: "spends_money" | "verb_write" }[];
   /** The vendor hasn't approved agentes.chat yet: listed greyed out ("Em breve"), not connectable in one click. */
   soon?: true;
   /**
@@ -630,6 +635,18 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     // answers any API key with "OAuth bearer token required for the hosted MCP."
     serverUrl: "https://api.elevenlabs.io/v1/mcp",
     oauthOnly: true,
+    // Its docs describe the tools but don't name them: matched by word. Generating speech, sound, music, images or
+    // video spends the account's credits; an agent's update publishes at once, with no draft.
+    askTools: [
+      {
+        match: /^(?!(?:list|get|search|read|fetch)_).*(speech|tts|sound|music|image|video|dub|clone|compose|generate)/i,
+        reason: "spends_money",
+      },
+      {
+        match: /(^|_)(create|update|delete|duplicate|add|remove|edit|publish|deploy|merge|run)(_|$)/i,
+        reason: "verb_write",
+      },
+    ],
   },
   {
     // `gitlab` is the git host (ADR 0227): repositories and merge requests through our proxy.

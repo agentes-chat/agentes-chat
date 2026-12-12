@@ -18226,7 +18226,8 @@
       "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche.",
       "closedToGateways": "{{name}} ne laisse pas encore des services comme agentes.chat se connecter, donc il ne peut pas être connecté ici.",
       "wrongIssuer": "Cette connexion est revenue d'un autre serveur que celui où elle a commencé, elle a donc été arrêtée. Connecte-toi à nouveau.",
-      "missingIssuer": "La connexion est revenue sans le nom du serveur, alors que ce serveur dit toujours l'envoyer, elle a donc été arrêtée. Demande à la personne qui gère ce serveur de corriger sa connexion."
+      "missingIssuer": "La connexion est revenue sans le nom du serveur, alors que ce serveur dit toujours l'envoyer, elle a donc été arrêtée. Demande à la personne qui gère ce serveur de corriger sa connexion.",
+      "oauthOnly": "{{name}} se connecte uniquement par connexion à son compte, pas avec une clé. Efface la clé et connecte-le à nouveau pour te connecter sur sa page."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",

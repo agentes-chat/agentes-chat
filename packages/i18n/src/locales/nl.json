@@ -17696,7 +17696,8 @@
       "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
       "closedToGateways": "{{name}} laat diensten zoals agentes.chat nog niet inloggen, dus het kan hier niet worden gekoppeld.",
       "wrongIssuer": "Die aanmelding kwam terug van een andere server dan waar ze begon, dus is ze gestopt. Koppel opnieuw.",
-      "missingIssuer": "De aanmelding kwam terug zonder de naam van de server, die deze server naar eigen zeggen altijd meestuurt, dus is ze gestopt. Vraag wie de server beheert om de aanmelding te herstellen."
+      "missingIssuer": "De aanmelding kwam terug zonder de naam van de server, die deze server naar eigen zeggen altijd meestuurt, dus is ze gestopt. Vraag wie de server beheert om de aanmelding te herstellen.",
+      "oauthOnly": "{{name}} koppel je alleen door in te loggen, niet met een sleutel. Wis de sleutel en koppel opnieuw om op de pagina in te loggen."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

@@ -17553,7 +17553,8 @@
       "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime.",
       "closedToGateways": "{{name}}, agentes.chat gibi hizmetlerin oturum açmasına henüz izin vermiyor, bu yüzden burada bağlanamıyor.",
       "wrongIssuer": "Bu oturum açma, başladığı sunucudan farklı bir sunucudan döndü, bu yüzden durduruldu. Yeniden bağlan.",
-      "missingIssuer": "Oturum açma, sunucunun adı olmadan döndü. Bu sunucu adını her zaman gönderdiğini söylüyor, bu yüzden durduruldu. Sunucuyu yöneten kişiden oturum açmayı düzeltmesini iste."
+      "missingIssuer": "Oturum açma, sunucunun adı olmadan döndü. Bu sunucu adını her zaman gönderdiğini söylüyor, bu yüzden durduruldu. Sunucuyu yöneten kişiden oturum açmayı düzeltmesini iste.",
+      "oauthOnly": "{{name}} yalnızca oturum açarak bağlanır, anahtarla bağlanmaz. Anahtarı silip yeniden bağlan ve sayfasında oturum aç."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",

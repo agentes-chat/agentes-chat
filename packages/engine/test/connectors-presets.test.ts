@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   CONNECTOR_BRANDS,
   type ConnectorDeps,
+  classifyByRules,
   completeOAuth,
   connectorListing,
   createApiKeyConnection,
@@ -133,6 +134,33 @@ describe("one-click MCP connectors", () => {
         iconUrl: "/connectors/elevenlabs.svg",
       });
     }
+  });
+
+  test("ElevenLabs: generations (its credits) and changes ask first, even marked read-only; reads stay reads", () => {
+    const preset = mcpPreset("elevenlabs");
+    const level = (name: string, readOnlyHint?: boolean) => {
+      const c = classifyByRules({ name, readOnlyHint }, preset?.readTools, [], preset?.askTools);
+      return c && [c.level, c.reason];
+    };
+    expect(level("text_to_speech", true)).toEqual(["approval", "spends_money"]);
+    expect(level("generate_image")).toEqual(["approval", "spends_money"]);
+    expect(level("create_video")).toEqual(["approval", "spends_money"]);
+    expect(level("compose_music")).toEqual(["approval", "spends_money"]);
+    expect(level("create_agent")).toEqual(["approval", "verb_write"]);
+    expect(level("update_agent")).toEqual(["approval", "verb_write"]);
+    expect(level("create_webhook")).toEqual(["approval", "verb_write"]);
+    // Deleting stays locked as sensitive, as on any server.
+    expect(classifyByRules({ name: "delete_voice" }, [], [], preset?.askTools)).toMatchObject({
+      level: "approval",
+      reason: "verb_sensitive",
+      sensitive: true,
+    });
+    expect(level("list_agents")).toEqual(["read", "verb_read"]);
+    expect(level("get_conversation")).toEqual(["read", "verb_read"]);
+    expect(level("list_voices")).toEqual(["read", "verb_read"]);
+    expect(level("get_speech_history")).toEqual(["read", "verb_read"]);
+    // Another server's tools keep the usual rules.
+    expect(classifyByRules({ name: "text_to_speech", readOnlyHint: true })?.level).toBe("read");
   });
 
   test("every connector in the catalog has a logo the web app serves", () => {

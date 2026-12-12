@@ -18688,6 +18688,9 @@ export const en = {
        */
       missingIssuer:
         "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
+      /** A key or headers sent to a service that connects only by signing in (`connector.oauth_only`). */
+      oauthOnly:
+        "{{name}} connects only by signing in, not with a key. Clear the key and connect again to sign in on its page.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",

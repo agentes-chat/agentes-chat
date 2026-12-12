@@ -852,6 +852,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     judge: deps.judge,
     readTools: preset?.readTools,
     writeTools,
+    askTools: preset?.askTools,
     cached,
   });
   const seen = new Set<string>();
@@ -859,7 +860,8 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     seen.add(tool.name);
     const old = byName.get(tool.name);
     const description = (tool.description ?? "").slice(0, 2000);
-    const cls = classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools) ?? UNKNOWN_CLASS;
+    const cls =
+      classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools) ?? UNKNOWN_CLASS;
     const suggestion = {
       suggestedAccess: cls.level,
       suggestionSource: cls.source,
@@ -972,15 +974,18 @@ export async function connectCustomServer(
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
   const owner = personal ? actorId : null;
-  const signInOnly = () => new ValidationError("This service connects by signing in", "connector.oauth_only");
+  const signInOnly = (serverUrl: string) =>
+    new ValidationError("This service connects by signing in", "connector.oauth_only", {
+      name: presetForServer(serverUrl)?.label ?? new URL(serverUrl).hostname,
+    });
   // A service through Composio signs in on Composio's page: its address is never fetched.
   if (composioToolkitOf(input.serverUrl.trim())) {
-    if (input.headers?.length) throw signInOnly();
+    if (input.headers?.length) throw signInOnly(input.serverUrl.trim());
     return beginComposioConnect(deps, actorId, orgId, { ...input, personal });
   }
   const url = await assertPublicHttpsUrl(input.serverUrl.trim(), deps.resolveHost, { localMcp: true });
   // Composio's address spelled another way is still Composio's: nothing is sent or kept there.
-  if (composioToolkitTyped(url)) throw signInOnly();
+  if (composioToolkitTyped(url)) throw signInOnly(url.toString());
   // Checked before anyone signs in for nothing.
   const target = input.connectionId
     ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner)
@@ -1016,7 +1021,7 @@ export async function connectCustomServer(
   // Its server takes no key, or the vendor's terms forbid asking for one: on the Cloud it signs in only (ADR 0107).
   const preset = (apiKey || headers) && presetForServer(serverUrl);
   if (preset && (preset.oauthOnly || (preset.cloudOAuthOnly && isAgentesCloud(deps.publicUrl)))) {
-    throw signInOnly();
+    throw signInOnly(serverUrl);
   }
   if (apiKey) return stored("api_key", { apiKey, ...(headers ? { headers } : {}) });
   const probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));

@@ -18409,6 +18409,8 @@ export const ptBR = {
         "Esse login voltou de um servidor diferente daquele onde começou, então foi interrompido. Conecte de novo.",
       missingIssuer:
         "O login voltou sem o nome do servidor, que esse servidor diz sempre mandar, então foi interrompido. Peça a quem cuida do servidor para corrigir o login dele.",
+      oauthOnly:
+        "{{name}} só conecta fazendo login, não com uma chave. Apague a chave e conecte de novo para entrar pela página dele.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

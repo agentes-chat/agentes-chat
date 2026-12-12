@@ -17035,7 +17035,8 @@
       "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia.",
       "closedToGateways": "{{name}} belum mengizinkan layanan seperti agentes.chat untuk masuk, jadi tidak bisa dihubungkan di sini.",
       "wrongIssuer": "Proses masuk itu kembali dari server yang berbeda dari tempat dimulainya, jadi dihentikan. Hubungkan lagi.",
-      "missingIssuer": "Proses masuk kembali tanpa nama server, padahal server itu bilang selalu mengirimkannya, jadi dihentikan. Minta pengelola server itu memperbaiki proses masuknya."
+      "missingIssuer": "Proses masuk kembali tanpa nama server, padahal server itu bilang selalu mengirimkannya, jadi dihentikan. Minta pengelola server itu memperbaiki proses masuknya.",
+      "oauthOnly": "{{name}} hanya bisa dihubungkan dengan masuk, bukan dengan kunci. Hapus kuncinya lalu hubungkan lagi untuk masuk di halamannya."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",

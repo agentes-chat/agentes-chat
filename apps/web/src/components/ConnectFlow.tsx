@@ -27,7 +27,7 @@ import {
   outcomeText,
   personalAllowed,
 } from "@agenteschat/client/lib/connected";
-import { MCP_MARK } from "@agenteschat/client/lib/connector-use";
+import { MCP_MARK, signInUnreachable } from "@agenteschat/client/lib/connector-use";
 import {
   isHttpsUrl,
   isServerUrl,
@@ -294,7 +294,10 @@ function ConnectStep({
   const [shown, setShown] = useState(false);
   const [needsKey, setNeedsKey] = useState<Extract<CustomConnectStart, { status: "needs_key" }> | null>(null);
   const [touched, setTouched] = useState<"oauth" | "key" | null>(null);
-  /** Its vendor keeps services like agentes.chat out (`connector.closed_to_gateways`): said here, nothing to try. */
+  /**
+   * Its vendor keeps services like agentes.chat out (`connector.closed_to_gateways`), or it signs in only and can't
+   * reach this server (`signInUnreachable`): said here, nothing to try.
+   */
   const [closed, setClosed] = useState<string | null>(null);
   // Reconectar: the headers the account has, by name. They stay unless new ones are typed or "Remover" drops them.
   const savedHeaders = (mode === "reconnect" && item?.server?.headerNames) || [];
@@ -405,8 +408,12 @@ function ConnectStep({
   const byAddressResult = (result: Awaited<ReturnType<typeof connect.mutateAsync>>) => {
     if (result.status === "oauth") leave(result.authorizeUrl);
     else if (result.status === "needs_key") {
-      setNeedsKey(result);
       setShown(true);
+      if (signInUnreachable(result, listed)) {
+        setClosed(t("connectFlow.needsPublicUrl", { name: name ?? brand }));
+        return;
+      }
+      setNeedsKey(result);
       // Refused for want of approval, an admin's own app is the way in; anyone else gets the key.
       if (result.reason === "not_approved" && ownOffered) {
         setWay("own");
@@ -722,7 +729,7 @@ function ConnectStep({
               ]}
             />
           )}
-          {closed ? <Alert tone="neutral">{closed}</Alert> : !viaApp && !wayInAdvanced && wayFields}
+          {closed ? <Alert tone="neutral">{inlineWords(closed)}</Alert> : !viaApp && !wayInAdvanced && wayFields}
           {replaceNote && <p className="small muted">{replaceNote}</p>}
           {hasAdvanced && advanced && (
             <section className="cflow-adv" aria-label={t("connectorUse.advanced")}>

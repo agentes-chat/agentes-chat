@@ -18249,7 +18249,8 @@
       "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider.",
       "closedToGateways": "{{name}} non permette ancora a servizi come agentes.chat di accedere, quindi non si può collegare qui.",
       "wrongIssuer": "Questo accesso è tornato da un server diverso da quello in cui era iniziato, quindi è stato fermato. Collega di nuovo.",
-      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso."
+      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso.",
+      "oauthOnly": "{{name}} si collega solo con l'accesso, non con una chiave. Cancella la chiave e collegalo di nuovo per accedere dalla sua pagina."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",

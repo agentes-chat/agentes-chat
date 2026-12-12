@@ -144,6 +144,22 @@ const savedTools = (state: FakeState) =>
       ),
     );
 
+/** ElevenLabs as the server lists it: a one-click server that signs in only. */
+const withElevenLabs = (api: ReturnType<typeof createFakeApi>) => {
+  const elevenlabs: ConnectorDef = {
+    ...(CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef),
+    id: "elevenlabs",
+    label: "ElevenLabs",
+    category: "marketing",
+    description: "ElevenLabs voices, speech and voice agents.",
+    serverUrl: "https://api.elevenlabs.io/v1/mcp",
+    iconUrl: "/connectors/elevenlabs.svg",
+    brandColor: null,
+    auth: ["oauth"],
+  };
+  api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, elevenlabs] });
+};
+
 describe("the connectors store: one page", () => {
   test("six suggestions as features; a line per service with no tags; tabs by category and search", async () => {
     const { store } = await open();
@@ -240,18 +256,7 @@ describe("the connectors store: one page", () => {
   test("ElevenLabs: found by what it does in the person's language, in its mark, signing in only", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
-    const elevenlabs: ConnectorDef = {
-      ...(CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef),
-      id: "elevenlabs",
-      label: "ElevenLabs",
-      category: "marketing",
-      description: "ElevenLabs voices, speech and voice agents.",
-      serverUrl: "https://api.elevenlabs.io/v1/mcp",
-      iconUrl: "/connectors/elevenlabs.svg",
-      brandColor: null,
-      auth: ["oauth"],
-    };
-    api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, elevenlabs] });
+    withElevenLabs(api);
     const { store } = await open(state, api);
     await searchStore(store, "agentes de voz");
     expect(names(store)).toEqual(["ElevenLabs"]);
@@ -745,6 +750,26 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(2);
     expect(form.textContent).not.toContain(said);
     expect(within(form).getByRole("button", { name: "Conectar" })).toBeTruthy();
+  });
+
+  test("a sign-in-only server this server can't reach (no public https address) says why, with no key or app to try", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    withElevenLabs(api);
+    api.customConnectors.connect = async () => ({ status: "needs_key", reason: "not_approved", cimdUnreachable: true });
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { store } = await open(state, api);
+    await pick(store, "ElevenLabs");
+    await settle(4);
+    expect(left).toEqual([]);
+    const dialog = screen().getByRole("dialog", { name: "Conectar ElevenLabs" });
+    expect(dialog.textContent).toContain("ElevenLabs deixa entrar apps que consegue consultar na internet");
+    expect(dialog.querySelector("code")?.textContent).toBe("PUBLIC_URL");
+    expect(dialog.textContent).not.toContain("Chave de API");
+    expect(dialog.textContent).not.toContain("App OAuth próprio");
+    expect(within(dialog).queryByRole("button", { name: "Conectar" })).toBeNull();
+    expect(within(dialog).getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
   });
 
   test("an admin connects a server that lets in only apps it approved with the workspace's own OAuth app", async () => {

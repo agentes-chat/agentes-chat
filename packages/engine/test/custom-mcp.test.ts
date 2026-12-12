@@ -622,7 +622,7 @@ describe("custom MCP servers", () => {
         apiKey: "fake_elevenlabs_key",
         label: "ElevenLabs",
       }),
-    ).rejects.toMatchObject({ code: "connector.oauth_only" });
+    ).rejects.toMatchObject({ code: "connector.oauth_only", params: { name: "ElevenLabs" } });
   });
 
   test("Reconectar: a new key in place, the same id, name, tools and grants; at another address it's refused", async () => {
