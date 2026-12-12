@@ -59,8 +59,8 @@ const args = (inner: string) => {
 
 function color(value: string, vars: Map<string, string>): Rgba {
   const v = value.trim();
-  const ref = /^var\(--([\w-]+)\)$/.exec(v);
-  if (ref) return color(vars.get(ref[1] ?? "") ?? "", vars);
+  const ref = /^var\(--([\w-]+)(?:,\s*(.+))?\)$/.exec(v);
+  if (ref) return color(vars.get(ref[1] ?? "") ?? ref[2] ?? "", vars);
   if (v === "transparent") return [0, 0, 0, 0];
   if (v === "white") return [255, 255, 255, 1];
   if (v.startsWith("#")) {
@@ -103,7 +103,7 @@ describe.each(["light", "dark"] as const)("the %s theme", (theme) => {
   // A row's hover plate on a card, and on a card inside a dialog.
   const hovered = ["raised", "raised-2"].map((card) => over(token("plate"), ground(card), vars));
   // A small neutral fill (a count, a token, an icon's tile) on the page, a card and a card inside a dialog.
-  const trays = ["bg", "raised", "raised-2"].map((card) => over(token("tray"), ground(card), vars));
+  const trays = ["bg", "raised", "raised-2"].map((card) => over("var(--tray, var(--sunken))", ground(card), vars));
   const short = (pairs: Pair[], min: number) =>
     pairs
       .map(([what, fg, bg]) => ({ what, ratio: Math.round(contrastRatio(fg, bg) * 100) / 100 }))
