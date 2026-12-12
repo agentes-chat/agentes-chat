@@ -12,6 +12,8 @@ import { preloadLocale } from "./vite-locale-preload";
 // React Compiler: components and hooks are memoized at build time (what doesn't follow the rules of
 // React is left as written; `"use no memo"` opts a file out).
 export default defineConfig({
+  // The locale loader reads each JSON dictionary through its default export. Skip an extra export per section.
+  json: { namedExports: false },
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
