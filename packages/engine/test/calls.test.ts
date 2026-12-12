@@ -340,7 +340,9 @@ test("the first agent out of voice time gets one line from the right hand, never
     .where(and(eq(schema.messages.channelId, room.id), eq(schema.messages.authorType, "agent")));
   const cappedLines = lines.filter((m) => (m.meta as Record<string, unknown>)?.bodyCode === "call_voice_capped");
   expect(cappedLines).toHaveLength(1);
-  expect((cappedLines[0]?.meta as { bodyParams: { date: string } }).bodyParams.date).toBe(voiceBackOn(clock));
+  expect((cappedLines[0]?.meta as { bodyParams?: { date: string } } | undefined)?.bodyParams?.date).toBe(
+    voiceBackOn(clock),
+  );
   expect(voiceBackOn(new Date("2026-12-31T23:00:00Z"))).toBe("2027-01-01");
   await endCall(calls, call.id, "empty");
 });

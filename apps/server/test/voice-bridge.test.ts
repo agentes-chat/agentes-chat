@@ -156,7 +156,7 @@ test("work asked out loud is posted as the person, naming the agent, and starts 
   const [m] = await t.db.select().from(schema.messages).where(eq(schema.messages.id, messageId));
   expect(m?.authorUserId).toBe(userId);
   expect(m?.body).toBe("@dev check why the deploy failed");
-  expect((m?.meta as { spoken: unknown }).spoken).toEqual({ callId, agentId: org.agentId });
+  expect((m?.meta as { spoken?: unknown } | undefined)?.spoken).toEqual({ callId, agentId: org.agentId });
   const runs = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId));
   expect(runs).toHaveLength(1);
   const chat = await call(`${VOICE_PREFIX}/chat`, VOICE, { json: { callId, agentId: org.agentId, text: "On it." } });
