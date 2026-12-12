@@ -21816,6 +21816,10 @@
       "label": "Feld ausfüllen",
       "description": "Schreibt Text in ein Feld auf der Seite."
     },
+    "browser_type": {
+      "label": "Text eingeben",
+      "description": "Fügt Text in das fokussierte Feld oder den Editor ein."
+    },
     "browser_select": {
       "label": "Option wählen",
       "description": "Wählt eine Option aus einer Liste auf der Seite."
@@ -21859,6 +21863,10 @@
     "browser_close": {
       "label": "Browser schließen",
       "description": "Schließt den Browser des Agenten. Anmeldungen bleiben gespeichert."
+    },
+    "browser_evaluate": {
+      "label": "Skript auf der Seite ausführen",
+      "description": "Führt einen JavaScript-Ausdruck auf der aktuellen Seite aus und gibt das Ergebnis zurück (Editor-APIs, Seitenzustand)."
     },
     "browser_profile": {
       "label": "Browserprofil wechseln",
@@ -22218,6 +22226,8 @@
         "browser_read": "Die Seite gelesen",
         "browser_click": "Geklickt",
         "browser_fill": "Ein Feld ausgefüllt",
+        "browser_focus": "Feld fokussiert",
+        "browser_type": "Text eingegeben",
         "browser_select": "Eine Option gewählt",
         "browser_check": "Eine Option angehakt",
         "browser_press": "Eine Taste gedrückt",

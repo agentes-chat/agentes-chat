@@ -47,7 +47,10 @@ export type ScreenVerb =
 /** One step as the agent writes it. */
 export interface ScreenStep {
   do: ScreenVerb;
-  /** What to act on: an element's number (`e12`) or words ("the Sign in button"). */
+  /**
+   * What to act on: an element's number (`e12`) or words ("the Sign in button"). In the browser also a point of the
+   * window (`at 120,340`, `@120,340`, `point:120,340`) or a CSS selector (`css:#save`).
+   */
   target?: string;
   text?: string;
   value?: string;
@@ -55,7 +58,7 @@ export interface ScreenStep {
   /** `open` on a desktop: an app (its name), or a file in the agent's home. */
   app?: string;
   path?: string;
-  /** `drag`: where it is dropped, as a number or words like `target`. */
+  /** `drag`: where it is dropped, as a number, words, a point or a CSS selector, like `target`. */
   to?: string;
   key?: string;
   secret?: string;
@@ -74,8 +77,26 @@ export interface ScreenStep {
   expect?: string;
 }
 
-/** Where an action lands: an element, or a point found on an image (the surface's pixels). */
-export type ActTarget = { ref: string } | { x: number; y: number };
+/**
+ * Where an action lands: an element, a point (found on an image, or given: the surface's pixels), or in the browser
+ * an element by its CSS selector (`css:`), which must match one.
+ */
+export type ActTarget = { ref: string } | { x: number; y: number } | { selector: string };
+
+/**
+ * A point given as a target (`at 120,340`, `@120,340`, `point:120,340`), in the browser window's CSS pixels as a
+ * screenshot of it shows them; null for anything else. A bare `120,340` stays words (a price, a row's text).
+ */
+export function screenPoint(target: string): { x: number; y: number } | null {
+  const m = /^\s*(?:at\s+|@\s*|point:\s*)(\d{1,5}(?:\.\d+)?)\s*,\s*(\d{1,5}(?:\.\d+)?)\s*$/i.exec(target);
+  return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+}
+
+/** A `css:` target's selector (`css:#save` → `#save`), or null when the target isn't one. */
+export function cssTarget(target: string): string | null {
+  const m = /^\s*css:([\s\S]*)$/i.exec(target);
+  return m ? (m[1] as string).trim() : null;
+}
 
 const STEP_TEXT = [
   "target",
@@ -143,6 +164,7 @@ export type ScreenAction =
   | { kind: "fill"; at: ActTarget; text: string }
   | { kind: "type"; text: string }
   | { kind: "type"; text: string; at: ActTarget }
+  | { kind: "focus_selector"; selector: string; text?: string }
   | { kind: "select"; at: ActTarget; value: string }
   /** A named secret; `more`: the other boxes of a code split in one box per character, in order (ADR 0144). */
   | { kind: "type_secret"; at: { ref: string }; secret: string; more?: { ref: string }[] }
@@ -220,7 +242,7 @@ export interface StepReport {
   /** The element acted on (for a drag, the one dragged). */
   element?: Pick<ScreenElement, "ref" | "role" | "name"> | null;
   /** How the target was found. */
-  via?: "ref" | "exact" | "cache" | "judge" | "image";
+  via?: "ref" | "exact" | "cache" | "judge" | "image" | "selector" | "point";
   /** Another element closed first (a banner in the way). */
   dismissed?: string;
   /** The step's `expect`, as checked. */
@@ -418,9 +440,23 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
         if (!step.key?.trim()) throw new Stop("say which key");
         await settleOn({ kind: "press", key: step.key.trim() });
         return;
+      case "focus":
+      case "type": {
+        const target = step.target?.trim();
+        const selector = kind === "browser" && target ? cssTarget(target) : null;
+        if (selector !== null) {
+          if (!selector) throw new Stop("give a CSS selector after css:");
+          if (step.do === "type" && !step.text) throw new Stop("say what to type (`text`)");
+          report.note = `CSS selector ${JSON.stringify(selector)}`;
+          report.via = "selector";
+          await settleOn({ kind: "focus_selector", selector, text: step.do === "type" ? step.text : undefined });
+          return;
+        }
+        if (target || step.do === "focus") await targeted(step, report);
+        else await settleOn(untargeted(step));
+        return;
+      }
       case "scroll":
-      case "type":
-        // Over or into an element when one is named; else wherever the screen is.
         if (step.target?.trim()) await targeted(step, report);
         else await settleOn(untargeted(step));
         return;
@@ -522,6 +558,19 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
 
   /** Where `words` are on the screen (see the comments inside); `fresh`: never on the look kept from before. */
   async function find(words: string, use: TargetUse, fresh: boolean): Promise<Found> {
+    // In the browser, a point or a CSS selector given as the target is used as it is: the surface checks it.
+    if (kind === "browser") {
+      const point = screenPoint(words);
+      const selector = point ? null : cssTarget(words);
+      if ((point || selector !== null) && use === "type_secret") {
+        throw new Stop(`a password goes only into a field found on the ${noun}: give its number, not a point or css:`);
+      }
+      if (point) return { at: point, element: null, via: "point" };
+      if (selector !== null) {
+        if (!selector) throw new Stop("give a CSS selector after css:");
+        return { at: { selector }, element: null, via: "selector" };
+      }
+    }
     // A number from the page needs no look: the surface checks it (a stale one fails and says so).
     const given = screenRef(words);
     if (given)
@@ -660,7 +709,15 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       return out;
     };
     const noteOf = (f: Found) =>
-      f.element ? quoted(f.element) : "ref" in f.at ? `element ${f.at.ref}` : `a spot on the ${noun}`;
+      f.element
+        ? quoted(f.element)
+        : "ref" in f.at
+          ? `element ${f.at.ref}`
+          : "selector" in f.at
+            ? `CSS selector ${JSON.stringify(f.at.selector)}`
+            : f.via === "point"
+              ? `the point ${f.at.x},${f.at.y}`
+              : `a spot on the ${noun}`;
     const describe = (found: Found[]) => {
       report.element = elementOf(found[0]?.element);
       const [first, last] = [found[0], found.at(-1)];
@@ -699,7 +756,11 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
       }
     }
     // The screen changed since the target was found (its number went stale): find it again once.
-    if (!out.ok && STALE.test(out.error) && found.some((f) => f.via !== "ref")) {
+    if (
+      !out.ok &&
+      STALE.test(out.error) &&
+      found.some((f) => f.via !== "ref" && f.via !== "selector" && f.via !== "point")
+    ) {
       found = await findAll(true);
       out = await perform(found);
     }

@@ -98,6 +98,14 @@ import {
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
 import {
+  createScriptGuard,
+  EVALUATE_MAX_CHARS,
+  EVALUATE_MAX_EXPRESSION,
+  evaluateCommand,
+  evaluated,
+  SCRIPTED_TEXT,
+} from "./evaluate";
+import {
   ASK_PERSON_TOOL,
   agentUsesScreen,
   browserOnDesktop,
@@ -123,16 +131,25 @@ import {
 } from "./profiles";
 import { type AgentBrowserStatus, agentBrowserStatus, browserUnavailableText } from "./status";
 import {
+  BROWSER_PASTE_CHARS,
   type BrowserLink,
   type BrowserReply,
   browserSurface,
   COMMAND_SECONDS,
+  EDITORS_LOOK,
+  editorsText,
   LOOK,
   OPEN_SECONDS,
   observationOf,
   type VaultTyping,
 } from "./surface";
-import { BROWSER_SCOPE, BROWSER_TOOL_INFO, type BrowserToolName } from "./types";
+import {
+  BROWSER_EVALUATE_INFO,
+  BROWSER_EVALUATE_TOOL,
+  BROWSER_SCOPE,
+  BROWSER_TOOL_INFO,
+  type BrowserToolName,
+} from "./types";
 
 export {
   type AgentBrowserStatus,
@@ -314,6 +331,8 @@ export interface BrowserToolDeps {
   errors?: ErrorReporter;
   /** The Vault (ADR 0144): a `type_secret` with `login` types a saved login. Without it, logins are refused. */
   vault?: VaultDeps;
+  /** `BROWSER_EVALUATE`: offers `browser_evaluate`. Off (default): the tool is not offered to any agent. */
+  evaluate?: boolean;
 }
 
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
@@ -415,6 +434,9 @@ export function normalizeRef(ref: string) {
   const r = screenRef(ref);
   return r ? `@${r}` : ref.trim();
 }
+
+/** A `type` or `fill` text that names a file in the agent's folder (`file:notes/body.html`) instead of holding the text. */
+const FILE_PASTE_PREFIX = "file:";
 
 /** A path inside the agent's own folder (relative, no `..`), or null. */
 export function agentFolderPath(path: string) {
@@ -621,7 +643,7 @@ function judgeImage(shot: MachineReplies["browser.capture"]): ScreenImage | null
 }
 
 /** The chat's trail of where it browsed (`meta.browser.steps`): each step as the tool it stands for. */
-const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
+const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName | "browser_focus"> = {
   open: "browser_open",
   click: "browser_click",
   hover: "browser_click",
@@ -635,12 +657,12 @@ const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
   wait: "browser_wait",
   back: "browser_back",
   read: "browser_read",
-  // Desktop verbs: `browser_do` takes none of them (`VERBS`).
-  focus: "browser_click",
+  focus: "browser_focus",
   double_click: "browser_click",
-  right_click: "browser_click",
   drag: "browser_click",
-  type: "browser_fill",
+  // A desktop verb: `browser_do` doesn't take it (`VERBS`).
+  right_click: "browser_click",
+  type: "browser_type",
 };
 
 function trailOf(report: PlanReport) {
@@ -652,9 +674,11 @@ function trailOf(report: PlanReport) {
       const detail =
         tool === "browser_open"
           ? toolDetail(tool, { url: s.step.url ?? s.step.target })
-          : s.typed
-            ? s.typed.slice(0, 120)
-            : undefined;
+          : s.via === "selector"
+            ? s.note?.slice(0, 120)
+            : s.typed
+              ? s.typed.slice(0, 120)
+              : undefined;
       return {
         tool,
         ...(detail ? { detail } : {}),
@@ -678,10 +702,22 @@ const targetProp = {
   maxLength: 500,
 } as const;
 
+/** The other ways to name a target in the browser: a point, or a CSS selector. */
+const POINT_AND_CSS =
+  "When neither works (a canvas, a map, an element the list lacks), also: a point `at 640,360` (or `@640,360`), in the window's CSS pixels as browser_screenshot shows them, for click, hover, fill, type, double_click and drag; or a CSS selector `css:#save` that must match exactly one element, for click, hover, fill, select, check, uncheck, double_click and drag. Never for type_secret: a password goes only into a field by its number.";
+
+const TYPE_TARGET = {
+  ...targetProp,
+  description:
+    "Optional field or editor to focus: its element number, exact name, or a CSS selector prefixed with css: that must match one element (browser_read lists the page's editors with theirs; `css:iframe#a >>> body` reaches an editor inside a same-origin iframe), or a point `at 640,360` in the window's CSS pixels as browser_screenshot shows them (it is clicked first). Omit it to type at the current focus.",
+} as const;
+
 const VERBS: readonly ScreenVerb[] = [
   "open",
   "click",
   "fill",
+  "focus",
+  "type",
   "select",
   "check",
   "uncheck",
@@ -692,6 +728,8 @@ const VERBS: readonly ScreenVerb[] = [
   "wait",
   "back",
   "read",
+  "double_click",
+  "drag",
 ];
 
 /** One step of `browser_do`. */
@@ -699,15 +737,29 @@ const STEP_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
     do: { type: "string", enum: [...VERBS] },
-    target: targetProp,
+    target: {
+      ...targetProp,
+      description: `${targetProp.description} ${POINT_AND_CSS} A \`focus\` or \`type\` step also takes \`css:iframe#a >>> body\` for an editor inside a same-origin iframe.`,
+    },
+    to: {
+      type: "string",
+      description:
+        "`drag`: where to drop what `target` names, named the same ways (a number, words, `at x,y` or `css:…`). The pointer moves there in small steps, as a person drags, so sortable lists and drop zones follow it.",
+      maxLength: 500,
+    },
     url: { type: "string", description: "`open`: the full address (https://…).", maxLength: 2048 },
     text: {
       type: "string",
-      description: "`fill`: what to write. `wait`: wait until this text shows.",
-      maxLength: 10_000,
+      description:
+        "`fill`: field text (up to 10,000 characters). `type`: editor text (up to 100,000 characters). `fill` and `type` also take `file:<path>`, a text file in your folder, pasted whole (up to 100,000 characters). `wait`: look for this text (up to 10,000 characters).",
+      maxLength: BROWSER_PASTE_CHARS,
     },
     value: { type: "string", description: "`select`: the option's value or visible text.", maxLength: 1000 },
-    key: { type: "string", description: "`press`: `Enter`, `Tab`, `Escape`, `Control+a`…", maxLength: 64 },
+    key: {
+      type: "string",
+      description: "`press`: `Enter`, `Tab`, `Escape`, `Control+a` (`Meta+a` on a Mac runner)…",
+      maxLength: 64,
+    },
     secret: {
       type: "string",
       description: "`type_secret`: the secret's name, asked with request_secret for this site.",
@@ -775,9 +827,12 @@ const NO_JUDGE: Judge = {
  * are typed by the runner from what `request_secret` delivered: the value
  * never reaches the server.
  */
-export function createBrowserToolSource(
-  deps: BrowserToolDeps,
-): ToolSource & { readPage: BrowserPageReader; screens: ScreenRenderer } {
+export function createBrowserToolSource(deps: BrowserToolDeps): ToolSource & {
+  readPage: BrowserPageReader;
+  screens: ScreenRenderer;
+  /** Whether a script ran in the agent's own browser since it last started: no person is asked in then. */
+  scripted: (ctx: ToolContext) => Promise<boolean>;
+} {
   const hub = deps.machines?.hub;
   const judge = deps.judge ?? NO_JUDGE;
   const targets = deps.targets ?? createTargetCache();
@@ -785,6 +840,8 @@ export function createBrowserToolSource(
   /** The page each agent last saw: what changes are counted from, and the first target found on. */
   const seen = createLookMemory(now);
   const seenKey = screenKey;
+  /** A script and a credential never meet in one Chrome of the agent's own (`browser_evaluate`). */
+  const scripts = createScriptGuard(now);
 
   /** Bia's card says she waits for Ada's profile, and stops saying it once she has it (or gave up). */
   const announceWait = (
@@ -1203,6 +1260,43 @@ export function createBrowserToolSource(
   }
 
   /**
+   * The text a `file:<path>` paste stands for: the file in the agent's own folder on its computer, read by the
+   * runner's `read` op (which refuses a path outside the folder and a file that holds a secret). The text goes to the
+   * page and nowhere else: the call's record keeps `file:<path>` and its length.
+   */
+  async function pasteFileText(
+    ctx: ToolContext,
+    machineId: string,
+    given: string,
+  ): Promise<{ text: string } | { error: string }> {
+    const path = agentFolderPath(given.slice(FILE_PASTE_PREFIX.length));
+    if (!path) return { error: "Give `file:` a path inside your own folder (relative, without `..`)." };
+    if (!hub) return { error: "This server can't read files from your computer." };
+    try {
+      const agent = await machineScope(hub, ctx, machineId);
+      const read = await hub.call(machineId, { agent, op: "read", path, maxBytes: BROWSER_PASTE_CHARS * 4 });
+      if (read.base64 === null) return { error: `No file ${path} in your folder.` };
+      let text: string;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(read.base64, "base64"));
+      } catch {
+        return { error: `${path} isn't a text file: only text can be pasted.` };
+      }
+      if (!text) return { error: `${path} is empty.` };
+      if (text.length > BROWSER_PASTE_CHARS) {
+        return { error: `${path} has ${text.length} characters: a paste takes up to 100,000. Paste it in parts.` };
+      }
+      return { text };
+    } catch (error) {
+      if (error instanceof MachineRequestError && error.code === "too_large") {
+        return { error: `${path} is too large: a paste takes up to 100,000 characters. Paste it in parts.` };
+      }
+      if (error instanceof SandboxUnavailableError) return { error: error.message };
+      return { error: error instanceof Error ? neutralizeUntrusted(error.message) : `Couldn't read ${path}.` };
+    }
+  }
+
+  /**
    * Runs steps on the agent's browser (`runPlan`) and answers with the report:
    * what was done, where it stopped, and the page at the end. `trail`: the
    * steps go to the chat's trail from here (a `browser_do`; single tools are
@@ -1214,11 +1308,36 @@ export function createBrowserToolSource(
     options: { trail?: boolean; made?: boolean; onReport?: (report: PlanReport) => void } = {},
   ): Promise<ToolOutput> {
     for (const s of steps) {
+      if (s.do === "type" && s.text) {
+        if (s.text.length > BROWSER_PASTE_CHARS) {
+          return { content: "A paste takes up to 100,000 characters.", isError: true };
+        }
+        if (s.text.includes("\0")) return { content: "A paste cannot contain NUL characters.", isError: true };
+      }
+      if ((s.do === "fill" || s.do === "wait") && (s.text?.length ?? 0) > 10_000) {
+        return { content: `Text in a ${s.do} step takes up to 10,000 characters.`, isError: true };
+      }
       const refused = s.do === "open" && s.url ? await outboundRefusal(ctx, s.url) : null;
       if (refused) return refused;
     }
     const linked = await linkFor(ctx);
     if (!linked.ok) return { content: linked.text, isError: true };
+    const typesSecret = steps.some((s) => s.do === "type_secret");
+    if (typesSecret && !linked.profile && scripts.scripted(await seenKey(ctx))) {
+      return { content: SCRIPTED_TEXT, isError: true };
+    }
+    // A `file:<path>` text is read from the agent's folder now; the report keeps the path, never the text.
+    const pasted = new Map<ScreenStep, { given: string; length: number }>();
+    steps = steps.slice();
+    for (const [i, s] of steps.entries()) {
+      const given = s.text ?? "";
+      if ((s.do !== "type" && s.do !== "fill") || !given.startsWith(FILE_PASTE_PREFIX)) continue;
+      const file = await pasteFileText(ctx, linked.status.machineId, given);
+      if ("error" in file) return { content: file.error, isError: true };
+      const resolved = { ...s, text: file.text };
+      steps[i] = resolved;
+      pasted.set(resolved, { given, length: file.text.length });
+    }
     // A secret is typed only on the site the person gave it for: found before anything runs.
     const sites = new Map<string, string>();
     const logins = new Set<string>();
@@ -1291,7 +1410,15 @@ export function createBrowserToolSource(
       },
       steps,
     );
+    for (const r of report.steps) {
+      const file = pasted.get(r.step);
+      if (!file) continue;
+      r.step = { ...r.step, text: file.given };
+      r.typed = `${file.given} (${file.length} characters)`;
+    }
     options.onReport?.(report);
+    // A script could read a typed secret back: none runs in this browser until it restarts.
+    if (typesSecret && !linked.profile) scripts.typed(key);
     // The agent has seen the page (the report shows it), or opened one of its own; not when a person
     // changed it meanwhile (the read-first guard stays for the next call).
     if (!handedBack && (report.after || report.steps.some((s) => s.status === "done" && s.step.do === "open"))) {
@@ -1355,6 +1482,7 @@ export function createBrowserToolSource(
       }
       const linked = await linkFor(ctx);
       if (!linked.ok) return { content: linked.text, isError: true };
+      if (!linked.profile && scripts.scripted(await seenKey(ctx))) return { content: SCRIPTED_TEXT, isError: true };
       const at = await linked.link.act({ command: "get", args: ["url"], timeoutSeconds: COMMAND_SECONDS });
       const website = at.ok ? pageOrigin(urlOf(at.data)) : null;
       if (!website?.startsWith("https://")) {
@@ -1452,7 +1580,7 @@ export function createBrowserToolSource(
   }
 
   const tool = (
-    name: Exclude<BrowserToolName, "browser_ask_person">,
+    name: Exclude<BrowserToolName, "browser_ask_person"> | typeof BROWSER_EVALUATE_TOOL,
     description: string,
     inputSchema: JsonSchema,
     execute: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>,
@@ -1531,10 +1659,82 @@ export function createBrowserToolSource(
 
   const targetSchema = (more: Record<string, JsonSchema> = {}, required: string[] = []): JsonSchema => ({
     type: "object",
-    properties: { target: targetProp, ...more },
+    properties: { target: { ...targetProp, description: `${targetProp.description} ${POINT_AND_CSS}` }, ...more },
     required: ["target", ...required],
     additionalProperties: false,
   });
+
+  /**
+   * `browser_evaluate` (only with `BROWSER_EVALUATE`): the runner's `eval` on the current page of the agent's own
+   * browser, for an agent with no site list. Never where a secret or a person's input may be (`scripts`); the answer is
+   * masked on the computer and here, and cut at 40,000 characters.
+   */
+  function evaluateTool(): ToolDefinition {
+    return tool(
+      BROWSER_EVALUATE_TOOL,
+      `${BROWSER_EVALUATE_INFO.description} Give one JavaScript expression (an async one is awaited); you get its JSON result, cut at ${EVALUATE_MAX_CHARS.toLocaleString("en-US")} characters, within 10 seconds. It runs with the page's own powers: use it for what browser_read can't see (an editor's API, page state), never to read secrets. It runs only in your own browser, never in one where a password or code was typed or a person took over until you close it (browser_close; logins stay). After it, close the browser before you type a password or ask a person in.`,
+      {
+        type: "object",
+        properties: {
+          expression: {
+            type: "string",
+            minLength: 1,
+            maxLength: EVALUATE_MAX_EXPRESSION,
+            description: "A JavaScript expression (`monaco.editor.getModels()[0].getValue().length`).",
+          },
+        },
+        required: ["expression"],
+        additionalProperties: false,
+      },
+      async (input, ctx) => {
+        const expression = str(input.expression);
+        if (!expression.trim() || expression.length > EVALUATE_MAX_EXPRESSION) {
+          return {
+            content: `Give one expression of up to ${EVALUATE_MAX_EXPRESSION.toLocaleString("en-US")} characters.`,
+            isError: true,
+          };
+        }
+        // The site list is checked on the page's address only: a script's own requests would go past it.
+        const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
+        if ((agent?.browserAllowedDomains ?? []).length > 0) {
+          return { content: "You may use only some sites, so no script runs in your browser.", isError: true };
+        }
+        const linked = await linkFor(ctx);
+        if (!linked.ok) return { content: linked.text, isError: true };
+        if (linked.profile) {
+          return {
+            content: `No script runs in the shared profile "${linked.profile.name}": switch to your own browser (browser_profile "own").`,
+            isError: true,
+          };
+        }
+        const key = await seenKey(ctx);
+        const since = scripts.cleanSince(key);
+        if (!since || (await handedBackSince(ctx.db, ctx, since))) {
+          return {
+            content:
+              "Your browser may hold a password, a code or a person's input, so nothing ran. Close it (browser_close; logins stay), open the page again and try again.",
+            isError: true,
+          };
+        }
+        scripts.ran(key);
+        const r = await linked.link.act(evaluateCommand(expression));
+        // A script that never yields (a busy loop) holds the page past the time bound: a restart frees it.
+        if (!r.ok) {
+          return {
+            content: `${neutralizeUntrusted(r.text)} If the page stays stuck, close your browser (browser_close; logins stay).`,
+            isError: true,
+          };
+        }
+        const out = evaluated(r.data);
+        if (!out.ok) return { content: neutralizeUntrusted(out.error), isError: true };
+        const note = out.cut
+          ? `\n(Cut at ${EVALUATE_MAX_CHARS.toLocaleString("en-US")} characters: the result is longer.)`
+          : "";
+        return { content: `${wrapPage(out.text || "(empty)")}${note}` };
+      },
+      { onThePage: true },
+    );
+  }
 
   const definitions: ToolDefinition[] = [
     tool(
@@ -1665,7 +1865,7 @@ export function createBrowserToolSource(
     ),
     tool(
       "browser_read",
-      `${BROWSER_TOOL_INFO.browser_read.description} Act on an element by its number (\`e7\`) or name it in words. To get one thing from a long page (a total, a status, an error), say it in \`find\`: you get just the lines that answer it.`,
+      `${BROWSER_TOOL_INFO.browser_read.description} Act on an element by its number (\`e7\`) or name it in words. To get one thing from a long page (a total, a status, an error), say it in \`find\`: you get just the lines that answer it. A whole-page read ends with an "Editors" list (code editors, rich-text areas, iframes, canvases), each with the \`css:\` target for browser_type.`,
       {
         type: "object",
         properties: {
@@ -1691,8 +1891,13 @@ export function createBrowserToolSource(
         if (str(input.selector)) args.push("-s", str(input.selector));
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
-        const r = await linked.link.act({ command: "snapshot", args, timeoutSeconds: COMMAND_SECONDS });
+        const snapshot: BrowserBatchCommand = { command: "snapshot", args, timeoutSeconds: COMMAND_SECONDS };
+        // A whole-page read also lists the page's editors, found in the same round trip (a failure there is no error).
+        const [r = { ok: false as const, text: "the browser gave no answer" }, editors] = whole
+          ? await linked.link.batch([snapshot, EDITORS_LOOK])
+          : [await linked.link.act(snapshot)];
         if (!r.ok) return { content: neutralizeUntrusted(r.text), isError: true };
+        const editorLines = editors?.ok ? editorsText(editors.data) : "";
         const url = urlOf(r.data);
         const page = whole ? observationOf(r.data) : null;
         if (page) seen.remember(await seenKey(ctx), page);
@@ -1728,7 +1933,7 @@ export function createBrowserToolSource(
         }
         const text = dataText(r.data).trim();
         return {
-          content: `${head}${wrapPage(text || "(the page is empty)")}`,
+          content: `${head}${wrapPage(`${text || "(the page is empty)"}${editorLines ? `\n\n${editorLines}` : ""}`)}`,
           data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
         };
       },
@@ -1742,9 +1947,23 @@ export function createBrowserToolSource(
     ),
     step(
       "browser_fill",
-      `${BROWSER_TOOL_INFO.browser_fill.description} It clears the field first. Never put passwords or codes here: use browser_type_secret. ${changes}`,
+      `${BROWSER_TOOL_INFO.browser_fill.description} It clears the field first. For a long text give \`file:<path>\` (a text file in your folder, up to 100,000 characters) as the text: it is pasted whole and never passes through you. Never put passwords or codes here: use browser_type_secret. ${changes}`,
       targetSchema({ text: { type: "string", maxLength: 10_000 } }, ["text"]),
       (input) => ({ do: "fill", target: str(input.target), text: str(input.text) }),
+    ),
+    step(
+      "browser_type",
+      `${BROWSER_TOOL_INFO.browser_type.description} Give a target to focus it first. It inserts at the current selection. For a big paste give \`file:<path>\` (a text file in your folder, up to 100,000 characters) as the text: it is read on your computer and never passes through you. Never put passwords or codes here: use browser_type_secret. ${changes}`,
+      {
+        type: "object",
+        properties: {
+          target: TYPE_TARGET,
+          text: { type: "string", minLength: 1, maxLength: BROWSER_PASTE_CHARS },
+        },
+        required: ["text"],
+        additionalProperties: false,
+      },
+      (input) => ({ do: "type", target: str(input.target), text: str(input.text) }),
     ),
     step(
       "browser_select",
@@ -1766,7 +1985,11 @@ export function createBrowserToolSource(
       {
         type: "object",
         properties: {
-          key: { type: "string", description: "`Enter`, `Tab`, `Escape`, `Control+a`…", maxLength: 64 },
+          key: {
+            type: "string",
+            description: "`Enter`, `Tab`, `Escape`, `Control+a` (`Meta+a` on a Mac runner)…",
+            maxLength: 64,
+          },
         },
         required: ["key"],
         additionalProperties: false,
@@ -2037,15 +2260,20 @@ export function createBrowserToolSource(
       `${BROWSER_TOOL_INFO.browser_close.description} To restart your browser, close it and open the page again with browser_open. While a person has your browser, close it only when the person using it asks you to restart it: that ends their turn. It also closes by itself after a while unused.`,
       { type: "object", properties: {}, additionalProperties: false },
       async (_input, ctx) => {
-        seen.forget(await seenKey(ctx));
-        return run(
+        const key = await seenKey(ctx);
+        seen.forget(key);
+        const own = !(await runBrowserProfile(ctx.db, ctx));
+        const out = await run(
           ctx,
           { command: "close", args: [], timeoutSeconds: COMMAND_SECONDS },
           () => "Closed. Logins stay saved.",
         );
+        if (own && !out.isError) scripts.closed(key);
+        return out;
       },
       { restarts: true },
     ),
+    ...(deps.evaluate ? [evaluateTool()] : []),
   ];
 
   /**
@@ -2213,6 +2441,7 @@ export function createBrowserToolSource(
     name: "browser",
     readPage,
     screens,
+    scripted: async (ctx) => scripts.scripted(await seenKey(ctx)),
     async tools(ctx) {
       if (!hub) return [];
       // Most agents have no browser: the cached grants decide before any machine lookup. Without them the
@@ -2222,7 +2451,11 @@ export function createBrowserToolSource(
       const profiles = await agentBrowserProfiles(ctx.db, ctx.orgId, ctx.agentId);
       const status = await machineOf(ctx);
       if (!status.available && profiles.length === 0) return [];
-      const offered = profiles.length > 0 ? [...definitions, profileTool(profiles)] : definitions;
+      // A site list is checked on the page's address only, never on a script's own requests: no scripts there.
+      const agent = deps.evaluate ? await getAgentCached(ctx.db, ctx.orgId, ctx.agentId) : null;
+      const listed = (agent?.browserAllowedDomains ?? []).length > 0;
+      const mine = listed ? definitions.filter((t) => t.name !== BROWSER_EVALUATE_TOOL) : definitions;
+      const offered = profiles.length > 0 ? [...mine, profileTool(profiles)] : mine;
       // A browser password needs `request_secret`: the computer's tools offer it when the agent may run code
       // there; otherwise this source does, bound to one site (one tool by that name either way).
       const sandboxOffers =

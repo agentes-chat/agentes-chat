@@ -217,3 +217,60 @@ Also worth trying, each when measured:
 - Vision depends on a preview feature of Jev. It is off when the runner is older or Jev isn't configured, and everything else works without it.
 - Runner protocol 17: the Mac app needs a release for the one-round-trip path and images.
 - The same layer is the base for desktop computer use.
+
+### Typing into editors
+
+`browser_type` and a `type` step in `browser_do` insert text at the current selection. An optional
+target focuses a field first. For editors with no numbered element, use `css:<selector>`. To replace
+existing contents in one plan, use a `focus` step, `press` with the editor’s select-all shortcut, then
+`type`. CSS focus uses no click or target judge. Use a numbered element to submit or perform an
+irreversible action.
+
+Typing accepts up to 100,000 UTF-16 code units and 120,000 UTF-8 bytes per step. The server can
+split the text at a Unicode character boundary to fit the existing runner's per-command limit.
+The 10,000-character limits on `fill` and text-based waits are unchanged.
+
+### Finding editors and pasting from a file
+
+A whole-page `browser_read` ends with an "Editors" list gathered by one extra `eval` in the same batch
+(CodeMirror 5 and 6, Monaco, Ace, contenteditable regions, large or code-like textareas, same-origin
+iframes holding one of these, canvas editors as a point). At most ten entries, each with a `css:` selector
+that matched exactly one element in the page. An editor in an iframe is `css:<iframe> >>> <editor>`, one
+level deep. The list sits inside the page's untrusted block.
+
+`browser_type` and `browser_fill` take `file:<path>` as the text: the server reads that file from the
+agent's own folder with the runner's existing `read` op (relative path, no `..`; the runner refuses
+secret files), up to the same 100,000 characters, and inserts it as one edit. A `fill` over 10,000
+characters selects the field's contents and inserts. The report and trail keep `file:<path>` and the
+length, never the text. No runner change.
+
+### Points, CSS selectors, double clicks and drags
+
+For what has no numbered element and no words a judge can match (a canvas, a map, an item a list
+leaves out), a browser target can also be:
+
+- A point: `at x,y`, `@x,y` or `point:x,y`, in the window's CSS pixels as `browser_screenshot` shows
+  them. It works for click, hover, fill, type, double_click and drag, and no judge is asked. A bare
+  `1,250` stays words: it could be a price or a row.
+- A CSS selector: `css:<selector>`, for click, hover, fill, select, check, uncheck, double_click and
+  drag. Before the command, one script checks that it is CSS (the runner's tool would also read XPath
+  and refs) and that it matches exactly one element; otherwise the step fails with how many it matched.
+  The `>>>` iframe form stays for focus and type only.
+
+Neither is ever taken by `type_secret`: a password goes only into a field found by its number or name.
+A desktop reads `css:` as words, and its surface refuses a selector that reaches it.
+
+`browser_do` takes two more steps:
+
+- `double_click`. On an element it is the runner's own `dblclick` (trusted events, click count 2). On a
+  point it is two real clicks there, then a `dblclick` event dispatched on the element at that point
+  (into same-origin iframes): the runner's `mouse` has no click count, so its presses alone never make
+  a `dblclick`. That one event is untrusted; a page that checks `isTrusted` needs an element target.
+- `drag`: `{do: "drag", target, to}`, each end a number, words, a point or `css:`. Element ends are
+  measured first, in their own round trip (the source scrolled into view, then `get box` on each end),
+  and the drag runs between their centers. The pointer presses, moves to the drop point in steps about
+  8 pixels apart (10 to 60 moves, so SortableJS-style lists start and follow the drag), rests, moves
+  there once more and lets go. Both HTML5 drag and drop and pointer-event lists see it.
+
+All of it uses commands the runner already allows (`dblclick`, `get box`, `scrollintoview`, `mouse`
+with `--steps`). No runner or protocol change.

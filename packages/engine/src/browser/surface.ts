@@ -1,4 +1,4 @@
-import type { BrowserBatchCommand } from "@agenteschat/adapters";
+import { BROWSER_LIMITS, type BrowserBatchCommand } from "@agenteschat/adapters";
 import {
   type ActTarget,
   observeSnapshot,
@@ -86,10 +86,12 @@ export const LOOK: BrowserBatchCommand = { command: "snapshot", args: [], timeou
 
 const ref = (at: { ref: string }) => `@${at.ref.replace(/^@/, "")}`;
 const isPoint = (at: ActTarget): at is { x: number; y: number } => "x" in at;
+const isSelector = (at: ActTarget): at is { selector: string } => "selector" in at;
 const px = (n: number) => String(Math.max(0, Math.round(n)));
+type Point = { x: number; y: number };
 
 /** A point on the page, clicked like a person: move there, press, release. */
-const clickAt = (at: { x: number; y: number }): BrowserBatchCommand[] => [
+const clickAt = (at: { x: number; y: number }): [BrowserBatchCommand, BrowserBatchCommand, BrowserBatchCommand] => [
   { command: "mouse", args: ["move", px(at.x), px(at.y)], timeoutSeconds: COMMAND_SECONDS },
   { command: "mouse", args: ["down", "left"], timeoutSeconds: COMMAND_SECONDS },
   { command: "mouse", args: ["up", "left"], timeoutSeconds: COMMAND_SECONDS },
@@ -103,8 +105,400 @@ const WHEEL: Record<"up" | "down" | "left" | "right", [number, number]> = {
   right: [0, 1],
 };
 
-/** Selects what the focused field holds, so typing replaces it (a fill on a point). */
-const SELECT_FOCUSED = "document.activeElement && document.activeElement.select && document.activeElement.select()";
+export const BROWSER_PASTE_CHARS = 100_000;
+/** A `fill` of more than this goes in as one insert, as a paste does. */
+const LONG_FILL_CHARS = 10_000;
+
+/** Most editors `browser_read` lists. */
+const EDITORS_MAX = 10;
+/** Separates an iframe's selector from the editor's inside it (`css:iframe#body_ifr >>> body`): same-origin only. */
+const IFRAME_SEP = " >>> ";
+
+/**
+ * Finds the page's editors in one `eval` (ADR 0054): CodeMirror 5 and 6, Monaco, Ace, contenteditable regions, big or
+ * code-like textareas, canvas editors, and what sits in same-origin iframes. Each answer is a selector that matches
+ * exactly one element (checked here) and takes focus the way `browser_type`'s `css:` target does. The page's own
+ * words (labels) are cut short; the caller keeps the whole list inside the page's untrusted block.
+ */
+export const EDITORS_SCRIPT = String.raw`(() => {
+  const out = [];
+  const MAX = ${EDITORS_MAX};
+  const clean = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    const cs = el.ownerDocument.defaultView.getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
+  };
+  const labelOf = (el) =>
+    clean(el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") || el.getAttribute("name") || el.id);
+  const unique = (doc, el) => {
+    const q = (s) => { try { return doc.querySelectorAll(s); } catch (e) { return []; } };
+    const path = [];
+    for (let n = el; n && n.nodeType === 1 && n !== doc.documentElement; n = n.parentElement) {
+      let part = n.tagName.toLowerCase();
+      if (n.id) part = "#" + CSS.escape(n.id);
+      else {
+        part += [...n.classList].filter((c) => /^[\w-]+$/.test(c)).slice(0, 2).map((c) => "." + c).join("");
+        const same = n.parentElement ? [...n.parentElement.children].filter((x) => x.tagName === n.tagName) : [];
+        if (same.length > 1) part += ":nth-of-type(" + (same.indexOf(n) + 1) + ")";
+      }
+      path.unshift(part);
+      const sel = path.join(" > ");
+      const hit = q(sel);
+      if (hit.length === 1 && hit[0] === el) return sel.length <= 200 ? sel : null;
+    }
+    return null;
+  };
+  const scan = (doc, where) => {
+    const covered = [];
+    const add = (kind, el, root, extra) => {
+      if (out.length >= MAX || covered.some((c) => c.contains(el))) return;
+      const selector = unique(doc, el);
+      if (!selector) return;
+      covered.push(root || el);
+      out.push(Object.assign({ kind, selector: where ? where + " >>> " + selector : selector, label: labelOf(el) || (root ? labelOf(root) : ""), iframe: where || "" }, extra || {}));
+    };
+    for (const root of doc.querySelectorAll(".cm-editor")) {
+      const t = root.querySelector(".cm-content");
+      if (t && visible(root)) add("CodeMirror 6", t, root);
+    }
+    for (const root of doc.querySelectorAll(".CodeMirror")) {
+      const t = root.querySelector("[contenteditable=true]") || root.querySelector("textarea");
+      if (t && visible(root)) add("CodeMirror 5", t, root);
+    }
+    for (const root of doc.querySelectorAll(".monaco-editor")) {
+      const t = root.querySelector("textarea.inputarea");
+      if (t && visible(root)) add("Monaco", t, root);
+    }
+    for (const root of doc.querySelectorAll(".ace_editor")) {
+      const t = root.querySelector("textarea.ace_text-input");
+      if (t && visible(root)) add("Ace", t, root);
+    }
+    for (const el of doc.querySelectorAll("[contenteditable]:not([contenteditable=false]), body")) {
+      if (el.tagName === "BODY" && doc.designMode !== "on" && !el.isContentEditable) continue;
+      if (!el.isContentEditable || (el.parentElement && el.parentElement.isContentEditable)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 16 || !visible(el)) continue;
+      add("Rich text (contenteditable)", el);
+    }
+    for (const el of doc.querySelectorAll("textarea")) {
+      if (el.disabled || el.readOnly || !visible(el)) continue;
+      const r = el.getBoundingClientRect();
+      const code = /mono|courier|consolas/i.test(el.ownerDocument.defaultView.getComputedStyle(el).fontFamily) || el.getAttribute("spellcheck") === "false";
+      if (r.height >= 120 || el.rows >= 5 || code) add(code ? "Code box (textarea)" : "Big textarea", el);
+    }
+    for (const el of doc.querySelectorAll("canvas")) {
+      if (out.length >= MAX) break;
+      const r = el.getBoundingClientRect();
+      if (r.width < 300 || r.height < 150 || !visible(el)) continue;
+      if (!el.closest("[class*=editor i], [id*=editor i], [class*=docs i], [class*=sheet i], [role=textbox], [class*=kix], [class*=ace]")) continue;
+      const x = Math.round(r.left + Math.min(r.width / 2, 400));
+      const y = Math.round(r.top + Math.min(r.height / 2, 200));
+      out.push({ kind: "Canvas editor", point: [x, y], size: [Math.round(r.width), Math.round(r.height)], label: labelOf(el), iframe: where || "" });
+    }
+  };
+  scan(document, "");
+  for (const frame of document.querySelectorAll("iframe")) {
+    if (out.length >= MAX) break;
+    let inner = null;
+    try { inner = frame.contentDocument; } catch (e) { inner = null; }
+    if (!inner || !inner.body || !visible(frame)) continue;
+    const at = unique(document, frame);
+    if (at) scan(inner, at);
+  }
+  return JSON.stringify(out.slice(0, MAX));
+})()`;
+
+export const EDITORS_LOOK: BrowserBatchCommand = {
+  command: "eval",
+  args: ["-b", b64(EDITORS_SCRIPT)],
+  timeoutSeconds: 5,
+  tolerate: true,
+};
+
+/** The "Editors" section for `browser_read` from `EDITORS_LOOK`'s answer, or "" when it found none (or failed). */
+export function editorsText(data: unknown): string {
+  const raw = data && typeof data === "object" ? (data as Record<string, unknown>).result : data;
+  let found: unknown;
+  try {
+    found = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch {
+    return "";
+  }
+  if (!Array.isArray(found)) return "";
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+  const lines = found.slice(0, EDITORS_MAX).flatMap((e: Record<string, unknown>) => {
+    const kind = text(e?.kind, 40);
+    if (!kind) return [];
+    const label = text(e.label, 40);
+    const named = `${kind}${label ? ` "${label}"` : ""}`;
+    const frame = text(e.iframe, 200);
+    const where = frame ? ` (in the iframe ${frame})` : "";
+    const point = e.point;
+    if (Array.isArray(point) && point.length === 2 && point.every((n) => Number.isFinite(n))) {
+      return [
+        `- ${named}${where}: drawn on a canvas, no element to name: click point x=${point[0]}, y=${point[1]}, then browser_type with no target`,
+      ];
+    }
+    const selector = text(e.selector, 400);
+    return selector ? [`- ${named}${where}: target css:${selector}`] : [];
+  });
+  return lines.length > 0
+    ? `Editors on this page (browser_type with the css: target focuses and fills one):\n${lines.join("\n")}`
+    : "";
+}
+
+const FOCUS_ERROR = "that element can't take focus: target its [contenteditable], textarea or .cm-content";
+const takesText = (node: string) =>
+  `(${node} && (${node}.isContentEditable || ${node}.tagName === "TEXTAREA" || (${node}.tagName === "INPUT" && /^(text|search|email|url|tel|password|number)$/.test(${node}.type))) && !${node}.disabled && !${node}.readOnly)`;
+
+const script = (body: string): BrowserBatchCommand => ({
+  command: "eval",
+  args: ["-b", b64(`(() => { ${body} return true; })()`)],
+  timeoutSeconds: COMMAND_SECONDS,
+});
+
+/**
+ * A script whose `document` is the one holding the focus: the page's, or a same-origin iframe's (two levels at most)
+ * when the focused element is that iframe, so an editor inside it is pasted into like any other.
+ */
+const deepScript = (body: string): BrowserBatchCommand =>
+  script(
+    `const document = (() => { let d = window.document; for (let i = 0; i < 2; i++) { const a = d.activeElement; if (a && a.tagName === "IFRAME" && a.contentDocument) d = a.contentDocument; else break; } return d; })(); ${body}`,
+  );
+
+const assertFocus = (test: string) => `if (!(${test})) throw new Error(${JSON.stringify(FOCUS_ERROR)});`;
+const focusedText = takesText("document.activeElement");
+
+/**
+ * Before a command takes a `css:` target: the selector is CSS (the runner's tool also reads XPath and refs) and
+ * matches exactly one element of the page, or the step fails with why.
+ */
+function selectorCheck(selector: string): BrowserBatchCommand {
+  if (selector.includes(IFRAME_SEP)) {
+    throw new Error("a css: target inside an iframe (`>>>`) only focuses an editor: use it with type or focus");
+  }
+  return script(
+    `let matches;
+     try { matches = document.querySelectorAll(${JSON.stringify(selector)}); } catch (e) { throw new Error("that isn't a CSS selector"); }
+     if (matches.length !== 1) throw new Error("the CSS selector must match one element (it matches " + matches.length + ")");`,
+  );
+}
+
+/** An element target as the runner's command takes it (`@e7`, or the CSS selector), after its check. */
+function element(at: { ref: string } | { selector: string }): { check: BrowserBatchCommand[]; arg: string } {
+  return "selector" in at ? { check: [selectorCheck(at.selector)], arg: at.selector } : { check: [], arg: ref(at) };
+}
+
+function selectorFocus(selector: string): BrowserBatchCommand {
+  if (selector.includes(IFRAME_SEP)) {
+    // `iframe-selector >>> editor-selector`: the editor inside a same-origin iframe (one level).
+    const [frame = "", inside = ""] = selector.split(IFRAME_SEP, 2).map((s) => s.trim());
+    return script(
+      `const frames = document.querySelectorAll(${JSON.stringify(frame)});
+       if (frames.length !== 1) throw new Error("the CSS selector must match one element");
+       const inner = frames[0].contentDocument;
+       if (!inner) throw new Error("that iframe can't be reached: it is from another site");
+       const matches = inner.querySelectorAll(${JSON.stringify(inside)});
+       if (matches.length !== 1) throw new Error("the CSS selector must match one element");
+       const target = matches[0];
+       if (typeof target.focus === "function") target.focus();
+       const active = inner.activeElement;
+       ${assertFocus(`target.contains(active) && document.activeElement === frames[0] && ${takesText("active")}`)}`,
+    );
+  }
+  return script(
+    `const matches = document.querySelectorAll(${JSON.stringify(selector)});
+     if (matches.length !== 1) throw new Error("the CSS selector must match one element");
+     const target = matches[0];
+     if (typeof target.focus === "function") target.focus();
+     ${assertFocus(`target.contains(document.activeElement) && ${focusedText}`)}`,
+  );
+}
+
+function targetFocus(at: ActTarget): BrowserBatchCommand[] {
+  if (isSelector(at)) return [selectorFocus(at.selector)];
+  if (isPoint(at)) {
+    const [move, down, up] = clickAt(at);
+    const point = `document.elementFromPoint(${px(at.x)}, ${px(at.y)})`;
+    return [
+      move,
+      script(
+        `const hit = ${point};
+         ${assertFocus(`${takesText("hit")} && !hit.closest("a, button, [role=button]")`)}`,
+      ),
+      down,
+      up,
+      script(assertFocus(`${focusedText} && document.activeElement.contains(${point})`)),
+    ];
+  }
+  return [
+    // The ref is resolved in the runner. Clear a previous field's focus so a no-op cannot leave it as the paste target.
+    script(`if (${focusedText}) document.activeElement.blur(); ${assertFocus(`!${focusedText}`)}`),
+    { command: "focus", args: [ref(at)], timeoutSeconds: COMMAND_SECONDS },
+    script(assertFocus(focusedText)),
+  ];
+}
+
+/** Leave room for base64 expansion and the script, without splitting Unicode surrogate pairs. */
+function pasteParts(text: string): string[] {
+  const maxBytes = (BROWSER_LIMITS.args / 2) * (3 / 4) - 1024;
+  const literal = JSON.stringify(text);
+  if (Buffer.byteLength(literal) <= maxBytes) return [literal];
+  const parts: string[] = [];
+  let chunk = "";
+  let bytes = 2; // JSON quotes.
+  for (const char of text) {
+    const size = Buffer.byteLength(JSON.stringify(char)) - 2;
+    if (bytes + size > maxBytes) {
+      parts.push(JSON.stringify(chunk));
+      chunk = "";
+      bytes = 2;
+    }
+    chunk += char;
+    bytes += size;
+  }
+  parts.push(JSON.stringify(chunk));
+  return parts;
+}
+
+/** Transport long text in parts, but apply it as one edit so an editor can't change the selection between parts. */
+function pasteCommands(text: string): BrowserBatchCommand[] {
+  const [first = '""', ...rest] = pasteParts(text);
+  const insert = (value: string) =>
+    `if (!document.execCommand("insertText", false, ${value})) throw new Error("Couldn't insert text at the current focus");`;
+  if (!rest.length) return [deepScript(`${assertFocus(focusedText)} ${insert(first)}`)];
+
+  const key = 'const key = Symbol.for("agentes.paste");';
+  return [
+    deepScript(
+      `${key} ${assertFocus(focusedText)}
+       const paste = { field: document.activeElement, value: ${first} };
+       window[key] = paste;
+       setTimeout(() => { if (window[key] === paste) delete window[key]; }, 600000);`,
+    ),
+    ...rest.map((part, i) =>
+      deepScript(
+        `${key} const paste = window[key];
+         if (!paste) throw new Error("The browser lost the pending paste");
+         paste.value += ${part};
+         ${i === rest.length - 1 ? `delete window[key]; ${assertFocus(`paste.field === document.activeElement && ${focusedText}`)} ${insert("paste.value")}` : ""}`,
+      ),
+    ),
+  ];
+}
+
+/**
+ * A double click on a point: two real clicks there, then the `dblclick` the page's handlers wait for, at that point
+ * (the runner's mouse sends no click count, so its two presses alone make two clicks and no `dblclick`). An element
+ * (a number, `css:`) gets the runner's own `dblclick`, a person's double click.
+ */
+function doubleClickAt(at: Point): BrowserBatchCommand[] {
+  const [move, down, up] = clickAt(at);
+  const [x, y] = [px(at.x), px(at.y)];
+  return [
+    move,
+    down,
+    up,
+    down,
+    up,
+    script(
+      `let doc = document, x = ${x}, y = ${y}, hit = doc.elementFromPoint(x, y);
+       for (let i = 0; i < 2 && hit && hit.tagName === "IFRAME" && hit.contentDocument; i++) {
+         const r = hit.getBoundingClientRect(); x -= r.left; y -= r.top; doc = hit.contentDocument; hit = doc.elementFromPoint(x, y);
+       }
+       if (!hit) throw new Error("there is nothing at that point of the page");
+       hit.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, composed: true, view: doc.defaultView, detail: 2, button: 0, clientX: x, clientY: y, screenX: x, screenY: y }));`,
+    ),
+  ];
+}
+
+/** About how far apart (CSS pixels) the pointer's moves of a drag are: list libraries count small moves. */
+const DRAG_STEP_PX = 8;
+const DRAG_STEPS = { min: 10, max: 60 } as const;
+
+/**
+ * A drag from one point to another as a person does it: press, then the pointer moves in small steps (sortable lists
+ * like SortableJS start a drag only after a few small moves, and follow it move by move), rests on the drop point,
+ * moves there once more (a last `dragover`), and lets go.
+ */
+export function dragCommands(from: Point, to: Point): BrowserBatchCommand[] {
+  const steps = Math.min(
+    DRAG_STEPS.max,
+    Math.max(DRAG_STEPS.min, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / DRAG_STEP_PX)),
+  );
+  const mouse = (...args: string[]): BrowserBatchCommand => ({
+    command: "mouse",
+    args,
+    timeoutSeconds: COMMAND_SECONDS,
+  });
+  return [
+    mouse("move", px(from.x), px(from.y)),
+    mouse("down", "left"),
+    { command: "wait", args: ["60"], timeoutSeconds: 5 },
+    mouse("move", px(to.x), px(to.y), "--steps", String(steps), "--duration", String(steps * 16)),
+    { command: "wait", args: ["120"], timeoutSeconds: 5 },
+    mouse("move", px(to.x), px(to.y)),
+    mouse("up", "left"),
+  ];
+}
+
+/**
+ * A drag's ends that are elements (a number, `css:`) are measured first, in their own round trip: the source is
+ * scrolled into view, then both boxes are read, and the drag goes from the source's center to the target's.
+ */
+export function dragMeasure(action: { from: ActTarget; to: ActTarget }): {
+  commands: BrowserBatchCommand[];
+  ends(replies: BrowserReply[]): { from: Point; to: Point } | string;
+} {
+  const commands: BrowserBatchCommand[] = [];
+  const boxAt: Partial<Record<"from" | "to", number>> = {};
+  for (const end of ["from", "to"] as const) {
+    const at = action[end];
+    if (isPoint(at)) continue;
+    const { check, arg } = element(at);
+    commands.push(...check);
+    if (end === "from") commands.push({ command: "scrollintoview", args: [arg], timeoutSeconds: COMMAND_SECONDS });
+    boxAt[end] = commands.length;
+    commands.push({ command: "get", args: ["box", arg], timeoutSeconds: COMMAND_SECONDS });
+  }
+  return {
+    commands,
+    ends(replies) {
+      for (const r of replies) if (!r.ok) return r.text;
+      if (replies.length < commands.length) return "the browser stopped before the drag";
+      const center = (end: "from" | "to"): Point | string => {
+        const at = action[end];
+        if (isPoint(at)) return at;
+        const box = boxOf((replies[boxAt[end] as number] as { data: unknown }).data);
+        return box
+          ? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+          : `the ${end === "from" ? "dragged element" : "drop target"} has no box on the page (hidden?)`;
+      };
+      const from = center("from");
+      const to = center("to");
+      if (typeof from === "string") return from;
+      if (typeof to === "string") return to;
+      return { from, to };
+    },
+  };
+}
+
+/** `get box`'s answer: the element's box in the window, or null. */
+function boxOf(data: unknown): { x: number; y: number; width: number; height: number } | null {
+  const d = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+  const b = d?.result && typeof d.result === "object" ? (d.result as Record<string, unknown>) : d;
+  if (!b) return null;
+  const [x, y, width, height] = [b.x, b.y, b.width, b.height];
+  return typeof x === "number" &&
+    typeof y === "number" &&
+    typeof width === "number" &&
+    typeof height === "number" &&
+    width > 0 &&
+    height > 0
+    ? { x, y, width, height }
+    : null;
+}
 
 /**
  * The commands for one action (`secretSite`: where a `type_secret`'s secret may be typed). A Vault login isn't one
@@ -130,33 +524,63 @@ export function actionCommands(
       if (!("at" in action)) return [c("scroll", action.direction, String(action.pixels))];
       // `scroll` moves the window: a list that scrolls inside the page (a chat list) moves only under the wheel.
       const [dy, dx] = WHEEL[action.direction];
-      const over = isPoint(action.at)
-        ? c("mouse", "move", px(action.at.x), px(action.at.y))
-        : c("hover", ref(action.at));
-      return [over, c("mouse", "wheel", String(dy * action.pixels), String(dx * action.pixels))];
+      if (isPoint(action.at)) {
+        const move = c("mouse", "move", px(action.at.x), px(action.at.y));
+        return [move, c("mouse", "wheel", String(dy * action.pixels), String(dx * action.pixels))];
+      }
+      const { check, arg } = element(action.at);
+      return [...check, c("hover", arg), c("mouse", "wheel", String(dy * action.pixels), String(dx * action.pixels))];
     }
     case "pause":
       return [{ command: "wait", args: [String(action.ms)], timeoutSeconds: Math.ceil(action.ms / 1000) + 5 }];
     case "click":
-      return isPoint(action.at) ? clickAt(action.at) : [c("click", ref(action.at))];
     case "hover":
-      return isPoint(action.at) ? [c("mouse", "move", px(action.at.x), px(action.at.y))] : [c("hover", ref(action.at))];
+    case "double_click": {
+      const at = action.at;
+      if (isPoint(at)) {
+        if (action.kind === "click") return clickAt(at);
+        if (action.kind === "hover") return [c("mouse", "move", px(at.x), px(at.y))];
+        return doubleClickAt(at);
+      }
+      const { check, arg } = element(at);
+      return [...check, c(action.kind === "double_click" ? "dblclick" : action.kind, arg)];
+    }
+    case "drag": {
+      if (!isPoint(action.from) || !isPoint(action.to)) throw new Error("a drag between elements is measured first");
+      return dragCommands(action.from, action.to);
+    }
     case "check":
-    case "uncheck":
+    case "uncheck": {
       // A click on a point only toggles the box, whatever it is now: only its element can be set as asked.
       if (isPoint(action.at)) throw new Error("a box is ticked by its element, not by a point on the page");
-      return [c(action.kind, ref(action.at))];
+      const { check, arg } = element(action.at);
+      return [...check, c(action.kind, arg)];
+    }
     case "fill":
-      return isPoint(action.at)
+      // A point, or a long text (a `file:` paste) too big for one command's argument: the target is focused and checked
+      // like a paste's, then what the field holds is selected and replaced in one insert.
+      return isPoint(action.at) || action.text.length > LONG_FILL_CHARS
         ? [
-            ...clickAt(action.at),
-            { command: "eval", args: [SELECT_FOCUSED], timeoutSeconds: 5, tolerate: true },
-            c("keyboard", "inserttext", action.text),
+            ...targetFocus(action.at),
+            deepScript(`${assertFocus(focusedText)} document.execCommand("selectAll");`),
+            ...pasteCommands(action.text),
           ]
-        : [c("fill", ref(action.at), action.text)];
-    case "select":
+        : isSelector(action.at)
+          ? [selectorCheck(action.at.selector), c("fill", action.at.selector, action.text)]
+          : [c("fill", ref(action.at), action.text)];
+    case "focus_selector":
+      return [selectorFocus(action.selector), ...(action.text ? pasteCommands(action.text) : [])];
+    case "focus":
+      return targetFocus(action.at);
+    case "type": {
+      const into = "at" in action ? targetFocus(action.at) : [];
+      return [...into, ...pasteCommands(action.text)];
+    }
+    case "select": {
       if (isPoint(action.at)) throw new Error("a list is picked by its element, not a point on the page");
-      return [c("select", ref(action.at), action.value)];
+      const { check, arg } = element(action.at);
+      return [...check, c("select", arg, action.value)];
+    }
     case "type_secret": {
       if ("login" in action) throw new Error("a Vault login is typed through the Vault, not as a named secret");
       const site = secretSite(action.secret);
@@ -231,6 +655,17 @@ export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
         if (typeof ready === "string") return { ok: false, error: ready };
         vault = ready;
         commands = [ready.command];
+      } else if (action.kind === "drag" && !(isPoint(action.from) && isPoint(action.to))) {
+        // Its element ends are measured on the page first: where the pointer goes depends on it.
+        let measure: ReturnType<typeof dragMeasure>;
+        try {
+          measure = dragMeasure(action);
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+        const ends = measure.ends(await link.batch(measure.commands));
+        if (typeof ends === "string") return { ok: false, error: ends };
+        commands = dragCommands(ends.from, ends.to);
       } else {
         try {
           commands = actionCommands(action, options.secretSite ?? (() => null));

@@ -21092,6 +21092,10 @@
       "label": "필드 작성",
       "description": "페이지의 필드에 텍스트를 입력해요."
     },
+    "browser_type": {
+      "label": "텍스트 입력",
+      "description": "포커스가 있는 입력란이나 편집기에 텍스트를 삽입합니다."
+    },
     "browser_select": {
       "label": "옵션 선택",
       "description": "페이지의 목록에서 옵션을 골라요."
@@ -21135,6 +21139,10 @@
     "browser_close": {
       "label": "브라우저 닫기",
       "description": "에이전트의 브라우저를 닫아요. 로그인은 유지돼요."
+    },
+    "browser_evaluate": {
+      "label": "페이지에서 스크립트 실행",
+      "description": "현재 페이지에서 JavaScript 식을 실행하고 결과를 돌려줍니다(편집기 API, 페이지 상태)."
     },
     "browser_profile": {
       "label": "브라우저 프로필 전환",
@@ -21490,6 +21498,8 @@
         "browser_read": "페이지를 읽었어요",
         "browser_click": "클릭했어요",
         "browser_fill": "필드를 작성했어요",
+        "browser_focus": "입력란에 포커스를 맞췄어요",
+        "browser_type": "텍스트를 입력했어요",
         "browser_select": "옵션을 골랐어요",
         "browser_check": "옵션을 체크했어요",
         "browser_press": "키를 눌렀어요",

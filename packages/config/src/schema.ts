@@ -541,6 +541,12 @@ export const envVars = {
       "How many background works (long tasks agents moved out of a conversation) may run at once in one workspace. Past it a new one waits in line and starts by itself when one ends. Each agent runs at most 3 at once.",
     section: "Agents",
   },
+  BROWSER_EVALUATE: {
+    schema: z.stringbool().default(false),
+    description:
+      "Offers agents with browser access the `browser_evaluate` tool: it runs a JavaScript expression in the page their browser is on and returns its JSON result (40,000 characters at most, 10 seconds), for editor APIs and page state. The script has the page's own powers, so it is never offered to an agent with a site list, never runs in a shared profile, and never shares a browser session with a typed password or code or a person's input (the agent closes its browser in between). Off (default): the tool is not offered and has no row on the access page.",
+    section: "Agents",
+  },
   AGENT_CONTEXT_MESSAGES: {
     schema: z.coerce.number().int().min(1).max(500).default(30),
     description: "How many recent channel (or thread) messages are included in an agent's context.",

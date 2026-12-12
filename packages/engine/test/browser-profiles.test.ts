@@ -111,7 +111,7 @@ async function runOf(agentId: string): Promise<ToolContext> {
   };
 }
 
-async function profilesSetup() {
+async function profilesSetup(options: { evaluate?: boolean } = {}) {
   const holder: { hub?: MachineCaller } = {};
   const source = createBrowserToolSource({
     machines: {
@@ -126,6 +126,7 @@ async function profilesSetup() {
     } as Fixture["pubsub"],
     profileWaitMs: 150,
     profilePollMs: 30,
+    ...(options.evaluate ? { evaluate: true } : {}),
   });
   f = await setup({ toolSources: [source] });
   const paired = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "Laptop" });
@@ -596,4 +597,22 @@ test("the chat's trail says which profile each step ran in", () => {
     ["browser_open", "Shop chat"],
     ["browser_read", null],
   ]);
+});
+
+test("browser_evaluate never runs in a shared profile: its logins are the workspace's", async () => {
+  const b = await profilesSetup({ evaluate: true });
+  await b.profile([f.agent.id]);
+  const ada = await runOf(f.agent.id);
+  await b.call(ada, "browser_close", {});
+  await b.call(ada, "browser_profile", { name: "Shop chat" });
+  const before = b.ops().length;
+  const out = await b.call(ada, "browser_evaluate", { expression: "document.cookie" });
+  expect(out).toMatchObject({ isError: true });
+  expect(out.content).toContain('No script runs in the shared profile "Shop chat"');
+  expect(
+    b
+      .ops()
+      .slice(before)
+      .some((c) => c.op === "browser.act" && c.command === "eval"),
+  ).toBe(false);
 });
