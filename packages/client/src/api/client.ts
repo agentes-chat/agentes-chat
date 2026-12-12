@@ -31,6 +31,7 @@ import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
 import type { WikiAccess } from "../lib/wiki";
 import type { WorkAreaAnswer } from "../lib/work-area";
+import type { CallsApi } from "../calls/api";
 import type { LiveApi } from "../live/api";
 import type { LiveRefInput } from "../live/types";
 import type { PluginCatalog, PluginInstall, PluginInstallInput } from "../plugins/types";
@@ -1987,6 +1988,8 @@ export interface ApiClient {
   dashboards: DashboardsApi;
   /** Spreadsheets, presentations and canvases edited together (ADR 0196), their pictures and Office previews. */
   live: LiveApi;
+  /** Calls with agents (ADR 0297): voice channels, DM calls, the recap and the agents' voices. */
+  calls: CallsApi;
   /** Code sessions (ADR 0215): a request in its own worktree on an agent's computer, with its conversation. */
   code: CodeApi;
   /** Missions (ADR 0029): long work by the agent's executor on a connected computer, in one thread. */
