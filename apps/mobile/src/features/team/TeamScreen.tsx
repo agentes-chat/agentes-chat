@@ -432,25 +432,28 @@ function ColumnHead({
       ? t("rolesPage.people", { count: role.people })
       : ""
     : t("team.agents", { count: col.agents.length });
-  const words = (
-    <>
-      <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={inline ? 2 : 1}>
+  return inline ? (
+    // In the words of the right hand's row above it: one tree, one type.
+    <View style={styles.headRow}>
+      {mark}
+      <View style={styles.grow}>
+        <Text variant="title" numberOfLines={2}>
+          {name}
+        </Text>
+        <Text variant="footnote" tone="muted" numberOfLines={1}>
+          {count}
+        </Text>
+      </View>
+    </View>
+  ) : (
+    <View style={styles.person}>
+      {mark}
+      <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={1}>
         {name}
       </Text>
       <Text variant="footnote" tone="faint" numberOfLines={1}>
         {count}
       </Text>
-    </>
-  );
-  return inline ? (
-    <View style={styles.headRow}>
-      {mark}
-      <View style={styles.grow}>{words}</View>
-    </View>
-  ) : (
-    <View style={styles.person}>
-      {mark}
-      {words}
     </View>
   );
 }
