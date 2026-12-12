@@ -90,11 +90,15 @@ function Connection({ id }: { id: string }) {
     : item
       ? reconnectAddsText(t, item)
       : null;
+  // A sign-in that ended names its account alone, as the web's does: "Connected as" beside "Needs reconnecting" said
+  // both.
   const account =
     item?.viaGithubApp && item.account
       ? appAccountsText(t, item.account)
       : item?.account
-        ? t("connectors.connectedAs", { account: item.account })
+        ? item.needsReconnect
+          ? item.account
+          : t("connectors.connectedAs", { account: item.account })
         : null;
   // The request headers a server by address is also sent, by name: their values are never shown.
   const sent = item?.server?.headerNames ?? [];

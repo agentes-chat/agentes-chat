@@ -5311,7 +5311,7 @@
       "newPassword": "Kata sandi baru",
       "newValue": "Nilai baru",
       "newValueHelp": "Menggantikan yang tersimpan saat kamu menyimpan.",
-      "sealedHelp": "Demi keamanan, yang tersimpan di sini tidak ditampilkan lagi. Untuk mengubahnya, ketik ulang.",
+      "sealedHelp": "Demi keamanan, yang tersimpan di sini tidak ditampilkan lagi.",
       "keepValue": "Pertahankan yang sekarang",
       "saved": "Tersimpan",
       "delete": "Hapus",
@@ -5381,7 +5381,7 @@
     "new": {
       "open": "Item baru",
       "title": "Item baru",
-      "text": "Simpan sekali. Agenmu menggunakannya tanpa melihat kata sandi atau kunci.",
+      "text": "Agen menggunakannya tanpa melihat kata sandi atau kunci.",
       "what": "Apa yang ingin kamu simpan?",
       "who": "Siapa yang bisa menggunakannya",
       "teamLocked": "Hanya pengelola Vault yang bisa menyimpan item tim. Item ini tetap milikmu.",
@@ -5392,7 +5392,6 @@
     "import": {
       "open": "Impor",
       "title": "Impor kata sandi",
-      "text": "Dari file yang diekspor browser atau pengelola kata sandimu (.csv).",
       "dropTitle": "Letakkan file di sini",
       "dropText": "atau klik untuk memilihnya di komputermu",
       "reading": "Membaca file…",
@@ -5427,7 +5426,7 @@
     "env": {
       "open": "Impor .env",
       "title": "Impor kunci",
-      "text": "Menerima file .env, dengan satu baris NAMA=nilai per kunci, atau JSON berisi nama dan nilai.",
+      "text": "File .env dengan satu NAMA=nilai per baris, atau JSON berisi nama dan nilai.",
       "paste": "Atau tempel isinya di sini",
       "review": "Tinjau",
       "none": "Tidak ada baris NAMA=nilai yang ditemukan. Periksa file lalu coba lagi.",
@@ -6640,7 +6639,7 @@
           "keyLine": "Bayar sesuai pemakaian",
           "titlePlan": "Tambah {{plan}}",
           "againTitle": "Masuk lagi ke {{brand}}",
-          "haveNote": "Kamu sudah punya {{accounts}} di sini. Untuk masuk dengan akun lain, keluar dulu dari {{brand}} di browser, atau salin tautannya dan buka di jendela pribadi.",
+          "haveNote": "Kamu sudah punya {{accounts}} di sini. Untuk akun lain, salin tautannya dan buka di jendela pribadi.",
           "againNote": "Masuk lagi sebagai {{account}}. {{name}} kembali berpikir dengannya begitu kamu selesai.",
           "footSignIn": "Kamu mengetik kata sandi di halaman {{brand}}.",
           "footKey": "Kuncinya dikirim terenkripsi langsung ke {{computer}}.",
@@ -11520,7 +11519,6 @@
       "no_credit": "Saldo habis"
     },
     "line": {
-      "invalid": "TypeSafe tidak menerima kunci ini. Buat yang baru.",
       "no_credit": "Tambahkan saldo di TypeSafe. Jev lanjut dengan sendirinya.",
       "env": "Diatur di pengaturan server ini (`TYPESAFE_API_KEY`).",
       "envInvalid": "TypeSafe tidak menerima kunci ini. Ubah di pengaturan server ini (`TYPESAFE_API_KEY`)."
@@ -11529,9 +11527,9 @@
     "via": {
       "label": "Tempat kamu membayar Jev",
       "typesafe": "TypeSafe",
-      "typesafeText": "Akun langsung di TypeSafe, dengan saldo prabayar.",
+      "typesafeText": "Saldo prabayar.",
       "openrouter": "OpenRouter",
-      "openrouterText": "Dengan kunci OpenRouter, harganya sama.",
+      "openrouterText": "Harga sama.",
       "connected": "Kunci sudah terhubung"
     },
     "openRouter": {
@@ -11547,7 +11545,6 @@
       "turnOn": "Nyalakan Jev",
       "otherKey": "Pakai kunci lain",
       "line": {
-        "invalid": "OpenRouter tidak menerima kunci ini. Buat yang baru.",
         "no_credit": "Tambahkan saldo di OpenRouter. Jev lanjut dengan sendirinya.",
         "envInvalid": "OpenRouter tidak menerima kunci ini. Ubah di pengaturan server ini (`TYPESAFE_API_KEY`)."
       }
@@ -11582,7 +11579,7 @@
       "manage": "Kelola akun",
       "groups": {
         "yours": "Akunmu",
-        "others": "Milik tim",
+        "others": "Akun milik tim",
         "keys": "Kunci API"
       }
     },
@@ -11774,16 +11771,16 @@
       "copiesRemoved_other": "{{count}} login yang tidak dipakai dihapus.",
       "removeAllGrok": "Hapus semua login Grok",
       "removeAllTitle": "Hapus semua {{n}} login Grok?",
-      "removeAllText": "Mereka berhenti berpikir untuk agennya di {{computers}}. Login orang lain tidak disentuh.",
+      "removeAllText": "Agen mereka di {{computers}} berhenti memakai Grok. Login orang lain tetap ada.",
       "removeAllDone": "{{n}} login Grok dihapus.",
       "disconnect": "Putuskan",
       "renameTitle": "Ganti nama {{label}}",
       "nameLabel": "Nama",
       "disconnectTitle": "Putuskan {{label}}?",
-      "disconnectAgent": "{{agent}} berhenti berpikir dengannya. {{computer}} keluar dan menghapus yang disimpannya.",
-      "disconnectAgents_other": "{{agents}} berhenti berpikir dengannya. {{computer}} keluar dan menghapus yang disimpannya.",
-      "disconnectNone": "{{computer}} keluar dan menghapus yang disimpannya dari akun ini.",
-      "disconnectMoves_other": "{{agents}} pindah ke {{next}}. {{computer}} keluar dan menghapus yang disimpannya.",
+      "disconnectAgent": "{{agent}} berhenti berpikir dengannya. {{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
+      "disconnectAgents_other": "{{agents}} berhenti berpikir dengannya. {{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
+      "disconnectNone": "{{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
+      "disconnectMoves_other": "{{agents}} pindah ke {{next}}. {{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
       "disconnected": "{{label}} diputuskan.",
       "useFor": "Pakai untuk {{name}} juga",
       "useForMenu": "Pakai untuk",
@@ -14432,7 +14429,6 @@
   "connectors": {
     "store": {
       "featured": "Unggulan",
-      "suggested": "Disarankan",
       "seeAll": "Lihat semua",
       "more": "Lihat selengkapnya",
       "moreName": "Lihat selengkapnya tentang {{name}}",
@@ -14443,7 +14439,6 @@
       "whoAll": "Semua agen",
       "whoChoose": "Kamu pilih nanti",
       "asksLabel": "Persetujuan",
-      "asksSensitive": "Tindakan sensitif menanyakan kamu",
       "afterTitle": "Setelah terhubung",
       "agents_other": "{{count}} agen",
       "whoEvery_other": "{{count}} agen memakainya.",
@@ -14548,13 +14543,6 @@
       "accountsText": "Tiap akun punya agen dan levelnya sendiri.",
       "reconnect": "Hubungkan ulang",
       "replaceText": "Menggantikan sesi masuk saat ini. Siapa yang memakainya tetap sama."
-    },
-    "how": {
-      "oneClick": "Sekali klik: kamu memberi izin di halaman layanan",
-      "oauthOrKey": "Kamu memberi izin di halaman layanan, atau pakai kunci API",
-      "key": "Butuh kunci API",
-      "appPassword": "Butuh kata sandi aplikasi",
-      "addressPassword": "Butuh alamat database dan kata sandi"
     },
     "can": {
       "github": {
@@ -15010,16 +14998,16 @@
       "github": "Kode, PR, issue, dan Actions.",
       "sentry": "Error, event, dan rilis.",
       "linear": "Issue, proyek, dan siklus.",
-      "drive": "File dan folder Google Drive: cari, baca, buat, dan bagikan.",
-      "google_docs": "Dokumen Google Docs, dibaca dan ditulis sebagai teks.",
-      "google_sheets": "Spreadsheet Google Sheets: baca, tambah baris, dan perbarui sel.",
-      "google_calendar": "Acara, jadwal, dan waktu luang di Google Calendar.",
-      "onedrive": "File dan folder OneDrive (Microsoft 365).",
-      "slack": "Kanal, pesan, dan utas Slack.",
-      "microsoft_teams": "Tim, kanal, chat, dan rapat Microsoft Teams.",
-      "zendesk": "Tiket, komentar, pengguna, dan organisasi Zendesk.",
-      "hubspot": "Kontak, perusahaan, deal, catatan, dan tugas HubSpot.",
-      "salesforce": "Akun, kontak, lead, dan peluang Salesforce.",
+      "drive": "File dan folder.",
+      "google_docs": "Dokumen, dibaca dan ditulis sebagai teks.",
+      "google_sheets": "Spreadsheet, baris, dan sel.",
+      "google_calendar": "Acara, jadwal, dan waktu luang.",
+      "onedrive": "File dan folder Microsoft 365.",
+      "slack": "Kanal, pesan, dan utas.",
+      "microsoft_teams": "Tim, kanal, chat, dan rapat.",
+      "zendesk": "Tiket, komentar, pengguna, dan organisasi.",
+      "hubspot": "Kontak, perusahaan, deal, catatan, dan tugas.",
+      "salesforce": "Akun, kontak, lead, dan peluang.",
       "notion": "Halaman dan database.",
       "atlassian": "Issue Jira dan halaman Confluence.",
       "asana": "Tugas, proyek, dan tim.",
@@ -16201,7 +16189,7 @@
       "undo": "Urungkan",
       "refused": "Server tidak menerima header ini. Periksa nilainya, atau hubungkan dengan kunci API."
     },
-    "nothingYet": "Belum ada yang tersedia untuk agen sampai langkah 3.",
+    "nothingYet": "Agen belum mendapat apa pun sampai kamu memilih siapa yang memakainya.",
     "allCanUse": "Semua agen akan bisa memakainya.",
     "replace": "Menggantikan sesi masuk saat ini. Siapa yang memakainya tetap sama.",
     "replaceUnchecked": "Masuk ke akun yang sama seperti sebelumnya. Kami tidak bisa memeriksa akun yang mana, dan siapa yang memakainya tetap sama.",
@@ -16280,7 +16268,7 @@
     "name": "Basis data",
     "cardText": "Postgres, hanya baca: agen menjalankan query ke datamu.",
     "auth": "Alamat dan kata sandi",
-    "connectText": "Agen membaca database Postgres-mu untuk menjawab pertanyaan tentang datamu. Mereka hanya membaca: tidak ada yang diubah.",
+    "connectText": "Agen membaca database Postgres-mu untuk menjawab pertanyaan tentang datamu. Mereka tidak pernah mengubahnya.",
     "providerLabel": "Lokasi database",
     "provider": {
       "supabase": "Supabase",
@@ -16293,15 +16281,15 @@
     "nameHelp": "Nama database yang tampil untukmu dan untuk agen.",
     "namePlaceholder": "Mis.: Produksi",
     "url": "Alamat database",
-    "urlHelp": "Diawali postgres://. Nama database di akhir boleh dikosongkan. Disimpan terenkripsi di server. Tidak ada yang melihatnya lagi, termasuk agen.",
+    "urlHelp": "Diawali postgres://. Disimpan terenkripsi. Tidak ada yang melihatnya lagi, termasuk agen.",
     "urlPlaceholder": "postgres://user:sandi@host/db",
     "urlInvalid": "Tempel alamat yang diawali postgres://, atau isi kolom di bagian Lanjutan.",
     "scope": "Database mana",
     "scopeOne": "Hanya database ini",
-    "scopeAll": "Semua database di server ini",
+    "scopeAll": "Semua di server",
     "scopeAllHelp": "Untuk satu database per pelanggan. Agen melihat daftarnya dan memilih database di setiap kueri.",
     "prefix": "Hanya nama yang diawali",
-    "prefixPlaceholder": "Mis. pelanggan_",
+    "prefixPlaceholder": "Mis.: pelanggan_",
     "prefixHelp": "Kosongkan untuk semua. Database baru dengan awalan ini muncul sendiri.",
     "howTitle": "Bagaimana cara membuat pengguna hanya baca?",
     "howText": "Agen hanya menjalankan query, tapi pengguna yang hanya bisa membaca memastikannya langsung di database.",
@@ -16494,7 +16482,6 @@
       "3": "Salin kata sandinya lalu tempel di sini."
     },
     "openPage": "Buka halaman {{name}}",
-    "dedicated": "Tips: sebaiknya pakai email khusus untuk agen.",
     "advanced": "Lanjutan",
     "username": "Nama pengguna",
     "usernameHelp": "Hanya jika penyediamu meminta sesuatu selain email.",

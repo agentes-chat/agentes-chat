@@ -353,21 +353,25 @@ describe("the connectors store: one page", () => {
     await backToList();
     expect(document.querySelector(".store-dialog")).toBeNull();
     const github = await openService(storeRoot(), "GitHub");
-    // What always asks for approval is marked, and the strip says something asks.
+    // What always asks for approval is marked in what agents could do, and said there alone: the strip doesn't repeat it.
     expect(github.querySelector("[data-asks]")?.textContent).toBe("Por padrão, merge e deploy pedem sua aprovação");
-    expect([...github.querySelectorAll(".store-strip > div")].map((d) => d.textContent).at(-1)).toBe(
-      "AprovaçãoO que é sensível pede você",
-    );
+    expect([...github.querySelectorAll(".store-strip > div")].map((d) => d.textContent)).toEqual([
+      "Como conectaUm clique ou chave de API",
+      "Quem usaTodos os agentes",
+    ]);
   });
 
-  test("with nothing to choose (a member, a key-only service), the foot says how it connects instead", async () => {
+  test("with nothing to choose (a member, a key-only service), the foot holds Connect alone: the strip says how", async () => {
     const state = seedState({ connections: [] });
     const org = state.me?.organizations[0];
     if (org) org.role = "member";
     const { store } = await open(state);
     const sentry = await openService(store, "Sentry");
     expect(within(sentry).queryByRole("button", { name: "Configurações avançadas" })).toBeNull();
-    expect(sentry.querySelector(".ac-dialog__foot-note")?.textContent).toBe("Precisa de uma chave de API");
+    expect(sentry.querySelector(".ac-dialog__foot-note")).toBeNull();
+    expect([...sentry.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
+      "Como conectaChave de API",
+    );
   });
 
   test("a service's dialog closed, the store is as it was: the search and its lines", async () => {

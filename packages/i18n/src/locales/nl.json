@@ -5506,7 +5506,7 @@
       "newPassword": "Nieuw wachtwoord",
       "newValue": "Nieuwe waarde",
       "newValueHelp": "Vervangt de opgeslagen waarde zodra je opslaat.",
-      "sealedHelp": "Voor de veiligheid wordt wat hier is opgeslagen niet meer getoond. Typ het opnieuw om het te wijzigen.",
+      "sealedHelp": "Voor de veiligheid wordt wat hier is opgeslagen niet meer getoond.",
       "keepValue": "De huidige houden",
       "saved": "Opgeslagen",
       "delete": "Verwijderen",
@@ -5580,7 +5580,7 @@
     "new": {
       "open": "Nieuw item",
       "title": "Nieuw item",
-      "text": "Sla het één keer op. Je agenten gebruiken het zonder een wachtwoord of sleutel te zien.",
+      "text": "Agenten gebruiken het zonder wachtwoorden of sleutels te zien.",
       "what": "Wat wil je opslaan?",
       "who": "Wie het mag gebruiken",
       "teamLocked": "Alleen wie de Vault beheert, kan items van het team opslaan. Dit item blijft van jou.",
@@ -5591,7 +5591,6 @@
     "import": {
       "open": "Importeren",
       "title": "Wachtwoorden importeren",
-      "text": "Uit een bestand dat je browser of wachtwoordmanager exporteert (.csv).",
       "dropTitle": "Zet het bestand hier neer",
       "dropText": "of klik om het op je computer te kiezen",
       "reading": "Bestand lezen…",
@@ -5635,7 +5634,7 @@
     "env": {
       "open": ".env importeren",
       "title": "Sleutels importeren",
-      "text": "Neemt een .env-bestand, met één regel NAAM=waarde per sleutel, of een JSON met namen en waarden.",
+      "text": "Een .env-bestand met één NAAM=waarde per regel, of een JSON met namen en waarden.",
       "paste": "Of plak de inhoud hier",
       "review": "Controleren",
       "none": "Geen regel NAAM=waarde gevonden. Controleer het bestand en probeer het opnieuw.",
@@ -6923,7 +6922,7 @@
           "keyLine": "Betalen per gebruik",
           "titlePlan": "{{plan}} toevoegen",
           "againTitle": "Opnieuw inloggen bij {{brand}}",
-          "haveNote": "Je hebt hier al {{accounts}}. Om met een ander account in te loggen, log je eerst uit bij {{brand}} in je browser, of kopieer je de link en open je die in een privévenster.",
+          "haveNote": "Je hebt hier al {{accounts}}. Voor een ander account kopieer je de link en open je die in een privévenster.",
           "againNote": "Log opnieuw in als {{account}}. {{name}} denkt er weer mee zodra je klaar bent.",
           "footSignIn": "Je typt je wachtwoord op de pagina van {{brand}}.",
           "footKey": "De sleutel gaat versleuteld rechtstreeks naar {{computer}}.",
@@ -11997,7 +11996,6 @@
       "no_credit": "Tegoed op"
     },
     "line": {
-      "invalid": "TypeSafe heeft deze sleutel niet geaccepteerd. Maak een nieuwe aan.",
       "no_credit": "Voeg tegoed toe bij TypeSafe. Jev gaat vanzelf weer verder.",
       "env": "Ingesteld in de instellingen van deze server (`TYPESAFE_API_KEY`).",
       "envInvalid": "TypeSafe heeft deze sleutel niet geaccepteerd. Wijzig hem in de instellingen van deze server (`TYPESAFE_API_KEY`)."
@@ -12006,9 +12004,9 @@
     "via": {
       "label": "Waar je voor Jev betaalt",
       "typesafe": "TypeSafe",
-      "typesafeText": "Een account bij TypeSafe zelf, met prepaid tegoed.",
+      "typesafeText": "Prepaid tegoed.",
       "openrouter": "OpenRouter",
-      "openrouterText": "Met een OpenRouter-sleutel, voor dezelfde prijs.",
+      "openrouterText": "Zelfde prijs.",
       "connected": "Sleutel al gekoppeld"
     },
     "openRouter": {
@@ -12024,7 +12022,6 @@
       "turnOn": "Jev aanzetten",
       "otherKey": "Een andere sleutel gebruiken",
       "line": {
-        "invalid": "OpenRouter heeft deze sleutel niet geaccepteerd. Maak een nieuwe aan.",
         "no_credit": "Voeg tegoed toe bij OpenRouter. Jev gaat vanzelf weer verder.",
         "envInvalid": "OpenRouter heeft deze sleutel niet geaccepteerd. Wijzig hem in de instellingen van deze server (`TYPESAFE_API_KEY`)."
       }
@@ -12060,7 +12057,7 @@
       "manage": "Accounts beheren",
       "groups": {
         "yours": "Jouw accounts",
-        "others": "Van het team",
+        "others": "Accounts van het team",
         "keys": "API-sleutels"
       }
     },
@@ -12266,18 +12263,18 @@
       "copiesRemoved_other": "{{count}} ongebruikte logins verwijderd.",
       "removeAllGrok": "Alle Grok-aanmeldingen verwijderen",
       "removeAllTitle": "Alle {{n}} Grok-aanmeldingen verwijderen?",
-      "removeAllText": "Ze denken niet meer voor hun agenten op {{computers}}. Aanmeldingen van anderen blijven staan.",
+      "removeAllText": "Hun agenten op {{computers}} gebruiken Grok niet meer. Aanmeldingen van anderen blijven.",
       "removeAllDone": "{{n}} Grok-aanmeldingen verwijderd.",
       "disconnect": "Ontkoppelen",
       "renameTitle": "{{label}} hernoemen",
       "nameLabel": "Naam",
       "disconnectTitle": "{{label}} ontkoppelen?",
-      "disconnectAgent": "{{agent}} denkt er niet meer mee. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectAgents_one": "{{agents}} denkt er niet meer mee. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectAgents_other": "{{agents}} denken er niet meer mee. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectNone": "{{computer}} logt uit en wist wat hij ervan bewaarde.",
-      "disconnectMoves_one": "{{agents}} gaat over naar {{next}}. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectMoves_other": "{{agents}} gaan over naar {{next}}. {{computer}} logt uit en wist wat hij bewaarde.",
+      "disconnectAgent": "{{agent}} denkt er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectAgents_one": "{{agents}} denkt er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectAgents_other": "{{agents}} denken er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectNone": "{{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectMoves_one": "{{agents}} gaat over naar {{next}}. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectMoves_other": "{{agents}} gaan over naar {{next}}. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
       "disconnected": "{{label}} ontkoppeld.",
       "useFor": "Ook gebruiken voor {{name}}",
       "useFor_female": "Ook gebruiken voor {{name}}",
@@ -15045,7 +15042,6 @@
   "connectors": {
     "store": {
       "featured": "Uitgelicht",
-      "suggested": "Voorgesteld",
       "seeAll": "Alles bekijken",
       "more": "Meer bekijken",
       "moreName": "Meer over {{name}}",
@@ -15056,7 +15052,6 @@
       "whoAll": "Alle agents",
       "whoChoose": "Kies je later",
       "asksLabel": "Goedkeuring",
-      "asksSensitive": "Gevoelige acties vragen het jou",
       "afterTitle": "Na het koppelen",
       "agents_one": "{{count}} agent",
       "agents_other": "{{count}} agents",
@@ -15165,13 +15160,6 @@
       "accountsText": "Elk account heeft eigen agents en niveaus.",
       "reconnect": "Opnieuw koppelen",
       "replaceText": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde."
-    },
-    "how": {
-      "oneClick": "Eén klik: je geeft toestemming op de pagina van de dienst",
-      "oauthOrKey": "Je geeft toestemming op de pagina van de dienst, of gebruikt een API-sleutel",
-      "key": "Heeft een API-sleutel nodig",
-      "appPassword": "Heeft een app-wachtwoord nodig",
-      "addressPassword": "Heeft het adres van de database en een wachtwoord nodig"
     },
     "can": {
       "github": {
@@ -15631,16 +15619,16 @@
       "github": "Code, PR's, issues en Actions.",
       "sentry": "Fouten, events en releases.",
       "linear": "Issues, projecten en cycli.",
-      "drive": "Bestanden en mappen in Google Drive: zoeken, lezen, maken en delen.",
-      "google_docs": "Documenten in Google Docs, gelezen en geschreven als tekst.",
-      "google_sheets": "Spreadsheets in Google Sheets: lezen, rijen toevoegen en cellen bijwerken.",
-      "google_calendar": "Afspraken, agenda's en vrije tijd in Google Calendar.",
-      "onedrive": "Bestanden en mappen in OneDrive (Microsoft 365).",
-      "slack": "Kanalen, berichten en threads in Slack.",
-      "microsoft_teams": "Teams, kanalen, chats en vergaderingen in Microsoft Teams.",
-      "zendesk": "Tickets, reacties, gebruikers en organisaties in Zendesk.",
-      "hubspot": "Contacten, bedrijven, deals, notities en taken in HubSpot.",
-      "salesforce": "Accounts, contacten, leads en kansen in Salesforce.",
+      "drive": "Bestanden en mappen.",
+      "google_docs": "Documenten, gelezen en geschreven als tekst.",
+      "google_sheets": "Spreadsheets, rijen en cellen.",
+      "google_calendar": "Afspraken, agenda's en vrije tijd.",
+      "onedrive": "Bestanden en mappen in Microsoft 365.",
+      "slack": "Kanalen, berichten en threads.",
+      "microsoft_teams": "Teams, kanalen, chats en vergaderingen.",
+      "zendesk": "Tickets, reacties, gebruikers en organisaties.",
+      "hubspot": "Contacten, bedrijven, deals, notities en taken.",
+      "salesforce": "Accounts, contacten, leads en kansen.",
       "notion": "Pagina's en databases.",
       "atlassian": "Jira-issues en Confluence-pagina's.",
       "asana": "Taken, projecten en teams.",
@@ -16840,7 +16828,7 @@
       "undo": "Ongedaan maken",
       "refused": "De server accepteerde deze headers niet. Controleer de waarden, of koppel met een API-sleutel."
     },
-    "nothingYet": "Tot stap 3 is er niets beschikbaar voor agents.",
+    "nothingYet": "Agents krijgen niets tot je kiest wie het gebruikt.",
     "allCanUse": "Elke agent zal het kunnen gebruiken.",
     "replace": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde.",
     "replaceUnchecked": "Log in met hetzelfde account als eerst. We kunnen niet controleren welk het is, en wie het gebruikt, blijft hetzelfde.",
@@ -16923,7 +16911,7 @@
     "name": "Database",
     "cardText": "Postgres, alleen lezen: agents bevragen je data.",
     "auth": "Adres en wachtwoord",
-    "connectText": "Agents lezen je Postgres-database om vragen over je data te beantwoorden. Ze lezen alleen: er wordt niets gewijzigd.",
+    "connectText": "Agents lezen je Postgres-database om vragen over je data te beantwoorden. Ze wijzigen nooit iets.",
     "providerLabel": "Waar de database staat",
     "provider": {
       "supabase": "Supabase",
@@ -16936,15 +16924,15 @@
     "nameHelp": "Hoe de database er voor jou en de agents uitziet.",
     "namePlaceholder": "Bijv.: Productie",
     "url": "Adres van de database",
-    "urlHelp": "Begint met postgres://. De databasenaam aan het eind is optioneel. Versleuteld op de server opgeslagen. Niemand ziet het nog, ook de agents niet.",
+    "urlHelp": "Begint met postgres://. Versleuteld opgeslagen. Niemand ziet het nog, ook de agents niet.",
     "urlPlaceholder": "postgres://user:wachtwoord@host/db",
     "urlInvalid": "Plak een adres dat begint met postgres://, of vul de velden onder Geavanceerd in.",
     "scope": "Welke databases",
     "scopeOne": "Alleen deze database",
-    "scopeAll": "Alle databases op deze server",
+    "scopeAll": "Alle op de server",
     "scopeAllHelp": "Voor één database per klant. Agents zien de lijst en kiezen bij elke query de database.",
     "prefix": "Alleen namen die beginnen met",
-    "prefixPlaceholder": "Bijv. klant_",
+    "prefixPlaceholder": "Bijv.: klant_",
     "prefixHelp": "Leeg laten voor alle. Nieuwe databases met dit begin verschijnen vanzelf.",
     "howTitle": "Hoe maak ik een gebruiker die alleen kan lezen?",
     "howText": "Agents voeren alleen queries uit, maar een gebruiker die alleen kan lezen, zorgt daar in de database zelf voor.",
@@ -17143,7 +17131,6 @@
       "3": "Kopieer het wachtwoord en plak het hier."
     },
     "openPage": "De pagina van {{name}} openen",
-    "dedicated": "Tip: gebruik liever een mailadres alleen voor de agents.",
     "advanced": "Geavanceerd",
     "username": "Gebruikersnaam",
     "usernameHelp": "Alleen als je provider om iets anders dan het e-mailadres vraagt.",
