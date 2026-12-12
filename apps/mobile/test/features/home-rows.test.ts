@@ -298,20 +298,20 @@ describe("a screen of rows", () => {
 
   test("a scroll that drifts sideways stays a scroll: a row slides only once the drag is clearly sideways", () => {
     const both = { dragOffsetFromLeft: 24, dragOffsetFromRight: -24 };
-    expect(swipeOffsets(true, true, true)).toEqual(both);
+    expect(swipeOffsets(true, true, 0)).toEqual(both);
     // The opposite direction must still close the open pane on iOS.
-    expect(swipeOffsets(false, false, true)).toEqual(both);
-    expect(swipeOffsets(false, true, false)).toEqual(both);
+    expect(swipeOffsets(false, true, -1)).toEqual(both);
+    expect(swipeOffsets(true, false, 1)).toEqual(both);
   });
 
-  test("an Android row leaves a drag toward an empty side to the screen, including a fast swipe to You", () => {
-    const row = swipeOffsets(true, false, true);
+  test("a closed row on either system leaves a drag toward an empty side to the screen, including a fast swipe to You", () => {
+    const row = swipeOffsets(false, true, 0);
     expect(row.dragOffsetFromLeft).toBeGreaterThan(4096);
     expect(row.dragOffsetFromRight).toBe(-24);
-    const reverse = swipeOffsets(true, true, false);
+    const reverse = swipeOffsets(true, false, 0);
     expect(reverse.dragOffsetFromLeft).toBe(24);
     expect(reverse.dragOffsetFromRight).toBeLessThan(-4096);
-    expect(swipeOffsets(true, false, false)).toEqual({
+    expect(swipeOffsets(false, false, 0)).toEqual({
       dragOffsetFromLeft: row.dragOffsetFromLeft,
       dragOffsetFromRight: reverse.dragOffsetFromRight,
     });

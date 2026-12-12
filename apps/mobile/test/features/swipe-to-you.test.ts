@@ -94,11 +94,11 @@ describe("the pull: the sky follows the finger, arms at the line and lets go onl
   });
 
   test("it starts before a row's own swipe, so the rows' left swipe keeps its actions", () => {
-    for (const android of [false, true]) {
-      const row = swipeOffsets(android, false, true);
-      expect(START).toBeLessThan(row.dragOffsetFromLeft);
-      expect(row.dragOffsetFromRight).toBe(-24);
-    }
+    const row = swipeOffsets(false, true, 0);
+    expect(START).toBeLessThan(row.dragOffsetFromLeft);
+    expect(row.dragOffsetFromRight).toBe(-24);
+    const open = swipeOffsets(false, true, -1);
+    expect(open.dragOffsetFromLeft).toBe(24);
     const host = read("src/features/you-sky/SwipeToYou.tsx");
     expect(host).toContain("activeOffsetX: [-1e6, START],");
     expect(host).toContain("failOffsetX: [-8, 1e6],");
