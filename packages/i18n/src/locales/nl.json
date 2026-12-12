@@ -9198,6 +9198,14 @@
       "label": "Schrijftools",
       "description": "De schrijftools gebruiken. Tools die als gevoelig zijn gemarkeerd, vragen altijd om goedkeuring."
     },
+    "slack_app_messages_read": {
+      "label": "Berichten lezen",
+      "description": "De kanalen van de bot opsommen en lezen wat mensen aan de bot schreven."
+    },
+    "slack_app_messages_write": {
+      "label": "Berichten versturen",
+      "description": "Berichten als bot versturen naar de kanalen en gesprekken waarin hij zit."
+    },
     "telegram_messages_read": {
       "label": "Berichten lezen",
       "description": "De chats van de bot tonen en lezen wat mensen hem schreven of waar hij zit."
@@ -10144,6 +10152,26 @@
         "name": "Weekafsluiting",
         "text": "Vrijdag om 17:00: besluiten en open punten.",
         "prompt": "Vat de week samen: besluiten, afgeronde taken en wat nog open staat."
+      },
+      "slackDm": {
+        "name": "Slack-privéberichten beantwoorden",
+        "text": "Als iemand de Slack-app schrijft, antwoordt de agent in hetzelfde gesprek.",
+        "prompt": "Iemand heeft de Slack-app een privébericht gestuurd. Antwoord met de Slack-tool send_message in het kanaal en de thread waar de gebeurtenis vandaan kwam (gebruik de reply_thread_ts van de gebeurtenis). Houd het kort en behulpzaam."
+      },
+      "slackQuestions": {
+        "name": "Vragen in een Slack-kanaal beantwoorden",
+        "text": "Als iemand schrijft in een kanaal waar de Slack-app in zit, antwoordt de agent als het een vraag is waarbij hij kan helpen.",
+        "prompt": "Lees het nieuwe bericht in het Slack-kanaal. Is het een vraag die je kunt beantwoorden, antwoord dan in de thread met de Slack-tool send_message (gebruik channel en ts van de gebeurtenis als thread_ts). Is het geen vraag, of kun je niet helpen, doe dan niets en plaats niets."
+      },
+      "slackMention": {
+        "name": "Antwoorden als je in Slack wordt genoemd",
+        "text": "Als iemand de Slack-app in een kanaal noemt, antwoordt de agent in die thread.",
+        "prompt": "Iemand heeft de Slack-app in een kanaal genoemd. Antwoord met de Slack-tool send_message in de thread waar de gebeurtenis vandaan kwam (gebruik channel en reply_thread_ts van de gebeurtenis). Houd het kort en behulpzaam."
+      },
+      "slackReaction": {
+        "name": "Reageren op een Slack-reactie",
+        "text": "Als iemand reageert op een bericht in een kanaal waar de Slack-app in zit, bepaalt de agent wat te doen.",
+        "prompt": "Iemand heeft op een Slack-bericht gereageerd (de gebeurtenis bevat de naam van de reactie, de tekst van het bericht en het channel en ts ervan). Is de reactie white_check_mark, maak dan hier een taak van dat bericht. Doe bij elke andere reactie niets."
       }
     },
     "close": "Sluiten",
@@ -10165,6 +10193,13 @@
       },
       "telegram": {
         "message": "Bericht aan de Telegram-bot"
+      },
+      "slack": {
+        "message": "Bericht aan Slack (privé of vermelding)",
+        "dm": "Privébericht in Slack",
+        "mention": "Genoemd in Slack",
+        "channel_message": "Bericht in een Slack-kanaal",
+        "reaction": "Reactie in Slack"
       }
     },
     "when": {
@@ -15566,6 +15601,10 @@
         "2": "De data bevragen om te antwoorden",
         "3": "Wijzigt nooit iets"
       },
+      "slack_app": {
+        "1": "Lezen wat mensen aan de bot schrijven",
+        "2": "Berichten versturen als de bot"
+      },
       "telegram": {
         "1": "Lezen wat mensen de bot schrijven",
         "2": "Berichten en bestanden als de bot sturen",
@@ -15737,6 +15776,7 @@
       "pinterest": "Pins, borden en statistieken op Pinterest.",
       "reddit": "Posts, reacties en community's op Reddit.",
       "whatsapp": "Berichten en sjablonen van WhatsApp Business.",
+      "slack_app": "Een eigen Slack-app: mensen sturen de bot berichten en agents antwoorden in Slack.",
       "telegram": "Een eigen Telegram-bot: zijn chats, groepen en kanalen.",
       "x": "Posts op je X-account: schrijven, vermeldingen lezen en zoeken.",
       "threads": "Posts en reacties op je Threads-account.",
@@ -16933,6 +16973,13 @@
         "bitbucket": "Een toegangstoken van de workspace of de repository, met schrijfrechten voor repository's en pull requests. Met je eigen API-token typ je je Atlassian-e-mailadres, een dubbele punt en het token: you@company.com:TOKEN.",
         "git": "Het token dat de server als git-wachtwoord accepteert. Als hij een gebruikersnaam wil, typ je username:token."
       }
+    },
+    "slackApp": {
+      "token": "Bottoken",
+      "signingSecret": "Ondertekeningsgeheim (signing secret)",
+      "copyManifest": "App-manifest kopiëren",
+      "manifestCopied": "Manifest gekopieerd",
+      "steps": "1. Kopieer hier het app-manifest. 2. Kies op api.slack.com/apps Create New App, From a manifest en plak het: het stelt de bot, de rechten en het adres voor gebeurtenissen in. 3. Installeer de app en plak hier de Bot User OAuth Token (xoxb-…), met het signing secret uit Basic Information. De server moet bereikbaar zijn vanaf internet."
     },
     "telegram": {
       "token": "Bottoken",

@@ -1391,12 +1391,21 @@ export interface ApiClient {
      */
     connectWithKey(
       orgId: string,
-      input: { connector: string; apiKey: string; label?: string; personal?: boolean; serverUrl?: string },
+      input: {
+        connector: string;
+        apiKey: string;
+        label?: string;
+        personal?: boolean;
+        serverUrl?: string;
+        signingSecret?: string;
+      },
     ): Promise<Connection>;
     /** Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own. */
     startOAuth(orgId: string, connector: string, input: { returnTo: string; personal?: boolean }): Promise<string>;
     /** The workspace's Composio calls this month and its cap (any member). */
     composioUsage(orgId: string): Promise<ComposioUsage>;
+    /** The manifest to make a Slack app from (JSON): this server's address, scopes and events. */
+    slackAppManifest(orgId: string, name?: string): Promise<{ manifest: Record<string, unknown> }>;
     /**
      * The phone app (`returnTo: APP_OAUTH_RETURN`) or the desktop app's window (`desktop:` + a path) finishes an
      * authorization it started with the `state` and `code` the callback handed back to it. `returnTo`: the path

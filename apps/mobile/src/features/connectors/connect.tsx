@@ -290,7 +290,14 @@ export function useConnectActions() {
 
   /** A catalog service with a key (a git host's at its own address too). One account each: again is a new sign-in. */
   const signInWithKey = async (
-    input: { def: ConnectorDef; apiKey: string; serverUrl?: string | undefined; own: boolean; again: boolean },
+    input: {
+      def: ConnectorDef;
+      apiKey: string;
+      serverUrl?: string | undefined;
+      signingSecret?: string | undefined;
+      own: boolean;
+      again: boolean;
+    },
     landing: Landing = {},
   ): Promise<ConnectEnd> => {
     try {
@@ -298,6 +305,7 @@ export function useConnectActions() {
         connector: input.def.id,
         apiKey: input.apiKey,
         ...(input.serverUrl ? { serverUrl: input.serverUrl } : {}),
+        ...(input.signingSecret ? { signingSecret: input.signingSecret } : {}),
         ...(input.own ? { personal: true } : {}),
       });
       await announce(conn.id, input.again ? "reconnected" : "connected", landing);
