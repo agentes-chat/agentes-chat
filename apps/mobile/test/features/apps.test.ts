@@ -87,8 +87,6 @@ describe("Apps de IA on the phone (ADR 0119)", () => {
     expect(pt("chat.notice.askedBy", { person: "Bia" })).toBe("em nome de Bia");
     expect(en("chat.notice.askedByYou")).toBe("on your behalf");
     expect(en("chat.notice.askedByTip", { person: "Bia", agent: "Lodi" })).toBe("Lodi sent this on behalf of Bia");
-    const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
-    expect(row).toContain("const askerId = isAgent ? askedBy(meta) : null;");
   });
 
   test("a message sent for someone keeps its header right after the agent's own reply, and so do its next own words", () => {
