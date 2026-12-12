@@ -12,7 +12,7 @@ import { useAppIcon } from "../me/app-icon";
 import { useMePickers } from "../me/pickers";
 import { PushedHeader } from "../shared/parts";
 import { usePersonalView } from "./hooks";
-import { type FoundSetting, findSettings, type SettingEntry, settingsIndex } from "./settings-search";
+import { type FoundSetting, findSettings, prepareSettings, type SettingEntry, settingsIndex } from "./settings-search";
 
 /** Between the parts of where a setting lives ("Você › Preferências"). */
 export const PATH_SEPARATOR = " › ";
@@ -25,8 +25,12 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const icon = useAppIcon();
   const about = showsAbout(useAuthConfig().data);
   const appIcon = icon.supported && icon.icon !== null;
-  const index = useMemo(() => settingsIndex({ org, others, appIcon, about }), [org, others, appIcon, about]);
-  return useMemo(() => findSettings(q, index, (key) => t(key)), [q, index, t]);
+  const active = Boolean(q.trim());
+  const index = useMemo(
+    () => (active ? prepareSettings(settingsIndex({ org, others, appIcon, about }), (key) => t(key)) : []),
+    [active, org, others, appIcon, about, t],
+  );
+  return useMemo(() => findSettings(q, index), [q, index]);
 }
 
 /**
@@ -72,6 +76,7 @@ export function SettingsSearchScreen() {
       <PushedHeader title={t("mobile.settingsSearch.title")} solid={false} grouped />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.in, { paddingBottom: 24 + insets.bottom }]}

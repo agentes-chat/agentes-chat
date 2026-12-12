@@ -104,32 +104,7 @@ function useSendEmailCode(step: ReturnType<typeof useStep>) {
 
 /** The account signs in with a provider this server has: its buttons, a code or a password made by email instead. */
 export function SocialStep() {
-  const { t } = useTranslation();
-  const step = useStep("sign-in");
-  const canReset = useAuthConfig().data?.passwordReset === true;
-  const sendCode = useSendEmailCode(step);
-  const linked = useSocialProviders(step.flow?.options?.providers);
-  const providers = linked.map((p) => t(`auth.provider.${p}`)).join(" · ");
-  return (
-    <AuthScaffold
-      title={t("auth.flow.social", { providers })}
-      subtitle={t("auth.flow.socialLead")}
-      agentMode={step.pending ? "run" : "idle"}
-      overlay={step.human.view}
-    >
-      <ErrorLine error={step.error} />
-      <SocialButtons providers={linked} divider={false} onError={step.setError} />
-      {canReset ? (
-        <Locked when={step.pending} style={{ gap: 8 }}>
-          <Quiet
-            label={t("auth.flow.codeInstead")}
-            onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "social"))}
-          />
-          <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "social")} />
-        </Locked>
-      ) : null}
-    </AuthScaffold>
-  );
+  return <PasswordlessStep social />;
 }
 
 /**
@@ -138,10 +113,40 @@ export function SocialStep() {
  * (the desktop app's own server), where a password is added, or another e-mail.
  */
 export function NoPasswordStep() {
+  return <PasswordlessStep social={false} />;
+}
+
+// A provider may disappear between lookup and opening this step. In particular a server with GitHub alone
+// has no usable provider on iOS. Keep the same code / alternate email path as a fresh lookup on this phone.
+function PasswordlessStep({ social }: { social: boolean }) {
   const { t } = useTranslation();
   const step = useStep("sign-in");
   const canReset = useAuthConfig().data?.passwordReset === true;
   const sendCode = useSendEmailCode(step);
+  const linked = useSocialProviders(step.flow?.options?.providers ?? []);
+  if (social && linked.length) {
+    const providers = linked.map((p) => t(`auth.provider.${p}`)).join(" · ");
+    return (
+      <AuthScaffold
+        title={t("auth.flow.social", { providers })}
+        subtitle={t("auth.flow.socialLead")}
+        agentMode={step.pending ? "run" : "idle"}
+        overlay={step.human.view}
+      >
+        <ErrorLine error={step.error} />
+        <SocialButtons providers={linked} divider={false} onError={step.setError} />
+        {canReset ? (
+          <Locked when={step.pending} style={{ gap: 8 }}>
+            <Quiet
+              label={t("auth.flow.codeInstead")}
+              onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "social"))}
+            />
+            <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "social")} />
+          </Locked>
+        ) : null}
+      </AuthScaffold>
+    );
+  }
   if (!canReset)
     return (
       <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("auth.flow.noPasswordLead")}>

@@ -140,21 +140,60 @@ def section(place):
         snap(place+'-places')
     click(place+'-open','^'+place+'($|,)',"Button|MenuItem" if IOS else "FrameLayout")
     time.sleep(.8)
-def walk_new():
+def screen(name, pattern, kind=''):
+    node=wait(name,pattern,kind)
+    # Animations can start while the hierarchy is already populated, especially UIKit sheets.
+    time.sleep(.78)
+    snap(name)
+    return node
+
+def check(ok,label,*values):
+    note('OK' if ok else 'DEFECT',label,*values)
+    if not ok:problems.append(label)
+
+def toolbar(items,create,filter_name=None):
+    avatar=find(items,r'^You($|,)',"Button")
+    button=find(items,create,"Button")
+    scale=1 if IOS else int(sh('wm density').split(':')[-1])/160
+    edge=402 if IOS else int(sh('wm size').split(':')[-1].split('x')[0])/scale
+    right=(button.x+button.w)/scale
+    check(avatar.x/scale<32 and right>edge-32 and abs(button.y+button.h/2-avatar.y-avatar.h/2)<2,
+          'menu-left-create-right',avatar,button)
+    if filter_name:
+        filt=find(items,filter_name,"Button")
+        check(avatar.x+avatar.w < filt.x and filt.x+filt.w <= button.x+1,'filter-order',filt)
+    if not IOS:
+        check(min(button.w,button.h,avatar.w,avatar.h)>=48*scale,'android-touch-targets')
+    return button
+
+def walk_profile():
     wait('00-chats','^New$','Button')
     start=tree('00-chats')
     snap('00-chats')
-    new=find(start,'^New$','Button')
-    avatar=find(start,'^You($|,)',"Button")
-    filt=find(start,"^Show chats","Button")
-    assert avatar.x+avatar.w < filt.x and filt.x+filt.w <= new.x+1, f"Wrong alignment: {avatar} {filt} {new}"
-    if not IOS:assert new.w>=96 and new.h>=96 and avatar.w>=96 and avatar.h>=96
-    new.tap()
-    snap('01-new')
-    wait('01-new','^Agent($|,)')
+    toolbar(start,'^New$','^Show chats')
+    find(start,'^You($|,)',"Button").tap()
+    screen('00a-profile','^Settings($|,|\.)','Button')
+    click('00a-profile','^Settings($|,|\.)','Button')
+    screen('00b-settings','^Settings|^General')
+    tree("00b-settings")
+def walk_new():
+    click("chats-new",'^New$','Button')
+    screen('01-new','^Agent($|,)')
     if IOS:wait("01-new","^Close","Button")
     back('new-back')
     wait('02-return','^New$','Button')
+def walk_recipient():
+    click('01b-open','^New$','Button')
+    wait('01b-field','^Agent($|,)')
+    time.sleep(.65)
+    click('01b-field','.*','TextField|EditText')
+    time.sleep(.65)
+    if not IOS:check(keyboard('recipient',True),'recipient-keyboard')
+    text('ada')
+    screen('01c-suggest','^Ada($|,|\.)','Button')
+    click('01c-suggest','^Ada($|,|\.)','Button')
+    screen('01d-message','.*weekly report|.*Message Ada|.*Merge PR|.*type a message')
+    tree('01d-message')
 def walk_search():
     if IOS:click('03-search','.*','SearchField|TextField')
     else:
@@ -163,119 +202,179 @@ def walk_search():
     time.sleep(1.1)
     snap('04-search-ready')
     text('weekly')
-    snap('05-weekly')
-    wait('05-weekly','.*weekly report')
+    screen('05-weekly','.*weekly report')
     if IOS:
         file=Path(sim("get_app_container",PKG,"data"))/'Library/Caches/requests.json'
         if file.exists():(OUT/'weekly.json').write_bytes(file.read_bytes())
-    if not IOS:
-        assert keyboard('first',True), 'No keyboard on tap'
+    else:
+        check(keyboard('first',True),'keyboard-first')
         back('hide-keyboard')
-        hidden=not keyboard('hidden',False)
+        check(not keyboard('hidden',False),'keyboard-hidden')
         snap('06-hidden')
-        assert hidden,'Keyboard still up after Back' 
         click('06-hidden','^Clear search$')
         restored=keyboard('restored',True)
         snap('07-cleared')
-        assert restored, "Clearing after Back must bring the keyboard back"
-        text('ada')
-        wait('08-ada','^Ada($|,|\\.)')
-        snap('08-ada')
-        back('hide-keyboard')
-        click('09-reset','^Cancel$')
-    else:
+        check(restored,'keyboard-restored')
+        if not restored:click('07-recover','.*','EditText')
+    if IOS:
         click('06-clear','^Clear text|^Clear search')
         snap('07-cleared')
-        text('ada')
-        snap('08-ada')
-        click('09-reset','^Close$')
+    text('ada')
+    screen('08-ada','^Ada($|,|\.)','Button')
+    if not IOS:
+        back('hide-keyboard')
+        click('09-reset','^Cancel$')
+    else: click('09-reset','^Close$')
     wait('09-ended','^New$' if IOS else '^From')
+
+def menu_item(name,pattern,position):
+    # Some native context menus live in their own UIWindow. Query that window at its row centre.
+    items=tree(name)
+    try:target=find(items,pattern)
+    except AssertionError:
+        if not IOS:raise
+        x,y=250,109+position*42
+        try:
+            hit=axe("describe-ui","--point",f"{x},{y}")
+            (OUT/(name+'-point.json')).write_text(json.dumps(hit))
+            target=find(list(nodes(hit)),pattern)
+        except Exception as ex:
+            note('overlay tap on iPhone 17, validate by resulting screen',str(ex)[:80])
+            target=Item(pattern,'MenuItem',x-1,y-1,2,2)
+    target.tap()
+
 def walk_drive():
     section("Drive")
-    snap("10-drive")
+    screen("10-drive","^Documents$")
     items=tree('10-drive')
-    first=find(items,'^All$','Button')
+    if not IOS:toolbar(items,'^Make a new file')
     find(items,'^Documents$','Button').tap()
-    snap('11-documents')
+    screen('11-documents','.*[Cc]heckout')
     selected=tree('11-documents')
-    after=find(selected,'^All$','Button')
-    assert abs(first.x-after.x)<2, 'The first chips moved'
     for label in ('All','Documents','Spreadsheets'):
-        a,b=[find(nodes,'^'+label+'$','Button') for nodes in (items,selected)]
-        note('bounds',label,a.x,a.w,b.x,b.w)
-        assert abs(a.x-b.x)<1.1 and abs(a.w-b.w)<1.1,'Drive chips shifted on selection: '+label
-    if not IOS:assert find(selected,'^Documents$','Button').selected and not after.selected
+        a,b=[find(ns,'^'+label+'$','Button') for ns in (items,selected)]
+        check(abs(a.x-b.x)<1.1 and abs(a.w-b.w)<1.1,'stable-'+label,a.x,a.w,b.x,b.w)
+    if not IOS:check(find(selected,'^Documents$','Button').selected and not find(selected,'^All$','Button').selected, 'selected-documents')
     find(selected,'^Spreadsheets$','Button').tap()
-    snap('12-sheets')
-    tree('12-sheets')
+    screen('12-sheets','^Clear filters|^Nothing with')
     click('13-create-file','^Make a new file')
+    time.sleep(1)
     snap('13-create-file')
-    wait('14-drive-menu','.*[Ff]older')
-    if not IOS:back('drive-menu-back')
+    menu_item("14-drive-menu",'.*New folder',4)
+    screen("14a-folder-form",'^New folder|Folder name|^Name$')
+    wait('14a-folder-form','.*','TextField|EditText')
 def walk_agents():
     section("Agents")
-    snap("15-agents")
+    screen("15-agents","^In progress")
+    if not IOS:toolbar(tree("15-agents"),'^Create agent')
     click('15-agents','^Create agent')
-    snap("16-create-agent")
-    wait('16-create-agent','^From scratch')
+    screen("16-create-agent",'^From scratch')
     back('17-agent-back')
     wait('17-agents','^In progress')
 def walk_inbox():
     section("Inbox")
-    snap("18-inbox")
+    screen("18-inbox","^Ada")
+    if not IOS:toolbar(tree("18-inbox"),'^New$','^Filter notifications')
     click('18-inbox','^Filter notifications')
+    time.sleep(1)
     snap("19-filter")
-    tree('19-filter')
-    if not IOS:back('inbox-back')
+    menu_item('19-filter','^Unread$',3)
+    screen('19a-unread','.*Login 401|.*replied in the thread')
+    after=tree('19a-unread')
+    check(not any('fix is ready and reviewed' in n.name for n in after),'inbox-shows-unread-only')
 def walk_chat():
-    click('20-chats','^eng($|,|\\.)')
-    snap("21-conversation")
-    wait('21-conversation','.*[Mm]essage #?eng|.*[Ll]ogin 401')
+    start=tree('20-chats')
+    check(not any(n.name in ("Add to favorites","Mute") for n in start),'hidden-swipe-actions')
+    try:target=find(start,'^eng($|,|\.)','Button')
+    except AssertionError:
+        if not IOS:raise
+        check(False,'conversation-a11y')
+        # The reference app exposes the invisible swipe action instead of its row.
+        recent=find(start,'^Recent$','Button')
+        target=Item('eng via its row centre','Button',0,recent.y+recent.h+144,402,72)
+    target.tap()
+    screen("21-conversation",'.*Message #?eng|.*Login 401|.*has been answering 401|.*3 replies')
     back('chat-back')
     wait('22-chats','^New$','Button')
-def entry(label,fn):
+
+def record(name):
+    if not os.getenv('RECORD','1')=='1':return None
+    args=['xcrun','simctl','io',DEVICE,'recordVideo','--codec=h264',str(OUT/(name+'.mp4'))] if IOS else ['adb','shell','screenrecord','--bit-rate','4000000','--time-limit','170','/sdcard/'+name+'.mp4']
+    recorder=sp.Popen(args,stdout=open(OUT/(name+'.record'),'a'),stderr=sp.STDOUT)
+    time.sleep(1.15)
+    return recorder
+def finish(recorder,name):
+    if not recorder:return
     try:
-        fn()
-        note("PASS",label)
-        return True
+        time.sleep(.62)
+        if IOS:recorder.send_signal(signal.SIGINT)
+        else:sh("pkill -INT -x screenrecord",check=False)
+        recorder.wait(30)
+        if not IOS:adb('pull','/sdcard/'+name+'.mp4',str(OUT/(name+'.mp4')))
+        note('recorded',name,(OUT/(name+'.mp4')).stat().st_size)
     except Exception as err:
-        note("FAIL",label,str(err)[:240])
+        recorder.terminate()
+        note('recording error',str(err))
+def entry(label,fn):
+    global problems
+    problems=[]
+    recorder=record(label)
+    try:fn()
+    except Exception as err:
+        problems.append(str(err)[:200])
         try:
             tree("failed-"+label)
             snap("failed-"+label)
         except Exception as capture:note('capture error',str(capture)[:200])
         traceback.print_exc()
-        return False
+    finally:finish(recorder,label)
+    note('FAIL' if problems else 'PASS',label,*problems)
+    return list(problems)
+
+SCENARIOS=[('profile',walk_profile),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
+def install(version):
+    path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
+    if not path:return
+    if IOS:
+        sim('terminate',PKG,check=False)
+        sim('uninstall',PKG,check=False)
+        sim('install',path,timeout=240)
+    else:
+        adb('uninstall',PKG,check=False)
+        adb('install','-r','-g',path,timeout=240)
 def main():
     global OUT
     root=OUT
     if not IOS:
         sh("settings put secure show_ime_with_hard_keyboard 1")
         sh("settings put global hide_error_dialogs 1")
-        adb("logcat","-c")
-    for version in ['after']:
+    compare=bool(os.environ.get('BEFORE_APP' if IOS else 'BEFORE_APK'))
+    if IOS:
+        start_axe()
+        note("ping",str(axe("ping"))[:180])
+    report={}
+    for version in (['before','after'] if compare else ['after']):
         OUT=root/version
         OUT.mkdir(exist_ok=True)
-        note("starting")
-        launch()
-        if IOS:
-            start_axe()
-            note("ping",str(axe("ping"))[:180])
-        wait('initial','^Recent')
-        if IOS:
-            first=tree('00-intro')
-            note('first',[(a.kind,a.name[:40]) for a in first if a.name][:22])
-        for name,fn in [('new',walk_new),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]:
-            if name!='new' and (IOS or name=='chat' or not ok):
-                launch()
-                wait('restart','^Recent')
-            ok=entry(name,fn)
-        if IOS:
-            file=Path(sim("get_app_container",PKG,"data"))/'Library/Caches/requests.json'
-            if file.exists():(OUT/'requests.json').write_bytes(file.read_bytes())
-            broker.stdin.close()
-        else:
+        note("starting",version)
+        if compare:install(version)
+        if not IOS:adb("logcat","-c")
+        report[version]={}
+        for name,fn in SCENARIOS:
+            for attempt in range(2):
+                try:
+                    launch()
+                    wait('restart','^Recent')
+                    break
+                except Exception:
+                    if attempt==1:raise
+            report[version][name]=entry(name,fn)
+            (root/'report.json').write_text(json.dumps(report,indent=2))
+        if not IOS:
             log=adb("logcat","-d","-v","raw","-s","ReactNativeJS:I","AndroidRuntime:E")
             (OUT/'device.log').write_text(log)
+    if IOS:broker.stdin.close()
+    if any(report['after'].values()):sys.exit(1)
+
 if __name__=="__main__":
     main()

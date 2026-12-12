@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -103,6 +103,8 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
   useEffect(() => () => noteWaiting(ref, false), []);
   // The side armed for a full swipe, read when the row settles open.
   const reach = useSharedValue(0);
+  // A closed pane is physically behind the row, but still reachable by VoiceOver unless hidden explicitly.
+  const [openSide, setOpenSide] = useState<-1 | 0 | 1>(0);
   const lefts = actionsOf(left);
   const rights = actionsOf(right);
   const run = (action: SwipeAction | undefined, felt = false) => {
@@ -123,7 +125,7 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
       return (progress: SharedValue<number>, drag: SharedValue<number>) => (
         <>
           <Reach drag={drag} reach={reach} toward={toward} />
-          <Pane action={only} progress={progress} onPress={() => run(only)} />
+          <Pane visible={openSide === toward} action={only} progress={progress} onPress={() => run(only)} />
         </>
       );
     // Two: the outer action's color under the whole row, each pane on its own color, side by side.
@@ -133,7 +135,14 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
         <Under color={outer.color} progress={progress} />
         <View style={styles.panes}>
           {actions.map((action) => (
-            <Pane key={action.label} action={action} progress={progress} fill={false} onPress={() => run(action)} />
+            <Pane
+              visible={openSide === toward}
+              key={action.label}
+              action={action}
+              progress={progress}
+              fill={false}
+              onPress={() => run(action)}
+            />
           ))}
         </View>
       </>
@@ -163,7 +172,10 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
       onSwipeableWillOpen={(direction) => {
         if (!ref.current) return;
         if (ANDROID) run((direction === SwipeDirection.RIGHT ? lefts : rights)[0], true);
-        else noteWaiting(ref, true);
+        else {
+          noteWaiting(ref, true);
+          setOpenSide(direction === SwipeDirection.RIGHT ? 1 : -1);
+        }
       }}
       // Settled open: pulled all the way with one action, the swipe was it (the row moved right: the left pane's);
       // otherwise the row waits open and the tap marks the moment it caught.
@@ -175,6 +187,7 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
         if (full && side.length === 1) run(side[0], true);
         else haptics.light();
       }}
+      onSwipeableWillClose={ANDROID ? undefined : () => setOpenSide(0)}
       onSwipeableClose={() => {
         reach.value = 0;
         noteWaiting(ref, false);
@@ -265,6 +278,7 @@ function Under({ color, progress }: { color: string; progress: SharedValue<numbe
 
 /** One side's pane: the action's color under the whole row (only while its side shows) and its word at the edge. */
 function Pane({
+  visible,
   action,
   progress,
   fill = true,
@@ -272,6 +286,7 @@ function Pane({
 }: {
   action: SwipeAction;
   progress: SharedValue<number>;
+  visible: boolean;
   /** Paint the action's color under the whole row (the outer pane); else only under its own width. */
   fill?: boolean;
   onPress: () => void;
@@ -284,6 +299,7 @@ function Pane({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={action.label}
+        accessibilityElementsHidden={!visible}
         style={({ pressed }) => [
           styles.pane,
           !fill && { backgroundColor: action.color },
