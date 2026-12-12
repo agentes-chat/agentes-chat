@@ -38,6 +38,13 @@
   <p role="status" id="saved"></p>
 </main>
 <script>
+ if(location.pathname==="/hoje") document.title="Hoje · Estúdio Aurora";
+ if(location.pathname==="/amanha"){
+   document.title="Amanhã · Estúdio Aurora";
+   document.querySelector("h1").textContent="Amanhã";
+   document.querySelector("li:first-child").firstChild.textContent="Enviar briefing para a equipe";
+   document.querySelector("li:last-child").firstChild.textContent="Preparar a apresentação";
+ }
  if(location.pathname==="/next") document.body.style.minHeight="180vh";
  const form=document.querySelector("form");
  form.addEventListener("submit",e=>{

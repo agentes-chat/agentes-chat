@@ -1,8 +1,8 @@
 # agentes.chat for Chromium
 
 Connect the browser profile you use every day as a personal device. Ask an agent for help in your direct
-conversation in agentes.chat. Share a specific tab, watch the agent's cursor and take control back at any time.
-Routine actions run autonomously. You can review critical actions in the extension.
+conversation in agentes.chat. The agent can open new tabs or work in a tab you share. Watch the cursor,
+review critical actions and take control back at any time. Routine actions run autonomously.
 
 ## Install locally
 
@@ -27,7 +27,17 @@ If the extension cannot see the open Devices dialog, select **Use a code** in th
 code**, use that instead. Paste the entire entry into the extension. A code lasts five minutes and works
 once. Keep it private. You can also pair this way from a different device if the browser can reach the address.
 
-## Share one tab
+## Ask the agent to open a site
+
+Open your direct conversation or choose **Ask in the app** from the extension. You can start without
+sharing any tabs. For example, ask the agent to open two project lists in separate tabs and add a task
+to the second list. Include the addresses if the agent does not know them.
+
+The first request for a site can require confirmation in the extension and in the browser. The same agent
+can open another tab on that origin while the site grant is active. Sharing a tab from the toolbar alone
+does not grant access to new tabs.
+
+## Share an existing tab
 
 1. Open the page, invoke the extension there and select the agent if you allowed several. Check the site
    and choose **Share this tab**.
@@ -40,6 +50,19 @@ once. Keep it private. You can also pair this way from a different device if the
 
 Use **Settings → Devices** to change the agents, rename the browser or remove it. To update an unpacked
 installation, replace the files in the same folder and use **Reload** on the extensions page.
+
+## Find the agent's tabs
+
+When supported, the browser shows a colored group such as **Dev - agentes.chat** for each agent in each
+window. This identifies tabs the agent can use, including between actions. The cursor shows where the
+agent is working. The extension icon and its tooltip identify the agent on pinned tabs, in existing groups
+and in browsers without tab groups.
+
+Adding a tab to a group does not share it. Moving a shared tab out of a group does not revoke access.
+Use **Stop sharing** or **Pause** to end access. Stopping sharing leaves the page open.
+
+Chromium can ask for [permission to manage tab groups](https://developer.chrome.com/docs/extensions/reference/permissions-list)
+during installation or an update. Group names and colors follow the browser's own save and sync settings.
 
 ## What gets shared
 
@@ -98,9 +121,10 @@ CHROME_BIN=/path/to/chrome LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:pt \
 The test unpacks the local ZIP into a temporary folder, loads it on launch and checks the download from the
 real Devices dialog against the same bytes before and during pairing. It runs the app, server, a local test
 site and PGlite with a deterministic model. The model uses the live tab handles and control references
-returned through the tool gateway. The test counts local decisions, verifies tasks in foreground and
-background tabs, delays a response and checks the device request limit. It also exercises denial, stale forms,
-capture interruption and takeover.
+returned through the tool gateway. It starts with no shared tabs, opens two pages from the conversation,
+checks their native group and confirms the edit on the requested page only. It also checks pinned tabs,
+personal groups, moving an unshared tab into a group, background actions, decision counts, delayed responses,
+the device request limit, denial, stale forms, interrupted capture and takeover.
 No API key is required. Set `EXTENSION_DARK=1` for dark mode, `EXTENSION_MANUAL=1` for the code path or
 `EXTENSION_TEST_PORT` to change the default loopback port of 49783. Omit `EXTENSION_SHOTS` to skip captures.
 Manual-pairing screenshots can contain a one-time code and should stay private.

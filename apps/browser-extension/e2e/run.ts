@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import { readZip } from "../../../packages/engine/src/zip";
 import { fixture } from "./fixture";
 import { allowHost, dismissDownload, picture, sidePanel, toolbar, until } from "./panel";
+import { addPersonalTab, agentGroup, groups, openFromChat, personalLayout } from "./tab-groups";
 
 // Chromium loads unpacked folders at startup. Use the ZIP a person receives and compare the download to these bytes.
 const archive = await Bun.file(resolve(import.meta.dir, "../.data/agentes-chat-chromium.zip")).bytes();
@@ -141,11 +142,13 @@ try {
   await geometry();
   await picture("02-permissao");
   await button("Salvar").click();
-  await has("Abrir no app");
+  await has("Posso abrir um site para você.");
   await picture("02-pronto");
   assert(!(await panel.evaluate<boolean>("!!document.querySelector('textarea')")));
   await button("Meu navegador").waitFor();
   console.log("Paired and explicitly granted Dev");
+  await openFromChat(ctx, panel, t);
+  await personalLayout(ctx, panel, site);
   const work = await ctx.newPage();
   await work.goto(site);
   await work.bringToFront();
@@ -156,6 +159,7 @@ try {
   await has("Parar de compartilhar");
   await work.locator("html > div").waitFor();
   await geometry();
+  const sharedGroup = await agentGroup(sw, 1);
   await picture("03-compartilhada");
   const opening = ctx.waitForEvent("page", { timeout: 10000 });
   await click("Conversar no app");
@@ -208,6 +212,7 @@ try {
     }).then(([r])=>r.result)`);
     await until(async () => (await read()) === target, `agent cursor: ${target}`);
   };
+  const personal = await addPersonalTab(ctx, sw, site, sharedGroup.id);
   const initial = { ...t.traffic };
   const task = "Revisar a proposta";
   const done = "Adicionei “Revisar a proposta” à lista de hoje e conferi que ela aparece em Projetos.";
@@ -236,6 +241,10 @@ try {
   await work.getByText(task, { exact: false }).waitFor();
   await answer(done);
   assert.equal(model.results.length, 7);
+  assert.equal(await personal.locator("html > div").count(), 0);
+  await personal.close();
+  assert.deepEqual(await agentGroup(sw, 1), sharedGroup);
+  console.log("A personal tab added to the native group remained invisible to the agent");
   assert(model.results.at(-1)?.content.includes(task));
   await geometry();
   await picture("06-concluida");
@@ -309,6 +318,7 @@ try {
   await tell("Abra a agenda na mesma aba.", true);
   await answer(navigated);
   assert.equal(work.url(), `${site}/agenda`);
+  assert.deepEqual(await agentGroup(sw, 1), sharedGroup);
   assert.equal(model.results.length, 3);
   assert(!model.results.some((r) => r.isError));
   assert.equal(await reviews(), 0);
@@ -420,6 +430,7 @@ try {
   assert(model.results.at(-1)?.isError);
   assert.equal(await work.locator("input").inputValue(), "");
   await geometry();
+  assert.deepEqual(await groups(sw), []);
   await picture("08-controle");
   await click("Retomar");
   await has("Compartilhar esta aba");
@@ -444,7 +455,7 @@ try {
   await has("Permitir acesso a este site?");
   const opened = ctx.waitForEvent("page", { timeout: 9000 });
   await click("Permitir acesso");
-  await allowHost();
+  if (!(await sw.evaluate<boolean>("chrome.permissions.contains({origins:['http://localhost/*']})"))) await allowHost();
   const other = await opened;
   await until(async () => model.results.length === 8 || !!model.results.at(-1)?.isError, "autonomous tab actions");
   assert(!model.results.some((result) => result.isError));
@@ -452,11 +463,13 @@ try {
   assert(model.results[3]?.content.includes("Scrolled to 100."));
   assert(await other.evaluate("document.activeElement===document.querySelector('select')"));
   await answer(selected);
+  await agentGroup(sw, 1);
   const closed = "Fechei a aba que abri.";
   model.plan([{ action: "tabs" }, { action: "close" }], closed);
   await tell("Feche só a aba nova.");
   await answer(closed);
   assert(other.isClosed() && !work.isClosed());
+  assert.deepEqual(await groups(sw), []);
   assert.equal(await reviews(), beforeSite + 1);
   await until(
     async () => !(await sw.evaluate<boolean>("chrome.permissions.contains({origins:['http://localhost/*']})")),
@@ -481,6 +494,7 @@ try {
   await work.locator("html > div").waitFor({ state: "detached" });
   assert.equal(await work.locator("#billing").getAttribute("data-done"), null);
   await until(async () => model.results.at(-1)?.isError, "agent grant revoked");
+  assert.deepEqual(await groups(sw), []);
   console.log("Revoking the agent in Devices canceled the live request");
 
   await button("Meu navegador").click();

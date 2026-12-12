@@ -112,6 +112,11 @@ export function Sharing({
       return () => clearTimeout(clear);
     }
   }, [working]);
+  const chat = (
+    <Button variant="primary" onClick={openApp}>
+      {t("chat")} <Icon name="external" size={16} />
+    </Button>
+  );
   const name = <AgentName agents={current ? [agent] : profile.agents} agent={agent} select={select} />;
   return (
     <>
@@ -147,9 +152,7 @@ export function Sharing({
                 {t("reveal")} <Icon name="external" size={16} />
               </Button>
             ) : (
-              <Button variant="primary" onClick={openApp}>
-                {t("chat")} <Icon name="external" size={16} />
-              </Button>
+              chat
             )}
             {only ? (
               <Button
@@ -174,11 +177,7 @@ export function Sharing({
             <br />
             {t("toolbar")} <LogoMark className="toolbar-mark" size={18} label="agentes.chat" />
           </p>
-          <div className="actions">
-            <Button size="sm" icon="external" variant="ghost" onClick={openApp}>
-              {t("openApp")}
-            </Button>
-          </div>
+          <div className="actions">{chat}</div>
         </>
       )}
     </>
