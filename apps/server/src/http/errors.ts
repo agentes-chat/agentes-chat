@@ -136,6 +136,9 @@ export function domainErrorResponse(error: unknown, c: Context) {
 /** A refusal the engine expects (what `domainErrorResponse` answers): logged quietly, never reported (ADR 0104). */
 export const isExpectedError = (error: unknown) => domainError(error) !== null;
 
+/** The HTTP status a domain error answers with (403, 404, 409…), for callers outside a route such as the Charm's socket. */
+export const domainStatus = (error: unknown): number | undefined => domainError(error)?.[0];
+
 /**
  * The route a request matched as registered (`/api/app/organizations/:orgId/channels`), so its ids stay out of
  * reports: the last one with a method of its own, past the middlewares (`*`) that match everything.
