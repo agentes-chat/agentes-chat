@@ -13,6 +13,7 @@ import {
 import { KeyboardController } from "react-native-keyboard-controller";
 import Animated, { FadeInRight, FadeOutRight, LinearTransition } from "react-native-reanimated";
 import { Icon, type IconName } from "./Icon";
+import { controlRadius } from "./radius";
 import { TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";
 import { searchCancelVisible } from "./searchMode";
@@ -37,13 +38,15 @@ export function focusSearchField(field: TextInputInstance | null) {
 }
 
 /**
- * Android's field is Material 3's search bar (SearchBarTokens): 56 tall and fully round, its 24dp icons 16 from its
+ * Android's field is Material 3's search bar (SearchBarTokens): 56 tall with the kit's corners, its 24dp icons 16 from its
  * ends, the words 16 after the leading icon in BodyLarge (16/24, 0.5 of tracking). The icon buttons in it (back and
  * clear) are 24dp glyphs whose target grows to Material's 48 (12 each way), with a 40dp ripple. Its fill is the tonal
  * step (`tonal`): Material's container-high, one step off whatever it sits on, a page, the grouped gray or a sheet (the
  * bars' own tone is the grouped gray's and the sheets', and the bar vanished there).
  */
 export const SEARCH_BAR = { height: 56, side: 16, gap: 16, icon: 24, slop: 12, ripple: 20 } as const;
+
+export const SEARCH_RADIUS = controlRadius(ANDROID ? SEARCH_BAR.height : TOUCH);
 
 export interface SearchFieldProps extends Omit<TextInputProps, "style"> {
   value: string;
@@ -154,7 +157,7 @@ export function SearchField({
             minHeight: SEARCH_BAR.height,
             paddingHorizontal: SEARCH_BAR.side,
           },
-          bare ? null : { borderRadius: SEARCH_BAR.height / 2, backgroundColor: raised ? colors.raised : colors.tonal },
+          bare ? null : { borderRadius: SEARCH_RADIUS, backgroundColor: raised ? colors.raised : colors.tonal },
         ]}
       >
         {/* The leading icon in ink (Material's on-surface), the trailing one muted (on-surface variant). */}
@@ -183,7 +186,7 @@ export function SearchField({
           gap: 8,
           minHeight: TOUCH,
           paddingHorizontal: 12,
-          borderRadius: 14,
+          borderRadius: SEARCH_RADIUS,
           // The system's fill (a gray at 10%) on white; white with a hairline on the grouped gray.
           backgroundColor: raised ? colors.raised : colors.plate,
           ...(raised ? { boxShadow: `0px 0px 0px 0.5px ${colors.line2}` } : {}),

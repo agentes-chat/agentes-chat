@@ -24,7 +24,7 @@ import {
   useTheme,
 } from "@/ui";
 import { ReadableColumn, usePane } from "@/ui/pane";
-import { focusSearchField, SEARCH_BAR } from "@/ui/SearchField";
+import { focusSearchField, SEARCH_BAR, SEARCH_RADIUS } from "@/ui/SearchField";
 import { useDocked } from "../dock/here";
 import { type SearchModel, type SearchWords, useSearchModel, useSearchPull } from "./model";
 import { SearchBody } from "./SearchBody";
@@ -159,7 +159,7 @@ function BarSearch() {
   const top = safe.top;
   // The top bar's room: the 64 bar under the status bar, 72 for the view.
   const band = useAnimatedStyle(() => ({ height: top + interpolate(k.get(), [0, 1], [TOP_BAR, VIEW_HEADER]) }));
-  // The bar's container: the pill in the bar's row, then the view's whole top, its corners squared as it grows.
+  // The bar's container: the resting field, then the view's whole top, its corners squared as it grows.
   const shape = useAnimatedStyle(() => {
     const v = k.get();
     const side = interpolate(v, [0, 1], [BAR_SIDE, 0]);
@@ -168,7 +168,7 @@ function BarSearch() {
       right: side,
       top: interpolate(v, [0, 1], [top + BAR_ROOM, 0]),
       height: interpolate(v, [0, 1], [SEARCH_BAR.height, top + VIEW_HEADER]),
-      borderRadius: interpolate(v, [0, 1], [SEARCH_BAR.height / 2, 0]),
+      borderRadius: interpolate(v, [0, 1], [SEARCH_RADIUS, 0]),
     };
   });
   // The field inside it stays put on the screen: 8 from the sides, down 4 more as the room grows to 72.
