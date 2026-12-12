@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fakeDevicesOf, fakeMachinesOf, NOW } from "../../test/fake-api";
+import { notification } from "../../test/fakes/notifications";
 import { acmeDevices, acmeState, BUILD_PC, IMAC, IPHONE, MAC, ORG_ID, PIXEL } from "../../test/fixtures/devices";
 import { dialogOpen, openMenu, press } from "../plays";
 import { filesScreen as screen } from "./page";
@@ -15,6 +16,9 @@ const meta = {
         "components/devices/DevicePage.tsx",
         "components/devices/ConnectDialog.tsx",
         "components/devices/ConnectPhone.tsx",
+        "components/devices/ConnectCharm.tsx",
+        "components/devices/CharmConfirm.tsx",
+        "components/devices/CharmRequests.tsx",
         "components/devices/PhoneLive.tsx",
         "components/devices/WhoCanUse.tsx",
         "components/devices/flow.tsx",
@@ -31,9 +35,9 @@ const page = () => within(document.body);
 /** The people and agents of the Devices fixture: a Mac with two phones, a Windows PC, a build box, an offline iMac. */
 const state = () => acmeState();
 
-const withDevices = (path: string, play?: StoryObj["play"]) =>
+const withDevices = (path: string, play?: StoryObj["play"], more?: () => Partial<ReturnType<typeof acmeState>>) =>
   screen(path, {
-    state,
+    state: () => ({ ...state(), ...more?.() }),
     prepare: (api) => {
       const fake = fakeDevicesOf.get(api);
       fake?.set(acmeDevices(NOW));
@@ -98,6 +102,71 @@ export const ConnectComputer: StoryObj = withDevices(devices, async () => {
     timeout: 5000,
   });
 });
+
+/** Connect a Charm: the steps, this server's address, and the field for the code the Charm shows. */
+export const ConnectCharm: StoryObj = withDevices(devices, async () => {
+  await press("Connect a device");
+  await press(/^Agentes Charm/);
+  await dialogOpen("Connect a Charm");
+  await page().findByRole("link", { name: "Open the install page" }, { timeout: 5000 });
+});
+
+/** Its code typed, like a TV's: the confirmation, with the name to give it. */
+export const ConnectCharmCode: StoryObj = withDevices(devices, async () => {
+  await press("Connect a device");
+  await press(/^Agentes Charm/);
+  await dialogOpen("Connect a Charm");
+  await userEvent.type(await page().findByLabelText("The code on the Charm"), "k7q-4zp");
+  await press("Continue");
+  await page().findByRole("textbox", { name: "Name" }, { timeout: 5000 });
+});
+
+/** A Charm asked to connect: its confirmation opens by itself, on whatever screen the person is on. */
+export const CharmAsks: StoryObj = withDevices(
+  devices,
+  async () => {
+    await dialogOpen("A Charm asks to connect");
+    await page().findByRole("textbox", { name: "Name" }, { timeout: 5000 });
+  },
+  () => ({
+    notifications: [
+      notification({
+        id: "n-charm",
+        kind: "gadget_pair_request",
+        waiting: true,
+        source: { label: "Waveshare ESP32-S3-LCD-1.54" },
+        latest: { title: "K7Q·4ZP" },
+      }),
+    ],
+  }),
+);
+
+/**
+ * A request whose code ran out (its Charm restarted and shows another) still in the inbox: nothing opens by itself, and
+ * Connect a Charm shows its steps and the field for the code, not the old request.
+ */
+export const CharmAskedLongAgo: StoryObj = withDevices(
+  devices,
+  async () => {
+    await press("Connect a device");
+    await press(/^Agentes Charm/);
+    await dialogOpen("Connect a Charm");
+    await page().findByLabelText("The code on the Charm", undefined, { timeout: 5000 });
+    await waitFor(() => expect(page().queryByText("This code expired. Ask the Charm for a new one.")).toBeNull());
+    expect(page().queryByRole("dialog", { name: "A Charm asks to connect" })).toBeNull();
+  },
+  () => ({
+    notifications: [
+      notification({
+        id: "n-charm-old",
+        kind: "gadget_pair_request",
+        waiting: true,
+        source: { label: "Waveshare ESP32-S3-LCD-1.54" },
+        latest: { title: "ZZZ·999" },
+      }),
+    ],
+  }),
+);
 
 /** A Mac's page: its specs, toolchains, who can use it and its phones. */
 export const Computer: StoryObj = {

@@ -148,7 +148,9 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
     kind === "computer_ready" ||
     kind === "computer_down" ||
     kind === "computer_back" ||
-    kind === "agents_no_internet"
+    kind === "agents_no_internet" ||
+    kind === "gadget_update" ||
+    kind === "gadget_pair_request"
   )
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   // A folder waits on this person's computer (the agent asked), which is where it is allowed: that computer.

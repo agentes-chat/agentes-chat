@@ -1083,7 +1083,11 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
-      await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
+      const stages = await transcribeVoiceClip(deps.voice, String(job.payload.clipId), {
+        finalAttempt: ctx.finalAttempt,
+      });
+      // Where a recording's wait went (a Charm's person holds the button until it is answered).
+      if (stages) deps.log?.info("voice transcribed", { ...stages });
     },
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");

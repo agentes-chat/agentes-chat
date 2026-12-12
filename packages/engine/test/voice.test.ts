@@ -136,6 +136,20 @@ describe("sending", () => {
     expect((await clipOf(clipId)).costNanoUsd).toBe(3_000_000);
   });
 
+  test("the job says where a recording's wait went", async () => {
+    f = await setup();
+    const deps = voiceDeps([engine("Ada, puxa as vendas")]);
+    const { clipId } = await accept(deps);
+    const stages = await transcribeVoiceClip(deps, clipId, { finalAttempt: false });
+    expect(stages).toMatchObject({ engine: "groq", audioMs: 3000 });
+    // The steps are inside the whole, and none is negative.
+    const { waitMs, readMs, speechMs, postMs, totalMs } = stages ?? {};
+    expect([waitMs, readMs, speechMs, postMs].every((ms) => typeof ms === "number" && ms >= 0)).toBe(true);
+    expect((readMs ?? 0) + (speechMs ?? 0) + (postMs ?? 0)).toBeLessThanOrEqual((totalMs ?? 0) + 1);
+    // A clip already sent has nothing left to time.
+    expect(await transcribeVoiceClip(deps, clipId, { finalAttempt: false })).toBeUndefined();
+  });
+
   test("a resend finds what the first send stored, and a second run posts nothing new", async () => {
     f = await setup();
     const deps = voiceDeps([engine("oi")]);
