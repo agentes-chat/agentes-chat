@@ -15689,7 +15689,7 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: var(--z-lifted);
   border-radius: inherit;
   pointer-events: none;
   box-shadow: inset 0 0 0 1px var(--line);
@@ -15705,11 +15705,11 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
 .ac-call-tile__video {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: var(--z-under);
   display: grid;
 }
 .ac-call-tile__video {
-  z-index: 0;
+  z-index: var(--z-raised);
   background: var(--screen-bg);
 }
 .ac-call-tile__backdrop > *,
@@ -15735,7 +15735,7 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
 .ac-call-tile__foot {
   position: absolute;
   inset: auto var(--space-2) var(--space-2);
-  z-index: 4;
+  z-index: var(--z-lifted);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
