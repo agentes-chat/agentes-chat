@@ -30,6 +30,8 @@ permissions:
 
 env:
   APP_VARIANT: preview
+  EXPO_PUBLIC_AUDIT: ${{ inputs.mode }}
+  EXPO_PUBLIC_PERF_LOG: ${{ (inputs.mode == 'measure' || inputs.mode == 'gestures') && '1' || '0' }}
 
 defaults:
   run:
@@ -72,6 +74,37 @@ jobs:
           gh run download "$APK_RUN" --repo "$GITHUB_REPOSITORY" --name phone-app --dir "$RUNNER_TEMP"
           echo "APK=$RUNNER_TEMP/app.apk" >> "$GITHUB_ENV"
       - run: bun install --frozen-lockfile
+      - name: This commit's JavaScript, on the made-up workspace
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_PICTURES: "1"
+        run: |
+          entry=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -n 1)
+          echo "ENTRY=$entry" >> "$GITHUB_ENV"
+          bunx expo export:embed --platform android --dev false --reset-cache \
+            --entry-file "$entry" --bundle-output "$RUNNER_TEMP/pictures.bundle" --assets-dest "$RUNNER_TEMP/res" \
+            --sourcemap-output "$RUNNER_TEMP/pictures.bundle.map"
+          for marker in '[pictures] settled' 'Not in the made-up workspace'; do
+            grep -qF "$marker" "$RUNNER_TEMP/pictures.bundle" || { echo "::error::The picture bundle lacks $marker"; exit 1; }
+          done
+          # The Hermes compiler React Native itself resolves: another installed version would build a bundle the app can't load.
+          hermesc=$(node -p "require('path').join(require('path').dirname(require.resolve('hermes-compiler/package.json', { paths: [require('path').dirname(require.resolve('react-native/package.json'))] })), 'hermesc/linux64-bin/hermesc')")
+          mkdir -p "$RUNNER_TEMP/swap/assets"
+          "$hermesc" -emit-binary -max-diagnostic-width=80 -O -out "$RUNNER_TEMP/swap/assets/index.android.bundle" \
+            "$RUNNER_TEMP/pictures.bundle"
+      - name: This commit's JavaScript in the app
+        run: |
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          cp "$RUNNER_TEMP/app.apk" "$RUNNER_TEMP/work.apk"
+          zip -q -d "$RUNNER_TEMP/work.apk" assets/index.android.bundle
+          (cd "$RUNNER_TEMP/swap" && zip -q -0 "$RUNNER_TEMP/work.apk" assets/index.android.bundle)
+          "$tools/zipalign" -f -p 4 "$RUNNER_TEMP/work.apk" "$RUNNER_TEMP/aligned.apk"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$RUNNER_TEMP/app"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/debug.keystore" --ks-pass pass:android --key-pass pass:android \
+            --ks-key-alias androiddebugkey --out "$RUNNER_TEMP/app/app.apk" "$RUNNER_TEMP/aligned.apk"
+          echo "APK=$RUNNER_TEMP/app/app.apk" >> "$GITHUB_ENV"
       - name: Native screens
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -145,7 +178,11 @@ jobs:
           xcrun simctl install "$DEVICE" "$APP"
           xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
           bun scripts/catalog/visit-list.ts > "$RUNNER_TEMP/targets.json"
-          python3 -u scripts/catalog/visit.py
+          if [ "$MODE" = measure ]; then
+            python3 -u scripts/catalog/measure.py
+          else
+            python3 -u scripts/catalog/visit.py
+          fi
       - name: Save the sample workspace locally only
         if: always()
         env:

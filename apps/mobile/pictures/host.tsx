@@ -188,6 +188,11 @@ export function PicturesHost() {
   const seen = useRef<Seen>({ pathname, segments, launched });
   seen.current = { pathname, segments, launched };
   useEffect(() => {
+    if (!launched || process.env.EXPO_PUBLIC_AUDIT !== "measure") return;
+    const timer=setTimeout(()=>{void require("./measure").measure()},3700);
+    return ()=>clearTimeout(timer);
+  },[launched]);
+  useEffect(() => {
     let first = true;
     const start = (url: string | null) => {
       if (!url) return;

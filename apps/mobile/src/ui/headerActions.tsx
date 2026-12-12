@@ -54,6 +54,8 @@ export interface HeaderAction {
   onPress: () => void;
   /** While what it starts is under way. */
   disabled?: boolean;
+  /** Android's filled icon button for the bar's primary action. iOS keeps its native symbol. */
+  prominent?: boolean | undefined;
   menu?: HeaderMenuItem[];
   /** Over the menu's choices on iOS ("Show chats"); Material 3's menu has no title. */
   menuTitle?: string;
@@ -240,38 +242,41 @@ export function useHeaderActionOptions({
   const trailSlot = useHeaderSlot(trail ?? null);
   const hasTrail = trail != null;
   const describe = (list: HeaderAction[] | undefined): Described[] =>
-    (list ?? []).map(({ icon, sf, label, disabled, menu, menuTitle, badge, id, accessibilityLabel, text }) => ({
-      icon,
-      sf,
-      label,
-      text,
-      disabled,
-      menuTitle,
-      id,
-      accessibilityLabel,
-      // Its words and its fill: the bar is set again when what the badge says changes, and only then (never where
-      // the bar can't draw one: `BADGES`).
-      badge:
-        BADGES && badge && badge.count > 0
-          ? {
-              count: badge.count,
-              max: badge.max ?? BADGE_MAX,
-              tone: badge.tone,
-              text: countText(i18n.language, badge.count, badge.max ?? BADGE_MAX),
-              fill: badge.tone === "amber" ? colors.amberInk : undefined,
-            }
-          : undefined,
-      menu: menu?.map(({ label: l, icon: i, sf: s, destructive, checked, disabled: off, sub, section }) => ({
-        label: l,
-        icon: i,
-        sf: s,
-        destructive,
-        checked,
-        disabled: off,
-        sub,
-        section,
-      })),
-    }));
+    (list ?? []).map(
+      ({ icon, sf, label, disabled, prominent, menu, menuTitle, badge, id, accessibilityLabel, text }) => ({
+        icon,
+        sf,
+        label,
+        text,
+        disabled,
+        prominent,
+        menuTitle,
+        id,
+        accessibilityLabel,
+        // Its words and its fill: the bar is set again when what the badge says changes, and only then (never where
+        // the bar can't draw one: `BADGES`).
+        badge:
+          BADGES && badge && badge.count > 0
+            ? {
+                count: badge.count,
+                max: badge.max ?? BADGE_MAX,
+                tone: badge.tone,
+                text: countText(i18n.language, badge.count, badge.max ?? BADGE_MAX),
+                fill: badge.tone === "amber" ? colors.amberInk : undefined,
+              }
+            : undefined,
+        menu: menu?.map(({ label: l, icon: i, sf: s, destructive, checked, disabled: off, sub, section }) => ({
+          label: l,
+          icon: i,
+          sf: s,
+          destructive,
+          checked,
+          disabled: off,
+          sub,
+          section,
+        })),
+      }),
+    );
   const signature = JSON.stringify([describe(right), describe(leading)]);
   return useMemo<NativeStackNavigationOptions>(() => {
     const [actions, lefts] = JSON.parse(signature) as Described[][];
@@ -382,6 +387,7 @@ export function useHeaderActionOptions({
                       icon={a.icon}
                       label={a.accessibilityLabel ?? a.label}
                       disabled={a.disabled ?? false}
+                      prominent={a.prominent}
                       onPress={press(i)}
                     />
                   );
@@ -523,6 +529,7 @@ export function BarMenu({ action, onPick }: { action: Described; onPick: (index:
           icon={action.icon}
           label={action.label}
           disabled={action.disabled ?? false}
+          prominent={action.prominent}
           onPress={() => setOpen(true)}
         />
       )}

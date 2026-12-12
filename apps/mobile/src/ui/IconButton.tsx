@@ -5,6 +5,7 @@ import { BAR_BUTTON, barGlassTint } from "./bar-button";
 import { Glass, liquidHere } from "./Glass";
 import { Icon, type IconName } from "./Icon";
 import { PressScale } from "./PressScale";
+import { withAlpha } from "./palette";
 import { TOOL_H, TOUCH } from "./rhythm";
 import { useTheme } from "./theme";
 
@@ -30,6 +31,8 @@ export interface IconButtonProps {
    * on iOS 26, the symbol alone before it, as a native bar draws its buttons); a plain icon button on Android.
    */
   bar?: boolean;
+  /** The main action in an Android tab's bar, in the workspace accent. */
+  prominent?: boolean | undefined;
   /** In a row or a list's heading: the toolbar's 32, its target still a finger's (`TOUCH`). */
   small?: boolean;
   disabled?: boolean;
@@ -60,11 +63,41 @@ export function IconButton({
   label,
   plate = false,
   bar = false,
+  prominent = false,
   small = false,
   disabled = false,
 }: IconButtonProps) {
   const { colors, scheme } = useTheme();
   const side = small ? TOOL_H : CIRCLE;
+  if (ANDROID && prominent) {
+    const ink = disabled ? colors.faint : colors.onAgent;
+    return (
+      <PressScale
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        ripple={{ color: withAlpha(ink, 0.2), borderless: true, radius: side / 2 }}
+        style={styles.target}
+        contentStyle={styles.middle}
+      >
+        <View
+          style={[
+            styles.middle,
+            {
+              width: side,
+              height: side,
+              borderRadius: side / 2,
+              backgroundColor: disabled ? colors.plate : colors.agent,
+            },
+          ]}
+        >
+          {mark ?? <Icon name={icon} size={small ? 20 : 24} color={ink} />}
+        </View>
+      </PressScale>
+    );
+  }
   if (ANDROID) {
     // Material's icon color (OnSurfaceVariant), the theme's nearest: `muted` in light, `ink2` in dark.
     const glyph = mark ?? (
