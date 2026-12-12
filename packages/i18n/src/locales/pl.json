@@ -17884,6 +17884,49 @@
     "needsKey": "Ten serwer nie obsługuje OAuth. Połącz go kluczem API.",
     "notApproved": "{{name}} pozwala logować się tylko zatwierdzonym aplikacjom, a agentes.chat jeszcze nie jest zatwierdzony. Jeśli dostaniesz tam klucz API, możesz połączyć się nim.",
     "needsPublicUrl": "{{name}} wpuszcza aplikacje, które może sprawdzić w internecie, ale adres tego serwera nie jest publicznym adresem https. Osoba zarządzająca tym serwerem może ustawić `PUBLIC_URL` na publiczny adres https.",
+    "computer": {
+      "title": "Połącz {{name}} przez swój komputer",
+      "body": "{{name}} odsyła logowanie tylko do aplikacji na Twoim komputerze. Aplikacja agentes.chat je odbiera i kończy łączenie.",
+      "ready": "Aplikacja agentes.chat jest gotowa na {{device}}.",
+      "busy": "Aplikacja nie mogła odebrać logowania na {{device}}: inny program używa jej portu. Gdy strona {{name}} się nie otworzy, wklej jej adres poniżej.",
+      "notFound": "Aplikacja agentes.chat nie odpowiedziała. Otwórz ją na tym komputerze albo pobierz.",
+      "checkAgain": "Sprawdź ponownie",
+      "update": "Ta wersja aplikacji agentes.chat nie połączy {{name}} w ten sposób.",
+      "updateAction": "Zaktualizuj aplikację",
+      "noBuild": "Nie ma aplikacji agentes.chat na to urządzenie. Zaloguj się, a potem wklej adres, na którym zatrzymała się ostatnia strona.",
+      "download": "Pobierz aplikację",
+      "continue": "Kontynuuj w {{name}}",
+      "continueHere": "Kontynuuj w tej przeglądarce",
+      "here": "Ta przeglądarka działa tylko na komputerze, na którym działa aplikacja. Jeśli ostatnia strona {{name}} się nie wczyta, wklej poniżej jej adres.",
+      "pasteAfter": "{{name}} odsyła cię do aplikacji na komputerze. Jeśli ostatnia strona się nie wczyta, skopiuj jej adres, wróć do tej karty i wklej go poniżej.",
+      "openOn": "Otwórz na {{device}}",
+      "openedOn": "Otwarto na {{device}}. Dokończ tam logowanie.",
+      "waiting": "Czekam na {{name}}…",
+      "notWorking": "Nie zadziałało",
+      "startAgain": "Zacznij od nowa",
+      "expired": "To logowanie wygasło.",
+      "failed": "{{name}} nie dokończył logowania.",
+      "paste": {
+        "open": "Skończyło się na stronie, która się nie otworzyła? Wklej tu jej adres.",
+        "label": "Adres tej strony",
+        "own": "Wklejaj tylko adres logowania, które sam zacząłeś.",
+        "wrong": "To nie jest adres, na który odesłał Cię {{name}}.",
+        "finish": "Zakończ"
+      },
+      "retry": "Nie połączono z {{name}}. Jeśli strona pokazała błąd, spróbuj przez aplikację agentes.chat na swoim komputerze.",
+      "retryAction": "Połącz przez komputer",
+      "tab": {
+        "done": "Połączono. Możesz zamknąć tę kartę.",
+        "back": "Wróć do agentes.chat, aby spróbować ponownie.",
+        "home": "Wróć do agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz agentes.chat na swoim komputerze, aby połączyć.",
+        "copy": "Kopiuj link",
+        "copied": "Skopiowano link.",
+        "share": "Udostępnij"
+      }
+    },
     "serverSaid": "Odpowiedź serwera: {{detail}}",
     "keyGuide": {
       "title": "Jak zdobyć klucz API",
@@ -18841,7 +18884,9 @@
       "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca.",
       "closedToGateways": "{{name}} nie pozwala jeszcze logować się usługom takim jak agentes.chat, więc nie można go tu połączyć.",
       "wrongIssuer": "To logowanie wróciło z innego serwera niż ten, na którym się zaczęło, więc zostało zatrzymane. Połącz ponownie.",
-      "missingIssuer": "Logowanie wróciło bez nazwy serwera, którą ten serwer według siebie zawsze wysyła, więc zostało zatrzymane. Poproś osobę zarządzającą serwerem o naprawienie logowania."
+      "missingIssuer": "Logowanie wróciło bez nazwy serwera, którą ten serwer według siebie zawsze wysyła, więc zostało zatrzymane. Poproś osobę zarządzającą serwerem o naprawienie logowania.",
+      "relayGone": "To logowanie wygasło. Zacznij od nowa.",
+      "relayUrl": "To nie jest adres tego logowania. Zacznij od nowa."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",

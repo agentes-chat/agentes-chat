@@ -911,3 +911,42 @@ describe("connectors' words at a large text size, and their fields' hints", () =
     }
   });
 });
+
+describe("a sign-in through the computer on the phone (ADR 0298)", () => {
+  const read = (path: string) => readFileSync(join(import.meta.dir, "../../src/features/connectors", path), "utf8");
+
+  test("no app on the phone catches it: the hand-off screen, never the phone's browser sheet", () => {
+    const connect = read("connect.tsx");
+    // Both ways in (a catalog service, a server by its address) hand it off before the browser sheet opens.
+    expect(connect).toContain(
+      "handOff(begun, name, { service: def.id }, again) ?? (await signInWith(begun.authorizeUrl",
+    );
+    expect(connect).toContain("handOff(res, input.name, to, again) ?? (await signInWith(res.authorizeUrl");
+    const handoff = read("ComputerHandoff.tsx");
+    // A computer whose app answered opens it there; else the link to this service (or this address) on the web.
+    expect(handoff).toContain('t("connectFlow.computer.openOn", { device: d.device })');
+    // Its port taken there, it opened nothing: never said as opened.
+    expect(handoff).toContain("busy.some((d) => d.deviceId === sentTo.deviceId)");
+    expect(handoff).toContain("if (sentBusy) setSentTo(null);");
+    expect(handoff).toContain(
+      "connectOnWebLink(server, orgId, { ...(service ? { service } : {}), ...(address ? { address } : {}) })",
+    );
+    // Refused, expired or gone: started again the same way.
+    expect(handoff).toContain('label={t("connectFlow.computer.startAgain")} onPress={() => void startAgain()}');
+    expect(handoff).toContain('t("connectFlow.computer.phone.copy")');
+    expect(handoff).toContain("Share.share({ message: link })");
+  });
+
+  test("its words, in the phone's languages", async () => {
+    const pt = await translator("pt-BR");
+    expect(pt("connectFlow.computer.phone.text", { name: "Canva" })).toBe(
+      "Canva só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
+    );
+    expect(pt("connectFlow.computer.openOn", { device: "Example Mac" })).toBe("Abrir em Example Mac");
+    const en = await translator("en");
+    expect(en("connectFlow.computer.phone.text", { name: "Canva" })).toBe(
+      "Canva only connects through an app on a computer. Open agentes.chat on your computer to connect.",
+    );
+    expect(en("connectFlow.computer.phone.copy")).toBe("Copy link");
+  });
+});

@@ -172,7 +172,16 @@ function oauthServer(
       seen.names.push(body.client_name);
       seen.authMethods.push(body.token_endpoint_auth_method);
       seen.registeredScopes.push(body.scope);
-      expect(body.redirect_uris).toEqual(["https://chat.example.com/api/app/connectors/oauth/callback"]);
+      // The https callback first, then the desktop app's addresses (ADR 0298); refused, the https one alone.
+      const https = "https://chat.example.com/api/app/connectors/oauth/callback";
+      expect([
+        [
+          https,
+          "http://127.0.0.1:47823/api/app/connectors/oauth/callback",
+          "http://localhost:47823/api/app/connectors/oauth/callback",
+        ],
+        [https],
+      ]).toContainEqual(body.redirect_uris);
       return options.register?.(body) ?? Response.json({ client_id: "dcr-client-1" }, { status: 201 });
     }
     if (url.pathname === "/token") {
@@ -1408,8 +1417,8 @@ describe("custom MCP servers", () => {
       const deps = depsOf(f, { connect: mcp.connect, http: auth.http });
       const started = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
       expect(started).toEqual({ status: "needs_key", reason: "not_approved", ...(detail ? { detail } : {}) });
-      // Nothing about the name: asked once.
-      expect(auth.seen.names).toEqual(["agentes.chat"]);
+      // Nothing about the name: never asked without the dot (a 4xx is asked once more, with the https return alone).
+      expect([...new Set(auth.seen.names)]).toEqual(["agentes.chat"]);
     }
     // An outage at registration isn't a refusal: just a key, never "only apps it approved".
     const outages = [

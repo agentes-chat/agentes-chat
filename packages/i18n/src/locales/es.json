@@ -17213,6 +17213,49 @@
     "needsKey": "Este servidor no admite OAuth. Conéctalo con una clave de API.",
     "notApproved": "{{name}} solo deja iniciar sesión a las apps que aprobó, y agentes.chat todavía no está aprobado. Si te da una clave de API, puedes conectarlo con ella.",
     "needsPublicUrl": "{{name}} deja entrar a las apps que puede consultar en internet, pero la dirección de este servidor no es https pública. Quien administra este servidor puede poner en `PUBLIC_URL` una dirección https pública.",
+    "computer": {
+      "title": "Conectar {{name}} desde tu computadora",
+      "body": "{{name}} solo devuelve el inicio de sesión a una app en tu computadora. La app de agentes.chat lo recibe y termina de conectar.",
+      "ready": "La app de agentes.chat está lista en {{device}}.",
+      "busy": "La app no pudo recibir el inicio de sesión en {{device}}: otro programa usa su puerto. Cuando la página de {{name}} no cargue, pega su dirección abajo.",
+      "notFound": "La app de agentes.chat no respondió. Ábrela en esta computadora o descárgala.",
+      "checkAgain": "Comprobar de nuevo",
+      "update": "Esta versión de la app de agentes.chat no puede conectar {{name}} de esta forma.",
+      "updateAction": "Actualizar la app",
+      "noBuild": "No hay app de agentes.chat para este dispositivo. Inicia sesión y luego pega la dirección donde se quedó la última página.",
+      "download": "Descargar la app",
+      "continue": "Continuar en {{name}}",
+      "continueHere": "Continuar en este navegador",
+      "here": "Este navegador solo funciona en una computadora donde la app esté abierta. Si la última página de {{name}} no carga, pega su dirección abajo.",
+      "pasteAfter": "{{name}} te devuelve a una app en una computadora. Si la última página no carga, copia su dirección, vuelve a esta pestaña y pégala abajo.",
+      "openOn": "Abrir en {{device}}",
+      "openedOn": "Abierto en {{device}}. Termina de iniciar sesión allí.",
+      "waiting": "Esperando a {{name}}…",
+      "notWorking": "No funcionó",
+      "startAgain": "Empezar de nuevo",
+      "expired": "Ese inicio de sesión caducó.",
+      "failed": "{{name}} no terminó el inicio de sesión.",
+      "paste": {
+        "open": "¿Terminaste en una página que no cargó? Pega su dirección aquí.",
+        "label": "Dirección de esa página",
+        "own": "Pega solo la dirección de un inicio de sesión que empezaste tú.",
+        "wrong": "Esa no es la dirección a la que {{name}} te devolvió.",
+        "finish": "Terminar"
+      },
+      "retry": "{{name}} no se conectó. Si su página mostró un error, prueba con la app de agentes.chat en tu computadora.",
+      "retryAction": "Conectar desde la computadora",
+      "tab": {
+        "done": "Conectado. Puedes cerrar esta pestaña.",
+        "back": "Vuelve a agentes.chat para intentarlo de nuevo.",
+        "home": "Volver a agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} solo se conecta con una app en una computadora. Abre agentes.chat en tu computadora para conectar.",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado.",
+        "share": "Compartir"
+      }
+    },
     "serverSaid": "El servidor respondió: {{detail}}",
     "keyGuide": {
       "title": "Cómo obtener la clave de API",
@@ -18144,7 +18187,9 @@
       "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor.",
       "closedToGateways": "{{name}} todavía no deja que servicios como agentes.chat inicien sesión, así que no se puede conectar aquí.",
       "wrongIssuer": "Ese inicio de sesión volvió de un servidor distinto al que lo empezó, así que se detuvo. Conecta de nuevo.",
-      "missingIssuer": "El inicio de sesión volvió sin el nombre del servidor, que ese servidor dice enviar siempre, así que se detuvo. Pide a quien administra el servidor que corrija su inicio de sesión."
+      "missingIssuer": "El inicio de sesión volvió sin el nombre del servidor, que ese servidor dice enviar siempre, así que se detuvo. Pide a quien administra el servidor que corrija su inicio de sesión.",
+      "relayGone": "Ese inicio de sesión caducó. Empieza de nuevo.",
+      "relayUrl": "Esa no es la dirección de este inicio de sesión. Empieza de nuevo."
     },
     "wiki": {
       "githubNoNotes": "No hay notas en Markdown en este enlace.",

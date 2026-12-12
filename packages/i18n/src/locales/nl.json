@@ -16782,6 +16782,49 @@
     "needsKey": "Deze server ondersteunt geen OAuth. Koppel met een API-sleutel.",
     "notApproved": "{{name}} laat alleen goedgekeurde apps inloggen, en agentes.chat is nog niet goedgekeurd. Krijg je er een API-sleutel, dan kun je daarmee koppelen.",
     "needsPublicUrl": "{{name}} laat apps toe die het online kan opzoeken, maar het adres van deze server is geen openbaar https-adres. Wie deze server beheert, kan `PUBLIC_URL` op een openbaar https-adres zetten.",
+    "computer": {
+      "title": "{{name}} koppelen via je computer",
+      "body": "{{name}} stuurt aanmeldingen alleen terug naar een app op je computer. De agentes.chat-app ontvangt die en maakt de koppeling af.",
+      "ready": "De agentes.chat-app staat klaar op {{device}}.",
+      "busy": "De app kon de aanmelding op {{device}} niet ontvangen: een ander programma gebruikt de poort. Als de pagina van {{name}} niet laadt, plak het adres hieronder.",
+      "notFound": "De agentes.chat-app reageerde niet. Open hem op deze computer of download hem.",
+      "checkAgain": "Opnieuw controleren",
+      "update": "Deze versie van de agentes.chat-app kan {{name}} niet op deze manier verbinden.",
+      "updateAction": "App bijwerken",
+      "noBuild": "Er is geen agentes.chat-app voor dit apparaat. Meld je aan en plak daarna het adres waarop de laatste pagina bleef staan.",
+      "download": "App downloaden",
+      "continue": "Verder op {{name}}",
+      "continueHere": "Doorgaan in deze browser",
+      "here": "Deze browser werkt alleen op een computer waar de app draait. Laadt de laatste pagina van {{name}} niet, plak dan het adres hieronder.",
+      "pasteAfter": "{{name}} stuurt je terug naar een app op een computer. Laadt de laatste pagina niet, kopieer dan het adres, ga terug naar dit tabblad en plak het hieronder.",
+      "openOn": "Openen op {{device}}",
+      "openedOn": "Geopend op {{device}}. Rond de aanmelding daar af.",
+      "waiting": "Wachten op {{name}}…",
+      "notWorking": "Het werkte niet",
+      "startAgain": "Opnieuw beginnen",
+      "expired": "Die aanmelding is verlopen.",
+      "failed": "{{name}} heeft de aanmelding niet afgerond.",
+      "paste": {
+        "open": "Uitgekomen op een pagina die niet laadt? Plak het adres hier.",
+        "label": "Adres van die pagina",
+        "own": "Plak alleen het adres van een aanmelding die je zelf bent begonnen.",
+        "wrong": "Dat is niet het adres waar {{name}} je naar terugstuurde.",
+        "finish": "Afronden"
+      },
+      "retry": "{{name}} is niet verbonden. Liet de pagina een fout zien, probeer het dan via de agentes.chat-app op je computer.",
+      "retryAction": "Koppelen via de computer",
+      "tab": {
+        "done": "Gekoppeld. Je kunt dit tabblad sluiten.",
+        "back": "Ga terug naar agentes.chat om het opnieuw te proberen.",
+        "home": "Terug naar agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} maakt alleen verbinding via een app op een computer. Open agentes.chat op je computer om te verbinden.",
+        "copy": "Link kopiëren",
+        "copied": "Link gekopieerd.",
+        "share": "Delen"
+      }
+    },
     "serverSaid": "De server antwoordde: {{detail}}",
     "keyGuide": {
       "title": "Zo krijg je de API-sleutel",
@@ -17691,7 +17734,9 @@
       "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
       "closedToGateways": "{{name}} laat diensten zoals agentes.chat nog niet inloggen, dus het kan hier niet worden gekoppeld.",
       "wrongIssuer": "Die aanmelding kwam terug van een andere server dan waar ze begon, dus is ze gestopt. Koppel opnieuw.",
-      "missingIssuer": "De aanmelding kwam terug zonder de naam van de server, die deze server naar eigen zeggen altijd meestuurt, dus is ze gestopt. Vraag wie de server beheert om de aanmelding te herstellen."
+      "missingIssuer": "De aanmelding kwam terug zonder de naam van de server, die deze server naar eigen zeggen altijd meestuurt, dus is ze gestopt. Vraag wie de server beheert om de aanmelding te herstellen.",
+      "relayGone": "Die aanmelding is verlopen. Begin opnieuw.",
+      "relayUrl": "Dat is niet het adres van deze aanmelding. Begin opnieuw."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

@@ -302,6 +302,7 @@ import type {
   NotificationCount,
   NotificationFilter,
   NotificationPage,
+  OAuthStart,
   Organization,
   OrgOverview,
   OrgPlanUsage,
@@ -673,7 +674,7 @@ export interface ApiClient {
     signInStatus(session: string, loginId: string): Promise<ViewSignInStatus>;
     connect(session: string): Promise<ViewConnect>;
     /** The app's own sign-in to open in this tab; `connected` when it needed none (the page ends). */
-    startConnect(session: string): Promise<{ url: string | null; connected: boolean }>;
+    startConnect(session: string): Promise<{ url: string | null; connected: boolean; via?: "computer" }>;
     /** Back from the provider: finishes connecting, and ends the page. */
     completeConnect(session: string, input: ViewConnectReturn): Promise<{ connected: boolean }>;
     /** Connects a database by its connection string; a failed test is a 422 with why. Ends the page. */
@@ -1391,18 +1392,35 @@ export interface ApiClient {
       orgId: string,
       input: { connector: string; apiKey: string; label?: string; personal?: boolean; serverUrl?: string },
     ): Promise<Connection>;
-    /** Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own. */
-    startOAuth(orgId: string, connector: string, input: { returnTo: string; personal?: boolean }): Promise<string>;
+    /**
+     * Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own.
+     * `viaComputer`: an MCP sign-in returns through the person's desktop app (ADR 0298); the answer says when it does.
+     */
+    startOAuth(
+      orgId: string,
+      connector: string,
+      input: { returnTo: string; personal?: boolean; viaComputer?: boolean },
+    ): Promise<OAuthStart>;
+    /**
+     * The desktop app's window listens for a sign-in through the computer (`connector.relay.arm`) on `device`, or its
+     * port is taken there (`busy`). 404 `connector.relay_gone`: it isn't the person's, or it ended.
+     */
+    relayReady(input: { pendingId: string; device: string; deviceId: string; busy?: true }): Promise<void>;
+    /** "Open on {{device}}": the desktop app that answered `deviceId` opens this sign-in's page in its browser. */
+    relayOpen(orgId: string, input: { pendingId: string; authorizeUrl: string; deviceId: string }): Promise<void>;
+    /** The person's desktop apps are told of the sign-in again: one opened or installed since it started answers. */
+    relayArm(orgId: string, pendingId: string): Promise<void>;
     /** The workspace's Composio calls this month and its cap (any member). */
     composioUsage(orgId: string): Promise<ComposioUsage>;
     /**
      * The phone app (`returnTo: APP_OAUTH_RETURN`) or the desktop app's window (`desktop:` + a path) finishes an
      * authorization it started with the `state` and `code` the callback handed back to it. `returnTo`: the path
-     * a desktop authorization lands on.
+     * a desktop authorization lands on. Also a sign-in through the computer whose address the person pasted
+     * (`parseRelayReturn`), with its `iss`.
      */
     completeOAuth(
       orgId: string,
-      input: { state: string; code: string },
+      input: { state: string; code: string; iss?: string },
     ): Promise<{
       connectionId: string;
       connector: string;
@@ -1842,6 +1860,8 @@ export interface ApiClient {
         headers?: RequestHeader[];
         /** The person's own connection, which any member adds. */
         personal?: boolean;
+        /** Its sign-in returns through the person's desktop app (ADR 0298). */
+        viaComputer?: boolean;
       },
     ): Promise<CustomConnectStart>;
     /** Lists the server's tools again; new ones come in at the classifier's level. */

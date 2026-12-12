@@ -41049,6 +41049,111 @@
   "connectFlow.needsPublicUrl": {
     "value": "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address."
   },
+  "connectFlow.computer.title": {
+    "value": "Connect {{name}} through your computer"
+  },
+  "connectFlow.computer.body": {
+    "value": "{{name}} only sends sign-ins back to an app on your computer. The agentes.chat app receives it and finishes connecting."
+  },
+  "connectFlow.computer.ready": {
+    "value": "The agentes.chat app is ready on {{device}}."
+  },
+  "connectFlow.computer.busy": {
+    "value": "The app couldn't receive the sign-in on {{device}}: another program uses its port. When {{name}}'s page doesn't load, paste its address below."
+  },
+  "connectFlow.computer.notFound": {
+    "value": "The agentes.chat app didn't answer. Open it on this computer, or download it."
+  },
+  "connectFlow.computer.checkAgain": {
+    "value": "Check again"
+  },
+  "connectFlow.computer.update": {
+    "value": "This version of the agentes.chat app can't connect {{name}} this way."
+  },
+  "connectFlow.computer.updateAction": {
+    "value": "Update the app"
+  },
+  "connectFlow.computer.noBuild": {
+    "value": "There's no agentes.chat app for this device. Sign in, then paste the address the last page ended on."
+  },
+  "connectFlow.computer.download": {
+    "value": "Download the app"
+  },
+  "connectFlow.computer.continue": {
+    "value": "Continue to {{name}}"
+  },
+  "connectFlow.computer.continueHere": {
+    "value": "Continue in this browser"
+  },
+  "connectFlow.computer.here": {
+    "value": "This browser works only on a computer where the app runs. If {{name}}'s last page doesn't load, paste its address below."
+  },
+  "connectFlow.computer.pasteAfter": {
+    "value": "{{name}} sends you back to an app on a computer. If its last page doesn't load, copy that page's address, come back to this tab and paste it below."
+  },
+  "connectFlow.computer.openOn": {
+    "value": "Open on {{device}}"
+  },
+  "connectFlow.computer.openedOn": {
+    "value": "Opened on {{device}}. Finish signing in there."
+  },
+  "connectFlow.computer.waiting": {
+    "value": "Waiting for {{name}}…"
+  },
+  "connectFlow.computer.notWorking": {
+    "value": "It didn't work"
+  },
+  "connectFlow.computer.startAgain": {
+    "value": "Start again"
+  },
+  "connectFlow.computer.expired": {
+    "value": "That sign-in expired."
+  },
+  "connectFlow.computer.failed": {
+    "value": "{{name}} didn't finish the sign-in."
+  },
+  "connectFlow.computer.paste.open": {
+    "value": "Ended on a page that wouldn't load? Paste its address here."
+  },
+  "connectFlow.computer.paste.label": {
+    "value": "Address of that page"
+  },
+  "connectFlow.computer.paste.own": {
+    "value": "Paste only the address of a sign-in you started yourself."
+  },
+  "connectFlow.computer.paste.wrong": {
+    "value": "That isn't the address {{name}} sent you back to."
+  },
+  "connectFlow.computer.paste.finish": {
+    "value": "Finish"
+  },
+  "connectFlow.computer.retry": {
+    "value": "{{name}} didn't connect. If its page showed an error, try through the agentes.chat app on your computer."
+  },
+  "connectFlow.computer.retryAction": {
+    "value": "Connect through the computer"
+  },
+  "connectFlow.computer.tab.done": {
+    "value": "Connected. You can close this tab."
+  },
+  "connectFlow.computer.tab.back": {
+    "value": "Go back to agentes.chat to try again."
+  },
+  "connectFlow.computer.tab.home": {
+    "value": "Back to agentes.chat"
+  },
+  "connectFlow.computer.phone.text": {
+    "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
+  },
+  "connectFlow.computer.phone.copy": {
+    "value": "Copy link"
+  },
+  "connectFlow.computer.phone.copied": {
+    "value": "Link copied."
+  },
+  "connectFlow.computer.phone.share": {
+    "value": "Share"
+  },
   "connectFlow.serverSaid": {
     "value": "The server answered: {{detail}}"
   },
@@ -43217,6 +43322,12 @@
   },
   "errors.connector.missingIssuer": {
     "value": "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in."
+  },
+  "errors.connector.relayGone": {
+    "value": "That sign-in expired. Start again."
+  },
+  "errors.connector.relayUrl": {
+    "value": "That isn't this sign-in's address. Start again."
   },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."

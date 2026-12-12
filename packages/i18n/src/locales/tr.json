@@ -16639,6 +16639,49 @@
     "needsKey": "Bu sunucu OAuth desteklemiyor. API anahtarıyla bağlayın.",
     "notApproved": "{{name}} yalnızca onayladığı uygulamaların giriş yapmasına izin veriyor ve agentes.chat henüz onaylanmadı. Size bir API anahtarı veriyorsa onunla bağlanabilirsiniz.",
     "needsPublicUrl": "{{name}}, çevrimiçi kontrol edebildiği uygulamaları içeri alır, ancak bu sunucunun adresi herkese açık bir https adresi değil. Bu sunucuyu yöneten kişi `PUBLIC_URL`'yi herkese açık bir https adresine ayarlayabilir.",
+    "computer": {
+      "title": "{{name}} bilgisayarın üzerinden bağla",
+      "body": "{{name}} oturum açmayı yalnızca bilgisayarındaki bir uygulamaya geri gönderir. agentes.chat uygulaması bunu alır ve bağlantıyı tamamlar.",
+      "ready": "agentes.chat uygulaması {{device}} üzerinde hazır.",
+      "busy": "Uygulama {{device}} üzerinde oturum açmayı alamadı: bağlantı noktasını başka bir program kullanıyor. {{name}} sayfası açılmazsa adresini aşağıya yapıştır.",
+      "notFound": "agentes.chat uygulaması yanıt vermedi. Bu bilgisayarda aç ya da indir.",
+      "checkAgain": "Yeniden kontrol et",
+      "update": "agentes.chat uygulamasının bu sürümü {{name}} hizmetini bu yolla bağlayamıyor.",
+      "updateAction": "Uygulamayı güncelle",
+      "noBuild": "Bu cihaz için agentes.chat uygulaması yok. Oturum aç, ardından son sayfanın kaldığı adresi yapıştır.",
+      "download": "Uygulamayı indir",
+      "continue": "{{name}} ile devam et",
+      "continueHere": "Bu tarayıcıda devam et",
+      "here": "Bu tarayıcı yalnızca uygulamanın çalıştığı bir bilgisayarda işe yarar. {{name}} hizmetinin son sayfası açılmazsa adresini aşağıya yapıştır.",
+      "pasteAfter": "{{name}} seni bir bilgisayardaki uygulamaya geri gönderir. Son sayfa açılmazsa adresini kopyala, bu sekmeye dön ve aşağıya yapıştır.",
+      "openOn": "{{device}} üzerinde aç",
+      "openedOn": "{{device}} üzerinde açıldı. Oturum açmayı orada tamamla.",
+      "waiting": "{{name}} bekleniyor…",
+      "notWorking": "Olmadı",
+      "startAgain": "Baştan başla",
+      "expired": "Bu oturum açmanın süresi doldu.",
+      "failed": "{{name}} oturum açmayı tamamlamadı.",
+      "paste": {
+        "open": "Açılmayan bir sayfada mı kaldın? Adresini buraya yapıştır.",
+        "label": "O sayfanın adresi",
+        "own": "Yalnızca kendi başlattığın bir oturum açmanın adresini yapıştır.",
+        "wrong": "Bu, {{name}} hizmetinin seni geri gönderdiği adres değil.",
+        "finish": "Tamamla"
+      },
+      "retry": "{{name}} bağlanmadı. Sayfası bir hata gösterdiyse bilgisayarındaki agentes.chat uygulamasıyla dene.",
+      "retryAction": "Bilgisayar üzerinden bağla",
+      "tab": {
+        "done": "Bağlandı. Bu sekmeyi kapatabilirsin.",
+        "back": "Yeniden denemek için agentes.chat'e dön.",
+        "home": "agentes.chat'e dön"
+      },
+      "phone": {
+        "text": "{{name}} yalnızca bir bilgisayardaki uygulamayla bağlanır. Bağlamak için bilgisayarında agentes.chat'i aç.",
+        "copy": "Bağlantıyı kopyala",
+        "copied": "Bağlantı kopyalandı.",
+        "share": "Paylaş"
+      }
+    },
     "serverSaid": "Sunucunun yanıtı: {{detail}}",
     "keyGuide": {
       "title": "API anahtarı nasıl alınır",
@@ -17548,7 +17591,9 @@
       "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime.",
       "closedToGateways": "{{name}}, agentes.chat gibi hizmetlerin oturum açmasına henüz izin vermiyor, bu yüzden burada bağlanamıyor.",
       "wrongIssuer": "Bu oturum açma, başladığı sunucudan farklı bir sunucudan döndü, bu yüzden durduruldu. Yeniden bağlan.",
-      "missingIssuer": "Oturum açma, sunucunun adı olmadan döndü. Bu sunucu adını her zaman gönderdiğini söylüyor, bu yüzden durduruldu. Sunucuyu yöneten kişiden oturum açmayı düzeltmesini iste."
+      "missingIssuer": "Oturum açma, sunucunun adı olmadan döndü. Bu sunucu adını her zaman gönderdiğini söylüyor, bu yüzden durduruldu. Sunucuyu yöneten kişiden oturum açmayı düzeltmesini iste.",
+      "relayGone": "Bu oturum açmanın süresi doldu. Baştan başla.",
+      "relayUrl": "Bu, bu oturum açmanın adresi değil. Baştan başla."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",

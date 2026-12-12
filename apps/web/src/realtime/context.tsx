@@ -10,6 +10,7 @@ import type {
   MachineTask,
   MemoryUpdate,
   Message,
+  RelayEvent,
   SecretRequest,
   ThreadInfo,
   VoiceDroppedEvent,
@@ -108,6 +109,7 @@ import { formatPercent } from "@agenteschat/client/lib/format";
 import { type CopySlot, nextCopy } from "@agenteschat/client/lib/next-copy";
 import { isReturnLine } from "@agenteschat/client/lib/notices";
 import { nextMonthIso, usageWhen } from "@agenteschat/client/lib/plan-usage";
+import { hearRelay } from "@agenteschat/client/lib/relay";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { playSound, soundForEvent } from "@agenteschat/client/lib/sounds";
 import { playAgentReaction } from "@agenteschat/ui";
@@ -117,7 +119,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { checkAppVersion } from "@/lib/app-version";
-import { desktopNotice, inDesktopApp, thisMac } from "@/lib/desktop";
+import { desktopNotice, desktopRelays, inDesktopApp, thisMac } from "@/lib/desktop";
 import { feedIsland, island } from "@/lib/island";
 import { notificationAudience } from "@/lib/sounds";
 import { useToast } from "@/lib/toast";
@@ -501,6 +503,28 @@ export function RealtimeProvider({
     });
     // Approvals I can decide arrive here even when I'm not in that channel (sidebar badge, Aprovações).
     const offUser = conn.onUserEvent((event) => {
+      // Who answered a sign-in through the computer, for the dialog that waits on it (ADR 0298).
+      hearRelay(event);
+      // In the desktop app: a sign-in through the computer I started anywhere (ADR 0298). The app listens for its
+      // return and says so, with this computer's name, to the screen that waits; "Open on" opens its page here.
+      if (desktopRelays() && event.type.startsWith("connector.relay.")) {
+        const relay = event as RelayEvent;
+        if (relay.type === "connector.relay.arm") {
+          void thisMac
+            .relayArm(relay.stateHash)
+            .then((here) => api.connectors.relayReady({ pendingId: relay.pendingId, ...here }))
+            .catch(() => {});
+        }
+        if (relay.type === "connector.relay.open") {
+          // Only the app it names answers (others get nothing back): opened, or its port taken (nothing opened).
+          void thisMac
+            .relayOpen(relay.stateHash, relay.authorizeUrl, relay.deviceId)
+            .then((here) =>
+              here?.deviceId ? api.connectors.relayReady({ pendingId: relay.pendingId, ...here }) : undefined,
+            )
+            .catch(() => {});
+        }
+      }
       if ((event.type === "approval.created" || event.type === "approval.decided") && "approval" in event) {
         cacheApproval(qc, orgId, event.approval);
         void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });

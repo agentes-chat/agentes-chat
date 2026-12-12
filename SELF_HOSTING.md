@@ -890,6 +890,11 @@ internet instead, and need it public:
   this way. The document's URL is your server's own client ID: a vendor that lets in only clients it listed knows the
   Cloud's (`https://app.agentes.chat/oauth/connector-client`), not yours. Behind Cloudflare, never challenge that
   path. If `PUBLIC_URL` changes, accounts signed in this way stop renewing: disconnect them and connect them again.
+- MCP servers that let in only the apps they listed and apps on a person's computer can sign in through the
+  agentes.chat desktop app (ADR 0298), with any `PUBLIC_URL`, private or plain http included (the vendors known to need
+  it stay "Em breve" in the catalog until a real sign-in proves each; added by their address, they use it): the vendor returns to `http://127.0.0.1:47823` on the person's computer, and the app hands the return to
+  the server its window shows. Port 47823 must be free on that computer; when it isn't, or there is no app, the dialog
+  takes the address the sign-in ended on instead. Nothing to open on the server.
 
 **Tailscale Funnel** opens the same address to the internet, still with no domain and no open port.
 The whole instance becomes public, as on a domain: sign-up stays closed (the default), and the owner

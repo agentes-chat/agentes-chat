@@ -17502,6 +17502,52 @@ export const ptBR = {
       "{{name}} só deixa entrar apps que aprovou, e o agentes.chat ainda não foi aprovado. Se ele te der uma chave de API, dá para conectar com ela.",
     needsPublicUrl:
       "{{name}} deixa entrar apps que consegue consultar na internet, mas o endereço deste servidor não é https público. Quem cuida deste servidor pode definir o `PUBLIC_URL` com um endereço https público.",
+    computer: {
+      title: "Conectar {{name}} pelo seu computador",
+      body: "{{name}} só devolve o login para um app no seu computador. O app do agentes.chat recebe e termina a conexão.",
+      ready: "O app do agentes.chat está pronto em {{device}}.",
+      busy: "O app não conseguiu receber o login em {{device}}: outro programa usa a porta dele. Quando a página de {{name}} não abrir, cole o endereço dela abaixo.",
+      notFound: "O app do agentes.chat não respondeu. Abra o app neste computador ou baixe.",
+      checkAgain: "Verificar de novo",
+      update: "Esta versão do app do agentes.chat não conecta {{name}} desse jeito.",
+      updateAction: "Atualizar o app",
+      noBuild:
+        "Não há app do agentes.chat para este aparelho. Entre e depois cole o endereço onde a última página parou.",
+      download: "Baixar o app",
+      continue: "Continuar em {{name}}",
+      continueHere: "Continuar neste navegador",
+      here: "Este navegador só funciona num computador onde o app roda. Se a última página de {{name}} não abrir, cole o endereço dela abaixo.",
+      pasteAfter:
+        "{{name}} te manda de volta para um app num computador. Se a última página não abrir, copie o endereço dela, volte para esta aba e cole abaixo.",
+      openOn: "Abrir em {{device}}",
+      openedOn: "Aberto em {{device}}. Termine o login por lá.",
+      waiting: "Aguardando {{name}}…",
+      notWorking: "Não deu certo",
+      startAgain: "Começar de novo",
+      expired: "Esse login expirou.",
+      failed: "{{name}} não terminou o login.",
+      paste: {
+        open: "Terminou numa página que não abriu? Cole o endereço dela aqui.",
+        label: "Endereço dessa página",
+        own: "Cole só o endereço de um login que você mesmo começou.",
+        wrong: "Esse não é o endereço para onde {{name}} te mandou de volta.",
+        finish: "Concluir",
+      },
+      retry:
+        "{{name}} não conectou. Se a página dele mostrou um erro, tente pelo app do agentes.chat no seu computador.",
+      retryAction: "Conectar pelo computador",
+      tab: {
+        done: "Conectado. Pode fechar esta aba.",
+        back: "Volte ao agentes.chat para tentar de novo.",
+        home: "Voltar ao agentes.chat",
+      },
+      phone: {
+        text: "{{name}} só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
+        copy: "Copiar link",
+        copied: "Link copiado.",
+        share: "Compartilhar",
+      },
+    },
     serverSaid: "O servidor respondeu: {{detail}}",
     keyGuide: {
       title: "Como pegar a chave de API",
@@ -18407,6 +18453,8 @@ export const ptBR = {
         "Esse login voltou de um servidor diferente daquele onde começou, então foi interrompido. Conecte de novo.",
       missingIssuer:
         "O login voltou sem o nome do servidor, que esse servidor diz sempre mandar, então foi interrompido. Peça a quem cuida do servidor para corrigir o login dele.",
+      relayGone: "Esse login expirou. Comece de novo.",
+      relayUrl: "Esse não é o endereço deste login. Comece de novo.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

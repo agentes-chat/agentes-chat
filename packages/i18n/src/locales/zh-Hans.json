@@ -16154,6 +16154,49 @@
     "needsKey": "此服务器不支持 OAuth，请用 API 密钥连接。",
     "notApproved": "{{name}} 只允许它批准过的应用登录，而 agentes.chat 还未获批。如果它提供 API 密钥，你可以用密钥连接。",
     "needsPublicUrl": "{{name}} 允许它能在网上查到的应用登录，但此服务器的地址不是公开的 https 地址。此服务器的管理者可以把 `PUBLIC_URL` 设为公开的 https 地址。",
+    "computer": {
+      "title": "通过你的电脑连接 {{name}}",
+      "body": "{{name}} 只会把登录送回你电脑上的应用。agentes.chat 应用会接收它并完成连接。",
+      "ready": "agentes.chat 应用已在 {{device}} 上准备好。",
+      "busy": "{{device}} 上的应用没能接收登录：另一个程序占用了它的端口。如果 {{name}} 的页面打不开，请把它的地址粘贴到下面。",
+      "notFound": "agentes.chat 应用没有响应。请在这台电脑上打开它，或下载它。",
+      "checkAgain": "再检查一次",
+      "update": "此版本的 agentes.chat 应用无法用这种方式连接 {{name}}。",
+      "updateAction": "更新应用",
+      "noBuild": "这台设备没有 agentes.chat 应用。请登录，然后粘贴最后一个页面停留的地址。",
+      "download": "下载应用",
+      "continue": "在 {{name}} 上继续",
+      "continueHere": "在此浏览器中继续",
+      "here": "此浏览器只能在运行该应用的电脑上使用。如果 {{name}} 的最后一页打不开，请把它的地址粘贴到下方。",
+      "pasteAfter": "{{name}} 会把你送回电脑上的应用。如果最后一页打不开，请复制它的地址，回到此标签页并粘贴到下方。",
+      "openOn": "在 {{device}} 上打开",
+      "openedOn": "已在 {{device}} 上打开。请在那里完成登录。",
+      "waiting": "正在等待 {{name}}…",
+      "notWorking": "没有成功",
+      "startAgain": "重新开始",
+      "expired": "这次登录已过期。",
+      "failed": "{{name}} 没有完成登录。",
+      "paste": {
+        "open": "停在一个打不开的页面了？把它的地址粘贴到这里。",
+        "label": "那个页面的地址",
+        "own": "只粘贴你自己发起的登录的地址。",
+        "wrong": "这不是 {{name}} 把你送回的地址。",
+        "finish": "完成"
+      },
+      "retry": "{{name}} 没有连接成功。如果它的页面显示了错误，请通过你电脑上的 agentes.chat 应用再试。",
+      "retryAction": "通过电脑连接",
+      "tab": {
+        "done": "已连接。你可以关闭此标签页。",
+        "back": "回到 agentes.chat 再试一次。",
+        "home": "返回 agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} 只能通过电脑上的应用连接。请在你的电脑上打开 agentes.chat 来连接。",
+        "copy": "复制链接",
+        "copied": "链接已复制。",
+        "share": "分享"
+      }
+    },
     "serverSaid": "服务器返回：{{detail}}",
     "keyGuide": {
       "title": "如何获取 API 密钥",
@@ -17039,7 +17082,9 @@
       "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。",
       "closedToGateways": "{{name}} 目前还不允许 agentes.chat 这类服务登录，所以无法在这里连接。",
       "wrongIssuer": "这次登录是从另一个服务器返回的，不是开始登录的那个，所以已停止。请重新连接。",
-      "missingIssuer": "登录返回时没有带上服务器名称，而该服务器声明总会发送，所以已停止。请联系该服务器的管理者修复登录。"
+      "missingIssuer": "登录返回时没有带上服务器名称，而该服务器声明总会发送，所以已停止。请联系该服务器的管理者修复登录。",
+      "relayGone": "这次登录已过期。请重新开始。",
+      "relayUrl": "这不是这次登录的地址。请重新开始。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",

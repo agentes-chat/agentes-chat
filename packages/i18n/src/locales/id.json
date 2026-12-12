@@ -16145,6 +16145,49 @@
     "needsKey": "Server ini tidak mendukung OAuth. Hubungkan dengan kunci API.",
     "notApproved": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya untuk masuk, dan agentes.chat belum disetujui. Kalau {{name}} memberimu kunci API, kamu bisa menghubungkan dengan kunci itu.",
     "needsPublicUrl": "{{name}} mengizinkan aplikasi yang bisa dicek secara online, tetapi alamat server ini bukan https publik. Pengelola server ini bisa mengatur `PUBLIC_URL` ke alamat https publik.",
+    "computer": {
+      "title": "Hubungkan {{name}} lewat komputermu",
+      "body": "{{name}} hanya mengirim proses masuk kembali ke aplikasi di komputermu. Aplikasi agentes.chat menerimanya dan menyelesaikan koneksi.",
+      "ready": "Aplikasi agentes.chat siap di {{device}}.",
+      "busy": "Aplikasi tidak bisa menerima proses masuk di {{device}}: program lain memakai port-nya. Kalau halaman {{name}} tidak terbuka, tempel alamatnya di bawah.",
+      "notFound": "Aplikasi agentes.chat tidak menjawab. Buka di komputer ini, atau unduh.",
+      "checkAgain": "Periksa lagi",
+      "update": "Versi aplikasi agentes.chat ini tidak bisa menghubungkan {{name}} dengan cara ini.",
+      "updateAction": "Perbarui aplikasi",
+      "noBuild": "Tidak ada aplikasi agentes.chat untuk perangkat ini. Masuk, lalu tempel alamat tempat halaman terakhir berhenti.",
+      "download": "Unduh aplikasinya",
+      "continue": "Lanjutkan di {{name}}",
+      "continueHere": "Lanjutkan di browser ini",
+      "here": "Browser ini hanya berfungsi di komputer tempat aplikasinya berjalan. Jika halaman terakhir {{name}} tidak terbuka, tempel alamatnya di bawah.",
+      "pasteAfter": "{{name}} mengirimmu kembali ke aplikasi di komputer. Jika halaman terakhirnya tidak terbuka, salin alamatnya, kembali ke tab ini, dan tempel di bawah.",
+      "openOn": "Buka di {{device}}",
+      "openedOn": "Dibuka di {{device}}. Selesaikan proses masuk di sana.",
+      "waiting": "Menunggu {{name}}…",
+      "notWorking": "Tidak berhasil",
+      "startAgain": "Mulai lagi",
+      "expired": "Proses masuk itu sudah kedaluwarsa.",
+      "failed": "{{name}} tidak menyelesaikan proses masuk.",
+      "paste": {
+        "open": "Berakhir di halaman yang tidak terbuka? Tempel alamatnya di sini.",
+        "label": "Alamat halaman itu",
+        "own": "Tempel hanya alamat proses masuk yang kamu mulai sendiri.",
+        "wrong": "Itu bukan alamat tempat {{name}} mengembalikanmu.",
+        "finish": "Selesai"
+      },
+      "retry": "{{name}} tidak terhubung. Jika halamannya menampilkan galat, coba lewat aplikasi agentes.chat di komputermu.",
+      "retryAction": "Hubungkan lewat komputer",
+      "tab": {
+        "done": "Terhubung. Kamu bisa menutup tab ini.",
+        "back": "Kembali ke agentes.chat untuk mencoba lagi.",
+        "home": "Kembali ke agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} hanya terhubung lewat aplikasi di komputer. Buka agentes.chat di komputermu untuk menghubungkan.",
+        "copy": "Salin tautan",
+        "copied": "Tautan disalin.",
+        "share": "Bagikan"
+      }
+    },
     "serverSaid": "Jawaban server: {{detail}}",
     "keyGuide": {
       "title": "Cara mendapatkan kunci API",
@@ -17030,7 +17073,9 @@
       "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia.",
       "closedToGateways": "{{name}} belum mengizinkan layanan seperti agentes.chat untuk masuk, jadi tidak bisa dihubungkan di sini.",
       "wrongIssuer": "Proses masuk itu kembali dari server yang berbeda dari tempat dimulainya, jadi dihentikan. Hubungkan lagi.",
-      "missingIssuer": "Proses masuk kembali tanpa nama server, padahal server itu bilang selalu mengirimkannya, jadi dihentikan. Minta pengelola server itu memperbaiki proses masuknya."
+      "missingIssuer": "Proses masuk kembali tanpa nama server, padahal server itu bilang selalu mengirimkannya, jadi dihentikan. Minta pengelola server itu memperbaiki proses masuknya.",
+      "relayGone": "Proses masuk itu sudah kedaluwarsa. Mulai lagi.",
+      "relayUrl": "Itu bukan alamat proses masuk ini. Mulai lagi."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",

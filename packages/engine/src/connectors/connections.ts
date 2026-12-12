@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { KeyWrapper } from "@agenteschat/adapters";
+import type { KeyWrapper, PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { reachableFromInternet } from "../apps/urls";
@@ -7,6 +7,7 @@ import { type AuditEntry, recordAudit } from "../audit";
 import { caches } from "../cache";
 import { openSecret, randomToken, sealSecret, sha256 } from "../crypto";
 import { ConflictError, ForbiddenError, MisconfiguredError, NotFoundError, ValidationError } from "../errors";
+import { publishPersonEvent } from "../events";
 import { forgetInstallationTokens } from "../git/github-app";
 import { gitHostOf, tokenOfSecret } from "../git/hosts";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
@@ -22,7 +23,13 @@ import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
 import { NativeError } from "./native/types";
 import { clientAuth, connectorClientUrl, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
-import { oauthReturnTo } from "./oauth-return";
+import {
+  DESKTOP_OAUTH_RETURN,
+  isDesktopReturn,
+  isRelayRedirect,
+  oauthReturnTo,
+  RELAY_REDIRECT_URIS,
+} from "./oauth-return";
 import { isOwnGitAccount } from "./own-github";
 import {
   auditLabel,
@@ -231,6 +238,8 @@ export interface ConnectorDeps {
   resolveHost?: ResolveHost;
   now?: () => Date;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
+  /** Where a sign-in through the computer is announced to the person's desktop apps (ADR 0298); none in most tests. */
+  pubsub?: PubSub;
   /** How to open MCP sessions (tests: in-process servers): the account a sign-in reached is asked with it. */
   connect?: McpConnect;
   /** Services through Composio (ADR 0107): null without `COMPOSIO_API_KEY`. */
@@ -266,11 +275,13 @@ export const connectorClientDocument = (publicUrl: string) => ({
 
 /**
  * The return addresses a client registered with an MCP server's authorization server lists: `publicUrl`'s callback
- * first, then the loopback one where the server has it (ADR 0265 §5).
+ * first, then the loopback one where the server has it (ADR 0265 §5), then the desktop app's (ADR 0298), so a
+ * sign-in through the computer never needs a client registered again.
  */
 export const oauthRedirectUris = (deps: Pick<ConnectorDeps, "publicUrl" | "loopbackUrl">) => [
   oauthRedirectUri(deps.publicUrl),
   ...(deps.loopbackUrl ? [oauthRedirectUri(deps.loopbackUrl)] : []),
+  ...RELAY_REDIRECT_URIS,
 ];
 
 export function connectorDefinition(id: string): ConnectorDefinition {
@@ -956,8 +967,9 @@ export async function startOAuth(
   actorId: string,
   orgId: string,
   connector: string,
-  options: { returnTo?: string; personal?: boolean } = {},
-): Promise<{ authorizeUrl: string; state: string }> {
+  /** `viaComputer`: an MCP-native sign-in comes back through the person's desktop app (ADR 0298). */
+  options: { returnTo?: string; personal?: boolean; viaComputer?: boolean } = {},
+): Promise<{ authorizeUrl: string; state: string; via?: "computer"; pendingId?: string }> {
   const personal = options.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
   const def = connectorDefinition(connector);
@@ -967,9 +979,13 @@ export async function startOAuth(
     // A catalog entry without a fixed OAuth app uses the server's own MCP OAuth (discovery + registration).
     const native =
       def.auth.includes("oauth") && !def.oauth
-        ? await nativeAuthorizeUrl(deps, actorId, orgId, connector, serverUrl, options.returnTo, personal)
+        ? await nativeAuthorizeUrl(deps, actorId, orgId, connector, serverUrl, {
+            returnTo: options.returnTo,
+            personal,
+            viaComputer: options.viaComputer,
+          })
         : null;
-    if (native) return { authorizeUrl: native, state: "" };
+    if (native) return { ...native, state: "" };
     throw new ValidationError(`OAuth for ${def.label} is not configured on this server`);
   }
   const returnTo = oauthReturnTo(options.returnTo);
@@ -1136,22 +1152,27 @@ export async function peekOAuthState(
   deps: Pick<ConnectorDeps, "db" | "now">,
   state: string,
 ): Promise<{
+  id: string;
   orgId: string;
   userId: string;
   connector: string;
   returnTo: string;
   issuer: string | null;
   issuerRequired: boolean;
+  /** Not `PUBLIC_URL`'s callback: the server's loopback one (ADR 0265 §5) or the desktop app's (ADR 0298). */
+  redirectUri: string | null;
 } | null> {
   const at = deps.now?.() ?? new Date();
   const [row] = await deps.db
     .select({
+      id: oauthStates.id,
       orgId: oauthStates.orgId,
       userId: oauthStates.userId,
       connector: oauthStates.connector,
       returnTo: oauthStates.returnTo,
       issuer: oauthStates.issuer,
       issuerRequired: oauthStates.issuerRequired,
+      redirectUri: oauthStates.redirectUri,
       usedAt: oauthStates.usedAt,
       expiresAt: oauthStates.expiresAt,
     })
@@ -1175,6 +1196,109 @@ export function issuerRefusal(
   if (iss === undefined) return started.issuerRequired ? "connector.missing_issuer" : null;
   return iss === started.issuer ? null : "connector.wrong_issuer";
 }
+
+/**
+ * A sign-in through the computer of this person's that still waits (ADR 0298): unused, not expired. Anyone else's, or
+ * one that isn't through the computer, reads as gone, saying nothing of whose it is.
+ */
+export async function pendingRelay(deps: Pick<ConnectorDeps, "db" | "now">, userId: string, pendingId: string) {
+  const at = deps.now?.() ?? new Date();
+  const [row] = await deps.db.select().from(oauthStates).where(eq(oauthStates.id, pendingId));
+  if (!row || row.userId !== userId || row.usedAt || row.expiresAt <= at || !isRelayRedirect(row.redirectUri)) {
+    throw new NotFoundError("This sign-in isn't waiting anymore", "connector.relay_gone");
+  }
+  return row;
+}
+
+/** What a desktop app said when told of a sign-in: listening for it on `device`, or its port taken there (`busy`). */
+export interface RelayReady {
+  pendingId: string;
+  device: string;
+  deviceId: string;
+  busy?: true;
+}
+
+/** A desktop app of the person's answered the sign-in's announcement: their other screens hear which, and where. */
+export async function relayReady(
+  deps: Pick<ConnectorDeps, "db" | "now" | "pubsub">,
+  userId: string,
+  ready: RelayReady,
+) {
+  await pendingRelay(deps, userId, ready.pendingId);
+  await publishPersonEvent(deps.pubsub, userId, { type: "connector.relay.ready", ...ready });
+}
+
+/**
+ * The sign-in's announcement again (`connector.relay.arm`), for a desktop app opened or installed after it started:
+ * the screen that waits asks when the person comes back to it.
+ */
+export async function relayArmAgain(
+  deps: Pick<ConnectorDeps, "db" | "now" | "pubsub">,
+  userId: string,
+  orgId: string,
+  pendingId: string,
+) {
+  const row = await pendingRelay(deps, userId, pendingId);
+  if (row.orgId !== orgId) throw new NotFoundError("This sign-in isn't waiting anymore", "connector.relay_gone");
+  await publishPersonEvent(deps.pubsub, userId, {
+    type: "connector.relay.arm",
+    pendingId: row.id,
+    stateHash: row.stateHash,
+    expiresAt: row.expiresAt.toISOString(),
+    name: row.label ?? row.connector,
+  });
+}
+
+/**
+ * "Open on my computer" (ADR 0298): the sign-in's page opens in the browser of the computer whose app answered
+ * `deviceId`. The address must be this sign-in's own (its state, at its client's authorization endpoint), so nothing
+ * else can be sent to open there. That browser has no session of ours: the sign-in now finishes in the app's window
+ * (a `desktop:` return), whichever screen started it.
+ */
+export async function openOnComputer(
+  deps: Pick<ConnectorDeps, "db" | "now" | "pubsub">,
+  userId: string,
+  orgId: string,
+  input: { pendingId: string; authorizeUrl: string; deviceId: string },
+) {
+  const row = await pendingRelay(deps, userId, input.pendingId);
+  if (row.orgId !== orgId) throw new NotFoundError("This sign-in isn't waiting anymore", "connector.relay_gone");
+  const client = row.oauthClientId ? await getOAuthClient(deps.db, row.oauthClientId) : null;
+  const url = URL.canParse(input.authorizeUrl) ? new URL(input.authorizeUrl) : null;
+  const endpoint = client && URL.canParse(client.authorizationEndpoint) ? new URL(client.authorizationEndpoint) : null;
+  const state = url?.searchParams.get("state");
+  if (
+    !url ||
+    !endpoint ||
+    url.origin !== endpoint.origin ||
+    url.pathname !== endpoint.pathname ||
+    !state ||
+    sha256(state) !== row.stateHash
+  ) {
+    throw new ValidationError("That isn't this sign-in's address", "connector.relay_url");
+  }
+  if (!isDesktopReturn(row.returnTo)) {
+    await deps.db
+      .update(oauthStates)
+      .set({ returnTo: `${DESKTOP_OAUTH_RETURN}/org/${row.orgId}/connectors` })
+      .where(and(eq(oauthStates.id, row.id), isNull(oauthStates.usedAt)));
+  }
+  await publishPersonEvent(deps.pubsub, userId, {
+    type: "connector.relay.open",
+    pendingId: row.id,
+    deviceId: input.deviceId,
+    stateHash: row.stateHash,
+    authorizeUrl: url.toString(),
+  });
+}
+
+/** How a sign-in through the computer ended, for the screens that wait for it (the dialog, the phone). */
+export const relayDone = (
+  deps: Pick<ConnectorDeps, "pubsub">,
+  userId: string,
+  pendingId: string,
+  end: { connectionId: string; outcome: ConnectOutcome } | { error: string },
+) => publishPersonEvent(deps.pubsub, userId, { type: "connector.relay.done", pendingId, ...end });
 
 /**
  * OAuth callback: checks state (exists, unused, not expired, same person),
@@ -1461,8 +1585,7 @@ async function nativeAuthorizeUrl(
   orgId: string,
   connector: string,
   serverUrl: string,
-  returnTo?: string,
-  personal = false,
+  options: { returnTo?: string; personal?: boolean; viaComputer?: boolean },
 ) {
   // Its failures say their own cause (unreachable, an error status, unreadable OAuth details), not "no OAuth".
   const probe = await probeMcpServer(deps, serverUrl);
@@ -1473,14 +1596,17 @@ async function nativeAuthorizeUrl(
     resource: probe.resource,
     issuer: probe.issuer,
     scopes: probe.scopes,
-    returnTo,
-    personal,
+    returnTo: options.returnTo,
+    personal: options.personal,
+    viaComputer: options.viaComputer,
   }).catch((error) => {
     // A server that also lets in without a sign-in: one it can't start is no OAuth, as before it was read.
     if (probe.optional && error instanceof ValidationError) return null;
     throw error;
   });
-  return started?.status === "oauth" ? started.authorizeUrl : null;
+  if (started?.status !== "oauth") return null;
+  const { status: _, ...start } = started;
+  return start;
 }
 
 /** Callback of an MCP-native authorization: token with PKCE and `resource`, then the connection. */

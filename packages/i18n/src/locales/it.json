@@ -17313,6 +17313,49 @@
     "needsKey": "Questo server non supporta OAuth. Collegalo con una chiave API.",
     "notApproved": "{{name}} consente l'accesso solo alle app che ha approvato, e agentes.chat non è ancora approvato. Se ti fornisce una chiave API, puoi collegarti con quella.",
     "needsPublicUrl": "{{name}} fa entrare le app che può consultare online, ma l'indirizzo di questo server non è https pubblico. Chi gestisce questo server può impostare `PUBLIC_URL` su un indirizzo https pubblico.",
+    "computer": {
+      "title": "Collega {{name}} dal tuo computer",
+      "body": "{{name}} rimanda l'accesso solo a un'app sul tuo computer. L'app di agentes.chat lo riceve e completa il collegamento.",
+      "ready": "L'app di agentes.chat è pronta su {{device}}.",
+      "busy": "L'app non è riuscita a ricevere l'accesso su {{device}}: un altro programma usa la sua porta. Se la pagina di {{name}} non si apre, incolla qui sotto il suo indirizzo.",
+      "notFound": "L'app di agentes.chat non ha risposto. Aprila su questo computer o scaricala.",
+      "checkAgain": "Controlla di nuovo",
+      "update": "Questa versione dell'app agentes.chat non può collegare {{name}} in questo modo.",
+      "updateAction": "Aggiorna l'app",
+      "noBuild": "Non c'è un'app di agentes.chat per questo dispositivo. Accedi, poi incolla l'indirizzo dove si è fermata l'ultima pagina.",
+      "download": "Scarica l'app",
+      "continue": "Continua su {{name}}",
+      "continueHere": "Continua in questo browser",
+      "here": "Questo browser funziona solo su un computer dove l'app è in esecuzione. Se l'ultima pagina di {{name}} non si carica, incolla qui sotto il suo indirizzo.",
+      "pasteAfter": "{{name}} ti rimanda a un'app su un computer. Se l'ultima pagina non si carica, copia il suo indirizzo, torna in questa scheda e incollalo qui sotto.",
+      "openOn": "Apri su {{device}}",
+      "openedOn": "Aperto su {{device}}. Completa l'accesso lì.",
+      "waiting": "In attesa di {{name}}…",
+      "notWorking": "Non ha funzionato",
+      "startAgain": "Ricomincia",
+      "expired": "Questo accesso è scaduto.",
+      "failed": "{{name}} non ha completato l'accesso.",
+      "paste": {
+        "open": "Sei finito su una pagina che non si apre? Incolla qui il suo indirizzo.",
+        "label": "Indirizzo di quella pagina",
+        "own": "Incolla solo l'indirizzo di un accesso che hai iniziato tu.",
+        "wrong": "Questo non è l'indirizzo a cui {{name}} ti ha rimandato.",
+        "finish": "Completa"
+      },
+      "retry": "{{name}} non si è collegato. Se la sua pagina ha mostrato un errore, prova con l'app agentes.chat sul tuo computer.",
+      "retryAction": "Collega dal computer",
+      "tab": {
+        "done": "Collegato. Puoi chiudere questa scheda.",
+        "back": "Torna su agentes.chat per riprovare.",
+        "home": "Torna ad agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} si collega solo tramite un'app su un computer. Apri agentes.chat sul tuo computer per collegarlo.",
+        "copy": "Copia link",
+        "copied": "Link copiato.",
+        "share": "Condividi"
+      }
+    },
     "serverSaid": "Il server ha risposto: {{detail}}",
     "keyGuide": {
       "title": "Come ottenere la chiave API",
@@ -18244,7 +18287,9 @@
       "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider.",
       "closedToGateways": "{{name}} non permette ancora a servizi come agentes.chat di accedere, quindi non si può collegare qui.",
       "wrongIssuer": "Questo accesso è tornato da un server diverso da quello in cui era iniziato, quindi è stato fermato. Collega di nuovo.",
-      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso."
+      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso.",
+      "relayGone": "Questo accesso è scaduto. Ricomincia.",
+      "relayUrl": "Questo non è l'indirizzo di questo accesso. Ricomincia."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",

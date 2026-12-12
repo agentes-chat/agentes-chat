@@ -14,7 +14,16 @@ import { canonicalResource } from "./oauth-mcp";
  * A preset marked `soon` is one whose vendor doesn't accept the registration
  * yet (its redirect URI or client name, or registration itself is limited to
  * clients the vendor approved); it stays `soon` until the vendor does. Meta
- * Ads isn't: it takes an admin's own Meta app (ADR 0016, 2026-11-21).
+ * Ads isn't: it takes an admin's own Meta app (ADR 0016, 2026-11-21). One that
+ * refuses only our https return address and takes an app on the person's
+ * computer is also `returnsToComputer` (ADR 0298): Canva, Intercom, Square,
+ * Vercel, Mercado Pago, Semrush. Their registration takes this computer's
+ * address (checked 2026-12-12), but no sign-in has gone through to a tool call
+ * yet: each stays `soon` until one does, while its address typed in signs in
+ * through the computer. Asana (no registration, no CIMD), Dropbox and
+ * RevenueCat (registration closed; CIMD offered, ADR 0297), Gamma (refuses this
+ * computer's address too) and Figma (refuses every registration) stay `soon`
+ * whatever the computer does.
  * Calendly accepts only letters, digits, hyphens and spaces in the client
  * name: `ensureOAuthClient` registers it again without the dot.
  *
@@ -65,6 +74,14 @@ export interface McpPreset {
    * Set only once a real sign-in proved it. Servers added by its address get it too (`presetForServer`).
    */
   prefersCimd?: true;
+  /**
+   * Its vendor lets in only the apps it listed, and every app on a person's own computer, by the return address
+   * (RFC 8252 loopback): it signs in through the desktop app (ADR 0298), whose address `127.0.0.1` or, where the
+   * vendor takes only that spelling, `localhost`. Composio's own app goes first where this server has Composio: it
+   * needs no app on a computer. Servers added by its address get it too (`computerReturn`). A preset still `soon`
+   * stays out of the catalog's ways until a real sign-in through the computer proved it.
+   */
+  returnsToComputer?: true | "localhost";
   /** How its server takes an API key in `Authorization` (Semrush: `Apikey <key>`); default `Bearer`. */
   keyScheme?: string;
   /**
@@ -453,7 +470,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Intercom conversations and contacts.",
     icon: "intercom",
     serverUrl: "https://mcp.intercom.com/mcp",
+    // Its registration refuses our https callback ("not in the allowlist") and takes this computer's address in both
+    // spellings (checked 2026-12-12): it signs in through the desktop app.
     soon: true,
+    returnsToComputer: true,
     cloudOAuthOnly: true,
     composio: {
       toolkit: "intercom",
@@ -484,7 +504,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Intercom conversations and contacts, for Intercom workspaces hosted in the EU (app.eu.intercom.com).",
     icon: "intercom",
     serverUrl: "https://mcp.eu.intercom.com/mcp",
+    // Its registration refuses our https callback ("not in the allowlist") and takes this computer's address in both
+    // spellings (checked 2026-12-12): it signs in through the desktop app.
     soon: true,
+    returnsToComputer: true,
     cloudOAuthOnly: true,
   },
   {
@@ -528,7 +551,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Square payments, orders and catalog.",
     icon: "square",
     serverUrl: "https://mcp.squareup.com/mcp",
+    // Its registration refuses our https callback ("domain not in allowlist") and takes this computer's address in both
+    // spellings (checked 2026-12-12): it signs in through the desktop app.
     soon: true,
+    returnsToComputer: true,
     composio: {
       toolkit: "square",
       version: "20260721_00",
@@ -586,8 +612,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     icon: "canva",
     serverUrl: "https://mcp.canva.com/mcp",
     // Its server registers any client, then refuses the sign-in of one whose redirect URI Canva hasn't listed
-    // ("Invalid redirect URI." at `/authorize`, checked 2026-11-22).
+    // ("Invalid redirect URI." at `/authorize`, checked 2026-11-22): it signs in through the desktop app, whose
+    // address its registration takes in both spellings (checked 2026-12-12).
     soon: true,
+    returnsToComputer: true,
     // Left out: deleting assets and folders, and uploads from a file (an image comes in by its address).
     composio: {
       toolkit: "canva",
@@ -665,7 +693,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Vercel projects, deployments and logs.",
     icon: "vercel",
     serverUrl: "https://mcp.vercel.com",
+    // Its registration refuses our https callback ("not approved for use by this authorization server") and takes this
+    // computer's address in both spellings (checked 2026-12-12): it signs in through the desktop app.
     soon: true,
+    returnsToComputer: true,
   },
   {
     id: "railway",
@@ -795,7 +826,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Figma designs, components and variables.",
     icon: "figma",
     serverUrl: "https://mcp.figma.com/mcp",
+    // Its remote server takes only the clients Figma lists: its registration refuses every return address, this
+    // computer's too (403, checked 2026-12-12). Marked so it says so in our words once the desktop app can't help.
     soon: true,
+    returnsToComputer: true,
     composio: {
       toolkit: "figma",
       version: "20261010_00",
@@ -890,7 +924,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Mercado Pago payments, documentation and integration checks.",
     icon: "mercadopago",
     serverUrl: "https://mcp.mercadopago.com/mcp",
+    // Its registration refuses our https callback ("redirect_uri not in allowed list") and takes this computer's
+    // address in both spellings (checked 2026-12-12): it signs in through the desktop app.
     soon: true,
+    returnsToComputer: true,
   },
   {
     id: "revenuecat",
@@ -1118,7 +1155,10 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Semrush keyword, domain and backlink data.",
     icon: "semrush",
     serverUrl: "https://mcp.semrush.com/v2/mcp",
+    // Its registration refuses our https callback ("is not allowed") and takes this computer's address in both
+    // spellings (checked 2026-12-12): it signs in through the desktop app.
     soon: true,
+    returnsToComputer: true,
     keyScheme: "Apikey",
   },
   {
@@ -1425,24 +1465,37 @@ export function presetForServer(serverUrl: string | null | undefined) {
   return MCP_PRESETS.find((p) => canonicalResource(p.serverUrl) === url) ?? null;
 }
 
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.replace(/\.$/, "") : null);
+
 /**
- * MCP servers whose vendor says gateways like agentes.chat can't sign in (`reason`, in its words): refused here with our
- * own words before the person is sent to the vendor's error page. Matched by the server's host or its sign-in's
- * (`hosts`), so a server added by its address is too. Each takes only OAuth: no API key to offer instead.
+ * MCP servers with no preset whose vendor lets in only the AI apps it lists, matched by the host of the server or of
+ * its sign-in (so an address typed for it counts): said in our own words (`connector.closed_to_gateways`) before the
+ * person lands on the vendor's error page. Only a sign-in the person asks to take through the computer (ADR 0298) is
+ * tried, until a real one proves the vendor takes it.
  */
-export const CLOSED_TO_GATEWAYS: readonly { label: string; hosts: readonly string[]; reason: string }[] = [
-  {
-    label: "HeyGen",
-    hosts: ["mcp.heygen.com"],
-    // developers.heygen.com/docs/mcp, "Remote MCP sign-in works only from the supported agents".
-    reason: "Apps where your users connect their HeyGen accounts, MCP gateways, and automation tools can't sign in",
-  },
+const CLOSED_TO_GATEWAYS: readonly { label: string; hosts: readonly string[] }[] = [
+  // Its registration hands every client one shared client, and its consent page checks the return address against
+  // the apps it lists (developers.heygen.com/docs/mcp).
+  { label: "HeyGen", hosts: ["mcp.heygen.com", "api2.heygen.com"] },
 ];
 
-/** The vendor that keeps gateways out of the server at `serverUrl` or its sign-in at `issuer`, if any. */
+const hostsOf = (urls: string[]) => new Set(urls.map(hostOf).filter((h): h is string => h !== null));
+
+/** The vendor that lists the apps it lets in for the server at `serverUrl` or its sign-in at `issuer`, if any. */
 export function closedToGateways(...urls: string[]) {
-  const hosts = urls.flatMap((u) => (URL.canParse(u) ? [new URL(u).hostname.replace(/\.$/, "")] : []));
-  return CLOSED_TO_GATEWAYS.find((v) => v.hosts.some((h) => hosts.includes(h))) ?? null;
+  const hosts = hostsOf(urls);
+  return CLOSED_TO_GATEWAYS.find((v) => v.hosts.some((h) => hosts.has(h))) ?? null;
+}
+
+/**
+ * Whether the MCP server at `serverUrl` (or its sign-in at `issuer`) is a preset's that signs in through the desktop
+ * app, and the spelling of this computer's address its vendor takes. Matched by host, so an address typed for it counts.
+ */
+export function computerReturn(...urls: string[]): { label: string; loopback: "127.0.0.1" | "localhost" } | null {
+  const hosts = hostsOf(urls);
+  const preset = MCP_PRESETS.find((p) => p.returnsToComputer && hosts.has(hostOf(p.serverUrl) ?? ""));
+  if (!preset) return null;
+  return { label: preset.label, loopback: preset.returnsToComputer === "localhost" ? "localhost" : "127.0.0.1" };
 }
 
 const actionPrefix = (way: Pick<ComposioWay, "toolkit" | "prefix">) => `${way.prefix ?? way.toolkit.toUpperCase()}_`;

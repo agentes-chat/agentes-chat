@@ -552,6 +552,10 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/view/connect/start": PROVIDER_CONSENT,
   "POST /plugins/x-api/return": PROVIDER_CONSENT,
   "POST /connectors/oauth/complete": PROVIDER_CONSENT,
+  // A sign-in through the computer (ADR 0298): the desktop app's window and the screen that hands it there.
+  "POST /api/app/connectors/oauth/relay-ready": PROVIDER_CONSENT,
+  "POST /connectors/oauth/relay-open": PROVIDER_CONSENT,
+  "POST /connectors/oauth/relay-arm": PROVIDER_CONSENT,
   "POST /github-app/complete": PROVIDER_CONSENT,
   "POST /github-app/install": PROVIDER_CONSENT,
   "DELETE /github-app/installations/:installationId": PROVIDER_CONSENT,

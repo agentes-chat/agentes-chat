@@ -241,9 +241,9 @@ describe("HTTP client: approvals, connectors, scopes (phases 2 and 3)", () => {
     expect((await api.connectors.catalog()).connectors).toEqual([{ id: "github" }] as never);
     expect(await api.connectors.list("o1")).toEqual([{ id: "c1" }] as never);
     await api.connectors.connectWithKey("o1", { connector: "sentry", apiKey: "sntrys_123456" });
-    expect(await api.connectors.startOAuth("o1", "github", { returnTo: "/org/o1/settings" })).toBe(
-      "https://gh/authorize",
-    );
+    expect(await api.connectors.startOAuth("o1", "github", { returnTo: "/org/o1/settings" })).toEqual({
+      authorizeUrl: "https://gh/authorize",
+    });
     await api.connectors.disconnect("o1", "c1");
     expect(calls.map((c) => `${c.init.method} ${c.url}`)).toEqual([
       "GET /api/app/connectors/catalog",

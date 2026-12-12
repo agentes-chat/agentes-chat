@@ -16717,6 +16717,49 @@
     "needsKey": "Dieser Server unterstützt kein OAuth. Verbinde ihn mit einem API-Schlüssel.",
     "notApproved": "{{name}} lässt nur freigegebene Apps zur Anmeldung zu, und agentes.chat ist noch nicht freigegeben. Wenn du dort einen API-Schlüssel bekommst, kannst du dich damit verbinden.",
     "needsPublicUrl": "{{name}} lässt Apps zu, die es online abrufen kann, aber die Adresse dieses Servers ist keine öffentliche https-Adresse. Wer diesen Server betreibt, kann `PUBLIC_URL` auf eine öffentliche https-Adresse setzen.",
+    "computer": {
+      "title": "{{name}} über deinen Computer verbinden",
+      "body": "{{name}} schickt Anmeldungen nur an eine App auf deinem Computer zurück. Die agentes.chat-App nimmt sie an und schließt die Verbindung ab.",
+      "ready": "Die agentes.chat-App ist auf {{device}} bereit.",
+      "busy": "Die App konnte die Anmeldung auf {{device}} nicht annehmen: Ein anderes Programm nutzt ihren Port. Wenn die Seite von {{name}} nicht lädt, füge ihre Adresse unten ein.",
+      "notFound": "Die agentes.chat-App hat nicht geantwortet. Öffne sie auf diesem Computer oder lade sie herunter.",
+      "checkAgain": "Erneut prüfen",
+      "update": "Diese Version der agentes.chat-App kann {{name}} so nicht verbinden.",
+      "updateAction": "App aktualisieren",
+      "noBuild": "Für dieses Gerät gibt es keine agentes.chat-App. Melde dich an und füge dann die Adresse ein, auf der die letzte Seite stehen blieb.",
+      "download": "App herunterladen",
+      "continue": "Weiter bei {{name}}",
+      "continueHere": "In diesem Browser weiter",
+      "here": "Dieser Browser funktioniert nur auf einem Computer, auf dem die App läuft. Wenn die letzte Seite von {{name}} nicht lädt, füge ihre Adresse unten ein.",
+      "pasteAfter": "{{name}} schickt dich zu einer App auf einem Computer zurück. Wenn die letzte Seite nicht lädt, kopiere ihre Adresse, komm zu diesem Tab zurück und füge sie unten ein.",
+      "openOn": "Auf {{device}} öffnen",
+      "openedOn": "Auf {{device}} geöffnet. Schließe die Anmeldung dort ab.",
+      "waiting": "Warten auf {{name}}…",
+      "notWorking": "Hat nicht geklappt",
+      "startAgain": "Neu beginnen",
+      "expired": "Diese Anmeldung ist abgelaufen.",
+      "failed": "{{name}} hat die Anmeldung nicht abgeschlossen.",
+      "paste": {
+        "open": "Auf einer Seite gelandet, die nicht lädt? Füge ihre Adresse hier ein.",
+        "label": "Adresse dieser Seite",
+        "own": "Füge nur die Adresse einer Anmeldung ein, die du selbst begonnen hast.",
+        "wrong": "Das ist nicht die Adresse, an die dich {{name}} zurückgeschickt hat.",
+        "finish": "Abschließen"
+      },
+      "retry": "{{name}} wurde nicht verbunden. Wenn die Seite einen Fehler zeigte, versuche es über die agentes.chat-App auf deinem Computer.",
+      "retryAction": "Über den Computer verbinden",
+      "tab": {
+        "done": "Verbunden. Du kannst diesen Tab schließen.",
+        "back": "Geh zurück zu agentes.chat, um es erneut zu versuchen.",
+        "home": "Zurück zu agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} verbindet sich nur über eine App auf einem Computer. Öffne agentes.chat auf deinem Computer, um zu verbinden.",
+        "copy": "Link kopieren",
+        "copied": "Link kopiert.",
+        "share": "Teilen"
+      }
+    },
     "serverSaid": "Der Server hat geantwortet: {{detail}}",
     "keyGuide": {
       "title": "So bekommst du den API-Schlüssel",
@@ -17626,7 +17669,9 @@
       "ownClientId": "Prüfe die Client-ID: ein einziges Wort, so wie der Anbieter sie anzeigt.",
       "closedToGateways": "{{name}} lässt Dienste wie agentes.chat noch nicht anmelden, deshalb lässt es sich hier nicht verbinden.",
       "wrongIssuer": "Diese Anmeldung kam von einem anderen Server zurück als dem, bei dem sie begann, deshalb wurde sie gestoppt. Verbinde erneut.",
-      "missingIssuer": "Die Anmeldung kam ohne den Namen des Servers zurück, obwohl dieser Server ihn laut eigener Angabe immer mitschickt, deshalb wurde sie gestoppt. Bitte die Person, die den Server betreibt, seine Anmeldung zu korrigieren."
+      "missingIssuer": "Die Anmeldung kam ohne den Namen des Servers zurück, obwohl dieser Server ihn laut eigener Angabe immer mitschickt, deshalb wurde sie gestoppt. Bitte die Person, die den Server betreibt, seine Anmeldung zu korrigieren.",
+      "relayGone": "Diese Anmeldung ist abgelaufen. Beginne neu.",
+      "relayUrl": "Das ist nicht die Adresse dieser Anmeldung. Beginne neu."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",

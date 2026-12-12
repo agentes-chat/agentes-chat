@@ -50,10 +50,13 @@ import { useDirectory } from "@/hooks/useDirectory";
  */
 export function ConnectorStorePage({
   service,
+  address,
   connected,
   outcome,
 }: {
   service?: string;
+  /** A server by its address, handed over from the phone: its connect dialog, through the computer (ADR 0298). */
+  address?: string;
   /** Back from a service's page: what came in, and how (`useConnectorReturn`). */
   connected?: string;
   outcome?: string;
@@ -68,7 +71,9 @@ export function ConnectorStorePage({
   const mailProviders = useMailProviders(org.id);
   const mailAccounts = useMailAccounts(org.id);
   const databases = useDatabases(org.id);
-  const [flow, setFlow] = useState<FlowState | null>(null);
+  const [flow, setFlow] = useState<FlowState | null>(() =>
+    address ? { step: 0, def: null, url: address, personal: !admin, viaComputer: true } : null,
+  );
   // Back from a service's page, here: as connecting ends (the routine, one notice with Ajustar).
   useConnectorReturn({ connected, outcome, onFlow: setFlow });
   const severalPeople = useDirectory(org.id).members.length > 1;

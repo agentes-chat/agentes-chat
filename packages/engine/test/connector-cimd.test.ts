@@ -196,7 +196,7 @@ test("RFC 9207: every MCP sign-in keeps its issuer; another `iss` is refused, a 
   expect(issuerRefusal({ issuer: null, issuerRequired: false }, "https://other.example.com")).toBeNull();
 });
 
-test("a vendor that keeps gateways out is refused in our words before anything is asked of it, by server or issuer host", async () => {
+test("a vendor that lists the AI apps it lets in is refused in our words before anything is asked of it, by server or issuer host", async () => {
   f = await setup();
   for (const [serverUrl, issuer] of [
     ["https://mcp.heygen.com/mcp/v1/", ISSUER],

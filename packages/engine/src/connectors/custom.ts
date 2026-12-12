@@ -7,6 +7,7 @@ import { caches } from "../cache";
 import { type ConnectorEventId, connectorEventsOf } from "../connector-triggers";
 import { randomToken, sealSecret, sha256 } from "../crypto";
 import { ConflictError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
+import { publishPersonEvent } from "../events";
 import { cutText, pgSafeText, valueAtPath } from "../format";
 import type { Judge } from "../judge";
 import { oneLine } from "../mail/text";
@@ -59,7 +60,7 @@ import {
   probeMcpServer,
   serverKey,
 } from "./oauth-mcp";
-import { oauthReturnTo } from "./oauth-return";
+import { isRelayRedirect, oauthReturnTo, RELAY_TAB_RETURN, relayRedirectUri } from "./oauth-return";
 import {
   auditLabel,
   connectionFor,
@@ -76,6 +77,7 @@ import {
   composioToolkitOf,
   composioToolkitTyped,
   composioToolName,
+  computerReturn,
   type McpPreset,
   presetForServer,
   serverUrlShown,
@@ -242,7 +244,12 @@ export interface CustomServerView {
 
 export type CustomConnectStart =
   | { status: "connected"; server: CustomServerView; outcome: ConnectOutcome }
-  | { status: "oauth"; authorizeUrl: string }
+  /**
+   * `via: "computer"`: the vendor sends the sign-in back only to an app on the person's computer, so it returns
+   * through the desktop app (ADR 0298); `pendingId` names it for `relay-ready`, `relay-open` and the
+   * `connector.relay.*` events.
+   */
+  | { status: "oauth"; authorizeUrl: string; via?: "computer"; pendingId?: string }
   /**
    * `not_approved`: it has OAuth but only lets in apps it approved, and agentes.chat isn't one yet. `detail`: how it
    * refused our registration, in its own words (`error: error_description`, short). `cimdUnreachable`: it would let in
@@ -967,6 +974,8 @@ export async function connectCustomServer(
     headers?: RequestHeader[];
     /** The actor's own connection, which any member adds, instead of the team's (who manages connectors). */
     personal?: boolean;
+    /** Its sign-in comes back through the person's desktop app (ADR 0298). */
+    viaComputer?: boolean;
   },
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
@@ -1038,6 +1047,7 @@ export async function connectCustomServer(
     scopes: probe.scopes,
     returnTo: input.returnTo,
     connectionId: input.connectionId,
+    viaComputer: input.viaComputer,
     personal,
   });
   if (!probe.optional) return started;
@@ -1052,8 +1062,11 @@ export async function connectCustomServer(
 /**
  * Starts an MCP-native OAuth authorization: authorization server metadata, a client (DCR or our CIMD document,
  * ADR 0297), state + PKCE S256 + `resource`. `needs_key` when the server can't do it, with `not_approved` when it only
- * registers clients it approved; `connector.oauth_discovery` when its metadata can't be read;
- * `connector.closed_to_gateways` when its vendor keeps gateways out (`CLOSED_TO_GATEWAYS`).
+ * registers clients it approved; `connector.oauth_discovery` when its metadata can't be read. A vendor that sends
+ * sign-ins back only to apps on a person's computer (`computerReturn`), or a sign-in the person asked to take that way,
+ * returns through the desktop app (ADR 0298): `via: "computer"`, announced to their desktop apps; such a vendor that
+ * takes neither our https callback nor the desktop app's address is `connector.closed_to_gateways`, and so is a vendor
+ * that lists the AI apps it lets in (`closedToGateways`), unless the person asked to try the computer.
  */
 export async function beginMcpOAuth(
   deps: McpOAuthDeps,
@@ -1071,14 +1084,22 @@ export async function beginMcpOAuth(
     connectionId?: string;
     /** The connection it makes is the actor's own. */
     personal?: boolean;
+    /** The person asked to sign in through the computer (the server refused our return address, they said). */
+    viaComputer?: boolean;
   },
 ): Promise<Exclude<CustomConnectStart, { status: "connected" }>> {
-  // Said here, before the person lands on the vendor's own error page.
-  const closed = closedToGateways(input.serverUrl, input.issuer);
-  if (closed) {
-    const name = closed.label;
-    throw new ValidationError(`${name}: ${closed.reason}`, "connector.closed_to_gateways", { name });
+  // A vendor that lets in only the apps it listed and apps on a person's computer: through the desktop app.
+  const listed = closedToGateways(input.serverUrl, input.issuer);
+  if (listed && input.viaComputer !== true) {
+    // Said here, before the person lands on the vendor's own error page.
+    throw new ValidationError(`${listed.label} lets in only the AI apps it lists`, "connector.closed_to_gateways", {
+      name: listed.label,
+    });
   }
+  const computer =
+    computerReturn(input.serverUrl, input.issuer) ??
+    (listed ? { label: listed.label, loopback: "127.0.0.1" as const } : null);
+  const wantsRelay = input.viaComputer === true || computer !== null;
   const meta = await authServerMetadata(deps, input.issuer);
   if (!meta) throw discoveryFailed(input.issuer);
   // Worked out again each time: a client still in use keeps the scope it was registered with, maybe without
@@ -1087,9 +1108,17 @@ export async function beginMcpOAuth(
   const client = await ensureOAuthClient(deps, orgId, input.issuer, meta, {
     redirectUris: oauthRedirectUris(deps),
     scope: asked,
-    preferCimd: presetForServer(input.serverUrl)?.prefersCimd === true,
+    preferCimd: !wantsRelay && presetForServer(input.serverUrl)?.prefersCimd === true,
+    relay: wantsRelay,
   });
+  const name = computer?.label ?? input.label ?? new URL(input.serverUrl).hostname;
+  // Said here, before the person lands on the vendor's own error page: neither way in works for that vendor yet.
+  const closed = () =>
+    new ValidationError(`${name} lets in neither this server nor the desktop app`, "connector.closed_to_gateways", {
+      name,
+    });
   if (client && "notApproved" in client) {
+    if (computer) throw closed();
     return {
       status: "needs_key",
       reason: "not_approved",
@@ -1098,10 +1127,23 @@ export async function beginMcpOAuth(
     };
   }
   if (!client) return { status: "needs_key" };
+  const https = oauthRedirectUri(deps.publicUrl);
+  const registered = client.redirectUris ?? [];
+  // An admin's own app returns where they registered it. A client whose server refused our https callback returns
+  // only through the desktop app, whoever asks.
+  const relay = !client.providedByPerson && (wantsRelay || (registered.length > 0 && !registered.includes(https)));
+  // The spelling of this computer's address the vendor takes, else the other one it was registered with.
+  const preferred = relayRedirectUri(computer?.loopback);
+  const relayUri = relay ? (registered.includes(preferred) ? preferred : registered.find(isRelayRedirect)) : undefined;
+  if (relay && !relayUri) {
+    // A client in use from before it listed the desktop app's addresses: never registered again (refresh tokens).
+    if (computer) throw closed();
+    return { status: "needs_key", reason: "not_approved" };
+  }
   // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
   // this computer's own browser may not reach `PUBLIC_URL`; else `PUBLIC_URL`'s, as everywhere else.
   const loopback = deps.atLoopback && deps.loopbackUrl ? oauthRedirectUri(deps.loopbackUrl) : null;
-  const redirectUri = loopback && client.redirectUris?.includes(loopback) ? loopback : oauthRedirectUri(deps.publicUrl);
+  const redirectUri = relayUri ?? (loopback && registered.includes(loopback) ? loopback : https);
   // An admin's own app asks for the scopes they typed, when they typed any.
   const scope = (client.providedByPerson && client.scope) || asked;
   const state = randomToken(32);
@@ -1111,7 +1153,11 @@ export async function beginMcpOAuth(
   if (!wrapper) throw new Error("no key wrapper");
   const id = crypto.randomUUID();
   const sealed = await sealSecret(wrapper, verifier, stateAad(orgId, id));
-  const returnTo = oauthReturnTo(input.returnTo);
+  const expiresAt = new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS);
+  const wanted = oauthReturnTo(input.returnTo);
+  // A web page's sign-in through the computer opens in a tab of its own, which lands on a page that only says how it
+  // ended: the page that started it stays and hears it (`connector.relay.done`).
+  const returnTo = relayUri && wanted.startsWith("/") ? RELAY_TAB_RETURN : wanted;
   await deps.db.insert(oauthStates).values({
     id,
     orgId,
@@ -1128,10 +1174,10 @@ export async function beginMcpOAuth(
     label: input.label ?? null,
     connectionId: input.connectionId ?? null,
     personal: input.personal === true,
-    redirectUri: redirectUri === loopback ? loopback : null,
+    redirectUri: redirectUri === https ? null : redirectUri,
     issuer: expectedIssuer(input.issuer, meta),
     issuerRequired: meta.authorization_response_iss_parameter_supported === true,
-    expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
+    expiresAt,
   });
   const url = new URL(client.authorizationEndpoint);
   url.searchParams.set("response_type", "code");
@@ -1142,7 +1188,16 @@ export async function beginMcpOAuth(
   url.searchParams.set("code_challenge_method", "S256");
   url.searchParams.set("resource", input.resource);
   if (scope) url.searchParams.set("scope", scope);
-  return { status: "oauth", authorizeUrl: url.toString() };
+  if (!relayUri) return { status: "oauth", authorizeUrl: url.toString() };
+  // The person's desktop apps listen for this state's return (only its hash: the app forwards nothing else).
+  await publishPersonEvent(deps.pubsub, actorId, {
+    type: "connector.relay.arm",
+    pendingId: id,
+    stateHash: sha256(state),
+    expiresAt: expiresAt.toISOString(),
+    name,
+  });
+  return { status: "oauth", authorizeUrl: url.toString(), via: "computer", pendingId: id };
 }
 
 /** Lists the tools again (admins). */

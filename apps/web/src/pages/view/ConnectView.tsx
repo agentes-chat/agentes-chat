@@ -1,6 +1,7 @@
 import { ApiError } from "@agenteschat/client";
 import { POSTGRES_MARK } from "@agenteschat/client/lib/databases";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { parseRelayReturn } from "@agenteschat/client/lib/relay";
 import type { ViewApi, ViewConnect, ViewConnectReturn } from "@agenteschat/client/lib/surface-view";
 import { Button, Field, Input } from "@agenteschat/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,8 +10,15 @@ import { useTranslation } from "react-i18next";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { takeFragment } from "@/lib/fragment";
 import { navigateAway } from "@/lib/navigate";
+import { sessionStore } from "@/lib/storage";
 import { putViewLinkBack } from "@/lib/view-link";
 import { ConnectedSaid, Said } from "./Said";
+
+/**
+ * This tab started a sign-in through the computer (ADR 0298): the vendor's page opens in a tab of its own, and this
+ * one, said beforehand, takes the address it ends on when no app caught it (also after a reload).
+ */
+const VIA_COMPUTER = "agentes.viewViaComputer";
 
 /** What the provider sent back to `/v/connect`, read once as the page first shows. */
 type Back = { kind: "return"; input: ViewConnectReturn } | { kind: "failed" } | null;
@@ -22,7 +30,9 @@ function backFromProvider(token: string | null): Back {
   if (!params) return null;
   const state = params.get("oauth_state");
   const code = params.get("oauth_code");
-  if (state && code) return { kind: "return", input: { state, code } };
+  // RFC 9207's `iss`, checked again as this page finishes a sign-in through the computer (ADR 0298).
+  const iss = params.get("oauth_iss");
+  if (state && code) return { kind: "return", input: { state, code, ...(iss ? { iss } : {}) } };
   if (params.get("mail") === "connected") return { kind: "return", input: { mail: "connected" } };
   if (params.has("oauth_error") || params.get("mail") === "failed") return { kind: "failed" };
   return null;
@@ -99,18 +109,46 @@ function ConnectForm({
     if (error instanceof ApiError && error.code === "view.gone") return onError(error);
     setProblem(errorText(t, error, i18n.language));
   };
+  const [viaComputer, setViaComputer] = useState(() => sessionStore.get(VIA_COMPUTER) === "1");
+  /** A sign-in through the computer's page, opened from here in a tab of its own (the click is the person's). */
+  const [relayUrl, setRelayUrl] = useState<string | null>(null);
+  const [pasted, setPasted] = useState("");
   const start = useMutation({
     meta: { silent: true },
     mutationFn: api.startConnect,
-    onSuccess: ({ url, connected }) => (connected || !url ? onDone() : navigateAway(url)),
+    onSuccess: ({ url, connected, via }) => {
+      if (connected || !url) return onDone();
+      if (via !== "computer") {
+        sessionStore.remove(VIA_COMPUTER);
+        return navigateAway(url);
+      }
+      // Its last page may not load (no app here catches it): said before leaving, and this tab stays to take it.
+      sessionStore.set(VIA_COMPUTER, "1");
+      setViaComputer(true);
+      setRelayUrl(url);
+    },
     onError: failed,
   });
   const complete = useMutation({
     meta: { silent: true },
     mutationFn: api.completeConnect,
-    onSuccess: ({ connected }) => (connected ? onDone() : setProblem(t("surface.view.connect.notYet", { name }))),
+    onSuccess: ({ connected }) => {
+      if (!connected) return setProblem(t("surface.view.connect.notYet", { name }));
+      sessionStore.remove(VIA_COMPUTER);
+      onDone();
+    },
     onError: failed,
   });
+  // The address a sign-in through the computer ended on: never said back nor kept.
+  const paste = (e: FormEvent) => {
+    e.preventDefault();
+    const back = parseRelayReturn(pasted);
+    setPasted("");
+    if (!back) return setProblem(t("connectFlow.computer.paste.wrong", { name }));
+    if ("error" in back) return setProblem(t("surface.view.connect.failed", { name }));
+    setProblem(null);
+    complete.mutate(back);
+  };
   const returned = back?.kind === "return" ? back.input : null;
   const { mutate: finish } = complete;
   // Once: a provider's code is good for one exchange.
@@ -129,9 +167,44 @@ function ConnectForm({
     <Said title={t("surface.view.title.connect", { name })} lead={lead} mark={<AppMark data={data} />}>
       <div className="sv-secret">
         {problem && <p className="sv-secret__note">{problem}</p>}
-        <Button variant="primary" size="lg" block loading={start.isPending} onClick={() => start.mutate()}>
-          {t("surface.view.connect.signIn", { name })}
-        </Button>
+        {viaComputer && <p className="sv-secret__note">{t("connectFlow.computer.pasteAfter", { name })}</p>}
+        {relayUrl ? (
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            onClick={() => {
+              // Not `noopener`: such a tab gets no copy of this one's storage, where the page's session is kept, and
+              // the vendor's return to /v/connect in it (the desktop app caught it) couldn't finish. The opener goes
+              // at once, while the new tab is still blank.
+              const tab = window.open(relayUrl, "_blank");
+              if (tab) tab.opener = null;
+            }}
+          >
+            {t("connectFlow.computer.continue", { name })}
+          </Button>
+        ) : (
+          <Button variant="primary" size="lg" block loading={start.isPending} onClick={() => start.mutate()}>
+            {t("surface.view.connect.signIn", { name })}
+          </Button>
+        )}
+        {viaComputer && (
+          <form onSubmit={paste} noValidate>
+            <Field label={t("connectFlow.computer.paste.label")} example={t("connectFlow.computer.paste.own")}>
+              <Input
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+                placeholder="http://127.0.0.1"
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </Field>
+            <Button type="submit" block disabled={!pasted.trim()} loading={complete.isPending}>
+              {t("connectFlow.computer.paste.finish")}
+            </Button>
+          </form>
+        )}
       </div>
     </Said>
   );

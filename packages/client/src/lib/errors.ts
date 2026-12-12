@@ -337,6 +337,8 @@ const KNOWN = {
   "connector.closed_to_gateways": "errors.connector.closedToGateways",
   "connector.wrong_issuer": "errors.connector.wrongIssuer",
   "connector.missing_issuer": "errors.connector.missingIssuer",
+  "connector.relay_gone": "errors.connector.relayGone",
+  "connector.relay_url": "errors.connector.relayUrl",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
   "credentials.plan_hold": "connectAi.key.closed",

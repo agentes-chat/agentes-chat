@@ -314,10 +314,11 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // (`renderer`, and Linux's `system` facts: graphics.rs), and that this computer's settings are the app's own
         // screens (`settings`, ADR 0265: the site lists them and asks for one with `this_mac` `settings`), and for its
         // error reports the system's version (macOS: a web view's user agent says 10.15.7 on every one) and the
-        // chip the app runs on, and that the app says when its window can be seen (`seen`, Windows: seen.rs);
+        // chip the app runs on, and that the app says when its window can be seen (`seen`, Windows: seen.rs), and that
+        // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs);
         // nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
@@ -1160,6 +1161,19 @@ fn checked(request: &Value) -> Result<Value, String> {
             Ok(out)
         }
         Some("reconnect") => Ok(json!({ "kind": "reconnect", "orgId": org()? })),
+        // A connector's sign-in through this computer (oauth_relay.rs): only its state's hash, and for `relayOpen`
+        // an https page and the app's id it is for.
+        Some(kind @ ("relayArm" | "relayOpen")) => {
+            let hash = text("stateHash").filter(|h| crate::oauth_relay::is_state_hash(h)).ok_or("bad state")?;
+            if kind == "relayArm" {
+                return Ok(json!({ "kind": kind, "stateHash": hash }));
+            }
+            let url = text("url").filter(|u| u.len() <= 8192 && u.starts_with("https://")).ok_or("bad url")?;
+            let device = text("deviceId")
+                .filter(|d| d.len() == 32 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+                .ok_or("bad device")?;
+            Ok(json!({ "kind": kind, "stateHash": hash, "url": url, "deviceId": device }))
+        }
         Some("prefs") => match text("tab") {
             Some(tab) if PREF_TABS.contains(&tab) => Ok(json!({ "kind": "prefs", "tab": tab })),
             _ => Err("unknown tab".into()),
@@ -1557,6 +1571,20 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
             show_url(&app, url)?;
             return Ok(json!({}));
         }
+        // A sign-in through this computer: returns go to this window's own server, never anywhere a request says.
+        Some("relayArm") => {
+            return Ok(crate::oauth_relay::arm_for_window(request["stateHash"].as_str().unwrap_or_default(), &origin));
+        }
+        Some("relayOpen") => {
+            let text = |key: &str| request[key].as_str().unwrap_or_default().to_string();
+            return Ok(crate::oauth_relay::open_for_window(
+                &app,
+                &text("stateHash"),
+                &text("url"),
+                &text("deviceId"),
+                &origin,
+            ));
+        }
         // Another server of the list on its first page: its sign-in when the window has no session there.
         Some("openServer") => {
             let server = request["server"].as_str().unwrap_or_default();
@@ -1818,6 +1846,16 @@ mod tests {
     #[test]
     fn bridge_requests() {
         assert_eq!(checked(&json!({ "kind": "status", "extra": 1 })), Ok(json!({ "kind": "status" })));
+        let hash = "a".repeat(64);
+        assert_eq!(
+            checked(&json!({ "kind": "relayArm", "stateHash": hash, "origin": "https://evil.example" })),
+            Ok(json!({ "kind": "relayArm", "stateHash": hash }))
+        );
+        assert!(checked(&json!({ "kind": "relayArm", "stateHash": "AB" })).is_err());
+        let open = json!({ "kind": "relayOpen", "stateHash": hash, "url": "https://as.example.com/authorize?state=s", "deviceId": "0".repeat(32) });
+        assert_eq!(checked(&open), Ok(open.clone()));
+        assert!(checked(&json!({ "kind": "relayOpen", "stateHash": hash, "url": "file:///etc/passwd", "deviceId": "0".repeat(32) })).is_err());
+        assert!(checked(&json!({ "kind": "relayOpen", "stateHash": hash, "url": "https://a.example", "deviceId": "x" })).is_err());
         // The app's speed numbers: whatever else the page sends is dropped.
         assert_eq!(checked(&json!({ "kind": "vitals", "pid": 4 })), Ok(json!({ "kind": "vitals" })));
         // The app icon: an id of the app's, or an agent with its two PNGs (ADR 0179).
