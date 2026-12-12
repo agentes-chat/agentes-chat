@@ -69,13 +69,13 @@ export function current(): Built {
   const world = WORLDS[name] ?? (WORLDS.team as World);
   const seeded = inEnglish(seedState());
   const state = inEnglish(world.state?.(seeded) ?? seeded);
-  const measuring = !shot && process.env.EXPO_PUBLIC_PERF_LOG === "1" && Platform.OS === "ios";
+  const measuring = process.env.EXPO_PUBLIC_AUDIT!=="gestures" && !shot && process.env.EXPO_PUBLIC_PERF_LOG === "1" && Platform.OS === "ios";
   const tour = measuring ? Settings.get("perfTour") : null;
   // A manual launch of the Simulator copy can exercise both the long DM and an attachment. Keep
   // gestures, scripted walks and the catalog's screenshots independent.
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
-  if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
+  if (state.me) state.me.user = { ...state.me.user, locale: process.env.EXPO_PUBLIC_AUDIT==="size"?"pt-BR":"en", localeAuto: false };
   if (!world.signedIn) state.me = null;
   const api = createFakeApi(state, { seed: world.samples ?? true });
   englishAnswers(api);

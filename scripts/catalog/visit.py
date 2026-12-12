@@ -29,6 +29,11 @@ def save(entry):
     print(entry['id'],entry['theme'],entry.get('path'),entry.get('errors'),entry.get('firstError'),entry.get('elapsed'))
 targets = json.loads((Path(os.environ["RUNNER_TEMP"])/"targets.json").read_text())
 sample = ['phone-chat-chats--','phone-chat-conversation--general','phone-agents-agents--','phone-shell-you--','phone-files-drive--','phone-settings-settings--','phone-work-inbox--','phone-shell-search--','phone-chat-new-channel--','phone-files-wiki--loaded','phone-onboarding-sign-in--','phone-agents-agent-profile--atlas','phone-agents-new-agent--dev']
+if mode=="size":
+    keep=json.loads(Path("scripts/catalog/samples.json").read_text())
+    targets=[row for row in targets if row['id'] in keep]
+    sim('ui','content_size','accessibility-extra-extra-extra-large')
+    print("Content size",sim('ui','content_size',ok=False))
 if mode == 'sample':
     targets=[row for row in targets if any(row['id'].startswith(s) for s in sample)][:18]
 def visit(targets,looks):
@@ -84,7 +89,7 @@ def visit(targets,looks):
                 capture(dest)
                 if not Path(str(dest)+'.png').exists():
                     result.update(errors=1,firstError='No screenshot')
-                if mode=='sample':
+                if mode=='sample' or (mode=='size' and key in ['phone-chat-chats--team-workspace','phone-files-drive--loaded','phone-work-search--start','phone-agents-agents--loaded']):
                     detail(dest)
                 depth+=1
             except Exception as err:
