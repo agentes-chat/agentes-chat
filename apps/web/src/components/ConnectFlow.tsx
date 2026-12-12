@@ -36,7 +36,7 @@ import {
   keyGuideOf,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { ownerScopeOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -88,6 +88,7 @@ import { KindTag } from "@/components/plugins/plugin-store";
 import { useDirectory } from "@/hooks/useDirectory";
 import { oauthReturnPath } from "@/lib/desktop";
 import { forgetGithubOrgs, keepGithubOrgs, readGithubOrgs } from "@/lib/github-orgs";
+import { inlineWords } from "@/lib/markdown";
 import { navigateAway } from "@/lib/navigate";
 import { useToast } from "@/lib/toast";
 import "./connectors.css";
@@ -293,6 +294,8 @@ function ConnectStep({
   const [shown, setShown] = useState(false);
   const [needsKey, setNeedsKey] = useState<Extract<CustomConnectStart, { status: "needs_key" }> | null>(null);
   const [touched, setTouched] = useState<"oauth" | "key" | null>(null);
+  /** Its vendor keeps services like agentes.chat out (`connector.closed_to_gateways`): said here, nothing to try. */
+  const [closed, setClosed] = useState<string | null>(null);
   // Reconectar: the headers the account has, by name. They stay unless new ones are typed or "Remover" drops them.
   const savedHeaders = (mode === "reconnect" && item?.server?.headerNames) || [];
   const [headerRows, setHeaderRows] = useState<HeaderRow[]>(savedHeaders.length > 0 ? [] : [BLANK_HEADER]);
@@ -417,6 +420,11 @@ function ConnectStep({
   const failed = (error: unknown) => {
     const refusal = headerRefused(headerRows, headers, error);
     if (!refusal) {
+      // In the open dialog it stays said where the ways to sign in were: none of them can work there.
+      if (open && errorCode(error) === "connector.closed_to_gateways") {
+        setClosed(errorText(t, error, i18n.language));
+        return;
+      }
       toast.show(errorText(t, error, i18n.language), "error");
       if (!open) onClose();
       return;
@@ -523,7 +531,16 @@ function ConnectStep({
     <Alert tone="neutral">
       {notApproved ? (
         <>
-          {t(ownOffered ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name: name ?? host })}
+          {inlineWords(
+            t(
+              needsKey.cimdUnreachable
+                ? "connectFlow.needsPublicUrl"
+                : ownOffered
+                  ? "connectFlow.ownClient.notApproved"
+                  : "connectFlow.notApproved",
+              { name: name ?? host },
+            ),
+          )}
           {!ownOffered && <span className="cflow__said">{t("connectFlow.ownClient.askAdmin")}</span>}
           {needsKey.detail && (
             <span className="cflow__said small muted">{t("connectFlow.serverSaid", { detail: needsKey.detail })}</span>
@@ -608,7 +625,8 @@ function ConnectStep({
   ];
   const nameField = def === null && fixed === null;
   // Asked for a key, only the headers it was sent stay in reach ("check their values"), with the key on top.
-  const hasAdvanced = !viaApp && (asked ? sendsHeaders : nameField || forWhom || ways.length > 1 || canHeaders);
+  const hasAdvanced =
+    !closed && !viaApp && (asked ? sendsHeaders : nameField || forWhom || ways.length > 1 || canHeaders);
   // The chosen way's fields: under "Como entrar" while the advanced settings show, else in sight on their own.
   const wayFields = keyWay ? keyForm : ownFields;
   // Asked for a key, its field stays on top; "Como entrar" has nothing left to choose.
@@ -676,6 +694,7 @@ function ConnectStep({
                 onChange={(e) => {
                   setUrl(e.target.value);
                   setNeedsKey(null);
+                  setClosed(null);
                 }}
                 placeholder="https://"
                 inputMode="url"
@@ -703,7 +722,7 @@ function ConnectStep({
               ]}
             />
           )}
-          {!viaApp && !wayInAdvanced && wayFields}
+          {closed ? <Alert tone="neutral">{closed}</Alert> : !viaApp && !wayInAdvanced && wayFields}
           {replaceNote && <p className="small muted">{replaceNote}</p>}
           {hasAdvanced && advanced && (
             <section className="cflow-adv" aria-label={t("connectorUse.advanced")}>
@@ -788,7 +807,9 @@ function ConnectStep({
           ) : undefined
         }
       >
-        {viaApp ? (
+        {closed ? (
+          <Button onClick={onClose}>{t("common.close")}</Button>
+        ) : viaApp ? (
           <Button variant="primary" disabled={busy} loading={installApp.isPending} onClick={startApp}>
             {t("githubApp.install")}
           </Button>

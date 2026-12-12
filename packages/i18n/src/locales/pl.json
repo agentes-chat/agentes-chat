@@ -17853,6 +17853,7 @@
     "withKey": "Połącz kluczem API",
     "needsKey": "Ten serwer nie obsługuje OAuth. Połącz go kluczem API.",
     "notApproved": "{{name}} pozwala logować się tylko zatwierdzonym aplikacjom, a agentes.chat jeszcze nie jest zatwierdzony. Jeśli dostaniesz tam klucz API, możesz połączyć się nim.",
+    "needsPublicUrl": "{{name}} wpuszcza aplikacje, które może sprawdzić w internecie, ale adres tego serwera nie jest publicznym adresem https. Osoba zarządzająca tym serwerem może ustawić `PUBLIC_URL` na publiczny adres https.",
     "serverSaid": "Odpowiedź serwera: {{detail}}",
     "keyGuide": {
       "title": "Jak zdobyć klucz API",
@@ -18807,7 +18808,10 @@
       "noOAuth": "Serwer MCP nie loguje przez OAuth, więc nie przyjmie Twojej aplikacji. Połącz go kluczem API.",
       "oauthDiscovery": "Serwer MCP loguje przez OAuth, ale nie udało się odczytać jego danych logowania z {{host}}. Spróbuj ponownie za kilka minut.",
       "ownClientInUse": "Konta wciąż logują się aplikacją zapisaną wcześniej. Najpierw je odłącz, a potem ją zmień.",
-      "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca."
+      "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca.",
+      "closedToGateways": "{{name}} nie pozwala jeszcze logować się usługom takim jak agentes.chat, więc nie można go tu połączyć.",
+      "wrongIssuer": "To logowanie wróciło z innego serwera niż ten, na którym się zaczęło, więc zostało zatrzymane. Połącz ponownie.",
+      "missingIssuer": "Logowanie wróciło bez nazwy serwera, którą ten serwer według siebie zawsze wysyła, więc zostało zatrzymane. Poproś osobę zarządzającą serwerem o naprawienie logowania."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",
