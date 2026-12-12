@@ -8,6 +8,7 @@ import {
   ensureRightHand,
   executeRoutineRun,
   executeRun,
+  fedByInbound,
   fedByWebhook,
   getRoutineView,
   listUsableVault,
@@ -105,6 +106,21 @@ async function scheduledRun(f: Fixture, agentId: string, target: Target): Promis
   });
   const rr = await fire(f, routine.id, new Date());
   return contextOf(f, agentId, rr.agentRunId);
+}
+
+/** The scheduled routine's run as an email or a connector's event would feed it (`RoutineBrief.inbound`). */
+async function inboundRun(f: Fixture, agentId: string, target: Target): Promise<ToolContext> {
+  const ctx = await scheduledRun(f, agentId, target);
+  const [trigger] = await f.db
+    .select({ meta: schema.messages.meta })
+    .from(schema.messages)
+    .where(eq(schema.messages.id, ctx.triggerMessageId ?? ""));
+  const meta = trigger?.meta as { routineBrief: object };
+  await f.db
+    .update(schema.messages)
+    .set({ meta: { ...meta, routineBrief: { ...meta.routineBrief, inbound: true } } })
+    .where(eq(schema.messages.id, ctx.triggerMessageId ?? ""));
+  return ctx;
 }
 
 test("a webhook run acts for nobody: right hand in its creator's DM, a custom agent in a channel", async () => {
@@ -239,4 +255,41 @@ test("a webhook run's prompt holds none of its creator's own memory; a scheduled
   const forCreator = await promptOf(await scheduledRun(f, rightHand.id, { type: "dm" }));
   expect(forCreator).toContain("# Who you talk to");
   expect(forCreator).not.toContain(nobody);
+});
+
+test("an email's or an event's run acts for nobody as a webhook's does: not its creator's seat, rules, preferences or web", async () => {
+  const v = await vaultSetup();
+  open = v.f;
+  const f = v.f;
+  await f.db.insert(schema.contextItems).values({
+    orgId: f.org.id,
+    kind: "preference",
+    scopeType: "person",
+    scopeId: f.owner.id,
+    agentId: v.dev.id,
+    content: "Owner prefers replies signed with the code word Zanzibar",
+    createdByKind: "person",
+    createdById: f.owner.id,
+  });
+  const rightHand = await rightHandOf(f);
+  await openPersonAgentDm(f.db, f.org.id, f.owner.id, rightHand.id);
+
+  const rh = await inboundRun(f, rightHand.id, { type: "dm" });
+  const rhAuth = await runAuthorityById(f.db, f.org.id, rh.runId ?? "");
+  expect(fedByInbound(rhAuth)).toBe(true);
+  expect(await rightHandReader(rh)).toBeNull();
+  expect(ruleReaderOf(rhAuth)).toBeNull();
+  const policy = (name: string, scope = "") => toolPolicy(rhAuth, { name, scope } as never).action;
+  expect(policy("web_fetch")).toBe("approve");
+  expect(policy("web_search")).toBe("approve");
+  expect(policy("image_search")).toBe("approve");
+
+  const promptOf = async (ctx: ToolContext) => {
+    const before = f.provider.calls.length;
+    await executeRun(f.jobDeps, ctx.runId ?? "", { finalAttempt: true });
+    return JSON.stringify(f.provider.calls.slice(before).map((c) => c.request));
+  };
+  expect(await promptOf(rh)).toContain("No person: another agent or an event started this run");
+  const general = { type: "channel", channelId: f.general.id } as const;
+  expect(await promptOf(await inboundRun(f, v.dev.id, general))).not.toContain("Zanzibar");
 });

@@ -184,7 +184,7 @@ test("a routine on MillionSend's received email: its address registered for that
   ]);
 });
 
-test("a GET-only webhook switched to a connector answers the provider's POSTs again", async () => {
+test("a trusted GET-only webhook switched to a connector answers the provider's POSTs again, and is trusted no more", async () => {
   f = await setup();
   const { connection, calls, deps } = await millionSend();
   const routine = await createRoutine(deps, f.owner.id, f.org.id, {
@@ -192,7 +192,7 @@ test("a GET-only webhook switched to a connector answers the provider's POSTs ag
     agentId: f.agent.id,
     prompt: "Responda o pedido novo.",
     target: { type: "channel", channelId: f.general.id },
-    trigger: { type: "webhook", methods: ["GET"] },
+    trigger: { type: "webhook", methods: ["GET"], trusted: true },
   });
   await updateRoutine(deps, f.owner.id, f.org.id, routine.id, {
     trigger: { type: "connector", connectionId: connection.id, event: "millionsend.email.received" },
@@ -204,6 +204,9 @@ test("a GET-only webhook switched to a connector answers the provider's POSTs ag
     duplicate: false,
   });
   expect((await runsOf(routine.id)).length).toBe(1);
+  // Anyone writes the mail its events carry: the team's word for the webhook's callers doesn't carry over.
+  const [hook] = await f.db.select().from(schema.routineHooks).where(eq(schema.routineHooks.routineId, routine.id));
+  expect(hook?.trusted).toBe(false);
 });
 
 test("only an agent the connection's owner let read it may wait on its events", async () => {
@@ -334,10 +337,11 @@ describe("what outside text fed a routine's run", () => {
     for (const type of ["email.received", "telegram.message", "sentry.issue_created"]) {
       expect(inboundOfRun({ type, summary: "" }, null)).toBe(true);
     }
-    expect(inboundOfRun(hooked, { source: millionsend, trusted: false })).toBe(true);
-    // A hook the team marked as its own, and a plain webhook (`webhook`), are no `inbound`.
-    expect(inboundOfRun(hooked, { source: millionsend, trusted: true })).toBe(false);
-    expect(inboundOfRun(hooked, { source: null, trusted: false })).toBe(false);
+    expect(inboundOfRun(hooked, { source: millionsend })).toBe(true);
+    // A connector's event stays outside text even on a hook marked as the team's own: anyone writes the mail it carries.
+    expect(inboundOfRun(hooked, { source: millionsend, trusted: true } as { source: unknown })).toBe(true);
+    // A plain webhook is `webhook`, no `inbound`.
+    expect(inboundOfRun(hooked, { source: null })).toBe(false);
   });
 
   test("a pull request: outside text unless people with write access wrote it, from no fork", () => {

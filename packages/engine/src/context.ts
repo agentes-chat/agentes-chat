@@ -1479,9 +1479,11 @@ export async function buildRunContext(
   // reply is still theirs, so the conversation's session goes on; another agent's request; a routine), else nobody,
   // never a stand-in: its tools then act for no one either (`personBehindCall`).
   const place = isRightHand(agent) ? await seatPlace(db, run) : null;
-  // A webhook's run talks to nobody (`fedByWebhook`): it gets the nobody-behind block, not its creator's.
+  // A run outside text feeds talks to nobody (`routineFedFromOutside`): a webhook's calls, an email or an event get the
+  // nobody-behind block, not its creator's.
+  const brief = routineBriefOf(trigger.meta);
   const talksTo =
-    place && !routineBriefOf(trigger.meta)?.webhook ? (requester ?? (await rightHandPerson(db, agent, run))) : null;
+    place && !brief?.webhook && !brief?.inbound ? (requester ?? (await rightHandPerson(db, agent, run))) : null;
   const rightHand = place
     ? [
         await rightHandPrompt(

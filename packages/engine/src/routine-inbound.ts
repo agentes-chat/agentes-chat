@@ -41,12 +41,13 @@ export const ROUTINE_EVENT_TEXT: Record<RoutineEvent, "outside" | "team" | "hook
 };
 
 /** Whether outside text fed a routine's run (`RoutineBrief.inbound`). */
-export function inboundOfRun(event: Payload | null, hook: { source: unknown; trusted: boolean } | null): boolean {
+export function inboundOfRun(event: Payload | null, hook: { source: unknown } | null): boolean {
   const type = event?.type as RoutineEvent | undefined;
   const side = type && ROUTINE_EVENT_TEXT[type];
   if (!event || !side || side === "team") return false;
-  // A plain webhook is `webhook`; a hook the team marked as its own is no outside text.
-  if (side === "hook") return !!hook?.source && !hook.trusted && inboundSource(hook.source);
+  // A plain webhook is `webhook` (its `trusted` decides there); a connector's event is outside text unless its event is
+  // the team's own (`internal`), whatever `trusted` says: anyone can write the mail or chat that event carries.
+  if (side === "hook") return !!hook?.source && inboundSource(hook.source);
   if (typeof side === "function") return eventsOf(event).some(side);
   return true;
 }

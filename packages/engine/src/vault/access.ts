@@ -16,7 +16,7 @@
  * - Team: that person is in its audience, or nobody is behind the run and it is shared with everyone.
  */
 import { and, type Executor, eq, inArray, isNull, schema } from "@agenteschat/db";
-import { fedByInbound, fedByWebhook, runAuthorityById, UUID } from "../authority";
+import { routineFedFromOutside, runAuthorityById, UUID } from "../authority";
 import { ValidationError } from "../errors";
 import { can, getMembership } from "../organizations";
 import { routineCreatorOf } from "../requester";
@@ -120,7 +120,7 @@ export interface VaultRunPerson {
 export async function vaultPersonOfRun(db: Executor, run: VaultRun): Promise<VaultRunPerson> {
   const authority = await runAuthorityById(db, run.orgId, run.runId);
   const routineId = authority.kind === "person" ? null : (authority.brief?.routineId ?? null);
-  const outside = fedByWebhook(authority) || fedByInbound(authority);
+  const outside = routineFedFromOutside(authority);
   const candidate = authority.personId ?? (outside ? null : routineCreatorOf(authority));
   const mayAsk = toolPolicy(authority, { name: "request_secret", scope: "" }).action !== "refuse";
   const nobody = { personId: null, roleIds: [], manages: false, routineId, mayAsk };

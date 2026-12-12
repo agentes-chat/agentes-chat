@@ -4,8 +4,9 @@
 - Date: 2026-12-11
 - Builds on: ADR 0053 (who is behind a run, the run policy table), ADR 0173 (approvals levels), ADR 0181 (the caller
   statement, and its addendum of 2026-12-11), ADR 0252 (a run an outside person feeds reads nothing unasked)
-- Code: engine `authority.ts` (`fedByInbound`), `routine-brief.ts` (`inbound`),
-  `routine-inbound.ts` (`ROUTINE_EVENT_TEXT`, `inboundOfRun`), `tools/run-policy.ts` (`outsideFed`, `outsideRead`, `outsideOnce`, `outsideReadRefusal`), `tools/gateway.ts`, `approvals.ts`
+- Code: engine `authority.ts` (`fedByInbound`, `routineFedFromOutside`), `routine-brief.ts` (`inbound`),
+  `routine-inbound.ts` (`ROUTINE_EVENT_TEXT`, `inboundOfRun`), `routine-hooks.ts` (`setRoutineHookTrusted`), `right-hand.ts`,
+  `right-hand-seats.ts`, `context/rules.ts`, `tools/run-policy.ts` (`outsideFed`, `outsideRead`, `outsideOnce`, `outsideReadRefusal`), `tools/gateway.ts`, `approvals.ts`
   (`outsideRead` on the view, the level-change sweep), `connectors/catalog.ts` (`TEAM_DATA_CATEGORIES`,
   `keepsPeople`), `connectors/custom.ts` (`connectionKeepsPeople`), `connectors/mcp.ts` (`outsideFlags`,
   `scopesFed`), `connectors/connections.ts` (`setConnectionOpenToOutside`); web `ConnectorDialog.tsx` and
@@ -32,7 +33,9 @@ apps keep other people's records.
    with write access wrote it from no fork. Every routine event takes a side in `ROUTINE_EVENT_TEXT` (the type and a
    test force it for a new one); a connector event the team's own systems write opts out where it is defined
    (`internal`). Trusted webhooks, scheduled and manual routines, a deploy, an issue a person filed, and every run a
-   person started are not.
+   person started are not. Trust ("Vem de um sistema nosso", `routine_hooks.trusted`) is for a plain webhook only: a
+   connector's event is outside text whatever its hook says (`inboundOfRun`), switching a routine to a connector's
+   event turns its trust off, and the operator's switch refuses such a routine.
 2. **Apps that keep other people's records** (`people` on a tool): by catalog group, every group but `dev`, `docs`,
    `product` and `social` (`TEAM_DATA_CATEGORIES`); a catalog entry or preset says otherwise where its group is wrong
    (chat apps that hold direct messages are people's; a design tool or public search data is not). A server by address
@@ -70,9 +73,12 @@ apps keep other people's records.
 8. **The rest of an outside run.** An email's or an event's run (`fedByInbound`) is bound as a plain webhook's is
    (`outsideFed`): a write to any connected app and code on the computer (`runsCode`, the computer brain's turn locked
    to our tools by `turnLock`, the computer's own MCP servers withheld) only with a person's yes or as the routine's
-   own action; it answers for nobody, so the routine creator's personal connections and Vault items are out of reach
-   (`personOfRun`, `vaultPersonOfRun`). A mailbox stays usable as its grants say, since it is how such a run reads its
-   email, and each of its calls is held (point 3).
+   own action; a web search or fetch only with a person's yes, since a fetched address can carry out what the run
+   read; it answers for nobody (`routineFedFromOutside`), so the routine creator's personal connections and Vault
+   items are out of reach (`personOfRun`, `vaultPersonOfRun`), and so are their rules (`ruleReaderOf`) and
+   preferences, and on the right hand their seat on the computer (`runSeat`), their private rooms (`rightHandReader`)
+   and the prompt block written for them. A mailbox stays usable as its grants say, since it is how such a run reads
+   its email, and each of its calls is held (point 3).
 
 No workspace toggle and no new environment variable. Everything is in core, for self-hosters too.
 
@@ -84,10 +90,10 @@ No workspace toggle and no new environment variable. Everything is in core, for 
 - Inbound-email routines ask before reading the mailbox, even the email that started them, and before looking its
   sender up in a CRM, payments or a desk, until an admin opens that connection. The email's sender, subject and
   opening lines reach the run in its trigger without a read.
-- Email- and event-fed routines now ask before a write to a connected app or code on the computer, as a webhook-fed
-  routine does, unless it is the routine's own action on an app that keeps no one else's records; a computer-brain
-  agent's turn in such a run is held to our tools. Their creator's personal connections and Vault items are out of
-  reach.
+- Email- and event-fed routines now ask before a write to a connected app, code on the computer or a web search or
+  fetch, as a webhook-fed routine does, unless it is the routine's own action on an app that keeps no one else's
+  records; a computer-brain agent's turn in such a run is held to our tools. Their creator's personal connections,
+  Vault items, rules, preferences and, on the right hand, seat and private rooms are out of reach.
 - Existing automations that read such apps from an outside run get a card per read, and at "Nunca perguntar" those
   reads are refused until an admin opens the connection. Shipping needs the owner's sign-off, a changelog line and a
   notice to existing workspaces.
@@ -99,10 +105,10 @@ No workspace toggle and no new environment variable. Everything is in core, for 
 - An outbound check of the reply against what was read: a desk can keep its own (a reply refused when it names another
   conversation).
 - Built-in workspace reads (`search`, `read_channel`) in outside runs still reach other conversations of the
-  workspace. Next.
+  workspace, as they did before this decision. Next.
 - The agent's browser on a model-brain agent: it is an internal tool, not code (`runsCode`), so an outside run still
-  drives a signed-in browser at the agent's own level. Next: hold a browser's reads of signed-in apps in outside runs
-  the same way, or keep such runs off a signed-in browser.
+  drives a signed-in browser at the agent's own level, as it did before this decision. Next: hold a browser's reads of
+  signed-in apps in outside runs the same way, or keep such runs off a signed-in browser.
 - A widget's refresh returns before the run policy's outside checks (`widgetRunPolicy`); widgets are scheduled, so no
   outside text feeds them today.
 

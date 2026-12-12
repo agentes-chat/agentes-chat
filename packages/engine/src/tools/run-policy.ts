@@ -1,5 +1,12 @@
 import { and, type Executor, eq, schema } from "@agenteschat/db";
-import { fedByInbound, fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
+import {
+  fedByInbound,
+  fedByRoutine,
+  fedByWebhook,
+  fromApp,
+  type RunAuthority,
+  routineFedFromOutside,
+} from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
@@ -166,7 +173,8 @@ const ROUTINE_REACH = new Set(["post_message", "send_dm", "ask_agent", "tell_age
 
 /**
  * What a run an integration app's message started reads without asking (ADR 0252): the web holds nothing of ours. A
- * run a webhook's calls feed asks for these instead (`fedByWebhook`): a fetched address can carry out what it read.
+ * routine's run outside text feeds asks for these instead (`routineFedFromOutside`): a fetched address can carry out
+ * what it read.
  */
 const PUBLIC_READS = new Set(["web_search", "web_fetch", "image_search"]);
 
@@ -564,8 +572,9 @@ export function toolPolicy(
   // bounds, replies where it is, and asks a person before writing to a connected app.
   switch (what.kind) {
     case "read":
-      // Anyone holding a webhook's address writes what feeds the run: a page it opens could carry what it read out.
-      return fedByWebhook(authority) && PUBLIC_READS.has(tool.name) ? APPROVE : ALLOW;
+      // Anyone outside (a webhook's caller, an email's sender) writes what feeds the run: a page it opens could carry
+      // what it read out.
+      return routineFedFromOutside(authority) && PUBLIC_READS.has(tool.name) ? APPROVE : ALLOW;
     case "hand_off":
       return fed ? refuse(REFUSALS.handOffOnly) : ALLOW;
     case "elsewhere":

@@ -108,7 +108,8 @@ async function runOn(
 
 /**
  * A routine's own run as it fires: in the routine's room, which nobody reads, on a brief its creator wrote that
- * reports in `reportsTo`. `widget`: it redoes a dashboard widget instead.
+ * reports in `reportsTo`. `widget`: it redoes a dashboard widget instead. `fed`: outside text feeds it (a plain
+ * webhook's calls, or an email or a connector's event).
  */
 async function routineRun(
   lodiId: string,
@@ -116,7 +117,7 @@ async function routineRun(
   reportsTo: string,
   widget = false,
   toDrive = false,
-  webhook = false,
+  fed: false | "webhook" | "inbound" = false,
 ): Promise<ToolContext> {
   const routineId = crypto.randomUUID();
   const room = await openRoutineRoom(f.db, f.org.id, lodiId, routineId);
@@ -132,7 +133,7 @@ async function routineRun(
     dueAt: new Date().toISOString(),
     ...(widget ? { widget: { widgetId: crypto.randomUUID(), dashboardId: crypto.randomUUID() } } : {}),
     ...(toDrive ? { toDrive: true } : {}),
-    ...(webhook ? { webhook: true } : {}),
+    ...(fed ? { [fed]: true } : {}),
   };
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
@@ -238,9 +239,12 @@ test("which seat a run works in: a person's own for every run of theirs, the sha
   expect(await runSeat(await routineRun(lodi.id, bia.id, hers, true))).toBe(SHARED_SEAT);
   // Someone else behind a run there is not her.
   expect(await runSeat(await runOn(lodi.id, hers, { userId: f.owner.id }))).toBe(SHARED_SEAT);
-  // A routine's report in her DM is hers, unless a webhook's calls feed it: whoever holds its address wrote it.
-  const reported = async (webhook: boolean) => {
-    const fired = await routineRun(lodi.id, bia.id, hers, false, false, webhook);
+  // A routine's own run reporting to her DM is hers, unless outside text feeds it: an email's sender wrote it.
+  expect(await runSeat(await routineRun(lodi.id, bia.id, hers, false, false, "inbound"))).toBe(SHARED_SEAT);
+  // A routine's report in her DM is hers, unless outside text feeds it: whoever holds its address, or sent the email,
+  // wrote it.
+  const reported = async (fed: false | "webhook" | "inbound") => {
+    const fired = await routineRun(lodi.id, bia.id, hers, false, false, fed);
     const report = await insertMessage(f.db, {
       orgId: f.org.id,
       channelId: hers,
@@ -251,7 +255,8 @@ test("which seat a run works in: a person's own for every run of theirs, the sha
     return runSeat(await started(lodi.id, hers, report.id, report.id, false));
   };
   expect(await reported(false)).toBe(bia.id);
-  expect(await reported(true)).toBe(SHARED_SEAT);
+  expect(await reported("webhook")).toBe(SHARED_SEAT);
+  expect(await reported("inbound")).toBe(SHARED_SEAT);
   // Nor is an integration app's message there: someone outside wrote it and may read the reply.
   const appId = Bun.randomUUIDv7();
   const fromApp = await insertMessage(f.db, {
