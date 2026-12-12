@@ -15,9 +15,12 @@ import {
   niceStep,
   OTHER_MODELS,
   type OverviewDay,
+  type OverviewList,
+  type OverviewPart,
   outlookWords,
   overviewDays,
-  overviewModels,
+  overviewLists,
+  overviewMatches,
   partLine,
   totalLine,
   totalUnit,
@@ -30,6 +33,8 @@ import {
   CardHeader,
   ChartTip,
   type ChartTipAt,
+  Dialog,
+  DialogSearchList,
   Icon,
   lineAreaClip,
   Meter,
@@ -65,7 +70,7 @@ import "./usage-overview.css";
 /*
  * Configurações › IA e uso › Uso (ADR 0296): first whether the agents' AI lasts until it renews, the chart of its window
  * so far and at this pace; the other accounts in use; then how much was used in a period, by day and model, by model
- * and agent, and by kind of token. One choice, the period: everything else shows at once.
+ * and agent, and by kind of token. Both summaries and their full lists follow the same period.
  */
 
 const CHART_H = 220;
@@ -305,14 +310,12 @@ interface Series {
 function Used({ view }: { view: Overview }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const { org } = useOrg();
-  const dir = useDirectory(org.id);
   const dark = useDarkTheme();
   const [focus, setFocus] = useState<string | null>(null);
-  const models = useMemo(() => overviewModels(t, view.models), [t, view.models]);
+  const { models, agents } = useMemo(() => overviewLists(t, view), [t, view]);
   const series = useMemo<Series[]>(() => {
     const slices = chartSlices("sky", dark);
-    return models.map((m, i) => ({ key: m.key, name: m.name, tone: slices[i % slices.length] ?? "currentColor" }));
+    return models.rows.map((m, i) => ({ key: m.key, name: m.name, tone: slices[i % slices.length] ?? "currentColor" }));
   }, [models, dark]);
   const { days, average } = useMemo(
     () =>
@@ -348,68 +351,12 @@ function Used({ view }: { view: Overview }) {
         )}
       </div>
 
-      <div className="uso-lists">
-        <Card className="uso-list" aria-labelledby="uso-by-model">
-          <CardHeader id="uso-by-model" title={t("usageOverview.byModel")} />
-          <ul className="uso-parts" onPointerLeave={() => setFocus(null)}>
-            {models.map((m) => {
-              const tone = toneOf.get(m.key) ?? "";
-              const line = partLine(locale, m, view.tokens);
-              return (
-                <li
-                  key={m.key}
-                  data-dim={(focus !== null && focus !== m.key) || undefined}
-                  onPointerEnter={() => setFocus(m.key)}
-                >
-                  <span className="uso-parts__lead">
-                    <i style={{ background: tone }} />
-                    {m.provider && <ProviderLogo id={m.provider} size="xs" />}
-                  </span>
-                  <span className="uso-parts__name">{m.name}</span>
-                  <b className="tabular">{tokens(m.tokens)}</b>
-                  <span className="uso-parts__meter">
-                    <Meter
-                      value={m.tokens}
-                      max={view.tokens}
-                      label={`${m.name}: ${line}`}
-                      segments={[{ key: m.key, value: m.tokens, light: tone, deep: tone }]}
-                    />
-                  </span>
-                  <small className="tabular">{line}</small>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-        {view.agents.length > 0 && (
-          <Card className="uso-list" aria-labelledby="uso-by-agent">
-            <CardHeader id="uso-by-agent" title={t("usageOverview.byAgent")} />
-            <ul className="uso-parts">
-              {view.agents.map((a) => {
-                const [light, deep] = agentGradient(colorOf(dir.agentById.get(a.agentId)));
-                const line = partLine(locale, a, view.tokens);
-                return (
-                  <li key={a.agentId}>
-                    <span className="uso-parts__lead">
-                      <AgentAvatar agentId={a.agentId} size="xs" name={a.name} />
-                    </span>
-                    <span className="uso-parts__name">{a.name}</span>
-                    <b className="tabular">{tokens(a.tokens)}</b>
-                    <span className="uso-parts__meter">
-                      <Meter
-                        value={a.tokens}
-                        max={view.tokens}
-                        label={`${a.name}: ${line}`}
-                        segments={[{ key: a.agentId, value: a.tokens, light, deep }]}
-                      />
-                    </span>
-                    <small className="tabular">{line}</small>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-        )}
+      <div
+        className="uso-lists"
+        style={{ "--uso-rows": Math.max(models.rows.length, agents.rows.length) } as CSSProperties}
+      >
+        <Breakdown list={models} view={view} tones={toneOf} focus={focus} onFocus={setFocus} />
+        {agents.rows.length > 0 && <Breakdown list={agents} view={view} />}
       </div>
 
       <dl className="uso-kinds" aria-label={t("usageOverview.kinds.label")}>
@@ -439,6 +386,136 @@ function Used({ view }: { view: Overview }) {
         </div>
       </dl>
     </>
+  );
+}
+
+/** A summary below the chart, with the same rows in the full, scrollable breakdown. */
+function Breakdown({
+  list,
+  view,
+  tones,
+  focus,
+  onFocus,
+}: {
+  list: OverviewList;
+  view: Overview;
+  tones?: Map<string, string>;
+  focus?: string | null;
+  onFocus?: (key: string | null) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const { rows, searchable } = overviewMatches(list, query);
+  const id = `uso-by-${list.kind}`;
+  const more = list.all.length > list.rows.length;
+  return (
+    <Card className="uso-list" aria-labelledby={id}>
+      <CardHeader
+        id={id}
+        title={list.title}
+        action={
+          more && (
+            <Button
+              variant="link"
+              aria-haspopup="dialog"
+              aria-label={`${t("channel.long.more")} · ${list.title}`}
+              onClick={() => {
+                setQuery("");
+                setOpen(true);
+              }}
+            >
+              {t("channel.long.more")}
+            </Button>
+          )
+        }
+      />
+      <PartRows rows={list.rows} total={view.tokens} tones={tones} focus={focus} onFocus={onFocus} />
+      {more && (
+        <Dialog
+          open={open}
+          onOpenChange={setOpen}
+          title={list.title}
+          subtitle={`${formatTokensShort(t, i18n.language, view.tokens)} ${totalUnit(t, i18n.language, view)}`}
+          className={searchable ? "uso-searchable" : undefined}
+        >
+          <DialogSearchList
+            search={searchable}
+            query={query}
+            onQueryChange={setQuery}
+            searchLabel={list.search}
+            searchPlaceholder={list.search}
+            listLabel={list.title}
+            focusableList
+            isEmpty={rows.length === 0}
+            emptyText={t("filters.noResults")}
+          >
+            <PartRows rows={rows} total={view.tokens} tones={tones} />
+          </DialogSearchList>
+        </Dialog>
+      )}
+    </Card>
+  );
+}
+
+/** Only the legend highlights the matching series on the chart. */
+function PartRows({
+  rows,
+  total,
+  tones,
+  focus,
+  onFocus,
+}: {
+  rows: OverviewPart[];
+  total: number;
+  tones?: Map<string, string>;
+  focus?: string | null;
+  onFocus?: (key: string | null) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  return (
+    <ul className="uso-parts" onPointerLeave={onFocus && (() => onFocus(null))}>
+      {rows.map((part) => {
+        const model = "key" in part;
+        const key = model ? part.key : part.agentId;
+        const tone = tones?.get(key) ?? tones?.get(OTHER_MODELS) ?? "currentColor";
+        const [light, deep] = model ? [tone, tone] : agentGradient(colorOf(dir.agentById.get(key)));
+        const line = partLine(i18n.language, part, total);
+        return (
+          <li
+            key={key}
+            data-dim={(focus != null && focus !== key) || undefined}
+            onPointerEnter={onFocus && (() => onFocus(key))}
+          >
+            <span className="uso-parts__lead">
+              {model ? (
+                <>
+                  <i style={{ background: tone }} />
+                  {part.provider && <ProviderLogo id={part.provider} size="xs" />}
+                </>
+              ) : (
+                <AgentAvatar agentId={key} size="xs" name={part.name} />
+              )}
+            </span>
+            <span className="uso-parts__head">
+              <span className="uso-parts__name">{part.name}</span>
+              <b className="tabular">{formatTokensShort(t, i18n.language, part.tokens)}</b>
+            </span>
+            <span className="uso-parts__meter">
+              <Meter
+                value={part.tokens}
+                max={total}
+                label={`${part.name}: ${line}`}
+                segments={[{ key, value: part.tokens, light, deep }]}
+              />
+            </span>
+            <small className="tabular">{line}</small>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
