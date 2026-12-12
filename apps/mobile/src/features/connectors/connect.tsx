@@ -104,6 +104,8 @@ type FormExtra = { needs?: NeedsKey | undefined; problem?: string | undefined; a
 export function connectFormParams(target: ConnectTarget, extra: FormExtra = {}): Record<string, string | undefined> {
   return {
     def: target.def?.id,
+    initialAgentIds: target.initialAgentIds?.join(","),
+    mcpUrl: target.mcpUrl,
     id: target.item?.id,
     mode: target.mode,
     account: target.account ? "1" : undefined,
@@ -126,6 +128,8 @@ export type ConnectEnd =
 
 /** Where a connect lands: a new sign-in for `item` that came back as another connection replaces its screen. */
 interface Landing {
+  /** A package defines its own routines. The Lodi card shows progress as each app connects. */
+  fromPackage?: boolean;
   item?: ConnectedItem | undefined;
   /** The screen to follow it to; the connection's own screen replaces itself by default. */
   onMoved?: ((id: string) => void) | undefined;
@@ -201,7 +205,7 @@ export function useAnnounceConnected() {
       catalog.data?.connectors ?? [],
     ).find((i) => i.id === id);
     if (outcome === "connected") {
-      const routine = now ? await startRoutine(now) : null;
+      const routine = now && !landing.fromPackage ? await startRoutine(now) : null;
       toast({
         title: t("mobile.connectors.connectedTitle", { name: now ? itemName(t, now) : "" }),
         ...(now ? { subtitle: connectedDetail(t, now, routine) } : {}),
@@ -320,6 +324,7 @@ export function useConnectActions() {
       apiKey?: string | undefined;
       connectionId?: string | undefined;
       headers?: RequestHeader[] | undefined;
+      initialAgentIds?: string[] | undefined;
       own: boolean;
     },
     landing: Landing = {},
@@ -332,6 +337,7 @@ export function useConnectActions() {
         ...(input.label ? { label: input.label } : {}),
         ...(input.connectionId ? { connectionId: input.connectionId } : {}),
         ...(input.headers ? { headers: input.headers } : {}),
+        ...(input.initialAgentIds ? { initialAgentIds: input.initialAgentIds } : {}),
         ...(input.own ? { personal: true } : {}),
       });
       if (res.status === "oauth") return await signInWith(res.authorizeUrl, input.name, landing);

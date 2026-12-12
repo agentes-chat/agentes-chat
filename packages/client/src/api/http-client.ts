@@ -1,3 +1,4 @@
+import type { PackageCard, PackageDetails } from "@agenteschat/tokens/agent-package";
 import { createCodeApi } from "../code/api";
 import { createDashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -134,6 +135,8 @@ import type {
   DirectMessage,
   DmRead,
   DriveFolder,
+  DriveLink,
+  DriveLinkInspection,
   EmailChange,
   EndpointCheck,
   EndpointModel,
@@ -412,6 +415,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       decide: (orgId, messageId, decision, knows) =>
         request<{ card: WorkspaceActionCard }>(`${org(orgId)}/action-cards/${enc(messageId)}/${decision}`, {
           json: knows ? { knows } : {},
+        }),
+    },
+    agentPackages: {
+      review: (orgId, messageId) => request<PackageDetails>(`${org(orgId)}/agent-packages/${enc(messageId)}`),
+      decide: (orgId, messageId, decision, digest) =>
+        request<{ channelId: string; card: PackageCard }>(`${org(orgId)}/agent-packages/${enc(messageId)}`, {
+          json: { decision, digest },
         }),
     },
     agentForYou: {
@@ -1963,6 +1973,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<Artifact>(`${org(orgId)}/artifacts/${enc(id)}`, { method: "PATCH", json: { title } }),
       move: (orgId, ids, folderId) =>
         request<{ moved: number }>(`${org(orgId)}/artifacts/move`, { json: { ids, folderId } }),
+      inspectLink: (orgId, target) =>
+        request<DriveLinkInspection>(`${org(orgId)}/drive/public-link`, { query: target }),
+      publishLink: (orgId, input) => request<DriveLink>(`${org(orgId)}/drive/public-link`, { json: input }),
+      changeLink: (orgId, id, minutes) =>
+        request<DriveLink>(`${org(orgId)}/drive/public-link/${enc(id)}`, { method: "PATCH", json: { minutes } }),
+      revokeLink: (orgId, id) =>
+        request<{ revoked: boolean }>(`${org(orgId)}/drive/public-link/${enc(id)}`, { method: "DELETE" }),
       folders: async (orgId) => (await request<{ folders: DriveFolder[] }>(`${org(orgId)}/drive-folders`)).folders,
       createFolder: (orgId, input) => request<DriveFolder>(`${org(orgId)}/drive-folders`, { json: input }),
       updateFolder: (orgId, id, patch) =>

@@ -107,6 +107,7 @@ import {
   registerNativeRoutes,
 } from "./routes/desktop";
 import { deviceAppRoutes, registerConnectLinkInfo, registerConnectScripts } from "./routes/devices";
+import { driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
 import { registerFonts } from "./routes/fonts";
 import { registerGitProxy } from "./routes/git";
 import { githubAppRoutes, registerGitHubAppWebhook } from "./routes/github-app";
@@ -280,6 +281,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", referralRoutes(deps));
     api.route("/app", supportChatRoutes(deps));
     api.route("/app", artifactRoutes(deps));
+    api.route("/app", driveLinkRoutes(deps));
     api.route("/app", thumbRoutes(deps));
     api.route("/app", liveRoutes(deps));
     // Pictures on canvases (ADR 0197): the image models, requests and Try again.
@@ -472,6 +474,7 @@ export function createApp(options: AppOptions) {
   }
   app.route("/api", api);
   if (options.services) {
+    registerDriveShortLinks(app, { log, ...options.services }, options.webDir);
     registerConnectScripts(app, { log, ...options.services });
     registerAppLinks(app, options.services.config);
     registerAppsRoot(app, { log, ...options.services }, { version, fetchDocument: options.appsFetchDocument });

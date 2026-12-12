@@ -11960,6 +11960,9 @@
   "agentActions.copyWebhook": {
     "value": "Copy webhook address"
   },
+  "agentActions.issueFields.column": {
+    "value": "the column"
+  },
   "agentActions.issueFields.title": {
     "value": "the title"
   },
@@ -38652,6 +38655,15 @@
   "toolNames.label.issue_read": {
     "value": "Read issue"
   },
+  "toolNames.label.list_wiki_pages": {
+    "value": "List wiki pages"
+  },
+  "toolNames.label.list_issue_columns": {
+    "value": "List board columns"
+  },
+  "toolNames.label.request_public_link": {
+    "value": "Request a public link"
+  },
   "toolNames.label.list_issues": {
     "value": "List issues"
   },
@@ -53074,6 +53086,24 @@
   "builtinTools.generate_video.description": {
     "value": "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget."
   },
+  "builtinTools.list_wiki_pages.label": {
+    "value": "List wiki pages"
+  },
+  "builtinTools.list_wiki_pages.description": {
+    "value": "Lists accessible wiki pages by folder."
+  },
+  "builtinTools.list_issue_columns.label": {
+    "value": "List board columns"
+  },
+  "builtinTools.list_issue_columns.description": {
+    "value": "Shows each column, its order and its stage."
+  },
+  "builtinTools.request_public_link.label": {
+    "value": "Request a public link"
+  },
+  "builtinTools.request_public_link.description": {
+    "value": "Asks you to confirm a temporary public link for a Drive file, a folder or the shared Drive."
+  },
   "builtinTools.list_issues.label": {
     "value": "View tasks"
   },
@@ -57944,6 +57974,183 @@
   },
   "whoSees.rolesToo": {
     "value": "The roles already on this page keep seeing it."
+  },
+  "agentPackage.apps": {
+    "value": "MCP connections"
+  },
+  "agentPackage.later": {
+    "value": "After installation, you choose which apps to connect."
+  },
+  "agentPackage.guide": {
+    "value": "Choose an app and sign in. If it asks for a key, enter it in the connection form. Never send it in chat."
+  },
+  "agentPackage.grant": {
+    "value": "This personal account gives {{agents}} read and write access. Sensitive actions still need approval."
+  },
+  "agentPackage.access": {
+    "value": "Review access"
+  },
+  "agentPackage.complete": {
+    "value": "All connected. Choose an app to review access."
+  },
+  "agentPackage.progress": {
+    "value": "{{ready}} of {{total}}"
+  },
+  "agentPackage.showApps": {
+    "value": "Show all {{total}} apps"
+  },
+  "agentPackage.fewer": {
+    "value": "Show fewer"
+  },
+  "agentPackage.unavailable": {
+    "value": "Unavailable"
+  },
+  "agentPackage.title": {
+    "value": "Agent package"
+  },
+  "agentPackage.install": {
+    "value": "Install package"
+  },
+  "agentPackage.review": {
+    "value": "Review contents"
+  },
+  "agentPackage.decline": {
+    "value": "Dismiss"
+  },
+  "agentPackage.installed": {
+    "value": "{{name}} installed"
+  },
+  "agentPackage.declined": {
+    "value": "Package dismissed. Nothing was installed."
+  },
+  "agentPackage.onlySender": {
+    "value": "Only the sender can decide."
+  },
+  "agentPackage.trust": {
+    "value": "Only install packages you trust. Agents start without connected apps or computer access."
+  },
+  "agentPackage.scheduled": {
+    "value": "Routines start on schedule with the agent’s permissions and report in a direct message."
+  },
+  "agentPackage.scripts": {
+    "value": "Scripts included · {{total}}. Installation does not run them."
+  },
+  "agentPackage.columns": {
+    "value": "Columns"
+  },
+  "agentPackage.daily": {
+    "value": "Every day"
+  },
+  "agentPackage.invalid": {
+    "value": "This package can’t be installed"
+  },
+  "agentPackage.manifest": {
+    "value": "Check manifest.json at the root of the package. Use version 1 and at least one agent."
+  },
+  "agentPackage.archive": {
+    "value": "Send a valid ZIP file with the .agentes extension."
+  },
+  "agentPackage.files": {
+    "value": "Check the file paths and the contents of each skill and wiki page."
+  },
+  "agentPackage.reference": {
+    "value": "Check for duplicate names and references to missing agents, columns or skills."
+  },
+  "agentPackage.limit": {
+    "value": "The package exceeds a file count or size limit. Split it into smaller packages."
+  },
+  "agentPackage.multiple": {
+    "value": "Send one .agentes package per message."
+  },
+  "agentPackage.conflict": {
+    "value": "The name “{{name}}” is already in use. Nothing was installed."
+  },
+  "agentPackage.changed": {
+    "value": "The package changed. Send it to Lodi again."
+  },
+  "agentPackage.closed": {
+    "value": "This package was already confirmed or dismissed."
+  },
+  "publicLink.title": {
+    "value": "Temporary public link"
+  },
+  "publicLink.copy": {
+    "value": "Copy public link"
+  },
+  "publicLink.workspace": {
+    "value": "Copy internal link"
+  },
+  "publicLink.create": {
+    "value": "Create public link"
+  },
+  "publicLink.change": {
+    "value": "Update duration"
+  },
+  "publicLink.changed": {
+    "value": "Link duration updated"
+  },
+  "publicLink.revoke": {
+    "value": "Revoke link"
+  },
+  "publicLink.revoked": {
+    "value": "Link revoked"
+  },
+  "publicLink.created": {
+    "value": "Public link created"
+  },
+  "publicLink.expiry": {
+    "value": "Expires {{when}}"
+  },
+  "publicLink.duration": {
+    "value": "Time from now"
+  },
+  "publicLink.hour": {
+    "value": "1 hour"
+  },
+  "publicLink.day": {
+    "value": "24 hours"
+  },
+  "publicLink.week": {
+    "value": "7 days"
+  },
+  "publicLink.file": {
+    "value": "Anyone with the link can view and download this version without signing in."
+  },
+  "publicLink.files": {
+    "value": "Anyone with this link can view and download the saved versions without signing in. Private files, conversations and future uploads stay out."
+  },
+  "publicLink.countLabel": {
+    "value": "Files to share · {{total}}"
+  },
+  "publicLink.empty": {
+    "value": "There are no workspace-wide files here to share."
+  },
+  "publicLink.loading": {
+    "value": "Checking the link"
+  },
+  "publicLink.failed": {
+    "value": "Couldn’t check this link. Try again."
+  },
+  "publicLink.review": {
+    "value": "The selection changed. Review the files before creating a new link."
+  },
+  "publicLink.shared": {
+    "value": "Shared Drive"
+  },
+  "publicLink.unavailable": {
+    "value": "This link is unavailable"
+  },
+  "publicLink.unavailableText": {
+    "value": "It may have expired or been revoked. Ask for a new link."
+  },
+  "publicLink.noPreview": {
+    "value": "Download the file to open it on your device."
+  },
+  "publicLink.permission": {
+    "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}"
+  },
+  "publicLink.replace": {
+    "value": "This replaces the current link."
   },
   "share.button": {
     "value": "Share"

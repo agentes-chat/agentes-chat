@@ -262,7 +262,7 @@ export function cardOffers(
 }
 
 /** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
-const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback"]);
+const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback", "request_public_link"]);
 export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
   tool.connectionId ? gitVerbOf(tool) === "request_branch_push" : ASKING_TOOLS.has(tool.name);
 
@@ -1949,7 +1949,8 @@ export function createToolGateway(deps: {
             )
           : null;
         if (asked && !asked.ok) return finish({ content: asked.message, isError: true }, "refused");
-        const described = tool.describe?.(call.input) ?? { title: `${tool.name}`, detail: canonicalJson(call.input) };
+        const params = asked?.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
+        const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
         // A card that can't name what it takes still asks: the detail is only words.
         const detail = tool.cardDetail
           ? await tool.cardDetail(call.input, ctx).catch(() => described.detail ?? "")
@@ -1968,8 +1969,8 @@ export function createToolGateway(deps: {
             tool: tool.name,
             scope: tool.scope,
             connectionId,
-            params: call.input,
-            actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params: call.input }),
+            params,
+            actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params }),
             title: cutMarked(onCard(described.title), 300),
             detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             why,

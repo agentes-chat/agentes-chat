@@ -30,7 +30,10 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     dedupe: ["yjs", "lib0", "y-protocols", "prosemirror-model", "prosemirror-state", "prosemirror-view"],
   },
-  server: { port: 5173, proxy: { "/api": { target: "http://localhost:3000", ws: true } } },
+  server: {
+    port: 5173,
+    proxy: { "/s/": "http://localhost:3000", "/api": { target: "http://localhost:3000", ws: true } },
+  },
   // `screen.html`: the agent's screen for the phone app (ADR 0098), a small page of its own, not the web app.
   // `terminal.html`: a code session's terminal for the phone app (ADR 0215), the same way.
   build: {
@@ -39,6 +42,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        publicDrive: fileURLToPath(new URL("./public-drive.html", import.meta.url)),
         screen: fileURLToPath(new URL("./screen.html", import.meta.url)),
         terminal: fileURLToPath(new URL("./terminal.html", import.meta.url)),
       },

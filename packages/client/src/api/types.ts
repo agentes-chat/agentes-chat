@@ -1,3 +1,6 @@
+export type { PackageCard, PackageDetails, PackageMcp } from "@agenteschat/tokens/agent-package";
+
+import type { PackageCard } from "@agenteschat/tokens/agent-package";
 /** Types of the private web-app API (`/api/app/*`, apps/server/src/routes/app). */
 
 import type { CanvasPreview, DocumentPreview, SheetPreview, SlidesPreview } from "@agenteschat/live";
@@ -2374,7 +2377,7 @@ export type ChannelEvent =
       channelId: string;
       threadId: string | null;
       messageId: string;
-      card: WorkspaceActionCard;
+      card: WorkspaceActionCard | PackageCard;
     }
   /** The right hand looked at a card for someone (ADR 0139): its `meta.actionCard.delegate` now. */
   | {
@@ -4761,6 +4764,20 @@ export interface RecentPlace {
   } | null;
   /** Someone wrote there after my last action. */
   unread: boolean;
+}
+
+/** A bearer link is returned only to someone who can change sharing. */
+export interface DriveLink {
+  id: string;
+  url: string;
+  expiresAt: string;
+}
+export type DriveLinkTarget = { artifactId?: string; folderId?: string };
+export interface DriveLinkInspection {
+  title: string;
+  count: number;
+  snapshot: string;
+  link: DriveLink | null;
 }
 
 /** A Drive folder: every one in the workspace sees it; a file in it keeps its own visibility. */

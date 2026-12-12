@@ -1,6 +1,7 @@
 import type { TrackerSend } from "@agenteschat/analytics";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
+import type { PackageCard, PackageDetails } from "@agenteschat/tokens/agent-package";
 import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -179,6 +180,9 @@ import type {
   DmRead,
   DmTarget,
   DriveFolder,
+  DriveLink,
+  DriveLinkInspection,
+  DriveLinkTarget,
   EmailChange,
   EndpointCheck,
   EndpointModel,
@@ -1181,7 +1185,7 @@ export interface ApiClient {
     /** What this workspace brought from other apps, by source package (admins). */
     sources(orgId: string): Promise<ImportedSource[]>;
     /**
-     * One of an imported agent's files into its folder in the Drive (multipart, ≤ 50 MB). A name already in the
+     * One of an imported agent's files into its folder in the Drive (multipart, ≤ 256 MB). A name already in the
      * folder is never overwritten (`exists`); a credential store is refused (`import.secret_file`).
      */
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
@@ -1842,6 +1846,7 @@ export interface ApiClient {
         headers?: RequestHeader[];
         /** The person's own connection, which any member adds. */
         personal?: boolean;
+        initialAgentIds?: string[];
       },
     ): Promise<CustomConnectStart>;
     /** Lists the server's tools again; new ones come in at the classifier's level. */
@@ -2345,14 +2350,14 @@ export interface ApiClient {
       orgId: string,
       input: { title: string; channelId?: string | null; folderId?: string | null; content: ArtifactContent },
     ): Promise<ArtifactDetail>;
-    /** Uploads a file as is (multipart, ≤ 50 MB) to the Drive or to a channel; `upload` reports the share sent. */
+    /** Uploads a file as is (multipart, ≤ 256 MB) to the Drive or to a channel; `upload` reports the share sent. */
     upload(
       orgId: string,
       file: File,
       options?: { title?: string; channelId?: string | null; threadId?: string | null; folderId?: string | null },
       upload?: UploadOptions,
     ): Promise<ArtifactDetail>;
-    /** A new version of an uploaded file (multipart, ≤ 50 MB). */
+    /** A new version of an uploaded file (multipart, ≤ 256 MB). */
     uploadVersion(orgId: string, id: string, file: File, options?: { note?: string }): Promise<ArtifactDetail>;
     /** The bytes of a file version (inline previews of images and PDFs). */
     fileBlob(orgId: string, id: string, version?: number): Promise<Blob>;
@@ -2374,6 +2379,10 @@ export interface ApiClient {
     /** Puts Drive files in a folder (null: the top level). Who sees them doesn't change. */
     move(orgId: string, ids: string[], folderId: string | null): Promise<{ moved: number }>;
     /** Every Drive folder of the workspace. */
+    inspectLink(orgId: string, target: DriveLinkTarget): Promise<DriveLinkInspection>;
+    publishLink(orgId: string, input: DriveLinkTarget & { snapshot: string; minutes: number }): Promise<DriveLink>;
+    changeLink(orgId: string, id: string, minutes: number): Promise<DriveLink>;
+    revokeLink(orgId: string, id: string): Promise<{ revoked: boolean }>;
     folders(orgId: string): Promise<DriveFolder[]>;
     createFolder(orgId: string, input: { name: string; parentId?: string | null }): Promise<DriveFolder>;
     /** Rename, or move (`parentId`, null: the top level); 400 `drive.folder_into_itself`. */
@@ -2492,6 +2501,15 @@ export interface ApiClient {
       /** The card's action id, when this build words it. */
       knows?: string,
     ): Promise<{ card: WorkspaceActionCard }>;
+  };
+  agentPackages?: {
+    review(orgId: string, messageId: string): Promise<PackageDetails>;
+    decide(
+      orgId: string,
+      messageId: string,
+      decision: "install" | "decline",
+      digest: string,
+    ): Promise<{ channelId: string; card: PackageCard }>;
   };
   /** "O que fez por você": what an agent did that involves the viewer (agent profile). */
   agentForYou?: {

@@ -20,6 +20,8 @@ const meta = {
         "components/artifacts/ArtifactCard.tsx",
         "components/drive/DriveFolders.tsx",
         "components/drive/DriveItems.tsx",
+        "components/artifacts/PublicLink.tsx",
+        "components/artifacts/ShareDialog.tsx",
       ],
     },
   },
@@ -259,5 +261,32 @@ export const FileCardMenu: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
   play: async () => {
     await openMenu(/^More actions: /);
+  },
+});
+
+const showSharing = async () => {
+  await press("Share");
+  return within(await dialogOpen("Share Drive"));
+};
+
+export const ShareDrive: StoryObj = screen(drive, {
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("button", { name: "Create public link" });
+  },
+});
+
+export const ActivePublicLink: StoryObj = screen(drive, {
+  prepare: async (api) => {
+    api.artifacts.inspectLink = async () => ({
+      title: "Drive",
+      count: 3,
+      snapshot: "reviewed",
+      link: { id: "drive", url: "https://example.com/s/JDPd72S0FEKc24oiE9Rf4w", expiresAt: "2027-04-05T15:00:00.000Z" },
+    });
+  },
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("button", { name: "Revoke link" });
   },
 });

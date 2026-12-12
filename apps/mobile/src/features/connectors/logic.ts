@@ -218,6 +218,9 @@ export function connectHow(def: ConnectorDef): ConnectHow {
  */
 export interface ConnectTarget {
   def: ConnectorDef | null;
+  /** A personal MCP from an installed package. The server also checks org and ownership at sign-in. */
+  initialAgentIds?: string[] | undefined;
+  mcpUrl?: string | undefined;
   item?: ConnectedItem | undefined;
   mode?: "add" | "reconnect" | undefined;
   account?: boolean | undefined;

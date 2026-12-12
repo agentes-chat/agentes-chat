@@ -701,7 +701,7 @@ describe("tools through Composio", () => {
     );
     expect(asked).toEqual([["https://files.example/big", ARTIFACT_LIMITS.fileBytes]]);
     expect(JSON.parse(kept)).toEqual({
-      file: { file: "backup.zip", error: "The file is over 50 MB, too large to keep." },
+      file: { file: "backup.zip", error: "The file is over 256 MB, too large to keep." },
     });
   });
 

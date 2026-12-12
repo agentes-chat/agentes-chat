@@ -187,8 +187,8 @@ const Content = z
   ])
   .openapi("ArtifactContent");
 
-/** A file upload (multipart): at most 50 MB. */
-const fileField = z.any().openapi({ type: "string", format: "binary", description: "The file (≤ 50 MB)." });
+/** A file upload (multipart): at most 256 MB. */
+const fileField = z.any().openapi({ type: "string", format: "binary", description: "The file (≤ 256 MB)." });
 const multipart = <T extends z.ZodType>(schema: T) => ({
   required: true,
   content: { "multipart/form-data": { schema } },
@@ -602,7 +602,7 @@ export function artifactRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/artifacts/files",
       tags,
       security,
-      summary: "Upload a file as is (any type, ≤ 50 MB) to the Drive, or to a channel you belong to",
+      summary: "Upload a file as is (any type, ≤ 256 MB) to the Drive, or to a channel you belong to",
       request: {
         params: OrgParams,
         body: multipart(
@@ -639,7 +639,7 @@ export function artifactRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/artifacts/{artifactId}/files",
       tags,
       security,
-      summary: "Upload a new version of a file (≤ 50 MB)",
+      summary: "Upload a new version of a file (≤ 256 MB)",
       request: {
         params: ArtifactParams,
         body: multipart(z.object({ file: fileField, note: z.string().max(500).optional() })),

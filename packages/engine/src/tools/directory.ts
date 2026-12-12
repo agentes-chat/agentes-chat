@@ -381,7 +381,7 @@ export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"
  */
 export const CORE_GROUPS: ReadonlySet<string> = new Set(["", "context", "memory", "skills"]);
 /** `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address. */
-const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki", "vault_list"]);
+const CORE_TOOLS: ReadonlySet<string> = new Set(["list_wiki_pages", "read_wiki_page", "search_wiki", "vault_list"]);
 
 /**
  * Tools of the core groups that few runs use (token-trim B3): a group of their own, loaded on demand like any other.

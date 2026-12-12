@@ -123,7 +123,7 @@ describe("the Drive is a tab (ADR 0035, addendum of 2026-11-29)", () => {
     const screen = read("src/features/drive/DriveScreen.tsx");
     expect(screen).toMatch(/if \(folderId\)\s*return \(\s*<PushedLargeTitle/);
     expect(screen).toMatch(
-      /<LargeTitleScreen\s+title=\{t\("mobile\.drive\.title"\)\}\s+left=\{header\.left\}\s+actions=\{add && !FAB_HERE \? \[add\] : header\.actions\}\s+pull=\{pull\}/,
+      /<LargeTitleScreen\s+title=\{t\("mobile\.drive\.title"\)\}\s+left=\{header\.left\}\s+actions=\{add && !FAB_HERE \? \[\.\.\.share, add\] : \[\.\.\.share, \.\.\.\(header\.actions \?\? \[\]\)\]\}\s+pull=\{pull\}/,
     );
     // Android's top level creates from its FAB (the Drive's own choices, else the tabs' "Novo"), the bar has no "+".
     expect(screen).toContain('<Fab icon="plus" label={add.label} disabled={add.disabled} onPress={add.onPress} />');

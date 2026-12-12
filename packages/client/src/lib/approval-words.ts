@@ -472,6 +472,9 @@ function readValues(
     : null;
   // An email is said by its sentence and its letter; its fields aren't values.
   if (approval.email) return { values: [], whole: true };
+  // The public link's reviewed name, count, duration and replacement warning sit on the card.
+  // Only the technical disclosure needs the internal ids and the digest.
+  if (approval.tool === "request_public_link") return { values: [], whole: false };
   const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
@@ -725,7 +728,11 @@ export function approvalDecidingKeys(a: Pick<Approval, "tool" | "params">): stri
  * The line saying the person whose request it is decides it too, as an approver by role (ADR 0126): while it waits
  * and once they decided it. Null for any other approval.
  */
-export function requesterDecidesLine(t: TFunction, a: Pick<Approval, "approvers" | "status" | "decidedByUserId">) {
+export function requesterDecidesLine(
+  t: TFunction,
+  a: Pick<Approval, "approvers" | "status" | "decidedByUserId"> & Partial<Pick<Approval, "tool">>,
+) {
+  if (a.tool === "request_public_link") return null;
   const asked = a.approvers;
   if (!asked?.requesterDecides || !asked.requestedByUserId) return null;
   if (a.status !== "pending" && a.decidedByUserId !== asked.requestedByUserId) return null;

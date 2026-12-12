@@ -222,7 +222,7 @@ export async function storageUsage(
  * workspace's own bucket. `daily: false` for files that come back rather than arrive (out of the trash, or copied
  * back from the workspace's own bucket): they keep the day they were first written, so the day never counts them.
  * ponytail: the sums are read without a lock, so uploads at the same moment can pass the line together by at most
- * their own sizes (each at most 50 MB); a lock would serialize every upload of a workspace.
+ * their own sizes (each at most 256 MB); a lock would serialize every upload of a workspace.
  */
 export async function assertStorageRoom(db: Executor, orgId: string, incoming: number, { daily = true } = {}) {
   const { storageBytes, uploadBytesPerDay } = await getOrgLimits(db, orgId);
