@@ -3870,9 +3870,15 @@ export const en = {
     },
     profile: {
       how: "How it works",
-      permissions: "Acts with your permissions",
-      private: "Keeps what is yours in your DM",
-      channels: "Replies in channels when called",
+      /** One right hand, each person's own conversation with it: one short line each. */
+      permissions: "Acts as you, never more",
+      /** Behind the ⓘ of `permissions`. */
+      apps: "Except apps an admin gave it: those work for everyone.",
+      private: "Your chat and memory stay yours",
+      thinks: "Thinks with your AI, or the workspace's",
+      channels: "In channels, acts for whoever asked",
+      /** Under the lines on its page: what the "For the whole workspace" group sets. */
+      shared: "Its name, instructions and tools are the same for everyone.",
       model: "Model",
       message: "Message",
       configure: "Configure",
@@ -4596,8 +4602,7 @@ export const en = {
       plan_unattended:
         "{{name}} didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       runner_outdated: "{{name}} can't answer now: the program on the plan's computer needs an update.",
-      plan_tools:
-        "{{name}} stopped before answering: the plan's AI on that computer didn't stay within agentes.chat's tools.",
+      plan_tools: "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat.",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work.",
@@ -8262,6 +8267,8 @@ export const en = {
         credential_wrong_provider: "The model is from {{modelProvider}}, but the key is from {{keyProvider}}.",
         model_unlisted: "OpenRouter no longer offers {{model}}. Pick another model in the agent's settings.",
         no_ai: "The agent had no AI available.",
+        /** `no_ai` because a guard stopped the plan's AI (`plan_tools`): it had one. */
+        no_ai_plan_tools: "The plan's AI tried to use a tool outside agentes.chat.",
         person_limit: "The person who asked reached their usage limit for this month.",
         org_paused: "The workspace's agents are paused.",
         org_suspended: "The workspace is unavailable.",
@@ -21111,7 +21118,7 @@ export const en = {
       notifications: "What reaches you as an alert here. The inbox keeps everything.",
       download: "The same workspace on your computer and your phone, with your account.",
       general: "Name, time zone and what every agent knows about the workspace.",
-      right_hand: "The assistant that builds the team with each person, in their DM.",
+      right_hand: "Each person's own assistant.",
       members: "Who is in the workspace.",
       invites: "Who can come in and what they get.",
       roles: "Each role adds permissions, channels and agents.",
@@ -22191,6 +22198,16 @@ export const en = {
       /** `why`: one of the reasons above, or why its work failed; `name`: the agent that asked. */
       again: "{{why}} To try again, talk to {{name}}.",
     },
+    /**
+     * The team's right hand asked by another agent: one quiet line, whom it worked for and whose AI it took, the two
+     * parts joined by " · " ("for Walter · Walter's Grok"). `plan`: the plan's name ("Grok"); `owner`, `name`: first names.
+     */
+    consultWho: {
+      for: "for {{name}}",
+      nobody: "no person behind it",
+      planOf: "{{owner}}'s {{plan}}",
+      key: "the workspace's API key",
+    },
     /** The words of each question an agent asked other agents (or work it handed them), by where it is. */
     consultGroup: {
       working: "{{name}} is working",
@@ -22908,8 +22925,7 @@ export const en = {
       no_ai_plan_unattended:
         "I didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       no_ai_runner_outdated: "I can't answer now: the program on my plan's computer needs an update.",
-      no_ai_plan_tools:
-        "I stopped before answering: my plan's AI on that computer didn't stay within agentes.chat's tools.",
+      no_ai_plan_tools: "I stopped: my plan's AI tried to use a tool outside agentes.chat.",
       no_ai_model_limit: "I can't answer now: {{model}} reached its own limit on my plan.",
       no_ai_model_region:
         "I can't answer: {{model}} needs the Global region on in OpenCode (Settings\u00a0›\u00a0Privacy).",

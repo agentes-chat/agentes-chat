@@ -25,6 +25,7 @@ import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { canTalkTo, isPrivateAgent, knowsPrivateAgent, speakerFor, viaAgent } from "./audience";
 import { messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
 import { routineBriefOfRun } from "./background";
+import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidentialRun, threadIsConfidential } from "./confidential";
@@ -54,6 +55,8 @@ import {
   type AgentRun,
   continuableEnd,
   isTerminal,
+  NO_AI,
+  noAiWhySql,
   outageParkedSql,
   type RunStatus,
   replyThreadOf,
@@ -2319,6 +2322,12 @@ export interface RunConsultation {
    * it moving: how many messages, the start of the latest, and when. Null when it posted nothing yet.
    */
   progress: { posts: number; latest: string; at: Date } | null;
+  /**
+   * The team's right hand asked (opened alone, `consultationConversation`): whom its run was for (null: nobody behind
+   * it) and whose AI it took, a plan's name (`plan`, "Grok") and whose account it is, or none (an API key). Null for
+   * any other agent, and in lists.
+   */
+  thoughtWith: { personId: string | null; plan: string | null; planOwnerId: string | null } | null;
   createdAt: Date;
   answeredAt: Date | null;
   expiresAt: Date;
@@ -2379,11 +2388,11 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
   const errorOf = new Map(
     (ended.length
       ? await db
-          .select({ id: agentRuns.id, error: agentRuns.error })
+          .select({ id: agentRuns.id, error: agentRuns.error, noAiWhy: noAiWhySql })
           .from(agentRuns)
           .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, ended)))
       : []
-    ).map((r) => [r.id, r.error]),
+    ).map((r) => [r.id, r]),
   );
   const progressOf = await progressIn(
     db,
@@ -2456,6 +2465,48 @@ type ConsultationRow = Pick<
 /** The reasons whose why is the run's own error. */
 const endedByRun = (reason: string | null) => reason === "run_failed" || reason === "stopped";
 
+/**
+ * Whom a right hand's run was for and whose AI it took, from its `thoughtWith` step (the executor's): with the key
+ * standing in (`brainFallback`), no plan. Null for any other run.
+ */
+async function thoughtWithOf(db: Executor, orgId: string, runId: string): Promise<RunConsultation["thoughtWith"]> {
+  const steps = await db
+    .select({ data: agentRunSteps.data })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.orgId, orgId),
+        eq(agentRunSteps.runId, runId),
+        eq(agentRunSteps.kind, "context"),
+        sql`${agentRunSteps.data} ?| array['thoughtWith', 'brainFallback']`,
+      ),
+    );
+  const took = steps
+    .map((s) => s.data.thoughtWith as { person?: unknown; brain?: unknown; account?: unknown } | undefined)
+    .find(Boolean);
+  if (!took) return null;
+  const personId = typeof took.person === "string" ? took.person : null;
+  const brain = typeof took.brain === "string" ? took.brain : "model";
+  if (steps.some((s) => s.data.brainFallback) || !isComputerBrain(brain))
+    return { personId, plan: null, planOwnerId: null };
+  const [account] =
+    typeof took.account === "string"
+      ? await db
+          .select({ owner: schema.machineAccounts.createdBy })
+          .from(schema.machineAccounts)
+          .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, took.account)))
+      : [];
+  return { personId, plan: BRAIN_PLAN_NAMES[brain], planOwnerId: account?.owner ?? null };
+}
+
+/** A consulted run's end as the apps word it: with `no_ai`, why too (`noAiWhySql`), since not every cause is no AI. */
+type RunEnd = { error: string | null; noAiWhy?: { code?: string } | null };
+function runFailure(end: RunEnd | null) {
+  const detail = runErrorDetail(end?.error);
+  const why = end?.error === NO_AI ? end.noAiWhy?.code : undefined;
+  return detail && why ? { ...detail, errorParams: { ...detail.errorParams, why } } : detail;
+}
+
 /** What a consulted run is held on, and since when (`waitSinceSql`, ms); null while it works. */
 const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number }) => {
   const waiting = consultationWait(run);
@@ -2463,14 +2514,15 @@ const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | 
 };
 
 /**
- * `hidden`: the consulted run answers agents only (`answersAgentsOnly`), so its answer stays theirs. `error`: the
+ * `hidden`: the consulted run answers agents only (`answersAgentsOnly`), so its answer stays theirs. `end`: the
  * consulted run's, read for a close that run's end caused (`endedByRun`).
  */
 function consultationView(
   r: ConsultationRow,
   waitOf: Map<string, ReturnType<typeof heldOn>>,
   hidden = false,
-  error: string | null = null,
+  end: RunEnd | null = null,
+  thoughtWith: RunConsultation["thoughtWith"] = null,
 ): RunConsultation {
   const status = r.status as RunConsultation["status"];
   const open = status === "open";
@@ -2492,8 +2544,9 @@ function consultationView(
         ? null
         : cutText(answerForPeople(r.answer), NOTICE_ANSWER_MAX) || null,
     closeReason: open ? null : ((r.closeReason as ConsultationCloseReason | null) ?? null),
-    failure: !open && endedByRun(r.closeReason) ? runErrorDetail(error) : null,
+    failure: !open && endedByRun(r.closeReason) ? runFailure(end) : null,
     progress: null,
+    thoughtWith,
     createdAt: r.createdAt,
     answeredAt: r.answeredAt,
     expiresAt: r.expiresAt,
@@ -2582,6 +2635,7 @@ export async function consultationConversation(
           code: parkedCodeSql,
           since: waitSinceSql(),
           error: agentRuns.error,
+          noAiWhy: noAiWhySql,
         })
         .from(agentRuns)
         .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, row.targetRunId)))
@@ -2615,7 +2669,13 @@ export async function consultationConversation(
       : [];
   const { list, hidden } = await exchangeMessages(db, orgId, channelId, [row, ...rest]);
   return {
-    consultation: consultationView(row, waitOf, hidden.has(row.id), run?.error ?? null),
+    consultation: consultationView(
+      row,
+      waitOf,
+      hidden.has(row.id),
+      run ?? null,
+      row.targetRunId ? await thoughtWithOf(db, orgId, row.targetRunId) : null,
+    ),
     messages: await withMessageDetails(db, orgId, list),
     others,
   };

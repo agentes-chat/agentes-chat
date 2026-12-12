@@ -167,7 +167,27 @@ describe("the right hand elsewhere", () => {
     const name = greeting?.querySelector(".profile-trigger--name") as HTMLElement;
     expect(name.getAttribute("aria-label")).toBe("Perfil de Lodi");
     await click(name);
-    expect(document.querySelector(".profile-card")?.textContent).toContain("Lodi");
+    const card = document.querySelector(".profile-card")?.textContent ?? "";
+    expect(card).toContain("Lodi");
+    // One Lodi, each person's own conversation with it: one short line each.
+    for (const line of [
+      "Age como você, sem ir além",
+      "Sua conversa e memória ficam com você",
+      "Pensa com a sua IA ou a do workspace",
+      "Nos canais, age por quem pediu",
+    ])
+      expect(card).toContain(line);
+    expect(card).not.toContain("quando chamado");
+  });
+
+  test("its page says it is each person's own and how it works, before its settings", async () => {
+    await go(withRightHand(seedState()), `agents/${LODI_ID}`);
+    expect(document.querySelector(".page")?.textContent).toContain("O assistente de cada pessoa.");
+    const how = screen().getByRole("region", { name: "Como funciona" });
+    expect(how.textContent).toContain("Age como você, sem ir além");
+    expect(how.textContent).toContain("Nome, instruções e ferramentas valem para todos.");
+    // The exception behind its ⓘ, never in the way.
+    expect(how.querySelector(".ac-hintline")).not.toBeNull();
   });
 
   test("with a team and no card left, its greeting still ends with the way to build the team", async () => {

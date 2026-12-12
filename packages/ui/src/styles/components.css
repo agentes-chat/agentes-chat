@@ -2281,6 +2281,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   justify-content: center;
   align-items: center;
   column-gap: var(--space-3);
+  row-gap: var(--space-1);
   max-width: 100%;
   min-height: var(--control-h-sm);
   font-size: 13.5px;
@@ -2363,12 +2364,9 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   background: var(--plate);
   color: var(--ink);
 }
-/* A request waiting for someone: its words in ink, what it asks for in the attention color. */
+/* A request waiting for someone: its words in ink, what it asks for the kit's small button. */
 .ac-eventpill--waiting .ac-eventpill__text {
   color: var(--ink);
-}
-.ac-eventpill__action--primary {
-  color: var(--warn);
 }
 .ac-eventpill__action:disabled {
   cursor: progress;

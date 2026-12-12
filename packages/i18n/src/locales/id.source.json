@@ -8493,13 +8493,22 @@
     "value": "How it works"
   },
   "rightHand.profile.permissions": {
-    "value": "Acts with your permissions"
+    "value": "Acts as you, never more"
+  },
+  "rightHand.profile.apps": {
+    "value": "Except apps an admin gave it: those work for everyone."
   },
   "rightHand.profile.private": {
-    "value": "Keeps what is yours in your DM"
+    "value": "Your chat and memory stay yours"
+  },
+  "rightHand.profile.thinks": {
+    "value": "Thinks with your AI, or the workspace's"
   },
   "rightHand.profile.channels": {
-    "value": "Replies in channels when called"
+    "value": "In channels, acts for whoever asked"
+  },
+  "rightHand.profile.shared": {
+    "value": "Its name, instructions and tools are the same for everyone."
   },
   "rightHand.profile.model": {
     "value": "Model"
@@ -10016,7 +10025,7 @@
     "value": "{{name}} can't answer now: the program on the plan's computer needs an update."
   },
   "noAi.rightHand.plan_tools": {
-    "value": "{{name}} stopped before answering: the plan's AI on that computer didn't stay within agentes.chat's tools."
+    "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat."
   },
   "noAi.rightHand.model_limit": {
     "value": "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work."
@@ -18211,6 +18220,9 @@
   },
   "agentPage.activity.errors.no_ai": {
     "value": "The agent had no AI available."
+  },
+  "agentPage.activity.errors.no_ai_plan_tools": {
+    "value": "The plan's AI tried to use a tool outside agentes.chat."
   },
   "agentPage.activity.errors.person_limit": {
     "value": "The person who asked reached their usage limit for this month."
@@ -48597,7 +48609,7 @@
     "value": "Name, time zone and what every agent knows about the workspace."
   },
   "settings.sectionText.right_hand": {
-    "value": "The assistant that builds the team with each person, in their DM."
+    "value": "Each person's own assistant."
   },
   "settings.sectionText.members": {
     "value": "Who is in the workspace."
@@ -50999,6 +51011,18 @@
   "chat.consultReason.again": {
     "value": "{{why}} To try again, talk to {{name}}."
   },
+  "chat.consultWho.for": {
+    "value": "for {{name}}"
+  },
+  "chat.consultWho.nobody": {
+    "value": "no person behind it"
+  },
+  "chat.consultWho.planOf": {
+    "value": "{{owner}}'s {{plan}}"
+  },
+  "chat.consultWho.key": {
+    "value": "the workspace's API key"
+  },
   "chat.consultGroup.working": {
     "value": "{{name}} is working"
   },
@@ -52637,7 +52661,7 @@
     "value": "I can't answer now: the program on my plan's computer needs an update."
   },
   "chat.body.no_ai_plan_tools": {
-    "value": "I stopped before answering: my plan's AI on that computer didn't stay within agentes.chat's tools."
+    "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat."
   },
   "chat.body.no_ai_model_limit": {
     "value": "I can't answer now: {{model}} reached its own limit on my plan."

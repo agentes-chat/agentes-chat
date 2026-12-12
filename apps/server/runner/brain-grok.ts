@@ -286,10 +286,23 @@ export function decodeGrokToolOutput(raw: string, toolName?: string): string {
 }
 const QUALIFIED = /^[A-Za-z_][\w-]*__[\w-]+$/;
 
-/** A `use_tool` call reaches our bridge alone: every qualified name in its input is ours, and there is one. */
+/** The tool names in a `use_tool` input, for the stop's reason: never its arguments, which may hold anything. */
+const namesIn = (input: unknown) =>
+  isRecord(input)
+    ? Object.values(input).filter((v): v is string => typeof v === "string" && /^[\w-]{1,80}$/.test(v))
+    : [];
+
+/**
+ * A `use_tool` call reaches our bridge alone: it names a tool, and every qualified name in its input is ours (Grok may
+ * spell it `mcp__<server>__<tool>`). A bare name can only be ours: the `init` check proved our bridge is the only MCP
+ * server and Grok's own tools are all meta-tools.
+ */
 function useToolIsOurs(input: unknown): boolean {
-  const names = isRecord(input) ? Object.values(input).filter((v) => typeof v === "string" && QUALIFIED.test(v)) : [];
-  return names.length > 0 && names.every((n) => (n as string).startsWith(`${CODEX_MCP_SERVER}__`));
+  const strings = isRecord(input) ? Object.values(input).filter((v): v is string => typeof v === "string") : [];
+  return (
+    strings.length > 0 &&
+    strings.filter((n) => QUALIFIED.test(n)).every((n) => n.replace(/^mcp__/, "").startsWith(`${CODEX_MCP_SERVER}__`))
+  );
 }
 
 /** What a `chat` turn's tool block may be: a meta-tool, and `use_tool` only toward our bridge (its input once whole). */
@@ -298,7 +311,8 @@ function blockBreach(block: Record<string, unknown>, whole: boolean): string | n
   if (block.type !== "tool_use") return null;
   const name = typeof block.name === "string" ? block.name : "";
   if (!GROK_META_TOOLS.includes(name)) return `Grok used a tool of its own (${name.slice(0, 64) || "unknown"})`;
-  if (whole && name === "use_tool" && !useToolIsOurs(block.input)) return "Grok called a tool that isn't ours";
+  if (whole && name === "use_tool" && !useToolIsOurs(block.input))
+    return `Grok called a tool that isn't ours (${namesIn(block.input).join(", ").slice(0, 120) || "no name"})`;
   return null;
 }
 

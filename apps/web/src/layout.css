@@ -14146,6 +14146,20 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
 .rh-set__name .ac-input {
   width: 200px;
 }
+/* The right hand's "How it works" (ADR 0137), on its card and its page: a fact a line, its icon muted. */
+.rh-facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: var(--ink);
+}
+.rh-facts > li > .ac-icon {
+  color: var(--muted);
+}
 /* The right hand's page: a group's cards stand a form's gap apart under its heading. */
 .rh-group {
   display: flex;

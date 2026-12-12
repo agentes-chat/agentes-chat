@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { ACCOUNTS_PROTOCOL, LOCKED_BRAIN_PROTOCOL, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  answerNow,
   type Brain,
   BrainFailure,
   type BrainTurn,
@@ -348,7 +349,34 @@ test("its CLI killed at a tool of its own after a bridge call: nothing of the tu
   );
   expect(said.map((m) => m.meta.bodyCode)).toEqual(["no_ai"]);
   expect(said[0]?.meta.noAi).toMatchObject({ reason: "plan_tools" });
+  expect(said[0]?.body).toBe("I stopped: my plan's AI tried to use a tool outside agentes.chat.");
   expect(said.some((m) => m.body.includes("Looking it up"))).toBe(false);
+  const steps = await fx.db
+    .select()
+    .from(schema.agentRunSteps)
+    .where(eq(schema.agentRunSteps.runId, run?.id ?? ""));
+  // What the CLI reached for stays in the run, for whoever looks into the stop.
+  expect(steps.map((s) => s.data)).toContainEqual({
+    reason: "brain_unavailable",
+    code: "tools_not_locked",
+    message: "Codex used a tool of its own",
+  });
+  // Whom it worked for and whose plan it took, for another agent's conversation.
+  expect(steps.map((s) => s.data.thoughtWith).find(Boolean)).toEqual({
+    person: fx.owner.id,
+    brain: "claude_code",
+    account: ANAS,
+  });
+  // The turn was thrown away whole: "Tentar de novo" starts it over though it had called a tool.
+  const card = said[0];
+  if (!card) throw new Error("no card");
+  const again = await answerNow(
+    { db: fx.db, pubsub: fx.pubsub, gateway: fx.gateway, machines: { status: async (id) => statusOf(id) } },
+    fx.owner.id,
+    fx.org.id,
+    card.id,
+  );
+  expect(again.runs).toHaveLength(1);
 });
 
 test("its locked turn is never told of a computer's own tools: it has only ours, and no computer", async () => {

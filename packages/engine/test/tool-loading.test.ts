@@ -81,14 +81,16 @@ test("find_tools ranks the loaded tools too: those that match best come first, t
   expect(text).toStartWith(
     'Already in your tool list for "list issues": call them directly (if your list doesn\'t show them yet, use_tool runs them too).\n- list_issues: list issues.\n- create_issue: create issue.',
   );
-  expect(text).toContain('\n\nother tools for "list issues" (call one with use_tool):\n- sentry_search_issues');
+  expect(text).toContain(
+    '\n\nother tools for "list issues" (run one with use_tool: {"tool": "<its name>", "arguments": {…}}):\n- sentry_search_issues',
+  );
 });
 
 test("find_tools never puts a loaded tool that matches less before a better match: it keeps its rank", async () => {
   const find = presentTools(tools(), undefined, ["issues"]).find((t) => t.name === "find_tools");
   const text = (await find?.execute({ query: "create a wiki page" }, {} as ToolContext))?.content ?? "";
   expect(text).toStartWith(
-    'other tools for "create a wiki page" (call one with use_tool):\n- create_wiki_page: create',
+    'other tools for "create a wiki page" (run one with use_tool: {"tool": "<its name>", "arguments": {…}}):\n- create_wiki_page: create',
   );
   expect(text).toContain(
     "\n- read_wiki_page (already in your tool list: call it directly): read wiki page.\n- create_issue (already in your tool list: call it directly): create issue.",
@@ -169,7 +171,7 @@ test("find_tools finds a tool not loaded; use_tool and its real name run it, as 
   const found = await call("find_tools", { query: "create an issue" });
   const text = found.type === "result" ? found.output.content : "";
   expect(text).toContain("- create_issue");
-  expect(text).toContain("call one with use_tool");
+  expect(text).toContain("run one with use_tool");
   expect(await call("use_tool", { tool: "create_issue", arguments: {} })).toMatchObject({
     output: { content: "create_issue ok" },
   });
