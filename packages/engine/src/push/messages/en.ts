@@ -12,6 +12,11 @@ export interface PushStrings {
   questionBody: string;
   mentionTitle: (actor: string) => string;
   replyTitle: (actor: string) => string;
+  /** Someone started a call with the person (ADR 0297); the in-app ring is the main way it reaches them. */
+  callIncomingTitle: (actor: string) => string;
+  callIncomingBody: string;
+  callMissedTitle: (actor: string) => string;
+  callMissedBody: string;
   missionStoppedTitle: string;
   routineFailedTitle: string;
   runFailedTitle: (actor: string) => string;
@@ -155,6 +160,10 @@ export const en: PushStrings = {
   questionBody: "Tap to answer.",
   mentionTitle: (a) => `${a} mentioned you`,
   replyTitle: (a) => `${a} replied`,
+  callIncomingTitle: (a) => `${a} is calling you`,
+  callIncomingBody: "Tap to answer.",
+  callMissedTitle: (a) => `Missed call from ${a}`,
+  callMissedBody: "Tap to call back.",
   missionStoppedTitle: "A mission stopped",
   routineFailedTitle: "A routine didn't finish",
   runFailedTitle: (a) => `${a} couldn't finish`,

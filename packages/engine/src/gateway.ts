@@ -185,7 +185,8 @@ export interface GatewayCall {
  */
 export interface OrgCall {
   orgId: string;
-  kind: "router" | "summary";
+  /** `voice`: an agent's spoken answer in a call (ADR 0297), recorded with the agent and never held to its budget. */
+  kind: "router" | "summary" | "voice";
   model: string;
   system: SystemPrompt;
   messages: ModelMessage[];
@@ -198,6 +199,8 @@ export interface OrgCall {
   agentId?: string | null;
   runId?: string;
   signal?: AbortSignal;
+  /** The text as it streams (a call's spoken answer starts speaking before it ends). */
+  onDelta?: (text: string) => void;
 }
 
 export interface GatewayResult extends ModelResult {
@@ -665,7 +668,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     input: {
       orgId: string;
       agentId: string | null;
-      kind: "agent" | "router" | "summary" | "image" | "video";
+      kind: "agent" | "router" | "summary" | "image" | "video" | "voice";
       runId?: string | null;
       personId?: string | null;
       credentialId: string | null;
@@ -1764,7 +1767,12 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         result = await streamWithinCap(
           provider,
           request,
-          { apiKey: key.apiKey, workspaceId: key.workspaceId, endpoint: key.endpoint, onDelta: () => {} },
+          {
+            apiKey: key.apiKey,
+            workspaceId: key.workspaceId,
+            endpoint: key.endpoint,
+            onDelta: call.onDelta ?? (() => {}),
+          },
           key,
         );
       } catch (error) {
