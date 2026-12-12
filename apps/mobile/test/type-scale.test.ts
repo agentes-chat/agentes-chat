@@ -291,7 +291,7 @@ test("a row's switch beside words that may wrap sits level with the label's line
   expect(src("ui/Grouped.tsx")).toContain(
     "{ marginTop: line.middle - SWITCH_H / 2, marginBottom: line.height - line.middle - SWITCH_H / 2 }",
   );
-  expect(src("ui/Grouped.tsx")).toContain("<View style={switchOnLine}>");
+  expect(src("ui/Grouped.tsx")).toContain("<View style={[switchOnLine, dim]}>");
   expect(src("features/shared/parts.tsx")).not.toContain("<View style={onLine(28)}>");
 });
 

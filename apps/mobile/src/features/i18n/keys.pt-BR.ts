@@ -2331,6 +2331,7 @@ export const featureKeysPtBR = {
   },
   connectors: {
     title: "Conectores",
+    nonePicked: "Nenhum escolhido ainda",
     search: "Buscar ou colar um endereço",
     mcps: "MCPs",
     mcpsNone: "Os servidores MCP que você conectar pelo endereço aparecem aqui.",
@@ -2385,7 +2386,7 @@ export const featureKeysPtBR = {
       toolsAsk_one: "{{count}} pede aprovação",
       toolsAsk_other: "{{count}} pedem aprovação",
       toolsAskNone: "nenhuma pede aprovação",
-      toolsLater: "depois de conectar",
+      toolsLater: "Aparecem depois de conectar",
       who: "Quem conecta",
       whoAdmins: "Admins da {{org}}",
       whoRuns: "Quem cuida do workspace",
@@ -2571,8 +2572,8 @@ export const featureKeysPtBR = {
     keyRowSub: "Você paga pelo uso, direto ao provedor",
     stepOf: "{{step}} de {{total}}",
     /** Under an agent's own sign-in's title: for whom, and where the account stays. */
-    forAgent: "O {{name}} vai pensar com ela. A conta fica no {{computer}}.",
-    forAgent_female: "A {{name}} vai pensar com ela. A conta fica no {{computer}}.",
+    forAgent: "Para o {{name}}. A conta fica no {{computer}}.",
+    forAgent_female: "Para a {{name}}. A conta fica no {{computer}}.",
     /** Under an agent's API key's title. */
     forAgentKey: "O {{name}} vai pensar com ela. Você paga pelo uso, direto ao provedor.",
     forAgentKey_female: "A {{name}} vai pensar com ela. Você paga pelo uso, direto ao provedor.",
@@ -2602,7 +2603,9 @@ export const featureKeysPtBR = {
       access: "Acesso dos agentes",
       connectors: "Conectores",
     },
-    ofOnline: "{{online}} de {{count}}",
+    mediaAgents: "Agentes que enviam",
+    ofOnline: "{{online}} de {{count}} online",
+    usedShare: "{{share}} usado",
     deleteName: "Apagar {{name}}",
     deleteFoot: "Você tem 7 dias para voltar atrás.",
     deleteAlert: "Todos passam a só ler. Dá para restaurar por 7 dias.",
@@ -2781,7 +2784,7 @@ export const featureKeysPtBR = {
       whoSees: "Quem vê",
       allSub: "Qualquer pessoa do workspace vê e entra.",
       invited: "Só quem for adicionado",
-      invitedSub: "Ninguém novo vê. Quem está continua.",
+      invitedSub: "Só quem você adicionar vê. Quem já está continua.",
       unsee: "Quem já está continua. Deixam de ver: {{names}}.",
     },
     agents: {
@@ -2850,7 +2853,7 @@ export const featureKeysPtBR = {
     },
     import: {
       title: "Importar de um computador",
-      text: "Para trazer senhas de um navegador ou de um gerenciador de senhas, importe pela web.",
+      text: "De um navegador ou de um gerenciador de senhas, pela\u00a0web.",
     },
     connections: {
       text: "Conecte um gerenciador de senhas e seus agentes usam os logins guardados lá. Nada é copiado: a senha só é lida na hora do uso.",
@@ -2902,7 +2905,7 @@ export const featureKeysPtBR = {
         "Os dados deste contato não podem ser lidos aqui. Quem gerencia o contato pode digitá-los de novo e salvar.",
       externalText: "Vem do {{name}}. Mude nome, endereço, usuário ou senha lá.",
       noValue: "Ainda não há valor salvo.",
-      sealedHelp: "Por segurança, o que foi salvo aqui não aparece mais. Para mudar, digite de novo.",
+      sealedHelp: "Por segurança, o que foi salvo aqui não aparece mais.",
       changePassword: "Trocar senha",
       changeValue: "Trocar valor",
       changeHelp: "Os agentes passam a usar o novo depois que você salvar.",

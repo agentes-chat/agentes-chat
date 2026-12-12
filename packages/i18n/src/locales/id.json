@@ -176,7 +176,7 @@
     "startFrom": "Mulai dari",
     "templates": {
       "blank": "Kosong",
-      "blankDesc": "Hanya yang bisa dilakukan Semua orang. Sisanya kamu yang pilih.",
+      "blankDesc": "Belum ada izin sendiri. Kamu yang menambahkannya.",
       "mod": "Menjaga percakapan tetap rapi",
       "modDesc": "Membuat dan mengatur kanal serta kategori.",
       "agents": "Mengurus agen",
@@ -5521,9 +5521,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Buat brankas di 1Password khusus untuk agenmu dan pindahkan ke sana login yang boleh mereka gunakan",
-          "2": "Buat akun layanan yang hanya punya akses ke brankas itu (baca dan tulis, jika agenmu perlu menyimpan login baru di sana)",
-          "3": "Tempel token akun layanan di sini"
+          "1": "Buat brankas 1Password untuk agenmu, berisi login yang boleh mereka gunakan",
+          "2": "Buat akun layanan khusus untuk brankas itu (baca dan tulis jika agen perlu menyimpan login)",
+          "3": "Tempel tokennya di sini"
         },
         "field": {
           "token": "Token akun layanan"
@@ -6726,6 +6726,8 @@
             "opencode": "Kunci OpenCode itu sudah terhubung sebagai {{account}}."
           },
           "startFailed": "Tidak ada jawaban dari {{computer}}. Coba lagi sebentar lagi.",
+          "notReady": "Login Claude untuk semua agen masih disiapkan di {{computer}}. Coba lagi dalam beberapa menit.",
+          "loginOff": "Login Claude untuk semua agen tidak bisa berjalan di {{computer}} saat ini. Hapus akun ini di Akun AI, lalu hubungkan Claude lagi.",
           "sendFailed": "Tidak bisa mengirim kode. Periksa lalu coba lagi.",
           "done": "Akun {{account}} sudah masuk lagi di {{computer}}. Sekarang sedang dipakai."
         },
@@ -6735,7 +6737,7 @@
           "only": "Hanya untuk {{name}}.",
           "more": "Opsi lainnya",
           "limitHelp": "Sementara itu {{name}} bisa berpikir dengan akun lain yang sudah terhubung.",
-          "fullWait": "Di akun ini {{name}} menunggu sampai paketnya diperbarui.",
+          "fullWait": "Saat mencapai batas, {{name}} menunggu paketnya diperbarui.",
           "switchTo": "Ganti ke {{label}}",
           "seeUsage": "Lihat penggunaan",
           "moreTitle": "Opsi lainnya untuk {{name}}",
@@ -8397,15 +8399,15 @@
       "roleSaved": "{{email}} bergabung sebagai {{roles}}."
     },
     "suggest": {
-      "lead_other": "{{names}} mengundang orang ke sini. Usulkan seseorang: mereka menerimanya dan menyetujui dengan sekali klik.",
-      "leadNoNames": "Usulkan seseorang: yang bisa mengundang di sini akan menerimanya dan menyetujui dengan sekali klik.",
+      "lead_other": "{{names}} mengundang orang ke sini dan menyetujui usulanmu.",
+      "leadNoNames": "Yang mengundang orang di sini menyetujui usulanmu.",
       "button": "Usulkan seseorang",
       "dialogTitle": "Usulkan seseorang untuk {{org}}",
-      "dialogText": "Yang bisa mengundang menerima usulan dan menyetujui dengan sekali klik. Orang itu menerima undangan lewat email.",
-      "dialogTextNoEmail": "Yang bisa mengundang menerima usulan dan menyetujui dengan sekali klik.",
+      "dialogText": "Yang mengundang menyetujuinya, lalu orang itu menerima undangan lewat email.",
+      "dialogTextNoEmail": "Yang mengundang menyetujuinya dengan sekali klik.",
       "email": "Email",
       "who": "Siapa dia",
-      "whoPlaceholder": "Desainer lepas, membantu situs baru.",
+      "whoPlaceholder": "Freelancer desain untuk situs baru.",
       "send": "Kirim ke admin",
       "sent_other": "Usulan terkirim. {{names}} melihatnya di Undangan.",
       "sentNoNames": "Usulan terkirim. Yang mengundang melihatnya di Undangan.",
@@ -8496,7 +8498,7 @@
     "role": "Peran",
     "roleHint": "Apa yang bisa dilakukan orang ini. Peran menambah apa yang bisa dilakukan Semua orang. Hanya untuk orang.",
     "rolePersonal": "Bisa",
-    "rolesFoot": "Peran menambah apa yang bisa dilakukan Semua. Kanal dan agen dari peran sudah dicentang.",
+    "rolesFoot": "Kanal dan agen dari peran sudah dicentang.",
     "channels": "Kanal",
     "channelsPersonal": "Percakapan",
     "channelsHint": "Tempat orang ini langsung masuk. Kanal dari peran sudah dicentang.",
@@ -8517,7 +8519,7 @@
     "groupRole_other": "Dari peran {{roles}}",
     "agent": {
       "byRole": "Lewat peran {{role}}",
-      "opens": "Dibatasi · kamu yang membuka",
+      "opens": "Dibatasi · kamu bisa membukanya",
       "locked": "Dibatasi · hanya {{name}} yang membuka",
       "lockedNoOwner": "Dibatasi · hanya admin yang membuka",
       "mailbox": "Membaca email {{names}}",
@@ -11230,7 +11232,7 @@
     "refreshed": "{{name}} diperbarui dari tautannya.",
     "upToDate": "{{name}} sudah sama dengan isi tautannya.",
     "waitingToast": "Pembaruan {{name}} mengubah file yang dijalankan, jadi menunggu tinjauan.",
-    "autoUpdate": "Perbarui sendiri",
+    "autoUpdate": "Perbarui dari tautannya",
     "autoUpdateHelp": "Membaca tautannya setiap hari. Teks baru masuk dengan Urungkan. Perubahan skrip menunggu orang yang mengelola skill.",
     "autoChip": "Diperbarui sendiri",
     "waitingChip": "Pembaruan menunggu",
@@ -11740,7 +11742,7 @@
       }
     },
     "done": {
-      "name": "Mau dinamai apa? Orang lain melihat nama ini.",
+      "name": "Semua orang di ruang kerja melihat nama ini.",
       "savedAgent": "{{agent}} sekarang berpikir dengan {{label}}."
     },
     "page": {
@@ -14054,7 +14056,7 @@
     },
     "usage": {
       "files": "{{size}} file",
-      "none": "Tidak ada file",
+      "none": "Belum ada file",
       "free": "{{files}} · {{size}} kosong di disk"
     },
     "endpoint": "Endpoint",
@@ -19162,7 +19164,7 @@
       "vault": "Kata sandi, kunci, dan kontak agenmu. Mereka tidak pernah melihat kata sandi.",
       "access": "Yang bisa dipakai tiap agen: satu tingkat per konektor.",
       "connectors": "Layanan dan server MCP, dihubungkan untuk tim atau hanya untukmu.",
-      "skills": "Instruksi Markdown yang dibuka agen saat dibutuhkan.",
+      "skills": "Instruksi yang dibuka agen saat dibutuhkan.",
       "storage": "Tempat file ruang kerja disimpan.",
       "usage": "Akun AI ruang kerja, dan berapa banyak yang dipakai tiap orang dan tiap agen.",
       "audit": "Apa yang dilakukan agen di luar percakapan dan apa yang diubah orang.",
@@ -19378,7 +19380,7 @@
     "removeDefaultBlocked": "Pilih kunci default lain sebelum menghapus yang ini.",
     "provider": "Penyedia",
     "keysTitle": "Kunci penyedia",
-    "keysSubtitle": "Dienkripsi di server dan tidak pernah ditampilkan di browser. Agen memakai kunci yang kamu pilih.",
+    "keysSubtitle": "Dienkripsi di server dan tidak pernah ditampilkan lagi. Agen memakai kunci yang kamu pilih.",
     "keyEndsIn": "Berakhiran {{hint}}",
     "keyAdded": "Ditambahkan {{when}}",
     "makeDefault": "Jadikan default",
@@ -19603,7 +19605,7 @@
     "cost": {
       "mixed": "{{total}} dengan harga API: {{billed}} dibayar lewat kunci, sisanya sudah termasuk dalam paket.",
       "billed": "{{billed}} ditagihkan lewat kunci API.",
-      "plans": "{{total}} dengan harga API, yang sudah termasuk dalam paket."
+      "plans": "{{total}} dengan harga API, sudah ditanggung paket."
     },
     "days": {
       "label": "Token per hari dan per model",

@@ -70,6 +70,9 @@ export function PeopleList() {
   if (usage.isLoading) return <SkeletonList rows={4} />;
   if (!usage.data) return <LoadFailed onRetry={() => void usage.refetch()} />;
   const data = usage.data;
+  // Nobody used AI this month yet: what will be here, as the web says it, not a card counting 0 people.
+  if (data.people.length === 0)
+    return <EmptyState size="panel" agent title={t("peopleUsage.emptyTitle")} subtitle={t("peopleUsage.empty")} />;
   const agentName = (id: string) => dir.nameOf({ type: "agent", id });
   const tone = (p: PersonRow) => (p.state === "at" ? c.danger : p.state === "near" ? c.warn : undefined);
   const month = (
@@ -91,7 +94,6 @@ export function PeopleList() {
       ) : (
         month
       )}
-      {!data.people.length ? <EmptyState size="inline" title={t("peopleUsage.empty")} /> : null}
       {data.people.map((p, i) => {
         const amount = personAmount(t, i18n.language, p.estimated, p.monthUsd);
         const limit =

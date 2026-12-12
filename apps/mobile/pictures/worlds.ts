@@ -1512,6 +1512,7 @@ export const WORLDS: Record<string, World> = {
       api.orgs.audit = refused;
       api.joinRequests.list = refused;
       api.orgs.planUsage = refused;
+      // Usage's Summary reads the overview: without it the "Could not load" shot was the loaded Summary.
       api.orgs.usageOverview = refused;
       api.orgs.personUsage = refused;
       api.notifications.list = refused;

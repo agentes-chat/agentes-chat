@@ -2129,6 +2129,7 @@
   },
   "connectors": {
     "title": "커넥터",
+    "nonePicked": "아직 선택하지 않음",
     "search": "검색하거나 주소 붙여넣기",
     "mcps": "MCP",
     "mcpsNone": "주소로 연결한 MCP 서버가 여기에 표시돼요.",
@@ -2341,8 +2342,8 @@
     "keyRow": "키",
     "keyRowSub": "사용한 만큼 제공사에 직접 결제해요",
     "stepOf": "{{step}}/{{total}}",
-    "forAgent": "{{name}}은(는) 이 계정으로 생각해요. 계정은 {{computer}}에 남아요.",
-    "forAgent_female": "{{name}}은(는) 이 계정으로 생각해요. 계정은 {{computer}}에 남아요.",
+    "forAgent": "{{name}}용. 계정은 {{computer}}에 남아요.",
+    "forAgent_female": "{{name}}용. 계정은 {{computer}}에 남아요.",
     "forAgentKey": "{{name}}은(는) 이 키로 생각해요. 사용한 만큼 제공사에 직접 결제해요.",
     "forAgentKey_female": "{{name}}은(는) 이 키로 생각해요. 사용한 만큼 제공사에 직접 결제해요.",
     "useOn": "{{name}}에 사용",
@@ -2370,7 +2371,9 @@
       "access": "에이전트 접근 권한",
       "connectors": "커넥터"
     },
-    "ofOnline": "{{count}}대 중 {{online}}대",
+    "mediaAgents": "보내는 에이전트",
+    "ofOnline": "{{count}}대 중 {{online}}대 온라인",
+    "usedShare": "{{share}} 사용",
     "deleteName": "{{name}} 삭제",
     "deleteFoot": "마음을 바꿀 수 있는 시간은 7일이에요.",
     "deleteAlert": "모두가 지금부터 읽기만 할 수 있어요. 7일 동안은 복원할 수 있어요.",
@@ -2537,7 +2540,7 @@
       "whoSees": "볼 수 있는 사람",
       "allSub": "워크스페이스의 누구나 보고 참여할 수 있어요.",
       "invited": "추가된 사람만",
-      "invitedSub": "새로운 사람은 볼 수 없어요. 지금 있는 사람은 그대로예요.",
+      "invitedSub": "추가한 사람만 볼 수 있어요. 지금 있는 사람은 그대로예요.",
       "unsee": "지금 있는 사람은 그대로예요. 더 이상 볼 수 없는 사람: {{names}}."
     },
     "agents": {
@@ -2605,7 +2608,7 @@
     },
     "import": {
       "title": "컴퓨터에서 가져오기",
-      "text": "브라우저나 비밀번호 관리자에서 비밀번호를 가져오려면 웹에서 가져오세요."
+      "text": "브라우저나 비밀번호 관리자에서 웹으로 가져와요."
     },
     "connections": {
       "text": "비밀번호 관리자를 연결하면 거기에 보관된 로그인을 에이전트가 사용해요. 아무것도 복사되지 않아요. 비밀번호는 쓸 때만 읽어요.",
@@ -2654,7 +2657,7 @@
       "unreadable": "이 연락처의 정보를 여기서 읽을 수 없습니다. 관리하는 사람이 다시 입력하고 저장할 수 있습니다.",
       "externalText": "{{name}}에서 가져온 항목이에요. 이름, 주소, 사용자 이름, 비밀번호는 거기서 바꾸세요.",
       "noValue": "아직 저장된 값이 없어요.",
-      "sealedHelp": "보안을 위해 여기에 저장한 내용은 다시 보이지 않아요. 바꾸려면 다시 입력하세요.",
+      "sealedHelp": "보안을 위해 여기에 저장한 내용은 다시 보이지 않아요.",
       "changePassword": "비밀번호 변경",
       "changeValue": "값 변경",
       "changeHelp": "저장하면 에이전트가 새 값을 써요.",
