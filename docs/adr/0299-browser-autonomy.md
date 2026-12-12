@@ -1,8 +1,8 @@
-# 0298. Work autonomously in a shared browser tab
+# 0299. Work autonomously in a shared browser tab
 
 - Status: Proposed
 - Date: 2026-12-12
-- Amends ADR 0297. Agent approval levels remain as defined by ADR 0173.
+- Amends ADR 0298. Agent approval levels remain as defined by ADR 0173.
 
 ## Context
 
