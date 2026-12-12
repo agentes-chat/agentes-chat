@@ -59,7 +59,7 @@ const REASON_TEXT: Partial<Record<NoAiCardReason, string>> = {
   plan_unattended:
     "I didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
   runner_outdated: "I can't answer now: the program on my plan's computer needs an update.",
-  plan_tools: "I stopped before answering: my plan's AI on that computer offers tools of its own.",
+  plan_tools: "I stopped: my plan's AI tried to use a tool outside agentes.chat.",
   account_on_hold: "I can't answer yet: Claude put the account I think with on hold.",
   plan_hold: "I kept your message. I'll answer here once the workspace has an agentes.chat plan and an AI connected.",
 };
@@ -355,11 +355,11 @@ const notRestartable = () =>
  */
 const WORK_STEPS = ["tool_call", "message", "approval"] as const;
 
-async function didWork(db: Executor, runId: string) {
+async function didWork(db: Executor, runId: string, kinds: readonly (typeof WORK_STEPS)[number][] = WORK_STEPS) {
   const [step] = await db
     .select({ id: agentRunSteps.id })
     .from(agentRunSteps)
-    .where(and(eq(agentRunSteps.runId, runId), inArray(agentRunSteps.kind, [...WORK_STEPS])))
+    .where(and(eq(agentRunSteps.runId, runId), inArray(agentRunSteps.kind, [...kinds])))
     .limit(1);
   return step !== undefined;
 }
@@ -370,11 +370,12 @@ async function didWork(db: Executor, runId: string) {
  * unique and the requester, authority, hop and budget checks are the normal ones. When another call got
  * there first, the run it started (null if none); `worked` when the run had done something, and stays.
  */
-async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: AgentRun) {
+async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: AgentRun, redo = false) {
   const trigger = await getMessage(deps.db, failed.orgId, failed.triggerMessageId);
   if (!trigger || trigger.deletedAt) return null;
-  // A failed run gets no more steps, so this still holds in the transaction below.
-  if (await didWork(deps.db, failed.id)) return "worked" as const;
+  // A failed run gets no more steps, so this still holds in the transaction below. `redo`: its turn was thrown away
+  // whole (`plan_tools`), so only a message it posted counts as work.
+  if (await didWork(deps.db, failed.id, redo ? ["message"] : WORK_STEPS)) return "worked" as const;
   const started = await deps.db.transaction(async (tx) => {
     const [gone] = await tx
       .delete(agentRuns)
@@ -560,7 +561,7 @@ export async function answerNow(
     const runs: Answering = [];
     let worked = false;
     for (const r of heard) {
-      const started = await restartFailedRun(deps, userId, r.run);
+      const started = await restartFailedRun(deps, userId, r.run, card?.reason === "plan_tools");
       if (started === "worked") worked = true;
       else if (started) runs.push(started);
     }

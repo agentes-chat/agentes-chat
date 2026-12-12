@@ -104,6 +104,13 @@ const Consultation = z.object({
     description:
       "Open: what the consulted agent posted in the agents' DM so far (how many messages, the start of the latest, when). Null when nothing yet.",
   }),
+  thoughtWith: z
+    .object({ personId: z.string().nullable(), plan: z.string().nullable(), planOwnerId: z.string().nullable() })
+    .nullable()
+    .openapi({
+      description:
+        "The team's right hand asked, opened alone: whom its run was for (`personId`, null: nobody behind it) and whose AI it took (`plan`, the plan's name, and `planOwnerId`, whose account; `plan` null: an API key). Null otherwise.",
+    }),
   createdAt: z.string(),
   answeredAt: z.string().nullable(),
   expiresAt: z.string(),

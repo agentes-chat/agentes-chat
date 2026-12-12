@@ -12,8 +12,9 @@ import {
   consultReasonText,
   lineItems,
   openableConsultation,
+  thoughtWithLine,
 } from "@agenteschat/client/lib/consult-group";
-import { clockAt, dayLabel, joinNames, namesText } from "@agenteschat/client/lib/format";
+import { clockAt, dayLabel, firstName, joinNames, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { buildTimeline } from "@agenteschat/client/lib/timeline";
 import { Button, cx, DayDivider, Dialog, DialogFooter, Icon, Segmented } from "@agenteschat/ui";
@@ -139,6 +140,12 @@ export function ConsultationDialog({
   const nameOf = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const state = c ? consultLineState(c, now) : null;
   const reason = c ? consultReasonText(t, c, from.name) : null;
+  const memberName = (id: string) => {
+    const name = dir.memberById.get(id)?.name;
+    return name ? firstName(name) : undefined;
+  };
+  // The team's right hand: whom it worked for and whose AI it took, so a stop on someone's plan reads as theirs.
+  const thought = c ? thoughtWithLine(t, c.thoughtWith, memberName) : null;
   // Each face right before its own name, as on the line that opened it ("[face] Theo ⇄ [face] Iris"); the one asked
   // wears its aura while at work (ADR 0084 §26).
   const who = (agent: { id: string } | undefined, name: string, at: ConsultLineState | null = null) =>
@@ -176,6 +183,7 @@ export function ConsultationDialog({
   // Where the question stands, right under its last words (later exchanges come after it).
   const outcome = c && state && (
     <Fragment key="outcome">
+      {thought && <p className="cn-line">{thought}</p>}
       {c.status === "answered" && c.answer && !said && (
         <div className="ac-consult__body ac-consult__body--inline consult-answer">
           <small>{t("chat.consultation.answerOf", { name: to.name, context: to.context })}</small>

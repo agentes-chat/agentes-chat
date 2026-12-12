@@ -238,7 +238,7 @@ function directoryTools(
   const owner = tools[0]?.ownerUserId ? { ownerUserId: tools[0].ownerUserId } : {};
   const find: ToolDefinition = {
     name: `${prefix}_find_tools`,
-    description: `Find ${label} tools (${tools.length} in all${areas.length ? `, about: ${areas.join(", ")}` : ""}) by what you need to do. Returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then call one with \`${prefix}_use_tool\`.`,
+    description: `Find ${label} tools (${tools.length} in all${areas.length ? `, about: ${areas.join(", ")}` : ""}) by what you need to do. Returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then run one with \`${prefix}_use_tool\` ({"tool": its name, "arguments": its input}).`,
     inputSchema: {
       type: "object",
       properties: {
@@ -550,7 +550,7 @@ function onDemandTools(
     name: ON_DEMAND_FIND,
     description: every
       ? `Search all your tools${every.length ? ` (the conversation's and ${every.join(", ")})` : ""} by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Call one directly, or with \`${ON_DEMAND_USE}\`. It also tells which tools you aren't allowed to use yet and how to ask for them. Search before saying you can't do something.`
-      : `More tools you have, loaded when you need them: ${areas.join(", ")}. Find them by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then call one with \`${ON_DEMAND_USE}\`. It also tells which tools you aren't allowed to use yet and how to ask for them. Search before saying you can't do something.`,
+      : `More tools you have, loaded when you need them: ${areas.join(", ")}. Find them by what you need to do; returns the best matches with their exact names, what each needs (input) and whether it asks a person's approval. Then run one with \`${ON_DEMAND_USE}\` ({"tool": its name, "arguments": its input}). It also tells which tools you aren't allowed to use yet and how to ask for them. Search before saying you can't do something.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -756,7 +756,10 @@ function findTools(
         ? `- ${t.name} (already in your tool list: call it directly): ${cutText(t.description, 300)}${listedInput(t)}`
         : `- ${t.name}${t.alwaysApproved ? " (always approved: runs without asking)" : sensitive(t) ? " (asks a person's approval; its input includes why)" : ""}: ${cutText(t.description, 300)}\n  input: ${compactSchema(t.inputSchema)}`,
     );
-    parts.push(`${label} tools for "${query}" (call one with ${useName}):\n${lines.join("\n")}`);
+    // The exact call: a CLI with a `use_tool` of its own (Grok Build) takes a bare "use_tool" for its own.
+    parts.push(
+      `${label} tools for "${query}" (run one with ${useName}: {"tool": "<its name>", "arguments": {…}}):\n${lines.join("\n")}`,
+    );
   }
   // What it does in one sentence, never its input: nothing here is a way to call it.
   const named = (t: ToolDefinition) => `- ${t.name}: ${oneLine(t.description.split(/(?<=[.!?])\s/)[0] ?? "", 200)}`;

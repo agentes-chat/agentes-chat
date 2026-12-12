@@ -182,7 +182,14 @@ test("a chat turn's guard: init with only the meta-tools and our server; a tool 
     message: { content: [{ type: "tool_use", name, input }] },
   });
   expect(grokChatBreach(call("use_tool", { tool_name: `${CODEX_MCP_SERVER}__post_message` }), true)).toBeNull();
-  expect(grokChatBreach(call("use_tool", { tool_name: "linear__save_issue" }), true)).toContain("isn't ours");
+  expect(grokChatBreach(call("use_tool", { tool_name: `mcp__${CODEX_MCP_SERVER}__run_code` }), true)).toBeNull();
+  // A bare name or our directory's own input shape: only our bridge serves MCP tools here (the `init` check).
+  expect(grokChatBreach(call("use_tool", { tool_name: "run_code" }), true)).toBeNull();
+  expect(grokChatBreach(call("use_tool", { name: "run_code", input: { code: "1" } }), true)).toBeNull();
+  expect(grokChatBreach(call("use_tool", { tool_name: "linear__save_issue" }), true)).toContain(
+    "isn't ours (linear__save_issue)",
+  );
+  expect(grokChatBreach(call("use_tool", { tool_name: "mcp__linear__save_issue" }), true)).toContain("isn't ours");
   expect(grokChatBreach(call("use_tool", { arguments: {} }), true)).toContain("isn't ours");
   expect(grokChatBreach(call("run_terminal_command", { command: "cat auth.json" }), true)).toContain(
     "run_terminal_command",

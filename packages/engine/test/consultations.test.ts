@@ -6,6 +6,7 @@ import { systemText } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import {
   type AgentRun,
+  addRunStep,
   answerNow,
   answerQuestion,
   CONSULTATION_HUNG_MS,
@@ -568,6 +569,39 @@ describe("ask_agent", () => {
       .where(eq(schema.agentConsultations.id, answered?.id ?? ""));
     const [expired] = await consultationsIn(f.db, f.org.id, f.general.id);
     expect(expired).toMatchObject({ status: "expired", answer: null });
+  });
+
+  test("an opened question names whom the right hand worked for and whose AI it took, and a no-AI end says why", async () => {
+    f = await setup({ askAgent: true, reply: consultReply(() => answer("Staging deploys with deploy.sh")) });
+    await addInfra();
+    await post("@dev deploy the fix");
+    await drainOutbox(f.db, f.handlers);
+    const [row] = await consultations();
+    if (!row?.targetRunId) throw new Error("the consulted run didn't start");
+    const run = { id: row.targetRunId, orgId: f.org.id };
+    const opened = async () => (await consultationConversation(f.db, f.org.id, f.general.id, row.id))?.consultation;
+    // Any other agent: nothing to say.
+    expect((await opened())?.thoughtWith).toBeNull();
+    await addRunStep(f.db, run, "context", { thoughtWith: { person: f.owner.id, brain: "grok", account: null } });
+    expect((await opened())?.thoughtWith).toEqual({ personId: f.owner.id, plan: "Grok", planOwnerId: null });
+    // The workspace's key stood in for the plan: no plan's name.
+    await addRunStep(f.db, run, "context", { brainFallback: { from: "grok", code: "plan_limit", message: "limit" } });
+    expect((await opened())?.thoughtWith).toEqual({ personId: f.owner.id, plan: null, planOwnerId: null });
+    // Failed with no AI because a guard stopped the plan: the failure carries why, never only "no AI".
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "failed", error: "no_ai" })
+      .where(eq(schema.agentRuns.id, run.id));
+    await addRunStep(f.db, run, "error", { reason: "no_ai", code: "plan_tools" });
+    await f.db
+      .update(schema.agentConsultations)
+      .set({ status: "failed", closeReason: "run_failed" })
+      .where(eq(schema.agentConsultations.id, row.id));
+    expect((await opened())?.failure).toEqual({ errorCode: "run.no_ai", errorParams: { why: "plan_tools" } });
+    expect((await consultationsIn(f.db, f.org.id, f.general.id))[0]?.failure).toEqual({
+      errorCode: "run.no_ai",
+      errorParams: { why: "plan_tools" },
+    });
   });
 
   test("an opened question: the question in the DM, then the consulted run's messages and its card here", async () => {

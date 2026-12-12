@@ -411,13 +411,20 @@
   .ac-eventpill__action:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
-/* Tinted at rest, its plate is what keeps the room from the end: its words a step further in. */
+/* A tab holding the viewer's next step (the kit's small button): the button `--action-clear` from every side, the
+   tab's corner the button's plus that room. */
 .ac-msg[data-look="bubbles"]
   :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
-  .ac-eventpill__action--primary {
-  padding-inline: var(--space-2);
-  margin-inline: 0;
-  background: color-mix(in srgb, var(--attention) 12%, transparent);
+  > .ac-eventpill__frame:has(.ac-btn) {
+  --tab-r: calc(var(--control-r-sm) + var(--action-clear));
+  padding-block: var(--action-clear);
+  row-gap: var(--action-clear);
+}
+.ac-msg[data-look="bubbles"]
+  :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open)
+  > .ac-eventpill__frame:has(.ac-btn)
+  > .ac-eventpill__main {
+  padding-block: 0;
 }
 /* An offer that is its own message, under the words of the message before it: the same tab, standing alone, so every
    corner rounds. */
@@ -630,8 +637,23 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.channel__messages[data-look="compact"] .ac-eventpill__action--primary {
+/* One line per row here: the next step stays words, in ink, as every action of this look. */
+.channel__messages[data-look="compact"] .ac-eventpill__action--primary.ac-btn {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: calc(var(--msg-text) - 1.5px);
+  line-height: var(--msg-line);
   color: var(--ink);
+}
+.channel__messages[data-look="compact"] .ac-eventpill__action--primary.ac-btn:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ── Sua conta › Conversa: each choice is its picture, the conversation's own rows scaled down. ── */

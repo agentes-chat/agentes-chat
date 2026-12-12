@@ -3642,9 +3642,12 @@ export const ptBR = {
     },
     profile: {
       how: "Como funciona",
-      permissions: "Age com as suas permissões",
-      private: "Guarda o que é seu na sua DM",
-      channels: "Responde nos canais quando chamado",
+      permissions: "Age como você, sem ir além",
+      apps: "Exceto os apps que um admin liberou: esses servem a todos.",
+      private: "Sua conversa e memória ficam com você",
+      thinks: "Pensa com a sua IA ou a do workspace",
+      channels: "Nos canais, age por quem pediu",
+      shared: "Nome, instruções e ferramentas valem para todos.",
       model: "Modelo",
       message: "Mensagem",
       configure: "Configurar",
@@ -4376,8 +4379,7 @@ export const ptBR = {
         "{{name}} não respondeu: o pedido não veio de uma pessoa, e o plano do workspace só atende o próprio dono.",
       runner_outdated:
         "{{name}} não consegue responder agora: o programa no computador do plano precisa ser atualizado.",
-      plan_tools:
-        "{{name}} parou antes de responder: a IA do plano naquele computador não ficou só nas ferramentas do agentes.chat.",
+      plan_tools: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat.",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} não consegue responder agora: o {{model}} chegou ao limite dele no plano. Os outros modelos do plano continuam funcionando.",
@@ -8004,6 +8006,7 @@ export const ptBR = {
         credential_wrong_provider: "O modelo usa {{modelProvider}}, mas a chave é para {{keyProvider}}.",
         model_unlisted: "A OpenRouter não oferece mais {{model}}. Escolha outro modelo nas configurações do agente.",
         no_ai: "O agente estava sem uma IA disponível.",
+        no_ai_plan_tools: "A IA do plano tentou usar uma ferramenta fora do agentes.chat.",
         person_limit: "Quem pediu chegou ao limite de uso deste mês.",
         org_paused: "Os agentes do workspace estão pausados.",
         org_suspended: "O workspace está indisponível.",
@@ -20669,7 +20672,7 @@ export const ptBR = {
       notifications: "O que chega como aviso neste workspace. A caixa guarda tudo.",
       download: "O mesmo workspace no computador e no celular, com a sua conta.",
       general: "Nome, fuso e o que todo agente sabe do workspace.",
-      right_hand: "O assistente que monta o time com cada pessoa, na DM dela.",
+      right_hand: "O assistente de cada pessoa.",
       members: "Quem está no workspace.",
       invites: "Quem pode entrar e o que recebe.",
       roles: "Cada cargo soma permissões, canais e agentes.",
@@ -21726,6 +21729,12 @@ export const ptBR = {
       /** `why`: one of the reasons above, or why its work failed; `name`: the agent that asked. */
       again: "{{why}} Para tentar de novo, fale com {{name}}.",
     },
+    consultWho: {
+      for: "por {{name}}",
+      nobody: "sem uma pessoa por trás",
+      planOf: "{{plan}} de {{owner}}",
+      key: "chave de API do workspace",
+    },
     /** The words of each question an agent asked other agents (or work it handed them), by where it is. */
     consultGroup: {
       working: "{{name}} está trabalhando",
@@ -22427,8 +22436,7 @@ export const ptBR = {
         "Não respondi: o pedido não veio de uma pessoa, e o plano do workspace só atende o próprio dono.",
       no_ai_runner_outdated:
         "Agora não consigo responder: o programa no computador do meu plano precisa ser atualizado.",
-      no_ai_plan_tools:
-        "Parei antes de responder: a IA do meu plano naquele computador não ficou só nas ferramentas do agentes.chat.",
+      no_ai_plan_tools: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat.",
       no_ai_model_limit: "Agora não consigo responder: o {{model}} chegou ao limite dele no meu plano.",
       no_ai_model_region:
         "Não consigo responder: o {{model}} precisa da região Global ligada no OpenCode (Settings\u00a0›\u00a0Privacy).",

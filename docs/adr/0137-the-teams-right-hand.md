@@ -747,3 +747,17 @@ included (ADR 0092, amendment of 2026-12-07). Deleting an agent always takes a c
 On web and desktop, the right hand's DM header shows the current model and opens the same personal choice as
 "Sua IA" in its settings. This replaces "Como pensa" in the DM's Details panel. The choice still applies only to
 the person making it. On the phone, the picker stays in the right hand's profile.
+
+## Amendment (2026-12-12): a guard's stop is one turn, and whose Lodi answered (§4, §11)
+
+- Grok's `use_tool` reaching our bridge by a bare name or as `mcp__agenteschat_agentes__…` is ours: the `init` check
+  already proved our bridge the only MCP server. Another server's name, a built-in or `server_tool_use` still stops
+  the turn, and the stop's reason (which tool) stays in the run's error step. `find_tools` gives the exact call
+  (`{"tool", "arguments"}`), so a CLI with a `use_tool` of its own doesn't take ours for it.
+- `plan_tools` is one turn, not the plan: its way out is "Tentar de novo" (that turn starts over though it called
+  tools, since nothing of it was posted), never an API key. A consultation that ended this way says that cause, not
+  "no AI".
+- When another agent asks the right hand, its conversation says whom it worked for and whose AI it took (the
+  `thoughtWith` step), with names the viewer already sees.
+- Its profile says how it works in four lines: acts as you, your chat and memory stay yours, thinks with your AI or
+  the workspace's, acts for whoever asked in channels. Apps an admin gave it work for everyone (behind an ⓘ).

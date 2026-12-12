@@ -83,6 +83,7 @@ import { useConnectAi } from "@/components/connect-ai-context";
 import { HelpLink } from "@/components/HelpLink";
 import { LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { RightHandFacts } from "@/components/RightHandFacts";
 import { TeamWeekSchedule } from "@/components/TeamWeekSchedule";
 
 import { useDirectory } from "@/hooks/useDirectory";
@@ -103,6 +104,13 @@ export function RightHandSettingsSection({ agent }: { agent: Agent }) {
   const { org } = useOrg();
   return (
     <div className="ac-groups">
+      <section className="rh-group" aria-labelledby="rh-group-how">
+        <GroupHeading id="rh-group-how" title={t("rightHand.profile.how")} />
+        <Card>
+          <RightHandFacts />
+          <p className="small muted">{t("rightHand.profile.shared")}</p>
+        </Card>
+      </section>
       <Card id="agp-sec-computer">
         <SettingRows>
           <RightHandComputerRow agent={agent} />
