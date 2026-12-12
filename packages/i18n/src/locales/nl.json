@@ -16779,7 +16779,7 @@
     "withKey": "Koppelen met een API-sleutel",
     "needsKey": "Deze server ondersteunt geen OAuth. Koppel met een API-sleutel.",
     "notApproved": "{{name}} laat alleen goedgekeurde apps inloggen, en agentes.chat is nog niet goedgekeurd. Krijg je er een API-sleutel, dan kun je daarmee koppelen.",
-    "needsPublicUrl": "{{name}} laat apps toe die het online kan opzoeken, maar het adres van deze server is geen openbaar https-adres. Wie deze server beheert, kan PUBLIC_URL op een openbaar https-adres zetten.",
+    "needsPublicUrl": "{{name}} laat apps toe die het online kan opzoeken, maar het adres van deze server is geen openbaar https-adres. Wie deze server beheert, kan `PUBLIC_URL` op een openbaar https-adres zetten.",
     "computer": {
       "title": "{{name}} koppelen via je computer",
       "body": "{{name}} stuurt aanmeldingen alleen terug naar een app op je computer. De agentes.chat-app ontvangt die en maakt de koppeling af.",

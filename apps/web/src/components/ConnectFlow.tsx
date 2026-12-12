@@ -89,6 +89,7 @@ import { ViaComputer } from "@/components/ViaComputer";
 import { useDirectory } from "@/hooks/useDirectory";
 import { inDesktopApp, oauthReturnPath } from "@/lib/desktop";
 import { forgetGithubOrgs, keepGithubOrgs, readGithubOrgs } from "@/lib/github-orgs";
+import { inlineWords } from "@/lib/markdown";
 import { navigateAway } from "@/lib/navigate";
 import { rememberSignIn, takeUnfinishedSignIn } from "@/lib/relay-retry";
 import { useToast } from "@/lib/toast";
@@ -608,13 +609,15 @@ function ConnectStep({
     <Alert tone="neutral">
       {notApproved ? (
         <>
-          {t(
-            needsKey.cimdUnreachable
-              ? "connectFlow.needsPublicUrl"
-              : ownOffered
-                ? "connectFlow.ownClient.notApproved"
-                : "connectFlow.notApproved",
-            { name: name ?? host },
+          {inlineWords(
+            t(
+              needsKey.cimdUnreachable
+                ? "connectFlow.needsPublicUrl"
+                : ownOffered
+                  ? "connectFlow.ownClient.notApproved"
+                  : "connectFlow.notApproved",
+              { name: name ?? host },
+            ),
           )}
           {!ownOffered && <span className="cflow__said">{t("connectFlow.ownClient.askAdmin")}</span>}
           {needsKey.detail && (

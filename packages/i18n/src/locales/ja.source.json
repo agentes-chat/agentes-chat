@@ -41041,7 +41041,7 @@
     "value": "{{name}} only lets apps it approved sign in, and agentes.chat isn't approved yet. If it gives you an API key, you can connect with that."
   },
   "connectFlow.needsPublicUrl": {
-    "value": "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set PUBLIC_URL to a public https address."
+    "value": "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address."
   },
   "connectFlow.computer.title": {
     "value": "Connect {{name}} through your computer"

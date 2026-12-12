@@ -17881,7 +17881,7 @@
     "withKey": "Połącz kluczem API",
     "needsKey": "Ten serwer nie obsługuje OAuth. Połącz go kluczem API.",
     "notApproved": "{{name}} pozwala logować się tylko zatwierdzonym aplikacjom, a agentes.chat jeszcze nie jest zatwierdzony. Jeśli dostaniesz tam klucz API, możesz połączyć się nim.",
-    "needsPublicUrl": "{{name}} wpuszcza aplikacje, które może sprawdzić w internecie, ale adres tego serwera nie jest publicznym adresem https. Osoba zarządzająca tym serwerem może ustawić PUBLIC_URL na publiczny adres https.",
+    "needsPublicUrl": "{{name}} wpuszcza aplikacje, które może sprawdzić w internecie, ale adres tego serwera nie jest publicznym adresem https. Osoba zarządzająca tym serwerem może ustawić `PUBLIC_URL` na publiczny adres https.",
     "computer": {
       "title": "Połącz {{name}} przez swój komputer",
       "body": "{{name}} odsyła logowanie tylko do aplikacji na Twoim komputerze. Aplikacja agentes.chat je odbiera i kończy łączenie.",

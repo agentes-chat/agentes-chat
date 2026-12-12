@@ -16714,7 +16714,7 @@
     "withKey": "Mit einem API-Schlüssel verbinden",
     "needsKey": "Dieser Server unterstützt kein OAuth. Verbinde ihn mit einem API-Schlüssel.",
     "notApproved": "{{name}} lässt nur freigegebene Apps zur Anmeldung zu, und agentes.chat ist noch nicht freigegeben. Wenn du dort einen API-Schlüssel bekommst, kannst du dich damit verbinden.",
-    "needsPublicUrl": "{{name}} lässt Apps zu, die es online abrufen kann, aber die Adresse dieses Servers ist keine öffentliche https-Adresse. Wer diesen Server betreibt, kann PUBLIC_URL auf eine öffentliche https-Adresse setzen.",
+    "needsPublicUrl": "{{name}} lässt Apps zu, die es online abrufen kann, aber die Adresse dieses Servers ist keine öffentliche https-Adresse. Wer diesen Server betreibt, kann `PUBLIC_URL` auf eine öffentliche https-Adresse setzen.",
     "computer": {
       "title": "{{name}} über deinen Computer verbinden",
       "body": "{{name}} schickt Anmeldungen nur an eine App auf deinem Computer zurück. Die agentes.chat-App nimmt sie an und schließt die Verbindung ab.",

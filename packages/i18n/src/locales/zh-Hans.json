@@ -16151,7 +16151,7 @@
     "withKey": "用 API 密钥连接",
     "needsKey": "此服务器不支持 OAuth，请用 API 密钥连接。",
     "notApproved": "{{name}} 只允许它批准过的应用登录，而 agentes.chat 还未获批。如果它提供 API 密钥，你可以用密钥连接。",
-    "needsPublicUrl": "{{name}} 允许它能在网上查到的应用登录，但此服务器的地址不是公开的 https 地址。此服务器的管理者可以把 PUBLIC_URL 设为公开的 https 地址。",
+    "needsPublicUrl": "{{name}} 允许它能在网上查到的应用登录，但此服务器的地址不是公开的 https 地址。此服务器的管理者可以把 `PUBLIC_URL` 设为公开的 https 地址。",
     "computer": {
       "title": "通过你的电脑连接 {{name}}",
       "body": "{{name}} 只会把登录送回你电脑上的应用。agentes.chat 应用会接收它并完成连接。",

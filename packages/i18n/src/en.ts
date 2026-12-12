@@ -17741,7 +17741,7 @@ export const en = {
      * document, which it fetches from this server's `PUBLIC_URL` (an environment variable, kept as written).
      */
     needsPublicUrl:
-      "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set PUBLIC_URL to a public https address.",
+      "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
     /**
      * A service that sends its sign-in back only to an app on the person's computer (ADR 0298): the agentes.chat
      * desktop app catches it there and hands it on. `{{device}}`: a computer's own name ("Ana's MacBook Air"), never

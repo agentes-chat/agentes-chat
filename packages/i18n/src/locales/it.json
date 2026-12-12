@@ -17310,7 +17310,7 @@
     "withKey": "Collega con una chiave API",
     "needsKey": "Questo server non supporta OAuth. Collegalo con una chiave API.",
     "notApproved": "{{name}} consente l'accesso solo alle app che ha approvato, e agentes.chat non è ancora approvato. Se ti fornisce una chiave API, puoi collegarti con quella.",
-    "needsPublicUrl": "{{name}} fa entrare le app che può consultare online, ma l'indirizzo di questo server non è https pubblico. Chi gestisce questo server può impostare PUBLIC_URL su un indirizzo https pubblico.",
+    "needsPublicUrl": "{{name}} fa entrare le app che può consultare online, ma l'indirizzo di questo server non è https pubblico. Chi gestisce questo server può impostare `PUBLIC_URL` su un indirizzo https pubblico.",
     "computer": {
       "title": "Collega {{name}} dal tuo computer",
       "body": "{{name}} rimanda l'accesso solo a un'app sul tuo computer. L'app di agentes.chat lo riceve e completa il collegamento.",

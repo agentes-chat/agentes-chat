@@ -16142,7 +16142,7 @@
     "withKey": "Hubungkan dengan kunci API",
     "needsKey": "Server ini tidak mendukung OAuth. Hubungkan dengan kunci API.",
     "notApproved": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya untuk masuk, dan agentes.chat belum disetujui. Kalau {{name}} memberimu kunci API, kamu bisa menghubungkan dengan kunci itu.",
-    "needsPublicUrl": "{{name}} mengizinkan aplikasi yang bisa dicek secara online, tetapi alamat server ini bukan https publik. Pengelola server ini bisa mengatur PUBLIC_URL ke alamat https publik.",
+    "needsPublicUrl": "{{name}} mengizinkan aplikasi yang bisa dicek secara online, tetapi alamat server ini bukan https publik. Pengelola server ini bisa mengatur `PUBLIC_URL` ke alamat https publik.",
     "computer": {
       "title": "Hubungkan {{name}} lewat komputermu",
       "body": "{{name}} hanya mengirim proses masuk kembali ke aplikasi di komputermu. Aplikasi agentes.chat menerimanya dan menyelesaikan koneksi.",

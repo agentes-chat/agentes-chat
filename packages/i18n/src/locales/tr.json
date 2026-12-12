@@ -16636,7 +16636,7 @@
     "withKey": "API anahtarıyla bağla",
     "needsKey": "Bu sunucu OAuth desteklemiyor. API anahtarıyla bağlayın.",
     "notApproved": "{{name}} yalnızca onayladığı uygulamaların giriş yapmasına izin veriyor ve agentes.chat henüz onaylanmadı. Size bir API anahtarı veriyorsa onunla bağlanabilirsiniz.",
-    "needsPublicUrl": "{{name}}, çevrimiçi kontrol edebildiği uygulamaları içeri alır, ancak bu sunucunun adresi herkese açık bir https adresi değil. Bu sunucuyu yöneten kişi PUBLIC_URL'yi herkese açık bir https adresine ayarlayabilir.",
+    "needsPublicUrl": "{{name}}, çevrimiçi kontrol edebildiği uygulamaları içeri alır, ancak bu sunucunun adresi herkese açık bir https adresi değil. Bu sunucuyu yöneten kişi `PUBLIC_URL`'yi herkese açık bir https adresine ayarlayabilir.",
     "computer": {
       "title": "{{name}} bilgisayarın üzerinden bağla",
       "body": "{{name}} oturum açmayı yalnızca bilgisayarındaki bir uygulamaya geri gönderir. agentes.chat uygulaması bunu alır ve bağlantıyı tamamlar.",
