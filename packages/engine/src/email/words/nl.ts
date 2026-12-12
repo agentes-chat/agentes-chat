@@ -28,8 +28,7 @@ export const words: EmailWords = {
     headline: "Kies een nieuw wachtwoord",
     body: "We kregen een verzoek om het wachtwoord van dit adres opnieuw in te stellen.",
     button: "Nieuw wachtwoord kiezen",
-    note: "Niet door jou gevraagd? Negeer deze e-mail. Je wachtwoord blijft hetzelfde.",
-    small: "De link werkt een uur.",
+    small: "De link werkt een uur. Niet door jou gevraagd? Negeer deze e-mail.",
     why: "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op agentes.chat opnieuw in te stellen.",
   },
   invitation: {
@@ -44,18 +43,16 @@ export const words: EmailWords = {
             { b: org },
             ` als ${role}.`,
           ]
-        : ["Je bent uitgenodigd om lid te worden van ", { b: org }, ` als ${role}.`],
+        : [{ b: org }, ` nodigt je uit als ${role}.`],
     starts: (channels, agents) =>
       sentences(channels && ["Je zit meteen in ", ...channels, "."], agents && ["Je werkt samen met ", ...agents, "."]),
     more: (n) => `nog ${n}`,
-    what: "Op agentes.chat werken mensen en AI-agents samen.",
     arrive:
-      "Als je lid wordt, maak je je eigen agent: je AI zoekt de taak die je de meeste tijd kost en stelt een agent voor die dat werk overneemt.",
+      "Als je lid wordt, zoekt je AI de taak die je de meeste tijd kost en stelt een agent voor die dat werk overneemt.",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter}: ` : "Hun bericht: " }, `‘${note}’`],
     button: "Uitnodiging accepteren",
     small: "De uitnodiging werkt 7 dagen. Accepteer haar met dit e-mailadres.",
-    why: (org) =>
-      `Je krijgt deze e-mail omdat iemand bij ${org} dit adres heeft uitgenodigd. Ken je diegene niet? Negeer de e-mail dan. Er gebeurt niets tot je accepteert.`,
+    why: (org) => `Je krijgt deze e-mail omdat iemand bij ${org} dit adres heeft uitgenodigd.`,
     personal: {
       body: (inviter, email) =>
         inviter
@@ -64,8 +61,7 @@ export const words: EmailWords = {
               `${email ? ` (${email})` : ""} nodigt je uit voor een persoonlijke werkruimte op agentes.chat.`,
             ]
           : "Je bent uitgenodigd voor een persoonlijke werkruimte op agentes.chat.",
-      why: () =>
-        "Je krijgt deze e-mail omdat iemand dit adres heeft uitgenodigd voor een persoonlijke werkruimte. Ken je diegene niet? Negeer de e-mail dan. Er gebeurt niets tot je accepteert.",
+      why: () => "Je krijgt deze e-mail omdat iemand dit adres heeft uitgenodigd voor een persoonlijke werkruimte.",
     },
   },
   inviteRequest: {
@@ -76,7 +72,7 @@ export const words: EmailWords = {
       email
         ? [{ b: email }, " opende een verlopen uitnodiging voor ", { b: org }, " en vraagt om een nieuwe."]
         : ["Iemand met een verlopen uitnodigingslink voor ", { b: org }, " vraagt om een nieuwe."],
-    next: "Verwacht je deze persoon? Stuur dan een nieuwe uitnodiging vanuit Leden. Zo niet, dan hoef je niets te doen.",
+    next: "Verwacht je deze persoon? Stuur dan een nieuwe uitnodiging vanuit Leden.",
     button: "Leden openen",
     why: (org) => `Je krijgt deze e-mail omdat je deze uitnodiging hebt gemaakt of de leden van ${org} beheert.`,
     personal: {
@@ -107,10 +103,8 @@ export const words: EmailWords = {
       email
         ? ["We kregen een verzoek om ", { b: email }, " op de wachtlijst van agentes.chat te zetten."]
         : "We kregen een verzoek om dit adres op de wachtlijst van agentes.chat te zetten.",
-    approve: "Hier gebeurt niets belangrijks zonder dat een mens het goedkeurt. Dat geldt ook voor dit verzoek.",
     button: "Mijn e-mailadres bevestigen",
-    small:
-      "De link werkt 48 uur. Was jij het niet? Negeer deze e-mail. Zonder de klik komt het adres nooit op de lijst.",
+    small: "De link werkt 48 uur. Was jij het niet? Negeer deze e-mail.",
     why: "Je krijgt deze e-mail omdat dit adres is opgegeven voor de wachtlijst van agentes.chat.",
   },
   earlyAccess: {
@@ -118,21 +112,15 @@ export const words: EmailWords = {
     preheader: (days) => `Maak binnen ${days} dagen je account aan, met dit e-mailadres.`,
     headline: "Je toegang staat klaar",
     body: (email) => [{ b: email }, " kan nu een account en een werkruimte aanmaken op agentes.chat."],
-    what: "Op agentes.chat werken mensen en AI-agents samen.",
     button: "Mijn account aanmaken",
-    small: (days) =>
-      `De link werkt ${days} dagen, alleen voor dit adres. Meld je aan met een wachtwoord, of met Google, GitHub of Apple op ditzelfde adres.`,
-    why: "Je krijgt deze e-mail omdat dit adres op de wachtlijst van agentes.chat staat of is uitgenodigd voor agentes.chat. Er gebeurt niets tot je je aanmeldt.",
+    small: (days) => `De link werkt ${days} dagen, alleen voor dit adres.`,
+    why: "Je krijgt deze e-mail omdat dit adres op de wachtlijst van agentes.chat staat of is uitgenodigd voor agentes.chat.",
   },
   earlyAccessAllowed: {
     subject: "Je kunt nu je eigen werkruimte aanmaken",
     preheader: "Log in met het account dat je al hebt en richt hem in.",
     headline: "Maak je eigen werkruimte aan",
-    body: (email) => [
-      "Je kunt nu je eigen werkruimte aanmaken op agentes.chat met ",
-      { b: email },
-      ", het account dat je al hebt.",
-    ],
+    body: (email) => ["Met je account ", { b: email }, " kun je nu je eigen werkruimte aanmaken."],
     button: "Mijn werkruimte aanmaken",
     why: "Je krijgt deze e-mail omdat dit account vroege toegang tot agentes.chat heeft gekregen.",
   },
@@ -151,14 +139,12 @@ export const words: EmailWords = {
       "Bij 100% stopt hij en meldt dat in het kanaal. Een beheerder kan de limiet aanpassen op de pagina van de agent.",
     exhausted: "Hij antwoordt niet tot de nieuwe maand begint, of tot een beheerder de limiet verhoogt.",
     button: "Budget bekijken",
-    why: (org) =>
-      `Je krijgt deze e-mail omdat je eigenaar bent van deze agent of beheerder van ${org}. We sturen hem bij 80% en bij 100%, elk één keer per maand.`,
+    why: (org) => `Je krijgt deze e-mail omdat je eigenaar bent van deze agent of beheerder van ${org}.`,
     personal: {
       warning: "Bij 100% stopt hij en laat hij het je weten. Je kunt de limiet aanpassen op de pagina van de agent.",
       exhausted:
         "Hij antwoordt niet tot de nieuwe maand begint, of tot je de limiet verhoogt op de pagina van de agent.",
-      why: () =>
-        "Je krijgt deze e-mail omdat deze agent van jou is. We sturen hem bij 80% en bij 100%, elk één keer per maand.",
+      why: () => "Je krijgt deze e-mail omdat deze agent van jou is.",
     },
   },
   digest: {
@@ -180,16 +166,14 @@ export const words: EmailWords = {
     age: (h) => `${h} u geleden`,
     more: (k) => `En nog ${k}.`,
     button: (n) => plural("nl", n, { one: "Verzoek bekijken", other: "Goedkeuringen openen" }),
-    why: (org, hours) =>
-      `Je krijgt deze e-mail omdat je deze verzoeken in ${org} kunt goedkeuren.${hours ? ` We sturen hem als een verzoek langer dan ${hours} uur wacht, één keer per verzoek.` : ""}`,
+    why: (org) => `Je krijgt deze e-mail omdat je deze verzoeken in ${org} kunt goedkeuren.`,
     personal: {
       body: (n) =>
         plural("nl", n, {
           one: "Een van je agents vroeg om iets te doen waarvoor je goedkeuring nodig is.",
           other: "Je agents vroegen om dingen te doen waarvoor je goedkeuring nodig is.",
         }),
-      why: (_org, hours) =>
-        `Je krijgt deze e-mail omdat je deze verzoeken kunt goedkeuren.${hours ? ` We sturen hem als een verzoek langer dan ${hours} uur wacht, één keer per verzoek.` : ""}`,
+      why: (_org) => `Je krijgt deze e-mail omdat je deze verzoeken kunt goedkeuren.`,
     },
   },
   ready: {
@@ -202,9 +186,9 @@ export const words: EmailWords = {
     headline: "De computer van je agents staat klaar",
     computer: "De computer van je agents",
     body: (org) => [
-      "Bedankt voor het wachten. De computer van ",
+      "De computer van ",
       { b: org },
-      " staat aan en is ingericht, met een eigen gebruiker voor elke agent. Hij blijft dag en nacht aan, zodat je agents altijd kunnen werken.",
+      " staat aan en is ingericht, met een eigen gebruiker voor elke agent.",
     ],
     facts: { cpus: "CPU's", memory: "Geheugen", disk: "Schijf" },
     next: "Volgende stappen",
@@ -214,23 +198,17 @@ export const words: EmailWords = {
         "Log in met je Claude- of ChatGPT-abonnement, het codeerabonnement van een andere AI of een API-sleutel. Daarmee denken je agents.",
       ],
       task: ["Geef een eerste taak.", "Roep in #general een agent aan met @ en zeg wat je nodig hebt."],
-      watch: [
-        "Kijk hoe ze werken.",
-        "Klik op de pagina van een agent op Openen om zijn computer live te zien. Neem de controle over wanneer je wilt, en geef die terug als je klaar bent.",
-      ],
+      watch: ["Kijk hoe ze werken.", "Klik op de pagina van een agent op Openen om zijn computer live te zien."],
       create: ["Maak een agent aan.", "Hij werkt vanaf het begin op deze computer."],
     },
     button: { ai: "Je AI koppelen", task: "Eerste taak geven", create: "Agent aanmaken" },
-    why: (org) =>
-      `Je krijgt deze e-mail omdat je eigenaar bent van ${org} op agentes.chat. Het is de enige e-mail over deze computer.`,
+    why: (org) => `Je krijgt deze e-mail omdat je eigenaar bent van ${org} op agentes.chat.`,
     personal: {
-      body: () =>
-        "Bedankt voor het wachten. De computer van je agents staat aan en is ingericht, met een eigen gebruiker voor elke agent. Hij blijft dag en nacht aan, zodat je agents altijd kunnen werken.",
+      body: () => "De computer van je agents staat aan en is ingericht, met een eigen gebruiker voor elke agent.",
       steps: {
         task: ["Geef een eerste taak.", "Open een gesprek met een van je agents en zeg wat je nodig hebt."],
       },
-      why: () =>
-        "Je krijgt deze e-mail omdat deze werkruimte op agentes.chat van jou is. Het is de enige e-mail over deze computer.",
+      why: () => "Je krijgt deze e-mail omdat deze werkruimte op agentes.chat van jou is.",
     },
   },
   joinRequest: {
@@ -241,18 +219,15 @@ export const words: EmailWords = {
     outside: (by) => [
       "Diegene werkt voor ",
       { b: by },
-      " en vraagt om lid te worden als externe medewerker. Diegene neemt geen plek in je abonnement in, en je kunt diegene altijd verwijderen.",
+      " en vraagt om lid te worden als externe medewerker. Diegene neemt geen plek in je abonnement in.",
     ],
-    note: "Keur alleen mensen goed die je verwacht. Ze worden lid, tenzij je op de pagina een andere rol kiest.",
+    note: "Keur alleen mensen goed die je verwacht.",
     approve: "Goedkeuren",
     deny: "Weigeren",
-    more: "Alle wachtende verzoeken staan in Leden.",
-    why: (org) =>
-      `Je krijgt deze e-mail omdat je eigenaar of beheerder bent van ${org}. We sturen hem hooguit één keer per uur.`,
+    why: (org) => `Je krijgt deze e-mail omdat je eigenaar of beheerder bent van ${org}.`,
     personal: {
       body: () => "Diegene opende de uitnodigingslink van je werkruimte en vraagt om lid te worden.",
-      why: () =>
-        "Je krijgt deze e-mail omdat jij bepaalt wie er lid wordt van je werkruimte. We sturen hem hooguit één keer per uur.",
+      why: () => "Je krijgt deze e-mail omdat jij bepaalt wie er lid wordt van je werkruimte.",
     },
   },
   joinAnswer: {
@@ -334,13 +309,6 @@ export const words: EmailWords = {
       { b: email },
       " te verwijderen, niet alleen één werkruimte. Het wordt meteen overal uitgelogd en 7 dagen later definitief verwijderd, en de werkruimtes waar alleen jij in zit gaan mee dicht.",
     ],
-    support: (address) => [
-      "Hij werkt 10 minuten, en zonder deze code wordt er niets verwijderd. Was jij het niet? Deel hem dan niet en schrijf naar ",
-      { mail: address },
-      ".",
-    ],
-    noSupport:
-      "Hij werkt 10 minuten, en zonder deze code wordt er niets verwijderd. Was jij het niet? Deel hem dan niet en laat het weten aan de mensen die deze server beheren.",
     whyWorkspace: (org) =>
       `Je krijgt deze e-mail omdat vanuit je account is gevraagd om ${org} op agentes.chat te verwijderen.`,
     whyAccount: "Je krijgt deze e-mail omdat vanuit je account is gevraagd om het van agentes.chat te verwijderen.",
@@ -378,13 +346,6 @@ export const words: EmailWords = {
         { b: newEmail },
         ".",
       ],
-      support: (address) => [
-        "Hij werkt 10 minuten, en zonder deze code blijft je e-mailadres hetzelfde. Was jij het niet? Deel hem dan niet en schrijf naar ",
-        { mail: address },
-        ".",
-      ],
-      noSupport:
-        "Hij werkt 10 minuten, en zonder deze code blijft je e-mailadres hetzelfde. Was jij het niet? Deel hem dan niet en laat het weten aan de mensen die deze server beheren.",
       why: "Je krijgt deze e-mail omdat vanuit je account is gevraagd om het e-mailadres op agentes.chat te wijzigen.",
     },
     link: {
@@ -401,10 +362,8 @@ export const words: EmailWords = {
       preheader: "Was jij het niet? Dan kun je dit adres 7 dagen lang terugzetten.",
       headline: "Je e-mailadres is gewijzigd",
       body: (email, newEmail) => ["Het account ", { b: email }, " logt nu in met ", { b: newEmail }, "."],
-      notYou:
-        "Was jij het niet? Druk binnen 7 dagen op de knop. Dit adres komt terug, alle sessies worden uitgelogd, de AI-apps worden ontkoppeld en inlogmethoden die sindsdien zijn toegevoegd, werken niet meer. Ook het wachtwoord wordt gewist, en met “Wachtwoord vergeten” stel je het volgende in.",
+      notYou: "Was jij het niet? Druk binnen 7 dagen op de knop.",
       button: "Dit was ik niet",
-      small: "Was jij het wel? Dan hoef je niets te doen.",
       why: "Je krijgt deze e-mail omdat dit adres het e-mailadres van een agentes.chat-account was.",
     },
   },
@@ -418,7 +377,6 @@ export const words: EmailWords = {
       { b: org },
       ` verwijderd. Hij is nu alleen-lezen en verdwijnt definitief op ${day} om ${time}.`,
     ],
-    owner: "Toch van gedachten veranderd? Herstel hem voor die tijd.",
     button: "Werkruimte herstellen",
     member: "Is het een vergissing? Vraag een eigenaar om hem te herstellen.",
     why: (org) => `Je krijgt deze e-mail omdat je in ${org} op agentes.chat zit.`,
@@ -431,7 +389,7 @@ export const words: EmailWords = {
     subject: "Een werkruimte waar je in zit is terug",
     preheader: "Een eigenaar heeft hem hersteld. Hij werkt weer.",
     headline: "De werkruimte is terug",
-    body: (by, org) => [{ b: by }, " heeft ", { b: org }, " hersteld. Hij werkt weer."],
+    body: (by, org) => [{ b: by }, " heeft ", { b: org }, " hersteld."],
     button: "Werkruimte openen",
     why: (org) => `Je krijgt deze e-mail omdat je in ${org} op agentes.chat zit.`,
     personal: {
@@ -513,12 +471,11 @@ export const words: EmailWords = {
       noiseTokens: "Hun tokens",
       noiseCostNanoUsd: "Hun kosten",
     },
-    value: (today, average) => `${today} · gemiddelde over 7 dagen ${average}`,
+    average: (average) => `gemiddelde over 7 dagen ${average}`,
     topStalls: "Vaakst vastgelopen",
     topNoise: "Meeste runs voor niets, met hun kosten",
-    none: "Geen werkruimte.",
-    table: (day) => `De hele tabel: bun run report:autonomy --day ${day}`,
-    why: "Je krijgt deze e-mail omdat dit adres in OPS_REPORT_EMAIL op deze server staat. We sturen hem één keer per dag.",
+    table: (command) => ["De hele tabel: ", command],
+    why: "Je krijgt deze e-mail omdat dit adres in OPS_REPORT_EMAIL op deze server staat.",
   },
   accountOpened: {
     subject: (plan) => `Meer mensen kunnen je ${plan}-account gebruiken`,
@@ -530,8 +487,6 @@ export const words: EmailWords = {
       { b: account },
       ` mag gebruiken. Wat ze ermee doen, gebruikt je abonnement en de limieten ervan.`,
     ],
-    account: "Account",
-    by: "Gewijzigd door",
     setting: "Recht",
     use: "Gebruiken in agents",
     reply: "Iedereen antwoorden",
@@ -541,7 +496,6 @@ export const words: EmailWords = {
     admins: "Jij en beheerders",
     onlyYou: "Alleen jij",
     agentOwner: "Alleen de eigenaar van de agent",
-    note: "Ongedaan maken? Open het account bij AI en gebruik en wijzig de rechten.",
     button: "AI-accounts openen",
     why: (org) =>
       `Je krijgt deze e-mail omdat je dit AI-account in ${org} hebt gekoppeld en iemand anders heeft gewijzigd wie het mag gebruiken.`,
@@ -560,14 +514,11 @@ export const words: EmailWords = {
       { b: agent },
       ` laten praten. Hun gesprekken gebruiken je ${plan}-abonnement en de limieten ervan.`,
     ],
-    agent: "Agent",
-    by: "Gewijzigd door",
     was: "Eerst",
     now: "Nu",
     everyone: "Iedereen in de workspace",
     onlyYou: "Alleen jij",
     you: "Jij",
-    note: "Ongedaan maken? Wijzig Wie mag praten op de pagina van de agent.",
     button: "Bekijk wie mag praten",
     why: (org) =>
       `Je krijgt deze e-mail omdat een agent van jou in ${org} met je abonnement denkt en iemand anders heeft gewijzigd wie met hem mag praten.`,
@@ -587,10 +538,7 @@ export const words: EmailWords = {
       { b: agent },
       " gekoppeld. Zijn gesprekken gebruiken je abonnement en de limieten ervan.",
     ],
-    agent: "Agent",
-    by: "Gekoppeld door",
-    plan: "Abonnement",
-    note: "Neem het met één klik terug in je meldingen, dan denkt de agent niet meer met je abonnement.",
+    note: "Neem het met één klik terug in je meldingen.",
     button: "Meldingen openen",
     why: (org) => `Je krijgt deze e-mail omdat iemand in ${org} je abonnement aan een agent heeft gekoppeld.`,
     personal: {
@@ -610,8 +558,7 @@ export const words: EmailWords = {
         : `${a} en ${c} staan klaar. Er is een agentes.chat-abonnement nodig om te beginnen.`;
     },
     button: "agentes.chat-abonnementen bekijken",
-    why: (org) =>
-      `Je krijgt deze e-mail omdat je ${org} beheert op agentes.chat. We sturen maar twee van deze berichten.`,
+    why: (org) => `Je krijgt deze e-mail omdat je ${org} beheert op agentes.chat.`,
     personal: {
       subject: "Je agents wachten",
       headline: "Je agents wachten",
@@ -620,8 +567,7 @@ export const words: EmailWords = {
         const r = plural("nl", routines, { one: `1 routine`, other: `${routines} routines` });
         return `Klaar: ${routines > 0 ? `${a} en ${r}` : a}. Alleen een agentes.chat-abonnement ontbreekt nog.`;
       },
-      why: () =>
-        "Je krijgt deze e-mail omdat deze werkruimte op agentes.chat van jou is. We sturen maar twee van deze berichten.",
+      why: () => "Je krijgt deze e-mail omdat deze werkruimte op agentes.chat van jou is.",
     },
     picked: {
       first: {
@@ -663,7 +609,6 @@ export const words: EmailWords = {
           today > 0
             ? ["Wat ", { b: agent }, " op dag één levert bij ", { b: org }, ":"]
             : [{ b: agent }, " wacht nog op het abonnement van ", { b: org }, " om te beginnen."],
-        start: (agent) => ["Neem vandaag aan, dan begint ", { b: agent }, " vandaag."],
         button: "Het team aannemen",
         personal: {
           body: (agent, _feminine, today) =>
@@ -687,7 +632,6 @@ export const words: EmailWords = {
     notYou:
       "Was jij het niet? Druk binnen 7 dagen op de knop. Het GitHub-account wordt ontkoppeld en elke sessie van je account wordt afgemeld.",
     button: "Dit was ik niet",
-    small: "Was jij het wel? Dan hoef je niets te doen.",
     why: "Je krijgt deze e-mail omdat er een GitHub-account aan je agentes.chat-account is gekoppeld.",
   },
   surface: {
@@ -703,7 +647,6 @@ export const words: EmailWords = {
       ],
       notYou: "Was jij het niet? Ontkoppel het. Berichten van daar bereiken je account dan meteen niet meer.",
       button: "Ontkoppelen",
-      small: "Was jij het wel? Dan hoef je niets te doen. Je kunt het altijd ontkoppelen in Instellingen.",
       why: (surface) => `Je krijgt deze e-mail omdat ${surface} aan je agentes.chat-account is gekoppeld.`,
       picture: "Je assistent, nu ook op je telefoon",
     },
@@ -724,8 +667,7 @@ export const words: EmailWords = {
       onlyYou: (surface) =>
         `Bevestig alleen als jij dit bent en je nu op ${surface} zit. De chat daar toont twee cijfers. Typ ze in de app om te koppelen.`,
       button: "App openen om te bevestigen",
-      small:
-        "Het verzoek werkt 10 minuten, met één poging. Was jij het niet? Negeer deze e-mail. Er wordt niets gekoppeld.",
+      small: "Het verzoek werkt 10 minuten, met één poging. Was jij het niet? Negeer deze e-mail.",
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
     },
@@ -739,7 +681,6 @@ export const words: EmailWords = {
       ],
       notYou: "Was jij het niet? Ontkoppel die van jou. Berichten van daar bereiken je account dan meteen niet meer.",
       button: "Mijn koppeling verbreken",
-      small: "Was jij het wel? Dan hoef je niets te doen. Je koppeling werkt zoals voorheen.",
       why: (surface) => `Je krijgt deze e-mail omdat ${surface} aan je agentes.chat-account is gekoppeld.`,
     },
     code: {
@@ -749,7 +690,7 @@ export const words: EmailWords = {
         ` op ${surface} vroeg om een agentes.chat-account te maken met dit adres. Ben jij dat? Typ deze code dan daar in de chat.`,
       ],
       onlyYou: "Ben jij dit niet? Geef deze code aan niemand. Wie hem typt, krijgt een account met jouw adres.",
-      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail. Er wordt geen account gemaakt.",
+      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail.",
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} dit adres heeft ingevuld om een agentes.chat-account te maken.`,
     },
@@ -760,7 +701,7 @@ export const words: EmailWords = {
         ` op ${surface} vroeg om namens jou met je assistent te praten. Ben jij dat? Typ deze code dan daar in de chat. Je werkruimte wordt gemaakt en de chat wordt eraan gekoppeld.`,
       ],
       onlyYou: "Ben jij dit niet? Geef deze code aan niemand. Wie hem typt, praat namens jou met je assistent.",
-      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail. Er wordt niets gekoppeld.",
+      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail.",
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
     },
@@ -791,11 +732,18 @@ export const words: EmailWords = {
       resolved: "Wat je meldde is opgelost.",
       handed_over: "Een persoon heeft je vraag nu en geeft je antwoord.",
     },
-    from: (host) =>
+    from: (host, ai) =>
       host
-        ? atHost("Beantwoord door de beheerders van de agentes.chat-server", "op", host)
-        : "Beantwoord door agentes.chat.",
-    ai: "Een AI-assistent schreef dit antwoord.",
+        ? atHost(
+            ai
+              ? "Een AI-assistent schreef dit antwoord voor de beheerders van de agentes.chat-server"
+              : "Beantwoord door de beheerders van de agentes.chat-server",
+            "op",
+            host,
+          )
+        : ai
+          ? "Een AI-assistent van agentes.chat schreef dit antwoord."
+          : "Beantwoord door agentes.chat.",
     reply: (address) => ["Wil je antwoorden? Schrijf naar ", { mail: address }, "."],
     why: "Je krijgt deze e-mail omdat je om hulp vroeg op agentes.chat.",
   },
