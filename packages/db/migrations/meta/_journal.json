@@ -2927,6 +2927,13 @@
       "when": 1796945656966,
       "tag": "0422_secret_request_items",
       "breakpoints": true
+    },
+    {
+      "idx": 423,
+      "version": "7",
+      "when": 1797044673997,
+      "tag": "0423_browser_devices",
+      "breakpoints": true
     }
   ]
 }

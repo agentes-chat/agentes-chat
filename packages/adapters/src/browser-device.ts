@@ -1,0 +1,124 @@
+/** The browser extension speaks only these actions. It never receives script, a selector or a machine command. */
+export const DEVICE_ACTIONS = [
+  "tabs",
+  "open",
+  "focus",
+  "navigate",
+  "read",
+  "scroll",
+  "click",
+  "fill",
+  "select",
+  "press",
+  "screenshot",
+  "close",
+] as const;
+export const DEVICE_KEYS = [
+  "Enter",
+  "Escape",
+  "Tab",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Space",
+] as const;
+export const DEVICE_LIMITS = { text: 24_000, input: 4_000, url: 2048, image: 1_500_000, name: 60, tabs: 20 };
+export type BrowserAction = (typeof DEVICE_ACTIONS)[number];
+export type BrowserCommand =
+  | { action: "tabs" }
+  | { action: "open"; url: string }
+  | { action: "navigate"; tab: string; url: string }
+  | { action: "focus" | "read" | "screenshot" | "close"; tab: string }
+  | { action: "click"; tab: string; ref: string }
+  | { action: "fill" | "select"; tab: string; ref: string; text: string }
+  | { action: "press"; tab: string; ref: string; key: (typeof DEVICE_KEYS)[number] }
+  | { action: "scroll"; tab: string; pixels: number };
+
+export interface BrowserOffer {
+  id: string;
+  agentId: string;
+  agentName: string;
+  expiresAt: number;
+  domains: string[] | null;
+  command: BrowserCommand;
+}
+
+export interface BrowserAnswer {
+  ok: boolean;
+  text: string;
+  /** Only the answer to a screenshot. A JPEG, base64, without a data URL header. */
+  image?: string;
+}
+
+export interface PairedBrowser {
+  id: string;
+  name: string;
+  workspace: string;
+  orgId: string;
+  agents: { id: string; name: string }[];
+}
+
+export interface BrowserChatMessage {
+  id: string;
+  mine: boolean;
+  body: string;
+  createdAt: string;
+}
+
+export interface BrowserChat {
+  channelId: string;
+  messages: BrowserChatMessage[];
+}
+
+export const BROWSER_DEVICE_PATH = "/api/browser-devices";
+
+/** No credentials embedded in URLs. Check again at the document, including after every redirect. */
+export function browserSite(value: string, domains: readonly string[] | null = null): URL | null {
+  if (value.length > DEVICE_LIMITS.url || !/^https?:\/\//i.test(value) || !URL.canParse(value)) return null;
+  const url = new URL(value);
+  if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) return null;
+  const host = url.hostname.toLowerCase();
+  if (
+    domains &&
+    !domains.some((d) => (d.startsWith("*.") ? host === d.slice(2) || host.endsWith(d.slice(1)) : host === d))
+  )
+    return null;
+  return url;
+}
+
+const handle = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9_-]{1,64}$/i.test(v);
+const keyOf = (v: unknown): v is (typeof DEVICE_KEYS)[number] => DEVICE_KEYS.some((k) => k === v);
+
+/** Narrow arguments on both sides of the link. Extra fields never become extension API options. */
+export function browserCommand(input: unknown): BrowserCommand | null {
+  if (!input || typeof input !== "object") return null;
+  const { action, tab, url, ref, text, key, pixels } = input as Record<string, unknown>;
+  if (action === "tabs") return { action };
+  if (action === "open") return typeof url === "string" && browserSite(url) ? { action, url } : null;
+  if (!handle(tab)) return null;
+  switch (action) {
+    case "read":
+    case "focus":
+    case "screenshot":
+    case "close":
+      return { action, tab };
+    case "navigate":
+      return typeof url === "string" && browserSite(url) ? { action, tab, url } : null;
+    case "scroll":
+      return typeof pixels === "number" && Number.isInteger(pixels) && Math.abs(pixels) <= 4000
+        ? { action, tab, pixels }
+        : null;
+    case "click":
+      return handle(ref) ? { action, tab, ref } : null;
+    case "press":
+      return handle(ref) && keyOf(key) ? { action, tab, ref, key } : null;
+    case "fill":
+    case "select":
+      return handle(ref) && typeof text === "string" && text.length <= DEVICE_LIMITS.input
+        ? { action, tab, ref, text }
+        : null;
+    default:
+      return null;
+  }
+}

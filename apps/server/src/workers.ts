@@ -75,6 +75,7 @@ import {
   refreshPlanModels,
   releaseJobs,
   type SiteIcons,
+  sweepBrowserDevices,
   sweepEndedInboxes,
   sweepExpiredVoice,
   sweepFeedbackFiles,
@@ -280,6 +281,7 @@ export const WORKER_INTERVALS_MS = {
   wikiPurge: 6 * 3600_000,
   /** Pictures of agents' browsers that no longer show (ADR 0040 §22). */
   agentPictures: 3600_000,
+  browserDevices: 60_000,
   /** How often watched IMAP folders are looked at (each is checked every `MAIL_POLL_SECONDS`). */
   mailPoll: 30_000,
   /** Telegram bots on a server the internet doesn't reach: `getUpdates` (ADR 0170 §5). */
@@ -639,6 +641,7 @@ export function startWorkers(deps: WorkerDeps) {
   }
 
   every("agentPictures", WORKER_INTERVALS_MS.agentPictures, async () => void (await pruneAgentPictures(db)));
+  every("browserDevices", WORKER_INTERVALS_MS.browserDevices, () => sweepBrowserDevices(db));
 
   every("wikiPurge", WORKER_INTERVALS_MS.wikiPurge, async () => {
     const purged = await purgeDeletedWikiPages(db);

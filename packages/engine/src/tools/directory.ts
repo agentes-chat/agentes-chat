@@ -847,6 +847,10 @@ export const HAND_OVER_STEP = handOverStep();
 export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], personal = false): string[] {
   const out: string[] = [];
   if (names.has("web_search")) out.push("the web: `web_search` to search it, `web_fetch` to read any public page");
+  if (names.has("personal_browser"))
+    out.push(
+      "the person's own signed-in browser (personal_browser), only when they ask to use it or a tab they shared",
+    );
   if (names.has("browser_open") || names.has("browser_do"))
     out.push(
       "your browser (`browser_*`): any website or web app, search engines included, used as a person would, signed in to their account with their help (a service with no connector but a web version)",
