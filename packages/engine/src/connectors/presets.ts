@@ -676,6 +676,17 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     serverUrl: "https://mcp.railway.com",
   },
   {
+    // Checked 2026-12-07: the server answers 401 with OAuth protected-resource metadata, and its
+    // authorization server publishes a `registration_endpoint` and PKCE S256; it also takes a
+    // Floo API key as a Bearer token.
+    id: "floo",
+    category: "dev",
+    label: "Floo",
+    description: "Floo apps, deploys and logs: hosting, Postgres, auth, scheduled jobs and storage.",
+    icon: "floo",
+    serverUrl: "https://api.getfloo.com/mcp",
+  },
+  {
     id: "datadog",
     category: "dev",
     label: "Datadog",
