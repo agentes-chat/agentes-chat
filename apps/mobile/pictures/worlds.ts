@@ -1321,7 +1321,130 @@ const limits = (ownFirst: boolean): World => {
   };
 };
 
+/** The calls' made-up ids: one ringing for Walter (Atlas calls), one on in Ada's DM that Walter hasn't joined. */
+export const CALL_RINGING_ID = "call-ringing";
+export const CALL_LIVE_ID = "call-live";
+
+/**
+ * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, a recap Lodi posted in #eng after
+ * a standup with its action items, and the voices an agent may take. The made-up workspace's server has no calls, so
+ * the world hands the app the calls' answers itself.
+ */
+const callsWorld: World = {
+  signedIn: true,
+  state: (state) => {
+    team(state);
+    state.messages.push({
+      id: "m-recap",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: LODI_ID },
+      body: "Standup is over. Here's the recap.",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(3),
+      meta: {
+        bodyCode: "call_recap",
+        bodyParams: { name: "Standup" },
+        callRecap: {
+          v: 1,
+          callId: "call-standup",
+          title: "Standup",
+          startedAt: ago(17),
+          endedAt: ago(3),
+          durationMs: 14 * 60_000,
+          participants: [
+            { kind: "person", id: "u-walter", name: "Walter" },
+            { kind: "agent", id: ADA_ID, name: "Ada" },
+            { kind: "agent", id: ATLAS_ID, name: "Atlas" },
+          ],
+          actionItems: [
+            {
+              id: "i1",
+              text: "Watch login errors for an hour",
+              owner: { kind: "agent", id: ADA_ID },
+              due: null,
+              taskNumber: null,
+            },
+            {
+              id: "i2",
+              text: "Retry the deploy after the fix",
+              owner: { kind: "agent", id: ATLAS_ID },
+              due: null,
+              taskNumber: null,
+            },
+            {
+              id: "i3",
+              text: "Pair on the empty cart bug",
+              owner: { kind: "person", id: "u-walter" },
+              due: null,
+              taskNumber: null,
+            },
+            { id: "i4", text: "Write the release note", owner: null, due: null, taskNumber: null },
+          ],
+          decisions: ["Release on Friday"],
+          sections: [
+            { title: "Deploy", text: "Build 2291 failed at step 3. Atlas retries after the login fix.", atMs: 60_000 },
+          ],
+          words: 820,
+          state: "posted",
+        },
+      },
+    });
+    return state;
+  },
+  prepare: (api) => {
+    teamApi(api);
+    const view = (id: string, channelId: string, participants: unknown[]) => ({
+      id,
+      channelId,
+      kind: "dm",
+      state: "live",
+      startedAt: ago(2),
+      endedAt: null,
+      endReason: null,
+      participants,
+    });
+    const ringing = view(CALL_RINGING_ID, `dm-${ATLAS_ID}`, [
+      { kind: "agent", id: ATLAS_ID, state: "in", voice: "on" },
+      { kind: "person", id: "u-walter", state: "ringing", voice: null },
+    ]);
+    const live = view(CALL_LIVE_ID, DM_ADA_ID, [
+      { kind: "person", id: "u-joao", state: "in", voice: null },
+      { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
+    ]);
+    const voices = [
+      { id: "v1", word: "warm" },
+      { id: "v2", word: "clear" },
+      { id: "v3", word: "calm" },
+      { id: "v4", word: "warm" },
+      { id: "v5", word: "lively" },
+    ];
+    const nothing = async () => undefined;
+    Object.assign(api, {
+      calls: {
+        available: async () => ({ available: true }),
+        live: async () => [live],
+        get: async (_orgId: string, callId: string) => (callId === CALL_RINGING_ID ? ringing : live),
+        start: async () => ({ call: live, join: { url: "", token: "", expiresAt: ago(-10) } }),
+        token: async () => ({ url: "", token: "", expiresAt: ago(-10) }),
+        leave: nothing,
+        decline: nothing,
+        activity: nothing,
+        addAgent: async () => live,
+        removeAgent: nothing,
+        transcript: async () => ({ items: [] }),
+        makeTasks: nothing,
+        voices: async () => voices,
+        previewUrl: () => "",
+        setAgentVoice: nothing,
+      },
+    });
+  },
+};
+
 export const WORLDS: Record<string, World> = {
+  calls: callsWorld,
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
   "drive-access": {
