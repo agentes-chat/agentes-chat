@@ -123,7 +123,7 @@ function Mission({ id }: { id: string }) {
 
   const agent = dir.agentById.get(m.agentId);
   const color = agentLook(agent).color;
-  const { done, total } = planProgress(m);
+  const progress = planProgress(m);
   const hours = hoursSince(m.startedAt, now);
   const sessions = liveSessions(tasks.data, m.id);
   const waiting = m.canAct ? waitingCards(reviews.data, decisions.data) : { reviews: [], decisions: [] };
@@ -136,6 +136,9 @@ function Mission({ id }: { id: string }) {
   const preparing = live && m.worktreeState === "preparing";
   const setupFailed = live && m.worktreeState === "failed";
   const where = m.machine ? missionComputerText(t, m.machine, { cloud, names }) : null;
+
+  const hasStatus = where || preparing || setupFailed || m.runningTasks > 0;
+  const face = <AgentFace agentId={m.agentId} size={30} mode={m.status === "active" ? "run" : "idle"} />;
 
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
@@ -198,31 +201,38 @@ function Mission({ id }: { id: string }) {
           ) : null}
         </View>
 
-        <Card style={styles.progCard}>
-          <View style={styles.prog}>
-            <View style={styles.progHead}>
-              <Count value={done} size={22} />
-              <Text variant="small" tone="muted" style={styles.grow}>
-                {t("mobile.mission.itemsDone", { total })}
-              </Text>
-              <AgentFace agentId={m.agentId} size={30} mode={m.status === "active" ? "run" : "idle"} />
+        {progress || hasStatus ? (
+          <Card style={styles.progCard}>
+            <View style={styles.prog}>
+              {progress ? (
+                <>
+                  <View style={styles.progHead}>
+                    <Count value={progress.done} size={22} />
+                    <Text variant="small" tone="muted" style={styles.grow}>
+                      {t("mobile.mission.itemsDone", { total: progress.total })}
+                    </Text>
+                    {face}
+                  </View>
+                  <PlanTrack color={color} items={missionTrack(m)} />
+                </>
+              ) : null}
+              {/* Its face over them wears its aura at work (ADR 0084 §26): the chips say what goes on in words. */}
+              {hasStatus ? (
+                <View style={styles.chips}>
+                  {progress ? null : face}
+                  {where ? (
+                    <Chip leading={<ComputerIcon kind={computer} size={13} color={c.muted} />} label={where} />
+                  ) : null}
+                  {preparing ? <Chip label={t("mobile.mission.setup.preparing")} /> : null}
+                  {setupFailed ? <Chip icon="flag" label={t("mobile.mission.setup.failedShort")} /> : null}
+                  {!preparing && m.runningTasks > 0 ? (
+                    <Chip label={t("mobile.mission.running", { count: m.runningTasks })} />
+                  ) : null}
+                </View>
+              ) : null}
             </View>
-            <PlanTrack color={color} items={missionTrack(m)} />
-            {/* Its face over them wears its aura at work (ADR 0084 §26): the chips say what goes on in words. */}
-            {where || preparing || setupFailed || m.runningTasks > 0 ? (
-              <View style={styles.chips}>
-                {where ? (
-                  <Chip leading={<ComputerIcon kind={computer} size={13} color={c.muted} />} label={where} />
-                ) : null}
-                {preparing ? <Chip label={t("mobile.mission.setup.preparing")} /> : null}
-                {setupFailed ? <Chip icon="flag" label={t("mobile.mission.setup.failedShort")} /> : null}
-                {!preparing && m.runningTasks > 0 ? (
-                  <Chip label={t("mobile.mission.running", { count: m.runningTasks })} />
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-        </Card>
+          </Card>
+        ) : null}
 
         <View style={styles.btn}>
           <Button
@@ -385,7 +395,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   prog: { padding: CARD_PAD, gap: 10 },
   progHead: { flexDirection: "row", alignItems: "baseline", gap: 8 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
+  chips: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 2 },
   btn: { flexDirection: "row", paddingHorizontal: 16, marginTop: 16 },
   stack: { gap: 8 },
   setup: { paddingHorizontal: 16, marginTop: 8 },
