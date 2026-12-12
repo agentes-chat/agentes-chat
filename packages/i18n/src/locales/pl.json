@@ -16349,6 +16349,10 @@
         "1": "Podgląd usług i logów",
         "2": "Wdrażanie i zmiana zmiennych"
       },
+      "elevenlabs": {
+        "1": "Przeglądać agentów głosowych i ich rozmowy",
+        "2": "Generować mowę i budować agentów głosowych"
+      },
       "datadog": {
         "1": "Wyszukiwanie logów i metryk",
         "2": "Podgląd monitorów i incydentów"
@@ -16755,6 +16759,7 @@
       "tiktok_ads": "Kampanie, grupy reklam i reklamy w TikToku oraz ich wyniki.",
       "klaviyo": "Kampanie, przepływy, listy i profile.",
       "millionsend": "Kampanie e-mailowe, listy i kontakty.",
+      "elevenlabs": "Głosy, mowa i agenci głosowi.",
       "semrush": "Dane o słowach kluczowych, domenach i linkach zwrotnych.",
       "ahrefs": "Dane o słowach kluczowych, linkach zwrotnych i witrynach.",
       "wix": "Witryny, CMS, sklepy i rezerwacje.",
@@ -18841,7 +18846,8 @@
       "ownClientId": "Sprawdź identyfikator klienta: jedno słowo, tak jak pokazuje go dostawca.",
       "closedToGateways": "{{name}} nie pozwala jeszcze logować się usługom takim jak agentes.chat, więc nie można go tu połączyć.",
       "wrongIssuer": "To logowanie wróciło z innego serwera niż ten, na którym się zaczęło, więc zostało zatrzymane. Połącz ponownie.",
-      "missingIssuer": "Logowanie wróciło bez nazwy serwera, którą ten serwer według siebie zawsze wysyła, więc zostało zatrzymane. Poproś osobę zarządzającą serwerem o naprawienie logowania."
+      "missingIssuer": "Logowanie wróciło bez nazwy serwera, którą ten serwer według siebie zawsze wysyła, więc zostało zatrzymane. Poproś osobę zarządzającą serwerem o naprawienie logowania.",
+      "oauthOnly": "{{name}} łączy się tylko przez zalogowanie, nie kluczem. Usuń klucz i połącz ponownie, aby zalogować się na jego stronie."
     },
     "wiki": {
       "githubNoNotes": "Pod tym linkiem nie ma notatek Markdown.",

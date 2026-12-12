@@ -7,6 +7,7 @@ import {
   useMembers,
 } from "@agenteschat/client";
 import { connectedItems, itemName, personalAllowed } from "@agenteschat/client/lib/connected";
+import { signInUnreachable } from "@agenteschat/client/lib/connector-use";
 import { KEY_GUIDES, type KeyGuideId, keyGuideOf, sameServer } from "@agenteschat/client/lib/custom-tools";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
@@ -177,9 +178,11 @@ function Form({
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : serverUrl;
   const [needs, setNeeds] = useState(given);
   const signsIn = byAddress || (def !== null && connectHow(def) !== "key");
-  const canKey = !composio && (listed === null || listed.auth.includes("api_key") || needs !== null);
+  // Nothing connects it here: only the line saying why shows, with no field and no button.
+  const unreachable = signInUnreachable(needs, listed);
+  const canKey = !unreachable && !composio && (listed === null || listed.auth.includes("api_key") || needs !== null);
   // The workspace's own OAuth app, for a server that lets in only apps it approved: who manages connectors sets it.
-  const ownOffered = admin && byAddress && !composio;
+  const ownOffered = !unreachable && admin && byAddress && !composio;
   const ways: Way[] = [
     ...(signsIn && !needs ? (["auto"] as const) : []),
     ...(canKey ? (["key"] as const) : []),
@@ -266,6 +269,7 @@ function Form({
     if (end.kind === "closed") return;
     if (end.kind === "needsKey") {
       setNeeds(end.needs);
+      if (signInUnreachable(end.needs, listed)) return setWay("auto");
       // Refused for want of approval, an admin's own app is the way in; anyone else gets the key.
       setWay(end.needs.reason === "not_approved" && ownOffered ? "own" : "key");
       // "Check their values": the headers it sent are in sight.
@@ -365,7 +369,7 @@ function Form({
       title={title}
       {...(lead ? { subtitle: lead } : {})}
       locked={busy}
-      {...(way === "own" && !viaApp
+      {...((way === "own" && !viaApp) || unreachable
         ? {}
         : {
             bottom: (

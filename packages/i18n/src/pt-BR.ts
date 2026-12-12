@@ -16151,6 +16151,7 @@ export const ptBR = {
       netlify: { "1": "Ver sites e deploys", "2": "Fazer deploy e mudar configurações" },
       vercel: { "1": "Ver projetos, deploys e logs" },
       railway: { "1": "Ver serviços e logs", "2": "Fazer deploy e mudar variáveis" },
+      elevenlabs: { "1": "Ver agentes de voz e suas conversas", "2": "Gerar fala e criar agentes de voz" },
       datadog: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
       datadog_us3: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
       datadog_us5: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
@@ -16409,6 +16410,7 @@ export const ptBR = {
       tiktok_ads: "Campanhas, grupos de anúncios e anúncios do TikTok, com os resultados.",
       klaviyo: "Campanhas, fluxos, listas e perfis.",
       millionsend: "Campanhas de email, listas e contatos.",
+      elevenlabs: "Vozes, fala e agentes de voz.",
       semrush: "Dados de palavras-chave, domínios e backlinks.",
       ahrefs: "Dados de palavras-chave, backlinks e sites.",
       wix: "Sites, CMS, lojas e agendamentos.",
@@ -18407,6 +18409,8 @@ export const ptBR = {
         "Esse login voltou de um servidor diferente daquele onde começou, então foi interrompido. Conecte de novo.",
       missingIssuer:
         "O login voltou sem o nome do servidor, que esse servidor diz sempre mandar, então foi interrompido. Peça a quem cuida do servidor para corrigir o login dele.",
+      oauthOnly:
+        "{{name}} só conecta fazendo login, não com uma chave. Apague a chave e conecte de novo para entrar pela página dele.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

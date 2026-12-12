@@ -15222,6 +15222,10 @@
         "1": "Dienste und Logs ansehen",
         "2": "Deployen und Variablen ändern"
       },
+      "elevenlabs": {
+        "1": "Sprachagenten und ihre Gespräche ansehen",
+        "2": "Sprache erzeugen und Sprachagenten bauen"
+      },
       "datadog": {
         "1": "Logs und Metriken durchsuchen",
         "2": "Monitore und Vorfälle ansehen"
@@ -15620,6 +15624,7 @@
       "tiktok_ads": "TikTok-Werbekampagnen, Anzeigengruppen, Anzeigen und ihre Ergebnisse.",
       "klaviyo": "Kampagnen, Flows, Listen und Profile.",
       "millionsend": "E-Mail-Kampagnen, Listen und Kontakte.",
+      "elevenlabs": "Stimmen, Sprache und Sprachagenten.",
       "semrush": "Daten zu Keywords, Domains und Backlinks.",
       "ahrefs": "Daten zu Keywords, Backlinks und Websites.",
       "wix": "Websites, CMS, Shops und Buchungen.",
@@ -17626,7 +17631,8 @@
       "ownClientId": "Prüfe die Client-ID: ein einziges Wort, so wie der Anbieter sie anzeigt.",
       "closedToGateways": "{{name}} lässt Dienste wie agentes.chat noch nicht anmelden, deshalb lässt es sich hier nicht verbinden.",
       "wrongIssuer": "Diese Anmeldung kam von einem anderen Server zurück als dem, bei dem sie begann, deshalb wurde sie gestoppt. Verbinde erneut.",
-      "missingIssuer": "Die Anmeldung kam ohne den Namen des Servers zurück, obwohl dieser Server ihn laut eigener Angabe immer mitschickt, deshalb wurde sie gestoppt. Bitte die Person, die den Server betreibt, seine Anmeldung zu korrigieren."
+      "missingIssuer": "Die Anmeldung kam ohne den Namen des Servers zurück, obwohl dieser Server ihn laut eigener Angabe immer mitschickt, deshalb wurde sie gestoppt. Bitte die Person, die den Server betreibt, seine Anmeldung zu korrigieren.",
+      "oauthOnly": "{{name}} lässt sich nur per Anmeldung verbinden, nicht mit einem Schlüssel. Lösche den Schlüssel und verbinde erneut, um dich auf seiner Seite anzumelden."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",

@@ -15798,6 +15798,10 @@
         "1": "Vedere servizi e log",
         "2": "Fare deploy e cambiare variabili"
       },
+      "elevenlabs": {
+        "1": "Vedere gli agenti vocali e le loro conversazioni",
+        "2": "Generare parlato e creare agenti vocali"
+      },
       "datadog": {
         "1": "Cercare log e metriche",
         "2": "Vedere monitor e incidenti"
@@ -16200,6 +16204,7 @@
       "tiktok_ads": "Campagne, gruppi di annunci e annunci su TikTok, con i risultati.",
       "klaviyo": "Campagne, flussi, liste e profili.",
       "millionsend": "Campagne email, liste e contatti.",
+      "elevenlabs": "Voci, sintesi vocale e agenti vocali.",
       "semrush": "Dati su parole chiave, domini e backlink.",
       "ahrefs": "Dati su parole chiave, backlink e siti.",
       "wix": "Siti, CMS, negozi e prenotazioni.",
@@ -18244,7 +18249,8 @@
       "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider.",
       "closedToGateways": "{{name}} non permette ancora a servizi come agentes.chat di accedere, quindi non si può collegare qui.",
       "wrongIssuer": "Questo accesso è tornato da un server diverso da quello in cui era iniziato, quindi è stato fermato. Collega di nuovo.",
-      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso."
+      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso.",
+      "oauthOnly": "{{name}} si collega solo con l'accesso, non con una chiave. Cancella la chiave e collegalo di nuovo per accedere dalla sua pagina."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",
