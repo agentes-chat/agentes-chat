@@ -15775,6 +15775,10 @@
         "1": "Voir les services et les logs",
         "2": "Déployer et modifier les variables"
       },
+      "elevenlabs": {
+        "1": "Voir les agents vocaux et leurs conversations",
+        "2": "Générer de la voix et créer des agents vocaux"
+      },
       "datadog": {
         "1": "Rechercher dans les logs et les métriques",
         "2": "Voir les moniteurs et les incidents"
@@ -16177,6 +16181,7 @@
       "tiktok_ads": "Campagnes, groupes d’annonces et annonces TikTok, avec leurs résultats.",
       "klaviyo": "Campagnes, flows, listes et profils.",
       "millionsend": "Campagnes e-mail, listes et contacts.",
+      "elevenlabs": "Voix, synthèse vocale et agents vocaux.",
       "semrush": "Données sur les mots-clés, domaines et backlinks.",
       "ahrefs": "Données sur les mots-clés, backlinks et sites.",
       "wix": "Sites, CMS, boutiques et réservations.",

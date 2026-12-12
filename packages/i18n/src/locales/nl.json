@@ -15287,6 +15287,10 @@
         "1": "Services en logs bekijken",
         "2": "Deployen en variabelen wijzigen"
       },
+      "elevenlabs": {
+        "1": "Spraakagents en hun gesprekken bekijken",
+        "2": "Spraak maken en spraakagents bouwen"
+      },
       "datadog": {
         "1": "Logs en statistieken doorzoeken",
         "2": "Monitors en incidenten bekijken"
@@ -15685,6 +15689,7 @@
       "tiktok_ads": "TikTok-advertentiecampagnes, advertentiegroepen, advertenties en hun resultaten.",
       "klaviyo": "Campagnes, flows, lijsten en profielen.",
       "millionsend": "E-mailcampagnes, lijsten en contacten.",
+      "elevenlabs": "Stemmen, spraak en spraakagents.",
       "semrush": "Data over zoekwoorden, domeinen en backlinks.",
       "ahrefs": "Data over zoekwoorden, backlinks en sites.",
       "wix": "Sites, CMS, winkels en boekingen.",

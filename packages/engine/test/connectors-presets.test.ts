@@ -118,6 +118,23 @@ describe("one-click MCP connectors", () => {
     });
   });
 
+  test("ElevenLabs: its hosted server, signing in only (it takes no key), here and on the Cloud", () => {
+    const url = "https://api.elevenlabs.io/v1/mcp";
+    expect(presetForServer(`${url}/`)).toMatchObject({ id: "elevenlabs", category: "marketing", oauthOnly: true });
+    // It has no registration: the CIMD document is the way in without `prefersCimd`, which only skips a working DCR.
+    expect(presetForServer(url)?.prefersCimd).toBeUndefined();
+    for (const cloud of [true, false]) {
+      expect(connectorListing({ oauthApps: {}, cloud }).find((e) => e.id === "elevenlabs")).toMatchObject({
+        kind: "remote_mcp",
+        serverUrl: url,
+        available: true,
+        soon: false,
+        auth: ["oauth"],
+        iconUrl: "/connectors/elevenlabs.svg",
+      });
+    }
+  });
+
   test("every connector in the catalog has a logo the web app serves", () => {
     const web = resolve(import.meta.dir, "../../../apps/web/public");
     for (const b of Object.values(CONNECTOR_BRANDS)) {

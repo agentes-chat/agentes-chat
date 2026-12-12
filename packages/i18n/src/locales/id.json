@@ -14670,6 +14670,10 @@
         "1": "Melihat layanan dan log",
         "2": "Melakukan deploy dan mengubah variabel"
       },
+      "elevenlabs": {
+        "1": "Lihat agen suara dan percakapannya",
+        "2": "Buat suara dan bangun agen suara"
+      },
       "datadog": {
         "1": "Mencari log dan metrik",
         "2": "Melihat monitor dan insiden"
@@ -15064,6 +15068,7 @@
       "tiktok_ads": "Kampanye, grup iklan, dan iklan TikTok beserta hasilnya.",
       "klaviyo": "Kampanye, flow, daftar, dan profil.",
       "millionsend": "Kampanye email, daftar, dan kontak.",
+      "elevenlabs": "Suara, ucapan, dan agen suara.",
       "semrush": "Data kata kunci, domain, dan backlink.",
       "ahrefs": "Data kata kunci, backlink, dan situs.",
       "wix": "Situs, CMS, toko, dan pemesanan.",

@@ -37125,6 +37125,12 @@
   "connectors.can.railway.2": {
     "value": "Deploy and change variables"
   },
+  "connectors.can.elevenlabs.1": {
+    "value": "See voice agents and their conversations"
+  },
+  "connectors.can.elevenlabs.2": {
+    "value": "Create speech and build voice agents"
+  },
   "connectors.can.datadog.1": {
     "value": "Search logs and metrics"
   },
@@ -37898,6 +37904,9 @@
   },
   "connectors.descriptions.millionsend": {
     "value": "Email campaigns, lists and contacts."
+  },
+  "connectors.descriptions.elevenlabs": {
+    "value": "Voices, speech and voice agents."
   },
   "connectors.descriptions.semrush": {
     "value": "Keyword, domain and backlink data."

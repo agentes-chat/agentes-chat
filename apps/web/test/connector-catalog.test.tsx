@@ -237,6 +237,37 @@ describe("the connectors store: one page", () => {
     expect([mark?.includes("/connectors/whatsapp.svg"), mark?.includes("#25d366")]).toEqual([true, true]);
   });
 
+  test("ElevenLabs: found by what it does in the person's language, in its mark, signing in only", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const elevenlabs: ConnectorDef = {
+      ...(CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef),
+      id: "elevenlabs",
+      label: "ElevenLabs",
+      category: "marketing",
+      description: "ElevenLabs voices, speech and voice agents.",
+      serverUrl: "https://api.elevenlabs.io/v1/mcp",
+      iconUrl: "/connectors/elevenlabs.svg",
+      brandColor: null,
+      auth: ["oauth"],
+    };
+    api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, elevenlabs] });
+    const { store } = await open(state, api);
+    await searchStore(store, "agentes de voz");
+    expect(names(store)).toEqual(["ElevenLabs"]);
+    const mark = line(store, "ElevenLabs").querySelector(".connector-icon__mark")?.getAttribute("style");
+    expect(mark).toContain("/connectors/elevenlabs.svg");
+    const dialog = await openService(store, "ElevenLabs");
+    expect(dialog.textContent).toContain("Ver agentes de voz e suas conversas");
+    expect(dialog.textContent).toContain("Gerar fala e criar agentes de voz");
+    expect([...dialog.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
+      "Como conectaUm clique",
+    );
+    await click(within(dialog).getByRole("button", { name: "Configurações avançadas" }));
+    await settle(4);
+    expect(within(flow()).queryByLabelText("Chave de API")).toBeNull();
+  });
+
   test("under the features, the Data row shows Amplitude, Mixpanel and PostHog alone; See all opens the category", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
