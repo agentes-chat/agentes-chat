@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Mission",
-    "in": "Mission in #{{channel}}",
     "working": "{{name}} arbeitet",
     "ofTotal": "von {{total}}",
     "waitingYou_one": "{{count}} wartet auf dich",
@@ -1238,9 +1237,7 @@
     "addWorkspaceTeamSub": "Über seine Adresse oder den QR-Code auf dem Computer",
     "teamServer": "Server des Teams",
     "teamServerLead": "Die agentes.chat-Adresse deines Teams, dieselbe wie im Browser.",
-    "teamServerFoot": "Du verlässt keinen Workspace: Der Server deines Teams kommt in deine Liste, mit deinem Konto dort.",
     "workspacesHoldHint": "Gedrückt halten, um den Workspace zu wechseln",
-    "workspacesSheetFoot": "Du bleibst in allen angemeldet. Die Benachrichtigungen von jedem kommen hier an.",
     "addWorkspaceTeamShort": "Bei einem Server anmelden",
     "addWorkspaceTeamSubShort": "Adresse oder QR-Code des Computers",
     "addWorkspaceFoot": "Du bleibst in jedem Workspace angemeldet.",

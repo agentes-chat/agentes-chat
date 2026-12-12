@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "ミッション",
-    "in": "#{{channel}}のミッション",
     "working": "{{name}}が作業中",
     "ofTotal": "/{{total}}",
     "waitingYou_other": "{{count}}件があなたの対応待ち",
@@ -1154,9 +1153,7 @@
     "addWorkspaceTeamSub": "アドレスか、コンピューターに表示される QR コードで",
     "teamServer": "チームのサーバー",
     "teamServerLead": "チームの agentes.chat のアドレス(ブラウザに表示されるものと同じ)。",
-    "teamServerFoot": "どのワークスペースからも抜けません。チームのサーバーがリストに加わり、そこでのアカウントで使えます。",
     "workspacesHoldHint": "長押しでワークスペースを切り替え",
-    "workspacesSheetFoot": "すべてにログインしたままです。それぞれの通知がここに届きます。",
     "addWorkspaceTeamShort": "サーバーにサインイン",
     "addWorkspaceTeamSubShort": "アドレスかコンピューターのQRコード",
     "addWorkspaceFoot": "どのワークスペースにもサインインしたままです。",

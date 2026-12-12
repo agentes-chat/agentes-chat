@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Misyon",
-    "in": "#{{channel}} kanalında misyon",
     "working": "{{name}} çalışıyor",
     "ofTotal": "/ {{total}}",
     "waitingYou_one": "{{count}} şey sizi bekliyor",
@@ -1238,9 +1237,7 @@
     "addWorkspaceTeamSub": "Adresiyle ya da bilgisayarda görünen QR koduyla",
     "teamServer": "Ekibin sunucusu",
     "teamServerLead": "Ekibinin agentes.chat adresi, tarayıcıda görünenle aynı.",
-    "teamServerFoot": "Hiçbir çalışma alanından çıkmazsın: ekibinin sunucusu oradaki hesabınla listene eklenir.",
     "workspacesHoldHint": "Çalışma alanını değiştirmek için basılı tutun",
-    "workspacesSheetFoot": "Hepsinde oturumunuz açık kalır. Her birinin bildirimleri buraya gelir.",
     "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
     "addWorkspaceFoot": "Her çalışma alanında oturumunuz açık kalır.",

@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "미션",
-    "in": "#{{channel}}의 미션",
     "working": "{{name}} 작업 중",
     "ofTotal": "/ {{total}}",
     "waitingYou_other": "{{count}}건이 나를 기다려요",
@@ -1154,9 +1153,7 @@
     "addWorkspaceTeamSub": "주소나 컴퓨터에 표시되는 QR 코드로",
     "teamServer": "팀 서버",
     "teamServerLead": "팀의 agentes.chat 주소예요. 브라우저에 보이는 것과 같아요.",
-    "teamServerFoot": "어떤 워크스페이스에서도 나가지 않아요. 팀 서버가 목록에 추가되고, 그곳의 계정으로 들어가요.",
     "workspacesHoldHint": "길게 눌러 워크스페이스 전환",
-    "workspacesSheetFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요. 각 워크스페이스의 알림이 여기로 와요.",
     "addWorkspaceTeamShort": "서버에 로그인",
     "addWorkspaceTeamSubShort": "주소 또는 컴퓨터의 QR 코드",
     "addWorkspaceFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요.",

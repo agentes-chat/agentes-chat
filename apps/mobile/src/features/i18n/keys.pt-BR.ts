@@ -753,7 +753,6 @@ export const featureKeysPtBR = {
   },
   mission: {
     kind: "Missão",
-    in: "Missão em #{{channel}}",
     working: "{{name}} trabalhando",
     ofTotal: "de {{total}}",
     waitingYou_one: "{{count}} esperando você",
@@ -1308,10 +1307,8 @@ export const featureKeysPtBR = {
     addWorkspaceTeamSub: "Pelo endereço ou pelo QR code que aparece no computador",
     teamServer: "Servidor da equipe",
     teamServerLead: "O endereço do agentes.chat da sua equipe, o mesmo que aparece no navegador.",
-    teamServerFoot: "Você não sai de nenhum workspace: o servidor da sua equipe entra na lista, com a sua conta de lá.",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Segure para trocar de workspace",
-    workspacesSheetFoot: "Você fica conectado em todos. Os avisos de cada um chegam aqui.",
     addWorkspaceTeamShort: "Entrar em um servidor",
     addWorkspaceTeamSubShort: "Endereço ou QR code do computador",
     addWorkspaceFoot: "Você continua conectado a todos os workspaces.",

@@ -749,7 +749,6 @@
   },
   "mission": {
     "kind": "Миссия",
-    "in": "Миссия в #{{channel}}",
     "working": "{{name}} работает",
     "ofTotal": "из {{total}}",
     "waitingYou_one": "{{count}} ждёт вас",
@@ -1406,9 +1405,7 @@
     "addWorkspaceTeamSub": "По его адресу или QR-коду на компьютере",
     "teamServer": "Сервер команды",
     "teamServerLead": "Адрес agentes.chat вашей команды — тот же, что в браузере.",
-    "teamServerFoot": "Вы не выходите ни из одного пространства: сервер вашей команды добавится в список с вашей учётной записью на нём.",
     "workspacesHoldHint": "Удерживайте, чтобы сменить пространство",
-    "workspacesSheetFoot": "Вход сохраняется во всех. Уведомления от каждого приходят сюда.",
     "addWorkspaceTeamShort": "Войти на сервер",
     "addWorkspaceTeamSubShort": "Адрес или QR-код на компьютере",
     "addWorkspaceFoot": "Вход во все пространства сохраняется.",

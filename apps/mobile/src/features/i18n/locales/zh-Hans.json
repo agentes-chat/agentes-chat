@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "专项任务",
-    "in": "#{{channel}} 中的专项任务",
     "working": "{{name}} 工作中",
     "ofTotal": "/{{total}}",
     "waitingYou_other": "{{count}} 项等你处理",
@@ -1154,9 +1153,7 @@
     "addWorkspaceTeamSub": "通过它的地址或电脑上显示的二维码",
     "teamServer": "团队服务器",
     "teamServerLead": "你团队的 agentes.chat 地址,和浏览器里显示的一样。",
-    "teamServerFoot": "你不会退出任何工作区:团队的服务器会加入你的列表,使用你在那里的账号。",
     "workspacesHoldHint": "长按以切换工作区",
-    "workspacesSheetFoot": "你在所有工作区都保持登录。每个工作区的通知都会发到这里。",
     "addWorkspaceTeamShort": "登录服务器",
     "addWorkspaceTeamSubShort": "地址或电脑上的二维码",
     "addWorkspaceFoot": "你在每个工作区都保持登录。",

@@ -731,7 +731,6 @@
   },
   "mission": {
     "kind": "Mission",
-    "in": "Mission dans #{{channel}}",
     "working": "{{name}} au travail",
     "ofTotal": "sur {{total}}",
     "waitingYou_one": "{{count}} vous attend",
@@ -1319,9 +1318,7 @@
     "addWorkspaceTeamSub": "Par son adresse ou le QR code affiché sur l’ordinateur",
     "teamServer": "Serveur de l’équipe",
     "teamServerLead": "L’adresse agentes.chat de votre équipe, la même que dans le navigateur.",
-    "teamServerFoot": "Vous ne quittez aucun workspace : le serveur de votre équipe rejoint votre liste, avec votre compte là-bas.",
     "workspacesHoldHint": "Maintenez pour changer d'espace de travail",
-    "workspacesSheetFoot": "Vous restez connecté à tous. Les notifications de chacun vous arrivent ici.",
     "addWorkspaceTeamShort": "Se connecter à un serveur",
     "addWorkspaceTeamSubShort": "Adresse ou QR code de l'ordinateur",
     "addWorkspaceFoot": "Votre session reste ouverte dans tous vos espaces de travail.",
