@@ -5,7 +5,7 @@ import { emailTypoFix, isEmail, webmailOf } from "@agenteschat/client/lib/text";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking } from "react-native";
+import { Linking, View } from "react-native";
 import { authClient } from "@/lib/auth";
 import { writeValue } from "@/lib/storage";
 import { AuthField } from "@/ui/auth/AuthField";
@@ -156,17 +156,20 @@ export function NoPasswordStep() {
       overlay={step.human.view}
     >
       <ErrorLine error={step.error} />
-      <Button
-        variant="primary"
-        wide
-        label={t("auth.flow.sendCode")}
-        loading={step.pending}
-        onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "noPassword"))}
-      />
-      <Locked when={step.pending} style={{ gap: 8 }}>
-        <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
-        <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "noPassword")} />
-      </Locked>
+      {/* The two buttons 8 apart, as the kit's plated buttons are. */}
+      <View style={{ gap: 8 }}>
+        <Button
+          variant="primary"
+          wide
+          label={t("auth.flow.sendCode")}
+          loading={step.pending}
+          onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "noPassword"))}
+        />
+        <Locked when={step.pending} style={{ gap: 8 }}>
+          <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
+          <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "noPassword")} />
+        </Locked>
+      </View>
     </AuthScaffold>
   );
 }

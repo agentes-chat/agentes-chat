@@ -610,8 +610,8 @@ export function InviteYou() {
 
 /**
  * Under the code: how long until another may go, said with what it waits for ("Send another in 0:42": a bare 1:00 read
- * as nothing), then "Resend code" (unless `hidden`). Its own clock, so only this line repaints each second while it
- * counts down, never the step's field.
+ * as nothing), then "Send another code" in the same words (unless `hidden`). Its own clock, so only this line repaints
+ * each second while it counts down, never the step's field.
  */
 export function ResendLine({
   resendAt,
@@ -637,5 +637,5 @@ export function ResendLine({
         {t("proof.resendIn", { time: formatTimeLeft(left) })}
       </Text>
     );
-  return hidden ? null : <Quiet label={t("invite.ask.resendCode")} onPress={onResend} />;
+  return hidden ? null : <Quiet label={t("auth.flow.resendCode")} onPress={onResend} />;
 }

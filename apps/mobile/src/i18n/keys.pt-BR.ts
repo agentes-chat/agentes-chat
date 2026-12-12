@@ -119,7 +119,7 @@ export const mobilePtBR = {
       allow: "Permitir câmera",
       settings: "Abrir Ajustes",
       /** Recusada de vez: o sistema não pergunta mais, o caminho de volta é nos Ajustes dele (ou digitar o endereço). */
-      deniedTitle: "A câmera está desligada para este app",
+      deniedTitle: "A câmera está desligada para este app.",
       deniedText: "Ligue em Ajustes para ler o código.",
     },
   },

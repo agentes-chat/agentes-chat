@@ -1,7 +1,7 @@
 import { checkServer, parseConnectLink, serverHost } from "@agenteschat/client/lib/server";
 import { skyHourOf, workspaceInk } from "@agenteschat/ui/sky/workspace";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { type NativeStackNavigationOptions, Stack } from "expo-router";
+import { type NativeStackNavigationOptions, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Linking, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
@@ -57,6 +57,10 @@ export default function Scan() {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [permission, requestPermission, readPermission] = useCameraPermissions();
+  // "Type the address": back to the address's screen under this one (signed out, or a team's server added from
+  // Workspaces); opened from the sign-in's own menu the cover is under it, so the address's screen takes its place.
+  const { under } = useLocalSearchParams<{ under?: string }>();
+  const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());
   const [notOurs, setNotOurs] = useState(false);
   const [read, setRead] = useState<{ server: string; token?: string } | null>(null);
   const done = useRef(false);
@@ -102,7 +106,7 @@ export default function Scan() {
           label={t("mobile.auth.scan.settings")}
           onPress={() => void Linking.openSettings()}
         />
-        <Quiet label={t("mobile.auth.scan.typeAddress")} onPress={() => router.back()} />
+        <Quiet label={t("mobile.auth.scan.typeAddress")} onPress={typeAddress} />
       </AuthScaffold>
     );
   if (!permission.granted)
@@ -181,10 +185,9 @@ export default function Scan() {
               {notOurs ? t("mobile.auth.scan.notOurs") : t("mobile.auth.scan.hint")}
             </Text>
           </Glass>
-          {/* The camera comes first (a team's computer shows the code); the address stays one tap away, on the
-              address's screen right under this one (signed out, or a team's server added from Workspaces). */}
+          {/* The camera comes first (a team's computer shows the code); the address stays one tap away. */}
           <Pressable
-            onPress={() => router.back()}
+            onPress={typeAddress}
             accessibilityRole="button"
             hitSlop={12}
             style={({ pressed }) => [styles.type, pressed && styles.pressed]}

@@ -114,7 +114,7 @@ export const mobileEn = {
       allow: "Allow camera",
       settings: "Open Settings",
       /** Refused for good: the system won't ask again, the way back is its Settings (or typing the address). */
-      deniedTitle: "The camera is off for this app",
+      deniedTitle: "The camera is off for this app.",
       deniedText: "Turn it on in Settings to scan the code.",
     },
   },
