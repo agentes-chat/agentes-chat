@@ -9431,7 +9431,7 @@
     },
     "browser_use": {
       "label": "Usare un browser",
-      "description": "Navigare sui siti con il proprio browser sul proprio computer (accessi salvati per ogni agente)."
+      "description": "Navigare nel browser dell’agente o nelle schede condivise tramite l’estensione."
     },
     "desktop_use": {
       "label": "Usare il proprio desktop",
@@ -14796,8 +14796,8 @@
         "write": "Esegue codice sul computer dell'agente."
       },
       "browser": {
-        "write": "Naviga sui siti web nel suo browser, sul suo computer. Gli accessi sono separati per ogni agente.",
-        "write_female": "Naviga sui siti web nel suo browser, sul suo computer. Gli accessi sono separati per ogni agente."
+        "write": "Naviga sui siti web nel suo browser, sul suo computer. Gli accessi sono separati per ogni agente. Può anche usare le schede condivise tramite l’estensione.",
+        "write_female": "Naviga sui siti web nel suo browser, sul suo computer. Gli accessi sono separati per ogni agente. Può anche usare le schede condivise tramite l’estensione."
       },
       "setup": {
         "write": "Propone di collegare un'IA e crea canali per chi l'ha chiesto."
@@ -16958,6 +16958,7 @@
       "get_tool_schemas": "Leggi i dettagli degli strumenti",
       "remote_workbench": "Esegui codice nel workbench",
       "remote_bash_tool": "Esegui comando",
+      "personal_browser": "Usa le schede condivise",
       "browser_open": "Apri pagina",
       "browser_navigate": "Apri pagina",
       "browser_navigate_back": "Torna indietro",
@@ -22509,6 +22510,10 @@
     "browser_do": {
       "label": "Fai passaggi nel browser",
       "description": "Fa diversi passaggi nel browser in una volta (apre, compila, fa clic, aspetta), verificandoli uno per uno."
+    },
+    "personal_browser": {
+      "label": "Usa le schede condivise",
+      "description": "Usa le schede condivise in un browser collegato su richiesta della persona in un messaggio diretto."
     },
     "browser_open": {
       "label": "Apri una pagina",

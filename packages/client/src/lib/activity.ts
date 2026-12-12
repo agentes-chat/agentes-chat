@@ -506,8 +506,8 @@ function activityOf(tool: string | null | undefined, connector?: string | null, 
   if (builtin) return { kind: builtin };
   // The tools on demand: looking one up (a big connector's own directory too) is ours, not an app.
   if (name === "find_tools" || name.endsWith("_find_tools")) return { kind: "findingTools" };
-  // The agent's own browser (ADR 0040) and screen (ADR 0062): not apps called "browser" and "desktop".
-  if (name.startsWith("browser_")) return { kind: "browsing" };
+  // Personal tabs share the activity label. Only the agent's own browser has a runner live view.
+  if (name === "personal_browser" || name.startsWith("browser_")) return { kind: "browsing" };
   if (name.startsWith("desktop_")) return { kind: "usingScreen" };
   if (name.startsWith("phone_")) return { kind: "testingOnPhone" };
   const label = connector?.trim();

@@ -8778,7 +8778,7 @@
     },
     "browser_use": {
       "label": "使用浏览器",
-      "description": "在自己电脑上的浏览器中浏览网站（每个智能体的登录状态单独保存）。"
+      "description": "使用智能体自己的浏览器或他人通过扩展程序共享的标签页浏览网页。"
     },
     "desktop_use": {
       "label": "使用桌面",
@@ -13733,8 +13733,8 @@
         "write": "在智能体的电脑上运行代码。"
       },
       "browser": {
-        "write": "在他电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。",
-        "write_female": "在她电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。"
+        "write": "在他电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。还可以使用他人通过扩展程序共享的标签页。",
+        "write_female": "在她电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。还可以使用他人通过扩展程序共享的标签页。"
       },
       "setup": {
         "write": "为提出请求的人连接 AI 并创建频道。"
@@ -15827,6 +15827,7 @@
       "get_tool_schemas": "读取工具详情",
       "remote_workbench": "在工作台中运行代码",
       "remote_bash_tool": "运行命令",
+      "personal_browser": "使用共享标签页",
       "browser_open": "打开页面",
       "browser_navigate": "打开页面",
       "browser_navigate_back": "返回",
@@ -21182,6 +21183,10 @@
     "browser_do": {
       "label": "在浏览器中执行步骤",
       "description": "在浏览器中一次执行多个步骤（打开、填写、点击、等待），并逐一检查。"
+    },
+    "personal_browser": {
+      "label": "使用共享标签页",
+      "description": "收到私聊请求后，使用对方在已连接的浏览器中共享的标签页。"
     },
     "browser_open": {
       "label": "打开页面",

@@ -9362,7 +9362,7 @@
     },
     "browser_use": {
       "label": "Usar un navegador",
-      "description": "Navegar por sitios web en su propio navegador, en su computadora (las sesiones se guardan por agente)."
+      "description": "Navegar en el navegador del agente o en las pestañas que alguien comparta con la extensión."
     },
     "desktop_use": {
       "label": "Usar su escritorio",
@@ -14692,8 +14692,8 @@
         "write": "Ejecuta código en la computadora del agente."
       },
       "browser": {
-        "write": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente.",
-        "write_female": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente."
+        "write": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente. También puede usar las pestañas que alguien comparta mediante la extensión.",
+        "write_female": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente. También puede usar las pestañas que alguien comparta mediante la extensión."
       },
       "setup": {
         "write": "Ofrece conectar una IA y crea canales para quien lo pidió."
@@ -16858,6 +16858,7 @@
       "get_tool_schemas": "Leer detalles de herramientas",
       "remote_workbench": "Ejecutar código en el workbench",
       "remote_bash_tool": "Ejecutar comando",
+      "personal_browser": "Usar pestañas compartidas",
       "browser_open": "Abrir página",
       "browser_navigate": "Abrir página",
       "browser_navigate_back": "Volver atrás",
@@ -22400,6 +22401,10 @@
     "browser_do": {
       "label": "Hacer pasos en el navegador",
       "description": "Hace varios pasos en el navegador de una vez (abrir, completar, hacer clic, esperar), comprobando cada uno."
+    },
+    "personal_browser": {
+      "label": "Usar pestañas compartidas",
+      "description": "Usa las pestañas que la persona comparte en un navegador conectado cuando se lo pide por mensaje directo."
     },
     "browser_open": {
       "label": "Abrir una página",

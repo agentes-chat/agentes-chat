@@ -9097,7 +9097,7 @@
     },
     "browser_use": {
       "label": "Einen Browser nutzen",
-      "description": "Websites im eigenen Browser auf seinem Computer aufrufen (Anmeldungen bleiben pro Agent erhalten)."
+      "description": "Im eigenen Browser des Agenten oder in Tabs surfen, die jemand über die Erweiterung freigibt."
     },
     "desktop_use": {
       "label": "Seinen Desktop nutzen",
@@ -14244,8 +14244,8 @@
         "write": "Führt Code auf dem Computer des Agenten aus."
       },
       "browser": {
-        "write": "Surft im eigenen Browser auf seinem Computer. Anmeldungen werden pro Agent gespeichert.",
-        "write_female": "Surft im eigenen Browser auf ihrem Computer. Anmeldungen werden pro Agent gespeichert."
+        "write": "Surft im eigenen Browser auf seinem Computer. Anmeldungen werden pro Agent gespeichert. Kann auch Tabs verwenden, die jemand über die Erweiterung freigibt.",
+        "write_female": "Surft im eigenen Browser auf ihrem Computer. Anmeldungen werden pro Agent gespeichert. Kann auch Tabs verwenden, die jemand über die Erweiterung freigibt."
       },
       "setup": {
         "write": "Bietet an, eine KI zu verbinden, und erstellt Kanäle für die Person, die gefragt hat."
@@ -16376,6 +16376,7 @@
       "get_tool_schemas": "Details der Tools lesen",
       "remote_workbench": "Code in der Workbench ausführen",
       "remote_bash_tool": "Befehl ausführen",
+      "personal_browser": "Freigegebene Tabs verwenden",
       "browser_open": "Seite öffnen",
       "browser_navigate": "Seite öffnen",
       "browser_navigate_back": "Zurückgehen",
@@ -21822,6 +21823,10 @@
     "browser_do": {
       "label": "Schritte im Browser ausführen",
       "description": "Führt mehrere Schritte im Browser auf einmal aus (öffnen, ausfüllen, klicken, warten) und prüft jeden einzeln."
+    },
+    "personal_browser": {
+      "label": "Freigegebene Tabs verwenden",
+      "description": "Verwendet auf Anfrage im Direktchat die Tabs, die jemand in einem verbundenen Browser freigibt."
     },
     "browser_open": {
       "label": "Seite öffnen",

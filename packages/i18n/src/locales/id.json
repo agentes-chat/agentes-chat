@@ -8776,7 +8776,7 @@
     },
     "browser_use": {
       "label": "Pakai browser",
-      "description": "Menjelajah situs di browsernya sendiri di komputernya (login disimpan per agen)."
+      "description": "Menjelajah di peramban agen atau di tab yang dibagikan seseorang melalui ekstensi."
     },
     "desktop_use": {
       "label": "Pakai desktopnya",
@@ -13720,8 +13720,8 @@
         "write": "Menjalankan kode di komputer agen."
       },
       "browser": {
-        "write": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen.",
-        "write_female": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen."
+        "write": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen. Juga dapat menggunakan tab yang dibagikan seseorang melalui ekstensi.",
+        "write_female": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen. Juga dapat menggunakan tab yang dibagikan seseorang melalui ekstensi."
       },
       "setup": {
         "write": "Menawarkan untuk menghubungkan AI dan membuat kanal untuk siapa pun yang meminta."
@@ -15818,6 +15818,7 @@
       "get_tool_schemas": "Baca detail alat",
       "remote_workbench": "Jalankan kode di workbench",
       "remote_bash_tool": "Jalankan perintah",
+      "personal_browser": "Gunakan tab bersama",
       "browser_open": "Buka halaman",
       "browser_navigate": "Buka halaman",
       "browser_navigate_back": "Kembali",
@@ -21164,6 +21165,10 @@
     "browser_do": {
       "label": "Lakukan langkah di browser",
       "description": "Melakukan beberapa langkah di browser sekaligus (buka, isi, klik, tunggu), sambil memeriksa setiap langkah."
+    },
+    "personal_browser": {
+      "label": "Gunakan tab bersama",
+      "description": "Menggunakan tab yang dibagikan di peramban terhubung atas permintaan pemiliknya lewat pesan langsung."
     },
     "browser_open": {
       "label": "Buka halaman",

@@ -9735,7 +9735,7 @@
     },
     "browser_use": {
       "label": "Korzystanie z przeglądarki",
-      "description": "Przeglądanie stron we własnej przeglądarce na swoim komputerze (logowania zachowane osobno dla każdego agenta)."
+      "description": "Przeglądanie stron we własnej przeglądarce agenta lub na kartach udostępnionych przez rozszerzenie."
     },
     "desktop_use": {
       "label": "Korzystanie z pulpitu",
@@ -15319,8 +15319,8 @@
         "write": "Uruchamia kod na komputerze agenta."
       },
       "browser": {
-        "write": "Przegląda strony we własnej przeglądarce, na swoim komputerze. Logowania są zapisywane osobno dla każdego agenta.",
-        "write_female": "Przegląda strony we własnej przeglądarce, na swoim komputerze. Logowania są zapisywane osobno dla każdego agenta."
+        "write": "Przegląda strony we własnej przeglądarce, na swoim komputerze. Logowania są zapisywane osobno dla każdego agenta. Może też korzystać z kart udostępnionych przez rozszerzenie.",
+        "write_female": "Przegląda strony we własnej przeglądarce, na swoim komputerze. Logowania są zapisywane osobno dla każdego agenta. Może też korzystać z kart udostępnionych przez rozszerzenie."
       },
       "setup": {
         "write": "Proponuje połączenie AI i tworzy kanały dla osoby, która prosiła."
@@ -17515,6 +17515,7 @@
       "get_tool_schemas": "Przeczytaj szczegóły narzędzi",
       "remote_workbench": "Uruchom kod w workbench",
       "remote_bash_tool": "Uruchom polecenie",
+      "personal_browser": "Używaj udostępnionych kart",
       "browser_open": "Otwórz stronę",
       "browser_navigate": "Otwórz stronę",
       "browser_navigate_back": "Wróć",
@@ -23172,6 +23173,10 @@
     "browser_do": {
       "label": "Wykonaj kroki w przeglądarce",
       "description": "Wykonuje naraz kilka kroków w przeglądarce (otwórz, wypełnij, kliknij, czekaj), sprawdzając każdy."
+    },
+    "personal_browser": {
+      "label": "Używaj udostępnionych kart",
+      "description": "Na prośbę w wiadomości prywatnej używa kart udostępnionych przez tę osobę w połączonej przeglądarce."
     },
     "browser_open": {
       "label": "Otwórz stronę",

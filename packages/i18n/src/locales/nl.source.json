@@ -22155,7 +22155,7 @@
     "value": "Use a browser"
   },
   "scopes.browser_use.description": {
-    "value": "Browse websites in its own browser on its computer (logins kept per agent)."
+    "value": "Browse in the agent's own browser or in tabs a person shares through the extension."
   },
   "scopes.desktop_use.label": {
     "value": "Use its desktop"
@@ -34717,8 +34717,8 @@
     "value": "Runs code on the agent's computer."
   },
   "access.areaText.browser.write": {
-    "value": "Browses websites in his own browser, on his computer. Logins are kept per agent.",
-    "female": "Browses websites in her own browser, on her computer. Logins are kept per agent."
+    "value": "Browses websites in his own browser, on his computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
+    "female": "Browses websites in her own browser, on her computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension."
   },
   "access.areaText.setup.write": {
     "value": "Offers to connect an AI and creates channels for whoever asked."
@@ -40136,6 +40136,9 @@
   },
   "toolNames.label.remote_bash_tool": {
     "value": "Run command"
+  },
+  "toolNames.label.personal_browser": {
+    "value": "Use shared tabs"
   },
   "toolNames.label.browser_open": {
     "value": "Open page"
@@ -53484,6 +53487,12 @@
   },
   "builtinTools.browser_do.description": {
     "value": "Does several steps in the browser in one go (open, fill, click, wait), checking each one."
+  },
+  "builtinTools.personal_browser.label": {
+    "value": "Use shared tabs"
+  },
+  "builtinTools.personal_browser.description": {
+    "value": "Uses tabs the person shares in a connected browser, on request in their direct conversation."
   },
   "builtinTools.browser_open.label": {
     "value": "Open a page"

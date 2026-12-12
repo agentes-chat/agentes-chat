@@ -9795,8 +9795,7 @@ export const ptBR = {
     },
     browser_use: {
       label: "Usar um navegador",
-      description:
-        "Navegar em sites no navegador próprio do agente, no computador dele (o login fica salvo por agente).",
+      description: "Navegar no navegador do agente ou nas abas que uma pessoa compartilhar pela extensão.",
     },
     desktop_use: {
       label: "Usar a própria tela",
@@ -15145,8 +15144,10 @@ export const ptBR = {
         write: "Roda código no computador do agente.",
       },
       browser: {
-        write: "Navega em sites com o próprio navegador, no computador dele. Os logins ficam por agente.",
-        write_female: "Navega em sites com o próprio navegador, no computador dela. Os logins ficam por agente.",
+        write:
+          "Navega em sites com o próprio navegador, no computador dele. Os logins ficam por agente. Também pode usar abas que alguém compartilhar pela extensão.",
+        write_female:
+          "Navega em sites com o próprio navegador, no computador dela. Os logins ficam por agente. Também pode usar abas que alguém compartilhar pela extensão.",
       },
       setup: { write: "Oferece conectar uma IA e cria canais para quem pediu." },
       desktop: {
@@ -17167,6 +17168,7 @@ export const ptBR = {
       get_tool_schemas: "Ler os detalhes das ferramentas",
       remote_workbench: "Rodar código no workbench",
       remote_bash_tool: "Rodar comando",
+      personal_browser: "Usar abas compartilhadas",
       browser_open: "Abrir página",
       browser_navigate: "Abrir página",
       browser_navigate_back: "Voltar",
@@ -22916,6 +22918,10 @@ export const ptBR = {
     browser_do: {
       label: "Fazer passos no navegador",
       description: "Faz vários passos no navegador de uma vez (abrir, preencher, clicar, esperar), conferindo cada um.",
+    },
+    personal_browser: {
+      label: "Usar abas compartilhadas",
+      description: "Usa as abas que a pessoa compartilha em um navegador conectado, a pedido dela na conversa direta.",
     },
     browser_open: {
       label: "Abrir uma página",

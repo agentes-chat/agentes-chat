@@ -10,8 +10,8 @@ import { ownerApprovers } from "../personal-use";
 import type { ToolDefinition, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser } from "./device-link";
-import { browserDeviceView, PERSONAL_BROWSER } from "./devices";
-import { BROWSER_SCOPE } from "./types";
+import { browserDeviceView } from "./devices";
+import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./types";
 
 const handle = { type: "string", maxLength: 64 };
 const reads = new Set<BrowserAction | "devices">(["devices", "tabs", "read", "scroll", "focus", "screenshot"]);

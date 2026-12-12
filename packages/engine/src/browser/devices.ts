@@ -22,11 +22,10 @@ import { ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } fro
 import { publishUserEvent } from "../events";
 import { can, type Membership, requireChangePermission, requirePermission } from "../organizations";
 import { toolAllowScope, toolDenyScope } from "../tools/scopes";
-import { BROWSER_SCOPE } from "./types";
+import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./types";
 
 const { browserDevices: devices, browserDeviceGrants: grants, browserDeviceCalls: calls, agents, agentScopes } = schema;
 export type BrowserDeviceRow = typeof devices.$inferSelect;
-export const PERSONAL_BROWSER = "personal_browser";
 export const BROWSER_STALE_MS = 55_000;
 const PAIR_MS = 5 * 60_000;
 

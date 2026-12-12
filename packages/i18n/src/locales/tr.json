@@ -9043,7 +9043,7 @@
     },
     "browser_use": {
       "label": "Tarayıcı kullanma",
-      "description": "Bilgisayarındaki kendi tarayıcısında web sitelerinde gezinme (oturumlar her ajan için ayrı saklanır)."
+      "description": "Ajanın kendi tarayıcısında veya birinin uzantı aracılığıyla paylaştığı sekmelerde gezin."
     },
     "desktop_use": {
       "label": "Masaüstünü kullanma",
@@ -14170,8 +14170,8 @@
         "write": "Ajanın bilgisayarında kod çalıştırır."
       },
       "browser": {
-        "write": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır.",
-        "write_female": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır."
+        "write": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır. Uzantı aracılığıyla paylaşılan sekmeleri de kullanabilir.",
+        "write_female": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır. Uzantı aracılığıyla paylaşılan sekmeleri de kullanabilir."
       },
       "setup": {
         "write": "İsteyen kişi için bir yapay zeka bağlamayı önerir ve kanallar oluşturur."
@@ -16298,6 +16298,7 @@
       "get_tool_schemas": "Araç ayrıntılarını oku",
       "remote_workbench": "Workbench'te kod çalıştır",
       "remote_bash_tool": "Komut çalıştır",
+      "personal_browser": "Paylaşılan sekmeleri kullan",
       "browser_open": "Sayfayı aç",
       "browser_navigate": "Sayfayı aç",
       "browser_navigate_back": "Geri dön",
@@ -21738,6 +21739,10 @@
     "browser_do": {
       "label": "Tarayıcıda adımlar uygula",
       "description": "Tarayıcıda tek seferde birkaç adım uygular (açma, doldurma, tıklama, bekleme) ve her birini kontrol eder."
+    },
+    "personal_browser": {
+      "label": "Paylaşılan sekmeleri kullan",
+      "description": "Kişi doğrudan mesajla istediğinde bağlı tarayıcıda paylaştığı sekmeleri kullanır."
     },
     "browser_open": {
       "label": "Sayfa aç",

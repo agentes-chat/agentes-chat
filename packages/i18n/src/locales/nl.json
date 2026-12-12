@@ -9132,7 +9132,7 @@
     },
     "browser_use": {
       "label": "Een browser gebruiken",
-      "description": "Websites bezoeken in een eigen browser op de eigen computer (logins bewaard per agent)."
+      "description": "Surfen in de eigen browser van de agent of in tabbladen die iemand via de extensie deelt."
     },
     "desktop_use": {
       "label": "Het bureaublad gebruiken",
@@ -14313,8 +14313,8 @@
         "write": "Voert code uit op de computer van de agent."
       },
       "browser": {
-        "write": "Surft op websites in zijn eigen browser, op zijn computer. Logins worden per agent bewaard.",
-        "write_female": "Surft op websites in haar eigen browser, op haar computer. Logins worden per agent bewaard."
+        "write": "Surft op websites in zijn eigen browser, op zijn computer. Logins worden per agent bewaard. Kan ook tabbladen gebruiken die iemand via de extensie deelt.",
+        "write_female": "Surft op websites in haar eigen browser, op haar computer. Logins worden per agent bewaard. Kan ook tabbladen gebruiken die iemand via de extensie deelt."
       },
       "setup": {
         "write": "Biedt aan een AI te koppelen en maakt kanalen voor wie erom vroeg."
@@ -16441,6 +16441,7 @@
       "get_tool_schemas": "Tooldetails lezen",
       "remote_workbench": "Code in de workbench uitvoeren",
       "remote_bash_tool": "Opdracht uitvoeren",
+      "personal_browser": "Gedeelde tabbladen gebruiken",
       "browser_open": "Pagina openen",
       "browser_navigate": "Pagina openen",
       "browser_navigate_back": "Teruggaan",
@@ -21896,6 +21897,10 @@
     "browser_do": {
       "label": "Stappen doen in de browser",
       "description": "Doet meerdere stappen in de browser in één keer (openen, invullen, klikken, wachten) en controleert elke stap."
+    },
+    "personal_browser": {
+      "label": "Gedeelde tabbladen gebruiken",
+      "description": "Gebruikt op verzoek in een privébericht de tabbladen die de persoon in een verbonden browser deelt."
     },
     "browser_open": {
       "label": "Pagina openen",
