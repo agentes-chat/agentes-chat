@@ -138,6 +138,7 @@ export async function createBrowserPairing(db: Database, orgId: string, userId: 
       .insert(devices)
       .values({ orgId, ownerUserId: userId, pairExpiresAt: expiresAt, tokenHash: sha256(code) })
       .returning({ id: devices.id });
+    if (!created) throw new Error("Could not create browser pairing");
     return created.id;
   });
   return { id, code, expiresAt: expiresAt.toISOString() };
