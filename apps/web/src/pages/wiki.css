@@ -999,7 +999,7 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
 }
 .md__callout[data-kind="tip"]::before {
   content: "✓";
-  background: var(--ok-soft, var(--sunken));
+  background: var(--ok-soft, var(--tray, var(--sunken)));
   color: var(--ok, var(--ink2));
 }
 .md__callout-title {

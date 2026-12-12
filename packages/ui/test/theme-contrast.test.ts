@@ -102,8 +102,10 @@ describe.each(["light", "dark"] as const)("the %s theme", (theme) => {
   const ground = (name: string) => over(token(name), "#000000", vars);
   // A row's hover plate on a card, and on a card inside a dialog.
   const hovered = ["raised", "raised-2"].map((card) => over(token("plate"), ground(card), vars));
-  // A small neutral fill (a count, a token, an icon's tile) on the page, a card and a card inside a dialog.
-  const trays = ["bg", "raised", "raised-2"].map((card) => over("var(--tray, var(--sunken))", ground(card), vars));
+  // A small neutral fill (a count, a token, an icon's tile) on the page, the work area, the sidebar, a card and a card
+  // inside a dialog: the apps' chips and tiles sit on all of them.
+  const TRAY_GROUNDS = ["bg", "pane", "side", "raised", "raised-2"];
+  const trays = TRAY_GROUNDS.map((card) => over("var(--tray, var(--sunken))", ground(card), vars));
   const short = (pairs: Pair[], min: number) =>
     pairs
       .map(([what, fg, bg]) => ({ what, ratio: Math.round(contrastRatio(fg, bg) * 100) / 100 }))
@@ -165,7 +167,7 @@ describe.each(["light", "dark"] as const)("the %s theme", (theme) => {
     });
 
     test("a tray stands off every surface it sits on", () => {
-      const pairs = ["bg", "raised", "raised-2"].map((bg, i): Pair => [`tray on ${bg}`, trays[i] ?? "", ground(bg)]);
+      const pairs = TRAY_GROUNDS.map((bg, i): Pair => [`tray on ${bg}`, trays[i] ?? "", ground(bg)]);
       expect(short(pairs, 1.2)).toEqual([]);
     });
   }
