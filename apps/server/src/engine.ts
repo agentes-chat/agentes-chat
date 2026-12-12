@@ -40,6 +40,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createCharmReachToolSource,
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
@@ -523,6 +524,8 @@ export function buildEngine(o: EngineOptions) {
       createSetStatusToolSource({ pubsub: adapters.pubsub }),
       // How the person asked agents to talk to them (ADR 0147).
       createAgentStyleToolSource(),
+      // "Call me on the Charm": a person away asks an agent to reach them on their Charm (ADR 0295).
+      createCharmReachToolSource({ pubsub: adapters.pubsub }),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes

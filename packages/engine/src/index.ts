@@ -184,6 +184,7 @@ export {
 export { FONT_MAX_BYTES, FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
 export { parseNumber, percentile } from "./format";
 export * from "./gadget-png";
+export * from "./gadget-reach";
 export * from "./gadgets";
 export * from "./gateway";
 export * from "./gif-key";
