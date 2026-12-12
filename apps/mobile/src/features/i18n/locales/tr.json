@@ -250,7 +250,7 @@
       "proposed": "Önerildi"
     },
     "sayHi": "{{name}} ile selamlaşın.",
-    "channelEmpty": "Henüz mesaj yok. Sohbeti başlatın.",
+    "channelEmpty": "Henüz mesaj yok",
     "closed": "Kapalı",
     "working": "çalışıyor…",
     "missionProgress": "{{done}} / {{total}} öğe",
@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Misyon",
-    "in": "#{{channel}} kanalında misyon",
     "working": "{{name}} çalışıyor",
     "ofTotal": "/ {{total}}",
     "waitingYou_one": "{{count}} şey sizi bekliyor",
@@ -1099,7 +1098,7 @@
   "settingsSearch": {
     "open": "Ayarlarda ara",
     "title": "Ara",
-    "placeholder": "Sen ve ayarlarda ara",
+    "placeholder": "Ayarlarda ara",
     "workspace": "Workspace ayarları",
     "words": {
       "status": "uzakta, meşgul, durum, çevrimiçi",
@@ -1145,7 +1144,7 @@
     "parts": "Görünenler",
     "widgetsHint": "Ajanlarınızın widget'ları",
     "always": "Her zaman",
-    "hint": "Sırayı değiştirmek için tutamacı basılı tutup sürükleyin. Sohbet listesi her zaman görünür. Bu telefon için geçerlidir.",
+    "hint": "Sırayı değiştirmek için bir tutamacı sürükleyin. Bu telefon için geçerlidir.",
     "reset": "Varsayılana dön",
     "move": "{{name}} öğesini taşı",
     "hide": "Sohbetlerde gizle",
@@ -1169,7 +1168,7 @@
     "startHome": "Sohbetler",
     "startLast": "Kaldığınız yer",
     "startChannels": "Bir kanal",
-    "startHint": "Bu çalışma alanı için geçerli, burada ve bilgisayarınızda (orada başlangıç Ana sayfa'dır).",
+    "startHint": "Bu çalışma alanı için, telefonda ve bilgisayarda geçerlidir.",
     "startFailed": "Kaydedilemedi. Tekrar deneyin.",
     "activity": "Ajanların yanıtları",
     "activityShow": "Ajanların yaptıklarını her yanıtın altında göster",
@@ -1238,12 +1237,10 @@
     "addWorkspaceTeamSub": "Adresiyle ya da bilgisayarda görünen QR koduyla",
     "teamServer": "Ekibin sunucusu",
     "teamServerLead": "Ekibinin agentes.chat adresi, tarayıcıda görünenle aynı.",
-    "teamServerFoot": "Hiçbir çalışma alanından çıkmazsın: ekibinin sunucusu oradaki hesabınla listene eklenir.",
     "workspacesHoldHint": "Çalışma alanını değiştirmek için basılı tutun",
-    "workspacesSheetFoot": "Hepsinde oturumunuz açık kalır. Her birinin bildirimleri buraya gelir.",
     "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
-    "addWorkspaceFoot": "Hiçbir çalışma alanından çıkmazsınız.",
+    "addWorkspaceFoot": "Her çalışma alanında oturumunuz açık kalır.",
     "addAccount": "Başka bir hesap ekle",
     "addAccountSub": "Başka birinin {{host}} üzerindeki girişi, sizinkinin yanında",
     "accountNoWorkspace": "Henüz çalışma alanı yok",
@@ -1252,7 +1249,7 @@
     "computerSignIn": {
       "title": "Bilgisayarda oturum aç",
       "stepOpen": "Bilgisayarda {{server}} adresini açın.",
-      "stepCode": "Giriş sayfasında {{ask}} seçeneğini seçip bu kodu yazın.",
+      "stepCode": "Giriş sayfasında «{{ask}}» seçeneğini seçip bu kodu yazın.",
       "stepLink": "Bu bağlantıyı kendinize gönderip bilgisayarda açın.",
       "share": "Bağlantıyı paylaş"
     },
@@ -1491,7 +1488,6 @@
   },
   "memory": {
     "title": "Bellek",
-    "subtitle": "Ajanların ekipten öğrendikleri.",
     "search": "Bellekte ara",
     "all": "Tümü",
     "sky": "Takımyıldız",
@@ -1516,7 +1512,7 @@
   "proposals": {
     "title": "Ajan iyileştirmeleri",
     "emptyTitle": "Henüz hiçbir şey değişmedi",
-    "empty": "Bir ajan kendi talimatlarını veya bir ekip arkadaşınınkileri iyileştirdiğinde, değişiklik Geri al seçeneğiyle burada görünür.",
+    "empty": "Ajanların talimatlarında yaptığı değişiklikler Geri al seçeneğiyle burada görünür.",
     "more": "Daha fazla göster",
     "reviewing": "İnceleniyor…",
     "appliedBy": "{{name}} uyguladı",
@@ -1587,8 +1583,8 @@
     "participantsCount": "Katılımcılar · {{count}}",
     "timeRange": "{{from}} - {{to}}",
     "dayRange": "{{from}} - {{to}}",
-    "noAnswer": "henüz yanıt yok",
-    "agentPrepares": "Öncesinde bir özet hazırlar",
+    "noAnswer": "Henüz yanıt yok",
+    "agentPrepares": "Başlamadan önce bir özet hazırlar",
     "task": "Görev",
     "conversation": "Sohbet",
     "deleteEvent": "Etkinliği sil",
@@ -1599,6 +1595,8 @@
     "addPeople": "Kişi veya ajan ekle"
   },
   "coding": {
+    "noAgentTitle": "Henüz kod yazan bir ajan yok",
+    "noAgentText": "Bir ajanın ayarlarından ona bir bilgisayar ve bir kodlama uygulaması verin ya da orada kod çalıştırmasına izin verin.",
     "removeTitle": "{{name}} oturumdan çıkarılsın mı?",
     "removeText": "Oturumu ve sohbetini artık görmez. Tekrar çağırmak için sohbete @ ve adını yaz.",
     "removeConfirm": "Oturumdan çıkar",
@@ -1628,6 +1626,7 @@
   "taskManager": {
     "loadFailed": "Görevler yüklenemedi.",
     "gone": "Bu görev artık burada değil.",
+    "goneWhy": "Görev yöneticisi bugünün görevlerini tutar.",
     "title": "Devam ediyor",
     "sections": {
       "you": "Seni bekliyor",
@@ -1969,7 +1968,9 @@
   },
   "computer": {
     "pick": "Bilgisayar seç",
-    "pickHelp": "Açık bilgisayarlardan birini seçin."
+    "pickHelp": "Açık bilgisayarlardan birini seçin.",
+    "noScreenHelp": "Ekranına veya tarayıcısına Erişim'den izin verin.",
+    "openAccess": "Erişim'i aç"
   },
   "devices": {
     "title": "Cihazlar",
@@ -2337,14 +2338,8 @@
       "approves": "{{org}} çalışma alanından biri katılımınızı onaylar.",
       "youTitle": "Bir tek siz eksiksiniz.",
       "emailConfirmed": "E-posta doğrulandı",
-      "stepOf": "{{n}} / {{total}} · {{name}}",
-      "step": {
-        "email": "E-postanız",
-        "code": "Kod",
-        "you": "Siz"
-      },
       "haveAccount": "Hesabım var",
-      "notePlaceholder": "Onaylayacak kişiye bir notunuz var mı? İsteğe bağlı"
+      "notePlaceholder": "Onaylayacak kişiye bir not (isteğe bağlı)"
     },
     "join": {
       "skip": "Atla",
@@ -2377,7 +2372,7 @@
     "title": "Yeni bir şifre seçin",
     "save": "Kaydet ve giriş yap",
     "done": "Şifre değiştirildi.",
-    "expired": "Bu bağlantının süresi doldu",
+    "expiredLead": "Yenisi için giriş yapın ve {{forgot}} seçeneğini seçin.",
     "toSignIn": "Girişe git"
   },
   "entering": {
@@ -2405,7 +2400,7 @@
     "enter": "Çalışma alanına gir",
     "shareMessage": "agentes.chat üzerinde {{org}} çalışma alanına katılın: {{url}}",
     "failed": "Kaydedilemedi. Tekrar deneyin.",
-    "purposeLead": "Merhaba {{first}}. Bunu daha sonra hiçbir şey kaybetmeden değiştirebilirsiniz.",
+    "purposeLead": "Merhaba {{first}}. Bunu daha sonra değiştirebilirsiniz.",
     "nameFrom": "Ad, e-posta adresinizden alındı: {{domain}}.",
     "nameSeen": "Adı ve logoyu tüm ekip görür.",
     "logoFailed": "Logo yüklenemedi. Ayarlar'dan değiştirebilirsiniz.",
@@ -2933,7 +2928,7 @@
       "which": "Hangi grafik"
     },
     "organize": {
-      "hint": "Bir widget'a basılı tutup yeni yerine sürükleyin ya da okları kullanın ve her birinin boyutunu seçin. Bitti sırayı kaydeder.",
+      "hint": "Sürüklemek için bir widget'a basılı tutun ya da okları kullanın. Bitti sırayı kaydeder.",
       "holdHint": "Taşımak için basılı tutup sürükleyin.",
       "up": "Yukarı taşı",
       "down": "Aşağı taşı",
@@ -3198,8 +3193,7 @@
       "editingShapes_other": "{{count}} öğeyi düzenliyor",
       "followingName": "Takip ediliyor: {{name}}",
       "stop": "Durdur",
-      "alone": "Şu anda burada yalnızca siz varsınız",
-      "aloneHint": "Bu dosyayı açan herkes, ne yaptığıyla birlikte burada görünür."
+      "aloneHint": "Bu dosyayı açan herkes burada görünür."
     },
     "card": {
       "sheets_one": "{{count}} sayfa",

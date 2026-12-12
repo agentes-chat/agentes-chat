@@ -8,6 +8,8 @@
     "retry": "Réessayer",
     "loadFailed": "Impossible de charger. Vérifiez votre connexion.",
     "openSettings": "Ouvrir les Réglages",
+    "loadFailedTitle": "Impossible de charger",
+    "loadFailedHint": "Vérifiez votre connexion.",
     "loading": "Chargement",
     "or": "ou"
   },
@@ -27,7 +29,7 @@
       "emailLead": "Pour vous connecter ou créer votre compte.",
       "emailUp": "Créez votre compte",
       "emailUpLead": "Commencez par votre e-mail.",
-      "signUp": "Enchanté. Comment l'équipe vous appelle-t-elle ?"
+      "signUp": "Comment l'équipe vous appelle-t-elle ?"
     },
     "cover": {
       "title": "Travaillez avec des agents",
@@ -95,7 +97,9 @@
       "cameraTitle": "Utiliser l'appareil photo",
       "cameraText": "Il sert uniquement à lire le QR code.",
       "allow": "Autoriser l'appareil photo",
-      "settings": "Ouvrir les Réglages"
+      "settings": "Ouvrir les Réglages",
+      "deniedTitle": "L'appareil photo est désactivé pour cette app.",
+      "deniedText": "Activez-le dans les Réglages pour lire le code."
     }
   },
   "org": {
@@ -123,7 +127,7 @@
     },
     "ask": {
       "title": "Sachez quand un agent a besoin de vous",
-      "text": "Ils travaillent pendant que vous faites autre chose. On vous prévient quand ils ont besoin de votre accord, terminent ce que vous avez demandé ou vous appellent.",
+      "text": "On vous prévient quand un agent a besoin de votre accord, termine ou vous appelle.",
       "on": "Activer les notifications",
       "later": "Plus tard",
       "done": "Notifications activées",

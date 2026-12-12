@@ -204,13 +204,28 @@ export const newName = (typed: string, current: string | null | undefined) => {
 /** Words written with `<code>` tags, as plain text where the tags can't be drawn. */
 export const stripCodeTags = (words: string) => words.replace(/<\/?code>/g, "");
 
+/** A sentence's rest standing on its own line: "não conseguiu atualizar…" → "Não conseguiu atualizar…". */
+export const upperFirst = (s: string, locale?: string) => (s ? s.charAt(0).toLocaleUpperCase(locale) + s.slice(1) : s);
+
+/** Whether a word has a capital after its first letter, as a name like "iPhone" or "macOS" does. */
+const mixedCase = (word: string) => [...word.slice(1)].some((ch) => ch !== ch.toLocaleLowerCase());
+
+/** Whether a word is a path or a file's name ("src/auth", "acme/shop", "refresh.ts"): written as it is, never retold. */
+const pathLike = (word: string) => word.includes("/") || /\.\w+$/.test(word);
+
+/**
+ * A header's words as a title: a first letter in lower case becomes a capital (a long date over its day's rows, which
+ * some languages write in lower case), unless the first word already mixes cases or is a path.
+ */
+export const headerCase = (words: string) => {
+  const first = words.split(/\s/, 1)[0] ?? "";
+  return mixedCase(first) || pathLike(first) ? words : upperFirst(words);
+};
+
 /**
  * A sentence's first letter in lower case, to follow a "·" ("Trabalhando · preencheu um campo"). German keeps it: its
  * nouns are capitalized, so only a translator knows a lowercase form there. A name ("GitHub", "PDF") stays as it is.
  */
-/** A sentence's rest standing on its own line: "não conseguiu atualizar…" → "Não conseguiu atualizar…". */
-export const upperFirst = (s: string, locale?: string) => (s ? s.charAt(0).toLocaleUpperCase(locale) + s.slice(1) : s);
-
 export const lowerFirst = (s: string, locale?: string) =>
   !s || locale?.startsWith("de") || /^\p{Lu}\p{L}*\p{Lu}/u.test(s)
     ? s

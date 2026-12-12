@@ -243,7 +243,7 @@
       "proposed": "Diusulkan"
     },
     "sayHi": "Sapa {{name}}.",
-    "channelEmpty": "Belum ada pesan. Mulai percakapannya.",
+    "channelEmpty": "Belum ada pesan",
     "closed": "Ditutup",
     "working": "sedang bekerja…",
     "missionProgress": "{{done}} dari {{total}} item",
@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "Misi",
-    "in": "Misi di #{{channel}}",
     "working": "{{name}} sedang bekerja",
     "ofTotal": "dari {{total}}",
     "waitingYou_other": "{{count}} menunggumu",
@@ -1020,7 +1019,7 @@
   "settingsSearch": {
     "open": "Cari pengaturan",
     "title": "Cari",
-    "placeholder": "Cari di Anda dan pengaturan",
+    "placeholder": "Cari di pengaturan",
     "workspace": "Pengaturan workspace",
     "words": {
       "status": "tidak di tempat, sibuk, kehadiran, online",
@@ -1066,7 +1065,7 @@
     "parts": "Yang tampil",
     "widgetsHint": "Widget agen kamu",
     "always": "Selalu",
-    "hint": "Tahan pegangan lalu seret untuk mengubah urutan. Daftar obrolan selalu tampil. Berlaku untuk ponsel ini.",
+    "hint": "Seret pegangan untuk mengubah urutan. Berlaku untuk ponsel ini.",
     "reset": "Kembali ke default",
     "move": "Pindahkan {{name}}",
     "hide": "Sembunyikan dari Obrolan",
@@ -1090,7 +1089,7 @@
     "startHome": "Percakapan",
     "startLast": "Tempat terakhir kamu berhenti",
     "startChannels": "Sebuah kanal",
-    "startHint": "Untuk ruang kerja ini, di sini dan di komputermu, tempat halaman awalnya adalah Beranda.",
+    "startHint": "Untuk ruang kerja ini, di ponsel dan di komputer.",
     "startFailed": "Tidak bisa menyimpannya. Coba lagi.",
     "activity": "Balasan agen",
     "activityShow": "Tampilkan yang dilakukan agen di bawah tiap balasan",
@@ -1154,12 +1153,10 @@
     "addWorkspaceTeamSub": "Lewat alamatnya atau kode QR yang tampil di komputer",
     "teamServer": "Server tim",
     "teamServerLead": "Alamat agentes.chat tim kamu, sama seperti yang tampil di browser.",
-    "teamServerFoot": "Kamu tidak keluar dari workspace mana pun: server tim kamu masuk ke daftar, dengan akun kamu di sana.",
     "workspacesHoldHint": "Tahan untuk ganti ruang kerja",
-    "workspacesSheetFoot": "Kamu tetap masuk di semuanya. Notifikasi dari masing-masing masuk ke sini.",
     "addWorkspaceTeamShort": "Masuk ke server",
     "addWorkspaceTeamSubShort": "Alamat atau kode QR komputer",
-    "addWorkspaceFoot": "Kamu tidak keluar dari ruang kerja mana pun.",
+    "addWorkspaceFoot": "Kamu tetap masuk di setiap ruang kerja.",
     "addAccount": "Tambah akun lain",
     "addAccountSub": "Login orang lain di {{host}}, di samping punyamu",
     "accountNoWorkspace": "Belum ada ruang kerja",
@@ -1168,7 +1165,7 @@
     "computerSignIn": {
       "title": "Masuk di komputer",
       "stepOpen": "Di komputer, buka {{server}}.",
-      "stepCode": "Pilih {{ask}} di halaman masuk lalu ketik kode ini.",
+      "stepCode": "Di halaman masuknya, pilih «{{ask}}» lalu ketik kode ini.",
       "stepLink": "Kirim tautan ini ke dirimu dan buka di komputer.",
       "share": "Bagikan tautan"
     },
@@ -1406,7 +1403,6 @@
   },
   "memory": {
     "title": "Memori",
-    "subtitle": "Yang dipelajari agen dari tim.",
     "search": "Cari memori",
     "all": "Semua",
     "sky": "Konstelasi",
@@ -1428,7 +1424,7 @@
   "proposals": {
     "title": "Perbaikan agen",
     "emptyTitle": "Belum ada yang berubah",
-    "empty": "Saat agen memperbaiki instruksinya sendiri atau instruksi rekannya, perubahannya muncul di sini, dengan Urungkan.",
+    "empty": "Yang diubah agen pada instruksinya muncul di sini, dengan Urungkan.",
     "more": "Tampilkan lainnya",
     "reviewing": "Sedang ditinjau…",
     "appliedBy": "Diterapkan oleh {{name}}",
@@ -1496,8 +1492,8 @@
     "participantsCount": "Peserta · {{count}}",
     "timeRange": "{{from}} sampai {{to}}",
     "dayRange": "{{from}} sampai {{to}}",
-    "noAnswer": "belum menjawab",
-    "agentPrepares": "Menyiapkan ringkasan sebelumnya",
+    "noAnswer": "Belum menjawab",
+    "agentPrepares": "Menyiapkan ringkasan sebelum dimulai",
     "task": "Tugas",
     "conversation": "Percakapan",
     "deleteEvent": "Hapus acara",
@@ -1508,6 +1504,8 @@
     "addPeople": "Tambah orang atau agen"
   },
   "coding": {
+    "noAgentTitle": "Belum ada agen yang memprogram",
+    "noAgentText": "Di pengaturan agen, beri dia komputer dan aplikasi coding, atau izinkan dia menjalankan kode di sana.",
     "removeTitle": "Keluarkan {{name}} dari sesi?",
     "removeText": "Dia tidak lagi melihat sesi dan percakapannya. Untuk memanggilnya lagi, ketik @ dan namanya di percakapan.",
     "removeConfirm": "Keluarkan dari sesi",
@@ -1537,6 +1535,7 @@
   "taskManager": {
     "loadFailed": "Tidak bisa memuat tugas.",
     "gone": "Tugas ini sudah tidak ada di sini.",
+    "goneWhy": "Pengelola tugas menyimpan tugas hari ini.",
     "title": "Sedang berjalan",
     "sections": {
       "you": "Menunggu kamu",
@@ -1864,7 +1863,9 @@
   },
   "computer": {
     "pick": "Pilih komputer",
-    "pickHelp": "Pilih salah satu komputer yang menyala."
+    "pickHelp": "Pilih salah satu komputer yang menyala.",
+    "noScreenHelp": "Izinkan layar atau browsernya di Akses.",
+    "openAccess": "Buka Akses"
   },
   "devices": {
     "title": "Perangkat",
@@ -2229,14 +2230,8 @@
       "approves": "Seseorang di {{org}} menyetujui permintaan bergabungmu.",
       "youTitle": "Tinggal kamu saja.",
       "emailConfirmed": "Email terkonfirmasi",
-      "stepOf": "{{n}} dari {{total}} · {{name}}",
-      "step": {
-        "email": "Emailmu",
-        "code": "Kode",
-        "you": "Kamu"
-      },
       "haveAccount": "Aku sudah punya akun",
-      "notePlaceholder": "Ada pesan untuk yang menyetujui? Opsional"
+      "notePlaceholder": "Pesan untuk yang menyetujui (opsional)"
     },
     "join": {
       "skip": "Lewati",
@@ -2268,7 +2263,7 @@
     "title": "Pilih kata sandi baru",
     "save": "Simpan dan masuk",
     "done": "Kata sandi diubah.",
-    "expired": "Tautan ini sudah kedaluwarsa",
+    "expiredLead": "Untuk link baru, masuk lalu pilih {{forgot}}.",
     "toSignIn": "Ke halaman masuk"
   },
   "entering": {
@@ -2296,7 +2291,7 @@
     "enter": "Masuk ke ruang kerja",
     "shareMessage": "Gabung ke {{org}} di agentes.chat: {{url}}",
     "failed": "Tidak bisa menyimpan. Coba lagi.",
-    "purposeLead": "Hai, {{first}}. Kamu bisa menggantinya nanti tanpa kehilangan apa pun.",
+    "purposeLead": "Hai, {{first}}. Kamu bisa menggantinya nanti.",
     "nameFrom": "Namanya diambil dari emailmu, {{domain}}.",
     "nameSeen": "Seluruh tim melihat nama dan logonya.",
     "logoFailed": "Logonya gagal diunggah. Kamu bisa menggantinya di Pengaturan.",
@@ -2808,7 +2803,7 @@
       "which": "Grafik yang mana"
     },
     "organize": {
-      "hint": "Tahan widget lalu seret ke tempat barunya, atau pakai tanda panah, dan pilih ukuran masing-masing. Selesai menyimpan urutannya.",
+      "hint": "Tahan widget untuk menyeretnya, atau pakai tanda panah. Selesai menyimpan urutannya.",
       "holdHint": "Tahan dan seret untuk memindahkannya.",
       "up": "Pindah ke atas",
       "down": "Pindah ke bawah",
@@ -3068,8 +3063,7 @@
       "editingShapes_other": "mengedit {{count}} item",
       "followingName": "Mengikuti {{name}}",
       "stop": "Hentikan",
-      "alone": "Sekarang hanya kamu yang ada di sini",
-      "aloneHint": "Siapa pun yang membuka file ini akan muncul di sini, beserta apa yang sedang dilakukannya."
+      "aloneHint": "Siapa pun yang membuka file ini akan muncul di sini."
     },
     "card": {
       "sheets_other": "{{count}} lembar",

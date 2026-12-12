@@ -257,7 +257,7 @@
       "proposed": "Proposée"
     },
     "sayHi": "Dites bonjour à {{name}}.",
-    "channelEmpty": "Aucun message pour l'instant. Lancez la conversation.",
+    "channelEmpty": "Aucun message pour l'instant",
     "closed": "Fermé",
     "working": "au travail…",
     "missionProgress": "{{done}} sur {{total}} éléments",
@@ -731,7 +731,6 @@
   },
   "mission": {
     "kind": "Mission",
-    "in": "Mission dans #{{channel}}",
     "working": "{{name}} au travail",
     "ofTotal": "sur {{total}}",
     "waitingYou_one": "{{count}} vous attend",
@@ -1178,7 +1177,7 @@
   "settingsSearch": {
     "open": "Rechercher dans les réglages",
     "title": "Rechercher",
-    "placeholder": "Rechercher dans Vous et les réglages",
+    "placeholder": "Rechercher dans les réglages",
     "workspace": "Réglages du workspace",
     "words": {
       "status": "absent, occupé, présence, en ligne",
@@ -1224,7 +1223,7 @@
     "parts": "Ce qui s’affiche",
     "widgetsHint": "Les widgets de vos agents",
     "always": "Toujours",
-    "hint": "Maintenez la poignée et faites glisser pour changer l’ordre. La liste des discussions s’affiche toujours. S’applique à ce téléphone.",
+    "hint": "Faites glisser une poignée pour changer l’ordre. S’applique à ce téléphone.",
     "reset": "Rétablir par défaut",
     "move": "Déplacer {{name}}",
     "hide": "Masquer de Discussions",
@@ -1248,7 +1247,7 @@
     "startHome": "Conversations",
     "startLast": "Là où vous vous êtes arrêté",
     "startChannels": "Un canal",
-    "startHint": "Pour cet espace de travail, ici et sur votre ordinateur, où l'accueil est la page Accueil.",
+    "startHint": "Pour cet espace de travail, sur le téléphone et sur l’ordinateur.",
     "startFailed": "Impossible d'enregistrer. Réessayez.",
     "activity": "Réponses des agents",
     "activityShow": "Afficher ce que les agents ont fait sous chaque réponse",
@@ -1319,12 +1318,10 @@
     "addWorkspaceTeamSub": "Par son adresse ou le QR code affiché sur l’ordinateur",
     "teamServer": "Serveur de l’équipe",
     "teamServerLead": "L’adresse agentes.chat de votre équipe, la même que dans le navigateur.",
-    "teamServerFoot": "Vous ne quittez aucun workspace : le serveur de votre équipe rejoint votre liste, avec votre compte là-bas.",
     "workspacesHoldHint": "Maintenez pour changer d'espace de travail",
-    "workspacesSheetFoot": "Vous restez connecté à tous. Les notifications de chacun vous arrivent ici.",
     "addWorkspaceTeamShort": "Se connecter à un serveur",
     "addWorkspaceTeamSubShort": "Adresse ou QR code de l'ordinateur",
-    "addWorkspaceFoot": "Vous ne quittez aucun espace de travail.",
+    "addWorkspaceFoot": "Votre session reste ouverte dans tous vos espaces de travail.",
     "addAccount": "Ajouter un autre compte",
     "addAccountSub": "La connexion d'une autre personne sur {{host}}, à côté de la vôtre",
     "accountNoWorkspace": "Pas encore d'espace de travail",
@@ -1333,7 +1330,7 @@
     "computerSignIn": {
       "title": "Se connecter sur un ordinateur",
       "stepOpen": "Sur l'ordinateur, ouvrez {{server}}.",
-      "stepCode": "Choisissez {{ask}} sur la page de connexion et saisissez ce code.",
+      "stepCode": "Sur sa page de connexion, choisissez « {{ask}} » et saisissez ce code.",
       "stepLink": "Envoyez-vous ce lien et ouvrez-le sur l'ordinateur.",
       "share": "Partager le lien"
     },
@@ -1573,7 +1570,6 @@
   },
   "memory": {
     "title": "Mémoire",
-    "subtitle": "Ce que les agents ont appris de l'équipe.",
     "search": "Rechercher dans les souvenirs",
     "all": "Tout",
     "sky": "Constellation",
@@ -1601,7 +1597,7 @@
   "proposals": {
     "title": "Améliorations des agents",
     "emptyTitle": "Rien n'a encore changé",
-    "empty": "Quand un agent améliore ses instructions ou celles d'un collègue, le changement apparaît ici, avec Annuler.",
+    "empty": "Ce que les agents changent dans leurs instructions apparaît ici, avec Annuler.",
     "more": "Afficher plus",
     "reviewing": "Examen en cours…",
     "appliedBy": "Appliqué par {{name}}",
@@ -1674,8 +1670,8 @@
     "participantsCount": "Participants · {{count}}",
     "timeRange": "De {{from}} à {{to}}",
     "dayRange": "Du {{from}} au {{to}}",
-    "noAnswer": "pas encore répondu",
-    "agentPrepares": "Prépare un résumé avant",
+    "noAnswer": "Pas encore répondu",
+    "agentPrepares": "Prépare un résumé avant le début",
     "task": "Tâche",
     "conversation": "Conversation",
     "deleteEvent": "Supprimer l’événement",
@@ -1686,6 +1682,8 @@
     "addPeople": "Ajouter une personne ou un agent"
   },
   "coding": {
+    "noAgentTitle": "Aucun agent ne code encore",
+    "noAgentText": "Dans les paramètres d'un agent, donnez-lui un ordinateur et une app de code, ou laissez-le y exécuter du code.",
     "removeTitle": "Retirer {{name}} de la session ?",
     "removeText": "Cette personne ne voit plus la session ni sa conversation. Pour la rappeler, écrivez @ suivi de son nom dans la conversation.",
     "removeConfirm": "Retirer de la session",
@@ -1715,6 +1713,7 @@
   "taskManager": {
     "loadFailed": "Impossible de charger les tâches.",
     "gone": "Cette tâche n'est plus là.",
+    "goneWhy": "Le gestionnaire des tâches garde les tâches du jour.",
     "title": "En cours",
     "sections": {
       "you": "Vous attend",
@@ -2070,7 +2069,9 @@
   },
   "computer": {
     "pick": "Choisir un ordinateur",
-    "pickHelp": "Choisissez un des ordinateurs allumés."
+    "pickHelp": "Choisissez un des ordinateurs allumés.",
+    "noScreenHelp": "Autorisez son écran ou son navigateur dans Accès.",
+    "openAccess": "Ouvrir Accès"
   },
   "devices": {
     "title": "Appareils",
@@ -2441,14 +2442,8 @@
       "approves": "Quelqu'un chez {{org}} approuve votre arrivée.",
       "youTitle": "Il ne manque plus que vous.",
       "emailConfirmed": "E-mail confirmé",
-      "stepOf": "{{n}} sur {{total}} · {{name}}",
-      "step": {
-        "email": "Votre e-mail",
-        "code": "Code",
-        "you": "Vous"
-      },
       "haveAccount": "J'ai déjà un compte",
-      "notePlaceholder": "Un mot pour la personne qui approuve ? Facultatif"
+      "notePlaceholder": "Un mot pour la personne qui approuve (facultatif)"
     },
     "join": {
       "skip": "Passer",
@@ -2482,7 +2477,7 @@
     "title": "Choisissez un nouveau mot de passe",
     "save": "Enregistrer et se connecter",
     "done": "Mot de passe modifié.",
-    "expired": "Ce lien a expiré",
+    "expiredLead": "Pour en recevoir un autre, connectez-vous et choisissez {{forgot}}.",
     "toSignIn": "Aller à la connexion"
   },
   "entering": {
@@ -2510,7 +2505,7 @@
     "enter": "Entrer dans l'espace de travail",
     "shareMessage": "Rejoignez {{org}} sur agentes.chat : {{url}}",
     "failed": "Impossible d'enregistrer. Réessayez.",
-    "purposeLead": "Bonjour {{first}}. Vous pourrez le changer plus tard sans rien perdre.",
+    "purposeLead": "Bonjour {{first}}. Vous pourrez le changer plus tard.",
     "nameFrom": "Le nom vient de votre e-mail, {{domain}}.",
     "nameSeen": "Toute l'équipe voit le nom et le logo.",
     "logoFailed": "Le logo n'a pas pu être envoyé. Vous pourrez le changer dans Paramètres.",
@@ -3048,7 +3043,7 @@
       "which": "Quel graphique"
     },
     "organize": {
-      "hint": "Maintenez un widget appuyé et faites-le glisser à sa nouvelle place, ou utilisez les flèches, et choisissez la taille de chacun. Terminé enregistre l'ordre.",
+      "hint": "Maintenez un widget appuyé pour le faire glisser, ou utilisez les flèches. Terminé enregistre l'ordre.",
       "holdHint": "Maintenez appuyé et faites glisser pour le déplacer.",
       "up": "Monter",
       "down": "Descendre",
@@ -3318,8 +3313,7 @@
       "editingShapes_other": "modifie {{count}} éléments",
       "followingName": "Vous suivez {{name}}",
       "stop": "Arrêter",
-      "alone": "Il n'y a que vous ici pour le moment",
-      "aloneHint": "Toute personne qui ouvre ce fichier apparaît ici, avec ce qu'elle fait."
+      "aloneHint": "Toute personne qui ouvre ce fichier apparaît ici."
     },
     "card": {
       "sheets_one": "{{count}} feuille",

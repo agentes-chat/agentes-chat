@@ -17,6 +17,9 @@ export const mobilePtBR = {
     loadFailed: "Não deu para carregar. Confira sua conexão.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Abrir Ajustes",
+    /** A page whose whole body didn't load (`LoadFailed page`): its title, over the hint and Try again. */
+    loadFailedTitle: "Não deu para carregar",
+    loadFailedHint: "Confira sua conexão.",
     loading: "Carregando",
     or: "ou",
   },
@@ -41,7 +44,7 @@ export const mobilePtBR = {
       emailUp: "Crie sua conta",
       emailUpLead: "Comece pelo seu e-mail.",
       /** Novo por aqui: o nome e a senha numa tela. */
-      signUp: "Prazer. Como o time te chama?",
+      signUp: "Como o time te chama?",
     },
     /** A primeira tela antes de entrar: o time no céu, e os jeitos de entrar embaixo (criar conta, ou entrar). */
     cover: {
@@ -120,6 +123,9 @@ export const mobilePtBR = {
       cameraText: "Ela só serve para ler o QR code.",
       allow: "Permitir câmera",
       settings: "Abrir Ajustes",
+      /** Recusada de vez: o sistema não pergunta mais, o caminho de volta é nos Ajustes dele (ou digitar o endereço). */
+      deniedTitle: "A câmera está desligada para este app.",
+      deniedText: "Ligue em Ajustes para ler o código.",
     },
   },
   org: {
@@ -148,7 +154,7 @@ export const mobilePtBR = {
     },
     ask: {
       title: "Saiba quando um agente precisar de você",
-      text: "Eles trabalham enquanto você faz outra coisa. Avisamos quando pedem seu ok, terminam o que você pediu ou chamam você.",
+      text: "Avisamos quando um agente pede seu ok, termina ou chama você.",
       on: "Ativar avisos",
       later: "Agora não",
       done: "Avisos ativados",

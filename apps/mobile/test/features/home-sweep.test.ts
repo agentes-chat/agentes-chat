@@ -62,7 +62,7 @@ describe("states: the rows' shape while loading, LoadFailed when it failed", () 
     ["wiki/WikiScreen.tsx", "<LoadFailed onRetry={() => void page.refetch()} />"],
     ["wiki/WikiScreen.tsx", "<LoadFailed onRetry={() => void history.refetch()} />"],
     ["wiki/WikiBulk.tsx", "<LoadFailed onRetry={() => void trash.refetch()} />"],
-    ["memory/MemoryScreen.tsx", "<LoadFailed onRetry={() => void memories.refetch()} />"],
+    ["memory/MemoryScreen.tsx", "<LoadFailed page onRetry={() => void memories.refetch()} />"],
     ["search/SearchFilters.tsx", "<LoadFailed onRetry={() => void hits.refetch()} />"],
   ])("%s says it failed", (file, failed) => {
     expect(src(file)).toContain(failed);

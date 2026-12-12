@@ -588,7 +588,7 @@
     "value": "Say hi to {{name}}."
   },
   "chats.channelEmpty": {
-    "value": "No messages yet. Start the conversation."
+    "value": "No messages yet"
   },
   "chats.closed": {
     "value": "Closed"
@@ -1675,9 +1675,6 @@
   "mission.kind": {
     "value": "Mission"
   },
-  "mission.in": {
-    "value": "Mission in #{{channel}}"
-  },
   "mission.working": {
     "value": "{{name}} working"
   },
@@ -2670,7 +2667,7 @@
     "value": "Search"
   },
   "settingsSearch.placeholder": {
-    "value": "Search You and settings"
+    "value": "Search settings"
   },
   "settingsSearch.workspace": {
     "value": "Workspace settings"
@@ -2796,7 +2793,7 @@
     "value": "Always"
   },
   "homeLayout.hint": {
-    "value": "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone."
+    "value": "Drag a handle to change the order. Applies to this phone."
   },
   "homeLayout.reset": {
     "value": "Back to default"
@@ -2856,7 +2853,7 @@
     "value": "A channel"
   },
   "me.startHint": {
-    "value": "For this workspace, here and on your computer, where home is the Home page."
+    "value": "For this workspace, on the phone and the computer."
   },
   "me.startFailed": {
     "value": "Couldn't save that. Try again."
@@ -3062,14 +3059,8 @@
   "me.teamServerLead": {
     "value": "Your team's agentes.chat address, the same one shown in the browser."
   },
-  "me.teamServerFoot": {
-    "value": "You don't leave any workspace: your team's server joins your list, with your account there."
-  },
   "me.workspacesHoldHint": {
     "value": "Hold to switch workspace"
-  },
-  "me.workspacesSheetFoot": {
-    "value": "You stay signed in to all of them. Each one's notices reach you here."
   },
   "me.addWorkspaceTeamShort": {
     "value": "Sign in to a server"
@@ -3078,7 +3069,7 @@
     "value": "Address or the computer's QR code"
   },
   "me.addWorkspaceFoot": {
-    "value": "You don't leave any workspace."
+    "value": "You stay signed in to every workspace."
   },
   "me.addAccount": {
     "value": "Add another account"
@@ -3102,7 +3093,7 @@
     "value": "On the computer, open {{server}}."
   },
   "me.computerSignIn.stepCode": {
-    "value": "Choose {{ask}} on its sign-in page and type this code."
+    "value": "On its sign-in page, choose “{{ask}}” and type this code."
   },
   "me.computerSignIn.stepLink": {
     "value": "Send yourself this link and open it on the computer."
@@ -3683,9 +3674,6 @@
   "memory.title": {
     "value": "Memory"
   },
-  "memory.subtitle": {
-    "value": "What the agents learned from the team."
-  },
   "memory.search": {
     "value": "Search memories"
   },
@@ -3738,7 +3726,7 @@
     "value": "It used to say: {{text}}"
   },
   "memory.fix": {
-    "value": "Fix"
+    "value": "Correct it"
   },
   "memory.forgetTitle": {
     "value": "Forget this memory?"
@@ -3753,7 +3741,7 @@
     "value": "Nothing changed yet"
   },
   "proposals.empty": {
-    "value": "When an agent improves its instructions or a teammate's, the change shows here, with Undo."
+    "value": "What agents change in their instructions shows here, with Undo."
   },
   "proposals.more": {
     "value": "Show more"
@@ -3939,10 +3927,10 @@
     "value": "{{from}} to {{to}}"
   },
   "calendar.noAnswer": {
-    "value": "no answer yet"
+    "value": "No answer yet"
   },
   "calendar.agentPrepares": {
-    "value": "Prepares a summary before"
+    "value": "Prepares a summary before it starts"
   },
   "calendar.task": {
     "value": "Task"
@@ -3967,6 +3955,12 @@
   },
   "calendar.addPeople": {
     "value": "Add a person or agent"
+  },
+  "coding.noAgentTitle": {
+    "value": "No agent codes yet"
+  },
+  "coding.noAgentText": {
+    "value": "In an agent's settings, give it a computer and a coding app, or let it run code there."
   },
   "coding.removeTitle": {
     "value": "Take {{name}} out of the session?"
@@ -4030,6 +4024,9 @@
   },
   "taskManager.gone": {
     "value": "This task is no longer here."
+  },
+  "taskManager.goneWhy": {
+    "value": "The task manager keeps today's tasks."
   },
   "taskManager.title": {
     "value": "In progress"
@@ -4845,6 +4842,12 @@
   },
   "computer.pickHelp": {
     "value": "Pick one of the computers that are on."
+  },
+  "computer.noScreenHelp": {
+    "value": "Allow its screen or browser in Access."
+  },
+  "computer.openAccess": {
+    "value": "Open Access"
   },
   "devices.title": {
     "value": "Devices"
@@ -5783,23 +5786,11 @@
   "invite.ask.emailConfirmed": {
     "value": "Email confirmed"
   },
-  "invite.ask.stepOf": {
-    "value": "{{n}} of {{total}} · {{name}}"
-  },
-  "invite.ask.step.email": {
-    "value": "Your email"
-  },
-  "invite.ask.step.code": {
-    "value": "Code"
-  },
-  "invite.ask.step.you": {
-    "value": "You"
-  },
   "invite.ask.haveAccount": {
     "value": "I have an account"
   },
   "invite.ask.notePlaceholder": {
-    "value": "Anything for whoever approves? Optional"
+    "value": "A note for whoever approves (optional)"
   },
   "invite.join.skip": {
     "value": "Skip"
@@ -5858,8 +5849,8 @@
   "reset.done": {
     "value": "Password changed."
   },
-  "reset.expired": {
-    "value": "This link expired"
+  "reset.expiredLead": {
+    "value": "For a new one, sign in and choose {{forgot}}."
   },
   "reset.toSignIn": {
     "value": "Go to sign in"
@@ -5925,10 +5916,10 @@
     "value": "Couldn't save. Try again."
   },
   "onb.purposeLead": {
-    "value": "Hi, {{first}}. You can change it later without losing anything."
+    "value": "Hi, {{first}}. You can change it later."
   },
   "onb.nameFrom": {
-    "value": "The name came from your e-mail, {{domain}}."
+    "value": "The name came from your email, {{domain}}."
   },
   "onb.nameSeen": {
     "value": "The whole team sees the name and the logo."
@@ -7223,7 +7214,7 @@
     "value": "Which chart"
   },
   "dashboards.organize.hint": {
-    "value": "Hold a widget and drag it to its new place, or use the arrows, and pick each one's size. Done saves the order."
+    "value": "Hold a widget to drag it, or use the arrows. Done saves the order."
   },
   "dashboards.organize.holdHint": {
     "value": "Hold and drag to move it."
@@ -7795,11 +7786,8 @@
   "live.here.stop": {
     "value": "Stop"
   },
-  "live.here.alone": {
-    "value": "Only you are here now"
-  },
   "live.here.aloneHint": {
-    "value": "Whoever opens this file shows up here, with what they're doing."
+    "value": "Whoever opens this file shows up here."
   },
   "live.card.sheets": {
     "value": {

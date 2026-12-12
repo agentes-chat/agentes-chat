@@ -5121,10 +5121,10 @@
     "clearsOn": "Wird {{when}} gelöscht",
     "help": {
       "auto": "Online, solange agentes.chat offen ist.",
-      "away": "Eine Weile weg: Alle wissen, dass Antworten dauern können.",
-      "busy": "Alle sehen, dass du gerade lieber nicht gestört wirst.",
-      "out": "Nicht bei der Arbeit (Urlaub, freier Tag): alle sehen es, bis dein Status verschwindet.",
-      "hidden": "Für alle bist du offline und kannst trotzdem alles nutzen."
+      "away": "Antworten können dauern.",
+      "busy": "Lieber nicht stören.",
+      "out": "Im Urlaub oder frei.",
+      "hidden": "Du wirkst offline und kannst trotzdem alles nutzen."
     },
     "suggest": {
       "meeting": "Im Meeting",
@@ -19901,7 +19901,7 @@
           "color": "Farbe",
           "photos": "Deine Fotos",
           "choosePhoto": "Foto auswählen",
-          "skyAutoHelp": "Der erste richtet sich nach der Unterhaltung: in einer Direktnachricht ein Himmel in der Farbe des Agenten, in Kanälen der Himmel des Workspace.",
+          "skyAutoHelp": "Der erste nimmt den Himmel der Unterhaltung, in einer Direktnachricht den des Agenten, in Kanälen den des Workspace.",
           "skyAutoHelpDms": "Der erste ist ein Himmel in der Farbe des Agenten.",
           "skyAutoHelpChannels": "Der erste ist der Himmel des Workspace.",
           "neutral": {
@@ -23697,7 +23697,7 @@
   },
   "share": {
     "button": "Teilen",
-    "title": "{{name}} teilen",
+    "title": "„{{name}}“ teilen",
     "everyone": "Der ganze Workspace",
     "everyonePersonal": "Alle hier",
     "whereDm": "Die Direktnachricht mit {{name}}",

@@ -8,6 +8,8 @@
     "retry": "Tekrar deneyin",
     "loadFailed": "Yüklenemedi. Bağlantınızı kontrol edin.",
     "openSettings": "Ayarları aç",
+    "loadFailedTitle": "Yüklenemedi",
+    "loadFailedHint": "Bağlantınızı kontrol edin.",
     "loading": "Yükleniyor",
     "or": "veya"
   },
@@ -27,7 +29,7 @@
       "emailLead": "Giriş yapmak ya da hesabınızı oluşturmak için.",
       "emailUp": "Hesabınızı oluşturun",
       "emailUpLead": "E-postanızla başlayın.",
-      "signUp": "Tanıştığımıza memnun oldum. Ekip size nasıl hitap ediyor?"
+      "signUp": "Ekip size nasıl hitap ediyor?"
     },
     "cover": {
       "title": "Ajanlarla çalışın",
@@ -95,7 +97,9 @@
       "cameraTitle": "Kamerayı kullanın",
       "cameraText": "Yalnızca QR kodu okumak için kullanılır.",
       "allow": "Kameraya izin ver",
-      "settings": "Ayarlar'ı aç"
+      "settings": "Ayarlar'ı aç",
+      "deniedTitle": "Bu uygulama için kamera kapalı.",
+      "deniedText": "Kodu okutmak için Ayarlar'dan açın."
     }
   },
   "org": {
@@ -123,7 +127,7 @@
     },
     "ask": {
       "title": "Bir ajanın size ihtiyacı olduğunda haberiniz olsun",
-      "text": "Siz başka bir şeyle uğraşırken onlar çalışır. Onayınızı istediklerinde, istediğinizi bitirdiklerinde ya da sizi çağırdıklarında haber veririz.",
+      "text": "Bir ajan onayınızı istediğinde, işini bitirdiğinde ya da sizi çağırdığında haber veririz.",
       "on": "Bildirimleri aç",
       "later": "Şimdi değil",
       "done": "Bildirimler açık",

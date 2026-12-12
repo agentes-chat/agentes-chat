@@ -165,9 +165,10 @@ export function primaryLook(theme: Pick<Theme, "colors">) {
 }
 
 /**
- * A disabled button on Android, the web kit's: the faint words on a plate, so its shape and its words still read
- * (Material's ink at 38% on 10% came to about 2:1). A primary keeps its own face at half strength, as the web's does,
- * so it still reads as the main action. iOS dims every button so.
+ * A disabled button: the faint words on a plate, so its shape and its words still read (Material's ink at 38% on 10%
+ * came to about 2:1). A primary takes it on both systems, as their own filled buttons go gray when off: its face at
+ * half strength was a mid-gray slab, heavier than the secondary beside it, its words about 2:1 on Android, which fades
+ * each layer on its own. iOS dims the other buttons instead.
  */
 export function disabledLook(colors: Pick<AppColors, "faint" | "plate">) {
   return { fill: colors.plate, text: colors.faint };
@@ -190,7 +191,8 @@ const TEXT_PAD = 12;
  * haptic. Primary is the ink, solid (or a color of its own, `tint`, under white words); secondary a tonal fill
  * (`tonal`); ghost and text the ink's words (or the muted color's, `muted`) with no fill. A request's decision in the
  * conversation is its own size (`ask`): a capsule. On Android it is Material 3's (`BUTTON_SIZES`): it keeps its size
- * and ripples in its words' color, with no haptic, and disabled it takes the web's look (`disabledLook`).
+ * and ripples in its words' color, with no haptic. Disabled, a primary (and on Android every button) takes the plate
+ * (`disabledLook`).
  */
 export function Button({
   variant,
@@ -212,8 +214,10 @@ export function Button({
   const s = BUTTON_SIZES[size];
   const primary = variant === "primary";
   const look = primaryLook(theme);
-  const fades = disabled && (primary || !ANDROID);
-  const off = disabled && !fades ? disabledLook(colors) : null;
+  // Busy keeps its face whole under the spinner, as the web's does.
+  const idle = disabled && !loading;
+  const fades = idle && !primary && !ANDROID;
+  const off = idle && !fades ? disabledLook(colors) : null;
   const textColor = off
     ? off.text
     : primary
@@ -241,7 +245,6 @@ export function Button({
       {...(hint ? { accessibilityHint: hint } : {})}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       hitSlop={slopOf(s.height)}
-      needsOffscreenAlphaCompositing={fades}
       ripple={{ color: textColor === colors.ink ? colors.ripple : withAlpha(textColor, RIPPLE_ALPHA) }}
       style={[
         {

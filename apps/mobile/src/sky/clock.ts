@@ -13,7 +13,7 @@ const MAX_STEP_MS = 100;
  * The fuse's flicker, the sweeps, the plan track's breathing, the splash's wave and the forming picture keep every
  * frame.
  */
-const PACED: Partial<Record<DitherKind, number>> = { sky: 20, team: 20, workspace: 20, computer: 20 };
+const PACED: Partial<Record<DitherKind, number>> = { sky: 20, team: 20, workspace: 20, computer: 20, ask: 20 };
 
 /** The steps a second a drawing's clock needs (`useDrawingClock`'s `fps`); 0: every frame. */
 export const drawingFps = (kind: DitherKind): number => PACED[kind] ?? 0;

@@ -223,7 +223,10 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
   }, [home, folder, pages, recents, orgId]);
   const choosable = search ? found : (home?.pages ?? []);
   // Only with links: a sky of lone dots says nothing.
-  const hasMap = Boolean(sky && star && !folder && sky.links.length > 0);
+  // The pages didn't load: the failure alone, never beside the graph read apart (a failure and data at once).
+  const failed = tree.isError && !tree.data;
+  const empty = tree.isSuccess && pages.length === 0;
+  const hasMap = Boolean(sky && star && !folder && sky.links.length > 0) && !failed;
   // "…": what the home no longer shows, each a line of the app's sheet with its icon.
   const menu = [
     ...(choosesAudience
@@ -348,19 +351,23 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
             ],
           })}
     >
-      <View style={styles.search}>
-        <SearchField
-          value={q}
-          onChangeText={setQ}
-          placeholder={t("wiki.searchPlaceholder")}
-          accessibilityLabel={t("wiki.searchPlaceholder")}
-          returnKeyType="search"
-        />
-      </View>
+      {/* Nothing to search in an empty wiki. */}
+      {empty ? null : (
+        <View style={styles.search}>
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            // In a folder it searches the folder's pages, which the title names.
+            placeholder={folder ? t("filters.search") : t("wiki.searchPlaceholder")}
+            accessibilityLabel={folder ? t("filters.search") : t("wiki.searchPlaceholder")}
+            returnKeyType="search"
+          />
+        </View>
+      )}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {tree.isLoading ? <SkeletonList rows={5} /> : null}
-      {tree.isError && !tree.data ? <LoadFailed onRetry={() => void tree.refetch()} /> : null}
-      {tree.isSuccess && pages.length === 0 ? (
+      {failed ? <LoadFailed onRetry={() => void tree.refetch()} /> : null}
+      {empty ? (
         <FirstUse
           place="wiki"
           size="panel"
@@ -1284,7 +1291,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   page: { paddingHorizontal: SCREEN_X, paddingTop: 16 },
-  note: { paddingTop: 8 },
+  // The note's own 4 at its sides cancelled: its mark on the title's and byline's edge.
+  note: { paddingTop: 8, marginHorizontal: -4 },
   body: { paddingTop: 24 },
   diffWrap: { paddingHorizontal: SCREEN_X, paddingBottom: 12, gap: 8 },
   // A page's skeleton: the title's 28-point line, the byline's, then the text's lines on the body's rhythm.

@@ -131,7 +131,7 @@ describe("large titles settle", () => {
     expect(android.indexOf("{hasTrail ? <HeaderSlot slot={trailSlot} /> : null}")).toBeGreaterThan(
       android.indexOf("{actions.map("),
     );
-    expect(bar).toContain("[signature, hasLeft, leftSlot, hasLead, leadSlot, hasTrail, trailSlot]");
+    expect(bar).toContain("[signature, hasLeft, leftSlot, hasLead, leadSlot, hasTrail, trailSlot, colors.ink]");
     // iOS's right items never read it: the system's buttons only, the lead first.
     const ios = bar.slice(bar.indexOf("options.unstable_headerRightItems ="), bar.indexOf("options.headerRight ="));
     expect(ios).not.toContain("trail");

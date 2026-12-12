@@ -787,7 +787,7 @@ export function CardSky({
   const opacity = SKY_OPACITY[scheme] * (ended ? SKY_ENDED : 1);
   return (
     <Dither
-      kind="sky"
+      kind="ask"
       tones={fromSurface(fill, SKY_DEPTH, color)}
       pixel={4}
       fade={SKY_FADE}

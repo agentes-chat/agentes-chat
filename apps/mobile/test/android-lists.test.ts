@@ -121,9 +121,13 @@ describe("Android's grouped lists are Material 3's lists", () => {
     expect(grouped).toContain(
       'const summary = ANDROID && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";',
     );
+    // A long value (a person's whole name) wraps onto a second line rather than being cut, and counts as the lines it
+    // takes: a row whose value wraps stands its lead on the label's line, as one whose label wraps.
     expect(grouped).toMatch(
-      /\{summary \? \(\s*<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{1\} style=\{\{ color: disabled \? c\.faint : valueColor \}\}>/,
+      /\{summary \? \(\s*(?:\/\/[^\n]*\n\s*)?<Text\s+variant=\{SMALL_TEXT\.variant\}\s+numberOfLines=\{2\}\s+onTextLayout=\{linesOf\("summary"\)\}\s+style=\{\{ color: disabled \? c\.faint : valueColor \}\}\s*>/,
     );
+    expect(grouped).toContain("(summary ? laid.summary : 0) +");
+    expect(grouped).toContain("const underLines = (summary ? laid.summary : 0) + (sub ? 1 : 0)");
     expect(grouped).toContain("{summary ? null : valueLeading || valueNote ? (");
     expect(grouped).toMatch(
       /const valueColor =\s+valueTone === "ok"\s+\? c\.ok\s+: valueTone === "danger"\s+\? c\.danger\s+: valueTone === "amber"\s+\? c\.amberInk\s+: valueTone === "ink"\s+\? c\.ink2\s+: quiet;/,
@@ -143,9 +147,9 @@ describe("Android's grouped lists are Material 3's lists", () => {
     for (const mark of ["menu", "checked", "chevron"])
       expect({ mark, ios: grouped.includes(`{${mark} && !ANDROID ? (`) }).toEqual({ mark, ios: true });
     expect(grouped).toContain("const radio = ANDROID && checked !== undefined;");
-    // One of several picks (`many`) is a checkbox there instead: a radio says only one is taken.
+    // One of several picks (`many`) is a checkbox there instead: a radio says only one is taken. Off, it fades (`dim`).
     expect(grouped).toMatch(
-      /\{radio \? \(\s*<View style=\{\[m3\.icon, dim\]\}>\s*\{many \? <CheckboxMark on=\{Boolean\(checked\)\} \/> : <RadioMark on=\{Boolean\(checked\)\} \/>\}/,
+      /\{radio \? \([\s\S]{0,200}<View style=\{\[m3\.icon,[^\]]*, dim\]\}>\s*\{many \? <CheckboxMark on=\{Boolean\(checked\)\} \/> : <RadioMark on=\{Boolean\(checked\)\} \/>\}/,
     );
     expect(grouped).toContain(
       'accessibilityRole={toggle !== undefined ? "switch" : radio ? (many ? "checkbox" : "radio") : "button"}',

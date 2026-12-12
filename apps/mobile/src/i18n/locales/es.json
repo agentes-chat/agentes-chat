@@ -8,6 +8,8 @@
     "retry": "Reintentar",
     "loadFailed": "No se pudo cargar. Revisa tu conexión.",
     "openSettings": "Abrir Ajustes",
+    "loadFailedTitle": "No se pudo cargar",
+    "loadFailedHint": "Revisa tu conexión.",
     "loading": "Cargando",
     "or": "o"
   },
@@ -27,7 +29,7 @@
       "emailLead": "Para iniciar sesión o crear tu cuenta.",
       "emailUp": "Crea tu cuenta",
       "emailUpLead": "Empieza con tu correo.",
-      "signUp": "Mucho gusto. ¿Cómo te llama el equipo?"
+      "signUp": "¿Cómo te llama el equipo?"
     },
     "cover": {
       "title": "Trabaja con agentes",
@@ -95,7 +97,9 @@
       "cameraTitle": "Usar la cámara",
       "cameraText": "Solo se usa para leer el código QR.",
       "allow": "Permitir la cámara",
-      "settings": "Abrir Configuración"
+      "settings": "Abrir Configuración",
+      "deniedTitle": "La cámara está desactivada para esta app.",
+      "deniedText": "Actívala en Configuración para leer el código."
     }
   },
   "org": {
@@ -123,7 +127,7 @@
     },
     "ask": {
       "title": "Entérate cuando un agente te necesite",
-      "text": "Trabajan mientras haces otra cosa. Te avisamos cuando necesiten tu aprobación, terminen lo que pediste o te llamen.",
+      "text": "Te avisamos cuando un agente necesite tu aprobación, termine o te llame.",
       "on": "Activar notificaciones",
       "later": "Ahora no",
       "done": "Notificaciones activadas",

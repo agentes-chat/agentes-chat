@@ -5465,10 +5465,10 @@
     "clearsOn": "Zniknie {{when}}",
     "help": {
       "auto": "Online, gdy agentes.chat jest otwarte.",
-      "away": "Nie ma cię przez chwilę: inni wiedzą, że odpowiedź może potrwać.",
-      "busy": "Wszyscy widzą, że lepiej teraz nie przeszkadzać.",
-      "out": "Poza pracą (urlop, dzień wolny): wszyscy to widzą, dopóki twój status nie zniknie.",
-      "hidden": "Wszyscy widzą cię jako offline, a ty dalej możesz ze wszystkiego korzystać."
+      "away": "Odpowiedź może potrwać.",
+      "busy": "Lepiej nie przeszkadzać.",
+      "out": "Urlop albo dzień wolny.",
+      "hidden": "Widać cię jako offline, a dalej możesz ze wszystkiego korzystać."
     },
     "suggest": {
       "meeting": "Na spotkaniu",
@@ -21175,7 +21175,7 @@
           "color": "Kolor",
           "photos": "Twoje zdjęcia",
           "choosePhoto": "Wybierz zdjęcie",
-          "skyAutoHelp": "Pierwsze zmienia się z rozmową: w wiadomości bezpośredniej niebo w kolorze agenta, na kanałach niebo przestrzeni roboczej.",
+          "skyAutoHelp": "Pierwsze bierze niebo rozmowy, w wiadomości bezpośredniej niebo agenta, na kanałach niebo przestrzeni roboczej.",
           "skyAutoHelpDms": "Pierwsze to niebo w kolorze agenta.",
           "skyAutoHelpChannels": "Pierwsze to niebo przestrzeni roboczej.",
           "neutral": {
@@ -25199,7 +25199,7 @@
   },
   "share": {
     "button": "Udostępnij",
-    "title": "Udostępnij {{name}}",
+    "title": "Udostępnij „{{name}}”",
     "everyone": "Cała przestrzeń robocza",
     "everyonePersonal": "Wszyscy tutaj",
     "whereDm": "Wiadomość bezpośrednia z: {{name}}",

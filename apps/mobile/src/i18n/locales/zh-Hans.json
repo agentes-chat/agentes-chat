@@ -8,6 +8,8 @@
     "retry": "重试",
     "loadFailed": "无法加载。请检查网络连接。",
     "openSettings": "打开设置",
+    "loadFailedTitle": "无法加载",
+    "loadFailedHint": "请检查网络连接。",
     "loading": "正在加载",
     "or": "或"
   },
@@ -27,7 +29,7 @@
       "emailLead": "用于登录或创建账号。",
       "emailUp": "创建你的账号",
       "emailUpLead": "先填写你的邮箱。",
-      "signUp": "很高兴认识你。团队怎么称呼你？"
+      "signUp": "团队怎么称呼你？"
     },
     "cover": {
       "title": "与智能体一起工作",
@@ -94,7 +96,9 @@
       "cameraTitle": "使用相机",
       "cameraText": "仅用于读取二维码。",
       "allow": "允许使用相机",
-      "settings": "打开设置"
+      "settings": "打开设置",
+      "deniedTitle": "此应用的相机已关闭。",
+      "deniedText": "请在设置中开启，以便读取二维码。"
     }
   },
   "org": {
@@ -122,7 +126,7 @@
     },
     "ask": {
       "title": "智能体需要你时，第一时间知道",
-      "text": "你忙别的事时，它们照常工作。需要你确认、完成你交代的事或叫你时，我们会通知你。",
+      "text": "智能体需要你确认、完成任务或叫你时，我们会通知你。",
       "on": "开启通知",
       "later": "以后再说",
       "done": "通知已开启",

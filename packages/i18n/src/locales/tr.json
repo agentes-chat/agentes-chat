@@ -5092,10 +5092,10 @@
     "clearsOn": "{{when}} temizlenir",
     "help": {
       "auto": "agentes.chat açıkken çevrimiçi.",
-      "away": "Bir süreliğine dışarıdasınız: kişiler yanıtların gecikebileceğini bilir.",
-      "busy": "Herkes şu anda rahatsız etmemenin daha iyi olduğunu görür.",
-      "out": "İşten uzakta (tatil, izin günü): durumun kaybolana kadar herkes görür.",
-      "hidden": "Herkese çevrimdışı görünürsünüz ve yine her şeyi kullanabilirsiniz."
+      "away": "Yanıtlar gecikebilir.",
+      "busy": "Rahatsız etmemek daha iyi.",
+      "out": "Tatilde ya da izinli.",
+      "hidden": "Çevrimdışı görünürsünüz ve yine her şeyi kullanabilirsiniz."
     },
     "suggest": {
       "meeting": "Toplantıda",
@@ -19823,7 +19823,7 @@
           "color": "Renk",
           "photos": "Fotoğraflarınız",
           "choosePhoto": "Fotoğraf seçin",
-          "skyAutoHelp": "İlki sohbete göre değişir: doğrudan mesajda ajanın renginde bir gökyüzü, kanallarda çalışma alanının gökyüzü.",
+          "skyAutoHelp": "İlki sohbetin gökyüzünü kullanır, doğrudan mesajda ajanınkini, kanallarda çalışma alanınınkini.",
           "skyAutoHelpDms": "İlki ajanın renginde bir gökyüzü.",
           "skyAutoHelpChannels": "İlki çalışma alanının gökyüzü.",
           "neutral": {
@@ -23613,7 +23613,7 @@
   },
   "share": {
     "button": "Paylaş",
-    "title": "{{name}} paylaş",
+    "title": "“{{name}}” dosyasını paylaş",
     "everyone": "Tüm çalışma alanı",
     "everyonePersonal": "Buradaki herkes",
     "whereDm": "{{name}} ile doğrudan mesaj",

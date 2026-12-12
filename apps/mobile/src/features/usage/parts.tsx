@@ -168,6 +168,10 @@ export function PlanMeter({
         const fresh = !passed(w.resetsAt) && !w.stale;
         const level = w.stale ? "ok" : planLevel(w.used);
         const tone = c[PLAN_TONE[level]];
+        // Its part and, without an account's list inside, when it renews: one caption line under its bar.
+        const caption = fresh
+          ? [w.note, w.resetsAt && !children ? text.resets(w.resetsAt) : null].filter(Boolean).join(" · ")
+          : "";
         return (
           <View key={`${w.kind}:${w.label ?? i}`} style={styles.window}>
             <View style={styles.windowLine}>
@@ -188,14 +192,9 @@ export function PlanMeter({
                 {...(w.segments && fresh ? { segments: w.segments } : {})}
               />
             )}
-            {w.note && fresh ? (
+            {caption ? (
               <Text variant="caption" tone="muted">
-                {w.note}
-              </Text>
-            ) : null}
-            {w.resetsAt && fresh && !children ? (
-              <Text variant="caption" tone="muted">
-                {text.resets(w.resetsAt)}
+                {caption}
               </Text>
             ) : null}
           </View>

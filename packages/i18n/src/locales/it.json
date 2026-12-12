@@ -5295,10 +5295,10 @@
     "clearsOn": "Si cancella {{when}}",
     "help": {
       "auto": "Online mentre agentes.chat è aperto.",
-      "away": "Via per un po': gli altri sanno che le risposte possono tardare.",
-      "busy": "Tutti vedono che è meglio non interromperti ora.",
-      "out": "Lontano dal lavoro (ferie, giorno libero): tutti lo vedono finché il tuo stato non sparisce.",
-      "hidden": "Appari offline a tutti, ma puoi comunque usare tutto."
+      "away": "Le risposte possono tardare.",
+      "busy": "Meglio non interrompere.",
+      "out": "In ferie o in un giorno libero.",
+      "hidden": "Appari offline e puoi comunque usare tutto."
     },
     "suggest": {
       "meeting": "In riunione",
@@ -20548,7 +20548,7 @@
           "color": "Colore",
           "photos": "Le tue foto",
           "choosePhoto": "Scegli una foto",
-          "skyAutoHelp": "Il primo segue la conversazione: un cielo del colore dell'agente in un messaggio diretto e quello dello spazio di lavoro nei canali.",
+          "skyAutoHelp": "Il primo prende il cielo della conversazione, quello dell'agente in un messaggio diretto e quello dello spazio di lavoro nei canali.",
           "skyAutoHelpDms": "Il primo è un cielo del colore dell'agente.",
           "skyAutoHelpChannels": "Il primo è il cielo dello spazio di lavoro.",
           "neutral": {
@@ -24531,7 +24531,7 @@
   },
   "share": {
     "button": "Condividi",
-    "title": "Condividi {{name}}",
+    "title": "Condividi “{{name}}”",
     "everyone": "Tutto lo spazio di lavoro",
     "everyonePersonal": "Tutti qui",
     "whereDm": "Il messaggio diretto con {{name}}",
