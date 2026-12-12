@@ -1,3 +1,9 @@
+import { File as AuditFile, Paths as AuditPaths } from 'expo-file-system';
+const __markers=[];
+function __mark(name,details) {
+ __markers.push([Date.now(),name,details]);
+ new AuditFile(AuditPaths.cache, "keyboard-drive.json").writeSync(JSON.stringify(__markers));
+}
 import { type Artifact, isLiveFileKind, LIVE_PRESENCE_BATCH, useArtifacts, useLivePresence } from "@agenteschat/client";
 import { folderChildren, folderTrail } from "@agenteschat/client/lib/drive";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -101,7 +107,9 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
   const [q, setQ] = useState("");
   const [type, setType] = useState<DriveType>("all");
   const [shown, setShown] = useState(PAGE);
+  globalThis.__activeTaps=q.toLowerCase().startsWith('xx');globalThis.__disablePan=q.toLowerCase().startsWith('yy');
   const search = useDeferredValue(q.trim());
+  __mark("render", [q,search,globalThis.__activeTaps]);
   const browsing = search === "" && type === "all";
   // The top level's first list is also read ahead on the docked iPhone, by the same key (`DRIVE_TOP`).
   const filters = useMemo(() => driveListFilters(search, type, folderId), [search, type, folderId]);
@@ -164,7 +172,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
     { icon: "drive", sf: "folder.badge.plus", label: t("drive.newFolder"), onPress: () => arrange.newFolder(folderId) },
     { icon: "share", sf: "square.and.arrow.up", label: t("files.upload"), onPress: uploader.pick },
   ];
-  const clear = () => {
+  const clear = () => { __mark("clear",q);
     setQ("");
     setType("all");
     setShown(PAGE);
@@ -202,7 +210,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
         <View style={styles.search}>
           <SearchField
             value={q}
-            onChangeText={setQ}
+            onChangeText={v=>{__mark('input',v);setQ(v)}} onBlur={()=>__mark("blur",q)}
             placeholder={t("mobile.drive.search")}
             accessibilityLabel={t("mobile.drive.search")}
             returnKeyType="search"
@@ -226,6 +234,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
       ) : view === "failed" ? (
         <LoadFailed onRetry={() => void (list.isFetchNextPageError ? fetchNextPage() : list.refetch())} size="panel" />
       ) : view === "noMatch" ? (
+        <View onTouchStart={e=>__mark("down",[e.nativeEvent.pageY,e.nativeEvent.locationY])} onTouchEnd={e=>__mark("up",e.nativeEvent.pageY)} onTouchCancel={()=>__mark('cancel',q)}>
         <NoResults
           size={search ? "panel" : "page"}
           icon={search ? "search" : "filter"}
@@ -233,7 +242,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
           subtitle={t("drive.noResultsHint")}
           label={t("filters.clearAll")}
           onPress={clear}
-        />
+        /></View>
       ) : view === "empty" && (folderId || subfolders.length > 0) ? (
         subfolders.length > 0 ? null : (
           // The Drive's own empty state, a folder's quiet mark over it: its one way in is the same primary.
