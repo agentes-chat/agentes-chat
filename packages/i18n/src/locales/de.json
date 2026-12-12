@@ -5125,10 +5125,10 @@
     "clearsOn": "Wird {{when}} gelöscht",
     "help": {
       "auto": "Online, solange agentes.chat offen ist.",
-      "away": "Eine Weile weg: Alle wissen, dass Antworten dauern können.",
-      "busy": "Alle sehen, dass du gerade lieber nicht gestört wirst.",
-      "out": "Nicht bei der Arbeit (Urlaub, freier Tag): alle sehen es, bis dein Status verschwindet.",
-      "hidden": "Für alle bist du offline und kannst trotzdem alles nutzen."
+      "away": "Antworten können dauern.",
+      "busy": "Lieber nicht stören.",
+      "out": "Im Urlaub oder frei.",
+      "hidden": "Du wirkst offline und kannst trotzdem alles nutzen."
     },
     "suggest": {
       "meeting": "Im Meeting",

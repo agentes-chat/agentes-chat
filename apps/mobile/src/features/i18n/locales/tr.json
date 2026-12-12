@@ -1099,7 +1099,7 @@
   "settingsSearch": {
     "open": "Ayarlarda ara",
     "title": "Ara",
-    "placeholder": "Sen ve ayarlarda ara",
+    "placeholder": "Ayarlarda ara",
     "workspace": "Workspace ayarları",
     "words": {
       "status": "uzakta, meşgul, durum, çevrimiçi",
@@ -1243,7 +1243,7 @@
     "workspacesSheetFoot": "Hepsinde oturumunuz açık kalır. Her birinin bildirimleri buraya gelir.",
     "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
-    "addWorkspaceFoot": "Hiçbir çalışma alanından çıkmazsınız.",
+    "addWorkspaceFoot": "Her çalışma alanında oturumunuz açık kalır.",
     "addAccount": "Başka bir hesap ekle",
     "addAccountSub": "Başka birinin {{host}} üzerindeki girişi, sizinkinin yanında",
     "accountNoWorkspace": "Henüz çalışma alanı yok",
@@ -1252,7 +1252,7 @@
     "computerSignIn": {
       "title": "Bilgisayarda oturum aç",
       "stepOpen": "Bilgisayarda {{server}} adresini açın.",
-      "stepCode": "Giriş sayfasında {{ask}} seçeneğini seçip bu kodu yazın.",
+      "stepCode": "Giriş sayfasında «{{ask}}» seçeneğini seçip bu kodu yazın.",
       "stepLink": "Bu bağlantıyı kendinize gönderip bilgisayarda açın.",
       "share": "Bağlantıyı paylaş"
     },

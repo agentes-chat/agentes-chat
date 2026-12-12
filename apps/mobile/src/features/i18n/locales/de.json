@@ -1099,7 +1099,7 @@
   "settingsSearch": {
     "open": "Einstellungen durchsuchen",
     "title": "Suchen",
-    "placeholder": "Du und Einstellungen durchsuchen",
+    "placeholder": "Einstellungen durchsuchen",
     "workspace": "Workspace-Einstellungen",
     "words": {
       "status": "abwesend, beschäftigt, Präsenz, online",
@@ -1243,7 +1243,7 @@
     "workspacesSheetFoot": "Du bleibst in allen angemeldet. Die Benachrichtigungen von jedem kommen hier an.",
     "addWorkspaceTeamShort": "Bei einem Server anmelden",
     "addWorkspaceTeamSubShort": "Adresse oder QR-Code des Computers",
-    "addWorkspaceFoot": "Du verlässt keinen Workspace.",
+    "addWorkspaceFoot": "Du bleibst in jedem Workspace angemeldet.",
     "addAccount": "Weiteres Konto hinzufügen",
     "addAccountSub": "Die Anmeldung einer anderen Person auf {{host}}, neben deiner",
     "accountNoWorkspace": "Noch kein Workspace",
@@ -1252,7 +1252,7 @@
     "computerSignIn": {
       "title": "Auf einem Computer anmelden",
       "stepOpen": "Öffne auf dem Computer {{server}}.",
-      "stepCode": "Wähle auf der Anmeldeseite {{ask}} und gib diesen Code ein.",
+      "stepCode": "Wähle auf der Anmeldeseite „{{ask}}“ und gib diesen Code ein.",
       "stepLink": "Schick dir diesen Link und öffne ihn auf dem Computer.",
       "share": "Link teilen"
     },

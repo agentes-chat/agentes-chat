@@ -2670,7 +2670,7 @@
     "value": "Search"
   },
   "settingsSearch.placeholder": {
-    "value": "Search You and settings"
+    "value": "Search settings"
   },
   "settingsSearch.workspace": {
     "value": "Workspace settings"
@@ -3078,7 +3078,7 @@
     "value": "Address or the computer's QR code"
   },
   "me.addWorkspaceFoot": {
-    "value": "You don't leave any workspace."
+    "value": "You stay signed in to every workspace."
   },
   "me.addAccount": {
     "value": "Add another account"
@@ -3102,7 +3102,7 @@
     "value": "On the computer, open {{server}}."
   },
   "me.computerSignIn.stepCode": {
-    "value": "Choose {{ask}} on its sign-in page and type this code."
+    "value": "On its sign-in page, choose “{{ask}}” and type this code."
   },
   "me.computerSignIn.stepLink": {
     "value": "Send yourself this link and open it on the computer."

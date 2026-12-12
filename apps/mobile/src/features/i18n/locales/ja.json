@@ -1020,7 +1020,7 @@
   "settingsSearch": {
     "open": "設定を検索",
     "title": "検索",
-    "placeholder": "あなたと設定を検索",
+    "placeholder": "設定を検索",
     "workspace": "ワークスペースの設定",
     "words": {
       "status": "不在, 取り込み中, 在席, オンライン",
@@ -1159,7 +1159,7 @@
     "workspacesSheetFoot": "すべてにログインしたままです。それぞれの通知がここに届きます。",
     "addWorkspaceTeamShort": "サーバーにサインイン",
     "addWorkspaceTeamSubShort": "アドレスかコンピューターのQRコード",
-    "addWorkspaceFoot": "どのワークスペースからも抜けません。",
+    "addWorkspaceFoot": "どのワークスペースにもサインインしたままです。",
     "addAccount": "別のアカウントを追加",
     "addAccountSub": "{{host}} に別の人としてサインイン、今のアカウントはそのまま",
     "accountNoWorkspace": "ワークスペースはまだありません",
@@ -1168,7 +1168,7 @@
     "computerSignIn": {
       "title": "コンピューターでサインイン",
       "stepOpen": "コンピューターで {{server}} を開きます。",
-      "stepCode": "サインインページで {{ask}} を選び、このコードを入力します。",
+      "stepCode": "サインインページで「{{ask}}」を選び、このコードを入力します。",
       "stepLink": "このリンクを自分に送って、コンピューターで開きます。",
       "share": "リンクを共有"
     },

@@ -1178,7 +1178,7 @@
   "settingsSearch": {
     "open": "Rechercher dans les réglages",
     "title": "Rechercher",
-    "placeholder": "Rechercher dans Vous et les réglages",
+    "placeholder": "Rechercher dans les réglages",
     "workspace": "Réglages du workspace",
     "words": {
       "status": "absent, occupé, présence, en ligne",
@@ -1324,7 +1324,7 @@
     "workspacesSheetFoot": "Vous restez connecté à tous. Les notifications de chacun vous arrivent ici.",
     "addWorkspaceTeamShort": "Se connecter à un serveur",
     "addWorkspaceTeamSubShort": "Adresse ou QR code de l'ordinateur",
-    "addWorkspaceFoot": "Vous ne quittez aucun espace de travail.",
+    "addWorkspaceFoot": "Votre session reste ouverte dans tous vos espaces de travail.",
     "addAccount": "Ajouter un autre compte",
     "addAccountSub": "La connexion d'une autre personne sur {{host}}, à côté de la vôtre",
     "accountNoWorkspace": "Pas encore d'espace de travail",
@@ -1333,7 +1333,7 @@
     "computerSignIn": {
       "title": "Se connecter sur un ordinateur",
       "stepOpen": "Sur l'ordinateur, ouvrez {{server}}.",
-      "stepCode": "Choisissez {{ask}} sur la page de connexion et saisissez ce code.",
+      "stepCode": "Sur sa page de connexion, choisissez « {{ask}} » et saisissez ce code.",
       "stepLink": "Envoyez-vous ce lien et ouvrez-le sur l'ordinateur.",
       "share": "Partager le lien"
     },

@@ -1020,7 +1020,7 @@
   "settingsSearch": {
     "open": "설정 검색",
     "title": "검색",
-    "placeholder": "나와 설정에서 검색",
+    "placeholder": "설정에서 검색",
     "workspace": "워크스페이스 설정",
     "words": {
       "status": "자리 비움, 바쁨, 상태, 온라인",
@@ -1159,7 +1159,7 @@
     "workspacesSheetFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요. 각 워크스페이스의 알림이 여기로 와요.",
     "addWorkspaceTeamShort": "서버에 로그인",
     "addWorkspaceTeamSubShort": "주소 또는 컴퓨터의 QR 코드",
-    "addWorkspaceFoot": "어떤 워크스페이스에서도 나가지 않아요.",
+    "addWorkspaceFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요.",
     "addAccount": "다른 계정 추가",
     "addAccountSub": "{{host}}에서 다른 사람의 로그인, 내 로그인과 함께",
     "accountNoWorkspace": "아직 워크스페이스가 없습니다",
@@ -1168,7 +1168,7 @@
     "computerSignIn": {
       "title": "컴퓨터에서 로그인",
       "stepOpen": "컴퓨터에서 {{server}}을(를) 여세요.",
-      "stepCode": "로그인 페이지에서 {{ask}}을(를) 선택하고 이 코드를 입력하세요.",
+      "stepCode": "로그인 페이지에서 «{{ask}}»을(를) 선택하고 이 코드를 입력하세요.",
       "stepLink": "이 링크를 나에게 보내고 컴퓨터에서 여세요.",
       "share": "링크 공유"
     },

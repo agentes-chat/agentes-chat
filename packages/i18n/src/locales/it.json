@@ -5299,10 +5299,10 @@
     "clearsOn": "Si cancella {{when}}",
     "help": {
       "auto": "Online mentre agentes.chat è aperto.",
-      "away": "Via per un po': gli altri sanno che le risposte possono tardare.",
-      "busy": "Tutti vedono che è meglio non interromperti ora.",
-      "out": "Lontano dal lavoro (ferie, giorno libero): tutti lo vedono finché il tuo stato non sparisce.",
-      "hidden": "Appari offline a tutti, ma puoi comunque usare tutto."
+      "away": "Le risposte possono tardare.",
+      "busy": "Meglio non interrompere.",
+      "out": "In ferie o in un giorno libero.",
+      "hidden": "Appari offline e puoi comunque usare tutto."
     },
     "suggest": {
       "meeting": "In riunione",

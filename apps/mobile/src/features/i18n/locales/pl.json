@@ -1257,7 +1257,7 @@
   "settingsSearch": {
     "open": "Szukaj w ustawieniach",
     "title": "Szukaj",
-    "placeholder": "Szukaj w Ty i w ustawieniach",
+    "placeholder": "Szukaj w ustawieniach",
     "workspace": "Ustawienia workspace",
     "words": {
       "status": "nieobecny, zajęty, obecność, online",
@@ -1411,7 +1411,7 @@
     "workspacesSheetFoot": "Nie wylogowujemy cię z żadnej. Powiadomienia z każdej trafiają tutaj.",
     "addWorkspaceTeamShort": "Zaloguj się do serwera",
     "addWorkspaceTeamSubShort": "Adres lub kod QR z komputera",
-    "addWorkspaceFoot": "Nie opuszczasz żadnej przestrzeni roboczej.",
+    "addWorkspaceFoot": "Nie wylogujesz się z żadnej przestrzeni roboczej.",
     "addAccount": "Dodaj kolejne konto",
     "addAccountSub": "Logowanie innej osoby na {{host}}, obok twojego",
     "accountNoWorkspace": "Nie ma jeszcze przestrzeni roboczej",
@@ -1420,7 +1420,7 @@
     "computerSignIn": {
       "title": "Zaloguj się na komputerze",
       "stepOpen": "Na komputerze otwórz {{server}}.",
-      "stepCode": "Wybierz {{ask}} na stronie logowania i wpisz ten kod.",
+      "stepCode": "Na stronie logowania wybierz «{{ask}}» i wpisz ten kod.",
       "stepLink": "Wyślij sobie ten link i otwórz go na komputerze.",
       "share": "Udostępnij link"
     },

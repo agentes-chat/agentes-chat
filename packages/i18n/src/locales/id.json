@@ -4939,10 +4939,10 @@
     "clearsOn": "Dihapus {{when}}",
     "help": {
       "auto": "Online selama agentes.chat terbuka.",
-      "away": "Pergi sebentar: orang tahu balasanmu mungkin butuh waktu.",
-      "busy": "Semua orang tahu sebaiknya kamu tidak diganggu dulu.",
-      "out": "Sedang tidak bekerja (liburan, cuti): semua orang melihatnya sampai statusmu hilang.",
-      "hidden": "Kamu tampil offline bagi semua orang, tapi tetap bisa memakai semuanya."
+      "away": "Balasan mungkin butuh waktu.",
+      "busy": "Sebaiknya jangan diganggu.",
+      "out": "Sedang liburan atau cuti.",
+      "hidden": "Kamu tampil offline dan tetap bisa memakai semuanya."
     },
     "suggest": {
       "meeting": "Sedang rapat",

@@ -1099,7 +1099,7 @@
   "settingsSearch": {
     "open": "Instellingen zoeken",
     "title": "Zoeken",
-    "placeholder": "Zoeken in Jij en instellingen",
+    "placeholder": "Zoeken in instellingen",
     "workspace": "Workspace-instellingen",
     "words": {
       "status": "afwezig, bezet, aanwezigheid, online",
@@ -1243,7 +1243,7 @@
     "workspacesSheetFoot": "Je blijft bij allemaal ingelogd. De meldingen van elk komen hier binnen.",
     "addWorkspaceTeamShort": "Inloggen bij een server",
     "addWorkspaceTeamSubShort": "Adres of QR-code van de computer",
-    "addWorkspaceFoot": "Je verlaat geen enkele werkruimte.",
+    "addWorkspaceFoot": "Je blijft ingelogd in elke werkruimte.",
     "addAccount": "Nog een account toevoegen",
     "addAccountSub": "De login van iemand anders op {{host}}, naast die van jou",
     "accountNoWorkspace": "Nog geen werkruimte",
@@ -1252,7 +1252,7 @@
     "computerSignIn": {
       "title": "Inloggen op een computer",
       "stepOpen": "Open op de computer {{server}}.",
-      "stepCode": "Kies {{ask}} op de inlogpagina en typ deze code.",
+      "stepCode": "Kies op de inlogpagina “{{ask}}” en typ deze code.",
       "stepLink": "Stuur jezelf deze link en open hem op de computer.",
       "share": "Link delen"
     },

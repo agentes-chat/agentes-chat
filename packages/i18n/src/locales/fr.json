@@ -5293,10 +5293,10 @@
     "clearsOn": "S'efface {{when}}",
     "help": {
       "auto": "En ligne tant qu'agentes.chat est ouvert.",
-      "away": "Parti un moment : les autres savent que les réponses peuvent tarder.",
-      "busy": "Tout le monde voit qu'il vaut mieux ne pas vous déranger pour l'instant.",
-      "out": "Loin du travail (vacances, jour de congé) : tout le monde le voit jusqu’à ce que ton statut disparaisse.",
-      "hidden": "Vous apparaissez hors ligne pour tous, et pouvez tout utiliser quand même."
+      "away": "Les réponses peuvent tarder.",
+      "busy": "Mieux vaut ne pas déranger.",
+      "out": "En vacances ou en congé.",
+      "hidden": "Vous apparaissez hors ligne et pouvez tout utiliser."
     },
     "suggest": {
       "meeting": "En réunion",

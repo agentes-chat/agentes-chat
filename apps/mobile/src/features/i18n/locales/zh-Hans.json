@@ -1020,7 +1020,7 @@
   "settingsSearch": {
     "open": "搜索设置",
     "title": "搜索",
-    "placeholder": "在“你”和设置中搜索",
+    "placeholder": "搜索设置",
     "workspace": "工作区设置",
     "words": {
       "status": "离开, 忙碌, 状态, 在线",
@@ -1159,7 +1159,7 @@
     "workspacesSheetFoot": "你在所有工作区都保持登录。每个工作区的通知都会发到这里。",
     "addWorkspaceTeamShort": "登录服务器",
     "addWorkspaceTeamSubShort": "地址或电脑上的二维码",
-    "addWorkspaceFoot": "你不会退出任何工作区。",
+    "addWorkspaceFoot": "你在每个工作区都保持登录。",
     "addAccount": "添加另一个账户",
     "addAccountSub": "另一个人在 {{host}} 上的登录，与你的并存",
     "accountNoWorkspace": "还没有工作区",
@@ -1168,7 +1168,7 @@
     "computerSignIn": {
       "title": "在电脑上登录",
       "stepOpen": "在电脑上打开 {{server}}。",
-      "stepCode": "在登录页选择“{{ask}}”并输入这个登录码。",
+      "stepCode": "在登录页选择“{{ask}}”，然后输入这个登录码。",
       "stepLink": "把这个链接发给自己，在电脑上打开。",
       "share": "分享链接"
     },
