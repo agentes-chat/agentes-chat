@@ -119,7 +119,8 @@ export function useHasWorkAlong(): boolean {
   const pool = useAlongPool();
   // A call this phone is in takes the line (ADR 0297): it goes with you across the tabs too.
   const call = useCallOn() !== null;
-  return useSyncExternalStore(alongClock.subscribe, () => call || workAlong(pool, alongClock.now()) !== null);
+  const line = useSyncExternalStore(alongClock.subscribe, () => workAlong(pool, alongClock.now()) !== null);
+  return call || line;
 }
 
 /**

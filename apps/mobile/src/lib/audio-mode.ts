@@ -48,8 +48,8 @@ export function appAudio(): Promise<void> {
  * them while the session records unless told otherwise, and the audio library never does.
  */
 export function voiceAudio(recording: boolean): Promise<void> {
-  if (calling) return Promise.reject(new InCallError());
   cancelRelease();
+  if (calling) return Promise.reject(new InCallError());
   return setAudioModeAsync({
     allowsRecording: recording,
     playsInSilentMode: true,

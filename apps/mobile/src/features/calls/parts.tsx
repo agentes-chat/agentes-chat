@@ -131,7 +131,7 @@ export function CallTile({
         ) : null}
       </View>
       {tile.muted ? (
-        <View style={[styles.mark, { backgroundColor: colors.bg }]}>
+        <View style={[styles.mark, styles.center, { backgroundColor: colors.bg }]}>
           <Icon name="micOff" size={16} color={colors.muted} />
         </View>
       ) : tile.capped ? (
@@ -173,7 +173,5 @@ const styles = StyleSheet.create({
     width: SPACE[8],
     height: SPACE[8],
     borderRadius: SPACE[4],
-    alignItems: "center",
-    justifyContent: "center",
   },
 });
