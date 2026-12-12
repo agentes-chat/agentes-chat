@@ -142,6 +142,21 @@ describe("drawing it", () => {
     expect(named.has("m1")).toBe(true);
   });
 
+  test("an explored sky names only what its window shows whole, and the selected always", () => {
+    const at = new Map([
+      ["m0", { x: 200, y: 150 }],
+      // Over the window's top: its name would show its last line alone.
+      ["m1", { x: 300, y: 95 }],
+      // Its name past the window's side.
+      ["m2", { x: 380, y: 200 }],
+      ["m3", { x: 150, y: 280 }],
+    ]);
+    const small = { stars: map.stars.filter((s) => at.has(s.id)), links: [] };
+    expect([...namedStars(small, at, "m3")].sort()).toEqual(["m0", "m1", "m2", "m3"]);
+    const view = { x0: 100, y0: 100, x1: 400, y1: 300 };
+    expect([...namedStars(small, at, "m3", view)].sort()).toEqual(["m0", "m3"]);
+  });
+
   test("a sky only to look at frames every star", () => {
     const at = new Map([
       ["a", { x: 56, y: 56 }],

@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { useLivePaused } from "@/agent/live";
 import { Dither } from "@/sky/Dither";
 import { haptics, Icon, Text } from "@/ui";
@@ -22,6 +23,7 @@ import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import {
   AGENT_BODY,
+  type Box,
   fitStars,
   namedStars,
   nameOffset,
@@ -171,7 +173,16 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
   const side = worldSide(map.stars.length);
   const worldW = still ? width : side;
   const worldH = still ? height : side;
-  const named = useMemo(() => namedStars(map, at, selected), [map, at, selected]);
+  // Where an explored world rests (its offset and zoom) once a star is brought to the middle or a drag ends: names follow
+  // what the window shows then, none cut by its edge.
+  const [rest, setRest] = useState<{ x: number; y: number; k: number } | null>(null);
+  const named = useMemo(() => {
+    const view: Box | undefined =
+      !still && rest && width
+        ? { x0: -rest.x / rest.k, y0: -rest.y / rest.k, x1: (width - rest.x) / rest.k, y1: (height - rest.y) / rest.k }
+        : undefined;
+    return namedStars(map, at, selected, view);
+  }, [map, at, selected, still, rest, width, height]);
   const recent = useMemo(() => map.links.filter((l) => l.recent), [map]);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -201,6 +212,7 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
     const toY = height / 2 - p.y * zoom.get();
     x.set(placed.current ? withTiming(toX, FOCUS) : toX);
     y.set(placed.current ? withTiming(toY, FOCUS) : toY);
+    setRest({ x: toX, y: toY, k: zoom.get() });
     placed.current = true;
   }, [selected, at, width, height, side, x, y, zoom, still]);
 
@@ -276,15 +288,18 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
       .onChange((e) => {
         x.set((v) => v + e.changeX);
         y.set((v) => v + e.changeY);
-      });
-    const pinch = Gesture.Pinch().onChange((e) => {
-      const now = zoom.get();
-      const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, now * e.scaleChange));
-      const ratio = next / now;
-      x.set(e.focalX - (e.focalX - x.get()) * ratio);
-      y.set(e.focalY - (e.focalY - y.get()) * ratio);
-      zoom.set(next);
-    });
+      })
+      .onEnd(() => scheduleOnRN(setRest, { x: x.get(), y: y.get(), k: zoom.get() }));
+    const pinch = Gesture.Pinch()
+      .onChange((e) => {
+        const now = zoom.get();
+        const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, now * e.scaleChange));
+        const ratio = next / now;
+        x.set(e.focalX - (e.focalX - x.get()) * ratio);
+        y.set(e.focalY - (e.focalY - y.get()) * ratio);
+        zoom.set(next);
+      })
+      .onEnd(() => scheduleOnRN(setRest, { x: x.get(), y: y.get(), k: zoom.get() }));
     return Gesture.Simultaneous(pan, pinch);
   }, [x, y, zoom]);
 
