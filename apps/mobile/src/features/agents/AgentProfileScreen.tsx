@@ -658,7 +658,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const monthRow = (
     <GroupedRow
       key="thinks"
-      {...(monthMark ? { leading: <ProviderLogo id={monthMark} size="sm" /> } : { icon: "key" as const })}
+      {...(monthMark ? { leading: <ProviderLogo id={monthMark} size="row" /> } : { icon: "key" as const })}
       label={t("mobile.intentAgents.thinks")}
       value={monthLabel}
       {...(monthUnder ? { sub: monthUnder, subLines: 2 } : {})}
@@ -728,7 +728,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             {/* Its owner and admins change its AI and model on its AI page, pushed from this row (the only way in: the
                 conversation's bar has no button for it). Anyone else reads it. */}
             <GroupedRow
-              leading={thinks.mark ? <ProviderLogo id={thinks.mark} size="sm" /> : undefined}
+              leading={thinks.mark ? <ProviderLogo id={thinks.mark} size="row" /> : undefined}
               label={thinksPlan ?? thinks.text}
               {...(thinksUnder ? { sub: thinksUnder, subLines: 2 } : {})}
               {...(decides && agent ? { chevron: true, onPress: () => openAgentAi(agent.id) } : {})}
@@ -1070,7 +1070,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               <GroupedRow icon="hash" label={t("rightHand.profile.channels")} labelLines={2} />
               <GroupedRow
                 {...(agent.brain?.maker
-                  ? { leading: <ProviderLogo id={agent.brain.maker} size="sm" /> }
+                  ? { leading: <ProviderLogo id={agent.brain.maker} size="row" /> }
                   : { icon: "brain" as const })}
                 label={t("rightHand.profile.model")}
                 {...modelRow(

@@ -26,6 +26,7 @@ import {
   GroupedFooter,
   GroupedList,
   GroupedRow,
+  rowFace,
   SearchField,
   SkeletonList,
   Text,
@@ -54,7 +55,7 @@ import {
 import { pickLevel } from "./pick-level";
 
 /** A face in the rows' 36 pt leading column, as the other pickers'. */
-const FACE = 36;
+const FACE = rowFace(36);
 
 /** The agents that have a connection now, read from their access trees, and how many the team has. */
 export function useConnectionUsers(item: ConnectedItem | undefined) {
@@ -199,6 +200,7 @@ function AgentRow({
       leading={<AgentFace agentId={agent.id} size={FACE} live={false} />}
       label={agent.name}
       {...(line ? { sub: line } : {})}
+      many
       {...row}
     />
   );
@@ -280,7 +282,6 @@ export function WhoScreen({ connectionId }: { connectionId: string }) {
 
 function WhoChoices({ item }: { item: ConnectedItem }) {
   const { t } = useTranslation();
-  const c = useColors();
   const who = useWhoAccess(item);
   if (who.loading) return <SkeletonList rows={2} />;
   if (who.list.length === 0) return <EmptyState size="inline" title={t("connectors.usedByNone")} />;
@@ -317,7 +318,6 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
     <>
       <GroupedList>
         <GroupedRow
-          leading={<AgentFaces agents={who.list} ground={c.raised} />}
           label={t("connectorUse.everyone")}
           sub={t("connectorUse.who.allText", { count: who.list.length })}
           checked={all}
@@ -325,8 +325,6 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
           onPress={() => void who.all()}
         />
         <GroupedRow
-          // The picked agents' faces while they are the choice; else an empty lead, its words in line with those above.
-          leading={!all && using.length > 0 ? <AgentFaces agents={using} ground={c.raised} /> : <View />}
           label={t("connectorUse.who.some")}
           sub={pickedText(t, all ? [] : using.map((a) => a.name))}
           checked={!all}
@@ -334,22 +332,25 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
         />
       </GroupedList>
       {all ? null : (
-        <>
-          <GroupedList>
-            {using.map((a) => (
-              <AgentLevelRow
-                key={a.id}
-                agent={a}
-                level={who.level(a.id)}
-                choices={choices}
-                disabled={who.busy}
-                onPick={(to) => void who.setLevel(a.id, to)}
-              />
-            ))}
-            <GroupedRow icon="plus" label={t("connectorUse.who.pick")} chevron onPress={pick} />
-          </GroupedList>
-          {using.length === 0 ? <GroupedFooter>{t("connectorUse.who.none")}</GroupedFooter> : null}
-        </>
+        <GroupedList>
+          {using.map((a) => (
+            <AgentLevelRow
+              key={a.id}
+              agent={a}
+              level={who.level(a.id)}
+              choices={choices}
+              disabled={who.busy}
+              onPick={(to) => void who.setLevel(a.id, to)}
+            />
+          ))}
+          <GroupedRow
+            icon="plus"
+            label={t("connectorUse.who.pick")}
+            {...(using.length === 0 ? { sub: t("mobile.connectors.nonePicked") } : {})}
+            chevron
+            onPress={pick}
+          />
+        </GroupedList>
       )}
     </>
   );

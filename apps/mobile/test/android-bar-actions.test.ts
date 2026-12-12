@@ -288,13 +288,12 @@ test("outside a pane Android's bar is '⋮' alone, its menu Material's; in a pan
   );
 });
 
-test("a docked action bar on Android: 16 at the sides, 12 above and under, in the bars' tone, no hairline", () => {
+test("a docked action bar on Android: 16 at the sides, 12 above and under, on the page's gray, no hairline", () => {
   const parts = src("features/shared/parts.tsx");
   expect(parts).toContain('const BAR_ROOM = Platform.OS === "android" ? 12 : 10;');
   const bar = body(parts, "export function BottomBar(", "\n}\n");
-  expect(bar).toContain(
-    "IOS ? { backgroundColor: c.grouped, borderTopColor: c.line2 } : { backgroundColor: c.chrome },",
-  );
+  expect(bar).toContain("{ backgroundColor: c.grouped },");
+  expect(bar).toContain("IOS ? { borderTopColor: c.line2 } : null,");
   expect(bar).toContain("{ paddingHorizontal: 16 + side, paddingBottom: bottom + BAR_ROOM },");
   expect(parts).toContain("bar: { paddingTop: BAR_ROOM, borderTopWidth: IOS ? StyleSheet.hairlineWidth : 0 },");
 });

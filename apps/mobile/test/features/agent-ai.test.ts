@@ -525,7 +525,7 @@ describe("the agent's AI", () => {
     expect("below" in row(usage(10))).toBe(false);
     expect("below" in row(null)).toBe(false);
     expect(t("agentPage.work.brain.v2.fullWait", { name: "Ada", context: "female" })).toBe(
-      "Nesta conta a Ada espera até o plano renovar.",
+      "No limite, a Ada espera o plano renovar.",
     );
     const screen = await Bun.file(new URL("../../src/features/ai/AgentAiScreen.tsx", import.meta.url).pathname).text();
     expect(screen).toContain('? t("agentPage.work.brain.v2.fullWait", g)');

@@ -9,6 +9,8 @@ export const mobileEn = {
     continue: "Continue",
     done: "Done",
     retry: "Try again",
+    /** A list that didn't load, over its Try again: short enough for one line on a phone. */
+    loadFailed: "Couldn't load this. Check your connection.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Open Settings",
     loading: "Loading",

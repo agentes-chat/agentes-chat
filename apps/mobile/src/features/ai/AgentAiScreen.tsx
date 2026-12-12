@@ -537,10 +537,11 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
   const offers = waits && kind && view ? limitOffers(accounts, kind, view.account) : [];
   const alone = waits ? offers.length === 0 : !limited && chain.next?.length === 0 && view?.accountPinned !== true;
   const ownFirst = allowed && alone && ownRow && chain.ownFirst;
-  const addsOne = adds && alone && !ownFirst;
   // "Add account" closes the list, as on the web: for whoever may change its AI (its screen says what each may add).
   // Its account signed out, the row signs that one in again instead (a refused key: a new key).
   const mayAdd = view !== undefined && allowed && !hold;
+  // Not twice: the list's own "Add account" right above already adds one, unless it signs one in again instead.
+  const addsOne = adds && alone && !ownFirst && (!mayAdd || signInAgain);
   // On someone else's computer only whoever connected it adds a sign-in: with nothing of the owner's there, why, under
   // the list.
   const lockedHere = view !== undefined && kind !== null && !ownRow && choices.length === 0 && !adds;
@@ -655,7 +656,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
                 {ownRow && kind ? (
                   <GroupedRow
                     key={OWN}
-                    leading={<ProviderLogo id={kind} size="sm" />}
+                    leading={<ProviderLogo id={kind} size="row" />}
                     label={ownSignInName(t, view.ownSignIn && view.canUsePlans, computer, kind)}
                     checked={ownChecked}
                     disabled={!view.canEdit}
@@ -665,7 +666,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
                 {rows.map((r) => (
                   <GroupedRow
                     key={r.key}
-                    leading={r.mark ? <ProviderLogo id={r.mark} size="sm" off={r.off} /> : undefined}
+                    leading={r.mark ? <ProviderLogo id={r.mark} size="row" off={r.off} /> : undefined}
                     {...(r.icon ? { icon: r.icon } : {})}
                     label={r.label}
                     {...(r.sub ? { sub: r.sub } : {})}
@@ -932,7 +933,8 @@ function EffortDock({
         ...(DOCKED
           ? [
               styles.docked,
-              { paddingBottom: insets.bottom + 12, backgroundColor: colors.chrome },
+              // A card's surface in both themes: the bars' tone was a band in dark and the page's own gray in light.
+              { paddingBottom: insets.bottom + 12, backgroundColor: colors.raised },
               foldSide && padPastFold(foldSide, SCREEN_X),
             ]
           : [
@@ -1016,11 +1018,12 @@ export function AgentModelScreen({ agentId, scope }: { agentId: string; scope?: 
                     <GroupedRow
                       key={r.value}
                       label={r.label}
-                      {...(r.sub ? { status: r.sub } : {})}
+                      // What tells the models apart, whole: "Uses up the plan fast…" lost it.
+                      {...(r.sub ? { status: r.sub, subLines: 2 } : {})}
                       {...(r.note ? { hint: { name: t("common.about", { label: r.label }), text: r.note } } : {})}
                       {...(isAuto(r.value)
                         ? { icon: "sparkle" as const }
-                        : { leading: <ProviderLogo id={r.maker ?? mark} size="sm" /> })}
+                        : { leading: <ProviderLogo id={r.maker ?? mark} size="row" /> })}
                       checked={checked}
                       disabled={!view.canEdit}
                       onPress={() => {

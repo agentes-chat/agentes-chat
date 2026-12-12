@@ -6,6 +6,7 @@
     "continue": "Continua",
     "done": "Fatto",
     "retry": "Riprova",
+    "loadFailed": "Impossibile caricare. Controlla la connessione.",
     "openSettings": "Apri Impostazioni",
     "loading": "Caricamento",
     "or": "oppure"

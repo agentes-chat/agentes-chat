@@ -2129,6 +2129,7 @@
   },
   "connectors": {
     "title": "连接器",
+    "nonePicked": "尚未选择",
     "search": "搜索或粘贴地址",
     "mcps": "MCP",
     "mcpsNone": "通过地址连接的 MCP 服务器会显示在这里。",
@@ -2341,8 +2342,8 @@
     "keyRow": "密钥",
     "keyRowSub": "按用量付费，直接付给提供方",
     "stepOf": "{{step}}/{{total}}",
-    "forAgent": "{{name}} 将用它来思考。账号留在 {{computer}} 上。",
-    "forAgent_female": "{{name}} 将用它来思考。账号留在 {{computer}} 上。",
+    "forAgent": "供 {{name}} 使用。账号留在 {{computer}} 上。",
+    "forAgent_female": "供 {{name}} 使用。账号留在 {{computer}} 上。",
     "forAgentKey": "{{name}} 将用它来思考。按用量付费，直接付给提供方。",
     "forAgentKey_female": "{{name}} 将用它来思考。按用量付费，直接付给提供方。",
     "useOn": "用于 {{name}}",
@@ -2370,7 +2371,9 @@
       "access": "智能体的权限",
       "connectors": "连接器"
     },
+    "mediaAgents": "发送它们的智能体",
     "ofOnline": "{{online}}/{{count}} 台在线",
+    "usedShare": "已用 {{share}}",
     "deleteName": "删除 {{name}}",
     "deleteFoot": "你有 7 天时间改变主意。",
     "deleteAlert": "所有人立即只能查看。7 天内可以恢复。",
@@ -2537,7 +2540,7 @@
       "whoSees": "谁能看到",
       "allSub": "工作区中的任何人都能看到并加入。",
       "invited": "仅被添加的人",
-      "invitedSub": "新的人看不到。已在其中的人保留。",
+      "invitedSub": "只有你添加的人能看到。已在其中的人保留。",
       "unsee": "已在其中的人保留。将看不到的人：{{names}}。"
     },
     "agents": {
@@ -2605,7 +2608,7 @@
     },
     "import": {
       "title": "从电脑导入",
-      "text": "要从浏览器或密码管理器导入密码，请在网页版中导入。"
+      "text": "从浏览器或密码管理器导入，请在网页版中操作。"
     },
     "connections": {
       "text": "连接密码管理器后，你的智能体会使用其中保存的登录信息。不会复制任何内容：密码只在使用时读取。",
@@ -2654,7 +2657,7 @@
       "unreadable": "此处无法读取该联系人的信息。管理它的人可以重新输入并保存。",
       "externalText": "它来自 {{name}}。请在那里修改名称、地址、用户名或密码。",
       "noValue": "还没有保存任何值。",
-      "sealedHelp": "为了安全，这里保存的内容不会再显示。如需更改，请重新输入。",
+      "sealedHelp": "为了安全，这里保存的内容不会再显示。",
       "changePassword": "更改密码",
       "changeValue": "更改值",
       "changeHelp": "保存后，智能体就会使用新的值。",

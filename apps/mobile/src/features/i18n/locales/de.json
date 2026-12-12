@@ -2235,6 +2235,7 @@
   },
   "connectors": {
     "title": "Konnektoren",
+    "nonePicked": "Noch keiner ausgewählt",
     "search": "Suchen oder Adresse einfügen",
     "mcps": "MCP",
     "mcpsNone": "Hier erscheinen die MCP-Server, die du über ihre Adresse verbindest.",
@@ -2288,7 +2289,7 @@
       "toolsAsk_one": "{{count}} braucht eine Freigabe",
       "toolsAsk_other": "{{count}} brauchen eine Freigabe",
       "toolsAskNone": "keines braucht eine Freigabe",
-      "toolsLater": "nach dem Verbinden",
+      "toolsLater": "Nach dem Verbinden sichtbar",
       "who": "Wer verbindet",
       "whoAdmins": "Admins von {{org}}",
       "whoRuns": "Wer den Workspace verwaltet",
@@ -2453,8 +2454,8 @@
     "keyRow": "Ein Schlüssel",
     "keyRowSub": "Du zahlst nach Nutzung, direkt an den Anbieter",
     "stepOf": "{{step}} von {{total}}",
-    "forAgent": "{{name}} denkt damit. Das Konto bleibt auf {{computer}}.",
-    "forAgent_female": "{{name}} denkt damit. Das Konto bleibt auf {{computer}}.",
+    "forAgent": "Für {{name}}. Das Konto bleibt auf {{computer}}.",
+    "forAgent_female": "Für {{name}}. Das Konto bleibt auf {{computer}}.",
     "forAgentKey": "{{name}} denkt damit. Du zahlst nach Nutzung, direkt an den Anbieter.",
     "forAgentKey_female": "{{name}} denkt damit. Du zahlst nach Nutzung, direkt an den Anbieter.",
     "useOn": "Für {{name}} verwenden",
@@ -2482,7 +2483,9 @@
       "access": "Zugriff der Agenten",
       "connectors": "Konnektoren"
     },
-    "ofOnline": "{{online}} von {{count}}",
+    "mediaAgents": "Agenten, die sie senden",
+    "ofOnline": "{{online}} von {{count}} online",
+    "usedShare": "{{share}} genutzt",
     "deleteName": "{{name}} löschen",
     "deleteFoot": "Du hast 7 Tage Zeit, es dir anders zu überlegen.",
     "deleteAlert": "Alle können ihn ab sofort nur noch lesen. Wiederherstellen geht noch 7 Tage lang.",
@@ -2655,7 +2658,7 @@
       "whoSees": "Wer sieht",
       "allSub": "Jede Person im Workspace sieht ihn und kann beitreten.",
       "invited": "Nur wer hinzugefügt wird",
-      "invitedSub": "Niemand Neues sieht ihn. Wer drin ist, bleibt.",
+      "invitedSub": "Nur wen du hinzufügst, sieht ihn. Wer drin ist, bleibt.",
       "unsee": "Wer drin ist, bleibt. Sehen ihn nicht mehr: {{names}}."
     },
     "agents": {
@@ -2724,7 +2727,7 @@
     },
     "import": {
       "title": "Von einem Computer importieren",
-      "text": "Um Passwörter aus einem Browser oder Passwort-Manager zu übernehmen, importiere sie im Web."
+      "text": "Aus einem Browser oder Passwort-Manager, im Web."
     },
     "connections": {
       "text": "Verbinde einen Passwort-Manager, und deine Agenten verwenden die Logins, die dort liegen. Nichts wird kopiert: Ein Passwort wird erst gelesen, wenn es gebraucht wird.",
@@ -2775,7 +2778,7 @@
       "unreadable": "Die Angaben dieses Kontakts können hier nicht gelesen werden. Wer ihn verwaltet, kann sie neu eingeben und speichern.",
       "externalText": "Er kommt aus {{name}}. Ändere Namen, Adresse, Benutzernamen oder Passwort dort.",
       "noValue": "Noch kein Wert gespeichert.",
-      "sealedHelp": "Aus Sicherheitsgründen wird das hier Gespeicherte nicht mehr angezeigt. Zum Ändern gib es neu ein.",
+      "sealedHelp": "Aus Sicherheitsgründen wird das hier Gespeicherte nicht mehr angezeigt.",
       "changePassword": "Passwort ändern",
       "changeValue": "Wert ändern",
       "changeHelp": "Nach dem Speichern verwenden die Agenten das neue.",

@@ -2129,6 +2129,7 @@
   },
   "connectors": {
     "title": "Konektor",
+    "nonePicked": "Belum ada yang dipilih",
     "search": "Cari atau tempel alamat",
     "mcps": "MCP",
     "mcpsNone": "Server MCP yang kamu hubungkan lewat alamatnya muncul di sini.",
@@ -2180,7 +2181,7 @@
       "tools": "Alat",
       "toolsAsk_other": "{{count}} perlu persetujuan",
       "toolsAskNone": "tidak ada yang perlu persetujuan",
-      "toolsLater": "setelah terhubung",
+      "toolsLater": "Tampil setelah terhubung",
       "who": "Siapa yang menghubungkan",
       "whoAdmins": "Admin {{org}}",
       "whoRuns": "Pengelola workspace",
@@ -2341,8 +2342,8 @@
     "keyRow": "Kunci API",
     "keyRowSub": "Kamu bayar per pemakaian, langsung ke penyedia",
     "stepOf": "{{step}} dari {{total}}",
-    "forAgent": "{{name}} akan berpikir dengannya. Akunnya tetap di {{computer}}.",
-    "forAgent_female": "{{name}} akan berpikir dengannya. Akunnya tetap di {{computer}}.",
+    "forAgent": "Untuk {{name}}. Akunnya tetap di {{computer}}.",
+    "forAgent_female": "Untuk {{name}}. Akunnya tetap di {{computer}}.",
     "forAgentKey": "{{name}} akan berpikir dengannya. Kamu bayar per pemakaian, langsung ke penyedia.",
     "forAgentKey_female": "{{name}} akan berpikir dengannya. Kamu bayar per pemakaian, langsung ke penyedia.",
     "useOn": "Pakai di {{name}}",
@@ -2370,7 +2371,9 @@
       "access": "Akses agen",
       "connectors": "Konektor"
     },
-    "ofOnline": "{{online}} dari {{count}}",
+    "mediaAgents": "Agen yang mengirimnya",
+    "ofOnline": "{{online}} dari {{count}} online",
+    "usedShare": "{{share}} terpakai",
     "deleteName": "Hapus {{name}}",
     "deleteFoot": "Kamu punya 7 hari untuk berubah pikiran.",
     "deleteAlert": "Mulai sekarang semua orang hanya bisa membacanya. Masih bisa dipulihkan selama 7 hari.",
@@ -2537,7 +2540,7 @@
       "whoSees": "Siapa yang melihat",
       "allSub": "Siapa pun di ruang kerja melihatnya dan bisa bergabung.",
       "invited": "Hanya yang ditambahkan",
-      "invitedSub": "Tidak ada orang baru yang melihatnya. Yang sudah ada tetap.",
+      "invitedSub": "Hanya orang yang kamu tambahkan yang melihatnya. Yang sudah ada tetap.",
       "unsee": "Yang sudah ada tetap. Tidak melihatnya lagi: {{names}}."
     },
     "agents": {
@@ -2605,7 +2608,7 @@
     },
     "import": {
       "title": "Impor dari komputer",
-      "text": "Untuk membawa kata sandi dari browser atau pengelola kata sandi, impor lewat web."
+      "text": "Dari browser atau pengelola kata sandi, lewat web."
     },
     "connections": {
       "text": "Hubungkan pengelola kata sandi, dan agenmu menggunakan login yang disimpan di sana. Tidak ada yang disalin: kata sandi hanya dibaca saat digunakan.",
@@ -2654,7 +2657,7 @@
       "unreadable": "Detail kontak ini tidak bisa dibaca di sini. Orang yang mengelolanya bisa mengetiknya lagi lalu menyimpan.",
       "externalText": "Item ini berasal dari {{name}}. Ubah nama, alamat, nama pengguna, atau kata sandinya di sana.",
       "noValue": "Belum ada nilai yang tersimpan.",
-      "sealedHelp": "Demi keamanan, yang tersimpan di sini tidak ditampilkan lagi. Untuk mengubahnya, ketik ulang.",
+      "sealedHelp": "Demi keamanan, yang tersimpan di sini tidak ditampilkan lagi.",
       "changePassword": "Ganti kata sandi",
       "changeValue": "Ganti nilai",
       "changeHelp": "Agen menggunakan yang baru setelah kamu menyimpan.",
