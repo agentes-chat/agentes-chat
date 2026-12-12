@@ -11,6 +11,7 @@ import {
   fedByInbound,
   fedByWebhook,
   getRoutineView,
+  insertMessage,
   listUsableVault,
   openPersonAgentDm,
   RIGHT_HAND,
@@ -23,6 +24,7 @@ import {
   type ToolContext,
   toolPolicy,
 } from "../src";
+import { wikiPersonOf } from "../src/requester";
 import { vaultPersonOfRun } from "../src/vault/access";
 import { type Fixture, SECRET } from "./fixtures";
 import { imapAccount, mailSetup } from "./mail-fixtures";
@@ -272,24 +274,62 @@ test("an email's or an event's run acts for nobody as a webhook's does: not its 
     createdById: f.owner.id,
   });
   const rightHand = await rightHandOf(f);
-  await openPersonAgentDm(f.db, f.org.id, f.owner.id, rightHand.id);
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, rightHand.id);
 
   const rh = await inboundRun(f, rightHand.id, { type: "dm" });
   const rhAuth = await runAuthorityById(f.db, f.org.id, rh.runId ?? "");
   expect(fedByInbound(rhAuth)).toBe(true);
   expect(await rightHandReader(rh)).toBeNull();
   expect(ruleReaderOf(rhAuth)).toBeNull();
+  expect(wikiPersonOf(rhAuth)).toBeNull();
   const policy = (name: string, scope = "") => toolPolicy(rhAuth, { name, scope } as never).action;
   expect(policy("web_fetch")).toBe("approve");
   expect(policy("web_search")).toBe("approve");
   expect(policy("image_search")).toBe("approve");
+  // An address a team-data app's record handed it could be outside text's choice.
+  expect(policy("send_file_to_url", "drive:read")).toBe("approve");
+  const scheduledAuth = await runAuthorityById(
+    f.db,
+    f.org.id,
+    (await scheduledRun(f, rightHand.id, { type: "dm" })).runId ?? "",
+  );
+  expect(wikiPersonOf(scheduledAuth)).toBe(f.owner.id);
+  expect(toolPolicy(scheduledAuth, { name: "send_file_to_url", scope: "drive:read" } as never).action).toBe("allow");
 
   const promptOf = async (ctx: ToolContext) => {
     const before = f.provider.calls.length;
     await executeRun(f.jobDeps, ctx.runId ?? "", { finalAttempt: true });
     return JSON.stringify(f.provider.calls.slice(before).map((c) => c.request));
   };
-  expect(await promptOf(rh)).toContain("No person: another agent or an event started this run");
+  const nobody = "No person: another agent or an event started this run";
+  const own = await promptOf(rh);
+  expect(own).toContain(nobody);
+  expect(own).toContain("Someone outside the team");
+  expect(own).not.toContain("The web is yours to read");
   const general = { type: "channel", channelId: f.general.id } as const;
   expect(await promptOf(await inboundRun(f, v.dev.id, general))).not.toContain("Zanzibar");
+
+  // The run its report wakes in the creator's DM has no brief on its trigger, and still talks to nobody.
+  const report = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    author: { type: "agent", agentId: rightHand.id, runId: rh.runId ?? "", hop: 1 },
+    body: "1 new mail",
+    meta: { notice: { kind: "routine_handoff", text: "1 new mail", from: "Routine", refs: { runId: rh.runId ?? "" } } },
+  });
+  const [woken] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: rightHand.id,
+      channelId: dm.id,
+      threadRootId: report.id,
+      triggerMessageId: report.id,
+      trigger: "mention",
+      hop: 1,
+    })
+    .returning();
+  const wokenCtx = await contextOf(f, rightHand.id, woken?.id ?? null);
+  expect(fedByInbound(await runAuthorityById(f.db, f.org.id, wokenCtx.runId ?? ""))).toBe(true);
+  expect(await promptOf(wokenCtx)).toContain(nobody);
 });

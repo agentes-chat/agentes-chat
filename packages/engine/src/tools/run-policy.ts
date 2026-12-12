@@ -475,6 +475,12 @@ const RUNS_CODE = new Map([
 const runsCode = (tool: PolicyTool) => !tool.connectionId && RUNS_CODE.get(tool.name) === tool.scope;
 
 /**
+ * Our tools an outside-fed run holds as it does a connected app's write (`outsideWrite`): code (`runsCode`), and
+ * sending a Drive file to an upload address, which a team-data app's record that outside text wrote could carry.
+ */
+const heldOutside = (tool: PolicyTool) => runsCode(tool) || (!tool.connectionId && tool.name === "send_file_to_url");
+
+/**
  * A write to a connected app, or code run on the computer (`runsCode`), on a run outside text feeds (`outsideFed`):
  * only a person's yes for this call, or the routine's own action (`routines.own_actions`, never code), lets it run. No
  * "Aprovar sempre" rule or merge list covers it, and an agent that never asks has it refused (`outsideRefusal`)
@@ -482,7 +488,7 @@ const runsCode = (tool: PolicyTool) => !tool.connectionId && RUNS_CODE.get(tool.
  * (their run isn't fed).
  */
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
-  outsideFed(authority) && (toolKind(tool).kind === "external" || runsCode(tool));
+  outsideFed(authority) && (toolKind(tool).kind === "external" || heldOutside(tool));
 
 /**
  * Any call of an app that keeps other people's records (`people`) on a run outside text started (`outsideFed`),
@@ -585,8 +591,8 @@ export function toolPolicy(
         ? ALLOW
         : refuse(ROUTINE_HERE_REFUSAL[tool.name] ?? REFUSALS.routineHere);
     case "internal":
-      // Code a webhook's text could have written runs on the computer only with a person's yes (`outsideWrite`).
-      return asks || (outsideFed(authority) && runsCode(tool)) ? APPROVE : ALLOW;
+      // Code a webhook's text could have written, or a file sent where it pointed, only with a person's yes (`outsideWrite`).
+      return asks || (outsideFed(authority) && heldOutside(tool)) ? APPROVE : ALLOW;
     case "external":
       // Text from outside the team (a webhook's caller, an app's message, an email) never moves a connected app on its own say:
       // a person approves it, or it is the routine's own action (`ownJobCovers`); at `never`, refused (`outsideWrite`).

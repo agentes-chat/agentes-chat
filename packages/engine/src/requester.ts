@@ -6,6 +6,7 @@ import {
   messageRoot,
   personOfMessage,
   type RunAuthority,
+  routineFedFromOutside,
   runAuthority,
   runAuthorityById,
   transcriptKeys,
@@ -174,17 +175,29 @@ export async function routineCreatorOfCall(ctx: Pick<ToolContext, "orgId" | "run
 }
 
 /**
- * Whose wiki a run reads with (ADR 0023 addendum): the person behind it, or a routine's creator, whose reach it has.
- * Nobody for the rest, and then no page limited to people.
+ * Whose reads a routine's run makes with its creator's reach (`routineCreatorOf`): nobody's when outside text feeds it
+ * (`routineFedFromOutside`), which answers for nobody, so nothing limited to the creator reaches it unasked.
+ */
+const readsAsCreatorOf = (authority: RunAuthority): string | null =>
+  routineFedFromOutside(authority) ? null : routineCreatorOf(authority);
+
+/** `readsAsCreatorOf` for a call's run. */
+export async function readsAsCreatorOfCall(ctx: Pick<ToolContext, "orgId" | "runId"> & { db: Executor }) {
+  return ctx.runId ? readsAsCreatorOf(await runAuthorityById(ctx.db, ctx.orgId, ctx.runId)) : null;
+}
+
+/**
+ * Whose wiki a run reads with (ADR 0023 addendum): the person behind it, or a routine's creator, whose reach it has
+ * (`readsAsCreatorOf`). Nobody for the rest, and then no page limited to people.
  */
 export const wikiPersonOf = (authority: RunAuthority): string | null =>
-  authority.personId ?? routineCreatorOf(authority);
+  authority.personId ?? readsAsCreatorOf(authority);
 
 /** The agent of a tool call, as the wiki sees it (see `WikiActor`). */
 export async function wikiActorOfCall(
   ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId" | "agentId" | "channelId"> & { db: Executor },
 ): Promise<WikiActor> {
   const person = await personBehindCall(ctx);
-  const requestedByUserId = person ?? (await routineCreatorOfCall(ctx));
+  const requestedByUserId = person ?? (await readsAsCreatorOfCall(ctx));
   return { type: "agent", agentId: ctx.agentId, requestedByUserId, channelId: ctx.channelId };
 }

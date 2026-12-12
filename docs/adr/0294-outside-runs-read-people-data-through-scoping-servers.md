@@ -77,8 +77,11 @@ apps keep other people's records.
    read; it answers for nobody (`routineFedFromOutside`), so the routine creator's personal connections and Vault
    items are out of reach (`personOfRun`, `vaultPersonOfRun`), and so are their rules (`ruleReaderOf`) and
    preferences, and on the right hand their seat on the computer (`runSeat`), their private rooms (`rightHandReader`)
-   and the prompt block written for them. A mailbox stays usable as its grants say, since it is how such a run reads
-   its email, and each of its calls is held (point 3).
+   and the prompt block written for them, on the run its report wakes too. Wiki pages limited to people and another
+   agent's setup (`read_agent`) are read with nobody's reach (`readsAsCreatorOf`), and sending a Drive file to an
+   upload address (`send_file_to_url`) is held as a write is, since a record outside text wrote could carry that
+   address. A mailbox stays usable as its grants say, since it is how such a run reads its email, and each of its
+   calls is held (point 3).
 
 No workspace toggle and no new environment variable. Everything is in core, for self-hosters too.
 
@@ -109,6 +112,10 @@ No workspace toggle and no new environment variable. Everything is in core, for 
 - The agent's browser on a model-brain agent: it is an internal tool, not code (`runsCode`), so an outside run still
   drives a signed-in browser at the agent's own level, as it did before this decision. Next: hold a browser's reads of
   signed-in apps in outside runs the same way, or keep such runs off a signed-in browser.
+- The routine creator's reach still bounds where an outside run posts and which agents it reaches (`reach.ts`,
+  `tell_agent`, `ask_agent`), so its means list the creator's teammates (`teammateMeans`), as they did before this
+  decision; a routine has to report somewhere. `visible_to: requester` (`chosenAudience`) still limits what such a run
+  writes to the creator: it only narrows who sees it.
 - A widget's refresh returns before the run policy's outside checks (`widgetRunPolicy`); widgets are scheduled, so no
   outside text feeds them today.
 
