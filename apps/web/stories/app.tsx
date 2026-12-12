@@ -132,10 +132,17 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
     history: createMemoryHistory({ initialEntries: [path] }),
     context: { queryClient, api },
   });
-  return { services, router };
+  return { services, router, sockets };
 }
 
 type App = Awaited<ReturnType<typeof startApp>>;
+
+/** The server sends this tab an event for me or the workspace (a call ringing me), as its socket would. */
+export function serverSays(context: { loaded: Record<string, unknown> }, scope: "user" | "org", event: unknown) {
+  const { sockets } = context.loaded.app as App;
+  for (const socket of sockets.sockets)
+    if (socket.url.includes("/api/ws")) socket.push({ type: "event", scope, event });
+}
 
 const frame = () => new Promise((ok) => requestAnimationFrame(ok));
 // Taken before any story runs: a story may stop `performance.now` to hold its skies still.
