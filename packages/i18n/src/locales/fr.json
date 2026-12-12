@@ -343,7 +343,7 @@
     },
     "previewWhere": "dans le chat",
     "sameAs": "Comme",
-    "deleteLeave": "Quittent les canaux qu'ils voyaient seulement grâce à {{name}} :",
+    "deleteLeave": "Perdent l'accès aux canaux qu'ils avaient seulement grâce à {{name}} :",
     "deleteReading": "Vérification de qui quitte les canaux…",
     "ownerAdd": "Ajouter des propriétaires"
   },
@@ -8838,14 +8838,12 @@
     },
     "passwordLink": {
       "item": "Créer un lien de nouveau mot de passe",
-      "hint": "Quand la personne a oublié son mot de passe",
       "title": "Lien de nouveau mot de passe pour {{name}}",
       "lead": "Il fonctionne une fois, pendant 1 heure. Envoyez-le là où vous discutez.",
       "label": "Lien",
       "making": "Création du lien…",
       "copy": "Copier le lien"
     },
-    "everyoneNote": "Tout le monde s'applique à chaque personne de l'espace de travail.",
     "everyoneNotePersonal": "Sans rôle, la personne utilise les agents. Avec {{role}}, elle vous aide à le gérer.",
     "noRolesToGive": "Aucun rôle en dessous du vôtre à attribuer.",
     "rolesAbove": "Les rôles au-dessus du vôtre n'apparaissent pas.",
@@ -9014,7 +9012,6 @@
       "roleSaved": "{{email}} rejoint en tant que {{roles}}."
     },
     "suggest": {
-      "title": "Vous voulez faire venir quelqu'un dans {{org}} ?",
       "lead_one": "{{names}} invite des personnes ici. Suggérez quelqu'un : la suggestion lui parvient et un clic suffit pour l'approuver.",
       "lead_many": "{{names}} invitent des personnes ici. Suggérez quelqu'un : ils la reçoivent et l'approuvent en un clic.",
       "lead_other": "{{names}} invitent des personnes ici. Suggérez quelqu'un : ils la reçoivent et l'approuvent en un clic.",
@@ -9105,8 +9102,7 @@
       "earlierNoName": "Lien précédent, créé {{when}}. Valable jusqu'au {{date}}.",
       "until": "Valable jusqu'au {{date}}",
       "renew": "Renouveler",
-      "renewed": "Le lien est valable jusqu'au {{date}}. C'est toujours le même.",
-      "none": "Aucun lien actif."
+      "renewed": "Le lien est valable jusqu'au {{date}}. C'est toujours le même."
     },
     "ownerLine": "Responsable : {{name}}",
     "noOwner": "Responsable : administrateurs",
@@ -12453,7 +12449,6 @@
     "tab": "Comptes IA",
     "usageTab": "Utilisation",
     "accounts": "Comptes",
-    "accountsHint": "Chaque forfait et clé d'API avec lesquels les agents peuvent penser, quel que soit qui l'a connecté.",
     "apiKey": "Clé d'API",
     "of": "de {{name}}",
     "moreSpeed": "Vitesse et fenêtre de contexte",
@@ -13086,7 +13081,7 @@
       "onNoEngineAsk": "Ici, on peut envoyer de l'audio. Les agents ne l'entendront pas tant que la personne qui gère ce serveur n'aura pas choisi ce qui transforme la voix en texte.",
       "off": "Personne ici ne peut envoyer d'audio.",
       "unavailable": "Rien ne transforme encore la voix en texte sur ce serveur. Choisissez-le ci-dessous.",
-      "unavailableAsk": "Rien ne transforme encore la voix en texte sur ce serveur. La personne qui le gère choisit quoi utiliser, sur cette même page."
+      "unavailableAsk": "Ce serveur ne transforme pas encore la voix en texte. La personne qui le gère peut le configurer ici."
     },
     "here": {
       "title": "Votre propre serveur",
@@ -14682,7 +14677,7 @@
   "access": {
     "matrixTitle": "Accès des agents",
     "matrixHint": "Par défaut, les actions sensibles (merge, déploiement, partage, paiement) demandent une approbation. Pour régler outil par outil, ouvrez le connecteur.",
-    "matrixHow": "Cliquez sur une case pour la modifier :",
+    "matrixHow": "Cliquez sur une cellule pour changer le niveau.",
     "openConnectors": "Ouvrir Connecteurs",
     "kindLabel": "Afficher",
     "kind": {
@@ -15263,8 +15258,6 @@
       "regionPick": "Choisissez la région",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Dans Cloudflare : Access Key ID",
-        "r2Secret": "Dans Cloudflare : Secret Access Key",
         "r2Endpoint": "Dans Cloudflare : l'endpoint qui se termine par r2.cloudflarestorage.com.",
         "s3Key": "Dans AWS : Access key",
         "s3Secret": "Dans AWS : Secret access key",
@@ -15586,7 +15579,6 @@
       "bandTitle_one": "{{count}} service à connecter",
       "bandTitle_many": "{{count}} services à connecter",
       "bandTitle_other": "{{count}} services à connecter",
-      "bandText": "{{names}} et d'autres.",
       "appMissing": "Pas encore créée",
       "appEvents": "Il manque des événements à l'application",
       "appLine": "Application de ce serveur",
@@ -20136,9 +20128,9 @@
     "filters": "Afficher",
     "filter": {
       "all": "Tout",
-      "problems": "Refusés et en échec",
+      "problems": "Problèmes",
       "waiting": "En attente",
-      "people": "Modifications par des personnes"
+      "people": "Par des personnes"
     },
     "agent": "Agent",
     "anyAgent": "Tous les agents",
@@ -20800,7 +20792,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Passer à un espace de travail d'équipe",
-      "lead": "Pour travailler avec d'autres personnes. Les canaux et les personnes apparaissent.",
+      "lead": "Pour travailler avec d'autres personnes.",
       "channels": "Les canaux et les personnes dans la barre latérale",
       "roles": "Inviter des personnes, avec des rôles pour ce que chacune peut faire",
       "admin": "Approuver pour les autres et le journal d'audit, de retour dans les Paramètres",
@@ -25109,11 +25101,10 @@
   "problemReport": {
     "button": "Envoyer un rapport",
     "title": "Envoyer un rapport à agentes.chat",
-    "lead": "L'équipe agentes.chat reçoit : les versions, les réglages définis (jamais leurs valeurs), ce qui a échoué et les dernières lignes des journaux. Aucun message, page, nom ni clé.",
+    "lead": "Nous recevons les versions, les réglages définis, ce qui a échoué et les dernières lignes des journaux. Jamais de messages, pages, noms, clés ni valeurs de réglages.",
     "noteLabel": "Que s'est-il passé ? (facultatif)",
     "notePlaceholder": "Ce que vous faisiez quand ça s'est arrêté",
     "emailLabel": "E-mail pour la réponse (facultatif)",
-    "emailHelp": "Seulement si vous voulez une réponse.",
     "showAll": "Voir tout ce qui est envoyé",
     "copy": "Copier le rapport",
     "copied": "Copié",

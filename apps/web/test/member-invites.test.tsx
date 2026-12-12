@@ -613,7 +613,7 @@ describe("People › Convites", () => {
     if (member.me?.organizations[0]) member.me.organizations[0].role = "member";
     await members(member);
     expect(screen().queryByRole("tablist")).toBeNull();
-    expect(screen().getByRole("region", { name: "Quer trazer alguém para a Acme?" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Sugerir pessoa" }).closest(".settings__head-acts")).not.toBeNull();
   });
 
   test("links: their cargos, what they give and their state; Editar keeps the address, Desativar asks", async () => {
@@ -1006,15 +1006,15 @@ describe("Members › a member who may not invite", () => {
     return state;
   };
 
-  test("suggests someone: the card, the dialog, its refusals in our words; then theirs, waiting, to take back", async () => {
+  test("suggests someone: on the page's header, the dialog, its refusals in our words; then theirs, waiting, to take back", async () => {
     const { state } = await members(asMember());
     expect(screen().queryByRole("button", { name: "Convidar pessoas" })).toBeNull();
     expect(screen().queryByRole("region", { name: "Convites por e-mail" })).toBeNull();
-    const card = screen().getByRole("region", { name: "Quer trazer alguém para a Acme?" });
-    expect(card.textContent).toContain(
-      "Quem convida aqui é João. Sugira a pessoa: a sugestão chega e é aprovada com um clique.",
-    );
-    await click(within(card).getByRole("button", { name: "Sugerir pessoa" }));
+    // Where Invite people stands for someone who invites; no card over the list.
+    const suggestButton = screen().getByRole("button", { name: "Sugerir pessoa" });
+    expect(suggestButton.closest(".settings__head-acts")).not.toBeNull();
+    expect(document.querySelector(".members-page .ac-card")).toBeNull();
+    await click(suggestButton);
     await settle(2);
     const suggest = () => screen().getByRole("dialog", { name: "Sugerir alguém para a Acme" });
     const email = within(suggest()).getByLabelText("E-mail");

@@ -364,7 +364,7 @@ export const en = {
     },
     previewWhere: "in chat",
     sameAs: "Same as",
-    deleteLeave: "Leaving channels they saw only through {{name}}:",
+    deleteLeave: "Losing access to channels they had only through {{name}}:",
     deleteReading: "Checking who leaves channels…",
     ownerAdd: "Add owners",
   },
@@ -9470,14 +9470,12 @@ export const en = {
     /** On a server that sends no email, an owner's new-password link for a member (ADR 0158). */
     passwordLink: {
       item: "Make a new-password link",
-      hint: "For when they forgot their password",
       title: "New-password link for {{name}}",
       lead: "It works once, for 1 hour. Send it wherever you talk.",
       label: "Link",
       making: "Making the link…",
       copy: "Copy link",
     },
-    everyoneNote: "Everyone applies to every person in the workspace.",
     /** A personal workspace (ADR 0159): `role` is its helper role's own name ("Admin"). */
     everyoneNotePersonal: "Without a role, they use the agents. With {{role}}, they help you run it.",
     noRolesToGive: "No roles below yours to give.",
@@ -9650,7 +9648,6 @@ export const en = {
     },
     // A member who may not invite suggests someone: a request for whoever invites (ADR 0090).
     suggest: {
-      title: "Want to bring someone to {{org}}?",
       lead_one: "{{names}} invites people here. Suggest someone: they get it and approve with one click.",
       lead_other: "{{names}} invite people here. Suggest someone: they get it and approve with one click.",
       leadNoNames: "Suggest someone: whoever invites here gets it and approves with one click.",
@@ -9748,7 +9745,6 @@ export const en = {
       until: "Works until {{date}}",
       renew: "Renew",
       renewed: "The link works until {{date}}. It's still the same.",
-      none: "No active link.",
     },
     ownerLine: "Owner: {{name}}",
     noOwner: "Owner: admins",
@@ -12892,7 +12888,6 @@ export const en = {
     tab: "AI accounts",
     usageTab: "Usage",
     accounts: "Accounts",
-    accountsHint: "Every plan and API key the agents can think with, whoever connected it.",
     apiKey: "API key",
     of: "{{name}}'s",
     moreSpeed: "Speed and context window",
@@ -13587,8 +13582,7 @@ export const en = {
       off: "Nobody here can send audio.",
       /** The switch can't turn on: nothing on this server records yet. For the server's owner, who chooses below. */
       unavailable: "Nothing turns voice into text on this server yet. Choose it below.",
-      unavailableAsk:
-        "Nothing turns voice into text on this server yet. Whoever runs it chooses what does, on this same page.",
+      unavailableAsk: "This server can't turn voice into text yet. Whoever runs it can set that up here.",
     },
     /** The speech model downloaded to this server's own computer (`speech-local.ts`). `size`: "738 MB". */
     here: {
@@ -15267,7 +15261,7 @@ export const en = {
     matrixTitle: "Agent access",
     matrixHint:
       "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the connector.",
-    matrixHow: "Click a cell to change it:",
+    matrixHow: "Click a cell to change its level.",
     openConnectors: "Open Connectors",
     kindLabel: "Show",
     kind: { connectors: "Connectors", builtin: "Built-in" },
@@ -15835,8 +15829,6 @@ export const en = {
       regionOption: "{{name}} · {{code}}",
       /** Under each field, what the service itself calls it, so people know what to paste where. */
       theirName: {
-        r2Key: "In Cloudflare: Access Key ID",
-        r2Secret: "In Cloudflare: Secret Access Key",
         r2Endpoint: "In Cloudflare: the endpoint, ending in r2.cloudflarestorage.com.",
         s3Key: "In AWS: Access key",
         s3Secret: "In AWS: Secret access key",
@@ -16214,7 +16206,6 @@ export const en = {
       addressesText: "Who agents can talk to through this mailbox.",
       bandTitle_one: "{{count}} service to connect",
       bandTitle_other: "{{count}} services to connect",
-      bandText: "{{names}} and more.",
       appMissing: "Not created yet",
       appEvents: "The app is missing events",
       appLine: "This server's app",
@@ -20798,9 +20789,9 @@ export const en = {
     filters: "Show",
     filter: {
       all: "All",
-      problems: "Refused and failed",
+      problems: "Problems",
       waiting: "Waiting",
-      people: "Changes by people",
+      people: "By people",
     },
     agent: "Agent",
     anyAgent: "All agents",
@@ -21507,7 +21498,7 @@ export const en = {
   personalMode: {
     toTeam: {
       title: "Switch to a team workspace",
-      lead: "For working with other people. Channels and people come into sight.",
+      lead: "For working with other people.",
       channels: "Channels and people in the sidebar",
       roles: "Inviting people, with roles for what each one can do",
       admin: "Approving for others and the audit log, back in Settings",
@@ -26120,11 +26111,10 @@ export const en = {
   problemReport: {
     button: "Send a report",
     title: "Send a report to agentes.chat",
-    lead: "The agentes.chat team gets: versions, which settings are set (never their values), what failed, and the last lines of the logs. No messages, pages, names or keys.",
+    lead: "We get versions, which settings are set, what failed and the last log lines. Never messages, pages, names, keys or setting values.",
     noteLabel: "What happened? (optional)",
     notePlaceholder: "What you were doing when it stopped",
     emailLabel: "Email for a reply (optional)",
-    emailHelp: "Only if you want an answer.",
     showAll: "See everything that's sent",
     copy: "Copy report",
     copied: "Copied",

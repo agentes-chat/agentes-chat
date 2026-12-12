@@ -329,7 +329,7 @@
     },
     "previewWhere": "sohbette",
     "sameAs": "Aynısı",
-    "deleteLeave": "Yalnızca {{name}} sayesinde gördükleri kanallardan ayrılacaklar:",
+    "deleteLeave": "Yalnızca {{name}} sayesinde gördükleri kanallara erişimi kaybedecekler:",
     "deleteReading": "Kanallardan kimin ayrılacağına bakılıyor…",
     "ownerAdd": "Sahip ekle"
   },
@@ -8493,14 +8493,12 @@
     },
     "passwordLink": {
       "item": "Yeni şifre bağlantısı oluştur",
-      "hint": "Şifresini unuttuğunda",
       "title": "{{name}} için yeni şifre bağlantısı",
       "lead": "Bir kez, 1 saat boyunca çalışır. Konuştuğunuz yerden gönder.",
       "label": "Bağlantı",
       "making": "Bağlantı oluşturuluyor…",
       "copy": "Bağlantıyı kopyala"
     },
-    "everyoneNote": "Herkes, çalışma alanındaki her kişi için geçerlidir.",
     "everyoneNotePersonal": "Rolü yoksa ajanları kullanır. {{role}} rolüyle buranın yönetimine yardım eder.",
     "noRolesToGive": "Verebileceğiniz, sizinkinden düşük bir rol yok.",
     "rolesAbove": "Sizinkinin üstündeki roller görünmez.",
@@ -8655,7 +8653,6 @@
       "roleSaved": "{{email}} şu rolle katılacak: {{roles}}."
     },
     "suggest": {
-      "title": "{{org}} çalışma alanına birini getirmek mi istiyorsunuz?",
       "lead_one": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alır ve tek tıkla onaylar.",
       "lead_other": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alırlar ve tek tıkla onaylarlar.",
       "leadNoNames": "Birini önerin: burada davet eden kişi öneriyi alır ve tek tıkla onaylar.",
@@ -8743,8 +8740,7 @@
       "earlierNoName": "Önceki bağlantı, oluşturulma: {{when}}. {{date}} tarihine kadar geçerli.",
       "until": "{{date}} tarihine kadar geçerli",
       "renew": "Yenile",
-      "renewed": "Bağlantı {{date}} tarihine kadar geçerli. Hâlâ aynı bağlantı.",
-      "none": "Etkin bağlantı yok."
+      "renewed": "Bağlantı {{date}} tarihine kadar geçerli. Hâlâ aynı bağlantı."
     },
     "ownerLine": "Sahip: {{name}}",
     "noOwner": "Sahip: yöneticiler",
@@ -11946,7 +11942,6 @@
     "tab": "Yapay zekâ hesapları",
     "usageTab": "Kullanım",
     "accounts": "Hesaplar",
-    "accountsHint": "Kim bağlamış olursa olsun, ajanların düşünmek için kullanabileceği her plan ve API anahtarı.",
     "apiKey": "API anahtarı",
     "of": "{{name}} kişisinin",
     "moreSpeed": "Hız ve bağlam penceresi",
@@ -12535,7 +12530,7 @@
       "onNoEngineAsk": "Burada ses gönderilebilir. Bu sunucuyu yöneten kişi sesi metne neyin çevireceğini seçene kadar ajanlar onu duyamaz.",
       "off": "Burada kimse ses gönderemez.",
       "unavailable": "Bu sunucuda henüz sesi metne çeviren bir şey yok. Aşağıdan seçin.",
-      "unavailableAsk": "Bu sunucuda henüz sesi metne çeviren bir şey yok. Sunucuyu yöneten kişi bunu bu sayfada seçer."
+      "unavailableAsk": "Bu sunucu henüz sesi metne çeviremiyor. Sunucuyu yöneten kişi bunu burada ayarlayabilir."
     },
     "here": {
       "title": "Kendi sunucunuz",
@@ -14085,7 +14080,7 @@
   "access": {
     "matrixTitle": "Ajan erişimi",
     "matrixHint": "Varsayılan olarak hassas işlemler (birleştirme, dağıtım, paylaşım, ödeme) onay ister. Araç araç ayarlamak için bağlayıcıyı açın.",
-    "matrixHow": "Değiştirmek için bir hücreye tıklayın:",
+    "matrixHow": "Seviyeyi değiştirmek için bir hücreye tıklayın.",
     "openConnectors": "Bağlayıcıları aç",
     "kindLabel": "Göster",
     "kind": {
@@ -14642,8 +14637,6 @@
       "regionPick": "Bölgeyi seçin",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Cloudflare'de: Access Key ID",
-        "r2Secret": "Cloudflare'de: Secret Access Key",
         "r2Endpoint": "Cloudflare'de: sonu r2.cloudflarestorage.com ile biten uç nokta.",
         "s3Key": "AWS'de: Access key",
         "s3Secret": "AWS'de: Secret access key",
@@ -14953,7 +14946,6 @@
       "addressesText": "Ajanların bu posta kutusuyla kimlerle yazışabileceği.",
       "bandTitle_one": "Bağlanacak {{count}} hizmet",
       "bandTitle_other": "Bağlanacak {{count}} hizmet",
-      "bandText": "{{names}} ve daha fazlası.",
       "appMissing": "Henüz oluşturulmadı",
       "appEvents": "Uygulamada eksik olaylar var",
       "appLine": "Bu sunucunun uygulaması",
@@ -19437,9 +19429,9 @@
     "filters": "Göster",
     "filter": {
       "all": "Tümü",
-      "problems": "Reddedilen ve başarısız olanlar",
+      "problems": "Sorunlar",
       "waiting": "Bekleyenler",
-      "people": "Kişilerin yaptığı değişiklikler"
+      "people": "Kişilerden"
     },
     "agent": "Ajan",
     "anyAgent": "Tüm ajanlar",
@@ -20090,7 +20082,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Ekip çalışma alanına geç",
-      "lead": "Başkalarıyla çalışmak için. Kanallar ve kişiler görünür olur.",
+      "lead": "Başkalarıyla çalışmak için.",
       "channels": "Kenar çubuğunda kanallar ve kişiler",
       "roles": "Kişi davet etme ve herkesin neler yapabileceğini belirleyen roller",
       "admin": "Başkaları adına onay ve denetim kaydı, yeniden Ayarlar'da",
@@ -24207,11 +24199,10 @@
   "problemReport": {
     "button": "Rapor gönder",
     "title": "agentes.chat'e rapor gönderin",
-    "lead": "agentes.chat ekibi şunları alır: sürümler, hangi ayarların tanımlı olduğu (değerleri asla), neyin başarısız olduğu ve günlüklerin son satırları. Mesaj, sayfa, ad veya anahtar yoktur.",
+    "lead": "Sürümleri, hangi ayarların tanımlı olduğunu, neyin başarısız olduğunu ve günlüklerin son satırlarını alırız. Asla mesajları, sayfaları, adları, anahtarları veya ayar değerlerini almayız.",
     "noteLabel": "Ne oldu? (isteğe bağlı)",
     "notePlaceholder": "Durduğunda ne yapıyordunuz",
     "emailLabel": "Yanıt için e-posta (isteğe bağlı)",
-    "emailHelp": "Yalnızca yanıt istiyorsanız.",
     "showAll": "Gönderilen her şeyi görün",
     "copy": "Raporu kopyala",
     "copied": "Kopyalandı",

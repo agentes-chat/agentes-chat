@@ -315,7 +315,7 @@
     },
     "previewWhere": "di chat",
     "sameAs": "Sama seperti",
-    "deleteLeave": "Keluar dari kanal yang hanya mereka lihat lewat {{name}}:",
+    "deleteLeave": "Kehilangan akses ke kanal yang hanya mereka punya lewat {{name}}:",
     "deleteReading": "Memeriksa siapa yang keluar dari kanal…",
     "ownerAdd": "Tambah pemilik"
   },
@@ -8251,14 +8251,12 @@
     },
     "passwordLink": {
       "item": "Buat tautan kata sandi baru",
-      "hint": "Untuk saat ia lupa kata sandi",
       "title": "Tautan kata sandi baru untuk {{name}}",
       "lead": "Berlaku sekali, selama 1 jam. Kirim lewat tempat kalian biasa mengobrol.",
       "label": "Tautan",
       "making": "Membuat tautan…",
       "copy": "Salin tautan"
     },
-    "everyoneNote": "Semua berlaku untuk setiap orang di ruang kerja.",
     "everyoneNotePersonal": "Tanpa peran, orang itu memakai agen. Dengan {{role}}, ia membantumu mengelolanya.",
     "noRolesToGive": "Tidak ada peran di bawah peranmu yang bisa diberikan.",
     "rolesAbove": "Peran di atas peranmu tidak ditampilkan.",
@@ -8399,7 +8397,6 @@
       "roleSaved": "{{email}} bergabung sebagai {{roles}}."
     },
     "suggest": {
-      "title": "Mau mengajak seseorang ke {{org}}?",
       "lead_other": "{{names}} mengundang orang ke sini. Usulkan seseorang: mereka menerimanya dan menyetujui dengan sekali klik.",
       "leadNoNames": "Usulkan seseorang: yang bisa mengundang di sini akan menerimanya dan menyetujui dengan sekali klik.",
       "button": "Usulkan seseorang",
@@ -8484,8 +8481,7 @@
       "earlierNoName": "Tautan sebelumnya, dibuat {{when}}. Berlaku sampai {{date}}.",
       "until": "Berlaku sampai {{date}}",
       "renew": "Perpanjang",
-      "renewed": "Tautan berlaku sampai {{date}}. Tautannya masih sama.",
-      "none": "Tidak ada tautan aktif."
+      "renewed": "Tautan berlaku sampai {{date}}. Tautannya masih sama."
     },
     "ownerLine": "Pemilik: {{name}}",
     "noOwner": "Pemilik: admin",
@@ -11577,7 +11573,6 @@
     "tab": "Akun AI",
     "usageTab": "Penggunaan",
     "accounts": "Akun",
-    "accountsHint": "Setiap paket dan kunci API yang bisa dipakai agen untuk berpikir, siapa pun yang menghubungkannya.",
     "apiKey": "Kunci API",
     "of": "milik {{name}}",
     "moreSpeed": "Kecepatan dan jendela konteks",
@@ -12152,7 +12147,7 @@
       "onNoEngineAsk": "Orang di sini bisa mengirim audio. Agen belum bisa mendengarnya sampai pengelola server ini memilih apa yang mengubah suara menjadi teks.",
       "off": "Tidak ada yang bisa mengirim audio di sini.",
       "unavailable": "Belum ada yang mengubah suara menjadi teks di server ini. Pilih di bawah.",
-      "unavailableAsk": "Belum ada yang mengubah suara menjadi teks di server ini. Pengelolanya memilih apa yang melakukannya, di halaman ini juga."
+      "unavailableAsk": "Server ini belum bisa mengubah suara menjadi teks. Pengelolanya bisa mengaturnya di sini."
     },
     "here": {
       "title": "Server milikmu sendiri",
@@ -13637,7 +13632,7 @@
   "access": {
     "matrixTitle": "Akses agen",
     "matrixHint": "Secara default, tindakan sensitif (merge, deploy, berbagi, bayar) meminta persetujuan. Untuk mengaturnya per alat, buka konektornya.",
-    "matrixHow": "Klik sel untuk mengubahnya:",
+    "matrixHow": "Klik sel untuk mengubah levelnya.",
     "openConnectors": "Buka Konektor",
     "kindLabel": "Tampilkan",
     "kind": {
@@ -14170,8 +14165,6 @@
       "regionPick": "Pilih wilayah",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Di Cloudflare: Access Key ID",
-        "r2Secret": "Di Cloudflare: Secret Access Key",
         "r2Endpoint": "Di Cloudflare: endpoint yang berakhiran r2.cloudflarestorage.com.",
         "s3Key": "Di AWS: Access key",
         "s3Secret": "Di AWS: Secret access key",
@@ -14477,7 +14470,6 @@
       "toolsText": "Apa yang bisa dilakukan agen dengannya, dan apa yang menanyakan kamu.",
       "addressesText": "Dengan siapa agen bisa berbicara lewat kotak surat ini.",
       "bandTitle_other": "{{count}} layanan untuk dihubungkan",
-      "bandText": "{{names}}, dan lainnya.",
       "appMissing": "Belum dibuat",
       "appEvents": "Aplikasi kekurangan event",
       "appLine": "Aplikasi server ini",
@@ -18893,9 +18885,9 @@
     "filters": "Tampilkan",
     "filter": {
       "all": "Semua",
-      "problems": "Ditolak dan gagal",
+      "problems": "Masalah",
       "waiting": "Menunggu",
-      "people": "Perubahan oleh orang"
+      "people": "Oleh orang"
     },
     "agent": "Agen",
     "anyAgent": "Semua agen",
@@ -19535,7 +19527,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Beralih ke ruang kerja tim",
-      "lead": "Untuk bekerja dengan orang lain. Kanal dan orang jadi terlihat.",
+      "lead": "Untuk bekerja dengan orang lain.",
       "channels": "Kanal dan orang di bilah samping",
       "roles": "Mengundang orang, dengan peran untuk apa yang boleh dilakukan tiap orang",
       "admin": "Menyetujui atas nama orang lain dan log audit, kembali di Pengaturan",
@@ -23629,11 +23621,10 @@
   "problemReport": {
     "button": "Kirim laporan",
     "title": "Kirim laporan ke agentes.chat",
-    "lead": "Tim agentes.chat menerima: versi, pengaturan mana yang diisi (tanpa nilainya), apa yang gagal, dan baris terakhir log. Tanpa pesan, halaman, nama, atau kunci.",
+    "lead": "Kami menerima versi, pengaturan mana yang diisi, apa yang gagal, dan baris terakhir log. Tidak pernah pesan, halaman, nama, kunci, atau nilai pengaturan.",
     "noteLabel": "Apa yang terjadi? (opsional)",
     "notePlaceholder": "Apa yang sedang kamu lakukan saat berhenti",
     "emailLabel": "Email untuk balasan (opsional)",
-    "emailHelp": "Hanya jika kamu ingin dijawab.",
     "showAll": "Lihat semua yang dikirim",
     "copy": "Salin laporan",
     "copied": "Tersalin",

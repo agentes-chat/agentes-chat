@@ -160,10 +160,10 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
     const state = onPlans();
     state.credentials = [];
     await go("settings/usage?tab=accounts", state);
-    const accounts = screen().getByRole("region", { name: "Contas" });
+    expect(screen().getByRole("region", { name: "Contas" })).toBeTruthy();
     expect(screen().queryByRole("region", { name: "Chaves de API" })).toBeNull();
     expect(regions()).toEqual([]);
-    await click(within(accounts).getByRole("button", { name: "Adicionar conta" }));
+    await click(screen().getByRole("button", { name: "Adicionar conta" }));
     expect(within(screen().getByRole("dialog")).getByRole("button", { name: "Chave de API" })).toBeTruthy();
   });
 

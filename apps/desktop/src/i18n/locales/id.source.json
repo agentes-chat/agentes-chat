@@ -3164,9 +3164,6 @@
   "report.emailLabel": {
     "value": "Email for a reply (optional)"
   },
-  "report.emailHelp": {
-    "value": "Only if you want an answer."
-  },
   "report.showAll": {
     "value": "See everything that's sent"
   },
@@ -3213,10 +3210,10 @@
     "value": "That email doesn't look right. Fix it or leave it empty."
   },
   "report.coverLead": {
-    "value": "The agentes.chat team gets this app's version, the server's setup steps and the last lines of its log. No names, addresses or keys."
+    "value": "We get this app's version, the server's setup steps and the last log lines. Never names, addresses or keys."
   },
   "report.computerLead": {
-    "value": "The agentes.chat team gets this computer's app version, its state and the last lines of its log. No names, addresses or keys."
+    "value": "We get this computer's app version, its state and the last log lines. Never names, addresses or keys."
   },
   "report.oldApp": {
     "value": "This computer's agentes.chat app is too old to add its details. Update it, then try again."

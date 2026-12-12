@@ -357,7 +357,7 @@
     },
     "previewWhere": "na czacie",
     "sameAs": "Jak",
-    "deleteLeave": "Opuszczają kanały, które widzieli tylko dzięki {{name}}:",
+    "deleteLeave": "Tracą dostęp do kanałów, które mieli tylko dzięki {{name}}:",
     "deleteReading": "Sprawdzam, kto opuszcza kanały…",
     "ownerAdd": "Dodaj właścicieli"
   },
@@ -9135,14 +9135,12 @@
     },
     "passwordLink": {
       "item": "Utwórz link do nowego hasła",
-      "hint": "Gdy ktoś zapomniał hasła",
       "title": "Link do nowego hasła dla: {{name}}",
       "lead": "Działa raz, przez 1 godzinę. Wyślij go tam, gdzie rozmawiacie.",
       "label": "Link",
       "making": "Tworzenie linku…",
       "copy": "Kopiuj link"
     },
-    "everyoneNote": "Wszyscy obejmuje każdą osobę w przestrzeni roboczej.",
     "everyoneNotePersonal": "Bez roli osoba korzysta z agentów. Z rolą {{role}} pomaga ci zarządzać.",
     "noRolesToGive": "Brak ról niższych niż twoja do nadania.",
     "rolesAbove": "Role wyżej niż twoja się nie pokazują.",
@@ -9325,7 +9323,6 @@
       "roleSaved": "{{email}} dołączy jako: {{roles}}."
     },
     "suggest": {
-      "title": "Chcesz kogoś przyprowadzić do {{org}}?",
       "lead_one": "{{names}} zaprasza tu osoby. Zaproponuj kogoś: dostanie propozycję i zatwierdzi ją jednym kliknięciem.",
       "lead_few": "{{names}} zapraszają tu osoby. Zaproponuj kogoś: dostaną propozycję i zatwierdzą ją jednym kliknięciem.",
       "lead_many": "{{names}} zapraszają tu osoby. Zaproponuj kogoś: dostaną propozycję i zatwierdzą ją jednym kliknięciem.",
@@ -9419,8 +9416,7 @@
       "earlierNoName": "Wcześniejszy link, utworzony {{when}}. Działa do {{date}}.",
       "until": "Działa do {{date}}",
       "renew": "Odnów",
-      "renewed": "Link działa do {{date}}. To wciąż ten sam link.",
-      "none": "Brak aktywnego linku."
+      "renewed": "Link działa do {{date}}. To wciąż ten sam link."
     },
     "ownerLine": "Właściciel: {{name}}",
     "noOwner": "Właściciel: administratorzy",
@@ -12892,7 +12888,6 @@
     "tab": "Konta AI",
     "usageTab": "Użycie",
     "accounts": "Konta",
-    "accountsHint": "Każdy plan i klucz API, którym agenci mogą myśleć, bez względu na to, kto go połączył.",
     "apiKey": "Klucz API",
     "of": "należy do: {{name}}",
     "moreSpeed": "Szybkość i okno kontekstu",
@@ -13540,7 +13535,7 @@
       "onNoEngineAsk": "Tutaj można wysyłać audio. Agenci go nie usłyszą, dopóki osoba prowadząca ten serwer nie wybierze, co zamienia głos na tekst.",
       "off": "Nikt tutaj nie może wysyłać audio.",
       "unavailable": "Na tym serwerze nic jeszcze nie zamienia głosu na tekst. Wybierz to poniżej.",
-      "unavailableAsk": "Na tym serwerze nic jeszcze nie zamienia głosu na tekst. Osoba, która go prowadzi, wybiera to na tej samej stronie."
+      "unavailableAsk": "Ten serwer nie zamienia jeszcze głosu na tekst. Osoba, która go prowadzi, może to tutaj ustawić."
     },
     "here": {
       "title": "Twój własny serwer",
@@ -15230,7 +15225,7 @@
   "access": {
     "matrixTitle": "Dostęp agentów",
     "matrixHint": "Domyślnie wrażliwe akcje (merge, deploy, udostępnianie, płatności) proszą o zatwierdzenie. Aby ustawić to narzędzie po narzędziu, otwórz konektor.",
-    "matrixHow": "Kliknij komórkę, żeby ją zmienić:",
+    "matrixHow": "Kliknij komórkę, aby zmienić poziom.",
     "openConnectors": "Otwórz Konektory",
     "kindLabel": "Pokaż",
     "kind": {
@@ -15835,8 +15830,6 @@
       "regionPick": "Wybierz region",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "W Cloudflare: Access Key ID",
-        "r2Secret": "W Cloudflare: Secret Access Key",
         "r2Endpoint": "W Cloudflare: endpoint kończący się na r2.cloudflarestorage.com.",
         "s3Key": "W AWS: Access key",
         "s3Secret": "W AWS: Secret access key",
@@ -16162,7 +16155,6 @@
       "bandTitle_few": "{{count}} usługi do połączenia",
       "bandTitle_many": "{{count}} usług do połączenia",
       "bandTitle_other": "{{count}} usługi do połączenia",
-      "bandText": "{{names}} i inne.",
       "appMissing": "Jeszcze nie utworzona",
       "appEvents": "Aplikacji brakuje zdarzeń",
       "appLine": "Aplikacja tego serwera",
@@ -20783,9 +20775,9 @@
     "filters": "Pokaż",
     "filter": {
       "all": "Wszystko",
-      "problems": "Odrzucone i nieudane",
+      "problems": "Problemy",
       "waiting": "Oczekujące",
-      "people": "Zmiany wprowadzone przez osoby"
+      "people": "Przez osoby"
     },
     "agent": "Agent",
     "anyAgent": "Wszyscy agenci",
@@ -21458,7 +21450,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Przełącz na przestrzeń zespołu",
-      "lead": "Do pracy z innymi. Pojawiają się kanały i osoby.",
+      "lead": "Do pracy z innymi.",
       "channels": "Kanały i osoby na pasku bocznym",
       "roles": "Zapraszanie osób, z rolami określającymi, co każda może robić",
       "admin": "Zatwierdzanie za innych i dziennik audytu, z powrotem w Ustawieniach",
@@ -25810,11 +25802,10 @@
   "problemReport": {
     "button": "Wyślij raport",
     "title": "Wyślij raport do agentes.chat",
-    "lead": "Zespół agentes.chat dostaje: wersje, które ustawienia są ustawione (nigdy ich wartości), co się nie udało i ostatnie wiersze logów. Bez wiadomości, stron, nazw i kluczy.",
+    "lead": "Dostajemy wersje, informację, które ustawienia są ustawione, co się nie udało i ostatnie wiersze logów. Nigdy wiadomości, strony, nazwy, klucze ani wartości ustawień.",
     "noteLabel": "Co się stało? (opcjonalnie)",
     "notePlaceholder": "Co robiłeś, gdy przestało działać",
     "emailLabel": "E-mail do odpowiedzi (opcjonalnie)",
-    "emailHelp": "Tylko jeśli chcesz odpowiedź.",
     "showAll": "Zobacz wszystko, co jest wysyłane",
     "copy": "Kopiuj raport",
     "copied": "Skopiowano",

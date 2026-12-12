@@ -315,7 +315,7 @@
     },
     "previewWhere": "在聊天中",
     "sameAs": "与以下相同",
-    "deleteLeave": "将离开仅通过{{name}}看到的频道：",
+    "deleteLeave": "将失去仅通过{{name}}才能看到的频道：",
     "deleteReading": "正在查看谁会离开频道…",
     "ownerAdd": "添加所有者"
   },
@@ -8253,14 +8253,12 @@
     },
     "passwordLink": {
       "item": "生成新密码链接",
-      "hint": "在对方忘记密码时使用",
       "title": "{{name}} 的新密码链接",
       "lead": "只能用一次，1 小时内有效。通过你们平时聊天的地方发送。",
       "label": "链接",
       "making": "正在生成链接…",
       "copy": "复制链接"
     },
-    "everyoneNote": "“所有人”适用于工作区中的每个人。",
     "everyoneNotePersonal": "没有角色时，对方使用智能体。有了{{role}}，对方会帮你一起管理。",
     "noRolesToGive": "没有比你低的角色可以授予。",
     "rolesAbove": "高于你的角色不会显示。",
@@ -8401,7 +8399,6 @@
       "roleSaved": "{{email}} 将以 {{roles}} 身份加入。"
     },
     "suggest": {
-      "title": "想邀请谁加入 {{org}}？",
       "lead_other": "这里由 {{names}} 负责邀请。推荐一个人：他们会收到推荐，一键即可批准。",
       "leadNoNames": "推荐一个人：负责邀请的人会收到推荐，一键即可批准。",
       "button": "推荐成员",
@@ -8486,8 +8483,7 @@
       "earlierNoName": "之前的链接，生成于{{when}}。有效期至 {{date}}。",
       "until": "有效期至 {{date}}",
       "renew": "续期",
-      "renewed": "链接有效期已延长至 {{date}}。链接本身不变。",
-      "none": "没有有效的链接。"
+      "renewed": "链接有效期已延长至 {{date}}。链接本身不变。"
     },
     "ownerLine": "所有者：{{name}}",
     "noOwner": "所有者：管理员",
@@ -11564,7 +11560,6 @@
     "tab": "AI 账号",
     "usageTab": "用量",
     "accounts": "账号",
-    "accountsHint": "智能体可以用来思考的所有套餐和 API 密钥，无论是谁连接的。",
     "apiKey": "API 密钥",
     "of": "{{name}} 的",
     "moreSpeed": "速度和上下文窗口",
@@ -12166,7 +12161,7 @@
       "onNoEngineAsk": "这里的人可以发送语音。在管理这台服务器的人选择由什么把语音转成文字之前，智能体听不到。",
       "off": "这里没有人可以发送语音。",
       "unavailable": "这台服务器上还没有把语音转成文字的工具。请在下方选择。",
-      "unavailableAsk": "这台服务器上还没有把语音转成文字的工具。管理它的人会在本页选择。"
+      "unavailableAsk": "这台服务器还不能把语音转成文字。管理它的人可以在这里设置。"
     },
     "here": {
       "title": "你自己的服务器",
@@ -13650,7 +13645,7 @@
   "access": {
     "matrixTitle": "智能体权限",
     "matrixHint": "默认情况下，敏感操作（合并、部署、分享、付款）需要审批。如需逐个工具设置，请打开连接器。",
-    "matrixHow": "点击单元格即可更改：",
+    "matrixHow": "点击单元格即可更改级别。",
     "openConnectors": "打开连接器",
     "kindLabel": "显示",
     "kind": {
@@ -14183,8 +14178,6 @@
       "regionPick": "选择区域",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "在 Cloudflare 中的名称：Access Key ID",
-        "r2Secret": "在 Cloudflare 中的名称：Secret Access Key",
         "r2Endpoint": "在 Cloudflare 中：以 r2.cloudflarestorage.com 结尾的端点。",
         "s3Key": "在 AWS 中的名称：Access key",
         "s3Secret": "在 AWS 中的名称：Secret access key",
@@ -14486,7 +14479,6 @@
       "toolsText": "智能体可以用它做什么，以及哪些操作会先问你。",
       "addressesText": "智能体可以通过这个邮箱联系的人。",
       "bandTitle_other": "{{count}} 个可连接的服务",
-      "bandText": "{{names}} 等。",
       "appMissing": "尚未创建",
       "appEvents": "应用缺少事件",
       "appLine": "这个服务器的应用",
@@ -18902,9 +18894,9 @@
     "filters": "显示",
     "filter": {
       "all": "全部",
-      "problems": "已拒绝和失败",
+      "problems": "问题",
       "waiting": "等待中",
-      "people": "成员所做的更改"
+      "people": "成员所做"
     },
     "agent": "智能体",
     "anyAgent": "所有智能体",
@@ -19544,7 +19536,7 @@
   "personalMode": {
     "toTeam": {
       "title": "切换为团队工作区",
-      "lead": "用于和其他人一起工作。频道和成员会显示出来。",
+      "lead": "用于和其他人一起工作。",
       "channels": "侧边栏中的频道和成员",
       "roles": "邀请成员，并用角色决定每个人能做什么",
       "admin": "代他人审批和审计日志，回到设置中",
@@ -23707,11 +23699,10 @@
   "problemReport": {
     "button": "发送报告",
     "title": "向 agentes.chat 发送报告",
-    "lead": "agentes.chat 团队会收到：版本、哪些设置已配置（不含其值）、出错的内容，以及日志的最后几行。不包含消息、页面、名称或密钥。",
+    "lead": "我们会收到版本、哪些设置已配置、出错的内容和日志的最后几行。绝不包括消息、页面、名称、密钥或设置的值。",
     "noteLabel": "发生了什么？（可选）",
     "notePlaceholder": "停止时你正在做什么",
     "emailLabel": "用于回复的邮箱（可选）",
-    "emailHelp": "仅在你需要回复时填写。",
     "showAll": "查看发送的全部内容",
     "copy": "复制报告",
     "copied": "已复制",

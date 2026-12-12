@@ -878,8 +878,9 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     // Kept in the address: a sign-in again comes back to it.
     const { router } = await open(`/org/${ORG_ID}/issues?account=delete`, { state });
     const dialog = screen().getByRole("dialog", { name: "Apagar a sua conta inteira?" });
+    // The title says the whole account: no line under it says it again.
+    expect(dialog.textContent).not.toContain("Isto apaga a sua conta inteira, não só um workspace.");
     for (const line of [
-      "Isto apaga a sua conta inteira, não só um workspace.",
       "Sua conta some de vez em",
       // What each one holds, so one with work in it can't be taken for an empty copy.
       "Acme fecha agora, com 12 agentes e 340 mensagens. Só você está lá, então ele é apagado de vez em",
