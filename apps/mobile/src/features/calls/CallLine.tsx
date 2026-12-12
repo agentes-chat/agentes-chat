@@ -38,12 +38,12 @@ export function CallLine({ session, inline = false }: { session: CallSession; in
   const who = speaker ? identityOf(speaker.identity) : null;
   const agentId = who?.kind === "agent" ? who.id : null;
   const clock = callClock(Date.now() - session.startedAt);
-  const line = who ? t("phoneCall.speaking", { name: dir.nameOf({ type: who.kind, id: who.id }) }) : clock;
+  const line = who ? t("mobile.phoneCall.speaking", { name: dir.nameOf({ type: who.kind, id: who.id }) }) : clock;
   return (
     <Pressable
       onPress={() => router.push(`/call/${session.callId}`)}
       accessibilityRole="button"
-      accessibilityLabel={t("phoneCall.returnToCallIn", { place })}
+      accessibilityLabel={t("mobile.phoneCall.returnToCallIn", { place })}
       android_ripple={rippleOf(colors.ripple)}
       style={({ pressed }) => [styles.row, inline && styles.inline, pressed && !ANDROID && styles.pressed]}
     >
@@ -64,11 +64,11 @@ export function CallLine({ session, inline = false }: { session: CallSession; in
           <IconButton
             small
             icon={session.mic ? "mic" : "micOff"}
-            label={t(session.mic ? "phoneCall.mute" : "phoneCall.unmute")}
+            label={t(session.mic ? "mobile.phoneCall.mute" : "mobile.phoneCall.unmute")}
             disabled={session.micBlocked}
             onPress={() => void setMic(!session.mic)}
           />
-          <IconButton small icon="callEnd" label={t("phoneCall.leave")} onPress={() => void leaveCall("left")} />
+          <IconButton small icon="callEnd" label={t("mobile.phoneCall.leave")} onPress={() => void leaveCall("left")} />
         </>
       )}
     </Pressable>

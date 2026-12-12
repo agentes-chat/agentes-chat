@@ -3691,10 +3691,10 @@ export const featureKeysPtBR = {
     channelDescription: "Alguém ligando para você",
     recap: {
       title: "Resumo da chamada",
-      meta_one: "{{count}} min · {{people}} na chamada",
-      meta_other: "{{count}} min · {{people}} na chamada",
-      minutes_one: "{{count}} min",
-      minutes_other: "{{count}} min",
+      meta_one: "{{count}} minuto · {{people}} na chamada",
+      meta_other: "{{count}} minutos · {{people}} na chamada",
+      minutes_one: "{{count}} minuto",
+      minutes_other: "{{count}} minutos",
       actionItems: "Próximos passos",
       decisions: "Decisões",
       summary: "Resumo",
@@ -3717,7 +3717,7 @@ export const featureKeysPtBR = {
       reacts: "Reage na câmera",
       look: {
         calm: "Calmo",
-        natural: "Natural",
+        natural: "Espontâneo",
         expressive: "Expressivo",
       },
       note: "Como {{name}} soa e se mexe nas chamadas.",

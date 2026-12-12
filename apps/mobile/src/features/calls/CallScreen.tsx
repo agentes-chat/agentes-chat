@@ -108,26 +108,26 @@ function Ring({ call, meId }: { call: CallView; meId: string }) {
           {name || place}
         </Text>
         <Text variant="callout" tone="muted" style={styles.centred}>
-          {call.kind === "dm" ? t("phoneCall.ringing") : t("phoneCall.ringingIn", { place })}
+          {call.kind === "dm" ? t("mobile.phoneCall.ringing") : t("mobile.phoneCall.ringingIn", { place })}
         </Text>
       </View>
       <View style={styles.ringActions}>
         <RoundControl
           icon="callEnd"
-          label={t("phoneCall.decline")}
+          label={t("mobile.phoneCall.decline")}
           danger
           disabled={busy}
           onPress={() => void decline()}
         />
         <RoundControl
           icon="message"
-          label={t("phoneCall.reply")}
+          label={t("mobile.phoneCall.reply")}
           disabled={busy}
           onPress={() => router.push(`/chat/${call.channelId}?end=1`)}
         />
         <RoundControl
           icon="call"
-          label={t("phoneCall.answer")}
+          label={t("mobile.phoneCall.answer")}
           on
           disabled={busy}
           onPress={() => void join(call.id, call.channelId)}
@@ -149,12 +149,12 @@ function Join({ call }: { call: CallView }) {
           {place}
         </Text>
         <Text variant="callout" tone="muted" style={styles.centred}>
-          {t("phoneCall.liveHere", { count })}
+          {t("mobile.phoneCall.liveHere", { count })}
         </Text>
         <Button
           variant="primary"
           wide
-          label={t("phoneCall.joinCall")}
+          label={t("mobile.phoneCall.joinCall")}
           loading={pending}
           onPress={() => void join(call.id, call.channelId)}
         />
@@ -171,18 +171,18 @@ function Ended({ session }: { session: CallSession | null }) {
     <SheetSurface>
       <View style={styles.centre}>
         <Text variant="display2" style={styles.centred}>
-          {t(failed ? "phoneCall.failedTitle" : "phoneCall.endedTitle")}
+          {t(failed ? "mobile.phoneCall.failedTitle" : "mobile.phoneCall.endedTitle")}
         </Text>
         <Text variant="callout" tone="muted" style={styles.centred}>
           {failed
-            ? t("phoneCall.failedText")
+            ? t("mobile.phoneCall.failedText")
             : session?.end === "idle"
-              ? t("phoneCall.endedIdle")
+              ? t("mobile.phoneCall.endedIdle")
               : length
-                ? t("phoneCall.endedLength", { time: length })
-                : t("phoneCall.endedOther")}
+                ? t("mobile.phoneCall.endedLength", { time: length })
+                : t("mobile.phoneCall.endedOther")}
         </Text>
-        <Button variant="secondary" wide label={t("phoneCall.close")} onPress={() => goBack()} />
+        <Button variant="secondary" wide label={t("mobile.phoneCall.close")} onPress={() => goBack()} />
       </View>
     </SheetSurface>
   );
@@ -224,7 +224,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     const options = dir.agents
       .filter((a) => !a.former && !inCall.has(a.id))
       .map((a) => ({ key: a.id, label: a.name, leading: { kind: "agent" as const, agentId: a.id } }));
-    const agentId = await pickOne({ title: t("phoneCall.inviteTitle"), options });
+    const agentId = await pickOne({ title: t("mobile.phoneCall.inviteTitle"), options });
     if (!agentId) return;
     try {
       await calls.addAgent(orgId, session.callId, agentId);
@@ -235,19 +235,19 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const more = async () => {
     markActive();
     const key = await pickOne({
-      title: t("phoneCall.more"),
+      title: t("mobile.phoneCall.more"),
       options: [
-        { key: "invite", label: t("phoneCall.inviteAgent"), leading: { kind: "icon", name: "agent" } },
+        { key: "invite", label: t("mobile.phoneCall.inviteAgent"), leading: { kind: "icon", name: "agent" } },
         ...(hasAgent
           ? [
               {
                 key: "captions",
-                label: t(session.captions ? "phoneCall.captionsOff" : "phoneCall.captionsOn"),
+                label: t(session.captions ? "mobile.phoneCall.captionsOff" : "mobile.phoneCall.captionsOn"),
                 leading: { kind: "icon" as const, name: "captions" as const },
               },
             ]
           : []),
-        { key: "chat", label: t("phoneCall.openChat"), leading: { kind: "icon", name: "message" } },
+        { key: "chat", label: t("mobile.phoneCall.openChat"), leading: { kind: "icon", name: "message" } },
       ],
     });
     if (key === "invite") void invite();
@@ -256,7 +256,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   };
   const camera = async () => {
     const ok = await setCamera(!session.camera);
-    if (ok === false) toast({ title: t("phoneCall.cameraBlocked"), icon: "x" });
+    if (ok === false) toast({ title: t("mobile.phoneCall.cameraBlocked"), icon: "x" });
   };
   const tipName = tipFor ? (dir.anyAgent(tipFor)?.name ?? "") : "";
   const backOn = new Intl.DateTimeFormat(i18n.language, { month: "long", day: "numeric", timeZone: "UTC" }).format(
@@ -267,28 +267,28 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     <SheetSurface>
       <View style={[styles.stage, { paddingBottom: insets.bottom + SPACE[4] }]} onTouchStart={markActive}>
         <View style={styles.head}>
-          <IconButton icon="chev" label={t("phoneCall.minimize")} onPress={() => goBack()} />
+          <IconButton icon="chev" label={t("mobile.phoneCall.minimize")} onPress={() => goBack()} />
           <View style={styles.title}>
             <Text variant="title" numberOfLines={1} style={styles.centred}>
               {place}
             </Text>
             <Text variant="footnote" tone="muted" style={styles.centred}>
               {session.status === "connecting"
-                ? t("phoneCall.connecting")
+                ? t("mobile.phoneCall.connecting")
                 : session.status === "reconnecting"
-                  ? t("phoneCall.reconnecting")
+                  ? t("mobile.phoneCall.reconnecting")
                   : callClock(Date.now() - session.startedAt)}
             </Text>
           </View>
-          <IconButton icon="message" label={t("phoneCall.openChat")} onPress={openChat} />
+          <IconButton icon="message" label={t("mobile.phoneCall.openChat")} onPress={openChat} />
         </View>
         {session.micBlocked ? (
           <Notice
             tone="danger"
             icon="micOff"
-            action={{ label: t("phoneCall.openSettings"), onPress: () => void Linking.openSettings() }}
+            action={{ label: t("mobile.phoneCall.openSettings"), onPress: () => void Linking.openSettings() }}
           >
-            {t("phoneCall.micBlocked")}
+            {t("mobile.phoneCall.micBlocked")}
           </Notice>
         ) : null}
         <ScrollView
@@ -330,48 +330,48 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
         ) : null}
         {tipFor ? (
           <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
-            <Text variant="title">{t("phoneCall.capTitle", { name: tipName })}</Text>
+            <Text variant="title">{t("mobile.phoneCall.capTitle", { name: tipName })}</Text>
             <Text variant="subhead" tone="muted">
-              {t("phoneCall.capTip", { name: tipName, date: backOn })}
+              {t("mobile.phoneCall.capTip", { name: tipName, date: backOn })}
             </Text>
             <View style={styles.cardActions}>
-              <Button variant="secondary" label={t("phoneCall.close")} onPress={() => setTipFor(null)} />
-              <Button variant="primary" label={t("phoneCall.openChat")} onPress={openChat} />
+              <Button variant="secondary" label={t("mobile.phoneCall.close")} onPress={() => setTipFor(null)} />
+              <Button variant="primary" label={t("mobile.phoneCall.openChat")} onPress={openChat} />
             </View>
           </View>
         ) : session.idle === "prompt" ? (
           <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
-            <Text variant="title">{t("phoneCall.stillHereTitle")}</Text>
+            <Text variant="title">{t("mobile.phoneCall.stillHereTitle")}</Text>
             <Text variant="subhead" tone="muted">
-              {t("phoneCall.stillHereText")}
+              {t("mobile.phoneCall.stillHereText")}
             </Text>
-            <Button variant="primary" wide label={t("phoneCall.stay")} onPress={markActive} />
+            <Button variant="primary" wide label={t("mobile.phoneCall.stay")} onPress={markActive} />
           </View>
         ) : null}
         <View style={styles.controls}>
           <RoundControl
             icon={session.mic ? "mic" : "micOff"}
-            label={t(session.mic ? "phoneCall.mute" : "phoneCall.unmute")}
+            label={t(session.mic ? "mobile.phoneCall.mute" : "mobile.phoneCall.unmute")}
             on={!session.mic}
             disabled={session.micBlocked}
             onPress={() => void setMic(!session.mic)}
           />
           <RoundControl
             icon={session.camera ? "video" : "videoOff"}
-            label={t(session.camera ? "phoneCall.cameraOff" : "phoneCall.cameraOn")}
+            label={t(session.camera ? "mobile.phoneCall.cameraOff" : "mobile.phoneCall.cameraOn")}
             on={session.camera}
             onPress={() => void camera()}
           />
           <RoundControl
             icon="sound"
-            label={t("phoneCall.speaker")}
+            label={t("mobile.phoneCall.speaker")}
             on={session.speaker}
             onPress={() => void setSpeaker(!session.speaker)}
           />
-          <RoundControl icon="more" label={t("phoneCall.more")} onPress={() => void more()} />
+          <RoundControl icon="more" label={t("mobile.phoneCall.more")} onPress={() => void more()} />
           <RoundControl
             icon="callEnd"
-            label={t("phoneCall.leave")}
+            label={t("mobile.phoneCall.leave")}
             danger
             onPress={() => {
               void leaveCall("left");

@@ -26,7 +26,7 @@ export function ownerName(
   card: CallRecapCard,
   item: CallRecapCard["actionItems"][number],
 ) {
-  if (!item.owner) return t("phoneCall.recap.noOwner");
+  if (!item.owner) return t("mobile.phoneCall.recap.noOwner");
   const named = card.participants.find((p) => p.kind === item.owner?.kind && p.id === item.owner.id)?.name;
   return named || nameOf({ type: item.owner.kind, id: item.owner.id });
 }
@@ -53,16 +53,16 @@ export function RecapCard({ message }: { message: Message }) {
     <View style={[styles.card, { backgroundColor: colors.raised, borderColor: colors.line }]}>
       <View style={styles.head}>
         <Text variant="cardTitle" numberOfLines={2}>
-          {card.title || t("phoneCall.recap.title")}
+          {card.title || t("mobile.phoneCall.recap.title")}
         </Text>
         <Text variant="footnote" tone="muted">
-          {t("phoneCall.recap.meta", { count: callMinutes(card.durationMs), people: card.participants.length })}
+          {t("mobile.phoneCall.recap.meta", { count: callMinutes(card.durationMs), people: card.participants.length })}
         </Text>
       </View>
       {items.length > 0 ? (
         <View style={styles.items}>
           <Text variant="label" tone="muted">
-            {t("phoneCall.recap.actionItems")}
+            {t("mobile.phoneCall.recap.actionItems")}
           </Text>
           {items.map((item) => (
             <View key={item.id} style={styles.item}>
@@ -71,14 +71,16 @@ export function RecapCard({ message }: { message: Message }) {
                 {item.text}
                 <Text variant="subhead" tone="muted">
                   {` · ${ownerName(t, dir.nameOf, card, item)}`}
-                  {item.taskNumber !== null ? ` · ${t("phoneCall.recap.task", { number: item.taskNumber })}` : ""}
+                  {item.taskNumber !== null
+                    ? ` · ${t("mobile.phoneCall.recap.task", { number: item.taskNumber })}`
+                    : ""}
                 </Text>
               </Text>
             </View>
           ))}
           {rest > 0 ? (
             <Text variant="footnote" tone="muted">
-              {t("phoneCall.recap.more", { count: rest })}
+              {t("mobile.phoneCall.recap.more", { count: rest })}
             </Text>
           ) : null}
         </View>
@@ -87,7 +89,7 @@ export function RecapCard({ message }: { message: Message }) {
         <Button
           variant="primary"
           wide
-          label={t("phoneCall.recap.makeTasks")}
+          label={t("mobile.phoneCall.recap.makeTasks")}
           loading={make.isPending}
           onPress={() =>
             make.mutate(undefined, {
@@ -99,7 +101,7 @@ export function RecapCard({ message }: { message: Message }) {
       <Button
         variant={mayMakeTasks(card) ? "text" : "secondary"}
         wide
-        label={t("phoneCall.recap.open")}
+        label={t("mobile.phoneCall.recap.open")}
         onPress={open}
       />
     </View>

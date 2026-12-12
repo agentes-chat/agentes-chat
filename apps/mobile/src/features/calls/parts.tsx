@@ -60,8 +60,8 @@ function CallVideo({ identity, mirror }: { identity: string; mirror: boolean }) 
 /** What a tile says under the name: an agent's state, someone ringing or still joining. */
 export function chipText(t: TFunction, tile: Tile, name: string): string | null {
   if (!tile.chip) return null;
-  if (tile.chip === "joining") return t("phoneCall.chip.joining", { name });
-  return t(`phoneCall.chip.${tile.chip}`);
+  if (tile.chip === "joining") return t("mobile.phoneCall.chip.joining", { name });
+  return t(`mobile.phoneCall.chip.${tile.chip}`);
 }
 
 /**
@@ -91,7 +91,7 @@ export function CallTile({
   const dir = useDirectory();
   const agent = tile.kind === "agent" ? dir.anyAgent(tile.id) : undefined;
   const name = tile.me
-    ? t("phoneCall.you")
+    ? t("mobile.phoneCall.you")
     : (tile.kind === "agent" ? agent?.name : dir.memberById.get(tile.id)?.name) || t("channel.unknownPerson");
   const chip = chipText(t, tile, name);
   const ring = tile.speaking ? (agent ? agentLook(agent).color : colors.ink) : colors.line;
@@ -138,7 +138,7 @@ export function CallTile({
         <PressScale
           onPress={() => onCapped(tile.id)}
           accessibilityRole="button"
-          accessibilityLabel={t("phoneCall.capMark", { name })}
+          accessibilityLabel={t("mobile.phoneCall.capMark", { name })}
           style={[styles.mark, { backgroundColor: colors.bg }]}
           contentStyle={styles.center}
           hitSlop={SPACE[3]}

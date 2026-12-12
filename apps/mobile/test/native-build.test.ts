@@ -158,6 +158,15 @@ describe("the native build's config", () => {
     for (const file of font[1].fonts) expect(existsSync(join(ROOT, file))).toBe(true);
   });
 
+  test("calls: the call library's plugin, and Android's call service module", () => {
+    const pkg = require("../package.json") as { dependencies: Record<string, string> };
+    const plugin = pluginNames.find((name) => name.endsWith("/react-native-expo-plugin"));
+    expect(plugin).toBeDefined();
+    expect(pkg.dependencies[plugin ?? ""]).toBeDefined();
+    const module = require("../modules/call-service/expo-module.config.json") as { platforms: string[] };
+    expect(module.platforms).toEqual(["android"]);
+  });
+
   test("Reanimated's static flags: Android's synchronous props on, iOS's off", () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
     const staticFlags = pkg.reanimated.staticFeatureFlags as Record<string, boolean>;

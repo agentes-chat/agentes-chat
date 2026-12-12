@@ -39,7 +39,7 @@ export interface CallStart {
 
 export interface VoiceOption {
   id: string;
-  /** One of the public voice words (`phoneCall.voiceWords.*`). */
+  /** One of the public voice words (`mobile.phoneCall.voiceWords.*`). */
   word: string;
 }
 

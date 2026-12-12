@@ -26,7 +26,7 @@ const voiceOf = (agent: Agent) => {
 
 /** A voice's word in the person's language, numbered when two share one ("Warm 2"). */
 function voiceName(t: TFunction, label: { word: string; nth: number | null }) {
-  const word = isVoiceWord(label.word) ? t(`phoneCall.voiceWords.${label.word}`) : label.word;
+  const word = isVoiceWord(label.word) ? t(`mobile.phoneCall.voiceWords.${label.word}`) : label.word;
   return label.nth ? `${word} ${label.nth}` : word;
 }
 
@@ -47,30 +47,30 @@ export function VoiceSection({ agent }: { agent: Agent }) {
   const label = voiceLabels(voices.data ?? []).find((v) => v.id === (set.variables?.voiceId ?? now.voiceId));
   const pickLook = () =>
     void pickOne({
-      title: t("phoneCall.voice.reacts"),
+      title: t("mobile.phoneCall.voice.reacts"),
       value: look,
-      options: LOOKS.map((key) => ({ key, label: t(`phoneCall.voice.look.${key}`) })),
+      options: LOOKS.map((key) => ({ key, label: t(`mobile.phoneCall.voice.look.${key}`) })),
     }).then((key) => {
       if (key && key !== look) set.mutate({ callLook: key as CallLook }, { onError: failed });
     });
   return (
     <>
-      <GroupedHeader>{t("phoneCall.voice.title")}</GroupedHeader>
+      <GroupedHeader>{t("mobile.phoneCall.voice.title")}</GroupedHeader>
       <GroupedList>
         <GroupedRow
           icon="sound"
-          label={t("phoneCall.voice.voice")}
-          value={label ? voiceName(t, label) : t("phoneCall.voice.notYet")}
+          label={t("mobile.phoneCall.voice.voice")}
+          value={label ? voiceName(t, label) : t("mobile.phoneCall.voice.notYet")}
           {...(editable ? { chevron: true, onPress: () => router.push(`/agent-voice/${agent.id}`) } : {})}
         />
         <GroupedRow
           icon="video"
-          label={t("phoneCall.voice.reacts")}
-          value={t(`phoneCall.voice.look.${look}`)}
+          label={t("mobile.phoneCall.voice.reacts")}
+          value={t(`mobile.phoneCall.voice.look.${look}`)}
           {...(editable ? { menu: true, onPress: pickLook } : {})}
         />
       </GroupedList>
-      <GroupedFooter>{t("phoneCall.voice.note", { name: agent.name })}</GroupedFooter>
+      <GroupedFooter>{t("mobile.phoneCall.voice.note", { name: agent.name })}</GroupedFooter>
     </>
   );
 }
@@ -95,11 +95,11 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
     },
     [],
   );
-  const title = t("phoneCall.voice.pickTitle", { name: agent?.name ?? "" });
+  const title = t("mobile.phoneCall.voice.pickTitle", { name: agent?.name ?? "" });
   const chosen = set.isPending ? (set.variables?.voiceId ?? null) : agent ? voiceOf(agent).voiceId : null;
   const play = (v: VoiceOption) => {
     if (inCall()) {
-      toast({ title: t("phoneCall.voiceNoteWaits"), icon: "x" });
+      toast({ title: t("mobile.phoneCall.voiceNoteWaits"), icon: "x" });
       return;
     }
     player.current?.remove();
@@ -124,7 +124,7 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
       {voices.isPending ? (
         <SkeletonList rows={8} />
       ) : !voices.data?.length ? (
-        <EmptyState icon="sound" title={t("phoneCall.voice.none")} />
+        <EmptyState icon="sound" title={t("mobile.phoneCall.voice.none")} />
       ) : (
         <GroupedList>
           {voiceLabels(voices.data).map((label) => {
@@ -139,8 +139,8 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
                   if (chosen !== v.id) set.mutate({ voiceId: v.id }, { onError: failed });
                 }}
                 action={{
-                  label: t(playing === v.id ? "phoneCall.voice.stop" : "phoneCall.voice.play"),
-                  said: t("phoneCall.voice.playSaid", { voice: name }),
+                  label: t(playing === v.id ? "mobile.phoneCall.voice.stop" : "mobile.phoneCall.voice.play"),
+                  said: t("mobile.phoneCall.voice.playSaid", { voice: name }),
                   onPress: () => play(v),
                 }}
               />

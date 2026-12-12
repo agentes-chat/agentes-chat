@@ -26,8 +26,8 @@ export function RecapScreen({ callId }: { callId: string }) {
   if (!card)
     return (
       <>
-        <PushedHeader title={t("phoneCall.recap.title")} />
-        <EmptyState icon="call" title={t("phoneCall.recap.missing")} />
+        <PushedHeader title={t("mobile.phoneCall.recap.title")} />
+        <EmptyState icon="call" title={t("mobile.phoneCall.recap.missing")} />
       </>
     );
   const when = card.startedAt
@@ -37,10 +37,12 @@ export function RecapScreen({ callId }: { callId: string }) {
     : "";
   return (
     <>
-      <PushedHeader title={card.title || t("phoneCall.recap.title")} />
+      <PushedHeader title={card.title || t("mobile.phoneCall.recap.title")} />
       <ScrollView contentContainerStyle={styles.page}>
         <Text variant="footnote" tone="muted">
-          {[when, t("phoneCall.recap.minutes", { count: callMinutes(card.durationMs) })].filter(Boolean).join(" · ")}
+          {[when, t("mobile.phoneCall.recap.minutes", { count: callMinutes(card.durationMs) })]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
         <View style={styles.faces}>
           {card.participants.map((p) => (
@@ -49,8 +51,8 @@ export function RecapScreen({ callId }: { callId: string }) {
         </View>
         <Segmented
           items={[
-            { key: "recap", label: t("phoneCall.recap.tabRecap") },
-            { key: "transcript", label: t("phoneCall.recap.tabTranscript") },
+            { key: "recap", label: t("mobile.phoneCall.recap.tabRecap") },
+            { key: "transcript", label: t("mobile.phoneCall.recap.tabTranscript") },
           ]}
           value={tab}
           onChange={(key) => setTab(key as Tab)}
@@ -60,7 +62,7 @@ export function RecapScreen({ callId }: { callId: string }) {
           <>
             {card.actionItems.length > 0 ? (
               <View style={styles.block}>
-                <GroupedHeader>{t("phoneCall.recap.actionItems")}</GroupedHeader>
+                <GroupedHeader>{t("mobile.phoneCall.recap.actionItems")}</GroupedHeader>
                 {card.actionItems.map((item) => (
                   <View key={item.id} style={styles.item}>
                     {item.owner ? (
@@ -71,8 +73,10 @@ export function RecapScreen({ callId }: { callId: string }) {
                       <Text variant="footnote" tone="muted">
                         {[
                           ownerName(t, dir.nameOf, card, item),
-                          item.due ? t("phoneCall.recap.due", { date: item.due }) : null,
-                          item.taskNumber !== null ? t("phoneCall.recap.task", { number: item.taskNumber }) : null,
+                          item.due ? t("mobile.phoneCall.recap.due", { date: item.due }) : null,
+                          item.taskNumber !== null
+                            ? t("mobile.phoneCall.recap.task", { number: item.taskNumber })
+                            : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -84,7 +88,7 @@ export function RecapScreen({ callId }: { callId: string }) {
             ) : null}
             {card.decisions.length > 0 ? (
               <View style={styles.block}>
-                <GroupedHeader>{t("phoneCall.recap.decisions")}</GroupedHeader>
+                <GroupedHeader>{t("mobile.phoneCall.recap.decisions")}</GroupedHeader>
                 {card.decisions.map((d) => (
                   <Text key={d} variant="body">
                     {d}
@@ -94,7 +98,7 @@ export function RecapScreen({ callId }: { callId: string }) {
             ) : null}
             {card.sections.length > 0 ? (
               <View style={styles.block}>
-                <GroupedHeader>{t("phoneCall.recap.summary")}</GroupedHeader>
+                <GroupedHeader>{t("mobile.phoneCall.recap.summary")}</GroupedHeader>
                 {card.sections.map((s) => (
                   <View key={`${s.title}:${s.atMs}`} style={styles.section}>
                     <Text variant="title">
@@ -112,7 +116,7 @@ export function RecapScreen({ callId }: { callId: string }) {
         ) : transcript.isError ? (
           <LoadFailed onRetry={() => void transcript.refetch()} />
         ) : (transcript.data?.items.length ?? 0) === 0 ? (
-          <EmptyState icon="captions" title={t("phoneCall.recap.noTranscript")} size="inline" />
+          <EmptyState icon="captions" title={t("mobile.phoneCall.recap.noTranscript")} size="inline" />
         ) : (
           transcriptParagraphs(transcript.data?.items ?? []).map((p) => {
             const who = identityOf(p.speaker);

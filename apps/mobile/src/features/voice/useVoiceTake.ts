@@ -119,7 +119,7 @@ export function useSayVoiceRefusal() {
   return useCallback(
     (reason: VoiceRefusal) => {
       // A call holds the microphone and the speaker (`inCall`): voice messages wait for it to end.
-      if (reason === "call") toast({ title: t("phoneCall.voiceNoteWaits"), icon: "x" });
+      if (reason === "call") toast({ title: t("mobile.phoneCall.voiceNoteWaits"), icon: "x" });
       if (reason === "plan")
         toast({
           title: t("voice.plan"),

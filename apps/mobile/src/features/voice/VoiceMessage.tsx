@@ -221,7 +221,7 @@ export function VoiceClip({
     }
     // A call holds the speaker: the message plays once it ends.
     if (inCall()) {
-      toast({ title: t("phoneCall.voiceNoteWaits"), icon: "x" });
+      toast({ title: t("mobile.phoneCall.voiceNoteWaits"), icon: "x" });
       return;
     }
     setBroken(false);

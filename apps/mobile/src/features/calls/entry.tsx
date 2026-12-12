@@ -106,7 +106,7 @@ export function useCallEntry(o: {
   const live = liveCallIn(useLiveCalls(shown).data, o.channelId);
   if (!shown) return null;
   return {
-    label: t(live ? "phoneCall.joinCall" : "phoneCall.call"),
+    label: t(live ? "mobile.phoneCall.joinCall" : "mobile.phoneCall.call"),
     icon: "call",
     sf: "phone",
     section: "work",
@@ -132,12 +132,12 @@ export function useCallStrip(channelId: string, enabled: boolean) {
     return (
       <View style={[styles.strip, { backgroundColor: colors.raised, borderColor: colors.line }]}>
         <Text variant="subhead" numberOfLines={2} style={styles.stripWords}>
-          {t("phoneCall.liveHere", { count })}
+          {t("mobile.phoneCall.liveHere", { count })}
         </Text>
         <Button
           variant="primary"
           size="sm"
-          label={t(mine ? "phoneCall.returnToCall" : "phoneCall.joinCall")}
+          label={t(mine ? "mobile.phoneCall.returnToCall" : "mobile.phoneCall.joinCall")}
           loading={pending}
           onPress={() => void start(channelId)}
         />

@@ -8484,5 +8484,296 @@
   },
   "arrival.tour.now": {
     "value": "now"
+  },
+  "phoneCall.call": {
+    "value": "Call"
+  },
+  "phoneCall.joinCall": {
+    "value": "Join the call"
+  },
+  "phoneCall.returnToCall": {
+    "value": "Back to the call"
+  },
+  "phoneCall.returnToCallIn": {
+    "value": "Back to the call in {{place}}"
+  },
+  "phoneCall.liveHere": {
+    "value": {
+      "one": "A call is on here with {{count}} person",
+      "other": "A call is on here with {{count}} people"
+    }
+  },
+  "phoneCall.minimize": {
+    "value": "Minimize the call"
+  },
+  "phoneCall.openChat": {
+    "value": "Open the chat"
+  },
+  "phoneCall.mute": {
+    "value": "Mute"
+  },
+  "phoneCall.unmute": {
+    "value": "Unmute"
+  },
+  "phoneCall.cameraOn": {
+    "value": "Camera"
+  },
+  "phoneCall.cameraOff": {
+    "value": "Stop camera"
+  },
+  "phoneCall.speaker": {
+    "value": "Speaker"
+  },
+  "phoneCall.more": {
+    "value": "More"
+  },
+  "phoneCall.leave": {
+    "value": "Leave"
+  },
+  "phoneCall.captionsOn": {
+    "value": "Show captions"
+  },
+  "phoneCall.captionsOff": {
+    "value": "Hide captions"
+  },
+  "phoneCall.inviteAgent": {
+    "value": "Invite an agent"
+  },
+  "phoneCall.inviteTitle": {
+    "value": "Invite an agent to the call"
+  },
+  "phoneCall.you": {
+    "value": "You"
+  },
+  "phoneCall.speaking": {
+    "value": "{{name}} is speaking"
+  },
+  "phoneCall.chip.listening": {
+    "value": "Listening"
+  },
+  "phoneCall.chip.thinking": {
+    "value": "Thinking"
+  },
+  "phoneCall.chip.speaking": {
+    "value": "Speaking"
+  },
+  "phoneCall.chip.ringing": {
+    "value": "Ringing"
+  },
+  "phoneCall.chip.joining": {
+    "value": "{{name}} will join in a moment"
+  },
+  "phoneCall.connecting": {
+    "value": "Connecting"
+  },
+  "phoneCall.reconnecting": {
+    "value": "Reconnecting"
+  },
+  "phoneCall.micBlocked": {
+    "value": "Your microphone is blocked, so nobody hears you. Allow it in Settings."
+  },
+  "phoneCall.openSettings": {
+    "value": "Open Settings"
+  },
+  "phoneCall.cameraBlocked": {
+    "value": "Your camera is blocked. Allow it in Settings to turn it on."
+  },
+  "phoneCall.stillHereTitle": {
+    "value": "Still here?"
+  },
+  "phoneCall.stillHereText": {
+    "value": "The call ends in a minute if nothing happens."
+  },
+  "phoneCall.stay": {
+    "value": "Stay"
+  },
+  "phoneCall.capMark": {
+    "value": "{{name}}'s voice is off for this month"
+  },
+  "phoneCall.capTitle": {
+    "value": "{{name}} is listening"
+  },
+  "phoneCall.capTip": {
+    "value": "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}."
+  },
+  "phoneCall.ringing": {
+    "value": "Calling you"
+  },
+  "phoneCall.ringingIn": {
+    "value": "A call in {{place}}"
+  },
+  "phoneCall.decline": {
+    "value": "Decline"
+  },
+  "phoneCall.reply": {
+    "value": "Message"
+  },
+  "phoneCall.answer": {
+    "value": "Answer"
+  },
+  "phoneCall.endedTitle": {
+    "value": "Call ended"
+  },
+  "phoneCall.endedIdle": {
+    "value": "The call ended after a quiet while."
+  },
+  "phoneCall.endedLength": {
+    "value": "It lasted {{time}}."
+  },
+  "phoneCall.endedOther": {
+    "value": "Everyone left the call."
+  },
+  "phoneCall.failedTitle": {
+    "value": "The call didn't connect"
+  },
+  "phoneCall.failedText": {
+    "value": "Check your connection, then call again."
+  },
+  "phoneCall.close": {
+    "value": "Close"
+  },
+  "phoneCall.ongoing": {
+    "value": "In a call"
+  },
+  "phoneCall.voiceNoteWaits": {
+    "value": "Voice messages wait until the call ends"
+  },
+  "phoneCall.channel": {
+    "value": "Calls"
+  },
+  "phoneCall.channelDescription": {
+    "value": "Someone calling you"
+  },
+  "phoneCall.recap.title": {
+    "value": "Call recap"
+  },
+  "phoneCall.recap.meta": {
+    "value": {
+      "one": "{{count}} minute · {{people}} in the call",
+      "other": "{{count}} minutes · {{people}} in the call"
+    }
+  },
+  "phoneCall.recap.minutes": {
+    "value": {
+      "one": "{{count}} minute",
+      "other": "{{count}} minutes"
+    }
+  },
+  "phoneCall.recap.actionItems": {
+    "value": "Action items"
+  },
+  "phoneCall.recap.decisions": {
+    "value": "Decisions"
+  },
+  "phoneCall.recap.summary": {
+    "value": "Summary"
+  },
+  "phoneCall.recap.noOwner": {
+    "value": "No owner"
+  },
+  "phoneCall.recap.due": {
+    "value": "Due {{date}}"
+  },
+  "phoneCall.recap.task": {
+    "value": "Task #{{number}}"
+  },
+  "phoneCall.recap.more": {
+    "value": {
+      "one": "{{count}} more in the recap",
+      "other": "{{count}} more in the recap"
+    }
+  },
+  "phoneCall.recap.makeTasks": {
+    "value": "Make tasks"
+  },
+  "phoneCall.recap.open": {
+    "value": "Open the recap"
+  },
+  "phoneCall.recap.tabRecap": {
+    "value": "Recap"
+  },
+  "phoneCall.recap.tabTranscript": {
+    "value": "Transcript"
+  },
+  "phoneCall.recap.noTranscript": {
+    "value": "This call has no transcript"
+  },
+  "phoneCall.recap.missing": {
+    "value": "Open the recap from its message in the chat"
+  },
+  "phoneCall.voice.title": {
+    "value": "Voice and calls"
+  },
+  "phoneCall.voice.voice": {
+    "value": "Voice"
+  },
+  "phoneCall.voice.notYet": {
+    "value": "Chosen at its first call"
+  },
+  "phoneCall.voice.reacts": {
+    "value": "Reacts on camera"
+  },
+  "phoneCall.voice.look.calm": {
+    "value": "Calm"
+  },
+  "phoneCall.voice.look.natural": {
+    "value": "Natural"
+  },
+  "phoneCall.voice.look.expressive": {
+    "value": "Expressive"
+  },
+  "phoneCall.voice.note": {
+    "value": "How {{name}} sounds and moves in calls."
+  },
+  "phoneCall.voice.pickTitle": {
+    "value": "Voice of {{name}}"
+  },
+  "phoneCall.voice.play": {
+    "value": "Play"
+  },
+  "phoneCall.voice.stop": {
+    "value": "Stop"
+  },
+  "phoneCall.voice.playSaid": {
+    "value": "Play a sample of {{voice}}"
+  },
+  "phoneCall.voice.none": {
+    "value": "No voices to choose from yet"
+  },
+  "phoneCall.voiceWords.clear": {
+    "value": "Clear"
+  },
+  "phoneCall.voiceWords.warm": {
+    "value": "Warm"
+  },
+  "phoneCall.voiceWords.bright": {
+    "value": "Bright"
+  },
+  "phoneCall.voiceWords.soft": {
+    "value": "Soft"
+  },
+  "phoneCall.voiceWords.steady": {
+    "value": "Steady"
+  },
+  "phoneCall.voiceWords.calm": {
+    "value": "Calm"
+  },
+  "phoneCall.voiceWords.crisp": {
+    "value": "Crisp"
+  },
+  "phoneCall.voiceWords.deep": {
+    "value": "Deep"
+  },
+  "phoneCall.voiceWords.light": {
+    "value": "Light"
+  },
+  "phoneCall.voiceWords.lively": {
+    "value": "Lively"
+  },
+  "phoneCall.voiceWords.gentle": {
+    "value": "Gentle"
+  },
+  "phoneCall.voiceWords.bold": {
+    "value": "Bold"
   }
 }

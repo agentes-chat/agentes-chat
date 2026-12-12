@@ -124,7 +124,7 @@ async function endNotice(reason: CallEnd) {
   // Ended by the quiet while the app is away: the person learns it from a notification, not from a silent phone.
   if (reason !== "idle" || AppState.currentState === "active") return;
   await Notifications.scheduleNotificationAsync({
-    content: { title: i18n.t("phoneCall.endedTitle"), body: i18n.t("phoneCall.endedIdle") },
+    content: { title: i18n.t("mobile.phoneCall.endedTitle"), body: i18n.t("mobile.phoneCall.endedIdle") },
     trigger: null,
   }).catch(() => undefined);
 }
@@ -193,7 +193,7 @@ export async function joinCall(input: {
       },
     });
     if (!mic.granted) await room.setMic(false);
-    startCallService(i18n.t("phoneCall.ongoing"), mic.granted, false);
+    startCallService(i18n.t("mobile.phoneCall.ongoing"), mic.granted, false);
     idleTimer = setInterval(tick, 5_000);
   } catch {
     await leaveCall("failed");
@@ -240,7 +240,7 @@ export async function setCamera(on: boolean) {
   markActive();
   await room.setCamera(on).catch(() => set({ camera: !on }));
   // The ongoing notification's types follow what the call uses: Android lets a camera run in the background only so.
-  startCallService(i18n.t("phoneCall.ongoing"), !current.micBlocked, current.camera);
+  startCallService(i18n.t("mobile.phoneCall.ongoing"), !current.micBlocked, current.camera);
   return true;
 }
 
