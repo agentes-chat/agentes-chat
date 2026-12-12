@@ -24,6 +24,7 @@ import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
+import { callTranscriptTool } from "../calls/tools";
 import { isChannelMember, onlyReaderOf, peopleAllIn, personReach } from "../channels";
 import { cliStepOf, cliWorkLine, cliWorkSql } from "../cli-work";
 import { sessionChannelsReadByAll } from "../code-session-readers";
@@ -208,6 +209,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
   };
 
   const tools: ToolDefinition[] = [
+    callTranscriptTool(recallScope),
     {
       name: "search_context",
       description:

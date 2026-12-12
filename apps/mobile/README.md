@@ -24,7 +24,7 @@ first build of each new version goes through Apple's beta review before the publ
 Run **Android build** (Actions → Run workflow) with `preview` (an arm64 APK to install directly, kept as the run's
 artifact) or `production` (an app bundle for arm64 and 32-bit ARM phones; with `PLAY_SERVICE_ACCOUNT_JSON` set it also
 goes to the Play Store's internal track as a draft). It runs `expo prebuild --platform android --clean` and Gradle on
-GitHub's standard runner, with extra swap and two Gradle workers so it fits in 16 GB;
+GitHub's standard runner (or `CI_RUNNER_XLARGE`), with extra swap and two Gradle workers so it fits in 16 GB;
 `plugins/with-android-release-signing.js` signs the release with the upload key from the environment. Nothing goes
 through EAS.
 
@@ -120,21 +120,9 @@ With **ios_record**, the artifact also includes clips of the first two openings 
 Each clip runs separately after timing. Use the `clip-*.mp4` files to check the movement and placement visually.
 Exclude the `clip-*.log` files from comparisons because recording adds work on the simulator.
 
-## Get a build on a phone with EAS
-
-1. Sign in to EAS (`bunx eas login`). The EAS project's ID is in `app.config.ts` (`EAS_PROJECT_ID` overrides it).
-2. From `apps/mobile`, run `bun run build:preview` (profile `preview`, both platforms).
-3. Open the build on expo.dev from the phone:
-   - Android: the `preview` profile makes an APK; install it from the link.
-   - iOS: `preview` is an internal (ad hoc) build. Register the iPhone once on expo.dev
-     (Devices → Register, a link to open on the phone), then build again. iOS builds need an Apple
-     Developer account connected to EAS (credentials are managed by EAS on the first build).
-4. `development` builds include the dev client; `production` builds go to the stores (`eas submit`).
-
 ## Environment
 
-Set in the build's environment: the Android workflow, or per profile in `eas.json` (`build.<profile>.env`) /
-on expo.dev (EAS environment variables) for EAS:
+Set in the build's environment (the Android and iOS workflows):
 
 | Variable | What | Default |
 | --- | --- | --- |

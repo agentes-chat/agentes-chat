@@ -21,6 +21,7 @@ import {
   noPlatformCredentials,
   type S3Fetch,
   TURNSTILE_SCRIPT_URL,
+  type VoiceService,
   type WebPushSender,
 } from "@agenteschat/adapters";
 import { productAnalyticsOf, testConfig } from "@agenteschat/config";
@@ -141,6 +142,8 @@ export async function createTestServer(
     overloaded?: () => string | null;
     /** Product analytics' collector (`ANALYTICS_API_URL` in `env`): a fake fetch; absent = every call fails. */
     analyticsFetch?: typeof fetch;
+    /** The voice service for calls (ADR 0298), as `createFakeVoiceService`; absent = no calls. */
+    voice?: VoiceService;
   } = {},
 ) {
   const { db, close } = await createTestDatabase();
@@ -184,6 +187,7 @@ export async function createTestServer(
     databases: options.databases ?? null,
     humanCheck: options.humanCheck ?? null,
     gifs,
+    voice: options.voice ?? null,
     productAnalytics: createProductAnalyticsSender(
       productAnalyticsOf(config),
       options.analyticsFetch ??
@@ -255,6 +259,7 @@ export async function createTestServer(
       speech: engine.speech,
       speechLocal: engine.speechLocal,
       voice: engine.voice,
+      calls: engine.calls,
       live: engine.live,
       liveDeps: engine.liveDeps,
     },
