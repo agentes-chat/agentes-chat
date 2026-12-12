@@ -40,21 +40,6 @@ export const COMPUTER_KEYS: readonly string[] = [
   "control_browsers",
   "control_computers",
 ];
-const computerKeysOf = (role: Pick<OrgRole, "kind">) =>
-  isEveryone(role)
-    ? ({ browser: "own_browsers", full: "own_computers" } as const)
-    : ({ browser: "control_browsers", full: "control_computers" } as const);
-
-/** The level a set of keys gives on `role`'s reach. */
-const levelIn = (keys: Set<string>, role: Pick<OrgRole, "kind">): ComputerLevel => {
-  const k = computerKeysOf(role);
-  return keys.has(k.full) ? "full" : keys.has(k.browser) ? "browser" : "none";
-};
-
-/** The role's computer level (`administrator` and its own keys), and what `everyone` already gives it (`base`). */
-export function computerLevelOf(role: OrgRole, everyone: OrgRole | undefined) {
-  return { level: levelIn(grants(role.permissions), role), base: levelIn(baseOf(role, everyone), role) };
-}
 
 /** The one row the four computer keys make (`COMPUTERS_ROW` on the server): a ladder of five steps. */
 export const COMPUTERS_ROW = "computers";
@@ -431,17 +416,6 @@ export function keyState(role: OrgRole, everyone: OrgRole | undefined, key: stri
 /** The role's keys with one key on or off. */
 export const withKey = (role: OrgRole, key: string, on: boolean) =>
   on ? [...new Set([...role.permissions, key])] : role.permissions.filter((k) => k !== key);
-
-/**
- * What sums a role up, most telling first: its own keys past what `everyone` gives (every key of `everyone` for
- * itself). `administrator` stands alone.
- */
-export function summaryKeys(role: OrgRole, everyone: OrgRole | undefined): RolePermission[] {
-  if (role.permissions.includes("administrator")) return ["administrator"];
-  const base = baseOf(role, everyone);
-  const own = new Set(role.permissions);
-  return SUMMARY_ORDER.filter((k) => own.has(k) && !base.has(k));
-}
 
 /** An area's level as said on screen: `everyone`'s lowest is "Nada", any other role's "Como Todos". */
 export const levelLabel = (t: TFunction, role: Pick<OrgRole, "kind">, level: AreaLevel) =>

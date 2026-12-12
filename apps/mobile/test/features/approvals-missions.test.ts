@@ -21,7 +21,6 @@ import { approvalRuleWords, approvalTitle } from "@agenteschat/client/lib/approv
 import {
   approvalAction,
   approvalRisk,
-  approvalSaid,
   approvalTable,
   approvalTraits,
   approveAlwaysHint,
@@ -389,27 +388,6 @@ describe("the exact request", () => {
     expect(approvalTable(approval({ id: "l", params: { query: long } }), 6, undefined, true)).toEqual([
       { label: "Query", value: long },
     ]);
-  });
-
-  test("what the agent said before: its why, else the last turn", () => {
-    expect(approvalSaid(approval({ id: "a", why: " Os testes passaram. " }))).toBe("Os testes passaram.");
-    expect(
-      approvalSaid(
-        approval({
-          id: "b",
-          why: null,
-          trail: [
-            { text: "Primeiro", at: "2026-10-18T10:00:00Z" },
-            { text: "Por último", at: "2026-10-18T10:01:00Z" },
-          ],
-        }),
-      ),
-    ).toBe("Por último");
-    expect(approvalSaid(approval({ id: "c", why: null }))).toBeNull();
-    expect(approvalSaid(approval({ id: "d", why: "Os **testes** passaram." }))).toBe("Os testes passaram.");
-    expect(
-      approvalSaid(approval({ id: "e", why: null, trail: [{ text: "`deploy` feito", at: "2026-10-18T10:01:00Z" }] })),
-    ).toBe("deploy feito");
   });
 });
 

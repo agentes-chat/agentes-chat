@@ -27,12 +27,6 @@ export function LivePause({ paused, children }: { paused: boolean; children?: Re
 
 export const useLivePaused = () => useContext(PausedContext);
 
-/** What a list says is on its screen, by row (`createStickerStage` is one): rows it doesn't name are off screen. */
-export interface RowsOnScreen {
-  isLive(id: string): boolean;
-  subscribe(listener: () => void): () => void;
-}
-
 /**
  * On the UI thread: an agent at work holds still now (a screen sliding in, the app in the background; never a list
  * moving), as the shared frame clock's faces at work do. What moves on the UI thread's own clock (an agent's aura,

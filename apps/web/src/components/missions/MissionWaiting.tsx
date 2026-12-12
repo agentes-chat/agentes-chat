@@ -11,9 +11,6 @@ export function useMissionsWaitingYou() {
   return { list, missions };
 }
 
-/** How many command cards wait on me across missions (counted with the requests waiting for you). */
-export const pendingCommandCount = (missions: Mission[]) => missions.reduce((n, m) => n + m.pending.commands, 0);
-
 /** Missions with a decision or review waiting on you. */
 export const missionsWaiting = (missions: Mission[]) =>
   missions.filter((m) => m.pending.decisions + m.pending.provisional + m.pending.reviews > 0);
