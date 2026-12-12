@@ -56,20 +56,20 @@ apps keep other people's records.
 6. Approvals stay absolute: "Nunca perguntar" asks nothing, so a held read is refused there. Its reason tells the agent
    to answer from what the person shared or to report what it would look up.
 7. **Work about whoever wrote stays autonomous.** An outside run's brief names what it is about, only as a server or
-   provider verified it (`RoutineBrief.about`, ADR 0181 addendum of 2026-12-11): the items that started it (the
-   emails, their threads, a Sentry issue) and the one person who wrote them (a sender Gmail's DMARC verdict or
-   MillionSend's `sender_trust` authenticated, Telegram's user id). A read of a people-data app runs unasked only when
-   every argument, at any depth, is on a strict allowlist (`readsOnlyAbout`, applied by the gateway before the policy):
-   one of these identifiers whole (a phone number in any format), where the item sits (an inbox's id, `within`, never
-   alone), or a benign option with a safe value (`user_id: "me"`, a page size up to 100, a page or offset up to 1000,
-   a format from a fixed list, a standard mailbox label, a list of field names), and at least one identifier is
-   there. An email routine looking its sender up in a CRM (`{email: <sender>, limit: 10}`) and a desk reading the
-   email that started it with Composio's defaults (`{message_id, user_id: "me"}`) run. Any other key or value is
-   held as in point 3: another address or id, a search, a query, SQL, JQL, a filter or formula, free text, even
-   when it mentions the run's identifiers (`not from:<sender>`, `... OR 1=1`, `-- <message id>`). An
-   unverified From line, several senders in one run, a plain webhook's caller and an app's message name nobody, so
-   those runs' reads all ask. The source a run came through is not freed whole: a support inbox's routine reads the
-   email that started it, not the other customers' mail.
+   provider verified it (`RoutineBrief.about`, ADR 0181 addendum of 2026-12-11): the items that started it (the emails,
+   their threads, a Sentry issue) and the one person who wrote them (a sender Gmail's DMARC verdict authenticated,
+   Telegram's user id; a MillionSend event's sender never, as its webhook call is unsigned). A read of a people-data app
+   runs unasked only when every argument, at any depth, is on a strict allowlist (`readsOnlyAbout`, applied by the
+   gateway before the policy): one of these identifiers whole (a phone number in any format), where the item sits (an
+   inbox's id, `within`, never alone), or a benign option with a safe value (`user_id: "me"`, a page size up to 100, a
+   page or offset up to 1000, a format from a fixed list, a standard mailbox label, a list of field names), and at least
+   one identifier is there. An email routine looking its sender up in a CRM (`{email: <sender>, limit: 10}`) and a desk
+   reading the email that started it with Composio's defaults (`{message_id, user_id: "me"}`) run. Any other key or
+   value is held as in point 3: another address or id, a search, a query, SQL, JQL, a filter or formula, free text, even
+   when it mentions the run's identifiers (`not from:<sender>`, `... OR 1=1`, `-- <message id>`). An unverified From
+   line, several senders in one run, a plain webhook's caller and an app's message name nobody, so those runs' reads all
+   ask. The source a run came through is not freed whole: a support inbox's routine reads the email that started it, not
+   the other customers' mail.
 
 No workspace toggle and no new environment variable. Everything is in core, for self-hosters too.
 
@@ -89,6 +89,9 @@ No workspace toggle and no new environment variable. Everything is in core, for 
 - Scanning results for other people's identifiers: a read about the requester may still return records that name
   others (a CRM contact's company). Arguments are matched exactly against an allowlist, never read for meaning: a tool
   that needs any other option (an attachment's id, a cursor, an organization's slug) asks, never freed by mistake.
+- MillionSend's connector events name no sender: its MCP's `create_webhook` neither takes nor returns a signing
+  secret, so the hook's call is unsigned. Registering the hook with a secret core keeps (MillionSend's REST API takes
+  one) and checking its Standard Webhooks signature would let a DMARC-aligned `sender_trust` count.
 - IMAP and Outlook give no sender verdict in what core reads (`MailSummary.fromVerified`), so their senders are
   never named. Reading `Authentication-Results` from IMAP headers would add them.
 - An outbound check of the reply against what was read: a desk can keep its own (a reply refused when it names another
