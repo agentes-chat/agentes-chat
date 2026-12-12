@@ -18418,7 +18418,7 @@
       }
     },
     "leadCloud": "Wo deine Agenten arbeiten: der Computer des Workspace und die Geräte, die Personen verbinden.",
-    "lead": "Wo deine Agenten arbeiten: die Computer und Handys, die Personen verbinden.",
+    "lead": "Deine Agenten können auf verbundenen Computern, Smartphones und Browsern arbeiten.",
     "connect": "Gerät verbinden",
     "connectPhone": "Handy verbinden",
     "connectComputer": "Computer verbinden",
@@ -18725,7 +18725,7 @@
     },
     "empty": {
       "title": "Noch keine Geräte",
-      "text": "Verbinde einen Computer oder ein Handy, auf dem deine Agenten arbeiten können.",
+      "text": "Verbinde einen Computer, ein Smartphone oder einen Browser für deine Agenten.",
       "phonesTitle": "Noch keine Handys",
       "phonesText": "Schließ ein Android-Handy an einen verbundenen Computer an, oder ein iPhone an einen Mac.",
       "searchTitle": "Kein passendes Gerät",

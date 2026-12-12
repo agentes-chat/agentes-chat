@@ -19246,7 +19246,7 @@ export const ptBR = {
       },
     },
     leadCloud: "Onde seus agentes trabalham: o computador do workspace e os dispositivos que as pessoas conectam.",
-    lead: "Onde seus agentes trabalham: os computadores e celulares que as pessoas conectam.",
+    lead: "Seus agentes podem trabalhar nos computadores, celulares e navegadores conectados.",
     connect: "Conectar um dispositivo",
     connectPhone: "Conectar um celular",
     connectComputer: "Conectar um computador",
@@ -19561,7 +19561,7 @@ export const ptBR = {
     },
     empty: {
       title: "Nenhum dispositivo ainda",
-      text: "Conecte um computador ou um celular para seus agentes trabalharem.",
+      text: "Conecte um computador, celular ou navegador para seus agentes usarem.",
       phonesTitle: "Nenhum celular ainda",
       phonesText: "Conecte um Android a um computador conectado, ou um iPhone a um Mac.",
       searchTitle: "Nenhum dispositivo com esse nome",

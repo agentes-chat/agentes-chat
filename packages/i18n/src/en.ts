@@ -19545,7 +19545,7 @@ export const en = {
       },
     },
     leadCloud: "Where your agents work: the workspace computer and the devices people connect.",
-    lead: "Where your agents work: the computers and phones people connect.",
+    lead: "Your agents can work on connected computers, phones and browsers.",
     connect: "Connect a device",
     connectPhone: "Connect a phone",
     connectComputer: "Connect a computer",
@@ -19889,7 +19889,7 @@ export const en = {
     },
     empty: {
       title: "No devices yet",
-      text: "Connect a computer or a phone for your agents to work on.",
+      text: "Connect a computer, phone or browser for your agents to use.",
       phonesTitle: "No phones yet",
       phonesText: "Plug an Android phone into a connected computer, or an iPhone into a Mac.",
       searchTitle: "No device matches",

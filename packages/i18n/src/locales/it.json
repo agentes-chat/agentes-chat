@@ -19041,7 +19041,7 @@
       }
     },
     "leadCloud": "Dove lavorano i tuoi agenti: il computer dello spazio di lavoro e i dispositivi che le persone collegano.",
-    "lead": "Dove lavorano i tuoi agenti: i computer e i telefoni che le persone collegano.",
+    "lead": "I tuoi agenti possono lavorare su computer, telefoni e browser connessi.",
     "connect": "Collega un dispositivo",
     "connectPhone": "Collega un telefono",
     "connectComputer": "Collega un computer",
@@ -19354,7 +19354,7 @@
     },
     "empty": {
       "title": "Ancora nessun dispositivo",
-      "text": "Collega un computer o un telefono su cui far lavorare i tuoi agenti.",
+      "text": "Connetti un computer, un telefono o un browser per i tuoi agenti.",
       "phonesTitle": "Ancora nessun telefono",
       "phonesText": "Collega un telefono Android a un computer collegato, oppure un iPhone a un Mac.",
       "searchTitle": "Nessun dispositivo corrisponde",

@@ -1,9 +1,10 @@
-import type { PersonalBrowser, DevicesList } from "@agenteschat/client";
+import type { DevicesList, PersonalBrowser } from "@agenteschat/client";
 import { browserAccess, browserPairingText, browserStatus, LINK_POLL_MS } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   Button,
+  Card,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -140,22 +141,24 @@ function BrowserSettings({ browser, list, onClose }: Details & { onClose: () => 
             <Field label={t("devices.name")} id="browser-name">
               <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
             </Field>
-            <section aria-labelledby="browser-agents">
+            <section className="ac-form" aria-labelledby="browser-agents">
               <GroupHeading level={3} id="browser-agents" title={t("devices.browser.agents")} />
               <p className="small muted">{t("devices.browser.access")}</p>
               {agents.length ? (
-                <SettingRows>
-                  {agents.map((agent) => (
-                    <SettingRow key={agent.id} title={agent.name}>
-                      <Switch
-                        checked={allowed.includes(agent.id)}
-                        onCheckedChange={(on) =>
-                          setAllowed((ids) => (on ? [...ids, agent.id] : ids.filter((id) => id !== agent.id)))
-                        }
-                      />
-                    </SettingRow>
-                  ))}
-                </SettingRows>
+                <Card aria-labelledby="browser-agents">
+                  <SettingRows>
+                    {agents.map((agent) => (
+                      <SettingRow key={agent.id} title={agent.name}>
+                        <Switch
+                          checked={allowed.includes(agent.id)}
+                          onCheckedChange={(on) =>
+                            setAllowed((ids) => (on ? [...ids, agent.id] : ids.filter((id) => id !== agent.id)))
+                          }
+                        />
+                      </SettingRow>
+                    ))}
+                  </SettingRows>
+                </Card>
               ) : (
                 <p className="small muted">{t("devices.browser.empty")}</p>
               )}

@@ -18340,7 +18340,7 @@
       }
     },
     "leadCloud": "Ajanlarınızın çalıştığı yer: çalışma alanının bilgisayarı ve kişilerin bağladığı cihazlar.",
-    "lead": "Ajanlarınızın çalıştığı yer: kişilerin bağladığı bilgisayarlar ve telefonlar.",
+    "lead": "Ajanlarınız bağlı bilgisayarlarda, telefonlarda ve tarayıcılarda çalışabilir.",
     "connect": "Cihaz bağla",
     "connectPhone": "Telefon bağla",
     "connectComputer": "Bilgisayar bağla",
@@ -18647,7 +18647,7 @@
     },
     "empty": {
       "title": "Henüz cihaz yok",
-      "text": "Ajanlarınızın üzerinde çalışacağı bir bilgisayar ya da telefon bağlayın.",
+      "text": "Ajanlarınızın kullanması için bir bilgisayar, telefon veya tarayıcı bağlayın.",
       "phonesTitle": "Henüz telefon yok",
       "phonesText": "Bağlı bir bilgisayara bir Android telefon, ya da bir Mac'e bir iPhone takın.",
       "searchTitle": "Eşleşen cihaz yok",

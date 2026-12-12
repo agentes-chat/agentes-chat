@@ -18941,7 +18941,7 @@
       }
     },
     "leadCloud": "Donde trabajan tus agentes: la computadora del espacio de trabajo y los dispositivos que conectan las personas.",
-    "lead": "Donde trabajan tus agentes: las computadoras y los teléfonos que conectan las personas.",
+    "lead": "Tus agentes pueden trabajar en los ordenadores, teléfonos y navegadores conectados.",
     "connect": "Conectar un dispositivo",
     "connectPhone": "Conectar un teléfono",
     "connectComputer": "Conectar una computadora",
@@ -19254,7 +19254,7 @@
     },
     "empty": {
       "title": "Aún no hay dispositivos",
-      "text": "Conecta una computadora o un teléfono para que tus agentes trabajen en él.",
+      "text": "Conecta un ordenador, teléfono o navegador para que lo usen tus agentes.",
       "phonesTitle": "Aún no hay teléfonos",
       "phonesText": "Conecta un teléfono Android a una computadora conectada, o un iPhone a una Mac.",
       "searchTitle": "Ningún dispositivo coincide",

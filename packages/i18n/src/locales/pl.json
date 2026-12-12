@@ -19643,7 +19643,7 @@
       }
     },
     "leadCloud": "Gdzie pracują twoi agenci: komputer przestrzeni roboczej i urządzenia, które podłączają osoby z zespołu.",
-    "lead": "Gdzie pracują twoi agenci: komputery i telefony, które podłączają osoby z zespołu.",
+    "lead": "Agenci mogą pracować na połączonych komputerach i telefonach oraz w przeglądarkach.",
     "connect": "Podłącz urządzenie",
     "connectPhone": "Podłącz telefon",
     "connectComputer": "Podłącz komputer",
@@ -19962,7 +19962,7 @@
     },
     "empty": {
       "title": "Nie ma jeszcze urządzeń",
-      "text": "Podłącz komputer albo telefon, na którym będą pracować twoi agenci.",
+      "text": "Połącz komputer, telefon lub przeglądarkę, aby agenci mogli z nich korzystać.",
       "phonesTitle": "Nie ma jeszcze telefonów",
       "phonesText": "Podłącz telefon z Androidem do podłączonego komputera albo iPhone'a do Maca.",
       "searchTitle": "Żadne urządzenie nie pasuje",

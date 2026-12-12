@@ -18483,7 +18483,7 @@
       }
     },
     "leadCloud": "Waar je agents werken: de computer van de werkruimte en de apparaten die mensen koppelen.",
-    "lead": "Waar je agents werken: de computers en telefoons die mensen koppelen.",
+    "lead": "Je agenten kunnen werken op verbonden computers, telefoons en browsers.",
     "connect": "Apparaat koppelen",
     "connectPhone": "Telefoon koppelen",
     "connectComputer": "Computer koppelen",
@@ -18790,7 +18790,7 @@
     },
     "empty": {
       "title": "Nog geen apparaten",
-      "text": "Koppel een computer of een telefoon waarop je agents kunnen werken.",
+      "text": "Verbind een computer, telefoon of browser voor je agenten.",
       "phonesTitle": "Nog geen telefoons",
       "phonesText": "Sluit een Android-telefoon aan op een gekoppelde computer, of een iPhone op een Mac.",
       "searchTitle": "Geen apparaat gevonden",

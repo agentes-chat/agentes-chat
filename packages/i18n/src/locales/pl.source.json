@@ -45177,7 +45177,7 @@
     "value": "Where your agents work: the workspace computer and the devices people connect."
   },
   "devices.lead": {
-    "value": "Where your agents work: the computers and phones people connect."
+    "value": "Your agents can work on connected computers, phones and browsers."
   },
   "devices.connect": {
     "value": "Connect a device"
@@ -45987,7 +45987,7 @@
     "value": "No devices yet"
   },
   "devices.empty.text": {
-    "value": "Connect a computer or a phone for your agents to work on."
+    "value": "Connect a computer, phone or browser for your agents to use."
   },
   "devices.empty.phonesTitle": {
     "value": "No phones yet"

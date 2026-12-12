@@ -17817,7 +17817,7 @@
       }
     },
     "leadCloud": "Tempat agenmu bekerja: komputer ruang kerja dan perangkat yang dihubungkan orang-orang.",
-    "lead": "Tempat agenmu bekerja: komputer dan ponsel yang dihubungkan orang-orang.",
+    "lead": "Agen Anda dapat bekerja di komputer, ponsel, dan browser yang terhubung.",
     "connect": "Hubungkan perangkat",
     "connectPhone": "Hubungkan ponsel",
     "connectComputer": "Hubungkan komputer",
@@ -18118,7 +18118,7 @@
     },
     "empty": {
       "title": "Belum ada perangkat",
-      "text": "Hubungkan komputer atau ponsel untuk tempat agenmu bekerja.",
+      "text": "Hubungkan komputer, ponsel, atau browser untuk digunakan agen Anda.",
       "phonesTitle": "Belum ada ponsel",
       "phonesText": "Colokkan ponsel Android ke komputer yang terhubung, atau iPhone ke Mac.",
       "searchTitle": "Tidak ada perangkat yang cocok",
