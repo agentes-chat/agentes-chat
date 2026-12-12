@@ -95,7 +95,7 @@
       "cameraText": "Yalnızca QR kodu okumak için kullanılır.",
       "allow": "Kameraya izin ver",
       "settings": "Ayarlar'ı aç",
-      "deniedTitle": "Bu uygulama için kamera kapalı",
+      "deniedTitle": "Bu uygulama için kamera kapalı.",
       "deniedText": "Kodu okutmak için Ayarlar'dan açın."
     }
   },

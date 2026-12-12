@@ -97,7 +97,7 @@
       "cameraText": "Służy tylko do odczytania kodu QR.",
       "allow": "Zezwól na aparat",
       "settings": "Otwórz Ustawienia",
-      "deniedTitle": "Aparat jest wyłączony dla tej aplikacji",
+      "deniedTitle": "Aparat jest wyłączony dla tej aplikacji.",
       "deniedText": "Włącz go w Ustawieniach, aby zeskanować kod."
     }
   },

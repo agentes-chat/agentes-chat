@@ -5780,18 +5780,6 @@
   "invite.ask.emailConfirmed": {
     "value": "Email confirmed"
   },
-  "invite.ask.stepOf": {
-    "value": "{{n}} of {{total}} · {{name}}"
-  },
-  "invite.ask.step.email": {
-    "value": "Your email"
-  },
-  "invite.ask.step.code": {
-    "value": "Code"
-  },
-  "invite.ask.step.you": {
-    "value": "You"
-  },
   "invite.ask.haveAccount": {
     "value": "I have an account"
   },
@@ -5854,9 +5842,6 @@
   },
   "reset.done": {
     "value": "Password changed."
-  },
-  "reset.expired": {
-    "value": "This link expired"
   },
   "reset.expiredLead": {
     "value": "For a new one, sign in and choose {{forgot}}."

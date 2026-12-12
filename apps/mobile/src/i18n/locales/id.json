@@ -94,7 +94,7 @@
       "cameraText": "Kamera hanya dipakai untuk membaca kode QR.",
       "allow": "Izinkan kamera",
       "settings": "Buka Pengaturan",
-      "deniedTitle": "Kamera dimatikan untuk aplikasi ini",
+      "deniedTitle": "Kamera dimatikan untuk aplikasi ini.",
       "deniedText": "Nyalakan di Pengaturan untuk memindai kodenya."
     }
   },

@@ -94,7 +94,7 @@
       "cameraText": "仅用于读取二维码。",
       "allow": "允许使用相机",
       "settings": "打开设置",
-      "deniedTitle": "此应用的相机已关闭",
+      "deniedTitle": "此应用的相机已关闭。",
       "deniedText": "请在设置中开启，以便读取二维码。"
     }
   },

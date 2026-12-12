@@ -2440,12 +2440,6 @@
       "approves": "Quelqu'un chez {{org}} approuve votre arrivée.",
       "youTitle": "Il ne manque plus que vous.",
       "emailConfirmed": "E-mail confirmé",
-      "stepOf": "{{n}} sur {{total}} · {{name}}",
-      "step": {
-        "email": "Votre e-mail",
-        "code": "Code",
-        "you": "Vous"
-      },
       "haveAccount": "J'ai déjà un compte",
       "notePlaceholder": "Un mot pour la personne qui approuve (facultatif)"
     },
@@ -2481,7 +2475,6 @@
     "title": "Choisissez un nouveau mot de passe",
     "save": "Enregistrer et se connecter",
     "done": "Mot de passe modifié.",
-    "expired": "Ce lien a expiré",
     "expiredLead": "Pour en recevoir un autre, connectez-vous et choisissez {{forgot}}.",
     "toSignIn": "Aller à la connexion"
   },

@@ -95,7 +95,7 @@
       "cameraText": "Il sert uniquement à lire le QR code.",
       "allow": "Autoriser l'appareil photo",
       "settings": "Ouvrir les Réglages",
-      "deniedTitle": "L'appareil photo est désactivé pour cette app",
+      "deniedTitle": "L'appareil photo est désactivé pour cette app.",
       "deniedText": "Activez-le dans les Réglages pour lire le code."
     }
   },

@@ -76,7 +76,7 @@ export interface AuthScaffoldProps {
   subtitle?: string;
   /** The subtitle in ink, semibold: an address or an e-mail the question is about, not a second sentence. */
   subtitleStrong?: boolean;
-  /** Where this question stands among several ("1 de 3 · Seu e-mail"), over the title. */
+  /** Where this question stands among several ("Passo 1 de 3"), over the title. */
   progress?: string;
   children?: ReactNode;
   footer?: ReactNode;

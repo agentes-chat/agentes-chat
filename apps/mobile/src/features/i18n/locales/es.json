@@ -2440,12 +2440,6 @@
       "approves": "Alguien de {{org}} aprueba tu ingreso.",
       "youTitle": "Solo faltas tú.",
       "emailConfirmed": "Correo confirmado",
-      "stepOf": "{{n}} de {{total}} · {{name}}",
-      "step": {
-        "email": "Tu correo",
-        "code": "Código",
-        "you": "Tú"
-      },
       "haveAccount": "Ya tengo cuenta",
       "notePlaceholder": "Una nota para quien aprueba (opcional)"
     },
@@ -2481,7 +2475,6 @@
     "title": "Elige una contraseña nueva",
     "save": "Guardar e iniciar sesión",
     "done": "Contraseña cambiada.",
-    "expired": "Este enlace venció",
     "expiredLead": "Para pedir otro, inicia sesión y elige {{forgot}}.",
     "toSignIn": "Ir a iniciar sesión"
   },

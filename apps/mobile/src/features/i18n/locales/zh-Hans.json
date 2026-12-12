@@ -2228,12 +2228,6 @@
       "approves": "{{org}} 会有人批准你加入。",
       "youTitle": "就差你了。",
       "emailConfirmed": "邮箱已确认",
-      "stepOf": "{{n}}/{{total}} · {{name}}",
-      "step": {
-        "email": "你的邮箱",
-        "code": "验证码",
-        "you": "你"
-      },
       "haveAccount": "我已有账号",
       "notePlaceholder": "给审批人的留言（可选）"
     },
@@ -2267,7 +2261,6 @@
     "title": "设置新密码",
     "save": "保存并登录",
     "done": "密码已更改。",
-    "expired": "此链接已过期",
     "expiredLead": "要获取新链接，请登录后选择“{{forgot}}”。",
     "toSignIn": "前往登录"
   },

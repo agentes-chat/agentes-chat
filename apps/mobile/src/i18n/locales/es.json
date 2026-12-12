@@ -95,7 +95,7 @@
       "cameraText": "Solo se usa para leer el código QR.",
       "allow": "Permitir la cámara",
       "settings": "Abrir Configuración",
-      "deniedTitle": "La cámara está desactivada para esta app",
+      "deniedTitle": "La cámara está desactivada para esta app.",
       "deniedText": "Actívala en Configuración para leer el código."
     }
   },

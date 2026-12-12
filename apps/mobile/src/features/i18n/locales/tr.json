@@ -2336,12 +2336,6 @@
       "approves": "{{org}} çalışma alanından biri katılımınızı onaylar.",
       "youTitle": "Bir tek siz eksiksiniz.",
       "emailConfirmed": "E-posta doğrulandı",
-      "stepOf": "{{n}} / {{total}} · {{name}}",
-      "step": {
-        "email": "E-postanız",
-        "code": "Kod",
-        "you": "Siz"
-      },
       "haveAccount": "Hesabım var",
       "notePlaceholder": "Onaylayacak kişiye bir not (isteğe bağlı)"
     },
@@ -2376,7 +2370,6 @@
     "title": "Yeni bir şifre seçin",
     "save": "Kaydet ve giriş yap",
     "done": "Şifre değiştirildi.",
-    "expired": "Bu bağlantının süresi doldu",
     "expiredLead": "Yenisi için giriş yapın ve {{forgot}} seçeneğini seçin.",
     "toSignIn": "Girişe git"
   },

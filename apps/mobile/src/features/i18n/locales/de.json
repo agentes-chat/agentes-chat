@@ -2336,12 +2336,6 @@
       "approves": "Jemand bei {{org}} stimmt deinem Beitritt zu.",
       "youTitle": "Nur du fehlst noch.",
       "emailConfirmed": "E-Mail bestätigt",
-      "stepOf": "{{n}} von {{total}} · {{name}}",
-      "step": {
-        "email": "Deine E-Mail",
-        "code": "Code",
-        "you": "Du"
-      },
       "haveAccount": "Ich habe ein Konto",
       "notePlaceholder": "Eine Nachricht für die Person, die zustimmt (optional)"
     },
@@ -2376,7 +2370,6 @@
     "title": "Wähle ein neues Passwort",
     "save": "Speichern und anmelden",
     "done": "Passwort geändert.",
-    "expired": "Dieser Link ist abgelaufen",
     "expiredLead": "Für einen neuen Link melde dich an und wähle {{forgot}}.",
     "toSignIn": "Zur Anmeldung"
   },

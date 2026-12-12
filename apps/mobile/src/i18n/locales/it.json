@@ -95,7 +95,7 @@
       "cameraText": "Serve solo a leggere il codice QR.",
       "allow": "Consenti la fotocamera",
       "settings": "Apri Impostazioni",
-      "deniedTitle": "La fotocamera è disattivata per questa app",
+      "deniedTitle": "La fotocamera è disattivata per questa app.",
       "deniedText": "Attivala in Impostazioni per leggere il codice."
     }
   },

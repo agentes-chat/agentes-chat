@@ -95,7 +95,7 @@
       "cameraText": "Hij wordt alleen gebruikt om de QR-code te lezen.",
       "allow": "Camera toestaan",
       "settings": "Instellingen openen",
-      "deniedTitle": "De camera staat uit voor deze app",
+      "deniedTitle": "De camera staat uit voor deze app.",
       "deniedText": "Zet hem aan in Instellingen om de code te scannen."
     }
   },

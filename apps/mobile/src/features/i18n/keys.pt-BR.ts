@@ -2434,15 +2434,13 @@ export const featureKeysPtBR = {
     /** Um convite vencido: um novo pedido a quem convidou, pelo nome. */
     askNewOf: "Pedir outro a {{name}}",
     // Entering through an invitation, what the shared words say another way on a phone (ADR 0090).
-    /** Asking through a link: three screens (the e-mail, its code, you), the step named over the title. */
+    /** Asking through a link: three screens (the e-mail, its code, you), each counted over its title. */
     ask: {
       called: "{{name}} chamou você para a {{org}}.",
       calledNoName: "Este é o convite da {{org}}.",
       approves: "Alguém da {{org}} aprova sua entrada.",
       youTitle: "Só falta você.",
       emailConfirmed: "E-mail confirmado",
-      stepOf: "{{n}} de {{total}} · {{name}}",
-      step: { email: "Seu e-mail", code: "Código", you: "Você" },
       haveAccount: "Já tenho conta",
       notePlaceholder: "Um recado para quem aprova (opcional)",
     },
@@ -2479,7 +2477,6 @@ export const featureKeysPtBR = {
     title: "Escolha uma senha nova",
     save: "Salvar e entrar",
     done: "Senha trocada.",
-    expired: "Este link expirou",
     /** Sob o título de um link vencido, o que fazer (`forgot`: o link "Esqueci a senha" da entrada, como ele se lê). */
     expiredLead: "Para pedir outro, entre e escolha {{forgot}}.",
     toSignIn: "Ir para entrar",

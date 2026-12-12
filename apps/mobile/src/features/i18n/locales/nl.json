@@ -2336,12 +2336,6 @@
       "approves": "Iemand van {{org}} keurt je aanvraag goed.",
       "youTitle": "Alleen jij ontbreekt nog.",
       "emailConfirmed": "E-mail bevestigd",
-      "stepOf": "{{n}} van {{total}} · {{name}}",
-      "step": {
-        "email": "Je e-mail",
-        "code": "Code",
-        "you": "Jij"
-      },
       "haveAccount": "Ik heb een account",
       "notePlaceholder": "Een bericht voor wie goedkeurt (optioneel)"
     },
@@ -2376,7 +2370,6 @@
     "title": "Kies een nieuw wachtwoord",
     "save": "Opslaan en inloggen",
     "done": "Wachtwoord gewijzigd.",
-    "expired": "Deze link is verlopen",
     "expiredLead": "Voor een nieuwe log je in en kies je {{forgot}}.",
     "toSignIn": "Naar inloggen"
   },

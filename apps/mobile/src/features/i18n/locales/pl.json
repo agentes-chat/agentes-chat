@@ -2552,12 +2552,6 @@
       "approves": "Ktoś z {{org}} zatwierdzi twoje dołączenie.",
       "youTitle": "Brakuje już tylko ciebie.",
       "emailConfirmed": "E-mail potwierdzony",
-      "stepOf": "{{n}} z {{total}} · {{name}}",
-      "step": {
-        "email": "Twój e-mail",
-        "code": "Kod",
-        "you": "Ty"
-      },
       "haveAccount": "Mam konto",
       "notePlaceholder": "Wiadomość dla osoby, która zatwierdza (opcjonalnie)"
     },
@@ -2594,7 +2588,6 @@
     "title": "Wybierz nowe hasło",
     "save": "Zapisz i zaloguj się",
     "done": "Hasło zmienione.",
-    "expired": "Ten link wygasł",
     "expiredLead": "Aby dostać nowy, zaloguj się i wybierz {{forgot}}.",
     "toSignIn": "Przejdź do logowania"
   },

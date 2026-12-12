@@ -2440,12 +2440,6 @@
       "approves": "Qualcuno di {{org}} approva il tuo ingresso.",
       "youTitle": "Manchi solo tu.",
       "emailConfirmed": "Email confermata",
-      "stepOf": "{{n}} di {{total}} · {{name}}",
-      "step": {
-        "email": "La tua email",
-        "code": "Codice",
-        "you": "Tu"
-      },
       "haveAccount": "Ho già un account",
       "notePlaceholder": "Una nota per chi approva (facoltativa)"
     },
@@ -2481,7 +2475,6 @@
     "title": "Scegli una nuova password",
     "save": "Salva e accedi",
     "done": "Password cambiata.",
-    "expired": "Questo link è scaduto",
     "expiredLead": "Per averne un altro, accedi e scegli {{forgot}}.",
     "toSignIn": "Vai all'accesso"
   },

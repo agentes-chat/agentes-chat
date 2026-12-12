@@ -234,7 +234,7 @@
     "value": "Open Settings"
   },
   "auth.scan.deniedTitle": {
-    "value": "The camera is off for this app"
+    "value": "The camera is off for this app."
   },
   "auth.scan.deniedText": {
     "value": "Turn it on in Settings to scan the code."

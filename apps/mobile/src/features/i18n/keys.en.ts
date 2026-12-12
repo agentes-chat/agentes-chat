@@ -2588,15 +2588,13 @@ export const featureKeysEn = {
     /** An expired invitation: a new one asked of whoever invited you, by name. */
     askNewOf: "Ask {{name}} for another",
     // Entering through an invitation, what the shared words say another way on a phone (ADR 0090).
-    /** Asking through a link: three screens (the e-mail, its code, you), the step named over the title. */
+    /** Asking through a link: three screens (the e-mail, its code, you), each counted over its title. */
     ask: {
       called: "{{name}} called you to {{org}}.",
       calledNoName: "This is {{org}}'s invitation.",
       approves: "Someone at {{org}} approves your joining.",
       youTitle: "Only you are missing.",
       emailConfirmed: "Email confirmed",
-      stepOf: "{{n}} of {{total}} · {{name}}",
-      step: { email: "Your email", code: "Code", you: "You" },
       haveAccount: "I have an account",
       notePlaceholder: "A note for whoever approves (optional)",
     },
@@ -2633,7 +2631,6 @@ export const featureKeysEn = {
     title: "Pick a new password",
     save: "Save and sign in",
     done: "Password changed.",
-    expired: "This link expired",
     /** Under an expired link's title, what to do (`forgot`: the sign-in's "Forgot my password" link, as it reads). */
     expiredLead: "For a new one, sign in and choose {{forgot}}.",
     toSignIn: "Go to sign in",

@@ -2228,12 +2228,6 @@
       "approves": "{{org}}의 누군가가 참여를 승인해요.",
       "youTitle": "이제 함께하기만 하면 돼요.",
       "emailConfirmed": "이메일 확인됨",
-      "stepOf": "{{n}}/{{total}} · {{name}}",
-      "step": {
-        "email": "이메일",
-        "code": "코드",
-        "you": "내 정보"
-      },
       "haveAccount": "계정이 있어요",
       "notePlaceholder": "승인하는 사람에게 남길 메모(선택 사항)"
     },
@@ -2267,7 +2261,6 @@
     "title": "새 비밀번호 설정",
     "save": "저장하고 로그인",
     "done": "비밀번호를 바꿨어요.",
-    "expired": "만료된 링크예요",
     "expiredLead": "새 링크는 로그인한 뒤 ‘{{forgot}}’를 눌러 받을 수 있어요.",
     "toSignIn": "로그인하러 가기"
   },
