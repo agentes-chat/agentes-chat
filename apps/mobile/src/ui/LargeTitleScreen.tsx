@@ -51,11 +51,6 @@ export interface LargeTitleScreenProps {
   actions?: HeaderAction[];
   /** The bar's leading item (the workspace's mark, which opens Você; the X that ends a choice). */
   left?: ReactNode;
-  /**
-   * The bar's last item, after its buttons (Android): the tab roots' workspace mark, where Material 3 puts a bar's
-   * avatar. iOS has no such place and ignores it (`useHeaderActionOptions`).
-   */
-  trail?: ReactNode;
   /** Native buttons on the bar's leading side (iOS). */
   leftActions?: HeaderAction[];
   /** Under the large title, scrolling with it (Conversas: the greeting and what changed). */
@@ -197,7 +192,6 @@ function SystemTitleScreen({
   subtitle,
   actions,
   left,
-  trail,
   leftActions,
   below,
   children,
@@ -218,7 +212,7 @@ function SystemTitleScreen({
   // The large title folds away while the search's content is in view, as for a field under it: the bar keeps one
   // height while the search's results scroll, and never grows back over them.
   const collapsed = folded || searching;
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions, trail });
+  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
   const still = useStillList({ onScrollBeginDrag, onScrollEnd });
   const headerHeight = useHeaderHeight();
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -297,7 +291,6 @@ function DrawnTitleScreen({
   subtitle,
   actions,
   left,
-  trail,
   leftActions,
   below,
   backdrop,
@@ -334,7 +327,7 @@ function DrawnTitleScreen({
   });
   const scroll = { ...titled, ...still };
   const { y } = scroll;
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions, trail });
+  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
   // The bar's plain title: the search's while it is on; the screen's, folded or under the search's content.
   const plainTitle = search?.title ?? (collapsed || searching ? title : null);
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.

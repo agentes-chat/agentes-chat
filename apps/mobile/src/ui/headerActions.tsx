@@ -54,8 +54,6 @@ export interface HeaderAction {
   onPress: () => void;
   /** While what it starts is under way. */
   disabled?: boolean;
-  /** Android's filled icon button for the bar's primary action. iOS keeps its native symbol. */
-  prominent?: boolean | undefined;
   menu?: HeaderMenuItem[];
   /** Over the menu's choices on iOS ("Show chats"); Material 3's menu has no title. */
   menuTitle?: string;
@@ -192,8 +190,7 @@ export const SheetClose = createContext<HeaderAction | null>(null);
  * Início), shown without the shared glass behind it; on a sheet's first screen its close stands there instead
  * (`SheetClose`), the system's buttons on the left. On Android both are React views in the bar, the right ones
  * (`lead` first) Material 3's top app bar actions: icon buttons side by side with no container around them
- * (`HeaderCapsule`), a `menu` opening Material 3's menu from its button (`BarMenu`), and `trail` after them, the bar's
- * last (the tab roots' workspace mark, where Material 3 puts a bar's avatar).
+ * (`HeaderCapsule`), a `menu` opening Material 3's menu from its button (`BarMenu`).
  * The options only change when what the actions show changes (their icons, labels, counts, menus' words); presses
  * always reach the latest handlers. Each change sets the bar again, and react-native-screens 4.30 then drops its items
  * and makes new ones, which may close a menu open from one: a bar's words should change when someone acts, not with
@@ -206,7 +203,6 @@ export function useHeaderActionOptions({
   lead,
   left,
   leftActions,
-  trail,
 }: {
   right?: HeaderAction[] | undefined;
   /** Our own view first among the right actions, in their group (see above). */
@@ -217,11 +213,6 @@ export function useHeaderActionOptions({
    * Android the bar's own.
    */
   leftActions?: HeaderAction[] | undefined;
-  /**
-   * Our own view after the right actions, the bar's last on Android: the tab roots' workspace mark, where Material 3
-   * puts a bar's avatar. iOS ignores it.
-   */
-  trail?: ReactNode;
 }): NativeStackNavigationOptions {
   const { i18n } = useTranslation();
   const { colors } = useTheme();
@@ -239,44 +230,39 @@ export function useHeaderActionOptions({
   const hasLeft = left != null && !close;
   const leadSlot = useHeaderSlot(lead ?? null);
   const hasLead = lead != null;
-  const trailSlot = useHeaderSlot(trail ?? null);
-  const hasTrail = trail != null;
   const describe = (list: HeaderAction[] | undefined): Described[] =>
-    (list ?? []).map(
-      ({ icon, sf, label, disabled, prominent, menu, menuTitle, badge, id, accessibilityLabel, text }) => ({
-        icon,
-        sf,
-        label,
-        text,
-        disabled,
-        prominent,
-        menuTitle,
-        id,
-        accessibilityLabel,
-        // Its words and its fill: the bar is set again when what the badge says changes, and only then (never where
-        // the bar can't draw one: `BADGES`).
-        badge:
-          BADGES && badge && badge.count > 0
-            ? {
-                count: badge.count,
-                max: badge.max ?? BADGE_MAX,
-                tone: badge.tone,
-                text: countText(i18n.language, badge.count, badge.max ?? BADGE_MAX),
-                fill: badge.tone === "amber" ? colors.amberInk : undefined,
-              }
-            : undefined,
-        menu: menu?.map(({ label: l, icon: i, sf: s, destructive, checked, disabled: off, sub, section }) => ({
-          label: l,
-          icon: i,
-          sf: s,
-          destructive,
-          checked,
-          disabled: off,
-          sub,
-          section,
-        })),
-      }),
-    );
+    (list ?? []).map(({ icon, sf, label, disabled, menu, menuTitle, badge, id, accessibilityLabel, text }) => ({
+      icon,
+      sf,
+      label,
+      text,
+      disabled,
+      menuTitle,
+      id,
+      accessibilityLabel,
+      // Its words and its fill: the bar is set again when what the badge says changes, and only then (never where
+      // the bar can't draw one: `BADGES`).
+      badge:
+        BADGES && badge && badge.count > 0
+          ? {
+              count: badge.count,
+              max: badge.max ?? BADGE_MAX,
+              tone: badge.tone,
+              text: countText(i18n.language, badge.count, badge.max ?? BADGE_MAX),
+              fill: badge.tone === "amber" ? colors.amberInk : undefined,
+            }
+          : undefined,
+      menu: menu?.map(({ label: l, icon: i, sf: s, destructive, checked, disabled: off, sub, section }) => ({
+        label: l,
+        icon: i,
+        sf: s,
+        destructive,
+        checked,
+        disabled: off,
+        sub,
+        section,
+      })),
+    }));
   const signature = JSON.stringify([describe(right), describe(leading)]);
   return useMemo<NativeStackNavigationOptions>(() => {
     const [actions, lefts] = JSON.parse(signature) as Described[][];
@@ -366,7 +352,7 @@ export function useHeaderActionOptions({
           : undefined;
     } else {
       options.headerRight =
-        actions.length || hasLead || hasTrail
+        actions.length || hasLead
           ? () => (
               <HeaderCapsule>
                 {hasLead ? <HeaderSlot slot={leadSlot} /> : null}
@@ -387,7 +373,6 @@ export function useHeaderActionOptions({
                       icon={a.icon}
                       label={a.accessibilityLabel ?? a.label}
                       disabled={a.disabled ?? false}
-                      prominent={a.prominent}
                       onPress={press(i)}
                     />
                   );
@@ -405,7 +390,6 @@ export function useHeaderActionOptions({
                     button
                   );
                 })}
-                {hasTrail ? <HeaderSlot slot={trailSlot} /> : null}
               </HeaderCapsule>
             )
           : undefined;
@@ -439,7 +423,7 @@ export function useHeaderActionOptions({
           : undefined;
     }
     return options;
-  }, [signature, hasLeft, leftSlot, hasLead, leadSlot, hasTrail, trailSlot]);
+  }, [signature, hasLeft, leftSlot, hasLead, leadSlot]);
 }
 
 /** A menu row's icon: Material 3's list item leading icon (ListTokens.ItemLeadingIconSize). */
@@ -529,7 +513,6 @@ export function BarMenu({ action, onPick }: { action: Described; onPick: (index:
           icon={action.icon}
           label={action.label}
           disabled={action.disabled ?? false}
-          prominent={action.prominent}
           onPress={() => setOpen(true)}
         />
       )}

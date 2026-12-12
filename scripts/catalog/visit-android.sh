@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p results
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure anr_show_background 0
+adb shell 'dumpsys window | grep -m1 mCurrentFocus' || true
 if [ "$MODE" = routes ]; then
   bun scripts/catalog/phone.ts --apk "$APK" --out results --shard "$PART/$TOTAL"
 else

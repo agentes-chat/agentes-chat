@@ -12,11 +12,19 @@ def sh(*cmd,**kw):return adb("shell",*cmd,**kw)
 pkg='chat.agentes.app.preview'
 if os.environ['MODE']=='size':
  sh('settings put system font_scale 2.0')
- sh('wm size 720x1520')
+ time.sleep(7)
 sh('settings put secure show_ime_with_hard_keyboard 0')
-sh('settings put global hide_error_dialogs 1')
+
 sh('cmd uimode night no')
 print("font scale",sh('settings get system font_scale'),sh('wm size'),sh('wm density'))
+def check_launcher():
+ focus=sh("dumpsys window | grep -m1 mCurrentFocus",check=False)
+ print(focus[:130])
+ if 'Application Not Responding: com.google.android.apps.nexuslauncher' in focus or 'Application Not Responding: Pixel Launcher' in focus:
+  sh('input keyevent 4')
+  time.sleep(1)
+  print(sh("dumpsys window | grep -m1 mCurrentFocus",check=False))
+ elif 'Application Not Responding' in focus:raise RuntimeError(focus)
 world=None
 for row in rows:
  key=row['id']
@@ -44,6 +52,7 @@ for row in rows:
   if not settled:
    dest.with_suffix('.log').write_text(log);world=None
   meta['ok']=settled
+  check_launcher()
   with dest.with_suffix('.png').open('wb') as f:sp.run(['adb','exec-out','screencap','-p'],stdout=f,check=True,timeout=30)
   if key in ['phone-chat-chats--team-workspace','phone-files-drive--loaded','phone-agents-agents--loaded','phone-work-search--start','phone-work-inbox--everything']:
    nav=sh('uiautomator dump --compressed /sdcard/visit.xml && cat /sdcard/visit.xml',check=False,timeout=15)

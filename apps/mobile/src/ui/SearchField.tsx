@@ -65,6 +65,8 @@ export interface SearchFieldProps extends Omit<TextInputProps, "style"> {
    * gray fill would sink into the gray around it. On Android it is white with no line.
    */
   raised?: boolean;
+  /** The address field in a new message. iOS shows "To:" in place of the magnifier. */
+  recipientLabel?: string;
   /**
    * Android: the bar's row with no container of its own, for a screen that draws the bar's shape around it (the search
    * tab's, which grows into its search view).
@@ -85,6 +87,7 @@ export function SearchField({
   onCancel,
   showCancel,
   raised = false,
+  recipientLabel,
   bare = false,
   onFocus,
   onBlur,
@@ -192,7 +195,11 @@ export function SearchField({
           ...(raised ? { boxShadow: `0px 0px 0px 0.5px ${colors.line2}` } : {}),
         }}
       >
-        <Icon name="search" size={18} color={colors.faint} />
+        {recipientLabel ? (
+          <RNText style={[systemText("body"), { color: colors.muted }]}>{recipientLabel}</RNText>
+        ) : (
+          <Icon name="search" size={18} color={colors.faint} />
+        )}
         {field}
         {value ? (
           <Pressable
