@@ -641,7 +641,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             {work.map((w) => (
               <GroupedRow
                 key={w.key}
-                leading={<Face who={{ type: "agent", id }} size={36} mode="run" live={false} />}
+                leading={<Face who={{ type: "agent", id }} size={GROUPED_ROW.lead} mode="run" live={false} />}
                 label={workTitle(t, w)}
                 sub={[w.what ? workWhere(t, w) : null, agoShort(t, agoOf(w.since, now))].filter(Boolean).join(" · ")}
                 chevron
