@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import type { BrowserCommand } from "@agenteschat/adapters/browser-device";
+import { BROWSER_DEVICE_PATH, type BrowserCommand, type BrowserRisk } from "@agenteschat/adapters/browser-device";
 import type { ModelRequest } from "../../../packages/providers/src";
 import type { FakeReply } from "../../../packages/providers/src/fake";
 import type { SocketData } from "../../server/src/realtime/ws";
@@ -13,6 +13,9 @@ type Step = {
   url?: string;
   key?: string;
   pixels?: number;
+  risk?: BrowserRisk;
+  /** Time spent deciding on the next step, to make a live gesture observable in a recording. */
+  thinkMs?: number;
 };
 type Result = { content: string; isError?: boolean; images?: unknown[] };
 
@@ -60,7 +63,7 @@ export class TestModel {
       }
       this.previous = this.steps.shift();
       if (this.previous) {
-        const { label, ...args } = this.previous;
+        const { label, thinkMs, ...args } = this.previous;
         const control = label ? this.controls.find((c) => c.label === label) : undefined;
         if (label) assert(control, `Missing control ${label}`);
         const input = {
@@ -68,7 +71,11 @@ export class TestModel {
           ...(this.tab && args.action !== "open" ? { tab: this.tab } : {}),
           ...(control ? { ref: control.ref } : {}),
         };
-        return { chunks: [], toolUses: [{ name: "personal_browser", input }] };
+        return {
+          chunks: thinkMs ? [""] : [],
+          hold: thinkMs ? Bun.sleep(thinkMs) : undefined,
+          toolUses: [{ name: "personal_browser", input }],
+        };
       }
     } catch (err) {
       this.error = err instanceof Error ? err : new Error(String(err));
@@ -99,11 +106,21 @@ export async function fixture() {
     hostname: "127.0.0.1",
     fetch: () => new Response(Bun.file(resolve(import.meta.dir, "site.html"))),
   });
+  const traffic = { poll: 0, status: 0, begin: 0, answer: 0, limited: 0 };
   const server = Bun.serve<SocketData>({
     port,
     hostname: "127.0.0.1",
     idleTimeout: 120,
-    fetch: (req, srv) => t.realtime.fetch(req, srv, (r) => t.app.fetch(r)),
+    fetch: (req, srv) =>
+      t.realtime.fetch(req, srv, async (r) => {
+        const response = await t.app.fetch(r);
+        const action = new URL(r.url).pathname.split(`${BROWSER_DEVICE_PATH}/`)[1];
+        if (action === "poll" || action === "status" || action === "begin" || action === "answer") traffic[action]++;
+        if (action && response.status === 429) traffic.limited++;
+        // The server has delivered the result to the agent. Its acknowledgement can reach the worker later.
+        if (action === "answer" && traffic.answer === 1) await Bun.sleep(1200);
+        return response;
+      }),
     websocket: t.realtime.websocket,
   });
   let draining: Promise<unknown> | undefined;
@@ -125,6 +142,7 @@ export async function fixture() {
     origin,
     path,
     model,
+    traffic,
     site: `http://localhost:${site.port}`,
     async close() {
       clearInterval(timer);

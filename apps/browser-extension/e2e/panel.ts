@@ -5,10 +5,10 @@ import type { BrowserContext, Page } from "playwright-core";
 
 const display = (...args: string[]) => execFileSync("xdotool", args, { encoding: "utf8" }).trim();
 const shots = process.env.EXTENSION_SHOTS;
-export async function picture(name: string) {
+export async function picture(name: string, delay = 620) {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
-  await Bun.sleep(620);
+  if (delay) await Bun.sleep(delay);
   display("mousemove", "1", "950");
   execFileSync("scrot", ["-o", join(shots, `${name}.png`)]);
 }

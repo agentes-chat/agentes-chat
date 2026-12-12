@@ -91,6 +91,11 @@ try {
   panel = await sidePanel(ctx, page);
   const { has, click, enter, sw } = panel;
   const { evaluate } = panel;
+  // Count distinct prompts, including any that flash and disappear between two browser assertions.
+  await evaluate(`window.reviews=new Set();chrome.runtime.onMessage.addListener((m)=>{
+    if(m.type==="state" && m.value.prompt)window.reviews.add(m.value.prompt.id);
+  })`);
+  const reviews = () => evaluate<number>("window.reviews.size");
   const geometry = async () => {
     const size = await evaluate<{ width: number; scroll: number; theme: string }>(
       `({width:innerWidth,scroll:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme})`,
@@ -167,7 +172,7 @@ try {
     await until(() => work.evaluate<boolean>("document.visibilityState==='visible'"), "the requested tab in front");
   };
   // Inspect the painted cursor in the extension's own world. The underlying control must still receive pointer events.
-  const cursor = async (target: "button" | "input" | "hidden") => {
+  const cursor = async (target: "button" | "input" | "hidden" | "typing") => {
     const tabId = await sw.evaluate<number>(
       `chrome.tabs.query({active:true,lastFocusedWindow:true}).then(([tab])=>tab.id)`,
     );
@@ -178,39 +183,38 @@ try {
         const arrow = root.querySelector(".brw-cur__arrow");
         if (!arrow.getClientRects().length) return "hidden";
         if (root.querySelector(".brw-cur__who b").textContent !== "Dev") return "wrong agent";
+        if (${target === "typing"} && root.querySelector(".brw-cur__mark.is-caret")) return "typing";
         const {x,y} = arrow.getBoundingClientRect();
         return document.elementFromPoint(x,y)?.localName;
       }
     }).then(([r])=>r.result)`);
     await until(async () => (await read()) === target, `agent cursor: ${target}`);
   };
+  const initial = { ...t.traffic };
   const task = "Revisar a proposta";
   const done = "Adicionei “Revisar a proposta” à lista de hoje e conferi que ela aparece em Projetos.";
   model.plan(
     [
-      { action: "devices" },
+      { action: "devices", thinkMs: process.env.EXTENSION_SHOTS ? 1600 : 500 },
       { action: "tabs" },
       { action: "read" },
       { action: "fill", label: "Nova tarefa", text: task },
-      { action: "read" },
+      { action: "read", thinkMs: 550 },
       { action: "click", label: "Adicionar" },
-      { action: "read" },
+      { action: "read", thinkMs: 550 },
     ],
     done,
   );
   await tell("Adicione “Revisar a proposta” à lista de hoje na aba que compartilhei.", true);
-  await approval("Posso preencher “Nova tarefa”?");
-  await picture("04-ver-aba");
+  await picture("04-pedido");
   await reveal();
+  await until(async () => (await work.locator("input").inputValue()) === task, "autonomous fill");
   await cursor("input");
-  await picture("04-preencher");
-  assert.equal(await work.locator("input").inputValue(), "");
-  await allow();
-  await approval("Posso clicar em “Adicionar”?");
-  assert.equal(await work.locator("input").inputValue(), task);
+  await has("Trabalhando na aba");
+  await picture("04-preencher", 0);
+  // The form moves when the list grows. Check the pointer while the button is still at the click location.
   await cursor("button");
-  await picture("05-confirmar");
-  await allow();
+  await picture("05-adicionar", 0);
   await work.getByText(task, { exact: false }).waitFor();
   await answer(done);
   assert.equal(model.results.length, 7);
@@ -222,55 +226,138 @@ try {
   await work.bringToFront();
   console.log("Created the task through a real browser form");
 
-  const received = "Recebi a captura que você aprovou.";
+  assert.equal(await reviews(), 0);
+  assert.equal(t.traffic.answer - initial.answer, 6);
+  assert(t.traffic.status - initial.status < 6, "Routine actions must not each require a status refresh");
+  console.log("No extension prompts for the task");
+
+  const received = "Capturei a lista de hoje.";
   model.plan([{ action: "tabs" }, { action: "screenshot" }], received);
   await tell("Mostre uma captura da aba compartilhada.", true);
-  await has("Ver aba");
-  assert(!(await panel.text()).includes("Permitir uma vez"));
-  await reveal();
-  await approval("Posso tirar uma captura desta aba?");
-  toolbar();
-  await Bun.sleep(300);
-  await allow();
-  await has("Enviar esta captura?");
-  await geometry();
-  await until(
-    () =>
-      evaluate<boolean>(
-        `(()=>{const c=document.querySelector('.capture');return c?.querySelector('img')?.complete && c.scrollHeight <= c.clientHeight+1;})()`,
-      ),
-    "full preview without scrolling",
-  );
-  await picture("07-captura");
-  await click("Enviar imagem");
-  await until(async () => model.results.length === 2, "image delivery while the shared tab is still in front");
+  await until(async () => model.results.length === 2, "screenshot delivery");
   await answer(received);
   assert.equal(model.results.at(-1)?.images?.length, 1);
+  assert.equal(await reviews(), 0);
+  console.log("Captured the shared tab without a separate approval");
 
-  const stop = "Parei. O campo continua vazio.";
+  // Delay delivery of the actual browser capture so both tab switches occur between the document checks.
+  await sw.evaluate(`(() => {
+    const capture = chrome.tabs.captureVisibleTab.bind(chrome.tabs);
+    chrome.tabs.captureVisibleTab = async (...args) => {
+      chrome.tabs.captureVisibleTab = capture;
+      const image = await capture(...args);
+      await new Promise(resolve => { globalThis.releaseImage = resolve; setTimeout(resolve, 6000); });
+      delete globalThis.releaseImage;
+      return image;
+    };
+  })()`);
+  const interrupted = "Descartei a imagem após a troca de aba.";
+  model.plan([{ action: "tabs" }, { action: "screenshot" }], interrupted);
+  await tell("Teste a captura enquanto troco de aba.");
+  await until(() => sw.evaluate<boolean>("!!globalThis.releaseImage"), "pending screenshot");
+  await dm.bringToFront();
+  await work.bringToFront();
+  await sw.evaluate("globalThis.releaseImage()");
+  await answer(interrupted);
+  assert(model.results.at(-1)?.isError);
+  assert(!model.results.at(-1)?.images?.length);
+  assert.equal(await reviews(), 0);
+  console.log("Switching away and back during capture discarded the image");
+
+  const another = "Preparar a apresentação";
+  const background = "Adicionei e conferi a segunda tarefa.";
   model.plan(
-    [{ action: "tabs" }, { action: "read" }, { action: "fill", label: "Nova tarefa", text: "Enviar a proposta" }],
-    stop,
+    [
+      { action: "tabs" },
+      { action: "read" },
+      { action: "fill", label: "Nova tarefa", text: another },
+      { action: "read" },
+      { action: "click", label: "Adicionar" },
+      { action: "read" },
+    ],
+    background,
   );
-  await tell("Prepare uma segunda tarefa, sem confirmar.");
-  await approval("Posso preencher “Nova tarefa”?");
+  await tell("Adicione “Preparar a apresentação” enquanto continuo no app.", true);
+  await dm.locator(".channel__messages .ac-msg").filter({ hasText: background }).last().waitFor();
+  assert(await dm.evaluate("document.visibilityState==='visible'"));
+  assert.equal(model.results.length, 6);
+  assert(model.results.at(-1)?.content.includes(another));
+  assert.equal(await work.getByRole("listitem").filter({ hasText: another }).count(), 1);
+  assert.equal(await reviews(), 0);
+  console.log("Completed the request while the person stayed in the app");
+
+  const navigated = "Continuei no mesmo site.";
+  model.plan([{ action: "tabs" }, { action: "navigate", url: `${site}/agenda` }, { action: "read" }], navigated);
+  await tell("Abra a agenda na mesma aba.", true);
+  await answer(navigated);
+  assert.equal(work.url(), `${site}/agenda`);
+  assert.equal(model.results.length, 3);
+  assert(!model.results.some((r) => r.isError));
+  assert.equal(await reviews(), 0);
+  assert(!(await sw.evaluate<boolean>("chrome.permissions.contains({origins:['http://localhost/*']})")));
+  console.log("Same-origin navigation stayed in the original toolbar grant");
+
+  const addCritical = () =>
+    work.evaluate(`(()=>{
+    const section=document.createElement("form");
+    section.id="billing";
+    section.innerHTML='<label>Valor<input name="amount" value="120,00"></label><button>Pagar R$ 120,00</button>';
+    section.onsubmit=e=>{e.preventDefault();section.dataset.done="yes"};
+    document.querySelector('main').append(section);
+  })()`);
+  await addCritical();
+  const pay = (reply = "A operação foi interrompida.") =>
+    model.plan([{ action: "tabs" }, { action: "read" }, { action: "click", label: "Pagar R$ 120,00" }], reply);
+  const denied = "Parei antes de confirmar o pagamento.";
+  model.plan([{ action: "tabs" }, { action: "read" }, { action: "press", label: "Valor", key: "Enter" }], denied);
+  await tell("Teste a confirmação do formulário de pagamento com Enter.", true);
+  await approval("Confirmar uma transação?");
+  await has("Pagar R$ 120,00");
+  await reveal();
+  await picture("07-seguranca");
   await click("Negar");
-  await answer(stop);
+  await answer(denied);
   await cursor("hidden");
   assert(model.results.at(-1)?.isError);
-  assert.equal(await work.locator("input").inputValue(), "");
-  console.log("Denial blocked a write");
+  assert.equal(await work.locator("#billing").getAttribute("data-done"), null);
+  assert.equal(await reviews(), 1);
+  console.log("Denying an implicit form payment prevented submission");
 
-  const stale = "O botão mudou e eu não cliquei.";
-  model.plan([{ action: "tabs" }, { action: "read" }, { action: "click", label: "Adicionar" }], stale);
-  await tell("Confira o botão de adicionar.");
-  await approval("Posso clicar em “Adicionar”?");
-  await work.evaluate("document.querySelector('button').replaceWith(document.querySelector('button').cloneNode(true))");
+  pay();
+  await tell("Confira o botão de pagamento da página de teste.");
+  await approval("Confirmar uma transação?");
+  await work.evaluate(
+    "document.querySelector('#billing button').replaceWith(document.querySelector('#billing button').cloneNode(true))",
+  );
   await allow();
-  await answer(stale);
+  await answer("A operação foi interrompida.");
   assert(model.results.at(-1)?.isError);
-  assert.equal(await work.locator("li").count(), 3);
+  assert.equal(await work.locator("#billing").getAttribute("data-done"), null);
   console.log("A replaced control could not use the approval");
+
+  const changed = "O valor mudou, então parei.";
+  pay(changed);
+  await tell("Verifique o valor do formulário de teste.");
+  await approval("Confirmar uma transação?");
+  await work.locator("#billing input").fill("240,00");
+  await allow();
+  await answer(changed);
+  assert(model.results.at(-1)?.isError);
+  assert.equal(await work.locator("#billing").getAttribute("data-done"), null);
+  console.log("Changing the amount invalidated approval even with the original button");
+
+  await work.evaluate("document.querySelector('#billing button').textContent='OK'");
+  const flagged = "Confirmei a alteração no formulário de teste.";
+  model.plan([{ action: "tabs" }, { action: "read" }, { action: "click", label: "OK", risk: "access" }], flagged);
+  await tell("Teste uma ação crítica com um rótulo genérico.");
+  await approval("Permitir alteração de acesso?");
+  assert.equal(await work.locator("#billing").getAttribute("data-done"), null);
+  await allow();
+  await answer(flagged);
+  assert.equal(await work.locator("#billing").getAttribute("data-done"), "yes");
+  assert.equal(await reviews(), 4);
+  await work.evaluate("document.querySelector('#billing').remove()");
+  console.log("An explicit risk on a generic control asked only once");
 
   await work.evaluate(
     `document.body.insertAdjacentHTML("beforeend",'<input type="password" value="private-example" aria-label="private-label"><label>Anotação<textarea>private-note</textarea><span data-private>private-only</span></label>')`,
@@ -287,13 +374,11 @@ try {
     "document.querySelectorAll('input[type=password],textarea,[data-private]').forEach(el=>el.remove())",
   );
 
-  const moved = "A página mudou antes da aprovação.";
-  model.plan(
-    [{ action: "tabs" }, { action: "read" }, { action: "fill", label: "Nova tarefa", text: "Não executar" }],
-    moved,
-  );
-  await tell("Comece outra tarefa na página atual.");
-  await approval("Posso preencher “Nova tarefa”?");
+  await addCritical();
+  const moved = "A página mudou antes da confirmação.";
+  pay(moved);
+  await tell("Confira a operação antes de mudar de página.");
+  await approval("Confirmar uma transação?");
   await work.goto(`${site}/reload`);
   await answer(moved);
   assert(model.results.at(-1)?.isError);
@@ -302,25 +387,28 @@ try {
   await cursor("hidden");
   console.log("Changing the document canceled the pending action and removed the cursor");
 
+  // Interrupt an autonomous fill during the cursor's glide, before the worker commits it.
   const paused = "Controle devolvido.";
   model.plan(
     [{ action: "tabs" }, { action: "read" }, { action: "fill", label: "Nova tarefa", text: "Não executar" }],
     paused,
   );
-  await tell("Comece outra tarefa e aguarde minha aprovação.");
-  await approval("Posso preencher “Nova tarefa”?");
+  await tell("Comece outra tarefa na lista.");
+  await cursor("typing");
   await work.locator("html > div").click();
   await has("Retomar");
   await answer(paused);
+  assert.equal(model.results.length, 3);
   assert(model.results.at(-1)?.isError);
   assert.equal(await work.locator("input").inputValue(), "");
   await geometry();
   await picture("08-controle");
   await click("Retomar");
   await has("Compartilhar esta aba");
-  console.log("Takeover canceled the waiting action and stopped sharing");
+  console.log("Takeover canceled the autonomous action and stopped sharing");
 
-  const closed = "Abri a nova aba, selecionei Equipe e fechei só essa aba.";
+  const beforeSite = await reviews();
+  const selected = "Escolhi Equipe na nova aba.";
   model.plan(
     [
       { action: "open", url: `${site}/new` },
@@ -331,50 +419,41 @@ try {
       { action: "select", label: "Área", text: "Equipe" },
       { action: "read" },
       { action: "press", label: "Nova tarefa", key: "Tab" },
-      { action: "close" },
     ],
-    closed,
+    selected,
   );
-  await tell("Abra outra aba da lista, selecione Equipe e depois feche a aba nova.");
-  await approval("Posso abrir este site em outra aba?");
+  await tell("Abra outra aba da lista e selecione Equipe.");
+  await has("Permitir acesso a este site?");
   const opened = ctx.waitForEvent("page", { timeout: 9000 });
-  await allow();
+  await click("Permitir acesso");
   await allowHost();
   const other = await opened;
-  await approval("Posso ir para esta página?");
-  await allow();
-  await approval("Posso trazer esta aba para frente?");
-  await allow();
-  await approval("Posso selecionar esta opção em “Área”?");
-  await allow();
-  await approval("Posso pressionar esta tecla");
+  await until(async () => model.results.length === 8 || !!model.results.at(-1)?.isError, "autonomous tab actions");
+  assert(!model.results.some((result) => result.isError));
   assert.equal(await other.locator("select").inputValue(), "Equipe");
-  await allow();
-  await approval("Posso fechar esta aba?");
   assert(model.results[3]?.content.includes("Scrolled to 100."));
   assert(await other.evaluate("document.activeElement===document.querySelector('select')"));
-  await allow();
+  await answer(selected);
+  const closed = "Fechei a aba que abri.";
+  model.plan([{ action: "tabs" }, { action: "close" }], closed);
+  await tell("Feche só a aba nova.");
   await answer(closed);
-  assert.equal(model.results.length, 9);
-  assert(!model.results.some((result) => result.isError));
   assert(other.isClosed() && !work.isClosed());
+  assert.equal(await reviews(), beforeSite + 1);
   await until(
     async () => !(await sw.evaluate<boolean>("chrome.permissions.contains({origins:['http://localhost/*']})")),
     "drop permission for the closed site",
   );
-  console.log("Open, navigate, focus, scroll, select, press and close completed");
+  console.log("One site grant covered open, navigate, focus, scroll, select, press and close");
 
   await work.bringToFront();
   toolbar();
   await click("Compartilhar esta aba");
   await work.locator("html > div").waitFor();
-  const revoked = "O acesso foi removido.";
-  model.plan(
-    [{ action: "tabs" }, { action: "read" }, { action: "fill", label: "Nova tarefa", text: "Não executar" }],
-    revoked,
-  );
-  await tell("Prepare uma tarefa antes de eu retirar o acesso.");
-  await approval("Posso preencher “Nova tarefa”?");
+  await addCritical();
+  pay();
+  await tell("Prepare a operação antes de eu retirar o acesso.");
+  await approval("Confirmar uma transação?");
   await page.bringToFront();
   await button("Meu navegador").click();
   await agent.click();
@@ -382,7 +461,7 @@ try {
   await has("Navegador conectado");
   assert(!(await panel.text()).includes("Permitir uma vez"));
   await work.locator("html > div").waitFor({ state: "detached" });
-  assert.equal(await work.locator("input").inputValue(), "");
+  assert.equal(await work.locator("#billing").getAttribute("data-done"), null);
   await until(async () => model.results.at(-1)?.isError, "agent grant revoked");
   console.log("Revoking the agent in Devices canceled the live request");
 
@@ -398,6 +477,8 @@ try {
     async () => !(await sw.evaluate<string[]>("chrome.permissions.getAll().then(p => p.origins)")).length,
     "release site permissions",
   );
+  console.log("Device requests", JSON.stringify(t.traffic));
+  assert.equal(t.traffic.limited, 0, "The real device rate limit must cover the full sequence");
   assert.deepEqual(log, []);
   console.log("Disconnected and cleared the credential");
 } catch (error) {
