@@ -22484,6 +22484,10 @@
       "label": "Remplir un champ",
       "description": "Écrit du texte dans un champ de la page."
     },
+    "browser_type": {
+      "label": "Saisir du texte",
+      "description": "Insère du texte dans le champ ou l’éditeur actif."
+    },
     "browser_select": {
       "label": "Choisir une option",
       "description": "Choisit une option dans une liste de la page."
@@ -22936,6 +22940,8 @@
         "browser_read": "A lu la page",
         "browser_click": "A cliqué",
         "browser_fill": "A rempli un champ",
+        "browser_focus": "A placé le focus sur un champ",
+        "browser_type": "A saisi du texte",
         "browser_select": "A choisi une option",
         "browser_check": "A coché une option",
         "browser_press": "A appuyé sur une touche",

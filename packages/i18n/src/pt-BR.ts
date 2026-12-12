@@ -22915,6 +22915,10 @@ export const ptBR = {
       label: "Preencher um campo",
       description: "Escreve um texto num campo da página.",
     },
+    browser_type: {
+      label: "Digitar texto",
+      description: "Insere texto no campo ou editor em foco.",
+    },
     browser_select: {
       label: "Escolher uma opção",
       description: "Escolhe uma opção numa lista da página.",
@@ -23382,6 +23386,8 @@ export const ptBR = {
         browser_read: "Leu a página",
         browser_click: "Clicou",
         browser_fill: "Preencheu um campo",
+        browser_focus: "Colocou o foco em um campo",
+        browser_type: "Digitou texto",
         browser_select: "Escolheu uma opção",
         browser_check: "Marcou uma opção",
         browser_press: "Apertou uma tecla",

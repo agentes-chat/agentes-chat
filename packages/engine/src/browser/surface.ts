@@ -1,4 +1,4 @@
-import type { BrowserBatchCommand } from "@agenteschat/adapters";
+import { BROWSER_LIMITS, type BrowserBatchCommand } from "@agenteschat/adapters";
 import {
   type ActTarget,
   observeSnapshot,
@@ -89,7 +89,7 @@ const isPoint = (at: ActTarget): at is { x: number; y: number } => "x" in at;
 const px = (n: number) => String(Math.max(0, Math.round(n)));
 
 /** A point on the page, clicked like a person: move there, press, release. */
-const clickAt = (at: { x: number; y: number }): BrowserBatchCommand[] => [
+const clickAt = (at: { x: number; y: number }): [BrowserBatchCommand, BrowserBatchCommand, BrowserBatchCommand] => [
   { command: "mouse", args: ["move", px(at.x), px(at.y)], timeoutSeconds: COMMAND_SECONDS },
   { command: "mouse", args: ["down", "left"], timeoutSeconds: COMMAND_SECONDS },
   { command: "mouse", args: ["up", "left"], timeoutSeconds: COMMAND_SECONDS },
@@ -103,8 +103,101 @@ const WHEEL: Record<"up" | "down" | "left" | "right", [number, number]> = {
   right: [0, 1],
 };
 
-/** Selects what the focused field holds, so typing replaces it (a fill on a point). */
-const SELECT_FOCUSED = "document.activeElement && document.activeElement.select && document.activeElement.select()";
+export const BROWSER_PASTE_CHARS = 100_000;
+
+const FOCUS_ERROR = "that element can't take focus: target its [contenteditable], textarea or .cm-content";
+const takesText = (node: string) =>
+  `(${node} && (${node}.isContentEditable || ${node}.tagName === "TEXTAREA" || (${node}.tagName === "INPUT" && /^(text|search|email|url|tel|password|number)$/.test(${node}.type))) && !${node}.disabled && !${node}.readOnly)`;
+
+const script = (body: string): BrowserBatchCommand => ({
+  command: "eval",
+  args: ["-b", b64(`(() => { ${body} return true; })()`)],
+  timeoutSeconds: COMMAND_SECONDS,
+});
+
+const assertFocus = (test: string) => `if (!(${test})) throw new Error(${JSON.stringify(FOCUS_ERROR)});`;
+const focusedText = takesText("document.activeElement");
+
+function selectorFocus(selector: string): BrowserBatchCommand {
+  return script(
+    `const matches = document.querySelectorAll(${JSON.stringify(selector)});
+     if (matches.length !== 1) throw new Error("the CSS selector must match one element");
+     const target = matches[0];
+     if (typeof target.focus === "function") target.focus();
+     ${assertFocus(`target.contains(document.activeElement) && ${focusedText}`)}`,
+  );
+}
+
+function targetFocus(at: ActTarget): BrowserBatchCommand[] {
+  if (isPoint(at)) {
+    const [move, down, up] = clickAt(at);
+    const point = `document.elementFromPoint(${px(at.x)}, ${px(at.y)})`;
+    return [
+      move,
+      script(
+        `const hit = ${point};
+         ${assertFocus(`${takesText("hit")} && !hit.closest("a, button, [role=button]")`)}`,
+      ),
+      down,
+      up,
+      script(assertFocus(`${focusedText} && document.activeElement.contains(${point})`)),
+    ];
+  }
+  return [
+    // The ref is resolved in the runner. Clear a previous field's focus so a no-op cannot leave it as the paste target.
+    script(`if (${focusedText}) document.activeElement.blur(); ${assertFocus(`!${focusedText}`)}`),
+    { command: "focus", args: [ref(at)], timeoutSeconds: COMMAND_SECONDS },
+    script(assertFocus(focusedText)),
+  ];
+}
+
+/** Leave room for base64 expansion and the script, without splitting Unicode surrogate pairs. */
+function pasteParts(text: string): string[] {
+  const maxBytes = (BROWSER_LIMITS.args / 2) * (3 / 4) - 1024;
+  const literal = JSON.stringify(text);
+  if (Buffer.byteLength(literal) <= maxBytes) return [literal];
+  const parts: string[] = [];
+  let chunk = "";
+  let bytes = 2; // JSON quotes.
+  for (const char of text) {
+    const size = Buffer.byteLength(JSON.stringify(char)) - 2;
+    if (bytes + size > maxBytes) {
+      parts.push(JSON.stringify(chunk));
+      chunk = "";
+      bytes = 2;
+    }
+    chunk += char;
+    bytes += size;
+  }
+  parts.push(JSON.stringify(chunk));
+  return parts;
+}
+
+/** Transport long text in parts, but apply it as one edit so an editor can't change the selection between parts. */
+function pasteCommands(text: string): BrowserBatchCommand[] {
+  const [first = '""', ...rest] = pasteParts(text);
+  const insert = (value: string) =>
+    `if (!document.execCommand("insertText", false, ${value})) throw new Error("Couldn't insert text at the current focus");`;
+  if (!rest.length) return [script(`${assertFocus(focusedText)} ${insert(first)}`)];
+
+  const key = 'const key = Symbol.for("agentes.paste");';
+  return [
+    script(
+      `${key} ${assertFocus(focusedText)}
+       const paste = { field: document.activeElement, value: ${first} };
+       window[key] = paste;
+       setTimeout(() => { if (window[key] === paste) delete window[key]; }, 600000);`,
+    ),
+    ...rest.map((part, i) =>
+      script(
+        `${key} const paste = window[key];
+         if (!paste) throw new Error("The browser lost the pending paste");
+         paste.value += ${part};
+         ${i === rest.length - 1 ? `delete window[key]; ${assertFocus(`paste.field === document.activeElement && ${focusedText}`)} ${insert("paste.value")}` : ""}`,
+      ),
+    ),
+  ];
+}
 
 /**
  * The commands for one action (`secretSite`: where a `type_secret`'s secret may be typed). A Vault login isn't one
@@ -147,13 +240,22 @@ export function actionCommands(
       if (isPoint(action.at)) throw new Error("a box is ticked by its element, not by a point on the page");
       return [c(action.kind, ref(action.at))];
     case "fill":
+      // A point is focused and checked like a paste's, then what the field holds is selected and replaced in one insert.
       return isPoint(action.at)
         ? [
-            ...clickAt(action.at),
-            { command: "eval", args: [SELECT_FOCUSED], timeoutSeconds: 5, tolerate: true },
-            c("keyboard", "inserttext", action.text),
+            ...targetFocus(action.at),
+            script(`${assertFocus(focusedText)} document.execCommand("selectAll");`),
+            ...pasteCommands(action.text),
           ]
         : [c("fill", ref(action.at), action.text)];
+    case "focus_selector":
+      return [selectorFocus(action.selector), ...(action.text ? pasteCommands(action.text) : [])];
+    case "focus":
+      return targetFocus(action.at);
+    case "type": {
+      const into = "at" in action ? targetFocus(action.at) : [];
+      return [...into, ...pasteCommands(action.text)];
+    }
     case "select":
       if (isPoint(action.at)) throw new Error("a list is picked by its element, not a point on the page");
       return [c("select", ref(action.at), action.value)];

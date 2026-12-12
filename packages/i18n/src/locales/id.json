@@ -21160,6 +21160,10 @@
       "label": "Isi kolom",
       "description": "Menulis teks ke sebuah kolom di halaman."
     },
+    "browser_type": {
+      "label": "Ketik teks",
+      "description": "Menyisipkan teks ke kolom atau editor yang sedang aktif."
+    },
     "browser_select": {
       "label": "Pilih opsi",
       "description": "Memilih opsi dari daftar di halaman."
@@ -21558,6 +21562,8 @@
         "browser_read": "Membaca halaman",
         "browser_click": "Mengklik",
         "browser_fill": "Mengisi kolom",
+        "browser_focus": "Memfokuskan kolom",
+        "browser_type": "Mengetik teks",
         "browser_select": "Memilih opsi",
         "browser_check": "Mencentang opsi",
         "browser_press": "Menekan tombol",

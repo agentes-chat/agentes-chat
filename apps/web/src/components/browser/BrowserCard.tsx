@@ -140,6 +140,8 @@ const STEP_ICON = {
   browser_read: "document",
   browser_click: "arrowRight",
   browser_fill: "edit",
+  browser_focus: "edit",
+  browser_type: "edit",
   browser_select: "list",
   browser_check: "check",
   browser_press: "arrowRight",

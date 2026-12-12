@@ -123,6 +123,7 @@ import {
 } from "./profiles";
 import { type AgentBrowserStatus, agentBrowserStatus, browserUnavailableText } from "./status";
 import {
+  BROWSER_PASTE_CHARS,
   type BrowserLink,
   type BrowserReply,
   browserSurface,
@@ -621,7 +622,7 @@ function judgeImage(shot: MachineReplies["browser.capture"]): ScreenImage | null
 }
 
 /** The chat's trail of where it browsed (`meta.browser.steps`): each step as the tool it stands for. */
-const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
+const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName | "browser_focus"> = {
   open: "browser_open",
   click: "browser_click",
   hover: "browser_click",
@@ -635,12 +636,12 @@ const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
   wait: "browser_wait",
   back: "browser_back",
   read: "browser_read",
+  focus: "browser_focus",
   // Desktop verbs: `browser_do` takes none of them (`VERBS`).
-  focus: "browser_click",
   double_click: "browser_click",
   right_click: "browser_click",
   drag: "browser_click",
-  type: "browser_fill",
+  type: "browser_type",
 };
 
 function trailOf(report: PlanReport) {
@@ -652,9 +653,11 @@ function trailOf(report: PlanReport) {
       const detail =
         tool === "browser_open"
           ? toolDetail(tool, { url: s.step.url ?? s.step.target })
-          : s.typed
-            ? s.typed.slice(0, 120)
-            : undefined;
+          : s.via === "selector"
+            ? s.note?.slice(0, 120)
+            : s.typed
+              ? s.typed.slice(0, 120)
+              : undefined;
       return {
         tool,
         ...(detail ? { detail } : {}),
@@ -678,10 +681,18 @@ const targetProp = {
   maxLength: 500,
 } as const;
 
+const TYPE_TARGET = {
+  ...targetProp,
+  description:
+    "Optional field or editor to focus: its element number, exact name, or a CSS selector prefixed with css: that must match one element. Omit it to type at the current focus.",
+} as const;
+
 const VERBS: readonly ScreenVerb[] = [
   "open",
   "click",
   "fill",
+  "focus",
+  "type",
   "select",
   "check",
   "uncheck",
@@ -699,15 +710,23 @@ const STEP_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
     do: { type: "string", enum: [...VERBS] },
-    target: targetProp,
+    target: {
+      ...targetProp,
+      description: `${targetProp.description} For a \`focus\` or \`type\` step, you can also focus a field or editor with a selector prefixed with css: that must match one element.`,
+    },
     url: { type: "string", description: "`open`: the full address (https://…).", maxLength: 2048 },
     text: {
       type: "string",
-      description: "`fill`: what to write. `wait`: wait until this text shows.",
-      maxLength: 10_000,
+      description:
+        "`fill`: field text (up to 10,000 characters). `type`: editor text (up to 100,000 characters). `wait`: look for this text (up to 10,000 characters).",
+      maxLength: BROWSER_PASTE_CHARS,
     },
     value: { type: "string", description: "`select`: the option's value or visible text.", maxLength: 1000 },
-    key: { type: "string", description: "`press`: `Enter`, `Tab`, `Escape`, `Control+a`…", maxLength: 64 },
+    key: {
+      type: "string",
+      description: "`press`: `Enter`, `Tab`, `Escape`, `Control+a` (`Meta+a` on a Mac runner)…",
+      maxLength: 64,
+    },
     secret: {
       type: "string",
       description: "`type_secret`: the secret's name, asked with request_secret for this site.",
@@ -1214,6 +1233,15 @@ export function createBrowserToolSource(
     options: { trail?: boolean; made?: boolean; onReport?: (report: PlanReport) => void } = {},
   ): Promise<ToolOutput> {
     for (const s of steps) {
+      if (s.do === "type" && s.text) {
+        if (s.text.length > BROWSER_PASTE_CHARS) {
+          return { content: "A paste takes up to 100,000 characters.", isError: true };
+        }
+        if (s.text.includes("\0")) return { content: "A paste cannot contain NUL characters.", isError: true };
+      }
+      if ((s.do === "fill" || s.do === "wait") && (s.text?.length ?? 0) > 10_000) {
+        return { content: `Text in a ${s.do} step takes up to 10,000 characters.`, isError: true };
+      }
       const refused = s.do === "open" && s.url ? await outboundRefusal(ctx, s.url) : null;
       if (refused) return refused;
     }
@@ -1747,6 +1775,20 @@ export function createBrowserToolSource(
       (input) => ({ do: "fill", target: str(input.target), text: str(input.text) }),
     ),
     step(
+      "browser_type",
+      `${BROWSER_TOOL_INFO.browser_type.description} Give a target to focus it first. It inserts at the current selection. Never put passwords or codes here: use browser_type_secret. ${changes}`,
+      {
+        type: "object",
+        properties: {
+          target: TYPE_TARGET,
+          text: { type: "string", minLength: 1, maxLength: BROWSER_PASTE_CHARS },
+        },
+        required: ["text"],
+        additionalProperties: false,
+      },
+      (input) => ({ do: "type", target: str(input.target), text: str(input.text) }),
+    ),
+    step(
       "browser_select",
       `${BROWSER_TOOL_INFO.browser_select.description} ${changes}`,
       targetSchema({ value: { type: "string", description: "The option's value or visible text.", maxLength: 1000 } }, [
@@ -1766,7 +1808,11 @@ export function createBrowserToolSource(
       {
         type: "object",
         properties: {
-          key: { type: "string", description: "`Enter`, `Tab`, `Escape`, `Control+a`…", maxLength: 64 },
+          key: {
+            type: "string",
+            description: "`Enter`, `Tab`, `Escape`, `Control+a` (`Meta+a` on a Mac runner)…",
+            maxLength: 64,
+          },
         },
         required: ["key"],
         additionalProperties: false,

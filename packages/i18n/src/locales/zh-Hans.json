@@ -21178,6 +21178,10 @@
       "label": "填写字段",
       "description": "在页面的字段中输入文本。"
     },
+    "browser_type": {
+      "label": "输入文本",
+      "description": "在当前聚焦的字段或编辑器中插入文本。"
+    },
     "browser_select": {
       "label": "选择选项",
       "description": "在页面的列表中选择一个选项。"
@@ -21622,6 +21626,8 @@
         "browser_read": "阅读了页面",
         "browser_click": "点击了",
         "browser_fill": "填写了一个字段",
+        "browser_focus": "将焦点移到了字段",
+        "browser_type": "输入了文本",
         "browser_select": "选择了一个选项",
         "browser_check": "勾选了一个选项",
         "browser_press": "按下了一个键",

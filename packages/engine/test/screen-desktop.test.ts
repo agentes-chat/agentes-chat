@@ -114,11 +114,9 @@ describe("desktop verbs", () => {
     const desktopOnly: ScreenAction[] = [
       { kind: "launch", app: "Files" },
       { kind: "open_file", path: "a.txt" },
-      { kind: "focus", at: { ref: "e1" } },
       { kind: "double_click", at: { ref: "e1" } },
       { kind: "right_click", at: { x: 10, y: 10 } },
       { kind: "drag", from: { ref: "e1" }, to: { ref: "e2" } },
-      { kind: "type", text: "x" },
     ];
     for (const action of desktopOnly) {
       const out = await surface.perform(action, { settle: true });

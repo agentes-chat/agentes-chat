@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import {
   BROWSER_FAST_PROTOCOL,
+  BROWSER_LIMITS,
   BROWSER_VIEWPORT_PROTOCOL,
   BROWSER_WARM_PROTOCOL,
+  type BrowserBatchCommand,
   CHROME_FAILURES,
   createFakeErrorReporter,
   DESKTOP_PROTOCOL,
@@ -41,7 +43,7 @@ import {
   warmAgentBrowser,
   wrapPage,
 } from "../src";
-import { actionCommands } from "../src/browser/surface";
+import { actionCommands, BROWSER_PASTE_CHARS, browserSurface } from "../src/browser/surface";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine, pushFromFolder } from "./machine-fixtures";
 import { runContext } from "./mail-fixtures";
@@ -406,6 +408,122 @@ test("browser_do takes the fields a model guesses: `value` on a fill, `text` on 
   const empty = await b.call("browser_do", { steps: [{ action: "", target: "e7" }] });
   expect(empty.content).toStartWith("Invalid input:");
   expect(empty.content).toContain("do");
+});
+
+test("browser typing focuses a CSS editor without a judge and carries a long Unicode paste", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const sent = b.since();
+  const text = 'é🙂"\n'.repeat(14_000);
+  const result = await b.call("browser_do", {
+    steps: [{ do: "type", target: "css:#head-editor [contenteditable]", text }, { do: "read" }],
+  });
+  expect(result.isError).toBeUndefined();
+  expect(result.content).toContain("Done: all 2 steps.");
+  expect(result.data?.browserTrail).toMatchObject([
+    { tool: "browser_type", detail: 'CSS selector "#head-editor [contenteditable]"' },
+    { tool: "browser_read" },
+  ]);
+  expect(
+    sent()
+      .map(evalText)
+      .some((js) => js?.includes('document.querySelectorAll("#head-editor [contenteditable]")')),
+  ).toBe(true);
+  const inputs = chunksOf(sent());
+  expect(inputs.length).toBeGreaterThan(1);
+  expect(inputs.join("")).toBe(text);
+
+  expect(
+    (await b.call("browser_do", { steps: [{ do: "focus", target: "css:#head-editor" }] })).data?.browserTrail,
+  ).toMatchObject([{ tool: "browser_focus", detail: 'CSS selector "#head-editor"' }]);
+
+  const refused = b.since();
+  expect((await b.call("browser_type", { text: "🙂".repeat(50_001) })).isError).toBe(true);
+  expect((await b.call("browser_do", { steps: [{ do: "wait", text: "x".repeat(10_001) }] })).isError).toBe(true);
+  expect(refused()).toEqual([]);
+});
+
+function evalText({ command, args }: Pick<BrowserBatchCommand, "command" | "args">): string | null {
+  return command === "eval" && args[0] === "-b" && args[1] ? Buffer.from(args[1], "base64").toString("utf8") : null;
+}
+
+function chunksOf(commands: BrowserBatchCommand[]): string[] {
+  return commands.flatMap((command) => {
+    const literal = evalText(command)?.match(
+      /(?:value: |paste\.value \+= |document\.execCommand\("insertText", false, )("(?:[^"\\]|\\.)*")/,
+    );
+    return literal?.[1] ? [JSON.parse(literal[1]) as string] : [];
+  });
+}
+
+test("failed CSS focus stops the plan before any paste can reach the previous field", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const error = "that element can't take focus: target its [contenteditable], textarea or .cm-content";
+  b.s.respond = (request) => {
+    if (request.op === "browser.act" && evalText(request)?.includes("target.contains(document.activeElement)")) {
+      return { success: false, data: null, error };
+    }
+    return page('- textbox "Title" [ref=e1]');
+  };
+  const sent = b.since();
+  const result = await b.call("browser_type", { target: "css:#head-editor", text: "long snippet ".repeat(100) });
+  expect(result.isError).toBe(true);
+  expect(result.content).toContain(error);
+  expect(chunksOf(sent())).toEqual([]);
+});
+
+test("a 150-character editor snippet goes in as one insert at a screenshot point", () => {
+  const text = '<p>"x"</p>'.repeat(15);
+  expect(text).toHaveLength(150);
+  const commands = actionCommands({ kind: "type", at: { x: 10, y: 20 }, text }, () => null);
+  expect(commands.map(({ command, args }) => (command === "mouse" ? [command, ...args] : [command]))).toEqual([
+    ["mouse", "move", "10", "20"],
+    ["eval"],
+    ["mouse", "down", "left"],
+    ["mouse", "up", "left"],
+    ["eval"],
+    ["eval"],
+  ]);
+  expect(chunksOf(commands.slice(5))).toEqual([text]);
+});
+
+test("a fill on a screenshot point checks the focus before it selects and replaces the field in one insert", () => {
+  const text = "ana@example.com";
+  const commands = actionCommands({ kind: "fill", at: { x: 10, y: 20 }, text }, () => null);
+  expect(commands.some((c) => c.command === "keyboard")).toBe(false);
+  const focusCheck = commands.findIndex((c) =>
+    evalText(c)?.includes("document.activeElement.contains(document.elementFromPoint(10, 20))"),
+  );
+  const select = commands.findIndex((c) => evalText(c)?.includes('execCommand("selectAll")'));
+  const insert = commands.findIndex((c) => evalText(c)?.includes('execCommand("insertText"'));
+  expect(focusCheck).toBeGreaterThan(-1);
+  expect(focusCheck).toBeLessThan(select);
+  expect(select).toBeLessThan(insert);
+  expect(chunksOf(commands)).toEqual([text]);
+});
+
+test("worst-case escaping fits the runner command and batch limits, including screenshot focus and settling", async () => {
+  const text = "\u0001".repeat(BROWSER_PASTE_CHARS);
+  let batch: BrowserBatchCommand[] = [];
+  const surface = browserSurface({
+    link: {
+      act: async () => ({ ok: true, data: null }),
+      batch: async (commands) => {
+        batch = commands;
+        return commands.map(() => ({ ok: true, data: null }));
+      },
+      capture: async () => null,
+    },
+  });
+  const result = await surface.perform({ kind: "type", at: { x: 10, y: 20 }, text }, { settle: true });
+  expect(result.ok).toBe(true);
+  expect(batch.length).toBeLessThanOrEqual(BROWSER_LIMITS.batchCommands);
+  for (const { args } of batch) {
+    expect(Buffer.byteLength(JSON.stringify(args))).toBeLessThanOrEqual(BROWSER_LIMITS.args / 2);
+  }
+  expect(chunksOf(batch).join("")).toBe(text);
+  expect(batch.filter((c) => evalText(c)?.includes("document.execCommand"))).toHaveLength(1);
 });
 
 test("a person who takes the browser and gives it back within a step stops the plan, and reading comes first", async () => {

@@ -217,3 +217,15 @@ Also worth trying, each when measured:
 - Vision depends on a preview feature of Jev. It is off when the runner is older or Jev isn't configured, and everything else works without it.
 - Runner protocol 17: the Mac app needs a release for the one-round-trip path and images.
 - The same layer is the base for desktop computer use.
+
+### Typing into editors
+
+`browser_type` and a `type` step in `browser_do` insert text at the current selection. An optional
+target focuses a field first. For editors with no numbered element, use `css:<selector>`. To replace
+existing contents in one plan, use a `focus` step, `press` with the editor’s select-all shortcut, then
+`type`. CSS focus uses no click or target judge. Use a numbered element to submit or perform an
+irreversible action.
+
+Typing accepts up to 100,000 UTF-16 code units and 120,000 UTF-8 bytes per step. The server can
+split the text at a Unicode character boundary to fit the existing runner's per-command limit.
+The 10,000-character limits on `fill` and text-based waits are unchanged.
