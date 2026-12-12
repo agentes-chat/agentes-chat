@@ -40182,6 +40182,9 @@
   "toolNames.label.read_conversation": {
     "value": "Read conversation"
   },
+  "toolNames.label.read_call_transcript": {
+    "value": "Read a call's transcript"
+  },
   "toolNames.label.add_agent_to_channel": {
     "value": "Add agent to a channel"
   },
@@ -42824,6 +42827,18 @@
   },
   "errors.planMove.targetDeleting": {
     "value": "That workspace is being deleted. Restore it first, or pick another one."
+  },
+  "errors.call.ended": {
+    "value": "This call ended. Start a new one to talk again."
+  },
+  "errors.call.unavailable": {
+    "value": "Calls aren't turned on in this workspace right now. Reload to see it as it is now."
+  },
+  "errors.call.agentNotHere": {
+    "value": "Only this conversation's own agent joins its call. Call other agents from their own conversations."
+  },
+  "errors.call.agentNotMember": {
+    "value": "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first."
   },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
@@ -49385,6 +49400,9 @@
   "settings.kinds.video": {
     "value": "Videos"
   },
+  "settings.kinds.voice": {
+    "value": "Voice"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",
@@ -52335,6 +52353,12 @@
   },
   "chat.body.no_reply_not_needed": {
     "value": "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer."
+  },
+  "chat.body.call_recap": {
+    "value": "Call recap: {{name}}"
+  },
+  "chat.body.call_voice_capped": {
+    "value": "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}."
   },
   "chat.body.lodi_slowed": {
     "value": "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day."

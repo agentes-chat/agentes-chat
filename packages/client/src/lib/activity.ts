@@ -333,6 +333,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   // A picture from the web brought onto the reply (ADR 0217).
   show_image: "fetchingFile",
   read_conversation: "readingConversation",
+  read_call_transcript: "readingConversation",
   // A card of ours in the conversation: the card itself says what it holds.
   show_block: "preparingCard",
   offer_approvals: "preparingCard",

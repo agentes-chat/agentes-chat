@@ -134,6 +134,10 @@ export interface AgentInput {
   autonomyBrakes?: Partial<AutonomySettings>;
   /** How much it asks before acting (ADR 0173): its own choice; null follows the workspace's. */
   approvalsLevel?: ApprovalsLevel | null;
+  /** Its voice in calls (ADR 0298), one of the voice service's; null: the service picks one when it first joins. */
+  voiceId?: string | null;
+  /** How lively its face is in calls (ADR 0298). */
+  callLook?: "calm" | "natural" | "expressive";
 }
 
 /**
@@ -608,7 +612,7 @@ function refuseRightHandFields(agent: Pick<Agent, "builtin">, patch: Partial<Age
 const OWNER_MODEL_FIELDS: ReadonlySet<string> = new Set(["model", "credentialId"]);
 
 /** What whoever edits an agent changes (`editsAgent`, ADR 0085 addendum of 2026-11-17): how it works, not its reach. */
-const EDITOR_FIELDS: ReadonlySet<string> = new Set(["instructions", "role"]);
+const EDITOR_FIELDS: ReadonlySet<string> = new Set(["instructions", "role", "voiceId", "callLook"]);
 
 /**
  * Who may make this change of an agent's fields: who manages it anything (`managesAgent`); who edits it its
@@ -1059,6 +1063,10 @@ export const agentView = (a: Agent) => ({
   approvalsLevel: a.approvalsLevel,
   /** Whether that level is its own choice; false: it follows the workspace's. */
   approvalsLevelOwn: a.approvalsLevelOwn,
+  /** Its voice in calls (ADR 0298); null: none chosen yet. */
+  voiceId: a.voiceId ?? null,
+  /** How lively its face is in calls. */
+  callLook: a.callLook,
   createdAt: a.createdAt,
 });
 

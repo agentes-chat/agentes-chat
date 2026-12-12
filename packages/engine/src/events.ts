@@ -10,6 +10,7 @@ import type { ChoicesView, PollView } from "./blocks";
 import type { BrainPhase } from "./brains/types";
 import type { BrowserHandoffView } from "./browser/handoff";
 import type { CalendarEventView, CalendarProposalView } from "./calendar";
+import type { CallRecapCard, CallView } from "./calls/types";
 import type { CliProgress, CliToolSummary } from "./cli-tools";
 import type { CodeSuggestion } from "./code-suggestions";
 import { isConfidential, wordsOf } from "./confidential";
@@ -785,7 +786,14 @@ export type ChannelEvent =
       threadId: string | null;
       messageId: string;
       delegate: Record<string, unknown> | null;
-    };
+    }
+  /**
+   * A call in the channel (ADR 0298) started, changed (someone came, went, was asked in, an agent's voice ran out) or
+   * ended: the whole call now. Its roster goes only here, where every subscriber passed the channel's access check.
+   */
+  | { type: "call.started" | "call.updated" | "call.ended"; channelId: string; call: CallView }
+  /** The recap card on a message changed (its action items became tasks): the message's whole `meta.callRecap` now. */
+  | { type: "call_recap.updated"; channelId: string; threadId: string | null; messageId: string; recap: CallRecapCard };
 
 const INLINE_LIMIT = 6000;
 
@@ -1010,13 +1018,14 @@ export const publishChannelsChanged = (pubsub: PubSub | undefined, orgId: string
 
 /**
  * A list any member may have open changed: the Drive's files (saved, changed, moved, deleted, restored), the calendar,
- * the routines, or agents' memories learned in the background. Same contract as the agents': no ids, each app reads
+ * the routines, agents' memories learned in the background, or the live calls (ADR 0298: one started, ended, or
+ * someone came or went). Same contract as the agents': no ids, each app reads
  * again what its person may see.
  */
 export const publishListChanged = (
   pubsub: PubSub | undefined,
   orgId: string,
-  list: "artifacts" | "calendar" | "routines" | "memory",
+  list: "artifacts" | "calendar" | "routines" | "memory" | "calls",
 ) => publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event: { type: `${list}.changed` } });
 
 /** An event for one person (forwarded to every connection they have open in that organization). */
@@ -1045,3 +1054,21 @@ export const publishPlaceVisited = (
     threadId: place.threadId,
     at: place.at.toISOString(),
   });
+
+/**
+ * Someone is calling me (ADR 0298): on my own topic only, so a DM's call rings nowhere else. `from` is who started it.
+ */
+export type CallRingingEvent = {
+  type: "call.ringing";
+  callId: string;
+  channelId: string;
+  from: { kind: "person" | "agent"; id: string };
+};
+
+/** The ring stopped on every one of my devices: answered or declined on one of them, missed, or the call ended. */
+export type CallRingEndedEvent = {
+  type: "call.ring_ended";
+  callId: string;
+  channelId: string;
+  reason: "answered" | "declined" | "missed" | "ended";
+};
