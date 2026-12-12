@@ -261,6 +261,11 @@ export function createAuth(deps: {
     },
     session: {
       additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
+      // 60 days without use, renewed at most once a day while in use: the apps' windows on another computer and the
+      // phone stay signed in through a quiet month, and the run-here owner, who has no password, isn't sent to the
+      // code from their own computer each week. Safe without a shorter limit because nothing caches a session.
+      expiresIn: 60 * 60 * 24 * 60,
+      updateAge: 60 * 60 * 24,
       // No signed cookie cache: every request reads its session from the database (once, `sessionOf`), so a session
       // that ends (signing out, a new password, "This wasn't me", a block) stops working at once everywhere.
       cookieCache: { enabled: false },

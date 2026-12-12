@@ -53,6 +53,9 @@
   "auth.flow.emailLead": {
     "value": "To sign in or create your account."
   },
+  "auth.flow.noPasswordScan": {
+    "value": "On the computer that runs this server, open agentes.chat › Your account › Open on another device › Phone, and scan the code."
+  },
   "auth.flow.emailUp": {
     "value": "Create your account"
   },

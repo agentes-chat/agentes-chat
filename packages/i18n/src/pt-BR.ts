@@ -621,6 +621,7 @@ export const ptBR = {
     tooManyTries: "Muitas tentativas. Espere alguns minutos e tente de novo.",
     code: {
       ask: "Tem um código?",
+      type: "Digitar um código",
       title: "Digite o código",
       lead: "Num dispositivo em que você já entrou, abra Sua conta › Abrir em outro dispositivo › Computador.",
       label: "Código de entrada",
@@ -716,7 +717,9 @@ export const ptBR = {
       ownerWaitsLead: "Abra o link de dono deste servidor (termina em /owner#claim=…), neste computador ou no celular.",
       noPassword: "Esta conta entra pelo app do agentes.chat.",
       noPasswordLead:
-        "No computador onde este servidor roda, abra o app e escolha Adicionar uma senha em Configurações\u00a0›\u00a0Sua conta.",
+        "No computador onde este servidor roda, abra o agentes.chat\u00a0›\u00a0Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
+      ownerElsewhere:
+        "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "Esta conta ainda não tem senha.",
       noPasswordEmailLead: "Te mando um código por e-mail para entrar.",

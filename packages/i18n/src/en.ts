@@ -631,6 +631,8 @@ export const en = {
     /** "Have a code?" (`/login`): the one-time sign-in another device of the person's shows (Open on another device). */
     code: {
       ask: "Have a code?",
+      /** The same, as a button: where the person most likely needs it (the run-here owner, on another computer). */
+      type: "Type a code",
       title: "Type the code",
       lead: "On a device where you're signed in, open Your account › Open on another device › Computer.",
       label: "Sign-in code",
@@ -729,7 +731,10 @@ export const en = {
       ownerWaitsLead: "Open this server's owner link (it ends in /owner#claim=…), on this computer or on your phone.",
       noPassword: "This account signs in from the agentes.chat app.",
       noPasswordLead:
-        "On the computer that runs this server, open the app and choose Add a password in Settings\u00a0›\u00a0Your account.",
+        "On the computer that runs this server, open agentes.chat\u00a0›\u00a0Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Computer, and type the code here.",
+      /** Under "What's your email?" on a server the app runs, in a window on another computer: its owner's way in. */
+      ownerElsewhere:
+        "Set up this server on your computer? Open agentes.chat there, go to Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Computer, and type the code here.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "This account has no password yet.",
       noPasswordEmailLead: "I'll email you a code to sign in.",

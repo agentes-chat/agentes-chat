@@ -594,6 +594,7 @@
     "tooManyTries": "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.",
     "code": {
       "ask": "Heb je een code?",
+      "type": "Code invoeren",
       "title": "Typ de code",
       "lead": "Open op een apparaat waarop je bent ingelogd Je account › Op een ander apparaat openen › Computer.",
       "label": "Inlogcode",
@@ -682,7 +683,8 @@
       "ownerWaits": "Deze server wacht op zijn eigenaar.",
       "ownerWaitsLead": "Open de eigenaarslink van deze server (die eindigt op /owner#claim=…), op deze computer of op je telefoon.",
       "noPassword": "Dit account logt in via de agentes.chat-app.",
-      "noPasswordLead": "Open op de computer waarop deze server draait de app en kies Wachtwoord toevoegen in Instellingen › Je account.",
+      "noPasswordLead": "Open op de computer waarop deze server draait agentes.chat › Je account › Op een ander apparaat openen › Computer en voer de code hier in.",
+      "ownerElsewhere": "Heb je deze server op je computer opgezet? Open daar agentes.chat, ga naar Je account › Op een ander apparaat openen › Computer en voer de code hier in.",
       "noPasswordEmail": "Dit account heeft nog geen wachtwoord.",
       "noPasswordEmailLead": "Ik mail je een code om in te loggen.",
       "sendCode": "Code sturen",

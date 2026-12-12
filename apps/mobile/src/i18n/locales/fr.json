@@ -25,6 +25,7 @@
     "flow": {
       "email": "Quel est votre e-mail ?",
       "emailLead": "Pour vous connecter ou créer votre compte.",
+      "noPasswordScan": "Sur l'ordinateur où tourne ce serveur, ouvrez agentes.chat › Votre compte › Ouvrir sur un autre appareil › Téléphone, puis scannez le code.",
       "emailUp": "Créez votre compte",
       "emailUpLead": "Commencez par votre e-mail.",
       "signUp": "Enchanté. Comment l'équipe vous appelle-t-elle ?"

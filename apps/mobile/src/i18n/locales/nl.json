@@ -25,6 +25,7 @@
     "flow": {
       "email": "Wat is je e-mail?",
       "emailLead": "Om in te loggen of je account aan te maken.",
+      "noPasswordScan": "Open op de computer waarop deze server draait agentes.chat › Je account › Op een ander apparaat openen › Telefoon en scan de code.",
       "emailUp": "Maak je account aan",
       "emailUpLead": "Begin met je e-mail.",
       "signUp": "Leuk je te ontmoeten. Hoe noemt het team je?"

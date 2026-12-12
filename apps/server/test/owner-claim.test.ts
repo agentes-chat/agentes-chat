@@ -44,7 +44,12 @@ describe("the owner link (OWNER_CLAIM_SHA256)", () => {
   test("the first account waits for it, by email and by any other sign-up", async () => {
     t = await createTestServer({ env: { OWNER_CLAIM_SHA256: sha256(CLAIM) } });
     expect(await instance()).toMatchObject({ ownerClaim: true, signup: "invite" });
-    expect(await authConfig()).toMatchObject({ ownerClaim: true, firstRun: false, signupOpen: false });
+    expect(await authConfig()).toMatchObject({
+      ownerClaim: true,
+      firstRun: false,
+      signupOpen: false,
+      ownerOnItsComputer: false,
+    });
 
     const res = await browser(t)("/api/auth/sign-up/email", {
       json: { name: "Ana", email: "ana@example.com", password: PASSWORD },
@@ -147,6 +152,10 @@ describe("the desktop app's owner key (OWNER_KEY_SHA256)", () => {
     expect(userId).toBe(me.user.id);
     // Single use.
     expect((await trade(token)).res.status).toBe(401);
+    // Elsewhere, the sign-in names the owner's way back in, and the session outlives a quiet month.
+    expect(await authConfig()).toMatchObject({ ownerOnItsComputer: true });
+    const [session] = await t.db.select().from(schema.sessions).where(eq(schema.sessions.userId, userId));
+    expect((session?.expiresAt.getTime() ?? 0) - Date.now()).toBeGreaterThan(59 * 24 * 60 * 60 * 1000);
 
     // Later (a session that ended): the same owner, no name needed, any extra fields ignored.
     const later = await ownerKey({ key: KEY, name: "Someone", email: "someone@example.com" });

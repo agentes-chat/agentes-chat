@@ -115,9 +115,12 @@ describe("signing in", () => {
     await settle(4);
     expect(heading()).toBe("Esta conta entra pelo app do agentes.chat.");
     expect(document.querySelector(".auth__lead")?.textContent).toBe(
-      "No computador onde este servidor roda, abra o app e escolha Adicionar uma senha em Configurações\u00a0›\u00a0Sua conta.",
+      "No computador onde este servidor roda, abra o agentes.chat\u00a0›\u00a0Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
     );
     expect(screen().getByRole("button", { name: "Usar outro e-mail" })).toBeTruthy();
+    await click(screen().getByRole("button", { name: "Digitar um código" }));
+    await settle(2);
+    expect(heading()).toBe("Digite o código");
   });
 });
 

@@ -1,6 +1,6 @@
 # 0158. Passwords on a server that sends no email
 
-- Status: Accepted. Amended 2026-12-02: signing in on another device with a one-time code or link (addendum below)
+- Status: Accepted. Amended 2026-12-02: signing in on another device with a one-time code or link (addendum below); 2026-12-12: sessions last 60 days, and the sign-in page names the owner's way back in
 - Date: 2026-11-09
 - Amends: 0006 (password reset only by email), 0060 §6 (the owner key signs the desktop app's owner in)
 - Code: engine `password-link.ts` (`issuePasswordLink`, `memberPasswordLink`, `passwordLinkByEmail`); server
@@ -76,3 +76,17 @@ phone"). A laptop or a browser on it needed a password set first, at the compute
 
 The code is a bearer credential for 3 minutes, so it can be phished like any one-time code. Approving a sign-in from
 a device already signed in is the stronger design, kept for later if the code proves risky.
+
+## Addendum (2026-12-12): the run-here owner on another computer
+
+The owner's window on a laptop was signed out after 7 days without use (Better Auth's default), and the sign-in page
+asked for an email and, for the owner's, said to add a password: the code was a quiet link under the field.
+
+1. **Sessions last 60 days without use**, renewed at most once a day while in use (`session.expiresIn`, `updateAge`
+   in `auth.ts`), for every client: the desktop app's windows, the phone and the browser. Nothing caches a session
+   (`cookieCache` off), so signing out, a new password and a block still end it at once.
+2. **`ownerOnItsComputer`** in `GET /api/app/auth-config` (`OWNER_KEY_SHA256` is set). In a window that is not on
+   that computer, the email step's line says where the code is made (Your account › Open on another device ›
+   Computer) and "Type a code" is a button, not a quiet link.
+3. **An account with no password on a server that sends no email** is told the same way, with "Type the code" as its
+   first button. The phone says Open on another device › Phone and opens its QR scanner.

@@ -117,6 +117,9 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "auth.flow.ownerWaits",
     "auth.flow.ownerWaitsLead",
     "auth.flow.noPasswordLead",
+    // Only where the owner key is set: the run-here owner's way in from another computer (`ownerOnItsComputer`).
+    "auth.flow.ownerElsewhere",
+    "mobile.auth.flow.noPasswordScan",
     "access.unavailable",
     "agentPage.computer.unavailable",
     "agentPage.work.browserDialog.noComputer",
