@@ -1743,7 +1743,7 @@ describe("the dialog's size (computer.css)", () => {
     expect(rule(kit, ".ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close > .ac-btn--glyph")).toContain(
       "--glyph-air: 0px",
     );
-    expect(rule(kit, ".ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close")).toContain(
+    expect(rule(kit, ".ac-actline:has(> .ac-dialog__acts > .ac-btn--ghost:last-child) + .ac-dialog__close")).toContain(
       "margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-3))",
     );
     expect(

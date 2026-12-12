@@ -2514,7 +2514,8 @@
     /**
      * Buttons side by side stand 8 apart (rule 8): two plated ones, or two icon buttons' plates (each its whole box, a
      * glyph's too: `.ac-btn--glyph`), in a row of actions (`.ac-acts`) too. A ghost with words reads by its words
-     * (`.ac-acts`), and the parts of one
+     * (`.ac-acts`), unless it is a toggle there (`aria-pressed`), whose plate stays while on. After a head's own actions
+     * (`.ac-dialog__acts`, `.ac-details__actions`) its close is one more button, 8 from the last. The parts of one
      * control (a split button, a segmented control, a token's ×, an event pill's actions, a message's bar) are drawn
      * as one, and so are the strips of format toggles (the composer's and the wiki editor's) and the composer's own
      * tools, 4 apart.
@@ -2523,7 +2524,7 @@
       const kind = (el) => {
         if (!el.matches(".ac-btn")) return null;
         if (!el.matches(".ac-btn--ghost")) return "plate";
-        return el.matches(".ac-btn--icon,.ac-btn--glyph") ? "icon" : null;
+        return el.matches(".ac-btn--icon,.ac-btn--glyph,.ac-acts > [aria-pressed]") ? "icon" : null;
       };
       const plateOf = (el) => {
         const r = el.getBoundingClientRect();
@@ -2556,6 +2557,30 @@
               text: words(b),
             });
         }
+      }
+      // The head's last action and the first of its close group sit in two boxes: the pairs above never meet them.
+      for (const acts of document.querySelectorAll(".ac-dialog__acts,.ac-details__actions")) {
+        const close = acts.parentElement?.nextElementSibling;
+        if (
+          !seen(acts) ||
+          !close?.matches(".ac-dialog__close,.ac-details__close") ||
+          acts.closest(":has(> .ac-dialog__cover)")
+        )
+          continue;
+        const [a, b] = [flow(acts).at(-1), flow(close)[0]];
+        if (!a?.matches(".ac-btn") || !b?.matches(".ac-btn")) continue;
+        const [ra, rb] = [plateOf(a), plateOf(b)];
+        if (!sameLine(ra, rb)) continue;
+        const gap = rb.left - ra.right;
+        if (Math.abs(gap - 8) > 0.5)
+          out.push({
+            rule: "btngap",
+            node: b,
+            el: `${sig(a)} + ${sig(b)}`,
+            box: sig(acts.parentElement.parentElement),
+            px: +gap.toFixed(1),
+            text: words(b),
+          });
       }
     },
     /**
@@ -3108,7 +3133,7 @@
           !head ||
           !icon ||
           dialog.matches(":has(> .ac-dialog__cover)") ||
-          head.querySelector(".ac-dialog__acts")
+          head.querySelector(".ac-dialog__acts,.ac-details__actions:not(:empty)")
         )
           continue;
         const pad = parseFloat(

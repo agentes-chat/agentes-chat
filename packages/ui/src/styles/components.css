@@ -412,13 +412,18 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
 }
 /*
  * Buttons side by side never touch (rule 8): two plated ones stand 8 apart, as in a dialog's foot, the row's gap being
- * a ghost's; two icon buttons' plates stand 8 apart too, on touch and with a pointer alike. By the first's end, so the
- * one that wraps to a line of its own starts on the row's edge.
+ * a ghost's; two icon buttons' plates stand 8 apart too, on touch and with a pointer alike. A ghost toggle with words
+ * (`aria-pressed`) keeps its plate while on, so it counts as an icon button's. By the first's end, so the one that
+ * wraps to a line of its own starts on the row's edge.
  */
 .ac-acts > .ac-btn:not(.ac-btn--ghost):has(+ .ac-btn:not(.ac-btn--ghost)) {
   margin-inline-end: calc(var(--space-2) - 2 * var(--ghost-plate));
 }
 .ac-acts > :is(.ac-btn--ghost.ac-btn--icon, .ac-btn--glyph):has(+ :is(.ac-btn--ghost.ac-btn--icon, .ac-btn--glyph)) {
+  margin-inline-end: calc(var(--space-2) - var(--ghost-plate));
+}
+.ac-acts > .ac-btn--ghost[aria-pressed]:has(+ :is(.ac-btn--ghost:is(.ac-btn--icon, [aria-pressed]), .ac-btn--glyph)),
+.ac-acts > :is(.ac-btn--ghost.ac-btn--icon, .ac-btn--glyph):has(+ .ac-btn--ghost[aria-pressed]) {
   margin-inline-end: calc(var(--space-2) - var(--ghost-plate));
 }
 /*
@@ -3656,9 +3661,12 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 :is(.ac-dialog:has(> .ac-dialog__cover) .ac-dialog__close > .ac-btn--glyph, .ac-btn--glyph.ac-close--glass):disabled {
   opacity: 0.45;
 }
-/* After the head's own actions the close is one more of them: a whole plate, 8 from the plate before it, as two icon
-   buttons stand in a row. */
+/* After the head's own actions the close is one more of them: a whole plate, 8 from the plate before it, as two buttons
+   stand in a row. A ghost's plate reaches one `--ghost-plate` past the line's edge, the ×'s one more the other way. */
 .ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close {
+  margin-inline-start: calc(var(--space-2) + var(--ghost-plate) - var(--space-3));
+}
+.ac-actline:has(> .ac-dialog__acts > .ac-btn--ghost:last-child) + .ac-dialog__close {
   margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-3));
 }
 .ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close > .ac-btn--glyph {
@@ -4814,6 +4822,16 @@ html:not([data-pointer]) .ac-back:focus-visible {
 .ac-details__close {
   flex: none;
   height: 28px;
+}
+/* After the head's own actions the close is one more of them, 8 from the plate before it, as in a dialog's head. */
+.ac-details__lead:has(> .ac-details__actions:not(:empty)) + .ac-details__close {
+  margin-inline-start: calc(var(--space-2) + var(--ghost-plate) - var(--space-4));
+}
+.ac-details__lead:has(> .ac-details__actions > .ac-btn--ghost:last-child) + .ac-details__close {
+  margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-4));
+}
+.ac-details__lead:has(> .ac-details__actions:not(:empty)) + .ac-details__close > .ac-btn--glyph {
+  --glyph-air: 0px;
 }
 .ac-details__heading {
   display: flex;
