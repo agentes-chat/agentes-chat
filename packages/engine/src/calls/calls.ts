@@ -418,7 +418,7 @@ async function notifyMissed(deps: CallsDeps, call: CallRow, userId: string, from
     orgId: call.orgId,
     userIds: [userId],
     kind: "call_missed",
-    groupKey: `call:${call.id}`,
+    groupKey: `call_missed:${call.id}`,
     actor: from ? { type: "user", id: from } : null,
     source: { callId: call.id, channelId: call.channelId, dmId: channel?.kind === "dm" ? call.channelId : undefined },
   }).catch(() => []);
@@ -663,8 +663,8 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
       id: calls.id,
       orgId: calls.orgId,
       lastActivityAt: calls.lastActivityAt,
-      people: sql<number>`(select count(*)::int from ${callParticipants} p
-        where p.call_id = ${calls.id} and p.kind = 'person' and p.state = 'in')`,
+      people: sql<number>`(select count(*)::int from call_participants p
+        where p.call_id = calls.id and p.kind = 'person' and p.state = 'in')`,
     })
     .from(calls)
     .where(eq(calls.state, "live"));
@@ -681,4 +681,13 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
     if (reason && (await endCall(deps, row.id, reason))) ended++;
   }
   return ended;
+}
+
+/** A deleted conversation's live call ends for everyone in it, before its rows go (`channel.delete`). */
+export async function endChannelCalls(deps: CallsDeps, orgId: string, channelId: string) {
+  const live = await deps.db
+    .select({ id: calls.id })
+    .from(calls)
+    .where(and(eq(calls.orgId, orgId), eq(calls.channelId, channelId), eq(calls.state, "live")));
+  for (const call of live) await endCall(deps, call.id, "deleted");
 }

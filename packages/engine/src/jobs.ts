@@ -32,6 +32,7 @@ import {
   CALL_RING_TIMEOUT_JOB,
   CALL_SAY_JOB,
   CALL_SWEEP_JOB,
+  endChannelCalls,
   ringTimedOut,
   sweepCalls,
 } from "./calls/calls";
@@ -1133,6 +1134,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // A deleted channel's contents (`purgeChannel`): a no-op for one that isn't deleted.
     [CHANNEL_DELETE_JOB]: async (job) => {
+      if (deps.calls) await endChannelCalls(deps.calls, orgOf(job), String(job.payload.channelId));
       await purgeChannel(
         { db: deps.db, pubsub: deps.pubsub, ...(deps.voice ? { blobs: deps.voice.blobs } : {}) },
         orgOf(job),
