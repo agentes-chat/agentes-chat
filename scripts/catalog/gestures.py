@@ -460,9 +460,50 @@ def walk_workspace():
     back('29b-back')
     wait('29c-drive','^Make a new file','Button')
 
+def walk_pin():
+    start=tree('37-start')
+    row=find(start,'^eng($|,|[.])','Button')
+    snap('37-start')
+    check(not any(n.name=='Favorites' for n in start),'no-favorites-at-start')
+    y=round(row.y+row.h/2)
+    if IOS:
+        axe('swipe','--start-x','343','--start-y',str(y),'--end-x','192','--end-y',str(y),'--duration','0.58')
+        screen('38-panes','^Add to favorites$')
+        wait('38-panes','^Mute$')
+        axe('swipe','--start-x','75','--start-y',str(y),'--end-x','326','--end-y',str(y),'--duration','0.55')
+        time.sleep(1.3)
+        back_at=tree('39-closed')
+        find(back_at,'^Recent$')
+        check(not any(n.name in ('Favorites','Mute','Add to favorites') for n in back_at),'reversal-only-closes-pane')
+        snap('39-closed')
+    else:
+        sh(f'input swipe 600 {y} 234 {y} 600')
+        screen('38-favorite','^Favorites')
+        items=tree('39-added')
+        recent=find(items,'^Recent')
+        check(any(n.y<recent.y and re.match('^eng($|,|[.])',n.name,re.I) for n in items),'eng-pinned-above-recent')
+
+def walk_backtrack():
+    for i in range(2):
+        click(f'40-chat-{i}','^eng($|,|[.])','Button')
+        screen(f'41-thread-{i}','.*3 replies|.*Message #?eng')
+        items=tree(f'41-front-{i}')
+        check(not any(n.name in ('Recent','New','Favorites','My Home') for n in items),'chat-only')
+        if i==0:click('41-top','^Navigate up','ImageButton')
+        else:back('41-system')
+        screen(f'42-list-{i}','^Recent')
+        find(tree('42-list'),'^New$','Button')
+    click('43-profile','^You($|,)',"Button")
+    click('44-settings','^Settings($|,|[.])','Button')
+    screen('45-settings','^AI and usage')
+    back('45-back')
+    screen('46-profile','^Settings($|,|[.])','Button')
+    back('46-back')
+    screen('47-root','^Recent')
+
 SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('missing',walk_missing),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
-SCENARIOS.append(('swipe',walk_swipe))
-if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace)])
+SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin)])
+if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace),('backtrack',walk_backtrack)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return

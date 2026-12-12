@@ -252,9 +252,14 @@ function useScreenOptions(stack: "main" | "sheet") {
       // A session's terminal (ADR 0215): the shell's page and its key row lay out below an opaque bar.
       "coding/[sessionId]/terminal": solid,
     };
-    return ({ route }: { route: { name: string; params?: object } }): NativeStackNavigationOptions => {
+    return ({ route, navigation }: { route: { key: string; name: string; params?: object }; navigation: { getState(): { routes: readonly {key:string;name:string}[] } } }): NativeStackNavigationOptions => {
       if (route.name === SECTION_ROUTE) return section(route.params);
-      const options = own[route.name] ?? page;
+      const baseOptions = own[route.name] ?? page;
+      const routes = Platform.OS === "android" && stack === "main" && route.name !== "(tabs)" ? navigation.getState()?.routes : undefined;
+      const direct = routes?.[0]?.name === "(tabs)" && routes[1]?.key === route.key;
+      const options: NativeStackNavigationOptions = direct && route.name !== "images" && !isStill(route.params)
+        ? { ...baseOptions, unstable_nativeProps: {stackPresentation: "transparentModal"} } : baseOptions;
+      if (Platform.OS === "android" && route.name !== "(tabs)") console.log("[audit] route", route.name,direct,routes?.length);
       if (isStill(route.params)) return { ...options, animation: "none" };
       if (route.name === CONVERSATION_ROUTE) {
         const slide = conversationSlide(stack, iosVersion, reducedMotion, route.params);
