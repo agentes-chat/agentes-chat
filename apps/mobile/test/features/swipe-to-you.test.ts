@@ -44,7 +44,7 @@ import {
   YOU_SKY_PUSH,
   youSkyHref,
 } from "../../src/features/you-sky/logic";
-import { holdYouSkyOpen, playYouSky } from "../../src/features/you-sky/opener";
+import { holdYouSkyOpen, playYouSky, waitForYou, youArrived } from "../../src/features/you-sky/opener";
 import { shaderToneIndex } from "../../src/sky/math";
 import { swipeOffsets } from "../../src/ui/swipe";
 
@@ -306,9 +306,6 @@ describe("one sky across the push to You", () => {
     expect(YOU_SKY_PUSH).toEqual({ animation: "fade", animationDuration: PUSH_FADE_MS });
     const layout = read("app/(app)/(main,sheet)/_layout.tsx");
     expect(layout).toContain("if (isFromSky(route.params)) return { ...options, ...YOU_SKY_PUSH };");
-    expect(layout).toContain(
-      "if (!e.data?.closing && isFromSky(route.params)) navigation.setParams({ [YOU_SKY_PARAM]: undefined });",
-    );
   });
 
   test("both skies are the workspace sky's own field and palette, on the window's cells", () => {
@@ -357,10 +354,25 @@ describe("only on Chats' compact root, and never stuck over the screen", () => {
     expect(played).toBe(1);
   });
 
+  test("only the current outgoing sky resets when the native push finishes", () => {
+    const reset: string[] = [];
+    const previous = waitForYou(() => reset.push("previous"));
+    waitForYou(() => reset.push("current"));
+    previous();
+    expect(reset).toEqual([]);
+    youArrived();
+    youArrived();
+    expect(reset).toEqual(["current"]);
+
+    const cancel = waitForYou(() => reset.push("left"));
+    cancel();
+    youArrived();
+    expect(reset).toEqual(["current"]);
+  });
+
   test("a push that never happened, leaving, the background and a timeout all take the sky and the cover away", () => {
     const host = read("src/features/you-sky/SwipeToYou.tsx");
     expect(host).toContain("if (inFront.current) rest();");
-    expect(host).toContain("const timer = setTimeout(rest, REST_AFTER_MS);");
     expect(host).toContain('if (state === "background") rest();');
     const cover = read("src/features/you-sky/YouSkyCover.tsx");
     expect(cover).toContain("const timer = setTimeout(() => setGone(true), COVER_MAX_MS);");

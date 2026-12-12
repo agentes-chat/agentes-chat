@@ -17,6 +17,7 @@ import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { isFromSky, YOU_SKY_PARAM, YOU_SKY_PUSH } from "@/features/you-sky/logic";
+import { youArrived } from "@/features/you-sky/opener";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
@@ -64,7 +65,10 @@ const stackListeners = ({
     if (!e.data?.closing) noteTransitionEnd(route.key);
     if (!e.data?.closing && isStill(route.params)) navigation.setParams({ [STILL_PARAM]: undefined });
     // The You screen opened by the swipe's sky drops its crossfade once it is up: going back slides (ADR 0035).
-    if (!e.data?.closing && isFromSky(route.params)) navigation.setParams({ [YOU_SKY_PARAM]: undefined });
+    if (!e.data?.closing && isFromSky(route.params)) {
+      youArrived();
+      navigation.setParams({ [YOU_SKY_PARAM]: undefined });
+    }
   },
 });
 
