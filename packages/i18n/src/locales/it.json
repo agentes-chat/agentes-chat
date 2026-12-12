@@ -16967,6 +16967,7 @@
       "screenshot": "Fai uno screenshot",
       "send_dm": "Invia messaggio diretto",
       "read_conversation": "Leggi conversazione",
+      "read_call_transcript": "Leggere la trascrizione di una chiamata",
       "add_agent_to_channel": "Aggiungi agente a un canale",
       "set_channel_lead": "Scegli l'agente responsabile di un canale",
       "ask_agent": "Chiedi a un altro agente",

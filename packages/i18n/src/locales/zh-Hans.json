@@ -15840,6 +15840,7 @@
       "screenshot": "截取屏幕",
       "send_dm": "发送私信",
       "read_conversation": "读取对话",
+      "read_call_transcript": "读取通话记录",
       "add_agent_to_channel": "向频道添加智能体",
       "set_channel_lead": "选择频道的负责智能体",
       "ask_agent": "询问其他智能体",

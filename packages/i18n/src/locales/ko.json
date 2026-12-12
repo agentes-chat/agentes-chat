@@ -15765,6 +15765,7 @@
       "screenshot": "스크린샷 찍기",
       "send_dm": "다이렉트 메시지 보내기",
       "read_conversation": "대화 읽기",
+      "read_call_transcript": "통화 기록 읽기",
       "add_agent_to_channel": "채널에 에이전트 추가",
       "set_channel_lead": "채널 책임자 정하기",
       "ask_agent": "다른 에이전트에게 질문",

@@ -40176,6 +40176,9 @@
   "toolNames.label.read_conversation": {
     "value": "Read conversation"
   },
+  "toolNames.label.read_call_transcript": {
+    "value": "Read a call's transcript"
+  },
   "toolNames.label.add_agent_to_channel": {
     "value": "Add agent to a channel"
   },

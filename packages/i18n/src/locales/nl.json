@@ -16452,6 +16452,7 @@
       "screenshot": "Screenshot maken",
       "send_dm": "Direct bericht sturen",
       "read_conversation": "Gesprek lezen",
+      "read_call_transcript": "Het transcript van een gesprek lezen",
       "add_agent_to_channel": "Agent aan een kanaal toevoegen",
       "set_channel_lead": "De verantwoordelijke agent voor een kanaal kiezen",
       "ask_agent": "Een andere agent vragen",

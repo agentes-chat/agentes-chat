@@ -15771,6 +15771,7 @@
       "screenshot": "スクリーンショットを撮影",
       "send_dm": "ダイレクトメッセージを送信",
       "read_conversation": "会話を読み取り",
+      "read_call_transcript": "通話の文字起こしを読む",
       "add_agent_to_channel": "チャンネルにエージェントを追加",
       "set_channel_lead": "チャンネルの責任者を選ぶ",
       "ask_agent": "別のエージェントに質問",

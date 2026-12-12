@@ -17175,6 +17175,7 @@ export const ptBR = {
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
       read_conversation: "Ler conversa",
+      read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
       set_channel_lead: "Escolher o agente responsável por um canal",
       ask_agent: "Perguntar a outro agente",

@@ -16944,6 +16944,7 @@
       "screenshot": "Prendre une capture d'écran",
       "send_dm": "Envoyer un message direct",
       "read_conversation": "Lire une conversation",
+      "read_call_transcript": "Lire la transcription d'un appel",
       "add_agent_to_channel": "Ajouter un agent à un canal",
       "set_channel_lead": "Choisir l'agent responsable d'un canal",
       "ask_agent": "Demander à un autre agent",
