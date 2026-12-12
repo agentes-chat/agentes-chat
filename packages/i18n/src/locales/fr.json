@@ -15879,6 +15879,10 @@
         "1": "Voir les visites, entonnoirs et revenus",
         "2": "Créer et modifier des entonnoirs"
       },
+      "brapi": {
+        "1": "Voir les cours, l'historique des prix et les dividendes",
+        "2": "Lire les états financiers, indicateurs et données macro"
+      },
       "meta_ads": {
         "1": "Voir les campagnes et les résultats",
         "2": "Créer et ajuster des campagnes",
@@ -16171,6 +16175,7 @@
       "mixpanel": "Événements, rapports et entonnoirs.",
       "amplitude": "Graphiques, tableaux de bord et expériences.",
       "himetrica": "Visiteurs, entonnoirs, revenus et trafic de recherche.",
+      "brapi": "Données du marché brésilien : cours de la B3, dividendes, états financiers, fonds et macro.",
       "meta_ads": "Campagnes publicitaires Facebook et Instagram et leurs résultats.",
       "tiktok_ads": "Campagnes, groupes d’annonces et annonces TikTok, avec leurs résultats.",
       "klaviyo": "Campagnes, flows, listes et profils.",

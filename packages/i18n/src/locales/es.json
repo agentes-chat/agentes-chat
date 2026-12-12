@@ -15802,6 +15802,10 @@
         "1": "Ver visitas, embudos e ingresos",
         "2": "Crear y editar embudos"
       },
+      "brapi": {
+        "1": "Ver cotizaciones, historial de precios y dividendos",
+        "2": "Leer estados financieros, indicadores y datos macro"
+      },
       "meta_ads": {
         "1": "Ver campañas y resultados",
         "2": "Crear y ajustar campañas",
@@ -16094,6 +16098,7 @@
       "mixpanel": "Eventos, reportes y embudos.",
       "amplitude": "Gráficos, dashboards y experimentos.",
       "himetrica": "Visitantes, embudos, ingresos y tráfico de búsqueda.",
+      "brapi": "Datos del mercado brasileño: cotizaciones de B3, dividendos, estados financieros, fondos y macro.",
       "meta_ads": "Campañas de anuncios de Facebook e Instagram y sus resultados.",
       "tiktok_ads": "Campañas, grupos de anuncios y anuncios de TikTok, con sus resultados.",
       "klaviyo": "Campañas, flujos, listas y perfiles.",

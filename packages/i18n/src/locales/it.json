@@ -15902,6 +15902,10 @@
         "1": "Vedere visite, funnel e ricavi",
         "2": "Creare e modificare funnel"
       },
+      "brapi": {
+        "1": "Vedere quotazioni, storico dei prezzi e dividendi",
+        "2": "Leggere bilanci, indicatori e dati macro"
+      },
       "meta_ads": {
         "1": "Vedere campagne e risultati",
         "2": "Creare e regolare campagne",
@@ -16194,6 +16198,7 @@
       "mixpanel": "Eventi, report e funnel.",
       "amplitude": "Grafici, dashboard ed esperimenti.",
       "himetrica": "Visitatori, funnel, ricavi e traffico dai motori di ricerca.",
+      "brapi": "Dati del mercato brasiliano: quotazioni B3, dividendi, bilanci, fondi e macro.",
       "meta_ads": "Campagne pubblicitarie e risultati su Facebook e Instagram.",
       "tiktok_ads": "Campagne, gruppi di annunci e annunci su TikTok, con i risultati.",
       "klaviyo": "Campagne, flussi, liste e profili.",

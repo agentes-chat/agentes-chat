@@ -1041,6 +1041,16 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     serverUrl: "https://app.himetrica.com/api/v1/mcp",
   },
   {
+    id: "brapi",
+    category: "data",
+    label: "brapi",
+    description: "brapi Brazilian market data: B3 quotes, dividends, statements, funds and macro.",
+    icon: "brapi",
+    // Answers initialize and tools/list without a sign-in and asks for one on tools/call (2026-12-09): its
+    // protected-resource metadata makes connecting sign in (`optional`).
+    serverUrl: "https://brapi.dev/api/mcp/mcp",
+  },
+  {
     id: "meta-ads",
     category: "marketing",
     label: "Meta Ads",
