@@ -142,6 +142,18 @@ async function chatting() {
   return { ...fixture, ...device, ctx, invoke, poll };
 }
 
+test("the gateway passes a critical consequence through the sealed command to the owner’s extension", async () => {
+  const { invoke, poll, extension } = await chatting();
+  const waiting = poll(true);
+  const command = { action: "click", tab: "list", ref: "confirm", risk: "access" };
+  const result = invoke(command);
+  const offer = await waiting;
+  if (!offer) throw new Error("Missing critical review");
+  expect(offer.command).toEqual(command);
+  expect((await extension("answer", { id: offer.id, answer: { ok: false, text: "Denied" } })).status).toBe(204);
+  expect((await result).isError).toBe(true);
+});
+
 test("the real gateway routes only the owner's DM to its chosen browser and accepts one matching reply", async () => {
   const { ctx, extension, invoke, poll, browser, pair, agentId, channelId } = await chatting();
   expect((await invoke({ action: "devices" })).content).toContain(browser.id);

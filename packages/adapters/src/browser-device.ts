@@ -25,7 +25,11 @@ export const DEVICE_KEYS = [
 ] as const;
 export const DEVICE_LIMITS = { text: 24_000, input: 4_000, url: 2048, image: 1_500_000, name: 60, tabs: 20 };
 export type BrowserAction = (typeof DEVICE_ACTIONS)[number];
-export type BrowserCommand =
+/** An agent may flag a consequence it understands from the task. It cannot waive checks in the browser. */
+export const BROWSER_RISKS = ["payment", "access", "destruction", "disclosure"] as const;
+export type BrowserRisk = (typeof BROWSER_RISKS)[number];
+export type BrowserCommand = BrowserStep & { risk?: BrowserRisk };
+type BrowserStep =
   | { action: "tabs" }
   | { action: "open"; url: string }
   | { action: "navigate"; tab: string; url: string }
@@ -93,6 +97,13 @@ const keyOf = (v: unknown): v is (typeof DEVICE_KEYS)[number] => DEVICE_KEYS.som
 
 /** Narrow arguments on both sides of the link. Extra fields never become extension API options. */
 export function browserCommand(input: unknown): BrowserCommand | null {
+  const step = browserStep(input);
+  if (!step || !input || typeof input !== "object" || !("risk" in input) || input.risk === undefined) return step;
+  const risk = BROWSER_RISKS.find((value) => value === input.risk);
+  return risk ? { ...step, risk } : null;
+}
+
+function browserStep(input: unknown): BrowserStep | null {
   if (!input || typeof input !== "object") return null;
   const { action, tab, url, ref, text, key, pixels } = input as Record<string, unknown>;
   if (action === "tabs") return { action };

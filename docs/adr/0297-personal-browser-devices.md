@@ -22,7 +22,7 @@ for a runner. The person may have several browser profiles or use a different de
    with `browser:use`, only on the owner's request in that DM. A routine, a shared channel, another person's
    request or a relayed message cannot borrow the profile. Ordinary `browser_*` tools stay on the agent's computer.
 3. One authenticated long poll at a time reports presence. An action has a random id, a two-minute deadline and
-   a single transition from pending to offered, then to started after local consent. A rejection can end the
+   a single transition from pending to offered, then to started after local checks. A rejection can end the
    offer directly. The extension needs fresh server authorization before every action. Cancellation, expiry,
    disconnection, pausing and removing the agent invalidate pending work. An ambiguous failure does not trigger
    automatic replay. The browser may already have acted before a cancellation arrived.
@@ -33,7 +33,8 @@ for a runner. The person may have several browser profiles or use a different de
 5. The extension limits each agent to the tabs the owner shared with it or allowed it to open. The agent's site
    list and local origin approval both apply. Page code is packaged with the extension. There is no remote script
    or general browser protocol command in the contract. The person sees which agent is acting and can take over.
-   Site access, tab sharing and approval for an individual action are separate decisions.
+   The sharing gesture authorizes routine actions in that tab, subject to the checks in
+   [ADR 0298](0298-browser-autonomy.md).
 
 ## Consequences
 
