@@ -344,20 +344,21 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
       lead={lead}
       foot={
         <AskFoot>
-          <AskButtons
-            primary={
-              <Button
-                variant="primary"
-                size="card"
-                wide
-                wrap
-                label={button}
-                disabled={!allowed}
-                onPress={() => (here ? router.push(here as never) : openWebPath(`/org/${orgId}${web ?? ""}`))}
-              />
-            }
-          />
-          {allowed ? null : (
+          {/* Who may not open it reads why, with no dead button over the line that says it. */}
+          {allowed ? (
+            <AskButtons
+              primary={
+                <Button
+                  variant="primary"
+                  size="card"
+                  wide
+                  wrap
+                  label={button}
+                  onPress={() => (here ? router.push(here as never) : openWebPath(`/org/${orgId}${web ?? ""}`))}
+                />
+              }
+            />
+          ) : (
             <Text variant="footnote" tone="muted">
               {t("rightHand.open.notAllowed")}
             </Text>
