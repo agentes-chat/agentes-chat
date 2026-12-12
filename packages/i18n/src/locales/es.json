@@ -5254,10 +5254,10 @@
     "clearsOn": "Se borra {{when}}",
     "help": {
       "auto": "En línea mientras agentes.chat está abierto.",
-      "away": "Fuera un rato: los demás saben que las respuestas pueden tardar.",
-      "busy": "Todos ven que mejor no interrumpir ahora.",
-      "out": "Fuera del trabajo (vacaciones, día libre): todos lo ven hasta que tu estado desaparezca.",
-      "hidden": "Apareces desconectado para todos y puedes seguir usando todo."
+      "away": "Las respuestas pueden tardar.",
+      "busy": "Mejor no interrumpir ahora.",
+      "out": "Fuera hasta que tu estado termine.",
+      "hidden": "Los demás te ven desconectado."
     },
     "suggest": {
       "meeting": "En una reunión",

@@ -5506,10 +5506,10 @@ export const ptBR = {
     clearsOn: "Some {{when}}",
     help: {
       auto: "Online enquanto o agentes.chat estiver aberto.",
-      away: "Fora por um tempo: as pessoas sabem que a resposta pode demorar.",
-      busy: "Todo mundo vê que é melhor não interromper agora.",
-      out: "Longe do trabalho (férias, folga): todo mundo vê até o seu status sumir.",
-      hidden: "Você aparece offline para todo mundo, mas continua usando tudo.",
+      away: "A resposta pode demorar.",
+      busy: "Melhor não interromper agora.",
+      out: "Fora do trabalho até o status sumir.",
+      hidden: "Os outros veem você offline.",
     },
     suggest: {
       meeting: "Em reunião",

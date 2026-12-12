@@ -5064,10 +5064,10 @@
     "clearsOn": "{{when}} temizlenir",
     "help": {
       "auto": "agentes.chat açıkken çevrimiçi.",
-      "away": "Bir süreliğine dışarıdasınız: kişiler yanıtların gecikebileceğini bilir.",
-      "busy": "Herkes şu anda rahatsız etmemenin daha iyi olduğunu görür.",
-      "out": "İşten uzakta (tatil, izin günü): durumun kaybolana kadar herkes görür.",
-      "hidden": "Herkese çevrimdışı görünürsünüz ve yine her şeyi kullanabilirsiniz."
+      "away": "Yanıtlar gecikebilir.",
+      "busy": "Şu an rahatsız etmemek daha iyi.",
+      "out": "Durumun kaybolana kadar işten uzakta.",
+      "hidden": "Diğerleri sizi çevrimdışı görür."
     },
     "suggest": {
       "meeting": "Toplantıda",
