@@ -17835,8 +17835,7 @@
       "notRestartable": "Diese Antwort hatte schon begonnen und kann nicht neu starten. Sende deine Nachricht noch einmal.",
       "notRestartableVoice": "Diese Antwort hatte schon begonnen und kann nicht neu starten. Nimm deine Nachricht noch einmal auf.",
       "cancelForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das stoppen.",
-      "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun.",
-      "stopReasonForbidden": "Nur wer gestoppt hat, kann den Grund angeben."
+      "answerForbidden": "Nur wer gefragt hat, der Inhaber des Agenten oder ein Admin kann das tun."
     },
     "artifact": {
       "fileTooLarge": "Die Datei ist größer als {{max}} MB, das Limit pro Datei.",
@@ -20666,12 +20665,21 @@
       "action": "Agent öffnen"
     },
     "standIn": {
-      "needsComputer": "Mit {{via}} geantwortet: {{plan}} braucht einen Computer.",
-      "away": "Mit {{via}} geantwortet: Der Computer von {{plan}} ist nicht erreichbar.",
-      "notShared": "Mit {{via}} geantwortet: {{plan}} ist nur für die Person, die ihn verbunden hat.",
-      "limit": "Mit {{via}} geantwortet: {{plan}} hat sein Limit erreicht.",
-      "cant": "Mit {{via}} geantwortet: {{plan}} kann gerade nicht denken.",
-      "change": "Ändern"
+      "key": {
+        "needsComputer": "Das Konto {{plan}} braucht einen Computer, daher habe ich mit dem API-Schlüssel des Workspace geantwortet (nach Nutzung abgerechnet).",
+        "away": "Der Computer des Kontos {{plan}} ist nicht erreichbar, daher habe ich mit dem API-Schlüssel des Workspace geantwortet (nach Nutzung abgerechnet).",
+        "notShared": "Das Konto {{plan}} ist nur für die Person, die es verbunden hat, daher habe ich mit dem API-Schlüssel des Workspace geantwortet (nach Nutzung abgerechnet).",
+        "limit": "Das Konto {{plan}} hat sein Limit erreicht, daher habe ich mit dem API-Schlüssel des Workspace geantwortet (nach Nutzung abgerechnet).",
+        "cant": "Das Konto {{plan}} kann gerade nicht denken, daher habe ich mit dem API-Schlüssel des Workspace geantwortet (nach Nutzung abgerechnet)."
+      },
+      "plan": {
+        "needsComputer": "Das Konto {{plan}} braucht einen Computer, daher habe ich mit dem Konto {{via}} geantwortet.",
+        "away": "Der Computer des Kontos {{plan}} ist nicht erreichbar, daher habe ich mit dem Konto {{via}} geantwortet.",
+        "notShared": "Das Konto {{plan}} ist nur für die Person, die es verbunden hat, daher habe ich mit dem Konto {{via}} geantwortet.",
+        "limit": "Das Konto {{plan}} hat sein Limit erreicht, daher habe ich mit dem Konto {{via}} geantwortet.",
+        "cant": "Das Konto {{plan}} kann gerade nicht denken, daher habe ich mit dem Konto {{via}} geantwortet."
+      },
+      "accounts": "Konten ansehen"
     },
     "noInternet": {
       "back": "Wieder online · {{time}}",
@@ -20680,8 +20688,6 @@
       "ownerTurnsOn": "{{owner}} kann es auf der Seite von {{computer}} wieder einschalten.",
       "undo": "Rückgängig"
     },
-    "automatic": "Automatisch",
-    "automaticTip": "Von agentes.chat geschrieben, nicht von der KI des Agenten",
     "spilled": {
       "full": "Hat auf {{to}} gedacht: {{from}} war voll.",
       "away": "Hat auf {{to}} gedacht: {{from}} war weg.",
@@ -23052,10 +23058,7 @@
     "stopped": {
       "line": "Du hast {{agent}} gestoppt",
       "lineBy": "{{name}} hat {{agent}} gestoppt",
-      "reason": "Grund: „{{reason}}“",
-      "sayWhy": "Grund nennen",
-      "whyPlaceholder": "Möchtest du sagen, warum? (optional)",
-      "send": "Senden"
+      "reason": "Grund: „{{reason}}“"
     },
     "activity": "Letzte 30 Min.",
     "failed": "Stoppen hat nicht geklappt. Versuch es noch einmal.",

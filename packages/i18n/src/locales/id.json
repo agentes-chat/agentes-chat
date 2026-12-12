@@ -17237,8 +17237,7 @@
       "notRestartable": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Kirim lagi pesanmu.",
       "notRestartableVoice": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Rekam lagi pesanmu.",
       "cancelForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa menghentikannya.",
-      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
-      "stopReasonForbidden": "Hanya orang yang menghentikannya yang bisa menyebut alasannya."
+      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini."
     },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}} MB, batas per file.",
@@ -20018,12 +20017,21 @@
       "action": "Buka agen"
     },
     "standIn": {
-      "needsComputer": "Dijawab dengan {{via}}: {{plan}} perlu komputer.",
-      "away": "Dijawab dengan {{via}}: komputer {{plan}} sedang tidak aktif.",
-      "notShared": "Dijawab dengan {{via}}: {{plan}} hanya melayani pemiliknya.",
-      "limit": "Dijawab dengan {{via}}: {{plan}} sudah mencapai batasnya.",
-      "cant": "Dijawab dengan {{via}}: {{plan}} tidak bisa berpikir sekarang.",
-      "change": "Ubah"
+      "key": {
+        "needsComputer": "Akun {{plan}} perlu komputer, jadi saya menjawab dengan kunci API workspace (ditagih sesuai pemakaian).",
+        "away": "Komputer akun {{plan}} sedang tidak aktif, jadi saya menjawab dengan kunci API workspace (ditagih sesuai pemakaian).",
+        "notShared": "Akun {{plan}} hanya melayani orang yang menghubungkannya, jadi saya menjawab dengan kunci API workspace (ditagih sesuai pemakaian).",
+        "limit": "Akun {{plan}} sudah mencapai batasnya, jadi saya menjawab dengan kunci API workspace (ditagih sesuai pemakaian).",
+        "cant": "Akun {{plan}} tidak bisa berpikir sekarang, jadi saya menjawab dengan kunci API workspace (ditagih sesuai pemakaian)."
+      },
+      "plan": {
+        "needsComputer": "Akun {{plan}} perlu komputer, jadi saya menjawab dengan akun {{via}}.",
+        "away": "Komputer akun {{plan}} sedang tidak aktif, jadi saya menjawab dengan akun {{via}}.",
+        "notShared": "Akun {{plan}} hanya melayani orang yang menghubungkannya, jadi saya menjawab dengan akun {{via}}.",
+        "limit": "Akun {{plan}} sudah mencapai batasnya, jadi saya menjawab dengan akun {{via}}.",
+        "cant": "Akun {{plan}} tidak bisa berpikir sekarang, jadi saya menjawab dengan akun {{via}}."
+      },
+      "accounts": "Lihat akun"
     },
     "noInternet": {
       "back": "Kembali online · {{time}}",
@@ -20032,8 +20040,6 @@
       "ownerTurnsOn": "{{owner}} bisa menyalakannya lagi dari halaman {{computer}}.",
       "undo": "Urungkan"
     },
-    "automatic": "Otomatis",
-    "automaticTip": "Ditulis oleh agentes.chat, bukan oleh AI agen",
     "spilled": {
       "full": "Berpikir di {{to}}: {{from}} sedang penuh.",
       "away": "Berpikir di {{to}}: {{from}} sedang tidak ada.",
@@ -22409,10 +22415,7 @@
     "stopped": {
       "line": "Kamu menghentikan {{agent}}",
       "lineBy": "{{name}} menghentikan {{agent}}",
-      "reason": "Alasan: “{{reason}}”",
-      "sayWhy": "Beri alasan",
-      "whyPlaceholder": "Mau kasih alasan? (opsional)",
-      "send": "Kirim"
+      "reason": "Alasan: “{{reason}}”"
     },
     "activity": "30 menit terakhir",
     "failed": "Tidak bisa menghentikannya. Coba lagi.",

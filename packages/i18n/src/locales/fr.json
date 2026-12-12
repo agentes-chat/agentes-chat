@@ -18432,8 +18432,7 @@
       "notRestartable": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Renvoyez votre message.",
       "notRestartableVoice": "Cette réponse avait déjà commencé, elle ne peut donc pas repartir de zéro. Enregistrez à nouveau votre message.",
       "cancelForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent l'arrêter.",
-      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela.",
-      "stopReasonForbidden": "Seule la personne qui l'a arrêté peut dire pourquoi."
+      "answerForbidden": "Seuls la personne qui a demandé, le responsable de l'agent ou un admin peuvent faire cela."
     },
     "artifact": {
       "fileTooLarge": "Le fichier dépasse {{max}} Mo, la limite par fichier.",
@@ -21311,12 +21310,21 @@
       "action": "Ouvrir l'agent"
     },
     "standIn": {
-      "needsComputer": "Répondu avec {{via}} : {{plan}} a besoin d'un ordinateur.",
-      "away": "Répondu avec {{via}} : l'ordinateur de {{plan}} est absent.",
-      "notShared": "Répondu avec {{via}} : {{plan}} ne sert que la personne qui l'a connecté.",
-      "limit": "Répondu avec {{via}} : {{plan}} a atteint sa limite.",
-      "cant": "Répondu avec {{via}} : {{plan}} ne peut pas penser pour l'instant.",
-      "change": "Changer"
+      "key": {
+        "needsComputer": "Le compte {{plan}} a besoin d'un ordinateur, alors j'ai répondu avec la clé API du workspace (facturée à l'usage).",
+        "away": "L'ordinateur du compte {{plan}} est absent, alors j'ai répondu avec la clé API du workspace (facturée à l'usage).",
+        "notShared": "Le compte {{plan}} ne sert que la personne qui l'a connecté, alors j'ai répondu avec la clé API du workspace (facturée à l'usage).",
+        "limit": "Le compte {{plan}} a atteint sa limite, alors j'ai répondu avec la clé API du workspace (facturée à l'usage).",
+        "cant": "Le compte {{plan}} ne peut pas réfléchir pour l'instant, alors j'ai répondu avec la clé API du workspace (facturée à l'usage)."
+      },
+      "plan": {
+        "needsComputer": "Le compte {{plan}} a besoin d'un ordinateur, alors j'ai répondu avec le compte {{via}}.",
+        "away": "L'ordinateur du compte {{plan}} est absent, alors j'ai répondu avec le compte {{via}}.",
+        "notShared": "Le compte {{plan}} ne sert que la personne qui l'a connecté, alors j'ai répondu avec le compte {{via}}.",
+        "limit": "Le compte {{plan}} a atteint sa limite, alors j'ai répondu avec le compte {{via}}.",
+        "cant": "Le compte {{plan}} ne peut pas réfléchir pour l'instant, alors j'ai répondu avec le compte {{via}}."
+      },
+      "accounts": "Voir les comptes"
     },
     "noInternet": {
       "back": "De nouveau en ligne · {{time}}",
@@ -21325,8 +21333,6 @@
       "ownerTurnsOn": "{{owner}} peut le réactiver depuis la page de {{computer}}.",
       "undo": "Annuler"
     },
-    "automatic": "Automatique",
-    "automaticTip": "Écrit par agentes.chat, pas par l’IA de l’agent",
     "spilled": {
       "full": "A réfléchi sur {{to}} : {{from}} était plein.",
       "away": "A réfléchi sur {{to}} : {{from}} était absent.",
@@ -23859,10 +23865,7 @@
     "stopped": {
       "line": "Vous avez arrêté {{agent}}",
       "lineBy": "{{name}} a arrêté {{agent}}",
-      "reason": "Raison : « {{reason}} »",
-      "sayWhy": "Donner la raison",
-      "whyPlaceholder": "Vous voulez dire pourquoi ? (facultatif)",
-      "send": "Envoyer"
+      "reason": "Raison : « {{reason}} »"
     },
     "activity": "30 dernières min",
     "failed": "Impossible d'arrêter. Réessayez.",

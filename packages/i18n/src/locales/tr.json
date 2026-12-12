@@ -17757,8 +17757,7 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
-      "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
@@ -20582,12 +20581,21 @@
       "action": "Ajanı aç"
     },
     "standIn": {
-      "needsComputer": "{{via}} ile yanıtladım: {{plan}} bir bilgisayara ihtiyaç duyuyor.",
-      "away": "{{via}} ile yanıtladım: {{plan}} bilgisayarı şu an uzakta.",
-      "notShared": "{{via}} ile yanıtladım: {{plan}} yalnızca onu bağlayan kişiye hizmet ediyor.",
-      "limit": "{{via}} ile yanıtladım: {{plan}} sınırına ulaştı.",
-      "cant": "{{via}} ile yanıtladım: {{plan}} şu an düşünemiyor.",
-      "change": "Değiştir"
+      "key": {
+        "needsComputer": "{{plan}} hesabının bir bilgisayara ihtiyacı var, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "away": "{{plan}} hesabının bilgisayarı şu an uzakta, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "notShared": "{{plan}} hesabı yalnızca onu bağlayan kişiye hizmet ediyor, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "limit": "{{plan}} hesabı sınırına ulaştı, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "cant": "{{plan}} hesabı şu an düşünemiyor, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir)."
+      },
+      "plan": {
+        "needsComputer": "{{plan}} hesabının bir bilgisayara ihtiyacı var, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "away": "{{plan}} hesabının bilgisayarı şu an uzakta, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "notShared": "{{plan}} hesabı yalnızca onu bağlayan kişiye hizmet ediyor, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "limit": "{{plan}} hesabı sınırına ulaştı, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "cant": "{{plan}} hesabı şu an düşünemiyor, bu yüzden {{via}} hesabıyla yanıtladım."
+      },
+      "accounts": "Hesapları gör"
     },
     "noInternet": {
       "back": "Yeniden çevrimiçi · {{time}}",
@@ -20596,8 +20604,6 @@
       "ownerTurnsOn": "{{owner}} bunu {{computer}} sayfasından yeniden açabilir.",
       "undo": "Geri al"
     },
-    "automatic": "Otomatik",
-    "automaticTip": "Ajanın yapay zekası değil, agentes.chat yazdı",
     "spilled": {
       "full": "{{to}} üzerinde düşündü: {{from}} doluydu.",
       "away": "{{to}} üzerinde düşündü: {{from}} uzaktaydı.",
@@ -22968,10 +22974,7 @@
     "stopped": {
       "line": "{{agent}} sizin tarafınızdan durduruldu",
       "lineBy": "{{agent}}, {{name}} tarafından durduruldu",
-      "reason": "Neden: “{{reason}}”",
-      "sayWhy": "Nedenini söyle",
-      "whyPlaceholder": "Nedenini söylemek ister misiniz? (isteğe bağlı)",
-      "send": "Gönder"
+      "reason": "Neden: “{{reason}}”"
     },
     "activity": "Son 30 dk",
     "failed": "Durdurulamadı. Tekrar deneyin.",
