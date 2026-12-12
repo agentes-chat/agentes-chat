@@ -38,7 +38,7 @@ import { rippleOf } from "./ripple";
 import { rowChoice } from "./row-choice";
 import { Text, textLineOf } from "./Text";
 import { ToggleSwitch } from "./Toggle";
-import { useFontScale } from "./text-scale";
+import { useFontScale, useRowType } from "./text-scale";
 import { motion, useTheme } from "./theme";
 import { leadBox, listTextLayout, weights } from "./type-scale";
 
@@ -649,7 +649,7 @@ function Row({
   labelAfter,
 }: RowProps & { said?: string; labelAfter?: ReactNode }) {
   const { colors: c } = useTheme();
-  const fontScale = useFontScale();
+  const { fontScale, fullWidth } = useRowType();
   const { stacked, labelLines, subLines, summaryLines } = listTextLayout(
     ANDROID ? "android" : "ios",
     fontScale,
@@ -732,6 +732,16 @@ function Row({
       : onPress;
   // What goes under the label goes under the lead too: the lead, the label and the end share one centred line.
   const flat = media && Boolean(icon || leading);
+  const separate =
+    fullWidth &&
+    !tree &&
+    !depth &&
+    !leadingChoice &&
+    !action &&
+    !actions &&
+    !buttons &&
+    !remove &&
+    (toggle !== undefined || (chevron && Boolean(icon)));
   const hasUnder = Boolean(summary || sub || below || belowText);
   // How many lines the label and the small line took as laid out: one each until their text says otherwise.
   const [laid, setLaid] = useState({ label: 1, sub: 1 });
@@ -756,7 +766,7 @@ function Row({
   // A media row's head (its lead, its label and its end) with a label that wraps: on the label's first line on iOS,
   // at the top past two lines on Android (Material's three-line item).
   const headFirst = flat && laid.label > (ANDROID ? 2 : 1);
-  const line = (tall || headFirst) && !ANDROID ? textLineOf("body", fontScale) : null;
+  const line = (tall || headFirst) && !ANDROID && !separate ? textLineOf("body", fontScale) : null;
   const onLine = (size: number) => (line ? [leadBox(line, size), styles.onLine] : null);
   // Android: Material's heights, by the lines under the label (none, one, two or more).
   const underLines = (summary ? 1 : 0) + (sub ? 1 : 0) + (below ? 1 : 0) + (belowText ? 1 : 0);
@@ -1084,7 +1094,7 @@ function Row({
       style={[
         styles.row,
         ANDROID ? [m3.row, { minHeight: m3Height }] : null,
-        flat ? styles.media : tall ? (ANDROID ? m3.tall : styles.tall) : null,
+        flat || separate ? styles.media : tall ? (ANDROID ? m3.tall : styles.tall) : null,
         tree === "mid" || tree === "end" ? styles.nested : null,
         depth > 0 ? { paddingLeft: GROUPED_ROW.padX + depth * NEST } : null,
         // The open page's row: the ink faint over it on iOS; Material's selected item on Android (the tonal fill, its
@@ -1105,7 +1115,20 @@ function Row({
           style={[styles.guide, { left: guideX + i * NEST, backgroundColor: c.line2 }]}
         />
       ))}
-      {flat ? (
+      {separate ? (
+        <>
+          {icon || leading ? (
+            <View style={styles.mediaHead}>
+              {lead}
+              <View style={styles.grow} />
+              {end}
+            </View>
+          ) : null}
+          {labelText}
+          {under}
+          {!icon && !leading ? <View style={styles.separateEnd}>{end}</View> : null}
+        </>
+      ) : flat ? (
         <>
           <View style={[styles.mediaHead, ANDROID ? m3.mediaHead : null, headFirst ? styles.firstLine : null]}>
             {lead}
@@ -1353,6 +1376,7 @@ const styles = StyleSheet.create({
   firstLine: { alignItems: "flex-start" },
   media: { flexDirection: "column", alignItems: "stretch", gap: MEDIA_ROW.under },
   mediaHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  separateEnd: { flexDirection: "row", justifyContent: "flex-end", paddingTop: 8 },
   // A control taller than the label's line (the 28-point switch) is centred on it rather than pushed below it.
   onLine: { justifyContent: "center" },
   lead: { width: LEAD_COLUMN, alignItems: "center", justifyContent: "center" },
