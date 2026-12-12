@@ -117,7 +117,7 @@ describe("the kit on Android and iOS alike", () => {
     expect(bar).toContain("navigation: { marginStart: -12 },");
     // Pulled 12 out of the bar's leading view: React Native drops a touch outside a group that clips its children, so
     // the view the native header holds it in must not.
-    const screens = readFileSync(join(import.meta.dir, "../../../patches/react-native-screens@4.30.0.patch"), "utf8");
+    const screens = src("../../../patches/react-native-screens@4.30.0.patch");
     const subview = body(screens, "rnscreens/ScreenStackHeaderSubview.kt b/", "diff --git");
     expect(subview).toContain("+        clipChildren = false");
   });

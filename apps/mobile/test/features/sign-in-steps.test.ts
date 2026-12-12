@@ -81,7 +81,7 @@ describe("the screens before the app never leave anyone without a way on", () =>
   });
 
   test("the camera refused for good says so, with Settings and the address as the ways on", () => {
-    const scan = readFileSync(join(import.meta.dir, "../../app/(auth)/(pages)/scan.tsx"), "utf8").replace(/\s+/g, " ");
+    const scan = flat("../app/(auth)/(pages)/scan.tsx");
     const denied = scan.slice(scan.indexOf("if (!permission.granted && !permission.canAskAgain)"));
     expect(denied).toContain(
       '<AuthScaffold title={t("mobile.auth.scan.deniedTitle")} subtitle={t("mobile.auth.scan.deniedText")}>',
