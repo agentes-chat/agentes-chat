@@ -45,6 +45,8 @@ export interface VoiceOutView {
 }
 
 export interface VoiceOutSettings {
+  /** Resolves once the saved choice was read, so `current()` is right from the first reply. */
+  ready(): Promise<void>;
   /** The voice to use now: the saved one, else the environment's, else none (gadgets show replies without speech). */
   current(): VoiceOut | null;
   view(): Promise<VoiceOutView>;
@@ -150,7 +152,9 @@ export function createVoiceOutSettings(deps: {
     });
     return reading;
   };
-  refresh().catch(() => {});
+  const initial = refresh();
+  // Awaited by `ready()`; nobody else has to.
+  initial.catch(() => {});
 
   const snapshot = (): VoiceOutView => ({
     provider: saved?.choice?.provider ?? null,
@@ -203,6 +207,7 @@ export function createVoiceOutSettings(deps: {
   const activeChoice = (): VoiceOutChoice | null => saved?.choice ?? (envVoice ? deps.env : null);
 
   return {
+    ready: () => initial.catch(() => {}),
     current() {
       refresh().catch(() => {});
       return saved?.voice ?? envVoice;

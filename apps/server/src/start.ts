@@ -523,6 +523,8 @@ async function boot(
   await engine.jevKey.ready();
   await engine.githubApp.ready();
   await engine.speech.ready();
+  // Who speaks on Charms: read now, so the first reply speaks in the voice the owner chose.
+  await engine.voiceOut.ready();
   // Set up here before: the helper again, without waiting for it.
   void engine.speechLocal?.resume();
   log.info("voice messages", { engines: engine.speech.chain().map((e) => e.id) });
