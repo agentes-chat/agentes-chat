@@ -1676,6 +1676,10 @@ export const featureKeysPtBR = {
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
   coding: {
+    /** A new session when no agent can code yet: what to do, over the way to the agents. */
+    noAgentTitle: "Nenhum agente programa ainda",
+    noAgentText:
+      "Nas configurações de um agente, dê a ele um computador e um app de programação, ou deixe ele rodar código lá.",
     /** The system alerts before taking someone out of a code session, or leaving it. */
     removeTitle: "Tirar {{name}} da sessão?",
     removeText: "Deixa de ver a sessão e a conversa dela. Para chamar de novo, escreva @ e o nome na conversa.",

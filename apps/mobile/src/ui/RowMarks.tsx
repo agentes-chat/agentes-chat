@@ -75,7 +75,12 @@ const BOX = { size: 18, line: 2, corner: 2, check: 14 } as const;
 export function CheckboxMark({ on }: { on: boolean }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.box, on ? { backgroundColor: colors.ink, borderColor: colors.ink } : { borderColor: colors.muted }]}>
+    <View
+      style={[
+        styles.box,
+        on ? { backgroundColor: colors.ink, borderColor: colors.ink } : { borderColor: colors.muted },
+      ]}
+    >
       {on ? <Icon name="check" size={BOX.check} weight="bold" color={colors.bg} /> : null}
     </View>
   );

@@ -1784,6 +1784,9 @@ export const featureKeysEn = {
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
   coding: {
+    /** A new session when no agent can code yet: what to do, over the way to the agents. */
+    noAgentTitle: "No agent codes yet",
+    noAgentText: "In an agent's settings, give it a computer and a coding app, or let it run code there.",
     /** The system alerts before taking someone out of a code session, or leaving it. */
     removeTitle: "Take {{name}} out of the session?",
     removeText: "They stop seeing the session and its conversation. To bring them back, type @ and their name in it.",
