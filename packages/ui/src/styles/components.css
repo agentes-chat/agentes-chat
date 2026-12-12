@@ -6919,6 +6919,8 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   padding: var(--space-1) var(--control-px-md);
   border-radius: 15px;
   font-size: var(--control-fs-md);
+  /* Keep the same line box when a label uses a taller fallback font, including Japanese. */
+  line-height: 1.5;
   white-space: normal;
   background: var(--btn-tint);
   color: var(--on-dark);

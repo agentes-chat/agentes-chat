@@ -194,9 +194,6 @@ describe("docked bars are Material 3's bottom bar on Android", () => {
     const widget = src("features/dashboards/WidgetScreen.tsx");
     expect(widget).toContain("docked: { paddingHorizontal: 16, paddingTop: 12 },");
     expect(widget).toContain("{ paddingBottom: insets.bottom + 12, backgroundColor: c.chrome },");
-    expect(flat(src("features/agents/AgentProfileScreen.tsx"))).toContain(
-      "? { paddingTop: DOCK_PAD, paddingBottom: bottom + DOCK_PAD, backgroundColor: c.chrome }",
-    );
   });
 
   test("the floating capsules (the effort, the wallpaper's preview) dock across the screen's foot", () => {
@@ -225,7 +222,6 @@ describe("docked bars are Material 3's bottom bar on Android", () => {
         "features/chat/ConsultationScreen.tsx",
         '{Platform.OS === "android" ? <ToastAnchorInView height={footHeight} /> : null}',
       ],
-      ["features/agents/AgentProfileScreen.tsx", "{ANDROID ? <ToastAnchorInView height={height} /> : null}"],
       [
         "features/dashboards/WidgetScreen.tsx",
         "{ANDROID ? <ToastAnchorInView height={height} ridesKeyboard keyboardLift={insets.bottom} /> : null}",
@@ -238,10 +234,7 @@ describe("docked bars are Material 3's bottom bar on Android", () => {
     ];
     for (const [file, line] of anchors)
       expect({ file, anchored: src(file).includes(line) }).toEqual({ file, anchored: true });
-    // Measured on Android only: iOS keeps the layouts it had.
-    expect(flat(src("features/agents/AgentProfileScreen.tsx"))).toContain(
-      "onLayout={ANDROID ? (e) => setHeight(Math.round(e.nativeEvent.layout.height)) : undefined}",
-    );
+    // Measured on Android only: iOS keeps the layouts it had. (An agent's page has no bar at its foot.)
     expect(flat(src("features/dashboards/WidgetScreen.tsx"))).toContain(
       "onLayout={ANDROID ? (e) => setHeight(Math.round(e.nativeEvent.layout.height)) : undefined}",
     );
