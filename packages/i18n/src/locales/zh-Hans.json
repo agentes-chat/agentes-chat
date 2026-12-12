@@ -8844,6 +8844,14 @@
       "label": "写入类工具",
       "description": "使用写入类工具。标记为敏感的工具始终需要审批。"
     },
+    "slack_app_messages_read": {
+      "label": "读取消息",
+      "description": "列出机器人所在的频道，并读取大家发给它的内容。"
+    },
+    "slack_app_messages_write": {
+      "label": "发送消息",
+      "description": "以机器人身份向它所在的频道和对话发送消息。"
+    },
     "telegram_messages_read": {
       "label": "读取消息",
       "description": "列出机器人的聊天，读取别人发给它或在它所在之处写的内容。"
@@ -9732,6 +9740,31 @@
         "text": "每天 9 点，只在变化时提醒。",
         "prompt": "打开这个页面：（在此粘贴地址）。如果与上次相比有重要变化，请说明变了什么。"
       },
+      "slackDm": {
+        "name": "回复 Slack 私信",
+        "text": "有人给 Slack 应用发消息时,智能体在同一对话中回复。",
+        "prompt": "有人给 Slack 应用发了一条私信。请用 Slack 的 send_message 工具,在事件来源的频道和讨论串中回复(使用事件的 reply_thread_ts)。简短且有帮助。"
+      },
+      "slackQuestions": {
+        "name": "回答 Slack 频道中的问题",
+        "text": "有人在 Slack 应用所在的频道发言时,如果是它能帮上忙的问题,智能体会回答。",
+        "prompt": "阅读 Slack 频道中的新消息。如果是你能回答的问题,请用 Slack 的 send_message 工具在其讨论串中回复(将事件的 channel 和 ts 作为 thread_ts)。如果不是问题,或你帮不上忙,请什么都不做,也不要发帖。"
+      },
+      "slackMention": {
+        "name": "在 Slack 中被提及时回复",
+        "text": "有人在频道中提及 Slack 应用时,智能体在该讨论串中回复。",
+        "prompt": "有人在频道中提及了 Slack 应用。请用 Slack 的 send_message 工具,在事件来源的讨论串中回复(使用事件的 channel 和 reply_thread_ts)。简短且有帮助。"
+      },
+      "slackReaction": {
+        "name": "根据 Slack 表情回应行动",
+        "text": "有人在 Slack 应用所在的频道对消息做出表情回应时,智能体决定该做什么。",
+        "prompt": "有人对一条 Slack 消息做出了表情回应(事件包含回应名称、消息文本及其 channel 和 ts)。如果回应是 white_check_mark,请根据该消息在此创建一个任务。其他任何回应都不要做任何事。"
+      },
+      "slackWelcome": {
+        "name": "欢迎 Slack 频道新成员",
+        "text": "有人加入 Slack 应用所在的频道时，代理会在那里欢迎他。",
+        "prompt": "有人加入了一个 Slack 频道（事件的 from 里是其用户 ID，channel 里是频道 ID）。用 Slack 的 send_message 工具在该频道发一条简短友好的欢迎消息，用 <@用户 ID> 提及对方，如果知道的话，用一句话说明这个频道的用途。"
+      },
       "newTask": {
         "name": "整理新任务",
         "text": "创建任务时，智能体进行检查。",
@@ -9792,6 +9825,14 @@
       },
       "telegram": {
         "message": "发给 Telegram 机器人的消息"
+      },
+      "slack": {
+        "message": "发给 Slack 的消息(私信或提及)",
+        "dm": "Slack 私信",
+        "mention": "在 Slack 中被提及",
+        "channel_message": "Slack 频道中的消息",
+        "reaction": "Slack 表情回应",
+        "member_joined": "有人加入了 Slack 频道"
       }
     },
     "when": {
@@ -9850,6 +9891,11 @@
       "timezone": "时区",
       "event": "事件",
       "eventHelp": "通过 {{org}} 的连接器传入。智能体会把事件作为上下文。",
+      "slackChannel": "Slack 频道",
+      "slackChannelHelp": "只有这个频道的事件会触发它。粘贴频道 ID（在 Slack 中：频道名称 › 关于，最底部，例如 C0123ABCD）。留空：应用所在的所有频道。",
+      "bot": "机器人",
+      "botHelp": "此工作区有多个此类机器人：只有发给你所选机器人的消息才会启动它。所有机器人：任意一个。",
+      "anyBot": "所有机器人",
       "cancel": "取消",
       "create": "创建例行工作",
       "created": "例行工作已创建。",
@@ -14956,6 +15002,10 @@
         "2": "查询数据来回答问题",
         "3": "从不更改任何内容"
       },
+      "slack_app": {
+        "1": "读取大家发给机器人的内容",
+        "2": "以机器人身份发送消息"
+      },
       "telegram": {
         "1": "读取别人发给机器人的内容",
         "2": "以机器人身份发送消息和文件",
@@ -15123,6 +15173,7 @@
       "pinterest": "Pinterest 的 Pin 图、图板和数据分析。",
       "reddit": "Reddit 的帖子、评论和社区。",
       "whatsapp": "WhatsApp Business 消息和模板。",
+      "slack_app": "你自己的 Slack 应用：大家给它的机器人发消息，智能体在 Slack 中回复。",
       "telegram": "你自己的 Telegram 机器人：它的聊天、群组和频道。",
       "x": "你的 X 账号上的帖子：发帖、查看提及和搜索。",
       "threads": "你的 Threads 账号上的帖子和回复。",
@@ -16298,6 +16349,13 @@
         "git": "服务器作为 git 密码接受的令牌。如果需要用户名，请输入 username:token。"
       }
     },
+    "slackApp": {
+      "token": "机器人令牌",
+      "signingSecret": "签名密钥 (signing secret)",
+      "copyManifest": "复制应用清单",
+      "manifestCopied": "清单已复制",
+      "steps": "1. 在此复制应用清单。2. 在 api.slack.com/apps 选择 Create New App、From a manifest 并粘贴：它会配置机器人、权限和事件地址。3. 安装应用，然后把它的 Bot User OAuth Token（xoxb-…）和 Basic Information 中的 signing secret 粘贴到这里。服务器必须能从互联网访问。"
+    },
     "telegram": {
       "token": "机器人令牌",
       "steps": "在 Telegram 中打开 @BotFather，发送 /newbot，取一个名字和以“bot”结尾的用户名，然后把它给你的令牌粘贴到这里。要读取群组，把机器人加进去。要在频道发帖，把它设为那里的管理员。"
@@ -17237,6 +17295,8 @@
       "agentNotInChannel": "请先把智能体添加到对话中。",
       "githubRepoInvalid": "请按 owner/name 的格式填写每个仓库（{{repo}} 不是）。",
       "githubAuthorInvalid": "{{login}} 不是 GitHub 用户名。请检查拼写。",
+      "slackChannelInvalid": "{{channel}} 不是 Slack 频道 ID。请从频道的“关于”中复制，例如 C0123ABCD。",
+      "botUnknown": "该机器人或 Slack 应用已不再连接到此工作区。请选择其他的。",
       "githubRepoNotAllowed": "智能体不能使用 {{repo}}。请把它加入智能体的仓库，或从这里移除。",
       "webhookPaused": "请开启例行工作后再测试。",
       "groupByInvalid": "请输入类似 conversation.id 的路径，每个点之间都要有字段名。",
