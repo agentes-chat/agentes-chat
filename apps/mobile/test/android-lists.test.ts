@@ -121,8 +121,9 @@ describe("Android's grouped lists are Material 3's lists", () => {
     expect(grouped).toContain(
       'const summary = ANDROID && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";',
     );
+    // A long value (a person's whole name) wraps onto a second line rather than being cut.
     expect(grouped).toMatch(
-      /\{summary \? \(\s*<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{1\} style=\{\{ color: valueColor \}\}>/,
+      /\{summary \? \(\s*(?:\/\/[^\n]*\n\s*)?<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{2\} style=\{\{ color: valueColor \}\}>/,
     );
     expect(grouped).toContain("{summary ? null : valueLeading || valueNote ? (");
     expect(grouped).toMatch(

@@ -861,7 +861,8 @@ function Row({
   const under = (
     <>
       {summary ? (
-        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: valueColor }}>
+        // A long value (a person's whole name) wraps onto a second line rather than being cut.
+        <Text variant={SMALL_TEXT.variant} numberOfLines={2} style={{ color: valueColor }}>
           {summary}
         </Text>
       ) : null}
