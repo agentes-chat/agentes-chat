@@ -82,6 +82,10 @@ export const CHROME_MAX_SCALE = 1.3;
 export const stackSegmentCounts = (fontScale: number, items: readonly { count?: number | undefined }[]) =>
   fontScale >= 1.15 && items.length >= 3 && items.some((item) => item.count !== undefined);
 
+/** At the largest text sizes, put icons and switches on their own line when the whole phone
+ * is less than eleven body characters wide. A landscape or tablet layout can still fit both. */
+export const fullWidthRowText = (width: number, fontScale: number) => fontScale > 1.8 && width < 11 * 17 * fontScale;
+
 /** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
 export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1, hasSwitch = false) {
   const expanded = fontScale > CHROME_MAX_SCALE;
