@@ -1,5 +1,5 @@
 import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Platform } from "react-native";
 import { slideListeners } from "@/agent/live";
 import { conversationSlide } from "@/features/chats/home-push";
@@ -21,7 +21,7 @@ import { youArrived } from "@/features/you-sky/opener";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
-import { chatBarOptions, LandOn } from "@/ui/navigation";
+import { AndroidTabsShown, chatBarOptions, LandOn } from "@/ui/navigation";
 import { noteTransitionEnd } from "@/ui/transition";
 
 /**
@@ -119,6 +119,7 @@ export default function AppScreens({ segment }: { segment?: string }) {
  */
 function MainStack() {
   const defaults = useScreenOptions("main");
+  const tabsShown = useRef(false);
   const screenOptions = useMemo(() => {
     if (Platform.OS !== "android") return defaults;
     return ({
@@ -130,13 +131,18 @@ function MainStack() {
     }): NativeStackNavigationOptions => {
       const options = defaults({ route });
       if (route.name === "(tabs)" || options.animation === "none") return options;
-      return { ...options, unstable_nativeProps: androidStackProps(navigation.getState()?.routes, route) };
+      return {
+        ...options,
+        unstable_nativeProps: androidStackProps(tabsShown.current, navigation.getState()?.routes, route),
+      };
     };
   }, [defaults]);
   return (
-    <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
-      <Stack.Screen name="(tabs)" />
-    </Stack>
+    <AndroidTabsShown.Provider value={tabsShown}>
+      <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+    </AndroidTabsShown.Provider>
   );
 }
 

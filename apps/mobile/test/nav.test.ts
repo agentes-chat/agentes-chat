@@ -245,28 +245,34 @@ describe("Android pushes from the native tabs", () => {
   const next = { name: "chat/[channelId]", key: "next" };
   const held = { stackPresentation: "transparentModal" };
 
+  test("opening a cold link keeps the native toolbar above the page, even as it changes tone", () => {
+    expect(androidStackProps(false, [tabs], chat)).toEqual({});
+    expect(androidStackProps(false, [tabs, chat], chat)).toEqual({});
+    expect(androidStackProps(false, [tabs, chat], chat, "gray")).toEqual({ headerConfig: { backgroundColor: "gray" } });
+  });
+
   test("the tab stays in view even when the first frame sees the previous state", () => {
-    expect(androidStackProps([tabs], chat)).toEqual(held);
-    expect(androidStackProps([tabs, chat], chat)).toEqual(held);
-    expect(androidStackProps([tabs, chat, next], chat)).toEqual(held);
-    expect(androidStackProps([tabs, chat, next], next)).toEqual({});
-    expect(androidStackProps([tabs, chat], next)).toEqual({});
+    expect(androidStackProps(true, [tabs], chat)).toEqual(held);
+    expect(androidStackProps(true, [tabs, chat], chat)).toEqual(held);
+    expect(androidStackProps(true, [tabs, chat, next], chat)).toEqual(held);
+    expect(androidStackProps(true, [tabs, chat, next], next)).toEqual({});
+    expect(androidStackProps(true, [tabs, chat], next)).toEqual({});
   });
 
   test("painting the header preserves the native presentation and clears only the tint at the top", () => {
     const page = { name: "me/index", key: "me" };
     const headerConfig = { backgroundColor: "gray" };
-    expect(androidStackProps([tabs, page], page, "gray")).toEqual({ ...held, headerConfig });
-    expect(androidStackProps([tabs, page], page)).toEqual(held);
-    expect(androidStackProps([page, chat], chat, "gray")).toEqual({ headerConfig });
+    expect(androidStackProps(true, [tabs, page], page, "gray")).toEqual({ ...held, headerConfig });
+    expect(androidStackProps(true, [tabs, page], page)).toEqual(held);
+    expect(androidStackProps(true, [page, chat], chat, "gray")).toEqual({ headerConfig });
   });
 
   test("the root, restored pages, viewer and other navigators don't keep a backdrop", () => {
-    expect(androidStackProps(undefined, chat)).toEqual({});
-    expect(androidStackProps([tabs], { name: chat.name })).toEqual({});
-    expect(androidStackProps([tabs], tabs)).toEqual({});
-    expect(androidStackProps([chat, next], next)).toEqual({});
-    expect(androidStackProps([tabs], { ...chat, params: { still: "1" } })).toEqual({});
-    expect(androidStackProps([tabs], { name: "images", key: "viewer" })).toEqual({});
+    expect(androidStackProps(true, undefined, chat)).toEqual({});
+    expect(androidStackProps(true, [tabs], { name: chat.name })).toEqual({});
+    expect(androidStackProps(true, [tabs], tabs)).toEqual({});
+    expect(androidStackProps(true, [chat, next], next)).toEqual({});
+    expect(androidStackProps(true, [tabs], { ...chat, params: { still: "1" } })).toEqual({});
+    expect(androidStackProps(true, [tabs], { name: "images", key: "viewer" })).toEqual({});
   });
 });

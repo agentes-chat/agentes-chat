@@ -33,13 +33,18 @@ export interface NativeStackRoute {
  * the navigation bar floating over a blank window. Keep only the tabs underneath their immediate
  * successor. This is a react-native-screens prop: the router still pushes an opaque card with its
  * usual slide, header and back behavior. A deeper push detaches the tabs as usual.
+ *
+ * Only keep tabs that actually appeared. A cold link has the same stack shape but no outgoing screen.
+ * Mounting both fragments together there can cover the toolbar of the incoming conversation.
  */
 export function androidStackProps(
+  tabsShown: boolean,
   routes: readonly NativeStackRoute[] | undefined,
   route: NativeStackRoute,
   tone?: string,
 ) {
   const overTabs =
+    tabsShown &&
     routes?.[0]?.name === "(tabs)" &&
     route.key !== undefined &&
     route.name !== "(tabs)" &&

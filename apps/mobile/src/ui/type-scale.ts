@@ -86,6 +86,9 @@ export const stackSegmentCounts = (fontScale: number, items: readonly { count?: 
  * is less than eleven body characters wide. A landscape or tablet layout can still fit both. */
 export const fullWidthRowText = (width: number, fontScale: number) => fontScale > 1.8 && width < 11 * 17 * fontScale;
 
+/** A count or "100%" fits by the chevron. A longer value like "14% used" needs the label's width at large sizes. */
+export const inlineFigure = (fullWidth: boolean, value: string | undefined) => !fullWidth || (value?.length ?? 0) <= 4;
+
 /** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
 export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1, hasSwitch = false) {
   const expanded = fontScale > CHROME_MAX_SCALE;
