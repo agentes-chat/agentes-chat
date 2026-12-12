@@ -104,8 +104,12 @@ describe("Settings › Devices", () => {
     await click(screen().getByRole("button", { name: "Connect a device" }));
     await click(screen().getByRole("button", { name: /^Browser/ }));
     expect(screen().queryByRole("button", { name: "Back" })).toBeNull();
-    expect(screen().getByRole("button", { name: "I’ve installed it" })).toBeTruthy();
+    const installed = () => screen().getByRole("button", { name: "I’ve installed it" });
+    expect(installer().closest(".ac-dialog__body")).toBeTruthy();
+    expect(installed().closest(".ac-dialog__body")).toBeTruthy();
     await download();
+    expect(screen().getByRole("button", { name: "Back" }).closest(".ac-dialog__foot")).toBeTruthy();
+    expect(installed().closest(".ac-dialog__foot")).toBeTruthy();
     await download();
     await click(screen().getByRole("button", { name: "Back" }));
     expect(screen().queryByText(/Turn on Developer mode/)).toBeNull();
