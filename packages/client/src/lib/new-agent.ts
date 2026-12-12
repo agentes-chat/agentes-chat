@@ -204,9 +204,6 @@ export function cardLevelFor(personal: boolean, role: RoleId | null, appId: stri
   return level === "none" ? null : level === "write" ? "write" : "read";
 }
 
-/** How a starter or a ready-made role introduces itself, in its own voice (`newAgent.hello.{id}`, ADR 0164). */
-export const helloKey = (id: PersonalStarter["id"] | Exclude<RoleId, "custom">) => `newAgent.hello.${id}` as const;
-
 /** The look a draft starts with (before a role is picked). */
 export const BLANK_LOOK = { color: "sky", eyes: "round", accessory: "none" } as const satisfies RoleLook;
 

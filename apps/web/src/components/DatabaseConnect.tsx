@@ -5,7 +5,7 @@ import type {
   DatabasePolicy,
   DatabaseProvider,
 } from "@agenteschat/client";
-import { keys, useAgentDatabases, useAgents, useDatabaseAction, useServerDatabases } from "@agenteschat/client";
+import { keys, useAgentDatabases, useAgents, useDatabaseAction } from "@agenteschat/client";
 import type { Level } from "@agenteschat/client/lib/access-levels";
 import {
   activeGrantCount,
@@ -21,12 +21,10 @@ import {
   readOnlyRoleSql,
   widensDatabaseScope,
 } from "@agenteschat/client/lib/databases";
-import { relativeTime } from "@agenteschat/client/lib/format";
 import {
   Alert,
   Button,
   CheckboxPill,
-  Chip,
   codeAndBold,
   Dialog,
   DialogBody,
@@ -45,7 +43,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { ConnectedRow } from "@/components/ConnectedRow";
 import { DatabaseRulesPanel } from "@/components/DatabaseRules";
 import { FlowTitle } from "@/components/FlowTitle";
 import { LoadingList, useStepText } from "@/components/Loading";
@@ -786,102 +783,6 @@ function AgentRules({
         </div>
       )}
     </div>
-  );
-}
-
-/** One connected database in "Conectados": the same row as the other connectors. */
-export function DatabaseRow({
-  connection,
-  agents,
-  admin,
-  onTools,
-  onWho,
-  onReconnect,
-  onScope,
-  onDisconnect,
-}: {
-  connection: DatabaseConnection;
-  agents: Agent[];
-  admin: boolean;
-  onTools: () => void;
-  onWho: () => void;
-  onReconnect: () => void;
-  onScope: () => void;
-  onDisconnect: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  const servers = useServerDatabases(org.id, connection.id, connection.wholeServer);
-  const using = agents.filter((a) => connection.agents.some((x) => x.agentId === a.id));
-  const name = connection.label;
-  const count = servers.data?.length ?? connection.databaseCount;
-  const meta = connection.wholeServer
-    ? [
-        t("connectors.connectedAs", { account: `${connection.username}@${connection.host}` }),
-        ...(count !== null ? [t("database.count", { count })] : []),
-        ...(connection.databasePrefix ? [t("database.prefixRow", { prefix: connection.databasePrefix })] : []),
-        relativeTime(t, i18n.language, connection.createdAt),
-      ]
-    : [
-        t("connectors.connectedAs", { account: `${connection.username}@${connection.host}/${connection.database}` }),
-        relativeTime(t, i18n.language, connection.createdAt),
-      ];
-  return (
-    <ConnectedRow
-      icon={<DatabaseIcon />}
-      name={name}
-      chips={
-        <>
-          {connection.status === "needs_reconnect" ? (
-            <Chip icon="alert" tone="waiting">
-              {t("mail.status.needs_reconnect")}
-            </Chip>
-          ) : (
-            <Chip icon="check" tone="done">
-              {t("mail.status.active")}
-            </Chip>
-          )}
-          <Chip icon="eyeOff">{t("database.readOnlyChip")}</Chip>
-        </>
-      }
-      using={using}
-      total={agents.length}
-      details={[meta.join(" · ")]}
-      actions={
-        admin && (
-          <>
-            {connection.status === "needs_reconnect" && (
-              <Button size="sm" variant="primary" aria-label={t("mail.reconnectName", { name })} onClick={onReconnect}>
-                {t("mail.reconnect")}
-              </Button>
-            )}
-            <Button variant="link" aria-label={t("connectors.whoName", { name })} onClick={onWho}>
-              {t("connectors.who")}
-            </Button>
-            <Button variant="link" aria-label={t("connectors.toolsName", { name })} onClick={onTools}>
-              {t("connectors.tools")}
-            </Button>
-            <Button variant="link" aria-label={t("database.scopeEditName", { name })} onClick={onScope}>
-              {t("database.scopeEdit")}
-            </Button>
-            {connection.wholeServer && (
-              <Button
-                variant="link"
-                aria-label={t("database.refreshName", { name })}
-                disabled={servers.refresh.isPending}
-                loading={servers.refresh.isPending}
-                onClick={() => servers.refresh.mutate()}
-              >
-                {t("database.refresh")}
-              </Button>
-            )}
-            <Button variant="link" aria-label={t("connectors.disconnectName", { name })} onClick={onDisconnect}>
-              {t("connectors.disconnect")}
-            </Button>
-          </>
-        )
-      }
-    />
   );
 }
 

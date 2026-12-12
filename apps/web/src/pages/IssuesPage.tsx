@@ -36,7 +36,6 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { shownSteps } from "@agenteschat/client/lib/work";
 import {
   Button,
-  Chip,
   ColorDot,
   codeAndBold,
   cx,
@@ -125,11 +124,6 @@ import { NewIssueDialog } from "./NewIssueDialog";
 import "./issues.css";
 
 export { BOARD, PRIORITIES, STATUSES, splitCriteria } from "@/lib/issues";
-
-export function StatusChip({ status }: { status: IssueStatus }) {
-  const { t } = useTranslation();
-  return <Chip icon={STATUS_ICON[status]}>{t(`issues.status.${status}`)}</Chip>;
-}
 
 /**
  * The project whose board this is, in the URL (`?project=<id>`, `none` for the tasks with no project): a board of its

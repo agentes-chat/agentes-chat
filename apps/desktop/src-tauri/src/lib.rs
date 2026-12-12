@@ -750,20 +750,6 @@ async fn notch_place(app: AppHandle, width: f64, height: f64) -> Result<Option<n
     notch::place(&app, width, height)
 }
 
-/// The app was "agentes" before it became "agentes.chat", and the login item is named after the app: the old
-/// one goes and, if it was on, the new one takes its place.
-fn migrate_login_item(app: &AppHandle) {
-    #[cfg(target_os = "macos")]
-    if let Ok(home) = app.path().home_dir() {
-        let old = home.join("Library/LaunchAgents/agentes.plist");
-        if old.exists() && std::fs::remove_file(&old).is_ok() {
-            let _ = app.autolaunch().enable();
-        }
-    }
-    #[cfg(not(target_os = "macos"))]
-    let _ = app;
-}
-
 pub fn run() {
     // The opening's start (vitals.rs).
     vitals::started();
@@ -929,7 +915,6 @@ pub fn run() {
             if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
                 keep_out_of_window_list(ns);
             }
-            migrate_login_item(&handle);
             // Start at login written before the flag existed: write it again, now with the flag.
             let launcher = handle.autolaunch();
             if launcher.is_enabled().unwrap_or(false) {

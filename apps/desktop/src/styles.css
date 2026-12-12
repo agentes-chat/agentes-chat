@@ -1044,7 +1044,6 @@ body[data-window="popover"] {
   gap: var(--space-2);
 }
 /* Pairing this computer (Pair.tsx): its facts and choices in a card as wide as the words around it. */
-.dk-pair .dk-card,
 .dk-pair__group {
   width: 100%;
   max-width: 60ch;
@@ -1460,20 +1459,6 @@ body[data-window="popover"] {
   align-items: center;
   gap: 6px;
   font: inherit;
-}
-.dk-card {
-  background: var(--raised);
-  border-radius: 18px;
-  box-shadow: var(--e1), var(--top);
-  padding: var(--space-1) var(--space-4);
-  min-width: 0;
-}
-.dk-card[data-padded] {
-  padding: 14px var(--space-4);
-}
-/* Two cards in a row (no title between them) keep a gap. */
-.dk-card + .dk-card {
-  margin-top: var(--space-3);
 }
 .dk-crow {
   display: flex;

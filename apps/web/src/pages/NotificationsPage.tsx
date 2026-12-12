@@ -1228,8 +1228,6 @@ function useArrivals(items: AppNotification[], filter: NotificationFilter, ready
 /** The inbox's filters: the notifications' own, and the requests already decided (the approvals' history). */
 export type InboxFilter = NotificationFilter | "requests";
 const INBOX_FILTERS: readonly InboxFilter[] = [...NOTIFICATION_FILTERS, "requests", "done"];
-export const isInboxFilter = (value: unknown): value is InboxFilter =>
-  typeof value === "string" && (INBOX_FILTERS as readonly string[]).includes(value);
 
 /**
  * The inbox: one list of everything that involves me (what waits on me on top, the rest by day) and the open item

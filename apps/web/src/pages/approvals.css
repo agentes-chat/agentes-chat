@@ -15,9 +15,6 @@
   flex-direction: column;
   gap: var(--space-4);
 }
-.ap-grow {
-  flex: 1;
-}
 .ap-muted {
   margin: 0;
   font-size: 12.5px;
@@ -55,11 +52,6 @@
 }
 
 /* ── Request cards ──────────────────────────────────────────────────────── */
-.ap-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .ap-card {
   position: relative;
   display: grid;
@@ -539,7 +531,6 @@ html:not([data-pointer]) .ap-link:focus-visible {
     gap: 4px 10px;
     padding: 14px 14px 16px;
   }
-  .ap-card__actions .ap-grow,
   .ap-card__hint {
     display: none;
   }

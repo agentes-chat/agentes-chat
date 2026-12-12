@@ -217,7 +217,6 @@ import type {
   NotificationCount,
   NotificationEvent,
   NotificationFilter,
-  Organization,
   OrgRoles,
   OrgSettings,
   OrgSummary,
@@ -242,7 +241,6 @@ import type {
   RoutinePatch,
   RowHolders,
   S3Input,
-  SandboxSettingsInput,
   SearchFilterInput,
   SearchKind,
   SeriesScope,
@@ -269,7 +267,6 @@ import type {
   Team,
   TeamProposalCard,
   ThreadAction,
-  ThreadCreateInput,
   ThreadFilters,
   ThreadInfo,
   ThreadPage,
@@ -887,15 +884,6 @@ export const useWebPushKey = (enabled = true) => {
   return useQuery({ queryKey: keys.webPushKey, queryFn: () => api.push.webKey(), enabled, staleTime: 60 * 60_000 });
 };
 
-export function useCreateOrganization() {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { name: string; context?: string }) => api.orgs.create(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.me }),
-  });
-}
-
 /** How often `useClosingMe` asks `GET /me` again: no event says that a deletion was undone. */
 export const CLOSING_POLL_MS = 30_000;
 
@@ -997,33 +985,6 @@ export function usePlanMove(orgId: string) {
 }
 export type PlanMove = ReturnType<typeof usePlanMove>;
 
-export function useUpdateOrganization(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { name?: string; context?: string }) => api.orgs.update(orgId, input),
-    // The name and context show at once; the reads below bring back what the server kept.
-    ...optimistic(qc, ({ name, context }: { name?: string; context?: string }) => [
-      edit<Organization>([...keys.org(orgId), "detail"], (org) => ({
-        ...org,
-        ...(name !== undefined ? { name } : {}),
-        ...(context !== undefined ? { context } : {}),
-      })),
-      ...(name !== undefined
-        ? [
-            edit<Me | null>(keys.me, (me) =>
-              me ? { ...me, organizations: me.organizations.map((o) => (o.id === orgId ? { ...o, name } : o)) } : me,
-            ),
-          ]
-        : []),
-    ]),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: keys.org(orgId) });
-      void qc.invalidateQueries({ queryKey: keys.me });
-    },
-  });
-}
-
 // ── Organization ────────────────────────────────────────────────────────────
 
 /** The workspace's accent color (admins, ADR 0193): `GET /me` carries it to every app, this one at once. */
@@ -1040,11 +1001,6 @@ export function useSetOrgAccent(orgId: string) {
     },
   });
 }
-
-export const useOrganization = (orgId: string) => {
-  const api = useApi();
-  return useQuery({ queryKey: [...keys.org(orgId), "detail"], queryFn: () => api.orgs.get(orgId) });
-};
 
 export const membersQuery = (api: ApiClient, orgId: string) =>
   queryOptions({
@@ -1255,15 +1211,6 @@ export const useInvitations = (orgId: string, enabled = true) => {
   const api = useApi();
   return useQuery({ queryKey: keys.invitations(orgId), queryFn: () => api.orgs.invitations(orgId), enabled });
 };
-
-export function useInvite(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { email: string; role?: Role; roleIds?: string[] }) => api.orgs.invite(orgId, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.invitations(orgId) }),
-  });
-}
 
 export function useRevokeInvitation(orgId: string) {
   const api = useApi();
@@ -1616,16 +1563,6 @@ export function useFirstDeliveryRow(orgId: string, enabled = true) {
     queryKey: keys.firstDelivery(orgId),
     queryFn: () => api.firstAgents.delivery(orgId),
     enabled: Boolean(orgId) && enabled,
-  });
-}
-
-/** Arms my first delivery as I leave the agent's step, for that agent (or one brought from another app). */
-export function useKeepFirstDelivery(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (agentId: string) => api.firstAgents.keepDelivery(orgId, agentId),
-    onSuccess: (delivery) => qc.setQueryData(keys.firstDelivery(orgId), delivery),
   });
 }
 
@@ -4635,16 +4572,6 @@ export function useUpdateInvitation(orgId: string) {
   });
 }
 
-/** 30 more days for the same link (ADR 0090). */
-export function useRenewInviteLink(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (linkId: string) => api.invites.renewLink(orgId, linkId),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.inviteLinks(orgId) }),
-  });
-}
-
 /** A member's suggestions that still wait (ADR 0090). */
 export const useMySuggestions = (orgId: string, enabled = true) => {
   const api = useApi();
@@ -6934,17 +6861,6 @@ export function useWebhookSetupAction(orgId: string, provider: WebhookProvider) 
   });
 }
 
-export const useScheduleParse = (orgId: string, phrase: string, enabled: boolean, timezone?: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: ["org", orgId, "routines", "parse", phrase, timezone ?? ""] as const,
-    queryFn: () => api.routines.parseSchedule(orgId, phrase, timezone),
-    enabled,
-    placeholderData: (prev) => prev,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-};
-
 /** `POST …/routines/parse-rule`: a phrase → rule (fills the picker). */
 export const useRuleParse = (orgId: string, phrase: string, enabled: boolean, timezone?: string) => {
   const api = useApi();
@@ -7438,28 +7354,6 @@ export function useSkillAction(orgId: string, { silent = false } = {}) {
       const read = qc.invalidateQueries({ queryKey: keys.skills(orgId) });
       return ["assign", "settings", "remove", "update"].includes(action.type) ? undefined : read;
     },
-  });
-}
-
-// ── Agent computer and Run code settings ─────────────────────────────────────
-
-/** The organization's Run code settings (`retry: false`). */
-export const useSandboxSettings = (orgId: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.sandboxSettings(orgId),
-    queryFn: () => api.sandbox.settings(orgId),
-    enabled,
-    retry: false,
-  });
-};
-
-export function useSaveSandboxSettings(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: SandboxSettingsInput) => api.sandbox.saveSettings(orgId, input),
-    onSuccess: (saved) => qc.setQueryData(keys.sandboxSettings(orgId), saved),
   });
 }
 
@@ -8445,16 +8339,6 @@ function refreshThread(qc: ReturnType<typeof useQueryClient>, orgId: string, thr
   for (const channelId of new Set([thread.channelId, thread.context?.channelId].filter(Boolean) as string[])) {
     void qc.invalidateQueries({ queryKey: ["org", orgId, "channel", channelId] });
   }
-}
-
-export function useCreateThread(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    meta: { silent: true },
-    mutationFn: (input: ThreadCreateInput) => api.threads.create(orgId, input),
-    onSuccess: (thread) => refreshThread(qc, orgId, thread),
-  });
 }
 
 type ThreadMutation =
@@ -9918,17 +9802,6 @@ export function useContinueTasks(orgId: string) {
       readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
       void qc.invalidateQueries({ queryKey: keys.working(orgId) });
     },
-  });
-}
-
-/** Your pending reminders, soonest first. */
-export function useReminders(orgId: string, enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.reminders(orgId),
-    queryFn: () => part(api, "reminders").list(orgId),
-    enabled: enabled && Boolean(api.reminders),
-    staleTime: 30_000,
   });
 }
 

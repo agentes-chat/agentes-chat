@@ -599,7 +599,6 @@ describe("Calendário: reminders", () => {
       api.calendar.range = async (...args) => ({ ...(await range(...args)), reminders });
       api.reminders = {
         create: async () => ({}) as never,
-        list: async () => [],
         cancel: async (_org, id) => {
           canceled.push(id);
           reminders = [];

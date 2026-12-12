@@ -20,7 +20,6 @@ import {
   SearchField,
   Segmented,
   Toolbar,
-  WorkSummary,
 } from "../src";
 import { contrastRatio } from "../src/sky/math";
 
@@ -623,34 +622,7 @@ describe("composer", () => {
   });
 });
 
-describe("work summary and reactions", () => {
-  test("collapsed by default; expanding shows the steps with checks; failures say so", async () => {
-    const toggles: boolean[] = [];
-    render(
-      <WorkSummary
-        summary={
-          <>
-            <strong>4 passos</strong> · himetrica, Drive · 12 s
-          </>
-        }
-        onToggle={(o) => toggles.push(o)}
-        steps={[
-          { key: "1", label: "Consultou himetrica", time: "3 s" },
-          { key: "2", label: "Criou o documento no Drive", time: "3 s", failed: true },
-        ]}
-      />,
-    );
-    const head = body().getByRole("button", { name: /4 passos/ });
-    expect(head.getAttribute("aria-expanded")).toBe("false");
-    expect(body().queryByRole("listitem")).toBeNull();
-    await act(async () => fireEvent.click(head));
-    expect(head.getAttribute("aria-expanded")).toBe("true");
-    const steps = body().getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent)).toEqual(["Consultou himetrica3 s", "Criou o documento no Drive3 s"]);
-    expect(steps[1]?.querySelector(".ac-tick--failed")).not.toBeNull();
-    expect(toggles).toEqual([true]);
-  });
-
+describe("reactions", () => {
   test("a reaction is a toggle button with its count", () => {
     render(<Reaction pressed count={2} label="Útil, 2" />);
     const r = body().getByRole("button", { name: "Útil, 2" });

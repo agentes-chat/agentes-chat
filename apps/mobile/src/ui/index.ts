@@ -15,7 +15,6 @@ export { Fuse, type FuseProps } from "@/sky/Fuse";
 export type { PlanState } from "@/sky/math";
 export { PlanTrack, type PlanTrackProps } from "@/sky/PlanTrack";
 export { Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
-export { SpendBar, type SpendBarProps } from "@/sky/SpendBar";
 export { ACT_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
@@ -91,7 +90,6 @@ export { MediaRow, type MediaRowProps } from "./MediaRow";
 export { MEDIA_ROW, type MediaRowSize } from "./media-row";
 export { Notice } from "./Notice";
 export {
-  CoverTabStack,
   coverBarOptions,
   HeaderSlot,
   type HeaderSlotStore,
@@ -108,7 +106,7 @@ export { OPTION_ROW } from "./option-row";
 export { PictureEdge } from "./PictureEdge";
 export { PresenceBadge, type PresenceBadgeProps, WithPresence } from "./PresenceBadge";
 export { PRESS_IN, PRESS_OUT, PressScale, type PressScaleProps, ROW_PRESS_DELAY } from "./PressScale";
-export { ProviderLogo, type ProviderLogoProps, ProviderQuad, ProviderStack } from "./ProviderLogo";
+export { ProviderLogo, type ProviderLogoProps, ProviderStack } from "./ProviderLogo";
 export { PULL_TINT, PullOrbit } from "./PullOrbit";
 export { type BadgePresence, badgeCell } from "./presence-badge";
 export { RefreshControl } from "./RefreshControl";

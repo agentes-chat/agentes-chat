@@ -88,18 +88,6 @@ export function CardFooter({ children, icon = "info" }: { children: ReactNode; i
 }
 
 /**
- * A ref for a list whose rows it opens with should show at once, while rows added later rise in: marks the element
- * `data-settled` a frame after it is drawn (the stylesheet's entrance for new rows hangs on it). Not React state: the
- * mark is set once and nothing renders again for it.
- */
-export function settleOnNextFrame(el: HTMLElement | null) {
-  if (!el || "settled" in el.dataset) return;
-  requestAnimationFrame(() => {
-    el.dataset.settled = "";
-  });
-}
-
-/**
  * A bordered list of rows (members, invitations, agents). The rows it opens with show at once (a page that fades its
  * rows in reads as slow); rows added once it is on screen rise in (`ac-list--settled`, a frame after mounting).
  */

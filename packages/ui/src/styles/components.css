@@ -2500,20 +2500,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Small attention note: icon + text, no background */
-.ac-note-attention {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--attention);
-  white-space: nowrap;
-}
-.ac-note-attention .ac-icon {
-  width: 14px;
-  height: 14px;
-}
+
 /* Counter badge */
 .ac-count {
   min-width: 20px;
@@ -7014,47 +7001,6 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 14%, transparent);
 }
 
-/* Split button */
-.ac-split {
-  --split-r: var(--control-r-md);
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  border-radius: var(--split-r);
-  background: var(--b2-face) var(--b2-ground);
-}
-/* A small split is small all through: the menu's part takes the main part's size. */
-.ac-split:has(> .ac-btn--sm:first-child) {
-  --split-r: var(--control-r-sm);
-}
-.ac-split:has(> .ac-btn--sm:first-child) > .ac-btn:last-child,
-.ac-split:has(> .ac-btn--sm:first-child) > :last-child .ac-btn {
-  --control-icon-md: var(--control-icon-sm);
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
-}
-.ac-split .ac-btn {
-  box-shadow: none;
-  background: transparent;
-  border-radius: 0;
-}
-.ac-split > .ac-btn:first-child {
-  border-radius: var(--split-r) 0 0 var(--split-r);
-}
-.ac-split > :last-child,
-.ac-split > :last-child .ac-btn {
-  border-radius: 0 var(--split-r) var(--split-r) 0;
-}
-.ac-toolbar .ac-split {
-  --split-r: var(--tool-r);
-}
-.ac-split > :last-child {
-  border-left: 1px solid var(--line);
-}
-.ac-split .ac-btn:hover {
-  background: var(--plate-soft);
-}
-
 /*
  * Segmented control with the sliding plate. The track is a control of the ruler (40, or 32 small); items sit
  * 4px inside (3px small) with concentric corners (outer radius − inset). The chosen one is a loose plate on the track:
@@ -8356,98 +8302,8 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   border-top-right-radius: 18px;
 }
 
-/* Work under an agent message: a quiet 32px button ("Ver o que ela fez · 7 passos · 38 s");
-   the steps open in a hairline card below it. */
-.ac-work {
-  margin-top: 16px;
-  max-width: var(--msg-card-w);
-}
-.ac-work__head {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  height: 32px;
-  padding: 0 12px 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
-  font: inherit;
-  font-size: 13px;
-  color: var(--muted);
-  cursor: pointer;
-  text-align: left;
-  white-space: nowrap;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-.ac-work__head > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ac-work__head:hover {
-  background: var(--plate-soft);
-  color: var(--ink);
-}
-html:not([data-pointer]) .ac-work__head:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.ac-work__head strong {
-  color: inherit;
-  font-weight: 550;
-}
-.ac-work__meta {
-  color: var(--faint);
-  font-weight: 400;
-}
-.ac-work__chev {
-  flex: none;
-  transition: transform 0.25s var(--out);
-}
-.ac-work__head[aria-expanded="true"] .ac-work__chev {
-  transform: rotate(90deg);
-}
-.ac-work__steps {
-  margin: 8px 0 0;
-  padding: 6px 0;
-  list-style: none;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
 /* The mark, the words and the time on one row however long the words: the words wrap in their own column, the mark
    on their first line, the time at the row's end; what it ran opens under the words, on their edge. */
-.ac-work__step {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0 10px;
-  padding: 7px 14px 7px 16px;
-  font-size: 13px;
-  /* The mark's height: it sits on the first line exactly. */
-  line-height: 18px;
-  color: var(--ink2);
-}
-.ac-work__label {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ac-work__step--note {
-  color: var(--muted);
-}
-.ac-work__gap {
-  width: 18px;
-  flex: none;
-}
-.ac-work__time {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--faint);
-}
 .ac-tick {
   width: 18px;
   height: 18px;
@@ -8459,17 +8315,7 @@ html:not([data-pointer]) .ac-work__head:focus-visible {
   background: color-mix(in srgb, var(--ok) 14%, transparent);
   color: var(--ok);
 }
-.ac-tick--failed {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  color: var(--danger);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ac-work__step {
-    animation: ac-rise 0.25s var(--out) both;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ac-work__chev,
   .ac-msg {
     transition: none;
   }
@@ -10873,17 +10719,6 @@ html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
   background: transparent;
   color: var(--muted);
 }
-.ac-work__detail {
-  flex: 1 0 100%;
-  padding: 4px 0 4px 28px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* Output with no spaces (a long command, a hash) wraps in its box instead of running past the card. */
-.ac-work__detail :is(pre, code) {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 
 /*
  * An agent at work wears its aura (`AgentAura`, drawn by `Avatar`; `WORK_AURA`), the one sign of an agent at work
@@ -12912,12 +12747,6 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
 .ac-sky-strip.is-muted {
   filter: saturate(0.35) brightness(1.05);
 }
-.ac-page-silhouette {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
 /* ---------- Menu item hint: the current value of what it opens ---------- */
 /* A value longer than the room left wraps at the row's end: the name beside it keeps its share of the width and never
    wraps word by word. */
@@ -13248,73 +13077,6 @@ html:not([data-pointer]) .ac-optcard > .ac-optrow:focus-visible {
   border-top: 1px solid var(--line);
 }
 
-/* Effort (EffortPixels.tsx): label and meaning on one line, the pixel ramp, the names. */
-.ac-effort {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  outline: none;
-}
-/* The name, and what the step means at the line's end; when both don't fit, the meaning takes the line under it. */
-.ac-effort__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--faint);
-}
-/* Beside the name it ends the line (space-between); under it, it starts on the name's edge. */
-.ac-effort__hint {
-  font-weight: 400;
-  color: var(--muted);
-}
-.ac-effort__ramp {
-  display: block;
-  width: 100%;
-  height: 30px;
-  cursor: grab;
-  touch-action: none;
-}
-.ac-effort__ramp:active {
-  cursor: grabbing;
-}
-html:not([data-pointer]) .ac-effort:focus-visible .ac-effort__ramp {
-  border-radius: 4px;
-  box-shadow: var(--field-ring);
-}
-.ac-effort__names {
-  display: grid;
-  margin-top: -4px;
-}
-.ac-effort__names button {
-  padding: 2px 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--faint);
-  text-align: center;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-.ac-effort__names button:hover {
-  color: var(--ink2);
-}
-.ac-effort__names button[data-on] {
-  color: var(--ink);
-}
-.ac-effort--off {
-  opacity: 0.5;
-}
-.ac-effort--off .ac-effort__ramp,
-.ac-effort--off .ac-effort__names button {
-  cursor: default;
-}
 /* Tiles (layout="tiles"): two per row, the icon on the title's line. */
 .ac-optlist--tiles {
   display: grid;

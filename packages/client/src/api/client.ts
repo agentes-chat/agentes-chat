@@ -352,9 +352,6 @@ import type {
   RunConsultation,
   RunStep,
   S3Input,
-  SandboxSettings,
-  SandboxSettingsInput,
-  ScheduleParse,
   ScopeGrant,
   ScreenKind,
   SearchFilterInput,
@@ -754,8 +751,6 @@ export interface ApiClient {
       orgId: string,
       input: { step: OnboardingStepId } | { finished: true },
     ): Promise<({ step: OnboardingStepId; finished: boolean } & OpenedWorkspace) | null>;
-    get(orgId: string): Promise<Organization>;
-    update(orgId: string, input: { name?: string; context?: string }): Promise<void>;
     /** Owners: emails me the code that deleting this workspace takes (as `account.deletionCode`). */
     deletionCode(orgId: string): Promise<CodeSent>;
     /**
@@ -865,10 +860,6 @@ export interface ApiClient {
      */
     passwordLink(orgId: string, userId: string): Promise<{ url: string; expiresAt: string }>;
     invitations(orgId: string): Promise<Invitation[]>;
-    invite(
-      orgId: string,
-      input: { email: string; role?: Role; roleIds?: string[] },
-    ): Promise<{ invitation: Invitation; url: string }>;
     revokeInvitation(orgId: string, invitationId: string): Promise<void>;
     /** `null` when invalid or expired. */
     previewInvitation(token: string): Promise<InvitationPreview | null>;
@@ -1461,8 +1452,6 @@ export interface ApiClient {
     ): Promise<SearchHit[]>;
   };
   sandbox: {
-    settings(orgId: string): Promise<SandboxSettings>;
-    saveSettings(orgId: string, input: SandboxSettingsInput): Promise<SandboxSettings>;
     /** Which computer the agent uses. */
     computer(orgId: string, agentId: string): Promise<AgentComputer>;
     /** Which computer the agent uses: a connected machine, or `null` for none. */
@@ -2129,8 +2118,6 @@ export interface ApiClient {
   };
   routines: {
     list(orgId: string): Promise<Routine[]>;
-    /** `timezone`: IANA zone to read the phrase in (default: the person's own, then the org's). */
-    parseSchedule(orgId: string, phrase: string, timezone?: string): Promise<ScheduleParse>;
     create(orgId: string, input: RoutineInput): Promise<Routine>;
     setActive(orgId: string, id: string, active: boolean): Promise<Routine>;
     runNow(orgId: string, id: string): Promise<Routine>;
@@ -2409,8 +2396,6 @@ export interface ApiClient {
     links(orgId: string): Promise<InviteLink[]>;
     /** Nobody new can ask with it; the requests made through it close without emails. */
     turnOff(orgId: string, linkId: string): Promise<void>;
-    /** 30 more days for the same link (ADR 0090). */
-    renewLink(orgId: string, linkId: string): Promise<{ expiresAt: string }>;
     /**
      * Emails a code that proves the address (ADR 0072): signed out the one typed, signed in the account's own.
      * `join.code_wait` (429) with `retryIn` seconds right after another. `humanCheck`: the bot check's token.
@@ -2783,8 +2768,6 @@ export interface ApiClient {
   /** "Lembrar": one-off reminders in conversations (also routines in Rotinas). */
   reminders?: {
     create(orgId: string, input: ReminderInput): Promise<Reminder>;
-    /** Your pending ones, soonest first. */
-    list(orgId: string): Promise<Reminder[]>;
     cancel(orgId: string, reminderId: string): Promise<Reminder>;
   };
 }

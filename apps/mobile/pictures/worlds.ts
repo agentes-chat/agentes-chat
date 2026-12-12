@@ -928,7 +928,6 @@ function code(api: ApiClient) {
   ];
   api.code.list = async () => [session];
   api.code.get = async () => session;
-  api.code.git = async () => ({ uncommitted: 2, ahead: 1, upstream: true, local: false, pr: null, next: "commit" });
   api.code.gitLog = async () => ({
     branch: session.branch,
     base: { branch: "main", sha: "4f2a9c1e7b3d" },

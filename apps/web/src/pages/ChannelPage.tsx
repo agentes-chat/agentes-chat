@@ -6655,18 +6655,6 @@ function AddMembersDialog({
   );
 }
 
-/** Link to an agent profile (DM header). */
-export function AgentProfileLink({ agentId, label }: { agentId: string; label: string }) {
-  const { org } = useOrg();
-  return (
-    <Button asChild size="sm">
-      <Link to="/org/$orgId/agents/$agentId" params={{ orgId: org.id, agentId }}>
-        {label}
-      </Link>
-    </Button>
-  );
-}
-
 /** After "@" picks an agent that isn't in the channel: add it, or say who can. */
 function AddToChannelOffer({ channelId, agentId, onDone }: { channelId: string; agentId: string; onDone: () => void }) {
   const { t } = useTranslation();

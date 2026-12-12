@@ -19,7 +19,6 @@ import {
   approvalPhase,
   approveAllByAgent,
   approveAllScope,
-  byAsked,
   type LinePlace,
   PHASE_STATUS,
 } from "@agenteschat/client/lib/approval-card";
@@ -121,11 +120,6 @@ const titleOnCard = (t: TFunction, b: Approval, place: Pick<LinePlace, "position
     ? `${approvalTitle(t, b)} (${t("approvals.position", { n: place.position, total: place.count })})`
     : approvalTitle(t, b);
 const usePhase = (a: Approval) => approvalPhase(a, Date.now(), useLinePlace(a));
-
-/** In the order the agents asked (each card's requests together at its first, `approvalCards`). */
-export function sortOpen(list: Approval[]) {
-  return [...list].sort(byAsked);
-}
 
 /** When it ended, the instant its row says: its order and its day's heading follow it. */
 const decidedAt = (a: Approval) => approvalEndedAt(a) ?? a.createdAt;
