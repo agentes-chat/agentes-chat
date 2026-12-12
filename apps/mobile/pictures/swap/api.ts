@@ -3,6 +3,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { busy, current, showing } from "../world";
 import { swapped } from "../worlds";
 
+import { File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
+const samples:string[]=[];
 const absent = new Set<string>();
 
 /**
@@ -36,6 +39,14 @@ function watched<T extends object>(target: T, path: string): T {
         if (!counted.has(value))
           counted.set(value, (...args: unknown[]) => {
             const { ids } = current();
+            if(at==='search.query' && process.env.EXPO_PUBLIC_AUDIT==='gestures'){
+              const item={q:(args[1] as {q:string}).q,t:performance.now()};
+              console.log('[audit] query '+JSON.stringify(item));
+              if(Platform.OS==='ios') {
+                samples.push(item.q);
+                new File(Paths.cache,'requests.json').writeSync(JSON.stringify(samples));
+              }
+            }
             const call = () => value.apply(object, swapped(args, ids.in));
             // A URL is made at once; any other call reaches the fake once the world's own part is made.
             const out = ids.known || key.endsWith("Url") ? call() : ids.ready.then(call);

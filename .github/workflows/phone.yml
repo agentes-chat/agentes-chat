@@ -180,6 +180,8 @@ jobs:
           bun scripts/catalog/visit-list.ts > "$RUNNER_TEMP/targets.json"
           if [ "$MODE" = measure ]; then
             python3 -u scripts/catalog/measure.py
+          elif [ "$MODE" = gestures ]; then
+            python3 -u scripts/catalog/gestures.py
           else
             python3 -u scripts/catalog/visit.py
           fi
