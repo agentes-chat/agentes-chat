@@ -46,8 +46,8 @@ test("a page action is closed over known verbs, handles, keys and limits", () =>
 });
 
 test("a personal browser command can request a critical review but cannot mark an action safe", () => {
-  const click = { action: "click", tab: "one", ref: "control" };
-  for (const risk of ["payment", "access", "destruction", "disclosure"]) {
+  const click = { action: "click", tab: "one", ref: "control" } as const;
+  for (const risk of ["payment", "access", "destruction", "disclosure"] as const) {
     expect(browserCommand({ ...click, risk, approved: true })).toEqual({ ...click, risk });
   }
   for (const risk of [false, "safe", "off", "", null, ["access"]])

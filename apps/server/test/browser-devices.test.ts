@@ -145,13 +145,28 @@ async function chatting() {
 test("the gateway passes a critical consequence through the sealed command to the owner’s extension", async () => {
   const { invoke, poll, extension } = await chatting();
   const waiting = poll(true);
-  const command = { action: "click", tab: "list", ref: "confirm", risk: "access" };
+  const command = { action: "click", tab: "list", ref: "confirm", risk: "access" } as const;
   const result = invoke(command);
   const offer = await waiting;
   if (!offer) throw new Error("Missing critical review");
   expect(offer.command).toEqual(command);
+  // The worker starts listening for its next command while the owner is reviewing this one.
+  const next = poll(true);
   expect((await extension("answer", { id: offer.id, answer: { ok: false, text: "Denied" } })).status).toBe(204);
   expect((await result).isError).toBe(true);
+  const stop = new AbortController();
+  const second = invoke({ action: "tabs" }, stop.signal);
+  try {
+    const following = await next;
+    if (!following) throw new Error("The previous reply consumed the next command poll");
+    expect(following.command).toEqual({ action: "tabs" });
+    const answer = { ok: false, text: "Stopped" };
+    expect((await extension("answer", { id: following.id, answer })).status).toBe(204);
+    expect((await second).isError).toBe(true);
+  } finally {
+    stop.abort();
+    await second;
+  }
 });
 
 test("the real gateway routes only the owner's DM to its chosen browser and accepts one matching reply", async () => {

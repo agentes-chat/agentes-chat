@@ -101,14 +101,17 @@ async function permit(deps: BrowserLinkDeps, call: Call) {
 }
 
 /** Subscribe before reading, so even an answer between the read and the wait wakes the caller. */
-function wakeOnChange(pubsub: PubSub, deviceId: string, signal?: AbortSignal) {
+function wakeOnChange(pubsub: PubSub, deviceId: string, waitingFor: "call" | "answer", signal?: AbortSignal) {
   let wake: (() => void) | undefined;
   let changed = false;
   const notify = () => {
     changed = true;
     wake?.();
   };
-  const off = pubsub.subscribe(browserDeviceTopic(deviceId), notify);
+  // A reply wakes the agent, never the extension's next poll. Grant changes must wake both.
+  const off = pubsub.subscribe(browserDeviceTopic(deviceId), ({ type }) => {
+    if (type === waitingFor || type === "changed") notify();
+  });
   signal?.addEventListener("abort", notify);
   return {
     async wait(ms: number) {
@@ -131,8 +134,8 @@ function wakeOnChange(pubsub: PubSub, deviceId: string, signal?: AbortSignal) {
   };
 }
 
-const signalDevice = ({ pubsub }: BrowserDeviceDeps, deviceId: string) =>
-  pubsub.publish(browserDeviceTopic(deviceId), { type: "call" }).catch(() => {});
+const signalDevice = ({ pubsub }: BrowserDeviceDeps, deviceId: string, type: "call" | "answer") =>
+  pubsub.publish(browserDeviceTopic(deviceId), { type }).catch(() => {});
 
 const expired = { ok: false, text: "This browser action stopped or expired. Check the tab before trying it again." };
 
@@ -167,9 +170,9 @@ export async function callPersonalBrowser(
     .returning({ id: calls.id });
   if (!placed) return { ok: false, text: "This browser is busy with another action. Wait for it to finish." };
   const onCall = and(eq(calls.orgId, orgId), eq(calls.id, id));
-  const waiter = wakeOnChange(deps.pubsub, deviceId, ctx.signal);
+  const waiter = wakeOnChange(deps.pubsub, deviceId, "answer", ctx.signal);
   try {
-    void signalDevice(deps, deviceId);
+    void signalDevice(deps, deviceId, "call");
     while (!ctx.signal?.aborted && Date.now() < expiresAt.getTime()) {
       const [row] = await db.select({ reply: calls.reply }).from(calls).where(onCall);
       if (!row) return expired;
@@ -181,7 +184,6 @@ export async function callPersonalBrowser(
   } finally {
     waiter.dispose();
     await db.delete(calls).where(onCall);
-    void signalDevice(deps, deviceId);
   }
 }
 
@@ -196,7 +198,7 @@ export async function pollPersonalBrowser(
   wait = true,
 ): Promise<BrowserOffer | null> {
   const { db } = deps;
-  const waiter = wakeOnChange(deps.pubsub, device.id, signal);
+  const waiter = wakeOnChange(deps.pubsub, device.id, "call", signal);
   try {
     const [live] = await db
       .update(devices)
@@ -224,7 +226,7 @@ export async function pollPersonalBrowser(
       return { id: call.id, agentId: call.agentId, expiresAt: call.expiresAt.getTime(), ...(await permit(deps, call)) };
     } catch {
       await db.delete(calls).where(and(eq(calls.orgId, device.orgId), eq(calls.id, call.id)));
-      void signalDevice(deps, live.id);
+      void signalDevice(deps, live.id, "answer");
       return null;
     }
   } finally {
@@ -272,5 +274,5 @@ export async function answerBrowserAction(
     .where(and(forDevice(device), eq(calls.id, id), state))
     .returning({ id: calls.id });
   if (!done) throw gone();
-  await signalDevice(deps, device.id);
+  await signalDevice(deps, device.id, "answer");
 }
