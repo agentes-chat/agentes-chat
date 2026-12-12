@@ -22,6 +22,7 @@ import {
   horizonTicks,
   laneTag,
   routineTitle,
+  tickHours,
 } from "./logic";
 import { LaneTrack } from "./RunPixels";
 import { LANE_ROWS, laneWidth, RUN_CELL, SPRITE, spriteX } from "./run-pixels";
@@ -112,7 +113,7 @@ export const RoutineHorizon = memo(function RoutineHorizon({
           {track > 0 ? (
             <>
               <View style={styles.scale} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                {horizonTicks(from, to, at).map((k) => (
+                {horizonTicks(from, to, at, tickHours(track, from, to, TICK)).map((k) => (
                   <Text
                     key={k.at.getTime()}
                     variant="caption"

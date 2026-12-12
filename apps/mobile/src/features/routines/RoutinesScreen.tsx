@@ -279,12 +279,15 @@ const RoutineRow = memo(function RoutineRow({
       subLines={2}
       {...(needsLook ? { subTone: "amber" as const } : {})}
       {...(next && !needsLook ? { belowText: next } : {})}
-      valueLeading={<RoutineRunBars routine={r} running={isRunning(r)} toRoutine />}
+      valueLeading={<RoutineRunBars routine={r} running={isRunning(r)} toRoutine slots={ROW_SLOTS} />}
       chevron
       onPress={() => openRoutine(r)}
     />
   );
 });
+
+/** A row's strip: its last seven runs, half the routine's own, so its name and schedule keep the row's width. */
+const ROW_SLOTS = 7;
 
 const styles = StyleSheet.create({
   search: { paddingHorizontal: SCREEN_X, paddingTop: 8, paddingBottom: 10 },

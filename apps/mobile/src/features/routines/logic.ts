@@ -315,19 +315,29 @@ export function futureRuns(
 export const horizonPos = (d: Date | string, from: Date, to: Date) =>
   (new Date(d).getTime() - from.getTime()) / (to.getTime() - from.getTime());
 
-/** The scale's ticks every three hours on this phone's clock (a midnight says the day), off the edges and "now". */
-export function horizonTicks(from: Date, to: Date, now: Date): { at: Date; day: boolean; pos: number }[] {
+/**
+ * The scale's ticks every `every` hours (three by default) on this phone's clock (a midnight says the day), off the
+ * edges and "now".
+ */
+export function horizonTicks(from: Date, to: Date, now: Date, every = 3): { at: Date; day: boolean; pos: number }[] {
   const out: { at: Date; day: boolean; pos: number }[] = [];
   const first = new Date(from);
   first.setMinutes(0, 0, 0);
-  first.setHours(Math.ceil(first.getHours() / 3) * 3);
-  for (let d = new Date(first); d <= to; d = new Date(d.getTime() + 3 * 3_600_000)) {
+  first.setHours(Math.ceil(first.getHours() / every) * every);
+  for (let d = new Date(first); d <= to; d = new Date(d.getTime() + every * 3_600_000)) {
     const pos = horizonPos(d, from, to);
     if (pos < 0.03 || pos > 0.97 || Math.abs(d.getTime() - now.getTime()) < 1.2 * 3_600_000) continue;
     out.push({ at: d, day: d.getHours() === 0, pos });
   }
   return out;
 }
+
+/**
+ * The scale's step in hours for a track `track` points wide: the fewest of 3, 6 or 12 that keep each tick's label
+ * (`room` points) clear of the next ("12:00 PM" ran into "3:00 PM" on a phone).
+ */
+export const tickHours = (track: number, from: Date, to: Date, room: number): number =>
+  [3, 6, 12].find((h) => (track * h * 3_600_000) / (to.getTime() - from.getTime()) >= room) ?? 24;
 
 /** How many agents the horizon shows before "Mostrar todos" (the web's five, one fewer on a phone's height). */
 export const HORIZON_AGENTS = 4;

@@ -176,6 +176,8 @@ function Show({
 
   const box = { width: width - insets.left - insets.right, height: height - insets.top - insets.bottom };
   const fit = fitSlide(box, deck);
+  // The buttons keep inside the slide's sides, never astride its edge (sideways, the slide stands between black bands).
+  const slideSide = Math.max(0, (width - fit.width) / 2);
 
   if (shown.length === 0)
     return (
@@ -247,7 +249,11 @@ function Show({
         <View
           style={[
             styles.top,
-            { paddingTop: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 },
+            {
+              paddingTop: insets.top + 8,
+              paddingLeft: Math.max(insets.left, slideSide) + 12,
+              paddingRight: Math.max(insets.right, slideSide) + 12,
+            },
           ]}
         >
           <Round icon="x" label={t("live.slides.present.exit")} onPress={() => goBack()} />
@@ -274,8 +280,8 @@ function Show({
             styles.bottom,
             {
               paddingBottom: insets.bottom + 8,
-              paddingLeft: bottomSides.left + 12,
-              paddingRight: bottomSides.right + 12,
+              paddingLeft: Math.max(bottomSides.left, slideSide) + 12,
+              paddingRight: Math.max(bottomSides.right, slideSide) + 12,
             },
           ]}
         >

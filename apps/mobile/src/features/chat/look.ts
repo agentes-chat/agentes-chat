@@ -194,7 +194,8 @@ export function useMessageCardFrame(): { style: StyleProp<ViewStyle>; fill: stri
       };
     const style = inBody
       ? { backgroundColor: colors.raised, borderColor: colors.line2, borderWidth: StyleSheet.hairlineWidth }
-      : { backgroundColor: colors.raised, boxShadow: `${shadows.e1}, ${shadows.top}` };
+      : // The block's hairline in the edge's color: unset, it was drawn black (a request's "How it got here").
+        { backgroundColor: colors.raised, borderColor: colors.line2, boxShadow: `${shadows.e1}, ${shadows.top}` };
     return { style: [style, cardCorners], fill: colors.raised, bubble: false };
   }, [part, inBody, cardCorners, colors.raised, colors.line2, shadows]);
 }

@@ -250,13 +250,13 @@ export function Button({
       {/* Faded as one picture: Android otherwise fades the words and the fill each on its own, the words drawn half
           clear over a half clear fill (about 2:1 on either theme). */}
       <View
-        needsOffscreenAlphaCompositing={fades}
         style={[
           styles.face,
           { minHeight: s.height, borderRadius: s.radius, paddingHorizontal: sides },
           fill ? { backgroundColor: off ? off.fill : fill } : null,
           fades ? styles.faded : null,
         ]}
+        needsOffscreenAlphaCompositing={fades}
       >
         {leading ? leading(loading ? "transparent" : textColor) : null}
         <RNText
