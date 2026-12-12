@@ -360,7 +360,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
       ) : null}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {tree.isLoading ? <SkeletonList rows={5} /> : null}
-      {tree.isError && !tree.data ? <LoadFailed onRetry={() => void tree.refetch()} /> : null}
+      {tree.isError && !tree.data ? <LoadFailed onRetry={() => void tree.refetch()} size="page" /> : null}
       {tree.isSuccess && pages.length === 0 ? (
         <FirstUse
           place="wiki"

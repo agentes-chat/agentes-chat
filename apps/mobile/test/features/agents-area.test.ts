@@ -10,7 +10,7 @@ describe("Agents", () => {
   test("the team's rows while it loads, a failed load with Try again, never the first agent's invitation", () => {
     const screen = src("agents/AgentsScreen.tsx");
     const skeleton = screen.indexOf("<SkeletonList rows={4} />");
-    const failed = screen.indexOf("<LoadFailed onRetry={() => void directory.refetch()} />");
+    const failed = screen.indexOf('<LoadFailed onRetry={() => void directory.refetch()} size="page" />');
     const first = screen.indexOf('place="agents"');
     expect(skeleton).toBeGreaterThan(-1);
     expect(failed).toBeGreaterThan(skeleton);
@@ -243,7 +243,7 @@ describe("the agents' pages on the phone's standards", () => {
     expect(steps.match(/<Bones \/>/g)).toHaveLength(3);
     const team = src("team/TeamScreen.tsx");
     expect(team).toContain("<SkeletonList rows={4} />");
-    expect(team).toContain("<LoadFailed onRetry={() => void team.refetch()} />");
+    expect(team).toContain('<LoadFailed onRetry={() => void team.refetch()} size="page" />');
     expect(src("agents/ProposalsScreen.tsx")).toContain("{proposals.isPending ? <SkeletonList rows={3} /> : null}");
     expect(src("team/SectorScreen.tsx")).not.toContain("ActivityIndicator");
     const create = src("agents/NewAgentScreen.tsx");

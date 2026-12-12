@@ -14,14 +14,23 @@ export function useEmptyLook(): StickerLook | true {
   return lodi ? agentLook(lodi) : true;
 }
 
-/** A list that didn't load is not an empty one: what happened, and the way to ask again. */
-export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+/** A failed page gets its own space and one retry. A row among other useful results stays compact. */
+export function LoadFailed({ onRetry, size = "inline" }: { onRetry: () => void; size?: "inline" | "panel" | "page" }) {
   const { t } = useTranslation();
   return (
     <EmptyState
-      size="inline"
+      size={size}
+      icon="cloud"
       title={t("common.loadFailed")}
-      action={<Button variant="secondary" size="sm" label={t("mobile.common.retry")} onPress={onRetry} />}
+      action={
+        <Button
+          variant={size === "inline" ? "secondary" : "primary"}
+          size="sm"
+          wrap
+          label={t("mobile.common.retry")}
+          onPress={onRetry}
+        />
+      }
     />
   );
 }

@@ -119,7 +119,7 @@ export function IssuesScreen() {
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : all.isError && !all.data ? (
-        <LoadFailed onRetry={() => void all.refetch()} />
+        <LoadFailed onRetry={() => void all.refetch()} size="page" />
       ) : empty ? (
         <FirstUse place="tasks" acts={mayNew} label={t("mobile.issues.new")} onPress={openNew} />
       ) : (
@@ -150,7 +150,7 @@ export function IssuesScreen() {
           {issues.isLoading ? (
             <SkeletonList rows={4} />
           ) : issues.isError && !issues.data ? (
-            <LoadFailed onRetry={() => void issues.refetch()} />
+            <LoadFailed onRetry={() => void issues.refetch()} size="panel" />
           ) : (
             <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
               {view === "board" ? (

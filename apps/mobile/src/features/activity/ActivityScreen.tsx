@@ -235,7 +235,7 @@ export function ActivityScreen() {
           </>
         ) : list.isError && !list.data ? (
           // Nothing kept to read: the list's error, with the way to ask again.
-          <LoadFailed onRetry={() => void list.refetch()} />
+          <LoadFailed onRetry={() => void list.refetch()} size="page" />
         ) : filter === "all" || filter === "waiting" ? (
           <AllClear cheer={cheer} />
         ) : days.length === 0 ? (
@@ -435,7 +435,7 @@ function DecidedRequests({ onClear }: { onClear: () => void }) {
   const stateOf = (a: Approval) =>
     lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
   if (approvals.isPending) return <SkeletonList rows={3} />;
-  if (approvals.isError && !approvals.data) return <LoadFailed onRetry={() => void approvals.refetch()} />;
+  if (approvals.isError && !approvals.data) return <LoadFailed onRetry={() => void approvals.refetch()} size="page" />;
   if (decided.length === 0)
     return (
       <NoResults
