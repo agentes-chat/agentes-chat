@@ -463,6 +463,13 @@ export const envVars = {
     section: "Agents",
     secret: true,
   },
+  TYPESAFE_API_BASE: {
+    schema: z.url({ protocol: /^https?$/ }).optional(),
+    description:
+      "Base URL for TypeSafe Jev calls, without a trailing slash. Used for proxies, self-hosted Jev builds, or pass-through gateways. Ignored when using an OpenRouter key. Unset (default): `https://api.typesafe.ai`.",
+    section: "Agents",
+    example: "https://api.typesafe.ai",
+  },
   JEV_TIMEOUT_MS: {
     schema: z.coerce.number().int().min(200).max(30_000).default(2000),
     description:

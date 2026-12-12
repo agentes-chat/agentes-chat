@@ -250,3 +250,36 @@ test("an OpenRouter key, pasted or the workspace's own, calls Jev through OpenRo
   );
   expect(await (await owner("/api/app/jev")).json()).toMatchObject({ via: "openrouter", hint: "3c4d" });
 });
+
+test("TYPESAFE_API_BASE routes Jev key checks and router calls to the custom base URL", async () => {
+  const customBase = "https://jev-proxy.example.com/relay/abc";
+  const { t, owner, ts } = await server({
+    env: { TYPESAFE_API_KEY: SECRET_KEY, TYPESAFE_API_BASE: customBase },
+  });
+  const acme = await org(owner, "Acme");
+
+  // 1) Key check hits the custom base URL.
+  expect((await owner("/api/app/jev/check", { json: {} })).status).toBe(200);
+  expect(ts.urls).toEqual([`${customBase}/v1/systemone`]);
+
+  // 2) Router calls hit the custom base URL.
+  await t.engine.router?.strategy.decide({
+    orgId: acme,
+    channel: { id: "c1", name: "general", topic: "" },
+    message: { id: "m1", author: "Ana", body: "can someone help?" },
+    thread: [],
+    candidates: [{ agentId: "a1", handle: "@bot", name: "Bot", role: "Helper", about: "Helps" }],
+  });
+  expect(ts.urls).toEqual([`${customBase}/v1/systemone`, `${customBase}/v1/systemone`]);
+});
+
+test("TYPESAFE_API_BASE is ignored when using an OpenRouter key", async () => {
+  const { owner, ts } = await server({
+    env: {
+      TYPESAFE_API_KEY: "sk-or-v1-env_do_not_leak_1a2b",
+      TYPESAFE_API_BASE: "https://jev-proxy.example.com/relay/abc",
+    },
+  });
+  expect((await owner("/api/app/jev/check", { json: {} })).status).toBe(200);
+  expect(ts.urls).toEqual(["https://openrouter.ai/api/alpha/decisions"]);
+});
