@@ -25,7 +25,6 @@ import {
   Button,
   Disclosure,
   EmptyState,
-  Icon,
   LIST_AVATAR,
   ListRow,
   PressScale,
@@ -382,7 +381,8 @@ function OrgChart({
                       </Text>
                     ) : null}
                   </View>
-                  <Icon name="right" size={13} color={c.faint} />
+                  {/* The system's mark, as the right hand's row above: a chevron on iOS, none on Android. */}
+                  <Disclosure />
                 </RowPressable>
               ))}
             </View>
