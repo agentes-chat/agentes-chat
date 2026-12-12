@@ -80,24 +80,22 @@ export function AgentPickScreen() {
 }
 
 /**
- * An agent: its face and name on one line, its role and the apps it reads under them at the row's full width (a face
- * beside four lines owned the row and squeezed the words), the apps named in words.
+ * An agent: its face, its name, and under the name its role and the apps it reads on one line (a face beside four
+ * lines owned the row and squeezed the words; under the radio they lost the name's edge), the apps named in words.
  */
 function AgentRow({ agent, checked, onPress }: { agent: Agent; checked: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const apps = useAgentApps(agent.id);
-  const names = apps.map((a) => a.label);
+  const reads =
+    apps.length > 0
+      ? t("mobile.dashboards.agentPick.reads", { apps: apps.map((a) => a.label).join(", ") })
+      : t("mobile.dashboards.agentPick.noApps");
   return (
     <GroupedRow
       leading={<AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} />}
-      media
       label={agent.name}
-      {...(agent.role ? { sub: agent.role } : {})}
-      belowText={
-        apps.length > 0
-          ? t("mobile.dashboards.agentPick.reads", { apps: names.join(", ") })
-          : t("mobile.dashboards.agentPick.noApps")
-      }
+      sub={[agent.role.trim(), reads].filter(Boolean).join(" · ")}
+      subLines={2}
       checked={checked}
       onPress={onPress}
     />
