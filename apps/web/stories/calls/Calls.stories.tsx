@@ -2,7 +2,7 @@ import type { CallRecapCard, CallView, Message } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type FakeState, seedDm } from "../../test/fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "../../test/fakes/calls";
-import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, NOW, ORG_ID, screen, serverSays } from "../app";
+import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, goTo, NOW, ORG_ID, screen, serverSays } from "../app";
 import { dialogOpen, press } from "../plays";
 
 const meta = {
@@ -103,9 +103,9 @@ export const InviteAgent: StoryObj = screen(ENG, {
 /** The call keeps going in a small window while I read another channel. */
 export const MiniWindow: StoryObj = screen(ENG, {
   state: standup(speaking),
-  play: async () => {
+  play: async (context) => {
     await press("Join");
-    await press(/general/, "link");
+    await goTo(context as never, `/org/${ORG_ID}/c/${GENERAL_ID}`);
   },
 });
 

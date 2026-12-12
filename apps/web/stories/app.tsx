@@ -144,6 +144,11 @@ export function serverSays(context: { loaded: Record<string, unknown> }, scope: 
     if (socket.url.includes("/api/ws")) socket.push({ type: "event", scope, event });
 }
 
+/** Goes to another page of the app, as the sidebar would where it is open (a phone's is closed). */
+export async function goTo(context: { loaded: Record<string, unknown> }, path: string) {
+  await (context.loaded.app as App).router.navigate({ to: path });
+}
+
 const frame = () => new Promise((ok) => requestAnimationFrame(ok));
 // Taken before any story runs: a story may stop `performance.now` to hold its skies still.
 const clock = performance.now.bind(performance);
