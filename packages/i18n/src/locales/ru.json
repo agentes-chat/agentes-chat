@@ -21434,6 +21434,106 @@
       "workLocked": "Перевести его на команду могут только те, кто управляет этим рабочим пространством."
     }
   },
+  "usageOverview": {
+    "title": "Сколько израсходовано",
+    "situation": "Как обстоят дела",
+    "state": {
+      "short": "Не хватит",
+      "ok": "Всё в порядке"
+    },
+    "verdict": {
+      "planShort": "{{name}} дойдёт до лимита: {{day}}, около {{time}}.",
+      "planAt": "{{name}} на пределе до обновления ({{renew}}).",
+      "planOk": "{{name}} продержится до обновления.",
+      "plansOk": "Тарифов хватит до обновления.",
+      "apiShort": "Агенты на API превысят бюджет: {{day}}.",
+      "apiOk": "В нынешнем темпе расходы за {{month}} составят около {{percent}} бюджета.",
+      "apiOkMoney": "В нынешнем темпе расходы за {{month}} составят около {{amount}}."
+    },
+    "why": {
+      "planShort": "За {{left}} до обновления ({{renew}}).",
+      "planOk": "В таком темпе к обновлению ({{renew}}) расход дойдёт примерно до {{percent}}.",
+      "agents_one": "{{names}} думает с помощью этого аккаунта.",
+      "agents_few": "{{names}} думают с помощью этого аккаунта.",
+      "agents_many": "{{names}} думают с помощью этого аккаунта.",
+      "agents_other": "{{names}} думают с помощью этого аккаунта.",
+      "apiSpent": "Уже израсходовано {{spent}} из бюджета {{budget}}.",
+      "apiPercent": "Уже израсходовано {{percent}} бюджета.",
+      "apiBudget": "Бюджеты агентов на API в сумме составляют {{budget}} в месяц."
+    },
+    "day": {
+      "today": "сегодня",
+      "tomorrow": "завтра",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}} и {{hours}}",
+    "connect": "Подключить другой аккаунт",
+    "chart": {
+      "label": "{{name}}: расход на сейчас и прогноз в нынешнем темпе",
+      "apiLabel": "Расходы на API за месяц: на сейчас и прогноз в нынешнем темпе",
+      "limit": "лимит",
+      "budget": "бюджет",
+      "budgetMoney": "бюджет · {{amount}}",
+      "now": "сейчас · {{value}}"
+    },
+    "others": "Другие аккаунты",
+    "usedBy": "кто пользуется: {{names}}",
+    "api": "API-ключ",
+    "apiShare": "{{percent}} бюджета",
+    "apiSpent": "{{spent}} из {{budget}}",
+    "total": {
+      "month": "токенов за {{month}}",
+      "last7": "токенов за последние 7 дней",
+      "last30": "токенов за последние 30 дней",
+      "lastMonth": "токенов за {{month}}"
+    },
+    "responses_one": "{{n}} ответ",
+    "responses_few": "{{n}} ответа",
+    "responses_many": "{{n}} ответов",
+    "responses_other": "{{n}} ответа",
+    "change": {
+      "more": "на {{percent}} больше, {{than}}",
+      "less": "на {{percent}} меньше, {{than}}",
+      "same": "примерно как за предыдущий период"
+    },
+    "than": {
+      "month": "чем за {{month}} к тому же числу",
+      "last7": "чем за 7 дней до этого",
+      "last30": "чем за 30 дней до этого",
+      "lastMonth": "чем за {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} по ценам API: {{billed}} оплачено через ключ, остальное уже входит в тарифы.",
+      "billed": "Через API-ключ списано {{billed}}.",
+      "plans": "{{total}} по ценам API, и это уже входит в тарифы."
+    },
+    "days": {
+      "label": "Токены по дням и моделям",
+      "average": "в среднем за будний день · {{value}}",
+      "ahead": "оставшиеся дни в нынешнем темпе",
+      "today": "сегодня",
+      "soFar": "на сейчас"
+    },
+    "byModel": "По моделям",
+    "byAgent": "По агентам",
+    "otherModels_one": "Ещё {{count}} модель",
+    "otherModels_few": "Ещё {{count}} модели",
+    "otherModels_many": "Ещё {{count}} моделей",
+    "otherModels_other": "Ещё {{count}} модели",
+    "kinds": {
+      "label": "Токены по типам",
+      "input": "Вход",
+      "inputHint": "что модели прочитали заново",
+      "cacheRead": "Прочитано из кеша",
+      "cacheReadHint": "{{percent}} всего, что они прочитали",
+      "cacheWrite": "Записано в кеш",
+      "cacheWriteHint": "чтобы использовать позже",
+      "output": "Выход",
+      "outputHint": "что модели написали"
+    },
+    "empty": "За этот период ИИ не использовался."
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "Сводка",
@@ -21694,6 +21794,7 @@
     "list": "{{names, list}}",
     "andMore": "и ещё {{count}}",
     "usd": "{{value}} $",
+    "tokensBillions": "{{value}} млрд",
     "tokensMillions": "{{value}} млн",
     "tokensThousands": "{{value}} тыс.",
     "minutesAgo": "{{count}} мин назад",

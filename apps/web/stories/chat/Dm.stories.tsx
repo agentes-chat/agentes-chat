@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
+import { fakeAgentBrain, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
+import { account, withAccounts } from "../ai-accounts/shared";
 import { ADA_ID, ATLAS_ID, ORG_ID, screen } from "../app";
 import { withoutAi } from "../onboarding/setup";
-import { onPage } from "../plays";
+import { dialogOpen, onPage } from "../plays";
 
 const meta = {
   title: "Web/Chat/Direct messages",
@@ -96,6 +97,48 @@ export const RightHandWithHistory: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${
     return s;
   },
 });
+
+/** The viewer chose a model on OpenCode for their conversation with Lodi. */
+const personalModel = (open: boolean) =>
+  screen(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, {
+    state: (s) => withRightHand(s),
+    prepare: (api) => {
+      const plan = account("work", { kind: "opencode", provider: "zen", label: "OpenCode", email: null, plan: null });
+      const model = "opencode-go/claude-haiku-5-5";
+      withAccounts([plan])(api);
+      api.agents.brain = async () =>
+        fakeAgentBrain(LODI_ID, {
+          scope: "mine",
+          brain: plan.kind,
+          account: plan.id,
+          accounts: [plan],
+          model,
+          effectiveModel: model,
+        });
+    },
+    play: async () => {
+      const button = await onPage(".channel__header .channel__brain");
+      await expect(button).toHaveTextContent("Claude Haiku 5.5");
+      if (open) {
+        await userEvent.click(button);
+        await dialogOpen();
+        await expect(await onPage(".aa-pair")).toBeVisible();
+      }
+    },
+  });
+
+export const RightHandModel: StoryObj = { ...personalModel(false), tags: ["narrow", "mid-width"] };
+export const RightHandModelPicker: StoryObj = {
+  ...personalModel(true),
+  parameters: {
+    layout: "fullscreen",
+    covers: {
+      route: "/org/$orgId/dm/agent/$agentId",
+      files: ["components/RightHandSettings.tsx", "components/ai/AiChoiceDialog.tsx"],
+    },
+  },
+  tags: ["narrow", "long-text"],
+};
 
 export const WithPerson: StoryObj = {
   ...screen(`/org/${ORG_ID}/dm/person/u-joao`, {

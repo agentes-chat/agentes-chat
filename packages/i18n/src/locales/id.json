@@ -19566,6 +19566,97 @@
       "workLocked": "Hanya pengelola ruang kerja ini yang bisa mengubahnya menjadi ruang kerja tim."
     }
   },
+  "usageOverview": {
+    "title": "Seberapa banyak yang terpakai",
+    "situation": "Kondisi saat ini",
+    "state": {
+      "short": "Akan habis",
+      "ok": "Semua aman"
+    },
+    "verdict": {
+      "planShort": "{{name}} mencapai batasnya {{day}}, sekitar pukul {{time}}.",
+      "planAt": "{{name}} sudah mencapai batas hingga diperbarui, {{renew}}.",
+      "planOk": "{{name}} cukup sampai diperbarui.",
+      "plansOk": "Semua paket cukup sampai diperbarui.",
+      "apiShort": "Agen yang memakai API melewati anggaran {{day}}.",
+      "apiOk": "Dengan laju hari ini, {{month}} akan berakhir di sekitar {{percent}} dari anggaran.",
+      "apiOkMoney": "Dengan laju hari ini, {{month}} akan berakhir di sekitar {{amount}}."
+    },
+    "why": {
+      "planShort": "Masih {{left}} lagi sebelum diperbarui, {{renew}}.",
+      "planOk": "Dengan laju ini, akan mencapai sekitar {{percent}} saat diperbarui, {{renew}}.",
+      "agents_other": "{{names}} berpikir dengan akun ini.",
+      "apiSpent": "{{spent}} dari anggaran {{budget}} sudah terpakai.",
+      "apiPercent": "{{percent}} dari anggaran sudah terpakai.",
+      "apiBudget": "Total anggaran agen yang memakai API adalah {{budget}} per bulan."
+    },
+    "day": {
+      "today": "hari ini",
+      "tomorrow": "besok",
+      "weekday": "hari {{day}}",
+      "date": "pada {{date}}"
+    },
+    "daysHours": "{{days}} dan {{hours}}",
+    "connect": "Hubungkan akun lain",
+    "chart": {
+      "label": "{{name}} sejauh ini dan dengan laju hari ini",
+      "apiLabel": "Pengeluaran API bulan ini sejauh ini dan dengan laju hari ini",
+      "limit": "batas",
+      "budget": "anggaran",
+      "budgetMoney": "anggaran · {{amount}}",
+      "now": "sekarang · {{value}}"
+    },
+    "others": "Akun lain",
+    "usedBy": "dipakai oleh {{names}}",
+    "api": "Kunci API",
+    "apiShare": "{{percent}} dari anggaran",
+    "apiSpent": "{{spent}} dari {{budget}}",
+    "total": {
+      "month": "token pada bulan {{month}}",
+      "last7": "token dalam 7 hari terakhir",
+      "last30": "token dalam 30 hari terakhir",
+      "lastMonth": "token pada bulan {{month}}"
+    },
+    "responses_other": "{{n}} balasan",
+    "change": {
+      "more": "{{percent}} lebih banyak {{than}}",
+      "less": "{{percent}} lebih sedikit {{than}}",
+      "same": "hampir sama dengan periode sebelumnya"
+    },
+    "than": {
+      "month": "dibanding periode yang sama bulan {{month}}",
+      "last7": "dibanding 7 hari sebelumnya",
+      "last30": "dibanding 30 hari sebelumnya",
+      "lastMonth": "dibanding bulan {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} dengan harga API: {{billed}} dibayar lewat kunci, sisanya sudah termasuk dalam paket.",
+      "billed": "{{billed}} ditagihkan lewat kunci API.",
+      "plans": "{{total}} dengan harga API, yang sudah termasuk dalam paket."
+    },
+    "days": {
+      "label": "Token per hari dan per model",
+      "average": "rata-rata hari kerja · {{value}}",
+      "ahead": "sisa hari, dengan laju hari ini",
+      "today": "hari ini",
+      "soFar": "sejauh ini"
+    },
+    "byModel": "Per model",
+    "byAgent": "Per agen",
+    "otherModels_other": "{{count}} model lain",
+    "kinds": {
+      "label": "Token per jenis",
+      "input": "Masukan",
+      "inputHint": "yang dibaca model dari awal",
+      "cacheRead": "Dibaca dari cache",
+      "cacheReadHint": "{{percent}} dari semua yang dibaca",
+      "cacheWrite": "Ditulis ke cache",
+      "cacheWriteHint": "untuk dipakai lagi nanti",
+      "output": "Keluaran",
+      "outputHint": "yang ditulis model"
+    },
+    "empty": "Tidak ada penggunaan AI di periode ini."
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "Ringkasan",
@@ -19817,6 +19908,7 @@
     "list": "{{names, list}}",
     "andMore": "dan {{count}} lainnya",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}} miliar",
     "tokensMillions": "{{value}} jt",
     "tokensThousands": "{{value}} rb",
     "minutesAgo": "{{count}} mnt lalu",

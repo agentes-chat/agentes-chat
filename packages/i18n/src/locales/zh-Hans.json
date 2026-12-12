@@ -19575,6 +19575,97 @@
       "workLocked": "只有管理这个工作区的人才能把它切换为团队工作区。"
     }
   },
+  "usageOverview": {
+    "title": "用了多少",
+    "situation": "目前情况",
+    "state": {
+      "short": "会不够用",
+      "ok": "一切正常"
+    },
+    "verdict": {
+      "planShort": "{{name}}会在{{day}}{{time}}左右达到上限。",
+      "planAt": "{{name}}已达到上限，将于{{renew}}重置。",
+      "planOk": "{{name}}在重置前够用。",
+      "plansOk": "各套餐在重置前都够用。",
+      "apiShort": "使用 API 的智能体会在{{day}}超出预算。",
+      "apiOk": "按今天的速度，{{month}}结束时约用掉预算的{{percent}}。",
+      "apiOkMoney": "按今天的速度，{{month}}总共约{{amount}}。"
+    },
+    "why": {
+      "planShort": "距离重置（{{renew}}）还有{{left}}。",
+      "planOk": "按现在的速度，重置时（{{renew}}）约用到{{percent}}。",
+      "agents_other": "{{names}}用这个账号思考。",
+      "apiSpent": "预算{{budget}}中已用{{spent}}。",
+      "apiPercent": "已用掉预算的{{percent}}。",
+      "apiBudget": "使用 API 的智能体，预算合计每月{{budget}}。"
+    },
+    "day": {
+      "today": "今天",
+      "tomorrow": "明天",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}}{{hours}}",
+    "connect": "连接其他账号",
+    "chart": {
+      "label": "{{name}}目前的用量和按今天速度的预计",
+      "apiLabel": "本月 API 花费：目前和按今天速度的预计",
+      "limit": "上限",
+      "budget": "预算",
+      "budgetMoney": "预算 · {{amount}}",
+      "now": "现在 · {{value}}"
+    },
+    "others": "其他账号",
+    "usedBy": "{{names}}在用",
+    "api": "API 密钥",
+    "apiShare": "预算的{{percent}}",
+    "apiSpent": "{{budget}}中已用{{spent}}",
+    "total": {
+      "month": "Token（{{month}}）",
+      "last7": "Token（最近7天）",
+      "last30": "Token（最近30天）",
+      "lastMonth": "Token（{{month}}）"
+    },
+    "responses_other": "{{n}}条回复",
+    "change": {
+      "more": "{{than}}多{{percent}}",
+      "less": "{{than}}少{{percent}}",
+      "same": "与上一时段差不多"
+    },
+    "than": {
+      "month": "比{{month}}同期",
+      "last7": "比前7天",
+      "last30": "比前30天",
+      "lastMonth": "比{{month}}"
+    },
+    "cost": {
+      "mixed": "按 API 价格计算为{{total}}：其中{{billed}}通过密钥支付，其余已包含在套餐中。",
+      "billed": "通过 API 密钥扣费{{billed}}。",
+      "plans": "按 API 价格计算为{{total}}，已包含在套餐中。"
+    },
+    "days": {
+      "label": "按日期和模型的 Token",
+      "average": "工作日平均 · {{value}}",
+      "ahead": "剩下的天数，按今天的速度",
+      "today": "今天",
+      "soFar": "目前为止"
+    },
+    "byModel": "按模型",
+    "byAgent": "按智能体",
+    "otherModels_other": "其他{{count}}个模型",
+    "kinds": {
+      "label": "按类型的 Token",
+      "input": "输入",
+      "inputHint": "模型新读取的内容",
+      "cacheRead": "从缓存读取",
+      "cacheReadHint": "占全部读取的{{percent}}",
+      "cacheWrite": "写入缓存",
+      "cacheWriteHint": "以便之后再用",
+      "output": "输出",
+      "outputHint": "模型写出的内容"
+    },
+    "empty": "这段时间没有使用 AI。"
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "概览",
@@ -19820,6 +19911,7 @@
     "list": "{{names, list}}",
     "andMore": "另外 {{count}} 个",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}}B",
     "tokensMillions": "{{value}}M",
     "tokensThousands": "{{value}}K",
     "minutesAgo": "{{count}} 分钟前",

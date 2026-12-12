@@ -42,8 +42,8 @@ commit it sits on). [advisory]: nothing fails yet. [judgment]: a reviewer decide
 - Tests never pin a stylesheet's values. [counter `css-value-pins`, `apps/web/test/text-pin-ratchet.test.ts`]
 - Every part and every new state gets a story in `stories/<Component>.stories.tsx` (title `Kit/<Group>/<Name>`, CSF3,
   `component` in the meta, one export per state named in plain words, no network, fixed time, made-up names).
-  [advisory: the Catalog workflow reports]
+  [advisory: the Screenshots workflow reports]
 - CI type-checks, builds and pictures every story. When a part's props change, its stories change in the same pull
   request. A part that takes its size from its parent gets a parent with the size the app gives it, or its picture is
-  blank. How stories and pictures work: `tools/catalog/README.md`. [the Catalog check fails on a story that no longer
+  blank. How stories and pictures work: `tools/catalog/README.md`. [a Screenshots check fails on a story that no longer
   compiles; a blank or broken picture is listed in its summary]

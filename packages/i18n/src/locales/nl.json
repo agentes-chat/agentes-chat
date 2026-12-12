@@ -20265,6 +20265,100 @@
       "workLocked": "Alleen wie deze werkruimte beheert, kan er een teamwerkruimte van maken."
     }
   },
+  "usageOverview": {
+    "title": "Hoeveel er is gebruikt",
+    "situation": "Stand van zaken",
+    "state": {
+      "short": "Komt tekort",
+      "ok": "Alles in orde"
+    },
+    "verdict": {
+      "planShort": "{{name}} bereikt de limiet {{day}}, rond {{time}}.",
+      "planAt": "{{name}} zit aan de limiet tot de vernieuwing, {{renew}}.",
+      "planOk": "{{name}} houdt het vol tot de vernieuwing.",
+      "plansOk": "De abonnementen houden het vol tot ze worden vernieuwd.",
+      "apiShort": "De agents via de API gaan {{day}} over het budget heen.",
+      "apiOk": "In het tempo van vandaag eindigt {{month}} op ongeveer {{percent}} van het budget.",
+      "apiOkMoney": "In het tempo van vandaag eindigt {{month}} op ongeveer {{amount}}."
+    },
+    "why": {
+      "planShort": "{{left}} voor de vernieuwing, {{renew}}.",
+      "planOk": "In dit tempo komt het gebruik op ongeveer {{percent}} bij de vernieuwing, {{renew}}.",
+      "agents_one": "{{names}} denkt met dit account.",
+      "agents_other": "{{names}} denken met dit account.",
+      "apiSpent": "{{spent}} van het budget van {{budget}} is al gebruikt.",
+      "apiPercent": "{{percent}} van het budget is al gebruikt.",
+      "apiBudget": "De budgetten van de agents via de API zijn samen {{budget}} per maand."
+    },
+    "day": {
+      "today": "vandaag",
+      "tomorrow": "morgen",
+      "weekday": "op {{day}}",
+      "date": "op {{date}}"
+    },
+    "daysHours": "{{days}} en {{hours}}",
+    "connect": "Ander account koppelen",
+    "chart": {
+      "label": "{{name}} tot nu toe en in het tempo van vandaag",
+      "apiLabel": "De uitgaven van deze maand via de API tot nu toe en in het tempo van vandaag",
+      "limit": "limiet",
+      "budget": "budget",
+      "budgetMoney": "budget · {{amount}}",
+      "now": "nu · {{value}}"
+    },
+    "others": "Andere accounts",
+    "usedBy": "gebruikt door {{names}}",
+    "api": "API-sleutel",
+    "apiShare": "{{percent}} van het budget",
+    "apiSpent": "{{spent}} van {{budget}}",
+    "total": {
+      "month": "tokens in {{month}}",
+      "last7": "tokens in de afgelopen 7 dagen",
+      "last30": "tokens in de afgelopen 30 dagen",
+      "lastMonth": "tokens in {{month}}"
+    },
+    "responses_one": "{{n}} antwoord",
+    "responses_other": "{{n}} antwoorden",
+    "change": {
+      "more": "{{percent}} meer {{than}}",
+      "less": "{{percent}} minder {{than}}",
+      "same": "ongeveer evenveel als de periode ervoor"
+    },
+    "than": {
+      "month": "dan op dezelfde dagen in {{month}}",
+      "last7": "dan de 7 dagen ervoor",
+      "last30": "dan de 30 dagen ervoor",
+      "lastMonth": "dan in {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
+      "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
+      "plans": "{{total}} tegen API-prijzen, al gedekt door de abonnementen."
+    },
+    "days": {
+      "label": "Tokens per dag en per model",
+      "average": "gemiddelde per werkdag · {{value}}",
+      "ahead": "de resterende dagen, in het tempo van vandaag",
+      "today": "vandaag",
+      "soFar": "tot nu toe"
+    },
+    "byModel": "Per model",
+    "byAgent": "Per agent",
+    "otherModels_one": "Een ander model",
+    "otherModels_other": "{{count}} andere modellen",
+    "kinds": {
+      "label": "Tokens per soort",
+      "input": "Invoer",
+      "inputHint": "wat de modellen vers lazen",
+      "cacheRead": "Uit de cache gelezen",
+      "cacheReadHint": "{{percent}} van alles wat ze lazen",
+      "cacheWrite": "In de cache geschreven",
+      "cacheWriteHint": "om later opnieuw te gebruiken",
+      "output": "Uitvoer",
+      "outputHint": "wat de modellen schreven"
+    },
+    "empty": "Geen AI-gebruik in deze periode."
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "Overzicht",
@@ -20515,6 +20609,7 @@
     "list": "{{names, list}}",
     "andMore": "en nog {{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}} mld.",
     "tokensMillions": "{{value}} mln.",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}} min geleden",

@@ -68,7 +68,7 @@ describe("IA e uso › Contas de IA: who may use each account", () => {
       ],
       computers: [MAC],
     });
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api });
     await settle(6);
     const plans = screen().getByRole("region", { name: "Contas" });
     const rows = [...plans.querySelectorAll(".plan-row")] as HTMLElement[];
@@ -110,7 +110,7 @@ describe("IA e uso › Contas de IA: who may use each account", () => {
       accounts: [plan("acct_mine", { label: "Claude Team", usedBy: ["Ada"], usedByIds: [ADA_ID] })],
       computers: [MAC],
     });
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api });
     await settle(6);
     const plans = screen().getByRole("region", { name: "Contas" });
     await click(plans.querySelector(".plan-row__head") as HTMLElement);
