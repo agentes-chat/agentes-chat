@@ -95,7 +95,7 @@ export {
 } from "./components/AgentLook";
 export { AgentSticker, type AgentStickerProps } from "./components/AgentSticker";
 export { AppMark } from "./components/AppMark";
-export { ApprovalCard, type ApprovalCardProps, type ApprovalStatus } from "./components/ApprovalCard";
+export { ApprovalCard, type ApprovalCardProps, type ApprovalStatus, CardSky } from "./components/ApprovalCard";
 export { AgentAura } from "./components/Aura";
 export { type AutonomyKind, AutonomyPixels, drawAutonomy } from "./components/AutonomyPixels";
 export {
