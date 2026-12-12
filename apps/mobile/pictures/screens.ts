@@ -1263,6 +1263,8 @@ export const NOT_PICTURED: Record<string, string> = {
   "(app)/(main,sheet)/link.tsx": "sends on to the screen a web link names",
   "(app)/(main,sheet)/connectors/oauth.tsx": "sends on to the connector once its sign-in returns",
   "(app)/(main,sheet)/connectors/plugin-return.tsx": "sends on to the plugin once its sign-in returns",
+  "(app)/(main,sheet)/connectors/computer.tsx":
+    "a sign-in this phone just started, handed to a computer over the socket, which the made-up workspace does not serve",
   "signup.tsx": "sends on to Sign up or to the app",
   "connect.tsx": "signs in to the server its link names, over the network",
   "(app)/(main,sheet)/section/[name].tsx": "the iPhone's section sheets: on Android the link lands under the sheets",
