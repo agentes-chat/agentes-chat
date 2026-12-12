@@ -19,13 +19,22 @@ sh('settings put secure show_ime_with_hard_keyboard 0')
 sh('cmd uimode night no')
 print("font scale",sh('settings get system font_scale'),sh('wm size'),sh('wm density'))
 def check_launcher():
- focus=sh("dumpsys window | grep -m1 mCurrentFocus",check=False)
- print(focus[:130])
- if 'Application Not Responding: com.google.android.apps.nexuslauncher' in focus or 'Application Not Responding: Pixel Launcher' in focus:
-  sh('input keyevent 4')
-  time.sleep(1)
-  print(sh("dumpsys window | grep -m1 mCurrentFocus",check=False))
- elif 'Application Not Responding' in focus:raise RuntimeError(focus)
+ # On an overloaded AVD Android sometimes displays a system alert for its home screen after changing font size.
+ # The test must fail on any such alert for the app itself.
+ for attempt in range(3):
+  focus=sh("dumpsys window | grep -E 'mCurrentFocus|Application Not Responding|Application Error' | head -8",check=False)
+  print(focus[:210])
+  if not any(tag in focus.lower() for tag in ['not responding','application error','anr','launcher','application_status','android:id/alerttitle']):
+   return
+  tree=sh('uiautomator dump --compressed /sdcard/sys-window.xml && cat /sdcard/sys-window.xml',check=False,timeout=24)
+  if "Pixel Launcher isn" in tree:
+   import xml.etree.ElementTree as ET,re
+   node=next(n for n in ET.fromstring(tree[tree.index('<?xml'):]).iter('node') if n.get('text')=='Wait')
+   x,y,r,b=map(int,re.findall('[0-9]+',node.get('bounds')))
+   sh(f'input tap {(x+r)//2} {(y+b)//2}')
+   time.sleep(2)
+  elif 'responding' in tree or 'keeps stopping' in tree:raise RuntimeError(focus)
+  else:return
 for appearance in (['light'] if large else ['light','dark']):
  out=Path('results')/appearance
  out.mkdir(parents=True,exist_ok=True)

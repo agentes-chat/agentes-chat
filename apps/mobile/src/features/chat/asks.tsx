@@ -733,7 +733,7 @@ export function AskCard({
                 hitSlop={SEE_SLOP}
                 style={({ pressed }) => [styles.seeLine, pressed && styles.pressed]}
               >
-                <Text variant="footnote" tone="muted" style={styles.semibold} numberOfLines={1}>
+                <Text variant="footnote" tone="muted" style={[styles.semibold, styles.shrink]}>
                   {see.label}
                 </Text>
                 <Icon name="right" size={13} color={c.faint} />
