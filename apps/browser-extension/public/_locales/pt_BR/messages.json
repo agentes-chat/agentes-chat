@@ -1,0 +1,9 @@
+{
+  "takeOver": { "message": "Assumir controle" },
+  "description": {
+    "message": "Conecte o navegador ao agentes.chat, compartilhe abas e aprove as ações dos agentes."
+  },
+  "open": {
+    "message": "Abrir agentes.chat"
+  }
+}
