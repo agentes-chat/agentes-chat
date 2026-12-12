@@ -43,7 +43,7 @@ import {
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { brainLinkFor, useAgentBrainOpener, useAnswerOnceConnected } from "@/components/agent-brain-opener";
 import type { AgentPanelOpener } from "@/components/agent-panel-context";
@@ -51,7 +51,7 @@ import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenBilling } from "@/components/BillingLinkButton";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
 import { useOrg } from "@/components/org-context";
-import { RequestDone, RequestNote, RequestOpen } from "@/components/RequestCard";
+import { AlonePill, RequestDone, RequestHeadContext, RequestNote, RequestOpen } from "@/components/RequestCard";
 import { TeamTemplatesDialog } from "@/components/TeamPlan";
 import { useDirectory } from "@/hooks/useDirectory";
 import { usePaidReturn } from "@/lib/paid-return";
@@ -382,26 +382,30 @@ function StandInLine({ agentId, standIn }: { agentId: string; standIn: StandIn }
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
+  const alone = useContext(RequestHeadContext)?.bubble === true;
   return (
-    <EventPill
-      className="noai-standin"
-      mark={<Icon name="info" size={14} />}
-      actions={
-        <EventPillAction
-          onClick={() =>
-            void navigate({
-              to: "/org/$orgId/agents/$agentId",
-              params: { orgId: org.id, agentId },
-              search: { tab: "settings" },
-            })
-          }
-        >
-          {t("chat.standIn.change")}
-        </EventPillAction>
-      }
-    >
-      {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
-    </EventPill>
+    <AlonePill>
+      <EventPill
+        className="noai-standin"
+        start={alone}
+        mark={<Icon name="info" size={14} />}
+        actions={
+          <EventPillAction
+            onClick={() =>
+              void navigate({
+                to: "/org/$orgId/agents/$agentId",
+                params: { orgId: org.id, agentId },
+                search: { tab: "settings" },
+              })
+            }
+          >
+            {t("chat.standIn.change")}
+          </EventPillAction>
+        }
+      >
+        {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
+      </EventPill>
+    </AlonePill>
   );
 }
 

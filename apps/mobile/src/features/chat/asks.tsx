@@ -71,7 +71,7 @@ import { SparkCheck } from "@/ui/SparkCheck";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
 import { approvalTitleText } from "../approvals/parts";
-import { useBubbleHead, useBubblePart } from "../shared/bubble-part";
+import { type BubbleHead, InBubbleContext, useBubbleHead, useBubblePart } from "../shared/bubble-part";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -883,6 +883,8 @@ export function AskNote({
   foot?: ReactNode;
 }) {
   const ownTop = useCardTop(12);
+  // Its message's only part, in bubbles: the message's name leads it (`BubbleHeadContext`).
+  const who = useBubbleHead()?.who ?? null;
   const { t } = useTranslation();
   const c = useColors();
   const frame = useMessageCardFrame();
@@ -898,6 +900,7 @@ export function AskNote({
         <View style={[styles.clip, cardCorners]}>
           {/* The request cards' sky, in a bubble too. */}
           <CardSky agentId={agentId} fill={part?.fill ?? c.raised} ended={false} />
+          {who}
           {heading && hint ? (
             <InfoHint name={t("common.about", { label: title })} text={hint} variant="body">
               {heading}
@@ -981,10 +984,13 @@ export function AskDone({
   more,
   actions,
   celebrate,
+  note,
 }: {
   done: boolean;
   words: string;
   time?: string;
+  /** What else it says, quiet under it (what it connected): in bubbles inside the bubble, before its actions. */
+  note?: string;
   /**
    * You approved it just now: the check bursts once in the agent's tones (its color), the decision's weight. Never on
    * an old pill scrolling in.
@@ -999,28 +1005,47 @@ export function AskDone({
   const reduced = useReducedMotion();
   const entering = useEntrance(PILL_IN);
   const [open, setOpen] = useState(false);
+  const head = useBubbleHead();
+  // Its message's only part, in bubbles: the message's bubble (`AloneBubble`); in the other looks, the pill.
+  const bubble = head !== null;
+  const inBubble = useContext(InBubbleContext);
+  const noteText = note ? (
+    <Text variant="footnote" tone="muted">
+      {note}
+    </Text>
+  ) : null;
+  const pill = (
+    <EventPill
+      start={bubble || inBubble}
+      mark={done && celebrate ? <SparkCheck size={14} color={c.ok} tone={celebrate} /> : done ? "check" : "x"}
+      markColor={done ? c.ok : c.faint}
+      time={time}
+      actions={[
+        actions,
+        more ? (
+          <EventPillAction key="more" label={more.label} expanded={open} onPress={() => setOpen((o) => !o)} />
+        ) : null,
+      ]}
+      below={
+        (bubble && noteText) || (more && open) ? (
+          <>
+            {bubble ? noteText : null}
+            {more && open ? (
+              <Animated.View entering={reduced ? undefined : PART_IN}>
+                {more.card ? more.content : <EventPillText>{more.content}</EventPillText>}
+              </Animated.View>
+            ) : null}
+          </>
+        ) : null
+      }
+    >
+      {pillWords(words, c.ink2)}
+    </EventPill>
+  );
   return (
     <Animated.View entering={entering} style={[styles.done, ownTop]}>
-      <EventPill
-        mark={done && celebrate ? <SparkCheck size={14} color={c.ok} tone={celebrate} /> : done ? "check" : "x"}
-        markColor={done ? c.ok : c.faint}
-        time={time}
-        actions={[
-          actions,
-          more ? (
-            <EventPillAction key="more" label={more.label} expanded={open} onPress={() => setOpen((o) => !o)} />
-          ) : null,
-        ]}
-        below={
-          more && open ? (
-            <Animated.View entering={reduced ? undefined : PART_IN}>
-              {more.card ? more.content : <EventPillText>{more.content}</EventPillText>}
-            </Animated.View>
-          ) : null
-        }
-      >
-        {pillWords(words, c.ink2)}
-      </EventPill>
+      {bubble && head ? <AloneBubble head={head}>{pill}</AloneBubble> : pill}
+      {bubble ? null : noteText}
     </Animated.View>
   );
 }
@@ -1049,25 +1074,48 @@ export function AskWaiting({
   const ownTop = useOwnTop(8);
   const c = useColors();
   const entering = useEntrance(PILL_IN);
+  const head = useBubbleHead();
+  // Its message's only part, in bubbles: the message's bubble (`AloneBubble`); in the other looks, the pill.
+  const bubble = head !== null;
+  const inBubble = useContext(InBubbleContext);
+  const pill = (
+    <EventPill
+      waiting
+      start={bubble || inBubble}
+      mark={
+        forMe ? (
+          <View style={styles.waitMark}>
+            <WaitMark />
+          </View>
+        ) : (
+          mark
+        )
+      }
+      actions={actions}
+      below={below}
+    >
+      {pillWords(words, c.ink)}
+    </EventPill>
+  );
   return (
     <Animated.View entering={entering} style={[styles.done, ownTop]}>
-      <EventPill
-        waiting
-        mark={
-          forMe ? (
-            <View style={styles.waitMark}>
-              <WaitMark />
-            </View>
-          ) : (
-            mark
-          )
-        }
-        actions={actions}
-        below={below}
-      >
-        {pillWords(words, c.ink)}
-      </EventPill>
+      {bubble && head ? <AloneBubble head={head}>{pill}</AloneBubble> : pill}
     </Animated.View>
+  );
+}
+
+/**
+ * A pill that is its message's only part, in bubbles (an offer, an agent that can't answer now): the message's bubble,
+ * as the web's `AlonePill`: a bubble's fill and corners where the turn's pieces meet (`useMessageCardFrame`), the
+ * message's name over the pill, the pill from the bubble's start (`EventPill` `start`).
+ */
+export function AloneBubble({ head, children }: { head: BubbleHead; children: ReactNode }) {
+  const frame = useMessageCardFrame();
+  return (
+    <View style={[styles.alone, frame.style]}>
+      {head.who}
+      {children}
+    </View>
   );
 }
 
@@ -1413,6 +1461,9 @@ const styles = StyleSheet.create({
   secondary: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   // A decided request: its pill on the conversation itself, from where the message's text starts; the body sets its top.
   done: { alignSelf: "stretch" },
+  // A pill that is its message's bubble: as wide as its words, a bubble's room around them (the pill's own line keeps
+  // a step above and below its words).
+  alone: { alignSelf: "flex-start", maxWidth: "100%", paddingTop: 8, paddingBottom: 4, paddingHorizontal: 12 },
   // The breathing square centered in the pill's 14-point mark.
   waitMark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
   // The bar: the working line's shape and width (WorkingLine, the composer's edges), bare as it is, so one replaces

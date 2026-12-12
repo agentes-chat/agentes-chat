@@ -78,7 +78,16 @@ import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type GestureResponderEvent, Keyboard, Pressable, StyleSheet, View } from "react-native";
+import {
+  type GestureResponderEvent,
+  Keyboard,
+  type LayoutChangeEvent,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Animated, {
   Easing,
   type EntryExitAnimationFunction,
@@ -103,7 +112,9 @@ import {
   PressScale,
   ProviderLogo,
   Text,
+  TurnPieces,
   useReducedMotion,
+  useSeam,
   useTheme,
   useToast,
 } from "@/ui";
@@ -141,8 +152,11 @@ import {
   BubbleHeadContext,
   type BubblePart,
   BubblePartContext,
+  InBubbleContext,
   MY_BUBBLE_CORNERS,
+  MY_BUBBLE_JOINED,
   THEIR_BUBBLE_CORNERS,
+  THEIR_BUBBLE_JOINED,
 } from "../shared/bubble-part";
 import { AgentFace, Face, withAgentFaces } from "../shared/Face";
 import { useColors, useOrgId } from "../shared/hooks";
@@ -289,6 +303,22 @@ interface RowProps {
   works?: readonly WorkView[] | undefined;
   elsewhere?: string | undefined;
 }
+
+/** The offers drawn as a waiting pill or a request's note (`AskWaiting`, `AskDone`, `AskNote`): in bubbles, bubbles. */
+const ASK_OFFERS = new Set([
+  "connect_app",
+  "invite_people",
+  "proxy_setup",
+  "install_skill",
+  "update_skills",
+  "open_page",
+  "voice_setup",
+  "person_limit",
+  "calendar_proposal",
+  "stretch_paused",
+  "usage_paused",
+  "autonomy_proposal",
+]);
 
 function RowBody({
   message: m,
@@ -709,6 +739,8 @@ function RowBody({
         <VoiceMessage message={m} />
       </View>
     ) : null;
+    // My bubble right over my next one in a run squares off its bottom right to meet that one's cut top.
+    const myShape = run === "start" || run === "mid" ? MY_BUBBLE_JOINED : MY_BUBBLE_CORNERS;
     // A choice's answer, the bubble (a voice message's typed words, its player under them), or a voice message's
     // player, the GIF or sticker or the files of a message with no words, leads.
     const lead = choiceReply ? (
@@ -718,7 +750,7 @@ function RowBody({
         style={[
           bubbled ? lookRows.bubble : styles.bubble,
           styles.bubbleEnd,
-          MY_BUBBLE_CORNERS,
+          myShape,
           { backgroundColor: (bubbled && look.fill) || c.bubble },
           bubbled
             ? { backgroundImage: bubbleFace(look.fill || c.bubble, scheme === "dark", look.tone === "strong") }
@@ -726,7 +758,7 @@ function RowBody({
           bubbleEdge,
         ]}
       >
-        <ThreadBubbleVeil corners={MY_BUBBLE_CORNERS} />
+        <ThreadBubbleVeil corners={myShape} />
         {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
         <ClippedMessage id={m.id} behind={[(bubbled && look.fill) || c.bubble]} ink={solidInk}>
           {selecting ? (
@@ -1011,8 +1043,10 @@ function RowBody({
   ) : null;
   // The bubble holds its words, the tags of its name line and, at its end, the time; a row with none keeps its line. A
   // voice message is said in a bubble too: its player (and its words) inside it, under the name, as a message's words.
+  // A wait for a computer or a device drawn in its words' place is in the bubble as well, its pill from the bubble's
+  // start (`InBubbleContext`), never a line under a name.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
-  const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
+  const inBubble = (bubbled && Boolean(body) && !choiceReply) || voiced;
   // A routine's or a reminder's message opens with its head (`RoutineHead`) wherever its words stand in a column, in
   // a bubble or not; on compact's one line, and on a card alone, it stays a tag on the name line.
   const headed = Boolean(routine || reminding) && !compact && Boolean(inBubble || words);
@@ -1055,24 +1089,32 @@ function RowBody({
   // A DM's bubbles name nobody (`look.names` off): a card that comes alone (a question, the browser) carries no name
   // line either, unless a tag has something to say.
   const nameLine = !grouped && !(bubbled && !look.names && !tagged);
-  // A message that is only a request (an approval, a question, a secret): in bubbles it is a bubble of its own, its
-  // name leading the card's first line (`BubbleHeadContext`), not a line above it. Its card says no time (it reads as
-  // a message); the name line over it keeps the message's, and a bubble's is on the pull, as every bubble's.
-  const askOnly =
-    nameLine &&
+  // A message that is only a request (an approval, a question, a secret, an offer such as Connect, or an agent saying
+  // it can't answer now or that it paused): in bubbles it is a bubble of its own, as a message's words are, its name
+  // leading the card's first line (`BubbleHeadContext`), never a line above it. Its card says no time (it reads as a
+  // message); the name line over it keeps the message's, and a bubble's is on the pull, as every bubble's. In the other
+  // looks nothing changes.
+  const noAi = isAgent && noAiCardOf(meta) !== null;
+  const offer = isAgent && ASK_OFFERS.has(actionKind ?? "");
+  const onlyRequest =
     !body &&
     !media &&
     !words &&
     !voiceOf(meta) &&
-    [approvalId, question, secret].filter(Boolean).length === 1;
+    [approvalId, question, secret, noAi, offer].filter(Boolean).length === 1;
+  const askOnly = nameLine && onlyRequest;
   const askAlone = bubbled && askOnly;
-  const bubbleHead = askAlone && !compact ? { who: who(true) } : null;
+  // A grouped row's lone request is a bubble too, with no name (as any grouped bubble).
+  const groupedAlone = bubbled && onlyRequest;
+  const bubbleHead = askAlone && !compact ? { who: who(true) } : groupedAlone && !compact ? { who: null } : null;
   const nameOrWords = Boolean(inBubble || (nameLine && !askAlone) || pinLine || reportOpened || opener || words);
   // In bubbles, the cards under these words are bubbles of the same message: its fill (`BubblePartContext`), the one
   // gap under it (`cardTop`).
   const bubblePart = bubbled
     ? { fill: otherFill, face: bubbleFace(otherFill, scheme === "dark"), edge: bubbleEdge }
     : null;
+  // They join where they touch, the last one with the turn's next message (`TurnPieces`); null in the other looks.
+  const goesOn = bubbled ? run === "start" || run === "mid" : null;
   return (
     <>
       {pairRow && m.author.id ? (
@@ -1149,14 +1191,14 @@ function RowBody({
         >
           {(lane) => (
             <>
-              <RowParts top={cardTop} part={bubblePart} head={bubbleHead}>
+              <RowParts top={cardTop} part={bubblePart} head={bubbleHead} goesOn={goesOn}>
                 {nameOrWords ? (
                   <View onLayout={inBubble ? lane.onArea : undefined}>
                     {inBubble ? (
                       <>
                         {pinLine}
                         {reportOpened}
-                        <View
+                        <TheirBubble
                           onLayout={(e) => {
                             lane.onBubble?.(e);
                             bubbleCap.onBubble(e);
@@ -1165,13 +1207,11 @@ function RowBody({
                             lookRows.bubble,
                             wide && styles.wideBubble,
                             voiced && styles.voicedBubble,
-                            THEIR_BUBBLE_CORNERS,
                             { backgroundColor: otherBubble, ...(otherFace ? { backgroundImage: otherFace } : null) },
                             bubbleEdge,
                             bubbleCap.capStyle,
                           ]}
                         >
-                          <ThreadBubbleVeil corners={THEIR_BUBBLE_CORNERS} />
                           {!grouped && (look.names || tagged) ? who(true) : null}
                           {routineHead && !grouped && (look.names || tagged) ? (
                             <View style={styles.headUnderName}>{routineHead}</View>
@@ -1180,11 +1220,11 @@ function RowBody({
                           )}
                           {quote ? <QuotePlate reply={quote} onJump={onQuote} /> : null}
                           {opener}
-                          {words}
+                          <InBubbleContext.Provider value>{words}</InBubbleContext.Provider>
                           {voiced ? (
                             <VoiceMessage message={m} bare {...(nameColor ? { tone: nameColor } : {})} />
                           ) : null}
-                        </View>
+                        </TheirBubble>
                       </>
                     ) : compact && !grouped ? (
                       <>
@@ -1584,9 +1624,20 @@ function Tag({
   wrap?: boolean;
 }) {
   const c = useColors();
+  const mark = lead ?? <Icon name={icon} size={12} color={c.muted} />;
   const chip = (
-    <View style={[styles.tag, { backgroundColor: c.sunken }]} accessibilityHint={onPress ? undefined : hint}>
-      {lead ?? <Icon name={icon} size={12} color={c.muted} />}
+    <View
+      style={[styles.tag, wrap && styles.tagWraps, { backgroundColor: c.sunken }]}
+      accessibilityHint={onPress ? undefined : hint}
+    >
+      {/* A label over two lines starts beside its mark, the mark on its first line, never between its lines. */}
+      {wrap ? (
+        <LineIcon size={12} variant="caption">
+          {mark}
+        </LineIcon>
+      ) : (
+        mark
+      )}
       <Text variant="caption" tone="muted" numberOfLines={wrap ? 0 : 1} style={styles.shrink}>
         {label}
       </Text>
@@ -1766,26 +1817,53 @@ const AMBER_TINT = 0x21 / 0xff;
 
 /**
  * A row's parts' context: how far a card stands off what is above it (`RowPartContext`), in bubbles that it is a
- * bubble of this message (`BubblePartContext`), and for a request alone in bubbles the message's name
+ * bubble of this message (`BubblePartContext`) and one of its turn's pieces, joined where they touch (`TurnPieces`,
+ * `goesOn` when the turn goes on in the next message), and for a request alone in bubbles the message's name
  * (`BubbleHeadContext`).
  */
 function RowParts({
   top,
   part,
   head,
+  goesOn,
   children,
 }: {
   top: number;
   part: BubblePart | null;
   head: BubbleHead | null;
+  goesOn: boolean | null;
   children: ReactNode;
 }) {
   return (
     <RowPartContext.Provider value={top}>
       <BubblePartContext.Provider value={part}>
-        <BubbleHeadContext.Provider value={head}>{children}</BubbleHeadContext.Provider>
+        <BubbleHeadContext.Provider value={head}>
+          {goesOn === null ? children : <TurnPieces goesOn={goesOn}>{children}</TurnPieces>}
+        </BubbleHeadContext.Provider>
       </BubblePartContext.Provider>
     </RowPartContext.Provider>
+  );
+}
+
+/**
+ * Someone else's bubble: the conversation's shape, its bottom left squared off right over another piece of its turn
+ * (a card under it, its next message: `useSeam`).
+ */
+function TheirBubble({
+  style,
+  onLayout,
+  children,
+}: {
+  style: StyleProp<ViewStyle>;
+  onLayout: (e: LayoutChangeEvent) => void;
+  children: ReactNode;
+}) {
+  const shape = useSeam("shape") ? THEIR_BUBBLE_JOINED : THEIR_BUBBLE_CORNERS;
+  return (
+    <View onLayout={onLayout} style={[style, shape]}>
+      <ThreadBubbleVeil corners={shape} />
+      {children}
+    </View>
   );
 }
 
@@ -1871,6 +1949,9 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 999,
   },
+  // A label that may wrap: its parts topped (the mark on its first line), and a corner of half one line's chip, so
+  // one line still reads as a pill and two never put the mark outside a round end.
+  tagWraps: { alignItems: "flex-start", borderRadius: 10 },
   pinLine: { flexDirection: "row", alignItems: "center", gap: 4 },
   reacts: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   // The thumbs up where the finger was, over the row.

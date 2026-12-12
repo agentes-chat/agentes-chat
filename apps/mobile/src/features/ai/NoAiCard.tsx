@@ -27,9 +27,10 @@ import { paysHere } from "@/lib/store";
 import { useOrg } from "@/providers/org";
 import { Button, EventPill, EventPillAction, EventPillText, Text } from "@/ui";
 import { router } from "@/ui/navigation";
-import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
+import { AloneBubble, AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
 import { openTeamTemplates } from "../right-hand/TeamTemplates";
 import { useFailed } from "../routines/hooks";
+import { useBubbleHead } from "../shared/bubble-part";
 import { useDirectory, useMeId, useOwnerRoles } from "../shared/hooks";
 import { ownerNameIn, ownsIn } from "../shared/owner";
 import { BRAIN_LIST, type BrainStep, brainFlowHrefs, brainStepOf, opensAgentBrain } from "./brain-flow";
@@ -63,8 +64,11 @@ export const openAgentBrain = (agentId: string, step: BrainStep, from?: string) 
  */
 function StandInLine({ standIn }: { standIn: StandIn }) {
   const { t } = useTranslation();
-  return (
+  // Its message's only part, in bubbles: the message's bubble (`AloneBubble`).
+  const head = useBubbleHead();
+  const pill = (
     <EventPill
+      start={head !== null}
       mark="info"
       actions={
         <EventPillAction
@@ -76,6 +80,7 @@ function StandInLine({ standIn }: { standIn: StandIn }) {
       {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
     </EventPill>
   );
+  return head ? <AloneBubble head={head}>{pill}</AloneBubble> : pill;
 }
 
 /**

@@ -190,13 +190,36 @@ export function useExpired(expiresAt: string | null | undefined) {
 }
 
 /**
- * A message that is only this request (an approval, a question, a secret): in bubbles the card is the message's bubble
- * and its name (`who`) leads the card's first line. That line says no time while it waits (it reads as a message, not a
- * form); once it ends with a time of its own, the row's time leaves (one time, ADR 0273, addendum of 2026-12-03).
- * Null elsewhere: a request under words, a grouped row, Compact, a card away from its conversation.
+ * A message that is only this request (an approval, a question, a secret, an offer, an agent that can't answer now or
+ * waits on a device or a computer): in bubbles the card is the message's bubble and its name (`who`, null in a grouped
+ * row or a conversation that names nobody) leads the card's first line. That line says no time while it waits (it
+ * reads as a message, not a form); once it ends with a time of its own, the row's time leaves (one time, ADR 0273,
+ * addendum of 2026-12-03). Null elsewhere: a request under words, Compact, a card away from its conversation.
+ * `bubble`: the conversation is in bubbles, where a pill (`RequestOpen`, `RequestDone`) is the message's bubble too
+ * (`AlonePill`); in the other looks it stays the conversation's line.
  */
-export type RequestHead = { who: ReactNode | null };
+export type RequestHead = { who: ReactNode | null; bubble?: boolean };
 export const RequestHeadContext = createContext<RequestHead | null>(null);
+
+/**
+ * A pill that is its message's only part, in bubbles: the message's bubble, the request card's surface with the
+ * message's name over the pill, as a lone request card is (`rq--alone`), its words from its mark, what it leaves out
+ * and its actions under them (`EventPill` `start`). In the other looks, the pill as it is.
+ */
+export function AlonePill({ children }: { children: ReactNode }) {
+  const head = useContext(RequestHeadContext);
+  if (!head?.bubble) return <>{children}</>;
+  return (
+    <div className="rq rq--alone rq--pill">
+      {head.who && (
+        <div className="rq__head">
+          <span className="rq__name">{head.who}</span>
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
 
 /** How a request ended, where its fields and buttons were: the card keeps its box, its words and its object. */
 export type RequestAnswer = {
@@ -625,6 +648,8 @@ export function RequestDone({
   /** The words: what it was and how it ended. */
   children: ReactNode;
 }) {
+  // Its message's only part, in bubbles: the message's bubble (`AlonePill`).
+  const bubble = useContext(RequestHeadContext)?.bubble === true;
   const [open, setOpen] = useState(false);
   const actions =
     action || more ? (
@@ -637,9 +662,10 @@ export function RequestDone({
         )}
       </>
     ) : undefined;
-  return (
+  const pill = (
     <EventPill
       className="rq-done"
+      start={bubble}
       morphKey={morphKey}
       role="group"
       aria-label={label}
@@ -662,6 +688,7 @@ export function RequestDone({
       <span className="rq-done__text">{children}</span>
     </EventPill>
   );
+  return <AlonePill>{pill}</AlonePill>;
 }
 
 /**
@@ -702,6 +729,8 @@ export function RequestOpen({
   /** The one sentence: what it asks. */
   children: ReactNode;
 }) {
+  // Its message's only part, in bubbles: the message's bubble (`AlonePill`).
+  const bubble = useContext(RequestHeadContext)?.bubble === true;
   const [open, setOpen] = useState(false);
   const actions =
     action || more ? (
@@ -722,19 +751,22 @@ export function RequestOpen({
       </>
     ) : undefined;
   return (
-    <EventPill
-      waiting
-      className={className ? `rq-open ${className}` : "rq-open"}
-      role="group"
-      aria-label={label ?? (typeof children === "string" ? children : undefined)}
-      mark={mine ? <WaitMark /> : <Icon name={icon} size={14} />}
-      time={time}
-      actions={actions}
-      below={under}
-      {...rest}
-    >
-      {children}
-    </EventPill>
+    <AlonePill>
+      <EventPill
+        waiting
+        start={bubble}
+        className={className ? `rq-open ${className}` : "rq-open"}
+        role="group"
+        aria-label={label ?? (typeof children === "string" ? children : undefined)}
+        mark={mine ? <WaitMark /> : <Icon name={icon} size={14} />}
+        time={time}
+        actions={actions}
+        below={under}
+        {...rest}
+      >
+        {children}
+      </EventPill>
+    </AlonePill>
   );
 }
 
@@ -767,10 +799,18 @@ export function RequestNote({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  // Its message's only part, in bubbles: the message's bubble, its name first (`rq--alone`).
+  const head = useContext(RequestHeadContext);
+  const alone = head?.bubble === true;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
-    <div className="rq rq--note" role="group" aria-label={label}>
+    <div className={alone ? "rq rq--note rq--alone" : "rq rq--note"} role="group" aria-label={label}>
       <CardSky color={colorOf(agent)} seeThrough />
+      {alone && head?.who && (
+        <div className="rq__head">
+          <span className="rq__name">{head.who}</span>
+        </div>
+      )}
       {title && (
         <p className="rq__title">
           <span className="ac-hintline">

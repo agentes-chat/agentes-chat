@@ -26,6 +26,7 @@ import { LineIcon } from "./LineIcon";
 import { PRESS_DELAY } from "./PressScale";
 import { withAlpha } from "./palette";
 import { TOUCH } from "./rhythm";
+import { useSeam } from "./seams";
 import { Text, textLineOf } from "./Text";
 import { useFontScale } from "./text-scale";
 import { useTheme } from "./theme";
@@ -38,7 +39,14 @@ import { CHROME_MAX_SCALE } from "./type-scale";
 const WORDS_LINE = 20;
 /** Under the sentence (it took more than a line, or the phone is too narrow): the actions are words on its column. */
 const UnderContext = createContext(false);
+/** A pill drawn from a card's start (`start`): what it opens is on the card, with no plate of its own. */
+const StartContext = createContext(false);
 const MARK = 14;
+/** Between the mark and the words, and the room on each side of the sentence. */
+const MARK_GAP = 8;
+const MAIN_X = 12;
+/** Where the words start, past the mark: a sentence that wraps puts the actions under it on this column. */
+const WORDS_X = MAIN_X + MARK + MARK_GAP;
 /** The corner of the plate an opened text sits on. */
 const RADIUS = 10;
 /** Above and below the sentence. */
@@ -64,18 +72,37 @@ export interface EventPillProps {
   below?: ReactNode;
   /** A request still waiting for someone: its sentence in ink (the breathing mark and a `primary` action say the rest). */
   waiting?: boolean;
+  /**
+   * Inside a card that is its message's bubble (the web's `start`): from the card's start, its sentence beside the
+   * mark, then what is `below` and last its actions, both on the words' column however the sentence wraps.
+   */
+  start?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /**
  * The one automatic line of a conversation (an agent stopped, a follow-up set, a routine's report, a decided request),
  * as the web's: centred, no frame and no hairlines, the sentence, its time and what can be done about it as words.
- * Never a voice, never a card. What opens text is an action like the others, with a chevron that turns.
+ * Never a voice, never a card. What opens text is an action like the others, with a chevron that turns. Its words
+ * read from the mark, as the web's do: a sentence over two lines starts each line beside it, never centred away from
+ * it, and the actions under it start where its words do.
  */
-export function EventPill({ mark, markColor, children, time, actions, below, waiting = false, style }: EventPillProps) {
+export function EventPill({
+  mark,
+  markColor,
+  children,
+  time,
+  actions,
+  below,
+  waiting = false,
+  start = false,
+  style,
+}: EventPillProps) {
   const { colors: c } = useTheme();
   const line = textLineOf("small", useFontScale()).height;
   const list = actionsOf(actions);
+  // Between a turn's bubble and its cards a line: the shape over it stays round (`useSeam`).
+  useSeam("line");
   const pill = useRef<ViewInstance>(null);
   const main = useRef<ViewInstance>(null);
   const acts = useRef<ViewInstance>(null);
@@ -83,16 +110,20 @@ export function EventPill({ mark, markColor, children, time, actions, below, wai
   // of room (two actions on a phone), or when the sentence takes more than a line there: a tall column with one word
   // in it reads as a table. Once under, they stay (with the room they leave, the sentence might fit one line again).
   const [under, setUnder] = useState(false);
-  const stacked = list.length > 0 && under;
+  const stacked = list.length > 0 && (under || start);
+  // The sentence over more than a line, as it is now (once under, it may fit one again).
+  const [wrapped, setWrapped] = useState(false);
+  const onWords = stacked && (wrapped || start);
   // Measured as the pill is laid out, before it is drawn (the layout is read in step with the commit), so it never
   // shows beside and then jumps under. A width learnt later (the phone turned) renders it again and measures anew.
   const [, setRoom] = useState(0);
   useLayoutEffect(() => {
+    const wraps = (main.current?.offsetHeight ?? 0) - 2 * MAIN_Y > line * 1.5;
+    if (wraps !== wrapped) setWrapped(wraps);
     if (under || list.length === 0) return;
     const room = pill.current?.offsetWidth ?? 0;
     const beside = acts.current?.offsetWidth ?? 0;
     if (room <= 0 || beside <= 0) return;
-    const wraps = (main.current?.offsetHeight ?? 0) - 2 * MAIN_Y > line * 1.5;
     if (wraps || room - beside < ACT_TEXT_MIN) setUnder(true);
   });
   const markNode =
@@ -106,11 +137,20 @@ export function EventPill({ mark, markColor, children, time, actions, below, wai
   return (
     <View
       ref={pill}
-      style={[styles.pill, style]}
+      style={[styles.pill, start ? styles.pillStart : null, style]}
       onLayout={stacked ? undefined : (e: LayoutChangeEvent) => setRoom(Math.round(e.nativeEvent.layout.width))}
     >
-      <View style={[styles.frame, stacked ? styles.frameStacked : null]}>
-        <View ref={main} style={[styles.main, stacked ? null : styles.mainBeside]}>
+      <View
+        style={[
+          styles.frame,
+          start ? styles.frameStart : stacked ? styles.frameStacked : null,
+          onWords ? styles.frameOnWords : null,
+        ]}
+      >
+        <View
+          ref={main}
+          style={[styles.main, stacked || start ? null : styles.mainBeside, start ? styles.mainStart : null]}
+        >
           {markNode}
           <Text variant="small" tone={waiting ? "ink" : "ink2"} style={styles.words}>
             {children}
@@ -121,12 +161,24 @@ export function EventPill({ mark, markColor, children, time, actions, below, wai
             </Text>
           ) : null}
         </View>
+        {/* In a card, what the sentence leaves out comes before the actions, on the words' column, with no plate. */}
+        {start && below ? (
+          <View style={styles.belowStart}>
+            <StartContext.Provider value>{below}</StartContext.Provider>
+          </View>
+        ) : null}
         {list.length > 0 ? (
-          <View style={stacked ? styles.under : styles.beside}>
+          <View
+            style={
+              stacked
+                ? [styles.under, onWords ? (start ? styles.underStart : styles.underOnWords) : null]
+                : styles.beside
+            }
+          >
             <View
               ref={acts}
               // Under the sentence, more actions than a phone's width (a request's four answers) wrap to a new line.
-              style={[styles.actions, stacked ? styles.actionsWrap : null]}
+              style={[styles.actions, stacked ? styles.actionsWrap : null, onWords ? styles.actionsOnWords : null]}
             >
               {list.map((action, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the actions in order
@@ -138,7 +190,7 @@ export function EventPill({ mark, markColor, children, time, actions, below, wai
           </View>
         ) : null}
       </View>
-      {below}
+      {start ? null : below}
     </View>
   );
 }
@@ -241,30 +293,46 @@ const UNDER_SLOP = {
 /** The text an `EventPill` opens, under its line: on a plate a step off the conversation (no bar at its left edge). */
 export function EventPillText({ children }: { children: ReactNode }) {
   const { colors: c } = useTheme();
-  return <View style={[styles.text, { backgroundColor: c.plate }]}>{children}</View>;
+  // In a card (`start`), its words on the card itself: never a plate inside a card.
+  const start = useContext(StartContext);
+  return <View style={start ? styles.textStart : [styles.text, { backgroundColor: c.plate }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
   pill: { alignSelf: "stretch", alignItems: "center", gap: 4 },
+  // In a card: from its start.
+  pillStart: { alignItems: "stretch" },
   frame: { flexDirection: "row", alignItems: "stretch", maxWidth: "100%", minHeight: 32 },
   frameStacked: { flexDirection: "column", alignItems: "center" },
+  // A sentence over two lines: the actions span its width, to start on its words' column.
+  frameOnWords: { alignItems: "stretch" },
   // The mark and the time on the sentence's first line when it wraps.
   main: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: MARK_GAP,
     paddingVertical: MAIN_Y,
     // The same room on both sides, as the web's pill.
-    paddingHorizontal: 12,
+    paddingHorizontal: MAIN_X,
   },
   mainBeside: { flexShrink: 1, minWidth: 0 },
-  words: { flexShrink: 1, minWidth: 0, textAlign: "center" },
+  // In a card: a column from the card's start, the card's own room the pill's (the mark on its edge).
+  frameStart: { flexDirection: "column", alignItems: "stretch" },
+  mainStart: { paddingHorizontal: 0 },
+  belowStart: { paddingLeft: WORDS_X - MAIN_X, paddingBottom: 4 },
+  // From the mark, as the web's: a line of its own is centred by the pill, lines that wrap start beside the mark.
+  words: { flexShrink: 1, minWidth: 0 },
   time: { lineHeight: WORDS_LINE, fontVariant: ["tabular-nums"] },
   beside: { flexShrink: 0, flexDirection: "row" },
   // Under the sentence: centred under it, as the sentence is.
   under: { alignItems: "center", paddingBottom: 1, marginTop: -2 },
+  // Under a sentence over two lines: on its words' column (each word's slot keeps its own margin).
+  underOnWords: { alignItems: "flex-start", paddingLeft: WORDS_X - UNDER_SLOP_X },
+  // The same column in a card, where the mark is on the card's edge.
+  underStart: { alignItems: "flex-start", paddingLeft: WORDS_X - MAIN_X - UNDER_SLOP_X },
   actions: { flexDirection: "row", alignItems: "stretch", minHeight: ACTION_H },
   actionsWrap: { flexWrap: "wrap", justifyContent: "center" },
+  actionsOnWords: { justifyContent: "flex-start" },
   slot: { flexDirection: "row", alignItems: "stretch", minHeight: ACTION_H },
   // The primary's tint and a press are a plate of their own: the kit's corner, 30% of the height.
   action: {
@@ -284,4 +352,5 @@ const styles = StyleSheet.create({
   turned: { transform: [{ rotate: "90deg" }] },
   // A plate under the line: the plates' room and the scale's item corner.
   text: { alignSelf: "stretch", paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS },
+  textStart: { alignSelf: "stretch" },
 });
