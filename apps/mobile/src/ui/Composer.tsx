@@ -445,6 +445,7 @@ export function Composer({
   // kept the height of the words that had gone (its height is measured from the text the native side last reported,
   // and a late report of the old words won over the empty value: an empty five-line field after a long message).
   const { fontScale } = useWindowDimensions();
+  const shortHint = fontScale > CHROME_MAX_SCALE && compactPlaceholder ? compactPlaceholder : null;
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
   const [text, setText] = useState(() => (draftKey ? (DRAFTS.get(draftKey) ?? "") : ""));
@@ -746,7 +747,7 @@ export function Composer({
         {attachments ? <View style={styles.attachRow}>{attachments}</View> : null}
         {/* At the capsule's start, on the words' last line: a quiet round button, as the stickers are at its end. */}
         {onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null}
-        {/* The placeholder is ours, on one line (cut with "…"): a long one wrapped and grew the empty field. */}
+        {/* Only fit the short hint to the empty capsule. Typed text and the accessible name stay intact. */}
         <View style={styles.inputBox}>
           {!text ? (
             <View
@@ -755,8 +756,13 @@ export function Composer({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <RNText numberOfLines={1} style={[placeholderText, { color: colors.faint }]}>
-                {fontScale > CHROME_MAX_SCALE && compactPlaceholder ? compactPlaceholder : placeholder}
+              <RNText
+                numberOfLines={1}
+                adjustsFontSizeToFit={shortHint !== null}
+                minimumFontScale={0.65}
+                style={[placeholderText, { color: colors.faint }]}
+              >
+                {shortHint ?? placeholder}
               </RNText>
             </View>
           ) : null}
