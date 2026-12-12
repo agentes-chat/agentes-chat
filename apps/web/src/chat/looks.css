@@ -621,21 +621,17 @@
   gap: 10px;
   margin-left: 10px;
   vertical-align: top;
+  font-size: calc(var(--msg-text) - 1.5px);
+  line-height: var(--msg-line);
 }
 .channel__messages[data-look="compact"] .ac-eventpill__action {
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
-  font-size: calc(var(--msg-text) - 1.5px);
-  line-height: var(--msg-line);
+  font-size: inherit;
+  line-height: inherit;
   color: var(--ink2);
-}
-.channel__messages[data-look="compact"] .ac-eventpill__action:hover:not(:disabled) {
-  background: none;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 /* One line per row here: the next step stays words, in ink, as every action of this look. */
 .channel__messages[data-look="compact"] .ac-eventpill__action--primary.ac-btn {
@@ -646,12 +642,13 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-  font-size: calc(var(--msg-text) - 1.5px);
-  line-height: var(--msg-line);
+  font-size: inherit;
+  line-height: inherit;
   color: var(--ink);
 }
-.channel__messages[data-look="compact"] .ac-eventpill__action--primary.ac-btn:hover:not(:disabled) {
+.channel__messages[data-look="compact"] .ac-eventpill__actions > :hover:not(:disabled) {
   background: none;
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

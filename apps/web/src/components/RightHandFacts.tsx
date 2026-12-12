@@ -11,24 +11,24 @@ export function RightHandFacts({ ai = true }: { ai?: boolean }) {
   return (
     <ul className="rh-facts">
       <li className="ac-iconline">
-        <Icon name="person" size={16} />
+        <Icon name="person" size={16} tone="muted" />
         <span className="ac-hintline">
           {acts}
           <InfoHint name={t("common.about", { label: acts })}>{t("rightHand.profile.apps")}</InfoHint>
         </span>
       </li>
       <li className="ac-iconline">
-        <Icon name="lock" size={16} />
+        <Icon name="lock" size={16} tone="muted" />
         {t("rightHand.profile.private")}
       </li>
       {ai && (
         <li className="ac-iconline">
-          <Icon name="bulb" size={16} />
+          <Icon name="bulb" size={16} tone="muted" />
           {t("rightHand.profile.thinks")}
         </li>
       )}
       <li className="ac-iconline">
-        <Icon name="message" size={16} />
+        <Icon name="message" size={16} tone="muted" />
         {t("rightHand.profile.channels")}
       </li>
     </ul>
