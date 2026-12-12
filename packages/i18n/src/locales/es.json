@@ -17217,9 +17217,15 @@
       "ready": "La app de agentes.chat está lista en {{device}}.",
       "busy": "La app no pudo recibir el inicio de sesión en {{device}}: otro programa usa su puerto. Cuando la página de {{name}} no cargue, pega su dirección abajo.",
       "notFound": "La app de agentes.chat no respondió. Ábrela en esta computadora o descárgala.",
+      "checkAgain": "Comprobar de nuevo",
+      "update": "Esta versión de la app de agentes.chat no puede conectar {{name}} de esta forma.",
+      "updateAction": "Actualizar la app",
       "noBuild": "No hay app de agentes.chat para este dispositivo. Inicia sesión y luego pega la dirección donde se quedó la última página.",
       "download": "Descargar la app",
       "continue": "Continuar en {{name}}",
+      "continueHere": "Continuar en este navegador",
+      "here": "Este navegador solo funciona en una computadora donde la app esté abierta. Si la última página de {{name}} no carga, pega su dirección abajo.",
+      "pasteAfter": "{{name}} te devuelve a una app en una computadora. Si la última página no carga, copia su dirección, vuelve a esta pestaña y pégala abajo.",
       "openOn": "Abrir en {{device}}",
       "openedOn": "Abierto en {{device}}. Termina de iniciar sesión allí.",
       "waiting": "Esperando a {{name}}…",
@@ -17234,14 +17240,15 @@
         "wrong": "Esa no es la dirección a la que {{name}} te devolvió.",
         "finish": "Terminar"
       },
-      "retry": "¿{{name}} rechazó la dirección de regreso? Conecta con la app en la computadora.",
+      "retry": "{{name}} no se conectó. Si su página mostró un error, prueba con la app de agentes.chat en tu computadora.",
       "retryAction": "Conectar desde la computadora",
       "tab": {
         "done": "Conectado. Puedes cerrar esta pestaña.",
-        "back": "Vuelve a agentes.chat para intentarlo de nuevo."
+        "back": "Vuelve a agentes.chat para intentarlo de nuevo.",
+        "home": "Volver a agentes.chat"
       },
       "phone": {
-        "text": "{{name}} solo se conecta con una app en una computadora. Ábrelo en tu computadora para conectar.",
+        "text": "{{name}} solo se conecta con una app en una computadora. Abre agentes.chat en tu computadora para conectar.",
         "copy": "Copiar enlace",
         "copied": "Enlace copiado.",
         "share": "Compartir"

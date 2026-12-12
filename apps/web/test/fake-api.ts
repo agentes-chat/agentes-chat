@@ -4656,6 +4656,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       relayOpen: async (orgId, input) => {
         log("connectors.relayOpen", orgId, input);
       },
+      relayArm: async (orgId, pendingId) => {
+        log("connectors.relayArm", orgId, pendingId);
+      },
       completeOAuth: async (orgId, input) => {
         log("connectors.completeOAuth", orgId, input);
         throw new Error("the web app finishes OAuth in the callback");

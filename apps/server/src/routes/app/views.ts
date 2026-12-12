@@ -17,6 +17,7 @@ import {
   finishConnectView,
   finishHandoff,
   type HandoffDeps,
+  isRelayRedirect,
   issuerRefusal,
   isViewReturn,
   keyThinks,
@@ -1011,8 +1012,10 @@ export function viewRoutes(deps: AppDeps) {
       if (!started || started.orgId !== orgId || started.userId !== userId || !isViewReturn(started.returnTo)) {
         throw new NotFoundError("This authorization link is invalid or expired");
       }
-      // A pasted address (a sign-in through the computer with no app there, ADR 0298) brings its own `iss`.
-      const issuerError = input.iss !== undefined ? issuerRefusal(started, input.iss) : null;
+      // A sign-in through the computer (ADR 0298) is checked here whichever way it came: the callback passes its `iss`
+      // on, and a pasted address brings its own, so leaving it out can't skip the check.
+      const issuerError =
+        input.iss !== undefined || isRelayRedirect(started.redirectUri) ? issuerRefusal(started, input.iss) : null;
       if (issuerError) throw new ValidationError("The sign-in came back from another server", issuerError);
       const custom = customDepsOf(deps);
       const { connection } = await completeOAuth(custom, { id: userId }, { state: input.state, code: input.code });

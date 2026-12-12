@@ -17753,10 +17753,21 @@ export const en = {
       ready: "The agentes.chat app is ready on {{device}}.",
       busy: "The app couldn't receive the sign-in on {{device}}: another program uses its port. When {{name}}'s page doesn't load, paste its address below.",
       notFound: "The agentes.chat app didn't answer. Open it on this computer, or download it.",
+      /** Asks the person's apps again, for one opened since. */
+      checkAgain: "Check again",
+      /** In the desktop app's window, an app from before this way: the person is in it, so it needs an update. */
+      update: "This version of the agentes.chat app can't connect {{name}} this way.",
+      updateAction: "Update the app",
       /** A tablet or a system with no desktop app: the address the sign-in ends on is the way. */
       noBuild: "There's no agentes.chat app for this device. Sign in, then paste the address the last page ended on.",
       download: "Download the app",
       continue: "Continue to {{name}}",
+      /** Beside "Open on {{device}}": the browser this dialog is in, which works only where the app runs. */
+      continueHere: "Continue in this browser",
+      here: "This browser works only on a computer where the app runs. If {{name}}'s last page doesn't load, paste its address below.",
+      /** The outside chat's connect page, before it opens the service's page in a new tab. */
+      pasteAfter:
+        "{{name}} sends you back to an app on a computer. If its last page doesn't load, copy that page's address, come back to this tab and paste it below.",
       openOn: "Open on {{device}}",
       openedOn: "Opened on {{device}}. Finish signing in there.",
       waiting: "Waiting for {{name}}…",
@@ -17772,17 +17783,19 @@ export const en = {
         wrong: "That isn't the address {{name}} sent you back to.",
         finish: "Finish",
       },
-      /** A server by its address that refused our return address, or sent the person to an error page. */
-      retry: "Did {{name}} refuse the return address? Connect through the computer app.",
+      /** Back from a server's own page without connecting (maybe its error page, maybe backed out on purpose). */
+      retry: "{{name}} didn't connect. If its page showed an error, try through the agentes.chat app on your computer.",
       retryAction: "Connect through the computer",
       /** The tab the sign-in opened, once it ended. */
       tab: {
         done: "Connected. You can close this tab.",
         back: "Go back to agentes.chat to try again.",
+        /** When the browser won't let this page close its tab. */
+        home: "Back to agentes.chat",
       },
       /** The phone: no app there catches the sign-in. */
       phone: {
-        text: "{{name}} only connects through an app on a computer. Open it on your computer to connect.",
+        text: "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect.",
         copy: "Copy link",
         copied: "Link copied.",
         share: "Share",

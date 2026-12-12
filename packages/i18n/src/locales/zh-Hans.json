@@ -16158,9 +16158,15 @@
       "ready": "agentes.chat 应用已在 {{device}} 上准备好。",
       "busy": "{{device}} 上的应用没能接收登录：另一个程序占用了它的端口。如果 {{name}} 的页面打不开，请把它的地址粘贴到下面。",
       "notFound": "agentes.chat 应用没有响应。请在这台电脑上打开它，或下载它。",
+      "checkAgain": "再检查一次",
+      "update": "此版本的 agentes.chat 应用无法用这种方式连接 {{name}}。",
+      "updateAction": "更新应用",
       "noBuild": "这台设备没有 agentes.chat 应用。请登录，然后粘贴最后一个页面停留的地址。",
       "download": "下载应用",
       "continue": "在 {{name}} 上继续",
+      "continueHere": "在此浏览器中继续",
+      "here": "此浏览器只能在运行该应用的电脑上使用。如果 {{name}} 的最后一页打不开，请把它的地址粘贴到下方。",
+      "pasteAfter": "{{name}} 会把你送回电脑上的应用。如果最后一页打不开，请复制它的地址，回到此标签页并粘贴到下方。",
       "openOn": "在 {{device}} 上打开",
       "openedOn": "已在 {{device}} 上打开。请在那里完成登录。",
       "waiting": "正在等待 {{name}}…",
@@ -16175,14 +16181,15 @@
         "wrong": "这不是 {{name}} 把你送回的地址。",
         "finish": "完成"
       },
-      "retry": "{{name}} 拒绝了返回地址？请通过电脑上的应用连接。",
+      "retry": "{{name}} 没有连接成功。如果它的页面显示了错误，请通过你电脑上的 agentes.chat 应用再试。",
       "retryAction": "通过电脑连接",
       "tab": {
         "done": "已连接。你可以关闭此标签页。",
-        "back": "回到 agentes.chat 再试一次。"
+        "back": "回到 agentes.chat 再试一次。",
+        "home": "返回 agentes.chat"
       },
       "phone": {
-        "text": "{{name}} 只能通过电脑上的应用连接。请在你的电脑上打开它进行连接。",
+        "text": "{{name}} 只能通过电脑上的应用连接。请在你的电脑上打开 agentes.chat 来连接。",
         "copy": "复制链接",
         "copied": "链接已复制。",
         "share": "分享"

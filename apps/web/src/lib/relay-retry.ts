@@ -16,6 +16,19 @@ export function rememberSignIn(left: SignInLeft) {
   sessionStore.set(KEY, JSON.stringify({ ...left, at: Date.now() }));
 }
 
+const ended = (search: string) => {
+  const back = new URLSearchParams(search);
+  return back.has("connected") || back.has("connector_error");
+};
+
+/**
+ * Called as the page loads, before anything takes the return's words out of the address (`showReturnNotices`): a
+ * sign-in the server said ended (connected, or refused with why) offers nothing more.
+ */
+export function forgetEndedSignIn(search: string) {
+  if (ended(search)) sessionStore.remove(KEY);
+}
+
 /**
  * The sign-in this tab left for and came back from unfinished, once (taken out as it is read); none once the server
  * said how it ended (`connected`, `connector_error` in the address) or after the state's 10 minutes.
@@ -23,8 +36,7 @@ export function rememberSignIn(left: SignInLeft) {
 export function takeUnfinishedSignIn(search: string, now = Date.now()): SignInLeft | null {
   const raw = sessionStore.get(KEY);
   sessionStore.remove(KEY);
-  const back = new URLSearchParams(search);
-  if (!raw || back.has("connected") || back.has("connector_error")) return null;
+  if (!raw || ended(search)) return null;
   try {
     const left = JSON.parse(raw) as Partial<SignInLeft> & { at?: number };
     if (typeof left.serverUrl !== "string" || typeof left.name !== "string" || typeof left.at !== "number") return null;

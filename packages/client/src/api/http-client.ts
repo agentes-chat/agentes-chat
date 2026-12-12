@@ -1433,6 +1433,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<OAuthStart>(`${org(orgId)}/connectors/${enc(connector)}/oauth/start`, { json: input }),
       relayReady: (input) => request<void>("/api/app/connectors/oauth/relay-ready", { json: input }),
       relayOpen: (orgId, input) => request<void>(`${org(orgId)}/connectors/oauth/relay-open`, { json: input }),
+      relayArm: (orgId, pendingId) =>
+        request<void>(`${org(orgId)}/connectors/oauth/relay-arm`, { json: { pendingId } }),
       composioUsage: (orgId) => request<ComposioUsage>(`${org(orgId)}/usage/composio`),
       completeOAuth: (orgId, input) =>
         request<{ connectionId: string; connector: string; outcome?: ConnectOutcome; returnTo?: string }>(

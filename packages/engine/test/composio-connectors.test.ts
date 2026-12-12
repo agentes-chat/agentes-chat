@@ -328,14 +328,14 @@ describe("the entries", () => {
       serverUrl: composioToolkitUrl("metaads"),
     });
     expect(entry(withKey, "linear")).toMatchObject({ serverUrl: "https://mcp.linear.app/mcp" });
-    // Composio has no toolkit for Mercado Pago, and would connect Vercel only with a pasted key: their own servers,
-    // through the desktop app (ADR 0298). Canva's goes through Composio first, which needs no app on a computer.
+    // Still Em breve: Composio has no toolkit for Mercado Pago, and would connect Vercel only with a pasted key; their
+    // sign-in through the desktop app (ADR 0298) waits for a real one to prove it. Canva's goes through Composio.
     for (const id of ["mercadopago", "vercel"]) {
-      expect(entry(withKey, id)).toMatchObject({ available: true, soon: false, viaComputer: true });
+      expect(entry(withKey, id)).toMatchObject({ available: false, soon: true });
       expect(entry(withKey, id)?.via).toBeUndefined();
     }
     expect(entry(withKey, "canva")).toMatchObject({ available: true, via: "composio" });
-    expect(entry(without, "canva")).toMatchObject({ available: true, viaComputer: true });
+    expect(entry(without, "canva")).toMatchObject({ available: false, soon: true });
     // Each service once, and every entry has its mark.
     expect(new Set(withKey.map((e) => e.id)).size).toBe(withKey.length);
     expect(withKey.filter((e) => !e.iconUrl).map((e) => e.id)).toEqual([]);

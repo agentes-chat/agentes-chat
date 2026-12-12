@@ -1229,6 +1229,27 @@ export async function relayReady(
 }
 
 /**
+ * The sign-in's announcement again (`connector.relay.arm`), for a desktop app opened or installed after it started:
+ * the screen that waits asks when the person comes back to it.
+ */
+export async function relayArmAgain(
+  deps: Pick<ConnectorDeps, "db" | "now" | "pubsub">,
+  userId: string,
+  orgId: string,
+  pendingId: string,
+) {
+  const row = await pendingRelay(deps, userId, pendingId);
+  if (row.orgId !== orgId) throw new NotFoundError("This sign-in isn't waiting anymore", "connector.relay_gone");
+  await publishPersonEvent(deps.pubsub, userId, {
+    type: "connector.relay.arm",
+    pendingId: row.id,
+    stateHash: row.stateHash,
+    expiresAt: row.expiresAt.toISOString(),
+    name: row.label ?? row.connector,
+  });
+}
+
+/**
  * "Open on my computer" (ADR 0298): the sign-in's page opens in the browser of the computer whose app answered
  * `deviceId`. The address must be this sign-in's own (its state, at its client's authorization endpoint), so nothing
  * else can be sent to open there. That browser has no session of ours: the sign-in now finishes in the app's window

@@ -16721,9 +16721,15 @@
       "ready": "Die agentes.chat-App ist auf {{device}} bereit.",
       "busy": "Die App konnte die Anmeldung auf {{device}} nicht annehmen: Ein anderes Programm nutzt ihren Port. Wenn die Seite von {{name}} nicht lädt, füge ihre Adresse unten ein.",
       "notFound": "Die agentes.chat-App hat nicht geantwortet. Öffne sie auf diesem Computer oder lade sie herunter.",
+      "checkAgain": "Erneut prüfen",
+      "update": "Diese Version der agentes.chat-App kann {{name}} so nicht verbinden.",
+      "updateAction": "App aktualisieren",
       "noBuild": "Für dieses Gerät gibt es keine agentes.chat-App. Melde dich an und füge dann die Adresse ein, auf der die letzte Seite stehen blieb.",
       "download": "App herunterladen",
       "continue": "Weiter bei {{name}}",
+      "continueHere": "In diesem Browser weiter",
+      "here": "Dieser Browser funktioniert nur auf einem Computer, auf dem die App läuft. Wenn die letzte Seite von {{name}} nicht lädt, füge ihre Adresse unten ein.",
+      "pasteAfter": "{{name}} schickt dich zu einer App auf einem Computer zurück. Wenn die letzte Seite nicht lädt, kopiere ihre Adresse, komm zu diesem Tab zurück und füge sie unten ein.",
       "openOn": "Auf {{device}} öffnen",
       "openedOn": "Auf {{device}} geöffnet. Schließe die Anmeldung dort ab.",
       "waiting": "Warten auf {{name}}…",
@@ -16738,14 +16744,15 @@
         "wrong": "Das ist nicht die Adresse, an die dich {{name}} zurückgeschickt hat.",
         "finish": "Abschließen"
       },
-      "retry": "Hat {{name}} die Rückkehradresse abgelehnt? Verbinde über die App auf dem Computer.",
+      "retry": "{{name}} wurde nicht verbunden. Wenn die Seite einen Fehler zeigte, versuche es über die agentes.chat-App auf deinem Computer.",
       "retryAction": "Über den Computer verbinden",
       "tab": {
         "done": "Verbunden. Du kannst diesen Tab schließen.",
-        "back": "Geh zurück zu agentes.chat, um es erneut zu versuchen."
+        "back": "Geh zurück zu agentes.chat, um es erneut zu versuchen.",
+        "home": "Zurück zu agentes.chat"
       },
       "phone": {
-        "text": "{{name}} verbindet sich nur über eine App auf einem Computer. Öffne es auf deinem Computer, um zu verbinden.",
+        "text": "{{name}} verbindet sich nur über eine App auf einem Computer. Öffne agentes.chat auf deinem Computer, um zu verbinden.",
         "copy": "Link kopieren",
         "copied": "Link kopiert.",
         "share": "Teilen"

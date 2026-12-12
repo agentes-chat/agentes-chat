@@ -104,6 +104,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   // A sign-in through the computer (ADR 0298): the desktop app's window and the screen that hands it there.
   "POST /api/app/connectors/oauth/relay-ready": PROVIDER_PAGE,
   "POST /connectors/oauth/relay-open": PROVIDER_PAGE,
+  "POST /connectors/oauth/relay-arm": PROVIDER_PAGE,
   "POST /mail/accounts/composio": PROVIDER_PAGE,
   "POST /machines/:machineId/account-logins": PROVIDER_PAGE,
   "DELETE /machines/:machineId/account-logins/:loginId": PROVIDER_PAGE,

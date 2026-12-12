@@ -46,10 +46,10 @@ with no word from us.
    DNS that answers with a private address shows up there rather than as a silent "not approved".
 4. **`prefersCimd`** is set on a preset only after a real sign-in proves the vendor lets our document in. None has it
    yet.
-5. **Known refusals.** Replaced by ADR 0298: a vendor that lets in only the apps it listed and apps on a person's
-   computer (HeyGen among them, whose docs exclude gateways; the owner chose to bridge it anyway) signs in through the
-   desktop app. `connector.closed_to_gateways` stays for such a vendor that takes neither our https callback nor the
-   desktop app's address.
+5. **Known refusals.** Amended by ADR 0298: a vendor that lets in only the apps it listed and apps on a person's
+   computer can sign in through the desktop app. `connector.closed_to_gateways` stays for a vendor that lists the AI
+   apps it lets in (HeyGen) unless the person asks to try the computer, and for one that takes neither our https
+   callback nor the desktop app's address.
 6. **RFC 9207.** Every MCP sign-in's state keeps the issuer it started with (`oauth_states.issuer`): the one its
    metadata was fetched for, or the one that metadata names at the same origin (`expectedIssuer`), never one it names
    elsewhere. The callback refuses a code whose `iss` names another issuer (`connector.wrong_issuer`), whether or not

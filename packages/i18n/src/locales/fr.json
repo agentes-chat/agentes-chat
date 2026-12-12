@@ -17294,9 +17294,15 @@
       "ready": "L'app agentes.chat est prête sur {{device}}.",
       "busy": "L'app n'a pas pu recevoir la connexion sur {{device}} : un autre programme utilise son port. Si la page de {{name}} ne se charge pas, colle son adresse ci-dessous.",
       "notFound": "L'app agentes.chat n'a pas répondu. Ouvre-la sur cet ordinateur ou télécharge-la.",
+      "checkAgain": "Vérifier à nouveau",
+      "update": "Cette version de l'app agentes.chat ne peut pas connecter {{name}} de cette façon.",
+      "updateAction": "Mettre à jour l'app",
       "noBuild": "Il n'y a pas d'app agentes.chat pour cet appareil. Connecte-toi, puis colle l'adresse où la dernière page s'est arrêtée.",
       "download": "Télécharger l'app",
       "continue": "Continuer sur {{name}}",
+      "continueHere": "Continuer dans ce navigateur",
+      "here": "Ce navigateur ne fonctionne que sur un ordinateur où l'app tourne. Si la dernière page de {{name}} ne se charge pas, colle son adresse ci-dessous.",
+      "pasteAfter": "{{name}} te renvoie vers une app sur un ordinateur. Si la dernière page ne se charge pas, copie son adresse, reviens dans cet onglet et colle-la ci-dessous.",
       "openOn": "Ouvrir sur {{device}}",
       "openedOn": "Ouvert sur {{device}}. Termine la connexion là-bas.",
       "waiting": "En attente de {{name}}…",
@@ -17311,14 +17317,15 @@
         "wrong": "Ce n'est pas l'adresse vers laquelle {{name}} t'a renvoyé.",
         "finish": "Terminer"
       },
-      "retry": "{{name}} a refusé l'adresse de retour ? Connecte-toi avec l'app sur l'ordinateur.",
+      "retry": "{{name}} ne s'est pas connecté. Si sa page a affiché une erreur, essaie avec l'app agentes.chat sur ton ordinateur.",
       "retryAction": "Connecter par l'ordinateur",
       "tab": {
         "done": "Connecté. Tu peux fermer cet onglet.",
-        "back": "Retourne sur agentes.chat pour réessayer."
+        "back": "Retourne sur agentes.chat pour réessayer.",
+        "home": "Retour à agentes.chat"
       },
       "phone": {
-        "text": "{{name}} se connecte seulement par une app sur un ordinateur. Ouvre-le sur ton ordinateur pour le connecter.",
+        "text": "{{name}} ne se connecte que par une app sur un ordinateur. Ouvre agentes.chat sur ton ordinateur pour le connecter.",
         "copy": "Copier le lien",
         "copied": "Lien copié.",
         "share": "Partager"

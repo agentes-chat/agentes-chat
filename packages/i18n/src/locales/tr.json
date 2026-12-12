@@ -16643,9 +16643,15 @@
       "ready": "agentes.chat uygulaması {{device}} üzerinde hazır.",
       "busy": "Uygulama {{device}} üzerinde oturum açmayı alamadı: bağlantı noktasını başka bir program kullanıyor. {{name}} sayfası açılmazsa adresini aşağıya yapıştır.",
       "notFound": "agentes.chat uygulaması yanıt vermedi. Bu bilgisayarda aç ya da indir.",
+      "checkAgain": "Yeniden kontrol et",
+      "update": "agentes.chat uygulamasının bu sürümü {{name}} hizmetini bu yolla bağlayamıyor.",
+      "updateAction": "Uygulamayı güncelle",
       "noBuild": "Bu cihaz için agentes.chat uygulaması yok. Oturum aç, ardından son sayfanın kaldığı adresi yapıştır.",
       "download": "Uygulamayı indir",
       "continue": "{{name}} ile devam et",
+      "continueHere": "Bu tarayıcıda devam et",
+      "here": "Bu tarayıcı yalnızca uygulamanın çalıştığı bir bilgisayarda işe yarar. {{name}} hizmetinin son sayfası açılmazsa adresini aşağıya yapıştır.",
+      "pasteAfter": "{{name}} seni bir bilgisayardaki uygulamaya geri gönderir. Son sayfa açılmazsa adresini kopyala, bu sekmeye dön ve aşağıya yapıştır.",
       "openOn": "{{device}} üzerinde aç",
       "openedOn": "{{device}} üzerinde açıldı. Oturum açmayı orada tamamla.",
       "waiting": "{{name}} bekleniyor…",
@@ -16660,14 +16666,15 @@
         "wrong": "Bu, {{name}} hizmetinin seni geri gönderdiği adres değil.",
         "finish": "Tamamla"
       },
-      "retry": "{{name}} dönüş adresini reddetti mi? Bilgisayardaki uygulamayla bağla.",
+      "retry": "{{name}} bağlanmadı. Sayfası bir hata gösterdiyse bilgisayarındaki agentes.chat uygulamasıyla dene.",
       "retryAction": "Bilgisayar üzerinden bağla",
       "tab": {
         "done": "Bağlandı. Bu sekmeyi kapatabilirsin.",
-        "back": "Yeniden denemek için agentes.chat'e dön."
+        "back": "Yeniden denemek için agentes.chat'e dön.",
+        "home": "agentes.chat'e dön"
       },
       "phone": {
-        "text": "{{name}} yalnızca bir bilgisayardaki uygulama üzerinden bağlanır. Bağlamak için bilgisayarında aç.",
+        "text": "{{name}} yalnızca bir bilgisayardaki uygulamayla bağlanır. Bağlamak için bilgisayarında agentes.chat'i aç.",
         "copy": "Bağlantıyı kopyala",
         "copied": "Bağlantı kopyalandı.",
         "share": "Paylaş"

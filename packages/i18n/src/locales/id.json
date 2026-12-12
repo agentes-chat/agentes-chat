@@ -16149,9 +16149,15 @@
       "ready": "Aplikasi agentes.chat siap di {{device}}.",
       "busy": "Aplikasi tidak bisa menerima proses masuk di {{device}}: program lain memakai port-nya. Kalau halaman {{name}} tidak terbuka, tempel alamatnya di bawah.",
       "notFound": "Aplikasi agentes.chat tidak menjawab. Buka di komputer ini, atau unduh.",
+      "checkAgain": "Periksa lagi",
+      "update": "Versi aplikasi agentes.chat ini tidak bisa menghubungkan {{name}} dengan cara ini.",
+      "updateAction": "Perbarui aplikasi",
       "noBuild": "Tidak ada aplikasi agentes.chat untuk perangkat ini. Masuk, lalu tempel alamat tempat halaman terakhir berhenti.",
       "download": "Unduh aplikasinya",
       "continue": "Lanjutkan di {{name}}",
+      "continueHere": "Lanjutkan di browser ini",
+      "here": "Browser ini hanya berfungsi di komputer tempat aplikasinya berjalan. Jika halaman terakhir {{name}} tidak terbuka, tempel alamatnya di bawah.",
+      "pasteAfter": "{{name}} mengirimmu kembali ke aplikasi di komputer. Jika halaman terakhirnya tidak terbuka, salin alamatnya, kembali ke tab ini, dan tempel di bawah.",
       "openOn": "Buka di {{device}}",
       "openedOn": "Dibuka di {{device}}. Selesaikan proses masuk di sana.",
       "waiting": "Menunggu {{name}}…",
@@ -16166,14 +16172,15 @@
         "wrong": "Itu bukan alamat tempat {{name}} mengembalikanmu.",
         "finish": "Selesai"
       },
-      "retry": "{{name}} menolak alamat kembali? Hubungkan lewat aplikasi di komputer.",
+      "retry": "{{name}} tidak terhubung. Jika halamannya menampilkan galat, coba lewat aplikasi agentes.chat di komputermu.",
       "retryAction": "Hubungkan lewat komputer",
       "tab": {
         "done": "Terhubung. Kamu bisa menutup tab ini.",
-        "back": "Kembali ke agentes.chat untuk mencoba lagi."
+        "back": "Kembali ke agentes.chat untuk mencoba lagi.",
+        "home": "Kembali ke agentes.chat"
       },
       "phone": {
-        "text": "{{name}} hanya terhubung lewat aplikasi di komputer. Buka di komputermu untuk menghubungkan.",
+        "text": "{{name}} hanya terhubung lewat aplikasi di komputer. Buka agentes.chat di komputermu untuk menghubungkan.",
         "copy": "Salin tautan",
         "copied": "Tautan disalin.",
         "share": "Bagikan"

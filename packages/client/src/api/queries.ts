@@ -3758,6 +3758,15 @@ export function useStartOAuth(orgId: string) {
   });
 }
 
+/** A sign-in through the computer told to the person's desktop apps again (one opened since it started, ADR 0298). */
+export function useRelayArm(orgId: string) {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (pendingId: string) => api.connectors.relayArm(orgId, pendingId),
+    meta: { silent: true },
+  });
+}
+
 /** "Open on {{device}}": a sign-in through the computer opens on the desktop app that answered (ADR 0298). */
 export function useRelayOpen(orgId: string) {
   const api = useApi();

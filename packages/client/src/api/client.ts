@@ -1408,6 +1408,8 @@ export interface ApiClient {
     relayReady(input: { pendingId: string; device: string; deviceId: string; busy?: true }): Promise<void>;
     /** "Open on {{device}}": the desktop app that answered `deviceId` opens this sign-in's page in its browser. */
     relayOpen(orgId: string, input: { pendingId: string; authorizeUrl: string; deviceId: string }): Promise<void>;
+    /** The person's desktop apps are told of the sign-in again: one opened or installed since it started answers. */
+    relayArm(orgId: string, pendingId: string): Promise<void>;
     /** The workspace's Composio calls this month and its cap (any member). */
     composioUsage(orgId: string): Promise<ComposioUsage>;
     /**

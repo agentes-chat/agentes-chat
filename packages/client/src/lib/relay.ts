@@ -42,12 +42,14 @@ export function parseRelayReturn(
 }
 
 /**
- * agentes.chat on the web at this service's page (`?service=`), or the connectors store for a server by address: what
- * the phone hands to a computer when no desktop app of the person's answered (`server`: the server's own address).
+ * agentes.chat on the web at this service's page (`?service=`), or for a server by its address the connect dialog with
+ * that address in it (`?address=`), through the computer: what the phone hands to a computer when no desktop app of
+ * the person's answered (`server`: agentes.chat's own address).
  */
-export function connectOnWebLink(server: string, orgId: string, service?: string) {
+export function connectOnWebLink(server: string, orgId: string, to: { service?: string; address?: string } = {}) {
   const store = `${server.replace(/\/$/, "")}/org/${encodeURIComponent(orgId)}/connectors`;
-  return service ? `${store}?service=${encodeURIComponent(service)}` : store;
+  if (to.service) return `${store}?service=${encodeURIComponent(to.service)}`;
+  return to.address ? `${store}?address=${encodeURIComponent(to.address)}` : store;
 }
 
 /** A desktop app that answered a sign-in through the computer: its computer's name, and whether its port was free. */

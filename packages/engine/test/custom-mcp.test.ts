@@ -1417,7 +1417,7 @@ describe("custom MCP servers", () => {
       const deps = depsOf(f, { connect: mcp.connect, http: auth.http });
       const started = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
       expect(started).toEqual({ status: "needs_key", reason: "not_approved", ...(detail ? { detail } : {}) });
-      // Nothing about the name: never asked without the dot (a 400 is asked once more, with the https return alone).
+      // Nothing about the name: never asked without the dot (a 4xx is asked once more, with the https return alone).
       expect([...new Set(auth.seen.names)]).toEqual(["agentes.chat"]);
     }
     // An outage at registration isn't a refusal: just a key, never "only apps it approved".

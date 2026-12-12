@@ -58,19 +58,34 @@ describe("one-click MCP connectors", () => {
       MCP_PRESETS.filter((p) => p.soon)
         .map((p) => p.id)
         .sort(),
-    ).toEqual(["asana", "dropbox", "figma", "gamma", "revenuecat"]);
+    ).toEqual([
+      "asana",
+      "canva",
+      "dropbox",
+      "figma",
+      "gamma",
+      "intercom",
+      "intercom-eu",
+      "mercadopago",
+      "revenuecat",
+      "semrush",
+      "square",
+      "vercel",
+    ]);
+    expect(mcpPreset("vercel")).toMatchObject({ serverUrl: "https://mcp.vercel.com", category: "dev", soon: true });
     expect(mcpPreset("figma")).toMatchObject({ serverUrl: "https://mcp.figma.com/mcp", soon: true });
-    // Those that refuse only our https return sign in through the desktop app (ADR 0298).
+    // Those that refuse only our https return sign in through the desktop app (ADR 0298), and stay soon until a real
+    // sign-in proves it.
     expect(
-      MCP_PRESETS.filter((p) => p.returnsToComputer && !p.soon)
-        .map((p) => p.id)
+      MCP_PRESETS.filter((p) => p.returnsToComputer)
+        .map((p) => [p.id, p.soon])
         .sort(),
-    ).toEqual(["canva", "intercom", "intercom-eu", "mercadopago", "semrush", "square", "vercel"]);
-    expect(mcpPreset("vercel")).toMatchObject({
-      serverUrl: "https://mcp.vercel.com",
-      category: "dev",
-      returnsToComputer: true,
-    });
+    ).toEqual(
+      ["canva", "figma", "intercom", "intercom-eu", "mercadopago", "semrush", "square", "vercel"].map((id) => [
+        id,
+        true,
+      ]),
+    );
     const listed = connectorListing({ oauthApps: {} });
     const entry = (id: string) => listed.find((e) => e.id === id);
     expect(entry("asana")).toMatchObject({ kind: "remote_mcp", available: false, soon: true });

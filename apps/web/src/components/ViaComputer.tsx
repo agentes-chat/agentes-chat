@@ -1,15 +1,15 @@
-import { ApiError, keys, useCompleteOAuth, useRelayOpen } from "@agenteschat/client";
+import { ApiError, keys, useCompleteOAuth, useRelayArm, useRelayOpen } from "@agenteschat/client";
 import type { BrandLook } from "@agenteschat/client/lib/brand-look";
 import { errorText, oauthReturnText } from "@agenteschat/client/lib/errors";
 import { parseRelayReturn, useRelayWatch } from "@agenteschat/client/lib/relay";
 import { Alert, Button, Dialog, DialogBody, DialogFooter, Disclosure, Field, Input } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BrandArt } from "@/components/BrandArt";
 import { useOrg } from "@/components/org-context";
 import { useDesktopHere } from "@/hooks/useDesktopHere";
-import { inDesktopApp } from "@/lib/desktop";
+import { desktopRelays, inDesktopApp, openThisDeviceSettings } from "@/lib/desktop";
 import { useToast } from "@/lib/toast";
 
 /** How long the dialog waits for a desktop app to answer before saying none did. */
@@ -17,14 +17,21 @@ const ANSWER_MS = 5_000;
 /** A sign-in's state lives 10 minutes on the server (`OAUTH_STATE_TTL_MS`). */
 const STATE_MS = 10 * 60_000;
 /** What a refused paste reads as: the sign-in is gone, so only a new one helps. */
-const GONE = new Set(["oauth.link_expired", "oauth.link_used", "not_found", "connector.relay_gone"]);
+const GONE = new Set([
+  "oauth.link_expired",
+  "oauth.link_used",
+  "not_found",
+  "connector.relay_gone",
+  "connector.relay_url",
+]);
 
 /**
  * A sign-in through the computer (ADR 0298): the vendor sends it back only to an app on the person's computer, where
  * the agentes.chat desktop app catches it and hands it to this server. The dialog stays while the vendor's page opens in
  * a tab of its own, says which of the person's computers answered ("ready on Ana's MacBook"), offers to open it on one
- * of them from here, and takes the address the sign-in ended on when no app caught it. It closes once the sign-in
- * ends here; how it failed is said in place, each with one way on.
+ * of them from here, and takes the address the sign-in ended on when no app caught it. Coming back to it (or Check
+ * again) tells the person's apps once more, for one opened since. It closes once the sign-in ends here; how it failed
+ * is said in place, each with one way on.
  */
 export function ViaComputer({
   name,
@@ -50,22 +57,57 @@ export function ViaComputer({
   const { devices, done } = useRelayWatch(start.pendingId);
   const complete = useCompleteOAuth(org.id);
   const openOn = useRelayOpen(org.id);
+  const arm = useRelayArm(org.id);
   const inApp = inDesktopApp();
+  // An app from before it caught these: the person is in it, so it needs an update, not a download.
+  const oldApp = inApp && !desktopRelays();
   // No app for this system (a tablet): the address it ends on is the way, said first.
   const noBuild = useDesktopHere() === null && !inApp;
   const [opened, setOpened] = useState<string | null>(null);
   const [quiet, setQuiet] = useState(false);
+  const [asked, setAsked] = useState(0);
   const [expired, setExpired] = useState(false);
   const [pasted, setPasted] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: waits again each time the apps are asked
   useEffect(() => {
+    setQuiet(false);
     const answer = setTimeout(() => setQuiet(true), ANSWER_MS);
+    return () => clearTimeout(answer);
+  }, [asked]);
+  useEffect(() => {
     const expiry = setTimeout(() => setExpired(true), STATE_MS);
-    return () => {
-      clearTimeout(answer);
-      clearTimeout(expiry);
-    };
+    return () => clearTimeout(expiry);
   }, []);
+
+  const ready = devices.filter((d) => !d.busy);
+  const busy = devices.filter((d) => d.busy);
+  const failed = done?.error
+    ? done.error === "cancelled"
+      ? t("connectFlow.computer.failed", { name })
+      : oauthReturnText(t, done.error)
+    : null;
+  const gone = expired || problem === "gone";
+  // The person's apps told again: one opened or installed since the start answers now.
+  const askAgain = () => {
+    if (gone || failed || done || arm.isPending) return;
+    arm.mutate(start.pendingId, {
+      onSuccess: () => setAsked((n) => n + 1),
+      onError: (error) => {
+        if (error instanceof ApiError && GONE.has(error.code ?? "")) setProblem("gone");
+      },
+    });
+  };
+  const askedAgain = useRef(askAgain);
+  askedAgain.current = askAgain;
+  // Back from opening or installing the app: asked again while none answered.
+  const none = ready.length === 0 && busy.length === 0 && !oldApp;
+  useEffect(() => {
+    if (!none) return;
+    const back = () => askedAgain.current();
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }, [none]);
 
   const finished = (connectionId: string | undefined) => {
     if (!connectionId) return;
@@ -78,15 +120,6 @@ export function ViaComputer({
   const ended = done?.connectionId;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, when it ends
   useEffect(() => finished(ended), [ended]);
-
-  const ready = devices.filter((d) => !d.busy);
-  const busy = devices.find((d) => d.busy);
-  const failed = done?.error
-    ? done.error === "cancelled"
-      ? t("connectFlow.computer.failed", { name })
-      : oauthReturnText(t, done.error)
-    : null;
-  const gone = expired || problem === "gone";
 
   const continueThere = () => {
     // Opened in the click itself, so no popup blocker stands in the way; the dialog stays.
@@ -113,26 +146,45 @@ export function ViaComputer({
     });
   };
 
+  // Each computer that answered, by its name: the one whose port is taken says so beside the one that's ready.
   const status = gone ? (
     <Alert tone="neutral">{t("connectFlow.computer.expired")}</Alert>
   ) : failed ? (
     <Alert tone="neutral">{failed}</Alert>
-  ) : busy ? (
-    <Alert tone="neutral">{t("connectFlow.computer.busy", { device: busy.device, name })}</Alert>
-  ) : ready.length > 0 ? (
-    <p className="small" role="status">
-      {t("connectFlow.computer.ready", { device: ready.map((d) => d.device).join(", ") })}
-    </p>
+  ) : ready.length > 0 || busy.length > 0 ? (
+    <>
+      {busy.map((d) => (
+        <Alert key={d.deviceId} tone="neutral">
+          {t("connectFlow.computer.busy", { device: d.device, name })}
+        </Alert>
+      ))}
+      {ready.length > 0 && (
+        <p className="small" role="status">
+          {t("connectFlow.computer.ready", { device: ready.map((d) => d.device).join(", ") })}
+          {!inApp && ` ${t("connectFlow.computer.here", { name })}`}
+        </p>
+      )}
+    </>
   ) : noBuild ? (
     <p className="small" role="status">
       {t("connectFlow.computer.noBuild")}
+    </p>
+  ) : oldApp && quiet ? (
+    <p className="small" role="status">
+      {t("connectFlow.computer.update", { name })}{" "}
+      <Button variant="ghost" size="sm" onClick={() => void openThisDeviceSettings("overview", "updates")}>
+        {t("connectFlow.computer.updateAction")}
+      </Button>
     </p>
   ) : quiet ? (
     <p className="small" role="status">
       {t("connectFlow.computer.notFound")}{" "}
       <a href="/download" target="_blank" rel="noreferrer">
         {t("connectFlow.computer.download")}
-      </a>
+      </a>{" "}
+      <Button variant="ghost" size="sm" loading={arm.isPending} onClick={askAgain}>
+        {t("connectFlow.computer.checkAgain")}
+      </Button>
     </p>
   ) : null;
 
@@ -181,7 +233,8 @@ export function ViaComputer({
               : t("connectFlow.computer.waiting", { name })}
           </p>
         )}
-        {noBuild || busy ? (
+        {/* No app here to catch it, or none answered: the address it ends on is the way, open at once. */}
+        {noBuild || busy.length > 0 || (quiet && ready.length === 0) ? (
           pasteForm
         ) : (
           <Disclosure summary={t("connectFlow.computer.paste.open")}>{pasteForm}</Disclosure>
@@ -203,10 +256,12 @@ export function ViaComputer({
           </Button>
         ) : (
           <>
+            {/* A computer whose app answered opens it there, first; this browser's way works only where an app runs. */}
             {!inApp &&
-              ready.map((d) => (
+              ready.map((d, i) => (
                 <Button
                   key={d.deviceId}
+                  variant={i === 0 ? "primary" : undefined}
                   loading={openOn.isPending && openOn.variables?.deviceId === d.deviceId}
                   onClick={() =>
                     openOn.mutate(
@@ -224,8 +279,10 @@ export function ViaComputer({
                   {t("connectFlow.computer.openOn", { device: d.device })}
                 </Button>
               ))}
-            <Button variant="primary" onClick={continueThere}>
-              {t("connectFlow.computer.continue", { name })}
+            <Button variant={!inApp && ready.length > 0 ? undefined : "primary"} onClick={continueThere}>
+              {!inApp && ready.length > 0
+                ? t("connectFlow.computer.continueHere")
+                : t("connectFlow.computer.continue", { name })}
             </Button>
           </>
         )}

@@ -429,15 +429,17 @@ export async function ensureOAuthClient(
     name = "agentes chat";
     ({ res, refusal } = await register(name));
   }
-  // A server that takes https return addresses only: registered with `PUBLIC_URL`'s alone, as before the loopback one.
-  if (res?.status === 400 && redirectUris.length > 1) {
+  // A server that takes https return addresses only: registered with `PUBLIC_URL`'s alone, as before the loopback and
+  // desktop app's ones. Any 4xx, not only RFC 7591's 400: some answer an address they won't take with 401, 403 or 422.
+  const refused = (r: Response | null) => r !== null && r.status >= 400 && r.status < 500;
+  if (refused(res) && redirectUris.length > 1) {
     redirectUris = redirectUris.slice(0, 1);
     ({ res, refusal } = await register(name));
   }
   // A server that lets in only the apps it listed and apps on a person's computer (Intercom, Square, Vercel: "not in
   // the allowlist" for our https callback): a client that returns only through the desktop app.
   const relayOnly = input.redirectUris.filter(isRelayRedirect);
-  if (res?.status === 400 && input.relay && relayOnly.length > 0) {
+  if (refused(res) && input.relay && relayOnly.length > 0) {
     redirectUris = relayOnly;
     ({ res, refusal } = await register(name));
   }

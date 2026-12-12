@@ -14,6 +14,7 @@ import {
   openOnComputer,
   pendingRelay,
   RELAY_TAB_RETURN,
+  relayArmAgain,
   relayReady,
   sha256,
   ValidationError,
@@ -51,10 +52,10 @@ const connect: McpConnect = async () => {
 
 /**
  * An MCP server behind OAuth at `serverUrl`, its sign-in at auth.example.com. `register`: how its registration answers
- * the return addresses asked (`any`, `noHttps`: only apps on a computer, `shared`: one default client for everyone
- * whatever it's asked, `none`: no one).
+ * the return addresses asked (`any`, `noHttps`: only apps on a computer, `httpsOnly`: no http address, refused with
+ * `status`, `shared`: one default client for everyone whatever it's asked, `none`: no one).
  */
-function authServer(register: "any" | "noHttps" | "shared" | "none", serverUrl = SERVER) {
+function authServer(register: "any" | "noHttps" | "httpsOnly" | "shared" | "none", serverUrl = SERVER, status = 400) {
   const seen = { registered: [] as string[][], tokenRedirects: [] as (string | null)[] };
   const http = (async (input: string | URL, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -83,8 +84,12 @@ function authServer(register: "any" | "noHttps" | "shared" | "none", serverUrl =
       const body = JSON.parse(String(init?.body)) as { redirect_uris: string[] };
       seen.registered.push(body.redirect_uris);
       const refused =
-        register === "none" || (register === "noHttps" && body.redirect_uris.some((u) => u.startsWith("https:")));
-      if (refused) return Response.json({ error: "invalid_redirect_uri" }, { status: register === "none" ? 403 : 400 });
+        register === "none" ||
+        (register === "noHttps" && body.redirect_uris.some((u) => u.startsWith("https:"))) ||
+        (register === "httpsOnly" && body.redirect_uris.some((u) => u.startsWith("http:")));
+      if (refused) {
+        return Response.json({ error: "invalid_redirect_uri" }, { status: register === "none" ? 403 : status });
+      }
       const clientId = register === "shared" ? "shared-default-client" : `client-${seen.registered.length}`;
       return Response.json({ client_id: clientId, redirect_uris: body.redirect_uris }, { status: 201 });
     }
@@ -185,14 +190,33 @@ describe("a sign-in through the computer", () => {
     expect(auth.seen.registered).toHaveLength(5);
   });
 
-  test("a HeyGen-style server (one shared client, its consent page checks the return) goes through the computer by its host", async () => {
+  test("a server that refuses the loopback addresses with any 4xx still registers with the https callback alone", async () => {
+    for (const status of [401, 403, 422]) {
+      f = await setup();
+      const auth = authServer("httpsOnly", SERVER, status);
+      const started = await connectCustomServer(depsOf(f, auth.http), f.owner.id, f.org.id, { serverUrl: SERVER });
+      if (started.status !== "oauth") throw new Error(`${status}: expected oauth, got ${started.status}`);
+      expect(started.via).toBeUndefined();
+      expect(auth.seen.registered).toEqual([[CALLBACK, RELAY, RELAY_LOCALHOST], [CALLBACK]]);
+      expect(new URL(started.authorizeUrl).searchParams.get("redirect_uri")).toBe(CALLBACK);
+      await f.close();
+      f = undefined;
+    }
+  });
+
+  test("a vendor that lists the AI apps it lets in (HeyGen) is said plainly unless the person asks for the computer", async () => {
     f = await setup();
     const heygen = "https://mcp.heygen.com/mcp/v1/";
     const auth = authServer("shared", heygen);
-    const started = await connectCustomServer(depsOf(f, auth.http), f.owner.id, f.org.id, { serverUrl: heygen });
-    if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
-    expect(started.via).toBe("computer");
-    const url = new URL(started.authorizeUrl);
+    const deps = depsOf(f, auth.http);
+    const plain = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: heygen }).catch((e: unknown) => e);
+    expect(plain).toMatchObject({ code: "connector.closed_to_gateways", params: { name: "HeyGen" } });
+    expect(auth.seen.registered).toEqual([]);
+    // Asked for: one shared client, its consent page checks the return, so it goes through the computer.
+    const asked = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: heygen, viaComputer: true });
+    if (asked.status !== "oauth") throw new Error(`expected oauth, got ${asked.status}`);
+    expect(asked.via).toBe("computer");
+    const url = new URL(asked.authorizeUrl);
     expect(url.searchParams.get("client_id")).toBe("shared-default-client");
     expect(url.searchParams.get("redirect_uri")).toBe(RELAY);
   });
@@ -201,9 +225,10 @@ describe("a sign-in through the computer", () => {
     f = await setup();
     const heygen = "https://mcp.heygen.com/mcp/v1/";
     const auth = authServer("none", heygen);
-    const refused = await connectCustomServer(depsOf(f, auth.http), f.owner.id, f.org.id, { serverUrl: heygen }).catch(
-      (error: unknown) => error,
-    );
+    const refused = await connectCustomServer(depsOf(f, auth.http), f.owner.id, f.org.id, {
+      serverUrl: heygen,
+      viaComputer: true,
+    }).catch((error: unknown) => error);
     expect(refused).toBeInstanceOf(ValidationError);
     expect(refused).toMatchObject({ code: "connector.closed_to_gateways", params: { name: "HeyGen" } });
   });
@@ -263,6 +288,19 @@ describe("a sign-in through the computer", () => {
       event: { type: "connector.relay.ready", ...ready },
     });
 
+    // Told again, for a desktop app opened after it started: only its own person, in its own workspace.
+    const arms = () => published.filter((p) => p.event.type === "connector.relay.arm");
+    const first = arms()[0]?.event;
+    expect(await relayArmAgain(deps, member.id, f.org.id, pendingId).catch((e: unknown) => e)).toBeInstanceOf(
+      NotFoundError,
+    );
+    expect(
+      await relayArmAgain(deps, f.owner.id, crypto.randomUUID(), pendingId).catch((e: unknown) => e),
+    ).toBeInstanceOf(NotFoundError);
+    await relayArmAgain(deps, f.owner.id, f.org.id, pendingId);
+    expect(arms()).toHaveLength(2);
+    expect(arms()[1]?.event).toEqual(first);
+
     const wrong = new URL(started.authorizeUrl);
     wrong.searchParams.set("state", "another-state");
     for (const authorizeUrl of [
@@ -303,13 +341,13 @@ describe("a sign-in through the computer", () => {
   });
 });
 
-test("the store: a preset that signs in through the computer says so, and Composio goes first where this server has it", () => {
+test("the store: a preset that signs in through the computer stays soon until a real sign-in proves it", () => {
   const listed = (composio: boolean) =>
     connectorListing({ oauthApps: {}, composio: composio ? ({} as never) : null }).find((e) => e.id === "canva");
-  expect(listed(false)).toMatchObject({ available: true, soon: false, viaComputer: true });
+  expect(listed(false)).toMatchObject({ soon: true });
+  expect(listed(false)?.viaComputer).toBeUndefined();
+  // Composio's own app needs no app on a computer.
   expect(listed(true)).toMatchObject({ available: true, via: "composio" });
-  expect(listed(true)?.viaComputer).toBeUndefined();
-  // Meta Ads stays its own app; Gamma, which takes neither address, stays soon.
   expect(connectorListing({ oauthApps: {} }).find((e) => e.id === "gamma")).toMatchObject({ soon: true });
   expect(connectorListing({ oauthApps: {} }).find((e) => e.id === "meta-ads")?.viaComputer).toBeUndefined();
 });

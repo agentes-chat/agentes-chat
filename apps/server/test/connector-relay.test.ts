@@ -152,3 +152,35 @@ test("relay-ready and relay-open: the caller's own sign-in only, and only its ow
     authorizeUrl: mine.url,
   });
 });
+
+test("handed to the desktop app's window, `iss` rides along and is checked again: a paste without it can't skip it", async () => {
+  const w = await world();
+  const mine = await w.start();
+  const deviceId = "ab".repeat(16);
+  const complete = (json: Record<string, string>) =>
+    w.owner(`/api/app/organizations/${w.orgId}/connectors/oauth/complete`, { json });
+  // Told again for an app opened later; its return then moves to the desktop window.
+  expect(
+    (
+      await w.owner(`/api/app/organizations/${w.orgId}/connectors/oauth/relay-arm`, {
+        json: { pendingId: mine.pendingId },
+      })
+    ).status,
+  ).toBe(204);
+  expect(w.heard.at(-1)).toMatchObject({ type: "connector.relay.arm", pendingId: mine.pendingId });
+  await w.owner(`/api/app/organizations/${w.orgId}/connectors/oauth/relay-open`, {
+    json: { pendingId: mine.pendingId, authorizeUrl: mine.url, deviceId },
+  });
+  const back = await w.owner(
+    `/api/app/connectors/oauth/callback?state=${mine.state}&code=abc&iss=${encodeURIComponent(ISSUER)}`,
+  );
+  const link = new URL(decodeURIComponent(new URL(back.headers.get("location") ?? "").hash.slice(1)));
+  expect(link.searchParams.get("iss")).toBe(ISSUER);
+  // A desktop-return sign-in through the computer pasted without `iss`, from a server that always sends it: stopped.
+  expect(await (await complete({ state: mine.state, code: "abc" })).json()).toMatchObject({
+    error: { code: "connector.missing_issuer" },
+  });
+  expect(w.v.seen.traded).toEqual([]);
+  await complete({ state: mine.state, code: "abc", iss: ISSUER });
+  expect(w.v.seen.traded).toEqual([RELAY]);
+});

@@ -88,13 +88,18 @@ export const isViewReturn = (returnTo: string) => returnTo === VIEW_OAUTH_RETURN
 
 /**
  * The page's address with what the provider sent back (or why it refused), in the fragment, which reaches no server
- * and no log.
+ * and no log. `iss` (RFC 9207) goes on too: a sign-in through the computer (ADR 0298) is checked again where it
+ * finishes, since an address pasted there brings its own.
  */
-export function viewOAuthRedirect(base: string, input: { state?: string; code?: string; error?: string }): string {
+export function viewOAuthRedirect(
+  base: string,
+  input: { state?: string; code?: string; iss?: string; error?: string },
+): string {
   const params = new URLSearchParams();
   if (input.error) params.set("oauth_error", input.error);
   if (input.state) params.set("oauth_state", input.state);
   if (input.code) params.set("oauth_code", input.code);
+  if (input.iss) params.set("oauth_iss", input.iss);
   return `${base.replace(/\/$/, "")}/v/connect#${params}`;
 }
 
@@ -114,8 +119,17 @@ export function appOAuthRedirect(input: { state?: string; code?: string; error?:
   return url.toString();
 }
 
-/** The desktop app's deep link with the organization and what the provider sent back (or why it refused). */
-export function desktopOAuthRedirect(input: { org: string; state?: string; code?: string; error?: string }): string {
+/**
+ * The desktop app's deep link with the organization and what the provider sent back (or why it refused), `iss` with it
+ * as for `viewOAuthRedirect`.
+ */
+export function desktopOAuthRedirect(input: {
+  org: string;
+  state?: string;
+  code?: string;
+  iss?: string;
+  error?: string;
+}): string {
   return withParams(DESKTOP_OAUTH_REDIRECT, input);
 }
 
@@ -155,11 +169,15 @@ export const desktopGitHubAppRedirect = (org: string | undefined, result: { code
 /** The organization a path on our site is in (`/org/<id>/…`). */
 export const orgInPath = (path: string) => /^\/org\/([^/?#]+)/.exec(path)?.[1];
 
-function withParams(link: string, input: { org?: string; state?: string; code?: string; error?: string }) {
+function withParams(
+  link: string,
+  input: { org?: string; state?: string; code?: string; iss?: string; error?: string },
+) {
   const url = new URL(link);
   if (input.org) url.searchParams.set("org", input.org);
   if (input.error) url.searchParams.set("error", input.error);
   if (input.state) url.searchParams.set("state", input.state);
   if (input.code) url.searchParams.set("code", input.code);
+  if (input.iss) url.searchParams.set("iss", input.iss);
   return url.toString();
 }

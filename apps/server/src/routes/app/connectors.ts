@@ -31,6 +31,7 @@ import {
   openOnComputer,
   peekOAuthState,
   personalAgents,
+  relayArmAgain,
   relayDone,
   relayReady,
   renameConnection,
@@ -490,6 +491,25 @@ export function connectorRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/connectors/oauth/relay-arm",
+      tags,
+      security,
+      summary: "Tell the person's desktop apps of a sign-in through the computer again (ADR 0298)",
+      description:
+        "The screen that waits asks when the person comes back to it, or presses Check again: a desktop app opened or installed after the sign-in started hears `connector.relay.arm` now and answers with `relay-ready`. The sign-in must be the caller's, in this workspace and still waiting, else a 404 (`connector.relay_gone`).",
+      request: { params: OrgParams, body: body(z.object({ pendingId: z.uuid() })) },
+      responses: { 204: noContent[204], ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      await relayArmAgain(connectorDeps, c.get("user").id, orgId, c.req.valid("json").pendingId);
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "get",
       path: "/connectors/oauth/callback",
       tags,
@@ -545,12 +565,13 @@ export function connectorRoutes(deps: AppDeps) {
         const link =
           q.error || !q.code
             ? desktopOAuthRedirect({ org, error: q.error ?? "missing_code" })
-            : desktopOAuthRedirect({ org, state: q.state, code: q.code });
+            : desktopOAuthRedirect({ org, state: q.state, code: q.code, iss: query.iss });
         return c.redirect(desktopBackPage(base, link), 302);
       }
       // Started on a connect page of the outside chat: that page's tab finishes with its own session.
       if (started && isViewReturn(started.returnTo)) {
-        const back = q.error || !q.code ? { error: q.error ?? "missing_code" } : { state: q.state, code: q.code };
+        const back =
+          q.error || !q.code ? { error: q.error ?? "missing_code" } : { state: q.state, code: q.code, iss: query.iss };
         return c.redirect(viewOAuthRedirect(base, back), 302);
       }
       // The web app's: back where it started (its state's page) while the state can still be read, else the start.
@@ -635,9 +656,11 @@ export function connectorRoutes(deps: AppDeps) {
       ) {
         throw new NotFoundError("This authorization link is invalid or expired");
       }
-      // The callback checked what it handed back to an app; a pasted address brings its own `iss`.
+      // The callback checked what it handed back to an app. A sign-in through the computer is checked here whichever
+      // way it came (the callback passes its `iss` on, as an app that catches it does; a pasted address brings its
+      // own), so leaving `iss` out of a paste can't skip it.
       const handedBack = isAppReturn(started.returnTo) || isDesktopReturn(started.returnTo);
-      const issuerError = input.iss !== undefined || !handedBack ? issuerRefusal(started, input.iss) : null;
+      const issuerError = relayed || input.iss !== undefined || !handedBack ? issuerRefusal(started, input.iss) : null;
       if (issuerError) throw new ValidationError("The sign-in came back from another server", issuerError);
       const told = (end: Parameters<typeof relayDone>[3]) =>
         relayed ? relayDone(connectorDeps, user.id, relayed.id, end) : Promise.resolve();

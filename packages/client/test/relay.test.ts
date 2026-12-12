@@ -55,9 +55,12 @@ test("what was heard of one sign-in: each desktop app once, its latest word, and
   expect(relayHeard(events, "p3")).toEqual({ devices: [], done: null });
 });
 
-test("the phone's link to a computer: the service's page on the web, or the store for a server by address", () => {
-  expect(connectOnWebLink("https://app.example.com/", "o1", "canva")).toBe(
+test("the phone's link to a computer: the service's page on the web, or the connect dialog for a server by address", () => {
+  expect(connectOnWebLink("https://app.example.com/", "o1", { service: "canva" })).toBe(
     "https://app.example.com/org/o1/connectors?service=canva",
+  );
+  expect(connectOnWebLink("https://app.example.com", "o1", { address: "https://mcp.example.com/mcp?x=1" })).toBe(
+    "https://app.example.com/org/o1/connectors?address=https%3A%2F%2Fmcp.example.com%2Fmcp%3Fx%3D1",
   );
   expect(connectOnWebLink("https://app.example.com", "o1")).toBe("https://app.example.com/org/o1/connectors");
 });

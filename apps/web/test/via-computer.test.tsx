@@ -7,7 +7,7 @@ import { ApiError } from "@agenteschat/client";
 import { hearRelay } from "@agenteschat/client/lib/relay";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
-import { rememberSignIn } from "@/lib/relay-retry";
+import { forgetEndedSignIn, rememberSignIn, takeUnfinishedSignIn } from "@/lib/relay-retry";
 import { openStore, toastAction, toasts } from "./catalog";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -88,6 +88,10 @@ describe("connecting through the computer", () => {
       hearRelay({ type: "connector.relay.ready", pendingId: w.pendingId, device: "Example Mac", deviceId: "d1" }),
     );
     expect(dialog().textContent).toContain("O app do agentes.chat está pronto em Example Mac.");
+    // That computer's way comes first; this browser's is said to work only where an app runs.
+    expect(dialog().textContent).toContain("Este navegador só funciona num computador onde o app roda.");
+    expect(within(dialog()).getByRole("button", { name: "Abrir em Example Mac" }).className).toContain("primary");
+    expect(within(dialog()).getByRole("button", { name: "Continuar neste navegador" })).toBeTruthy();
     const logged: unknown[] = [];
     w.api.connectors.relayOpen = async (_orgId, input) => void logged.push(input);
     await click(within(dialog()).getByRole("button", { name: "Abrir em Example Mac" }));
@@ -109,6 +113,22 @@ describe("connecting through the computer", () => {
     );
     expect(dialog().textContent).toContain("O app não conseguiu receber o login em Example PC");
     expect(within(dialog()).getByLabelText("Endereço dessa página")).toBeTruthy();
+    // Another computer ready too: both said, each by its name, and that one can still open it.
+    await act(async () =>
+      hearRelay({ type: "connector.relay.ready", pendingId: w.pendingId, device: "Example Mac", deviceId: "d1" }),
+    );
+    expect(dialog().textContent).toContain("O app não conseguiu receber o login em Example PC");
+    expect(dialog().textContent).toContain("O app do agentes.chat está pronto em Example Mac.");
+    expect(within(dialog()).getByRole("button", { name: "Abrir em Example Mac" })).toBeTruthy();
+  });
+
+  test("coming back to the page tells the person's apps again, for one opened since", async () => {
+    const w = await world();
+    const armed: string[] = [];
+    w.api.connectors.relayArm = async (_orgId, pendingId) => void armed.push(pendingId);
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    await settle(2);
+    expect(armed).toEqual([w.pendingId]);
   });
 
   test("the vendor said no through the app: the dialog stops waiting, says it, and starts again the same way", async () => {
@@ -151,13 +171,15 @@ describe("connecting through the computer", () => {
     expect(within(dialog()).getByRole("button", { name: "Começar de novo" })).toBeTruthy();
   });
 
-  test("it didn't work either: the ways an admin has left (their own app)", async () => {
+  test("it didn't work either: the ways an admin has left (their own app), never this way again", async () => {
     await world();
     await click(within(dialog()).getByRole("button", { name: /^Continuar em/ }));
     await click(within(dialog()).getByRole("button", { name: "Não deu certo" }));
     await settle(2);
     const form = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });
     expect(form.textContent).toContain("só deixa entrar apps que aprovou");
+    // The server sent it through the computer by itself: no offer of the way that just failed.
+    expect(within(form).queryByRole("button", { name: "Conectar pelo computador" })).toBeNull();
   });
 });
 
@@ -198,7 +220,7 @@ test("back from a server's page without connecting: one notice offers the comput
   await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
   await settle(8);
   expect(toasts()).toContain(
-    "Tickets recusou o endereço de volta? Conecte pelo app no computador.Conectar pelo computador",
+    "Tickets não conectou. Se a página dele mostrou um erro, tente pelo app do agentes.chat no seu computador.Conectar pelo computador",
   );
   await toastAction("Conectar pelo computador");
   await settle(2);
@@ -206,6 +228,18 @@ test("back from a server's page without connecting: one notice offers the comput
   await click(within(form).getByRole("button", { name: "Conectar" }));
   await settle(4);
   expect(asked).toMatchObject([{ serverUrl: "https://mcp.tickets.example.com/mcp", viaComputer: true }]);
+});
+
+test("a sign-in the server said ended (connected, or refused with why) offers nothing more", () => {
+  for (const back of ["?connector_error=cancelled", "?connected=custom&outcome=connected"]) {
+    rememberSignIn({ serverUrl: "https://mcp.tickets.example.com/mcp", name: "Tickets" });
+    // Read as the page loads, before the return's words leave the address.
+    forgetEndedSignIn(back);
+    expect(takeUnfinishedSignIn("")).toBeNull();
+  }
+  rememberSignIn({ serverUrl: "https://mcp.tickets.example.com/mcp", name: "Tickets" });
+  forgetEndedSignIn("");
+  expect(takeUnfinishedSignIn("")).toMatchObject({ name: "Tickets" });
 });
 
 test("the tab it opened says how it ended, with Fechar", async () => {
@@ -217,4 +251,14 @@ test("the tab it opened says how it ended, with Fechar", async () => {
   await settle(4);
   expect(document.body.textContent).toContain("voltou de um servidor diferente");
   expect(document.body.textContent).toContain("Volte ao agentes.chat para tentar de novo.");
+  // A browser that won't let the page close its tab: the way back instead.
+  const before = window.close;
+  window.close = () => {};
+  try {
+    await click(screen().getByRole("button", { name: "Fechar" }));
+    await act(async () => new Promise((r) => setTimeout(r, 400)));
+  } finally {
+    window.close = before;
+  }
+  expect(screen().getByRole("link", { name: "Voltar ao agentes.chat" }).getAttribute("href")).toBe("/");
 });

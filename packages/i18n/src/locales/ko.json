@@ -16083,9 +16083,15 @@
       "ready": "agentes.chat 앱이 {{device}}에서 준비됐어요.",
       "busy": "{{device}}의 앱이 로그인을 받지 못했어요. 다른 프로그램이 포트를 쓰고 있어요. {{name}} 페이지가 열리지 않으면 그 주소를 아래에 붙여 넣으세요.",
       "notFound": "agentes.chat 앱이 응답하지 않았어요. 이 컴퓨터에서 앱을 열거나 다운로드하세요.",
+      "checkAgain": "다시 확인",
+      "update": "이 버전의 agentes.chat 앱으로는 이 방법으로 {{name}}에 연결할 수 없어요.",
+      "updateAction": "앱 업데이트",
       "noBuild": "이 기기용 agentes.chat 앱이 없어요. 로그인한 다음, 마지막 페이지가 멈춘 주소를 붙여 넣으세요.",
       "download": "앱 다운로드",
       "continue": "{{name}}에서 계속",
+      "continueHere": "이 브라우저에서 계속",
+      "here": "이 브라우저는 앱이 실행 중인 컴퓨터에서만 작동해요. {{name}}의 마지막 페이지가 열리지 않으면 그 주소를 아래에 붙여 넣으세요.",
+      "pasteAfter": "{{name}}은(는) 컴퓨터의 앱으로 돌려보내요. 마지막 페이지가 열리지 않으면 그 주소를 복사해 이 탭으로 돌아와 아래에 붙여 넣으세요.",
       "openOn": "{{device}}에서 열기",
       "openedOn": "{{device}}에서 열었어요. 거기서 로그인을 마치세요.",
       "waiting": "{{name}} 기다리는 중…",
@@ -16100,14 +16106,15 @@
         "wrong": "{{name}}이 돌려보낸 주소가 아니에요.",
         "finish": "완료"
       },
-      "retry": "{{name}}이 돌아올 주소를 거부했나요? 컴퓨터의 앱으로 연결하세요.",
+      "retry": "{{name}}이(가) 연결되지 않았어요. 페이지에 오류가 표시됐다면 컴퓨터의 agentes.chat 앱으로 시도해 보세요.",
       "retryAction": "컴퓨터로 연결",
       "tab": {
         "done": "연결됐어요. 이 탭은 닫아도 돼요.",
-        "back": "다시 시도하려면 agentes.chat으로 돌아가세요."
+        "back": "다시 시도하려면 agentes.chat으로 돌아가세요.",
+        "home": "agentes.chat으로 돌아가기"
       },
       "phone": {
-        "text": "{{name}}은 컴퓨터에 있는 앱으로만 연결돼요. 컴퓨터에서 열어 연결하세요.",
+        "text": "{{name}}은(는) 컴퓨터의 앱으로만 연결돼요. 연결하려면 컴퓨터에서 agentes.chat을 여세요.",
         "copy": "링크 복사",
         "copied": "링크를 복사했어요.",
         "share": "공유"

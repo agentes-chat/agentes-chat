@@ -17888,9 +17888,15 @@
       "ready": "Aplikacja agentes.chat jest gotowa na {{device}}.",
       "busy": "Aplikacja nie mogła odebrać logowania na {{device}}: inny program używa jej portu. Gdy strona {{name}} się nie otworzy, wklej jej adres poniżej.",
       "notFound": "Aplikacja agentes.chat nie odpowiedziała. Otwórz ją na tym komputerze albo pobierz.",
+      "checkAgain": "Sprawdź ponownie",
+      "update": "Ta wersja aplikacji agentes.chat nie połączy {{name}} w ten sposób.",
+      "updateAction": "Zaktualizuj aplikację",
       "noBuild": "Nie ma aplikacji agentes.chat na to urządzenie. Zaloguj się, a potem wklej adres, na którym zatrzymała się ostatnia strona.",
       "download": "Pobierz aplikację",
       "continue": "Kontynuuj w {{name}}",
+      "continueHere": "Kontynuuj w tej przeglądarce",
+      "here": "Ta przeglądarka działa tylko na komputerze, na którym działa aplikacja. Jeśli ostatnia strona {{name}} się nie wczyta, wklej poniżej jej adres.",
+      "pasteAfter": "{{name}} odsyła cię do aplikacji na komputerze. Jeśli ostatnia strona się nie wczyta, skopiuj jej adres, wróć do tej karty i wklej go poniżej.",
       "openOn": "Otwórz na {{device}}",
       "openedOn": "Otwarto na {{device}}. Dokończ tam logowanie.",
       "waiting": "Czekam na {{name}}…",
@@ -17905,14 +17911,15 @@
         "wrong": "To nie jest adres, na który odesłał Cię {{name}}.",
         "finish": "Zakończ"
       },
-      "retry": "{{name}} odrzucił adres powrotu? Połącz przez aplikację na komputerze.",
+      "retry": "Nie połączono z {{name}}. Jeśli strona pokazała błąd, spróbuj przez aplikację agentes.chat na swoim komputerze.",
       "retryAction": "Połącz przez komputer",
       "tab": {
         "done": "Połączono. Możesz zamknąć tę kartę.",
-        "back": "Wróć do agentes.chat, aby spróbować ponownie."
+        "back": "Wróć do agentes.chat, aby spróbować ponownie.",
+        "home": "Wróć do agentes.chat"
       },
       "phone": {
-        "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz to na swoim komputerze, aby połączyć.",
+        "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz agentes.chat na swoim komputerze, aby połączyć.",
         "copy": "Kopiuj link",
         "copied": "Skopiowano link.",
         "share": "Udostępnij"

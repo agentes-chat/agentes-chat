@@ -16786,9 +16786,15 @@
       "ready": "De agentes.chat-app staat klaar op {{device}}.",
       "busy": "De app kon de aanmelding op {{device}} niet ontvangen: een ander programma gebruikt de poort. Als de pagina van {{name}} niet laadt, plak het adres hieronder.",
       "notFound": "De agentes.chat-app reageerde niet. Open hem op deze computer of download hem.",
+      "checkAgain": "Opnieuw controleren",
+      "update": "Deze versie van de agentes.chat-app kan {{name}} niet op deze manier verbinden.",
+      "updateAction": "App bijwerken",
       "noBuild": "Er is geen agentes.chat-app voor dit apparaat. Meld je aan en plak daarna het adres waarop de laatste pagina bleef staan.",
       "download": "App downloaden",
       "continue": "Verder op {{name}}",
+      "continueHere": "Doorgaan in deze browser",
+      "here": "Deze browser werkt alleen op een computer waar de app draait. Laadt de laatste pagina van {{name}} niet, plak dan het adres hieronder.",
+      "pasteAfter": "{{name}} stuurt je terug naar een app op een computer. Laadt de laatste pagina niet, kopieer dan het adres, ga terug naar dit tabblad en plak het hieronder.",
       "openOn": "Openen op {{device}}",
       "openedOn": "Geopend op {{device}}. Rond de aanmelding daar af.",
       "waiting": "Wachten op {{name}}…",
@@ -16803,14 +16809,15 @@
         "wrong": "Dat is niet het adres waar {{name}} je naar terugstuurde.",
         "finish": "Afronden"
       },
-      "retry": "Heeft {{name}} het terugkeeradres geweigerd? Koppel via de app op de computer.",
+      "retry": "{{name}} is niet verbonden. Liet de pagina een fout zien, probeer het dan via de agentes.chat-app op je computer.",
       "retryAction": "Koppelen via de computer",
       "tab": {
         "done": "Gekoppeld. Je kunt dit tabblad sluiten.",
-        "back": "Ga terug naar agentes.chat om het opnieuw te proberen."
+        "back": "Ga terug naar agentes.chat om het opnieuw te proberen.",
+        "home": "Terug naar agentes.chat"
       },
       "phone": {
-        "text": "{{name}} koppelt alleen via een app op een computer. Open het op je computer om te koppelen.",
+        "text": "{{name}} maakt alleen verbinding via een app op een computer. Open agentes.chat op je computer om te verbinden.",
         "copy": "Link kopiëren",
         "copied": "Link gekopieerd.",
         "share": "Delen"

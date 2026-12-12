@@ -73,6 +73,7 @@ import {
 } from "./personal";
 import { seedToolPins } from "./pins";
 import {
+  closedToGateways,
   composioToolkitOf,
   composioToolkitTyped,
   composioToolName,
@@ -1064,7 +1065,8 @@ export async function connectCustomServer(
  * registers clients it approved; `connector.oauth_discovery` when its metadata can't be read. A vendor that sends
  * sign-ins back only to apps on a person's computer (`computerReturn`), or a sign-in the person asked to take that way,
  * returns through the desktop app (ADR 0298): `via: "computer"`, announced to their desktop apps; such a vendor that
- * takes neither our https callback nor the desktop app's address is `connector.closed_to_gateways`.
+ * takes neither our https callback nor the desktop app's address is `connector.closed_to_gateways`, and so is a vendor
+ * that lists the AI apps it lets in (`closedToGateways`), unless the person asked to try the computer.
  */
 export async function beginMcpOAuth(
   deps: McpOAuthDeps,
@@ -1087,7 +1089,16 @@ export async function beginMcpOAuth(
   },
 ): Promise<Exclude<CustomConnectStart, { status: "connected" }>> {
   // A vendor that lets in only the apps it listed and apps on a person's computer: through the desktop app.
-  const computer = computerReturn(input.serverUrl, input.issuer);
+  const listed = closedToGateways(input.serverUrl, input.issuer);
+  if (listed && input.viaComputer !== true) {
+    // Said here, before the person lands on the vendor's own error page.
+    throw new ValidationError(`${listed.label} lets in only the AI apps it lists`, "connector.closed_to_gateways", {
+      name: listed.label,
+    });
+  }
+  const computer =
+    computerReturn(input.serverUrl, input.issuer) ??
+    (listed ? { label: listed.label, loopback: "127.0.0.1" as const } : null);
   const wantsRelay = input.viaComputer === true || computer !== null;
   const meta = await authServerMetadata(deps, input.issuer);
   if (!meta) throw discoveryFailed(input.issuer);

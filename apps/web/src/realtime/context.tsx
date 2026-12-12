@@ -516,7 +516,13 @@ export function RealtimeProvider({
             .catch(() => {});
         }
         if (relay.type === "connector.relay.open") {
-          void thisMac.relayOpen(relay.stateHash, relay.authorizeUrl, relay.deviceId).catch(() => {});
+          // Only the app it names answers (others get nothing back): opened, or its port taken (nothing opened).
+          void thisMac
+            .relayOpen(relay.stateHash, relay.authorizeUrl, relay.deviceId)
+            .then((here) =>
+              here?.deviceId ? api.connectors.relayReady({ pendingId: relay.pendingId, ...here }) : undefined,
+            )
+            .catch(() => {});
         }
       }
       if ((event.type === "approval.created" || event.type === "approval.decided") && "approval" in event) {

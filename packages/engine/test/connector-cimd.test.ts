@@ -10,6 +10,7 @@ import {
   issuerRefusal,
   oauthRedirectUri,
   peekOAuthState,
+  ValidationError,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 
@@ -193,4 +194,19 @@ test("RFC 9207: every MCP sign-in keeps its issuer; another `iss` is refused, a 
   expect(issuerRefusal(quiet, "https://other.example.com")).toBe("connector.wrong_issuer");
   // A sign-in that isn't an MCP one has nothing to check.
   expect(issuerRefusal({ issuer: null, issuerRequired: false }, "https://other.example.com")).toBeNull();
+});
+
+test("a vendor that lists the AI apps it lets in is refused in our words before anything is asked of it, by server or issuer host", async () => {
+  f = await setup();
+  for (const [serverUrl, issuer] of [
+    ["https://mcp.heygen.com/mcp/v1/", ISSUER],
+    [SERVER, "https://mcp.heygen.com"],
+  ] as const) {
+    const as = authServer({ cimd: true, register: registered });
+    const refused = await begin(depsOf(as.http), serverUrl, issuer).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ValidationError);
+    expect(refused).toMatchObject({ code: "connector.closed_to_gateways", params: { name: "HeyGen" } });
+    expect(as.seen.fetched).toEqual([]);
+  }
+  expect(await f.db.select().from(schema.oauthStates)).toHaveLength(0);
 });

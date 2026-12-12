@@ -41058,6 +41058,15 @@
   "connectFlow.computer.notFound": {
     "value": "The agentes.chat app didn't answer. Open it on this computer, or download it."
   },
+  "connectFlow.computer.checkAgain": {
+    "value": "Check again"
+  },
+  "connectFlow.computer.update": {
+    "value": "This version of the agentes.chat app can't connect {{name}} this way."
+  },
+  "connectFlow.computer.updateAction": {
+    "value": "Update the app"
+  },
   "connectFlow.computer.noBuild": {
     "value": "There's no agentes.chat app for this device. Sign in, then paste the address the last page ended on."
   },
@@ -41066,6 +41075,15 @@
   },
   "connectFlow.computer.continue": {
     "value": "Continue to {{name}}"
+  },
+  "connectFlow.computer.continueHere": {
+    "value": "Continue in this browser"
+  },
+  "connectFlow.computer.here": {
+    "value": "This browser works only on a computer where the app runs. If {{name}}'s last page doesn't load, paste its address below."
+  },
+  "connectFlow.computer.pasteAfter": {
+    "value": "{{name}} sends you back to an app on a computer. If its last page doesn't load, copy that page's address, come back to this tab and paste it below."
   },
   "connectFlow.computer.openOn": {
     "value": "Open on {{device}}"
@@ -41104,7 +41122,7 @@
     "value": "Finish"
   },
   "connectFlow.computer.retry": {
-    "value": "Did {{name}} refuse the return address? Connect through the computer app."
+    "value": "{{name}} didn't connect. If its page showed an error, try through the agentes.chat app on your computer."
   },
   "connectFlow.computer.retryAction": {
     "value": "Connect through the computer"
@@ -41115,8 +41133,11 @@
   "connectFlow.computer.tab.back": {
     "value": "Go back to agentes.chat to try again."
   },
+  "connectFlow.computer.tab.home": {
+    "value": "Back to agentes.chat"
+  },
   "connectFlow.computer.phone.text": {
-    "value": "{{name}} only connects through an app on a computer. Open it on your computer to connect."
+    "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
   },
   "connectFlow.computer.phone.copy": {
     "value": "Copy link"

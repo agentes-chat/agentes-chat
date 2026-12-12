@@ -17504,10 +17504,17 @@ export const ptBR = {
       ready: "O app do agentes.chat está pronto em {{device}}.",
       busy: "O app não conseguiu receber o login em {{device}}: outro programa usa a porta dele. Quando a página de {{name}} não abrir, cole o endereço dela abaixo.",
       notFound: "O app do agentes.chat não respondeu. Abra o app neste computador ou baixe.",
+      checkAgain: "Verificar de novo",
+      update: "Esta versão do app do agentes.chat não conecta {{name}} desse jeito.",
+      updateAction: "Atualizar o app",
       noBuild:
         "Não há app do agentes.chat para este aparelho. Entre e depois cole o endereço onde a última página parou.",
       download: "Baixar o app",
       continue: "Continuar em {{name}}",
+      continueHere: "Continuar neste navegador",
+      here: "Este navegador só funciona num computador onde o app roda. Se a última página de {{name}} não abrir, cole o endereço dela abaixo.",
+      pasteAfter:
+        "{{name}} te manda de volta para um app num computador. Se a última página não abrir, copie o endereço dela, volte para esta aba e cole abaixo.",
       openOn: "Abrir em {{device}}",
       openedOn: "Aberto em {{device}}. Termine o login por lá.",
       waiting: "Aguardando {{name}}…",
@@ -17522,14 +17529,16 @@ export const ptBR = {
         wrong: "Esse não é o endereço para onde {{name}} te mandou de volta.",
         finish: "Concluir",
       },
-      retry: "{{name}} recusou o endereço de volta? Conecte pelo app no computador.",
+      retry:
+        "{{name}} não conectou. Se a página dele mostrou um erro, tente pelo app do agentes.chat no seu computador.",
       retryAction: "Conectar pelo computador",
       tab: {
         done: "Conectado. Pode fechar esta aba.",
         back: "Volte ao agentes.chat para tentar de novo.",
+        home: "Voltar ao agentes.chat",
       },
       phone: {
-        text: "{{name}} só conecta por um app num computador. Abra no seu computador para conectar.",
+        text: "{{name}} só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
         copy: "Copiar link",
         copied: "Link copiado.",
         share: "Compartilhar",

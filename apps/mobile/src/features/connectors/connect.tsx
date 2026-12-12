@@ -281,9 +281,21 @@ export function useConnectActions() {
    * A sign-in through the computer (ADR 0298): no app on the phone can catch its return, so a screen hands it to one
    * of the person's computers.
    */
-  const handOff = (begun: OAuthStart, name: string, service: string | undefined): ConnectEnd | null => {
+  const handOff = (
+    begun: OAuthStart,
+    name: string,
+    to: { service?: string | undefined; address?: string | undefined },
+    restart: () => Promise<ConnectEnd>,
+  ): ConnectEnd | null => {
     if (begun.via !== "computer" || !begun.pendingId) return null;
-    openComputerHandoff({ authorizeUrl: begun.authorizeUrl, pendingId: begun.pendingId, name, service });
+    openComputerHandoff({
+      authorizeUrl: begun.authorizeUrl,
+      pendingId: begun.pendingId,
+      name,
+      ...(to.service ? { service: to.service } : {}),
+      ...(to.address ? { address: to.address } : {}),
+      restart,
+    });
     return { kind: "closed" };
   };
 
@@ -296,7 +308,8 @@ export function useConnectActions() {
         ...(own ? { personal: true } : {}),
       });
       const name = connectorName(t, def);
-      return handOff(begun, name, def.id) ?? (await signInWith(begun.authorizeUrl, name, landing));
+      const again = () => signIn(def, own, landing);
+      return handOff(begun, name, { service: def.id }, again) ?? (await signInWith(begun.authorizeUrl, name, landing));
     } catch (error) {
       return failed(error);
     }
@@ -350,7 +363,9 @@ export function useConnectActions() {
         ...(input.own ? { personal: true } : {}),
       });
       if (res.status === "oauth") {
-        return handOff(res, input.name, input.service) ?? (await signInWith(res.authorizeUrl, input.name, landing));
+        const to = { service: input.service, address: input.serverUrl };
+        const again = () => byAddress(input, landing);
+        return handOff(res, input.name, to, again) ?? (await signInWith(res.authorizeUrl, input.name, landing));
       }
       if (res.status === "needs_key") return { kind: "needsKey", needs: res };
       await announce(res.server.id, res.outcome ?? "connected", landing);

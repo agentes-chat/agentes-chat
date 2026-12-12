@@ -444,13 +444,16 @@ function ConnectStep({
   /** The service's page: here, or through the desktop app, whose dialog then stays (`ViaComputer`). */
   const signIn = (start: OAuthStart, left?: { serverUrl: string; defId?: string }) => {
     if (start.via === "computer" && start.pendingId) {
+      // Through the computer already, whoever chose it: "It didn't work" then ends at the other ways, not this one.
+      setComputer(true);
       setRelay({ authorizeUrl: start.authorizeUrl, pendingId: start.pendingId });
       setShown(true);
       return;
     }
-    // A server whose own page may refuse our return address: coming back unfinished offers the computer's way.
-    // The desktop app's window stays where it is while the browser signs in: nothing comes back to it to offer.
-    if (left && !inDesktopApp()) rememberSignIn({ ...left, name: brand || host });
+    // A server whose own page may refuse our return address: coming back unfinished offers the computer's way. Not
+    // through Composio, whose own app signs in; nor in the desktop app's window, which stays where it is while the
+    // browser signs in, so nothing comes back to it to offer.
+    if (left && def?.via !== "composio" && !inDesktopApp()) rememberSignIn({ ...left, name: brand || host });
     leave(start.authorizeUrl);
   };
   const byAddressResult = (result: Awaited<ReturnType<typeof connect.mutateAsync>>) => {
