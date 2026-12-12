@@ -16151,6 +16151,7 @@ export const ptBR = {
       netlify: { "1": "Ver sites e deploys", "2": "Fazer deploy e mudar configurações" },
       vercel: { "1": "Ver projetos, deploys e logs" },
       railway: { "1": "Ver serviços e logs", "2": "Fazer deploy e mudar variáveis" },
+      elevenlabs: { "1": "Ver agentes de voz e suas conversas", "2": "Gerar fala e criar agentes de voz" },
       datadog: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
       datadog_us3: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
       datadog_us5: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
@@ -16409,6 +16410,7 @@ export const ptBR = {
       tiktok_ads: "Campanhas, grupos de anúncios e anúncios do TikTok, com os resultados.",
       klaviyo: "Campanhas, fluxos, listas e perfis.",
       millionsend: "Campanhas de email, listas e contatos.",
+      elevenlabs: "Vozes, fala e agentes de voz.",
       semrush: "Dados de palavras-chave, domínios e backlinks.",
       ahrefs: "Dados de palavras-chave, backlinks e sites.",
       wix: "Sites, CMS, lojas e agendamentos.",
@@ -17179,6 +17181,7 @@ export const ptBR = {
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
       read_conversation: "Ler conversa",
+      read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
       set_channel_lead: "Escolher o agente responsável por um canal",
       ask_agent: "Perguntar a outro agente",
@@ -18219,6 +18222,13 @@ export const ptBR = {
       targetHasPlan: "Esse workspace já tem um plano. Recarregue para ver seus workspaces como estão agora.",
       targetDeleting: "Esse workspace está sendo apagado. Restaure antes, ou escolha outro.",
     },
+    call: {
+      ended: "Esta chamada terminou. Comece outra para conversar de novo.",
+      unavailable: "As chamadas não estão ligadas neste workspace agora. Recarregue para ver como ele está agora.",
+      agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
+      agentNotMember:
+        "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
+    },
     surface: {
       off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",
       notAllowed: "Vincular um app de chat ainda não está aberto para sua conta. Continue usando o app aqui até abrir.",
@@ -18407,6 +18417,8 @@ export const ptBR = {
         "Esse login voltou de um servidor diferente daquele onde começou, então foi interrompido. Conecte de novo.",
       missingIssuer:
         "O login voltou sem o nome do servidor, que esse servidor diz sempre mandar, então foi interrompido. Peça a quem cuida do servidor para corrigir o login dele.",
+      oauthOnly:
+        "{{name}} só conecta fazendo login, não com uma chave. Apague a chave e conecte de novo para entrar pela página dele.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {
@@ -20984,6 +20996,7 @@ export const ptBR = {
       summary: "Resumos",
       image: "Imagens",
       video: "Vídeos",
+      voice: "Voz",
     },
     usageCalls_one: "{{count}} chamada",
     usageCalls_other: "{{count}} chamadas",
@@ -22288,6 +22301,9 @@ export const ptBR = {
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. O canal chegou ao limite por hora de respostas que ninguém pediu pelo nome. Mencione {{agent}} para ter uma.",
       no_reply_not_needed:
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. Pareceram não precisar de um agente, então {{agent}} não respondeu. Mencione {{agent}} para ter uma resposta.",
+      call_recap: "Resumo da chamada: {{name}}",
+      call_voice_capped:
+        "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       lodi_slowed:
         "Notei que os resumos diários não estão ajudando, então vou escrever menos. Quando algo precisar de você, aviso no mesmo dia.",
       weekly_check_stopped:

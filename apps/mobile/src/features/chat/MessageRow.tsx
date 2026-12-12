@@ -70,7 +70,7 @@ import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { teamWeekCardOf } from "@agenteschat/client/lib/team-week";
 import { usagePauseCardOf, usageWaitOf } from "@agenteschat/client/lib/usage-pause";
-import { appAuthor, appVia } from "@agenteschat/client/lib/via";
+import { appAuthor, appVia, surfaceVia } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
@@ -89,7 +89,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { serverUrl } from "@/lib/server";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
-import { useOrg } from "@/providers/org";
 import {
   Button,
   CHROME_MAX_SCALE,
@@ -202,6 +201,8 @@ import {
   useRowMeId,
   useRowMyHandle,
   useRowNamesComputers,
+  useRowOrgId,
+  useRowOrgSummary,
   useRowRoles,
 } from "./row-data";
 import { useRowEnv } from "./row-env";
@@ -223,6 +224,8 @@ import { HandedWorkLines, MessageWorkLine, RoutineRunLines } from "./WorkLine";
 
 /** A run's message asks whether a take over still holds its browser only this recently (older: events only). */
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
+/** Only messages containing an `https://` address can produce link preview cards (`previewLinks`). */
+const HTTPS_LINK_RE = /https:\/\//i;
 
 /**
  * One message: the face and name (dropped when grouped), a pin mark when
@@ -358,8 +361,8 @@ function RowBody({
     setReportOpen(!reportOpen);
   };
   const qc = useQueryClient();
-  const orgId = useOrgId();
-  const { org } = useOrg();
+  const orgId = useRowOrgId();
+  const org = useRowOrgSummary();
   const spilled = isAgent ? spilledText(t, meta, org) : null;
   const shows = useShowsWork(org);
   // Found again only when the cached lists it reads change, not on every draw of the row.
@@ -380,9 +383,16 @@ function RowBody({
   const via = m.author.type === "person" ? appVia(meta) : null;
   const viaMark = via?.brand ? APP_BRANDS[via.brand] : undefined;
   // Written on the outside chat surface (ADR 0187): "via <surface>", or that it was forwarded there.
+  // Only query `keys.surfaceLinks` when the message actually carries surface metadata.
   const surfaceTag =
     m.author.type === "person"
-      ? surfaceTagText(t, meta, name, qc.getQueryData<SurfaceLinks>(keys.surfaceLinks), language)
+      ? surfaceTagText(
+          t,
+          meta,
+          name,
+          surfaceVia(meta) ? qc.getQueryData<SurfaceLinks>(keys.surfaceLinks) : undefined,
+          language,
+        )
       : null;
   // The words it shows, in the person's language, worked out once for the message (`rowWordsOf`): where a task ran is
   // said only where the workspace has more than one computer.
@@ -554,11 +564,16 @@ function RowBody({
   // Step summaries, no picture: activity, so the person's setting hides them like the tool block.
   const trails =
     isAgent && m.author.id && !m.local && shows
-      ? {
-          browser: browserTrailOf(meta),
-          desktop: desktopTrailOf(meta),
-          recent: Date.now() - Date.parse(m.createdAt) < TRAIL_RECENT_MS,
-        }
+      ? (() => {
+          const browser = browserTrailOf(meta);
+          const desktop = desktopTrailOf(meta);
+          if (browser.length === 0 && desktop.length === 0) return null;
+          return {
+            browser,
+            desktop,
+            recent: Date.now() - Date.parse(m.createdAt) < TRAIL_RECENT_MS,
+          };
+        })()
       : null;
   // Calls that have their own card under the message (where it browsed, its desktop) stay out of its tools.
   const onCards: ScreenKind[] = [
@@ -796,7 +811,9 @@ function RowBody({
               ) : null}
               {lead}
               {body ? player : null}
-              {body && !m.local ? <LinkPreviews body={body} messageId={m.id} align="end" /> : null}
+              {body && !m.local && HTTPS_LINK_RE.test(body) ? (
+                <LinkPreviews body={body} messageId={m.id} align="end" />
+              ) : null}
               {body && media ? (
                 <View style={styles.meFiles}>
                   <ChatMedia media={media} align="end" liveId={m.id} />
@@ -969,29 +986,26 @@ function RowBody({
   // The same as one color, for a block lying flat on the words (`WordsSurfaceContext`): a tint mixed over the screen.
   const wordsSurface =
     tintsMe && !(bubbled && lifted) ? mixHex(c.bg, c.amber, (bubbled ? 0x21 : 0x17) / 0xff) : (behindWords[0] ?? c.bg);
-  const messageWords = body ? (
-    <MessageText
-      body={body}
-      selectable={false}
-      accent={accent}
-      channelRefs={channelRefsOf(m.meta)}
-      everyone={m.meta?.mentionsEveryone === true}
-    />
-  ) : null;
+  const channelRefs = body ? channelRefsOf(m.meta) : undefined;
+  const everyone = m.meta?.mentionsEveryone === true;
   const saying = (text: string) => (
     <MessageText
       body={text}
       muted={workOver}
       selectable={false}
       accent={accent}
-      channelRefs={channelRefsOf(m.meta)}
-      everyone={m.meta?.mentionsEveryone === true}
+      channelRefs={channelRefs}
+      everyone={everyone}
     />
   );
+  const waitFallback = () =>
+    body ? (
+      <MessageText body={body} selectable={false} accent={accent} channelRefs={channelRefs} everyone={everyone} />
+    ) : null;
   const said = deviceWait ? (
-    <DeviceWait message={m} fallback={messageWords} />
+    <DeviceWait message={m} fallback={waitFallback()} />
   ) : brainWait ? (
-    <BrainWait message={m} fallback={messageWords} />
+    <BrainWait message={m} fallback={waitFallback()} />
   ) : isAgent && meta?.bodyCode === "no_internet" && body ? (
     // No internet: its words, then the way out or the card it ended as (`NoInternetFoot`).
     <View>
@@ -1214,7 +1228,9 @@ function RowBody({
                     </View>
                   ) : null}
                   {media ? <ChatMedia media={media} liveId={m.id} /> : null}
-                  {body && words && !m.local ? <LinkPreviews body={body} messageId={m.id} /> : null}
+                  {body && words && !m.local && HTTPS_LINK_RE.test(body) ? (
+                    <LinkPreviews body={body} messageId={m.id} />
+                  ) : null}
                   {voiceOf(meta) && !voiced ? <VoiceMessage message={m} /> : null}
                   {isAgent && meta?.speedFallback === true ? <SpeedFallbackLine message={m} /> : null}
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
