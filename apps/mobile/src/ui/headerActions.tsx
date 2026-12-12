@@ -405,7 +405,9 @@ export function useHeaderActionOptions({
           : undefined;
       // Native buttons on the left: their words (`text`) or their icons, in the bar's leading place. That is Material 3's
       // navigation icon's, where the system's back stands (its 48 target 4 from the edge, in the ink): the bar holds a
-      // view 16 in, so they are pulled 12 back to it, and a text button's words then start on the title's 16.
+      // view 16 in, so they are pulled 12 back to it, and a text button's words then start on the title's 16. That view
+      // takes touches past its box too (patches/react-native-screens: it no longer clips its children), so the whole 48
+      // answers the finger.
       options.headerLeft = lefts.length
         ? () => (
             <View style={styles.navigation}>
