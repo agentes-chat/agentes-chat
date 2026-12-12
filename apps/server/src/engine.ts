@@ -44,6 +44,7 @@ import {
   createBrowserToolSource,
   createCalendarToolSource,
   createCallVoiceToolSource,
+  createCharmReachToolSource,
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
@@ -553,6 +554,8 @@ export function buildEngine(o: EngineOptions) {
       createAgentStyleToolSource(),
       // Its own voice in calls, changed when someone in the call asks (ADR 0298): only with a voice service.
       ...(adapters.voice ? [createCallVoiceToolSource(adapters.voice)] : []),
+      // "Call me on the Charm": a person away asks an agent to reach them on their Charm (ADR 0295).
+      createCharmReachToolSource({ pubsub: adapters.pubsub }),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
