@@ -680,13 +680,18 @@ def main():
     if IOS:
         start_axe()
         note("ping",str(axe("ping"))[:180])
-    report={}
+    root.mkdir(exist_ok=True); report={}
     for version in (['before','after'] if compare else ['after']):
         OUT=root/version
         OUT.mkdir(exist_ok=True)
         note("starting",version)
         if compare:install(version)
-        if not IOS:adb("logcat","-c")
+        if not IOS:
+            sh("wm size 720x1520")
+            sh("wm density 320")
+            sh("cmd overlay enable --user current com.android.internal.systemui.navbar.threebutton",check=False)
+            time.sleep(5)
+            adb("logcat","-c")
         report[version]={}
         for name,fn in SCENARIOS:
             only=os.getenv('SCENARIOS','')
@@ -705,6 +710,29 @@ def main():
         if not IOS:
             log=adb("logcat","-d","-v","raw","-s","ReactNativeJS:I","AndroidRuntime:E")
             (OUT/'device.log').write_text(log)
+    if not IOS:
+        for i in range(14):
+            sh("am force-stop",PKG)
+            sh("am start -W -a android.intent.action.VIEW -d 'agenteschat:///chat/00000000-0000-4000-8000-0000000000c2?pictures=team/phone-chat-conversation--channel-with-messages'",PKG)
+            key="cold"+str(i)
+            report['after'][key]=[]
+            try:
+                screen(key,"^Message #eng")
+                items=tree(key)
+                controls=[find(items,'^'+t+'$','Button') for t in ['Approve','Decline','More options']]
+                composer=find(items,'^Message #eng','EditText')
+                find(items,'^Navigate up','ImageButton')
+                note(key,'approval bottom',max(n.y+n.h for n in controls),'composer',composer.y)
+                assert max(n.y+n.h for n in controls)<composer.y
+            except Exception as e:report['after'][key].append('cold geometry '+str(e)[:175])
+            if report["after"][key]:
+                time.sleep(3)
+                snap(key+"-late")
+                items=tree(key+"-late")
+                note(key,"late",[(n.name,n.y+n.h) for n in items if n.name in ["Approve","More options"]])
+            (OUT/(key+".log")).write_text("\n".join(x for x in adb('logcat','-d','-v','raw','-s','ReactNativeJS:I').splitlines() if 'trace-layout' in x))
+            adb("logcat","-c")
+            (root/'report.json').write_text(json.dumps(report,indent=2))
     if IOS:broker.stdin.close()
     if any(report['after'].values()):sys.exit(1)
 

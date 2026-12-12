@@ -254,16 +254,26 @@ export function useListPlacement({
     const state = listRef.current?.getState();
     if (state) far.set(screenAboveEnd(state.distanceFromEnd, state.scrollLength));
   }, [far, listRef]);
+  function markPlacement(label,evt) {
+    let st=listRef.current?.getState()
+    console.log("trace-layout "+JSON.stringify([Math.round(performance.now()),label,st?.scroll,st?.distanceFromEnd,st?.isFollowingEnd,st?.contentLength,st?.scrollLength,dock.get(),aimed.current,dragging.current,readHold,openFrom,evt?.contentSize?.height,evt?.contentOffset?.y,evt?.layoutMeasurement?.height]))
+  }
+  useEffect(()=>{
+    [80,150,240,400,550,800,1250,1800,3100,5000,9000].forEach(t=>setTimeout(()=>markPlacement("time"+t),t));
+  },[]);
   const restoreOpeningEnd = useLatest(() => {
+    markPlacement("restore")
     if (dragging.current || readHold || focusId || openFrom !== null) return;
     const list = listRef.current;
-    if (list && clampedOpeningEnd(list.getState(), dock.get(), aimed.current))
-      void list.scrollToEnd({ animated: false });
+    if (list && clampedOpeningEnd(list.getState(), dock.get(), aimed.current)) {
+      markPlacement("correcting"); void list.scrollToEnd({ animated: false });
+    }
   });
   // How far up the person reads, at most every `FAR_CHECK_MS` while the list moves, and where it stops (the last
   // event's look waits for its turn).
   const onListScroll = useCallback(
     ({ nativeEvent }: ScrollEvent) => {
+      markPlacement("event",nativeEvent)
       // The native content size excludes the composer's inset. Check the list's own end after
       // it has consumed this scroll event. A drag or a new destination cancels the correction.
       if (
@@ -317,6 +327,7 @@ export function useListPlacement({
     const show = () => {
       const duration = revealDuration();
       listShown.value = duration ? withTiming(1, { duration }) : 1;
+      markPlacement("placing")
       listPlaced.set(true);
       watchList();
       // Measuring builds only: how long it took to show, and a scripted scroll when a bench link asked (`perf-bench`).
@@ -396,6 +407,7 @@ export function useListPlacement({
       revealList();
   }, [revealList, rowsCompleteRef]);
   const onListReady = useCallback(() => {
+    markPlacement("ready")
     listReady.current = true;
     if (PERF_BENCH) markChatOpening("ready");
     checkInitialLine.current?.();

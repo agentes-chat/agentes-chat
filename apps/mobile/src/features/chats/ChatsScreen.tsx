@@ -203,7 +203,7 @@ function HomeFocus({ onFresh, recent }: { onFresh: (keys: ReadonlySet<string>) =
   const navigation = useNavigation();
   const opener = useChatOpener();
   useEffect(() => {
-    if (focused && !opener) return holdChatsHome(navigation);
+    if (Platform.OS === "ios" && focused && !opener) return holdChatsHome(navigation);
   }, [focused, opener, navigation]);
   const { t, language } = useRowEnv();
   const myHandle = useRowMyHandle();
