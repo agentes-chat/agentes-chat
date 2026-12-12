@@ -2155,6 +2155,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Sistema",
     "markRead": "Segna come letto",
+    "markUnread": "Segna come non letto",
     "muteChannel": "Silenzia canale",
     "unmuteChannel": "Riattiva canale",
     "mention": "Menziona",
@@ -2507,7 +2508,6 @@
       "moveSection": "Trascina per spostare la sezione {{name}} o fai clic per le opzioni",
       "moveTool": "Trascina per spostare {{name}}"
     },
-    "inviteHint": "Per email o link",
     "profileHint": "Nome, foto e @",
     "email": {
       "label": "Email",
@@ -2541,9 +2541,7 @@
     "createdOn": "Creato il {{date}}",
     "newWorkspace": "Nuovo spazio di lavoro",
     "addWorkspace": "Aggiungi spazio di lavoro",
-    "addWorkspaceHint": "Unisciti a un altro spazio di lavoro, creane uno o accedi a un server dal suo indirizzo",
     "addAccount": "Aggiungi un altro account",
-    "addAccountHint": "L'accesso di un'altra persona su {{host}}, accanto al tuo",
     "yourServer": "Il tuo server",
     "serverHere": "L’agentes.chat di questo {{device}}",
     "serverStopped": "fermo",
@@ -2711,9 +2709,7 @@
     },
     "invite": "Invita persone",
     "invited": "Invito inviato",
-    "invitedTip": "{{email}} non ha ancora accettato l'invito",
     "agentTag": "IA",
-    "agentTip": "Agente IA",
     "noMessages": "Ancora nessun messaggio"
   },
   "sidebarColumn": {

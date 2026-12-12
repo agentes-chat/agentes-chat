@@ -2003,6 +2003,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Sistem",
     "markRead": "Tandai sudah dibaca",
+    "markUnread": "Tandai belum dibaca",
     "muteChannel": "Bisukan saluran",
     "unmuteChannel": "Bunyikan saluran",
     "mention": "Sebut",
@@ -2355,7 +2356,6 @@
       "moveSection": "Seret untuk memindahkan bagian {{name}}, atau klik untuk melihat opsi",
       "moveTool": "Seret untuk memindahkan {{name}}"
     },
-    "inviteHint": "Lewat email atau tautan",
     "profileHint": "Nama, foto, dan @",
     "email": {
       "label": "Email",
@@ -2389,9 +2389,7 @@
     "createdOn": "Dibuat pada {{date}}",
     "newWorkspace": "Ruang kerja baru",
     "addWorkspace": "Tambah ruang kerja",
-    "addWorkspaceHint": "Gabung ke ruang kerja lain, buat baru, atau masuk ke server lewat alamatnya",
     "addAccount": "Tambah akun lain",
-    "addAccountHint": "Login orang lain di {{host}}, di samping punyamu",
     "yourServer": "Servermu",
     "serverHere": "agentes.chat di {{device}} ini",
     "serverStopped": "berhenti",
@@ -2537,9 +2535,7 @@
     },
     "invite": "Undang orang",
     "invited": "Undangan terkirim",
-    "invitedTip": "{{email}} belum menerima undangan",
     "agentTag": "AI",
-    "agentTip": "Agen AI",
     "noMessages": "Belum ada pesan"
   },
   "sidebarColumn": {

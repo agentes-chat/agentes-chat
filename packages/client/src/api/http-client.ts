@@ -438,6 +438,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           `${org(orgId)}/channels/${enc(channelId)}/mute`,
           muted ? { method: "PUT", json: {} } : { method: "DELETE" },
         ),
+      markUnread: (orgId, channelId) =>
+        request<void>(`${org(orgId)}/channels/${enc(channelId)}/read`, { method: "DELETE" }),
       markThreadRead: (orgId, threadId) => request<void>(`${org(orgId)}/threads/${enc(threadId)}/read`, { json: {} }),
       unreadThreads: async (orgId) => unreadThreadsOf(await request<UnreadThreads>(`${org(orgId)}/unread-threads`)),
       markAllThreadsRead: async (orgId) =>

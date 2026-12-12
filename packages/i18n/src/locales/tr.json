@@ -2078,6 +2078,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Sistem",
     "markRead": "Okundu olarak işaretle",
+    "markUnread": "Okunmadı olarak işaretle",
     "muteChannel": "Kanalı sessize al",
     "unmuteChannel": "Kanalın sesini aç",
     "mention": "Bahset",
@@ -2430,7 +2431,6 @@
       "moveSection": "{{name}} bölümünü taşımak için sürükleyin veya seçenekler için tıklayın",
       "moveTool": "{{name}} öğesini taşımak için sürükleyin"
     },
-    "inviteHint": "E-posta veya bağlantıyla",
     "profileHint": "Ad, fotoğraf ve @",
     "email": {
       "label": "E-posta",
@@ -2464,9 +2464,7 @@
     "createdOn": "{{date}} tarihinde oluşturuldu",
     "newWorkspace": "Yeni çalışma alanı",
     "addWorkspace": "Çalışma alanı ekle",
-    "addWorkspaceHint": "Başka bir çalışma alanına katılın, yeni bir tane oluşturun veya adresiyle bir sunucuya giriş yapın",
     "addAccount": "Başka bir hesap ekle",
-    "addAccountHint": "Başka birinin {{host}} üzerindeki girişi, sizinkinin yanında",
     "yourServer": "Sunucunuz",
     "serverHere": "Bu {{device}} üzerindeki agentes.chat",
     "serverStopped": "durduruldu",
@@ -2623,9 +2621,7 @@
     },
     "invite": "Kişi davet et",
     "invited": "Davet gönderildi",
-    "invitedTip": "{{email}} daveti henüz kabul etmedi",
     "agentTag": "YZ",
-    "agentTip": "YZ ajanı",
     "noMessages": "Henüz mesaj yok"
   },
   "sidebarColumn": {

@@ -210,6 +210,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /channels/:channelId/wallpaper": SCREEN_STATE,
   "PATCH /onboarding": SCREEN_STATE,
   "POST /channels/:channelId/read": SCREEN_STATE,
+  "DELETE /channels/:channelId/read": SCREEN_STATE,
   "POST /threads/:threadId/read": SCREEN_STATE,
   "POST /unread-threads/read": SCREEN_STATE,
   "POST /notifications/:notificationId/done": SCREEN_STATE,

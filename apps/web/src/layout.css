@@ -3830,11 +3830,6 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 .profile-menu__line {
   margin: 0 4px 6px;
 }
-/* A plan near its limit: a long name gives way to its state. */
-.profile-menu__plan {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* #channel links in messages: the mention's chip, as a link; archived ones muted and struck through */
 .channel-ref {
@@ -12717,6 +12712,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__row-acts {
   position: absolute;
   top: 50%;
+  /* Their icons (16 in a plate-less 24) on the row's own padding line, 8 in, as its face on the other side. */
   right: 4px;
   translate: 0 -50%;
   display: flex;
@@ -12744,8 +12740,9 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
   > .sidebar__item {
   padding-right: var(--acts-room, 32px);
 }
+/* The words 8 from the first icon, each icon 16 from the next (the 8 between their boxes and their 4 of air). */
 .sidebar__row[data-acts="2"] {
-  --acts-room: 56px;
+  --acts-room: 64px;
 }
 /*
  * Over one of those buttons the row keeps its hover plate (the pointer is still on the row), and the button shows

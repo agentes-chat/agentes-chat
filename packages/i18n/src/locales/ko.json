@@ -2003,6 +2003,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "시스템",
     "markRead": "읽음으로 표시",
+    "markUnread": "안 읽음으로 표시",
     "muteChannel": "채널 알림 끄기",
     "unmuteChannel": "채널 알림 켜기",
     "mention": "멘션",
@@ -2355,7 +2356,6 @@
       "moveSection": "드래그하여 {{name}} 섹션을 옮기거나 클릭하여 옵션 보기",
       "moveTool": "드래그하여 {{name}} 옮기기"
     },
-    "inviteHint": "이메일 또는 링크로",
     "profileHint": "이름, 사진, @",
     "email": {
       "label": "이메일",
@@ -2389,9 +2389,7 @@
     "createdOn": "{{date}}에 만듦",
     "newWorkspace": "새 워크스페이스",
     "addWorkspace": "워크스페이스 추가",
-    "addWorkspaceHint": "다른 워크스페이스에 참여하거나, 새로 만들거나, 주소로 서버에 로그인",
     "addAccount": "다른 계정 추가",
-    "addAccountHint": "{{host}}에서 다른 사람의 로그인, 내 로그인과 함께",
     "yourServer": "내 서버",
     "serverHere": "이 {{device}}의 agentes.chat",
     "serverStopped": "중지됨",
@@ -2537,9 +2535,7 @@
     },
     "invite": "사람 초대",
     "invited": "초대 보냄",
-    "invitedTip": "{{email}} 님이 아직 초대를 수락하지 않았습니다",
     "agentTag": "AI",
-    "agentTip": "AI 에이전트",
     "noMessages": "아직 메시지가 없어요"
   },
   "sidebarColumn": {

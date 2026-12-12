@@ -586,9 +586,11 @@ html:not([data-pointer]) .routine-row__title:focus-visible {
   flex-direction: column;
   gap: 8px;
 }
-/* The icon's top on the title's capitals (`.ac-captop`), Cancel centred on the title's first line. */
+/* The icon's top on the title's capitals (`.ac-captop`), Cancel centred on the title's first line. The kit's 16 at its
+   sides: Cancel, a ghost at the row's end, reaches out by its plate and keeps `--action-clear` from the box's edge. */
 .routine-ahead__item {
   align-items: flex-start;
+  padding-inline: var(--space-4);
 }
 .routine-ahead__item > .ac-acts {
   flex: none;

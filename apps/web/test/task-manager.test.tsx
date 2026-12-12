@@ -1110,6 +1110,11 @@ describe("an agent's tasks beside its DM", () => {
     expect(metaParts(panel)).toEqual(["3 agora", "1 espera você"]);
     const wells = [...panel.querySelectorAll(".tm-agentpanel__wells > div")].map((w) => w.textContent);
     expect(wells).toEqual(["Agora3", "Esperam você1", "Feitas hoje1"]);
+    // A label that wraps on a narrow phone keeps its number on the others' line: each at its well's foot.
+    const css = readFileSync(join(import.meta.dir, "../src/components/tasks/tasks.css"), "utf8");
+    expect(css).toMatch(
+      /\.tm-agentpanel__wells > div \{[^}]*flex-direction: column;[^}]*justify-content: space-between;/,
+    );
     // People's tasks first, oldest first, then her routine's; this conversation's is marked.
     const cards = [...panel.querySelectorAll(".tm-taskcard")];
     expect(cards.map((c) => c.querySelector(".tm-taskcard__title b")?.textContent)).toEqual([
@@ -1125,6 +1130,8 @@ describe("an agent's tasks beside its DM", () => {
     // This conversation's says so on its line, with no chip beside the title.
     expect(cards[1]?.querySelector(".tm-here")).toBeNull();
     expect(sub(1)).toMatch(/^Nesta conversa · Claude Code · /);
+    // How long, kept whole: a narrow line breaks between its facts, never between a number and its unit.
+    expect(sub(1)).toMatch(/ · \d+ \S+$/);
     expect(sub(2)).toMatch(/^Rotina «Backups» · /);
     // Parar is the square alone, named for screen readers.
     expect(within(cards[0] as HTMLElement).getByRole("button", { name: "Parar: Revisar o PR #231" }).textContent).toBe(

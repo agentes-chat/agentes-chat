@@ -88,6 +88,7 @@ const COVERED: Record<string, string> = {
   "POST /artifacts/:artifactId/keep": "chat_actions.keep_block",
   "POST /channels/:channelId/leave": "chat_actions.leave",
   "POST /channels/:channelId/read": "chat_actions.mark_read",
+  "DELETE /channels/:channelId/read": "chat_actions.mark_unread",
   "PUT /channels/:channelId/mute": "chat_actions.mute",
   "POST /channels/:channelId/pins/:messageId": "chat_actions.pin",
   "POST /messages/:messageId/reactions": "chat_actions.react",
