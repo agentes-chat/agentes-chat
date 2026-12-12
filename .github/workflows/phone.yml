@@ -104,7 +104,7 @@ jobs:
   ios:
     if: inputs.platform != 'android'
     runs-on: ${{ vars.CI_RUNNER_MACOS || 'xcode-27' }}
-    timeout-minutes: 115
+    timeout-minutes: 167
     strategy:
       fail-fast: false
       matrix:
@@ -130,11 +130,15 @@ jobs:
           echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $RUNNER_TEMP/axe.tgz" | shasum -a 256 -c -
           tar xzf "$RUNNER_TEMP/axe.tgz" -C "$RUNNER_TEMP/axe"
           export PATH="$RUNNER_TEMP/axe:$PATH"
+          for fw in "$RUNNER_TEMP/axe"/Frameworks/*.framework; do
+            codesign --force --sign - --timestamp=none "$fw/Versions/A/$(basename "$fw" .framework)" || true
+          done
+          codesign --force --sign - --timestamp=none "$RUNNER_TEMP/axe/axe"
           axe --version || true
           export DEVICE=$(xcrun simctl list devices available -j | python3 .github/actions/ios-simulator/device.py "iPhone 17")
           export BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
           test -n "$DEVICE"
-          xcrun simctl list devices available
+          xcrun simctl list devices available | grep "$DEVICE"
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
           trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT

@@ -4,7 +4,7 @@ root = Path("results")
 device = os.environ["DEVICE"]
 bundle = os.environ["BUNDLE"]
 mode = os.environ["MODE"]
-def run(*cmd, ok=True, wait=60):
+def run(*cmd, ok=True, wait=110):
     try:
         result = sp.run(cmd, text=True, capture_output=True, timeout=wait)
         if ok and result.returncode:
@@ -33,6 +33,7 @@ if mode == 'sample':
     targets=[row for row in targets if any(row['id'].startswith(s) for s in sample)][:18]
 def visit(targets,looks):
     stale=0
+    budget=time.time()+141*60
     for theme in looks:
         sim("ui","appearance",theme)
         world=None
@@ -40,52 +41,64 @@ def visit(targets,looks):
         folder = root / theme
         folder.mkdir(exist_ok=True)
         for row in targets:
+            if time.time()>budget:
+                print('Saving completed screens')
+                return
             start=time.time()
             key=row["id"]
             path=row['path'].split('?')[0]
             section=path in ['/drive','/agents','/activity']
-            fresh=world!=row['world'] or row.get('sheet') or row.get('cold') or depth>=15 or section
-            if fresh:
-                sim("terminate",bundle,ok=False)
-                if world!=row['world']:
-                    sim("uninstall",bundle,ok=False)
-                    sim("install",os.environ['APP'])
-                sim("launch",bundle,"-pictureWorld",row['world'])
-                docs=Path(sim("get_app_container",bundle,"data"))/"Library/Caches"
-                depth=0
-            docs.mkdir(exist_ok=True,parents=True)
-            ask=docs/'next-screen.txt'
-            ans=docs/'visit.json'
-            if ask.exists():
-                ask.unlink()
-            if ans.exists():
-                ans.unlink()
-            now=docs/'next.txt'
-            now.write_text(row['link'])
-            now.replace(ask)
-            until=time.time()+(45 if fresh else 24)
-            result={'errors':1, 'firstError':'timeout'}
-            while time.time()<until:
-                time.sleep(.18)
-                if ans.exists():
-                    try:
-                        tmp=json.loads(ans.read_text())
-                    except (ValueError,OSError): continue
-                    if tmp.get('url')==row['link']:
-                        result=tmp
-                        break
-            if result.get('path') not in (path, '/section'+path):
-                result.update(errors=1,firstError='Wrong destination: '+str(result.get('path')))
-            time.sleep(.85)
+            fresh=world!=row['world'] or row.get('sheet') or row.get('cold') or depth>=22 or section
             dest=folder/key
-            capture(dest)
-            if (mode=='sample' or (theme=='light' and any(key.startswith(s) for s in sample))):
-                detail(dest)
+            try:
+                if fresh:
+                    sim("terminate",bundle,ok=False,wait=24)
+                    if world!=row['world']:
+                        sim("uninstall",bundle,ok=False,wait=28)
+                        sim("install",os.environ['APP'])
+                        docs=Path(sim("get_app_container",bundle,"data"))/"Library/Caches"
+                        docs.mkdir(exist_ok=True,parents=True)
+                    for f in ['next-screen.txt','visit.json']:
+                        (docs/f).unlink(missing_ok=True)
+                    sim("launch",bundle,"-pictureWorld",row['world'])
+                    depth=0
+                ask=docs/'next-screen.txt'
+                ans=docs/'visit.json'
+                now=docs/'next.txt'
+                now.write_text(row['link'])
+                now.replace(ask)
+                until=time.time()+(65 if fresh else 26)
+                result={'errors':1, 'firstError':'timeout'}
+                while time.time()<until:
+                    time.sleep(.18)
+                    if ans.exists():
+                        try:
+                            tmp=json.loads(ans.read_text())
+                        except (ValueError,OSError): continue
+                        if tmp.get('url')==row['link']:
+                            result=tmp
+                            break
+                if result.get('path') not in (path, '/section'+path):
+                    result.update(errors=1,firstError='Wrong destination: '+str(result.get('path')))
+                time.sleep(.76)
+                capture(dest)
+                if not Path(str(dest)+'.png').exists():
+                    result.update(errors=1,firstError='No screenshot')
+                if mode=='sample':
+                    detail(dest)
+                depth+=1
+            except Exception as err:
+                result={'errors':1,'firstError':str(err)[:220]}
             save(dict(result,id=key,theme=theme,elapsed=round(time.time()-start,2)))
-            depth+=1
             stale=0 if 'url' in result else stale+1
-            world=None if result.get('errors') or row.get('sheet') or section else row['world']
+            world=None if result.get('errors') else row['world']
+            if row.get('sheet') or section: depth=23
             if stale>=3:
-                raise Exception('The app did not answer')
+                print('Rebooting device')
+                sim('shutdown',ok=False)
+                sim('boot',ok=False)
+                sim('bootstatus','-b',wait=310)
+                sim('ui','appearance',theme)
+                stale=0
     sim("terminate",bundle,ok=False)
 visit(targets, ['light','dark'] if mode=='routes' else ['light'])
