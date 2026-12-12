@@ -40,10 +40,9 @@ test("the cards in a message share one width: the tools, a lone call's line, the
     ".ag-rc",
     ".ag-rcg",
     ".ag-chg",
-    // A request, a memory change, a question to another agent, the older work line.
+    // A request, a memory change, a question to another agent.
     ".ac-approval",
     ".consult-pair__detail",
-    ".ac-work",
     // Files, a chart, the redo-or-explain ask, an issue's work card.
     ".artifact-cards",
     ".chart-card",
