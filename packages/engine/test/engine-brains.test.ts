@@ -4789,8 +4789,10 @@ test("the line is told only when it changes: admitted once its ask is saved, a r
     ],
   );
 
-  // The head asks again and is refused again: nothing changed, nothing is sent.
-  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000) });
+  // The head asks again and is refused again: nothing changed, nothing is sent. One batch: each refusal queues the
+  // next ask `COMPUTER_BUSY_RETRY_MS` from the real clock, inside this drain's `now` for its first second, so a drain
+  // to empty would ask on until a second of wall time passed, and a slow host runs past the test's timeout.
+  await drainOutbox(f.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000), maxBatches: 1 });
   expect(reads).toHaveLength(2);
 
   // Room at last: told when its turn is taken, and again when the run is done.
