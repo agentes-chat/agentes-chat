@@ -23697,7 +23697,7 @@
   },
   "share": {
     "button": "Teilen",
-    "title": "{{name}} teilen",
+    "title": "„{{name}}“ teilen",
     "everyone": "Der ganze Workspace",
     "everyonePersonal": "Alle hier",
     "whereDm": "Die Direktnachricht mit {{name}}",

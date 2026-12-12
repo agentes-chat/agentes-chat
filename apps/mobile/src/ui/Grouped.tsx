@@ -1,4 +1,4 @@
-import { upperFirst } from "@agenteschat/client/lib/format";
+import { headerCase } from "@agenteschat/client/lib/format";
 import {
   Children,
   type ComponentRef,
@@ -357,15 +357,6 @@ interface GroupedHeaderProps {
   hint?: { name: string; text: string };
 }
 
-/** Whether a word has a capital after its first letter, as a name like "iPhone" or "macOS" does. */
-const mixedCase = (word: string) => [...word.slice(1)].some((ch) => ch !== ch.toLocaleLowerCase());
-
-/**
- * A header's words as a title: a first letter in lower case becomes a capital (a long date over its day's rows, which
- * some languages write in lower case), unless the first word already mixes cases.
- */
-const headerWords = (words: string) => (mixedCase(words.split(/\s/, 1)[0] ?? "") ? words : upperFirst(words));
-
 /**
  * The small header of a group, semibold in its own case, with `aside` at the end of its line: a small text action. On
  * Android Material's title small (14/20 medium) in the secondary ink, 24 over the group.
@@ -388,7 +379,7 @@ export function GroupedHeader({ children, aside, hint }: GroupedHeaderProps) {
         accessibilityRole="header"
         style={[styles.header, ANDROID ? m3.header : null, plain ? styles.plainHeader : null, styles.shrink]}
       >
-        {headerWords(children)}
+        {headerCase(children)}
       </Text>
       {aside ? <View style={styles.headerAside}>{aside}</View> : null}
     </View>
@@ -409,7 +400,7 @@ function HintedHeader({ children, aside, hint }: GroupedHeaderProps & { hint: { 
             accessibilityRole="header"
             style={[styles.headerText, ANDROID ? m3.headerText : null, styles.shrink]}
           >
-            {headerWords(children)}
+            {headerCase(children)}
           </Text>
           {info.button}
         </View>
@@ -825,7 +816,8 @@ function Row({
   const lead = (
     <>
       {radio ? (
-        <View style={[m3.icon, dim]}>
+        // At the top of a three-line row, on its tile's middle: on the label's line it stood over the tile's.
+        <View style={[m3.icon, tall && icon && !centered && !plainIcon ? m3.onTile : null, dim]}>
           {many ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
         </View>
       ) : null}
@@ -1468,6 +1460,7 @@ const m3 = StyleSheet.create({
   icon: { width: M3_ROW.icon, alignItems: "center", justifyContent: "center" },
   // A media row's lines under its head start past the radio or checkbox, where its face does.
   underMark: { paddingLeft: M3_ROW.icon + M3_ROW.gap },
+  onTile: { height: M3_ROW.lead },
   selected: { borderRadius: SELECTED_CORNER },
   // A row's icon buttons side by side, each a finger's target, pulled in by as much as each overhangs its 24 glyph: the
   // glyphs sit where a list's trailing icons do (the row's 12 after the words, 16 from the row's end) and the row keeps

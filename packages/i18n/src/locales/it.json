@@ -24531,7 +24531,7 @@
   },
   "share": {
     "button": "Condividi",
-    "title": "Condividi {{name}}",
+    "title": "Condividi “{{name}}”",
     "everyone": "Tutto lo spazio di lavoro",
     "everyonePersonal": "Tutti qui",
     "whereDm": "Il messaggio diretto con {{name}}",

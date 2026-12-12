@@ -1493,7 +1493,7 @@
     "timeRange": "{{from}} 至 {{to}}",
     "dayRange": "{{from}} 至 {{to}}",
     "noAnswer": "尚未回复",
-    "agentPrepares": "会提前准备摘要",
+    "agentPrepares": "会在开始前准备摘要",
     "task": "任务",
     "conversation": "对话",
     "deleteEvent": "删除活动",
@@ -1504,6 +1504,8 @@
     "addPeople": "添加人员或智能体"
   },
   "coding": {
+    "noAgentTitle": "还没有会编程的智能体",
+    "noAgentText": "在智能体的设置里给它一台电脑和一个编程应用，或者允许它在那里运行代码。",
     "removeTitle": "将 {{name}} 移出会话？",
     "removeText": "对方将不再看到该会话及其对话。要再次邀请，请在对话中输入 @ 和其名字。",
     "removeConfirm": "移出会话",
@@ -2807,7 +2809,7 @@
       "which": "哪个图表"
     },
     "organize": {
-      "hint": "按住小组件拖到新位置，或使用箭头，并为每个选择大小。点“完成”保存顺序。",
+      "hint": "按住小组件即可拖动，或使用箭头。点“完成”保存顺序。",
       "holdHint": "按住并拖动即可移动。",
       "up": "上移",
       "down": "下移",
@@ -3067,8 +3069,7 @@
       "editingShapes_other": "正在编辑 {{count}} 个元素",
       "followingName": "正在跟随 {{name}}",
       "stop": "停止",
-      "alone": "现在只有你在这里",
-      "aloneHint": "打开这个文件的人都会显示在这里，还能看到他们正在做什么。"
+      "aloneHint": "打开这个文件的人都会显示在这里。"
     },
     "card": {
       "sheets_other": "{{count}} 个工作表",

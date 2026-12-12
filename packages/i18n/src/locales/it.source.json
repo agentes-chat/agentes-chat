@@ -57949,7 +57949,7 @@
     "value": "Share"
   },
   "share.title": {
-    "value": "Share {{name}}"
+    "value": "Share “{{name}}”"
   },
   "share.everyone": {
     "value": "Everyone in the workspace"

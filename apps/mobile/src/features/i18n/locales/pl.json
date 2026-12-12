@@ -1765,8 +1765,8 @@
     "participantsCount": "Uczestnicy · {{count}}",
     "timeRange": "Od {{from}} do {{to}}",
     "dayRange": "Od {{from}} do {{to}}",
-    "noAnswer": "jeszcze nie odpowiedział(a)",
-    "agentPrepares": "Przygotowuje wcześniej podsumowanie",
+    "noAnswer": "Brak odpowiedzi",
+    "agentPrepares": "Przygotowuje podsumowanie przed rozpoczęciem",
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteEvent": "Usuń wydarzenie",
@@ -1777,6 +1777,8 @@
     "addPeople": "Dodaj osobę lub agenta"
   },
   "coding": {
+    "noAgentTitle": "Żaden agent jeszcze nie programuje",
+    "noAgentText": "W ustawieniach agenta daj mu komputer i aplikację do programowania albo pozwól mu tam uruchamiać kod.",
     "removeTitle": "Usunąć {{name}} z sesji?",
     "removeText": "Ta osoba przestanie widzieć sesję i jej rozmowę. Aby ją przywołać, wpisz w rozmowie @ i jej imię.",
     "removeConfirm": "Usuń z sesji",
@@ -3182,7 +3184,7 @@
       "which": "Który wykres"
     },
     "organize": {
-      "hint": "Przytrzymaj widżet i przeciągnij go na nowe miejsce albo użyj strzałek, i wybierz rozmiar każdego z nich. Gotowe zapisuje kolejność.",
+      "hint": "Przytrzymaj widżet, by go przeciągnąć, albo użyj strzałek. Gotowe zapisuje kolejność.",
       "holdHint": "Przytrzymaj i przeciągnij, żeby go przenieść.",
       "up": "Przenieś wyżej",
       "down": "Przenieś niżej",
@@ -3457,8 +3459,7 @@
       "editingShapes_other": "edytuje {{count}} elementu",
       "followingName": "Śledzisz: {{name}}",
       "stop": "Zatrzymaj",
-      "alone": "Teraz jesteś tu tylko ty",
-      "aloneHint": "Każdy, kto otworzy ten plik, pojawi się tutaj razem z tym, co robi."
+      "aloneHint": "Każdy, kto otworzy ten plik, pojawi się tutaj."
     },
     "card": {
       "sheets_one": "{{count}} karta",

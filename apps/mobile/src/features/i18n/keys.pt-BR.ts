@@ -1658,8 +1658,8 @@ export const featureKeysPtBR = {
     participantsCount: "Participantes · {{count}}",
     timeRange: "{{from}} às {{to}}",
     dayRange: "{{from}} a {{to}}",
-    noAnswer: "não respondeu",
-    agentPrepares: "Prepara um resumo antes",
+    noAnswer: "Não respondeu",
+    agentPrepares: "Prepara um resumo antes de começar",
     task: "Tarefa",
     conversation: "Conversa",
     deleteEvent: "Apagar evento",
@@ -1672,6 +1672,10 @@ export const featureKeysPtBR = {
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
   coding: {
+    /** A new session when no agent can code yet: what to do, over the way to the agents. */
+    noAgentTitle: "Nenhum agente programa ainda",
+    noAgentText:
+      "Nas configurações de um agente, dê a ele um computador e um app de programação, ou deixe ele rodar código lá.",
     /** The system alerts before taking someone out of a code session, or leaving it. */
     removeTitle: "Tirar {{name}} da sessão?",
     removeText: "Deixa de ver a sessão e a conversa dela. Para chamar de novo, escreva @ e o nome na conversa.",
@@ -3062,7 +3066,7 @@ export const featureKeysPtBR = {
       which: "Qual gráfico",
     },
     organize: {
-      hint: "Segure um widget e arraste para o novo lugar, ou use as setas, e escolha o tamanho de cada um. Pronto salva a ordem.",
+      hint: "Segure um widget para arrastar, ou use as setas. Pronto salva a ordem.",
       holdHint: "Segure e arraste para mudar de lugar.",
       up: "Subir",
       down: "Descer",
@@ -3324,8 +3328,7 @@ export const featureKeysPtBR = {
       editingShapes_other: "mexendo em {{count}} itens",
       followingName: "Seguindo {{name}}",
       stop: "Parar",
-      alone: "Só você está aqui agora",
-      aloneHint: "Quem abrir este arquivo aparece aqui, com o que está fazendo.",
+      aloneHint: "Quem abrir este arquivo aparece aqui.",
     },
     card: {
       sheets_one: "{{count}} aba",

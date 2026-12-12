@@ -1583,8 +1583,8 @@
     "participantsCount": "Katılımcılar · {{count}}",
     "timeRange": "{{from}} - {{to}}",
     "dayRange": "{{from}} - {{to}}",
-    "noAnswer": "henüz yanıt yok",
-    "agentPrepares": "Öncesinde bir özet hazırlar",
+    "noAnswer": "Henüz yanıt yok",
+    "agentPrepares": "Başlamadan önce bir özet hazırlar",
     "task": "Görev",
     "conversation": "Sohbet",
     "deleteEvent": "Etkinliği sil",
@@ -1595,6 +1595,8 @@
     "addPeople": "Kişi veya ajan ekle"
   },
   "coding": {
+    "noAgentTitle": "Henüz kod yazan bir ajan yok",
+    "noAgentText": "Bir ajanın ayarlarından ona bir bilgisayar ve bir kodlama uygulaması verin ya da orada kod çalıştırmasına izin verin.",
     "removeTitle": "{{name}} oturumdan çıkarılsın mı?",
     "removeText": "Oturumu ve sohbetini artık görmez. Tekrar çağırmak için sohbete @ ve adını yaz.",
     "removeConfirm": "Oturumdan çıkar",
@@ -2932,7 +2934,7 @@
       "which": "Hangi grafik"
     },
     "organize": {
-      "hint": "Bir widget'a basılı tutup yeni yerine sürükleyin ya da okları kullanın ve her birinin boyutunu seçin. Bitti sırayı kaydeder.",
+      "hint": "Sürüklemek için bir widget'a basılı tutun ya da okları kullanın. Bitti sırayı kaydeder.",
       "holdHint": "Taşımak için basılı tutup sürükleyin.",
       "up": "Yukarı taşı",
       "down": "Aşağı taşı",
@@ -3197,8 +3199,7 @@
       "editingShapes_other": "{{count}} öğeyi düzenliyor",
       "followingName": "Takip ediliyor: {{name}}",
       "stop": "Durdur",
-      "alone": "Şu anda burada yalnızca siz varsınız",
-      "aloneHint": "Bu dosyayı açan herkes, ne yaptığıyla birlikte burada görünür."
+      "aloneHint": "Bu dosyayı açan herkes burada görünür."
     },
     "card": {
       "sheets_one": "{{count}} sayfa",

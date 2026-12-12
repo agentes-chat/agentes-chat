@@ -1670,8 +1670,8 @@
     "participantsCount": "Participantes · {{count}}",
     "timeRange": "De {{from}} a {{to}}",
     "dayRange": "Del {{from}} al {{to}}",
-    "noAnswer": "aún no respondió",
-    "agentPrepares": "Prepara un resumen antes",
+    "noAnswer": "Aún no respondió",
+    "agentPrepares": "Prepara un resumen antes de empezar",
     "task": "Tarea",
     "conversation": "Conversación",
     "deleteEvent": "Eliminar evento",
@@ -1682,6 +1682,8 @@
     "addPeople": "Añadir persona o agente"
   },
   "coding": {
+    "noAgentTitle": "Ningún agente programa todavía",
+    "noAgentText": "En la configuración de un agente, dale una computadora y una app de programación, o déjalo ejecutar código ahí.",
     "removeTitle": "¿Sacar a {{name}} de la sesión?",
     "removeText": "Deja de ver la sesión y su conversación. Para llamarlo de nuevo, escribe @ y su nombre en ella.",
     "removeConfirm": "Sacar de la sesión",
@@ -3047,7 +3049,7 @@
       "which": "Qué gráfico"
     },
     "organize": {
-      "hint": "Mantén presionado un widget y arrástralo a su nuevo lugar, o usa las flechas, y elige el tamaño de cada uno. Listo guarda el orden.",
+      "hint": "Mantén presionado un widget para arrastrarlo, o usa las flechas. Listo guarda el orden.",
       "holdHint": "Mantén presionado y arrastra para moverlo.",
       "up": "Subir",
       "down": "Bajar",
@@ -3317,8 +3319,7 @@
       "editingShapes_other": "editando {{count}} elementos",
       "followingName": "Siguiendo a {{name}}",
       "stop": "Detener",
-      "alone": "Ahora solo estás tú aquí",
-      "aloneHint": "Quien abra este archivo aparece aquí, con lo que está haciendo."
+      "aloneHint": "Quien abra este archivo aparece aquí."
     },
     "card": {
       "sheets_one": "{{count}} hoja",

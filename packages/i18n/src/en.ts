@@ -25516,7 +25516,7 @@ export const en = {
   /** Compartilhar (ADR 0157): who sees a file on top of the conversation it lives in, and its link. */
   share: {
     button: "Share",
-    title: "Share {{name}}",
+    title: "Share “{{name}}”",
     /** `<key>Personal`: a personal workspace's words (ADR 0159). */
     everyone: "Everyone in the workspace",
     everyonePersonal: "Everyone here",

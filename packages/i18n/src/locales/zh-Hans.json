@@ -23121,7 +23121,7 @@
   },
   "share": {
     "button": "共享",
-    "title": "共享 {{name}}",
+    "title": "共享“{{name}}”",
     "everyone": "整个工作区",
     "everyonePersonal": "这里的所有人",
     "whereDm": "与 {{name}} 的私信",

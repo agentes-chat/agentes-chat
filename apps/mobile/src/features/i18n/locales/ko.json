@@ -1493,7 +1493,7 @@
     "timeRange": "{{from}}~{{to}}",
     "dayRange": "{{from}}~{{to}}",
     "noAnswer": "아직 응답 없음",
-    "agentPrepares": "미리 요약을 준비해요",
+    "agentPrepares": "시작하기 전에 요약을 준비해요",
     "task": "작업",
     "conversation": "대화",
     "deleteEvent": "일정 삭제",
@@ -1504,6 +1504,8 @@
     "addPeople": "사람 또는 에이전트 추가"
   },
   "coding": {
+    "noAgentTitle": "아직 코딩하는 에이전트가 없어요",
+    "noAgentText": "에이전트 설정에서 컴퓨터와 코딩 앱을 지정하거나, 그 컴퓨터에서 코드를 실행할 수 있게 해 주세요.",
     "removeTitle": "{{name}}을(를) 세션에서 내보낼까요?",
     "removeText": "세션과 대화를 더 이상 볼 수 없어요. 다시 부르려면 대화에 @와 이름을 입력하세요.",
     "removeConfirm": "세션에서 내보내기",
@@ -2807,7 +2809,7 @@
       "which": "어떤 차트"
     },
     "organize": {
-      "hint": "위젯을 길게 눌러 새 위치로 끌거나 화살표를 사용하고, 각각의 크기를 고르세요. 완료를 누르면 순서가 저장돼요.",
+      "hint": "위젯을 길게 눌러 끌거나 화살표를 사용하세요. 완료를 누르면 순서가 저장돼요.",
       "holdHint": "길게 눌러 끌면 옮길 수 있어요.",
       "up": "위로 이동",
       "down": "아래로 이동",
@@ -3067,8 +3069,7 @@
       "editingShapes_other": "항목 {{count}}개 편집 중",
       "followingName": "{{name}} 따라가는 중",
       "stop": "중지",
-      "alone": "지금은 나만 여기 있어요",
-      "aloneHint": "이 파일을 여는 사람이 하고 있는 일과 함께 여기에 표시돼요."
+      "aloneHint": "이 파일을 여는 사람이 여기에 표시돼요."
     },
     "card": {
       "sheets_other": "시트 {{count}}개",

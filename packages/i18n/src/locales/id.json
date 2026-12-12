@@ -23043,7 +23043,7 @@
   },
   "share": {
     "button": "Bagikan",
-    "title": "Bagikan {{name}}",
+    "title": "Bagikan “{{name}}”",
     "everyone": "Seluruh ruang kerja",
     "everyonePersonal": "Semua orang di sini",
     "whereDm": "Pesan langsung dengan {{name}}",

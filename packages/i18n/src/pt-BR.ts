@@ -25041,7 +25041,7 @@ export const ptBR = {
   /** Compartilhar (ADR 0157): quem vê um arquivo além da conversa em que ele está, e o link dele. */
   share: {
     button: "Compartilhar",
-    title: "Compartilhar {{name}}",
+    title: "Compartilhar “{{name}}”",
     everyone: "Todos no workspace",
     everyonePersonal: "Todos daqui",
     whereDm: "A DM com {{name}}",

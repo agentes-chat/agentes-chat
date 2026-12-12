@@ -24360,7 +24360,7 @@
   },
   "share": {
     "button": "Compartir",
-    "title": "Compartir {{name}}",
+    "title": "Compartir “{{name}}”",
     "everyone": "Todo el espacio de trabajo",
     "everyonePersonal": "Todos aquí",
     "whereDm": "El mensaje directo con {{name}}",

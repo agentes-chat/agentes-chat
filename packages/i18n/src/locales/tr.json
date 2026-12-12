@@ -23613,7 +23613,7 @@
   },
   "share": {
     "button": "Paylaş",
-    "title": "{{name}} paylaş",
+    "title": "“{{name}}” dosyasını paylaş",
     "everyone": "Tüm çalışma alanı",
     "everyonePersonal": "Buradaki herkes",
     "whereDm": "{{name}} ile doğrudan mesaj",

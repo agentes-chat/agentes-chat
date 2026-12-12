@@ -22929,7 +22929,7 @@
   },
   "share": {
     "button": "공유",
-    "title": "{{name}} 공유",
+    "title": "“{{name}}” 공유",
     "everyone": "워크스페이스 전체",
     "everyonePersonal": "여기 있는 모든 사람",
     "whereDm": "{{name}}와(과)의 다이렉트 메시지",

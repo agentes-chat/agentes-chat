@@ -3927,10 +3927,10 @@
     "value": "{{from}} to {{to}}"
   },
   "calendar.noAnswer": {
-    "value": "no answer yet"
+    "value": "No answer yet"
   },
   "calendar.agentPrepares": {
-    "value": "Prepares a summary before"
+    "value": "Prepares a summary before it starts"
   },
   "calendar.task": {
     "value": "Task"
@@ -3955,6 +3955,12 @@
   },
   "calendar.addPeople": {
     "value": "Add a person or agent"
+  },
+  "coding.noAgentTitle": {
+    "value": "No agent codes yet"
+  },
+  "coding.noAgentText": {
+    "value": "In an agent's settings, give it a computer and a coding app, or let it run code there."
   },
   "coding.removeTitle": {
     "value": "Take {{name}} out of the session?"
@@ -7220,7 +7226,7 @@
     "value": "Which chart"
   },
   "dashboards.organize.hint": {
-    "value": "Hold a widget and drag it to its new place, or use the arrows, and pick each one's size. Done saves the order."
+    "value": "Hold a widget to drag it, or use the arrows. Done saves the order."
   },
   "dashboards.organize.holdHint": {
     "value": "Hold and drag to move it."
@@ -7792,11 +7798,8 @@
   "live.here.stop": {
     "value": "Stop"
   },
-  "live.here.alone": {
-    "value": "Only you are here now"
-  },
   "live.here.aloneHint": {
-    "value": "Whoever opens this file shows up here, with what they're doing."
+    "value": "Whoever opens this file shows up here."
   },
   "live.card.sheets": {
     "value": {

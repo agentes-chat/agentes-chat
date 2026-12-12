@@ -1583,8 +1583,8 @@
     "participantsCount": "Teilnehmende · {{count}}",
     "timeRange": "{{from}} bis {{to}}",
     "dayRange": "{{from}} bis {{to}}",
-    "noAnswer": "noch keine Antwort",
-    "agentPrepares": "Bereitet vorher eine Zusammenfassung vor",
+    "noAnswer": "Noch keine Antwort",
+    "agentPrepares": "Bereitet vor dem Start eine Zusammenfassung vor",
     "task": "Aufgabe",
     "conversation": "Unterhaltung",
     "deleteEvent": "Termin löschen",
@@ -1595,6 +1595,8 @@
     "addPeople": "Person oder Agent hinzufügen"
   },
   "coding": {
+    "noAgentTitle": "Noch programmiert kein Agent",
+    "noAgentText": "Gib einem Agenten in seinen Einstellungen einen Computer und eine Coding-App, oder lass ihn dort Code ausführen.",
     "removeTitle": "{{name}} aus der Sitzung entfernen?",
     "removeText": "Die Person sieht die Sitzung und ihre Unterhaltung nicht mehr. Um sie zurückzuholen, schreib @ und ihren Namen in die Unterhaltung.",
     "removeConfirm": "Entfernen",
@@ -2932,7 +2934,7 @@
       "which": "Welches Diagramm"
     },
     "organize": {
-      "hint": "Halte ein Widget gedrückt und zieh es an seinen neuen Platz, oder nutze die Pfeile, und wähle die Größe von jedem. Fertig speichert die Reihenfolge.",
+      "hint": "Halte ein Widget gedrückt, um es zu ziehen, oder nutze die Pfeile. Fertig speichert die Reihenfolge.",
       "holdHint": "Gedrückt halten und ziehen, um es zu verschieben.",
       "up": "Nach oben",
       "down": "Nach unten",
@@ -3197,8 +3199,7 @@
       "editingShapes_other": "bearbeitet {{count}} Elemente",
       "followingName": "Du folgst {{name}}",
       "stop": "Stopp",
-      "alone": "Gerade bist nur du hier",
-      "aloneHint": "Alle, die diese Datei öffnen, erscheinen hier mit dem, was sie gerade tun."
+      "aloneHint": "Alle, die diese Datei öffnen, erscheinen hier."
     },
     "card": {
       "sheets_one": "{{count}} Blatt",

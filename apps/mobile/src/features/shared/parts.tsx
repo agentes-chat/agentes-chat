@@ -806,9 +806,11 @@ const styles = StyleSheet.create({
 });
 
 /**
- * A raised, neutral surface (the cards inside messages): raised background, the e1 shadow (e2 for what
- * asks for you: an approval) and lit top edge. Under someone else's words in a conversation of bubbles, the bubble's
- * own fill and no shadow (`BubblePartContext`): the card is a bubble of that message.
+ * A raised, neutral surface (the cards inside messages): raised background, its edge's line, the e1 shadow (e2 for
+ * what asks for you: an approval) and lit top edge. The line keeps a white card's edge on the white page, where the
+ * shadow alone left it to faint gray (a 1dp outline on Android, as its containers'). Under someone else's words in a
+ * conversation of bubbles, the bubble's own fill and no shadow (`BubblePartContext`): the card is a bubble of that
+ * message.
  */
 export function useSurface(elevation: "e1" | "e2" = "e1") {
   const { colors, shadows } = useTheme();
@@ -817,8 +819,13 @@ export function useSurface(elevation: "e1" | "e2" = "e1") {
     () =>
       part
         ? { backgroundColor: part.fill, ...part.edge }
-        : { backgroundColor: colors.raised, boxShadow: `${shadows[elevation]}, ${shadows.top}` },
-    [part, colors.raised, shadows, elevation],
+        : {
+            backgroundColor: colors.raised,
+            borderWidth: Platform.OS === "android" ? 1 : StyleSheet.hairlineWidth,
+            borderColor: colors.line,
+            boxShadow: `${shadows[elevation]}, ${shadows.top}`,
+          },
+    [part, colors.raised, colors.line, shadows, elevation],
   );
 }
 

@@ -25199,7 +25199,7 @@
   },
   "share": {
     "button": "Udostępnij",
-    "title": "Udostępnij {{name}}",
+    "title": "Udostępnij „{{name}}”",
     "everyone": "Cała przestrzeń robocza",
     "everyonePersonal": "Wszyscy tutaj",
     "whereDm": "Wiadomość bezpośrednia z: {{name}}",

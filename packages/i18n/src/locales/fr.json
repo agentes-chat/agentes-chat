@@ -24512,7 +24512,7 @@
   },
   "share": {
     "button": "Partager",
-    "title": "Partager {{name}}",
+    "title": "Partager « {{name}} »",
     "everyone": "Tout l'espace de travail",
     "everyonePersonal": "Tout le monde ici",
     "whereDm": "Le message direct avec {{name}}",

@@ -1761,9 +1761,9 @@ export const featureKeysEn = {
     /** An event over several days, on its page. */
     dayRange: "{{from}} to {{to}}",
     /** An invited person who hasn't answered yet. */
-    noAnswer: "no answer yet",
+    noAnswer: "No answer yet",
     /** An agent among an event's participants: what it does with it. */
-    agentPrepares: "Prepares a summary before",
+    agentPrepares: "Prepares a summary before it starts",
     /** The task an event belongs to. */
     task: "Task",
     /** The conversation an event was made in. */
@@ -1780,6 +1780,9 @@ export const featureKeysEn = {
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
   coding: {
+    /** A new session when no agent can code yet: what to do, over the way to the agents. */
+    noAgentTitle: "No agent codes yet",
+    noAgentText: "In an agent's settings, give it a computer and a coding app, or let it run code there.",
     /** The system alerts before taking someone out of a code session, or leaving it. */
     removeTitle: "Take {{name}} out of the session?",
     removeText: "They stop seeing the session and its conversation. To bring them back, type @ and their name in it.",
@@ -3259,7 +3262,7 @@ export const featureKeysEn = {
       which: "Which chart",
     },
     organize: {
-      hint: "Hold a widget and drag it to its new place, or use the arrows, and pick each one's size. Done saves the order.",
+      hint: "Hold a widget to drag it, or use the arrows. Done saves the order.",
       holdHint: "Hold and drag to move it.",
       up: "Move up",
       down: "Move down",
@@ -3527,8 +3530,7 @@ export const featureKeysEn = {
       editingShapes_other: "editing {{count}} items",
       followingName: "Following {{name}}",
       stop: "Stop",
-      alone: "Only you are here now",
-      aloneHint: "Whoever opens this file shows up here, with what they're doing.",
+      aloneHint: "Whoever opens this file shows up here.",
     },
     /** A live file's card on a message: how big it is. */
     card: {
