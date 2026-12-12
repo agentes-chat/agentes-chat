@@ -411,6 +411,7 @@ export const RARE_TOOLS: ReadonlySet<string> = new Set([
   "update_skill_from_source",
   "create_skill",
   "read_conversation",
+  "read_call_transcript",
   "send_feedback",
   "offer_feedback",
 ]);

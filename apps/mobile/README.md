@@ -4,8 +4,7 @@ Expo + React Native app for agentes.chat (ADR 0035).
 
 Code is checked in CI (`.github/workflows/ci.yml`: lint, typecheck,
 unit tests of the pure logic in `apps/mobile/test`). Android builds on the **Android build** workflow
-(`.github/workflows/android.yml`) and iOS on **iOS build** (`.github/workflows/ios.yml`); EAS
-(`.github/workflows/mobile.yml`) still works for either platform.
+(`.github/workflows/android.yml`) and iOS on **iOS build** (`.github/workflows/ios.yml`).
 The native projects (`ios/`, `android/`) are made from `app.config.ts` and `plugins/` by `expo prebuild` and never
 committed. **Credentials never go in the repo** (it is public): the upload key, Firebase's files and store accounts
 live in GitHub's secrets or the stores.
@@ -121,24 +120,9 @@ With **ios_record**, the artifact also includes clips of the first two openings 
 Each clip runs separately after timing. Use the `clip-*.mp4` files to check the movement and placement visually.
 Exclude the `clip-*.log` files from comparisons because recording adds work on the simulator.
 
-## Get a build on a phone with EAS
-
-1. One time, on expo.dev: create an access token (Account settings → Access tokens). The EAS project
-   already exists; its ID is in `app.config.ts` (`EAS_PROJECT_ID` overrides it).
-2. In GitHub → Settings → Secrets and variables → Actions: secret `EXPO_TOKEN` = the access token.
-3. Run the workflow **Mobile build (EAS)** (Actions → Run workflow), profile `preview`, platform `all`.
-   Builds run only by hand, so the EAS quota is spent on purpose. The button appears once this workflow is on `main`.
-4. Open the build on expo.dev from the phone:
-   - Android: the `preview` profile makes an APK; install it from the link.
-   - iOS: `preview` is an internal (ad hoc) build. Register the iPhone once on expo.dev
-     (Devices → Register, a link to open on the phone), then build again. iOS builds need an Apple
-     Developer account connected to EAS (credentials are managed by EAS on the first build).
-5. `development` builds include the dev client; `production` builds go to the stores (`eas submit`).
-
 ## Environment
 
-Set in the build's environment: the Android workflow, or per profile in `eas.json` (`build.<profile>.env`) /
-on expo.dev (EAS environment variables) for EAS:
+Set in the build's environment (the Android and iOS workflows):
 
 | Variable | What | Default |
 | --- | --- | --- |

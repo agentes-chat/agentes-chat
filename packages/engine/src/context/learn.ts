@@ -177,6 +177,7 @@ const OTHERS_WORDS = new Set([
   "read_wiki_page",
   "ask_agent",
   "read_conversation",
+  "read_call_transcript",
   "search_context",
   "read_artifact",
   "read_document",

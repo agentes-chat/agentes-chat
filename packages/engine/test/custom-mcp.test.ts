@@ -611,6 +611,20 @@ describe("custom MCP servers", () => {
     expect((await connectCustomServer(self, f.owner.id, f.org.id, input)).status).toBe("connected");
   });
 
+  test("an `oauthOnly` server (ElevenLabs) refuses a key on a self-hosted server too", async () => {
+    f = await setup();
+    const mcp = ticketsMcp();
+    const deps = depsOf(f, { connect: mcp.connect, resolveHost: async () => ["93.184.216.34"] });
+    const serverUrl = mcpPreset("elevenlabs")?.serverUrl ?? "";
+    await expect(
+      connectCustomServer(deps, f.owner.id, f.org.id, {
+        serverUrl,
+        apiKey: "fake_elevenlabs_key",
+        label: "ElevenLabs",
+      }),
+    ).rejects.toMatchObject({ code: "connector.oauth_only", params: { name: "ElevenLabs" } });
+  });
+
   test("Reconectar: a new key in place, the same id, name, tools and grants; at another address it's refused", async () => {
     f = await setup();
     const mcp = ticketsMcp();
