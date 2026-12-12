@@ -57,6 +57,11 @@ export interface VoiceService {
   removeAgent(orgId: string, callId: string, agentId: string): Promise<void>;
   /** Speaks a finished run's reply in the call when the room goes quiet. */
   say(orgId: string, callId: string, agentId: string, text: string): Promise<void>;
+  /**
+   * Whether the service still holds the call's room (`GET /v1/calls/{callId}`). Anything but a clear 404 counts as
+   * yes: a call is never ended on a doubt.
+   */
+  hasCall(orgId: string, callId: string): Promise<boolean>;
   /** Ends the call for everyone. `gone`: the service had no such room. */
   endCall(orgId: string, callId: string): Promise<"ended" | "gone">;
   voices(): Promise<VoiceWord[]>;
@@ -128,6 +133,9 @@ export function createVoiceService(options: {
     },
     async say(orgId, callId, agentId, text) {
       await json("POST", `${call(callId)}/agents/${encodeURIComponent(agentId)}/say`, { orgId, body: { text } });
+    },
+    async hasCall(orgId, callId) {
+      return (await send("GET", call(callId), { orgId })).status !== 404;
     },
     async endCall(orgId, callId) {
       const res = await send("DELETE", call(callId), { orgId });
@@ -210,6 +218,7 @@ export function createFakeVoiceService(initial?: Partial<VoiceServiceConfig>): F
     async say(_orgId, callId, agentId, text) {
       fake.said.push({ callId, agentId, text });
     },
+    hasCall: async (_orgId, callId) => fake.rooms.has(callId),
     async endCall(_orgId, callId) {
       const had = fake.rooms.delete(callId);
       fake.agentsIn.delete(callId);

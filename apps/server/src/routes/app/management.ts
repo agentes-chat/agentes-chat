@@ -425,6 +425,12 @@ const AgentDetail = z
       description:
         "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows.",
     }),
+    voiceId: z.string().nullable().openapi({
+      description: "Its voice in calls (ADR 0297), an id of `GET /voices`; null: picked when it first joins a call.",
+    }),
+    callLook: z.enum(["calm", "natural", "expressive"]).openapi({
+      description: "How lively its face is in calls: how often it nods and glances.",
+    }),
   })
   .openapi("AgentDetail");
 
@@ -1744,6 +1750,8 @@ export function managementRoutes(deps: AppDeps) {
           factsOnly,
           appearance: v.appearance,
           mediaReplies: v.mediaReplies,
+          voiceId: v.voiceId,
+          callLook: v.callLook,
           channels: d.channels,
           createdAt: v.createdAt.toISOString(),
           createdByUserId: seesUsage ? d.createdByUserId : null,

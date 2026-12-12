@@ -349,6 +349,13 @@ export const NOTIFICATION_KINDS = [
    * GitHub account linked on a server that sends no email (`recordGitHubLinked`): `reason` `github`, the login in `title`.
    */
   "new_sign_in",
+  /**
+   * Someone calls the person (ADR 0297): one row per call (`call:<callId>`), the caller as actor, `source.callId` and
+   * `channelId` the conversation. Done once they answer, decline or miss it.
+   */
+  "call_incoming",
+  /** A call rang and nobody answered on any device (ADR 0297): one row per call, opening its conversation. */
+  "call_missed",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -412,6 +419,8 @@ export interface NotificationSource {
    * kinds first.
    */
   codeSessionId?: string;
+  /** A call (ADR 0297): `call_incoming`, `call_missed`. */
+  callId?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name, widget or board title. */
   label?: string;
 }

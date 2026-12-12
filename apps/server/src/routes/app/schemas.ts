@@ -715,6 +715,12 @@ export const Agent = z
       description:
         "Responde a (ADR 0148 addendum): the agent it reports to. It says where news goes by default and grants nothing; null = its owner, else its setor's lead.",
     }),
+    voiceId: z.string().nullable().optional().openapi({
+      description: "Its voice in calls (ADR 0297), an id of `GET /voices`; null: picked when it first joins a call.",
+    }),
+    callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
+      description: "How lively its face is in calls: how often it nods and glances.",
+    }),
     brakes: AgentBrakes,
     setup: AgentSetupChecklist.nullable().openapi({
       description:
@@ -794,6 +800,9 @@ export const Channel = z
     leadAgentId: z.uuid().nullable().optional().openapi({
       description:
         "The agent responsible for the channel, one of its member agents; null or absent: none. Regular channels only.",
+    }),
+    voice: z.boolean().optional().openapi({
+      description: "A voice channel (ADR 0297): its page is a call people and agents drop into.",
     }),
     unreadCount: z.number().int().optional().openapi({
       description:

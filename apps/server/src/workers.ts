@@ -3,6 +3,8 @@ import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type ArtifactDeps,
   type BrowserLive,
+  CALL_SWEEP_JOB,
+  type CallsEngine,
   type ConnectorDeps,
   type ContextDeps,
   claimStuckPhoneSetups,
@@ -10,6 +12,7 @@ import {
   clearOldOutboxPayloads,
   createOutboxPump,
   type DesktopControl,
+  enqueue,
   enqueueAccountContacts,
   enqueueAutonomyReport,
   enqueueConsolidations,
@@ -145,6 +148,8 @@ export interface WorkerDeps {
   feedbackFiles?: FeedbackFileDeps;
   /** Voice recordings (deleting them past their retention, ADR 0100). */
   voice?: VoiceDeps;
+  /** Calls with agents (ADR 0297): their idle end's sweep is queued every minute. */
+  calls?: CallsEngine;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
   siteIcons?: SiteIcons;
   /** Approval reminder emails. */
@@ -304,6 +309,8 @@ export const WORKER_INTERVALS_MS = {
   surfaceNudges: 15 * 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
+  /** Live calls looked at for their idle end (ADR 0297): a minute is the precision of its five. */
+  calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
   autonomyDigest: 10 * 60_000,
   /** Widget tests nobody confirmed within a day go, with their routines (ADR 0135 §16). */
@@ -499,6 +506,14 @@ export function startWorkers(deps: WorkerDeps) {
       },
       bootDelay,
     );
+  }
+  const calls = deps.calls;
+  if (calls) {
+    // Every process may queue it: the minute in its key lets one through.
+    every("calls", WORKER_INTERVALS_MS.calls, async () => {
+      const minute = Math.floor(Date.now() / WORKER_INTERVALS_MS.calls);
+      await enqueue(db, { orgId: null, kind: CALL_SWEEP_JOB, payload: {}, dedupeKey: `${CALL_SWEEP_JOB}:${minute}` });
+    });
   }
   // Next months' message partitions (the boot made this one), and what the server keeps only a while.
   daily("partitions", async () => {
