@@ -7571,9 +7571,6 @@
       "other": "{{count}} agents working"
     }
   },
-  "channel.teamStalled": {
-    "value": "Team stalled"
-  },
   "channel.settingsNav.permissions": {
     "value": "Permissions"
   },
@@ -26926,9 +26923,6 @@
   },
   "threads.actions.close": {
     "value": "Close"
-  },
-  "threads.actions.closeHint": {
-    "value": "resolved"
   },
   "threads.actions.reopen": {
     "value": "Reopen"
@@ -51031,9 +51025,6 @@
   },
   "chat.consultReason.again": {
     "value": "{{why}} To try again, talk to {{name}}."
-  },
-  "chat.consultGroup.progress": {
-    "value": "{{done}} of {{total}}"
   },
   "chat.consultGroup.working": {
     "value": "{{name}} is working"

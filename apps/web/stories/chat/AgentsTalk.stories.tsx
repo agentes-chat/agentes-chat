@@ -91,10 +91,13 @@ const asksTwo = (answered: number) => (s: FakeState) => {
   return s;
 };
 
-/** One agent asked two, none answered yet: each face right before its name, the arrows at work; "0 of 2" in the tip. */
+/**
+ * One agent asked two, none answered yet: each face right before its name, the arrows at work; "0 of 2 answered" in
+ * the tip.
+ */
 export const OneAsksTwo: StoryObj = screen(DM, { state: asksTwo(0) });
 
-/** One of the two came back: the same line, its tip (open here) saying "1 of 2". */
+/** One of the two came back: the same line, its tip (open here) saying "1 of 2 answered". */
 export const OneAsksTwoOneAnswered: StoryObj = screen(DM, {
   state: asksTwo(1),
   play: async () => {

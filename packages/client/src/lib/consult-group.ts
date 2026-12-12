@@ -318,13 +318,12 @@ export interface ConsultPair {
   faces: { agentId: string; off: boolean }[];
   /** The question a click opens: the first still out, else the first. */
   opens: string;
-  /** What the slot after the names says, if anything: "perguntando", "1 de 3", "não respondeu". */
+  /** What the slot after the names says, if anything: "perguntando", "1 de 3 responderam", "não respondeu". */
   word: {
     key:
       | ReturnType<typeof pairOpenKey>
       | "chat.consultPair.waitingYourApproval"
       | "chat.consultPair.waitingYourAnswer"
-      | "chat.consultGroup.progress"
       | ReturnType<typeof endedPairKey>
       | "chat.consultPair.someAnswered";
     values?: { done: number; total: number };
@@ -383,7 +382,7 @@ export function consultPair(
         ? { key: you === "approval" ? "chat.consultPair.waitingYourApproval" : "chat.consultPair.waitingYourAnswer" }
         : one
           ? { key: pairOpenKey(state, first) }
-          : { key: "chat.consultGroup.progress", values: { done: summary.closed, total: summary.total } },
+          : { key: "chat.consultPair.someAnswered", values: { done: summary.answered, total: summary.total } },
       tone: you ? "you" : waits ? "wait" : "live",
       seconds: Number.isNaN(from) ? null : Math.max(1, Math.round((now - from) / 1000)),
     };
