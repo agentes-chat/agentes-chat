@@ -8,6 +8,8 @@
     "retry": "Spróbuj ponownie",
     "loadFailed": "Nie udało się wczytać. Sprawdź połączenie.",
     "openSettings": "Otwórz Ustawienia",
+    "loadFailedTitle": "Nie udało się wczytać",
+    "loadFailedHint": "Sprawdź połączenie.",
     "loading": "Ładowanie",
     "or": "lub"
   },

@@ -1403,7 +1403,6 @@
   },
   "memory": {
     "title": "记忆",
-    "subtitle": "智能体从团队学到的东西。",
     "search": "搜索记忆",
     "all": "全部",
     "sky": "星座",
@@ -1425,7 +1424,7 @@
   "proposals": {
     "title": "智能体改进",
     "emptyTitle": "还没有任何更改",
-    "empty": "当智能体改进自己或同伴的指令时，更改会显示在这里，并可撤销。",
+    "empty": "智能体对指令的更改会显示在这里，并可撤销。",
     "more": "显示更多",
     "reviewing": "评估中…",
     "appliedBy": "由 {{name}} 应用",
@@ -1534,6 +1533,7 @@
   "taskManager": {
     "loadFailed": "无法加载任务。",
     "gone": "这个任务已经不在这里了。",
+    "goneWhy": "任务管理器保留今天的任务。",
     "title": "进行中",
     "sections": {
       "you": "等你处理",
@@ -1861,7 +1861,9 @@
   },
   "computer": {
     "pick": "选择电脑",
-    "pickHelp": "从开机的电脑中选择一台。"
+    "pickHelp": "从开机的电脑中选择一台。",
+    "noScreenHelp": "请在“权限”中允许屏幕或浏览器。",
+    "openAccess": "打开权限"
   },
   "devices": {
     "title": "设备",

@@ -8,6 +8,8 @@
     "retry": "重试",
     "loadFailed": "无法加载。请检查网络连接。",
     "openSettings": "打开设置",
+    "loadFailedTitle": "无法加载",
+    "loadFailedHint": "请检查网络连接。",
     "loading": "正在加载",
     "or": "或"
   },

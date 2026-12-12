@@ -23,6 +23,12 @@
   "common.openSettings": {
     "value": "Open Settings"
   },
+  "common.loadFailedTitle": {
+    "value": "Couldn't load this"
+  },
+  "common.loadFailedHint": {
+    "value": "Check your connection."
+  },
   "common.loading": {
     "value": "Loading"
   },

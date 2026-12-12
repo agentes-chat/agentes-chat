@@ -140,7 +140,8 @@ function systemColors(scheme: Scheme): AppColors {
     grouped: "#f2f2f7",
     // The web's own bubble on white (the ink at 6%), no tint. Its face (`bubbleFace`) runs #f6f6f5 to #ebebea (ADR 0259).
     bubble: "#f1f1f0",
-    amber: "#b26a00",
+    // 4.5:1 on the white page and on the grouped gray, as small words need (#b26a00 came to 4.2 on white).
+    amber: "#a05f00",
     amberInk: "#8a5200",
     chip: "rgba(120, 120, 128, 0.1)",
     badge: "#ff3b30",

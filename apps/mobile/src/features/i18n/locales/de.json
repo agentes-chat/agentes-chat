@@ -1488,7 +1488,6 @@
   },
   "memory": {
     "title": "Gedächtnis",
-    "subtitle": "Was die Agenten vom Team gelernt haben.",
     "search": "Erinnerungen durchsuchen",
     "all": "Alle",
     "sky": "Sternbild",
@@ -1513,7 +1512,7 @@
   "proposals": {
     "title": "Verbesserungen der Agenten",
     "emptyTitle": "Noch nichts geändert",
-    "empty": "Wenn ein Agent seine Anweisungen oder die eines Teamkollegen verbessert, erscheint die Änderung hier, mit „Rückgängig“.",
+    "empty": "Was Agenten an ihren Anweisungen ändern, erscheint hier, mit „Rückgängig“.",
     "more": "Mehr zeigen",
     "reviewing": "Wird geprüft…",
     "appliedBy": "Angewendet von {{name}}",
@@ -1625,6 +1624,7 @@
   "taskManager": {
     "loadFailed": "Die Aufgaben konnten nicht geladen werden.",
     "gone": "Diese Aufgabe ist nicht mehr da.",
+    "goneWhy": "Der Task-Manager behält die Aufgaben von heute.",
     "title": "Laufend",
     "sections": {
       "you": "Wartet auf dich",
@@ -1966,7 +1966,9 @@
   },
   "computer": {
     "pick": "Computer wählen",
-    "pickHelp": "Wähle einen der eingeschalteten Computer."
+    "pickHelp": "Wähle einen der eingeschalteten Computer.",
+    "noScreenHelp": "Erlaube Bildschirm oder Browser unter Zugriff.",
+    "openAccess": "Zugriff öffnen"
   },
   "devices": {
     "title": "Geräte",

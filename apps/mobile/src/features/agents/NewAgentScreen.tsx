@@ -359,7 +359,7 @@ function StartList() {
       <PageHead title={t("newAgent.steps.role.title")} lead={t("newAgent.steps.role.lead")} />
       <GroupedList>
         <GroupedRow
-          leading={<Tile icon="plus" size={36} />}
+          leading={<Tile icon="plus" size={GROUPED_ROW.lead} />}
           label={t("newAgentCard.zero")}
           sub={t("newAgentCard.zeroSub")}
           media
@@ -375,7 +375,7 @@ function StartList() {
             {PERSONAL_STARTERS.map((s) => (
               <GroupedRow
                 key={s.id}
-                leading={<AgentAvatar agent={fullLook(s.look)} size={36} live={false} />}
+                leading={<AgentAvatar agent={fullLook(s.look)} size={GROUPED_ROW.lead} live={false} />}
                 label={t(`teamTemplates.agents.${s.id}.role`)}
                 sub={t(`teamTemplates.agents.${s.id}.line`)}
                 subLines={2}
@@ -394,7 +394,7 @@ function StartList() {
             {group.roles.map((id) => (
               <GroupedRow
                 key={id}
-                leading={<AgentAvatar agent={fullLook(ROLE_DEFAULTS[id].look)} size={36} live={false} />}
+                leading={<AgentAvatar agent={fullLook(ROLE_DEFAULTS[id].look)} size={GROUPED_ROW.lead} live={false} />}
                 label={t(`newAgent.roles.${id}.name`)}
                 sub={t(`newAgent.roles.${id}.desc`)}
                 subLines={2}

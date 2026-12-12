@@ -8,6 +8,8 @@
     "retry": "Réessayer",
     "loadFailed": "Impossible de charger. Vérifiez votre connexion.",
     "openSettings": "Ouvrir les Réglages",
+    "loadFailedTitle": "Impossible de charger",
+    "loadFailedHint": "Vérifiez votre connexion.",
     "loading": "Chargement",
     "or": "ou"
   },

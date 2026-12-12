@@ -17,6 +17,9 @@ export const mobilePtBR = {
     loadFailed: "Não deu para carregar. Confira sua conexão.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Abrir Ajustes",
+    /** A page whose whole body didn't load (`LoadFailed page`): its title, over the hint and Try again. */
+    loadFailedTitle: "Não deu para carregar",
+    loadFailedHint: "Confira sua conexão.",
     loading: "Carregando",
     or: "ou",
   },

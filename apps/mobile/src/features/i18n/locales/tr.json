@@ -1488,7 +1488,6 @@
   },
   "memory": {
     "title": "Bellek",
-    "subtitle": "Ajanların ekipten öğrendikleri.",
     "search": "Bellekte ara",
     "all": "Tümü",
     "sky": "Takımyıldız",
@@ -1513,7 +1512,7 @@
   "proposals": {
     "title": "Ajan iyileştirmeleri",
     "emptyTitle": "Henüz hiçbir şey değişmedi",
-    "empty": "Bir ajan kendi talimatlarını veya bir ekip arkadaşınınkileri iyileştirdiğinde, değişiklik Geri al seçeneğiyle burada görünür.",
+    "empty": "Ajanların talimatlarında yaptığı değişiklikler Geri al seçeneğiyle burada görünür.",
     "more": "Daha fazla göster",
     "reviewing": "İnceleniyor…",
     "appliedBy": "{{name}} uyguladı",
@@ -1625,6 +1624,7 @@
   "taskManager": {
     "loadFailed": "Görevler yüklenemedi.",
     "gone": "Bu görev artık burada değil.",
+    "goneWhy": "Görev yöneticisi bugünün görevlerini tutar.",
     "title": "Devam ediyor",
     "sections": {
       "you": "Seni bekliyor",
@@ -1966,7 +1966,9 @@
   },
   "computer": {
     "pick": "Bilgisayar seç",
-    "pickHelp": "Açık bilgisayarlardan birini seçin."
+    "pickHelp": "Açık bilgisayarlardan birini seçin.",
+    "noScreenHelp": "Ekranına veya tarayıcısına Erişim'den izin verin.",
+    "openAccess": "Erişim'i aç"
   },
   "devices": {
     "title": "Cihazlar",

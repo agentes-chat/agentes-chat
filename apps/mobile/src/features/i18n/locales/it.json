@@ -1570,7 +1570,6 @@
   },
   "memory": {
     "title": "Memoria",
-    "subtitle": "Cosa hanno imparato gli agenti dal team.",
     "search": "Cerca nei ricordi",
     "all": "Tutti",
     "sky": "Costellazione",
@@ -1598,7 +1597,7 @@
   "proposals": {
     "title": "Miglioramenti degli agenti",
     "emptyTitle": "Ancora nessuna modifica",
-    "empty": "Quando un agente migliora le sue istruzioni o quelle di un collega, la modifica compare qui, con Annulla.",
+    "empty": "Quello che gli agenti cambiano nelle istruzioni compare qui, con Annulla.",
     "more": "Mostra altro",
     "reviewing": "In valutazione…",
     "appliedBy": "Applicato da {{name}}",
@@ -1712,6 +1711,7 @@
   "taskManager": {
     "loadFailed": "Impossibile caricare le attività.",
     "gone": "Questa attività non c'è più.",
+    "goneWhy": "Gestione attività tiene le attività di oggi.",
     "title": "In corso",
     "sections": {
       "you": "In attesa di te",
@@ -2067,7 +2067,9 @@
   },
   "computer": {
     "pick": "Scegli un computer",
-    "pickHelp": "Scegli uno dei computer accesi."
+    "pickHelp": "Scegli uno dei computer accesi.",
+    "noScreenHelp": "Consenti schermo o browser in Accesso.",
+    "openAccess": "Apri Accesso"
   },
   "devices": {
     "title": "Dispositivi",

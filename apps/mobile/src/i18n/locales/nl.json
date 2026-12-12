@@ -8,6 +8,8 @@
     "retry": "Opnieuw proberen",
     "loadFailed": "Kon dit niet laden. Controleer je verbinding.",
     "openSettings": "Instellingen openen",
+    "loadFailedTitle": "Kon dit niet laden",
+    "loadFailedHint": "Controleer je verbinding.",
     "loading": "Laden",
     "or": "of"
   },

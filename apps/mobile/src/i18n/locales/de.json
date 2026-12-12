@@ -8,6 +8,8 @@
     "retry": "Erneut versuchen",
     "loadFailed": "Konnte nicht geladen werden. Prüf deine Verbindung.",
     "openSettings": "Einstellungen öffnen",
+    "loadFailedTitle": "Konnte nicht geladen werden",
+    "loadFailedHint": "Prüf deine Verbindung.",
     "loading": "Wird geladen",
     "or": "oder"
   },

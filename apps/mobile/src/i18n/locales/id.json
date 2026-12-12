@@ -8,6 +8,8 @@
     "retry": "Coba lagi",
     "loadFailed": "Gagal memuat. Periksa koneksimu.",
     "openSettings": "Buka Pengaturan",
+    "loadFailedTitle": "Tidak bisa dimuat",
+    "loadFailedHint": "Periksa koneksi Anda.",
     "loading": "Memuat",
     "or": "atau"
   },

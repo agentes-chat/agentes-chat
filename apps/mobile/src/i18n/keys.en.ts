@@ -13,6 +13,9 @@ export const mobileEn = {
     loadFailed: "Couldn't load this. Check your connection.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Open Settings",
+    /** A page whose whole body didn't load (`LoadFailed page`): its title, over the hint and Try again. */
+    loadFailedTitle: "Couldn't load this",
+    loadFailedHint: "Check your connection.",
     loading: "Loading",
     or: "or",
   },

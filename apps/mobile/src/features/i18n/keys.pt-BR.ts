@@ -1557,7 +1557,6 @@ export const featureKeysPtBR = {
   },
   memory: {
     title: "Memória",
-    subtitle: "O que os agentes aprenderam com a equipe.",
     search: "Buscar nas lembranças",
     all: "Tudo",
     sky: "Constelação",
@@ -1582,7 +1581,7 @@ export const featureKeysPtBR = {
   proposals: {
     title: "Melhorias dos agentes",
     emptyTitle: "Nada mudou ainda",
-    empty: "Quando um agente melhorar as próprias instruções ou as de um colega, a mudança aparece aqui, com Desfazer.",
+    empty: "O que os agentes mudam nas instruções aparece aqui, com Desfazer.",
     more: "Mostrar mais",
     reviewing: "Avaliando…",
     appliedBy: "Aplicado pelo {{name}}",
@@ -1704,6 +1703,8 @@ export const featureKeysPtBR = {
   taskManager: {
     loadFailed: "Não deu para carregar as tarefas.",
     gone: "Essa tarefa não está mais aqui.",
+    /** Under `gone`: why it went. */
+    goneWhy: "O gerenciador guarda as tarefas de hoje.",
     /** The task manager's title, and the Agentes row that opens it. */
     title: "Em andamento",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */
@@ -2061,6 +2062,9 @@ export const featureKeysPtBR = {
   computer: {
     pick: "Escolher computador",
     pickHelp: "Escolha um dos computadores ligados.",
+    /** An agent with no screen, for who manages it: where its screen or browser is allowed, and the way there. */
+    noScreenHelp: "Libere a tela ou o navegador em Acesso.",
+    openAccess: "Abrir Acesso",
   },
   devices: {
     title: "Dispositivos",

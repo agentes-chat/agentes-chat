@@ -56,7 +56,7 @@ const SWITCH_H = 28;
 const REMOVE_GLYPH = ANDROID ? 24 : 16;
 /** The ⓘ after a label (`InfoHint`'s glyph), and the room between them. */
 const INFO_GLYPH = 18;
-const LABEL_GAP = 6;
+const INFO_GAP = 6;
 /** A row button's glyph (a cargo's ▲ ▼): 18 on iOS, an icon button's 24dp on Android. */
 const BUTTON_GLYPH = ANDROID ? 24 : 18;
 /** The ⋮ at a row's end: 20 on iOS, a Material list's 24dp trailing icon on Android. */
@@ -107,6 +107,16 @@ const ICON_RIPPLE = { borderless: true, radius: 20 } as const;
 
 /** The lead's column as drawn: `LEAD` on iOS, the 40dp avatar column of Material's list on Android. */
 const LEAD_COLUMN = ANDROID ? M3_ROW.lead : LEAD;
+
+/**
+ * A label sized to its words, before its ⓘ: Android measures it a pixel or two narrower than it draws it, so a label
+ * that just fit wrapped its last word out of its one-line box (Ask before costly work lost "work"). A hair space after
+ * the words widens the box by about 2 (it hangs past the line's end where the label wraps), and the gap to the ⓘ is that
+ * much shorter, so the ⓘ stays 6 after the words. Never the line's whole room: the ⓘ then went under the switch at the
+ * row's end.
+ */
+const LABEL_SLACK = ANDROID ? "\u200A" : "";
+const LABEL_GAP = ANDROID ? INFO_GAP - 2 : INFO_GAP;
 
 /**
  * A group's header and the lines under a row's label: the faint footnote on iOS; on Android 14/20 in the secondary ink,
@@ -733,10 +743,11 @@ function Row({
   // What goes under the label goes under the lead too: the lead, the label and the end share one centred line.
   const flat = media && Boolean(icon || leading);
   const hasUnder = Boolean(summary || sub || below || belowText);
-  // How many lines the label and the small line took as laid out: one each until their text says otherwise.
-  const [laid, setLaid] = useState({ label: 1, sub: 1 });
+  // How many lines the label, the value under it and the small line took as laid out: one each until their text says
+  // otherwise.
+  const [laid, setLaid] = useState({ label: 1, summary: 1, sub: 1 });
   const [belowLines, setBelowLines] = useState(1);
-  const linesOf = (part: "label" | "sub") => (e: TextLayoutEvent) => {
+  const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
   };
@@ -761,7 +772,12 @@ function Row({
     !flat &&
     (ANDROID
       ? Boolean(tree) ||
-        laid.label + (summary ? 1 : 0) + (sub ? laid.sub : 0) + (below ? belowLines : 0) + (belowText ? 1 : 0) > 2
+        laid.label +
+          (summary ? laid.summary : 0) +
+          (sub ? laid.sub : 0) +
+          (below ? belowLines : 0) +
+          (belowText ? 1 : 0) >
+          2
       : Boolean(below) || Boolean(belowText) || ((labelLines !== 1 || subLines !== 1) && wraps));
   // A media row's head (its lead, its label and its end) with a label that wraps: on the label's first line on iOS,
   // at the top past two lines on Android (Material's three-line item).
@@ -769,7 +785,7 @@ function Row({
   const line = (tall || headFirst) && !ANDROID ? textLineOf("body", fontScale) : null;
   const onLine = (size: number) => (line ? [leadBox(line, size), styles.onLine] : null);
   // Android: Material's heights, by the lines under the label (none, one, two or more).
-  const underLines = (summary ? 1 : 0) + (sub ? 1 : 0) + (below ? 1 : 0) + (belowText ? 1 : 0);
+  const underLines = (summary ? laid.summary : 0) + (sub ? 1 : 0) + (below ? 1 : 0) + (belowText ? 1 : 0);
   const m3Height = underLines === 0 ? M3_ROW.oneLine : underLines === 1 ? M3_ROW.twoLine : M3_ROW.threeLine;
   // The switch is taller than the label's line: its middle on the line's, overhanging it into the row's padding, so it
   // sits level with a one-line label and the row stays a one-line row's height (from the line's top it hung 3 points
@@ -857,11 +873,13 @@ function Row({
                   ),
                 )
               : label}
+            {LABEL_SLACK}
           </Text>
-          {/* Wrapped: its room stays in the line, so the words keep their breaks, and the ⓘ follows the last word. */}
+          {/* Wrapped: its room stays in the line, so the words keep their breaks, and the ⓘ follows the last word. The
+              whole `INFO_GAP` there: the slack's hair space hangs past a wrapped line, outside its measured width. */}
           {tail ? <View style={styles.tailRoom} /> : null}
           {tail ? (
-            <View style={[styles.tail, { left: tail.x + LABEL_GAP, top: tail.y }]}>{labelAfter}</View>
+            <View style={[styles.tail, { left: tail.x + INFO_GAP, top: tail.y }]}>{labelAfter}</View>
           ) : (
             labelAfter
           )}
@@ -892,7 +910,13 @@ function Row({
   const under = (
     <>
       {summary ? (
-        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: disabled ? c.faint : valueColor }}>
+        // A long value (a person's whole name) wraps onto a second line rather than being cut.
+        <Text
+          variant={SMALL_TEXT.variant}
+          numberOfLines={2}
+          onTextLayout={linesOf("summary")}
+          style={{ color: disabled ? c.faint : valueColor }}
+        >
           {summary}
         </Text>
       ) : null}

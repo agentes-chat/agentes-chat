@@ -1570,7 +1570,6 @@
   },
   "memory": {
     "title": "Mémoire",
-    "subtitle": "Ce que les agents ont appris de l'équipe.",
     "search": "Rechercher dans les souvenirs",
     "all": "Tout",
     "sky": "Constellation",
@@ -1598,7 +1597,7 @@
   "proposals": {
     "title": "Améliorations des agents",
     "emptyTitle": "Rien n'a encore changé",
-    "empty": "Quand un agent améliore ses instructions ou celles d'un collègue, le changement apparaît ici, avec Annuler.",
+    "empty": "Ce que les agents changent dans leurs instructions apparaît ici, avec Annuler.",
     "more": "Afficher plus",
     "reviewing": "Examen en cours…",
     "appliedBy": "Appliqué par {{name}}",
@@ -1712,6 +1711,7 @@
   "taskManager": {
     "loadFailed": "Impossible de charger les tâches.",
     "gone": "Cette tâche n'est plus là.",
+    "goneWhy": "Le gestionnaire des tâches garde les tâches du jour.",
     "title": "En cours",
     "sections": {
       "you": "Vous attend",
@@ -2067,7 +2067,9 @@
   },
   "computer": {
     "pick": "Choisir un ordinateur",
-    "pickHelp": "Choisissez un des ordinateurs allumés."
+    "pickHelp": "Choisissez un des ordinateurs allumés.",
+    "noScreenHelp": "Autorisez son écran ou son navigateur dans Accès.",
+    "openAccess": "Ouvrir Accès"
   },
   "devices": {
     "title": "Appareils",

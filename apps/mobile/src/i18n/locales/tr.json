@@ -8,6 +8,8 @@
     "retry": "Tekrar deneyin",
     "loadFailed": "Yüklenemedi. Bağlantınızı kontrol edin.",
     "openSettings": "Ayarları aç",
+    "loadFailedTitle": "Yüklenemedi",
+    "loadFailedHint": "Bağlantınızı kontrol edin.",
     "loading": "Yükleniyor",
     "or": "veya"
   },

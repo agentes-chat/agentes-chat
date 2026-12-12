@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { light as lightTokens } from "@agenteschat/tokens";
+import { contrastRatio } from "@agenteschat/tokens/accent";
 import { nextRoutine, sortWaiting, upcomingDay, waitingCardOf } from "../../src/features/activity/logic";
 import type { WorkItem } from "../../src/features/agents/logic";
 import type { ConversationRow } from "../../src/features/chats/logic";
@@ -284,7 +285,9 @@ describe("the native look", () => {
     expect(c.raised).toBe("#ffffff");
     expect(c.grouped).toBe("#f2f2f7");
     expect(c.muted).toBe("#48484d");
-    expect(c.amber).toBe("#b26a00");
+    // Small words in amber keep 4.5:1 on the white page and on the grouped gray.
+    expect(contrastRatio(c.amber, c.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.amber, c.grouped)).toBeGreaterThanOrEqual(4.5);
     // What it doesn't change stays the tokens' (the agent blue, danger).
     expect(c.agent).toBe(lightTokens.agent);
     expect(c.danger).toBe(lightTokens.danger);

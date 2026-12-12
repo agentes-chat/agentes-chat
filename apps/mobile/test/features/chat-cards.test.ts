@@ -346,10 +346,17 @@ describe("a plan account on the phone (IA e uso): its own usage screen, opened f
     expect(detail).not.toContain("usageViews.moreAgents");
     expect(detail).toContain("shareCells(t, i18n.language, window, a)");
     expect(detail).toMatch(/onPress=\{\(\) => router\.push\(`\/agent-usage\/\$\{a\.agentId\}`/);
-    // Without an account's list inside, each window says when it renews under its bar; the age only once it matters.
+    // Without an account's list inside, each window says when it renews under its bar (with its part, on one caption
+    // line); the age only once it matters.
     const parts = source("../usage/parts.tsx");
     expect(
-      ascending(at(parts, ["!children ? (", "{children}\n      {children && renews ?", "planAgeShown(usage, now)"])),
+      ascending(
+        at(parts, [
+          "!children ? text.resets(w.resetsAt)",
+          "{children}\n      {children && renews ?",
+          "planAgeShown(usage, now)",
+        ]),
+      ),
     ).toBe(true);
   });
 

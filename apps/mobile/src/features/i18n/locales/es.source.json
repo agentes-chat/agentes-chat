@@ -3674,9 +3674,6 @@
   "memory.title": {
     "value": "Memory"
   },
-  "memory.subtitle": {
-    "value": "What the agents learned from the team."
-  },
   "memory.search": {
     "value": "Search memories"
   },
@@ -3729,7 +3726,7 @@
     "value": "It used to say: {{text}}"
   },
   "memory.fix": {
-    "value": "Fix"
+    "value": "Correct it"
   },
   "memory.forgetTitle": {
     "value": "Forget this memory?"
@@ -3744,7 +3741,7 @@
     "value": "Nothing changed yet"
   },
   "proposals.empty": {
-    "value": "When an agent improves its instructions or a teammate's, the change shows here, with Undo."
+    "value": "What agents change in their instructions shows here, with Undo."
   },
   "proposals.more": {
     "value": "Show more"
@@ -4021,6 +4018,9 @@
   },
   "taskManager.gone": {
     "value": "This task is no longer here."
+  },
+  "taskManager.goneWhy": {
+    "value": "The task manager keeps today's tasks."
   },
   "taskManager.title": {
     "value": "In progress"
@@ -4836,6 +4836,12 @@
   },
   "computer.pickHelp": {
     "value": "Pick one of the computers that are on."
+  },
+  "computer.noScreenHelp": {
+    "value": "Allow its screen or browser in Access."
+  },
+  "computer.openAccess": {
+    "value": "Open Access"
   },
   "devices.title": {
     "value": "Devices"
