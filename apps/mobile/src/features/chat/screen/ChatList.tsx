@@ -29,6 +29,7 @@ import Animated, {
 import { useStillWhileScrolling } from "@/agent/live";
 import { StickerStageContext } from "@/agent/StickerCanvas";
 import { chatShown, markChatOpening, noteChatOpening, noteChatOpeningValue, PERF_BENCH } from "@/lib/perf-bench";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import { Text } from "@/ui";
 import { AgentSetupIntro } from "../../agents/setup/SetupCard";
 import { BrowserCard, BrowserRunCard } from "../../browser/BrowserCard";
@@ -169,6 +170,7 @@ export function useListPlacement({
     | "setPlacedDivider"
     | "setReadHold"
     | "toReadRef"
+    | "touched"
   >;
   data: Pick<
     ChatData,
@@ -194,6 +196,7 @@ export function useListPlacement({
     setPlacedDivider,
     setReadHold,
     toReadRef,
+    touched,
   } = follow;
   const { channel, channelThreads, dm, dmAgentId, isThread, list, org, top, unlisted } = data;
   // ── Requests out of view ──
@@ -376,6 +379,24 @@ export function useListPlacement({
     }, ROWS_WAIT_MS);
     return () => clearTimeout(timer);
   }, [showList, rowsComplete, revealOpened]);
+  // Opened at its end, it stays there while its rows finish drawing, until the person touches it or a row comes in: a
+  // reply's buttons grow their row once their task or computer loads, and the list's own follow left the end under a
+  // row that grew that much at once (a task's whole title). A frame on, once the list has placed the grown row. Not with
+  // a screen reader, which moves the list with no touch.
+  const reader = useScreenReaderOn();
+  const settling = useRef(true);
+  useEffect(() => {
+    if (!showList || reader) return;
+    const state = listRef.current?.getState();
+    if (!state) return;
+    return state.listen("totalSize", () => {
+      if (!revealing.current || !opensAtEnd.current || !settling.current || touched.get()) return;
+      requestAnimationFrame(() => {
+        if (touched.get() || (listRef.current?.getState().distanceFromEnd ?? 0) < 1) return;
+        void listRef.current?.scrollToEnd({ animated: listPlaced.current });
+      });
+    });
+  }, [showList, reader, listRef, touched]);
   // The line at the top of the room under the bar, with no glide, what came since right under it (sent to the top as
   // is, it landed under the bar, the line and the first new message hidden). The list stops following its end there,
   // as when reading a long message from its top. The line is a row this same render puts in: the list has it a frame
@@ -472,6 +493,7 @@ export function useListPlacement({
       meId,
     );
     if (!root) return;
+    settling.current = false;
     setAround(null);
     setSeek(root);
   }, [
@@ -500,6 +522,7 @@ export function useListPlacement({
     const appended = appendedKeys(readPrevRef.current, rowKeys);
     readPrevRef.current = rowKeys;
     if (appended.length === 0) return;
+    settling.current = false;
     const byKey = new Map(scrollRows.map((r) => [r.key, r]));
     // Your own message goes to the end as always; what was waiting to be read before it no longer jumps.
     const next = readFromTop(
