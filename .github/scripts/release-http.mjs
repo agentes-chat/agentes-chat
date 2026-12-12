@@ -108,10 +108,21 @@ function jwt(algorithm, header, claims, key) {
 export async function apple(label, path, method = "GET", body) {
   const iat = now();
   const { ASC_API_ISSUER_ID: iss, ASC_API_KEY_ID: kid, ASC_API_KEY_P8: key } = process.env;
+  // Apple accepts a scope claim only for GET. Restrict writes here to this build's TestFlight operations.
+  const read = method === "GET";
+  if (!read) {
+    const allowed =
+      (method === "PATCH" && /^\/v1\/(?:betaBuildLocalizations|buildBetaDetails)\/[a-zA-Z0-9_=-]+$/.test(path)) ||
+      (method === "POST" &&
+        /^\/v1\/(?:betaBuildLocalizations|betaAppReviewSubmissions|buildBetaNotifications|betaGroups\/[a-zA-Z0-9_-]+\/relationships\/builds)$/.test(
+          path,
+        ));
+    check(process.env.MODE === "testflight-412" && allowed && body?.data, "Unexpected TestFlight write");
+  }
   const token = jwt(
     "sha256",
     { alg: "ES256", kid, typ: "JWT" },
-    { iss, iat, exp: iat + 120, aud: "appstoreconnect-v1", scope: [`${method} ${path}`] },
+    { iss, iat, exp: iat + 60, aud: "appstoreconnect-v1", ...(read ? { scope: [`GET ${path}`] } : {}) },
     key,
   );
   return request(label, `https://api.appstoreconnect.apple.com${path}`, method, token, body);
