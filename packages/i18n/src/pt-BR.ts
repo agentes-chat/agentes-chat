@@ -7554,6 +7554,9 @@ export const ptBR = {
             opencode: "Essa chave do OpenCode já está conectada como {{account}}.",
           },
           startFailed: "O {{computer}} não respondeu. Tente de novo em instantes.",
+          notReady:
+            "O {{computer}} ainda está se preparando para o login do Claude para todos os agentes depois de reiniciar. Tente de novo em alguns minutos.",
+          refused: "O {{computer}} não conseguiu começar o login: {{why}}",
           sendFailed: "Não deu para enviar o código. Confira e tente de novo.",
           done: "A conta {{account}} entrou de novo no {{computer}}. Já está em uso.",
         },

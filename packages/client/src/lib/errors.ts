@@ -1085,6 +1085,22 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
 }
 
 /**
+ * Why a computer couldn't start an AI account's sign-in (web and phone). Claude's own login it can't run yet has its
+ * own line; another refusal of the computer's is said in its words; "no answer" only where it gave none.
+ */
+export function signInStartText(t: TFunction, error: unknown, computer: string): string {
+  if (error instanceof ApiError && error.code === "machine.unsupported") {
+    return t("agentPage.work.brain.add.notReady", { computer });
+  }
+  const known = knownErrorText(t, error);
+  if (known) return known;
+  if (error instanceof ApiError && error.code.startsWith("machine.") && error.message) {
+    return t("agentPage.work.brain.add.refused", { computer, why: error.message });
+  }
+  return t("agentPage.work.brain.add.startFailed", { computer });
+}
+
+/**
  * A new sign-in for another device refused for the hourly cap (Open on another device, the phone's Sign in on a
  * computer): when one can be made again, in whole minutes from `Retry-After`. Null for any other failure.
  */

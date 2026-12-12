@@ -7009,6 +7009,8 @@
             "opencode": "Die OpenCode-sleutel is al gekoppeld als {{account}}."
           },
           "startFailed": "Geen antwoord van {{computer}}. Probeer het zo opnieuw.",
+          "notReady": "{{computer}} is na een herstart nog bezig het inloggen bij Claude voor alle agents klaar te zetten. Probeer het over een paar minuten opnieuw.",
+          "refused": "{{computer}} kon het inloggen niet starten: {{why}}",
           "sendFailed": "Kon de code niet versturen. Controleer hem en probeer het opnieuw.",
           "done": "Het account {{account}} is weer ingelogd op {{computer}}. Het is nu in gebruik."
         },

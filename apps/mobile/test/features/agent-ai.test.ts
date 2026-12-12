@@ -1099,6 +1099,12 @@ describe("the agent's AI", () => {
     expect(flow).toMatch(
       /: noAnswer\s*\?\s*\(startFailed \?\? t\("agentPage\.work\.brain\.add\.startFailed", \{ computer \}\)\)/,
     );
+    // A sign-in the computer refused says why as the web does (`signInStartText`, the client's tests pin it): Claude's
+    // login it can't run yet says to wait, never that it didn't answer.
+    expect(flow).toContain("setStartFailed(signInStartText(t, error, computer));");
+    expect((await translator("pt-BR"))("agentPage.work.brain.add.notReady", { computer: "Mac" })).toBe(
+      "O Mac ainda está se preparando para o login do Claude para todos os agentes depois de reiniciar. Tente de novo em alguns minutos.",
+    );
     expect(flow).toContain('result?.state === "failed" || result?.state === "expired"');
     // Its computer offline mid-sign-in: the steps stay, with no offline card or key over them, and nothing restarts.
     expect(connect).toContain(

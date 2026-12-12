@@ -6959,6 +6959,8 @@
             "opencode": "Bu OpenCode anahtarı zaten {{account}} olarak bağlı."
           },
           "startFailed": "{{computer}} yanıt vermedi. Birazdan tekrar deneyin.",
+          "notReady": "{{computer}} yeniden başladıktan sonra tüm ajanlar için Claude girişini hâlâ hazırlıyor. Birkaç dakika sonra tekrar deneyin.",
+          "refused": "{{computer}} girişi başlatamadı: {{why}}",
           "sendFailed": "Kod gönderilemedi. Kontrol edip tekrar deneyin.",
           "done": "{{account}} hesabıyla {{computer}} üzerinde yeniden giriş yapıldı. Artık kullanımda."
         },

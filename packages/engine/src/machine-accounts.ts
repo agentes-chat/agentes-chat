@@ -11,6 +11,7 @@ import {
   type AuthMethod,
   accountCodeAad,
   CLAUDE_AUTH_PROTOCOL,
+  CLAUDE_RELOGIN_TOKEN_PROTOCOL,
   CLI_COPIES_PROTOCOL,
   type ClaudeLoginMethod,
   CURSOR_KEY_PROVIDER,
@@ -1950,6 +1951,7 @@ export async function beginAccountLogin(
   // A Claude subscription sign-in for all agents (ADR 0150): a new one takes the policy's method once, kept on its
   // row; signing in again keeps the row's, whatever the policy says now (none known: the runner does as before).
   let method: ClaudeLoginMethod | undefined;
+  let toToken = false;
   if (kind === "claude_code" && provider === undefined && (again || shared)) {
     const said = protocol >= CLAUDE_AUTH_PROTOCOL ? machine.executors?.claudeLoginMethods : undefined;
     // Only a system-mode runner offers setup-token alone (a single-user one refuses it), so believing it grants
@@ -1979,6 +1981,27 @@ export async function beginAccountLogin(
       // that way is seen.
       method = "setup_token";
       deps.log?.error("Claude sign-in used a setup token: the computer doesn't offer Claude's own login yet", {
+        orgId,
+        machineId: machine.id,
+        protocol,
+        reason: machine.executors?.claudeLoginBlocked ?? "pending",
+      });
+    }
+    // Signing in again on Claude's own login while the computer doesn't offer it: a token, as a new sign-in takes,
+    // where the runner can switch (the row takes the new method). Waiting for the computer's check would keep the
+    // person out for as long as it fails; a runner that can't switch still waits for a check that is settling.
+    if (
+      again &&
+      method === "cli_login" &&
+      system &&
+      shared &&
+      !offered.includes("cli_login") &&
+      offered.includes("setup_token") &&
+      protocol >= CLAUDE_RELOGIN_TOKEN_PROTOCOL
+    ) {
+      method = "setup_token";
+      toToken = true;
+      deps.log?.error("Claude sign-in again used a setup token: the computer doesn't offer Claude's own login now", {
         orgId,
         machineId: machine.id,
         protocol,
@@ -2023,6 +2046,12 @@ export async function beginAccountLogin(
   } catch (error) {
     await fail();
     throw error;
+  }
+  if (toToken) {
+    await deps.db
+      .update(machineAccounts)
+      .set({ authMethod: "setup_token" })
+      .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, loginId)));
   }
   const publicKey =
     typeof reply.publicKey === "string" && PUBLIC_KEY.test(reply.publicKey) ? reply.publicKey : undefined;

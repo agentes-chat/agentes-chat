@@ -2832,16 +2832,21 @@ test.if(posix)(
     await off.daemon.stop();
 
     const on = { refresh: "A" };
+    // Each pass asks the logins read as signed out again; a failure doesn't.
+    const rechecked = spyOn(AccountManager.prototype, "recheckSignedOut");
     const passed = await run(on, null);
     await waitFor(
       () => hellos(passed.sockets).at(-1)?.claudeLoginMethods?.toString() === "setup_token,cli_login",
       8000,
     );
     expect(passed.daemon.accounts.claudeLoginMethods()).toEqual(["setup_token", "cli_login"]);
+    expect(rechecked).toHaveBeenCalledTimes(1);
     await passed.daemon.stop();
 
     const failed = await run(on, "The Claude CLI kept a tool of its own (Bash)");
     await waitFor(() => failed.checks() === 1 && hellos(failed.sockets).length >= 1);
+    expect(rechecked).toHaveBeenCalledTimes(1);
+    rechecked.mockRestore();
     expect(failed.daemon.accounts.claudeLoginMethods()).toEqual(["setup_token"]);
     failed.daemon.reconnect();
     await waitFor(() => hellos(failed.sockets).at(-1)?.claudeLoginBlocked !== undefined, 8000);

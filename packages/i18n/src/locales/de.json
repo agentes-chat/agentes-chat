@@ -6991,6 +6991,8 @@
             "opencode": "Dieser OpenCode-Schlüssel ist schon als {{account}} verbunden."
           },
           "startFailed": "Keine Antwort von {{computer}}. Versuch es gleich noch einmal.",
+          "notReady": "{{computer}} bereitet nach einem Neustart noch die Claude-Anmeldung für alle Agenten vor. Versuch es in ein paar Minuten noch einmal.",
+          "refused": "{{computer}} konnte die Anmeldung nicht starten: {{why}}",
           "sendFailed": "Der Code konnte nicht gesendet werden. Prüf ihn und versuch es noch einmal.",
           "done": "Das Konto {{account}} ist wieder auf {{computer}} angemeldet. Es ist jetzt in Verwendung."
         },

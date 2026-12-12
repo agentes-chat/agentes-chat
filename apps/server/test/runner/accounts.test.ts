@@ -1814,7 +1814,7 @@ test.if(posix)("Claude's own login: its usage is looked up as the sign-in's user
 });
 
 test.if(posix)(
-  "Claude's own login signing in again: same store, same marker; another method is refused, an older server's stays",
+  "Claude's own login signing in again: same store, same marker; an older server's stays",
   async () => {
     const { m, root, runs, removed } = sharedLoginSetup();
     const id = LOGIN(202);
@@ -1822,11 +1822,6 @@ test.if(posix)(
     await m.refused("claude_code", id);
     m.invalidate();
     expect((await m.list())[0]).toMatchObject({ loggedIn: false, authMethod: "cli_login" });
-    const looks = runs().length;
-    expect(await errorCode(() => m.begin("claude_code", id, true, undefined, undefined, true, "setup_token"))).toBe(
-      "bad_request",
-    );
-    expect(runs()).toHaveLength(looks);
 
     expect((await signInClaude(m, id, true, true, "cli_login")).state).toBe("done");
     expect((await signInClaude(m, id, true, true)).state).toBe("done");
@@ -1837,6 +1832,103 @@ test.if(posix)(
     expect(removed).toEqual([]);
   },
   30_000,
+);
+
+test.if(posix)(
+  "Claude's own login the computer can't run now signs in again with a token: its user and store go, the folder starts over",
+  async () => {
+    const { m, root, runs, removed, state } = sharedLoginSetup();
+    const id = LOGIN(210);
+    await signInClaude(m, id, false, true, "cli_login");
+    await m.refused("claude_code", id);
+    state.ready = false;
+    expect((await signInClaude(m, id, true, true, "setup_token")).state).toBe("done");
+    expect(removed).toEqual([id]);
+    const dir = path.join(root, "claude_code");
+    expect(readFileSync(path.join(dir, `${id}.method`), "utf8")).toBe("setup_token");
+    expect(existsSync(path.join(dir, `${id}.shared`))).toBe(true);
+    expect(existsSync(path.join(dir, `${id}.invalid`))).toBe(false);
+    expect(runs().at(-1)?.args).toContain("setup-token");
+  },
+  30_000,
+);
+
+test.if(posix)(
+  "a sign-in that comes while the computer's check settles waits for it instead of refusing",
+  async () => {
+    const { m, state } = sharedLoginSetup(false, { sharedLoginWaitMs: 5000 });
+    state.settling = true;
+    setTimeout(() => {
+      state.ready = true;
+    }, 300);
+    expect((await signInClaude(m, LOGIN(211), false, true, "cli_login")).state).toBe("done");
+    // Not settling: refused at once, as before.
+    state.ready = false;
+    state.settling = false;
+    const started = Date.now();
+    expect(
+      await errorCode(() => m.begin("claude_code", LOGIN(212), false, undefined, undefined, true, "cli_login")),
+    ).toBe("unsupported");
+    expect(Date.now() - started).toBeLessThan(1000);
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "a turn's refusal while no CLI may check Claude's own login keeps it signed in; one after the check passed is asked",
+  async () => {
+    process.env.FAKE_ACCOUNT_USAGE = "1";
+    const { m, root, store, state } = sharedLoginSetup(true, { sharedLoginWaitMs: 2000 });
+    const id = LOGIN(213);
+    await signInClaude(m, id, false, true, "cli_login");
+    const invalid = path.join(root, "claude_code", `${id}.invalid`);
+    // Just after a wake: the check hasn't passed, and every CLI refreshes at once.
+    state.ready = false;
+    state.settling = true;
+    await m.refused("claude_code", id, REFUSED_TURN);
+    expect(existsSync(invalid)).toBe(false);
+    // It passes while the refusal waits: the login is asked, and answers.
+    setTimeout(() => {
+      state.ready = true;
+    }, 300);
+    await m.refused("claude_code", id, REFUSED_TURN);
+    expect(existsSync(invalid)).toBe(false);
+    // Signed out for real, asked once the check passed: marked.
+    rmSync(path.join(store, "signed-in"), { force: true });
+    await m.refused("claude_code", id, REFUSED_TURN);
+    expect(JSON.parse(readFileSync(invalid, "utf8"))).toMatchObject({ httpStatus: 401, retried: true });
+  },
+  20_000,
+);
+
+test.if(posix)(
+  "Claude's own logins read as signed out are asked again after the check passes: one that answers comes back",
+  async () => {
+    process.env.FAKE_ACCOUNT_USAGE = "1";
+    const { m, root, store, state } = sharedLoginSetup();
+    const id = LOGIN(214);
+    await signInClaude(m, id, false, true, "cli_login");
+    const invalid = path.join(root, "claude_code", `${id}.invalid`);
+    // As an older runner marked it while its check couldn't pass.
+    writeFileSync(
+      invalid,
+      JSON.stringify({ at: "2026-12-01T10:00:00.000Z", by: "turn", httpStatus: 401, retried: false }),
+    );
+    state.ready = false;
+    await m.recheckSignedOut();
+    expect(existsSync(invalid)).toBe(true);
+    state.ready = true;
+    await m.recheckSignedOut();
+    expect(existsSync(invalid)).toBe(false);
+    m.invalidate();
+    expect((await m.list())[0]).toMatchObject({ loggedIn: true, authMethod: "cli_login" });
+    // One the provider ended stays signed out.
+    rmSync(path.join(store, "signed-in"), { force: true });
+    writeFileSync(invalid, "");
+    await m.recheckSignedOut();
+    expect(existsSync(invalid)).toBe(true);
+  },
+  20_000,
 );
 
 test.if(posix)(

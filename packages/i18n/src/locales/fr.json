@@ -7242,6 +7242,8 @@
             "opencode": "Cette clé OpenCode est déjà connectée en tant que {{account}}."
           },
           "startFailed": "Aucune réponse de {{computer}}. Réessayez dans un instant.",
+          "notReady": "{{computer}} prépare encore la connexion à Claude pour tous les agents après un redémarrage. Réessayez dans quelques minutes.",
+          "refused": "{{computer}} n'a pas pu lancer la connexion : {{why}}",
           "sendFailed": "Impossible d'envoyer le code. Vérifiez-le et réessayez.",
           "done": "Le compte {{account}} est de nouveau connecté sur {{computer}}. Il est désormais utilisé."
         },

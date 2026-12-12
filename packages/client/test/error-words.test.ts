@@ -18,6 +18,7 @@ import {
   sendNeedsEdit,
   sendWaits,
   signInRefusalText,
+  signInStartText,
   vaultConnectRefusal,
 } from "../src/lib/errors";
 import { clippedHeight, LONG_MESSAGE, MAX_MESSAGE_LENGTH, tooLongToSend } from "../src/lib/message-length";
@@ -93,6 +94,37 @@ function offline<T>(run: () => T): T {
     else delete (globalThis as { navigator?: unknown }).navigator;
   }
 }
+
+describe("a computer that couldn't start an AI account's sign-in (signInStartText)", () => {
+  const words = (error: unknown) => {
+    const t = ((key: string, o?: Record<string, unknown>) =>
+      `${key} ${JSON.stringify(o ?? {})}`) as unknown as TFunction;
+    return signInStartText(t, error, "MacBook");
+  };
+  test("Claude's login it can't run yet, its own refusal in its words, and no answer only when it gave none", () => {
+    expect(words(new ApiError(503, "machine.unsupported", "x"))).toBe(
+      'agentPage.work.brain.add.notReady {"computer":"MacBook"}',
+    );
+    expect(words(new ApiError(503, "machine.bad_request", "This account signs in another way"))).toBe(
+      'agentPage.work.brain.add.refused {"computer":"MacBook","why":"This account signs in another way"}',
+    );
+    expect(words(new ApiError(503, "machine.timeout", "no answer in 120 s"))).toStartWith("errors.machine.timeout");
+    expect(words(new ApiError(409, "machine.offline", "offline", { name: "MacBook" }))).toStartWith(
+      "errors.machine.offline",
+    );
+    expect(words(new NetworkError(new TypeError("Failed to fetch")))).toStartWith(
+      "agentPage.work.brain.add.startFailed",
+    );
+  });
+  test("every language has both lines", () => {
+    for (const lng of Object.keys(resources)) {
+      const instance = i18next.createInstance();
+      void instance.init({ lng, fallbackLng: false, resources, initAsync: false });
+      for (const key of ["agentPage.work.brain.add.notReady", "agentPage.work.brain.add.refused"])
+        expect(instance.exists(key)).toBe(true);
+    }
+  });
+});
 
 describe("a failed request in the person's words (errorText)", () => {
   test("no answer: offline, else the server out of reach; never fetch's or the proxy's own words", () => {

@@ -300,6 +300,40 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
     }
   });
 
+  test("a sign-in the computer refuses says why in its words; Claude's login it can't run yet says to wait", async () => {
+    const realOpen = window.open;
+    window.open = (() => null) as unknown as typeof window.open;
+    try {
+      for (const [error, line] of [
+        [
+          new ApiError(503, "machine.unsupported", "This computer can't make a Claude sign-in for all agents yet."),
+          "O MacBook ainda está se preparando para o login do Claude para todos os agentes depois de reiniciar. Tente de novo em alguns minutos.",
+        ],
+        [
+          new ApiError(503, "machine.bad_request", "Too many sign-ins are in progress on this computer."),
+          "O MacBook não conseguiu começar o login: Too many sign-ins are in progress on this computer.",
+        ],
+        [
+          new ApiError(503, "machine.timeout", "the computer mac did not answer within 120 s"),
+          "O computador não respondeu a tempo.",
+        ],
+      ] as const) {
+        const { api } = await onMac({ accounts: [work, theos] });
+        api.machines.beginAccountLogin = async () => {
+          throw error;
+        };
+        const d = await brainDialog();
+        const block = await addLogin(d, "Pessoal");
+        await click(within(d).getByRole("button", { name: "Entrar com Claude" }));
+        await settle(6);
+        expect(shownText(block)).toContain(line);
+        cleanup();
+      }
+    } finally {
+      window.open = realOpen;
+    }
+  });
+
   test("Add account: Copy link begins the sign-in with no window, copies its link and shows the code step", async () => {
     const { state, api } = await onMac({ accounts: [work, theos] });
     const opened: string[] = [];
