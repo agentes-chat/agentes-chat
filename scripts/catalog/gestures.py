@@ -63,11 +63,17 @@ class Item:
         if IOS:
             try:axe("tap","-x",str(x),"-y",str(y))
             except RuntimeError as e:
-                if "inputFailed" not in str(e):raise
-                # AXe can interrupt a touch after UIKit accepts it. Never send it twice:
-                # read the current UI and require the next screen's exact postcondition.
-                note("AXe input interrupted; checking the result",self.name)
-                tree("interrupted-"+str(stamp()))
+                if "rejectedBeforeInput" in str(e):
+                    note("AXe sent no input, confirming the same target",self.name)
+                    time.sleep(1)
+                    if self not in tree("refused-"+str(stamp())):raise
+                    axe("tap","-x",str(x),"-y",str(y))
+                elif "inputFailed" in str(e):
+                    # AXe can interrupt a touch after UIKit accepts it. Never send it twice:
+                    # read the current UI and require the next screen's exact postcondition.
+                    note("AXe input interrupted, checking the result",self.name)
+                    tree("interrupted-"+str(stamp()))
+                else:raise
         else:sh('input','tap',str(x),str(y))
         time.sleep(.78)
 def nodes(raw):
@@ -411,10 +417,10 @@ def entry(label,fn):
 
 
 def walk_swipe():
-    assert not IOS
     find(tree('23-initial'),'^You($|,)',"Button")
     snap('23-initial')
-    sh("input swipe 126 1127 638 1127 460")
+    if IOS:axe("swipe","--start-x","68","--start-y","534","--end-x","354","--end-y","534","--duration","0.65")
+    else:sh("input swipe 126 1127 638 1127 460")
     screen('24-you', '^Settings($|,|[.])', 'Button')
     back('24a-back')
     screen('25-return', '^Recent')
@@ -455,7 +461,8 @@ def walk_workspace():
     wait('29c-drive','^Make a new file','Button')
 
 SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('missing',walk_missing),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
-if not IOS:SCENARIOS.extend([('swipe',walk_swipe),('pull',walk_pull),('workspace',walk_workspace)])
+SCENARIOS.append(('swipe',walk_swipe))
+if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return

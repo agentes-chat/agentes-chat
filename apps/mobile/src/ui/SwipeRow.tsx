@@ -153,7 +153,7 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
   return (
     <ReanimatedSwipeable
       ref={ref}
-      dragOffsetFromLeft={ANDROID && !renderLeft ? 1e6 : SIDEWAYS}
+      dragOffsetFromLeft={SIDEWAYS}
       dragOffsetFromRight={-SIDEWAYS}
       hitSlop={PAN_INSETS}
       animationOptions={SETTLE}
