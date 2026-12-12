@@ -137,8 +137,12 @@ and an agent that never asks has them refused (`outsideWrite`, `packages/engine/
   their reads of other people's records and this claim go by `outsideText`.
 - Such a run's brief names what it is about, only as a server or provider verified it (`RoutineBrief.about`): the
   items that started it (the emails, their threads) and the one person who wrote them (a sender Gmail's DMARC verdict
-  or MillionSend's `sender_trust` authenticated, Telegram's user id). An unverified From line, or several senders,
-  names nobody. Core uses it to let reads about that person run unasked (ADR 0294).
+  authenticated, Telegram's user id). An unverified From line, or several senders, names nobody. A MillionSend
+  connector event names its email and thread but never its sender: its webhook is registered through MillionSend's
+  MCP, whose `create_webhook` neither takes nor returns a signing secret, so the call is unsigned and anyone who
+  learned the hook's address could claim any sender. With a signed hook, only a DMARC-aligned `sender_trust`
+  (`owner`, `allowlisted`, `external`; not `known_thread`) would count. Core uses `about` to let reads about that
+  person run unasked (ADR 0294).
 - `routine` and `group` are signed on every routine-rooted run (a routine's own run, or a run its report or work
   woke), fed or not: a hook the workspace marked as its own systems' drops `fed`, and a server that knows a routine as
   one fed by customers still holds it by its id.
