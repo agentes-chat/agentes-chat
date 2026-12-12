@@ -6,6 +6,7 @@
     "continue": "Dalej",
     "done": "Gotowe",
     "retry": "Spróbuj ponownie",
+    "loadFailed": "Nie udało się wczytać. Sprawdź połączenie.",
     "openSettings": "Otwórz Ustawienia",
     "loading": "Ładowanie",
     "or": "lub"

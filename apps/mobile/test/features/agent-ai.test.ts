@@ -525,7 +525,7 @@ describe("the agent's AI", () => {
     expect("below" in row(usage(10))).toBe(false);
     expect("below" in row(null)).toBe(false);
     expect(t("agentPage.work.brain.v2.fullWait", { name: "Ada", context: "female" })).toBe(
-      "Nesta conta a Ada espera até o plano renovar.",
+      "No limite, a Ada espera o plano renovar.",
     );
     const screen = await Bun.file(new URL("../../src/features/ai/AgentAiScreen.tsx", import.meta.url).pathname).text();
     expect(screen).toContain('? t("agentPage.work.brain.v2.fullWait", g)');
@@ -1098,6 +1098,12 @@ describe("the agent's AI", () => {
     expect(flow).toContain('const noAnswer = startFailed !== null || read === "noAnswer";');
     expect(flow).toMatch(
       /: noAnswer\s*\?\s*\(startFailed \?\? t\("agentPage\.work\.brain\.add\.startFailed", \{ computer \}\)\)/,
+    );
+    // A sign-in the computer refused says why as the web does (`loginStartErrorText`, the client's tests pin it): Claude's login
+    // it can't run yet says to wait, never that it didn't answer.
+    expect(flow).toContain("setStartFailed(loginStartErrorText(t, error, computer));");
+    expect((await translator("pt-BR"))("agentPage.work.brain.add.notReady", { computer: "Mac" })).toBe(
+      "O Mac ainda está se preparando para o login do Claude para todos os agentes. Tente de novo em alguns minutos.",
     );
     expect(flow).toContain('result?.state === "failed" || result?.state === "expired"');
     // Its computer offline mid-sign-in: the steps stay, with no offline card or key over them, and nothing restarts.

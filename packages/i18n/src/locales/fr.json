@@ -184,7 +184,7 @@
     "startFrom": "Partir de",
     "templates": {
       "blank": "Rien",
-      "blankDesc": "Seulement ce que Tout le monde peut. Vous choisissez le reste.",
+      "blankDesc": "Pas encore de permissions propres. Vous les ajoutez.",
       "mod": "Garde les conversations en ordre",
       "modDesc": "Crée et organise les canaux et les catégories.",
       "agents": "S'occupe des agents",
@@ -5914,9 +5914,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Créez dans 1Password un coffre réservé à vos agents et déplacez-y les identifiants qu'ils peuvent utiliser",
-          "2": "Créez un compte de service avec accès à ce coffre uniquement (lecture et écriture, si vos agents doivent y enregistrer de nouveaux identifiants)",
-          "3": "Collez ici le jeton du compte de service"
+          "1": "Créez dans 1Password un coffre pour vos agents, avec les identifiants qu'ils peuvent utiliser",
+          "2": "Créez un compte de service pour ce coffre uniquement (lecture et écriture si les agents doivent enregistrer des identifiants)",
+          "3": "Collez ici son jeton"
         },
         "field": {
           "token": "Jeton du compte de service"
@@ -7242,6 +7242,8 @@
             "opencode": "Cette clé OpenCode est déjà connectée en tant que {{account}}."
           },
           "startFailed": "Aucune réponse de {{computer}}. Réessayez dans un instant.",
+          "notReady": "La connexion à Claude pour tous les agents est encore en préparation sur {{computer}}. Réessayez dans quelques minutes.",
+          "loginOff": "La connexion à Claude pour tous les agents ne peut pas fonctionner sur {{computer}} pour le moment. Supprimez ce compte dans Comptes IA et reconnectez Claude.",
           "sendFailed": "Impossible d'envoyer le code. Vérifiez-le et réessayez.",
           "done": "Le compte {{account}} est de nouveau connecté sur {{computer}}. Il est désormais utilisé."
         },
@@ -7251,7 +7253,7 @@
           "only": "Seulement pour {{name}}.",
           "more": "Plus d'options",
           "limitHelp": "En attendant, {{name}} peut réfléchir avec un autre compte déjà connecté.",
-          "fullWait": "Sur ce compte, {{name}} attend que le forfait se renouvelle.",
+          "fullWait": "À sa limite, {{name}} attend que le forfait se renouvelle.",
           "switchTo": "Passer à {{label}}",
           "seeUsage": "Voir l'utilisation",
           "moreTitle": "Plus d'options pour {{name}}",
@@ -9014,17 +9016,17 @@
       "roleSaved": "{{email}} rejoint en tant que {{roles}}."
     },
     "suggest": {
-      "lead_one": "{{names}} invite des personnes ici. Suggérez quelqu'un : la suggestion lui parvient et un clic suffit pour l'approuver.",
-      "lead_many": "{{names}} invitent des personnes ici. Suggérez quelqu'un : ils la reçoivent et l'approuvent en un clic.",
-      "lead_other": "{{names}} invitent des personnes ici. Suggérez quelqu'un : ils la reçoivent et l'approuvent en un clic.",
-      "leadNoNames": "Suggérez quelqu'un : la personne qui invite ici la reçoit et l'approuve en un clic.",
+      "lead_one": "{{names}} invite des personnes ici et approuve vos suggestions.",
+      "lead_many": "{{names}} invitent des personnes ici et approuvent vos suggestions.",
+      "lead_other": "{{names}} invitent des personnes ici et approuvent vos suggestions.",
+      "leadNoNames": "La personne qui invite ici approuve vos suggestions.",
       "button": "Suggérer quelqu'un",
       "dialogTitle": "Suggérer quelqu'un pour {{org}}",
-      "dialogText": "La personne qui invite reçoit la suggestion et l'approuve en un clic. La personne suggérée reçoit l'invitation par e-mail.",
-      "dialogTextNoEmail": "La personne qui invite reçoit la suggestion et l'approuve en un clic.",
+      "dialogText": "La personne qui invite l'approuve, et la personne suggérée reçoit l'invitation par e-mail.",
+      "dialogTextNoEmail": "La personne qui invite l'approuve en un clic.",
       "email": "E-mail",
       "who": "Qui c'est",
-      "whoPlaceholder": "Designer freelance, aide sur le nouveau site.",
+      "whoPlaceholder": "Designer freelance pour le nouveau site.",
       "send": "Envoyer aux admins",
       "sent_one": "Suggestion envoyée. {{names}} la voit dans Invitations.",
       "sent_many": "Suggestion envoyée. {{names}} la voient dans Invitations.",
@@ -9119,7 +9121,7 @@
     "role": "Rôle",
     "roleHint": "Ce que la personne peut faire. Les rôles s'ajoutent à ce que Tout le monde peut. Seulement pour les personnes.",
     "rolePersonal": "Peut",
-    "rolesFoot": "Les rôles s'ajoutent à ce que Tout le monde peut faire. Les canaux et les agents du rôle sont déjà cochés.",
+    "rolesFoot": "Les canaux et les agents du rôle sont déjà cochés.",
     "channels": "Canaux",
     "channelsPersonal": "Conversations",
     "channelsHint": "Là où la personne arrive. Les canaux du rôle sont déjà cochés.",
@@ -9142,7 +9144,7 @@
     "groupRole_other": "Des rôles {{roles}}",
     "agent": {
       "byRole": "Par le rôle {{role}}",
-      "opens": "Restreint · vous l'ouvrez",
+      "opens": "Restreint · vous pouvez l'ouvrir",
       "locked": "Restreint · seul·e {{name}} l'ouvre",
       "lockedNoOwner": "Restreint · seuls les admins l'ouvrent",
       "mailbox": "Lit les e-mails de {{names}}",
@@ -12081,7 +12083,7 @@
     "refreshed": "{{name}} mise à jour depuis son lien.",
     "upToDate": "{{name}} a déjà ce que contient son lien.",
     "waitingToast": "La mise à jour de {{name}} modifie des fichiers qui s'exécutent, elle attend donc un examen.",
-    "autoUpdate": "Se mettre à jour seule",
+    "autoUpdate": "Mettre à jour depuis son lien",
     "autoUpdateHelp": "Lit son lien chaque jour. Le nouveau texte arrive avec Annuler. Les changements de scripts attendent une personne qui gère les compétences.",
     "autoChip": "Se met à jour seule",
     "waitingChip": "Mise à jour en attente",
@@ -12625,7 +12627,7 @@
       }
     },
     "done": {
-      "name": "Comment voulez-vous l'appeler ? Les autres voient ce nom.",
+      "name": "Tout le monde dans l'espace de travail voit ce nom.",
       "savedAgent": "{{agent}} réfléchit maintenant avec {{label}}."
     },
     "page": {
@@ -15143,7 +15145,7 @@
     },
     "usage": {
       "files": "{{size}} de fichiers",
-      "none": "Aucun fichier",
+      "none": "Aucun fichier pour l'instant",
       "free": "{{files}} · {{size}} libres sur le disque"
     },
     "endpoint": "Endpoint",
@@ -15773,6 +15775,10 @@
         "1": "Voir les services et les logs",
         "2": "Déployer et modifier les variables"
       },
+      "elevenlabs": {
+        "1": "Voir les agents vocaux et leurs conversations",
+        "2": "Générer de la voix et créer des agents vocaux"
+      },
       "datadog": {
         "1": "Rechercher dans les logs et les métriques",
         "2": "Voir les moniteurs et les incidents"
@@ -16175,6 +16181,7 @@
       "tiktok_ads": "Campagnes, groupes d’annonces et annonces TikTok, avec leurs résultats.",
       "klaviyo": "Campagnes, flows, listes et profils.",
       "millionsend": "Campagnes e-mail, listes et contacts.",
+      "elevenlabs": "Voix, synthèse vocale et agents vocaux.",
       "semrush": "Données sur les mots-clés, domaines et backlinks.",
       "ahrefs": "Données sur les mots-clés, backlinks et sites.",
       "wix": "Sites, CMS, boutiques et réservations.",
@@ -16944,6 +16951,7 @@
       "screenshot": "Prendre une capture d'écran",
       "send_dm": "Envoyer un message direct",
       "read_conversation": "Lire une conversation",
+      "read_call_transcript": "Lire la transcription d'un appel",
       "add_agent_to_channel": "Ajouter un agent à un canal",
       "set_channel_lead": "Choisir l'agent responsable d'un canal",
       "ask_agent": "Demander à un autre agent",
@@ -18072,6 +18080,12 @@
       "targetHasPlan": "Cet espace de travail a déjà un abonnement. Recharge pour voir tes espaces de travail tels qu'ils sont.",
       "targetDeleting": "Cet espace de travail est en cours de suppression. Restaure-le d'abord, ou choisis-en un autre."
     },
+    "call": {
+      "ended": "Cet appel est terminé. Lancez-en un nouveau pour reparler.",
+      "unavailable": "Les appels ne sont pas activés dans cet espace de travail pour le moment. Rechargez pour le voir tel qu'il est maintenant.",
+      "agentNotHere": "Seul l'agent de cette conversation rejoint son appel. Appelez les autres agents depuis leurs propres conversations.",
+      "agentNotMember": "{{agentName}} n'est pas dans ce canal, et seul son propriétaire ou un admin peut l'ajouter. Demandez à l'un d'eux de l'ajouter d'abord."
+    },
     "surface": {
       "off": "La liaison des apps de chat a été désactivée. Rechargez pour voir vos paramètres tels qu'ils sont maintenant.",
       "notAllowed": "Relier une app de chat n'est pas encore ouvert à votre compte. Continuez à utiliser l'app ici en attendant.",
@@ -18219,7 +18233,8 @@
       "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche.",
       "closedToGateways": "{{name}} ne laisse pas encore des services comme agentes.chat se connecter, donc il ne peut pas être connecté ici.",
       "wrongIssuer": "Cette connexion est revenue d'un autre serveur que celui où elle a commencé, elle a donc été arrêtée. Connecte-toi à nouveau.",
-      "missingIssuer": "La connexion est revenue sans le nom du serveur, alors que ce serveur dit toujours l'envoyer, elle a donc été arrêtée. Demande à la personne qui gère ce serveur de corriger sa connexion."
+      "missingIssuer": "La connexion est revenue sans le nom du serveur, alors que ce serveur dit toujours l'envoyer, elle a donc été arrêtée. Demande à la personne qui gère ce serveur de corriger sa connexion.",
+      "oauthOnly": "{{name}} se connecte uniquement par connexion à son compte, pas avec une clé. Efface la clé et connecte-le à nouveau pour te connecter sur sa page."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",
@@ -20409,7 +20424,7 @@
       "vault": "Mots de passe, clés et contacts de vos agents. Ils ne voient jamais un mot de passe.",
       "access": "Ce que chaque agent peut utiliser : un niveau par connecteur.",
       "connectors": "Services et serveurs MCP, connectés pour l'équipe ou rien que pour vous.",
-      "skills": "Instructions en Markdown que les agents ouvrent quand ils en ont besoin.",
+      "skills": "Instructions que les agents ouvrent quand ils en ont besoin.",
       "storage": "Où sont stockés les fichiers de l'espace de travail.",
       "usage": "Les comptes IA de l'espace de travail, et ce que chaque personne et chaque agent utilisent.",
       "audit": "Ce que les agents ont fait hors de la conversation et ce que les gens ont changé.",
@@ -20629,7 +20644,7 @@
     "removeDefaultBlocked": "Choisissez une autre clé par défaut avant de supprimer celle-ci.",
     "provider": "Fournisseur",
     "keysTitle": "Clés des fournisseurs",
-    "keysSubtitle": "Chiffrées sur le serveur et jamais affichées dans le navigateur. Les agents utilisent la clé que vous choisissez.",
+    "keysSubtitle": "Chiffrées sur le serveur et plus jamais affichées. Les agents utilisent la clé que vous choisissez.",
     "keyEndsIn": "Se termine par {{hint}}",
     "keyAdded": "Ajoutée {{when}}",
     "makeDefault": "Définir par défaut",
@@ -20700,7 +20715,8 @@
       "embedding": "Recherche",
       "summary": "Résumés",
       "image": "Images",
-      "video": "Vidéos"
+      "video": "Vidéos",
+      "voice": "Voix"
     },
     "usageCalls_one": "{{count}} appel",
     "usageCalls_many": "{{count}} appels",
@@ -20870,7 +20886,7 @@
     "cost": {
       "mixed": "{{total}} au prix de l'API : {{billed}} payés via la clé, les abonnements couvrent le reste.",
       "billed": "{{billed}} facturés via la clé API.",
-      "plans": "{{total}} au prix de l'API, déjà couverts par les abonnements."
+      "plans": "{{total}} au prix de l'API, couverts par les abonnements."
     },
     "days": {
       "label": "Jetons par jour et par modèle",
@@ -21921,6 +21937,8 @@
       "no_reply_budget": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. {{agent}}, responsable du canal, a épuisé le budget du mois. La personne qui gère {{agent}} peut l'augmenter sur la page de l'agent.",
       "no_reply_cap": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. Le canal a atteint sa limite horaire de réponses que personne n'a demandées nommément. Mentionnez {{agent}} pour en avoir une.",
       "no_reply_not_needed": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. Ils ne semblaient pas demander d'agent, donc {{agent}} n'a pas répondu. Mentionnez {{agent}} pour avoir une réponse.",
+      "call_recap": "Récapitulatif de l'appel : {{name}}",
+      "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
       "weekly_check_stopped": "J’ai arrêté votre routine de bilan hebdomadaire. La carte hebdomadaire que je vous envoie le vendredi la couvre déjà, avec des chiffres tirés directement des données. Demandez-moi si vous voulez récupérer la routine.",
       "weekly_check_stoppedDaily": "J’ai arrêté votre routine de bilan hebdomadaire. Votre résumé quotidien vous dit déjà quand quelque chose a besoin de vous. Demandez-moi si vous voulez récupérer la routine.",

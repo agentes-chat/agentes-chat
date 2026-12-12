@@ -43,7 +43,7 @@ const EVER_ASKED = {
     "localNetwork",
   ],
   prefsTabs: ["folders", "tools", "updates", "servers"],
-  privacyPanes: ["microphone", "network"],
+  privacyPanes: ["microphone", "camera", "network"],
 };
 
 const ROOT = join(import.meta.dir, "../../..");

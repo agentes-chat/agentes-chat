@@ -6,6 +6,7 @@
     "continue": "Continuer",
     "done": "OK",
     "retry": "Réessayer",
+    "loadFailed": "Impossible de charger. Vérifiez votre connexion.",
     "openSettings": "Ouvrir les Réglages",
     "loading": "Chargement",
     "or": "ou"

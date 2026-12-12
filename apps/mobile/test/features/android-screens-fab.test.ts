@@ -187,7 +187,7 @@ describe("docked bars are Material 3's bottom bar on Android", () => {
     expect(page).toContain(
       "const footerBottom = ANDROID ? insets.bottom + FOOTER_GAP : Math.max(insets.bottom, FOOTER_GAP);",
     );
-    expect(page).toContain("backgroundColor: ANDROID ? c.chrome : c.grouped");
+    expect(page).toContain("{ paddingBottom: footerBottom, backgroundColor: c.grouped }");
     expect(flat(src("features/chat/ConsultationScreen.tsx"))).toContain(
       "? { paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: c.chrome }",
     );
@@ -202,7 +202,7 @@ describe("docked bars are Material 3's bottom bar on Android", () => {
     expect(ai).toContain(
       'docked: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: SCREEN_X, paddingTop: 12 },',
     );
-    expect(ai).toContain("{ paddingBottom: insets.bottom + 12, backgroundColor: colors.chrome },");
+    expect(ai).toContain("{ paddingBottom: insets.bottom + 12, backgroundColor: colors.raised },");
     const wallpaper = src("features/me/WallpaperPhotoPage.tsx");
     expect(wallpaper).toContain(
       'docked: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, gap: 14 },',

@@ -21,18 +21,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  Button,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  Icon,
-  Locked,
-  ProviderLogo,
-  Text,
-  useToast,
-} from "@/ui";
+import { Button, GroupedHeader, GroupedList, GroupedRow, Icon, Locked, ProviderLogo, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { changesAgentAi } from "../shared/owner";
@@ -136,13 +125,13 @@ export function AgentKeyScreen({
         ...PROVIDERS.map((p) => ({
           key: p.id as string,
           label: p.label,
-          leading: { kind: "node" as const, node: <ProviderLogo id={p.id} size="sm" /> },
+          leading: { kind: "node" as const, node: <ProviderLogo id={p.id} size="row" /> },
         })),
         {
           key: CUSTOM_PROVIDER as string,
           label: t("endpoint.option"),
           sub: t("endpoint.optionSub"),
-          leading: { kind: "node" as const, node: <ProviderLogo id={CUSTOM_PROVIDER} size="sm" /> },
+          leading: { kind: "node" as const, node: <ProviderLogo id={CUSTOM_PROVIDER} size="row" /> },
         },
       ],
       value: form.custom ? CUSTOM_PROVIDER : form.provider,
@@ -187,14 +176,13 @@ export function AgentKeyScreen({
           <Locked when={saving}>
             <GroupedList>
               <GroupedRow
-                leading={<ProviderLogo id={form.custom ? CUSTOM_PROVIDER : form.provider} size="sm" />}
+                leading={<ProviderLogo id={form.custom ? CUSTOM_PROVIDER : form.provider} size="row" />}
                 label={form.custom ? t("endpoint.option") : providerLabel(form.provider)}
                 menu
                 onPress={() => void pickMaker()}
               />
             </GroupedList>
           </Locked>
-          <GroupedFooter>{t("connectAi.key.sub")}</GroupedFooter>
           {form.custom ? (
             <View style={styles.steps}>
               <EndpointForm orgId={orgId} onDone={settle} />

@@ -34,7 +34,7 @@ import {
   type SettingsGroup,
   visibleSections,
 } from "./logic";
-import { confirmAction, Gap, HeaderRoom, SettingsPage } from "./parts";
+import { confirmAction, Gap, SettingsPage } from "./parts";
 
 /**
  * The workspace's settings, a screen pushed from Você on the grouped gray, as the phone's own settings: the web's
@@ -151,7 +151,7 @@ export function SectionGroups({
         const lone = loneGroup(title && t(title), rows.map(label), Boolean(more));
         return (
           <Fragment key={group}>
-            {lone ? <HeaderRoom /> : title ? <GroupedHeader>{t(title)}</GroupedHeader> : <Gap />}
+            {title && !lone ? <GroupedHeader>{t(title)}</GroupedHeader> : <Gap />}
             <GroupedList>
               {rows.map((s) =>
                 s.id === "general" ? (
