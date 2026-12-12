@@ -8,6 +8,7 @@ import * as Linking from "expo-linking";
 import { usePathname, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Keyboard, Platform, Settings } from "react-native";
+import { router } from "@/ui/navigation";
 import { useLaunched } from "@/features/launch/launched";
 import { STORED, writeValueSync } from "@/lib/storage";
 import { NOW } from "../../web/test/fake-api";
@@ -154,7 +155,7 @@ async function settle(url: string, seen: { current: Seen }, first: boolean) {
   while (performance.now() < until) {
     const { pathname, segments } = seen.current;
     const now = performance.now();
-    if (pathname !== path) why = `path ${pathname}`;
+    if (pathname !== path && pathname !== "/section" + path) why = `path ${pathname}`;
     else if (segments.at(-1) === "+not-found" && path !== NOT_FOUND_PATH) why = "not found";
     else if (busy.calls > 0 || now - busy.last < QUIET_MS) why = `${busy.calls} calls in flight`;
     else if (reading() > 0 && now - (readingSince || now) < READS_MS) {
@@ -193,6 +194,35 @@ export function PicturesHost() {
       void settle(url, seen, first);
       first = false;
     };
+    if (Platform.OS === "ios" && Settings.get("pictureWorld")) {
+      const request = new File(Paths.cache, "next-screen.txt");
+      const reply = new File(Paths.cache, "visit.json");
+      let active = false;
+      let previous = "";
+      const timer = setInterval(async () => {
+        if (active || !seen.current.launched || !request.exists) return;
+        const url = request.textSync().trim();
+        if (!url.startsWith("agenteschat:///") || previous === url) return;
+        previous = url;
+        active = true;
+        const began = performance.now();
+        try {
+          const target = url.replace("agenteschat://", "");
+          router.navigate(target as never);
+          await frame();
+          await frame();
+          const start = performance.now();
+          await settle(url, seen, first);
+          first = false;
+          reply.writeSync(JSON.stringify({url, frame: start - began, ms: performance.now()-began, path:seen.current.pathname, errors, firstError}));
+        } catch (error) {
+          reply.writeSync(JSON.stringify({url, path:seen.current.pathname, errors:1, firstError:String(error)}));
+        } finally {
+          active = false;
+        }
+      }, 125);
+      return () => clearInterval(timer);
+    }
     start(Linking.getLinkingURL());
     const sub = Linking.addEventListener("url", ({ url }) => start(url));
     return () => sub.remove();

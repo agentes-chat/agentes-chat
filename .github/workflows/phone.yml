@@ -101,3 +101,59 @@ jobs:
           path: android-*.sealed
           if-no-files-found: error
           retention-days: 2
+  ios:
+    if: inputs.platform != 'android'
+    runs-on: ${{ vars.CI_RUNNER_MACOS || 'xcode-27' }}
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.mode == 'routes' && '[1,2]' || '[1]') }}
+    env:
+      APP_PLATFORM: ios
+      MODE: ${{ inputs.mode }}
+      PART: ${{ matrix.part }}
+      TOTAL: ${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ios-simulator
+        env:
+          EXPO_PUBLIC_PICTURES: "1"
+        with:
+          run-id: ${{ inputs.simulator }}
+      - name: Native screens
+        run: |
+          mkdir -p "$RUNNER_TEMP/axe" results
+          curl -LfSs --retry 3 https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz -o "$RUNNER_TEMP/axe.tgz"
+          echo "66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  $RUNNER_TEMP/axe.tgz" | shasum -a 256 -c -
+          tar xzf "$RUNNER_TEMP/axe.tgz" -C "$RUNNER_TEMP/axe"
+          export PATH="$RUNNER_TEMP/axe:$PATH"
+          axe --version || true
+          export DEVICE=$(xcrun simctl list devices available -j | python3 .github/actions/ios-simulator/device.py "iPhone 17")
+          export BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          test -n "$DEVICE"
+          xcrun simctl list devices available
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          trap 'xcrun simctl shutdown "$DEVICE" || true' EXIT
+          xcrun simctl install "$DEVICE" "$APP"
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
+          bun scripts/catalog/visit-list.ts > "$RUNNER_TEMP/targets.json"
+          python3 -u scripts/catalog/visit.py
+      - name: Save the sample workspace locally only
+        if: always()
+        env:
+          PUBLIC_KEY: ${{ inputs.key }}
+        run: |
+          if [ ! -d results ]; then exit 1; fi
+          echo "$PUBLIC_KEY" | openssl base64 -A -d -out "$RUNNER_TEMP/visit.pub"
+          bun scripts/catalog/seal.ts seal --in results --out ios-$PART.sealed --key "$RUNNER_TEMP/visit.pub"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-${{ matrix.part }}
+          path: ios-*.sealed
+          if-no-files-found: error
+          retention-days: 2

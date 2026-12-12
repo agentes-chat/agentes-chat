@@ -65,7 +65,7 @@ let built: Built | null = null;
 export function current(): Built {
   if (built) return built;
   const shot = shotOf(Linking.getLinkingURL());
-  const name = shot?.world ?? "team";
+  const name = shot?.world ?? ((Platform.OS === "ios" && Settings.get("pictureWorld")) || "team");
   const world = WORLDS[name] ?? (WORLDS.team as World);
   const seeded = inEnglish(seedState());
   const state = inEnglish(world.state?.(seeded) ?? seeded);
