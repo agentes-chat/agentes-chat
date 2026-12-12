@@ -127,6 +127,8 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "aiAccounts.connect.noComputer",
     // A connector of ours whose developer app this server lacks: the listing marks it off the Cloud only (`needsApp`).
     "connectors.needsApp",
+    // An MCP server can't fetch the client ID metadata document from a non-public `PUBLIC_URL`: the Cloud's is public.
+    "connectFlow.needsPublicUrl",
     // The server's own GitHub App lacks its callback URL: an app made from Settings, which the Cloud never has.
     "githubApp.callback.",
     "brain.reasons.no_computer",

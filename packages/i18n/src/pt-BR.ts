@@ -17497,7 +17497,7 @@ export const ptBR = {
     notApproved:
       "{{name}} só deixa entrar apps que aprovou, e o agentes.chat ainda não foi aprovado. Se ele te der uma chave de API, dá para conectar com ela.",
     needsPublicUrl:
-      "{{name}} deixa entrar apps que consegue consultar na internet, mas o endereço deste servidor não é https público. Quem cuida deste servidor pode definir o PUBLIC_URL com um endereço https público.",
+      "{{name}} deixa entrar apps que consegue consultar na internet, mas o endereço deste servidor não é https público. Quem cuida deste servidor pode definir o `PUBLIC_URL` com um endereço https público.",
     serverSaid: "O servidor respondeu: {{detail}}",
     keyGuide: {
       title: "Como pegar a chave de API",

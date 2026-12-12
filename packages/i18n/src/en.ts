@@ -17741,7 +17741,7 @@ export const en = {
      * document, which it fetches from this server's `PUBLIC_URL` (an environment variable, kept as written).
      */
     needsPublicUrl:
-      "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set PUBLIC_URL to a public https address.",
+      "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
     serverSaid: "The server answered: {{detail}}",
     /** Steps to make a service's key, above the key field of a one-click server (PlanetScale's dashboard is in English). */
     keyGuide: {

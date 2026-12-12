@@ -16082,7 +16082,7 @@
     "withKey": "APIキーで接続",
     "needsKey": "このサーバーはOAuthに対応していません。APIキーで接続してください。",
     "notApproved": "{{name}}は承認済みのアプリしかログインを許可しておらず、agentes.chatはまだ承認されていません。APIキーが発行されれば、それで接続できます。",
-    "needsPublicUrl": "{{name}}はオンラインで確認できるアプリを受け入れますが、このサーバーのアドレスは公開のhttpsではありません。このサーバーの管理者がPUBLIC_URLを公開のhttpsアドレスに設定できます。",
+    "needsPublicUrl": "{{name}}はオンラインで確認できるアプリを受け入れますが、このサーバーのアドレスは公開のhttpsではありません。このサーバーの管理者が`PUBLIC_URL`を公開のhttpsアドレスに設定できます。",
     "serverSaid": "サーバーの応答: {{detail}}",
     "keyGuide": {
       "title": "APIキーの取得方法",
