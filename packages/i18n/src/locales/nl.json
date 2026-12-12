@@ -15552,6 +15552,109 @@
         "1": "Profiel en video's bekijken",
         "2": "Video's naar je concepten sturen om in TikTok af te maken",
         "ask": "Elke upload vraagt altijd om je goedkeuring"
+      },
+      "descript": {
+        "1": "Projecten vinden, bewerken en publiceren",
+        "ask": "De AI-editor vraagt altijd om jouw goedkeuring"
+      },
+      "runway": {
+        "1": "Video's en afbeeldingen genereren en bewerken",
+        "ask": "Elke generatie vraagt altijd om jouw goedkeuring"
+      },
+      "huggingface": {
+        "1": "Modellen, datasets en papers zoeken"
+      },
+      "apollo": {
+        "1": "Personen en bedrijven vinden en verrijken",
+        "2": "Contacten toevoegen en bijwerken",
+        "ask": "Mails naar mensen, bulkwijzigingen en aankopen vragen om jouw goedkeuring"
+      },
+      "mailchimp": {
+        "1": "Doelgroepen, campagnes en resultaten bekijken",
+        "2": "Segmenten en campagneconcepten maken",
+        "ask": "Testmails en inplannen vragen altijd om jouw goedkeuring"
+      },
+      "cloudflare": {
+        "1": "Alles in het account opzoeken en wijzigen",
+        "ask": "Elke API-aanroep vraagt altijd om jouw goedkeuring"
+      },
+      "cloudflare_browser": {
+        "1": "Pagina's openen, lezen en screenshots maken"
+      },
+      "perplexity": {
+        "1": "Op het web zoeken en antwoorden met bronnen"
+      },
+      "tavily": {
+        "1": "Op het web zoeken en pagina's lezen"
+      },
+      "exa": {
+        "1": "Het web en code doorzoeken"
+      },
+      "firecrawl": {
+        "1": "Websites scrapen, crawlen en doorzoeken"
+      },
+      "apify": {
+        "1": "Actors uitvoeren en hun data ophalen"
+      },
+      "context7": {
+        "1": "Actuele documentatie van bibliotheken opzoeken"
+      },
+      "digitalocean": {
+        "1": "Droplets, apps en databases bekijken en wijzigen"
+      },
+      "render": {
+        "1": "Services, deploys en logs bekijken"
+      },
+      "otter": {
+        "1": "Transcripties en samenvattingen zoeken en lezen"
+      },
+      "readai": {
+        "1": "Vergaderverslagen zoeken en lezen"
+      },
+      "lucid": {
+        "1": "Diagrammen lezen en maken"
+      },
+      "lucid_readonly": {
+        "1": "Diagrammen zoeken en lezen"
+      },
+      "egnyte": {
+        "1": "Bestanden zoeken en lezen"
+      },
+      "cloudinary": {
+        "1": "Media vinden, uploaden en bewerken"
+      },
+      "similarweb": {
+        "1": "Verkeers- en concurrentiedata bekijken"
+      },
+      "customerio": {
+        "1": "Personen, segmenten en campagnes bekijken en bewerken"
+      },
+      "customerio_eu": {
+        "1": "Personen, segmenten en campagnes bekijken en bewerken"
+      },
+      "helpscout": {
+        "1": "Gesprekken, klanten en rapporten doorzoeken"
+      },
+      "gorgias": {
+        "1": "Tickets en klanten lezen en bijwerken"
+      },
+      "pylon": {
+        "1": "Vragen en accounts lezen en bijwerken"
+      },
+      "pylon_eu": {
+        "1": "Vragen en accounts lezen en bijwerken"
+      },
+      "ramp": {
+        "1": "Uitgaven, bonnetjes en facturen bekijken"
+      },
+      "hex": {
+        "1": "Data opvragen en projecten uitvoeren"
+      },
+      "clickhouse": {
+        "1": "ClickHouse Cloud-services bevragen"
+      },
+      "motherduck": {
+        "1": "MotherDuck-databases bevragen"
       }
     },
     "connected": "Gekoppeld",
@@ -15615,7 +15718,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid (alleen lezen)",
+      "pylon_eu": "Pylon (EU)",
+      "customerio_eu": "Customer.io (EU)",
+      "cloudflare_browser": "Cloudflare (browser)"
     },
     "descriptions": {
       "github": "Code, PR's, issues en Actions.",
@@ -15707,7 +15814,39 @@
       "telegram": "Een eigen Telegram-bot: zijn chats, groepen en kanalen.",
       "x": "Posts op je X-account: schrijven, vermeldingen lezen en zoeken.",
       "threads": "Posts en reacties op je Threads-account.",
-      "tiktok": "Je TikTok-profiel en video's, en video's naar je concepten."
+      "tiktok": "Je TikTok-profiel en video's, en video's naar je concepten.",
+      "descript": "Video- en podcastprojecten, bewerkt via hun transcriptie.",
+      "runway": "Video-, beeld- en audiogeneratie.",
+      "huggingface": "Modellen, datasets, Spaces en papers.",
+      "apollo": "Personen en bedrijven zoeken en verrijken, contacten en sequenties.",
+      "mailchimp": "Doelgroepen, campagnes en rapporten.",
+      "cloudflare": "Het hele Cloudflare-account via de API: DNS, zones, Workers, R2 en meer.",
+      "cloudflare_browser": "Webpagina's geopend, gelezen als Markdown en vastgelegd in de browser van Cloudflare.",
+      "perplexity": "Webonderzoek met antwoorden en bronnen.",
+      "tavily": "Zoeken op het web en pagina's uitlezen.",
+      "exa": "Zoeken op het web en in code.",
+      "firecrawl": "Websites scrapen, crawlen en doorzoeken.",
+      "apify": "Scrapers en automatiseringen (Actors), en hun data.",
+      "context7": "Actuele documentatie en codevoorbeelden van bibliotheken.",
+      "digitalocean": "Droplets, apps, databases en meer.",
+      "render": "Services, deploys, logs en metrics.",
+      "otter": "Transcripties en samenvattingen van vergaderingen.",
+      "readai": "Verslagen en transcripties van vergaderingen.",
+      "lucid": "Diagrammen en borden (Lucidchart, Lucidspark).",
+      "lucid_readonly": "Diagrammen en borden, alleen lezen.",
+      "egnyte": "Bestanden en mappen: zoeken en lezen.",
+      "cloudinary": "Afbeeldingen en video's: uploaden, vinden en bewerken.",
+      "similarweb": "Verkeers- en concurrentiedata van websites.",
+      "customerio": "Personen, segmenten en campagnes (regio VS).",
+      "customerio_eu": "Personen, segmenten en campagnes, voor accounts in de regio EU.",
+      "helpscout": "Gesprekken, klanten en rapporten.",
+      "gorgias": "Tickets, klanten en macro's.",
+      "pylon": "Supportvragen, accounts en contacten.",
+      "pylon_eu": "Supportvragen, accounts en contacten, voor accounts in de regio EU.",
+      "ramp": "Uitgaven, kaarten, bonnetjes, facturen en terugbetalingen, alleen lezen.",
+      "hex": "Projecten: data opvragen en ze uitvoeren.",
+      "clickhouse": "Query's op ClickHouse Cloud-services.",
+      "motherduck": "Query's op MotherDuck- en DuckDB-data."
     },
     "needsApp": "Deze server heeft nog geen {{name}}-app: wie hem beheert registreert er een bij {{name}} en zet de variabelen (docs/social-apps-checklist.md)."
   },
@@ -16667,7 +16806,8 @@
       "verb_read": "aan zijn naam te zien kijkt hij alleen",
       "verb_write": "aan zijn naam te zien maakt of bewerkt hij",
       "verb_sensitive": "aan zijn naam te zien verwijdert, verstuurt of besteedt hij",
-      "preset_read": "de dienst laat hem alleen kijken"
+      "preset_read": "de dienst laat hem alleen kijken",
+      "preset_ask": "het kan tegoed uitgeven, mensen bereiken of alles wijzigen"
     },
     "asks_one": "{{count}} actie vraagt eerst je goedkeuring",
     "asks_other": "{{count}} acties vragen eerst je goedkeuring",

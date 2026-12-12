@@ -27,6 +27,7 @@ import {
   serverAppSteps,
   serverAppToSetUp,
 } from "@agenteschat/client/lib/github-app";
+import { connectorDescription } from "@agenteschat/client/lib/scopes";
 import type { TFunction } from "i18next";
 import {
   accountActions,
@@ -303,6 +304,29 @@ describe("connectors gallery", () => {
       { text: "Read issues", asks: false },
       { text: "Resolve issues", asks: true },
     ]);
+  });
+
+  test("Mailchimp and Ramp on the phone: found by what they do in the phone's language, their plain lines, what asks last", async () => {
+    const pt = await translator("pt-BR");
+    const tile = (id: string, label: string, description: string) =>
+      def(id, { label, kind: "remote_mcp", category: "marketing", description, auth: ["oauth", "api_key"] });
+    const mailchimp = tile("mailchimp", "Mailchimp", "Mailchimp audiences, campaigns and reports.");
+    const ramp = tile("ramp", "Ramp", "Ramp spend, cards, receipts, bills and reimbursements, read only.");
+    const list = [def("github"), mailchimp, ramp];
+    const shown = (d: ConnectorDef) => connectorDescription(pt, d);
+    expect(searchConnectors(list, "públicos", shown).map((d) => d.id)).toEqual(["mailchimp"]);
+    expect(searchConnectors(list, "reembolsos", shown).map((d) => d.id)).toEqual(["ramp"]);
+    const tr = pt as unknown as (k: string) => string;
+    const exists = (k: string) => tr(k) !== k;
+    expect(capabilityLines(tr, exists, mailchimp, () => "")).toEqual([
+      { text: "Ver públicos, campanhas e resultados", asks: false },
+      { text: "Criar segmentos e rascunhos de campanha", asks: false },
+      { text: "Emails de teste e agendamentos sempre pedem sua aprovação", asks: true, said: true },
+    ]);
+    expect(capabilityLines(tr, exists, ramp, () => "").map((l) => l.text)).toEqual([
+      "Ver gastos, recibos e contas a pagar",
+    ]);
+    expect(connectHow(mailchimp)).toBe("signIn");
   });
 
   test("the connected row leaves out sign-ins still pending", () => {

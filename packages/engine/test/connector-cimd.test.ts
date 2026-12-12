@@ -8,6 +8,7 @@ import {
   ensureOAuthClient,
   expectedIssuer,
   issuerRefusal,
+  mcpPreset,
   oauthRedirectUri,
   peekOAuthState,
   ValidationError,
@@ -209,4 +210,21 @@ test("a vendor that keeps gateways out is refused in our words before anything i
     expect(as.seen.fetched).toEqual([]);
   }
   expect(await f.db.select().from(schema.oauthStates)).toHaveLength(0);
+});
+
+test("a preset's own scopes replace the ones its server lists: Ramp signs in asking only to read", async () => {
+  f = await setup();
+  const as = authServer({ register: registered });
+  const serverUrl = "https://mcp.ramp.com/mcp";
+  const started = await beginMcpOAuth(depsOf(as.http), f.owner.id, f.org.id, {
+    connector: "custom",
+    serverUrl,
+    resource: serverUrl,
+    issuer: ISSUER,
+    scopes: ["cards:write", "funds:write", "transactions:read"],
+  });
+  if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
+  const asked = new URL(started.authorizeUrl).searchParams.get("scope")?.split(" ");
+  expect(asked).toEqual([...(mcpPreset("ramp")?.scopes ?? [])]);
+  expect(asked).not.toContain("cards:write");
 });

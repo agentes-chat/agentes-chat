@@ -265,6 +265,46 @@ describe("the connectors store: one page", () => {
     expect(names(storeRoot())).toEqual(["Himetrica", "PostHog", "Mixpanel", "Amplitude"]);
   });
 
+  test("Runway and Ramp: found by what they do in the person's language, in their marks, one click; what asks is said", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const base = CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef;
+    const tile = (id: string, label: string, category: ConnectorDef["category"], description: string) => ({
+      ...base,
+      id,
+      label,
+      category,
+      description,
+      serverUrl: `https://mcp.${id}.example.com/mcp`,
+      iconUrl: `/connectors/${id}.svg`,
+      brandColor: null,
+      auth: ["oauth", "api_key"] as ConnectorDef["auth"],
+    });
+    const extra = [
+      tile("runway", "Runway", "marketing", "Runway video, image and audio generation."),
+      tile("ramp", "Ramp", "payments", "Ramp spend, cards, receipts, bills and reimbursements, read only."),
+    ];
+    api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, ...extra] });
+    const { store } = await open(state, api);
+    await searchStore(store, "geração de vídeo");
+    expect(names(store)).toEqual(["Runway"]);
+    expect(line(store, "Runway").querySelector(".connector-icon__mark")?.getAttribute("style")).toContain(
+      "/connectors/runway.svg",
+    );
+    const runway = await openService(store, "Runway");
+    expect(runway.textContent).toContain("Gerar e editar vídeos e imagens");
+    expect(runway.querySelector("[data-asks]")?.textContent).toBe("Cada geração sempre pede sua aprovação");
+    expect([...runway.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
+      "Como conectaUm clique",
+    );
+    await backToList();
+    await searchStore(storeRoot(), "contas a pagar");
+    expect(names(storeRoot())).toEqual(["Ramp"]);
+    const ramp = await openService(storeRoot(), "Ramp");
+    expect(ramp.textContent).toContain("Ver gastos, recibos e contas a pagar");
+    expect(ramp.querySelector("[data-asks]")).toBeNull();
+  });
+
   test("nothing found: one of our agents searching, with the way in by address", async () => {
     const { store } = await open();
     const empty = () => store.querySelector<HTMLElement>(".catalog__empty");

@@ -14869,6 +14869,109 @@
         "1": "프로필과 동영상 보기",
         "2": "동영상을 임시 보관함에 보내 TikTok에서 마무리",
         "ask": "업로드할 때마다 항상 승인을 요청합니다"
+      },
+      "descript": {
+        "1": "프로젝트를 찾아 편집하고 게시",
+        "ask": "AI 편집기는 항상 승인을 요청해요"
+      },
+      "runway": {
+        "1": "동영상과 이미지를 생성하고 편집",
+        "ask": "생성할 때마다 항상 승인을 요청해요"
+      },
+      "huggingface": {
+        "1": "모델, 데이터셋, 논문 검색"
+      },
+      "apollo": {
+        "1": "사람과 회사를 찾고 정보 보강",
+        "2": "연락처 추가 및 업데이트",
+        "ask": "이메일 발송, 일괄 변경, 구매는 승인을 요청해요"
+      },
+      "mailchimp": {
+        "1": "오디언스, 캠페인, 결과 보기",
+        "2": "세그먼트와 캠페인 초안 만들기",
+        "ask": "테스트 이메일과 예약은 항상 승인을 요청해요"
+      },
+      "cloudflare": {
+        "1": "계정의 모든 것을 조회하고 변경",
+        "ask": "API를 호출할 때마다 항상 승인을 요청해요"
+      },
+      "cloudflare_browser": {
+        "1": "페이지를 열어 읽고 스크린샷 찍기"
+      },
+      "perplexity": {
+        "1": "웹을 검색해 출처와 함께 답변"
+      },
+      "tavily": {
+        "1": "웹을 검색하고 페이지 읽기"
+      },
+      "exa": {
+        "1": "웹과 코드 검색"
+      },
+      "firecrawl": {
+        "1": "웹사이트 스크래핑, 크롤링, 검색"
+      },
+      "apify": {
+        "1": "Actors를 실행하고 데이터 가져오기"
+      },
+      "context7": {
+        "1": "라이브러리 최신 문서 조회"
+      },
+      "digitalocean": {
+        "1": "Droplet, 앱, 데이터베이스 보기 및 변경"
+      },
+      "render": {
+        "1": "서비스, 배포, 로그 보기"
+      },
+      "otter": {
+        "1": "녹취록과 요약 검색 및 읽기"
+      },
+      "readai": {
+        "1": "회의 보고서 검색 및 읽기"
+      },
+      "lucid": {
+        "1": "다이어그램 읽기 및 만들기"
+      },
+      "lucid_readonly": {
+        "1": "다이어그램 검색 및 읽기"
+      },
+      "egnyte": {
+        "1": "파일 검색 및 읽기"
+      },
+      "cloudinary": {
+        "1": "미디어 찾기, 업로드, 변환"
+      },
+      "similarweb": {
+        "1": "트래픽과 경쟁사 데이터 보기"
+      },
+      "customerio": {
+        "1": "사람, 세그먼트, 캠페인 보기 및 편집"
+      },
+      "customerio_eu": {
+        "1": "사람, 세그먼트, 캠페인 보기 및 편집"
+      },
+      "helpscout": {
+        "1": "대화, 고객, 보고서 검색"
+      },
+      "gorgias": {
+        "1": "티켓과 고객 읽기 및 업데이트"
+      },
+      "pylon": {
+        "1": "이슈와 계정 읽기 및 업데이트"
+      },
+      "pylon_eu": {
+        "1": "이슈와 계정 읽기 및 업데이트"
+      },
+      "ramp": {
+        "1": "지출, 영수증, 청구서 보기"
+      },
+      "hex": {
+        "1": "데이터 조회 및 프로젝트 실행"
+      },
+      "clickhouse": {
+        "1": "ClickHouse Cloud 서비스 쿼리"
+      },
+      "motherduck": {
+        "1": "MotherDuck 데이터베이스 쿼리"
       }
     },
     "connected": "연결됨",
@@ -14928,7 +15031,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid(읽기 전용)",
+      "pylon_eu": "Pylon(EU)",
+      "customerio_eu": "Customer.io(EU)",
+      "cloudflare_browser": "Cloudflare(브라우저)"
     },
     "descriptions": {
       "github": "코드, PR, 이슈, Actions.",
@@ -15020,7 +15127,39 @@
       "telegram": "내 텔레그램 봇: 채팅, 그룹, 채널.",
       "x": "내 X 계정의 게시물: 작성, 멘션 읽기, 검색.",
       "threads": "내 Threads 계정의 게시물과 답글.",
-      "tiktok": "내 TikTok 프로필과 동영상, 임시 보관함에 보낸 동영상."
+      "tiktok": "내 TikTok 프로필과 동영상, 임시 보관함에 보낸 동영상.",
+      "descript": "녹취록으로 편집하는 동영상과 팟캐스트 프로젝트.",
+      "runway": "동영상, 이미지, 오디오 생성.",
+      "huggingface": "모델, 데이터셋, Spaces, 논문.",
+      "apollo": "사람과 회사 검색 및 보강, 연락처, 시퀀스.",
+      "mailchimp": "오디언스, 캠페인, 보고서.",
+      "cloudflare": "API로 Cloudflare 계정 전체: DNS, 영역, Workers, R2 등.",
+      "cloudflare_browser": "Cloudflare 브라우저에서 웹 페이지를 열고 Markdown으로 읽고 캡처.",
+      "perplexity": "출처가 있는 답변으로 웹 리서치.",
+      "tavily": "웹 검색과 페이지 추출.",
+      "exa": "웹과 코드 검색.",
+      "firecrawl": "웹 스크래핑, 크롤링, 검색.",
+      "apify": "스크래퍼와 자동화(Actors), 그리고 그 데이터.",
+      "context7": "라이브러리의 최신 문서와 코드 예제.",
+      "digitalocean": "Droplet, 앱, 데이터베이스 등.",
+      "render": "서비스, 배포, 로그, 지표.",
+      "otter": "회의 녹취록과 요약.",
+      "readai": "회의 보고서와 녹취록.",
+      "lucid": "다이어그램과 보드(Lucidchart, Lucidspark).",
+      "lucid_readonly": "다이어그램과 보드, 읽기 전용.",
+      "egnyte": "파일과 폴더: 검색하고 읽기.",
+      "cloudinary": "이미지와 동영상: 업로드, 찾기, 변환.",
+      "similarweb": "웹사이트의 트래픽과 경쟁사 데이터.",
+      "customerio": "사람, 세그먼트, 캠페인(미국 리전).",
+      "customerio_eu": "사람, 세그먼트, 캠페인(EU 리전 계정용).",
+      "helpscout": "대화, 고객, 보고서.",
+      "gorgias": "티켓, 고객, 매크로.",
+      "pylon": "지원 이슈, 계정, 연락처.",
+      "pylon_eu": "지원 이슈, 계정, 연락처(EU 리전 계정용).",
+      "ramp": "지출, 카드, 영수증, 청구서, 환급(읽기 전용).",
+      "hex": "프로젝트: 데이터를 조회하고 실행.",
+      "clickhouse": "ClickHouse Cloud 서비스 쿼리.",
+      "motherduck": "MotherDuck과 DuckDB 데이터 쿼리."
     },
     "needsApp": "이 서버에는 아직 {{name}} 앱이 없습니다. 서버 운영자가 {{name}}에 앱을 등록하고 변수를 설정해야 합니다(docs/social-apps-checklist.md)."
   },
@@ -15968,7 +16107,8 @@
       "verb_read": "이름으로 보면 조회만 해요",
       "verb_write": "이름으로 보면 만들거나 편집해요",
       "verb_sensitive": "이름으로 보면 삭제하거나, 보내거나, 돈을 써요",
-      "preset_read": "서비스에서 조회만 허용해요"
+      "preset_read": "서비스에서 조회만 허용해요",
+      "preset_ask": "크레딧을 쓰거나 사람에게 닿거나 무엇이든 바꿀 수 있어요"
     },
     "asks_other": "작업 {{count}}개는 먼저 내 승인을 요청해요",
     "see": "보기",

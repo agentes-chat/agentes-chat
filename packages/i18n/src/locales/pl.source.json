@@ -37533,6 +37533,123 @@
   "connectors.can.tiktok.ask": {
     "value": "Each upload always asks for your approval"
   },
+  "connectors.can.descript.1": {
+    "value": "Find projects, edit and publish"
+  },
+  "connectors.can.descript.ask": {
+    "value": "Its AI editor always asks for your approval"
+  },
+  "connectors.can.runway.1": {
+    "value": "Generate and edit videos and images"
+  },
+  "connectors.can.runway.ask": {
+    "value": "Each generation always asks for your approval"
+  },
+  "connectors.can.huggingface.1": {
+    "value": "Search models, datasets and papers"
+  },
+  "connectors.can.apollo.1": {
+    "value": "Find and enrich people and companies"
+  },
+  "connectors.can.apollo.2": {
+    "value": "Add and update contacts"
+  },
+  "connectors.can.apollo.ask": {
+    "value": "Emailing people, bulk changes and purchases ask for your approval"
+  },
+  "connectors.can.mailchimp.1": {
+    "value": "See audiences, campaigns and results"
+  },
+  "connectors.can.mailchimp.2": {
+    "value": "Create segments and campaign drafts"
+  },
+  "connectors.can.mailchimp.ask": {
+    "value": "Test emails and scheduling always ask for your approval"
+  },
+  "connectors.can.cloudflare.1": {
+    "value": "Look up and change anything in the account"
+  },
+  "connectors.can.cloudflare.ask": {
+    "value": "Each API call always asks for your approval"
+  },
+  "connectors.can.cloudflare_browser.1": {
+    "value": "Open pages, read them and take screenshots"
+  },
+  "connectors.can.perplexity.1": {
+    "value": "Search the web and answer with sources"
+  },
+  "connectors.can.tavily.1": {
+    "value": "Search the web and read pages"
+  },
+  "connectors.can.exa.1": {
+    "value": "Search the web and code"
+  },
+  "connectors.can.firecrawl.1": {
+    "value": "Scrape, crawl and search websites"
+  },
+  "connectors.can.apify.1": {
+    "value": "Run Actors and get their data"
+  },
+  "connectors.can.context7.1": {
+    "value": "Look up current library docs"
+  },
+  "connectors.can.digitalocean.1": {
+    "value": "See and change Droplets, apps and databases"
+  },
+  "connectors.can.render.1": {
+    "value": "See services, deploys and logs"
+  },
+  "connectors.can.otter.1": {
+    "value": "Search and read transcripts and summaries"
+  },
+  "connectors.can.readai.1": {
+    "value": "Search and read meeting reports"
+  },
+  "connectors.can.lucid.1": {
+    "value": "Read and create diagrams"
+  },
+  "connectors.can.lucid_readonly.1": {
+    "value": "Search and read diagrams"
+  },
+  "connectors.can.egnyte.1": {
+    "value": "Search and read files"
+  },
+  "connectors.can.cloudinary.1": {
+    "value": "Find, upload and transform media"
+  },
+  "connectors.can.similarweb.1": {
+    "value": "See traffic and competitor data"
+  },
+  "connectors.can.customerio.1": {
+    "value": "See and edit people, segments and campaigns"
+  },
+  "connectors.can.customerio_eu.1": {
+    "value": "See and edit people, segments and campaigns"
+  },
+  "connectors.can.helpscout.1": {
+    "value": "Search conversations, customers and reports"
+  },
+  "connectors.can.gorgias.1": {
+    "value": "Read and update tickets and customers"
+  },
+  "connectors.can.pylon.1": {
+    "value": "Read and update issues and accounts"
+  },
+  "connectors.can.pylon_eu.1": {
+    "value": "Read and update issues and accounts"
+  },
+  "connectors.can.ramp.1": {
+    "value": "See spend, receipts and bills"
+  },
+  "connectors.can.hex.1": {
+    "value": "Query data and run projects"
+  },
+  "connectors.can.clickhouse.1": {
+    "value": "Query ClickHouse Cloud services"
+  },
+  "connectors.can.motherduck.1": {
+    "value": "Query MotherDuck databases"
+  },
   "connectors.connected": {
     "value": "Connected"
   },
@@ -37697,6 +37814,18 @@
   },
   "connectors.names.datadog_ap2": {
     "value": "Datadog (AP2)"
+  },
+  "connectors.names.lucid_readonly": {
+    "value": "Lucid (read-only)"
+  },
+  "connectors.names.pylon_eu": {
+    "value": "Pylon (EU)"
+  },
+  "connectors.names.customerio_eu": {
+    "value": "Customer.io (EU)"
+  },
+  "connectors.names.cloudflare_browser": {
+    "value": "Cloudflare (browser)"
   },
   "connectors.descriptions.github": {
     "value": "Code, PRs, issues and Actions."
@@ -37967,6 +38096,102 @@
   },
   "connectors.descriptions.tiktok": {
     "value": "Your TikTok profile and videos, and videos sent to your drafts."
+  },
+  "connectors.descriptions.descript": {
+    "value": "Video and podcast projects, edited through their transcripts."
+  },
+  "connectors.descriptions.runway": {
+    "value": "Video, image and audio generation."
+  },
+  "connectors.descriptions.huggingface": {
+    "value": "Models, datasets, Spaces and papers."
+  },
+  "connectors.descriptions.apollo": {
+    "value": "People and company search, enrichment, contacts and sequences."
+  },
+  "connectors.descriptions.mailchimp": {
+    "value": "Audiences, campaigns and reports."
+  },
+  "connectors.descriptions.cloudflare": {
+    "value": "The whole Cloudflare account through its API: DNS, zones, Workers, R2 and more."
+  },
+  "connectors.descriptions.cloudflare_browser": {
+    "value": "Web pages opened, read as Markdown and captured in Cloudflare's browser."
+  },
+  "connectors.descriptions.perplexity": {
+    "value": "Web research with cited answers."
+  },
+  "connectors.descriptions.tavily": {
+    "value": "Web search and page extraction."
+  },
+  "connectors.descriptions.exa": {
+    "value": "Web and code search."
+  },
+  "connectors.descriptions.firecrawl": {
+    "value": "Web scraping, crawling and search."
+  },
+  "connectors.descriptions.apify": {
+    "value": "Scrapers and automations (Actors), and their data."
+  },
+  "connectors.descriptions.context7": {
+    "value": "Current documentation and code examples of libraries."
+  },
+  "connectors.descriptions.digitalocean": {
+    "value": "Droplets, apps, databases and more."
+  },
+  "connectors.descriptions.render": {
+    "value": "Services, deploys, logs and metrics."
+  },
+  "connectors.descriptions.otter": {
+    "value": "Meeting transcripts and summaries."
+  },
+  "connectors.descriptions.readai": {
+    "value": "Meeting reports and transcripts."
+  },
+  "connectors.descriptions.lucid": {
+    "value": "Diagrams and boards (Lucidchart, Lucidspark)."
+  },
+  "connectors.descriptions.lucid_readonly": {
+    "value": "Diagrams and boards, read only."
+  },
+  "connectors.descriptions.egnyte": {
+    "value": "Files and folders: search and read."
+  },
+  "connectors.descriptions.cloudinary": {
+    "value": "Images and videos: upload, find and transform."
+  },
+  "connectors.descriptions.similarweb": {
+    "value": "Traffic and competitor data for websites."
+  },
+  "connectors.descriptions.customerio": {
+    "value": "People, segments and campaigns (US region)."
+  },
+  "connectors.descriptions.customerio_eu": {
+    "value": "People, segments and campaigns, for accounts in the EU region."
+  },
+  "connectors.descriptions.helpscout": {
+    "value": "Conversations, customers and reports."
+  },
+  "connectors.descriptions.gorgias": {
+    "value": "Tickets, customers and macros."
+  },
+  "connectors.descriptions.pylon": {
+    "value": "Support issues, accounts and contacts."
+  },
+  "connectors.descriptions.pylon_eu": {
+    "value": "Support issues, accounts and contacts, for accounts in the EU region."
+  },
+  "connectors.descriptions.ramp": {
+    "value": "Spend, cards, receipts, bills and reimbursements, read only."
+  },
+  "connectors.descriptions.hex": {
+    "value": "Projects: query data and run them."
+  },
+  "connectors.descriptions.clickhouse": {
+    "value": "Queries on ClickHouse Cloud services."
+  },
+  "connectors.descriptions.motherduck": {
+    "value": "Queries on MotherDuck and DuckDB data."
   },
   "connectors.needsApp": {
     "value": "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md)."
@@ -40781,6 +41006,9 @@
   },
   "toolReview.reason.preset_read": {
     "value": "the service only lets it look"
+  },
+  "toolReview.reason.preset_ask": {
+    "value": "it can spend credits, reach people or change anything"
   },
   "toolReview.asks": {
     "value": {

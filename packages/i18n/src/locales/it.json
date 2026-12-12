@@ -16063,6 +16063,109 @@
         "1": "Vedere il profilo e i video",
         "2": "Inviare video alle bozze da completare in TikTok",
         "ask": "Ogni caricamento chiede sempre la tua approvazione"
+      },
+      "descript": {
+        "1": "Trovare progetti, modificarli e pubblicarli",
+        "ask": "Il suo editor IA chiede sempre la tua approvazione"
+      },
+      "runway": {
+        "1": "Generare e modificare video e immagini",
+        "ask": "Ogni generazione chiede sempre la tua approvazione"
+      },
+      "huggingface": {
+        "1": "Cercare modelli, dataset e paper"
+      },
+      "apollo": {
+        "1": "Trovare e arricchire persone e aziende",
+        "2": "Aggiungere e aggiornare contatti",
+        "ask": "Email alle persone, modifiche in blocco e acquisti chiedono la tua approvazione"
+      },
+      "mailchimp": {
+        "1": "Vedere audience, campagne e risultati",
+        "2": "Creare segmenti e bozze di campagna",
+        "ask": "Email di prova e programmazioni chiedono sempre la tua approvazione"
+      },
+      "cloudflare": {
+        "1": "Consultare e modificare qualsiasi cosa nell’account",
+        "ask": "Ogni chiamata API chiede sempre la tua approvazione"
+      },
+      "cloudflare_browser": {
+        "1": "Aprire pagine, leggerle e fare screenshot"
+      },
+      "perplexity": {
+        "1": "Cercare sul web e rispondere con le fonti"
+      },
+      "tavily": {
+        "1": "Cercare sul web e leggere pagine"
+      },
+      "exa": {
+        "1": "Cercare sul web e nel codice"
+      },
+      "firecrawl": {
+        "1": "Fare scraping, crawling e ricerca sui siti"
+      },
+      "apify": {
+        "1": "Eseguire Actors e ottenerne i dati"
+      },
+      "context7": {
+        "1": "Consultare la documentazione aggiornata delle librerie"
+      },
+      "digitalocean": {
+        "1": "Vedere e modificare Droplet, app e database"
+      },
+      "render": {
+        "1": "Vedere servizi, deploy e log"
+      },
+      "otter": {
+        "1": "Cercare e leggere trascrizioni e riepiloghi"
+      },
+      "readai": {
+        "1": "Cercare e leggere i report delle riunioni"
+      },
+      "lucid": {
+        "1": "Leggere e creare diagrammi"
+      },
+      "lucid_readonly": {
+        "1": "Cercare e leggere diagrammi"
+      },
+      "egnyte": {
+        "1": "Cercare e leggere file"
+      },
+      "cloudinary": {
+        "1": "Trovare, caricare e trasformare contenuti multimediali"
+      },
+      "similarweb": {
+        "1": "Vedere dati di traffico e concorrenza"
+      },
+      "customerio": {
+        "1": "Vedere e modificare persone, segmenti e campagne"
+      },
+      "customerio_eu": {
+        "1": "Vedere e modificare persone, segmenti e campagne"
+      },
+      "helpscout": {
+        "1": "Cercare conversazioni, clienti e report"
+      },
+      "gorgias": {
+        "1": "Leggere e aggiornare ticket e clienti"
+      },
+      "pylon": {
+        "1": "Leggere e aggiornare richieste e account"
+      },
+      "pylon_eu": {
+        "1": "Leggere e aggiornare richieste e account"
+      },
+      "ramp": {
+        "1": "Vedere spese, ricevute e fatture"
+      },
+      "hex": {
+        "1": "Interrogare i dati ed eseguire progetti"
+      },
+      "clickhouse": {
+        "1": "Interrogare i servizi ClickHouse Cloud"
+      },
+      "motherduck": {
+        "1": "Interrogare i database MotherDuck"
       }
     },
     "connected": "Collegato",
@@ -16130,7 +16233,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid (sola lettura)",
+      "pylon_eu": "Pylon (UE)",
+      "customerio_eu": "Customer.io (UE)",
+      "cloudflare_browser": "Cloudflare (browser)"
     },
     "descriptions": {
       "github": "Codice, PR, issue e Actions.",
@@ -16222,7 +16329,39 @@
       "telegram": "Un tuo bot di Telegram: le sue chat, i gruppi e i canali.",
       "x": "I post del tuo account X: scrivere, leggere le menzioni e cercare.",
       "threads": "Post e risposte sul tuo account Threads.",
-      "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze."
+      "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze.",
+      "descript": "Progetti video e podcast, modificati dalla trascrizione.",
+      "runway": "Generazione di video, immagini e audio.",
+      "huggingface": "Modelli, dataset, Spaces e paper.",
+      "apollo": "Ricerca e arricchimento di persone e aziende, contatti e sequenze.",
+      "mailchimp": "Audience, campagne e report.",
+      "cloudflare": "L’intero account Cloudflare tramite la sua API: DNS, zone, Workers, R2 e altro.",
+      "cloudflare_browser": "Pagine web aperte, lette come Markdown e catturate nel browser di Cloudflare.",
+      "perplexity": "Ricerca web con risposte e fonti.",
+      "tavily": "Ricerca web ed estrazione di pagine.",
+      "exa": "Ricerca web e di codice.",
+      "firecrawl": "Scraping, crawling e ricerca sul web.",
+      "apify": "Scraper e automazioni (Actors), e i loro dati.",
+      "context7": "Documentazione aggiornata ed esempi di codice delle librerie.",
+      "digitalocean": "Droplet, app, database e altro.",
+      "render": "Servizi, deploy, log e metriche.",
+      "otter": "Trascrizioni e riepiloghi delle riunioni.",
+      "readai": "Report e trascrizioni delle riunioni.",
+      "lucid": "Diagrammi e lavagne (Lucidchart, Lucidspark).",
+      "lucid_readonly": "Diagrammi e lavagne, sola lettura.",
+      "egnyte": "File e cartelle: cercare e leggere.",
+      "cloudinary": "Immagini e video: caricare, trovare e trasformare.",
+      "similarweb": "Dati di traffico e concorrenza dei siti web.",
+      "customerio": "Persone, segmenti e campagne (regione USA).",
+      "customerio_eu": "Persone, segmenti e campagne, per account nella regione UE.",
+      "helpscout": "Conversazioni, clienti e report.",
+      "gorgias": "Ticket, clienti e macro.",
+      "pylon": "Richieste di supporto, account e contatti.",
+      "pylon_eu": "Richieste di supporto, account e contatti, per account nella regione UE.",
+      "ramp": "Spese, carte, ricevute, fatture e rimborsi, sola lettura.",
+      "hex": "Progetti: interrogare i dati ed eseguirli.",
+      "clickhouse": "Query sui servizi ClickHouse Cloud.",
+      "motherduck": "Query sui dati di MotherDuck e DuckDB."
     },
     "needsApp": "Questo server non ha ancora un'app {{name}}: chi lo gestisce ne registra una su {{name}} e imposta le sue variabili (docs/social-apps-checklist.md)."
   },
@@ -17194,7 +17333,8 @@
       "verb_read": "dal nome, si limita a guardare",
       "verb_write": "dal nome, crea o modifica",
       "verb_sensitive": "dal nome, elimina, invia o spende",
-      "preset_read": "il servizio gli consente solo di guardare"
+      "preset_read": "il servizio gli consente solo di guardare",
+      "preset_ask": "può spendere crediti, raggiungere persone o cambiare qualsiasi cosa"
     },
     "asks_one": "{{count}} azione chiede prima la tua approvazione",
     "asks_many": "{{count}} azioni chiedono prima la tua approvazione",

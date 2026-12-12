@@ -20,8 +20,10 @@ import { canonicalResource } from "./oauth-mcp";
  *
  * Left out as servers of their own: HubSpot (its authorization server has
  * no dynamic registration: it needs an app registered with HubSpot). Slack,
- * Zendesk, Box, Render, PagerDuty, Front, Pipedrive, Shopify and Microsoft 365
- * also need an app registered with them.
+ * Zendesk, Box, PagerDuty, Front, Shopify and Microsoft 365 also need an app
+ * registered with them. Pipedrive registers clients (DCR) but lets them sign
+ * in only from hosts on its own list, which ours isn't on. Render registers
+ * none, so its preset connects with an API key.
  *
  * A preset with a `composio` way (ADR 0107) also connects through Composio, on
  * Composio's own OAuth app only (`ComposioWay.auth`): a service with no server
@@ -46,6 +48,13 @@ export interface McpPreset {
    * Postgres user). Every other tool keeps our usual suggestion.
    */
   readTools?: readonly string[];
+  /**
+   * Tools that ask for approval whatever their name or the server's hints say: they spend credits or money, reach
+   * people, or run any call they are given. Suggested, not locked: admins may let one run.
+   */
+  askTools?: readonly string[];
+  /** The scopes its sign-in asks for, instead of all the server lists: a narrower grant than the vendor offers. */
+  scopes?: readonly string[];
   /** The vendor hasn't approved agentes.chat yet: listed greyed out ("Em breve"), not connectable in one click. */
   soon?: true;
   /**
@@ -1411,6 +1420,341 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         "WHATSAPP_SEND_LOCATION",
       ],
     },
+  },
+  // Checked 2026-12-12: each answers with protected-resource metadata and registers our https callback (DCR), or
+  // takes our CIMD document; Render alone registers none.
+  {
+    id: "descript",
+    category: "marketing",
+    label: "Descript",
+    description: "Descript video and podcast projects, edited through their transcripts.",
+    icon: "descript",
+    serverUrl: "https://api.descript.com/v2/mcp",
+    // Its editing agent spends the account's AI credits.
+    askTools: ["prompt_project_agent"],
+  },
+  {
+    id: "runway",
+    category: "marketing",
+    label: "Runway",
+    description: "Runway video, image and audio generation.",
+    icon: "runway",
+    serverUrl: "https://mcp.runwayml.com/mcp",
+    // Each spends the account's credits (names from Runway's open-source server, github.com/runwayml/runway-api-mcp-server).
+    askTools: [
+      "runway_generateVideo",
+      "runway_generateImage",
+      "runway_generateAudio",
+      "runway_upscaleVideo",
+      "runway_editVideo",
+    ],
+  },
+  {
+    id: "huggingface",
+    category: "dev",
+    label: "Hugging Face",
+    description: "Hugging Face models, datasets, Spaces and papers.",
+    icon: "huggingface",
+    serverUrl: "https://huggingface.co/mcp?login",
+    // Reading only: its other scopes push to repositories and run paid Jobs.
+    scopes: ["openid", "profile", "read-mcp", "read-repos"],
+  },
+  {
+    id: "apollo",
+    category: "sales",
+    label: "Apollo.io",
+    description: "Apollo.io people and company search, enrichment, contacts and sequences.",
+    icon: "apollo",
+    serverUrl: "https://mcp.apollo.io/mcp",
+    // They email people, buy mailboxes, or spend enrichment credits or write in bulk (names as Composio's mirror of
+    // this server lists them).
+    askTools: [
+      "apollo_emailer_campaigns_approve",
+      "apollo_emailer_campaigns_add_contact_ids",
+      "apollo_email_account_purchase_create",
+      "apollo_accounts_bulk_create",
+      "apollo_contacts_bulk_create",
+      "apollo_tasks_bulk_create",
+      "apollo_people_bulk_match",
+      "apollo_organizations_bulk_enrich",
+      "apollo_agent_bulk_enrich",
+    ],
+  },
+  {
+    id: "mailchimp",
+    category: "marketing",
+    label: "Mailchimp",
+    description: "Mailchimp audiences, campaigns and reports.",
+    icon: "mailchimp",
+    serverUrl: "https://mcp.mailchimp.com/mcp",
+    // Scheduling and test sends email people (mailchimp.com/developer/mcp, core catalog); `mailchimp_call_tool` runs
+    // any tool of its full catalog.
+    askTools: [
+      "mailchimp_post_campaigns_id_actions_schedule",
+      "mailchimp_post_campaigns_id_actions_test",
+      "mailchimp_call_tool",
+    ],
+  },
+  {
+    id: "cloudflare",
+    category: "dev",
+    label: "Cloudflare",
+    description: "The whole Cloudflare account through its API: DNS, zones, Workers, R2 and more.",
+    icon: "cloudflare",
+    serverUrl: "https://mcp.cloudflare.com/mcp",
+    // Code mode: `execute` runs any API call it is given, deleting DNS records included.
+    askTools: ["execute"],
+  },
+  {
+    id: "cloudflare-browser",
+    category: "automation",
+    label: "Cloudflare (browser)",
+    description: "Web pages fetched, read as Markdown and captured in Cloudflare's browser.",
+    icon: "cloudflare",
+    serverUrl: "https://browser.mcp.cloudflare.com/mcp",
+  },
+  {
+    id: "perplexity",
+    category: "automation",
+    label: "Perplexity",
+    description: "Web research with cited answers.",
+    icon: "perplexity",
+    serverUrl: "https://api.perplexity.ai/mcp",
+  },
+  {
+    id: "tavily",
+    category: "automation",
+    label: "Tavily",
+    description: "Web search and page extraction.",
+    icon: "tavily",
+    serverUrl: "https://mcp.tavily.com/mcp",
+  },
+  {
+    id: "exa",
+    category: "automation",
+    label: "Exa",
+    description: "Web and code search.",
+    icon: "exa",
+    serverUrl: "https://mcp.exa.ai/mcp",
+  },
+  {
+    id: "firecrawl",
+    category: "automation",
+    label: "Firecrawl",
+    description: "Web scraping, crawling and search.",
+    icon: "firecrawl",
+    // Its sign-in address; `/v2/mcp` is the same server for a key.
+    serverUrl: "https://mcp.firecrawl.dev/v2/mcp-oauth",
+  },
+  {
+    id: "apify",
+    category: "automation",
+    label: "Apify",
+    description: "Apify scrapers and automations (Actors), and their data.",
+    icon: "apify",
+    serverUrl: "https://mcp.apify.com",
+  },
+  {
+    id: "context7",
+    category: "dev",
+    label: "Context7",
+    description: "Current documentation and code examples of libraries.",
+    icon: "context7",
+    serverUrl: "https://mcp.context7.com/mcp/oauth",
+  },
+  {
+    id: "digitalocean",
+    category: "dev",
+    label: "DigitalOcean",
+    description: "DigitalOcean Droplets, apps, databases and more.",
+    icon: "digitalocean",
+    serverUrl: "https://mcp.digitalocean.com/mcp",
+  },
+  {
+    id: "render",
+    category: "dev",
+    label: "Render",
+    description: "Render services, deploys, logs and metrics.",
+    icon: "render",
+    // No registration and no CIMD: it connects with an API key (Bearer).
+    serverUrl: "https://mcp.render.com/mcp",
+  },
+  {
+    id: "otter",
+    category: "docs",
+    label: "Otter.ai",
+    description: "Otter.ai meeting transcripts and summaries.",
+    icon: "otter",
+    serverUrl: "https://mcp.otter.ai/mcp",
+  },
+  {
+    id: "readai",
+    category: "docs",
+    label: "Read AI",
+    description: "Read AI meeting reports and transcripts.",
+    icon: "readai",
+    serverUrl: "https://api.read.ai/mcp",
+  },
+  {
+    id: "lucid",
+    category: "docs",
+    label: "Lucid",
+    description: "Lucid diagrams and boards (Lucidchart, Lucidspark).",
+    icon: "lucid",
+    serverUrl: "https://mcp.lucid.app/mcp",
+  },
+  {
+    id: "lucid-readonly",
+    category: "docs",
+    label: "Lucid (read-only)",
+    description: "Lucid diagrams and boards, read only: Lucid's read-only server has no tool that changes them.",
+    icon: "lucid",
+    serverUrl: "https://mcp.lucid.app/mcp/readonly",
+  },
+  {
+    id: "egnyte",
+    category: "docs",
+    label: "Egnyte",
+    description: "Egnyte files and folders: search and read.",
+    icon: "egnyte",
+    serverUrl: "https://mcp-server.egnyte.com/mcp",
+  },
+  {
+    id: "cloudinary",
+    category: "marketing",
+    label: "Cloudinary",
+    description: "Cloudinary images and videos: upload, find and transform.",
+    icon: "cloudinary",
+    serverUrl: "https://asset-management.mcp.cloudinary.com/mcp",
+  },
+  {
+    id: "similarweb",
+    category: "marketing",
+    label: "Similarweb",
+    description: "Similarweb traffic and competitor data for websites.",
+    icon: "similarweb",
+    serverUrl: "https://mcp.similarweb.com",
+  },
+  {
+    id: "customerio",
+    category: "marketing",
+    label: "Customer.io",
+    description: "Customer.io people, segments and campaigns (US region).",
+    icon: "customerio",
+    serverUrl: "https://mcp.customer.io/mcp",
+    // Not `write:live` (sends to people) nor `read:sensitive`.
+    scopes: ["read", "write"],
+  },
+  {
+    id: "customerio-eu",
+    category: "marketing",
+    label: "Customer.io (EU)",
+    description: "Customer.io people, segments and campaigns, for accounts in the EU region.",
+    icon: "customerio",
+    serverUrl: "https://mcp-eu.customer.io/mcp",
+    scopes: ["read", "write"],
+  },
+  {
+    id: "helpscout",
+    category: "support",
+    label: "Help Scout",
+    description: "Help Scout conversations, customers and reports.",
+    icon: "helpscout",
+    serverUrl: "https://mcp.helpscout.net/mcp",
+  },
+  {
+    id: "gorgias",
+    category: "support",
+    label: "Gorgias",
+    description: "Gorgias tickets, customers and macros.",
+    icon: "gorgias",
+    serverUrl: "https://mcp.gorgias.com/mcp",
+    // Its support desk, not its account settings, rules or integrations.
+    scopes: [
+      "openid",
+      "offline",
+      "account:read",
+      "users:read",
+      "customers:read",
+      "customers:write",
+      "tickets:read",
+      "tickets:write",
+      "macros:read",
+      "macros:write",
+    ],
+  },
+  {
+    id: "pylon",
+    category: "support",
+    label: "Pylon",
+    description: "Pylon support issues, accounts and contacts.",
+    icon: "pylon",
+    serverUrl: "https://mcp.usepylon.com",
+  },
+  {
+    id: "pylon-eu",
+    category: "support",
+    label: "Pylon (EU)",
+    description: "Pylon support issues, accounts and contacts, for accounts in the EU region.",
+    icon: "pylon",
+    serverUrl: "https://mcp.eu.usepylon.com",
+  },
+  {
+    id: "ramp",
+    category: "payments",
+    label: "Ramp",
+    description: "Ramp spend, cards, receipts, bills and reimbursements, read only.",
+    icon: "ramp",
+    serverUrl: "https://mcp.ramp.com/mcp",
+    // Reading only: its write scopes issue cards, move funds and pay bills. Bank and agent account numbers stay out.
+    scopes: [
+      "transactions:read",
+      "cards:read",
+      "receipts:read",
+      "bills:read",
+      "reimbursements:read",
+      "budgets:read",
+      "limits:read",
+      "spend_requests:read",
+      "vendors:read",
+      "merchants:read",
+      "purchase_orders:read",
+      "statements:read",
+      "accounting:read",
+      "departments:read",
+      "locations:read",
+      "entities:read",
+      "users:read",
+      "trips:read",
+      "memos:read",
+      "approvals:read",
+      "reporting:read",
+      "business:read",
+    ],
+  },
+  {
+    id: "hex",
+    category: "data",
+    label: "Hex",
+    description: "Hex projects: query data and run them.",
+    icon: "hex",
+    serverUrl: "https://app.hex.tech/mcp",
+  },
+  {
+    id: "clickhouse",
+    category: "data",
+    label: "ClickHouse Cloud",
+    description: "Queries on ClickHouse Cloud services.",
+    icon: "clickhouse",
+    serverUrl: "https://mcp.clickhouse.cloud/mcp",
+  },
+  {
+    id: "motherduck",
+    category: "data",
+    label: "MotherDuck",
+    description: "Queries on MotherDuck and DuckDB data.",
+    icon: "motherduck",
+    serverUrl: "https://api.motherduck.com/mcp",
   },
 ];
 

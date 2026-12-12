@@ -15409,6 +15409,109 @@
         "1": "Profili ve videoları görme",
         "2": "Videoları TikTok'ta tamamlamak için taslaklara gönderme",
         "ask": "Her yükleme her zaman onayınızı ister"
+      },
+      "descript": {
+        "1": "Projeleri bulma, düzenleme ve yayımlama",
+        "ask": "Yapay zekâ düzenleyicisi her zaman onayınızı ister"
+      },
+      "runway": {
+        "1": "Video ve görsel üretme ve düzenleme",
+        "ask": "Her üretim her zaman onayınızı ister"
+      },
+      "huggingface": {
+        "1": "Model, veri kümesi ve makale arama"
+      },
+      "apollo": {
+        "1": "Kişi ve şirket bulma ve zenginleştirme",
+        "2": "Kişi ekleme ve güncelleme",
+        "ask": "E-posta gönderme, toplu değişiklikler ve satın almalar onayınızı ister"
+      },
+      "mailchimp": {
+        "1": "Kitleleri, kampanyaları ve sonuçları görme",
+        "2": "Segment ve kampanya taslağı oluşturma",
+        "ask": "Test e-postaları ve zamanlama her zaman onayınızı ister"
+      },
+      "cloudflare": {
+        "1": "Hesaptaki her şeyi görme ve değiştirme",
+        "ask": "Her API çağrısı her zaman onayınızı ister"
+      },
+      "cloudflare_browser": {
+        "1": "Sayfaları açma, okuma ve ekran görüntüsü alma"
+      },
+      "perplexity": {
+        "1": "Web'de arama yapıp kaynaklarla yanıtlama"
+      },
+      "tavily": {
+        "1": "Web'de arama ve sayfa okuma"
+      },
+      "exa": {
+        "1": "Web'de ve kodda arama"
+      },
+      "firecrawl": {
+        "1": "Web sitelerini kazıma, tarama ve arama"
+      },
+      "apify": {
+        "1": "Actors çalıştırma ve verilerini alma"
+      },
+      "context7": {
+        "1": "Güncel kütüphane belgelerine bakma"
+      },
+      "digitalocean": {
+        "1": "Droplet'leri, uygulamaları ve veritabanlarını görme ve değiştirme"
+      },
+      "render": {
+        "1": "Servisleri, dağıtımları ve logları görme"
+      },
+      "otter": {
+        "1": "Döküm ve özetleri arama ve okuma"
+      },
+      "readai": {
+        "1": "Toplantı raporlarını arama ve okuma"
+      },
+      "lucid": {
+        "1": "Diyagram okuma ve oluşturma"
+      },
+      "lucid_readonly": {
+        "1": "Diyagram arama ve okuma"
+      },
+      "egnyte": {
+        "1": "Dosya arama ve okuma"
+      },
+      "cloudinary": {
+        "1": "Medya bulma, yükleme ve dönüştürme"
+      },
+      "similarweb": {
+        "1": "Trafik ve rakip verilerini görme"
+      },
+      "customerio": {
+        "1": "Kişileri, segmentleri ve kampanyaları görme ve düzenleme"
+      },
+      "customerio_eu": {
+        "1": "Kişileri, segmentleri ve kampanyaları görme ve düzenleme"
+      },
+      "helpscout": {
+        "1": "Konuşma, müşteri ve rapor arama"
+      },
+      "gorgias": {
+        "1": "Talepleri ve müşterileri okuma ve güncelleme"
+      },
+      "pylon": {
+        "1": "Talepleri ve hesapları okuma ve güncelleme"
+      },
+      "pylon_eu": {
+        "1": "Talepleri ve hesapları okuma ve güncelleme"
+      },
+      "ramp": {
+        "1": "Harcamaları, fişleri ve faturaları görme"
+      },
+      "hex": {
+        "1": "Veri sorgulama ve proje çalıştırma"
+      },
+      "clickhouse": {
+        "1": "ClickHouse Cloud hizmetlerini sorgulama"
+      },
+      "motherduck": {
+        "1": "MotherDuck veritabanlarını sorgulama"
       }
     },
     "connected": "Bağlı",
@@ -15472,7 +15575,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid (salt okunur)",
+      "pylon_eu": "Pylon (AB)",
+      "customerio_eu": "Customer.io (AB)",
+      "cloudflare_browser": "Cloudflare (tarayıcı)"
     },
     "descriptions": {
       "github": "Kod, çekme istekleri, sorun kayıtları ve Actions.",
@@ -15564,7 +15671,39 @@
       "telegram": "Size ait bir Telegram botu: sohbetleri, grupları ve kanalları.",
       "x": "X hesabınızdaki gönderiler: yazma, bahsetmeleri okuma ve arama.",
       "threads": "Threads hesabınızdaki gönderiler ve yanıtlar.",
-      "tiktok": "TikTok profiliniz ve videolarınız, taslaklarınıza gönderilen videolar."
+      "tiktok": "TikTok profiliniz ve videolarınız, taslaklarınıza gönderilen videolar.",
+      "descript": "Dökümü üzerinden düzenlenen video ve podcast projeleri.",
+      "runway": "Video, görsel ve ses üretimi.",
+      "huggingface": "Modeller, veri kümeleri, Spaces ve makaleler.",
+      "apollo": "Kişi ve şirket arama, zenginleştirme, kişiler ve diziler.",
+      "mailchimp": "Kitleler, kampanyalar ve raporlar.",
+      "cloudflare": "API üzerinden tüm Cloudflare hesabı: DNS, bölgeler, Workers, R2 ve daha fazlası.",
+      "cloudflare_browser": "Cloudflare'in tarayıcısında açılan, Markdown olarak okunan ve yakalanan web sayfaları.",
+      "perplexity": "Kaynaklı yanıtlarla web araştırması.",
+      "tavily": "Web araması ve sayfa çıkarma.",
+      "exa": "Web ve kod araması.",
+      "firecrawl": "Web kazıma, tarama ve arama.",
+      "apify": "Kazıyıcılar ve otomasyonlar (Actors) ile verileri.",
+      "context7": "Kütüphanelerin güncel belgeleri ve kod örnekleri.",
+      "digitalocean": "Droplet'ler, uygulamalar, veritabanları ve daha fazlası.",
+      "render": "Servisler, dağıtımlar, loglar ve metrikler.",
+      "otter": "Toplantı dökümleri ve özetleri.",
+      "readai": "Toplantı raporları ve dökümleri.",
+      "lucid": "Diyagramlar ve panolar (Lucidchart, Lucidspark).",
+      "lucid_readonly": "Diyagramlar ve panolar, salt okunur.",
+      "egnyte": "Dosyalar ve klasörler: arama ve okuma.",
+      "cloudinary": "Görseller ve videolar: yükleme, bulma ve dönüştürme.",
+      "similarweb": "Web siteleri için trafik ve rakip verileri.",
+      "customerio": "Kişiler, segmentler ve kampanyalar (ABD bölgesi).",
+      "customerio_eu": "Kişiler, segmentler ve kampanyalar, AB bölgesindeki hesaplar için.",
+      "helpscout": "Konuşmalar, müşteriler ve raporlar.",
+      "gorgias": "Talepler, müşteriler ve makrolar.",
+      "pylon": "Destek talepleri, hesaplar ve kişiler.",
+      "pylon_eu": "Destek talepleri, hesaplar ve kişiler, AB bölgesindeki hesaplar için.",
+      "ramp": "Harcamalar, kartlar, fişler, faturalar ve geri ödemeler, salt okunur.",
+      "hex": "Projeler: verileri sorgulama ve çalıştırma.",
+      "clickhouse": "ClickHouse Cloud hizmetlerinde sorgular.",
+      "motherduck": "MotherDuck ve DuckDB verilerinde sorgular."
     },
     "needsApp": "Bu sunucunun henüz bir {{name}} uygulaması yok: sunucuyu yöneten kişi {{name}}'de bir uygulama kaydeder ve değişkenlerini ayarlar (docs/social-apps-checklist.md)."
   },
@@ -16524,7 +16663,8 @@
       "verb_read": "adına bakılırsa yalnızca bakar",
       "verb_write": "adına bakılırsa oluşturur ya da düzenler",
       "verb_sensitive": "adına bakılırsa siler, gönderir ya da para harcar",
-      "preset_read": "hizmet yalnızca bakmasına izin veriyor"
+      "preset_read": "hizmet yalnızca bakmasına izin veriyor",
+      "preset_ask": "kredi harcayabilir, kişilere ulaşabilir veya her şeyi değiştirebilir"
     },
     "asks_one": "{{count}} eylem önce onayınızı ister",
     "asks_other": "{{count}} eylem önce onayınızı ister",
