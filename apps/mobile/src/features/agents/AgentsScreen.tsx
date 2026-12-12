@@ -333,11 +333,6 @@ function AgentsList() {
       ? []
       : [{ icon: "check", sf: "checkmark", label: t("mobile.common.done"), onPress: () => setPicked(null) }]
     : [
-        ...(creates
-          ? Platform.OS === "android" && !dir.loading && dir.agents.length === 0
-            ? [] // The first-use screen already has its own create button.
-            : [tabCreateAction({ label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") })]
-          : header.actions),
         ...(canPick.size > 0
           ? [
               {
@@ -348,6 +343,11 @@ function AgentsList() {
               } satisfies HeaderAction,
             ]
           : []),
+        ...(creates
+          ? Platform.OS === "android" && !dir.loading && dir.agents.length === 0
+            ? [] // The first-use screen already has its own create button.
+            : [tabCreateAction({ label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") })]
+          : header.actions),
       ];
   const contextual = CONTEXTUAL && picked !== null;
   // The contextual bar's title: how many are chosen, the choice's own word before the first.
@@ -372,9 +372,6 @@ function AgentsList() {
           header.left
         )
       }
-      // Android: the workspace's mark ends the bar (`useTabHeader`), and gives way to the choice's bar while agents are
-      // being chosen.
-      trail={contextual ? undefined : header.trail}
       actions={actions}
       pull={pull}
     >

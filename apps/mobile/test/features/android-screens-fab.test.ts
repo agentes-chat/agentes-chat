@@ -78,13 +78,9 @@ describe("choosing is Material 3's contextual bar on Android", () => {
     expect(agents).toContain(
       '<IconButton icon="x" label={t("mobile.common.close")} onPress={() => setPicked(null)} />',
     );
-    // The close button starts the bar; the mark, which ends it on a phone (`useTabHeader`'s `trail`), is dropped.
+    // The close button takes the avatar's place at the start of the bar.
     expect(flat(agents)).toContain(
       'left={ contextual ? ( <IconButton icon="x" label={t("mobile.common.close")} onPress={() => setPicked(null)} /> ) : ( header.left ) }',
-    );
-    expect(agents).toContain("trail={contextual ? undefined : header.trail}");
-    expect(src("features/shared/tabHeader.tsx")).toContain(
-      "return { left: trailing ? undefined : button, trail: trailing ? button : undefined, actions };",
     );
     expect(agents).toContain('BackHandler.addEventListener("hardwareBackPress", () => {');
     // iOS keeps its "Pronto".

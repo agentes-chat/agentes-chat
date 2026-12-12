@@ -324,8 +324,6 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
       left={header.left}
       actions={add ? [add] : header.actions}
       pull={pull}
-      // Android: the workspace's mark ends the bar, where Material 3 puts a bar's avatar (`useTabHeader`).
-      trail={header.trail}
       onScrollEnd={noteCardsScrolled}
     >
       {content}
