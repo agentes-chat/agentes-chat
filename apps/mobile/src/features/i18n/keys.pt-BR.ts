@@ -1560,7 +1560,6 @@ export const featureKeysPtBR = {
   },
   memory: {
     title: "Memória",
-    subtitle: "O que os agentes aprenderam com a equipe.",
     search: "Buscar nas lembranças",
     all: "Tudo",
     sky: "Constelação",
@@ -2064,6 +2063,9 @@ export const featureKeysPtBR = {
   computer: {
     pick: "Escolher computador",
     pickHelp: "Escolha um dos computadores ligados.",
+    /** An agent with no screen, for who manages it: where its screen or browser is allowed, and the way there. */
+    noScreenHelp: "Libere a tela ou o navegador em Acesso.",
+    openAccess: "Abrir Acesso",
   },
   devices: {
     title: "Dispositivos",
