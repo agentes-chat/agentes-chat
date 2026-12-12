@@ -180,7 +180,7 @@
     "startFrom": "Beginnen met",
     "templates": {
       "blank": "Niets",
-      "blankDesc": "Alleen wat Iedereen kan. De rest kies jij.",
+      "blankDesc": "Nog geen eigen rechten. Die voeg jij toe.",
       "mod": "Houdt gesprekken netjes",
       "modDesc": "Maakt en ordent kanalen en categorieën.",
       "agents": "Zorgt voor de agents",
@@ -5732,9 +5732,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Maak in 1Password een kluis alleen voor je agenten en zet daar de logins in die ze mogen gebruiken",
-          "2": "Maak een serviceaccount met alleen toegang tot die kluis (lezen en schrijven, als je agenten daar nieuwe logins moeten opslaan)",
-          "3": "Plak hier het token van het serviceaccount"
+          "1": "Maak in 1Password een kluis voor je agenten, met de logins die ze mogen gebruiken",
+          "2": "Maak een serviceaccount alleen voor die kluis (lezen en schrijven als agenten logins moeten opslaan)",
+          "3": "Plak hier het token ervan"
         },
         "field": {
           "token": "Token van het serviceaccount"
@@ -7009,6 +7009,8 @@
             "opencode": "Die OpenCode-sleutel is al gekoppeld als {{account}}."
           },
           "startFailed": "Geen antwoord van {{computer}}. Probeer het zo opnieuw.",
+          "notReady": "Inloggen bij Claude voor alle agents wordt op {{computer}} nog klaargezet. Probeer het over een paar minuten opnieuw.",
+          "loginOff": "Inloggen bij Claude voor alle agents kan nu niet op {{computer}}. Verwijder dit account bij AI-accounts en koppel Claude opnieuw.",
           "sendFailed": "Kon de code niet versturen. Controleer hem en probeer het opnieuw.",
           "done": "Het account {{account}} is weer ingelogd op {{computer}}. Het is nu in gebruik."
         },
@@ -7018,7 +7020,7 @@
           "only": "Alleen voor {{name}}.",
           "more": "Meer opties",
           "limitHelp": "Tot die tijd kan {{name}} denken met een ander account dat al gekoppeld is.",
-          "fullWait": "Op dit account wacht {{name}} tot het abonnement vernieuwt.",
+          "fullWait": "Op de limiet wacht {{name}} tot het abonnement vernieuwt.",
           "switchTo": "Overstappen naar {{label}}",
           "seeUsage": "Gebruik bekijken",
           "moreTitle": "Meer opties voor {{name}}",
@@ -8742,16 +8744,16 @@
       "roleSaved": "{{email}} doet mee als {{roles}}."
     },
     "suggest": {
-      "lead_one": "{{names}} nodigt hier mensen uit. Stel iemand voor: hij of zij krijgt het en keurt het met één klik goed.",
-      "lead_other": "{{names}} nodigen hier mensen uit. Stel iemand voor: zij krijgen het en keuren het met één klik goed.",
-      "leadNoNames": "Stel iemand voor: wie hier uitnodigt krijgt het en keurt het met één klik goed.",
+      "lead_one": "{{names}} nodigt hier mensen uit en keurt je voorstellen goed.",
+      "lead_other": "{{names}} nodigen hier mensen uit en keuren je voorstellen goed.",
+      "leadNoNames": "Wie hier mensen uitnodigt, keurt je voorstellen goed.",
       "button": "Iemand voorstellen",
       "dialogTitle": "Iemand voorstellen voor {{org}}",
-      "dialogText": "Wie uitnodigt krijgt het voorstel en keurt het met één klik goed. De persoon krijgt de uitnodiging per e-mail.",
-      "dialogTextNoEmail": "Wie uitnodigt krijgt het voorstel en keurt het met één klik goed.",
+      "dialogText": "Wie uitnodigt keurt het goed, en de persoon krijgt de uitnodiging per e-mail.",
+      "dialogTextNoEmail": "Wie uitnodigt keurt het met één klik goed.",
       "email": "E-mailadres",
       "who": "Wie het is",
-      "whoPlaceholder": "Freelance ontwerper, helpt met de nieuwe site.",
+      "whoPlaceholder": "Freelance designer voor de nieuwe site.",
       "send": "Naar de beheerders sturen",
       "sent_one": "Voorstel verstuurd. {{names}} ziet het bij Uitnodigingen.",
       "sent_other": "Voorstel verstuurd. {{names}} zien het bij Uitnodigingen.",
@@ -8845,7 +8847,7 @@
     "role": "Rol",
     "roleHint": "Wat de persoon kan doen. Rollen komen bij wat Iedereen kan. Geldt alleen voor mensen.",
     "rolePersonal": "Mag",
-    "rolesFoot": "Rollen komen bovenop wat Iedereen kan. De kanalen en agents van de rol staan al aangevinkt.",
+    "rolesFoot": "De kanalen en agents van de rol staan al aangevinkt.",
     "channels": "Kanalen",
     "channelsPersonal": "Gesprekken",
     "channelsHint": "Waar de persoon meteen in zit. De kanalen van de rol staan al aangevinkt.",
@@ -8867,7 +8869,7 @@
     "groupRole_other": "Van de rollen {{roles}}",
     "agent": {
       "byRole": "Via de rol {{role}}",
-      "opens": "Beperkt · jij geeft vrij",
+      "opens": "Beperkt · jij kunt vrijgeven",
       "locked": "Beperkt · alleen {{name}} geeft vrij",
       "lockedNoOwner": "Beperkt · alleen beheerders geven vrij",
       "mailbox": "Leest de e-mail van {{names}}",
@@ -11696,7 +11698,7 @@
     "refreshed": "{{name}} bijgewerkt vanaf de link.",
     "upToDate": "{{name}} heeft al wat de link bevat.",
     "waitingToast": "De update van {{name}} wijzigt bestanden die worden uitgevoerd, dus die wacht op een controle.",
-    "autoUpdate": "Zelf bijwerken",
+    "autoUpdate": "Bijwerken via de link",
     "autoUpdateHelp": "Leest de link elke dag. Nieuwe tekst komt erin met Ongedaan maken. Wijzigingen in scripts wachten op iemand die skills beheert.",
     "autoChip": "Werkt zichzelf bij",
     "waitingChip": "Update wacht",
@@ -12228,7 +12230,7 @@
       }
     },
     "done": {
-      "name": "Hoe wil je het noemen? Anderen zien deze naam.",
+      "name": "Iedereen in de werkruimte ziet deze naam.",
       "savedAgent": "{{agent}} denkt nu met {{label}}."
     },
     "page": {
@@ -14667,7 +14669,7 @@
     },
     "usage": {
       "files": "{{size}} aan bestanden",
-      "none": "Geen bestanden",
+      "none": "Nog geen bestanden",
       "free": "{{files}} · {{size}} vrij op schijf"
     },
     "endpoint": "Endpoint",
@@ -19896,7 +19898,7 @@
       "vault": "Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
       "access": "Wat elke agent kan gebruiken: één niveau per connector.",
       "connectors": "Diensten en MCP-servers, gekoppeld voor het team of alleen voor jou.",
-      "skills": "Markdown-instructies die agents openen als ze ze nodig hebben.",
+      "skills": "Instructies die agents openen als ze ze nodig hebben.",
       "storage": "Waar de bestanden van de werkruimte staan.",
       "usage": "De AI-accounts van de werkruimte, en hoeveel elke persoon en elke agent gebruikt.",
       "audit": "Wat agents buiten het gesprek deden en wat mensen veranderden.",
@@ -20114,7 +20116,7 @@
     "removeDefaultBlocked": "Kies een andere standaardsleutel voordat je deze verwijdert.",
     "provider": "Aanbieder",
     "keysTitle": "Sleutels van aanbieders",
-    "keysSubtitle": "Versleuteld op de server en nooit getoond in de browser. Agents gebruiken de sleutel die jij kiest.",
+    "keysSubtitle": "Versleuteld op de server en nooit meer getoond. Agents gebruiken de sleutel die jij kiest.",
     "keyEndsIn": "Eindigt op {{hint}}",
     "keyAdded": "Toegevoegd {{when}}",
     "makeDefault": "Standaard maken",
@@ -20347,7 +20349,7 @@
     "cost": {
       "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
       "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
-      "plans": "{{total}} tegen API-prijzen, al gedekt door de abonnementen."
+      "plans": "{{total}} tegen API-prijzen, gedekt door de abonnementen."
     },
     "days": {
       "label": "Tokens per dag en per model",

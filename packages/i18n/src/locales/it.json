@@ -184,7 +184,7 @@
     "startFrom": "Parti da",
     "templates": {
       "blank": "Niente",
-      "blankDesc": "Solo quanto possono Tutti. Il resto lo scegli tu.",
+      "blankDesc": "Ancora nessun permesso suo. Li aggiungi tu.",
       "mod": "Tiene in ordine le conversazioni",
       "modDesc": "Crea e organizza canali e categorie.",
       "agents": "Si occupa degli agenti",
@@ -5920,9 +5920,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Crea in 1Password una cassaforte solo per i tuoi agenti e spostaci i login che possono usare",
-          "2": "Crea un account di servizio con accesso solo a quella cassaforte (lettura e scrittura, se i tuoi agenti devono salvarci nuovi login)",
-          "3": "Incolla qui il token dell'account di servizio"
+          "1": "Crea in 1Password una cassaforte per i tuoi agenti, con i login che possono usare",
+          "2": "Crea un account di servizio solo per quella cassaforte (lettura e scrittura se gli agenti devono salvare login)",
+          "3": "Incolla qui il suo token"
         },
         "field": {
           "token": "Token dell'account di servizio"
@@ -7249,6 +7249,8 @@
             "opencode": "Questa chiave OpenCode è già collegata come {{account}}."
           },
           "startFailed": "Nessuna risposta da {{computer}}. Riprova tra un attimo.",
+          "notReady": "L'accesso a Claude per tutti gli agenti è ancora in preparazione su {{computer}}. Riprova tra qualche minuto.",
+          "loginOff": "L'accesso a Claude per tutti gli agenti non può funzionare ora su {{computer}}. Rimuovi questo account in Account IA e collega di nuovo Claude.",
           "sendFailed": "Impossibile inviare il codice. Controllalo e riprova.",
           "done": "L'account {{account}} è di nuovo collegato su {{computer}}. Ora è in uso."
         },
@@ -7258,7 +7260,7 @@
           "only": "Vale solo per {{name}}.",
           "more": "Altre opzioni",
           "limitHelp": "Nel frattempo {{name}} può pensare con un altro account già collegato.",
-          "fullWait": "Con questo account {{name}} aspetta che il piano si rinnovi.",
+          "fullWait": "Al limite, {{name}} aspetta che il piano si rinnovi.",
           "switchTo": "Passa a {{label}}",
           "seeUsage": "Vedi utilizzo",
           "moreTitle": "Altre opzioni per {{name}}",
@@ -9032,17 +9034,17 @@
       "roleSaved": "{{email}} entra come {{roles}}."
     },
     "suggest": {
-      "lead_one": "{{names}} invita le persone qui. Suggerisci qualcuno: riceve il suggerimento e lo approva con un clic.",
-      "lead_many": "{{names}} invitano le persone qui. Suggerisci qualcuno: lo ricevono e approvano con un clic.",
-      "lead_other": "{{names}} invitano le persone qui. Suggerisci qualcuno: lo ricevono e approvano con un clic.",
-      "leadNoNames": "Suggerisci qualcuno: chi invita qui lo riceve e approva con un clic.",
+      "lead_one": "{{names}} invita le persone qui e approva i tuoi suggerimenti.",
+      "lead_many": "{{names}} invitano le persone qui e approvano i tuoi suggerimenti.",
+      "lead_other": "{{names}} invitano le persone qui e approvano i tuoi suggerimenti.",
+      "leadNoNames": "Chi invita le persone qui approva i tuoi suggerimenti.",
       "button": "Suggerisci qualcuno",
       "dialogTitle": "Suggerisci qualcuno per {{org}}",
-      "dialogText": "Chi invita riceve il suggerimento e approva con un clic. La persona riceve l'invito via email.",
-      "dialogTextNoEmail": "Chi invita riceve il suggerimento e approva con un clic.",
+      "dialogText": "Chi invita lo approva, e la persona riceve l'invito via email.",
+      "dialogTextNoEmail": "Chi invita lo approva con un clic.",
       "email": "Email",
       "who": "Chi è",
-      "whoPlaceholder": "Freelance di design, aiuta con il nuovo sito.",
+      "whoPlaceholder": "Designer freelance per il nuovo sito.",
       "send": "Invia agli admin",
       "sent_one": "Suggerimento inviato. {{names}} lo vede in Inviti.",
       "sent_many": "Suggerimento inviato. {{names}} lo vedono in Inviti.",
@@ -9137,7 +9139,7 @@
     "role": "Ruolo",
     "roleHint": "Cosa può fare la persona. I ruoli si aggiungono a quello che può fare Tutti. Vale solo per le persone.",
     "rolePersonal": "Può",
-    "rolesFoot": "I ruoli si sommano a quello che Tutti possono fare. I canali e gli agenti del ruolo sono già spuntati.",
+    "rolesFoot": "I canali e gli agenti del ruolo sono già spuntati.",
     "channels": "Canali",
     "channelsPersonal": "Conversazioni",
     "channelsHint": "Dove la persona entra subito. I canali del ruolo sono già spuntati.",
@@ -9160,7 +9162,7 @@
     "groupRole_other": "Dai ruoli {{roles}}",
     "agent": {
       "byRole": "Tramite il ruolo {{role}}",
-      "opens": "Limitato · lo sblocchi tu",
+      "opens": "Limitato · puoi sbloccarlo tu",
       "locked": "Limitato · solo {{name}} lo sblocca",
       "lockedNoOwner": "Limitato · solo gli admin lo sbloccano",
       "mailbox": "Legge le email di {{names}}",
@@ -12108,7 +12110,7 @@
     "refreshed": "{{name}} aggiornata dal suo link.",
     "upToDate": "{{name}} ha già quello che c'è nel suo link.",
     "waitingToast": "L'aggiornamento di {{name}} cambia file che vengono eseguiti, quindi aspetta una revisione.",
-    "autoUpdate": "Aggiorna da sola",
+    "autoUpdate": "Aggiorna dal suo link",
     "autoUpdateHelp": "Legge il suo link ogni giorno. Il testo nuovo entra con Annulla. Le modifiche agli script aspettano chi gestisce le skill.",
     "autoChip": "Si aggiorna da sola",
     "waitingChip": "Aggiornamento in attesa",
@@ -12653,7 +12655,7 @@
       }
     },
     "done": {
-      "name": "Come vuoi chiamarlo? Gli altri vedono questo nome.",
+      "name": "Tutti nello spazio di lavoro vedono questo nome.",
       "savedAgent": "Ora {{agent}} pensa con {{label}}."
     },
     "page": {
@@ -15170,7 +15172,7 @@
     },
     "usage": {
       "files": "{{size}} di file",
-      "none": "Nessun file",
+      "none": "Ancora nessun file",
       "free": "{{files}} · {{size}} liberi su disco"
     },
     "endpoint": "Endpoint",
@@ -20477,7 +20479,7 @@
       "vault": "Password, chiavi e contatti dei tuoi agenti. Non vedono mai una password.",
       "access": "Cosa può usare ogni agente: un livello per connettore.",
       "connectors": "Servizi e server MCP, collegati per il team o solo per te.",
-      "skills": "Istruzioni in Markdown che gli agenti aprono quando ne hanno bisogno.",
+      "skills": "Istruzioni che gli agenti aprono quando ne hanno bisogno.",
       "storage": "Dove si trovano i file dello spazio di lavoro.",
       "usage": "Gli account IA dello spazio di lavoro, e quanto usa ogni persona e ogni agente.",
       "audit": "Cosa hanno fatto gli agenti fuori dalla conversazione e cosa ha cambiato la gente.",
@@ -20697,7 +20699,7 @@
     "removeDefaultBlocked": "Scegli un'altra chiave predefinita prima di eliminare questa.",
     "provider": "Provider",
     "keysTitle": "Chiavi dei provider",
-    "keysSubtitle": "Cifrate sul server e mai mostrate nel browser. Gli agenti usano la chiave che scegli.",
+    "keysSubtitle": "Cifrate sul server e mai più mostrate. Gli agenti usano la chiave che scegli.",
     "keyEndsIn": "Termina con {{hint}}",
     "keyAdded": "Aggiunta {{when}}",
     "makeDefault": "Rendi predefinita",
@@ -20938,7 +20940,7 @@
     "cost": {
       "mixed": "{{total}} a prezzi API: {{billed}} pagati con la chiave, il resto è già nei piani.",
       "billed": "{{billed}} addebitati sulla chiave API.",
-      "plans": "{{total}} a prezzi API, già coperti dai piani."
+      "plans": "{{total}} a prezzi API, coperti dai piani."
     },
     "days": {
       "label": "Token per giorno e per modello",

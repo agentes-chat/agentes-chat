@@ -15,9 +15,12 @@ import { useColors } from "../shared/hooks";
 import { BottomBar, PushedHeader } from "../shared/parts";
 
 const ANDROID = Platform.OS === "android";
-/** The bar's height on iOS (Android's is the navigator's), and the cover under it (the scene at its foot). */
+/**
+ * The bar's height on iOS (Android's is the navigator's), and the cover under it (the scene at its foot): short enough
+ * that a key's field stands over the docked action on a phone (at 150 the action covered it).
+ */
 const BAR_HEIGHT = 44;
-export const COVER_SCENE = 150;
+export const COVER_SCENE = 112;
 /** The back arrow over the night, in both themes (the clock over it is white too). */
 const NIGHT_INK = "#ffffff";
 /** How far the title scrolls past the cover's foot before the bar takes it as its own. */
