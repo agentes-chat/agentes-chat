@@ -575,11 +575,15 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   // Over a draft a Settings page opens in a new tab: the draft behind this dialog stays.
   const toSettings = (section: "usage") => {
     if (request.forNewAgent || request.overDraft) {
-      window.open(`/org/${org.id}/settings/${section}`, "_blank", "noopener");
+      window.open(`/org/${org.id}/settings/${section}?tab=accounts`, "_blank", "noopener");
       return;
     }
     onClose();
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } });
+    void navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: org.id, section },
+      search: { tab: "accounts" },
+    });
   };
   const toComputers = settingUp ? undefined : onPairComputer;
   const keySelect = mayAddKey && !keySaved && (

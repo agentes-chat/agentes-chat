@@ -419,6 +419,8 @@ import type {
   UndoAllResult,
   UnreadFile,
   UnreadTask,
+  UsageOverview,
+  UsageOverviewPeriod,
   UsageQueue,
   UsageReport,
   WaitingList,
@@ -908,6 +910,8 @@ export interface ApiClient {
     usageReport(orgId: string, since?: string): Promise<UsageReport>;
     /** Every plan account by computer and the API per agent, this month (ADR 0063). */
     planUsage(orgId: string): Promise<OrgPlanUsage>;
+    /** Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use. */
+    usageOverview(orgId: string, period?: UsageOverviewPeriod): Promise<UsageOverview>;
     /** Uso › Pessoas (ADR 0141): each person's use, their limit and what they do now (`view_usage`). */
     peopleUsage(orgId: string, period?: { since?: string; until?: string }): Promise<PeopleUsage>;
     /** Where the CSV of `peopleUsage` downloads from, one row per person per day. */

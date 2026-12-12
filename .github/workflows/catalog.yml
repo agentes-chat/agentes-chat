@@ -1,4 +1,4 @@
-name: Catalog
+name: Screenshots
 
 # Builds the catalog (Storybook, tools/catalog) of every kit part and screen state, pictures every story in a fixed
 # Chrome (four jobs, a quarter of the stories each), and compares the pictures with main's by hash. Advisory: no branch
@@ -77,12 +77,12 @@ defaults:
 
 jobs:
   # Main's run to compare with and the looks of up to ten runs before it (scripts/catalog/base.ts), found once for the
-  # whole run: the picture jobs and the Catalog job read them from the artifact "main-pictures". It asks GitHub's API,
+  # whole run: the picture and `catalog` jobs read them from the artifact "main-pictures". It asks GitHub's API,
   # whose allowance this repository's workflows share, a few times: main's lists are cached between runs (a finished
   # run's never changes), and only main's own runs save that cache. When GitHub does not answer, it fails with one
   # sentence and no picture is taken: a run never says that nothing changed without comparing.
   base:
-    name: Main's pictures to compare with
+    name: Screenshots of main to compare with
     runs-on: ubuntu-latest
     # A pull request may wait for main's run still picturing (20 minutes at most), and any run for GitHub's limit (10).
     timeout-minutes: 35
@@ -139,7 +139,7 @@ jobs:
   # Each of four jobs builds the catalog and pictures a quarter of the stories, then compares its quarter with main's
   # only to learn what to picture a second time. It seals its own pictures: a picture never passes between jobs.
   picture:
-    name: Pictures (${{ matrix.shard }} of 4)
+    name: Screenshots of every screen (${{ matrix.shard }} of 4)
     needs: base
     runs-on: ${{ vars.CI_RUNNER_LARGE || 'ubuntu-latest' }}
     timeout-minutes: 30
@@ -281,7 +281,7 @@ jobs:
       # Some stories draw from a clock the capture can't fix, or a file that loads or fails at its own pace: their
       # pictures agree within a run and differ between runs, on machines of another speed. A picture counts as changed
       # only when a second take on a slowed CPU repeats it: on this machine at full speed the same look tends to come
-      # back. The "Catalog" job compares the four quarters with their second takes, so every quarter leaves one: the
+      # back. The `catalog` job compares the four quarters with their second takes, so every quarter leaves one: the
       # stories pictured again, none when nothing seemed changed, or the first take itself when the change sweeps
       # (then every picture that differs counts as changed).
       - name: Picture again what seems to have changed
@@ -395,7 +395,7 @@ jobs:
           retention-days: 3
 
       # Main's pictures, with main's token (the scripts read it as PICTURES_TOKEN) from the environment only main may
-      # use. A pull request's run sends nothing. The pictures only: the "Catalog" job reports main's run. A site that is
+      # use. A pull request's run sends nothing. The pictures only: the `catalog` job reports main's run. A site that is
       # down leaves the run compared, with a note.
       - name: Send the pictures to the picture site
         id: send
@@ -427,7 +427,7 @@ jobs:
         run: |
           echo "::warning::The catalog did not reach the picture site."
           printf '\nThe catalog did not reach the picture site.\n' >> catalog-out/note.md
-      # Text only, for the "Catalog" job: the takes' manifests (ids, hashes, sizes), what the first two pictured on a
+      # Text only, for the `catalog` job: the takes' manifests (ids, hashes, sizes), what the first two pictured on a
       # second try, and the notes.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -445,7 +445,7 @@ jobs:
 
   # The four quarters as one run: compared with main once, with what comes after the compare.
   catalog:
-    name: Catalog
+    name: Screenshots compared with main
     needs: picture
     # Also when a quarter failed: it then says which, and fails. Not when main's pictures were not found: the base job
     # already failed with the reason.
@@ -468,13 +468,13 @@ jobs:
         run: |
           if [ "$RESULT" = success ]; then exit 0; fi
           failed=$(gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --attempt "$GITHUB_RUN_ATTEMPT" --json jobs \
-            --jq '.jobs[] | select(.name | startswith("Pictures (")) | select(.conclusion != "success") | "\(.name): \(.conclusion)"') \
+            --jq '.jobs[] | select(.name | startswith("Screenshots of every screen (")) | select(.conclusion != "success") | "\(.name): \(.conclusion)"') \
             || failed=""
-          if [ -z "$failed" ]; then failed="The picture jobs ended in $RESULT"; fi
-          printf '## Pictures\n\nNot compared: a picture job failed:\n\n' >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$failed" ]; then failed="The screenshot jobs ended in $RESULT"; fi
+          printf '## Pictures\n\nNot compared: a screenshot job failed:\n\n' >> "$GITHUB_STEP_SUMMARY"
           while read -r line; do
             echo "- $line" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::Not compared: a picture job failed: $line"
+            echo "::error::Not compared: a screenshot job failed: $line"
           done <<<"$failed"
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

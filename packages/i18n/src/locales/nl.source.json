@@ -49676,6 +49676,216 @@
   "personalMode.invite.workLocked": {
     "value": "Only whoever manages this workspace can switch it to a team's."
   },
+  "usageOverview.title": {
+    "value": "How much was used"
+  },
+  "usageOverview.situation": {
+    "value": "Where things stand"
+  },
+  "usageOverview.state.short": {
+    "value": "Will run out"
+  },
+  "usageOverview.state.ok": {
+    "value": "All good"
+  },
+  "usageOverview.verdict.planShort": {
+    "value": "{{name}} reaches its limit {{day}}, around {{time}}."
+  },
+  "usageOverview.verdict.planAt": {
+    "value": "{{name}} is at its limit until it renews, {{renew}}."
+  },
+  "usageOverview.verdict.planOk": {
+    "value": "{{name}} lasts until it renews."
+  },
+  "usageOverview.verdict.plansOk": {
+    "value": "The plans last until they renew."
+  },
+  "usageOverview.verdict.apiShort": {
+    "value": "The agents on the API go over budget {{day}}."
+  },
+  "usageOverview.verdict.apiOk": {
+    "value": "At today's pace, {{month}} ends at about {{percent}} of the budget."
+  },
+  "usageOverview.verdict.apiOkMoney": {
+    "value": "At today's pace, {{month}} ends at about {{amount}}."
+  },
+  "usageOverview.why.planShort": {
+    "value": "{{left}} before it renews, {{renew}}."
+  },
+  "usageOverview.why.planOk": {
+    "value": "At this pace it reaches about {{percent}} when it renews, {{renew}}."
+  },
+  "usageOverview.why.agents": {
+    "value": {
+      "one": "{{names}} thinks with this account.",
+      "other": "{{names}} think with this account."
+    }
+  },
+  "usageOverview.why.apiSpent": {
+    "value": "{{spent}} of the {{budget}} budget used so far."
+  },
+  "usageOverview.why.apiPercent": {
+    "value": "{{percent}} of the budget used so far."
+  },
+  "usageOverview.why.apiBudget": {
+    "value": "The budgets of the agents on the API add up to {{budget}} a month."
+  },
+  "usageOverview.day.today": {
+    "value": "today"
+  },
+  "usageOverview.day.tomorrow": {
+    "value": "tomorrow"
+  },
+  "usageOverview.day.weekday": {
+    "value": "on {{day}}"
+  },
+  "usageOverview.day.date": {
+    "value": "on {{date}}"
+  },
+  "usageOverview.daysHours": {
+    "value": "{{days}} and {{hours}}"
+  },
+  "usageOverview.connect": {
+    "value": "Connect another account"
+  },
+  "usageOverview.chart.label": {
+    "value": "{{name}} so far and at today's pace"
+  },
+  "usageOverview.chart.apiLabel": {
+    "value": "The month's spend on the API so far and at today's pace"
+  },
+  "usageOverview.chart.limit": {
+    "value": "limit"
+  },
+  "usageOverview.chart.budget": {
+    "value": "budget"
+  },
+  "usageOverview.chart.budgetMoney": {
+    "value": "budget · {{amount}}"
+  },
+  "usageOverview.chart.now": {
+    "value": "now · {{value}}"
+  },
+  "usageOverview.others": {
+    "value": "Other accounts"
+  },
+  "usageOverview.usedBy": {
+    "value": "used by {{names}}"
+  },
+  "usageOverview.api": {
+    "value": "API key"
+  },
+  "usageOverview.apiShare": {
+    "value": "{{percent}} of the budget"
+  },
+  "usageOverview.apiSpent": {
+    "value": "{{spent}} of {{budget}}"
+  },
+  "usageOverview.total.month": {
+    "value": "tokens in {{month}}"
+  },
+  "usageOverview.total.last7": {
+    "value": "tokens in the last 7 days"
+  },
+  "usageOverview.total.last30": {
+    "value": "tokens in the last 30 days"
+  },
+  "usageOverview.total.lastMonth": {
+    "value": "tokens in {{month}}"
+  },
+  "usageOverview.responses": {
+    "value": {
+      "one": "{{n}} response",
+      "other": "{{n}} responses"
+    }
+  },
+  "usageOverview.change.more": {
+    "value": "{{percent}} more {{than}}"
+  },
+  "usageOverview.change.less": {
+    "value": "{{percent}} less {{than}}"
+  },
+  "usageOverview.change.same": {
+    "value": "about the same as the period before"
+  },
+  "usageOverview.than.month": {
+    "value": "than the same days of {{month}}"
+  },
+  "usageOverview.than.last7": {
+    "value": "than the 7 days before"
+  },
+  "usageOverview.than.last30": {
+    "value": "than the 30 days before"
+  },
+  "usageOverview.than.lastMonth": {
+    "value": "than {{month}}"
+  },
+  "usageOverview.cost.mixed": {
+    "value": "{{total}} at API prices: {{billed}} paid through the key, the plans cover the rest."
+  },
+  "usageOverview.cost.billed": {
+    "value": "{{billed}} charged through the API key."
+  },
+  "usageOverview.cost.plans": {
+    "value": "{{total}} at API prices, which the plans already cover."
+  },
+  "usageOverview.days.label": {
+    "value": "Tokens by day and model"
+  },
+  "usageOverview.days.average": {
+    "value": "weekday average · {{value}}"
+  },
+  "usageOverview.days.ahead": {
+    "value": "the days left, at today's pace"
+  },
+  "usageOverview.days.today": {
+    "value": "today"
+  },
+  "usageOverview.days.soFar": {
+    "value": "so far"
+  },
+  "usageOverview.byModel": {
+    "value": "By model"
+  },
+  "usageOverview.byAgent": {
+    "value": "By agent"
+  },
+  "usageOverview.otherModels": {
+    "value": {
+      "one": "Another model",
+      "other": "{{count}} other models"
+    }
+  },
+  "usageOverview.kinds.label": {
+    "value": "Tokens by kind"
+  },
+  "usageOverview.kinds.input": {
+    "value": "Input"
+  },
+  "usageOverview.kinds.inputHint": {
+    "value": "what the models read fresh"
+  },
+  "usageOverview.kinds.cacheRead": {
+    "value": "Read from cache"
+  },
+  "usageOverview.kinds.cacheReadHint": {
+    "value": "{{percent}} of everything they read"
+  },
+  "usageOverview.kinds.cacheWrite": {
+    "value": "Written to cache"
+  },
+  "usageOverview.kinds.cacheWriteHint": {
+    "value": "to reuse later"
+  },
+  "usageOverview.kinds.output": {
+    "value": "Output"
+  },
+  "usageOverview.kinds.outputHint": {
+    "value": "what the models wrote"
+  },
+  "usageOverview.empty": {
+    "value": "No AI use in this period."
+  },
   "peopleUsage.tabs.summary": {
     "value": "Summary"
   },
@@ -50260,6 +50470,9 @@
   },
   "format.usd": {
     "value": "US$ {{value}}"
+  },
+  "format.tokensBillions": {
+    "value": "{{value}}B"
   },
   "format.tokensMillions": {
     "value": "{{value}}M"
