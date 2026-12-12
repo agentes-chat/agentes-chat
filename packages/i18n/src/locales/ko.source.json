@@ -5843,84 +5843,6 @@
   "shell.more": {
     "value": "More"
   },
-  "shell.moreWhat.waiting": {
-    "value": "Everything waiting for your answer"
-  },
-  "shell.moreWhat.approvals": {
-    "value": "What agents ask you to allow"
-  },
-  "shell.moreWhat.proposals": {
-    "value": "What agents changed, and why"
-  },
-  "shell.moreWhat.threads": {
-    "value": "Conversations that branch off, and missions"
-  },
-  "shell.moreWhat.issues": {
-    "value": "The team's work, for people and agents"
-  },
-  "shell.moreWhat.wiki": {
-    "value": "What the team knows, written for everyone"
-  },
-  "shell.moreWhat.drive": {
-    "value": "Files, reports and tables"
-  },
-  "shell.moreWhat.routines": {
-    "value": "What agents do on their own, on time"
-  },
-  "shell.moreWhat.calendar": {
-    "value": "Meetings and deadlines"
-  },
-  "shell.moreWhat.team": {
-    "value": "Who's who: people, agents and their groups"
-  },
-  "shell.moreWhat.dashboards": {
-    "value": "Numbers and charts the agents keep up to date"
-  },
-  "shell.moreWhat.skills": {
-    "value": "What the team knows how to do, and teaching something new"
-  },
-  "shell.moreWhat.skillsPersonal": {
-    "value": "What your agents know how to do, and teaching something new"
-  },
-  "shell.moreWhat.taskManager": {
-    "value": "What each agent does now, and stop what you need"
-  },
-  "shell.moreWhat.code": {
-    "value": "Program with the agents, each request in its own worktree"
-  },
-  "shell.moreWhat.approvalsPersonal": {
-    "value": "What your agents ask you to allow"
-  },
-  "shell.moreWhat.proposalsPersonal": {
-    "value": "What your agents propose to change"
-  },
-  "shell.moreWhat.threadsPersonal": {
-    "value": "Side conversations, and missions"
-  },
-  "shell.moreWhat.issuesPersonal": {
-    "value": "Your to-dos and your agents'"
-  },
-  "shell.moreWhat.wikiPersonal": {
-    "value": "Notes your agents can read"
-  },
-  "shell.moreWhat.calendarPersonal": {
-    "value": "Your appointments and deadlines"
-  },
-  "shell.moreWhat.teamPersonal": {
-    "value": "Your agents, and who else is here"
-  },
-  "shell.moreWhat.dashboardsPersonal": {
-    "value": "Numbers and charts your agents keep up to date"
-  },
-  "shell.moreWhat.taskManagerPersonal": {
-    "value": "What your agents do now, and stop what you need"
-  },
-  "shell.moreWhat.codePersonal": {
-    "value": "Program with your agents"
-  },
-  "shell.moreWhat.homePersonal": {
-    "value": "Your day: what waits for you and what your agents are doing"
-  },
   "shell.customizeSidebar": {
     "value": "Customize sidebar"
   },
@@ -5961,7 +5883,7 @@
     "value": "In More"
   },
   "shell.sidebarSetup.auto": {
-    "value": "When there's something"
+    "value": "When new"
   },
   "shell.sidebarSetup.autoHint": {
     "value": "Shows up when something waits for you"
@@ -12563,19 +12485,19 @@
     "value": "Clears {{when}}"
   },
   "presence.help.auto": {
-    "value": "Online while agentes.chat is open."
+    "value": "While agentes.chat is open."
   },
   "presence.help.away": {
-    "value": "Out for a while: people know answers may take time."
+    "value": "Answers may take a while."
   },
   "presence.help.busy": {
-    "value": "Everyone sees it's better not to interrupt right now."
+    "value": "Better not to interrupt now."
   },
   "presence.help.out": {
-    "value": "Away from work (vacation, a day off): everyone sees it until your status clears."
+    "value": "Off work until your status clears."
   },
   "presence.help.hidden": {
-    "value": "You show as offline to everyone, and can still use everything."
+    "value": "Others see you offline."
   },
   "presence.suggest.meeting": {
     "value": "In a meeting"
@@ -46847,9 +46769,6 @@
   "outage.dismiss": {
     "value": "Dismiss notice"
   },
-  "outage.asleep": {
-    "value": "{{name}}, waiting for the computer"
-  },
   "outage.someComputer": {
     "value": "the computer"
   },
@@ -46888,9 +46807,6 @@
   },
   "outage.dialog.hint": {
     "value": "What was waiting carries on on the new computer. A task that already changed files on {{name}} waits for it."
-  },
-  "outage.dialog.note": {
-    "value": "You can switch back to {{name}} later."
   },
   "outage.dialog.cancel": {
     "value": "Not now"
@@ -54501,7 +54417,10 @@
     "value": "This workspace is suspended: {{reason}}"
   },
   "standing.bannerSub": {
-    "value": "You can still read and write here. Agents don't answer or work while it's on hold."
+    "value": "You can still read and write here. Agents are paused."
+  },
+  "standing.bannerSubPaused": {
+    "value": "You can still read and write here."
   },
   "standing.label": {
     "value": "Workspace status"

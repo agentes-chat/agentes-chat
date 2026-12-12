@@ -62,7 +62,7 @@ export function ArchivedChannelsScreen() {
               <GroupedRow
                 key={ch.id}
                 icon={ch.visibility === "private" ? "lock" : "hash"}
-                label={`#${ch.name}`}
+                label={ch.name}
                 labelLines={3}
                 sub={t("channel.archivedOn", { date: formatShortDate(i18n.language, ch.archivedAt) })}
                 media

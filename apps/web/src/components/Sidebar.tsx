@@ -1706,15 +1706,10 @@ function SidebarChannels({
   );
 }
 
-/** The tools whose line in More has a personal workspace's words (ADR 0159); the others' fit both. */
-type PersonalWhat = Exclude<SidebarItem, "routines" | "drive" | "waiting">;
-const hasPersonalWhat = (id: SidebarItem): id is PersonalWhat =>
-  id !== "routines" && id !== "drive" && id !== "waiting";
-
 /**
- * More: the tools the person keeps out of the list, in a panel beside the sidebar (so nothing below moves), each with a
- * line on what it is for, then "Personalizar a barra lateral". The one opened from it stays in sight under it (CSS
- * shows only the active row).
+ * More: the tools the person keeps out of the list, in a panel beside the sidebar (so nothing below moves), one line
+ * each, then "Personalizar a barra lateral". The one opened from it stays in sight under it (CSS shows only the active
+ * row).
  */
 function MoreTools({
   items,
@@ -1735,7 +1730,6 @@ function MoreTools({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const personal = isPersonal(org);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -1770,10 +1764,7 @@ function MoreTools({
               onClick={() => setOpen(false)}
             >
               <Icon name="home" />
-              <span className="ac-menu__label">
-                {t("shell.home")}
-                <span className="ac-menu__desc">{t("shell.moreWhat.homePersonal")}</span>
-              </span>
+              <span className="ac-menu__label">{t("shell.home")}</span>
             </Link>
             <button
               type="button"
@@ -1802,12 +1793,7 @@ function MoreTools({
             onClick={() => setOpen(false)}
           >
             <Icon name={SIDEBAR_TOOLS[id].icon} />
-            <span className="ac-menu__label">
-              {t(`shell.${id}`)}
-              <span className="ac-menu__desc">
-                {t(personal && hasPersonalWhat(id) ? `shell.moreWhat.${id}Personal` : `shell.moreWhat.${id}`)}
-              </span>
-            </span>
+            <span className="ac-menu__label">{t(`shell.${id}`)}</span>
             {countOf(id)}
           </Link>
         ))}
@@ -2392,6 +2378,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     <>
       <Menu
         side={personal ? "bottom" : "top"}
+        // In a phone's drawer the foot's menu ends where its row ends: started there, it ran past the drawer's edge.
+        align={compact && !personal ? "end" : "start"}
         className="profile-menu"
         onClosed={() => {
           afterMenu.current?.();
@@ -2446,7 +2434,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
           </MenuFace>
           <span className="list-col">
             <span className="profile-card__name ac-captop">{me.user.name}</span>
-            <span className="small muted">{[handle && `@${handle}`, presenceWord].filter(Boolean).join(" · ")}</span>
+            {/* How you appear in the words the row under it and the members column use ("Disponível", not "Online"). */}
+            <span className="small muted">{[handle && `@${handle}`, lineWord].filter(Boolean).join(" · ")}</span>
           </span>
         </div>
         {line && shown?.status && (

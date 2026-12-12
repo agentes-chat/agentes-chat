@@ -451,6 +451,20 @@ describe("command palette", () => {
     };
     expect(filterPalette([...items, tab], "").map((i) => i.key)).not.toContain("t1");
     expect(filterPalette([...items, tab], "ada instr").map((i) => i.key)).toEqual(["t1"]);
+    // One of a subject's options: her name alone finds her own row, not each option; a word past it finds the option.
+    const page: PaletteItem = {
+      key: "p1",
+      group: "Agents",
+      label: "Ada · Agent page",
+      searchOnly: true,
+      onSelect() {},
+    };
+    const model: PaletteItem = { ...tab, key: "t2", label: "Ada · Change AI model", subject: "Ada ada" };
+    const options = [...items, page, { ...tab, subject: "Ada ada" }, model];
+    expect(filterPalette(options, "ada").map((i) => i.key)).toEqual(["p1"]);
+    expect(filterPalette(options, "Ada").map((i) => i.key)).toEqual(["p1"]);
+    expect(filterPalette(options, "ada model").map((i) => i.key)).toEqual(["t2"]);
+    expect(filterPalette(options, "instructions").map((i) => i.key)).toEqual(["t1"]);
   });
   test("type, arrows, Enter goes; the query-built item comes last; nothing → empty text", async () => {
     picked.length = 0;

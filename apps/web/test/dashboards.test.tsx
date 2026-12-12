@@ -66,7 +66,8 @@ describe("Dashboards: in the sidebar's More, and the list (ADR 0135 §14)", () =
     const more = screen().getByRole("dialog", { name: "Mais" });
     const row = within(more).getByRole("link", { name: /Painéis/ });
     expect(row.getAttribute("href")).toBe(`/org/${ORG_ID}/dashboards`);
-    expect(row.textContent).toContain("Números e gráficos que os agentes mantêm em dia");
+    // Its name alone: More's rows are one line each.
+    expect(row.textContent).toBe("Painéis");
     await click(row);
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/dashboards`);

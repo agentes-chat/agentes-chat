@@ -18,21 +18,28 @@ export interface PaletteItem {
   keywords?: string;
   /** Shown only for a typed query (an agent's tabs, a setting's options): the open palette stays short. */
   searchOnly?: boolean;
+  /**
+   * Whose option it is (an agent's name and handle, on each of its tabs and settings): a query of these words alone
+   * finds the subject, not every option of it, so "ada" lists Ada once; one more word ("ada model") finds the option.
+   */
+  subject?: string;
   onSelect: () => void;
 }
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /**
- * Items whose label, sub or keywords contain every word of the query (accents and case ignored).
- * With no query, everything but the `searchOnly` ones.
+ * Items whose label, sub or keywords contain every word of the query (accents and case ignored), but not an option
+ * whose `subject` holds every word of it. With no query, everything but the `searchOnly` ones.
  */
 export function filterPalette(items: PaletteItem[], query: string): PaletteItem[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return items.filter((i) => !i.searchOnly);
   return items.filter((i) => {
     const hay = fold(`${i.label} ${i.sub ?? ""} ${i.keywords ?? ""}`);
-    return words.every((w) => hay.includes(w));
+    if (!words.every((w) => hay.includes(w))) return false;
+    const subject = i.subject ? fold(i.subject) : null;
+    return !subject || !words.every((w) => subject.includes(w));
   });
 }
 
