@@ -95,7 +95,7 @@ def find(items, pattern, kind=''):
     if not matches:raise AssertionError("Missing "+pattern+" "+kind)
     return matches[0]
 def wait(name,pattern,kind=''):
-    end=time.monotonic()+20
+    end=time.monotonic()+(27 if IOS else 18)
     while True:
         try:return find(tree(name),pattern,kind)
         except (ValueError,RuntimeError,AssertionError) as err:
@@ -111,12 +111,25 @@ def text(s):
     if IOS:axe('type',s)
     else:sh("input text",s)
     time.sleep(1.1)
-def keyboard():
-    dump=sh("dumpsys input_method")
-    return 'mInputShown=true' in dump or 'mIsInputViewShown=true' in dump or 'isInputViewShown=true' in dump
+def keyboard(label,expected):
+    end=time.monotonic()+12
+    while True:
+        dump=sh('dumpsys input_method')
+        flags=re.findall(r'\b(?:mInputShown|mIsInputViewShown|isInputViewShown)=(true|false)',dump)
+        if flags:
+            shown=flags[0]=='true'
+        else:
+            wm=sh('dumpsys window')
+            shown=bool(re.search(r'(?:type=ime|ITYPE_IME).*?visible=true',wm))
+        if shown==expected or time.monotonic()>end:break
+        time.sleep(.48)
+    note('keyboard',label,flags[:7],shown)
+    (OUT/('keyboard-'+label+'.log')).write_text(dump)
+    return shown
 def launch():
     if IOS:
-        sim('launch','--terminate-running-process',PKG,'-pictureWorld','team',timeout=150)
+        sim("terminate",PKG,timeout=45,check=False)
+        sim('launch',PKG,'-pictureWorld','team',timeout=220)
     else:
         sh("am force-stop",PKG)
         sh("am start -W -a android.intent.action.VIEW -d 'agenteschat:///?pictures=team/phone-chat-chats--team-workspace'",PKG)
@@ -128,10 +141,18 @@ def section(place):
     click(place+'-open','^'+place+'($|,)',"Button|MenuItem" if IOS else "FrameLayout")
     time.sleep(.8)
 def walk_new():
+    wait('00-chats','^New$','Button')
+    start=tree('00-chats')
     snap('00-chats')
-    click('00-chats','^New$','Button')
+    new=find(start,'^New$','Button')
+    avatar=find(start,'^You($|,)',"Button")
+    filt=find(start,"^Show chats","Button")
+    assert avatar.x+avatar.w < filt.x and filt.x+filt.w <= new.x+1, f"Wrong alignment: {avatar} {filt} {new}"
+    if not IOS:assert new.w>=96 and new.h>=96 and avatar.w>=96 and avatar.h>=96
+    new.tap()
     snap('01-new')
-    wait('01-new','^Wiki page')
+    wait('01-new','^Agent($|,)')
+    if IOS:wait("01-new","^Close","Button")
     back('new-back')
     wait('02-return','^New$','Button')
 def walk_search():
@@ -139,20 +160,24 @@ def walk_search():
     else:
         section('Search')
         click('03-search','.*','EditText')
+    time.sleep(1.1)
     snap('04-search-ready')
     text('weekly')
     snap('05-weekly')
     wait('05-weekly','.*weekly report')
+    if IOS:
+        file=Path(sim("get_app_container",PKG,"data"))/'Library/Caches/requests.json'
+        if file.exists():(OUT/'weekly.json').write_bytes(file.read_bytes())
     if not IOS:
-        note('first keyboard',keyboard())
+        assert keyboard('first',True), 'No keyboard on tap'
         back('hide-keyboard')
-        assert not keyboard()
+        hidden=not keyboard('hidden',False)
         snap('06-hidden')
+        assert hidden,'Keyboard still up after Back' 
         click('06-hidden','^Clear search$')
+        restored=keyboard('restored',True)
         snap('07-cleared')
-        (OUT/'keyboard.log').write_text(sh('dumpsys input_method'))
-        note("restored",keyboard())
-        assert keyboard(), "Clearing after Back must bring the keyboard back"
+        assert restored, "Clearing after Back must bring the keyboard back"
         text('ada')
         wait('08-ada','^Ada($|,|\\.)')
         snap('08-ada')
@@ -175,6 +200,11 @@ def walk_drive():
     selected=tree('11-documents')
     after=find(selected,'^All$','Button')
     assert abs(first.x-after.x)<2, 'The first chips moved'
+    for label in ('All','Documents','Spreadsheets'):
+        a,b=[find(nodes,'^'+label+'$','Button') for nodes in (items,selected)]
+        note('bounds',label,a.x,a.w,b.x,b.w)
+        assert abs(a.x-b.x)<1.1 and abs(a.w-b.w)<1.1,'Drive chips shifted on selection: '+label
+    if not IOS:assert find(selected,'^Documents$','Button').selected and not after.selected
     find(selected,'^Spreadsheets$','Button').tap()
     snap('12-sheets')
     tree('12-sheets')
@@ -210,6 +240,10 @@ def entry(label,fn):
         return True
     except Exception as err:
         note("FAIL",label,str(err)[:240])
+        try:
+            tree("failed-"+label)
+            snap("failed-"+label)
+        except Exception as capture:note('capture error',str(capture)[:200])
         traceback.print_exc()
         return False
 def main():
@@ -228,8 +262,13 @@ def main():
             start_axe()
             note("ping",str(axe("ping"))[:180])
         wait('initial','^Recent')
+        if IOS:
+            first=tree('00-intro')
+            note('first',[(a.kind,a.name[:40]) for a in first if a.name][:22])
         for name,fn in [('new',walk_new),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]:
-            if name!='new' and (IOS or name=='chat' or not ok):launch()
+            if name!='new' and (IOS or name=='chat' or not ok):
+                launch()
+                wait('restart','^Recent')
             ok=entry(name,fn)
         if IOS:
             file=Path(sim("get_app_container",PKG,"data"))/'Library/Caches/requests.json'
