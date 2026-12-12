@@ -56,6 +56,12 @@ key, Xcode asks Apple for the certificate and the profiles of the app and its sh
 (`chat.agentes.app.share-extension`, app group `group.chat.agentes.app`); only the development certificate the archive
 is signed with is kept, as a secret (step 3). Nothing goes through EAS.
 
+For an internal build, enable both **Send to TestFlight** and **TestFlight Internal Only**. This keeps the current
+version and limits the build to internal testing. After the upload, **Internal TestFlight status** checks App Store
+Connect for up to ten minutes. `IN_BETA_TESTING` confirms availability to internal testers. If the check times out,
+run the workflow with the build number in `status_build` to check again. This skips the build and upload and leaves
+tester groups unchanged.
+
 One time:
 1. In App Store Connect: the app exists for `chat.agentes.app` (an upload is refused before that), and an API key
    with the **Admin** role (Users and Access → Integrations → App Store Connect API); automatic signing takes no
@@ -80,6 +86,40 @@ identifiers (`….watchkitapp` and `….watchkitapp.widgets`) automatic signing 
 needs the watchOS platform on the runner; a run downloads it when it's missing. **watch** (instead of a build): the
 watch app built for the watchOS Simulator and opened on its sample screens (`-demo <scene>`), the pictures kept as the
 run's artifact (`watch-screens-<run>`).
+
+To time conversation pushes, run **Phone pictures** with **ios_simulator** set to an iOS Simulator run ID.
+This rebundles the unsigned Simulator copy with the phone pictures' sample team on an iPhone 17.
+The logs in `ios-chat-timing` include three `chatPush` entries per theme. Each time is in milliseconds
+from requesting navigation, including the stack event received by JavaScript (`transitionStart`) and the placed
+list (`shown`). These are timings on that runner, without a physical tap. Compare a first opening with a first
+opening and repeat visits with repeat visits.
+
+Simulator binaries with the native sampler also log `chatSlide` for each push. `moving` is the first sample
+partway across the window and `landed` is the first sample at the destination, in milliseconds since the
+navigation request. `maxGap` measures the longest interval between samples during motion. `gapStepPct`
+is how far the screen moved over that interval as a percentage of its width. `maxStepPct` is the largest
+step including the distance already covered by the first moving sample. A missing sample
+means the sampler missed that part of the transition. Leave it out of the comparison. The picture build
+writes the JavaScript results together at the end of the walk. The workflow appends the native samples
+in order. Match them by opening number only if both counts agree.
+
+Compare `shown` with `moving` and `landed` for the same opening. A screen can start moving early and still arrive
+empty if `shown` comes after `landed`. JavaScript reports `shown` when the list is in position and requests its
+reveal. Use the recording to check the first visible text and look for a jump after it appears.
+
+For a visit that opens at the bottom, compare `endMin`, `endMax` and `endLast` in `chatSlide` when
+`endSamples` is present. The iOS 26 Simulator follows the distance from the bottom of the scroll view
+in points for 900 ms after arrival. A large range with a final distance of zero can expose a brief shift
+while earlier rows are being measured. A visit to the unread line can be far from the bottom by design.
+
+For a paired run, also pass **ios_baseline**, the full SHA of an ancestor with the same timing probes.
+The same simulator runs both versions with fresh installs in each theme, first the baseline then the new code,
+then the reverse. The baseline substitutes only `apps/mobile/app` and `apps/mobile/src`. The sample team, native
+binary and dependencies stay fixed. Compare the `before` and `after` logs within that run.
+Use **ios_agent** for a recent agent DM with several screens of messages. The default is a short team channel.
+With **ios_record**, the artifact also includes clips of the first two openings and returns in light mode.
+Each clip runs separately after timing. Use the `clip-*.mp4` files to check the movement and placement visually.
+Exclude the `clip-*.log` files from comparisons because recording adds work on the simulator.
 
 ## Get a build on a phone with EAS
 
