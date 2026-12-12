@@ -1541,7 +1541,7 @@ export const WORLDS: Record<string, World> = {
         outlook: null,
         tokens: 0,
         kinds: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-        ...(money ? { usd: 0 } : {}),
+        ...(money ? { usd: 0, billedUsd: 0 } : {}),
         responses: 0,
         days: [],
         agents: [],

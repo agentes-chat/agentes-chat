@@ -35,7 +35,7 @@ test("Uso comes first: the answer, the window's chart, how much was used by mode
 
   const used = screen().getByRole("region", { name: "Quanto foi usado" });
   expect(text(used)).toMatch(/tokens em \S+/);
-  expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API, que os planos já cobrem.");
+  expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API: US$ 1,00 pagos pela chave, o resto já vem nos planos.");
   const lists = within(used).getAllByRole("list");
   expect(lists.map((l) => [...l.querySelectorAll(".uso-parts__name")].map((n) => n.textContent))).toEqual([
     ["Opus 5.5", "Sonnet 5.5"],
@@ -146,6 +146,7 @@ test("a plan that runs out says when, and offers another account", async () => {
     if (!outlook) return view;
     return {
       ...view,
+      billedUsd: 0,
       outlook: {
         ...outlook,
         short: true,
@@ -161,6 +162,8 @@ test("a plan that runs out says when, and offers another account", async () => {
   expect(text(answer)).toContain("Vai faltar");
   expect(within(answer).getByRole("heading", { level: 2 }).textContent).toMatch(/chega ao limite .+, por volta das/);
   expect(within(answer).getByRole("button", { name: "Conectar outra conta" })).toBeTruthy();
+  const used = screen().getByRole("region", { name: "Quanto foi usado" });
+  expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API, que os planos já cobrem.");
 });
 
 test("the period is the one choice: another one asks for its own numbers", async () => {

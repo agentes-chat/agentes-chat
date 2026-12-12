@@ -279,7 +279,7 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
     },
     responses: 40 * days.length,
     before: null,
-    ...(money ? { usd: 77, billedUsd: 0 } : {}),
+    ...(money ? { usd: 77, billedUsd: 1 } : {}),
     models: [
       {
         key: "claude-opus-5-5",
@@ -3075,7 +3075,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         });
         const apiTokens = days.reduce((sum, d) => sum + d.tokens.api, 0);
         const today = month.today;
-        const equivalentUsd = agent?.usd ?? 0;
+        // The overview includes paid API calls. The agent's estimate covers only its plan.
+        const costUsd = (month.billedUsd ?? 0) * fraction;
+        const equivalentUsd = (agent?.usd ?? 0) - costUsd;
         return {
           month: today.slice(0, 7),
           money,
@@ -3093,7 +3095,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
                   share: 97.4,
                   lastDay: today,
                   now: true,
-                  ...(money ? { equivalentUsd: equivalentUsd - 0.8 } : {}),
+                  ...(money ? { equivalentUsd } : {}),
                 },
                 {
                   key: "api",
@@ -3106,7 +3108,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
                   lastDay: today,
                   now: false,
                   budgetPercent: 2,
-                  ...(money ? { costUsd: 0.8 } : {}),
+                  ...(money ? { costUsd } : {}),
                 },
               ]
             : [],
