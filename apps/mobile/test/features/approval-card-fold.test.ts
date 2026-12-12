@@ -173,7 +173,7 @@ describe("the approval card in a conversation", () => {
       between(card, "<View style={[styles.head, face && !headless ? null : styles.onBaseline]}>", "{lead ? ("),
     ).not.toContain(".time");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
-    expect(fn(src("chat/asks.tsx"), "AskResult")).toContain("`${answer.words} · ${answer.time}`");
+    expect(fn(src("chat/asks.tsx"), "AskResult")).toContain("`${answer.words} ${when}`");
     // A decision's own time, or an expired one's deadline (expiring records no decision), as the web dates it.
     const answer = fn(src("chat/cards.tsx"), "useApprovalAnswer");
     expect(answer).toContain("const endedAt = approvalEndedAt(a);");

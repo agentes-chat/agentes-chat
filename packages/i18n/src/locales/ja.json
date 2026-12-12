@@ -2960,7 +2960,6 @@
     "working_other": "{{count}}体のエージェントが作業中"
   },
   "channel": {
-    "teamStalled": "チームが停止中",
     "settingsNav": {
       "permissions": "権限",
       "members": "メンバー"
@@ -10641,7 +10640,6 @@
     },
     "actions": {
       "close": "閉じる",
-      "closeHint": "解決済み",
       "reopen": "再開",
       "archive": "アーカイブ",
       "unarchive": "アーカイブを解除",
@@ -20080,7 +20078,6 @@
       "again": "{{why}}もう一度試すには、{{name}}と話してください。"
     },
     "consultGroup": {
-      "progress": "{{done}} / {{total}}",
       "working": "{{name}}が作業中",
       "waitingApproval": "{{name}}は承認を待っています",
       "waitingInput": "{{name}}は回答を待っています",

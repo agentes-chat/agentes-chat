@@ -205,7 +205,6 @@ const CARD_STATE: Record<string, string> = {
   "chat.consultPair.neverStarted": "chat.talkCard.state.neverStarted",
   "chat.consultPair.noReply": "chat.talkCard.state.noReply",
   "chat.consultPair.someAnswered": "chat.talkCard.state.someAnswered",
-  "chat.consultGroup.progress": "chat.talkCard.state.someAnswered",
 };
 
 /** A pair's word as the card's state, or null for a word the card has none for. */

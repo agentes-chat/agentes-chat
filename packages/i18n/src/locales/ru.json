@@ -3315,7 +3315,6 @@
     "working_other": "{{count}} агента работают"
   },
   "channel": {
-    "teamStalled": "Команда стоит",
     "settingsNav": {
       "permissions": "Права",
       "members": "Участники"
@@ -11829,7 +11828,6 @@
     },
     "actions": {
       "close": "Закрыть",
-      "closeHint": "решено",
       "reopen": "Открыть снова",
       "archive": "В архив",
       "unarchive": "Вернуть из архива",
@@ -22041,7 +22039,6 @@
       "again": "{{why}} Чтобы попробовать снова, напишите {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} из {{total}}",
       "working": "{{name}} работает",
       "waitingApproval": "{{name}} ждёт одобрения",
       "waitingInput": "{{name}} ждёт ответа",

@@ -3196,7 +3196,6 @@
     "working_other": "{{count}} agenti al lavoro"
   },
   "channel": {
-    "teamStalled": "Team fermo",
     "settingsNav": {
       "permissions": "Permessi",
       "members": "Membri"
@@ -11501,7 +11500,6 @@
     },
     "actions": {
       "close": "Chiudi",
-      "closeHint": "risolto",
       "reopen": "Riapri",
       "archive": "Archivia",
       "unarchive": "Ripristina",
@@ -21453,7 +21451,6 @@
       "again": "{{why}} Per riprovare, parla con {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} su {{total}}",
       "working": "{{name}} sta lavorando",
       "waitingApproval": "{{name}} aspetta un'approvazione",
       "waitingApproval_female": "{{name}} aspetta un'approvazione",

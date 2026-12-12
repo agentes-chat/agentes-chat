@@ -122,7 +122,7 @@ function useCopyHandle() {
             kind: "item",
             id: "copy-handle",
             label: t("contextMenu.copyHandle", { handle }),
-            icon: "copy",
+            icon: "at",
             run: () => void copyText(`@${handle}`, () => toast.show(t("contextMenu.handleCopied"))),
           },
         ]

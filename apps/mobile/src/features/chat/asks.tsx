@@ -834,6 +834,8 @@ export function AskResult({ answer, column = false }: { answer: AskAnswer; colum
   const c = useColors();
   const tone = answer.done ? c.ok : answer.refused ? c.danger : c.muted;
   const under = column ? styles.resultColumn : styles.resultUnder;
+  // When, with its dot, is one fact: "· 14 Oct" never splits across lines.
+  const when = answer.time && `·\u00a0${answer.time.replace(/ /g, "\u00a0")}`;
   return (
     <View style={styles.result}>
       <View style={[styles.resultLine, column && styles.resultMarked]}>
@@ -845,7 +847,7 @@ export function AskResult({ answer, column = false }: { answer: AskAnswer; colum
           <LineIcon variant="footnote" name={answer.done ? "check" : "x"} size={RESULT_MARK} color={tone} />
         )}
         <Text variant="footnote" style={[styles.shrink, styles.medium, { color: tone }]}>
-          {pillWords(answer.time ? `${answer.words} · ${answer.time}` : answer.words, tone)}
+          {pillWords(answer.time ? `${answer.words} ${when}` : answer.words, tone)}
         </Text>
       </View>
       {answer.note ? (

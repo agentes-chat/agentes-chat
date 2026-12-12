@@ -541,7 +541,7 @@ describe("consultPair (the row before the reply)", () => {
       ],
       // The first still out opens.
       opens: "b",
-      word: { key: "chat.consultGroup.progress", values: { done: 1, total: 3 } },
+      word: { key: "chat.consultPair.someAnswered", values: { done: 1, total: 3 } },
       tone: "live",
       seconds: 42,
     });

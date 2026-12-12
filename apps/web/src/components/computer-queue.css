@@ -435,12 +435,9 @@ html:not([data-pointer]) .uq__open:focus-visible {
 .uq__act:empty {
   display: none;
 }
+/* What the first row is doing: a state, in the quiet words of one, never the actions' color beside "Don't run it". */
 .uq__now {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  color: var(--agent);
+  color: var(--ink-muted);
 }
 .uq__done {
   color: var(--ink-muted);

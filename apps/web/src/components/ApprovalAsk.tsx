@@ -621,8 +621,8 @@ function GroupItem({
               </span>
               {ended && (
                 <>
-                  {" · "}
-                  <span className="rq__result-time">{endedWords(t, i18n.language, approval, ended)}</span>
+                  {" "}
+                  <span className="rq__result-time">· {endedWords(t, i18n.language, approval, ended)}</span>
                 </>
               )}
               {!replaced && !place?.waitsOn && approval.result?.notRunAfter ? ` · ${t("approval.line.notRun")}` : null}
