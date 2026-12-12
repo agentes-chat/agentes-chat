@@ -212,6 +212,21 @@ export function PicturesHost() {
         active = true;
         const began = performance.now();
         try {
+          if (process.env.EXPO_PUBLIC_AUDIT === "sample") {
+            try {
+              const format = require("@agenteschat/client/lib/format");
+              const tz = require("@agenteschat/ui/timezones");
+              const info = {
+                numbers: typeof new Intl.NumberFormat("pt-BR").formatToParts,
+                dates: typeof new Intl.DateTimeFormat("en-GB").formatToParts,
+                dollars: ["en","pt-BR","fr-FR","ar-EG"].map(format.usdSign),
+                offsets: ["America/Sao_Paulo","Asia/Kathmandu","UTC"].map(z => tz.offsetMinutes(z)),
+              };
+              new File(Paths.cache, "intl.json").writeSync(JSON.stringify(info));
+            } catch (e) {
+              new File(Paths.cache, "intl.json").writeSync(JSON.stringify({error:String(e)}));
+            }
+          }
           const target = url.replace("agenteschat://", "");
           router.navigate(target as never);
           await frame();

@@ -103,7 +103,9 @@ def visit(targets,looks):
                 if errorfile.exists():
                     Path(str(dest)+'.err').write_bytes(errorfile.read_bytes())
                     errorfile.unlink()
-                if result.get('errors') or mode=='sample' or (mode=='size' and key in ['phone-chat-chats--team-workspace','phone-files-drive--loaded','phone-work-search--start','phone-agents-agents--loaded']):
+                if (docs/'intl.json').exists():
+                    (root/'intl.json').write_bytes((docs/'intl.json').read_bytes())
+                if result.get('errors') or (mode=='size'  and key in ['phone-chat-chats--team-workspace','phone-files-drive--loaded','phone-work-search--start','phone-agents-agents--loaded']):
                     detail(dest)
                     if result.get('errors') and Path(str(dest)+'.json').exists():
                         run("axe","tap","--label","Details","--udid",device,ok=False,wait=55)

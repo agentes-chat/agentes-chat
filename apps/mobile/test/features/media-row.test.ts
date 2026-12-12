@@ -63,7 +63,7 @@ describe("MediaRow", () => {
     // The head holds the lead, the label and what ends it; what was under the label goes under the head, whole width.
     // A label that wraps keeps the lead and the end on its first line (`headFirst`), never on its middle.
     expect(grouped).toMatch(
-      /<View style=\{\[styles\.mediaHead, ANDROID \? m3\.mediaHead : null, headFirst \? styles\.firstLine : null\]\}>\s*\{lead\}\s*<View style=\{styles\.grow\}>\{labelText\}<\/View>\s*\{end\}\s*<\/View>\s*\{hasUnder \? <View>\{under\}<\/View> : null\}/,
+      /<View style=\{\[styles\.mediaHead, ANDROID \? m3\.mediaHead : null, headFirst \? styles\.firstLine : null\]\}>\s*\{lead\}\s*<View style=\{styles\.grow\}>\{labelText\}<\/View>\s*\{end\}\s*<\/View>\s*\{hasUnder \? <View style=\{leadingChoice \? m3\.afterChoice : null\}>\{under\}<\/View> : null\}/,
     );
     expect(grouped).toContain('media: { flexDirection: "column", alignItems: "stretch", gap: MEDIA_ROW.under }');
     // 12 apart on iOS; on Android a Material list's 12 between its slots (`M3_ROW.gap`).

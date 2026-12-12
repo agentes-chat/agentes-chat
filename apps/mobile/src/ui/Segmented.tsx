@@ -9,8 +9,9 @@ import { controlRadius } from "./radius";
 import { TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";
 import { systemText } from "./Text";
+import { useFontScale } from "./text-scale";
 import { useTheme } from "./theme";
-import { CHROME_MAX_SCALE, weights } from "./type-scale";
+import { CHROME_MAX_SCALE, stackSegmentCounts, weights } from "./type-scale";
 
 export type SegmentedProps = FiltersProps & {
   /**
@@ -39,6 +40,7 @@ export function Segmented(props: SegmentedProps) {
 }
 
 function SlidingSegments({ items, value, onChange, wide = false, size }: SegmentedProps) {
+  const stack = stackSegmentCounts(useFontScale(), items);
   const page = size === "page";
   const segment = page ? PAGE_SEGMENT_H : SEGMENT_H;
   const height = segment + 2 * PAD;
@@ -67,7 +69,7 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
         padding: PAD,
         borderRadius: radius,
         backgroundColor: colors.tonal,
-        alignSelf: wide ? "stretch" : "flex-start",
+        alignSelf: wide || stack ? "stretch" : "flex-start",
       }}
       accessibilityRole="tablist"
     >
@@ -98,9 +100,8 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
               );
             }}
             style={({ pressed }) => [
-              segmentWidth(wide),
+              segmentWidth(stack && !wide ? "fit" : wide),
               pressed && !on ? { opacity: 0.6 } : null,
-              off ? { opacity: 0.45 } : null,
             ]}
             // The slop gives a segment the 44 a finger needs, past the track's own padding.
             hitSlop={{
@@ -115,10 +116,11 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
                   minHeight: segment,
                   paddingHorizontal: items.length > 2 ? 8 : 12,
                   borderRadius: insetRadius,
-                  flexDirection: "row",
+                  flexDirection: stack ? "column" : "row",
+                  paddingVertical: stack ? 4 : 0,
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 6,
+                  gap: stack ? 0 : 6,
                 },
                 on && !at ? raised : null,
               ]}
@@ -127,13 +129,13 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
               <RNText
                 maxFontSizeMultiplier={CHROME_MAX_SCALE}
                 style={[
-                  systemText("subhead", weights.semibold),
-                  { color: on ? colors.ink : colors.muted, textAlign: "center", flexShrink: 1 },
+                  systemText("subhead", off ? weights.regular : weights.semibold),
+                  { color: on ? colors.ink : off ? colors.muted : colors.ink2, textAlign: "center", flexShrink: 1 },
                 ]}
               >
                 {item.label}
               </RNText>
-              {item.count !== undefined ? <Count value={item.count} size={15} color={colors.faint} /> : null}
+              {item.count !== undefined ? <Count value={item.count} size={15} color={colors.muted} /> : null}
             </View>
           </Pressable>
         );
@@ -161,16 +163,17 @@ const LABEL_LARGE = {
 
 function ConnectedButtons({ items, value, onChange, wide = false }: SegmentedProps) {
   const { colors } = useTheme();
+  const stack = stackSegmentCounts(useFontScale(), items);
   return (
     <View
       hitSlop={GROUP_SLOP}
-      style={{ flexDirection: "row", gap: GROUP.gap, alignSelf: wide ? "stretch" : "flex-start" }}
+      style={{ flexDirection: "row", gap: GROUP.gap, alignSelf: wide || stack ? "stretch" : "flex-start" }}
       accessibilityRole="tablist"
     >
       {items.map((item) => {
         const on = item.key === value;
         const off = item.disabled === true && !on;
-        const ink = on ? colors.bg : colors.muted;
+        const ink = on ? colors.bg : off ? colors.muted : colors.ink2;
         return (
           <Pressable
             key={item.key}
@@ -182,23 +185,26 @@ function ConnectedButtons({ items, value, onChange, wide = false }: SegmentedPro
             hitSlop={GROUP_SLOP}
             android_ripple={rippleOf(colors.ripple, { foreground: true })}
             style={[
-              segmentWidth(wide),
+              segmentWidth(stack && !wide ? "fit" : wide),
               {
                 minHeight: GROUP.height,
                 paddingHorizontal: items.length > 2 ? 8 : 16,
-                flexDirection: "row",
+                flexDirection: stack ? "column" : "row",
+                paddingVertical: stack ? 4 : 0,
                 alignItems: "center",
                 justifyContent: "center",
-                gap: GROUP.iconGap,
+                gap: stack ? 0 : GROUP.iconGap,
                 borderRadius: GROUP_RADIUS,
                 overflow: "hidden",
-                backgroundColor: on ? colors.ink : colors.tonal,
-                opacity: off ? 0.45 : 1,
+                backgroundColor: on ? colors.ink : off ? colors.plate : colors.tonal,
               },
             ]}
           >
             {item.icon ? <Icon name={item.icon} size={GROUP.icon} color={ink} /> : null}
-            <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[LABEL_LARGE, { color: ink }]}>
+            <RNText
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={[LABEL_LARGE, { color: ink }, off ? { fontWeight: weights.regular } : null]}
+            >
               {item.label}
             </RNText>
             {item.count !== undefined ? (

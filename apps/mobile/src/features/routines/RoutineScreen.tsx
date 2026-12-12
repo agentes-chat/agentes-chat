@@ -210,7 +210,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
       ? chatHref(whereChannel, r.target.type === "conversation" ? r.target.threadId : null)
       : null;
   const list = runs.data ?? r.recentRuns;
-  const next = done ? "" : nextText(r, at);
+  const next = done ? "" : nextText(r, at, nexts);
   // A run that starts while the person watches fades in; the runs under it slide into place.
   const reduced = useReducedMotion();
   const fade = reduced ? {} : { entering: FadeIn.duration(160), exiting: FadeOut.duration(120) };
