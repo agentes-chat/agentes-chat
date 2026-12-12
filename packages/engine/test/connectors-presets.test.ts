@@ -184,7 +184,13 @@ describe("one-click MCP connectors", () => {
     const asks = (id: string, name: string, hints: { readOnlyHint?: boolean } = {}) =>
       classifyByRules({ name, ...hints }, [], [], mcpPreset(id)?.askTools);
     const unlocked: ToolClass = { level: "approval", source: "preset", reason: "preset_ask", sensitive: false };
-    expect(asks("runway", "runway_generateVideo")).toEqual(unlocked);
+    expect(asks("runway", "generate_video")).toEqual(unlocked);
+    // `edit` and `create` would make them plain writes.
+    expect(asks("runway", "edit_video")).toEqual(unlocked);
+    expect(asks("runway", "create_ad")).toEqual(unlocked);
+    expect(asks("descript", "create_social_clips")).toEqual(unlocked);
+    // DigitalOcean's router: `invoke_tool` runs any of its tools.
+    expect(asks("digitalocean", "invoke_tool")).toEqual(unlocked);
     expect(asks("mailchimp", "mailchimp_post_campaigns_id_actions_schedule")).toEqual(unlocked);
     expect(asks("mailchimp", "mailchimp_call_tool", { readOnlyHint: true })).toEqual(unlocked);
     expect(asks("apollo", "apollo_people_bulk_match")).toEqual(unlocked);
@@ -193,7 +199,7 @@ describe("one-click MCP connectors", () => {
     expect(asks("cloudflare", "execute")).toEqual(unlocked);
     expect(asks("cloudflare", "search")).toMatchObject({ level: "read" });
     // Not on a list, the usual rules: a read stays free.
-    expect(asks("runway", "runway_getTask")).toMatchObject({ level: "read" });
+    expect(asks("runway", "get_task")).toMatchObject({ level: "read" });
     // On a list but sending by its own name: still locked.
     expect(classifyByRules({ name: "send_campaign" }, [], [], ["send_campaign"])).toMatchObject({ sensitive: true });
   });

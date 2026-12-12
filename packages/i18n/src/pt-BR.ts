@@ -16274,8 +16274,11 @@ export const ptBR = {
         "2": "Enviar vídeos aos seus rascunhos para terminar no TikTok",
         ask: "Cada envio sempre pede sua aprovação",
       },
-      descript: { "1": "Encontrar projetos, editar e publicar", ask: "O editor de IA sempre pede sua aprovação" },
-      runway: { "1": "Gerar e editar vídeos e imagens", ask: "Cada geração sempre pede sua aprovação" },
+      descript: {
+        "1": "Encontrar projetos, editar e publicar",
+        ask: "O editor de IA e os cortes para redes sociais pedem sua aprovação",
+      },
+      runway: { "1": "Gerar e editar vídeos e imagens", ask: "Cada geração pede sua aprovação" },
       huggingface: { "1": "Buscar modelos, datasets e artigos" },
       apollo: {
         "1": "Encontrar e enriquecer pessoas e empresas",
@@ -16285,11 +16288,11 @@ export const ptBR = {
       mailchimp: {
         "1": "Ver públicos, campanhas e resultados",
         "2": "Criar segmentos e rascunhos de campanha",
-        ask: "Emails de teste e agendamentos sempre pedem sua aprovação",
+        ask: "Emails de teste e agendamentos pedem sua aprovação",
       },
       cloudflare: {
         "1": "Consultar e mudar qualquer coisa na conta",
-        ask: "Cada chamada à API sempre pede sua aprovação",
+        ask: "Cada chamada à API pede sua aprovação",
       },
       cloudflare_browser: { "1": "Abrir páginas, lê-las e tirar capturas de tela" },
       perplexity: { "1": "Pesquisar na web e responder com fontes" },
@@ -16298,7 +16301,7 @@ export const ptBR = {
       firecrawl: { "1": "Raspar, rastrear e buscar sites" },
       apify: { "1": "Rodar Actors e pegar os dados" },
       context7: { "1": "Consultar a documentação atual de bibliotecas" },
-      digitalocean: { "1": "Ver e mudar Droplets, apps e bancos de dados" },
+      digitalocean: { "1": "Ver e mudar Droplets, apps e bancos de dados", ask: "Cada ação pede sua aprovação" },
       render: { "1": "Ver serviços, deploys e logs" },
       otter: { "1": "Buscar e ler transcrições e resumos" },
       readai: { "1": "Buscar e ler relatórios de reuniões" },

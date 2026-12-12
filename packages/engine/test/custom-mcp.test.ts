@@ -394,11 +394,12 @@ describe("custom MCP servers", () => {
       const server = new McpServer({ name: "runway", version: "1" });
       const ok = async () => ({ content: [{ type: "text" as const, text: "ok" }] });
       server.registerTool(
-        "runway_generateVideo",
+        "generate_video",
         { description: "Generate a video", annotations: { readOnlyHint: true } },
         ok,
       );
-      server.registerTool("runway_getTask", { description: "Get a task" }, ok);
+      server.registerTool("edit_video", { description: "Edit a video" }, ok);
+      server.registerTool("get_task", { description: "Get a task" }, ok);
       const [client, transport] = InMemoryTransport.createLinkedPair();
       await server.connect(transport);
       return mcpSessionOver(client);
@@ -411,8 +412,9 @@ describe("custom MCP servers", () => {
     });
     if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
     expect(started.server.tools.map((t) => [t.name, t.access, t.suggestionReason])).toEqual([
-      ["runway_generateVideo", "approval", "preset_ask"],
-      ["runway_getTask", "read", "verb_read"],
+      ["edit_video", "approval", "preset_ask"],
+      ["generate_video", "approval", "preset_ask"],
+      ["get_task", "read", "verb_read"],
     ]);
   });
 

@@ -15555,11 +15555,11 @@
       },
       "descript": {
         "1": "Projecten vinden, bewerken en publiceren",
-        "ask": "De AI-editor vraagt altijd om jouw goedkeuring"
+        "ask": "De AI-editor en social clips vragen om jouw goedkeuring"
       },
       "runway": {
         "1": "Video's en afbeeldingen genereren en bewerken",
-        "ask": "Elke generatie vraagt altijd om jouw goedkeuring"
+        "ask": "Elke generatie vraagt om jouw goedkeuring"
       },
       "huggingface": {
         "1": "Modellen, datasets en papers zoeken"
@@ -15572,11 +15572,11 @@
       "mailchimp": {
         "1": "Doelgroepen, campagnes en resultaten bekijken",
         "2": "Segmenten en campagneconcepten maken",
-        "ask": "Testmails en inplannen vragen altijd om jouw goedkeuring"
+        "ask": "Testmails en inplannen vragen om jouw goedkeuring"
       },
       "cloudflare": {
         "1": "Alles in het account opzoeken en wijzigen",
-        "ask": "Elke API-aanroep vraagt altijd om jouw goedkeuring"
+        "ask": "Elke API-aanroep vraagt om jouw goedkeuring"
       },
       "cloudflare_browser": {
         "1": "Pagina's openen, lezen en screenshots maken"
@@ -15600,7 +15600,8 @@
         "1": "Actuele documentatie van bibliotheken opzoeken"
       },
       "digitalocean": {
-        "1": "Droplets, apps en databases bekijken en wijzigen"
+        "1": "Droplets, apps en databases bekijken en wijzigen",
+        "ask": "Elke actie vraagt om jouw goedkeuring"
       },
       "render": {
         "1": "Services, deploys en logs bekijken"

@@ -37537,13 +37537,13 @@
     "value": "Find projects, edit and publish"
   },
   "connectors.can.descript.ask": {
-    "value": "Its AI editor always asks for your approval"
+    "value": "Its AI editor and social clips ask for your approval"
   },
   "connectors.can.runway.1": {
     "value": "Generate and edit videos and images"
   },
   "connectors.can.runway.ask": {
-    "value": "Each generation always asks for your approval"
+    "value": "Each generation asks for your approval"
   },
   "connectors.can.huggingface.1": {
     "value": "Search models, datasets and papers"
@@ -37564,13 +37564,13 @@
     "value": "Create segments and campaign drafts"
   },
   "connectors.can.mailchimp.ask": {
-    "value": "Test emails and scheduling always ask for your approval"
+    "value": "Test emails and scheduling ask for your approval"
   },
   "connectors.can.cloudflare.1": {
     "value": "Look up and change anything in the account"
   },
   "connectors.can.cloudflare.ask": {
-    "value": "Each API call always asks for your approval"
+    "value": "Each API call asks for your approval"
   },
   "connectors.can.cloudflare_browser.1": {
     "value": "Open pages, read them and take screenshots"
@@ -37595,6 +37595,9 @@
   },
   "connectors.can.digitalocean.1": {
     "value": "See and change Droplets, apps and databases"
+  },
+  "connectors.can.digitalocean.ask": {
+    "value": "Each action asks for your approval"
   },
   "connectors.can.render.1": {
     "value": "See services, deploys and logs"

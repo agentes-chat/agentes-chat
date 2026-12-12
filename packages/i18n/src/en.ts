@@ -16483,8 +16483,8 @@ export const en = {
         "2": "Send videos to your drafts to finish in TikTok",
         ask: "Each upload always asks for your approval",
       },
-      descript: { "1": "Find projects, edit and publish", ask: "Its AI editor always asks for your approval" },
-      runway: { "1": "Generate and edit videos and images", ask: "Each generation always asks for your approval" },
+      descript: { "1": "Find projects, edit and publish", ask: "Its AI editor and social clips ask for your approval" },
+      runway: { "1": "Generate and edit videos and images", ask: "Each generation asks for your approval" },
       huggingface: { "1": "Search models, datasets and papers" },
       apollo: {
         "1": "Find and enrich people and companies",
@@ -16494,11 +16494,11 @@ export const en = {
       mailchimp: {
         "1": "See audiences, campaigns and results",
         "2": "Create segments and campaign drafts",
-        ask: "Test emails and scheduling always ask for your approval",
+        ask: "Test emails and scheduling ask for your approval",
       },
       cloudflare: {
         "1": "Look up and change anything in the account",
-        ask: "Each API call always asks for your approval",
+        ask: "Each API call asks for your approval",
       },
       cloudflare_browser: { "1": "Open pages, read them and take screenshots" },
       perplexity: { "1": "Search the web and answer with sources" },
@@ -16507,7 +16507,7 @@ export const en = {
       firecrawl: { "1": "Scrape, crawl and search websites" },
       apify: { "1": "Run Actors and get their data" },
       context7: { "1": "Look up current library docs" },
-      digitalocean: { "1": "See and change Droplets, apps and databases" },
+      digitalocean: { "1": "See and change Droplets, apps and databases", ask: "Each action asks for your approval" },
       render: { "1": "See services, deploys and logs" },
       otter: { "1": "Search and read transcripts and summaries" },
       readai: { "1": "Search and read meeting reports" },

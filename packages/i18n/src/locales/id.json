@@ -14938,11 +14938,11 @@
       },
       "descript": {
         "1": "Cari proyek, edit, dan terbitkan",
-        "ask": "Editor AI-nya selalu meminta persetujuanmu"
+        "ask": "Editor AI-nya dan klip media sosial meminta persetujuanmu"
       },
       "runway": {
         "1": "Buat dan edit video dan gambar",
-        "ask": "Setiap pembuatan selalu meminta persetujuanmu"
+        "ask": "Setiap pembuatan meminta persetujuanmu"
       },
       "huggingface": {
         "1": "Cari model, dataset, dan makalah"
@@ -14955,11 +14955,11 @@
       "mailchimp": {
         "1": "Lihat audiens, kampanye, dan hasil",
         "2": "Buat segmen dan draf kampanye",
-        "ask": "Email uji dan penjadwalan selalu meminta persetujuanmu"
+        "ask": "Email uji dan penjadwalan meminta persetujuanmu"
       },
       "cloudflare": {
         "1": "Lihat dan ubah apa pun di akun",
-        "ask": "Setiap panggilan API selalu meminta persetujuanmu"
+        "ask": "Setiap panggilan API meminta persetujuanmu"
       },
       "cloudflare_browser": {
         "1": "Buka halaman, baca, dan ambil tangkapan layar"
@@ -14983,7 +14983,8 @@
         "1": "Lihat dokumentasi pustaka terbaru"
       },
       "digitalocean": {
-        "1": "Lihat dan ubah Droplet, aplikasi, dan database"
+        "1": "Lihat dan ubah Droplet, aplikasi, dan database",
+        "ask": "Setiap tindakan meminta persetujuanmu"
       },
       "render": {
         "1": "Lihat layanan, deploy, dan log"

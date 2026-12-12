@@ -15412,11 +15412,11 @@
       },
       "descript": {
         "1": "Projeleri bulma, düzenleme ve yayımlama",
-        "ask": "Yapay zekâ düzenleyicisi her zaman onayınızı ister"
+        "ask": "Yapay zekâ düzenleyicisi ve sosyal medya klipleri onayınızı ister"
       },
       "runway": {
         "1": "Video ve görsel üretme ve düzenleme",
-        "ask": "Her üretim her zaman onayınızı ister"
+        "ask": "Her üretim onayınızı ister"
       },
       "huggingface": {
         "1": "Model, veri kümesi ve makale arama"
@@ -15429,11 +15429,11 @@
       "mailchimp": {
         "1": "Kitleleri, kampanyaları ve sonuçları görme",
         "2": "Segment ve kampanya taslağı oluşturma",
-        "ask": "Test e-postaları ve zamanlama her zaman onayınızı ister"
+        "ask": "Test e-postaları ve zamanlama onayınızı ister"
       },
       "cloudflare": {
         "1": "Hesaptaki her şeyi görme ve değiştirme",
-        "ask": "Her API çağrısı her zaman onayınızı ister"
+        "ask": "Her API çağrısı onayınızı ister"
       },
       "cloudflare_browser": {
         "1": "Sayfaları açma, okuma ve ekran görüntüsü alma"
@@ -15457,7 +15457,8 @@
         "1": "Güncel kütüphane belgelerine bakma"
       },
       "digitalocean": {
-        "1": "Droplet'leri, uygulamaları ve veritabanlarını görme ve değiştirme"
+        "1": "Droplet'leri, uygulamaları ve veritabanlarını görme ve değiştirme",
+        "ask": "Her işlem onayınızı ister"
       },
       "render": {
         "1": "Servisleri, dağıtımları ve logları görme"

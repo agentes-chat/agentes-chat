@@ -16617,11 +16617,11 @@
       },
       "descript": {
         "1": "Znajdować projekty, edytować i publikować",
-        "ask": "Edytor AI zawsze prosi o twoje zatwierdzenie"
+        "ask": "Edytor AI i klipy do mediów społecznościowych proszą o twoje zatwierdzenie"
       },
       "runway": {
         "1": "Generować i edytować wideo i obrazy",
-        "ask": "Każde generowanie zawsze prosi o twoje zatwierdzenie"
+        "ask": "Każde generowanie prosi o twoje zatwierdzenie"
       },
       "huggingface": {
         "1": "Szukać modeli, zbiorów danych i artykułów"
@@ -16634,11 +16634,11 @@
       "mailchimp": {
         "1": "Przeglądać odbiorców, kampanie i wyniki",
         "2": "Tworzyć segmenty i szkice kampanii",
-        "ask": "E-maile testowe i planowanie zawsze proszą o twoje zatwierdzenie"
+        "ask": "E-maile testowe i planowanie proszą o twoje zatwierdzenie"
       },
       "cloudflare": {
         "1": "Sprawdzać i zmieniać wszystko na koncie",
-        "ask": "Każde wywołanie API zawsze prosi o twoje zatwierdzenie"
+        "ask": "Każde wywołanie API prosi o twoje zatwierdzenie"
       },
       "cloudflare_browser": {
         "1": "Otwierać strony, czytać je i robić zrzuty ekranu"
@@ -16662,7 +16662,8 @@
         "1": "Sprawdzać aktualną dokumentację bibliotek"
       },
       "digitalocean": {
-        "1": "Przeglądać i zmieniać droplety, aplikacje i bazy danych"
+        "1": "Przeglądać i zmieniać droplety, aplikacje i bazy danych",
+        "ask": "Każda akcja prosi o twoje zatwierdzenie"
       },
       "render": {
         "1": "Przeglądać usługi, wdrożenia i logi"

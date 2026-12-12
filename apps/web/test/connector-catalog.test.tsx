@@ -293,7 +293,7 @@ describe("the connectors store: one page", () => {
     );
     const runway = await openService(store, "Runway");
     expect(runway.textContent).toContain("Gerar e editar vídeos e imagens");
-    expect(runway.querySelector("[data-asks]")?.textContent).toBe("Cada geração sempre pede sua aprovação");
+    expect(runway.querySelector("[data-asks]")?.textContent).toBe("Cada geração pede sua aprovação");
     expect([...runway.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
       "Como conectaUm clique",
     );

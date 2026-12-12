@@ -321,7 +321,7 @@ describe("connectors gallery", () => {
     expect(capabilityLines(tr, exists, mailchimp, () => "")).toEqual([
       { text: "Ver públicos, campanhas e resultados", asks: false },
       { text: "Criar segmentos e rascunhos de campanha", asks: false },
-      { text: "Emails de teste e agendamentos sempre pedem sua aprovação", asks: true, said: true },
+      { text: "Emails de teste e agendamentos pedem sua aprovação", asks: true, said: true },
     ]);
     expect(capabilityLines(tr, exists, ramp, () => "").map((l) => l.text)).toEqual([
       "Ver gastos, recibos e contas a pagar",

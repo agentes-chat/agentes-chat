@@ -15490,11 +15490,11 @@
       },
       "descript": {
         "1": "Projekte finden, bearbeiten und veröffentlichen",
-        "ask": "Sein KI-Editor fragt immer nach deiner Freigabe"
+        "ask": "Sein KI-Editor und Social-Clips fragen nach deiner Freigabe"
       },
       "runway": {
         "1": "Videos und Bilder erzeugen und bearbeiten",
-        "ask": "Jede Erzeugung fragt immer nach deiner Freigabe"
+        "ask": "Jede Erzeugung fragt nach deiner Freigabe"
       },
       "huggingface": {
         "1": "Modelle, Datensätze und Paper suchen"
@@ -15507,11 +15507,11 @@
       "mailchimp": {
         "1": "Zielgruppen, Kampagnen und Ergebnisse ansehen",
         "2": "Segmente und Kampagnenentwürfe erstellen",
-        "ask": "Test-E-Mails und Planungen fragen immer nach deiner Freigabe"
+        "ask": "Test-E-Mails und Planungen fragen nach deiner Freigabe"
       },
       "cloudflare": {
         "1": "Alles im Konto nachsehen und ändern",
-        "ask": "Jeder API-Aufruf fragt immer nach deiner Freigabe"
+        "ask": "Jeder API-Aufruf fragt nach deiner Freigabe"
       },
       "cloudflare_browser": {
         "1": "Seiten öffnen, lesen und Screenshots machen"
@@ -15535,7 +15535,8 @@
         "1": "Aktuelle Bibliotheksdokumentation nachschlagen"
       },
       "digitalocean": {
-        "1": "Droplets, Apps und Datenbanken ansehen und ändern"
+        "1": "Droplets, Apps und Datenbanken ansehen und ändern",
+        "ask": "Jede Aktion fragt nach deiner Freigabe"
       },
       "render": {
         "1": "Dienste, Deployments und Logs ansehen"

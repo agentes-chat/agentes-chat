@@ -1430,8 +1430,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Descript video and podcast projects, edited through their transcripts.",
     icon: "descript",
     serverUrl: "https://api.descript.com/v2/mcp",
-    // Its editing agent spends the account's AI credits.
-    askTools: ["prompt_project_agent"],
+    // Its editing agent and social clips spend the account's AI credits.
+    askTools: ["prompt_project_agent", "create_social_clips"],
   },
   {
     id: "runway",
@@ -1440,13 +1440,23 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Runway video, image and audio generation.",
     icon: "runway",
     serverUrl: "https://mcp.runwayml.com/mcp",
-    // Each spends the account's credits (names from Runway's open-source server, github.com/runwayml/runway-api-mcp-server).
+    // Each spends the account's credits (names as its hosted server lists them).
     askTools: [
-      "runway_generateVideo",
-      "runway_generateImage",
-      "runway_generateAudio",
-      "runway_upscaleVideo",
-      "runway_editVideo",
+      "generate_video",
+      "generate_image",
+      "generate_multishot_video",
+      "generate_product_marketing_video",
+      "generate_sound_effect",
+      "generate_speech",
+      "generate_music",
+      "edit_video",
+      "expand_video",
+      "upscale_video",
+      "stitch_videos",
+      "create_ad",
+      "convert_video_to_hdr",
+      "enhance_frame_rate",
+      "enhance_video_draft",
     ],
   },
   {
@@ -1569,6 +1579,8 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "DigitalOcean Droplets, apps, databases and more.",
     icon: "digitalocean",
     serverUrl: "https://mcp.digitalocean.com/mcp",
+    // Its router: `invoke_tool` runs any service tool by name, deleting Droplets and databases included.
+    askTools: ["invoke_tool"],
   },
   {
     id: "render",

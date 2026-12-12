@@ -16043,11 +16043,11 @@
       },
       "descript": {
         "1": "Trouver des projets, les modifier et les publier",
-        "ask": "Son éditeur IA demande toujours votre approbation"
+        "ask": "Son éditeur IA et les clips pour les réseaux sociaux demandent votre approbation"
       },
       "runway": {
         "1": "Générer et modifier des vidéos et des images",
-        "ask": "Chaque génération demande toujours votre approbation"
+        "ask": "Chaque génération demande votre approbation"
       },
       "huggingface": {
         "1": "Rechercher des modèles, jeux de données et articles"
@@ -16060,11 +16060,11 @@
       "mailchimp": {
         "1": "Voir les audiences, campagnes et résultats",
         "2": "Créer des segments et des brouillons de campagne",
-        "ask": "Les e-mails de test et la programmation demandent toujours votre approbation"
+        "ask": "Les e-mails de test et la programmation demandent votre approbation"
       },
       "cloudflare": {
         "1": "Consulter et modifier tout le compte",
-        "ask": "Chaque appel d’API demande toujours votre approbation"
+        "ask": "Chaque appel d’API demande votre approbation"
       },
       "cloudflare_browser": {
         "1": "Ouvrir des pages, les lire et faire des captures"
@@ -16088,7 +16088,8 @@
         "1": "Consulter la documentation à jour des bibliothèques"
       },
       "digitalocean": {
-        "1": "Voir et modifier les Droplets, applications et bases de données"
+        "1": "Voir et modifier les Droplets, applications et bases de données",
+        "ask": "Chaque action demande votre approbation"
       },
       "render": {
         "1": "Voir les services, déploiements et logs"
