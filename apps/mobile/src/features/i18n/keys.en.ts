@@ -2598,7 +2598,7 @@ export const featureKeysEn = {
       stepOf: "{{n}} of {{total}} · {{name}}",
       step: { email: "Your email", code: "Code", you: "You" },
       haveAccount: "I have an account",
-      notePlaceholder: "Anything for whoever approves? Optional",
+      notePlaceholder: "A note for whoever approves (optional)",
     },
     join: {
       skip: "Skip",
@@ -2634,6 +2634,8 @@ export const featureKeysEn = {
     save: "Save and sign in",
     done: "Password changed.",
     expired: "This link expired",
+    /** Under an expired link's title, what to do (`forgot`: the sign-in's "Forgot my password" link, as it reads). */
+    expiredLead: "For a new one, sign in and choose {{forgot}}.",
     toSignIn: "Go to sign in",
   },
   entering: {

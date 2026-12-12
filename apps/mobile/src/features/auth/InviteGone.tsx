@@ -54,7 +54,7 @@ export function InviteGone({ token }: { token: string }) {
   const dead = state.data;
   if (!dead)
     return (
-      <AuthScaffold title={t("invite.goneTitle")} subtitle={t("invite.goneLead")} expression="closed">
+      <AuthScaffold title={t("invite.goneTitle")} subtitle={t("auth.flow.expiredLeadAsk")} expression="closed">
         <LeaveButton />
       </AuthScaffold>
     );

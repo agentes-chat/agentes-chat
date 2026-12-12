@@ -209,18 +209,22 @@ export function EmailSteps({
       body = (
         <>
           <LockedEmail email={invited} />
-          <OrgLine
-            agent={preview.agents?.[0]}
-            // The workspace: who invited is the title's to say, never this line's too.
-            strong={
-              isPersonal(preview)
-                ? preview.invitedBy
-                  ? t("invite.personalName", { name: preview.invitedBy })
-                  : t("invite.personalNameNoName")
-                : org
-            }
-            text={crew ?? undefined}
-          />
+          {/* Who works there, beside the workspace; with nobody to show, the title names the workspace already (alone
+              between the address and the field, its name read as a stray label). */}
+          {crew ? (
+            <OrgLine
+              agent={preview.agents?.[0]}
+              // The workspace: who invited is the title's to say, never this line's too.
+              strong={
+                isPersonal(preview)
+                  ? preview.invitedBy
+                    ? t("invite.personalName", { name: preview.invitedBy })
+                    : t("invite.personalNameNoName")
+                  : org
+              }
+              text={crew}
+            />
+          ) : null}
           <AuthField
             value={name}
             onChangeText={(value) => {

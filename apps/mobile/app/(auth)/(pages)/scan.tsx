@@ -16,6 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AgentAvatar } from "@/agent/AgentAvatar";
+import { Quiet } from "@/features/auth/sign-in-parts";
 import { ALLOW_HTTP } from "@/lib/server";
 import { AuthScaffold } from "@/ui/auth/AuthScaffold";
 import { Button } from "@/ui/Button";
@@ -90,19 +91,24 @@ export default function Scan() {
   }, [read]);
 
   if (!permission) return null;
+  // Refused for good: the system asks no more (a second "Allow" did nothing on Android), so it says so, with Settings
+  // and the address as the ways on.
+  if (!permission.granted && !permission.canAskAgain)
+    return (
+      <AuthScaffold title={t("mobile.auth.scan.deniedTitle")} subtitle={t("mobile.auth.scan.deniedText")}>
+        <Button
+          variant="primary"
+          wide
+          label={t("mobile.auth.scan.settings")}
+          onPress={() => void Linking.openSettings()}
+        />
+        <Quiet label={t("mobile.auth.scan.typeAddress")} onPress={() => router.back()} />
+      </AuthScaffold>
+    );
   if (!permission.granted)
     return (
       <AuthScaffold title={t("mobile.auth.scan.cameraTitle")} subtitle={t("mobile.auth.scan.cameraText")}>
-        {permission.canAskAgain ? (
-          <Button variant="primary" wide label={t("mobile.auth.scan.allow")} onPress={() => void requestPermission()} />
-        ) : (
-          <Button
-            variant="primary"
-            wide
-            label={t("mobile.auth.scan.settings")}
-            onPress={() => void Linking.openSettings()}
-          />
-        )}
+        <Button variant="primary" wide label={t("mobile.auth.scan.allow")} onPress={() => void requestPermission()} />
       </AuthScaffold>
     );
 

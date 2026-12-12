@@ -48,8 +48,8 @@ describe("the screens before the app never leave anyone without a way on", () =>
     expect(reset).not.toContain("onBack=");
     expect(reset).toContain('{pending ? null : <Quiet label={t("mobile.auth.connect.notNow")} onPress={leave} />}');
     expect(reset.match(/label=\{t\("mobile\.reset\.toSignIn"\)\} onPress=\{toSignIn\}/g)?.length).toBe(2);
-    // An expired link says why, as the web's does.
-    expect(reset).toContain('subtitle={t("auth.reset.expiredLead")}');
+    // An expired link says what to do for a new one, with the sign-in's own words for the way there.
+    expect(reset).toContain('subtitle={t("mobile.reset.expiredLead", { forgot: t("auth.forgotPassword") })}');
   });
 
   test("the address an invitation is for wraps whole, its mark on the first line, never cut", () => {

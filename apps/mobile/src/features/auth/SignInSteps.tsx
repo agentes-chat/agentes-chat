@@ -221,9 +221,10 @@ export function EmailCodeStep() {
   };
 
   return (
+    // The address it went to, under the question (the field and the countdown under it say the rest).
     <AuthScaffold
       title={t("auth.flow.emailCode")}
-      subtitle={t("auth.flow.emailCodeLead")}
+      {...(email ? { subtitle: email, subtitleStrong: true } : {})}
       agentMode={pending ? "run" : "idle"}
       expression={wrong ? "cross" : undefined}
       overlay={step.human.view}
@@ -349,12 +350,8 @@ export function ForgotStep() {
     );
 
   return (
-    <AuthScaffold
-      title={t("auth.flow.forgot")}
-      subtitle={t("auth.flow.forgotLead")}
-      agentMode={pending ? "run" : "idle"}
-      overlay={step.human.view}
-    >
+    // The address is the field right under the question: no line to say "check it".
+    <AuthScaffold title={t("auth.flow.forgot")} agentMode={pending ? "run" : "idle"} overlay={step.human.view}>
       <Locked when={pending} keepKeyboard style={{ gap: 8 }}>
         <AuthField
           value={email}

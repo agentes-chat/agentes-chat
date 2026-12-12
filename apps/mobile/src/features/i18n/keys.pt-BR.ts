@@ -2444,7 +2444,7 @@ export const featureKeysPtBR = {
       stepOf: "{{n}} de {{total}} · {{name}}",
       step: { email: "Seu e-mail", code: "Código", you: "Você" },
       haveAccount: "Já tenho conta",
-      notePlaceholder: "Quer dizer algo para quem aprova? Opcional",
+      notePlaceholder: "Um recado para quem aprova (opcional)",
     },
     join: {
       skip: "Pular",
@@ -2480,6 +2480,8 @@ export const featureKeysPtBR = {
     save: "Salvar e entrar",
     done: "Senha trocada.",
     expired: "Este link expirou",
+    /** Sob o título de um link vencido, o que fazer (`forgot`: o link "Esqueci a senha" da entrada, como ele se lê). */
+    expiredLead: "Para pedir outro, entre e escolha {{forgot}}.",
     toSignIn: "Ir para entrar",
   },
   entering: {
