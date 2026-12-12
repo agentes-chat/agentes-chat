@@ -9762,6 +9762,21 @@
         "text": "工作日 10 点，还没人审查的未关闭 PR。",
         "prompt": "查看仍在等待审查的未关闭 PR。逐个说明它改了什么、已经等了多久，以及应该先看什么。"
       },
+      "newIssue": {
+        "name": "分拣新 issue",
+        "text": "有 issue 被创建时，代理打上标签并指出缺少什么。",
+        "prompt": "GitHub 上新建了一个 issue（事件中有其仓库、编号、标题和正文）。说明它是哪类 issue、看起来有多紧急，以及处理它还缺少哪些信息。用 GitHub 工具添加合适的标签，并请作者补充缺少的信息。"
+      },
+      "failedCi": {
+        "name": "排查失败的 CI",
+        "text": "检查失败时，代理阅读日志并说明原因。",
+        "prompt": "GitHub 上有一项检查失败了（事件中有其仓库、分支、提交、检查名称和链接）。打开失败的运行，阅读日志，说明哪里坏了、可能的原因，以及要改什么才能修复。"
+      },
+      "newRelease": {
+        "name": "发布公告",
+        "text": "有版本发布时，代理撰写公告。",
+        "prompt": "GitHub 上发布了一个版本（事件中有其仓库、标签、名称和说明）。为团队写一条简短公告：有什么新内容，以及需要他们采取的行动。"
+      },
       "week": {
         "name": "每周总结",
         "text": "周五下午 5 点：决定和待办事项。",
@@ -9777,7 +9792,13 @@
         "pr_opened": "GitHub 上创建了 PR",
         "pr_updated": "GitHub 上的 PR 有新提交",
         "pr_comment": "GitHub 上的 PR 有新评论",
-        "pr_closed": "GitHub 上的 PR 已合并或关闭"
+        "pr_closed": "GitHub 上的 PR 已合并或关闭",
+        "pr_review_submitted": "GitHub 上提交了评审",
+        "issue_opened": "GitHub 上新建了 issue",
+        "issue_comment": "GitHub issue 上的评论",
+        "push": "推送到 GitHub",
+        "ci_failed": "GitHub 上检查失败",
+        "release_published": "GitHub 上发布了版本"
       },
       "issue": {
         "created": "在 agentes 中创建了任务"

@@ -10133,6 +10133,21 @@
         "text": "Werkdagen om 10:00, de open PR's die nog niemand heeft gereviewd.",
         "prompt": "Bekijk de open PR's die nog op een review wachten. Zeg bij elke PR wat hij verandert, hoe lang hij al wacht en waar je eerst naar moet kijken."
       },
+      "newIssue": {
+        "name": "Nieuwe issues sorteren",
+        "text": "Als er een issue geopend wordt, labelt de agent het en zegt wat er ontbreekt.",
+        "prompt": "Er is een nieuw issue geopend op GitHub (het event heeft de repo, het nummer, de titel en de tekst). Zeg wat voor issue het is, hoe dringend het lijkt en welke informatie ontbreekt om ermee aan de slag te gaan. Voeg passende labels toe met de GitHub-tools en vraag de maker om wat ontbreekt."
+      },
+      "failedCi": {
+        "name": "Mislukte CI onderzoeken",
+        "text": "Als een check mislukt, leest de agent het log en zegt waarom.",
+        "prompt": "Er is een check mislukt op GitHub (het event heeft de repo, branch, commit, de naam van de check en de link). Open de mislukte run, lees het log en zeg wat er stuk is, de waarschijnlijke oorzaak en wat er moet veranderen om het te verhelpen."
+      },
+      "newRelease": {
+        "name": "Releases aankondigen",
+        "text": "Als er een release gepubliceerd wordt, schrijft de agent de aankondiging.",
+        "prompt": "Er is een release gepubliceerd op GitHub (het event heeft de repo, tag, naam en notities). Schrijf een korte aankondiging voor het team: wat er nieuw is en wat actie van hen vraagt."
+      },
       "week": {
         "name": "Weekafsluiting",
         "text": "Vrijdag om 17:00: besluiten en open punten.",
@@ -10148,7 +10163,13 @@
         "pr_opened": "PR geopend op GitHub",
         "pr_updated": "Nieuwe commits op een PR op GitHub",
         "pr_comment": "Reactie op een PR op GitHub",
-        "pr_closed": "PR samengevoegd of gesloten op GitHub"
+        "pr_closed": "PR samengevoegd of gesloten op GitHub",
+        "pr_review_submitted": "Review ingediend op GitHub",
+        "issue_opened": "Issue geopend op GitHub",
+        "issue_comment": "Opmerking bij een GitHub-issue",
+        "push": "Push naar GitHub",
+        "ci_failed": "Check mislukt op GitHub",
+        "release_published": "Release gepubliceerd op GitHub"
       },
       "issue": {
         "created": "Taak gemaakt in agentes"

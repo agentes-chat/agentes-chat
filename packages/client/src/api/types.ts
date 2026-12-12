@@ -5135,7 +5135,13 @@ export type RoutineEvent =
   | "github.pr_closed"
   | "issue.created"
   | "deploy.succeeded"
-  | "telegram.message";
+  | "telegram.message"
+  | "github.pr_review_submitted"
+  | "github.issue_opened"
+  | "github.issue_comment"
+  | "github.push"
+  | "github.ci_failed"
+  | "github.release_published";
 
 /** Which pull requests and comments fire a GitHub pull request routine (the engine's `GitHubRoutineFilter`). */
 export interface GitHubRoutineFilter {

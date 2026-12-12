@@ -10383,6 +10383,21 @@
         "text": "Días laborables a las 10, los PRs abiertos que nadie revisó.",
         "prompt": "Mira los PRs abiertos que todavía esperan revisión. Para cada uno, di qué cambia, cuánto tiempo lleva esperando y qué mirar primero."
       },
+      "newIssue": {
+        "name": "Clasificar issues nuevos",
+        "text": "Cuando se abre un issue, el agente lo etiqueta y dice qué falta.",
+        "prompt": "Se abrió un issue nuevo en GitHub (el evento trae su repo, número, título y texto). Di qué tipo de issue es, qué tan urgente parece y qué información falta para actuar. Añade las etiquetas adecuadas con las herramientas de GitHub y pide a quien lo abrió lo que falta."
+      },
+      "failedCi": {
+        "name": "Investigar CI fallida",
+        "text": "Cuando falla un check, el agente lee el log y dice por qué.",
+        "prompt": "Falló un check en GitHub (el evento trae su repo, rama, commit, el nombre del check y su enlace). Abre la ejecución fallida, lee su log y di qué se rompió, la causa probable y qué cambiar para arreglarlo."
+      },
+      "newRelease": {
+        "name": "Anunciar releases",
+        "text": "Cuando se publica un release, el agente escribe el anuncio.",
+        "prompt": "Se publicó un release en GitHub (el evento trae su repo, tag, nombre y notas). Escribe un anuncio breve para el equipo: qué hay de nuevo y lo que requiere acción de su parte."
+      },
       "week": {
         "name": "Cierre de la semana",
         "text": "Viernes a las 17: decisiones y pendientes.",
@@ -10398,7 +10413,13 @@
         "pr_opened": "PR abierto en GitHub",
         "pr_updated": "Commits nuevos en un PR de GitHub",
         "pr_comment": "Comentario en un PR de GitHub",
-        "pr_closed": "PR fusionado o cerrado en GitHub"
+        "pr_closed": "PR fusionado o cerrado en GitHub",
+        "pr_review_submitted": "Revisión enviada en GitHub",
+        "issue_opened": "Issue abierto en GitHub",
+        "issue_comment": "Comentario en un issue de GitHub",
+        "push": "Push a GitHub",
+        "ci_failed": "Check fallido en GitHub",
+        "release_published": "Release publicado en GitHub"
       },
       "issue": {
         "created": "Tarea creada en agentes"

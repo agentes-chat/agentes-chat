@@ -242,6 +242,12 @@ const EVENT_WORDS: Record<RoutineEvent, string> = {
   "webhook.received": "its webhook address is called",
   "telegram.message":
     "someone writes to the workspace's Telegram bot (a private chat, or a mention or reply in a group)",
+  "github.pr_review_submitted": "a review is submitted on a pull request on GitHub",
+  "github.issue_opened": "an issue is opened on GitHub",
+  "github.issue_comment": "someone comments on a GitHub issue (a comment on a pull request is github.pr_comment)",
+  "github.push": "commits are pushed to a GitHub repository",
+  "github.ci_failed": "a check (CI) fails on GitHub",
+  "github.release_published": "a release is published on GitHub",
 };
 
 /** The zone a routine's times are read in (schedules and one-offs have their own). */

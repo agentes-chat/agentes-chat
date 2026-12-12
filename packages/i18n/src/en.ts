@@ -11053,6 +11053,24 @@ export const en = {
         prompt:
           "Look at the open PRs still waiting for a review. For each, say what it changes, how long it has waited and what to look at first.",
       },
+      newIssue: {
+        name: "Triage new issues",
+        text: "When an issue is opened, the agent labels it and says what's missing.",
+        prompt:
+          "A new issue was opened on GitHub (the event has its repo, number, title and text). Say what kind of issue it is, how urgent it looks and what information is missing to act on it. Add the fitting labels with the GitHub tools and ask the author for what's missing.",
+      },
+      failedCi: {
+        name: "Investigate failed CI",
+        text: "When a check fails, the agent reads the log and says why.",
+        prompt:
+          "A check failed on GitHub (the event has its repo, branch, commit, the check's name and its link). Open the failed run, read its log and say what broke, the likely cause and what to change to fix it.",
+      },
+      newRelease: {
+        name: "Announce releases",
+        text: "When a release is published, the agent writes the announcement.",
+        prompt:
+          "A release was published on GitHub (the event has its repo, tag, name and notes). Write a short announcement for the team: what is new and anything that needs action from them.",
+      },
       week: {
         name: "Week wrap-up",
         text: "Friday at 5pm: decisions and open items.",
@@ -11066,6 +11084,12 @@ export const en = {
       "github.pr_updated": "New commits on a PR on GitHub",
       "github.pr_comment": "Comment on a PR on GitHub",
       "github.pr_closed": "PR merged or closed on GitHub",
+      "github.pr_review_submitted": "Review submitted on GitHub",
+      "github.issue_opened": "Issue opened on GitHub",
+      "github.issue_comment": "Comment on a GitHub issue",
+      "github.push": "Push to GitHub",
+      "github.ci_failed": "Check failed on GitHub",
+      "github.release_published": "Release published on GitHub",
       "issue.created": "Task created in agentes",
       "deploy.succeeded": "Deploy finished",
       "telegram.message": "Message to the Telegram bot",

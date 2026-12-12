@@ -247,6 +247,9 @@ export const GITHUB_APP_EVENTS = [
   "discussion",
   "discussion_comment",
   "check_run",
+  // Only for routines (`githubRoutineEventOf`): commits pushed and releases published. Contents covers both.
+  "push",
+  "release",
 ] as const;
 
 /** The app's settings page on GitHub, under the account that owns it (a person's, or an organization's). */

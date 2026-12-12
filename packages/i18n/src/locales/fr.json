@@ -10434,6 +10434,21 @@
         "text": "Les jours ouvrés à 10 h, les PR ouvertes que personne n'a relues.",
         "prompt": "Regarde les PR ouvertes qui attendent encore une relecture. Pour chacune, dis ce qu'elle change, depuis combien de temps elle attend et ce qu'il faut regarder en premier."
       },
+      "newIssue": {
+        "name": "Trier les nouvelles issues",
+        "text": "Quand une issue est ouverte, l'agent l'étiquette et dit ce qui manque.",
+        "prompt": "Une nouvelle issue a été ouverte sur GitHub (l'événement contient son dépôt, son numéro, son titre et son texte). Dis de quel type d'issue il s'agit, son urgence apparente et les informations qui manquent pour agir. Ajoute les étiquettes adaptées avec les outils GitHub et demande à son auteur ce qui manque."
+      },
+      "failedCi": {
+        "name": "Analyser les CI en échec",
+        "text": "Quand un check échoue, l'agent lit le log et dit pourquoi.",
+        "prompt": "Un check a échoué sur GitHub (l'événement contient son dépôt, sa branche, son commit, le nom du check et son lien). Ouvre l'exécution en échec, lis son log et dis ce qui a cassé, la cause probable et quoi changer pour corriger."
+      },
+      "newRelease": {
+        "name": "Annoncer les releases",
+        "text": "Quand une release est publiée, l'agent écrit l'annonce.",
+        "prompt": "Une release a été publiée sur GitHub (l'événement contient son dépôt, son tag, son nom et ses notes). Écris une courte annonce pour l'équipe : ce qui est nouveau et ce qui demande une action de leur part."
+      },
       "week": {
         "name": "Bilan de la semaine",
         "text": "Le vendredi à 17 h : décisions et points ouverts.",
@@ -10449,7 +10464,13 @@
         "pr_opened": "PR ouverte sur GitHub",
         "pr_updated": "Nouveaux commits sur une PR sur GitHub",
         "pr_comment": "Commentaire sur une PR sur GitHub",
-        "pr_closed": "PR fusionnée ou fermée sur GitHub"
+        "pr_closed": "PR fusionnée ou fermée sur GitHub",
+        "pr_review_submitted": "Revue soumise sur GitHub",
+        "issue_opened": "Issue ouverte sur GitHub",
+        "issue_comment": "Commentaire sur une issue GitHub",
+        "push": "Push sur GitHub",
+        "ci_failed": "Check en échec sur GitHub",
+        "release_published": "Release publiée sur GitHub"
       },
       "issue": {
         "created": "Tâche créée dans agentes"

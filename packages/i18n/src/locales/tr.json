@@ -10035,6 +10035,21 @@
         "text": "Hafta içi saat 10'da, henüz kimsenin incelemediği açık PR'lar.",
         "prompt": "Hâlâ inceleme bekleyen açık PR'lara bak. Her biri için neyi değiştirdiğini, ne kadar süredir beklediğini ve önce neye bakılması gerektiğini söyle."
       },
+      "newIssue": {
+        "name": "Yeni issue'ları ayıkla",
+        "text": "Bir issue açıldığında ajan etiketler ve neyin eksik olduğunu söyler.",
+        "prompt": "GitHub'da yeni bir issue açıldı (olayda deposu, numarası, başlığı ve metni var). Ne tür bir issue olduğunu, ne kadar acil göründüğünü ve üzerinde çalışmak için hangi bilgilerin eksik olduğunu söyle. GitHub araçlarıyla uygun etiketleri ekle ve açan kişiden eksikleri iste."
+      },
+      "failedCi": {
+        "name": "Başarısız CI'ı incele",
+        "text": "Bir kontrol başarısız olduğunda ajan günlüğü okur ve nedenini söyler.",
+        "prompt": "GitHub'da bir kontrol başarısız oldu (olayda deposu, dalı, commit'i, kontrolün adı ve bağlantısı var). Başarısız çalıştırmayı aç, günlüğünü oku ve neyin bozulduğunu, olası nedeni ve düzeltmek için neyin değişmesi gerektiğini söyle."
+      },
+      "newRelease": {
+        "name": "Sürümleri duyur",
+        "text": "Bir sürüm yayımlandığında ajan duyuruyu yazar.",
+        "prompt": "GitHub'da bir sürüm yayımlandı (olayda deposu, etiketi, adı ve notları var). Ekip için kısa bir duyuru yaz: neler yeni ve onların harekete geçmesi gereken şeyler."
+      },
       "week": {
         "name": "Hafta kapanışı",
         "text": "Cuma saat 17'de: kararlar ve açık işler.",
@@ -10050,7 +10065,13 @@
         "pr_opened": "GitHub'da PR açıldı",
         "pr_updated": "GitHub'daki bir PR'a yeni commit'ler",
         "pr_comment": "GitHub'daki bir PR'a yorum",
-        "pr_closed": "GitHub'da PR birleştirildi veya kapatıldı"
+        "pr_closed": "GitHub'da PR birleştirildi veya kapatıldı",
+        "pr_review_submitted": "GitHub'da inceleme gönderildi",
+        "issue_opened": "GitHub'da issue açıldı",
+        "issue_comment": "GitHub issue'suna yorum",
+        "push": "GitHub'a push",
+        "ci_failed": "GitHub'da kontrol başarısız",
+        "release_published": "GitHub'da sürüm yayımlandı"
       },
       "issue": {
         "created": "agentes'te görev oluşturuldu"

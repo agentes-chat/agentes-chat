@@ -10763,6 +10763,21 @@
         "text": "W dni robocze o 10:00, otwarte PR, których nikt jeszcze nie przejrzał.",
         "prompt": "Przejrzyj otwarte PR, które wciąż czekają na przegląd. Przy każdym napisz, co zmienia, jak długo czeka i na co spojrzeć najpierw."
       },
+      "newIssue": {
+        "name": "Segreguj nowe zgłoszenia",
+        "text": "Gdy ktoś otworzy zgłoszenie, agent nadaje etykiety i mówi, czego brakuje.",
+        "prompt": "Na GitHubie otwarto nowe zgłoszenie (zdarzenie ma repozytorium, numer, tytuł i treść). Powiedz, jakiego rodzaju to zgłoszenie, jak pilne się wydaje i jakich informacji brakuje, by się nim zająć. Dodaj pasujące etykiety narzędziami GitHuba i poproś autora o brakujące informacje."
+      },
+      "failedCi": {
+        "name": "Badaj nieudane CI",
+        "text": "Gdy check się nie powiedzie, agent czyta log i mówi dlaczego.",
+        "prompt": "Check na GitHubie się nie powiódł (zdarzenie ma repozytorium, gałąź, commit, nazwę checka i link). Otwórz nieudane uruchomienie, przeczytaj log i powiedz, co się zepsuło, jaka jest prawdopodobna przyczyna i co zmienić, by to naprawić."
+      },
+      "newRelease": {
+        "name": "Ogłaszaj wydania",
+        "text": "Gdy zostanie opublikowane wydanie, agent pisze ogłoszenie.",
+        "prompt": "Na GitHubie opublikowano wydanie (zdarzenie ma repozytorium, tag, nazwę i notatki). Napisz krótkie ogłoszenie dla zespołu: co nowego i co wymaga ich działania."
+      },
       "week": {
         "name": "Podsumowanie tygodnia",
         "text": "Piątek o 17:00: decyzje i otwarte sprawy.",
@@ -10778,7 +10793,13 @@
         "pr_opened": "Otwarty PR na GitHubie",
         "pr_updated": "Nowe commity w PR na GitHubie",
         "pr_comment": "Komentarz do PR na GitHubie",
-        "pr_closed": "PR scalony lub zamknięty na GitHubie"
+        "pr_closed": "PR scalony lub zamknięty na GitHubie",
+        "pr_review_submitted": "Review przesłane na GitHubie",
+        "issue_opened": "Zgłoszenie otwarte na GitHubie",
+        "issue_comment": "Komentarz do zgłoszenia na GitHubie",
+        "push": "Push na GitHuba",
+        "ci_failed": "Nieudany check na GitHubie",
+        "release_published": "Wydanie opublikowane na GitHubie"
       },
       "issue": {
         "created": "Zadanie utworzone w agentes"

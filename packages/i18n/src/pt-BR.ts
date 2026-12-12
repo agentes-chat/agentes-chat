@@ -10821,6 +10821,24 @@ export const ptBR = {
         prompt:
           "Veja os PRs abertos que ainda esperam revisão. Para cada um, diga o que ele muda, há quanto tempo espera e o que olhar primeiro.",
       },
+      newIssue: {
+        name: "Triar issues novas",
+        text: "Quando uma issue é aberta, o agente põe etiquetas e diz o que falta.",
+        prompt:
+          "Uma issue nova foi aberta no GitHub (o evento traz o repositório, o número, o título e o texto). Diga que tipo de issue é, o quão urgente parece e que informação falta para agir. Adicione as etiquetas certas com as ferramentas do GitHub e peça ao autor o que falta.",
+      },
+      failedCi: {
+        name: "Investigar CI que falhou",
+        text: "Quando uma verificação falha, o agente lê o log e diz o motivo.",
+        prompt:
+          "Uma verificação falhou no GitHub (o evento traz o repositório, o branch, o commit, o nome da verificação e o link). Abra a execução que falhou, leia o log e diga o que quebrou, a causa provável e o que mudar para consertar.",
+      },
+      newRelease: {
+        name: "Anunciar releases",
+        text: "Quando uma release é publicada, o agente escreve o anúncio.",
+        prompt:
+          "Uma release foi publicada no GitHub (o evento traz o repositório, a tag, o nome e as notas). Escreva um anúncio curto para a equipe: o que há de novo e o que exige ação deles.",
+      },
       week: {
         name: "Fechamento da semana",
         text: "Sexta às 17h: decisões e pendências.",
@@ -10834,6 +10852,12 @@ export const ptBR = {
       "github.pr_updated": "Commits novos num PR no GitHub",
       "github.pr_comment": "Comentário num PR no GitHub",
       "github.pr_closed": "PR mesclado ou fechado no GitHub",
+      "github.pr_review_submitted": "Revisão enviada no GitHub",
+      "github.issue_opened": "Issue aberta no GitHub",
+      "github.issue_comment": "Comentário numa issue do GitHub",
+      "github.push": "Push no GitHub",
+      "github.ci_failed": "Verificação falhou no GitHub",
+      "github.release_published": "Release publicada no GitHub",
       "issue.created": "Tarefa criada no agentes",
       "deploy.succeeded": "Deploy concluído",
       "telegram.message": "Mensagem para o bot do Telegram",

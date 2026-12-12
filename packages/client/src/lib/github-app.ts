@@ -62,6 +62,8 @@ const GITHUB_EVENT_LABELS: Record<string, string> = {
   discussion: "Discussion",
   discussion_comment: "Discussion comment",
   check_run: "Check run",
+  push: "Push",
+  release: "Release",
 };
 
 /** What the server's owner ticks on the app for agents to hear GitHub (`setup.events`); null when nothing is missing. */

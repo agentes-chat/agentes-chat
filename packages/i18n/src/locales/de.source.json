@@ -24466,6 +24466,33 @@
   "routines.presets.openPrs.prompt": {
     "value": "Look at the open PRs still waiting for a review. For each, say what it changes, how long it has waited and what to look at first."
   },
+  "routines.presets.newIssue.name": {
+    "value": "Triage new issues"
+  },
+  "routines.presets.newIssue.text": {
+    "value": "When an issue is opened, the agent labels it and says what's missing."
+  },
+  "routines.presets.newIssue.prompt": {
+    "value": "A new issue was opened on GitHub (the event has its repo, number, title and text). Say what kind of issue it is, how urgent it looks and what information is missing to act on it. Add the fitting labels with the GitHub tools and ask the author for what's missing."
+  },
+  "routines.presets.failedCi.name": {
+    "value": "Investigate failed CI"
+  },
+  "routines.presets.failedCi.text": {
+    "value": "When a check fails, the agent reads the log and says why."
+  },
+  "routines.presets.failedCi.prompt": {
+    "value": "A check failed on GitHub (the event has its repo, branch, commit, the check's name and its link). Open the failed run, read its log and say what broke, the likely cause and what to change to fix it."
+  },
+  "routines.presets.newRelease.name": {
+    "value": "Announce releases"
+  },
+  "routines.presets.newRelease.text": {
+    "value": "When a release is published, the agent writes the announcement."
+  },
+  "routines.presets.newRelease.prompt": {
+    "value": "A release was published on GitHub (the event has its repo, tag, name and notes). Write a short announcement for the team: what is new and anything that needs action from them."
+  },
   "routines.presets.week.name": {
     "value": "Week wrap-up"
   },
@@ -24492,6 +24519,24 @@
   },
   "routines.event.github.pr_closed": {
     "value": "PR merged or closed on GitHub"
+  },
+  "routines.event.github.pr_review_submitted": {
+    "value": "Review submitted on GitHub"
+  },
+  "routines.event.github.issue_opened": {
+    "value": "Issue opened on GitHub"
+  },
+  "routines.event.github.issue_comment": {
+    "value": "Comment on a GitHub issue"
+  },
+  "routines.event.github.push": {
+    "value": "Push to GitHub"
+  },
+  "routines.event.github.ci_failed": {
+    "value": "Check failed on GitHub"
+  },
+  "routines.event.github.release_published": {
+    "value": "Release published on GitHub"
   },
   "routines.event.issue.created": {
     "value": "Task created in agentes"

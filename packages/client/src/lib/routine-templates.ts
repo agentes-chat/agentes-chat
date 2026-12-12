@@ -118,6 +118,16 @@ export const ROUTINE_TEMPLATES = [
   },
   { key: "prs", area: "tech", kind: "event", event: "github.pr_opened", report: "always", apps: ["github"] },
   { key: "openPrs", area: "tech", kind: "schedule", rule: weekdays("10:00"), apps: ["github"] },
+  { key: "newIssue", area: "tech", kind: "event", event: "github.issue_opened", report: "always", apps: ["github"] },
+  { key: "failedCi", area: "tech", kind: "event", event: "github.ci_failed", report: "always", apps: ["github"] },
+  {
+    key: "newRelease",
+    area: "tech",
+    kind: "event",
+    event: "github.release_published",
+    report: "always",
+    apps: ["github"],
+  },
 ] as const satisfies readonly RoutineTemplate[];
 
 export type RoutineTemplateItem = (typeof ROUTINE_TEMPLATES)[number];

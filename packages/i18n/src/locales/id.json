@@ -9763,6 +9763,21 @@
         "text": "Hari kerja pukul 10, PR terbuka yang belum ditinjau siapa pun.",
         "prompt": "Lihat PR terbuka yang masih menunggu ditinjau. Untuk masing-masing, sebutkan apa yang diubahnya, sudah berapa lama menunggu, dan apa yang perlu dilihat lebih dulu."
       },
+      "newIssue": {
+        "name": "Triase issue baru",
+        "text": "Saat issue dibuka, agen memberi label dan menyebut apa yang kurang.",
+        "prompt": "Issue baru dibuka di GitHub (event berisi repo, nomor, judul, dan teksnya). Sebutkan jenis issue-nya, seberapa mendesak, dan informasi apa yang kurang untuk menindaklanjutinya. Tambahkan label yang sesuai dengan alat GitHub dan minta pembuatnya melengkapi yang kurang."
+      },
+      "failedCi": {
+        "name": "Selidiki CI yang gagal",
+        "text": "Saat check gagal, agen membaca log dan menjelaskan penyebabnya.",
+        "prompt": "Sebuah check gagal di GitHub (event berisi repo, branch, commit, nama check, dan tautannya). Buka run yang gagal, baca log-nya, lalu sebutkan apa yang rusak, kemungkinan penyebabnya, dan apa yang perlu diubah untuk memperbaikinya."
+      },
+      "newRelease": {
+        "name": "Umumkan rilis",
+        "text": "Saat rilis diterbitkan, agen menulis pengumumannya.",
+        "prompt": "Sebuah rilis diterbitkan di GitHub (event berisi repo, tag, nama, dan catatannya). Tulis pengumuman singkat untuk tim: apa yang baru dan apa yang perlu mereka tindak lanjuti."
+      },
       "week": {
         "name": "Rangkuman minggu ini",
         "text": "Jumat pukul 5 sore: keputusan dan hal yang masih terbuka.",
@@ -9778,7 +9793,13 @@
         "pr_opened": "PR dibuka di GitHub",
         "pr_updated": "Commit baru di PR GitHub",
         "pr_comment": "Komentar di PR GitHub",
-        "pr_closed": "PR digabung atau ditutup di GitHub"
+        "pr_closed": "PR digabung atau ditutup di GitHub",
+        "pr_review_submitted": "Review dikirim di GitHub",
+        "issue_opened": "Issue dibuka di GitHub",
+        "issue_comment": "Komentar di issue GitHub",
+        "push": "Push ke GitHub",
+        "ci_failed": "Check gagal di GitHub",
+        "release_published": "Rilis diterbitkan di GitHub"
       },
       "issue": {
         "created": "Tugas dibuat di agentes"
