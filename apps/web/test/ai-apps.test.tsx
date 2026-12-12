@@ -602,6 +602,8 @@ describe("a message sent through an AI app", () => {
         { kind: "app", grantId: "g2", name: "Script do Blender", brand: null, host: null },
         { type: "person", id: me },
       ),
+      // A Charm's voice message (ADR 0295): its own row hides the name line, so the tag goes with its time.
+      message("m4", { kind: "app", name: "Charm", brand: null, gadgetId: "g4" }, { type: "person", id: me }),
       // Only people's messages: an agent's meta never draws it.
       message(
         "m3",
@@ -611,8 +613,12 @@ describe("a message sent through an AI app", () => {
     ];
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(8);
-    const tags = [...document.querySelectorAll(".msg-via")] as HTMLElement[];
-    expect(tags.map((tag) => tag.textContent)).toEqual(["via Claude", "via Script do Blender"]);
+    const all = [...document.querySelectorAll(".msg-via")] as HTMLElement[];
+    // A row whose name line is hidden (a grouped one, my own on the right) has the tag by its time; screen readers
+    // read it once, in that hidden name line.
+    const tags = all.filter((tag) => !tag.closest(".ac-visually-hidden"));
+    expect(tags.map((tag) => tag.textContent)).toEqual(["via Claude", "via Script do Blender", "via Charm"]);
+    expect(tags[1]?.closest(".ac-msg__mark")?.querySelector("[aria-hidden]")).not.toBeNull();
     expect(tags[0]?.querySelector(".ac-brand")?.getAttribute("data-mark")).toBe("claude");
     expect(tags[0]?.getAttribute("title")).toBe("Enviada por Walter pelo Claude, um app conectado");
     expect(tags[1]?.querySelector(".ac-brand")).toBeNull();

@@ -5450,6 +5450,17 @@ export const TimelineMessage = memo(function TimelineMessage({
     !voice &&
     [approvalId, question, secretRequest].filter(Boolean).length === 1;
   const bubbled = rowLook?.style === "bubbles";
+  // "via Claude", "via Charm" (ADR 0119) is on the name line; where the row hides it (my own message on the right, a
+  // grouped one), the same tag goes with its time, so where a message came from shows on every row. Screen readers
+  // already read it in the hidden name line.
+  const rowStyle = rowLook?.style ?? "comfortable";
+  const nameHidden = (grouped && !waiting && !pair) || (own && (rowStyle === "comfortable" || rowStyle === "bubbles"));
+  const viaMark =
+    via && nameHidden ? (
+      <span aria-hidden="true">
+        <AppViaTag via={via} person={name} />
+      </span>
+    ) : undefined;
   const requestHead = askOnly ? { who: bubbled && rowLook?.names !== false ? authorNode : null } : null;
   const row = (
     <>
@@ -5542,7 +5553,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                 { label: t("chat.automatic"), tip: t("chat.automaticTip") }
               : undefined
         }
-        mark={viaSurface ? <SurfaceViaMark via={viaSurface} person={name} /> : undefined}
+        mark={viaSurface ? <SurfaceViaMark via={viaSurface} person={name} /> : viaMark}
         // Its words arriving: its time and its stop after the time it started (the bar no longer says them).
         status={
           liveWaiting
