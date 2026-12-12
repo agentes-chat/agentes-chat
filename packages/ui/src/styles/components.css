@@ -754,7 +754,9 @@ html:not([data-pointer]) .ac-link:focus-visible {
 :root,
 [data-theme] {
   --field-bg: color-mix(in srgb, var(--sunken) 40%, var(--raised));
-  --field-line: var(--line2);
+  /* Dark's (light sets its own below): no shadow reads on the near-black page, so the edge alone marks the field, 3:1
+     on any surface it sits on. */
+  --field-line: rgba(255, 255, 255, 0.38);
   --field-ring: 0 0 0 4px color-mix(in srgb, var(--ink) 10%, transparent);
   --field-ring-danger: 0 0 0 4px color-mix(in srgb, var(--danger) 14%, transparent);
 }
@@ -1072,7 +1074,7 @@ textarea.ac-input:not(:hover, :focus-visible) {
 }
 .ac-brand--xs:has(.ac-brand__initial) {
   border-radius: 4px;
-  background: var(--sunken);
+  background: var(--tray);
 }
 /* As a face's initials (`.ac-avatar__initials`): its box trimmed to its capital, so the tile centres the letter. */
 .ac-brand__initial {
@@ -1899,7 +1901,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
    message. */
 .ac-mention {
   color: var(--ink);
-  background: var(--surface-sunken);
+  background: var(--tray);
   font-weight: 600;
   padding: 0 4px;
   border-radius: var(--radius-sm);
@@ -2521,7 +2523,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: var(--radius-full);
-  background: var(--sunken);
+  background: var(--tray);
   color: var(--ink2);
   font-size: 12px;
 }
@@ -3498,13 +3500,6 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
   height: calc(100dvh - 48px - var(--window-top));
 }
-/* Dark: the face is barely lighter than the page under the scrim, so its edge lifts it (e3 with a brighter line). */
-[data-theme="dark"] :is(.ac-dialog, .ac-details) {
-  box-shadow:
-    0 28px 64px -16px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(255, 255, 255, 0.22),
-    var(--top);
-}
 .ac-dialog:focus {
   outline: none;
 }
@@ -4316,7 +4311,7 @@ html:not([data-pointer]) .ac-row:focus-visible {
   height: 40px;
   margin-bottom: var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  background: var(--tray);
   color: var(--ink-muted);
 }
 .ac-empty__title {
@@ -4393,6 +4388,10 @@ html:not([data-pointer]) .ac-row:focus-visible {
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--ink-muted);
+}
+/* Dark's sunken tone is a shade off the page: a hairline keeps the notice's shape, and its buttons stay lighter than it. */
+:where([data-theme="dark"]) .ac-notice {
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .ac-notice.ac-actline {
   align-items: center;
@@ -4838,7 +4837,7 @@ html:not([data-pointer]) .ac-back:focus-visible {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  background: var(--tray);
 }
 /* An avatar or a kind's mark is its own shape: no box behind it. */
 .ac-details__icon:has(.ac-avatar, .ac-kindmark) {
@@ -5658,7 +5657,7 @@ html:not([data-pointer]) .ac-date__day:focus-visible {
   padding: 0 var(--token-px);
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
-  background: var(--surface-sunken);
+  background: var(--tray);
   font-size: 13px;
   color: var(--ink);
   --token-px: 10px;
@@ -5935,7 +5934,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
   border-radius: var(--radius-full);
   /* Off: a light track in a 3:1 outline, its thumb gray. A filled gray track read as unavailable, or as an error, on a
      page of settings that are mostly off. */
-  background: var(--surface-sunken);
+  background: var(--tray);
   box-shadow: inset 0 0 0 1.5px var(--line-strong);
   position: relative;
   cursor: pointer;
@@ -6551,6 +6550,9 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
   /* A neutral chip's or count's fill (`.ac-chip`, `.ac-countchip`): the sunken tone on a plain surface, and a step
      darker than a row's hover or chosen plate it sits on, so it never melts into it. */
   --chip-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  /* A small neutral fill that isn't a chip (a count, a token, an icon's tile, a track, a pill in the composer): the
+     sunken tone. Dark's sunken is darker than its page, where such a fill reads as a hole: there it is the chip's tint. */
+  --tray: var(--sunken);
   --agent-eye: #ffffff;
   --person-a: #e9e9e5;
   --person-b: #d9d9d4;
@@ -6606,7 +6608,8 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
   --msg-well: var(--plate-soft);
 }
 [data-theme="dark"] {
-  --chip-fill: rgba(0, 0, 0, 0.6);
+  --chip-fill: color-mix(in srgb, var(--ink) 10%, transparent);
+  --tray: var(--chip-fill);
   --person-a: #3a3a37;
   --person-b: #2a2a28;
   --person-ink: #efefec;
@@ -6639,8 +6642,8 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
     color-mix(in srgb, var(--danger) 14%, var(--raised)) 100%
   );
   --card-face-top: var(--surface-raised);
-  --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
-  --card-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  --card-shadow: 0 0 0 1px var(--line);
+  --card-shadow-hover: 0 0 0 1px var(--line2);
   --card-key-bottom: var(--surface-raised);
   --card-key: none;
   --card-well: #121211;
@@ -8694,9 +8697,10 @@ html:not([data-pointer]) .ac-react:focus-visible {
     var(--top);
   transition: box-shadow 0.2s var(--out);
 }
+/* Dark: its shadow doesn't read on the near-black page, so it keeps a field's edge. */
 [data-theme="dark"] .ac-composer {
-  --composer-edge: rgba(255, 255, 255, 0.1);
-  --composer-edge-focus: rgba(255, 255, 255, 0.17);
+  --composer-edge: var(--field-line);
+  --composer-edge-focus: var(--line-strong);
   --composer-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
   --composer-shadow-focus: 0 1px 2px rgba(0, 0, 0, 0.45), 0 16px 40px -18px rgba(0, 0, 0, 0.85);
   --composer-face: rgba(255, 255, 255, 0.07);
@@ -8828,7 +8832,7 @@ html:not([data-pointer]) .ac-react:focus-visible {
   font-size: 12.5px;
   font-weight: 600;
   line-height: normal;
-  background: var(--sunken);
+  background: var(--tray);
   color: var(--ink2);
   border: 0;
   white-space: nowrap;
@@ -9839,7 +9843,7 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
   width: 40px;
   height: 40px;
   border-radius: var(--composer-file-icon-r, var(--radius-sm));
-  background: var(--sunken);
+  background: var(--tray);
 }
 /* Beside its tile, as tall as it: the name's capitals on the tile's top (`.ac-captop`, the two lines centred on the
    tile with it), the size under the name, its last letters on the tile's foot. */
@@ -9873,7 +9877,7 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
   min-width: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--sunken);
+  background: var(--tray);
 }
 .ac-composer__file--image img {
   display: block;
@@ -10222,7 +10226,7 @@ html:not([data-pointer]) .ac-picker__panel:focus-visible {
   border: 0;
   overflow: hidden;
   border-radius: var(--radius-item) var(--radius-item) var(--radius-item) var(--radius-cut);
-  background: var(--sunken);
+  background: var(--tray);
   cursor: pointer;
   line-height: 0;
 }
@@ -10311,7 +10315,7 @@ html:not([data-pointer]) .ac-stickers__cell:focus-visible {
   margin-top: 6px;
   overflow: hidden;
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
-  background: var(--sunken);
+  background: var(--tray);
   box-shadow: 0 0 0 1px var(--line);
   line-height: 0;
 }
@@ -11939,7 +11943,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   height: var(--clear-size);
   border: 0;
   border-radius: calc(var(--tool-r, var(--control-r-md)) - var(--clear-in));
-  background: var(--sunken);
+  background: var(--tray);
   color: var(--ink2);
   cursor: pointer;
 }
@@ -14990,7 +14994,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   font-size: 11.5px;
   font-weight: 650;
   color: var(--ink2);
-  background: var(--sunken);
+  background: var(--tray);
   cursor: pointer;
   transition: box-shadow var(--dur-fast) ease;
   /* The keys' ring sits outside the told node's own. */
