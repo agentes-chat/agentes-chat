@@ -11,6 +11,7 @@ import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { RowBones } from "../roles/parts";
 import { CommandBlock, confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useNow } from "../shared/hooks";
 import { DeviceNameField, StatusLine } from "./parts";
@@ -129,6 +130,7 @@ function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesLis
               <GroupedRow
                 key={a.id}
                 label={a.name}
+                leading={<Face who={{ type: "agent", id: a.id }} size={26} live={false} />}
                 labelLines={2}
                 toggle={agents.includes(a.id)}
                 onPress={() =>

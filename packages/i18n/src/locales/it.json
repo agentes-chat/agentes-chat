@@ -19019,10 +19019,10 @@
       "paste": "Incolla il codice nell’estensione entro 5 minuti. È monouso. Non condividerlo.",
       "expired": "Il codice è scaduto. Generane un altro.",
       "agents": "Agenti autorizzati",
-      "access": "L’estensione può leggere e inviare messaggi nelle tue chat con questi agenti. Possono usare solo le schede che autorizzi.",
+      "access": "Invia la richiesta all’agente in un messaggio diretto. Nell’estensione scegli le schede e approvi le azioni.",
       "none": "Nessun agente autorizzato",
       "empty": "Per vedere qui un agente, consentigli di usare il browser nelle sue impostazioni.",
-      "remove": "L’estensione perderà l’accesso alle tue chat e gli agenti smetteranno di usare questo browser."
+      "remove": "Gli agenti perderanno l’accesso a questo browser. Genera un nuovo codice per ricollegarlo."
     },
     "permission": {
       "title": "In attesa di {{permission}} su {{computer}}",

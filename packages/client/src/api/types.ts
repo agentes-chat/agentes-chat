@@ -10182,7 +10182,7 @@ export interface BrowserPairing {
 export interface DevicesList {
   /** Private to this member. Older servers do not offer browser pairing. */
   browsers?: PersonalBrowser[];
-  browserAgents?: { id: string; name: string }[];
+  browserAgents?: { id: string; name: string; appearance?: AgentLookInput }[];
   devices: ComputerDevice[];
   requests: DeviceJoinRequest[];
   /** People's computers may help when the workspace's is full or away (an admin's switch). Absent from an older server: on. */

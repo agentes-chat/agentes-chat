@@ -18996,10 +18996,10 @@
       "paste": "Collez ce code dans l’extension sous 5 minutes. Il ne sert qu’une fois. Gardez-le secret.",
       "expired": "Ce code a expiré. Générez-en un autre.",
       "agents": "Agents autorisés",
-      "access": "L’extension peut lire et envoyer des messages dans vos discussions avec ces agents. Ils utilisent uniquement les onglets que vous autorisez.",
+      "access": "Envoyez votre demande à l’agent par message direct. Dans l’extension, choisissez les onglets et approuvez les actions.",
       "none": "Aucun agent autorisé",
       "empty": "Pour voir un agent ici, autorisez-le à utiliser le navigateur dans ses paramètres.",
-      "remove": "L’extension perdra l’accès à vos discussions et les agents cesseront d’utiliser ce navigateur."
+      "remove": "Les agents n’auront plus accès à ce navigateur. Générez un nouveau code pour le reconnecter."
     },
     "permission": {
       "title": "En attente de {{permission}} sur {{computer}}",

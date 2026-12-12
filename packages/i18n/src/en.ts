@@ -19522,11 +19522,10 @@ export const en = {
       paste: "Paste this code into the extension within 5 minutes. It works once. Keep it private.",
       expired: "This code expired. Generate another one.",
       agents: "Allowed agents",
-      access:
-        "The extension can read and send messages in your chats with these agents. They can only use tabs you approve.",
+      access: "Ask the agent in your direct conversation. Choose tabs and approve actions in the extension.",
       none: "No agents allowed",
       empty: "Give an agent browser access in its settings to see it here.",
-      remove: "The extension will lose access to your chats and the agents will stop using this browser.",
+      remove: "Agents will lose access to this browser. Generate a new code to reconnect.",
     },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",

@@ -18396,10 +18396,10 @@
       "paste": "Füge den Code innerhalb von 5 Minuten in die Erweiterung ein. Er gilt nur einmal. Behalte ihn für dich.",
       "expired": "Dieser Code ist abgelaufen. Erstelle einen neuen.",
       "agents": "Zugelassene Agenten",
-      "access": "Die Erweiterung kann in deinen Chats mit diesen Agenten Nachrichten lesen und senden. Die Agenten dürfen nur freigegebene Tabs nutzen.",
+      "access": "Schreib dem Agenten eine Direktnachricht. In der Erweiterung wählst du die Tabs aus und bestätigst Aktionen.",
       "none": "Keine Agenten zugelassen",
       "empty": "Erlaube einem Agenten in seinen Einstellungen den Browserzugriff, damit er hier erscheint.",
-      "remove": "Die Erweiterung verliert den Zugriff auf deine Chats und die Agenten können diesen Browser nicht mehr nutzen."
+      "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code."
     },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",

@@ -18318,10 +18318,10 @@
       "paste": "Bu kodu 5 dakika içinde uzantıya yapıştırın. Tek kullanımlıktır. Kimseyle paylaşmayın.",
       "expired": "Kodun süresi doldu. Yeni bir kod oluşturun.",
       "agents": "İzin verilen ajanlar",
-      "access": "Uzantı bu ajanlarla sohbetlerinizde mesaj okuyabilir ve gönderebilir. Ajanlar yalnızca izin verdiğiniz sekmeleri kullanabilir.",
+      "access": "İsteğinizi doğrudan mesajla ajana iletin. Sekmeleri uzantıda seçin ve işlemleri orada onaylayın.",
       "none": "İzin verilen ajan yok",
       "empty": "Bir ajanın burada görünmesi için ayarlarından tarayıcı kullanımına izin verin.",
-      "remove": "Uzantı sohbetlerinize erişimini kaybeder ve ajanlar bu tarayıcıyı kullanmayı bırakır."
+      "remove": "Ajanlar bu tarayıcıya erişimini kaybedecek. Yeniden bağlanmak için yeni bir kod oluşturun."
     },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",

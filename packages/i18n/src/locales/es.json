@@ -18919,10 +18919,10 @@
       "paste": "Pega este código en la extensión en 5 minutos. Es de un solo uso. No lo compartas.",
       "expired": "El código ha caducado. Genera otro.",
       "agents": "Agentes autorizados",
-      "access": "La extensión puede leer y enviar mensajes en tus chats con estos agentes. Solo pueden usar las pestañas que autorices.",
+      "access": "Envía tu petición al agente por mensaje directo. En la extensión eliges las pestañas y apruebas las acciones.",
       "none": "Ningún agente autorizado",
       "empty": "Permite que un agente use el navegador en sus ajustes para que aparezca aquí.",
-      "remove": "La extensión perderá el acceso a tus chats y los agentes dejarán de usar este navegador."
+      "remove": "Los agentes perderán el acceso a este navegador. Genera otro código para volver a conectarlo."
     },
     "permission": {
       "title": "Esperando {{permission}} en {{computer}}",

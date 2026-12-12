@@ -18461,10 +18461,10 @@
       "paste": "Plak deze code binnen 5 minuten in de extensie. Je kunt hem één keer gebruiken. Deel hem met niemand.",
       "expired": "Deze code is verlopen. Maak een nieuwe.",
       "agents": "Toegestane agenten",
-      "access": "De extensie kan berichten lezen en verzenden in je chats met deze agenten. Ze kunnen alleen tabbladen gebruiken die je goedkeurt.",
+      "access": "Stuur je verzoek via een privébericht naar de agent. In de extensie kies je de tabbladen en keur je acties goed.",
       "none": "Geen agenten toegestaan",
       "empty": "Geef een agent in de instellingen toegang tot de browser om die hier te zien.",
-      "remove": "De extensie verliest toegang tot je chats en de agenten kunnen deze browser niet meer gebruiken."
+      "remove": "Agenten verliezen toegang tot deze browser. Maak een nieuwe code om opnieuw verbinding te maken."
     },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",

@@ -17795,10 +17795,10 @@
       "paste": "Tempel kode ini di ekstensi dalam 5 menit. Kode hanya berlaku sekali. Jangan bagikan kepada siapa pun.",
       "expired": "Kode telah kedaluwarsa. Buat yang baru.",
       "agents": "Agen yang diizinkan",
-      "access": "Ekstensi dapat membaca dan mengirim pesan di obrolan Anda dengan agen ini. Mereka hanya dapat menggunakan tab yang Anda izinkan.",
+      "access": "Kirim permintaan ke agen lewat pesan langsung. Pilih tab dan setujui tindakan di ekstensi.",
       "none": "Belum ada agen yang diizinkan",
       "empty": "Izinkan agen menggunakan browser di pengaturannya agar muncul di sini.",
-      "remove": "Ekstensi akan kehilangan akses ke obrolan Anda dan agen akan berhenti menggunakan browser ini."
+      "remove": "Agen akan kehilangan akses ke peramban ini. Buat kode baru untuk menghubungkannya lagi."
     },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",

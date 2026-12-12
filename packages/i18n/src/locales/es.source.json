@@ -45126,7 +45126,7 @@
     "value": "Allowed agents"
   },
   "devices.browser.access": {
-    "value": "The extension can read and send messages in your chats with these agents. They can only use tabs you approve."
+    "value": "Ask the agent in your direct conversation. Choose tabs and approve actions in the extension."
   },
   "devices.browser.none": {
     "value": "No agents allowed"
@@ -45135,7 +45135,7 @@
     "value": "Give an agent browser access in its settings to see it here."
   },
   "devices.browser.remove": {
-    "value": "The extension will lose access to your chats and the agents will stop using this browser."
+    "value": "Agents will lose access to this browser. Generate a new code to reconnect."
   },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"

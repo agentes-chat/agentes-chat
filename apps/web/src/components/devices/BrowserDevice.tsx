@@ -20,6 +20,7 @@ import {
 } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AgentAvatar } from "@/components/AgentAvatar";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
@@ -148,7 +149,11 @@ function BrowserSettings({ browser, list, onClose }: Details & { onClose: () => 
                 <Card aria-labelledby="browser-agents">
                   <SettingRows>
                     {agents.map((agent) => (
-                      <SettingRow key={agent.id} title={agent.name}>
+                      <SettingRow
+                        key={agent.id}
+                        title={agent.name}
+                        lead={<AgentAvatar agent={agent} name={agent.name} size="sm" />}
+                      >
                         <Switch
                           checked={allowed.includes(agent.id)}
                           onCheckedChange={(on) =>

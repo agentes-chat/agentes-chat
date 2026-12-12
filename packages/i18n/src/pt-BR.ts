@@ -19223,11 +19223,10 @@ export const ptBR = {
       paste: "Cole este código na extensão em até 5 minutos. Ele só funciona uma vez. Não compartilhe com ninguém.",
       expired: "O código expirou. Gere outro.",
       agents: "Agentes autorizados",
-      access:
-        "A extensão pode ler e enviar mensagens nas suas conversas com esses agentes. Eles só podem usar as abas que você autorizar.",
+      access: "Faça o pedido na conversa direta com o agente. Na extensão, você escolhe as abas e aprova as ações.",
       none: "Nenhum agente autorizado",
       empty: "Para um agente aparecer aqui, permita o uso do navegador nas configurações dele.",
-      remove: "A extensão perderá acesso às suas conversas e os agentes deixarão de usar este navegador.",
+      remove: "Os agentes perderão o acesso a este navegador. Para reconectar, gere outro código.",
     },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",

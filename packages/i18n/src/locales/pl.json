@@ -19621,10 +19621,10 @@
       "paste": "Wklej kod do rozszerzenia w ciągu 5 minut. Jest jednorazowy. Nikomu go nie udostępniaj.",
       "expired": "Kod wygasł. Wygeneruj nowy.",
       "agents": "Uprawnieni agenci",
-      "access": "Rozszerzenie może czytać i wysyłać wiadomości na czatach z tymi agentami. Agenci mogą korzystać tylko z zatwierdzonych kart.",
+      "access": "Wyślij prośbę do agenta w wiadomości prywatnej. W rozszerzeniu wybierasz karty i zatwierdzasz działania.",
       "none": "Brak uprawnionych agentów",
       "empty": "Zezwól agentowi na korzystanie z przeglądarki w jego ustawieniach, aby się tu pojawił.",
-      "remove": "Rozszerzenie straci dostęp do czatów, a agenci przestaną korzystać z tej przeglądarki."
+      "remove": "Agenci stracą dostęp do tej przeglądarki. Aby połączyć ją ponownie, wygeneruj nowy kod."
     },
     "permission": {
       "title": "Czeka na uprawnienie {{permission}} na {{computer}}",
