@@ -218,6 +218,7 @@ def walk_usage():
     summary=tree('00f-summary')
     person=find(summary,'^People$')
     total=find(summary,'^Summary$')
+    if IOS:check(person.kind==total.kind=='Button','focus-usage-segments')
     check(abs(person.h-total.h)<=1 and abs(person.y-total.y)<=1,'aligned-usage-controls')
     check(abs(person.w-total.w)<=1.5 and min(person.w,total.w)>=(135 if IOS else 270),'even-usage-tabs',person,total)
     person.tap()
@@ -571,6 +572,7 @@ def split_tabs(prefix, labels):
     ui=tree(prefix)
     nodes=[find(ui,'^'+name+'($|,| )') for name in labels]
     for i,node in enumerate(nodes):
+        if IOS:check(node.kind=='Button',prefix+'-selectable-'+labels[i])
         check(node.y>=(115 if IOS else 226) and node.y+node.h < (700 if IOS else 1300),prefix+'-visible-'+labels[i],node)
         if i:
             check(abs(node.y-nodes[0].y)<2 and abs(node.h-nodes[0].h)<2,prefix+'-aligned-'+labels[i])

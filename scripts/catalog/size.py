@@ -53,7 +53,7 @@ for appearance in (['light'] if large else ['light','dark']):
     sh('pm clear',pkg)
     sh('pm grant',pkg,'android.permission.POST_NOTIFICATIONS')
     world=row['world']
-   elif key.startswith('phone-chat-') or row.get('cold') or row.get('sheet'):sh('am force-stop',pkg)
+   elif row.get('cold') or row.get('sheet'):sh('am force-stop',pkg)
    adb('logcat','-c')
    sh('am start -W -a android.intent.action.VIEW -d',shlex.quote(row['link']),pkg)
    settled=False

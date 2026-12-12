@@ -17,8 +17,5 @@ else
     python3 -u scripts/catalog/size.py
   else
     python3 -u scripts/catalog/gestures.py
-    adb shell settings put system show_touches 0
-    bun scripts/catalog/visit-list.ts > "$RUNNER_TEMP/targets.json"
-    MODE=sample python3 -u scripts/catalog/size.py
   fi
 fi

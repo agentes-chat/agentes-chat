@@ -106,7 +106,9 @@ export function Cover({
       onLayout={fill ? undefined : (e) => setStageWidth(e.nativeEvent.layout.width)}
       style={[
         styles.cover,
-        fill ? StyleSheet.absoluteFill : [styles.stage, coverFrame(stageWidth), Boolean(action) && styles.aboveDock],
+        fill ? StyleSheet.absoluteFill : styles.stage,
+        !fill && coverFrame(stageWidth),
+        !fill && Boolean(action) && styles.aboveDock,
         { backgroundColor: sky ? c.sunken : SCREEN_OFF },
       ]}
     >
