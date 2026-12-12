@@ -88,7 +88,8 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
               if (!on) haptics.selection();
               onChange(item.key);
             }}
-            accessibilityRole="tab"
+            // UIKit exposes each segment as a selectable button. RN's tab maps to a generic iOS element.
+            accessibilityRole={ANDROID ? "tab" : "button"}
             android_ripple={rippleOf(colors.ripple)}
             accessibilityState={{ selected: on, disabled: off }}
             accessibilityLabel={item.accessibilityLabel}
