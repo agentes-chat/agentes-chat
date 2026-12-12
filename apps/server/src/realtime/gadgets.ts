@@ -13,7 +13,6 @@ import {
   type VoiceOut,
   wavOfPcm16,
 } from "@agenteschat/adapters";
-import { approvalTitle } from "@agenteschat/client/lib/approval-words";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { and, asc, type Database, desc, eq, gte, isNull, lte, schema, sql } from "@agenteschat/db";
 import {
@@ -23,16 +22,15 @@ import {
   type ApprovalView,
   acceptVoiceClip,
   agentAiState,
-  agentProposalOf,
   agentStatuses,
   authenticateGadget,
   BRAIN_NAMES,
-  createProposedAgent,
-  createTeam,
-  decideApproval,
-  denyAgentProposal,
-  denyTeam,
+  CHARM_NOTE_MAX,
+  charmAppOf,
+  charmReachSince,
+  type decideApproval,
   GADGET_CONTROL_TOPIC,
+  GADGET_REACH_EVENT,
   type GadgetPeer,
   type GadgetRow,
   gadgetBoard,
@@ -46,19 +44,38 @@ import {
   noteGadgetScreen,
   noteGadgetUpdate,
   type ProposedAgentDeps,
+  postCharmNote,
   type ReactionCount,
   replyAllowsSql,
   rgb565ToPng,
   settleGadgetUpdate,
-  teamProposalOf,
   touchGadget,
   type VoiceDeps,
 } from "@agenteschat/engine";
 import { serverText } from "@agenteschat/i18n";
-import { accentSky, isAccentHex } from "@agenteschat/tokens/accent";
-import { AGENT_GRADIENTS, gradientOf } from "@agenteschat/ui/agent/engine";
+import { isAccentHex } from "@agenteschat/tokens/accent";
 import { type FirmwareSource, isNewerFirmware as isNewer } from "../gadget-firmware";
+import { domainStatus } from "../http/errors";
 import type { Logger } from "../logger";
+import {
+  createKindFlows,
+  type KindsApply,
+  type KindsExtras,
+  kindHandlers,
+  MAX_STEPS,
+  NEW_KINDS,
+  placed,
+  threadWhere,
+} from "./gadget-decision-kinds";
+import {
+  createGadgetDecisions,
+  cut,
+  type GadgetAnswer,
+  type GadgetDecision,
+  gadgetVia,
+  gradient,
+  speakable,
+} from "./gadget-decisions";
 
 /**
  * `GET /api/gadgets/connect`: a voice gadget's WebSocket. No cookie and no Origin (it is not a browser); the first
@@ -77,9 +94,12 @@ import type { Logger } from "../logger";
  *   16-bit mono PCM at 16 kHz, or with `format:"opus"` (when `ready` says `listen:["opus"]`) one Opus packet per
  *   binary frame, decoded here (a tenth of the bytes on the way up) · `{type:"talk.end"}` or `{type:"talk.cancel"}` · `{type:"ping"}` ·
  *   `{type:"find.status", state:"ringing"|"stopped", by}` (the sound of "Find device" began or ended; `by` is
- *   `touch`, `button`, `timeout` or `app`)
+ *   `touch`, `button`, `timeout` or `app`) · `talk.start` may name the Charm app it was said in (`app:"calorias"`),
+ *   which the agent reads beside the words · `{type:"note", agentId, app, text}` (one of its apps writes in the DM, as
+ *   the person: `sent` when posted, `error` with the reason when not) · `{type:"decide", id, choices:[n,…]}` (a quick
+ *   reply's picks, one per step, from a firmware that announced `steps`)
  * Server → gadget (every agent's frame names its `agentId`):
- *   `{type:"ready", person, org, agents}` · `{type:"agents", agents}` (an agent's name or look changed) ·
+ *   `{type:"ready", person, org, agents, features}` (`features`: what this server takes beyond the basics, `note`) · `{type:"agents", agents}` (an agent's name or look changed) ·
  *   `{type:"selected", agentId}` · `{type:"sent", agentId}` · `{type:"heard", agentId, text}` (what the person said;
  *   empty: nothing made out) · `{type:"agent", agentId, state:"thinking"|"typing"|"idle"}` ·
  *   `{type:"status", agentId, text}` (its working line, "" clears it) · `{type:"work", agentId, title, live, next}`
@@ -100,6 +120,33 @@ const MIN_TALK_BYTES = RATE * 2 * 0.3;
 const AUDIO_FRAME = 4096;
 /** Replies longer than this are spoken up to here: the rest stays in the app. */
 const MAX_SPOKEN = 1200;
+/** Under an agent's face while the person asked it to call them on the Charm (ADR 0295). */
+const CALLS_HERE_LINE = "Te chamo pelo Charm";
+
+/** The feature of a firmware that shows the decisions of the contract's version 2 (`hello.features`). */
+const GADGET_FEATURE_DECISIONS2 = "decisions2";
+/** The feature of a firmware that answers quick replies, questions one after the other (`hello.features`). */
+const GADGET_FEATURE_STEPS = "steps";
+/** The title of a note the server didn't post, on the agent's screen (`failed`). */
+const NOTE_FAILED = "Não anotei";
+/** What this server takes beyond the basics, said in `ready.features`: the apps' notes (`note`). */
+const SERVER_FEATURES = ["note"];
+
+/**
+ * What a `decide` frame says: yes or no, the index of an option, a pick for each step of a quick reply, or that the
+ * person saw it ("Entendi").
+ */
+export function answerOf(frame: Record<string, unknown>): GadgetAnswer | null {
+  if (frame.answer === "seen") return { seen: true };
+  if (Array.isArray(frame.choices)) {
+    const picks = frame.choices;
+    if (picks.length === 0 || picks.length > MAX_STEPS || !picks.every((n) => Number.isInteger(n))) return null;
+    return { choices: picks as number[] };
+  }
+  if (typeof frame.choice === "number" && Number.isInteger(frame.choice)) return { choice: frame.choice };
+  if (frame.answer === "yes" || frame.answer === "no") return { yes: frame.answer === "yes" };
+  return null;
+}
 
 /** How often the firmware repository is read for a new release (it is cached as long in `gadget-firmware.ts`). */
 const FIRMWARE_WATCH_MS = 10 * 60_000;
@@ -187,6 +234,12 @@ interface GadgetSession {
   decisions: Map<string, GadgetDecision>;
   /** The firmware shows decisions (`hello.firmware` 0.14.1 or later: 0.14.0 could not leave that screen). */
   decides: boolean;
+  /** The firmware announced `decisions2` (`hello.features`): it takes the new fields and kinds of a decision. */
+  decisions2: boolean;
+  /** The firmware announced `steps` (`hello.features`): it answers quick replies of several questions on its screen. */
+  steps: boolean;
+  /** The Charm app the speech being recorded was said in (`talk.start`'s `app`), or null. */
+  talkApp: string | null;
   /** Reactions of the agent already shown, by message and reaction: someone else reacting doesn't show them again. */
   reacted: Set<string>;
   /** When the agent was last warmed for this gadget's person (`GadgetSocketDeps.warm`), performance.now(). */
@@ -224,6 +277,12 @@ export interface GadgetSocketDeps {
     wake?: () => void;
   };
   /**
+   * What the new kinds of decision (`gadget-decision-kinds.ts`) apply their answers with, as the app's routes build
+   * them: the missions' deps, the drive, the public address, how a deleted agent's work stops. Absent: they still
+   * answer what needs the database alone.
+   */
+  kinds?: () => KindsExtras & KindsApply;
+  /**
    * What the apps ask to tell whether an agent can think now (`agentAiState`): the gadget says it before the person
    * talks, and says why when a run fails, in the app's own words. Absent: neither is said.
    */
@@ -237,29 +296,11 @@ export interface GadgetSocketDeps {
   notifyFirmware?: (version: string) => Promise<void>;
 }
 
-/** A decision the gadget shows: yes or no on the screen, or the person's own words by voice. */
-interface GadgetDecision {
-  /** The approval's id, or the card message's id for a proposed agent or team. */
-  id: string;
-  kind: "approval" | "agent" | "team";
-  agentId: string;
-  title: string;
-  detail: string;
-  yes: string;
-  no: string;
-}
-
 type GadgetSocket = Bun.ServerWebSocket<GadgetSocketData>;
 
 const send = (ws: GadgetSocket, frame: Record<string, unknown>) => {
   if (ws.readyState === 1) ws.send(JSON.stringify(frame));
 };
-
-/** The body's top and bottom colors as the apps draw them, with the workspace's accent for `sky` (ADR 0193). */
-function gradient(color: string | undefined, accent: string | null): [string, string] {
-  if (!color || color === "sky") return accent ? accentSky(accent) : (AGENT_GRADIENTS.sky as [string, string]);
-  return gradientOf(color) as [string, string];
-}
 
 const agentFrame = (p: GadgetPeer, accent: string | null, noAi: string) => ({
   id: p.agentId,
@@ -310,21 +351,6 @@ export function noAiWords(ai: AgentAi, model: string): { short: string; full: st
   };
 }
 
-/** What a speaker can say: no markdown marks, links as their words, code left out. */
-export function speakable(markdown: string): string {
-  return markdown
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/https?:\/\/\S+/g, " ")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^\s*[-*+]\s+/gm, "")
-    .replace(/[*_~>|]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
  * A sticker or a GIF an agent sent (ADR 0091) in the gadget's words: a short line for the screen and, for a sticker,
  * its mood (`sticker`), which the Charm draws on the agent's own face. A GIF has no picture on the gadget, only its
@@ -340,13 +366,6 @@ export function mediaWords(
   if (media.kind === "sticker") return { text: said || "Mandou uma figurinha", sticker: media.mood };
   const title = speakable(media.title);
   return { text: said || (title ? `Mandou um GIF: ${title}` : "Mandou um GIF") };
-}
-
-function cut(text: string, max: number) {
-  if (text.length <= max) return text;
-  const head = text.slice(0, max);
-  const end = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
-  return `${end > max / 2 ? head.slice(0, end + 1) : head}`;
 }
 
 /** The agent's own reactions to a message that the gadget hasn't shown yet (`seen` holds `messageId:reaction`). */
@@ -436,7 +455,7 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
     const listen = (await loadOpus()) ? ["opus"] : [];
     // The voices an agent may speak in are listed once per ten minutes: read now, not under the first reply's wait.
     void deps.agentVoices?.().catch(() => undefined);
-    send(ws, { type, person: person?.name ?? "", org: org?.name ?? "", agents, listen });
+    send(ws, { type, person: person?.name ?? "", org: org?.name ?? "", agents, listen, features: SERVER_FEATURES });
   };
 
   const agentVoice = async (orgId: string, agentId: string) => {
@@ -604,10 +623,13 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
   const refreshLine = async (ws: GadgetSocket, s: GadgetSession, agentId: string) => {
     const gadget = s.gadget;
     if (!gadget || !s.peers.has(agentId)) return;
-    if (!(await held(s, agentId))) return sendLine(ws, s, agentId, "");
+    // While the person asked this agent to call them on the Charm (ADR 0295), its face says so when nothing else shows.
+    const calls = (await reaches(s, agentId)) ? CALLS_HERE_LINE : "";
+    if (!(await held(s, agentId))) return sendLine(ws, s, agentId, calls);
     const all = await agentStatuses(db, gadget.userId, gadget.orgId);
     const view = all.find((v) => v.agentId === agentId);
-    sendLine(ws, s, agentId, view?.working || view?.status?.by === "wait" ? lineText(view?.status ?? null) : "");
+    const work = view?.working || view?.status?.by === "wait" ? lineText(view?.status ?? null) : "";
+    sendLine(ws, s, agentId, work || calls);
   };
 
   /** What kind of card a message of an agent is: one that waits on the person, a line before slow work, or a reply. */
@@ -693,7 +715,7 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
     if (event.type === "agent.idle" || event.type === "run.finished") {
       if (by === agentId && s.busy.delete(agentId)) {
         send(ws, { type: "agent", agentId, state: "idle" });
-        sendLine(ws, s, agentId, "");
+        sendLine(ws, s, agentId, (await reaches(s, agentId)) ? CALLS_HERE_LINE : "");
       }
       return;
     }
@@ -701,7 +723,7 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
       const view = event.approval as ApprovalView | undefined;
       if (!view || view.agentId !== agentId) return;
       if (view.status !== "pending") return closeDecision(ws, s, view.id, true, "");
-      if (await held(s, agentId)) showDecision(ws, s, decisionOfApproval(view));
+      if (await asksHere(s, agentId)) showDecision(ws, s, decisionOfApproval(view));
       return;
     }
     if (event.type === "message.reactions" && typeof event.messageId === "string") {
@@ -726,14 +748,22 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
         send(ws, { type: "agent", agentId, state: "idle" });
         sendLine(ws, s, agentId, "");
       }
+      // Talking to the agent from the app ends "call me on the Charm" (ADR 0295): its face stops saying it.
+      if (!viaGadget) await refreshLine(ws, s, agentId);
       return;
     }
     if (message.authorAgentId !== agentId) return;
-    const card = decisionOfCard(agentId, message.id, message.meta);
+    // What the agent asks of the person goes to the Charm only on the Charm's way (ADR 0295): their last word here
+    // came from it, or they asked the agent to call them there. Asked while they wrote from the app, it stays there.
+    // In a thread of the DM (its own work, in the background too) the same rule holds, and the card says which thread.
+    const asks = await asksHere(s, agentId);
+    const card = await decisionOfCard(gadget.orgId, agentId, message.id, message.meta);
+    const where = asks ? await threadWhere(db, gadget.orgId, message.threadId) : null;
     if (card) {
-      if (await held(s, agentId)) showDecision(ws, s, card);
+      if (asks) showDecision(ws, s, placed(card, where));
       return;
     }
+    if (asks) await kinds.ofMessage(ws, s, message, where);
     if (message.threadId) return;
     // Only a conversation held from the gadget speaks on it: when the person's last word there came from the app,
     // they read the reply where they are.
@@ -789,121 +819,45 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
       .catch(() => undefined);
   };
 
-  /** A tool's approval in the words the app shows it, with why the agent asked. */
-  const decisionOfApproval = (view: ApprovalView): GadgetDecision => {
-    const t = ((key: string, options?: Record<string, unknown>) => {
-      const vars = Object.fromEntries(
-        Object.entries(options ?? {}).flatMap(([k, v]) =>
-          typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? [[k, String(v)]] : [],
-        ),
-      );
-      const text = serverText("pt-BR", key, vars);
-      return text === key && typeof options?.defaultValue === "string" ? options.defaultValue : text;
-    }) as unknown as Parameters<typeof approvalTitle>[0];
-    let title = view.title;
-    try {
-      title = approvalTitle(t, view as unknown as Parameters<typeof approvalTitle>[1]);
-    } catch {
-      // the server's own title
-    }
-    const why = (view.params?.why as string | undefined) ?? "";
-    return {
-      id: view.id,
-      kind: "approval",
-      agentId: view.agentId,
-      title: cut(title, 140),
-      detail: cut(speakable(why || view.detail || ""), 400),
-      yes: "Aprovar",
-      no: "Recusar",
-    };
-  };
+  const { decisionOfApproval, decisionOfCard, showDecision, closeDecision, decide, loadSeen } = createGadgetDecisions<
+    GadgetSocket,
+    GadgetSession
+  >({
+    db,
+    pubsub,
+    log,
+    send,
+    decisions: deps.decisions,
+    handlers: kindHandlers(() => ({ aiStatus: deps.aiStatus?.(), ...deps.kinds?.() })),
+    newKinds: NEW_KINDS,
+  });
 
-  /** An agent's or a team's proposal waiting on the person, as a decision; null for any other message. */
-  const decisionOfCard = (agentId: string, messageId: string, meta: Record<string, unknown> | null | undefined) => {
-    const agent = agentProposalOf(meta);
-    if (agent?.state === "pending") {
-      const { draft, why } = agent.params;
-      return {
-        id: messageId,
-        kind: "agent",
-        agentId,
-        title: `Criar o agente ${draft.name}?`,
-        detail: cut([draft.role, why].filter(Boolean).join(". "), 400),
-        yes: "Criar",
-        no: "Recusar",
-      } satisfies GadgetDecision;
-    }
-    const team = teamProposalOf(meta);
-    if (team && (team as { state?: string }).state === "pending") {
-      const names = team.params.agents.map((a) => (a as { name?: string }).name).filter(Boolean);
-      return {
-        id: messageId,
-        kind: "team",
-        agentId,
-        title: cut(`Criar a equipe: ${names.join(", ")}?`, 140),
-        detail: "",
-        yes: "Criar",
-        no: "Recusar",
-      } satisfies GadgetDecision;
-    }
-    return null;
-  };
+  /** How the new kinds reach the Charm: from held conversations' cards, and from what waits on its person anywhere. */
+  const kinds = createKindFlows<GadgetSocket, GadgetSession>({
+    db,
+    pubsub,
+    log,
+    extras: () => ({ aiStatus: deps.aiStatus?.(), ...deps.kinds?.() }),
+    show: showDecision,
+    close: closeDecision,
+    approval: decisionOfApproval,
+    card: (orgId, agentId, messageId, meta) => decisionOfCard(orgId, agentId, messageId, meta),
+    reaches: (s, agentId, channelId, at) => onCharmsWay(s, agentId, channelId, at),
+  });
 
-  const showDecision = (ws: GadgetSocket, s: GadgetSession, d: GadgetDecision) => {
-    if (!s.decides || s.decisions.has(d.id)) return;
-    s.decisions.set(d.id, d);
-    send(ws, { type: "decision", ...d });
-  };
-
-  /** Closes a decision on the gadget: `ok` false keeps it open there with `text` saying why. */
-  const closeDecision = (ws: GadgetSocket, s: GadgetSession, id: string, ok: boolean, text: string) => {
-    if (!s.decisions.has(id)) return;
-    if (ok) s.decisions.delete(id);
-    send(ws, { type: "decided", id, ok, text });
-  };
-
-  /** The person's yes or no from the gadget, as the app's buttons do it, under their own permissions. */
-  const decide = async (ws: GadgetSocket, s: GadgetSession, id: string, yes: boolean) => {
-    const gadget = s.gadget;
-    const d = s.decisions.get(id);
-    if (!gadget || !d) return send(ws, { type: "decided", id, ok: true, text: "Já foi decidido" });
-    const extra = deps.decisions?.() ?? {};
-    try {
-      if (d.kind === "approval") {
-        await decideApproval({ db, pubsub, memory: extra.memory }, gadget.userId, gadget.orgId, id, {
-          decision: yes ? "approve" : "refuse",
-          ...(yes ? {} : { reason: "Recusado pelo gadget" }),
-        });
-      } else if (d.kind === "agent") {
-        if (yes) await createProposedAgent({ db, pubsub, gateway: extra.gateway }, gadget.userId, gadget.orgId, id);
-        else await denyAgentProposal({ db, pubsub }, gadget.userId, gadget.orgId, id);
-      } else if (yes) await createTeam({ db, pubsub, gateway: extra.gateway }, gadget.userId, gadget.orgId, id);
-      else await denyTeam({ db, pubsub, gateway: extra.gateway }, gadget.userId, gadget.orgId, id);
-      extra.wake?.();
-      log.info("gadget decided", { gadgetId: gadget.id, kind: d.kind, yes });
-      closeDecision(ws, s, id, true, yes ? (d.kind === "approval" ? "Aprovado" : "Criado") : "Recusado");
-    } catch (error) {
-      const status = (error as { status?: number }).status;
-      log.warn("gadget decision failed", { kind: d.kind, status, error: String(error) });
-      const why =
-        status === 403
-          ? "Você não pode decidir isto. Abra o app."
-          : status === 409 || status === 404
-            ? "Já foi decidido"
-            : "Não deu certo. Abra o app.";
-      closeDecision(ws, s, id, status === 409 || status === 404, why);
-    }
-  };
-
-  /** What waits on the person in conversations held from the gadget, sent again when it connects. */
+  /**
+   * What waits on the person and was asked on the Charm's way, sent again when it connects (ADR 0295): still open in the
+   * app now (each kind reads its own state: answered, decided, expired or gone is not sent), and asked while their
+   * conversation with that agent was held from this Charm, or while they had asked it to call them here. Nothing else:
+   * a restart never brings back what other agents asked, or what was asked while they wrote from the app.
+   */
   const pendingDecisions = async (ws: GadgetSocket, s: GadgetSession) => {
     const gadget = s.gadget;
     if (!gadget) return;
     const now = new Date();
     for (const [channelId, { agentId }] of s.channels) {
-      if (!(await held(s, agentId))) continue;
       const waiting = await db
-        .select({ id: schema.approvals.id })
+        .select({ id: schema.approvals.id, createdAt: schema.approvals.createdAt })
         .from(schema.approvals)
         .where(
           and(
@@ -914,13 +868,20 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
             gte(schema.approvals.expiresAt, now),
           ),
         )
+        .orderBy(desc(schema.approvals.createdAt))
         .limit(3);
       for (const row of waiting) {
+        if (!(await onCharmsWay(s, agentId, channelId, row.createdAt))) continue;
         const view = await getApproval(db, gadget.userId, gadget.orgId, row.id).catch(() => null);
         if (view?.status === "pending") showDecision(ws, s, decisionOfApproval(view));
       }
       const cards = await db
-        .select({ id: schema.messages.id, meta: schema.messages.meta })
+        .select({
+          id: schema.messages.id,
+          meta: schema.messages.meta,
+          threadId: schema.messages.threadId,
+          createdAt: schema.messages.createdAt,
+        })
         .from(schema.messages)
         .where(
           and(
@@ -934,11 +895,45 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
         .orderBy(desc(schema.messages.createdAt))
         .limit(30);
       for (const m of cards) {
-        const d = decisionOfCard(agentId, m.id, m.meta);
-        if (d) showDecision(ws, s, d);
+        if (!(await onCharmsWay(s, agentId, channelId, m.createdAt))) continue;
+        const where = await threadWhere(db, gadget.orgId, m.threadId);
+        const d = await decisionOfCard(gadget.orgId, agentId, m.id, m.meta);
+        if (d) showDecision(ws, s, placed(d, where));
+        else await kinds.ofMessage(ws, s, { id: m.id, authorAgentId: agentId, meta: m.meta }, where);
       }
     }
+    // What waits on the person from wherever it was asked, besides these conversations, by the same rule.
+    await kinds.resend(ws, s);
   };
+
+  /** Since when the person asked this agent to call them on their Charm (ADR 0295), or null. */
+  const reachSince = async (s: GadgetSession, agentId: string) =>
+    s.gadget ? charmReachSince(db, s.gadget.orgId, s.gadget.userId, agentId, pubsub) : null;
+
+  /** Whether the person asked this agent to call them on their Charm, and has not talked to it elsewhere since. */
+  const reaches = async (s: GadgetSession, agentId: string) => (await reachSince(s, agentId)) !== null;
+
+  /**
+   * Whether what an agent asked of the person goes to this Charm (ADR 0295). `channelId`: where it was asked (null for
+   * work in the background, a mission); `at`: when, for what is sent again as the Charm connects (now otherwise). On
+   * the Charm's way: asked while the person had asked the agent to call them here, or in their DM with that agent (a
+   * thread of it too) while their last word there came from this Charm.
+   */
+  const onCharmsWay = async (s: GadgetSession, agentId: string, channelId: string | null, at?: Date) => {
+    const gadget = s.gadget;
+    if (!gadget) return false;
+    const since = await reachSince(s, agentId);
+    if (since && (!at || since <= at)) return true;
+    if (channelId === null || s.channels.get(channelId)?.agentId !== agentId) return false;
+    return at ? fromThisGadget(gadget, channelId, at) : held(s, agentId);
+  };
+
+  /**
+   * Whether what an agent asks in the person's DM with it goes to this Charm (ADR 0295): the Charm is a way to talk, not
+   * a mirror of the chat. Only when their last word there came from this Charm, or they asked the agent to call them
+   * on it.
+   */
+  const asksHere = async (s: GadgetSession, agentId: string) => (await held(s, agentId)) || (await reaches(s, agentId));
 
   /** Whether the person's conversation with an agent is held from this gadget now (cached until they write again). */
   const held = async (s: GadgetSession, agentId: string): Promise<boolean> => {
@@ -976,6 +971,7 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
   const follow = (ws: GadgetSocket, s: GadgetSession, agentId: string, channelId: string) => {
     if (s.channels.has(channelId)) return;
     const unsub = pubsub.subscribe(channelTopic(channelId), (event) => {
+      void kinds.onChannelEvent(ws, s, event).catch(() => undefined);
       void onChannelEvent(ws, s, agentId, event).catch((error) =>
         log.warn("gadget event failed", { error: String(error) }),
       );
@@ -1082,11 +1078,12 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
     s.speak = frame.speak !== false;
     s.stream = frame.stream === true;
     s.opus = Array.isArray(frame.formats) && frame.formats.includes("opus");
-    noteGadgetFeatures(
-      gadget.id,
-      Array.isArray(frame.features) ? frame.features.filter((f) => typeof f === "string") : [],
-    );
+    const features: string[] = Array.isArray(frame.features) ? frame.features.filter((f) => typeof f === "string") : [];
+    noteGadgetFeatures(gadget.id, features);
     s.decides = typeof frame.firmware === "string" && firmwareAtLeast(frame.firmware, [0, 14, 1]);
+    // Only a firmware that says so takes the decisions' new fields and kinds; the others get the frame they always did.
+    s.decisions2 = features.includes(GADGET_FEATURE_DECISIONS2);
+    s.steps = features.includes(GADGET_FEATURE_STEPS);
     await touchGadget(db, gadget.id, {
       firmware: typeof frame.firmware === "string" ? frame.firmware : undefined,
       board: typeof frame.board === "string" ? frame.board : undefined,
@@ -1119,10 +1116,18 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
       }),
       pubsub.subscribe(userTopic(gadget.orgId, gadget.userId), (event) => {
         if (event.type === "voice.dropped") send(ws, { type: "heard", agentId: s.agentId, text: "" });
+        // "Call me on the Charm" turned on or off for an agent: its face says it (ADR 0295).
+        if (event.type === GADGET_REACH_EVENT && typeof event.agentId === "string")
+          void refreshLine(ws, s, event.agentId).catch(() => undefined);
+        void kinds
+          .onUserEvent(ws, s, event)
+          .catch((error) => log.warn("gadget kinds failed", { error: String(error) }));
       }),
     );
     await sendAgents(ws, gadget, "ready");
     await followAll(ws, s, gadget);
+    // What its person said "Entendi" to stays seen across reconnections and restarts (`gadget_seen`).
+    await loadSeen(gadget.id).catch((error) => log.warn("gadget seen not read", { error: String(error) }));
     await pendingDecisions(ws, s).catch((error) => log.warn("gadget decisions failed", { error: String(error) }));
     void sendOffer(ws, s).catch(() => undefined);
     log.info("gadget connected", { gadgetId: gadget.id, orgId: gadget.orgId });
@@ -1175,6 +1180,8 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
     const gadget = s.gadget;
     const voice = deps.voice();
     const agentId = s.agentId;
+    const app = s.talkApp;
+    s.talkApp = null;
     if (!parts || !gadget || !s.channelId) return;
     if (!voice) {
       send(ws, { type: "error", code: "voice_unavailable", message: "Voice messages are off on this server." });
@@ -1206,8 +1213,8 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
         durationMs: Math.round((pcm.byteLength / 2 / RATE) * 1000),
         peaks: [],
         clientId: `gadget-${crypto.randomUUID()}`,
-        // Shown in the apps as sent "via Gadget", like a message from a connected AI app (ADR 0119).
-        via: { kind: "app", name: "Gadget", brand: null, gadgetId: gadget.id },
+        // Said in one of the Charm's apps: its name goes with the words, and the agent reads what the app is for.
+        via: { ...gadgetVia(gadget.id), ...(app ? { app } : {}) },
       });
       if (agentId) s.held.set(agentId, true);
       if (s.turn) s.turn.acceptedAt = performance.now();
@@ -1216,6 +1223,56 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
       s.turn = null;
       log.warn("gadget voice clip refused", { error: String(error) });
       send(ws, { type: "error", code: "voice_refused", message: String((error as Error).message ?? error) });
+    }
+  };
+
+  /**
+   * A note from one of the Charm's apps (`{type:"note", agentId, app, text}`: the stopwatch's "Anotar na conversa"),
+   * posted as the person's message from this Charm in their DM with the agent, which answers it as it answers what they
+   * say there. `sent` when it is in; otherwise `failed` on that agent's screen, with what happened and what to do in
+   * full (the screen a caption can't hold), and `error` for an agent the Charm's list no longer has.
+   */
+  const note = async (ws: GadgetSocket, s: GadgetSession, frame: Record<string, unknown>) => {
+    const gadget = s.gadget;
+    if (!gadget) return;
+    const agentId = typeof frame.agentId === "string" ? frame.agentId : "";
+    const app = charmAppOf(frame.app);
+    const text = typeof frame.text === "string" ? frame.text.trim() : "";
+    const refuse = (code: string, text: string) =>
+      send(ws, { type: "failed", agentId, title: NOTE_FAILED, text, code });
+    if (!s.peers.has(agentId))
+      return send(ws, { type: "error", code: "note_agent", agentId, message: "Agente fora da lista deste Charm" });
+    if (!app) return refuse("note_app", "A anotação veio sem o nome do app. Atualize o Charm.");
+    if (!text) return refuse("note_empty", "Anotação vazia: nada foi enviado.");
+    if (text.length > CHARM_NOTE_MAX)
+      return refuse("note_long", `Anotação longa demais (mais de ${CHARM_NOTE_MAX} letras). Fale em vez de anotar.`);
+    // A plan that answers only its owner: nothing would answer, so say why now, as for speech.
+    const kept = await aiOf(gadget, agentId);
+    if (kept && "keptOut" in kept) {
+      send(ws, { type: "failed", agentId, title: "Não te atende", text: kept.full });
+      return;
+    }
+    try {
+      const { channelId } = await postCharmNote({ db, pubsub, ...deps.kinds?.().reply }, gadget, {
+        agentId,
+        app,
+        text,
+        via: gadgetVia(gadget.id),
+      });
+      follow(ws, s, agentId, channelId);
+      s.held.set(agentId, true);
+      send(ws, { type: "sent", agentId });
+    } catch (error) {
+      const status = domainStatus(error);
+      log.warn("gadget note refused", { status, error: String(error) });
+      refuse(
+        "note_refused",
+        status === 403
+          ? "Você não pode falar com este agente agora. Veja no app quem fala com ele."
+          : status === 404
+            ? "A conversa com este agente não existe mais. Escolha outro agente."
+            : "Não deu para anotar agora. Tente de novo em instantes ou fale o tempo.",
+      );
     }
   };
 
@@ -1252,6 +1309,9 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
         decisions: new Map(),
         reacted: new Set(),
         decides: false,
+        decisions2: false,
+        steps: false,
+        talkApp: null,
         shot: null,
       };
     },
@@ -1308,10 +1368,12 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
             return;
           }
           s.talkDecoder = opus?.decoder(RATE) ?? null;
+          s.talkApp = charmAppOf(frame.app);
           return;
         }
         case "talk.cancel":
           s.talk = null;
+          s.talkApp = null;
           s.talkDecoder?.close();
           s.talkDecoder = null;
           return;
@@ -1352,8 +1414,13 @@ export function createGadgetSockets(deps: GadgetSocketDeps) {
           });
           return;
         }
+        case "note":
+          return note(ws, s, frame);
         case "decide":
-          if (typeof frame.id === "string") await decide(ws, s, frame.id, frame.answer === "yes");
+          if (typeof frame.id === "string") {
+            const answer = answerOf(frame);
+            if (answer) await decide(ws, s, frame.id, answer);
+          }
           return;
         case "last":
           if (typeof frame.agentId === "string" && s.gadget) {
