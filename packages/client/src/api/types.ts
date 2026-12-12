@@ -9702,6 +9702,84 @@ export interface AgentPlanUsage {
   current: PlanAccountUsage | null;
 }
 
+/** The periods Uso shows (ADR 0296), as Uso › Pessoas (`USAGE_PERIODS`). */
+export type UsageOverviewPeriod = "month" | "last7" | "last30" | "lastMonth";
+
+/** An agent in the usage overview's lists. */
+export interface UsageOverviewNamed {
+  agentId: string;
+  name: string;
+}
+
+/**
+ * Where the agents' AI stands (ADR 0296): the plan window, or the API's month against the agents' budgets, that
+ * reaches its limit first at its pace so far, else the plan that ends fullest.
+ */
+export interface UsageOutlook {
+  kind: "plan" | "api";
+  /** At this pace it reaches its limit before it renews. */
+  short: boolean;
+  /** The plan account; null on the API. */
+  account: PlanAccountInfo | null;
+  /** The plan's window (`seven_day`, `monthly`…); null on the API (the month). */
+  window: string | null;
+  start: string;
+  /** When it renews. */
+  end: string;
+  /** Percent of the limit (or of the budgets) used now. */
+  used: number;
+  /** So far, from the start (0) to now (`used`). */
+  points: { at: string; percent: number }[];
+  /** When it reaches 100% at this pace, before it renews; null when it renews first. */
+  full: string | null;
+  /** Where it ends at this pace when it renews (percent). */
+  ends: number;
+  /** The agents that think with it now. */
+  agents: UsageOverviewNamed[];
+  /** API and money only. */
+  spentUsd?: number;
+  budgetUsd?: number;
+}
+
+/** `GET …/usage/overview?period=`: Configurações › IA e uso › Uso (ADR 0296). */
+export interface UsageOverview {
+  period: UsageOverviewPeriod;
+  /** The chart's first and last days (`YYYY-MM-DD`, UTC); this month's last is its end, the days after `today` to come. */
+  from: string;
+  to: string;
+  /** The last day used so far: today, or `to` for a period that ended. */
+  today: string;
+  money: boolean;
+  /** Every day from `from` to `today`: tokens by model key. */
+  days: { date: string; tokens: Record<string, number> }[];
+  tokens: number;
+  kinds: { input: number; output: number; cacheRead: number; cacheWrite: number };
+  /** The runs that called a model. */
+  responses: number;
+  /** Tokens over the span just before (this month: the same days of the last one); null: nothing then. */
+  before: number | null;
+  /** Money only: everything at the API's price (an estimate for the plans); null: no price. */
+  usd?: number | null;
+  /** Money only: what the API keys charged. */
+  billedUsd?: number;
+  /** Biggest first. `label`: the catalog's name (null: unknown); `provider`: its maker or program, for the logo. */
+  models: {
+    key: string;
+    label: string | null;
+    provider: string;
+    tokens: number;
+    usd?: number | null;
+    estimate?: boolean;
+  }[];
+  /** Biggest first; without money, only the agents whose details the viewer sees. */
+  agents: (UsageOverviewNamed & { tokens: number; usd?: number | null; estimate?: boolean })[];
+  outlook: UsageOutlook | null;
+  /** The other plan accounts the agents think with now. */
+  accounts: { account: PlanAccountInfo; usage: PlanUsage | null; agents: UsageOverviewNamed[] }[];
+  /** The API's month, when agents use it and the outlook is a plan's. */
+  api: { percent: number; spentUsd?: number; budgetUsd?: number; agents: UsageOverviewNamed[] } | null;
+}
+
 // ── AI apps (ADR 0119): this server as a remote MCP server ──
 
 /**

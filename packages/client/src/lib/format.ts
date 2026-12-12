@@ -75,6 +75,7 @@ export const formatDecimal = (locale: string, value: number) =>
 /** "3,1 mi" / "12 mil" / "940" */
 export function formatTokensShort(t: TFunction, locale: string, value: number) {
   const fmt = (v: number) => numberFormat(locale, { maximumFractionDigits: 1 }).format(v);
+  if (value >= 1_000_000_000) return t("format.tokensBillions", { value: fmt(value / 1_000_000_000) });
   if (value >= 1_000_000) return t("format.tokensMillions", { value: fmt(value / 1_000_000) });
   if (value >= 10_000) return t("format.tokensThousands", { value: fmt(value / 1_000) });
   return formatInt(locale, value);

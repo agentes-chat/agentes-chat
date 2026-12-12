@@ -19503,6 +19503,97 @@
       "workLocked": "チームに切り替えられるのは、このワークスペースを管理する人だけです。"
     }
   },
+  "usageOverview": {
+    "title": "使った量",
+    "situation": "いまの状況",
+    "state": {
+      "short": "足りなくなりそう",
+      "ok": "問題なし"
+    },
+    "verdict": {
+      "planShort": "{{name}}は{{day}}の{{time}}ごろに上限に達します。",
+      "planAt": "{{name}}は上限に達しています。{{renew}}にリセットされます。",
+      "planOk": "{{name}}はリセットまで足ります。",
+      "plansOk": "どのプランもリセットまで足ります。",
+      "apiShort": "APIを使うエージェントは{{day}}、予算を超えます。",
+      "apiOk": "今日のペースだと、{{month}}は予算の約{{percent}}で終わります。",
+      "apiOkMoney": "今日のペースだと、{{month}}は約{{amount}}で終わります。"
+    },
+    "why": {
+      "planShort": "リセットの{{renew}}まで、まだ{{left}}あります。",
+      "planOk": "このペースだと、リセット（{{renew}}）の時点で約{{percent}}です。",
+      "agents_other": "このアカウントで考えるのは{{names}}です。",
+      "apiSpent": "予算{{budget}}のうち{{spent}}を使いました。",
+      "apiPercent": "これまでに予算の{{percent}}を使いました。",
+      "apiBudget": "APIを使うエージェントの予算は、合計で月{{budget}}です。"
+    },
+    "day": {
+      "today": "今日",
+      "tomorrow": "明日",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}}と{{hours}}",
+    "connect": "別のアカウントを接続",
+    "chart": {
+      "label": "{{name}}のこれまでと今日のペースでの見込み",
+      "apiLabel": "今月のAPIの支出：これまでと今日のペースでの見込み",
+      "limit": "上限",
+      "budget": "予算",
+      "budgetMoney": "予算 · {{amount}}",
+      "now": "現在 · {{value}}"
+    },
+    "others": "その他のアカウント",
+    "usedBy": "{{names}}が使用中",
+    "api": "APIキー",
+    "apiShare": "予算の{{percent}}",
+    "apiSpent": "{{budget}}のうち{{spent}}",
+    "total": {
+      "month": "トークン（{{month}}）",
+      "last7": "トークン（過去7日間）",
+      "last30": "トークン（過去30日間）",
+      "lastMonth": "トークン（{{month}}）"
+    },
+    "responses_other": "{{n}}件の返答",
+    "change": {
+      "more": "{{than}}{{percent}}多い",
+      "less": "{{than}}{{percent}}少ない",
+      "same": "前の期間とほぼ同じ"
+    },
+    "than": {
+      "month": "{{month}}の同じ期間より",
+      "last7": "その前の7日間より",
+      "last30": "その前の30日間より",
+      "lastMonth": "{{month}}より"
+    },
+    "cost": {
+      "mixed": "API料金で換算すると{{total}}。うち{{billed}}はキーで支払い、残りはプランに含まれています。",
+      "billed": "APIキーで{{billed}}が請求されています。",
+      "plans": "API料金で換算すると{{total}}ですが、プランに含まれています。"
+    },
+    "days": {
+      "label": "日別・モデル別のトークン",
+      "average": "平日の平均 · {{value}}",
+      "ahead": "残りの日（今日のペースで）",
+      "today": "今日",
+      "soFar": "これまで"
+    },
+    "byModel": "モデル別",
+    "byAgent": "エージェント別",
+    "otherModels_other": "その他{{count}}モデル",
+    "kinds": {
+      "label": "種類別のトークン",
+      "input": "入力",
+      "inputHint": "モデルが新たに読んだ分",
+      "cacheRead": "キャッシュから読み込み",
+      "cacheReadHint": "読んだ量全体の{{percent}}",
+      "cacheWrite": "キャッシュに書き込み",
+      "cacheWriteHint": "あとで再利用するため",
+      "output": "出力",
+      "outputHint": "モデルが書いた分"
+    },
+    "empty": "この期間のAI利用はありません。"
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "概要",
@@ -19754,6 +19845,7 @@
     "list": "{{names, list}}",
     "andMore": "ほか{{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}}B",
     "tokensMillions": "{{value}}M",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}}分前",

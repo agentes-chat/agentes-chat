@@ -118,6 +118,7 @@ import type {
   TeamProposalCard,
   TeamTemplate,
   UnreadTask,
+  UsageOverview,
   UsageQueue,
   WorkspaceLimits,
 } from "@agenteschat/client";
@@ -225,6 +226,96 @@ function fakePlanAccount(money: boolean): PlanAccountUsage {
     ],
     monthTokens: 5_100_000,
     ...(money ? { equivalentUsd: 92 } : {}),
+  };
+}
+
+/**
+ * IA e uso › Uso by default: the team's Claude on its week, lasting until it renews at this pace; this month's days on
+ * two models, Ada and Atlas.
+ */
+export function fakeUsageOverview(money: boolean): UsageOverview {
+  const { usage, agents: _a, monthTokens: _m, equivalentUsd: _e, ...account } = fakePlanAccount(money);
+  const now = Date.now();
+  const today = new Date(now).toISOString().slice(0, 10);
+  const first = `${today.slice(0, 8)}01`;
+  const day = Number(today.slice(8, 10));
+  const last = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  const days = Array.from({ length: day }, (_, i) => ({
+    date: `${today.slice(0, 8)}${String(i + 1).padStart(2, "0")}`,
+    tokens: { "claude-opus-5-5": 120_000 + i * 1_000, "claude-sonnet-5-5": 60_000 },
+  }));
+  const opus = days.reduce((s, d) => s + d.tokens["claude-opus-5-5"], 0);
+  const sonnet = 60_000 * day;
+  const start = new Date(now - 4 * 86_400_000).toISOString();
+  return {
+    period: "month",
+    from: first,
+    to: last,
+    today,
+    money,
+    days,
+    tokens: opus + sonnet,
+    kinds: {
+      input: Math.round((opus + sonnet) * 0.6),
+      output: Math.round((opus + sonnet) * 0.1),
+      cacheRead: Math.round((opus + sonnet) * 0.25),
+      cacheWrite: Math.round((opus + sonnet) * 0.05),
+    },
+    responses: 40 * day,
+    before: null,
+    ...(money ? { usd: 77, billedUsd: 0 } : {}),
+    models: [
+      {
+        key: "claude-opus-5-5",
+        label: "Claude Opus 5.5",
+        provider: "anthropic",
+        tokens: opus,
+        ...(money ? { usd: 60, estimate: true } : {}),
+      },
+      {
+        key: "claude-sonnet-5-5",
+        label: "Claude Sonnet 5.5",
+        provider: "anthropic",
+        tokens: sonnet,
+        ...(money ? { usd: 17, estimate: true } : {}),
+      },
+    ],
+    agents: [
+      {
+        agentId: ADA_ID,
+        name: "Ada",
+        tokens: Math.round((opus + sonnet) * 0.8),
+        ...(money ? { usd: 62, estimate: true } : {}),
+      },
+      {
+        agentId: ATLAS_ID,
+        name: "Atlas",
+        tokens: Math.round((opus + sonnet) * 0.2),
+        ...(money ? { usd: 15, estimate: true } : {}),
+      },
+    ],
+    outlook: {
+      kind: "plan",
+      short: false,
+      account,
+      window: "seven_day",
+      start,
+      end: usage?.windows[1]?.resetsAt ?? hoursFromNow(72),
+      used: 41,
+      points: [
+        { at: start, percent: 0 },
+        { at: new Date(now - 2 * 86_400_000).toISOString(), percent: 20 },
+        { at: new Date(now).toISOString(), percent: 41 },
+      ],
+      full: null,
+      ends: 72,
+      agents: [
+        { agentId: ADA_ID, name: "Ada" },
+        { agentId: ATLAS_ID, name: "Atlas" },
+      ],
+    },
+    accounts: [],
+    api: null,
   };
 }
 
@@ -365,6 +456,8 @@ export interface FakeState {
   githubAccess?: { orgs: string[] | null; manageUrl: string | null };
   /** The workspace's Composio calls this month (default: none counted, no cap). */
   composioUsage?: ComposioUsage;
+  /** IA e uso › Uso (`GET …/usage/overview`, ADR 0296); default: `fakeUsageOverview`. */
+  usageOverview?: (money: boolean) => UsageOverview;
   /** What the organization's GitHub reaches (`githubApp.repositories`); unset = not connected. */
   githubRepos?: GitHubRepositories;
   /** The GitHub connection whose token GitHub no longer takes (its id): skills from private links say so. */
@@ -2810,6 +2903,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       actOnTeamWeek: async (orgId, messageId, act) => {
         log("orgs.actOnTeamWeek", orgId, messageId, act);
       },
+      usageOverview: async (_orgId, period = "month") => ({
+        ...(state.usageOverview ?? fakeUsageOverview)(seesCost()),
+        period,
+      }),
       planUsage: async () => ({
         month: new Date().toISOString().slice(0, 7),
         money: seesCost(),

@@ -20830,6 +20830,103 @@
       "workLocked": "Seul qui gère cet espace de travail peut le passer en équipe."
     }
   },
+  "usageOverview": {
+    "title": "Ce qui a été utilisé",
+    "situation": "Où on en est",
+    "state": {
+      "short": "Ne suffira pas",
+      "ok": "Tout va bien"
+    },
+    "verdict": {
+      "planShort": "{{name}} atteint sa limite {{day}}, vers {{time}}.",
+      "planAt": "{{name}} est à sa limite jusqu'au renouvellement, {{renew}}.",
+      "planOk": "{{name}} tient jusqu'au renouvellement.",
+      "plansOk": "Les abonnements tiennent jusqu'à leur renouvellement.",
+      "apiShort": "Les agents via l'API dépassent le budget {{day}}.",
+      "apiOk": "Au rythme actuel, {{month}} se termine à environ {{percent}} du budget.",
+      "apiOkMoney": "Au rythme actuel, {{month}} se termine à environ {{amount}}."
+    },
+    "why": {
+      "planShort": "{{left}} avant le renouvellement, {{renew}}.",
+      "planOk": "À ce rythme, il atteint environ {{percent}} au renouvellement, {{renew}}.",
+      "agents_one": "{{names}} réfléchit avec ce compte.",
+      "agents_many": "{{names}} réfléchissent avec ce compte.",
+      "agents_other": "{{names}} réfléchissent avec ce compte.",
+      "apiSpent": "{{spent}} déjà utilisés sur un budget de {{budget}}.",
+      "apiPercent": "{{percent}} du budget déjà utilisé.",
+      "apiBudget": "Les budgets des agents via l'API totalisent {{budget}} par mois."
+    },
+    "day": {
+      "today": "aujourd'hui",
+      "tomorrow": "demain",
+      "weekday": "{{day}}",
+      "date": "le {{date}}"
+    },
+    "daysHours": "{{days}} et {{hours}}",
+    "connect": "Connecter un autre compte",
+    "chart": {
+      "label": "{{name}} jusqu'ici et au rythme actuel",
+      "apiLabel": "Les dépenses du mois via l'API, jusqu'ici et au rythme actuel",
+      "limit": "limite",
+      "budget": "budget",
+      "budgetMoney": "budget · {{amount}}",
+      "now": "maintenant · {{value}}"
+    },
+    "others": "Autres comptes",
+    "usedBy": "utilisé par {{names}}",
+    "api": "Clé API",
+    "apiShare": "{{percent}} du budget",
+    "apiSpent": "{{spent}} sur {{budget}}",
+    "total": {
+      "month": "jetons en {{month}}",
+      "last7": "jetons sur les 7 derniers jours",
+      "last30": "jetons sur les 30 derniers jours",
+      "lastMonth": "jetons en {{month}}"
+    },
+    "responses_one": "{{n}} réponse",
+    "responses_many": "{{n}} réponses",
+    "responses_other": "{{n}} réponses",
+    "change": {
+      "more": "{{percent}} de plus {{than}}",
+      "less": "{{percent}} de moins {{than}}",
+      "same": "à peu près autant que la période précédente"
+    },
+    "than": {
+      "month": "que les mêmes jours en {{month}}",
+      "last7": "que les 7 jours précédents",
+      "last30": "que les 30 jours précédents",
+      "lastMonth": "qu'en {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} au prix de l'API : {{billed}} payés via la clé, les abonnements couvrent le reste.",
+      "billed": "{{billed}} facturés via la clé API.",
+      "plans": "{{total}} au prix de l'API, déjà couverts par les abonnements."
+    },
+    "days": {
+      "label": "Jetons par jour et par modèle",
+      "average": "moyenne des jours ouvrés · {{value}}",
+      "ahead": "les jours restants, au rythme actuel",
+      "today": "aujourd'hui",
+      "soFar": "jusqu'ici"
+    },
+    "byModel": "Par modèle",
+    "byAgent": "Par agent",
+    "otherModels_one": "Un autre modèle",
+    "otherModels_many": "{{count}} autres modèles",
+    "otherModels_other": "{{count}} autres modèles",
+    "kinds": {
+      "label": "Jetons par type",
+      "input": "Entrée",
+      "inputHint": "ce que les modèles ont lu pour la première fois",
+      "cacheRead": "Lu depuis le cache",
+      "cacheReadHint": "{{percent}} de tout ce qu'ils ont lu",
+      "cacheWrite": "Écrit dans le cache",
+      "cacheWriteHint": "à réutiliser plus tard",
+      "output": "Sortie",
+      "outputHint": "ce que les modèles ont écrit"
+    },
+    "empty": "Aucune utilisation de l'IA sur cette période."
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "Résumé",
@@ -21091,6 +21188,7 @@
     "list": "{{names, list}}",
     "andMore": "et {{count}} de plus",
     "usd": "{{value}} $ US",
+    "tokensBillions": "{{value}} Md",
     "tokensMillions": "{{value}} M",
     "tokensThousands": "{{value}} k",
     "minutesAgo": "il y a {{count}} min",

@@ -733,7 +733,7 @@ describe("Configurações do workspace", () => {
     expect(screen().queryByRole("button", { name: "Adicionar conector" })).toBeNull();
     cleanup();
     // IA e uso: the plans in percentages, never the workspace's keys, money or report.
-    await go(state, "settings/usage");
+    await go(state, "settings/usage?tab=accounts");
     expect(screen().queryByRole("region", { name: "Chaves de API" })).toBeNull();
     const plans = screen().getByRole("region", { name: "Contas" });
     expect(within(plans).getByRole("meter", { name: "5 horas" }).getAttribute("aria-valuenow")).toBe("62");
@@ -782,7 +782,7 @@ describe("Configurações do workspace", () => {
   });
 
   test("AI and usage: the accounts' card says what it lists behind its title's ⓘ; no card has a subtitle or footer", async () => {
-    await go(seedState(), "settings/usage");
+    await go(seedState(), "settings/usage?tab=accounts");
     const plans = screen().getByRole("region", { name: "Contas" });
     expect(hintOf("Contas", plans)).toMatchObject({ hidden: true });
     expect(plans.querySelector(".ac-card__sub, .ac-card__foot")).toBeNull();
@@ -820,7 +820,7 @@ describe("a plan account's agents (IA e uso › Contas)", () => {
   };
 
   test("the bar split in each agent's color, then one list biggest share first, then when it renews and the month", async () => {
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: crowded() });
+    await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api: crowded() });
     await settle(5);
     await click(screen().getByRole("button", { name: /^A conta que os seus agentes dividem/ }));
     const plans = screen().getAllByRole("dialog").at(-1) as HTMLElement;
