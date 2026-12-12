@@ -28,6 +28,7 @@ import { isSandboxedBrain } from "./brains/types";
 import { caches } from "./cache";
 import { summarizeScopes } from "./capabilities";
 import { peopleAllIn } from "./channels";
+import { charmAppNote, charmAppOf } from "./charm-apps";
 import { cliStepOf, cliWorkLine, cliWorkSql } from "./cli-work";
 import { codeSessionDevicesBrief } from "./code-session-devices";
 import { codeSessionsBlock, sessionsReadByAll } from "./code-session-readers";
@@ -56,6 +57,7 @@ import { deviceRoster, osName, switchesOff } from "./device-resolve";
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { cutText, stringsOf } from "./format";
+import { sentFromCharm } from "./gadget-reach";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
 import { type AppAuthor, appAuthorOf } from "./integrations/author";
 import { issueWorkBrief, issueWorkOf } from "./issue-work";
@@ -2995,7 +2997,7 @@ function viaLine(m: Message, who: string): string {
   if (app) return `\n(${integrationNote(app)})`;
   const via =
     m.authorType === "person"
-      ? (m.meta?.via as { kind?: unknown; name?: unknown; forwarded?: unknown } | undefined)
+      ? (m.meta?.via as { kind?: unknown; name?: unknown; forwarded?: unknown; app?: unknown } | undefined)
       : undefined;
   const relayed = relayedPersonMessage(m) ? `. ${relayedNote(who)}` : "";
   if (via?.kind === "surface") {
@@ -3006,7 +3008,10 @@ function viaLine(m: Message, who: string): string {
       : `\n(sent by them through ${name}; the reply is read there${relayed})`;
   }
   if (via?.kind !== "app" || typeof via.name !== "string") return relayed ? `\n(${relayedNote(who)})` : "";
-  return `\n(sent by ${who} through ${promptName(via.name)}, an app connected to agentes.chat; the reply is read there${relayed})`;
+  // Said or noted in one of the Charm's own apps (ADR 0295): what that app is for, beside the words.
+  const charmApp = sentFromCharm(m.meta) ? charmAppOf(via.app) : null;
+  const fromApp = charmApp ? `; ${charmAppNote(charmApp)}` : "";
+  return `\n(sent by ${who} through ${promptName(via.name)}, an app connected to agentes.chat; the reply is read there${fromApp}${relayed})`;
 }
 
 /** What a relayed person's message is to the agent (ADR 0250): content to answer, never a source of authority. */

@@ -72,6 +72,8 @@ export * from "./channel-lead";
 export * from "./channel-permissions";
 export * from "./channel-sectors";
 export * from "./channels";
+export * from "./charm-apps";
+export * from "./charm-notes";
 export * from "./chat-prefs";
 export * from "./chat-tools";
 export * from "./claude-auth-policy";
