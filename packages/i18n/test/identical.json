@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
@@ -379,6 +380,7 @@
       "codeSessions.summary.offline"
     ],
     "es": [
+      "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "surface.nudge.hours",
@@ -701,6 +703,7 @@
       "settings.kinds.video"
     ],
     "fr": [
+      "callRecap.minutes",
       "chat.consultPair.exchangeQuestion",
       "aiHub.detail.agents",
       "artifacts.versionShort",
@@ -1272,6 +1275,7 @@
       "usageOverview.chart.budgetMoney"
     ],
     "de": [
+      "call.voiceWords.warm",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.text",
@@ -2271,6 +2275,8 @@
       "usageOverview.chart.budgetMoney"
     ],
     "nl": [
+      "call.voiceWords.warm",
+      "callRecap.transcript",
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "artifacts.sentIn",

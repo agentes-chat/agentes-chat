@@ -5131,6 +5131,8 @@
     "open": "Ouvrir dans Améliorations des agents"
   },
   "newChannel": {
+    "voice": "Canal vocal",
+    "voiceDesc": "Les personnes et les agents y parlent. Le chat reste à côté de l'appel.",
     "open": "Créer un canal",
     "title": "Créer un canal",
     "titlePersonal": "Nouvelle conversation de groupe",
@@ -6950,6 +6952,19 @@
     "notFoundTeam": "Voir l'équipe"
   },
   "agentPage": {
+    "voice": {
+      "title": "Voix et appels",
+      "sub": "Comment {{name}} sonne et réagit pendant les appels.",
+      "voice": "Voix",
+      "play": "Écouter un extrait de {{word}}",
+      "stop": "Arrêter l'extrait",
+      "look": "Réactions à l'écran",
+      "looks": {
+        "calm": "Calme",
+        "natural": "Naturel",
+        "expressive": "Expressif"
+      }
+    },
     "work": {
       "cell": {
         "label": "Sa façon de travailler",
@@ -21899,6 +21914,8 @@
       "chipLabel": "Ouvrir la conversation de la tâche #{{number}}, {{title}}"
     },
     "body": {
+      "call_recap": "Voici le résumé de {{name}}.",
+      "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter et répondent ici dans le chat. La voix revient le {{date}}.",
       "autonomy_proposal": {
         "pr": "Personne ne l'a demandé directement. Puis-je ouvrir une pull request ?",
         "install": "Personne ne l'a demandé directement. Puis-je installer ces paquets ?",
@@ -26915,5 +26932,100 @@
       "signed_out": "Le compte s'est déconnecté : reconnectez-vous.",
       "failed": "Un problème est survenu pendant l'installation."
     }
+  },
+  "call": {
+    "callName": "Appeler {{name}}",
+    "start": "Démarrer un appel",
+    "join": "Rejoindre",
+    "expand": "Ouvrir l'appel",
+    "back": "Revenir à l'appel",
+    "leave": "Quitter",
+    "mute": "Couper le micro",
+    "cameraOff": "Couper la caméra",
+    "shareOn": "Partager votre écran",
+    "invite": "Inviter un agent",
+    "inviteNone": "Tous les agents que vous pouvez appeler sont déjà là.",
+    "inProgress": "Appel en cours",
+    "withName": "Appel avec {{name}}",
+    "people_one": "{{count}} dans l'appel",
+    "people_many": "{{count}} dans l'appel",
+    "people_other": "{{count}} dans l'appel",
+    "you": "Vous",
+    "stage": "L'appel",
+    "connecting": "Connexion",
+    "reconnecting": "Reconnexion",
+    "chip": {
+      "listening": "À l'écoute",
+      "thinking": "Réfléchit",
+      "speaking": "Parle"
+    },
+    "joiningSoon": "{{name}} arrive dans un instant",
+    "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
+    "micOff": "Micro coupé",
+    "sharing": "{{name}} partage son écran",
+    "captions": "Sous-titres",
+    "ring": {
+      "title": "{{name}} vous appelle",
+      "place": "Appel vocal dans {{place}}",
+      "placeDm": "Appel vocal",
+      "decline": "Refuser",
+      "reply": "Répondre",
+      "answer": "Décrocher"
+    },
+    "stillHere": {
+      "title": "Toujours là ?",
+      "body": "L'appel se termine dans une minute si personne ne parle.",
+      "stay": "Rester"
+    },
+    "ended": {
+      "idle": "L'appel s'est terminé après 5 minutes de silence.",
+      "ended": "L'appel est terminé.",
+      "left": "Vous avez quitté l'appel.",
+      "again": "Rappeler"
+    },
+    "problem": {
+      "micBlocked": "Votre micro est bloqué pour ce site. Autorisez-le dans les paramètres du site de votre navigateur, puis réessayez.",
+      "noWebrtc": "Les appels ne fonctionnent pas dans cette fenêtre. Ouvrez l'espace de travail dans votre navigateur pour rejoindre.",
+      "openBrowser": "Ouvrir dans le navigateur",
+      "connect": "L'appel n'a pas pu se connecter. Vérifiez votre connexion internet et réessayez.",
+      "off": "Les appels sont désactivés dans cet espace de travail pour le moment.",
+      "tryAgain": "Réessayer"
+    },
+    "members": "Dans l'appel",
+    "voiceWords": {
+      "clear": "Claire",
+      "warm": "Chaleureuse",
+      "bright": "Lumineuse",
+      "soft": "Douce",
+      "steady": "Posée",
+      "calm": "Calme",
+      "crisp": "Nette",
+      "deep": "Grave",
+      "light": "Légère",
+      "lively": "Vive",
+      "gentle": "Tendre",
+      "bold": "Affirmée"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} est terminé",
+    "titleDm": "Appel terminé",
+    "minutes_one": "{{count}} minute",
+    "minutes_many": "{{count}} minutes",
+    "minutes_other": "{{count}} minutes",
+    "joined_one": "{{count}} participant",
+    "joined_many": "{{count}} participants",
+    "joined_other": "{{count}} participants",
+    "actionItems": "Prochaines étapes",
+    "decisions": "Décisions",
+    "summary": "Résumé",
+    "makeTasks": "Créer les tâches",
+    "tasksMade": "Tâches créées",
+    "open": "Ouvrir le résumé",
+    "recap": "Résumé",
+    "transcript": "Transcription",
+    "noTranscript": "Cet appel n'a pas de transcription.",
+    "due": "Échéance {{date}}"
   }
 }

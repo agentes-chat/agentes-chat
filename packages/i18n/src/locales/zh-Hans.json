@@ -4764,6 +4764,8 @@
     "open": "在“智能体改进”中打开"
   },
   "newChannel": {
+    "voice": "语音频道",
+    "voiceDesc": "成员和智能体在这里通话。聊天显示在通话旁边。",
     "open": "创建频道",
     "title": "创建频道",
     "titlePersonal": "新建群组对话",
@@ -6447,6 +6449,19 @@
     "notFoundTeam": "查看团队"
   },
   "agentPage": {
+    "voice": {
+      "title": "语音和通话",
+      "sub": "{{name}} 在通话中的声音和反应。",
+      "voice": "声音",
+      "play": "播放 {{word}} 的示例",
+      "stop": "停止示例",
+      "look": "镜头前的反应",
+      "looks": {
+        "calm": "沉稳",
+        "natural": "自然",
+        "expressive": "生动"
+      }
+    },
     "work": {
       "cell": {
         "label": "他的工作方式",
@@ -20601,6 +20616,8 @@
       "chipLabel": "打开任务 #{{number}} 的对话，{{title}}"
     },
     "body": {
+      "call_recap": "这是 {{name}} 的总结。",
+      "call_voice_capped": "本月的语音时长已用完。此通话中的智能体会继续听，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
       "autonomy_proposal": {
         "pr": "没人直接要求这件事。我可以打开一个拉取请求吗？",
         "install": "没人直接要求这件事。我可以安装这些软件包吗？",
@@ -25468,5 +25485,94 @@
       "signed_out": "账号已退出登录：请重新登录。",
       "failed": "安装时出了点问题。"
     }
+  },
+  "call": {
+    "callName": "呼叫 {{name}}",
+    "start": "发起通话",
+    "join": "加入",
+    "expand": "打开通话",
+    "back": "返回通话",
+    "leave": "离开",
+    "mute": "静音",
+    "cameraOff": "关闭摄像头",
+    "shareOn": "共享屏幕",
+    "invite": "邀请智能体",
+    "inviteNone": "你能呼叫的智能体都已在这里。",
+    "inProgress": "通话进行中",
+    "withName": "与 {{name}} 通话",
+    "people_other": "通话中 {{count}} 人",
+    "you": "你",
+    "stage": "通话",
+    "connecting": "正在连接",
+    "reconnecting": "正在重新连接",
+    "chip": {
+      "listening": "在听",
+      "thinking": "在思考",
+      "speaking": "在说话"
+    },
+    "joiningSoon": "{{name}} 马上加入",
+    "capped": "本月的语音时长已用完。{{name}} 会继续听、做笔记，并在聊天中回复。语音将于 {{date}} 恢复。",
+    "micOff": "麦克风已关闭",
+    "sharing": "{{name}} 正在共享屏幕",
+    "captions": "字幕",
+    "ring": {
+      "title": "{{name}} 来电",
+      "place": "{{place}} 中的语音通话",
+      "placeDm": "语音通话",
+      "decline": "拒绝",
+      "reply": "回复",
+      "answer": "接听"
+    },
+    "stillHere": {
+      "title": "还在吗？",
+      "body": "如果没人说话，通话将在一分钟后结束。",
+      "stay": "留下"
+    },
+    "ended": {
+      "idle": "安静 5 分钟后，通话已结束。",
+      "ended": "通话已结束。",
+      "left": "你已离开通话。",
+      "again": "再次呼叫"
+    },
+    "problem": {
+      "micBlocked": "此网站的麦克风已被阻止。请在浏览器的网站设置中允许，然后重试。",
+      "noWebrtc": "此窗口无法通话。请在浏览器中打开工作区加入。",
+      "openBrowser": "在浏览器中打开",
+      "connect": "通话未能连接。请检查网络连接后重试。",
+      "off": "此工作区目前已关闭通话。",
+      "tryAgain": "重试"
+    },
+    "members": "通话中",
+    "voiceWords": {
+      "clear": "清晰",
+      "warm": "温暖",
+      "bright": "明亮",
+      "soft": "柔和",
+      "steady": "平稳",
+      "calm": "平静",
+      "crisp": "干脆",
+      "deep": "低沉",
+      "light": "轻快",
+      "lively": "活泼",
+      "gentle": "温和",
+      "bold": "有力"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} 已结束",
+    "titleDm": "通话已结束",
+    "minutes_other": "{{count}} 分钟",
+    "joined_other": "{{count}} 人参加",
+    "actionItems": "待办事项",
+    "decisions": "决定",
+    "summary": "摘要",
+    "makeTasks": "创建任务",
+    "tasksMade": "任务已创建",
+    "open": "打开总结",
+    "recap": "总结",
+    "transcript": "文字记录",
+    "noTranscript": "此通话没有文字记录。",
+    "due": "截止 {{date}}"
   }
 }

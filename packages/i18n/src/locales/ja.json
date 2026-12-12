@@ -4764,6 +4764,8 @@
     "open": "「エージェントの改善」で開く"
   },
   "newChannel": {
+    "voice": "ボイスチャンネル",
+    "voiceDesc": "人とエージェントが話す場所です。チャットは通話の横に表示されます。",
     "open": "チャンネルを作成",
     "title": "チャンネルを作成",
     "titlePersonal": "新しいグループ会話",
@@ -6437,6 +6439,19 @@
     "notFoundTeam": "チームを見る"
   },
   "agentPage": {
+    "voice": {
+      "title": "音声と通話",
+      "sub": "通話での{{name}}の声と反応です。",
+      "voice": "声",
+      "play": "{{word}}のサンプルを再生",
+      "stop": "サンプルを停止",
+      "look": "カメラでの反応",
+      "looks": {
+        "calm": "控えめ",
+        "natural": "自然",
+        "expressive": "豊か"
+      }
+    },
     "work": {
       "cell": {
         "label": "働き方",
@@ -20523,6 +20538,8 @@
       "chipLabel": "タスク #{{number}} の会話を開く、{{title}}"
     },
     "body": {
+      "call_recap": "{{name}}のまとめです。",
+      "call_voice_capped": "今月の音声時間を使い切りました。この通話のエージェントは引き続き聞いて、ここのチャットで返答します。音声は{{date}}に戻ります。",
       "autonomy_proposal": {
         "pr": "誰も直接頼んでいません。プルリクエストを開いてもいいですか?",
         "install": "誰も直接頼んでいません。これらのパッケージを入れてもいいですか?",
@@ -25283,5 +25300,94 @@
       "signed_out": "アカウントがログアウトしました。もう一度ログインしてください。",
       "failed": "インストール中に問題が発生しました。"
     }
+  },
+  "call": {
+    "callName": "{{name}}に電話",
+    "start": "通話を開始",
+    "join": "参加",
+    "expand": "通話を開く",
+    "back": "通話に戻る",
+    "leave": "退出",
+    "mute": "ミュート",
+    "cameraOff": "カメラをオフ",
+    "shareOn": "画面を共有",
+    "invite": "エージェントを招待",
+    "inviteNone": "呼べるエージェントは全員参加しています。",
+    "inProgress": "通話中",
+    "withName": "{{name}}との通話",
+    "people_other": "通話中 {{count}} 人",
+    "you": "あなた",
+    "stage": "通話",
+    "connecting": "接続中",
+    "reconnecting": "再接続中",
+    "chip": {
+      "listening": "聞いています",
+      "thinking": "考えています",
+      "speaking": "話しています"
+    },
+    "joiningSoon": "{{name}}はまもなく参加します",
+    "capped": "今月の音声時間を使い切りました。{{name}}は引き続き聞いてメモを取り、チャットで返答します。音声は{{date}}に戻ります。",
+    "micOff": "マイクオフ",
+    "sharing": "{{name}}が画面を共有しています",
+    "captions": "字幕",
+    "ring": {
+      "title": "{{name}}から着信",
+      "place": "{{place}}の音声通話",
+      "placeDm": "音声通話",
+      "decline": "拒否",
+      "reply": "返信",
+      "answer": "応答"
+    },
+    "stillHere": {
+      "title": "まだいますか？",
+      "body": "誰も話さなければ、通話は1分後に終了します。",
+      "stay": "続ける"
+    },
+    "ended": {
+      "idle": "5分間無音だったため通話を終了しました。",
+      "ended": "通話は終了しました。",
+      "left": "通話から退出しました。",
+      "again": "もう一度かける"
+    },
+    "problem": {
+      "micBlocked": "このサイトではマイクがブロックされています。ブラウザのサイト設定で許可してから、もう一度お試しください。",
+      "noWebrtc": "このウィンドウでは通話できません。参加するにはブラウザでワークスペースを開いてください。",
+      "openBrowser": "ブラウザで開く",
+      "connect": "通話に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
+      "off": "このワークスペースでは現在通話がオフになっています。",
+      "tryAgain": "もう一度試す"
+    },
+    "members": "通話中",
+    "voiceWords": {
+      "clear": "クリア",
+      "warm": "温かい",
+      "bright": "明るい",
+      "soft": "やわらか",
+      "steady": "落ち着いた",
+      "calm": "穏やか",
+      "crisp": "はっきり",
+      "deep": "低い",
+      "light": "軽やか",
+      "lively": "元気",
+      "gentle": "優しい",
+      "bold": "力強い"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}}が終了しました",
+    "titleDm": "通話終了",
+    "minutes_other": "{{count}} 分",
+    "joined_other": "{{count}} 人が参加",
+    "actionItems": "やること",
+    "decisions": "決定事項",
+    "summary": "要約",
+    "makeTasks": "タスクを作成",
+    "tasksMade": "タスク作成済み",
+    "open": "まとめを開く",
+    "recap": "まとめ",
+    "transcript": "文字起こし",
+    "noTranscript": "この通話には文字起こしがありません。",
+    "due": "期限 {{date}}"
   }
 }

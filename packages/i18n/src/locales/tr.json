@@ -4937,6 +4937,8 @@
     "open": "Ajan iyileştirmeleri'nde aç"
   },
   "newChannel": {
+    "voice": "Sesli kanal",
+    "voiceDesc": "Kişiler ve ajanlar burada konuşur. Sohbet aramanın yanında kalır.",
     "open": "Kanal oluştur",
     "title": "Kanal oluştur",
     "titlePersonal": "Yeni grup sohbeti",
@@ -6685,6 +6687,19 @@
     "notFoundTeam": "Ekibi gör"
   },
   "agentPage": {
+    "voice": {
+      "title": "Ses ve aramalar",
+      "sub": "{{name}} aramalarda nasıl duyulur ve tepki verir.",
+      "voice": "Ses",
+      "play": "{{word}} örneğini dinle",
+      "stop": "Örneği durdur",
+      "look": "Kamerada tepkiler",
+      "looks": {
+        "calm": "Sakin",
+        "natural": "Doğal",
+        "expressive": "Canlı"
+      }
+    },
     "work": {
       "cell": {
         "label": "Nasıl çalışır",
@@ -21151,6 +21166,8 @@
       "chipLabel": "#{{number}} görevinin sohbetini aç, {{title}}"
     },
     "body": {
+      "call_recap": "{{name}} özeti burada.",
+      "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye devam eder ve burada sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
       "autonomy_proposal": {
         "pr": "Bunu kimse doğrudan istemedi. Bir pull request açabilir miyim?",
         "install": "Bunu kimse doğrudan istemedi. Bu paketleri kurabilir miyim?",
@@ -25990,5 +26007,97 @@
       "signed_out": "Hesabın oturumu kapandı: tekrar giriş yapın.",
       "failed": "Kurulumda bir şeyler ters gitti."
     }
+  },
+  "call": {
+    "callName": "{{name}} adlı kişiyi ara",
+    "start": "Arama başlat",
+    "join": "Katıl",
+    "expand": "Aramayı aç",
+    "back": "Aramaya dön",
+    "leave": "Ayrıl",
+    "mute": "Sesi kapat",
+    "cameraOff": "Kamerayı kapat",
+    "shareOn": "Ekranınızı paylaşın",
+    "invite": "Ajan davet et",
+    "inviteNone": "Arayabileceğiniz tüm ajanlar zaten burada.",
+    "inProgress": "Arama sürüyor",
+    "withName": "{{name}} ile arama",
+    "people_one": "Aramada {{count}} kişi",
+    "people_other": "Aramada {{count}} kişi",
+    "you": "Siz",
+    "stage": "Arama",
+    "connecting": "Bağlanıyor",
+    "reconnecting": "Yeniden bağlanıyor",
+    "chip": {
+      "listening": "Dinliyor",
+      "thinking": "Düşünüyor",
+      "speaking": "Konuşuyor"
+    },
+    "joiningSoon": "{{name}} birazdan katılacak",
+    "capped": "Bu ayın ses süresi doldu. {{name}} dinlemeye ve not almaya devam eder, sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
+    "micOff": "Mikrofon kapalı",
+    "sharing": "{{name}} ekranı paylaşıyor",
+    "captions": "Altyazı",
+    "ring": {
+      "title": "{{name}} arıyor",
+      "place": "{{place}} içinde sesli arama",
+      "placeDm": "Sesli arama",
+      "decline": "Reddet",
+      "reply": "Yanıtla",
+      "answer": "Cevapla"
+    },
+    "stillHere": {
+      "title": "Hâlâ orada mısınız?",
+      "body": "Kimse konuşmazsa arama bir dakika içinde sona erer.",
+      "stay": "Kal"
+    },
+    "ended": {
+      "idle": "Arama 5 dakikalık sessizlikten sonra sona erdi.",
+      "ended": "Arama sona erdi.",
+      "left": "Aramadan ayrıldınız.",
+      "again": "Tekrar ara"
+    },
+    "problem": {
+      "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",
+      "noWebrtc": "Aramalar bu pencerede çalışmaz. Katılmak için çalışma alanını tarayıcınızda açın.",
+      "openBrowser": "Tarayıcıda aç",
+      "connect": "Arama bağlanmadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+      "off": "Aramalar şu anda bu çalışma alanında kapalı.",
+      "tryAgain": "Tekrar dene"
+    },
+    "members": "Aramada",
+    "voiceWords": {
+      "clear": "Net",
+      "warm": "Sıcak",
+      "bright": "Parlak",
+      "soft": "Yumuşak",
+      "steady": "Dengeli",
+      "calm": "Sakin",
+      "crisp": "Keskin",
+      "deep": "Derin",
+      "light": "Hafif",
+      "lively": "Canlı",
+      "gentle": "Nazik",
+      "bold": "Güçlü"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} sona erdi",
+    "titleDm": "Arama bitti",
+    "minutes_one": "{{count}} dakika",
+    "minutes_other": "{{count}} dakika",
+    "joined_one": "{{count}} katılımcı",
+    "joined_other": "{{count}} katılımcı",
+    "actionItems": "Yapılacaklar",
+    "decisions": "Kararlar",
+    "summary": "Özet",
+    "makeTasks": "Görev oluştur",
+    "tasksMade": "Görevler oluşturuldu",
+    "open": "Özeti aç",
+    "recap": "Özet",
+    "transcript": "Döküm",
+    "noTranscript": "Bu aramanın dökümü yok.",
+    "due": "Son tarih {{date}}"
   }
 }

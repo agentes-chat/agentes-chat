@@ -4965,6 +4965,8 @@
     "open": "In „Verbesserungen der Agenten“ öffnen"
   },
   "newChannel": {
+    "voice": "Sprachkanal",
+    "voiceDesc": "Personen und Agenten sprechen hier miteinander. Der Chat bleibt neben dem Anruf.",
     "open": "Kanal erstellen",
     "title": "Kanal erstellen",
     "titlePersonal": "Neue Gruppenunterhaltung",
@@ -6717,6 +6719,19 @@
     "notFoundTeam": "Team ansehen"
   },
   "agentPage": {
+    "voice": {
+      "title": "Stimme und Anrufe",
+      "sub": "Wie {{name}} in Anrufen klingt und reagiert.",
+      "voice": "Stimme",
+      "play": "Hörprobe von {{word}} abspielen",
+      "stop": "Hörprobe stoppen",
+      "look": "Reaktionen vor der Kamera",
+      "looks": {
+        "calm": "Ruhig",
+        "natural": "Natürlich",
+        "expressive": "Ausdrucksstark"
+      }
+    },
     "work": {
       "cell": {
         "label": "So arbeitet er",
@@ -21235,6 +21250,8 @@
       "chipLabel": "Unterhaltung der Aufgabe #{{number}} öffnen, {{title}}"
     },
     "body": {
+      "call_recap": "Hier ist die Zusammenfassung von {{name}}.",
+      "call_voice_capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
       "autonomy_proposal": {
         "pr": "Niemand hat direkt darum gebeten. Darf ich einen Pull Request öffnen?",
         "install": "Niemand hat direkt darum gebeten. Darf ich diese Pakete installieren?",
@@ -26076,5 +26093,97 @@
       "signed_out": "Das Konto wurde abgemeldet: Melde dich erneut an.",
       "failed": "Bei der Installation ist etwas schiefgelaufen."
     }
+  },
+  "call": {
+    "callName": "{{name}} anrufen",
+    "start": "Anruf starten",
+    "join": "Beitreten",
+    "expand": "Anruf öffnen",
+    "back": "Zurück zum Anruf",
+    "leave": "Verlassen",
+    "mute": "Stummschalten",
+    "cameraOff": "Kamera ausschalten",
+    "shareOn": "Bildschirm teilen",
+    "invite": "Agenten einladen",
+    "inviteNone": "Alle Agenten, die du anrufen kannst, sind schon hier.",
+    "inProgress": "Anruf läuft",
+    "withName": "Anruf mit {{name}}",
+    "people_one": "{{count}} im Anruf",
+    "people_other": "{{count}} im Anruf",
+    "you": "Du",
+    "stage": "Der Anruf",
+    "connecting": "Verbinden",
+    "reconnecting": "Neu verbinden",
+    "chip": {
+      "listening": "Hört zu",
+      "thinking": "Denkt nach",
+      "speaking": "Spricht"
+    },
+    "joiningSoon": "{{name}} kommt gleich dazu",
+    "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
+    "micOff": "Mikrofon aus",
+    "sharing": "{{name}} teilt den Bildschirm",
+    "captions": "Untertitel",
+    "ring": {
+      "title": "{{name}} ruft an",
+      "place": "Sprachanruf in {{place}}",
+      "placeDm": "Sprachanruf",
+      "decline": "Ablehnen",
+      "reply": "Antworten",
+      "answer": "Annehmen"
+    },
+    "stillHere": {
+      "title": "Noch da?",
+      "body": "Der Anruf endet in einer Minute, wenn niemand spricht.",
+      "stay": "Bleiben"
+    },
+    "ended": {
+      "idle": "Der Anruf wurde nach 5 stillen Minuten beendet.",
+      "ended": "Der Anruf ist beendet.",
+      "left": "Du hast den Anruf verlassen.",
+      "again": "Erneut anrufen"
+    },
+    "problem": {
+      "micBlocked": "Dein Mikrofon ist für diese Seite blockiert. Erlaube es in den Website-Einstellungen des Browsers und versuche es dann erneut.",
+      "noWebrtc": "Anrufe funktionieren in diesem Fenster nicht. Öffne den Workspace in deinem Browser, um beizutreten.",
+      "openBrowser": "Im Browser öffnen",
+      "connect": "Der Anruf wurde nicht verbunden. Prüfe deine Internetverbindung und versuche es erneut.",
+      "off": "Anrufe sind in diesem Workspace gerade ausgeschaltet.",
+      "tryAgain": "Erneut versuchen"
+    },
+    "members": "Im Anruf",
+    "voiceWords": {
+      "clear": "Klar",
+      "warm": "Warm",
+      "bright": "Hell",
+      "soft": "Sanft",
+      "steady": "Gleichmäßig",
+      "calm": "Ruhig",
+      "crisp": "Präzise",
+      "deep": "Tief",
+      "light": "Leicht",
+      "lively": "Lebhaft",
+      "gentle": "Behutsam",
+      "bold": "Kräftig"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} ist beendet",
+    "titleDm": "Anruf beendet",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "joined_one": "{{count}} Teilnehmer",
+    "joined_other": "{{count}} Teilnehmende",
+    "actionItems": "Nächste Schritte",
+    "decisions": "Entscheidungen",
+    "summary": "Zusammenfassung",
+    "makeTasks": "Aufgaben erstellen",
+    "tasksMade": "Aufgaben erstellt",
+    "open": "Zusammenfassung öffnen",
+    "recap": "Zusammenfassung",
+    "transcript": "Transkript",
+    "noTranscript": "Für diesen Anruf gibt es kein Transkript.",
+    "due": "Fällig {{date}}"
   }
 }

@@ -4762,6 +4762,8 @@
     "open": "에이전트 개선에서 열기"
   },
   "newChannel": {
+    "voice": "음성 채널",
+    "voiceDesc": "사람과 에이전트가 대화하는 곳이에요. 채팅은 통화 옆에 있어요.",
     "open": "채널 만들기",
     "title": "채널 만들기",
     "titlePersonal": "새 그룹 대화",
@@ -6435,6 +6437,19 @@
     "notFoundTeam": "팀 보기"
   },
   "agentPage": {
+    "voice": {
+      "title": "음성 및 통화",
+      "sub": "통화에서 {{name}}의 목소리와 반응이에요.",
+      "voice": "목소리",
+      "play": "{{word}} 샘플 듣기",
+      "stop": "샘플 멈추기",
+      "look": "카메라 속 반응",
+      "looks": {
+        "calm": "차분하게",
+        "natural": "자연스럽게",
+        "expressive": "풍부하게"
+      }
+    },
     "work": {
       "cell": {
         "label": "작동 방식",
@@ -20515,6 +20530,8 @@
       "chipLabel": "작업 #{{number}}의 대화 열기, {{title}}"
     },
     "body": {
+      "call_recap": "{{name}} 요약이에요.",
+      "call_voice_capped": "이번 달 음성 시간을 다 썼어요. 이 통화의 에이전트는 계속 듣고 여기 채팅으로 답해요. 음성은 {{date}}에 돌아와요.",
       "autonomy_proposal": {
         "pr": "아무도 직접 요청하지 않았습니다. 풀 리퀘스트를 열어도 될까요?",
         "install": "아무도 직접 요청하지 않았습니다. 이 패키지를 설치해도 될까요?",
@@ -25275,5 +25292,94 @@
       "signed_out": "계정이 로그아웃됐어요. 다시 로그인하세요.",
       "failed": "설치 중에 문제가 생겼어요."
     }
+  },
+  "call": {
+    "callName": "{{name}}에게 전화하기",
+    "start": "통화 시작",
+    "join": "참여",
+    "expand": "통화 열기",
+    "back": "통화로 돌아가기",
+    "leave": "나가기",
+    "mute": "음소거",
+    "cameraOff": "카메라 끄기",
+    "shareOn": "화면 공유",
+    "invite": "에이전트 초대",
+    "inviteNone": "부를 수 있는 에이전트가 모두 여기 있어요.",
+    "inProgress": "통화 중",
+    "withName": "{{name}}님과 통화",
+    "people_other": "통화 중 {{count}}명",
+    "you": "나",
+    "stage": "통화",
+    "connecting": "연결 중",
+    "reconnecting": "다시 연결 중",
+    "chip": {
+      "listening": "듣는 중",
+      "thinking": "생각 중",
+      "speaking": "말하는 중"
+    },
+    "joiningSoon": "{{name}}이(가) 곧 참여해요",
+    "capped": "이번 달 음성 시간을 다 썼어요. {{name}}은(는) 계속 듣고 메모하며 채팅으로 답해요. 음성은 {{date}}에 돌아와요.",
+    "micOff": "마이크 꺼짐",
+    "sharing": "{{name}}이(가) 화면을 공유하고 있어요",
+    "captions": "자막",
+    "ring": {
+      "title": "{{name}}의 전화",
+      "place": "{{place}} 음성 통화",
+      "placeDm": "음성 통화",
+      "decline": "거절",
+      "reply": "답장",
+      "answer": "받기"
+    },
+    "stillHere": {
+      "title": "아직 계세요?",
+      "body": "아무도 말하지 않으면 1분 뒤에 통화가 끝나요.",
+      "stay": "계속하기"
+    },
+    "ended": {
+      "idle": "5분 동안 조용해서 통화가 끝났어요.",
+      "ended": "통화가 끝났어요.",
+      "left": "통화에서 나왔어요.",
+      "again": "다시 걸기"
+    },
+    "problem": {
+      "micBlocked": "이 사이트에서 마이크가 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.",
+      "noWebrtc": "이 창에서는 통화가 안 돼요. 참여하려면 브라우저에서 워크스페이스를 열어 주세요.",
+      "openBrowser": "브라우저에서 열기",
+      "connect": "통화가 연결되지 않았어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+      "off": "지금 이 워크스페이스에서는 통화가 꺼져 있어요.",
+      "tryAgain": "다시 시도"
+    },
+    "members": "통화 중",
+    "voiceWords": {
+      "clear": "맑은",
+      "warm": "따뜻한",
+      "bright": "밝은",
+      "soft": "부드러운",
+      "steady": "안정된",
+      "calm": "차분한",
+      "crisp": "또렷한",
+      "deep": "깊은",
+      "light": "가벼운",
+      "lively": "활기찬",
+      "gentle": "다정한",
+      "bold": "힘찬"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} 종료",
+    "titleDm": "통화 종료",
+    "minutes_other": "{{count}}분",
+    "joined_other": "{{count}}명 참여",
+    "actionItems": "할 일",
+    "decisions": "결정 사항",
+    "summary": "요약",
+    "makeTasks": "작업 만들기",
+    "tasksMade": "작업 만들어짐",
+    "open": "요약 열기",
+    "recap": "요약",
+    "transcript": "대화록",
+    "noTranscript": "이 통화에는 대화록이 없어요.",
+    "due": "기한 {{date}}"
   }
 }

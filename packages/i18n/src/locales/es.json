@@ -5124,6 +5124,8 @@
     "open": "Abrir en Mejoras de los agentes"
   },
   "newChannel": {
+    "voice": "Canal de voz",
+    "voiceDesc": "Personas y agentes hablan aquí. El chat queda al lado de la llamada.",
     "open": "Crear canal",
     "title": "Crear canal",
     "titlePersonal": "Nueva conversación en grupo",
@@ -6934,6 +6936,19 @@
     "notFoundTeam": "Ver el equipo"
   },
   "agentPage": {
+    "voice": {
+      "title": "Voz y llamadas",
+      "sub": "Cómo suena y reacciona {{name}} en las llamadas.",
+      "voice": "Voz",
+      "play": "Escuchar una muestra de {{word}}",
+      "stop": "Detener la muestra",
+      "look": "Reacciones en cámara",
+      "looks": {
+        "calm": "Tranquilo",
+        "natural": "Natural",
+        "expressive": "Expresivo"
+      }
+    },
     "work": {
       "cell": {
         "label": "Cómo trabaja",
@@ -21807,6 +21822,8 @@
       "chipLabel": "Abrir la conversación de la tarea #{{number}}, {{title}}"
     },
     "body": {
+      "call_recap": "Aquí está el resumen de {{name}}.",
+      "call_voice_capped": "Se agotó el tiempo de voz de este mes. Los agentes de esta llamada siguen escuchando y responden aquí en el chat. La voz vuelve el {{date}}.",
       "autonomy_proposal": {
         "pr": "Nadie lo pidió directamente. ¿Puedo abrir un pull request?",
         "install": "Nadie lo pidió directamente. ¿Puedo instalar estos paquetes?",
@@ -26762,5 +26779,100 @@
       "signed_out": "La cuenta cerró sesión: inicia sesión de nuevo.",
       "failed": "Algo salió mal en la instalación."
     }
+  },
+  "call": {
+    "callName": "Llamar a {{name}}",
+    "start": "Iniciar llamada",
+    "join": "Unirse",
+    "expand": "Abrir la llamada",
+    "back": "Volver a la llamada",
+    "leave": "Salir",
+    "mute": "Silenciar",
+    "cameraOff": "Apagar cámara",
+    "shareOn": "Compartir tu pantalla",
+    "invite": "Invitar a un agente",
+    "inviteNone": "Todos los agentes que puedes llamar ya están aquí.",
+    "inProgress": "Llamada en curso",
+    "withName": "Llamada con {{name}}",
+    "people_one": "{{count}} en la llamada",
+    "people_many": "{{count}} en la llamada",
+    "people_other": "{{count}} en la llamada",
+    "you": "Tú",
+    "stage": "La llamada",
+    "connecting": "Conectando",
+    "reconnecting": "Reconectando",
+    "chip": {
+      "listening": "Escuchando",
+      "thinking": "Pensando",
+      "speaking": "Hablando"
+    },
+    "joiningSoon": "{{name}} se une en un momento",
+    "capped": "Se agotó el tiempo de voz de este mes. {{name}} sigue escuchando, toma notas y responde en el chat. La voz vuelve el {{date}}.",
+    "micOff": "Micrófono apagado",
+    "sharing": "{{name}} está compartiendo la pantalla",
+    "captions": "Subtítulos",
+    "ring": {
+      "title": "{{name}} te está llamando",
+      "place": "Llamada de voz en {{place}}",
+      "placeDm": "Llamada de voz",
+      "decline": "Rechazar",
+      "reply": "Responder",
+      "answer": "Contestar"
+    },
+    "stillHere": {
+      "title": "¿Sigues ahí?",
+      "body": "La llamada termina en un minuto si nadie habla.",
+      "stay": "Quedarme"
+    },
+    "ended": {
+      "idle": "La llamada terminó tras 5 minutos de silencio.",
+      "ended": "La llamada terminó.",
+      "left": "Saliste de la llamada.",
+      "again": "Llamar de nuevo"
+    },
+    "problem": {
+      "micBlocked": "Tu micrófono está bloqueado para este sitio. Permítelo en la configuración del sitio del navegador y vuelve a intentarlo.",
+      "noWebrtc": "Las llamadas no funcionan en esta ventana. Abre el espacio de trabajo en tu navegador para unirte.",
+      "openBrowser": "Abrir en el navegador",
+      "connect": "La llamada no se conectó. Revisa tu conexión a internet y vuelve a intentarlo.",
+      "off": "Las llamadas están desactivadas en este espacio de trabajo por ahora.",
+      "tryAgain": "Intentar de nuevo"
+    },
+    "members": "En la llamada",
+    "voiceWords": {
+      "clear": "Clara",
+      "warm": "Cálida",
+      "bright": "Luminosa",
+      "soft": "Suave",
+      "steady": "Firme",
+      "calm": "Serena",
+      "crisp": "Nítida",
+      "deep": "Grave",
+      "light": "Ligera",
+      "lively": "Animada",
+      "gentle": "Amable",
+      "bold": "Firme y marcada"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} terminó",
+    "titleDm": "Llamada terminada",
+    "minutes_one": "{{count}} minuto",
+    "minutes_many": "{{count}} minutos",
+    "minutes_other": "{{count}} minutos",
+    "joined_one": "{{count}} participante",
+    "joined_many": "{{count}} participantes",
+    "joined_other": "{{count}} participantes",
+    "actionItems": "Próximos pasos",
+    "decisions": "Decisiones",
+    "summary": "Resumen",
+    "makeTasks": "Crear tareas",
+    "tasksMade": "Tareas creadas",
+    "open": "Abrir el resumen",
+    "recap": "Resumen",
+    "transcript": "Transcripción",
+    "noTranscript": "Esta llamada no tiene transcripción.",
+    "due": "Vence {{date}}"
   }
 }
