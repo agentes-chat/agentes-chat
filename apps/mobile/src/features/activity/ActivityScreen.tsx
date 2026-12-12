@@ -37,7 +37,6 @@ import Animated, {
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  EmptyState,
   type HeaderAction,
   type HeaderMenuItem,
   type IconName,
@@ -68,7 +67,7 @@ import { ChangeRequestCard } from "../right-hand/SettingsCard";
 import { chooseAction } from "../settings/parts";
 import { AdminAskAdd } from "../shared/AdminAsk";
 import { AgentFace, Face } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
+import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useDirectory, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { Tile } from "../shared/parts";
@@ -200,7 +199,7 @@ export function ActivityScreen() {
     return (
       <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull}>
         <SectionHeader title={t("notifications.filter.requests")} />
-        <DecidedRequests />
+        <DecidedRequests onClear={() => setFilter("all")} />
       </LargeTitleScreen>
     );
   return (
@@ -240,9 +239,12 @@ export function ActivityScreen() {
         ) : filter === "all" || filter === "waiting" ? (
           <AllClear cheer={cheer} />
         ) : days.length === 0 ? (
-          <EmptyState
-            size="inline"
+          <NoResults
+            size="page"
+            icon="filter"
             title={filter === "done" ? t("mobile.activity.noneDone") : t("notifications.noneHere")}
+            label={t("filters.clearAll")}
+            onPress={() => setFilter("all")}
           />
         ) : null}
         {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
@@ -414,7 +416,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
  * "Pedidos decididos": the requests already approved, refused or expired, newest first, each opening the request
  * with how it ended.
  */
-function DecidedRequests() {
+function DecidedRequests({ onClear }: { onClear: () => void }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
@@ -434,7 +436,16 @@ function DecidedRequests() {
     lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
   if (approvals.isPending) return <SkeletonList rows={3} />;
   if (approvals.isError && !approvals.data) return <LoadFailed onRetry={() => void approvals.refetch()} />;
-  if (decided.length === 0) return <EmptyState size="inline" title={t("notifications.noneRequests")} />;
+  if (decided.length === 0)
+    return (
+      <NoResults
+        size="page"
+        icon="filter"
+        title={t("notifications.noneRequests")}
+        label={t("filters.clearAll")}
+        onPress={onClear}
+      />
+    );
   return (
     <>
       {decided.map((a, i) => (
