@@ -97,6 +97,7 @@ describe("Settings › Devices", () => {
     await click(link);
     await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
     expect(screen().getByText(/Turn on Developer mode/)).toBeTruthy();
+    expect(screen().getByText(/Click Load unpacked/)).toBeTruthy();
   };
 
   test("the first screen groups the two choices and only the guide has a way back", async () => {

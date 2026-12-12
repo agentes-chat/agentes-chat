@@ -91,7 +91,7 @@ function Installation() {
       <Step state="waiting" title={t("devices.browser.address")}>
         <CommandBlock command={address} labelled />
       </Step>
-      <Step state="waiting" title={t("devices.browser.load")} />
+      <Step state="waiting" title={t("devices.browser.developerMode")} text={t("devices.browser.load")} />
     </ol>
   );
 }
@@ -226,12 +226,12 @@ export function BrowserRow({ browser, list }: Details) {
   return (
     <>
       {/* biome-ignore lint/a11y/useSemanticElements: Matches the kit List and its other device rows. */}
-      <div role="listitem" className="ac-list__row dv-row">
+      <div role="listitem" className="ac-list__row dv-row dv-row--browser">
         <span className="dv-pic">
           <Icon name="globe" size={20} />
         </span>
         <span className="dv-row__main">
-          <Button variant="bare" className="dv-row__name machine-row__name ac-captop" onClick={() => setOpen(true)}>
+          <Button variant="bare" className="dv-row__name machine-row__name" onClick={() => setOpen(true)}>
             {browser.name}
           </Button>
           <span className="dv-row__kind">{t("devices.browser.title")}</span>
@@ -278,10 +278,10 @@ function BrowserSettings({ browser, list, onClose, joining }: Details & { onClos
     <>
       <DialogBody>
         {deleting ? (
-          <>
+          <div>
             <GroupHeading level={3} title={t("devices.removeTitle", { name: browser.name })} />
-            <p>{t("devices.browser.remove")}</p>
-          </>
+            <p className="dv-browser-description">{t("devices.browser.remove")}</p>
+          </div>
         ) : (
           <Locked when={busy || !editable}>
             {!joining && (
@@ -290,8 +290,10 @@ function BrowserSettings({ browser, list, onClose, joining }: Details & { onClos
               </Field>
             )}
             <section className="ac-form dv-browser-step" aria-label={t("devices.browser.agents")}>
-              {!joining && <GroupHeading level={3} title={t("devices.browser.agents")} />}
-              <p className="small muted">{t("devices.browser.access")}</p>
+              <div>
+                {!joining && <GroupHeading level={3} title={t("devices.browser.agents")} />}
+                <p className="dv-browser-description small muted">{t("devices.browser.access")}</p>
+              </div>
               {agents.length ? (
                 <Card aria-label={t("devices.browser.agents")}>
                   <SettingRows>
