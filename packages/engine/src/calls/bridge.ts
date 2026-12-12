@@ -385,7 +385,7 @@ const SAY_CHARS = 1500;
 export async function sayRunAnswer(deps: CallsDeps, input: { callId: string; agentId: string; runId: string }) {
   const { db } = deps;
   const [call] = await db.select().from(calls).where(eq(calls.id, input.callId));
-  if (!call || call.state !== "live") return;
+  if (call?.state !== "live") return;
   const [p] = await db
     .select({ state: callParticipants.state })
     .from(callParticipants)

@@ -52321,6 +52321,12 @@
   "chat.body.no_reply_not_needed": {
     "value": "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer."
   },
+  "chat.body.call_recap": {
+    "value": "Call recap: {{name}}"
+  },
+  "chat.body.call_voice_capped": {
+    "value": "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}."
+  },
   "chat.body.lodi_slowed": {
     "value": "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day."
   },

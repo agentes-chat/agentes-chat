@@ -112,7 +112,7 @@ async function rosterOf(db: Database, callId: string) {
 export async function postCallRecap(deps: RecapDeps, callId: string): Promise<string | null> {
   const { db } = deps;
   const [call] = await db.select().from(calls).where(eq(calls.id, callId));
-  if (!call || call.state !== "ended" || call.recapMessageId || !call.hadAgent) return null;
+  if (call?.state !== "ended" || call.recapMessageId || !call.hadAgent) return null;
   const lines = await db
     .select()
     .from(callUtterances)

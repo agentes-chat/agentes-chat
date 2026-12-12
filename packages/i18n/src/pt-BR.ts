@@ -22278,6 +22278,9 @@ export const ptBR = {
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. O canal chegou ao limite por hora de respostas que ninguém pediu pelo nome. Mencione {{agent}} para ter uma.",
       no_reply_not_needed:
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. Pareceram não precisar de um agente, então {{agent}} não respondeu. Mencione {{agent}} para ter uma resposta.",
+      call_recap: "Resumo da chamada: {{name}}",
+      call_voice_capped:
+        "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       lodi_slowed:
         "Notei que os resumos diários não estão ajudando, então vou escrever menos. Quando algo precisar de você, aviso no mesmo dia.",
       weekly_check_stopped:
