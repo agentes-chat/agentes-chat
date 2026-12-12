@@ -265,6 +265,7 @@ export function ActivityScreen() {
                     busy={busy}
                     act={act}
                     warm={warm}
+                    clock={group === "yesterday"}
                   />
                 </Animated.View>
               ))}
@@ -586,6 +587,7 @@ export const ActivityRow = memo(function ActivityRow({
   busy,
   act,
   warm,
+  clock = false,
 }: {
   item: AppNotification;
   /** An approval row's request, when it is known: the row says what the agent wants to do (ADR 0273). */
@@ -602,6 +604,8 @@ export const ActivityRow = memo(function ActivityRow({
   act: NotificationAct;
   /** Asks for what `href` opens as the finger lands (`useWarm`, the screen's one). */
   warm: (href: string | null) => void;
+  /** Its section's header says its day ("Ontem"): the time alone, as the web's inbox. */
+  clock?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
@@ -650,7 +654,7 @@ export const ActivityRow = memo(function ActivityRow({
               [emojisOf(n).join(" "), [...new Set([placeOf(n), line].filter(Boolean))].join(" · ")]
                 .filter(Boolean)
                 .join(" ");
-  const time = when.short(n.updatedAt);
+  const time = clock ? when.time(n.updatedAt) : when.short(n.updatedAt);
   // As Conversas' rows: line 1 who (the names alone, one line, the time on their baseline), line 2 what they did and
   // where. A sentence that doesn't open with the names (or has none) is line 1 itself, on one line too.
   const [lead = "", did = ""] = parts;

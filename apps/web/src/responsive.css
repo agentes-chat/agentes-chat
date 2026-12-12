@@ -214,8 +214,9 @@
     --msg-inline: 12px;
     column-gap: 10px;
   }
-  /* A mention of me: its plate stands 6 off the screen's edges, as on the phone; its words stay 12 in. */
-  .channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"]) {
+  /* A mention of me, and the row a long press opened its menu for: the plate stands 6 off the screen's edges, as on the
+     phone, its corners whole; its words stay 12 in. */
+  .channel__messages > .ac-msg:is(.ac-msg--mentions-me, [data-menu-open="true"]):not([data-look="bubbles"]) {
     margin-inline: 6px;
     --msg-inline: 6px;
   }

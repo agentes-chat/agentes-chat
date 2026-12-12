@@ -69,6 +69,25 @@ describe("Dialog", () => {
     expect(document.activeElement === body().getByRole("button", { name: "Salvar chave" })).toBe(true);
   });
 
+  test("not closable: no × and no place kept for it, its head's actions end on the edge", () => {
+    render(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="Este Mac"
+        closeLabel="Fechar"
+        closable={false}
+        actions={<Button>Iniciar</Button>}
+      >
+        <Input aria-label="Nome" />
+      </Dialog>,
+    );
+    const dialog = body().getByRole("dialog", { name: "Este Mac" });
+    expect(within(dialog).queryByRole("button", { name: "Fechar" })).toBeNull();
+    expect(dialog.querySelector(".ac-dialog__close")).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Iniciar" })).toBeTruthy();
+  });
+
   test("a field that takes the focus on its own keeps it", () => {
     render(
       <Dialog open onOpenChange={() => {}} title="Renomear" closeLabel="Fechar">

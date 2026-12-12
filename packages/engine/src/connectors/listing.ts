@@ -145,6 +145,9 @@ const brand = (key: string) => {
   return { iconUrl: b ? `/${b.own ? "brands" : "connectors"}/${b.file}.svg` : null, brandColor: b?.color ?? null };
 };
 
+/** A connector's mark as the connectors store shows it: our catalog's by its id, a one-click preset's by its icon. */
+export const connectorMark = (id: string) => brand(MCP_PRESETS.find((p) => p.id === id)?.icon ?? id);
+
 /**
  * Whether this server offers our catalog connector: always, except one a one-click preset stands in for (Linear,
  * Sentry), which only with its OAuth app.

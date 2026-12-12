@@ -251,7 +251,8 @@ describe("Memória e propostas", () => {
     const row = within(screen().getByRole("navigation", { name: "Melhorias" })).getAllByRole("button")[0];
     expect(row?.textContent).toContain("Avaliando…");
     expect(row?.querySelector(".ap-li__state")).toBeNull();
-    expect(detail.querySelector(".ap-outcome h2")?.textContent).toStartWith("Avaliando… · ");
+    // The head says when it came: the outcome card says only that it is being weighed.
+    expect(detail.querySelector(".ap-outcome h2")?.textContent).toBe("Avaliando…");
     const added = detail.querySelectorAll(".ac-diff__block--add");
     const removed = detail.querySelectorAll(".ac-diff__block--del");
     expect(added.length).toBe(2);

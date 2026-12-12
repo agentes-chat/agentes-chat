@@ -95,6 +95,9 @@ function sayAside(text: string, ms = 2500) {
   tick();
 }
 
+/** The stack's words and buttons: the sky settles on a deep tone behind them and its agents pass behind. */
+const spoken = [heading, line, time, acts, moreAct];
+
 function startAgent(agent: HTMLCanvasElement) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const size = 72;
@@ -131,7 +134,11 @@ function syncActivity() {
     return;
   }
   if (stop) return;
-  const stopSky = sky && startSky(sky, () => bootSky(performance.now() - shownAt, unreachable));
+  // The site's loading sky (bootSky), calm behind the stack: white words read at 4.5:1 or more on its deepest two
+  // tones, however light the sky is around them.
+  const stopSky =
+    sky &&
+    startSky(sky, () => ({ ...bootSky(performance.now() - shownAt, unreachable), calm: () => spoken, calmV: 0.12 }));
   const stopAgent = agent && startAgent(agent);
   const checks = setInterval(() => void check(), CHECK_MS);
   const clock = setInterval(tick, 1000);
@@ -192,7 +199,7 @@ function buttons(list: Act[], main?: Act, link?: Act) {
 
 /**
  * The wait's time from 10 s, and once it takes longer than expected (30 s starting, 2 minutes updating), that line
- * with Copy details.
+ * with Copy details. Another server is a way out the whole time.
  */
 function tick() {
   const word = aside && performance.now() < aside.until ? aside.text : null;
@@ -208,8 +215,8 @@ function tick() {
   const clock = stepClock(ms, waitSince.state === "migrating" ? UPDATE_SLOW_MS : STEP_SLOW_MS);
   if (time)
     time.textContent = clock.slow ? `${strings.here.slow} · ${elapsedClock(ms)}` : clock.time ? elapsedClock(ms) : "";
-  if (clock.slow) buttons([[words.copy, copyDiagnostics]], undefined, overHere ? report : undefined);
-  else buttons([]);
+  if (clock.slow) buttons([[words.copy, copyDiagnostics], another], undefined, overHere ? report : undefined);
+  else buttons([], undefined, another);
 }
 
 /** Shown again (cover.rs `show`): the sky fills again, nothing is said yet. */
@@ -441,8 +448,8 @@ const another: Act = [words.otherServer, otherWorkspace];
 
 /**
  * Each time a server of the list opens, whether this app still speaks its app API (`GET /api/instance`, as when it was
- * added): if not, the first run's words over its page, which Rust keeps covered (`cover_hold`) until Show it
- * anyway or another server.
+ * added): if not, its name and why over its page, as the popover says it, which Rust keeps covered (`cover_hold`)
+ * until Show it anyway or another server.
  */
 async function checkVersion() {
   // A version mismatch may hold this cover even after the site painted, but never a later opening.
@@ -454,12 +461,10 @@ async function checkVersion() {
   tooOld = problem;
   showing("tooOld");
   void invoke("cover_hold").catch(() => {});
-  const host = serverName(server);
-  const connect = strings.connect;
-  title(fillIn(problem === "app-too-old" ? connect.appTooOld : connect.serverTooOld, { host }));
-  say("");
+  title(serverName(server));
+  say(problem === "app-too-old" ? strings.tray.appTooOldLine : strings.tray.serverTooOldLine);
   const updates: Act = [
-    connect.checkUpdates,
+    strings.connect.checkUpdates,
     () =>
       void invoke("layer_show", { route: { screen: "settings", section: "overview", focus: "updates" } }).catch(
         () => {},

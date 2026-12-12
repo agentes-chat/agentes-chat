@@ -3,7 +3,6 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { ACT_LINE } from "./ActLine";
 import { BUTTON_SIZES, Button } from "./Button";
-import { linePlate, useFieldGlass } from "./Composer";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
@@ -15,8 +14,8 @@ import { useReducedMotion, useTheme } from "./theme";
  * the web kit's `Notice`: its icon on the words' first line, its corners round all around and concentric with its
  * button's, on the content's edge. On a phone the action goes under the words, as wide as the notice, the primary:
  * the tonal fill vanished into the notice's own. On a wide screen it sits beside them while they fit on one line
- * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one has no plate of its own on iOS 26's
- * glass (`linePlate`); a failure keeps its tint there.
+ * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one stands on the sunken fill, a
+ * failure on its tint.
  */
 export function Notice({
   tone = "neutral",
@@ -34,7 +33,6 @@ export function Notice({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const glass = useFieldGlass();
   const reduced = useReducedMotion();
   const beside = useWide() && action !== undefined;
   const danger = tone === "danger";
@@ -55,11 +53,7 @@ export function Notice({
       exiting={reduced ? undefined : FadeOut.duration(160)}
       accessibilityRole={danger ? "alert" : undefined}
       accessibilityLiveRegion="polite"
-      style={[
-        styles.notice,
-        danger ? { backgroundColor: withAlpha(colors.danger, 0.09) } : linePlate(colors, glass),
-        style,
-      ]}
+      style={[styles.notice, { backgroundColor: danger ? withAlpha(colors.danger, 0.09) : colors.sunken }, style]}
     >
       {beside ? (
         <View style={styles.row}>
@@ -88,7 +82,6 @@ export function Notice({
 const PAD = 8;
 
 const styles = StyleSheet.create({
-  // In the quiet fill (none on iOS 26's glass: `linePlate`).
   notice: {
     gap: 8,
     marginBottom: 8,

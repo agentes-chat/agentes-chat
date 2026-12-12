@@ -41,6 +41,15 @@ export interface StoredEndpoint {
   }[];
 }
 
+/**
+ * The chat models a provider's key listed when last asked (`at`, ISO), a failed ask keeping the models before it. A model
+ * the catalog lacks runs at an estimated price (`estimatedModelInfo` in `@agenteschat/providers`).
+ */
+export interface StoredModelList {
+  at: string;
+  models: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number }[];
+}
+
 export const providerCredentials = pgTable(
   "provider_credentials",
   {
@@ -67,7 +76,7 @@ export const providerCredentials = pgTable(
      * address, API style and models (`custom`, ADR 0146). Not secret.
      */
     options: jsonb()
-      .$type<{ organization?: string; project?: string; endpoint?: StoredEndpoint }>()
+      .$type<{ organization?: string; project?: string; endpoint?: StoredEndpoint; listed?: StoredModelList }>()
       .notNull()
       .default({}),
     /** Last 4 characters of the key, so people can tell keys apart. */

@@ -237,6 +237,24 @@ describe("receipts under the agent's reply", () => {
     ]);
   });
 
+  test("a file shared here from a DM: its whole name, then where it went, never cut", async () => {
+    const title = "relatorio_final_consolidado_campanha_black_friday_2026_versao_revisada_pela_diretoria.png";
+    await open(
+      withActions([
+        action({
+          kind: "workspace.changed",
+          target: { type: "workspace", id: "file-1", title },
+          params: { action: "drive_file", title, variant: "share" },
+        }),
+      ]),
+    );
+    const row = receipts().querySelector(".ag-rc") as HTMLElement;
+    expect(row.querySelector(".ag-rc__sentence")?.textContent).toBe(`Compartilhei o arquivo ${title} aqui`);
+    expect(row.querySelector(".ag-rc__sentence b")?.textContent).toBe(title);
+    expect(row.querySelector(".ag-rc__line")).toBeNull();
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+  });
+
   test("a folder of 40 files is one line: three names, then how many more, each named one opening its file", async () => {
     const trashed = (n: number) =>
       action({

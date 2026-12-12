@@ -126,13 +126,15 @@
     border-color: rgba(255, 255, 255, 0.14);
   }
 }
-/* Preferences: the panel over the window, on a scrim. */
+/* This Mac's settings: the panel over the whole dialog, on a scrim in its corners (Activity.tsx puts it in the dialog
+   itself, whose transform makes it the scrim's box: inside the page, the page's scroll fade would clip both). */
 .dk-report-scrim {
   position: fixed;
   inset: 0;
   z-index: 50;
   display: grid;
   place-items: center;
+  border-radius: inherit;
   background: rgba(10, 10, 10, 0.32);
 }
 .dk-report-scrim:empty {

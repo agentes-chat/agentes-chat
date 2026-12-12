@@ -585,6 +585,38 @@ describe("routeMessage", () => {
       expect(await route(yes.id)).toEqual([f.agent.id]);
     });
 
+    test("a question that names nobody, on the run this person started, goes to that agent 50 minutes later", async () => {
+      const { route } = await room();
+      const request = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "person", userId: f.owner.id },
+        body: "@dev draft the ticket for the login bug",
+        createdAt: new Date(Date.now() - 52 * 60_000),
+      });
+      const [run] = await f.db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadRootId: request.id,
+          triggerMessageId: request.id,
+          trigger: "mention",
+          hop: 1,
+        })
+        .returning();
+      const question = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "agent", agentId: f.agent.id, runId: run?.id ?? null, hop: 1, stretchId: null },
+        body: "The ticket draft is ready. Can I file it?",
+        createdAt: new Date(Date.now() - 50 * 60_000),
+      });
+      expect(question.mentionedUserIds).toEqual([]);
+      expect(await route((await post("pode")).id)).toEqual([f.agent.id]);
+    });
+
     test("not once someone else spoke since", async () => {
       const { bia, ask, route } = await room();
       await ask(20);
@@ -1131,6 +1163,11 @@ describe("what the router reads, and a person's messages in a row", () => {
       replyTo: report.id,
     });
     const more = await post("deu erro 500");
+    // Within the quiet window whatever the runner's speed: a slow insert must not split the pair.
+    await f.db
+      .update(schema.messages)
+      .set({ createdAt: new Date(new Date(quoted.createdAt).getTime() + 100) })
+      .where(eq(schema.messages.id, more.id));
     const failing: RouterStrategy = { name: "boom", decide: async () => Promise.reject(new Error("down")) };
     const quick = { db: f.db, strategy: failing, policy: { ...DEFAULT_ROUTER_POLICY, maxHops: 3 }, quietMs: 300 };
     expect((await routeMessage(quick, { orgId: f.org.id, messageId: quoted.id })).skipped).toBe("continued");

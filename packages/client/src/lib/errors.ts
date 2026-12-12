@@ -158,6 +158,9 @@ const KNOWN = {
   "account.windows_one_gemini": "errors.machine.windowsOneGemini",
   "account.signed_in_as_gone": "errors.machine.signedInAsGone",
   "brain.unavailable": "errors.machine.brainUnavailable",
+  "brain.invalid_model": "errors.brain.invalidModel",
+  "brain.invalid_effort": "errors.brain.invalidEffort",
+  "brain.invalid": "errors.brain.invalid",
   "machine.pairing_invalid": "errors.machine.pairingInvalid",
   "machine.pairing_off": "errors.machine.pairingOff",
   "machine.target_offline": "errors.machine.targetOffline",
@@ -265,7 +268,6 @@ const KNOWN = {
   "run.continue_forbidden": "errors.run.continueForbidden",
   "run.cancel_forbidden": "errors.run.cancelForbidden",
   "run.answer_forbidden": "errors.run.answerForbidden",
-  "run.stop_reason_forbidden": "errors.run.stopReasonForbidden",
   "run.not_restartable": "errors.run.notRestartable",
   "run.not_restartable_voice": "errors.run.notRestartableVoice",
   "routine.too_frequent": "errors.routine.tooFrequent",
@@ -1353,6 +1355,10 @@ export function errorText(t: TFunction, error: unknown, locale?: string, { maxMb
   return error instanceof ApiError ? untranslatedText(t, error) : t("common.unknownError");
 }
 
+/** A failed save: the server's reason when it answered, else "couldn't save, try again" (never "unknown error"). */
+export const saveErrorText = (t: TFunction, error: unknown): string =>
+  error instanceof ApiError ? errorText(t, error) : t("agentPage.work.failed");
+
 const KEY_FAILURES = new Set([
   "run.missing_credential",
   "run.credential_revoked",
@@ -1392,7 +1398,8 @@ export function failedRunFix(
   who: { keys: boolean; admin: boolean; owner: boolean },
 ): "useKey" | "changeModel" | "changeAccount" | null {
   if (CHANGE_MODEL_FAILURES.has(code ?? "")) return who.admin || who.owner ? "changeModel" : null;
-  if (code === "run.account_missing") return who.admin || who.owner ? "changeAccount" : null;
+  if (code === "run.account_missing" || code === "run.plan_not_shared")
+    return who.admin || who.owner ? "changeAccount" : null;
   return code && KEY_FAILURES.has(code) && who.keys ? "useKey" : null;
 }
 

@@ -771,14 +771,22 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq__result-line b {
   font-weight: 600;
 }
+/* A person's answer, in their words: the text's own ink at the line's weight, after who answered in the line's color
+   (a long answer in bold green read as one heavy block). */
+.rq__result-line .rq__answer {
+  font-weight: inherit;
+  color: var(--ink);
+}
 .rq__result[data-tone="ok"] > .rq__result-line {
   color: var(--ok);
 }
 .rq__result[data-tone="danger"] > .rq__result-line {
   color: var(--danger);
 }
+/* When, with its dot, is one fact: "· 14 Oct" never splits across lines. */
 .rq__result-time {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* What it says under that line and what can still be done about it, on the words' edge (past the mark). */
 .rq__result-note,
@@ -838,16 +846,6 @@ html:not([data-pointer]) .rq__choice:focus-visible {
  */
 .rq-open {
   max-width: var(--msg-card-w);
-}
-/* Inside a message (an agent's "can't answer now" under its name), a request starts on the message's words, its actions
-   under it from the same edge: only a conversation's own automatic line is centred. Bubbles place it on their side
-   (looks.css). Decided, it keeps the place (`RequestDone`). */
-.ac-msg__body > :is(.rq-open, .rq-done) {
-  align-items: flex-start;
-}
-.ac-msg__body > :is(.rq-open, .rq-done) > .ac-eventpill__frame,
-.ac-msg__body > :is(.rq-open, .rq-done) .ac-eventpill__actions {
-  justify-content: flex-start;
 }
 .rq-open .rq__details {
   align-self: stretch;

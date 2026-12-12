@@ -152,7 +152,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     orgName: LONG_ORG,
     inviterName: "",
     url: `${APP}/invite/T7xQ2mVb9KpL`,
-    role: "admin",
+    role: "owner",
   },
   invite_request: {
     kind: "invite_request",
@@ -245,7 +245,6 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     orgName: "Acme",
     items: [{ agentName: "Ada", agentColor: "green", title: "Merge pull request #42: new order form", ageHours: 5 }],
     url: `${ORG_URL}/approvals?open=ap_91`,
-    afterHours: 4,
   },
   "approval_digest-many": {
     kind: "approval_digest",
@@ -263,7 +262,6 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
       { agentName: "", title: "Refund order #10293 for joao@example.com", ageHours: 4 },
     ],
     url: `${ORG_URL}/approvals`,
-    afterHours: 4,
   },
   workspace_deleting: {
     kind: "workspace_deleting",

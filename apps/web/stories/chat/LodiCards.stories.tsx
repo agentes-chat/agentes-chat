@@ -1,7 +1,7 @@
-import type { TeamProposalCard } from "@agenteschat/client";
+import type { AgentProposalCard, TeamProposalCard } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type FakeState, LODI_ID } from "../../test/fake-api";
-import { NOW, ORG_ID, screen } from "../app";
+import { ENG_ID, GENERAL_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
 import { lodiImprovements, lodiProposal, lodiWeek } from "./lodi-cards";
 
@@ -10,7 +10,12 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/dm/agent/$agentId",
-      files: ["components/TeamPlan.tsx", "components/TeamWeekCard.tsx", "components/RightHandCards.tsx"],
+      files: [
+        "components/TeamPlan.tsx",
+        "components/TeamWeekCard.tsx",
+        "components/RightHandCards.tsx",
+        "components/ActionCard.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -71,7 +76,45 @@ const TEAM: TeamProposalCard = {
   expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
 };
 
+/** One new agent, as `propose_agent` posts it for the person who asked: a first task to try it on. */
+const AGENT: AgentProposalCard = {
+  kind: "agent_proposal",
+  forUserId: "u-walter",
+  params: {
+    draft: {
+      name: "Nora",
+      handle: "nora",
+      role: "Bug triage",
+      instructions: "Sorts new bug reports.",
+      appearance: { color: "amber", eyes: "happy", accessory: "bow" },
+      channelIds: [ENG_ID, GENERAL_ID],
+      access: [{ connectionId: "conn-gh", level: "read" }],
+      ai: { kind: "model" },
+      routine: { ...routine("Morning triage"), prompt: "Read the new issues, flag duplicates and list missing steps." },
+    },
+    why: "New bug reports wait unread until Walter sorts them on Fridays.",
+    firstTask: "Sort this week's new issues",
+  },
+  state: "pending",
+  agentId: null,
+  decidedByUserId: null,
+  decidedAt: null,
+  expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
+};
+
 const proposal = (s: FakeState) => lodiProposal(s, structuredClone(TEAM));
+const agent = (s: FakeState) => lodiProposal(s, structuredClone(AGENT));
+
+/** Lodi proposes one agent: its why, the agent and its role, Create and test. What it gets stays folded. */
+export const AgentProposal: StoryObj = screen(DM, { state: agent });
+
+/** The same, unfolded: the AI it would think with, its channels, apps and routine, a line each. */
+export const AgentProposalOpen: StoryObj = screen(DM, {
+  state: agent,
+  play: async () => {
+    await press("What Nora gets");
+  },
+});
 
 /** Lodi's team card: the agents, their channels and routines, Create the team. */
 export const TeamProposal: StoryObj = screen(DM, { state: proposal });

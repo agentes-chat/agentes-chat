@@ -1,4 +1,4 @@
-import type { TeamProposalCard } from "@agenteschat/client";
+import type { AgentProposalCard, TeamProposalCard } from "@agenteschat/client";
 import type { TeamWeekCard } from "@agenteschat/client/lib/team-week";
 import { ADA_ID, ATLAS_ID, type FakeState, GENERAL_ID, LODI_ID, NOW, seedDm, withRightHand } from "../../test/fake-api";
 import { lineOf } from "./open-page";
@@ -48,10 +48,19 @@ function lodiCard(s: FakeState, body: string, meta: Record<string, unknown>) {
   return s;
 }
 
-export function lodiProposal(s: FakeState, card: TeamProposalCard) {
-  return lodiCard(s, "Proposed a team: Iris, Max.", {
+export function lodiProposal(s: FakeState, card: TeamProposalCard | AgentProposalCard) {
+  if (card.kind === "agent_proposal") {
+    const { name } = card.params.draft;
+    return lodiCard(s, `Proposed a new agent, ${name}.`, {
+      bodyCode: card.kind,
+      bodyParams: { name },
+      actionCard: card,
+    });
+  }
+  const names = card.params.agents.map((agent) => agent.name).join(", ");
+  return lodiCard(s, `Proposed a team: ${names}.`, {
     bodyCode: card.kind,
-    bodyParams: { names: "Iris, Max" },
+    bodyParams: { names },
     actionCard: card,
   });
 }

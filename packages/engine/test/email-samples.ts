@@ -151,7 +151,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     orgName: "Souza Bakery",
     items: [{ agentName: "Theo", title: "Merge pull request #42: new order form", ageHours: 5 }],
     url: `${APP}/org/${ORG}/approvals?open=ap_91`,
-    afterHours: 4,
   },
   "approval_digest-many.en": {
     kind: "approval_digest",
@@ -169,7 +168,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
       },
     ],
     url: `${APP}/org/${ORG}/approvals`,
-    afterHours: 4,
   },
   "approval_digest-many.pt-BR": {
     kind: "approval_digest",
@@ -180,7 +178,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
       { agentName: "Lia", agentColor: "rose", title: "Publicar o site em produção", ageHours: 4.6 },
     ],
     url: `${APP}/org/${ORG}/approvals`,
-    afterHours: 4,
   },
   "computer_ready-ai.en": {
     kind: "computer_ready",
@@ -409,14 +406,14 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     locale: "en",
     surface: "Example Chat",
     display: "12025550123",
-    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
+    url: `${APP}/org/${ORG}/settings/notifications?link=asked`,
   },
   "surface_request.pt-BR": {
     kind: "surface_request",
     locale: "pt-BR",
     surface: "Example Chat",
     display: "5511900000001",
-    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
+    url: `${APP}/org/${ORG}/settings/notifications?link=asked`,
   },
   /** The account's sender was linked to another account too: "Unlink mine" ends this account's own link. */
   "surface_shared.en": {

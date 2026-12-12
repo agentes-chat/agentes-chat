@@ -187,6 +187,13 @@ html:not([data-pointer]) .thread-pop__row:focus-visible {
   color: var(--faint);
   overflow-wrap: anywhere;
 }
+/* Opened from the pinned bar, which starts on the conversation's own edge: the card stands 8 inside it, off the
+   column's border (a phone's window edge keeps the popovers' own room). */
+@media (min-width: 641px) {
+  .pins-pop[data-align="start"] {
+    margin-inline-start: var(--space-2);
+  }
+}
 /*
  * "Fixadas": a row goes to the message, its Desafixar a button of its own (never inside the row's button), both in
  * one card that lights as a whole, the × inside its edge, 16 after the time (its plate shows on hover). A row with no ×
@@ -276,10 +283,22 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   min-height: 120px;
   padding-top: 4px;
 }
+/* On a phone the list runs edge to edge (`.channel__messages`): its rows stand on the sheet's sides, the title's and
+   the day lines' edge, and the quiet lines under them (who is at work, the answer) on the words' column. */
+@media (max-width: 760px) {
+  .channel__messages.consult-dialog__list {
+    --thread-indent: calc(var(--dialog-pad) + var(--name-face) + 10px);
+  }
+  .channel__messages.consult-dialog__list > .ac-msg {
+    --msg-inline: var(--dialog-pad);
+  }
+}
 /* A row of several asked agents: one choice each, between the dialog's head and the chosen exchange, on its sides. */
 .consult-dialog__choice {
   flex: none;
   margin: 0 var(--dialog-pad) var(--space-1);
+  /* The kit's `max-width: 100%` leaves no room for the side margins, so a long row ran past the dialog's edge. */
+  max-width: calc(100% - 2 * var(--dialog-pad));
 }
 /* Over one exchange, the way to the rest of what the two agents said. */
 .consult-dialog__whole {

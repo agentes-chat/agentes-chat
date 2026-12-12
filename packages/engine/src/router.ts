@@ -1022,6 +1022,11 @@ export async function routeMessage(
           then 'app:' || (${messages.meta} -> 'app' ->> 'id') else ${messages.authorUserId} end`,
         mentionedAgentIds: messages.mentionedAgentIds,
         mentionedUserIds: messages.mentionedUserIds,
+        // An agent's message: the person whose message started the run that wrote it.
+        requesterId: sql<string | null>`case when ${messages.agentRunId} is not null then (
+          select tm.author_user_id from ${agentRuns} r join ${messages} tm
+            on tm.org_id = r.org_id and tm.id = r.trigger_message_id
+          where r.org_id = ${messages.orgId} and r.id = ${messages.agentRunId}) end`,
         routable,
         // Whom the router sent it to (null: it never decided on it), and whether a run it started is still at work.
         routedTo: routingDecisions.selectedAgentIds,
@@ -1184,16 +1189,16 @@ export async function routeMessage(
     !history.some((m) => m.authorAgentId && m.authorAgentId !== root.authorAgentId)
       ? root.authorAgentId
       : null;
-  // An agent's question to this person (its latest message in this conversation mentions them and asks something),
-  // recent, with nobody else speaking since: what they write next answers it, so it goes to that agent like a reply,
-  // whatever the scores. A short "pode sim" reads like an ok and would reach nobody.
+  // An agent's question to this person (its latest message in this conversation mentions them, or answers their own
+  // request, and asks something), recent, with nobody else speaking since: what they write next answers it, so it goes
+  // to that agent like a reply, whatever the scores. A short "pode sim" reads like an ok and would reach nobody.
   const conversation = [...history.filter((m) => m.threadId === message.threadId), ...(root ? [root] : [])];
   const lastOther = byAgent ? undefined : conversation.find((m) => m.authorUserId !== message.authorUserId);
   const askedAgentId =
     lastOther?.authorAgentId &&
     candidateIds.has(lastOther.authorAgentId) &&
     message.authorUserId &&
-    lastOther.mentionedUserIds.includes(message.authorUserId) &&
+    (lastOther.mentionedUserIds.includes(message.authorUserId) || lastOther.requesterId === message.authorUserId) &&
     hasQuestionMark(lastOther.body) &&
     message.createdAt.getTime() - lastOther.createdAt.getTime() <= ASKED_REPLY_WINDOW_MS
       ? lastOther.authorAgentId

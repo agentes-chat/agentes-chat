@@ -283,21 +283,6 @@
   }
 }
 
-/* "Dizer por quê": the reason's field and Mandar, side by side (the chat's stopped line, the task's panel). */
-.tm-saywhy {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.tm-saywhy .tm-why {
-  flex: 1;
-  min-width: 0;
-}
-.tm-saywhy > .ac-btn {
-  flex: none;
-}
-
 /* A task's panel ("Ver passos"): the thread's panel (.thread-panel in threads.css), narrower; its body and foot. */
 @media (min-width: 861px) {
   .tm-panel.thread-panel {
@@ -423,9 +408,15 @@
   color: var(--ink-muted);
 }
 
-/* An agent's tasks beside its DM (the thread's panel): three wells, then a card per task. */
+/* An agent's tasks beside its DM (the thread's panel): three wells, then a card per task. A label that wraps on a
+   narrow phone keeps its number on the others' line: each number at its well's foot. */
 .tm-agentpanel__wells {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tm-agentpanel__wells > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .tm-agentpanel__wells dd {
   font-size: 17px;
@@ -444,13 +435,14 @@
   gap: 0;
   overflow: hidden;
 }
-/* Everything on the title's first line (19px): the mark (14) under it by 2, the buttons (28) up by 4. */
+/* Everything on the title's first line (19px): the mark (14) under it by 2, the buttons (28) up by 4. The sides are
+   the kit's 16: a ghost at the end reaches out by its plate (`.ac-acts`), which keeps `--action-clear` from the edge. */
 .tm-taskcard__row {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   min-height: 56px;
-  padding: 10px 10px 10px 14px;
+  padding: 10px var(--space-4);
 }
 .tm-taskcard__row > .tm-mark {
   margin-top: 2px;
@@ -487,7 +479,7 @@
   color: var(--faint);
 }
 .tm-taskcard__steps {
-  padding: 8px 10px 10px;
+  padding: 8px var(--space-4) 10px;
   border-top: 1px solid var(--line);
 }
 .tm-panel__foot > .tm-cfm {

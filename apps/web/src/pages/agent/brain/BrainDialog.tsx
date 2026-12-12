@@ -25,7 +25,7 @@ import { EVERYONE_AUDIENCE, managesAgent } from "@agenteschat/client/lib/audienc
 import { type Advanced, advancedDefaults } from "@agenteschat/client/lib/brain-advanced";
 import { contextSize } from "@agenteschat/client/lib/context-limits";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
-import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
+import { errorText, keyRefusal, saveErrorText } from "@agenteschat/client/lib/errors";
 import { heldWhole, namesText } from "@agenteschat/client/lib/format";
 import { brainTool, cliCommandWayOut, installableCli } from "@agenteschat/client/lib/machines";
 import {
@@ -300,7 +300,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
   const glide = useGlide<HTMLDivElement>(`${screen}:${trail.length}`);
 
   const failed = (e: unknown) => {
-    toast.show(keyRefusal(t, e)?.text ?? t("agentPage.work.failed"), "error");
+    toast.show(keyRefusal(t, e)?.text ?? saveErrorText(t, e), "error");
     refresh();
   };
 
@@ -414,7 +414,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
                 run: () =>
                   void api.agents.setBrain(org.id, agent.id, { onlyOwner: false }).then(
                     () => refresh(),
-                    () => toast.show(t("agentPage.work.failed"), "error"),
+                    (e: unknown) => toast.show(saveErrorText(t, e), "error"),
                   ),
               },
         );

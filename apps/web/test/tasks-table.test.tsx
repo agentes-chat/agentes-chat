@@ -69,7 +69,7 @@ describe("Tarefas' list as a table", () => {
       assignees: [],
     });
     await go(listView(), bare);
-    expect(columns()).toEqual(["title", "project", "label", "priority", "due", "criteria", "pullRequest", "assignee"]);
+    expect(columns()).toEqual(["title", "assignee", "project", "label", "priority", "due", "criteria", "pullRequest"]);
     // Each at its own width, the title taking the room left over; a hairline starts each column after the title.
     expect(track("title")).toBe(`minmax(${title.base}px, 1fr)`);
     expect(track("fill")).toBe("0px");
@@ -82,7 +82,7 @@ describe("Tarefas' list as a table", () => {
 
     const fields = { ...ISSUES_VIEW_DEFAULT.fields, due: false, pullRequest: false };
     await go(listView({ fields }));
-    expect(columns()).toEqual(["title", "project", "label", "priority", "criteria", "assignee"]);
+    expect(columns()).toEqual(["title", "assignee", "project", "label", "priority", "criteria"]);
     expect(track("due")).toBe("0px");
     expect(track("pullRequest")).toBe("0px");
     expect(screen().queryByRole("separator", { name: "Redimensionar a coluna Prazo" })).toBeNull();

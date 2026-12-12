@@ -567,6 +567,8 @@ a.mi-ref:hover code {
 .mh[data-compact] .mh__mini {
   display: flex;
 }
+/* A phone keeps the header to the title's row, one meta line and the strip: the branch, how long and the faces (the
+   menu's Share opens the same people) step aside, so Files and ⋯ fit beside the title. */
 @media (max-width: 760px) {
   .mh.channel__header {
     padding: 8px 12px;
@@ -574,7 +576,10 @@ a.mi-ref:hover code {
   .mh__mini,
   .mh[data-compact] .mh__mini,
   .mh__exec,
-  .mh__files-label {
+  .mh__files-label,
+  .mh__branch,
+  .mh__since,
+  .mh__people {
     display: none;
   }
   .mh__strip,
