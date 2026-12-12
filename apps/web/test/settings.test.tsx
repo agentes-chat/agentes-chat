@@ -781,10 +781,10 @@ describe("Configurações do workspace", () => {
     expect(screen().getByRole("heading", { level: 2, name: "Sua conta" })).toBeTruthy();
   });
 
-  test("AI and usage: the accounts' card says what it lists behind its title's ⓘ; no card has a subtitle or footer", async () => {
+  test("AI and usage: the accounts' lists stand on the page, no card around them; no card has a subtitle or footer", async () => {
     await go(seedState(), "settings/usage?tab=accounts");
     const plans = screen().getByRole("region", { name: "Contas" });
-    expect(hintOf("Contas", plans)).toMatchObject({ hidden: true });
+    expect(plans.closest(".ac-card")).toBeNull();
     expect(plans.querySelector(".ac-card__sub, .ac-card__foot")).toBeNull();
     await usageTab();
     expect(

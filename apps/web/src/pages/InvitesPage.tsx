@@ -53,8 +53,8 @@ import { useCopied } from "@/components/invite/copied";
 import { EditInvitationDialog, EditLinkDialog } from "@/components/invite/EditDialogs";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { MarkOf } from "@/components/invite/InviteFields";
-import { LocalOnlyInvites } from "@/components/invite/InviteLinkPanel";
 import { givesText, State, Who, whenWords } from "@/components/invite/InviteRows";
+import { LocalOnlyInvites } from "@/components/invite/LocalOnlyInvites";
 import { MembersFull } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { RolesPicker } from "@/components/roles/RolesPicker";
@@ -500,7 +500,7 @@ function WaitingRequests({
         size="sm"
       >
         <DialogBody>
-          <div className="invite-link__row">
+          <div className="invite-linkrow">
             <Input
               readOnly
               value={handOff?.url ?? ""}

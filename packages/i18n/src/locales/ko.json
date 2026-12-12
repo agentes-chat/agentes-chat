@@ -315,7 +315,7 @@
     },
     "previewWhere": "채팅에서",
     "sameAs": "같게",
-    "deleteLeave": "{{name}}을(를) 통해서만 보던 채널에서 나가는 사람:",
+    "deleteLeave": "{{name}}을(를) 통해서만 보던 채널을 더는 볼 수 없는 사람:",
     "deleteReading": "채널에서 나가는 사람을 확인하는 중…",
     "ownerAdd": "소유자 추가"
   },
@@ -8210,14 +8210,12 @@
     },
     "passwordLink": {
       "item": "새 비밀번호 링크 만들기",
-      "hint": "비밀번호를 잊었을 때",
       "title": "{{name}}의 새 비밀번호 링크",
       "lead": "한 번, 1시간 동안 쓸 수 있어요. 평소 대화하는 곳으로 보내세요.",
       "label": "링크",
       "making": "링크 만드는 중…",
       "copy": "링크 복사"
     },
-    "everyoneNote": "모두는 워크스페이스의 모든 사람에게 적용돼요.",
     "everyoneNotePersonal": "역할이 없으면 에이전트를 사용해요. {{role}} 역할이 있으면 관리를 도와줘요.",
     "noRolesToGive": "부여할 수 있는 하위 역할이 없어요.",
     "rolesAbove": "내 역할보다 위의 역할은 보이지 않아요.",
@@ -8358,7 +8356,6 @@
       "roleSaved": "{{email}}은(는) {{roles}}(으)로 참여해요."
     },
     "suggest": {
-      "title": "{{org}}에 누군가를 데려오고 싶나요?",
       "lead_other": "이곳에서는 {{names}} 님이 사람을 초대해요. 누군가를 제안하면 받아서 클릭 한 번으로 승인해요.",
       "leadNoNames": "누군가를 제안하세요. 초대 담당자가 받아서 클릭 한 번으로 승인해요.",
       "button": "누군가 제안하기",
@@ -8443,8 +8440,7 @@
       "earlierNoName": "{{when}} 만든 이전 링크예요. {{date}}까지 유효해요.",
       "until": "{{date}}까지 유효",
       "renew": "갱신",
-      "renewed": "링크는 {{date}}까지 유효해요. 링크는 그대로예요.",
-      "none": "활성 링크가 없어요."
+      "renewed": "링크는 {{date}}까지 유효해요. 링크는 그대로예요."
     },
     "ownerLine": "소유자: {{name}}",
     "noOwner": "소유자: 관리자",
@@ -11512,7 +11508,6 @@
     "tab": "AI 계정",
     "usageTab": "사용량",
     "accounts": "계정",
-    "accountsHint": "누가 연결했든 에이전트가 생각하는 데 쓸 수 있는 모든 플랜과 API 키.",
     "apiKey": "API 키",
     "of": "{{name}} 님의",
     "moreSpeed": "속도와 컨텍스트 창",
@@ -12085,7 +12080,7 @@
       "onNoEngineAsk": "여기서 음성을 보낼 수 있어요. 이 서버 관리자가 음성을 텍스트로 바꿀 방법을 고를 때까지 에이전트는 들을 수 없어요.",
       "off": "여기서는 아무도 음성을 보낼 수 없어요.",
       "unavailable": "이 서버에는 아직 음성을 텍스트로 바꾸는 것이 없어요. 아래에서 고르세요.",
-      "unavailableAsk": "이 서버에는 아직 음성을 텍스트로 바꾸는 것이 없어요. 관리자가 이 페이지에서 고를 수 있어요."
+      "unavailableAsk": "이 서버는 아직 음성을 텍스트로 바꿀 수 없어요. 관리자가 여기에서 설정할 수 있어요."
     },
     "here": {
       "title": "내 서버",
@@ -13568,7 +13563,7 @@
   "access": {
     "matrixTitle": "에이전트 접근 권한",
     "matrixHint": "기본적으로 민감한 작업(머지, 배포, 공유, 결제)은 승인을 요청해요. 도구별로 설정하려면 커넥터를 여세요.",
-    "matrixHow": "셀을 클릭해 변경하세요:",
+    "matrixHow": "셀을 클릭하면 수준을 바꿀 수 있어요.",
     "openConnectors": "커넥터 열기",
     "kindLabel": "표시",
     "kind": {
@@ -14101,8 +14096,6 @@
       "regionPick": "리전 선택",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Cloudflare에서의 이름: Access Key ID",
-        "r2Secret": "Cloudflare에서의 이름: Secret Access Key",
         "r2Endpoint": "Cloudflare에서는 r2.cloudflarestorage.com으로 끝나는 엔드포인트예요.",
         "s3Key": "AWS에서의 이름: Access key",
         "s3Secret": "AWS에서의 이름: Secret access key",
@@ -14408,7 +14401,6 @@
       "toolsText": "에이전트가 이걸로 할 수 있는 일과 확인을 요청하는 일이에요.",
       "addressesText": "에이전트가 이 메일함으로 연락할 수 있는 상대예요.",
       "bandTitle_other": "연결할 수 있는 서비스 {{count}}개",
-      "bandText": "{{names}} 등.",
       "appMissing": "아직 만들어지지 않음",
       "appEvents": "앱에 이벤트가 빠져 있어요",
       "appLine": "이 서버의 앱",
@@ -17178,8 +17170,7 @@
       "notRestartable": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 보내세요.",
       "notRestartableVoice": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 녹음하세요.",
       "cancelForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 멈출 수 있어요.",
-      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
-      "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
+      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요."
     },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",
@@ -18822,9 +18813,9 @@
     "filters": "표시",
     "filter": {
       "all": "전체",
-      "problems": "거절 및 실패",
+      "problems": "문제",
       "waiting": "대기 중",
-      "people": "사람이 한 변경"
+      "people": "사람의 변경"
     },
     "agent": "에이전트",
     "anyAgent": "모든 에이전트",
@@ -19464,7 +19455,7 @@
   "personalMode": {
     "toTeam": {
       "title": "팀 워크스페이스로 바꾸기",
-      "lead": "다른 사람과 함께 일하는 모드예요. 채널과 사람이 보여요.",
+      "lead": "다른 사람과 함께 일하는 모드예요.",
       "channels": "사이드바의 채널과 사람",
       "roles": "사람 초대와, 각자 할 수 있는 일을 정하는 역할",
       "admin": "다른 사람 대신 하는 승인과 감사 로그가 설정에 다시 생겨요",
@@ -19957,12 +19948,21 @@
       "action": "에이전트 열기"
     },
     "standIn": {
-      "needsComputer": "{{via}}(으)로 답했어요: {{plan}}에는 컴퓨터가 필요해요.",
-      "away": "{{via}}(으)로 답했어요: {{plan}}의 컴퓨터가 자리를 비웠어요.",
-      "notShared": "{{via}}(으)로 답했어요: {{plan}}은(는) 연결한 사람만 쓸 수 있어요.",
-      "limit": "{{via}}(으)로 답했어요: {{plan}}이(가) 한도에 도달했어요.",
-      "cant": "{{via}}(으)로 답했어요: {{plan}}이(가) 지금 생각할 수 없어요.",
-      "change": "변경"
+      "key": {
+        "needsComputer": "{{plan}} 계정에 컴퓨터가 필요해서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "away": "{{plan}} 계정의 컴퓨터가 자리를 비워서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "notShared": "{{plan}} 계정은 연결한 사람만 쓸 수 있어서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "limit": "{{plan}} 계정이 한도에 도달해서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "cant": "{{plan}} 계정이 지금 생각할 수 없어서 워크스페이스의 API 키(사용량 과금)로 답했어요."
+      },
+      "plan": {
+        "needsComputer": "{{plan}} 계정에 컴퓨터가 필요해서 {{via}} 계정으로 답했어요.",
+        "away": "{{plan}} 계정의 컴퓨터가 자리를 비워서 {{via}} 계정으로 답했어요.",
+        "notShared": "{{plan}} 계정은 연결한 사람만 쓸 수 있어서 {{via}} 계정으로 답했어요.",
+        "limit": "{{plan}} 계정이 한도에 도달해서 {{via}} 계정으로 답했어요.",
+        "cant": "{{plan}} 계정이 지금 생각할 수 없어서 {{via}} 계정으로 답했어요."
+      },
+      "accounts": "계정 보기"
     },
     "noInternet": {
       "back": "다시 연결됨 · {{time}}",
@@ -19971,8 +19971,6 @@
       "ownerTurnsOn": "{{owner}}님이 {{computer}} 페이지에서 다시 켤 수 있어요.",
       "undo": "실행 취소"
     },
-    "automatic": "자동",
-    "automaticTip": "에이전트의 AI가 아니라 agentes.chat이 쓴 메시지예요",
     "spilled": {
       "full": "{{to}}에서 생각했습니다: {{from}}이(가) 가득 찼습니다.",
       "away": "{{to}}에서 생각했습니다: {{from}}이(가) 없었습니다.",
@@ -22305,10 +22303,7 @@
     "stopped": {
       "line": "{{agent}}을(를) 중지했어요",
       "lineBy": "{{name}}이(가) {{agent}}을(를) 중지했어요",
-      "reason": "이유: “{{reason}}”",
-      "sayWhy": "이유 말하기",
-      "whyPlaceholder": "이유를 알려 줄래요? (선택)",
-      "send": "보내기"
+      "reason": "이유: “{{reason}}”"
     },
     "activity": "최근 30분",
     "failed": "중지하지 못했어요. 다시 시도해 주세요.",
@@ -23514,11 +23509,10 @@
   "problemReport": {
     "button": "보고서 보내기",
     "title": "agentes.chat에 보고서 보내기",
-    "lead": "agentes.chat 팀이 받는 내용: 버전, 설정된 항목(값은 제외), 실패한 내용, 로그의 마지막 줄. 메시지, 페이지, 이름, 키는 포함되지 않아요.",
+    "lead": "버전, 설정된 항목, 실패한 내용, 로그의 마지막 줄을 받아요. 메시지, 페이지, 이름, 키, 설정 값은 받지 않아요.",
     "noteLabel": "무슨 일이 있었나요? (선택)",
     "notePlaceholder": "멈췄을 때 하고 있던 일",
     "emailLabel": "답장받을 이메일 (선택)",
-    "emailHelp": "답장을 원할 때만 입력하세요.",
     "showAll": "보내는 내용 모두 보기",
     "copy": "보고서 복사",
     "copied": "복사했어요",

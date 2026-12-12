@@ -65,10 +65,6 @@ export function noInternetOf(meta: Record<string, unknown> | null | undefined): 
 export const noInternetBack = (t: TFunction, line: Pick<NoInternetLine, "backAt">, locale: string) =>
   line.backAt ? t("chat.noInternet.back", { time: formatTime(locale, line.backAt) }) : null;
 
-/** A server-written line (`bodyCode`): the apps mark it "Automatic", since the agent's AI didn't write it. */
-export const isServerLine = (meta: Record<string, unknown> | null | undefined) =>
-  typeof meta?.bodyCode === "string" && meta.bodyCode !== "";
-
 /**
  * A computer brain's wait (`meta.brainUnavailable.code`) that isn't its computer gone or busy, by the words that say
  * it: paused by whoever connected it, its CLI or commands off there, a program to update, a plan not the owner's, its
@@ -229,7 +225,11 @@ export function serverBody(t: TFunction, body: string, meta: Meta, locale?: stri
   // Long work's own update of a silent work (ADR 0121): what it does now, in the reader's words.
   // The right hand answered with another AI than its plan (`postStandInLine`): its line in the reader's words.
   if (code === "right_hand_stand_in" && typeof params.why === "string")
-    return t(`chat.standIn.${params.why}`, { via: params.via, plan: params.plan, defaultValue: body });
+    return t(`chat.standIn.${params.viaKind === "key" ? "key" : "plan"}.${params.why}`, {
+      via: params.via,
+      plan: params.plan,
+      defaultValue: body,
+    });
   if (code === "work_auto_update") return autoUpdateText(t, params);
   // The autonomy brakes (ADR 0131): a working agent's status line, a proposal of costly work, the noise digest.
   if (code === "talker_status") return talkerStatusText(t, params, locale);

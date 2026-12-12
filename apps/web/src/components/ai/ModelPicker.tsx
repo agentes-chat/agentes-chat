@@ -7,9 +7,9 @@ import { modelStandInKey } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
 
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
-import { BrainIcon, cx, EventPill, EventPillAction, Icon, ProviderLogo } from "@agenteschat/ui";
+import { BrainIcon, Button, cx, EventPill, EventPillAction, Icon, ProviderLogo } from "@agenteschat/ui";
 
-import { cloneElement, type ReactElement, type ReactNode, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOpenAgentPanel } from "@/components/agent-panel-context";
 
@@ -20,30 +20,28 @@ import { AiChoiceDialog } from "./AiChoiceDialog";
 import { UseOnAgentsDialog } from "./UseOnAgents";
 import "./model-picker.css";
 
+interface ModelPickerButtonProps {
+  agent: Agent;
+  size?: "sm" | "row" | "status";
+  className?: string;
+  /** In it after the model, on a `status` line. */
+  after?: ReactNode;
+}
+
 /**
  * The agent's AI and model, changed in place (a DM's header, its profile card, its side panel): a button saying what
  * it thinks with, opening the picker under the agent's sky. Whoever can't change it (not an admin, not its owner)
  * reads the same words, with nothing to press. `status`: a code session's status line under its composer (ADR 0215),
  * quiet words with `after` (its plan's limits) in them, a plate only under the pointer.
  */
-export function ModelPickerButton({
-  agent,
-  size = "sm",
-  className,
-  after,
-}: {
-  agent: Agent;
-  size?: "sm" | "row" | "status";
-  className?: string;
-  /** In it after the model, on a `status` line. */
-  after?: ReactNode;
-}) {
+export function ModelPickerButton(props: ModelPickerButtonProps) {
+  const { agent, size = "sm", className, after } = props;
   const { t } = useTranslation();
   const { me } = useOrg();
   const thinks = useAgentThinks(agent);
   if (!thinks?.text) return null;
   const mark = thinks.mark ? <ProviderLogo id={thinks.mark} size="xs" /> : <BrainIcon kind={thinks.kind} size={14} />;
-  // The team's right hand thinks with each person's own AI ("Sua IA"), set where that is: never picked here.
+  // The right hand's DM uses the viewer's own picker instead of changing the agent for everyone.
   if (!mayPickModel(agent, me.user.id, managesAgent(agent)))
     return (
       <span
@@ -59,21 +57,45 @@ export function ModelPickerButton({
   return (
     <ModelPickerPopover
       agent={agent}
-      trigger={(open) => (
-        <button
-          type="button"
-          className={cx("mp-trigger", className)}
-          data-size={size}
-          aria-label={t("brain.picker.open", { agent: agent.name })}
-          aria-expanded={open}
-        >
-          {mark}
-          <span className="mp-label__text">{thinks.text}</span>
-          {size === "status" && after}
-          <Icon name="chevronDown" size={14} className="mp-trigger__chevron" />
-        </button>
+      trigger={(open, onOpen) => (
+        <ModelPickerTrigger {...props} open={open} onOpen={onOpen} mark={mark} text={thinks.text} />
       )}
     />
+  );
+}
+
+/** The same button opens an agent's picker and the right hand's personal picker. */
+export function ModelPickerTrigger({
+  agent,
+  mark,
+  text,
+  open,
+  onOpen,
+  size = "sm",
+  className,
+  after,
+}: ModelPickerButtonProps & {
+  mark: ReactNode;
+  text: string;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="bare"
+      className={cx("mp-trigger", className)}
+      data-size={size}
+      aria-label={t("brain.picker.open", { agent: agent.name })}
+      aria-expanded={open}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
+      {mark}
+      <span className="mp-label__text">{text}</span>
+      {size === "status" && after}
+      <Icon name="chevronDown" size={14} className="mp-trigger__chevron" />
+    </Button>
   );
 }
 
@@ -81,16 +103,19 @@ export function ModelPickerButton({
  * The picker, opened from `trigger` (the header's button, a reply's "Escolher modelo"): the one "Quem pensa" dialog, the
  * agent's sky at its top, "Mais opções" leading to its page's settings.
  */
-function ModelPickerPopover({ agent, trigger }: { agent: Agent; trigger: (open: boolean) => ReactElement }) {
+function ModelPickerPopover({
+  agent,
+  trigger,
+}: {
+  agent: Agent;
+  trigger: (open: boolean, onOpen: () => void) => ReactElement;
+}) {
   const { t } = useTranslation();
   const openPanel = useOpenAgentPanel();
   const [open, setOpen] = useState(false);
   return (
     <>
-      {cloneElement(trigger(open) as ReactElement<{ onClick?: () => void; "aria-haspopup"?: string }>, {
-        onClick: () => setOpen(true),
-        "aria-haspopup": "dialog",
-      })}
+      {trigger(open, () => setOpen(true))}
       <AiChoiceDialog
         open={open}
         onClose={() => setOpen(false)}
@@ -157,8 +182,10 @@ export function ModelStandInLine({
               )}
               <ModelPickerPopover
                 agent={agent}
-                trigger={(open) => (
-                  <EventPillAction aria-expanded={open}>{t("chat.modelStandIn.pick")}</EventPillAction>
+                trigger={(open, onOpen) => (
+                  <EventPillAction aria-expanded={open} aria-haspopup="dialog" onClick={onOpen}>
+                    {t("chat.modelStandIn.pick")}
+                  </EventPillAction>
                 )}
               />
             </>

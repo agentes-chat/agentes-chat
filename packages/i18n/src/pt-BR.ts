@@ -9254,14 +9254,12 @@ export const ptBR = {
     /** On a server that sends no email, an owner's new-password link for a member (ADR 0158). */
     passwordLink: {
       item: "Gerar link de senha nova",
-      hint: "Para quando a pessoa esqueceu a senha",
       title: "Link de senha nova para {{name}}",
       lead: "Funciona uma vez, por 1 hora. Mande por onde vocês conversam.",
       label: "Link",
       making: "Gerando o link…",
       copy: "Copiar link",
     },
-    everyoneNote: "Todos vale para toda pessoa do workspace.",
     everyoneNotePersonal: "Sem cargo, a pessoa usa os agentes. Com {{role}}, ajuda você a cuidar daqui.",
     noRolesToGive: "Nenhum cargo abaixo do seu para dar.",
     rolesAbove: "Cargos acima do seu não aparecem.",
@@ -9428,7 +9426,6 @@ export const ptBR = {
     },
     // A member who may not invite suggests someone: a request for whoever invites (ADR 0090).
     suggest: {
-      title: "Quer trazer alguém para a {{org}}?",
       lead_one: "Quem convida aqui é {{names}}. Sugira a pessoa: a sugestão chega e é aprovada com um clique.",
       lead_other: "Quem convida aqui são {{names}}. Sugira a pessoa: eles recebem e aprovam com um clique.",
       leadNoNames: "Sugira a pessoa: quem convida recebe e aprova com um clique.",
@@ -9524,7 +9521,6 @@ export const ptBR = {
       until: "Vale até {{date}}",
       renew: "Renovar",
       renewed: "O link vale até {{date}}. Continua o mesmo.",
-      none: "Nenhum link ativo.",
     },
     ownerLine: "Responsável: {{name}}",
     noOwner: "Responsável: administradores",
@@ -12686,7 +12682,6 @@ export const ptBR = {
     tab: "Contas de IA",
     usageTab: "Uso",
     accounts: "Contas",
-    accountsHint: "Todos os planos e chaves de API com que os agentes podem pensar, de quem quer que tenha conectado.",
     apiKey: "Chave de API",
     of: "de {{name}}",
     moreSpeed: "Velocidade e janela de contexto",
@@ -13398,8 +13393,7 @@ export const ptBR = {
         "Quem está aqui pode mandar áudio. Os agentes só vão ouvir quando quem cuida deste servidor escolher o que transforma a voz em texto.",
       off: "Ninguém aqui pode mandar áudio.",
       unavailable: "Nada transforma a voz em texto neste servidor ainda. Escolha abaixo.",
-      unavailableAsk:
-        "Nada transforma a voz em texto neste servidor ainda. Quem cuida dele escolhe o que faz isso, nesta mesma página.",
+      unavailableAsk: "Este servidor ainda não transforma voz em texto. Quem cuida dele pode configurar isso aqui.",
     },
     here: {
       title: "Seu próprio servidor",
@@ -15075,7 +15069,7 @@ export const ptBR = {
     matrixTitle: "Acesso dos agentes",
     matrixHint:
       "Por padrão, ações sensíveis (merge, deploy, compartilhar, pagar) pedem aprovação. Para ajustar ferramenta por ferramenta, abra o conector.",
-    matrixHow: "Clique numa célula para trocar:",
+    matrixHow: "Clique numa célula para trocar o nível.",
     openConnectors: "Abrir Conectores",
     kindLabel: "Mostrar",
     kind: { connectors: "Conectores", builtin: "Nativos" },
@@ -15635,8 +15629,6 @@ export const ptBR = {
       regionOption: "{{name}} · {{code}}",
       /** Under each field, what the service itself calls it, so people know what to paste where. */
       theirName: {
-        r2Key: "No Cloudflare: Access Key ID",
-        r2Secret: "No Cloudflare: Secret Access Key",
         r2Endpoint: "No Cloudflare: o endpoint, que termina em r2.cloudflarestorage.com.",
         s3Key: "Na AWS: Access key",
         s3Secret: "Na AWS: Secret access key",
@@ -16010,7 +16002,6 @@ export const ptBR = {
       addressesText: "Com quem os agentes podem falar por esta caixa.",
       bandTitle_one: "{{count}} serviço para conectar",
       bandTitle_other: "{{count}} serviços para conectar",
-      bandText: "{{names}} e outros.",
       appMissing: "Ainda não criado",
       appEvents: "Faltam eventos no app",
       appLine: "App deste servidor",
@@ -18638,7 +18629,6 @@ export const ptBR = {
       notRestartableVoice: "Esta resposta já tinha começado, então não dá para recomeçar. Grave a mensagem de novo.",
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
-      stopReasonForbidden: "Só quem parou pode dizer o motivo.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}} MB, o limite por arquivo.",
@@ -20399,9 +20389,9 @@ export const ptBR = {
     filters: "Mostrar",
     filter: {
       all: "Tudo",
-      problems: "Recusadas e falhas",
+      problems: "Problemas",
       waiting: "Esperando",
-      people: "Mudanças de pessoas",
+      people: "Por pessoas",
     },
     agent: "Agente",
     anyAgent: "Todos os agentes",
@@ -21067,7 +21057,7 @@ export const ptBR = {
   personalMode: {
     toTeam: {
       title: "Mudar para um workspace de time",
-      lead: "Para trabalhar com outras pessoas. Canais e pessoas aparecem.",
+      lead: "Para trabalhar com outras pessoas.",
       channels: "Canais e pessoas na barra lateral",
       roles: "Convidar pessoas, com cargos para o que cada uma pode fazer",
       admin: "Aprovar pelos outros e a auditoria, de volta nas Configurações",
@@ -21574,12 +21564,23 @@ export const ptBR = {
       action: "Abrir agente",
     },
     standIn: {
-      needsComputer: "Respondi com {{via}}: {{plan}} precisa de um computador.",
-      away: "Respondi com {{via}}: o computador do {{plan}} está ausente.",
-      notShared: "Respondi com {{via}}: {{plan}} atende só quem o conectou.",
-      limit: "Respondi com {{via}}: {{plan}} chegou ao limite.",
-      cant: "Respondi com {{via}}: {{plan}} não consegue pensar agora.",
-      change: "Trocar",
+      key: {
+        needsComputer:
+          "A conta {{plan}} precisa de um computador, então respondi com a chave de API do workspace (cobrada por uso).",
+        away: "O computador da conta {{plan}} está ausente, então respondi com a chave de API do workspace (cobrada por uso).",
+        notShared:
+          "A conta {{plan}} atende só quem a conectou, então respondi com a chave de API do workspace (cobrada por uso).",
+        limit: "A conta {{plan}} chegou ao limite, então respondi com a chave de API do workspace (cobrada por uso).",
+        cant: "A conta {{plan}} não consegue pensar agora, então respondi com a chave de API do workspace (cobrada por uso).",
+      },
+      plan: {
+        needsComputer: "A conta {{plan}} precisa de um computador, então respondi com a conta {{via}}.",
+        away: "O computador da conta {{plan}} está ausente, então respondi com a conta {{via}}.",
+        notShared: "A conta {{plan}} atende só quem a conectou, então respondi com a conta {{via}}.",
+        limit: "A conta {{plan}} chegou ao limite, então respondi com a conta {{via}}.",
+        cant: "A conta {{plan}} não consegue pensar agora, então respondi com a conta {{via}}.",
+      },
+      accounts: "Ver contas",
     },
     noInternet: {
       back: "Internet de volta · {{time}}",
@@ -21588,8 +21589,6 @@ export const ptBR = {
       ownerTurnsOn: "{{owner}} pode ligar de novo na página de {{computer}}.",
       undo: "Desfazer",
     },
-    automatic: "Automática",
-    automaticTip: "Escrita pelo agentes.chat, não pela IA do agente",
     spilled: {
       full: "Pensou em {{to}}: {{from}} estava cheio.",
       away: "Pensou em {{to}}: {{from}} estava fora.",
@@ -24410,9 +24409,6 @@ export const ptBR = {
       lineBy: "{{name}} parou o {{agent}}",
       lineBy_female: "{{name}} parou a {{agent}}",
       reason: "Motivo: «{{reason}}»",
-      sayWhy: "Dizer o motivo",
-      whyPlaceholder: "Quer dizer por quê? (opcional)",
-      send: "Mandar",
     },
     activity: "Últimos 30 min",
     failed: "Não deu para parar. Tente de novo.",
@@ -25621,11 +25617,10 @@ export const ptBR = {
   problemReport: {
     button: "Enviar um relatório",
     title: "Enviar um relatório para o agentes.chat",
-    lead: "A equipe do agentes.chat recebe: versões, quais configurações estão definidas (nunca os valores), o que falhou e as últimas linhas dos logs. Sem mensagens, páginas, nomes ou chaves.",
+    lead: "Recebemos versões, quais configurações estão definidas, o que falhou e as últimas linhas dos logs. Nunca mensagens, páginas, nomes, chaves ou valores de configurações.",
     noteLabel: "O que aconteceu? (opcional)",
     notePlaceholder: "O que você estava fazendo quando parou",
     emailLabel: "E-mail para resposta (opcional)",
-    emailHelp: "Só se você quiser uma resposta.",
     showAll: "Ver tudo o que é enviado",
     copy: "Copiar relatório",
     copied: "Copiado",

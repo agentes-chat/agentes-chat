@@ -1404,7 +1404,6 @@ export const desktopEn = {
     noteLabel: "What happened? (optional)",
     notePlaceholder: "What you were doing when it stopped",
     emailLabel: "Email for a reply (optional)",
-    emailHelp: "Only if you want an answer.",
     showAll: "See everything that's sent",
     copy: "Copy report",
     copied: "Copied",
@@ -1421,9 +1420,9 @@ export const desktopEn = {
     errorRefused: "agentes.chat didn't accept this report (it may be from an older version). Copy the report instead.",
     emailInvalid: "That email doesn't look right. Fix it or leave it empty.",
     coverLead:
-      "The agentes.chat team gets this app's version, the server's setup steps and the last lines of its log. No names, addresses or keys.",
+      "We get this app's version, the server's setup steps and the last log lines. Never names, addresses or keys.",
     computerLead:
-      "The agentes.chat team gets this computer's app version, its state and the last lines of its log. No names, addresses or keys.",
+      "We get this computer's app version, its state and the last log lines. Never names, addresses or keys.",
     oldApp: "This computer's agentes.chat app is too old to add its details. Update it, then try again.",
     offApp: "Sending is off in this app (PROBLEM_REPORT_URL=off). Copy the report to share it.",
   },

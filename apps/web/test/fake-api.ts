@@ -1593,7 +1593,25 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     })),
     areas: structuredClone(PERMISSION_AREAS),
     colors: ["indigo", "violet", "rose", "amber", "green", "teal", "graphite"],
-    icons: ["shield", "code", "wallet", "mail", "bolt", "flag", "book", "chart", "bulb", "globe", "person"],
+    // The server's ROLE_ICONS (packages/engine/src/permissions.ts).
+    icons: [
+      "shield",
+      "code",
+      "wallet",
+      "mail",
+      "bolt",
+      "flag",
+      "book",
+      "chart",
+      "bulb",
+      "globe",
+      "pullRequest",
+      "calendar",
+      "message",
+      "eye",
+      "plug",
+      "person",
+    ],
   });
   // What each membership may do, as the server resolves it (ADR 0085): an owner everything, a member what their
   // roles and `everyone` give. A test may set `permissions` itself.
@@ -3762,15 +3780,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             finishedAt: new Date().toISOString(),
             stoppedBy: me ? { userId: me.id, name: me.name } : null,
           });
-        }
-      },
-      stopReason: async (orgId, runId, reason) => {
-        log("agents.stopReason", orgId, runId, reason);
-        // The notice the agent reads keeps the reason, as the server's does.
-        for (const m of state.messages) {
-          const notice = m.meta?.notice as { kind?: string; refs?: Record<string, string> } | undefined;
-          if (notice?.kind === "run_stopped" && notice.refs?.runId === runId)
-            m.meta = { ...m.meta, notice: { ...notice, refs: { ...notice.refs, reason } } };
         }
       },
       continueRun: async (orgId, runId) => {

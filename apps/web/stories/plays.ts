@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /** Clicks the first button (or link) named `name` on the page, portals included. */
-export async function press(name: string | RegExp, role: "button" | "link" | "menuitem" | "tab" = "button") {
+export async function press(name: string | RegExp, role: "button" | "link" | "menuitem" | "tab" | "radio" = "button") {
   const [target] = await within(document.body).findAllByRole(role, { name }, { timeout: 5000 });
   await userEvent.click(target as HTMLElement);
 }

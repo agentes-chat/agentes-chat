@@ -1225,7 +1225,6 @@
     "noteLabel": "Was ist passiert? (optional)",
     "notePlaceholder": "Was du gemacht hast, als es stehen blieb",
     "emailLabel": "E-Mail für eine Antwort (optional)",
-    "emailHelp": "Nur wenn du eine Antwort möchtest.",
     "showAll": "Alles ansehen, was gesendet wird",
     "copy": "Bericht kopieren",
     "copied": "Kopiert",
@@ -1241,8 +1240,8 @@
     "errorUnreachable": "agentes.chat hat nicht geantwortet. Versuch es noch einmal oder kopiere den Bericht.",
     "errorRefused": "agentes.chat hat diesen Bericht nicht angenommen (er stammt vielleicht von einer älteren Version). Kopiere den Bericht stattdessen.",
     "emailInvalid": "Diese E-Mail sieht nicht richtig aus. Korrigiere sie oder lass das Feld leer.",
-    "coverLead": "Das agentes.chat-Team bekommt die Version dieser App, die Einrichtungsschritte des Servers und die letzten Zeilen seines Logs. Keine Namen, Adressen oder Schlüssel.",
-    "computerLead": "Das agentes.chat-Team bekommt die App-Version dieses Computers, seinen Zustand und die letzten Zeilen seines Logs. Keine Namen, Adressen oder Schlüssel.",
+    "coverLead": "Wir bekommen die Version dieser App, die Einrichtungsschritte des Servers und die letzten Logzeilen. Nie Namen, Adressen oder Schlüssel.",
+    "computerLead": "Wir bekommen die App-Version dieses Computers, seinen Zustand und die letzten Logzeilen. Nie Namen, Adressen oder Schlüssel.",
     "oldApp": "Die agentes.chat-App dieses Computers ist zu alt, um ihre Details mitzuschicken. Aktualisiere sie und versuch es noch einmal.",
     "offApp": "Senden ist in dieser App aus (PROBLEM_REPORT_URL=off). Kopiere den Bericht, um ihn zu teilen."
   },

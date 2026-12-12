@@ -1231,7 +1231,6 @@
     "noteLabel": "¿Qué pasó? (opcional)",
     "notePlaceholder": "Qué estabas haciendo cuando se detuvo",
     "emailLabel": "Correo para la respuesta (opcional)",
-    "emailHelp": "Solo si quieres una respuesta.",
     "showAll": "Ver todo lo que se envía",
     "copy": "Copiar informe",
     "copied": "Copiado",
@@ -1247,8 +1246,8 @@
     "errorUnreachable": "agentes.chat no respondió. Inténtalo de nuevo o copia el informe.",
     "errorRefused": "agentes.chat no aceptó este informe (puede ser de una versión anterior). Copia el informe.",
     "emailInvalid": "Ese correo no parece correcto. Corrígelo o déjalo vacío.",
-    "coverLead": "El equipo de agentes.chat recibe la versión de esta app, los pasos de preparación del servidor y las últimas líneas de su registro. Sin nombres, direcciones ni claves.",
-    "computerLead": "El equipo de agentes.chat recibe la versión de la app de esta computadora, su estado y las últimas líneas de su registro. Sin nombres, direcciones ni claves.",
+    "coverLead": "Recibimos la versión de esta app, los pasos de preparación del servidor y las últimas líneas del registro. Nunca nombres, direcciones ni claves.",
+    "computerLead": "Recibimos la versión de la app de esta computadora, su estado y las últimas líneas del registro. Nunca nombres, direcciones ni claves.",
     "oldApp": "La app agentes.chat de esta computadora es demasiado antigua para incluir sus detalles. Actualízala e inténtalo de nuevo.",
     "offApp": "El envío está desactivado en esta app (PROBLEM_REPORT_URL=off). Copia el informe para compartirlo."
   },

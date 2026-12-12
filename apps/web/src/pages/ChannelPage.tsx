@@ -153,7 +153,7 @@ import { handedReportsShown, workAnchorBody, workContinuable, workIsOver } from 
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
 import { hasWideBlock } from "@agenteschat/client/lib/markdown";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf, quoteText } from "@agenteschat/client/lib/media";
-import { isServerLine, serverBody } from "@agenteschat/client/lib/message-body";
+import { serverBody } from "@agenteschat/client/lib/message-body";
 import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
 import {
   isOpenMission,
@@ -4605,7 +4605,6 @@ function StoppedLine({
       who={{ notice: stop?.notice, at: stop?.at, byUserId, byAgentId }}
       fallback={fallback}
       cont={go}
-      channelId={owner?.channelId ?? message?.channelId ?? ""}
       className="run-canceled"
     />
   );
@@ -5547,14 +5546,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         }
         gutterTime={live ? undefined : <time dateTime={m.createdAt}>{formatClock(i18n.language, m.createdAt)}</time>}
         meta={m.local || live ? undefined : details}
-        note={
-          joinedTip
-            ? { label: t("chat.joined.label"), tip: joinedTip }
-            : m.author.type === "agent" && isServerLine(meta)
-              ? // Written by us, not the agent's AI (which may be the very thing that can't be reached).
-                { label: t("chat.automatic"), tip: t("chat.automaticTip") }
-              : undefined
-        }
+        note={joinedTip ? { label: t("chat.joined.label"), tip: joinedTip } : undefined}
         mark={viaSurface ? <SurfaceViaMark via={viaSurface} person={name} /> : undefined}
         // Its words arriving: its time and its stop after the time it started (the bar no longer says them).
         status={
