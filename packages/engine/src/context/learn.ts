@@ -706,7 +706,16 @@ export async function learnRun(
     const evidence: Evidence[] = [];
     for (const m of cited.messages) {
       if (!isTrustedMessage(m)) continue;
-      if (m.authorType === "person") evidence.push({ type: "human", ref: m.id, at: now });
+      if (m.authorType === "person")
+        evidence.push({
+          type: "human",
+          ref: m.id,
+          exampleId: m.threadId ?? m.id,
+          ...(input.signal === "correction" && !rightHand && m.id === run.triggerMessageId && ownTyped(m)
+            ? { correction: true as const }
+            : {}),
+          at: now,
+        });
       else if (m.authorAgentId)
         evidence.push({
           type: m.authorAgentId === agent.id ? "self" : "agent",

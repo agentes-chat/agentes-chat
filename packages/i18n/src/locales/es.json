@@ -3954,6 +3954,16 @@
       "budget": "de {{budget}} este mes"
     },
     "worked": "Funcionó",
+    "improvements": "Mejoras aplicadas",
+    "history": "Ver historial",
+    "examples_one": "{{count}} ejemplo",
+    "examples_other": "{{count}} ejemplos",
+    "learnedSkill": "Aprendió la skill {{skill}}",
+    "updatedFiles": "Actualizó {{files}}",
+    "improvedSkill": "Actualizó la skill {{skill}}",
+    "newRole": "Nueva función · {{role}}",
+    "changedSince": "Cambió desde entonces",
+    "improvementsUnavailable": "Estas mejoras no están disponibles.",
     "workedRuns_one": "{{name}} hizo {{count}} trabajo en #{{channel}}",
     "workedRuns_many": "{{name}} hizo {{count}} trabajos en #{{channel}}",
     "workedRuns_other": "{{name}} hizo {{count}} trabajos en #{{channel}}",
@@ -4132,9 +4142,9 @@
     },
     "settings": {
       "label": "Semana del equipo",
-      "help": "Cada semana {{name}} te cuenta en tu DM cómo le fue al equipo y qué mejorar. Solo la reciben los admins.",
+      "help": "Cada semana {{name}} envía a los admins un DM con los resultados del equipo, las mejoras que puedes deshacer y sugerencias.",
       "dayLabel": "Resumen del día",
-      "dayHelp": "Cada día {{name}} te cuenta en tu DM qué te espera, qué terminaron tus agentes y qué está atascado, solo los días con algo nuevo."
+      "dayHelp": "Los días que hay novedades, {{name}} te cuenta por DM qué requiere tu atención, qué terminaron tus agentes, qué está atascado y qué mejoras puedes deshacer."
     }
   },
   "routing": {

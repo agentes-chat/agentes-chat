@@ -3953,6 +3953,16 @@
       "budget": "su {{budget}} questo mese"
     },
     "worked": "Ha funzionato",
+    "improvements": "Miglioramenti applicati",
+    "history": "Vedi cronologia",
+    "examples_one": "{{count}} esempio",
+    "examples_other": "{{count}} esempi",
+    "learnedSkill": "Ha imparato la skill {{skill}}",
+    "updatedFiles": "Ha aggiornato {{files}}",
+    "improvedSkill": "Ha aggiornato la skill {{skill}}",
+    "newRole": "Nuovo ruolo · {{role}}",
+    "changedSince": "Modificato nel frattempo",
+    "improvementsUnavailable": "Questi miglioramenti non sono disponibili.",
     "workedRuns_one": "{{name}} ha fatto {{count}} lavoro in #{{channel}}",
     "workedRuns_many": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
     "workedRuns_other": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
@@ -4131,9 +4141,9 @@
     },
     "settings": {
       "label": "Settimana del team",
-      "help": "Ogni settimana {{name}} ti racconta nella tua DM com’è andato il team e cosa migliorare. La ricevono solo gli admin.",
+      "help": "Ogni settimana {{name}} invia agli admin un DM con i risultati del team, le migliorie che puoi annullare e alcuni suggerimenti.",
       "dayLabel": "Riepilogo del giorno",
-      "dayHelp": "Ogni giorno {{name}} ti racconta nella tua DM cosa ti aspetta, cosa hanno finito i tuoi agenti e cosa è bloccato, solo nei giorni in cui c'è qualcosa di nuovo."
+      "dayHelp": "Nei giorni in cui ci sono novità, {{name}} ti dice in DM cosa richiede il tuo intervento, cosa hanno finito i tuoi agenti, cosa è bloccato e quali migliorie puoi annullare."
     }
   },
   "routing": {

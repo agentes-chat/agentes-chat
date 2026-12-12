@@ -3143,6 +3143,12 @@ export interface Proposal {
     | "idle"
     | "light_work"
     | null;
+  /** Independent examples behind a lesson, with repeated readings of a conversation counted once. */
+  examples?: number;
+  /** A direct skill change backed by the agent's versioned receipt. */
+  skillChange?: "created" | "updated";
+  /** An update to files in the skill's folder, which may leave its body unchanged. */
+  skillFiles?: string[];
   /** `type` names the source for translation; `where` is the server's English text. */
   evidence: {
     where: string;

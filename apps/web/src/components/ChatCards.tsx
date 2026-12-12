@@ -176,7 +176,7 @@ export function proposalOutcome(t: TFunction, p: Proposal, meId: string): string
     return p.undoneBy.userId === meId ? t("proposals.undoneByYou") : t("proposals.undoneBy", { name: p.undoneBy.name });
   }
   const agent = p.decidedByAgent ? p.decidedByAgent.name || t("channel.unknownAgent") : null;
-  if (p.reviewed) {
+  if (p.reviewed || p.skillChange) {
     if (p.status === "accepted")
       return agent ? t("proposals.appliedByAgent", agentGrammar(agent)) : t("proposals.appliedAuto");
     return agent ? t("proposals.leftOutBy", agentGrammar(agent)) : t("proposals.leftOut");
@@ -209,8 +209,10 @@ export function ProposalAction({
   p,
   variant = "ghost",
   className,
+  label,
 }: {
   p: Proposal;
+  label?: string;
   variant?: "ghost" | "link";
   className?: string;
 }) {
@@ -225,6 +227,7 @@ export function ProposalAction({
       size="sm"
       variant={variant}
       className={className}
+      aria-label={label}
       loading={act.isPending}
       disabled={undo.isPending || apply.isPending}
       onClick={() => act.mutate(p.id)}

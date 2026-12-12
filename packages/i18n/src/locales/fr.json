@@ -3961,6 +3961,16 @@
       "budget": "sur {{budget}} ce mois-ci"
     },
     "worked": "Ce qui a marché",
+    "improvements": "Améliorations appliquées",
+    "history": "Voir l’historique",
+    "examples_one": "{{count}} exemple",
+    "examples_other": "{{count}} exemples",
+    "learnedSkill": "A appris la compétence {{skill}}",
+    "updatedFiles": "Mise à jour de {{files}}",
+    "improvedSkill": "A mis à jour la compétence {{skill}}",
+    "newRole": "Nouveau rôle · {{role}}",
+    "changedSince": "Modifié depuis",
+    "improvementsUnavailable": "Ces améliorations ne sont pas disponibles.",
     "workedRuns_one": "{{name}} a fait {{count}} travail dans #{{channel}}",
     "workedRuns_many": "{{name}} a fait {{count}} travaux dans #{{channel}}",
     "workedRuns_other": "{{name}} a fait {{count}} travaux dans #{{channel}}",
@@ -4139,9 +4149,9 @@
     },
     "settings": {
       "label": "Semaine de l’équipe",
-      "help": "Chaque semaine, {{name}} vous raconte dans votre DM comment l’équipe s’en est sortie et ce qu’il faut améliorer. Seuls les admins la reçoivent.",
+      "help": "Chaque semaine, {{name}} envoie aux admins un DM avec les résultats de l’équipe, les améliorations que vous pouvez annuler et des suggestions.",
       "dayLabel": "Résumé du jour",
-      "dayHelp": "Chaque jour {{name}} vous raconte dans votre DM ce qui vous attend, ce que vos agents ont terminé et ce qui est bloqué, seulement les jours où il y a du nouveau."
+      "dayHelp": "Les jours où il y a du nouveau, {{name}} vous indique par DM ce qui vous attend, ce que vos agents ont terminé, ce qui bloque et les améliorations que vous pouvez annuler."
     }
   },
   "routing": {

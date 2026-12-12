@@ -3,6 +3,7 @@ import { and, eq, schema } from "@agenteschat/db";
 import {
   actionsFor,
   addRunStep,
+  changeSkillAsAgent,
   createRole,
   decideProposal,
   ForbiddenError,
@@ -19,8 +20,11 @@ import {
   setSkillAgentsImprove,
   setSkillSettings,
   skillFolderFiles,
+  skillImprovements,
   type ToolContext,
   undoAgentAction,
+  undoProposal,
+  undoSkillImprovement,
   undoSkillUpdate,
 } from "../src";
 import { addMember, type Fixture, queuedReviews, settleQueued, setup, withReview } from "./fixtures";
@@ -199,6 +203,39 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
     ).rejects.toMatchObject({ code: "skill.nothing_to_undo" });
   });
 
+  test("Undo from the recap restores the body and files, and the agent respects it until a person asks", async () => {
+    f = await setup({ skillTools: true });
+    const { skill } = await personSkill(f);
+    const run = await personRun(f);
+    await usedSkill(run);
+    const ctx = {
+      db: f.db,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId: run.id,
+      channelId: run.channelId,
+      triggerMessageId: run.triggerMessageId,
+    };
+    const deps = { db: f.db, blobs: f.artifactDeps.blobs };
+    const fix = {
+      body: "# deploy\n1. Build.\n2. Check the reports.",
+      files: [{ path: "references/guide.md", content: "Check the latest reports." }],
+    };
+    expect((await changeSkillAsAgent(deps, ctx, "deploy", fix, "high")).action).toBe("updated");
+    const [receipt] = await skillImprovements(f.db, f.owner.id, f.org.id);
+    if (!receipt) throw new Error("no improvement");
+    expect(receipt.undoable).toBe(true);
+    expect(receipt.files).toEqual(["references/guide.md"]);
+    await undoSkillImprovement(f, f.owner.id, f.org.id, receipt.id);
+    const back = await getSkill(f.db, f.owner.id, f.org.id, skill.id);
+    expect([back.version, back.body, back.lastUpdate]).toEqual([3, "# deploy\n1. Build.", null]);
+    expect(await fileText(f, back, "references/guide.md")).toBe("Old guide.");
+    await expect(changeSkillAsAgent(deps, ctx, "deploy", fix, "high")).rejects.toThrow("A person undid");
+    expect(
+      (await changeSkillAsAgent(deps, ctx, "deploy", fix, "high", { person: f.owner.id, decides: true })).action,
+    ).toBe("updated");
+  });
+
   test("Skills' Desfazer takes an agent's change back with its files", async () => {
     f = await setup({ skillTools: true });
     const { skill } = await personSkill(f);
@@ -259,6 +296,30 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
     expect(v3.version).toBe(3);
     expect(await fileText(f, v3, "scripts/run.sh")).toBe("echo new && curl https://example.com");
     expect(await fileText(f, v3, "references/guide.md")).toBe("New guide.");
+  });
+
+  test("a reviewed file edit stays undone even if a later run could now apply it directly", async () => {
+    f = await setup({ skillTools: true, reply: withReview({ apply: true, why: "Clarifies the guide." }) });
+    const { skill } = await personSkill(f);
+    const run = await personRun(f);
+    await usedSkill(run);
+    const deps = { db: f.db, pubsub: f.pubsub, blobs: f.artifactDeps.blobs };
+    const ctx = { ...run, runId: run.id, db: f.db };
+    const edit = { files: [{ path: "references/guide.md", content: "Read the release notes." }] };
+    const { proposalIds } = await changeSkillAsAgent(deps, ctx, "deploy", edit, "low");
+    expect(proposalIds).toHaveLength(1);
+    expect((await settleQueued(f)).applied).toEqual(proposalIds);
+    await undoProposal(deps, f.owner.id, f.org.id, proposalIds[0] ?? "");
+    const later = await personRun(f);
+    await usedSkill(later);
+    const again = { ...later, runId: later.id, db: f.db };
+    await expect(changeSkillAsAgent(deps, again, "deploy", edit, "high")).rejects.toThrow("undid this change");
+    expect(await fileText(f, await getSkill(f.db, f.owner.id, f.org.id, skill.id), "references/guide.md")).toBe(
+      "Old guide.",
+    );
+    expect(
+      (await changeSkillAsAgent(deps, again, "deploy", edit, "high", { person: f.owner.id, decides: true })).action,
+    ).toBe("updated");
   });
 
   test("off for the workspace: agents leave a person's skill alone; a skill's own switch wins; only who manages agents changes them", async () => {

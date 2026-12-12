@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { ApiClient, Message, ThreadInfo } from "../src/index";
+import type { AgentAction, ApiClient, Message, ThreadInfo } from "../src/index";
 import {
   cacheMessage,
+  cacheMessageActions,
   cacheReceipts,
   catchUpChannel,
   keys,
@@ -26,6 +27,22 @@ const msg = (over: Partial<Message>): Message => ({
   meta: {},
   createdAt: "2026-10-16T04:24:00.000Z",
   ...over,
+});
+
+test("a skill receipt changes the history and live recaps of its workspace alone", () => {
+  const qc = new QueryClient();
+  const recap = keys.cardProposals("o1", ["a"]);
+  const other = keys.cardProposals("o2", ["b"]);
+  const history = keys.proposals("o1");
+  const skill = keys.skill("o1", "s");
+  for (const key of [recap, other, history, skill]) qc.setQueryData(key, []);
+  const changed = () => [recap, history, skill, other].map((key) => qc.getQueryState(key)?.isInvalidated);
+  cacheMessageActions(qc, "o1", "c1", "m", [{ kind: "memory.saved" } as AgentAction]);
+  expect(changed()).toEqual([false, false, false, false]);
+  cacheMessageActions(qc, "o1", "c1", "m", [
+    { kind: "skill.updated", id: "a", undoneAt: "2026-10-14T09:00:00.000Z" } as AgentAction,
+  ]);
+  expect(changed()).toEqual([true, true, true, false]);
 });
 
 test("a reply that starts a thread replaces its 'sending…' copy (which waits in the channel list)", () => {

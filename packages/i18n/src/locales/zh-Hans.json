@@ -3656,6 +3656,15 @@
       "budget": "本月预算 {{budget}}"
     },
     "worked": "做得好的",
+    "improvements": "已应用的改进",
+    "history": "查看历史记录",
+    "examples_other": "{{count}} 个示例",
+    "learnedSkill": "学会了技能“{{skill}}”",
+    "updatedFiles": "更新了 {{files}}",
+    "improvedSkill": "更新了技能“{{skill}}”",
+    "newRole": "新角色 · {{role}}",
+    "changedSince": "之后有改动",
+    "improvementsUnavailable": "无法查看这些改进。",
     "workedRuns_other": "{{name}} 在 #{{channel}} 完成了 {{count}} 项工作",
     "workedTasks_other": "{{name}} 关闭了 {{count}} 个任务",
     "improve": "可以改进的",
@@ -3804,9 +3813,9 @@
     },
     "settings": {
       "label": "团队周报",
-      "help": "每周 {{name}} 会在你的私信里告诉你团队的情况和可以改进的地方。只有管理员会收到。",
+      "help": "每周 {{name}} 会向管理员发送私信，总结团队成果、可撤销的改进和建议。",
       "dayLabel": "每日摘要",
-      "dayHelp": "{{name}} 每天在你的私信里告诉你有什么在等你、你的智能体完成了什么、什么卡住了，只在有新消息的日子。"
+      "dayHelp": "有新动态的日子，{{name}} 会通过私信告诉你哪些事需要你处理、智能体完成了什么、哪里遇到了阻碍，以及哪些改进可以撤销。"
     }
   },
   "routing": {

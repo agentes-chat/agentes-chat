@@ -3802,6 +3802,16 @@
       "budget": "bu ay {{budget}} bütçenin"
     },
     "worked": "İşe yarayanlar",
+    "improvements": "Uygulanan iyileştirmeler",
+    "history": "Geçmişi görüntüle",
+    "examples_one": "{{count}} örnek",
+    "examples_other": "{{count}} örnek",
+    "learnedSkill": "{{skill}} becerisini öğrendi",
+    "updatedFiles": "{{files}} güncellendi",
+    "improvedSkill": "{{skill}} becerisini güncelledi",
+    "newRole": "Yeni rol · {{role}}",
+    "changedSince": "O zamandan beri değişti",
+    "improvementsUnavailable": "Bu iyileştirmeler kullanılamıyor.",
     "workedRuns_one": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
     "workedRuns_other": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
     "workedTasks_one": "{{name}} {{count}} görevi kapattı",
@@ -3965,9 +3975,9 @@
     },
     "settings": {
       "label": "Ekibin haftası",
-      "help": "{{name}} her hafta DM’inde ekibin nasıl geçtiğini ve neyin iyileştirilebileceğini anlatır. Yalnızca yöneticiler alır.",
+      "help": "{{name}} her hafta yöneticilere ekibin sonuçlarını, geri alabileceğin iyileştirmeleri ve önerileri DM ile gönderir.",
       "dayLabel": "Günün özeti",
-      "dayHelp": "{{name}} her gün DM'inde seni neyin beklediğini, ajanlarının neyi bitirdiğini ve neyin takıldığını anlatır, yalnızca yeni bir şey olan günlerde."
+      "dayHelp": "Yeni bir gelişme olduğunda {{name}} sana DM ile ilgilenmen gereken işleri, ajanlarının bitirdiği ve takıldığı işleri ve geri alabileceğin iyileştirmeleri bildirir."
     }
   },
   "routing": {

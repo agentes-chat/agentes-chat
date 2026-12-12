@@ -4,6 +4,7 @@ import {
   useActOnTeamWeek,
   useApprovals,
   useCardProposals,
+  useCardProposalsQuery,
   useChannels,
   useModelLabel,
   useTeamWeekPrefs,
@@ -27,6 +28,8 @@ import {
   teamWeekEndedKey,
   teamWeekGroups,
   teamWeekGroupTitle,
+  teamWeekImprovements,
+  teamWeekImprovementText,
   teamWeekItemText,
   teamWeekLessOf,
   teamWeekRowMessage,
@@ -109,6 +112,7 @@ export function TeamWeek({ message: m }: { message: Message }) {
 function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
+  const meId = useMeId();
   const c = useColors();
   const cardTop = useCardTop();
   const frame = useMessageCardFrame();
@@ -284,6 +288,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
             ))}
           </View>
         ) : null}
+        {card.forUserId === meId && card.improvementIds?.length ? <ImprovementRecap ids={card.improvementIds} /> : null}
         {dismissed ? (
           <Text variant="footnote" tone="muted" style={styles.section}>
             {t("teamWeek.dismissed")}
@@ -817,6 +822,9 @@ const styles = StyleSheet.create({
   statOfThree: { flexBasis: "30%" },
   statValue: { fontVariant: ["tabular-nums"] },
   section: { marginTop: 16, gap: 8 },
+  recapIcon: { width: FACE, height: FACE, alignItems: "center", justifyContent: "center" },
+  recapText: { gap: 4 },
+  recapName: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   // An icon on the first line of the words beside it.
   line: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   fill: { flex: 1, minWidth: 0 },
@@ -863,3 +871,94 @@ const styles = StyleSheet.create({
   when: { alignSelf: "flex-start", minHeight: 44, marginVertical: -8, justifyContent: "center" },
   pressed: { opacity: 0.6 },
 });
+
+/** The same live highlights on a scheduled card and when asked in a DM. Only a requested recap has a lead. */
+export function ImprovementRecap({ ids, lead }: { ids: string[]; lead?: string }) {
+  const { t } = useTranslation();
+  const { orgId, org } = useOrg();
+  const meId = useMeId();
+  const dir = useDirectory();
+  const c = useColors();
+  const frame = useMessageCardFrame();
+  const cardTop = useCardTop();
+  const query = useCardProposalsQuery(orgId, ids);
+  const highlights = teamWeekImprovements({ improvementIds: ids }, query.data ?? []);
+  const section = (
+    <View style={styles.section}>
+      <View style={styles.head}>
+        <Text variant="cardKind">{t("teamWeek.improvements")}</Text>
+        <RowAction label={t("teamWeek.history")} onPress={() => router.push("/proposals")} />
+      </View>
+      {query.isError ? (
+        <View style={styles.head}>
+          <Text variant="footnote" tone="muted">
+            {t("teamWeek.improvementsUnavailable")}
+          </Text>
+          <RowAction label={t("common.retry")} onPress={() => void query.refetch()} />
+        </View>
+      ) : !highlights.length ? (
+        <Text variant="footnote" tone="muted">
+          {t(query.isPending ? "common.loading" : "teamWeek.improvementsUnavailable")}
+        </Text>
+      ) : (
+        highlights.map((p, i) => {
+          const name =
+            p.target.type === "org_context"
+              ? (org?.name ?? t("app.name"))
+              : (dir.anyAgent(p.agentId)?.name ?? t("channel.unknownAgent"));
+          const { what, why, examples } = teamWeekImprovementText(t, p);
+          const undone = p.status === "undone";
+          return (
+            <View key={p.id} style={[styles.line, i > 0 && [styles.divided, { borderTopColor: c.line2 }]]}>
+              {p.target.type === "org_context" ? (
+                <View style={styles.recapIcon}>
+                  <Icon name="bulb" size={KIND_ICON} color={c.muted} />
+                </View>
+              ) : (
+                <AgentFace agentId={p.agentId} size={FACE} live={false} />
+              )}
+              <View style={[styles.fill, styles.recapText]}>
+                <View style={styles.recapName}>
+                  <Text variant="subhead" style={styles.semibold}>
+                    {name}
+                  </Text>
+                  {examples ? (
+                    <Text variant="footnote" tone="muted">
+                      {examples}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text variant="subhead" tone={undone ? "muted" : "ink"}>
+                  {what}
+                </Text>
+                {why && !undone ? (
+                  <Text variant="footnote" tone="muted">
+                    {why}
+                  </Text>
+                ) : null}
+                {undone || !p.undoable ? (
+                  <Text variant="footnote" tone="muted" accessibilityLiveRegion="polite">
+                    {undone ? proposalOutcome(t, p, meId).words : t("teamWeek.changedSince")}
+                  </Text>
+                ) : (
+                  <UndoProposal id={p.id} row label={`${t("teamWeek.undo")} · ${name} · ${what}`} />
+                )}
+              </View>
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+  if (lead === undefined) return section;
+  return (
+    <View style={[styles.card, frame.style, cardTop]}>
+      {lead ? (
+        <Text variant="subhead" tone="ink" style={styles.weekLead}>
+          {lead}
+        </Text>
+      ) : null}
+      {section}
+    </View>
+  );
+}

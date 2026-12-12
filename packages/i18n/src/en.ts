@@ -4308,6 +4308,16 @@ export const en = {
       budget: "of {{budget}} this month",
     },
     worked: "Worked",
+    improvements: "Improvements applied",
+    history: "View history",
+    examples_one: "{{count}} example",
+    examples_other: "{{count}} examples",
+    learnedSkill: "Learned the {{skill}} skill",
+    updatedFiles: "Updated {{files}}",
+    improvedSkill: "Updated the {{skill}} skill",
+    newRole: "New role · {{role}}",
+    changedSince: "Changed since then",
+    improvementsUnavailable: "These improvements are unavailable.",
     workedRuns_one: "{{name}} did {{count}} job in #{{channel}}",
     workedRuns_other: "{{name}} did {{count}} jobs in #{{channel}}",
     workedTasks_one: "{{name}} closed {{count}} task",
@@ -4500,11 +4510,11 @@ export const en = {
     },
     settings: {
       label: "Team week",
-      help: "Every week {{name}} tells you in your DM how the team did and what to fix. Only admins get it.",
+      help: "Each week {{name}} sends admins a DM with team results, improvements you can undo and suggestions for the team.",
       /** "Resumo do dia": the day's card, which everyone gets unless they stop it. */
       dayLabel: "Daily summary",
       dayHelp:
-        "Every day {{name}} tells you in your DM what waits for you, what your agents finished and what is stuck, on days with something new.",
+        "On days with news, {{name}} sends you a DM with what needs you, work finished or stuck, and improvements you can undo.",
     },
   },
   routing: {

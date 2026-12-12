@@ -3812,6 +3812,16 @@
       "budget": "von {{budget}} diesen Monat"
     },
     "worked": "Hat geklappt",
+    "improvements": "Angewandte Verbesserungen",
+    "history": "Verlauf ansehen",
+    "examples_one": "{{count}} Beispiel",
+    "examples_other": "{{count}} Beispiele",
+    "learnedSkill": "Skill {{skill}} gelernt",
+    "updatedFiles": "{{files}} aktualisiert",
+    "improvedSkill": "Skill {{skill}} aktualisiert",
+    "newRole": "Neue Rolle · {{role}}",
+    "changedSince": "Inzwischen geändert",
+    "improvementsUnavailable": "Diese Verbesserungen sind nicht verfügbar.",
     "workedRuns_one": "{{name}} hat {{count}} Auftrag in #{{channel}} erledigt",
     "workedRuns_other": "{{name}} hat {{count}} Aufträge in #{{channel}} erledigt",
     "workedTasks_one": "{{name}} hat {{count}} Aufgabe geschlossen",
@@ -3975,9 +3985,9 @@
     },
     "settings": {
       "label": "Teamwoche",
-      "help": "Jede Woche erzählt dir {{name}} in deiner DM, wie es im Team lief und was sich verbessern lässt. Nur Admins bekommen sie.",
+      "help": "Jede Woche schickt {{name}} den Admins per DM die Ergebnisse des Teams, Verbesserungen zum Rückgängigmachen und Vorschläge.",
       "dayLabel": "Tageszusammenfassung",
-      "dayHelp": "Jeden Tag erzählt dir {{name}} in deiner DM, was auf dich wartet, was deine Agenten erledigt haben und was feststeckt, nur an Tagen mit etwas Neuem."
+      "dayHelp": "Wenn es Neuigkeiten gibt, zeigt dir {{name}} täglich per DM, wo du gefragt bist, was erledigt ist, was feststeckt und welche Verbesserungen du rückgängig machen kannst."
     }
   },
   "routing": {

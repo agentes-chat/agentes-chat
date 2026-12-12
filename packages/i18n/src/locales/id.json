@@ -3657,6 +3657,15 @@
       "budget": "dari {{budget}} bulan ini"
     },
     "worked": "Berhasil",
+    "improvements": "Peningkatan yang diterapkan",
+    "history": "Lihat riwayat",
+    "examples_other": "{{count}} contoh",
+    "learnedSkill": "Mempelajari skill {{skill}}",
+    "updatedFiles": "Memperbarui {{files}}",
+    "improvedSkill": "Memperbarui skill {{skill}}",
+    "newRole": "Peran baru · {{role}}",
+    "changedSince": "Sudah berubah sejak saat itu",
+    "improvementsUnavailable": "Peningkatan ini tidak tersedia.",
     "workedRuns_other": "{{name}} mengerjakan {{count}} pekerjaan di #{{channel}}",
     "workedTasks_other": "{{name}} menutup {{count}} tugas",
     "improve": "Untuk diperbaiki",
@@ -3805,9 +3814,9 @@
     },
     "settings": {
       "label": "Minggu tim",
-      "help": "Setiap minggu {{name}} menceritakan di DM-mu bagaimana tim bekerja dan apa yang bisa diperbaiki. Hanya admin yang menerimanya.",
+      "help": "Setiap minggu {{name}} mengirim DM ke admin berisi hasil kerja tim, perbaikan yang bisa kamu batalkan, dan saran.",
       "dayLabel": "Ringkasan harian",
-      "dayHelp": "Setiap hari {{name}} memberi tahu di DM-mu apa yang menunggumu, apa yang diselesaikan agenmu, dan apa yang macet, hanya pada hari yang ada kabar baru."
+      "dayHelp": "Jika ada kabar baru, {{name}} mengirim DM harian tentang hal yang perlu kamu tangani, pekerjaan yang selesai atau terhambat, dan perbaikan yang bisa kamu batalkan."
     }
   },
   "routing": {

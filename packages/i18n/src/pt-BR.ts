@@ -4077,6 +4077,16 @@ export const ptBR = {
       budget: "de {{budget}} no mês",
     },
     worked: "Funcionou",
+    improvements: "Melhorias aplicadas",
+    history: "Ver histórico",
+    examples_one: "{{count}} exemplo",
+    examples_other: "{{count}} exemplos",
+    learnedSkill: "Aprendeu a skill {{skill}}",
+    updatedFiles: "Atualizou {{files}}",
+    improvedSkill: "Atualizou a skill {{skill}}",
+    newRole: "Nova função · {{role}}",
+    changedSince: "Mudou desde então",
+    improvementsUnavailable: "As melhorias não estão disponíveis.",
     workedRuns_one: "{{name}} fez {{count}} trabalho em #{{channel}}",
     workedRuns_other: "{{name}} fez {{count}} trabalhos em #{{channel}}",
     workedTasks_one: "{{name}} fechou {{count}} tarefa",
@@ -4251,15 +4261,15 @@ export const ptBR = {
     },
     settings: {
       label: "Semana da equipe",
-      help: "Toda semana o {{name}} conta na sua DM como foi o time e o que dá para melhorar. Só admins recebem.",
+      help: "Toda semana o {{name}} manda por DM os resultados do time, as melhorias que você pode desfazer e sugestões. Só admins recebem.",
       help_female:
-        "Toda semana a {{name}} conta na sua DM como foi o time e o que dá para melhorar. Só admins recebem.",
+        "Toda semana a {{name}} manda por DM os resultados do time, as melhorias que você pode desfazer e sugestões. Só admins recebem.",
       /** "Resumo do dia": o cartão do dia, que todos recebem até pararem. */
       dayLabel: "Resumo do dia",
       dayHelp:
-        "Todo dia o {{name}} conta na sua DM o que espera você, o que seus agentes terminaram e o que travou, só nos dias com algo novo.",
+        "Nos dias com novidades, o {{name}} manda por DM o que precisa de você, o que seus agentes terminaram, o que travou e as melhorias que você pode desfazer.",
       dayHelp_female:
-        "Todo dia a {{name}} conta na sua DM o que espera você, o que seus agentes terminaram e o que travou, só nos dias com algo novo.",
+        "Nos dias com novidades, a {{name}} manda por DM o que precisa de você, o que seus agentes terminaram, o que travou e as melhorias que você pode desfazer.",
     },
   },
   routing: {

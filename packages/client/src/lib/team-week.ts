@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import { type Approval, type Proposal, QUALITY_MEASURES, type QualityMeasure } from "../api/types";
 import { durationText, formatInt, formatPercent, formatUsd, keepWhole } from "./format";
 import { agentGrammar } from "./grammar";
+import { changedLines, firstChange, proposalWhy, reviewWords } from "./proposals";
 
 /**
  * Lodi's weekly card (ADR 0137 §9, `meta.actionCard` of kind `team_week`): the week's numbers, what worked and a row
@@ -115,6 +116,8 @@ export interface TeamWeekCard {
   worked: TeamWeekHighlight[];
   rows: TeamWeekRow[];
   proposalIds: string[];
+  /** Applied changes, looked up live. They are never actions on the card itself. */
+  improvementIds?: string[];
   /** Rows applied on the card, by row id. */
   done: Record<string, { byUserId: string; at: string; routineId?: string }>;
   /** Rows put away alone, by row id. Apart from `done`, which builds from before it read as applied. */
@@ -153,6 +156,19 @@ const ROW_KINDS: readonly TeamWeekRow["kind"][] = [
 const LEADS: readonly TeamWeekRow["kind"][] = ["kpi", "approvals", "waiting", "stuck"];
 const rank = (r: TeamWeekRow) => (LEADS.includes(r.kind) ? LEADS.indexOf(r.kind) : LEADS.length);
 
+/** A recap links a handful of rows. The only words to render come from the live, permission-checked history. */
+export const improvementIdsOf = (ids: unknown, exclude: string[] = []): string[] =>
+  Array.isArray(ids)
+    ? [
+        ...new Set(
+          ids.filter(
+            (id): id is string =>
+              typeof id === "string" && !!id.trim() && id.length <= 64 && !id.includes(",") && !exclude.includes(id),
+          ),
+        ),
+      ].slice(0, 5)
+    : [];
+
 const knownRows = (rows: unknown): TeamWeekRow[] =>
   (Array.isArray(rows) ? rows : []).filter(
     (r: { kind?: unknown; measure?: unknown } | null) =>
@@ -168,9 +184,11 @@ const knownRows = (rows: unknown): TeamWeekRow[] =>
 export function teamWeekCardOf(meta: Record<string, unknown> | null | undefined): TeamWeekCard | null {
   const c = meta?.actionCard as (Partial<TeamWeekCard> & { moreRows?: unknown }) | undefined;
   if (c?.kind !== "team_week" || typeof c.forUserId !== "string" || !Array.isArray(c.rows) || !c.stats) return null;
-  const { moreRows, ...card } = c;
+  const { moreRows, improvementIds, ...card } = c;
+  const ids = improvementIdsOf(improvementIds, Array.isArray(c.proposalIds) ? c.proposalIds : []);
   return {
     ...(card as TeamWeekCard),
+    ...(ids.length ? { improvementIds: ids } : {}),
     rows: [...knownRows(c.rows), ...knownRows(moreRows)].sort((a, b) => rank(a) - rank(b)),
     worked: Array.isArray(c.worked) ? c.worked : [],
     proposalIds: Array.isArray(c.proposalIds) ? c.proposalIds : [],
@@ -244,7 +262,55 @@ export const teamWeekLessOf = (
  * Whether the card shows its counts and what worked: the week's. The day's says only what is worth the reader's time
  * (a card from before it still holds counts).
  */
-export const teamWeekShowsCounts = (card: Pick<TeamWeekCard, "period">) => card.period !== "day";
+export const teamWeekShowsCounts = (card: Partial<TeamWeekCard>) =>
+  card.period !== "day" &&
+  (!card.improvementIds?.length ||
+    !!(card.stats?.done || card.stats?.stuck || card.stats?.waiting || card.rows?.length));
+
+/** The recap stays separate from settings to review and the marked suggestions, even on an old or malformed card. */
+export function teamWeekImprovements(card: Pick<TeamWeekCard, "improvementIds">, live: Proposal[]) {
+  return (card.improvementIds ?? []).flatMap((id) => {
+    const p = live.find((row) => row.id === id);
+    return p &&
+      !p.stale &&
+      (p.status === "accepted" || p.status === "undone") &&
+      p.target.type !== "agent_settings" &&
+      p.target.type !== "agent_access"
+      ? [p]
+      : [];
+  });
+}
+
+const shortLine = (text: string) => {
+  const line = text.trim().replace(/\s+/g, " ");
+  return line.length > 180 ? `${Array.from(line).slice(0, 177).join("").trimEnd()}…` : line;
+};
+
+/** The change itself and a short reason, without the old instructions, raw lesson, or source conversation. */
+export function teamWeekImprovementText(t: TFunction, p: Proposal) {
+  const first = firstChange(changedLines(p));
+  const change = first ? `${first.kind === "del" ? t("proposals.removed") : ""}${first.text}` : "";
+  const skill = p.target.type === "skill" ? p.target.name : null;
+  const what = skill
+    ? t(p.skillChange === "created" ? "teamWeek.learnedSkill" : "teamWeek.improvedSkill", { skill })
+    : p.target.type === "agent_role"
+      ? t("teamWeek.newRole", { role: shortLine(p.after) })
+      : shortLine(change);
+  // A skill file can be a script or a template. Name the files, leave their contents in the editor.
+  const skillDetail = p.skillFiles?.length
+    ? t("teamWeek.updatedFiles", { files: p.skillFiles.join(", ") })
+    : p.skillChange === "created"
+      ? p.after
+      : skill?.includes("/")
+        ? ""
+        : change;
+  const why = reviewWords(t, p) ?? (skill ? skillDetail : p.whyCode === "asked" ? proposalWhy(t, p) : "");
+  return {
+    what: what || t("proposals.appliedAuto"),
+    why: why && shortLine(why) !== what ? shortLine(why) : null,
+    examples: p.examples && p.examples >= 2 ? t("teamWeek.examples", { count: p.examples }) : null,
+  };
+}
 
 /** Rows with "Dispensar": a suggestion its reader can put away for good, alone. */
 export const skipsAlone = (row: TeamWeekRow) =>

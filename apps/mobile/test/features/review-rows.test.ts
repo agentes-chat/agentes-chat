@@ -43,11 +43,21 @@ describe("a reviewed change's row", () => {
     const card = src("agents/InstructionProposalCard.tsx");
     for (const fn of ["export function UndoProposal(", "export function ApplyProposal("]) {
       const body = card.slice(card.indexOf(fn), card.indexOf("\n}\n", card.indexOf(fn)));
-      expect(body).toContain("return row ? (\n    <View style={styles.under}>\n      <RowAction strong");
+      expect(body.replace(/\s+/g, " ")).toContain("return row ? ( <View style={styles.under}> <RowAction strong");
     }
     expect(card).toContain('under: { alignSelf: "flex-start", marginLeft: -4 },');
     expect(card).toContain("export const WHY_LINES = 3;");
     expect(card).toContain('<Text variant="footnote" tone="faint" numberOfLines={WHY_LINES}>');
+  });
+
+  test("both entry points keep the highlights with their recipient and name each Undo for screen readers", () => {
+    const week = src("right-hand/TeamWeekCard.tsx");
+    const ask = src("ai/OfferCard.tsx");
+    expect(week).toContain("card.forUserId === meId && card.improvementIds?.length");
+    expect(ask).toContain("card.improvementIds?.length && card.forUserId === meId && allowed");
+    expect(ask).toContain("<ImprovementRecap ids={card.improvementIds} lead={lead} />");
+    expect(week).toMatch(/<UndoProposal id=\{p.id\} row label=.*teamWeek\.undo.*\$\{name\} · \$\{what\}/);
+    expect(src("agents/InstructionProposalCard.tsx")).toContain("accessibilityLabel={label}");
   });
 });
 
@@ -66,6 +76,25 @@ describe("the review's why on the phone", () => {
       review: null,
       ...patch,
     }) as Proposal;
+
+  test("a skill learned directly names its agent until the reader undoes it", async () => {
+    const pt = await translator("pt-BR");
+    const skill = ended({
+      status: "accepted",
+      target: { type: "skill", agentId: "ada", skillId: "weekly", name: "Resumo" },
+      skillChange: "created",
+      decidedByAgent: { agentId: "ada", name: "Ada" },
+      reviewed: false,
+    });
+    expect(proposalOutcome(pt, skill, "me")).toMatchObject({ applied: true, words: "Aplicado pela Ada" });
+    const undoneAt = "2026-12-02T10:00:00.000Z";
+    const undone = ended({ ...skill, status: "undone", undoneAt, undoneBy: { userId: "me", name: "Lee" } });
+    expect(proposalOutcome(pt, undone, "me")).toMatchObject({
+      applied: false,
+      words: "Desfeito por você",
+      at: undoneAt,
+    });
+  });
 
   test("a line from before, in English and naming the setting by its id: only how it ended", async () => {
     const pt = await translator("pt-BR");

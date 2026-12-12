@@ -20,6 +20,7 @@ import { type QualityRow, qualityRows } from "./agent-quality";
 import { listApprovals } from "./approvals";
 import { DIGEST_FROM, digestWaitingOn } from "./approvals-digest";
 import { ownsAgentSql } from "./audience";
+import { improvementIds } from "./context/improvements";
 import { editContextItem, howToSql } from "./context/items";
 import { LEARN_DEFAULTS } from "./context/learn";
 import {
@@ -310,6 +311,8 @@ export interface TeamWeekCard {
   seen?: string[];
   /** The settings proposals on its rows: their receipts (Undo) live on this message. */
   proposalIds: string[];
+  /** Already applied. Read live with the viewer's rights, never submitted to the review or the card's bulk actions. */
+  improvementIds?: string[];
   /** Rows applied here (the routine made, the message sent), by row id. */
   done: Record<string, { byUserId: string; at: string; routineId?: string }>;
   /**
@@ -353,7 +356,15 @@ interface Window {
   weights?: Record<string, number>;
   /** The numbers this person named, read at the slot (`readKpis`). */
   kpis?: KpiReading[];
+  /** A previous daily or weekly recap covered changes through this slot. */
+  lastRecap?: Date;
 }
+
+const improvements = (db: Database, w: Window) =>
+  improvementIds(db, w.userId, w.orgId, {
+    start: w.lastRecap && w.lastRecap > w.start ? w.lastRecap : w.start,
+    end: w.end,
+  });
 
 /**
  * What waits on the person or stops their agents (an agent parked at its budget included), and the numbers they named:
@@ -573,12 +584,18 @@ export async function buildTeamWeek(db: Database, w: Window): Promise<BuiltCard 
     budgetNanoUsd: admin ? team.reduce((sum, a) => sum + budgetOf(a.budget), budgetOf(lodi?.budget)) : 0,
   };
   const kpis = wanted("kpi") ? kpiRows(w.kpis) : [];
-  if (stats.done === 0 && stats.stuck === 0 && rows.length === 0 && kpis.length === 0) return null;
+  const highlights = await improvements(db, w);
+  const activity = stats.done > 0 || stats.stuck > 0 || rows.length > 0 || kpis.length > 0;
+  if (!activity && !highlights.length) return null;
   // What only an administrator decides, and only their card offers. Asked after the card is known to go out: a
   // suggestion rides a card, it never posts one, and no proposal is made for a card nobody gets.
-  const suggested = admin ? await suggestions(db, w, team, lately, wanted) : [];
+  const suggested = activity && admin ? await suggestions(db, w, team, lately, wanted) : [];
   proposalIds.push(...suggested.map((r) => r.proposalId));
-  const moreRows: TeamWeekMoreRow[] = [...kpis, ...suggested, ...(wanted("quality") ? await qualityRows(db, w) : [])];
+  const moreRows: TeamWeekMoreRow[] = [
+    ...kpis,
+    ...suggested,
+    ...(activity && wanted("quality") ? await qualityRows(db, w) : []),
+  ];
   return {
     kind: TEAM_WEEK_CARD,
     forUserId: w.userId,
@@ -590,6 +607,7 @@ export async function buildTeamWeek(db: Database, w: Window): Promise<BuiltCard 
     rows: rows.slice(0, MAX_ROWS),
     ...(moreRows.length ? { moreRows } : {}),
     proposalIds,
+    ...(highlights.length ? { improvementIds: highlights } : {}),
   };
 }
 
@@ -981,7 +999,10 @@ export async function buildTeamDay(
   ].slice(0, MAX_DAY_ROWS);
   // A quality row is new only where it fits: one cut off is not marked shown, and would post a card each day.
   const newQuality = shown.some((r) => r.kind === "quality");
-  if (!(newWaiting || newHeld || newKpi || (!w.quiet && (failed || newStalled || newQuality)))) return null;
+  const urgent = newWaiting || newHeld || newKpi;
+  if (!urgent && w.quiet) return null;
+  const highlights = await improvements(db, w);
+  if (!(urgent || failed || newStalled || newQuality || highlights.length)) return null;
   return {
     card: {
       kind: TEAM_WEEK_CARD,
@@ -1001,6 +1022,7 @@ export async function buildTeamDay(
       moreRows: shown.filter(isMoreRow),
       seen: [...waiting.items.map((i) => i.id), ...heldKeys, ...rest.map((r) => r.id), ...sharp.map(kpiSeen)],
       proposalIds: [],
+      ...(highlights.length ? { improvementIds: highlights } : {}),
     },
     // It rings for a run held that was not said before: nothing told its person yet. What waits on them rang when it
     // was asked and is reminded of by the team watch, a run that failed told its person when it did (their inbox),
@@ -1354,10 +1376,11 @@ export async function postTeamWeek(
   const timezone = period === "day" ? member.dayTimezone : member.timezone;
   const span = new Date(slot.getTime() - teamWeekSpan(period));
   // In their DM with Lodi alone, where every card of theirs is: not every message Lodi wrote in the workspace.
-  const mine = sql`channel_id = (select id from channels where org_id = ${orgId}
+  const both = sql`channel_id = (select id from channels where org_id = ${orgId}
       and dm_key = ${personAgentDmKey(userId, lodi.id)})
     and meta->'actionCard'->>'kind' = ${TEAM_WEEK_CARD} and meta->'actionCard'->>'forUserId' = ${userId}
-    and author_agent_id = ${lodi.id} and coalesce(meta->'actionCard'->>'period', 'week') = ${period}`;
+    and author_agent_id = ${lodi.id}`;
+  const mine = sql`${both} and coalesce(meta->'actionCard'->>'period', 'week') = ${period}`;
   // By its slot. A card from before cards kept one is found by its first day, which was the slot's then.
   const posted = async (tx: Executor) =>
     rowsOf<{ id: string }>(
@@ -1367,6 +1390,15 @@ export async function postTeamWeek(
     ).length > 0;
   // A retry after the card went out builds nothing: building again would stale the proposals that card shows.
   if (await posted(db)) return null;
+  // Both periods share a cursor: the weekly recap shouldn't repeat the day's, or vice versa. A retry or a
+  // failed post can't advance it. Old clients and cards with no improvements need no migration.
+  const [lastRecap] = rowsOf<{ slot: string }>(
+    await db.execute(sql`
+    select meta->'actionCard'->>'slot' as slot from messages
+    where org_id = ${orgId} and ${both} and meta->'actionCard'->'improvementIds' is not null
+      and meta->'actionCard'->>'slot' < ${slot.toISOString()}
+    order by meta->'actionCard'->>'slot' desc limit 1`),
+  );
   const judged = await judgeTeamCards(deps, orgId, userId, lodi.id, prefs, slot);
   const { weights, pace } = judged;
   const w = {
@@ -1380,6 +1412,7 @@ export async function postTeamWeek(
     muted: prefs.muted,
     weights,
     kpis: await readKpis(deps, { orgId, userId, admin }, slot),
+    lastRecap: lastRecap ? new Date(lastRecap.slot) : undefined,
   };
   let built: { card: BuiltCard; push: boolean } | null;
   if (period === "day") {
@@ -1406,7 +1439,8 @@ export async function postTeamWeek(
   } else {
     const week = await buildTeamWeek(db, w);
     if (week && deps.writeLead) week.lead = (await weekLead(deps, w, week)) ?? undefined;
-    built = week && { card: week, push: true };
+    // A recap on its own is quiet, like the existing improvement notifications.
+    built = week && { card: week, push: !onlyImprovements(week) };
   }
   if (!built) return null;
   const card: TeamWeekCard = { ...built.card, period, slot: slot.toISOString(), done: {}, dismissedAt: null };
@@ -1429,8 +1463,19 @@ export async function postTeamWeek(
   });
   // Its fixes are Lodi's to weigh and apply (ADR 0219): the card shows what became of each, with Desfazer.
   if (sent) await queueSettle(db, orgId, card.proposalIds, "agent");
-  if (sent && period === "week") await askKpisOnce(deps, orgId, userId, admin, lodi);
+  if (sent && period === "week" && !onlyImprovements(card)) await askKpisOnce(deps, orgId, userId, admin, lodi);
   return sent;
+}
+
+function onlyImprovements(card: Partial<TeamWeekCard>) {
+  return (
+    !!card.improvementIds?.length &&
+    !card.rows?.length &&
+    !card.moreRows?.length &&
+    !card.stats?.done &&
+    !card.stats?.stuck &&
+    !card.stats?.waiting
+  );
 }
 
 /** The line that asks a person which numbers tell them their week went well. */
@@ -1493,6 +1538,8 @@ export function judgeCards(
   };
   for (const { card, read } of cards) {
     const rows = [...(card?.rows ?? []), ...(card?.moreRows ?? [])];
+    // Keeping a change is success. A person should never have to undo something to keep getting recaps.
+    if (card?.improvementIds?.length && !rows.length) continue;
     const done = Object.keys(card?.done ?? {});
     const acted = done.length > 0 || Object.keys(card?.skipped ?? {}).length > 0 || !!card?.dismissedAt;
     if (read && acted) {

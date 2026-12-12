@@ -58,6 +58,9 @@ export function itemWords({ content }: Pick<ContextItem, "content">): {
   if (correction) return { text: correction[1] ?? "", how: "corrected" };
   return { text: content, how: null };
 }
+/** Match the wording across corrections, keeping numbers, operators and punctuation that can reverse a rule. */
+export const normalizedWording = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase();
+
 export type Evidence = ContextItem["evidence"][number];
 
 // ── Guardrails ───────────────────────────────────────────────────────────────
@@ -159,8 +162,44 @@ export const evidenceWeight = (evidence: Evidence[]) => Math.max(0, ...evidence.
 
 /** Merges evidence lists, dropping duplicates (same type and ref). */
 export function mergeEvidence(a: Evidence[], b: Evidence[]) {
-  const seen = new Set(a.map((e) => `${e.type}:${e.ref}`));
-  return [...a, ...b.filter((e) => !seen.has(`${e.type}:${e.ref}`))];
+  const seen = new Map<string, Evidence>();
+  for (const entry of [...a, ...b]) {
+    const key = `${entry.type}:${entry.ref}`;
+    const old = seen.get(key);
+    // A later pass can identify the thread or a correction, but never erase a quote's provenance.
+    seen.set(key, old ? { ...entry, ...old } : entry);
+  }
+  return [...seen.values()];
+}
+
+/** Several top-level replies may belong to the same run. Use its original work even for a thread on a reply. */
+export async function feedbackExample(
+  db: Executor,
+  orgId: string,
+  message: Pick<typeof messages.$inferSelect, "id" | "threadId" | "agentRunId">,
+) {
+  const root = message.threadId ?? message.id;
+  if (!message.threadId && !message.agentRunId) return root;
+  const { agentRuns } = schema;
+  const [run] = await db
+    .select({ work: agentRuns.threadRootId })
+    .from(messages)
+    .innerJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, messages.agentRunId)))
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, root)));
+  return run?.work ?? root;
+}
+
+/** Count independent human feedback and observed results. Re-reading a thread or agreeing with an agent adds none. */
+export function learningExamples(item: Pick<ContextItem, "evidence">, correctionsOnly = false) {
+  const examples = new Set<string>();
+  for (const e of item.evidence) {
+    if (e.type !== "human" && e.type !== "outcome") continue;
+    if (correctionsOnly && !(e.type === "human" && e.correction)) continue;
+    // Older corrections and reactions kept the message and the person in a single ref.
+    const id = e.exampleId ?? e.ref.replace(/^reaction:/, "").split(":")[0];
+    if (id) examples.add(id);
+  }
+  return examples.size;
 }
 
 /** Its content is a person's exact words (`quote` evidence): a model reads them without the agent's title (ADR 0167). */
@@ -515,7 +554,14 @@ export async function consolidateItem(
     const old = existing[0];
     if (!old) return { action: "created", item: await insertContextItem(tx, input) };
 
-    if (similarity(old.content, input.content) >= SAME_ITEM_SIMILARITY) {
+    // Corrections quote different replies. Compare the correction itself, never the words it fixed.
+    const oldWords = itemWords(old);
+    const incoming = itemWords(input);
+    const same =
+      oldWords.how === "corrected" && incoming.how === "corrected"
+        ? normalizedWording(oldWords.text) === normalizedWording(incoming.text)
+        : similarity(old.content, input.content) >= SAME_ITEM_SIMILARITY;
+    if (same) {
       return { action: "merged", item: await mergeInto(tx, old, input) };
     }
     if (judging.mayReplace && !judging.mayReplace(old)) return keepBeside(tx, old, input);

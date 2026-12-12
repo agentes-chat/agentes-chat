@@ -31,9 +31,11 @@ import { MCP_PRESETS, presetForServer } from "./connectors/presets";
 import { CONNECTOR_NAMES } from "./connectors/sites";
 import { cardPlace, NO_PERSON_READS } from "./consultations";
 import { askedActionLater, askedFor, settleRequested } from "./context/asked";
+import { improvementIds } from "./context/improvements";
 import { askedWords, proposeSettings } from "./context/proposals";
 import type { ContextDeps } from "./context/summaries";
 import { showRows } from "./context/tools";
+import { personAgentDmKey } from "./dms";
 import { publishMessageCreated } from "./events";
 import { explainTools } from "./explain-tools";
 import { agentNamed, editDistance, firstOf } from "./format";
@@ -57,7 +59,7 @@ import { CREATED_AGENT_ACTION } from "./surfaces/config";
 import { DONE_ON_SURFACE, notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
 import { noAgentText } from "./team";
 import { OFFER_ANSWERS_TOOL, PROPOSE_TEAM_SCHEMA_PERSONAL, PROPOSE_TEAM_TOOL, teamTools } from "./team-proposals";
-import { SET_TEAM_WEEK_TOOL } from "./team-week";
+import { SET_TEAM_WEEK_TOOL, teamWeekSpan } from "./team-week";
 import { OFFER_CONNECT_APP_TOOL } from "./tools/connector-first";
 import { APPROVAL_TTL_MS } from "./tools/gateway";
 import { APPROVALS_LEVELS, type ApprovalsLevel } from "./tools/run-policy";
@@ -137,7 +139,7 @@ export const APP_PAGES = {
   right_hand: "Your own settings (name, AI, budget, who may use you)",
   import: "Importing agents",
   approvals: "Approvals, waiting and decided",
-  proposals: "Proposed changes to agents and the workspace context, waiting and decided (a tab of Approvals)",
+  proposals: "Agent improvements and their history with Undo. In your DM add improvements: day or week for a recap",
   routines: "Routines",
   drive: "Drive (files)",
   wiki: "Wiki",
@@ -279,7 +281,7 @@ export interface VoiceSetupCard {
 export interface OpenPageCard {
   kind: "open_page";
   forUserId: string | null;
-  params: { page: AppPage; agentId?: string; channelId?: string; why: string };
+  params: { page: AppPage; agentId?: string; channelId?: string; why: string; improvementIds?: string[] };
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -1713,6 +1715,12 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
               .map(([k, v]) => `${k}: ${v}`)
               .join(". "),
           },
+          improvements: {
+            type: "string",
+            enum: ["day", "week"],
+            description:
+              "With `proposals` only, when asked what the agents improved in the last day or week. Only in this person's DM with you. The card shows the actual changes, why and Undo. Do not guess what changed.",
+          },
           agent: { type: "string", minLength: 1, maxLength: 64, description: "With `agent`: its @handle." },
           channel: { type: "string", minLength: 1, maxLength: 81, description: "With `channel`: its name." },
           why: {
@@ -1749,6 +1757,33 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           const full = await cardsLeft(ctx);
           if (full) return full;
           const forUserId = await personBehindCall(ctx);
+          const period = input.improvements;
+          if (page === "proposals" && (period === "day" || period === "week") && forUserId) {
+            // A request can reach Lodi from a channel or through another agent. Only their own DM may hold the recap.
+            const [dm] = await ctx.db
+              .select({ id: channels.id })
+              .from(channels)
+              .where(
+                and(
+                  eq(channels.orgId, ctx.orgId),
+                  eq(channels.id, at.channelId),
+                  eq(channels.kind, "dm"),
+                  eq(channels.dmKey, personAgentDmKey(forUserId, ctx.agentId)),
+                ),
+              );
+            if (dm) {
+              const end = new Date();
+              const ids = await improvementIds(ctx.db, forUserId, ctx.orgId, {
+                start: new Date(end.getTime() - teamWeekSpan(period)),
+                end,
+              });
+              if (ids.length) params.improvementIds = ids;
+              else
+                return {
+                  content: "No applied improvements still available to this person for this period. No card posted.",
+                };
+            }
+          }
           const card: OpenPageCard = { kind: "open_page", forUserId, params };
           const messageId = await postCard(deps, ctx, at, `Open ${page}: ${params.why}`, {
             ...bodyCode(OPEN_PAGE_CARD),
@@ -1758,7 +1793,9 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           const membership = forUserId ? await getMembership(ctx.db, forUserId, ctx.orgId) : null;
           const may = !needs || (needs === "manage_owners" ? membership?.role === "owner" : can(membership, needs));
           return {
-            content: `Posted the card that opens ${APP_PAGES[page].split(":")[0]}.${may ? "" : " This person can't use that screen: say who can (an owner or an admin)."} Nothing changed: they act there.`,
+            content: params.improvementIds
+              ? `Posted ${params.improvementIds.length} recent improvements on their private card with Undo. Don't repeat or guess their details.`
+              : `Posted the card that opens ${APP_PAGES[page].split(":")[0]}.${may ? "" : " This person can't use that screen: say who can (an owner or an admin)."} Nothing changed: they act there.`,
             data: { actionCard: { messageId } },
           };
         } catch (error) {

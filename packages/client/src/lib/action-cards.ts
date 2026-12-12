@@ -31,7 +31,7 @@ import { serverBody } from "./message-body";
 import { aiStateOf, PLAN_BRAIN } from "./no-ai";
 import type { Permission } from "./permissions";
 import { COMPUTER_KEYS, COMPUTERS_ROW } from "./roles";
-import { type TeamWeekCard, teamWeekCardOf } from "./team-week";
+import { improvementIdsOf, type TeamWeekCard, teamWeekCardOf } from "./team-week";
 import { type UsagePauseCard, usagePauseCardOf } from "./usage-pause";
 
 /**
@@ -229,6 +229,7 @@ export interface OpenPageCard {
   kind: "open_page";
   forUserId: string | null;
   page: AppPage;
+  improvementIds?: string[];
   agentId?: string;
   channelId?: string;
   why: string;
@@ -726,8 +727,10 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
   if (card.kind === "voice_setup") return { kind: "voice_setup", forUserId, why };
   if (card.kind === "open_page") {
     if (!isAppPage(p.page)) return null;
+    const ids = p.page === "proposals" ? improvementIdsOf(p.improvementIds) : [];
     return {
       kind: "open_page",
+      ...(ids.length ? { improvementIds: ids } : {}),
       forUserId,
       page: p.page,
       ...(typeof p.agentId === "string" ? { agentId: p.agentId } : {}),

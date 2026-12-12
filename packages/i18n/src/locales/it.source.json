@@ -9470,6 +9470,36 @@
   "teamWeek.worked": {
     "value": "Worked"
   },
+  "teamWeek.improvements": {
+    "value": "Improvements applied"
+  },
+  "teamWeek.history": {
+    "value": "View history"
+  },
+  "teamWeek.examples": {
+    "value": {
+      "one": "{{count}} example",
+      "other": "{{count}} examples"
+    }
+  },
+  "teamWeek.learnedSkill": {
+    "value": "Learned the {{skill}} skill"
+  },
+  "teamWeek.updatedFiles": {
+    "value": "Updated {{files}}"
+  },
+  "teamWeek.improvedSkill": {
+    "value": "Updated the {{skill}} skill"
+  },
+  "teamWeek.newRole": {
+    "value": "New role · {{role}}"
+  },
+  "teamWeek.changedSince": {
+    "value": "Changed since then"
+  },
+  "teamWeek.improvementsUnavailable": {
+    "value": "These improvements are unavailable."
+  },
   "teamWeek.workedRuns": {
     "value": {
       "one": "{{name}} did {{count}} job in #{{channel}}",
@@ -9843,13 +9873,13 @@
     "value": "Team week"
   },
   "teamWeek.settings.help": {
-    "value": "Every week {{name}} tells you in your DM how the team did and what to fix. Only admins get it."
+    "value": "Each week {{name}} sends admins a DM with team results, improvements you can undo and suggestions for the team."
   },
   "teamWeek.settings.dayLabel": {
     "value": "Daily summary"
   },
   "teamWeek.settings.dayHelp": {
-    "value": "Every day {{name}} tells you in your DM what waits for you, what your agents finished and what is stuck, on days with something new."
+    "value": "On days with news, {{name}} sends you a DM with what needs you, work finished or stuck, and improvements you can undo."
   },
   "routing.title": {
     "value": "Who picks the agents"

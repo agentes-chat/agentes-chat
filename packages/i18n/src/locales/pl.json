@@ -4109,6 +4109,18 @@
       "budget": "z {{budget}} w tym miesiącu"
     },
     "worked": "Zadziałało",
+    "improvements": "Wprowadzone ulepszenia",
+    "history": "Zobacz historię",
+    "examples_one": "{{count}} przykład",
+    "examples_few": "{{count}} przykłady",
+    "examples_many": "{{count}} przykładów",
+    "examples_other": "{{count}} przykładu",
+    "learnedSkill": "Opanowano umiejętność {{skill}}",
+    "updatedFiles": "Zaktualizowano {{files}}",
+    "improvedSkill": "Zaktualizowano umiejętność {{skill}}",
+    "newRole": "Nowa rola · {{role}}",
+    "changedSince": "Od tego czasu wprowadzono zmiany",
+    "improvementsUnavailable": "Te ulepszenia są niedostępne.",
     "workedRuns_one": "{{name}}: {{count}} praca w #{{channel}}",
     "workedRuns_few": "{{name}}: {{count}} prace w #{{channel}}",
     "workedRuns_many": "{{name}}: {{count}} prac w #{{channel}}",
@@ -4302,9 +4314,9 @@
     },
     "settings": {
       "label": "Tydzień zespołu",
-      "help": "Co tydzień {{name}} opowiada ci w DM, jak poszło zespołowi i co poprawić. Dostają go tylko admini.",
+      "help": "Co tydzień {{name}} wysyła adminom DM z wynikami zespołu, ulepszeniami, które możesz cofnąć, i sugestiami.",
       "dayLabel": "Podsumowanie dnia",
-      "dayHelp": "Codziennie {{name}} mówi ci w DM, co na ciebie czeka, co skończyli twoi agenci i co utknęło, tylko w dni, gdy jest coś nowego."
+      "dayHelp": "W dni, gdy jest coś nowego, {{name}} pisze ci w DM, co wymaga twojej uwagi, co agenci skończyli, co utknęło i które ulepszenia możesz cofnąć."
     }
   },
   "routing": {

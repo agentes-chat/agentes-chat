@@ -3657,6 +3657,15 @@
       "budget": "今月の予算 {{budget}} のうち"
     },
     "worked": "うまくいったこと",
+    "improvements": "適用済みの改善",
+    "history": "履歴を見る",
+    "examples_other": "{{count}} 件の事例",
+    "learnedSkill": "スキル「{{skill}}」を習得しました",
+    "updatedFiles": "{{files}} を更新しました",
+    "improvedSkill": "スキル「{{skill}}」を更新しました",
+    "newRole": "新しい役割 · {{role}}",
+    "changedSince": "その後変更されました",
+    "improvementsUnavailable": "これらの改善内容は表示できません。",
     "workedRuns_other": "{{name}} が #{{channel}} で {{count}} 件の仕事をしました",
     "workedTasks_other": "{{name}} がタスクを {{count}} 件完了しました",
     "improve": "改善できること",
@@ -3805,9 +3814,9 @@
     },
     "settings": {
       "label": "チームの1週間",
-      "help": "毎週 {{name}} があなたの DM で、チームの様子と改善できることを伝えます。管理者だけが受け取ります。",
+      "help": "毎週、{{name}} が管理者に DM でチームの成果、元に戻せる改善点、今後の提案を伝えます。",
       "dayLabel": "今日のまとめ",
-      "dayHelp": "毎日 {{name}} があなたの DM で、あなたを待っていること、あなたのエージェントが終えたこと、止まっていることを伝えます。新しいことがある日だけです。"
+      "dayHelp": "新しい動きがあった日に、{{name}} が DM であなたの対応が必要なこと、エージェントが終えた作業、止まっている作業、元に戻せる改善点を伝えます。"
     }
   },
   "routing": {
