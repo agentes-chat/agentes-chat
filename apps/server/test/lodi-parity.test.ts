@@ -96,6 +96,8 @@ const LODI_APP_ONLY: Record<string, string> = {
   "PUT /storage": SECRET,
   "POST /storage/test": SECRET,
   "PUT /api/app/speech-key": SECRET,
+  "PUT /api/app/voice-out": SECRET,
+  "POST /api/app/voice-out/options": SECRET,
   "PUT /api/app/gif-key": SECRET,
   "PUT /api/app/jev": SECRET,
   "POST /api/app/jev/check": SECRET,
@@ -149,6 +151,12 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /machines/host": AT_THE_SCREEN,
   "POST /devices/connect-links": AT_THE_SCREEN,
   "PATCH /devices/phones/:phoneId": AT_THE_SCREEN,
+  "POST /gadgets/pair/:userCode/confirm": AT_THE_SCREEN,
+  "POST /api/app/gadgets/pair/:userCode/deny": AT_THE_SCREEN,
+  "POST /gadgets/invites": AT_THE_SCREEN,
+  "POST /gadgets/:gadgetId/update": AT_THE_SCREEN,
+  "POST /gadgets/:gadgetId/find": AT_THE_SCREEN,
+  "DELETE /gadgets/:gadgetId/find": AT_THE_SCREEN,
   "DELETE /devices/phones/:phoneId": AT_THE_SCREEN,
   "POST /devices/phones/:phoneId/power": AT_THE_SCREEN,
   "POST /devices/phones/:phoneId/repair": AT_THE_SCREEN,
@@ -300,6 +308,9 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /api/app/gif-key": INSTALL,
   "DELETE /api/app/jev": INSTALL,
   "DELETE /api/app/speech-key": INSTALL,
+  "DELETE /api/app/voice-out": INSTALL,
+  "POST /api/app/voice-out/sample": INSTALL,
+  "POST /api/app/voice-out/agent-sample": INSTALL,
   "DELETE /api/app/github-app/settings": INSTALL,
   "POST /storage/migrate": INSTALL,
   "POST /channels/:channelId/messages": OWN_WORDS,
@@ -329,6 +340,7 @@ const ISSUES = "tasks' columns, projects, audience, criteria, sharing and asking
 const WIKI = "a wiki page's audience, lock, pin, agents' context and bulk changes";
 const DRIVE = "a file's access and sharing, deleting it for good, copies and live files' versions";
 const VAULT = "the Vault's bulk access, moves and syncing";
+const CHARMS = "removing a Charm (ADR 0295): Lodi has no tools for Charms yet";
 const MACHINES = "a computer's access requests, its command-line tools and moving its agents";
 const PLANS = "a plan's order, who may use or manage it, going on into its credits, and editing its sign-in";
 const SKILLS = "a skill's proposals, rewrite, re-import, settings and earlier versions";
@@ -438,6 +450,7 @@ const LODI_GAPS: Record<string, string> = {
   "PATCH /vault/items/:itemId": VAULT,
   "DELETE /vault/connections/:connectionId": VAULT,
   "POST /vault/connections/:connectionId/sync": VAULT,
+  "DELETE /gadgets/:gadgetId": CHARMS,
   "POST /machines/:machineId/access/allow": MACHINES,
   "POST /machines/:machineId/access/ask": MACHINES,
   "POST /machines/:machineId/access/pick": MACHINES,

@@ -405,6 +405,7 @@ const SEALED = "the secret is sealed in the person's browser";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
 const GAP_BROWSER = "not in the MCP yet: starting, restarting or stopping an agent's browser";
 const GAP_CALENDAR = "not in the MCP yet: calendar events";
+const GAP_CHARMS = "not in the MCP yet: removing a Charm (ADR 0295)";
 const GAP_CODE_SESSIONS = "not in the MCP yet: code sessions";
 const GAP_DASHBOARDS = "not in the MCP yet: dashboards and their widgets";
 const GAP_ENDPOINTS = "not in the MCP yet: a custom endpoint's model list and its copies";
@@ -466,6 +467,12 @@ const APP_ONLY: Record<string, string> = {
   "POST /devices/computers/:machineId/xcode-fix": AT_THE_DEVICE,
   "POST /devices/computers/:machineId/xcode-open": AT_THE_DEVICE,
   "POST /devices/phones/:phoneId/repair": AT_THE_DEVICE,
+  "POST /gadgets/pair/:userCode/confirm": AT_THE_DEVICE,
+  "POST /api/app/gadgets/pair/:userCode/deny": AT_THE_DEVICE,
+  "POST /gadgets/invites": AT_THE_DEVICE,
+  "POST /gadgets/:gadgetId/update": AT_THE_DEVICE,
+  "POST /gadgets/:gadgetId/find": AT_THE_DEVICE,
+  "DELETE /gadgets/:gadgetId/find": AT_THE_DEVICE,
   // BILLING
   "POST /api/app/view/billing-link": BILLING,
   "POST /plan-move": BILLING,
@@ -519,6 +526,11 @@ const APP_ONLY: Record<string, string> = {
   "PUT /api/app/speech-key": INSTALL_LEVEL,
   "DELETE /api/app/speech-local": INSTALL_LEVEL,
   "PUT /api/app/speech-local": INSTALL_LEVEL,
+  "PUT /api/app/voice-out": INSTALL_LEVEL,
+  "DELETE /api/app/voice-out": INSTALL_LEVEL,
+  "POST /api/app/voice-out/options": INSTALL_LEVEL,
+  "POST /api/app/voice-out/sample": INSTALL_LEVEL,
+  "POST /api/app/voice-out/agent-sample": INSTALL_LEVEL,
   "PUT /api/app/telemetry": INSTALL_LEVEL,
   // MEASUREMENT
   "PUT /artifacts/:artifactId/wave": MEASUREMENT,
@@ -592,6 +604,8 @@ const APP_ONLY: Record<string, string> = {
   "POST /calendar/events/:eventId/rsvp": GAP_CALENDAR,
   "POST /calendar/proposals/:proposalId/confirm": GAP_CALENDAR,
   "POST /calendar/proposals/:proposalId/dismiss": GAP_CALENDAR,
+  // GAP_CHARMS
+  "DELETE /gadgets/:gadgetId": GAP_CHARMS,
   // GAP_CODE_SESSIONS
   "POST /code-sessions": GAP_CODE_SESSIONS,
   "DELETE /code-sessions/:sessionId": GAP_CODE_SESSIONS,
