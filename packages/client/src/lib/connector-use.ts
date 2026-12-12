@@ -75,6 +75,15 @@ export function levelChoices(levels: readonly Level[]): Level[] {
   return on.length > 1 ? on : [];
 }
 
+/**
+ * The level "Todos" shows for the agents picked (one level for all of them, on "Quem usa" and "Escolher agentes"):
+ * theirs while they share one, `null` ("Vários") while they differ or there is nobody.
+ */
+export function sharedLevel(now: readonly LevelState[]): LevelState | null {
+  const [first] = now;
+  return first !== undefined && now.every((l) => l === first) ? first : null;
+}
+
 /** How many agents' names a sentence says before "and N more". */
 export const NAMES_SAID = 4;
 

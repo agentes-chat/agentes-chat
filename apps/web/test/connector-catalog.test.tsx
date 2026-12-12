@@ -871,6 +871,8 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     const list = await openPick();
     // Seven agents: a search, as the agent picker has.
     const search = within(list).getByRole("searchbox", { name: "Buscar agente" });
+    // "Todos" heads the seven; a search down to one agent has none.
+    expect(list.querySelector(".conn-who__pick")?.textContent).toBe("Todos");
     await type(search, "cai");
     expect([...list.querySelectorAll(".conn-who__pick")].map((r) => r.textContent)).toEqual(["CaioSuporte"]);
     await type(search, "zzz");
@@ -926,6 +928,76 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
       ["Todos os agentes", "true"],
       ["Agentes específicos", "false"],
     ]);
+  });
+
+  test("Todos: one level for every agent picked, and in Escolher agentes a check for every agent shown", async () => {
+    const state = seedState();
+    const bia = {
+      ...structuredClone(state.agents[0] as (typeof state.agents)[number]),
+      id: "00000000-0000-4000-8000-0000000000c1",
+      name: "Bia",
+      handle: "bia",
+      role: "Suporte",
+    };
+    state.agents.push(bia);
+    const api = createFakeApi(state);
+    everyAgent(api, "conn-gh");
+    // Atlas only reads; Bia doesn't have it.
+    await api.access.set(ORG_ID, ATLAS_ID, {
+      all: false,
+      connectors: {},
+      scopes: [{ connectionId: "conn-gh", scope: "github:repo.read" }],
+      tools: { allow: [], deny: [] },
+    });
+    state.calls.length = 0;
+    await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
+    await settle(8);
+    await openConnection("GitHub");
+    await openRow("Quem usa");
+    expect(whoChosen()).toEqual(["AdaDev", "AtlasOps"]);
+    // "Todos" heads the agents picked: their levels differ, so it says so.
+    expect(conn().querySelector(".conn-who__list > li")?.textContent).toStartWith("Todos");
+    expect(levelShown("todos os escolhidos", conn())).toBe("Vários");
+    await setLevel("todos os escolhidos", "Ler", conn());
+    // Only Ada moved: Atlas already read.
+    expect(state.calls.filter((c) => c.method === "access.set").map((c) => c.args[1])).toEqual([ADA_ID]);
+    expect([levelShown("Ada", conn()), levelShown("Atlas", conn())]).toEqual(["Ler", "Ler"]);
+    expect(levelShown("todos os escolhidos", conn())).toBe("Ler");
+    await setLevel("todos os escolhidos", "Ler e escrever", conn());
+    expect(putOf(state, ADA_ID)?.connectors["conn-gh"]).toBe(true);
+    expect(putOf(state, ATLAS_ID)?.connectors["conn-gh"]).toBe(true);
+    expect(levelShown("todos os escolhidos", conn())).toBe("Ler e escrever");
+    expect(whoChoice("Agentes específicos").getAttribute("aria-checked")).toBe("true");
+
+    // In Escolher agentes, "Todos" first: half checked while some are.
+    const list = await openPick();
+    const all = whoCheck("all");
+    expect(all.closest(".conn-who__row")?.querySelector(".conn-who__pick")?.textContent).toBe("Todos");
+    expect(all.getAttribute("aria-checked")).toBe("mixed");
+    expect(levelShown("todos os escolhidos", list)).toBe("Ler e escrever");
+    // Checked: Bia gets all of it; Ada and Atlas keep theirs.
+    state.calls.length = 0;
+    await click(all);
+    await settle(8);
+    expect(state.calls.filter((c) => c.method === "access.set").map((c) => c.args[1])).toEqual([bia.id]);
+    expect([checked(ADA_ID), checked(ATLAS_ID), checked(bia.id), all.getAttribute("aria-checked")]).toEqual([
+      "true",
+      "true",
+      "true",
+      "true",
+    ]);
+    expect(list.textContent).toContain("3 agentes escolhidos");
+    // Unchecked: nobody has it, and there is no level left to pick.
+    await click(all);
+    await settle(8);
+    expect([checked(ADA_ID), checked(ATLAS_ID), checked(bia.id), all.getAttribute("aria-checked")]).toEqual([
+      "false",
+      "false",
+      "false",
+      "false",
+    ]);
+    expect(levelShown("todos os escolhidos", list)).toBeNull();
+    await pickDone();
   });
 
   test("a new connection: every agent's, read fresh after connecting, so nothing is saved for it", async () => {

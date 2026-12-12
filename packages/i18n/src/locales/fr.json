@@ -17218,7 +17218,10 @@
       "picked_many": "{{count}} agents choisis",
       "picked_other": "{{count}} agents choisis",
       "done": "Terminé",
-      "levelOf": "Accès de {{name}}"
+      "levelOf": "Accès de {{name}}",
+      "all": "Tous",
+      "allLevel": "Accès de tous les agents choisis",
+      "mixed": "Divers"
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",

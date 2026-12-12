@@ -108,6 +108,10 @@
   min-width: 0;
   cursor: pointer;
 }
+/* "Todos", first in a list of agents: the group's mark in an agent's face's place, in the secondary ink. */
+.conn-who__all {
+  color: var(--ink2);
+}
 /* The level: its words and the mark that opens its menu, a small ghost button that reaches out by its padding, so its
    chevron ends on the row's edge as a row's chevron does. */
 .conn-level {

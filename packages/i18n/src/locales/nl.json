@@ -16711,7 +16711,10 @@
       "picked_one": "{{count}} agent gekozen",
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
-      "levelOf": "Toegang van {{name}}"
+      "levelOf": "Toegang van {{name}}",
+      "all": "Alle",
+      "allLevel": "Toegang van alle gekozen agents",
+      "mixed": "Gemengd"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",

@@ -7,6 +7,7 @@ import {
   levelOfUse,
   NAMES_SAID,
   namesAndMore,
+  sharedLevel,
   TOOL_GROUPS,
   TOOL_USES,
   toolGroups,
@@ -165,5 +166,13 @@ describe("who uses it: every agent at the top level, or the ones picked", () => 
   test("a level to pick only where there are two", () => {
     expect(levelChoices(["none", "read", "write"])).toEqual(["read", "write"]);
     expect(levelChoices(["none", "read"])).toEqual([]);
+  });
+  test("All's level: the one every agent picked shares, none while they differ", () => {
+    expect(sharedLevel(["write", "write"])).toBe("write");
+    expect(sharedLevel(["read"])).toBe("read");
+    expect(sharedLevel(["custom", "custom"])).toBe("custom");
+    expect(sharedLevel(["write", "read"])).toBeNull();
+    expect(sharedLevel(["read", "custom", "read"])).toBeNull();
+    expect(sharedLevel([])).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ import {
 import { type Level, type LevelState, levelIn, resourcesOf, saveLevels } from "@agenteschat/client/lib/access-levels";
 import { canEditAudience, managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/client/lib/connected";
-import { levelChoices, topLevel } from "@agenteschat/client/lib/connector-use";
+import { levelChoices, sharedLevel, topLevel } from "@agenteschat/client/lib/connector-use";
 import { githubDisconnectNote } from "@agenteschat/client/lib/github-app";
 import { connectorBrand } from "@agenteschat/client/lib/scopes";
 import { useQueryClient } from "@tanstack/react-query";
@@ -168,6 +168,8 @@ export function useWhoAccess(item: ConnectedItem) {
   const set = (ids: string[], on: boolean) => save(levelChanges(ids, on, level, levels));
   /** One agent's own level, picked in its row. */
   const setLevel = (agentId: string, to: Level) => save(levelChangesTo([agentId], level, to));
+  /** "All"'s level: one for every agent listed under "Specific agents". */
+  const setLevels = (ids: readonly string[], to: Level) => save(levelChangesTo(ids, level, to));
   /** "All agents": every agent listed at the connection's top level, one that reads or has a few tools too. */
   const all = () =>
     save(
@@ -177,7 +179,7 @@ export function useWhoAccess(item: ConnectedItem) {
         topLevel(levels),
       ),
     );
-  return { list, level, levels, set, setLevel, all, busy, loading: dir.loading || access.loading };
+  return { list, level, levels, set, setLevel, setLevels, all, busy, loading: dir.loading || access.loading };
 }
 
 /** An agent's check (on "Pick agents", or alone): its face, its name, and the part it has or its role under them. */
@@ -242,11 +244,47 @@ function AgentLevelRow({
 }
 
 /**
+ * "All", first under "Specific agents" with two agents or more: one level for every one of them, picked in its row
+ * through the app's picker as an agent's is, so a level isn't changed one agent at a time. Their level while they
+ * share one, "Mixed" while they differ (then none is checked in the picker).
+ */
+function AllLevelRow({
+  agents,
+  level,
+  choices,
+  disabled,
+  onPick,
+}: {
+  agents: readonly Agent[];
+  level: (agentId: string) => LevelState;
+  choices: readonly Level[];
+  disabled: boolean;
+  onPick: (level: Level) => void;
+}) {
+  const { t } = useTranslation();
+  const shared = sharedLevel(agents.map((a) => level(a.id)));
+  const open = () =>
+    void pickLevel(t, t("connectorUse.who.allLevel"), shared, choices).then((picked) => {
+      if (picked) onPick(picked);
+    });
+  return (
+    <GroupedRow
+      icon="members"
+      label={t("connectorUse.who.all")}
+      value={shared ? t(`access.level.${shared}`) : t("connectorUse.who.mixed")}
+      menu
+      disabled={disabled}
+      onPress={open}
+    />
+  );
+}
+
+/**
  * "Who uses it", pushed over a connection's screen (ADR 0016 addendum of 2026-12-10), under the connection's own
  * cover: "All agents", which gives every agent listed the connection's whole level, or "Specific agents", which opens
  * "Pick agents"; the one checked is what the agents have now (`whoShown`: all only while each has the whole level).
  * Under "Specific agents" every agent that has it, each with its level ("Read", "Read and write") picked in its row,
- * then the way to pick again. Each change is saved as it is made (no Save). With one agent to give it to, there is no
+ * "All" first with two or more (one level for all of them), then the way to pick again. Each change is saved as it is made (no Save). With one agent to give it to, there is no
  * "all" to choose: that agent's row alone, its level picked there as a mailbox's agent's (no access too), or its check
  * when the connection has one level only.
  */
@@ -336,6 +374,20 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
       {all ? null : (
         <>
           <GroupedList>
+            {using.length > 1 && choices.length > 0 ? (
+              <AllLevelRow
+                agents={using}
+                level={who.level}
+                choices={choices}
+                disabled={who.busy}
+                onPick={(to) =>
+                  void who.setLevels(
+                    using.map((a) => a.id),
+                    to,
+                  )
+                }
+              />
+            ) : null}
             {using.map((a) => (
               <AgentLevelRow
                 key={a.id}
@@ -361,7 +413,8 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
  * gives it (the connection's whole level) or takes it away and is saved at once, as on "Who uses it"; the bar's "Done"
  * (or back) goes back to it: on Android back alone, its arrow (Material 3 has no word that only goes back). Checks
  * only, as every picker of the app: a row has one tap, so an agent's level is picked on "Who uses it", in its row
- * there, and only an agent with part of it says so here.
+ * there, and only an agent with part of it says so here. "All" heads a list of two or more: checked while every agent
+ * shown has it, a tap gives it to all of them (or, all checked, takes it away from all).
  */
 export function WhoPickScreen({ connectionId }: { connectionId: string }) {
   const { t } = useTranslation();
@@ -395,6 +448,7 @@ function WhoPickList({ item }: { item: ConnectedItem }) {
   if (who.list.length === 0) return <EmptyState size="inline" title={t("connectors.usedByNone")} />;
   const q = query.trim();
   const shown = agentsMatching(who.list, q);
+  const allOn = shown.every((a) => who.level(a.id) !== "none");
   return (
     <>
       {searchesAgents(who.list.length) ? (
@@ -411,6 +465,20 @@ function WhoPickList({ item }: { item: ConnectedItem }) {
       )}
       {shown.length > 0 ? (
         <GroupedList>
+          {shown.length > 1 ? (
+            <GroupedRow
+              icon="members"
+              label={t("connectorUse.who.all")}
+              checked={allOn}
+              disabled={who.busy}
+              onPress={() =>
+                void who.set(
+                  shown.map((a) => a.id),
+                  !allOn,
+                )
+              }
+            />
+          ) : null}
           {shown.map((a) => {
             const l = who.level(a.id);
             return (

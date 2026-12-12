@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { ConnectorDef } from "@agenteschat/client";
 import type { Level, LevelState } from "@agenteschat/client/lib/access-levels";
 import type { ConnectedItem } from "@agenteschat/client/lib/connected";
-import { levelChoices, topLevel } from "@agenteschat/client/lib/connector-use";
+import { levelChoices, sharedLevel, topLevel } from "@agenteschat/client/lib/connector-use";
 import {
   agentsMatching,
   agentUseLine,
@@ -267,6 +267,27 @@ describe("Who uses it: every agent, or only the ones picked", () => {
     // A connection that only reads gives reading; one already on it, at any level, has nothing to save.
     expect(levelChanges(["bia"], true, now, ["none", "read"])).toEqual([{ id: "bia", from: "none", to: "read" }]);
     expect(levelChanges(["ana", "caio"], true, now, WHOLE)).toEqual([]);
+  });
+
+  test("All, first under Specific agents: one level for every one picked, Mixed while they differ", () => {
+    const now = levels({ ana: "write", bia: "read", caio: "custom" });
+    const picked = ["ana", "bia", "caio"];
+    expect(sharedLevel(picked.map(now))).toBeNull();
+    expect(sharedLevel(["ana"].map(now))).toBe("write");
+    // Picked for all: each agent not at it yet, a few tools replaced too.
+    expect(levelChangesTo(picked, now, "read")).toEqual([
+      { id: "ana", from: "write", to: "read" },
+      { id: "caio", from: "custom", to: "read" },
+    ]);
+  });
+
+  test("All on the pick screen: every agent shown on, each keeping the part it has; all on, every one off", () => {
+    const now = levels({ ana: "write", caio: "custom" });
+    expect(levelChanges(["ana", "bia", "caio"], true, now, WHOLE)).toEqual([{ id: "bia", from: "none", to: "write" }]);
+    expect(levelChanges(["ana", "caio"], false, now, WHOLE)).toEqual([
+      { id: "ana", from: "write", to: "none" },
+      { id: "caio", from: "custom", to: "none" },
+    ]);
   });
 
   test("Specific agents' line: the picked by name while a sentence says them all, else how many", async () => {

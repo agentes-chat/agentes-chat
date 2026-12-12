@@ -16646,7 +16646,10 @@
       "picked_one": "{{count}} Agent ausgewählt",
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
-      "levelOf": "Zugriff von {{name}}"
+      "levelOf": "Zugriff von {{name}}",
+      "all": "Alle",
+      "allLevel": "Zugriff aller Ausgewählten",
+      "mixed": "Gemischt"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
