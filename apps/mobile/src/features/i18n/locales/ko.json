@@ -1046,7 +1046,7 @@
       "members": "사람, 팀",
       "invites": "초대, 초대장, 링크",
       "roles": "권한, 역할",
-      "usage": "비용, 지출, 요금제, 토큰, 예산",
+      "usage": "비용, 지출, 요금제, 토큰, 예산, AI 사용량 차트, 소비량, 모델",
       "connectors": "연동, MCP, 서비스",
       "skills": "스킬",
       "vault": "비밀번호, 키, 로그인, 비밀, vault, cofre, password, login, key, senha",

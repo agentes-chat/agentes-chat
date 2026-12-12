@@ -2745,7 +2745,7 @@
     "value": "permissions"
   },
   "settingsSearch.words.usage": {
-    "value": "costs, spend, plan, tokens, budget"
+    "value": "costs, spend, plan, tokens, budget, AI usage charts, consumption, models"
   },
   "settingsSearch.words.connectors": {
     "value": "integrations, MCP, services"

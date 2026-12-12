@@ -24,8 +24,8 @@ export function manyUsageRows(state: FakeState) {
     handle: name.toLowerCase(),
     appearance: { color, eyes: "round" },
   }));
-  state.usageOverview = (money) => {
-    const view = fakeUsageOverview(money);
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
     const part = (percent: number) => ({
       tokens: (view.tokens * percent) / 100,
       ...(money ? { usd: ((view.usd ?? 0) * percent) / 100, estimate: true } : {}),

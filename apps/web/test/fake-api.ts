@@ -233,25 +233,41 @@ function fakePlanAccount(money: boolean): PlanAccountUsage {
  * IA e uso › Uso by default: the team's Claude on its week, lasting until it renews at this pace; this month's days on
  * two models, Ada and Atlas.
  */
-export function fakeUsageOverview(money: boolean): UsageOverview {
+export function fakeUsageOverview(money: boolean, period: UsageOverview["period"] = "month"): UsageOverview {
   const { usage, agents: _a, monthTokens: _m, equivalentUsd: _e, ...account } = fakePlanAccount(money);
   const now = Date.now();
-  const today = new Date(now).toISOString().slice(0, 10);
-  const first = `${today.slice(0, 8)}01`;
-  const day = Number(today.slice(8, 10));
-  const last = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const days = Array.from({ length: day }, (_, i) => ({
-    date: `${today.slice(0, 8)}${String(i + 1).padStart(2, "0")}`,
-    tokens: { "claude-opus-5-5": 120_000 + i * 1_000, "claude-sonnet-5-5": 60_000 },
-  }));
+  // The phone pictures use this server too. Only the current month has days left to project.
+  const dayMs = 86_400_000;
+  const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const at = new Date(now);
+  const month = (offset: number) => Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + offset, 1);
+  const through = period === "lastMonth" ? month(0) - dayMs : Math.floor(now / dayMs) * dayMs;
+  const from = {
+    month: month(0),
+    last7: through - 6 * dayMs,
+    last30: through - 29 * dayMs,
+    lastMonth: month(-1),
+  }[period];
+  const days = Array.from({ length: 1 + (through - from) / dayMs }, (_, i) => {
+    const time = from + i * dayMs;
+    const d = new Date(time);
+    const busy = d.getUTCDay() === 0 || d.getUTCDay() === 6 ? 0.25 : 1;
+    return {
+      date: date(time),
+      tokens: {
+        "claude-opus-5-5": (85_000 + ((d.getUTCDate() * 31_000) % 125_000)) * busy,
+        "claude-sonnet-5-5": (30_000 + ((d.getUTCDate() * 17_000) % 80_000)) * busy,
+      },
+    };
+  });
   const opus = days.reduce((s, d) => s + d.tokens["claude-opus-5-5"], 0);
-  const sonnet = 60_000 * day;
+  const sonnet = days.reduce((s, d) => s + d.tokens["claude-sonnet-5-5"], 0);
   const start = new Date(now - 4 * 86_400_000).toISOString();
   return {
-    period: "month",
-    from: first,
-    to: last,
-    today,
+    period,
+    from: date(from),
+    to: date(period === "month" ? month(1) - dayMs : through),
+    today: date(through),
     money,
     days,
     tokens: opus + sonnet,
@@ -261,9 +277,9 @@ export function fakeUsageOverview(money: boolean): UsageOverview {
       cacheRead: Math.round((opus + sonnet) * 0.25),
       cacheWrite: Math.round((opus + sonnet) * 0.05),
     },
-    responses: 40 * day,
+    responses: 40 * days.length,
     before: null,
-    ...(money ? { usd: 77, billedUsd: 0 } : {}),
+    ...(money ? { usd: 77, billedUsd: 1 } : {}),
     models: [
       {
         key: "claude-opus-5-5",
@@ -457,7 +473,7 @@ export interface FakeState {
   /** The workspace's Composio calls this month (default: none counted, no cap). */
   composioUsage?: ComposioUsage;
   /** IA e uso › Uso (`GET …/usage/overview`, ADR 0296); default: `fakeUsageOverview`. */
-  usageOverview?: (money: boolean) => UsageOverview;
+  usageOverview?: (money: boolean, period: UsageOverview["period"]) => UsageOverview;
   /** What the organization's GitHub reaches (`githubApp.repositories`); unset = not connected. */
   githubRepos?: GitHubRepositories;
   /** The GitHub connection whose token GitHub no longer takes (its id): skills from private links say so. */
@@ -2921,10 +2937,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       actOnTeamWeek: async (orgId, messageId, act) => {
         log("orgs.actOnTeamWeek", orgId, messageId, act);
       },
-      usageOverview: async (_orgId, period = "month") => ({
-        ...(state.usageOverview ?? fakeUsageOverview)(seesCost()),
-        period,
-      }),
+      usageOverview: async (_orgId, period = "month") => (state.usageOverview ?? fakeUsageOverview)(seesCost(), period),
       planUsage: async () => ({
         month: new Date().toISOString().slice(0, 7),
         money: seesCost(),
@@ -3050,44 +3063,56 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const money = seesCost();
         const account = fakePlanAccount(money);
         const { usage: _u, agents: _a, monthTokens: _m, equivalentUsd: _e, ...info } = account;
-        const today = new Date().toISOString().slice(0, 10);
-        const day = Number(today.slice(8, 10));
+        // Opening an agent from the overview should show the same month, now split by source.
+        const month = fakeUsageOverview(money);
+        const agent = month.agents.find((a) => a.agentId === agentId);
+        const tokens = agent?.tokens ?? 0;
+        const fraction = tokens / month.tokens;
+        const days = month.days.map(({ date, tokens: models }) => {
+          const total = Math.round(Object.values(models).reduce((sum, n) => sum + n, 0) * fraction);
+          const api = Math.round(total * 0.026);
+          return { date, tokens: { [account.key]: total - api, api } };
+        });
+        const apiTokens = days.reduce((sum, d) => sum + d.tokens.api, 0);
+        const today = month.today;
+        // The overview includes paid API calls. The agent's estimate covers only its plan.
+        const costUsd = (month.billedUsd ?? 0) * fraction;
+        const equivalentUsd = (agent?.usd ?? 0) - costUsd;
         return {
           month: today.slice(0, 7),
           money,
-          tokens: 3_900_000,
-          ...(money ? { equivalentUsd: 77 } : {}),
-          sources: [
-            {
-              key: account.key,
-              type: "plan" as const,
-              kind: "claude_code" as const,
-              account: info,
-              removed: false,
-              tokens: 3_800_000,
-              share: 97.4,
-              lastDay: today,
-              now: true,
-              ...(money ? { equivalentUsd: 76 } : {}),
-            },
-            {
-              key: "api",
-              type: "api" as const,
-              kind: null,
-              account: null,
-              removed: false,
-              tokens: 100_000,
-              share: 2.6,
-              lastDay: today,
-              now: false,
-              budgetPercent: 2,
-              ...(money ? { costUsd: 0.8 } : {}),
-            },
-          ],
-          days: Array.from({ length: day }, (_, i) => ({
-            date: `${today.slice(0, 8)}${String(i + 1).padStart(2, "0")}`,
-            tokens: (i + 1 === day ? { [account.key]: 250_000, api: 10_000 } : {}) as Record<string, number>,
-          })),
+          tokens,
+          ...(money ? { equivalentUsd } : {}),
+          sources: tokens
+            ? [
+                {
+                  key: account.key,
+                  type: "plan" as const,
+                  kind: "claude_code" as const,
+                  account: info,
+                  removed: false,
+                  tokens: tokens - apiTokens,
+                  share: 97.4,
+                  lastDay: today,
+                  now: true,
+                  ...(money ? { equivalentUsd } : {}),
+                },
+                {
+                  key: "api",
+                  type: "api" as const,
+                  kind: null,
+                  account: null,
+                  removed: false,
+                  tokens: apiTokens,
+                  share: 2.6,
+                  lastDay: today,
+                  now: false,
+                  budgetPercent: 2,
+                  ...(money ? { costUsd } : {}),
+                },
+              ]
+            : [],
+          days,
           current: agentId === ADA_ID ? account : null,
         };
       },

@@ -132,7 +132,9 @@ test("the chart's days: the models past the shown ones as one, this month's days
     date: `2026-12-${d}`,
     tokens: { opus: (tokens[`2026-12-${d}`] ?? 100) - 1, haiku: 1 },
   }));
-  const { days: shown, average } = overviewDays({ days, to: "2026-12-14", today: "2026-12-11" }, ["opus"]);
+  const { days: shown, average } = overviewDays({ period: "month", days, to: "2026-12-14", today: "2026-12-11" }, [
+    "opus",
+  ]);
   // Today isn't over: the weekday's usual is of the whole ones.
   expect(average).toBe(100);
   expect(shown.find((d) => d.date === "2026-12-07")?.parts).toEqual({ opus: 99, [OTHER_MODELS]: 1 });
@@ -142,6 +144,22 @@ test("the chart's days: the models past the shown ones as one, this month's days
     ["2026-12-13", 10, true],
     ["2026-12-14", 100, false],
   ]);
+});
+
+test("the last weekday of a finished month counts in the average and is never today", () => {
+  const days = [
+    { date: "2026-12-30", tokens: { opus: 40 } },
+    { date: "2026-12-31", tokens: { opus: 80 } },
+  ];
+  const view = { days, to: "2026-12-31", today: "2026-12-31" };
+  const closed = overviewDays({ ...view, period: "lastMonth" }, ["opus"]);
+  expect(closed.average).toBe(60);
+  expect(closed.days.some((d) => d.today || d.ahead)).toBe(false);
+  for (const period of ["month", "last7", "last30"] as const) {
+    const open = overviewDays({ ...view, period }, ["opus"]);
+    expect(open.average).toBe(40);
+    expect(open.days.at(-1)?.today).toBe(true);
+  }
 });
 
 test("the axis: the first day, every seventh and today; a week by its days' names", () => {

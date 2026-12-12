@@ -10,8 +10,6 @@ import {
   burnTicks,
   cacheShare,
   costLine,
-  dayAxis,
-  niceStep,
   OTHER_MODELS,
   type OverviewList,
   type OverviewPart,
@@ -24,7 +22,6 @@ import {
   totalUnit,
   usdText,
 } from "@agenteschat/client/lib/usage-overview";
-import { gradientOf } from "@agenteschat/ui/agent/engine";
 import {
   areaCells,
   areaClip,
@@ -32,32 +29,44 @@ import {
   chartInk,
   chartSlices,
   lineTops,
+  nearestPoint,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
 import { Canvas, DashPathEffect, Group, Path, Rect, Skia } from "@shopify/react-native-skia";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  Disclosure,
   EmptyState,
   LineIcon,
+  PressScale,
   ProviderLogo,
+  Refreshing,
+  RowPressable,
   SearchField,
   SHEET_X,
   Sheet,
   SheetBar,
   Text,
+  TOUCH,
+  useFontScale,
   useTheme,
 } from "@/ui";
+import { useContentWidth } from "@/ui/pane";
 import { openConnectAi } from "../ai/NoAiCard";
 import { CellImage } from "../dashboards/cell-image";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
-import { Meter, PlanMeter, Swatch, UsageCard, UsageDays } from "./parts";
+import { ChartAxis, useChartCursor } from "./charts";
+import { agentTones, outlookReading } from "./logic";
+import { Meter, openAgentUsage, PlanMeter, Swatch, UsageCard } from "./parts";
+import { UsageDays } from "./UsageDays";
 
 /*
  * Uso's overview on the phone (ADR 0296), as the web's `UsageOverview`: whether the agents' AI lasts until it renews,
@@ -71,7 +80,8 @@ const BURN_H = 140;
 const CEIL = 112;
 const PAD_TOP = 16;
 /** Where the limit's line runs. */
-const LIMIT_Y = PAD_TOP + (1 - 100 / CEIL) * (BURN_H - PAD_TOP);
+const burnY = (p: number) => PAD_TOP + (1 - Math.min(p, CEIL) / CEIL) * (BURN_H - PAD_TOP - 4);
+const LIMIT_Y = burnY(100);
 
 /** The answer and its chart, the other accounts, how much was used: one card each. */
 export function UsageOverviewCards({
@@ -83,11 +93,14 @@ export function UsageOverviewCards({
   period: UsageOverviewPeriod;
   onPeriod: (p: UsageOverviewPeriod) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       {view.outlook ? <OutlookCard view={view} outlook={view.outlook} /> : null}
       {view.accounts.length > 0 || view.api ? <OtherAccounts view={view} /> : null}
-      <UsedCard view={view} period={period} onPeriod={onPeriod} />
+      <Refreshing busy={period !== view.period} label={t("common.loading")}>
+        <UsedCard key={`${view.period}:${view.from}`} view={view} period={period} onPeriod={onPeriod} />
+      </Refreshing>
     </>
   );
 }
@@ -125,7 +138,7 @@ function OutlookCard({ view, outlook }: { view: UsageOverview; outlook: UsageOut
           </View>
         ) : null}
       </View>
-      <BurnChart outlook={outlook} />
+      <BurnChart key={outlook.start} outlook={outlook} />
     </UsageCard>
   );
 }
@@ -140,14 +153,14 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
   const start = Date.parse(outlook.start);
   const end = Date.parse(outlook.end);
   const span = Math.max(1, end - start);
-  const x = (at: number) => ((at - start) / span) * width;
-  const y = (p: number) => PAD_TOP + (1 - Math.min(p, CEIL) / CEIL) * (BURN_H - PAD_TOP);
+  // Keep the endpoint squares whole at either end of the time axis.
+  const x = (at: number) => 4 + ((at - start) / span) * (width - 8);
   const points = useMemo(
     () =>
       width > 10
         ? outlook.points.map((p): [number, number] => [
-            ((Date.parse(p.at) - start) / span) * width,
-            PAD_TOP + (1 - Math.min(p.percent, CEIL) / CEIL) * (BURN_H - PAD_TOP),
+            4 + ((Date.parse(p.at) - start) / span) * (width - 8),
+            burnY(p.percent),
           ])
         : [],
     [outlook.points, start, span, width],
@@ -166,7 +179,7 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
   const ink = chartInk("sky", dark);
   const now = points.at(-1);
   const full = outlook.full ? Date.parse(outlook.full) : null;
-  const ahead: [number, number] = full ? [x(full), y(100)] : [x(end), y(outlook.ends)];
+  const ahead: [number, number] = full !== null ? [x(full), LIMIT_Y] : [x(end), burnY(outlook.ends)];
   const short = full !== null;
   const [aheadX, aheadY] = ahead;
   // Straight lines as SVG path text: Skia parses them, nothing to build.
@@ -175,100 +188,91 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
   const ticks = burnTicks(i18n.language, outlook);
   const labels = burnLabels(t, i18n.language, outlook);
   const name = outlook.account ? accountName(t, outlook.account) : null;
+  const cursor = useChartCursor(points.length, (px) => (points.length ? nearestPoint(points, px) : null));
+  const on = cursor.index !== null ? points[cursor.index] : undefined;
+  const sample = cursor.index !== null ? outlook.points[cursor.index] : undefined;
+  const reading = sample ? outlookReading(i18n.language, outlook, sample) : null;
+  const forecast = short ? c.danger : c.ink2;
+  const axis = ticks.map((tick, i) => {
+    const next = ticks[i + 1]?.at ?? end;
+    return { label: tick.label, x: x(tick.center ? (tick.at + next) / 2 : tick.at) };
+  });
   return (
     <View>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`${name ? t("usageOverview.chart.label", { name }) : t("usageOverview.chart.apiLabel")}: ${labels.now}, ${labels.end}`}
-        onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
-        style={{ height: BURN_H }}
-      >
-        {width > 10 && now && stroke ? (
-          <Canvas style={{ width, height: BURN_H }}>
-            {ticks.map((tick) => (
-              <Rect
-                key={tick.at}
-                x={Math.round(x(tick.at))}
-                y={PAD_TOP}
-                width={1}
-                height={BURN_H - PAD_TOP}
-                color={c.line}
-              />
-            ))}
-            <Rect x={0} y={BURN_H - 1} width={width} height={1} color={c.line} />
-            <Group clip={clip ?? undefined}>
-              <CellImage cells={area} cols={width} rows={BURN_H} tones={tones} />
-            </Group>
-            <Path path={limit} color={short ? c.danger : c.faint} style="stroke" strokeWidth={1}>
-              <DashPathEffect intervals={[4, 4]} />
-            </Path>
-            {dashed ? (
-              <Path path={dashed} color={c.muted} style="stroke" strokeWidth={1.5} strokeCap="round">
-                <DashPathEffect intervals={[3, 4]} />
-              </Path>
-            ) : null}
-            <Path path={stroke} color={ink} style="stroke" strokeWidth={1.75} strokeCap="round" />
-            <Rect x={now[0] - 4} y={now[1] - 4} width={8} height={8} color={ink} />
-            <Rect x={ahead[0] - 4} y={ahead[1] - 4} width={8} height={8} color={short ? c.danger : c.ink2} />
-          </Canvas>
-        ) : null}
-        {width > 10 ? (
-          <>
-            <Text
-              variant="caption"
-              style={[styles.tag, { top: LIMIT_Y - 18, color: short ? c.danger : c.faint }]}
-              importantForAccessibility="no"
-            >
-              {labels.limit}
-            </Text>
-            {now ? (
-              <Text
-                variant="caption"
-                tone="ink"
-                style={[styles.mark, styles.bold, { top: now[1] - 22, right: width - now[0] + 8 }]}
-                importantForAccessibility="no"
-              >
-                {labels.now}
-              </Text>
-            ) : null}
-            <Text
-              variant="caption"
-              style={[
-                styles.mark,
-                styles.bold,
-                { top: ahead[1] - 24, color: short ? c.danger : c.ink2 },
-                ahead[0] > width - 70 ? { right: 0 } : { left: ahead[0] - 30 },
-              ]}
-              importantForAccessibility="no"
-            >
+      {/* The two labels can coincide on the plot, especially just before a renewal. Let them wrap in a key. */}
+      <View style={styles.key} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.keyItem}>
+          <Swatch color={ink} />
+          <Text variant="caption" tone="ink" style={[styles.bold, styles.tabular, styles.shrink]}>
+            {reading ?? labels.now}
+          </Text>
+        </View>
+        {!reading ? (
+          <View style={styles.keyItem}>
+            <Swatch color={forecast} />
+            <Text variant="caption" style={[styles.bold, styles.tabular, styles.shrink, { color: forecast }]}>
               {labels.end}
             </Text>
-          </>
+          </View>
         ) : null}
       </View>
-      <View style={styles.axis} importantForAccessibility="no-hide-descendants">
-        {width > 10
-          ? ticks.map((tick, i) => {
-              const next = ticks[i + 1]?.at ?? end;
-              const mid = tick.center ? (tick.at + next) / 2 : tick.at;
-              return (
-                <Text
+      <GestureDetector gesture={cursor.gesture}>
+        <View
+          {...cursor.controls}
+          accessibilityLabel={name ? t("usageOverview.chart.label", { name }) : t("usageOverview.chart.apiLabel")}
+          accessibilityValue={{ text: reading ?? `${labels.now}, ${labels.limit}, ${labels.end}` }}
+          onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
+          style={{ height: BURN_H }}
+        >
+          {width > 10 && now && stroke ? (
+            <Canvas style={{ width, height: BURN_H }}>
+              {ticks.map((tick) => (
+                <Rect
                   key={tick.at}
-                  variant="caption"
-                  tone="faint"
-                  numberOfLines={1}
-                  style={[
-                    styles.axisLabel,
-                    !tick.center && i === 0 ? { left: 0, textAlign: "left" } : { left: x(mid) - 24 },
-                  ]}
-                >
-                  {tick.label}
-                </Text>
-              );
-            })
-          : null}
-      </View>
+                  x={Math.round(x(tick.at))}
+                  y={PAD_TOP}
+                  width={1}
+                  height={BURN_H - PAD_TOP}
+                  color={c.line}
+                />
+              ))}
+              <Rect x={0} y={BURN_H - 1} width={width} height={1} color={c.line} />
+              <Group clip={clip ?? undefined}>
+                <CellImage cells={area} cols={width} rows={BURN_H} tones={tones} />
+              </Group>
+              <Path path={limit} color={short ? c.danger : c.faint} style="stroke" strokeWidth={1}>
+                <DashPathEffect intervals={[4, 4]} />
+              </Path>
+              {dashed ? (
+                <Path path={dashed} color={c.muted} style="stroke" strokeWidth={1.5} strokeCap="round">
+                  <DashPathEffect intervals={[3, 4]} />
+                </Path>
+              ) : null}
+              <Path path={stroke} color={ink} style="stroke" strokeWidth={1.75} strokeCap="round" />
+              <Rect x={now[0] - 4} y={now[1] - 4} width={8} height={8} color={ink} />
+              <Rect x={ahead[0] - 4} y={ahead[1] - 4} width={8} height={8} color={forecast} />
+              {on ? (
+                <>
+                  <Rect x={on[0]} y={0} width={1} height={BURN_H} color={c.muted} />
+                  <Rect x={on[0] - 6} y={on[1] - 6} width={12} height={12} color={c.raised} />
+                  <Rect x={on[0] - 4} y={on[1] - 4} width={8} height={8} color={ink} />
+                </>
+              ) : null}
+            </Canvas>
+          ) : null}
+          <Text
+            variant="caption"
+            style={[
+              styles.tag,
+              { bottom: BURN_H - LIMIT_Y + 4, color: short ? c.danger : c.muted, backgroundColor: c.raised },
+            ]}
+            importantForAccessibility="no"
+          >
+            {labels.limit}
+          </Text>
+        </View>
+      </GestureDetector>
+      <ChartAxis width={width} ticks={width > 10 ? axis : []} />
     </View>
   );
 }
@@ -353,6 +357,8 @@ function PartRow({
   share,
   line,
   color,
+  onPress,
+  selected,
 }: {
   lead: ReactNode;
   name: string;
@@ -360,9 +366,11 @@ function PartRow({
   share: number;
   line: string;
   color: string;
+  onPress?: (() => void) | undefined;
+  selected?: boolean | undefined;
 }) {
-  return (
-    <View style={styles.part}>
+  const content = (
+    <>
       <View style={styles.partHead}>
         {lead}
         <Text variant="subhead" tone="ink" style={styles.grow}>
@@ -371,6 +379,7 @@ function PartRow({
         <Text variant="subhead" tone="ink" style={[styles.bold, styles.tabular]}>
           {tokens}
         </Text>
+        {onPress && selected === undefined ? <Disclosure /> : null}
       </View>
       <View style={styles.partFoot}>
         <View style={styles.grow}>
@@ -380,29 +389,63 @@ function PartRow({
           {line}
         </Text>
       </View>
-    </View>
+    </>
+  );
+  if (!onPress) return <View style={styles.part}>{content}</View>;
+  return (
+    <RowPressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${name}: ${tokens}, ${line}`}
+      hold={selected === undefined}
+      onPress={onPress}
+      style={styles.part}
+    >
+      {content}
+    </RowPressable>
   );
 }
 
 /** The full list lives only while its sheet is on screen, including while it slides away. */
-function Breakdown({ list, view, tones }: { list: OverviewList; view: UsageOverview; tones?: Map<string, string> }) {
+function Breakdown({
+  list,
+  view,
+  tones,
+  focus,
+  onFocus,
+}: {
+  list: OverviewList;
+  view: UsageOverview;
+  tones: Map<string, string>;
+  focus?: string | null;
+  onFocus?: (key: string | null) => void;
+}) {
   const { t, i18n } = useTranslation();
-  const { scheme, colors } = useTheme();
-  const dir = useDirectory();
+  const colors = useColors();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
+  const pendingAgent = useRef<string | null>(null);
   const more = list.all.length > list.rows.length;
   const { searchable, rows } = overviewMatches(list, query ?? "");
   const tokens = (n: number) => formatTokensShort(t, i18n.language, n);
   const close = () => setOpen(false);
-  const row = (part: OverviewPart) => {
+  const pickAgent = (id: string, inSheet: boolean) => {
+    if (!inSheet) return openAgentUsage(id);
+    // Wait for the sheet to dismiss before pushing the agent's month.
+    pendingAgent.current = id;
+    close();
+  };
+  const row = (part: OverviewPart, inSheet: boolean) => {
     const model = "key" in part;
     const key = model ? part.key : part.agentId;
-    const tone = tones?.get(key) ?? tones?.get(OTHER_MODELS) ?? colors.ink;
-    const [light, deep] = model ? [tone, tone] : gradientOf(agentLook(dir.agentById.get(key)).color);
+    const tone = tones.get(key) ?? tones.get(OTHER_MODELS) ?? colors.ink;
+    // Only the legend maps one-to-one to chart series. The sheet names every model within "Other".
+    const select = model && !inSheet ? onFocus : undefined;
     return (
       <PartRow
         key={key}
+        selected={select ? focus === key : undefined}
+        onPress={select ? () => select(focus === key ? null : key) : model ? undefined : () => pickAgent(key, inSheet)}
         lead={
           model ? (
             <View style={styles.lead}>
@@ -413,11 +456,11 @@ function Breakdown({ list, view, tones }: { list: OverviewList; view: UsageOverv
             <AgentFace agentId={key} size={24} live={false} />
           )
         }
-        name={part.name}
+        name={part.name || t("channel.unknownAgent")}
         tokens={tokens(part.tokens)}
         share={(part.tokens / view.tokens) * 100}
         line={partLine(i18n.language, part, view.tokens)}
-        color={scheme === "dark" ? light : deep}
+        color={select && focus && focus !== key ? colors.lineStrong : tone}
       />
     );
   };
@@ -440,12 +483,17 @@ function Breakdown({ list, view, tones }: { list: OverviewList; view: UsageOverv
           />
         ) : null}
       </View>
-      {list.rows.map(row)}
+      {list.rows.map((part) => row(part, false))}
       {query !== null ? (
         <Sheet
           open={open}
           onClose={close}
-          onGone={() => setQuery(null)}
+          onGone={() => {
+            setQuery(null);
+            const id = pendingAgent.current;
+            pendingAgent.current = null;
+            if (id) openAgentUsage(id);
+          }}
           {...(searchable ? { detents: [0.8, 1] } : {})}
           header={
             <View>
@@ -468,7 +516,7 @@ function Breakdown({ list, view, tones }: { list: OverviewList; view: UsageOverv
           }
         >
           {rows.length ? (
-            <View style={styles.list}>{rows.map(row)}</View>
+            <View style={styles.list}>{rows.map((part) => row(part, true))}</View>
           ) : (
             <EmptyState size="inline" title={t("filters.noResults")} />
           )}
@@ -490,12 +538,15 @@ function UsedCard({
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
   const c = useColors();
+  const dir = useDirectory();
+  const compact = useContentWidth() < 360 * useFontScale();
   const locale = i18n.language;
   const tokens = (n: number) => formatTokensShort(t, locale, n);
   const { models, agents } = useMemo(() => overviewLists(t, view), [t, view]);
-  const tones = useMemo(() => {
+  const [focus, setFocus] = useState<string | null>(null);
+  const series = useMemo(() => {
     const slices = chartSlices("sky", scheme === "dark");
-    return new Map(models.rows.map((m, i) => [m.key, slices[i % slices.length] ?? c.ink]));
+    return models.rows.map((m, i) => ({ ...m, color: slices[i % slices.length] ?? c.ink }));
   }, [models, scheme, c.ink]);
   const { days, average } = useMemo(
     () =>
@@ -505,18 +556,14 @@ function UsedCard({
       ),
     [view, models],
   );
-  const max = Math.max(1, ...days.map((d) => d.total));
-  const top = Math.ceil((max * 1.06) / niceStep(max, 3)) * niceStep(max, 3);
-  const columns = days.map((d) => ({
-    key: d.date,
-    ahead: d.ahead,
-    value: (d.total / top) * 100,
-    parts: models.rows.map((m) => ({
-      key: m.key,
-      value: ((d.parts[m.key] ?? 0) / top) * 100,
-      color: tones.get(m.key) ?? c.ink,
-    })),
-  }));
+  const modelColors = new Map(series.map((s) => [s.key, s.color]));
+  const active = focus && modelColors.has(focus) ? focus : null;
+  // Assign shades before searching, so each agent keeps the same bar in the summary and the full list.
+  const shades = agentTones(
+    agents.all.map((a) => agentLook(dir.anyAgent(a.agentId)).color),
+    scheme === "dark",
+  );
+  const agentColors = new Map(agents.all.map((a, i) => [a.agentId, shades[i] ?? c.ink]));
   const cost = costLine(t, locale, view);
   const cache = cacheShare(view.kinds);
   const pick = () =>
@@ -527,19 +574,21 @@ function UsedCard({
     }).then((key) => {
       if (key) onPeriod(key as UsageOverviewPeriod);
     });
-  const aside = (
-    <Pressable
+  const picker = (
+    <PressScale
+      fill={false}
       onPress={pick}
       accessibilityRole="button"
       accessibilityLabel={`${t("peopleUsage.periodLabel")}: ${t(`peopleUsage.period.${period}`)}`}
       hitSlop={12}
-      style={({ pressed }) => [styles.period, pressed && styles.pressed]}
+      style={styles.picker}
+      contentStyle={styles.period}
     >
-      <Text variant="footnote" tone="ink2">
+      <Text variant="footnote" tone="ink2" style={styles.shrink}>
         {t(`peopleUsage.period.${period}`)}
       </Text>
       <LineIcon variant="footnote" name="updown" size={14} color={c.muted} />
-    </Pressable>
+    </PressScale>
   );
   const kinds = [
     { key: "input", value: view.kinds.input, hint: t("usageOverview.kinds.inputHint") },
@@ -552,11 +601,10 @@ function UsedCard({
     { key: "output", value: view.kinds.output, hint: t("usageOverview.kinds.outputHint") },
   ] as const;
   return (
-    <UsageCard icon="chart" title={t("usageOverview.title")} aside={aside}>
+    <UsageCard icon="chart" title={t("usageOverview.title")} aside={compact ? null : picker}>
+      {compact ? picker : null}
       {view.tokens === 0 ? (
-        <Text variant="small" tone="muted">
-          {t("usageOverview.empty")}
-        </Text>
+        <EmptyState size="inline" title={t("usageOverview.empty")} />
       ) : (
         <>
           <View>
@@ -579,17 +627,12 @@ function UsedCard({
           </View>
           <View style={styles.chart}>
             <UsageDays
-              days={columns}
+              days={days}
+              series={series}
               label={t("usageOverview.days.label")}
-              labels={dayAxis(t, locale, days)}
-              {...(average !== null && average > 0
-                ? {
-                    line: {
-                      value: (average / top) * 100,
-                      label: t("usageOverview.days.average", { value: tokens(average) }),
-                    },
-                  }
-                : {})}
+              amount={tokens}
+              average={average}
+              focus={active}
             />
             {days.some((d) => d.ahead) ? (
               <Text variant="caption" tone="faint" style={styles.note}>
@@ -597,11 +640,11 @@ function UsedCard({
               </Text>
             ) : null}
           </View>
-          <Breakdown list={models} view={view} tones={tones} />
-          {agents.rows.length > 0 ? <Breakdown list={agents} view={view} /> : null}
+          <Breakdown list={models} view={view} tones={modelColors} focus={active} onFocus={setFocus} />
+          {agents.rows.length > 0 ? <Breakdown list={agents} view={view} tones={agentColors} /> : null}
           <View style={styles.kinds} accessibilityLabel={t("usageOverview.kinds.label")}>
             {kinds.map((k) => (
-              <View key={k.key} style={styles.kind}>
+              <View key={k.key} style={[styles.kind, compact && styles.full]}>
                 <Text variant="footnote" tone="muted">
                   {t(`usageOverview.kinds.${k.key}`)}
                 </Text>
@@ -625,30 +668,38 @@ function UsedCard({
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   bold: { fontWeight: "600" },
+  shrink: { flexShrink: 1 },
   tabular: { fontVariant: ["tabular-nums"] },
-  pressed: { opacity: 0.6 },
   answer: { gap: 4 },
   start: { alignSelf: "flex-start", marginTop: 8 },
   tag: { position: "absolute", left: 4 },
-  mark: { position: "absolute" },
-  axis: { height: 18, marginTop: 4 },
-  axisLabel: { position: "absolute", width: 48, textAlign: "center" },
+  key: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 12,
+    rowGap: 4,
+  },
+  keyItem: { flexDirection: "row", alignItems: "center", gap: 4, maxWidth: "100%" },
   rows: { gap: 16 },
   account: { gap: 8 },
   accountHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   // An account's bare mark or the key, in one column: no tile, as the lists' marks below.
   face: { width: 20, alignItems: "center" },
   apiMeter: { gap: 4 },
+  picker: { alignSelf: "flex-start", maxWidth: "100%" },
   period: { flexDirection: "row", alignItems: "center", gap: 4 },
   total: { flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", columnGap: 8 },
   chart: { gap: 8 },
   note: { alignSelf: "flex-end" },
   list: { gap: 16 },
   sheetIntro: { paddingHorizontal: SHEET_X, gap: 12, paddingBottom: 8 },
-  part: { gap: 4 },
+  part: { gap: 4, minHeight: TOUCH, justifyContent: "center" },
   partHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   partFoot: { flexDirection: "row", alignItems: "center", gap: 12 },
   lead: { flexDirection: "row", alignItems: "center", gap: 8 },
   kinds: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
-  kind: { width: "50%", gap: 0 },
+  kind: { width: "50%", paddingRight: 8 },
+  full: { width: "100%" },
 });
