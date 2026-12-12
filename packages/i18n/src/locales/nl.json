@@ -18452,6 +18452,20 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Webbrowser",
+      "line": "Deel tabbladen met je agenten in Chrome of een andere Chromium-browser.",
+      "connect": "Browser verbinden",
+      "generate": "Code genereren",
+      "setup": "Open de extensie agentes.chat in het browserprofiel dat je wilt verbinden.",
+      "paste": "Plak deze code binnen 5 minuten in de extensie. Je kunt hem één keer gebruiken. Deel hem met niemand.",
+      "expired": "Deze code is verlopen. Maak een nieuwe.",
+      "agents": "Toegestane agenten",
+      "access": "De extensie kan berichten lezen en verzenden in je chats met deze agenten. Ze kunnen alleen tabbladen gebruiken die je goedkeurt.",
+      "none": "Geen agenten toegestaan",
+      "empty": "Geef een agent in de instellingen toegang tot de browser om die hier te zien.",
+      "remove": "De extensie verliest toegang tot je chats en de agenten kunnen deze browser niet meer gebruiken."
+    },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",
       "next": "Sta het toe in de agentes.chat-app op die computer.",
@@ -18479,7 +18493,8 @@
       "label": "Tonen",
       "all": "Alle",
       "computers": "Computers",
-      "phones": "Telefoons"
+      "phones": "Telefoons",
+      "browsers": "Webbrowsers"
     },
     "how": "Zo werken apparaten",
     "back": "Apparaten",

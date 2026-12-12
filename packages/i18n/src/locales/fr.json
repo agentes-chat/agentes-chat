@@ -18987,6 +18987,20 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Navigateur",
+      "line": "Partagez des onglets avec vos agents dans Chrome ou un autre navigateur Chromium.",
+      "connect": "Connecter un navigateur",
+      "generate": "Générer un code",
+      "setup": "Ouvrez l’extension agentes.chat dans le profil de navigateur à connecter.",
+      "paste": "Collez ce code dans l’extension sous 5 minutes. Il ne sert qu’une fois. Gardez-le secret.",
+      "expired": "Ce code a expiré. Générez-en un autre.",
+      "agents": "Agents autorisés",
+      "access": "L’extension peut lire et envoyer des messages dans vos discussions avec ces agents. Ils utilisent uniquement les onglets que vous autorisez.",
+      "none": "Aucun agent autorisé",
+      "empty": "Pour voir un agent ici, autorisez-le à utiliser le navigateur dans ses paramètres.",
+      "remove": "L’extension perdra l’accès à vos discussions et les agents cesseront d’utiliser ce navigateur."
+    },
     "permission": {
       "title": "En attente de {{permission}} sur {{computer}}",
       "next": "Autorisez-le dans l’app agentes.chat sur cet ordinateur.",
@@ -19014,7 +19028,8 @@
       "label": "Afficher",
       "all": "Tous",
       "computers": "Ordinateurs",
-      "phones": "Téléphones"
+      "phones": "Téléphones",
+      "browsers": "Navigateurs"
     },
     "how": "Comment fonctionnent les appareils",
     "back": "Appareils",

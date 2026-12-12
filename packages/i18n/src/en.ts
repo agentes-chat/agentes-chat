@@ -19513,6 +19513,21 @@ export const en = {
   },
   /** Bring your own devices: Settings › Devices, a device's page, the connect flows, the chat's waiting card, notices. */
   devices: {
+    browser: {
+      title: "Browser",
+      line: "Share selected tabs with your agents in Chrome or another Chromium browser.",
+      connect: "Connect a browser",
+      generate: "Generate code",
+      setup: "Open the agentes.chat extension in the browser profile you want to connect.",
+      paste: "Paste this code into the extension within 5 minutes. It works once. Keep it private.",
+      expired: "This code expired. Generate another one.",
+      agents: "Allowed agents",
+      access:
+        "The extension can read and send messages in your chats with these agents. They can only use tabs you approve.",
+      none: "No agents allowed",
+      empty: "Give an agent browser access in its settings to see it here.",
+      remove: "The extension will lose access to your chats and the agents will stop using this browser.",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the agentes.chat app there.",
@@ -19536,7 +19551,7 @@ export const en = {
     connectComputer: "Connect a computer",
     search: "Search",
     searchLabel: "Search devices",
-    filter: { label: "Show", all: "All", computers: "Computers", phones: "Phones" },
+    filter: { label: "Show", all: "All", computers: "Computers", phones: "Phones", browsers: "Browsers" },
     how: "How devices work",
     back: "Devices",
     done: "Done",

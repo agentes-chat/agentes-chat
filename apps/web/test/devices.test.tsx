@@ -88,6 +88,43 @@ async function open(
 }
 
 describe("Settings › Devices", () => {
+  test("one browser code opens only its profile, then lets the owner choose an agent and disconnect", async () => {
+    const { state, devices, services } = await open(`/org/${ORG_ID}/settings/devices`);
+    await click(screen().getByRole("button", { name: "Connect a device" }));
+    await click(screen().getByRole("button", { name: /^Browser/ }));
+    await click(screen().getByRole("button", { name: "Generate code" }));
+    expect(screen().getByRole("dialog").textContent).toContain("https://example.com acbp_");
+    expect(calls(state, "devices.pairBrowser")).toHaveLength(1);
+    const profile = {
+      id: "unrelated",
+      name: "Office",
+      agentIds: [] as string[],
+      online: true,
+      paused: false,
+      lastSeenAt: null,
+    };
+    const list = { devices: [], requests: [], browserAgents: [{ id: "guide", name: "Guide" }], browsers: [profile] };
+    devices.set(list);
+    await refetch(services);
+    expect(screen().getByRole("dialog").textContent).toContain("acbp_");
+    devices.set({ ...list, browsers: [{ ...profile, id: "browser-pair" }] });
+    await refetch(services);
+    const dialog = within(screen().getByRole("dialog", { name: "Office" }));
+    const grant = dialog.getByRole("switch", { name: "Guide" });
+    expect(grant.getAttribute("aria-checked")).toBe("false");
+    await click(grant);
+    await click(dialog.getByRole("button", { name: "Save" }));
+    expect(devices.list().browsers?.[0]?.agentIds).toEqual(["guide"]);
+    await click(screen().getByRole("radio", { name: /Browsers/ }));
+    await click(screen().getByRole("button", { name: "Office" }));
+    const edit = within(screen().getByRole("dialog"));
+    await click(edit.getByRole("button", { name: "Remove" }));
+    expect(calls(state, "devices.removeBrowser")).toHaveLength(0);
+    await click(edit.getByRole("button", { name: "Remove" }));
+    expect(devices.list().browsers).toEqual([]);
+    expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
   test("old Computers links land on Devices, and so does the desktop app's ?open=devices", async () => {
     const { router } = await open(`/org/${ORG_ID}/settings/computers`);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices`);
@@ -400,7 +437,7 @@ describe("Connect a device", () => {
     expect(joined.textContent).toContain("Everyone in Acme");
   });
 
-  test("the computers: this one, another one, a server or VPS", async () => {
+  test("connect this computer, another one, a server or a personal browser", async () => {
     await open(`/org/${ORG_ID}/settings/devices`);
     await click(screen().getByRole("button", { name: "Connect a device" }));
     const computers = screen().getByRole("region", { name: "Computers" });
@@ -408,6 +445,7 @@ describe("Connect a device", () => {
       "This computer",
       "Another computer",
       "A server or VPS",
+      "Browser",
     ]);
     // Served over plain http here: the app wouldn't take a link to it, so this computer gets its one line.
     await click(screen().getByRole("button", { name: /This computer/ }));

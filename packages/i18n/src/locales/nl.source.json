@@ -45101,6 +45101,42 @@
   "machines.access.agentPlaceholder": {
     "value": "<agent>"
   },
+  "devices.browser.title": {
+    "value": "Browser"
+  },
+  "devices.browser.line": {
+    "value": "Share selected tabs with your agents in Chrome or another Chromium browser."
+  },
+  "devices.browser.connect": {
+    "value": "Connect a browser"
+  },
+  "devices.browser.generate": {
+    "value": "Generate code"
+  },
+  "devices.browser.setup": {
+    "value": "Open the agentes.chat extension in the browser profile you want to connect."
+  },
+  "devices.browser.paste": {
+    "value": "Paste this code into the extension within 5 minutes. It works once. Keep it private."
+  },
+  "devices.browser.expired": {
+    "value": "This code expired. Generate another one."
+  },
+  "devices.browser.agents": {
+    "value": "Allowed agents"
+  },
+  "devices.browser.access": {
+    "value": "The extension can read and send messages in your chats with these agents. They can only use tabs you approve."
+  },
+  "devices.browser.none": {
+    "value": "No agents allowed"
+  },
+  "devices.browser.empty": {
+    "value": "Give an agent browser access in its settings to see it here."
+  },
+  "devices.browser.remove": {
+    "value": "The extension will lose access to your chats and the agents will stop using this browser."
+  },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"
   },
@@ -45169,6 +45205,9 @@
   },
   "devices.filter.phones": {
     "value": "Phones"
+  },
+  "devices.filter.browsers": {
+    "value": "Browsers"
   },
   "devices.how": {
     "value": "How devices work"

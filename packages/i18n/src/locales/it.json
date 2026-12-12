@@ -19010,6 +19010,20 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Browser web",
+      "line": "Condividi le schede con gli agenti in Chrome o in un altro browser Chromium.",
+      "connect": "Connetti un browser",
+      "generate": "Genera codice",
+      "setup": "Apri l’estensione agentes.chat nel profilo del browser da connettere.",
+      "paste": "Incolla il codice nell’estensione entro 5 minuti. È monouso. Non condividerlo.",
+      "expired": "Il codice è scaduto. Generane un altro.",
+      "agents": "Agenti autorizzati",
+      "access": "L’estensione può leggere e inviare messaggi nelle tue chat con questi agenti. Possono usare solo le schede che autorizzi.",
+      "none": "Nessun agente autorizzato",
+      "empty": "Per vedere qui un agente, consentigli di usare il browser nelle sue impostazioni.",
+      "remove": "L’estensione perderà l’accesso alle tue chat e gli agenti smetteranno di usare questo browser."
+    },
     "permission": {
       "title": "In attesa di {{permission}} su {{computer}}",
       "next": "Consentilo nell’app agentes.chat su quel computer.",
@@ -19037,7 +19051,8 @@
       "label": "Mostra",
       "all": "Tutti",
       "computers": "Computer",
-      "phones": "Telefoni"
+      "phones": "Telefoni",
+      "browsers": "Browser web"
     },
     "how": "Come funzionano i dispositivi",
     "back": "Dispositivi",

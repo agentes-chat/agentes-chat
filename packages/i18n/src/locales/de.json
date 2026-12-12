@@ -18387,6 +18387,20 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Webbrowser",
+      "line": "Teile ausgewählte Tabs mit deinen Agenten in Chrome oder einem anderen Chromium-Browser.",
+      "connect": "Browser verbinden",
+      "generate": "Code erstellen",
+      "setup": "Öffne die Erweiterung agentes.chat im Browserprofil, das du verbinden möchtest.",
+      "paste": "Füge den Code innerhalb von 5 Minuten in die Erweiterung ein. Er gilt nur einmal. Behalte ihn für dich.",
+      "expired": "Dieser Code ist abgelaufen. Erstelle einen neuen.",
+      "agents": "Zugelassene Agenten",
+      "access": "Die Erweiterung kann in deinen Chats mit diesen Agenten Nachrichten lesen und senden. Die Agenten dürfen nur freigegebene Tabs nutzen.",
+      "none": "Keine Agenten zugelassen",
+      "empty": "Erlaube einem Agenten in seinen Einstellungen den Browserzugriff, damit er hier erscheint.",
+      "remove": "Die Erweiterung verliert den Zugriff auf deine Chats und die Agenten können diesen Browser nicht mehr nutzen."
+    },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
       "next": "Erlaube es dort in der agentes.chat-App.",
@@ -18414,7 +18428,8 @@
       "label": "Anzeigen",
       "all": "Alle",
       "computers": "Computer",
-      "phones": "Handys"
+      "phones": "Handys",
+      "browsers": "Webbrowser"
     },
     "how": "So funktionieren Geräte",
     "back": "Geräte",

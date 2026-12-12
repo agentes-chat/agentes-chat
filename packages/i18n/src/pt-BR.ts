@@ -19214,6 +19214,21 @@ export const ptBR = {
     },
   },
   devices: {
+    browser: {
+      title: "Navegador",
+      line: "Compartilhe abas com seus agentes no Chrome ou em outro navegador Chromium.",
+      connect: "Conectar um navegador",
+      generate: "Gerar código",
+      setup: "Abra a extensão agentes.chat no perfil do navegador que você quer conectar.",
+      paste: "Cole este código na extensão em até 5 minutos. Ele só funciona uma vez. Não compartilhe com ninguém.",
+      expired: "O código expirou. Gere outro.",
+      agents: "Agentes autorizados",
+      access:
+        "A extensão pode ler e enviar mensagens nas suas conversas com esses agentes. Eles só podem usar as abas que você autorizar.",
+      none: "Nenhum agente autorizado",
+      empty: "Para um agente aparecer aqui, permita o uso do navegador nas configurações dele.",
+      remove: "A extensão perderá acesso às suas conversas e os agentes deixarão de usar este navegador.",
+    },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
       next: "Permita no app agentes.chat nesse computador.",
@@ -19237,7 +19252,7 @@ export const ptBR = {
     connectComputer: "Conectar um computador",
     search: "Buscar",
     searchLabel: "Buscar dispositivos",
-    filter: { label: "Mostrar", all: "Todos", computers: "Computadores", phones: "Celulares" },
+    filter: { label: "Mostrar", all: "Todos", computers: "Computadores", phones: "Celulares", browsers: "Navegadores" },
     how: "Como os dispositivos funcionam",
     back: "Dispositivos",
     done: "Pronto",

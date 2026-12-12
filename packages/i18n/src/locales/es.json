@@ -18910,6 +18910,20 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Navegador",
+      "line": "Comparte pestañas con tus agentes en Chrome u otro navegador Chromium.",
+      "connect": "Conectar un navegador",
+      "generate": "Generar código",
+      "setup": "Abre la extensión agentes.chat en el perfil del navegador que quieras conectar.",
+      "paste": "Pega este código en la extensión en 5 minutos. Es de un solo uso. No lo compartas.",
+      "expired": "El código ha caducado. Genera otro.",
+      "agents": "Agentes autorizados",
+      "access": "La extensión puede leer y enviar mensajes en tus chats con estos agentes. Solo pueden usar las pestañas que autorices.",
+      "none": "Ningún agente autorizado",
+      "empty": "Permite que un agente use el navegador en sus ajustes para que aparezca aquí.",
+      "remove": "La extensión perderá el acceso a tus chats y los agentes dejarán de usar este navegador."
+    },
     "permission": {
       "title": "Esperando {{permission}} en {{computer}}",
       "next": "Permítelo en la app agentes.chat de ese equipo.",
@@ -18937,7 +18951,8 @@
       "label": "Mostrar",
       "all": "Todos",
       "computers": "Computadoras",
-      "phones": "Teléfonos"
+      "phones": "Teléfonos",
+      "browsers": "Navegadores"
     },
     "how": "Cómo funcionan los dispositivos",
     "back": "Dispositivos",
