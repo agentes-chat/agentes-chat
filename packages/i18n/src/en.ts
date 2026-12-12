@@ -16388,6 +16388,7 @@ export const en = {
       mixpanel: { "1": "Query events, reports and funnels" },
       amplitude: { "1": "See charts and dashboards", "2": "Create charts" },
       himetrica: { "1": "See visits, funnels and revenue", "2": "Create and edit funnels" },
+      google_analytics: { "1": "Run reports and funnels, and see who is active right now" },
       meta_ads: {
         "1": "See campaigns and results",
         "2": "Create and adjust campaigns",
@@ -16618,6 +16619,7 @@ export const en = {
       mixpanel: "Events, reports and funnels.",
       amplitude: "Charts, dashboards and experiments.",
       himetrica: "Visitors, funnels, revenue and search traffic.",
+      google_analytics: "Google Analytics (GA4) reports, realtime visitors, funnels and key events.",
       meta_ads: "Facebook and Instagram ad campaigns and results.",
       tiktok_ads: "TikTok ad campaigns, ad groups, ads and their results.",
       klaviyo: "Campaigns, flows, lists and profiles.",

@@ -15881,6 +15881,9 @@
         "1": "Voir les visites, entonnoirs et revenus",
         "2": "Créer et modifier des entonnoirs"
       },
+      "google_analytics": {
+        "1": "Générer des rapports et des entonnoirs, et voir qui est actif en ce moment"
+      },
       "meta_ads": {
         "1": "Voir les campagnes et les résultats",
         "2": "Créer et ajuster des campagnes",
@@ -16173,6 +16176,7 @@
       "mixpanel": "Événements, rapports et entonnoirs.",
       "amplitude": "Graphiques, tableaux de bord et expériences.",
       "himetrica": "Visiteurs, entonnoirs, revenus et trafic de recherche.",
+      "google_analytics": "Rapports, visiteurs en temps réel, entonnoirs et événements clés de Google Analytics (GA4).",
       "meta_ads": "Campagnes publicitaires Facebook et Instagram et leurs résultats.",
       "tiktok_ads": "Campagnes, groupes d’annonces et annonces TikTok, avec leurs résultats.",
       "klaviyo": "Campagnes, flows, listes et profils.",

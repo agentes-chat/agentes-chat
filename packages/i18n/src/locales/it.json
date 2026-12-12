@@ -15904,6 +15904,9 @@
         "1": "Vedere visite, funnel e ricavi",
         "2": "Creare e modificare funnel"
       },
+      "google_analytics": {
+        "1": "Generare report e funnel e vedere chi è attivo in questo momento"
+      },
       "meta_ads": {
         "1": "Vedere campagne e risultati",
         "2": "Creare e regolare campagne",
@@ -16196,6 +16199,7 @@
       "mixpanel": "Eventi, report e funnel.",
       "amplitude": "Grafici, dashboard ed esperimenti.",
       "himetrica": "Visitatori, funnel, ricavi e traffico dai motori di ricerca.",
+      "google_analytics": "Report, visitatori in tempo reale, funnel ed eventi chiave di Google Analytics (GA4).",
       "meta_ads": "Campagne pubblicitarie e risultati su Facebook e Instagram.",
       "tiktok_ads": "Campagne, gruppi di annunci e annunci su TikTok, con i risultati.",
       "klaviyo": "Campagne, flussi, liste e profili.",

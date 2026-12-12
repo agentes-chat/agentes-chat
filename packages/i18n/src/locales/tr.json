@@ -15250,6 +15250,9 @@
         "1": "Ziyaretleri, hunileri ve geliri görür",
         "2": "Huni oluşturur ve düzenler"
       },
+      "google_analytics": {
+        "1": "Rapor ve huni çalıştırma, şu anda kimlerin etkin olduğunu görme"
+      },
       "meta_ads": {
         "1": "Kampanyaları ve sonuçları görür",
         "2": "Kampanya oluşturur ve ayarlar",
@@ -15538,6 +15541,7 @@
       "mixpanel": "Olaylar, raporlar ve huniler.",
       "amplitude": "Grafikler, panolar ve deneyler.",
       "himetrica": "Ziyaretçiler, huniler, gelir ve arama trafiği.",
+      "google_analytics": "Google Analytics (GA4) raporları, gerçek zamanlı ziyaretçiler, huniler ve önemli etkinlikler.",
       "meta_ads": "Facebook ve Instagram reklam kampanyaları ve sonuçları.",
       "tiktok_ads": "TikTok reklam kampanyaları, reklam grupları, reklamlar ve sonuçları.",
       "klaviyo": "Kampanyalar, akışlar, listeler ve profiller.",

@@ -16179,6 +16179,7 @@ export const ptBR = {
       mixpanel: { "1": "Consultar eventos, relatórios e funis" },
       amplitude: { "1": "Ver gráficos e dashboards", "2": "Criar gráficos" },
       himetrica: { "1": "Ver visitas, funis e receita", "2": "Criar e editar funis" },
+      google_analytics: { "1": "Gerar relatórios e funis e ver quem está ativo agora" },
       meta_ads: {
         "1": "Ver campanhas e resultados",
         "2": "Criar e ajustar campanhas",
@@ -16405,6 +16406,7 @@ export const ptBR = {
       mixpanel: "Eventos, relatórios e funis.",
       amplitude: "Gráficos, dashboards e experimentos.",
       himetrica: "Visitantes, funis, receita e busca orgânica.",
+      google_analytics: "Relatórios, visitantes em tempo real, funis e eventos principais do Google Analytics (GA4).",
       meta_ads: "Campanhas e resultados de anúncios no Facebook e Instagram.",
       tiktok_ads: "Campanhas, grupos de anúncios e anúncios do TikTok, com os resultados.",
       klaviyo: "Campanhas, fluxos, listas e perfis.",

@@ -14710,6 +14710,9 @@
         "1": "방문, 퍼널, 매출 보기",
         "2": "퍼널 만들기와 편집"
       },
+      "google_analytics": {
+        "1": "리포트와 퍼널 실행, 현재 활성 사용자 확인"
+      },
       "meta_ads": {
         "1": "캠페인과 성과 보기",
         "2": "캠페인 만들기와 조정",
@@ -14994,6 +14997,7 @@
       "mixpanel": "이벤트, 리포트, 퍼널.",
       "amplitude": "차트, 대시보드, 실험.",
       "himetrica": "방문자, 퍼널, 매출, 검색 유입.",
+      "google_analytics": "Google Analytics(GA4) 리포트, 실시간 방문자, 퍼널, 주요 이벤트.",
       "meta_ads": "Facebook과 Instagram 광고 캠페인과 성과.",
       "tiktok_ads": "TikTok 광고 캠페인, 광고 그룹, 광고와 성과.",
       "klaviyo": "캠페인, 플로, 목록, 프로필.",

@@ -37275,6 +37275,9 @@
   "connectors.can.himetrica.2": {
     "value": "Create and edit funnels"
   },
+  "connectors.can.google_analytics.1": {
+    "value": "Run reports and funnels, and see who is active right now"
+  },
   "connectors.can.meta_ads.1": {
     "value": "See campaigns and results"
   },
@@ -37886,6 +37889,9 @@
   },
   "connectors.descriptions.himetrica": {
     "value": "Visitors, funnels, revenue and search traffic."
+  },
+  "connectors.descriptions.google_analytics": {
+    "value": "Google Analytics (GA4) reports, realtime visitors, funnels and key events."
   },
   "connectors.descriptions.meta_ads": {
     "value": "Facebook and Instagram ad campaigns and results."

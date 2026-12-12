@@ -51,6 +51,7 @@ const NAME = /^[A-Za-z0-9_.-]+$/;
 const COMPOSIO_ALIASES = new Map([
   ["googledrive", "drive"],
   ["metaads", "meta-ads"],
+  ["google_analytics", "google-analytics"],
 ]);
 const OWN_LABELS = new Map([
   ["gmail", "Gmail"],

@@ -16455,6 +16455,9 @@
         "1": "Podgląd wizyt, lejków i przychodów",
         "2": "Tworzenie i edycja lejków"
       },
+      "google_analytics": {
+        "1": "Tworzenie raportów i lejków oraz podgląd, kto jest teraz aktywny"
+      },
       "meta_ads": {
         "1": "Podgląd kampanii i wyników",
         "2": "Tworzenie i dostosowywanie kampanii",
@@ -16751,6 +16754,7 @@
       "mixpanel": "Zdarzenia, raporty i lejki.",
       "amplitude": "Wykresy, dashboardy i eksperymenty.",
       "himetrica": "Odwiedzający, lejki, przychody i ruch z wyszukiwarek.",
+      "google_analytics": "Raporty, odwiedzający w czasie rzeczywistym, lejki i kluczowe zdarzenia Google Analytics (GA4).",
       "meta_ads": "Kampanie reklamowe na Facebooku i Instagramie oraz ich wyniki.",
       "tiktok_ads": "Kampanie, grupy reklam i reklamy w TikToku oraz ich wyniki.",
       "klaviyo": "Kampanie, przepływy, listy i profile.",

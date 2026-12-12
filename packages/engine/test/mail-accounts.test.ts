@@ -429,9 +429,17 @@ test("a connector on the mailbox's Google account, or one that can't name its ac
     .update(schema.connectorConnections)
     .set({ revokedAt: new Date() })
     .where(eq(schema.connectorConnections.id, drive));
-  await connector("googlecalendar", "google_calendar", null);
+  const calendar = await connector("googlecalendar", "google_calendar", null);
   const third = await disconnected();
   expect(composio.state.grantsKept).toEqual([second, third]);
+  await f.db
+    .update(schema.connectorConnections)
+    .set({ revokedAt: new Date() })
+    .where(eq(schema.connectorConnections.id, calendar));
+  // Google Analytics signs in with the same Google app.
+  await connector("google_analytics", "google_analytics", null);
+  const fourth = await disconnected();
+  expect(composio.state.grantsKept).toEqual([second, third, fourth]);
   expect(composio.state.revokedAccounts).toEqual([first]);
 });
 
