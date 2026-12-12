@@ -509,6 +509,36 @@ pub fn window_title(title: &str) -> &str {
     }
 }
 
+/// The window's inner size in points. In points, never pixels: a web view's size, and the share of the window it keeps
+/// as the window resizes, are worked out in points with the window's scale at the moment it is made or resized. A size
+/// read in pixels is right only while that scale is the one it was read with; when it isn't, a web view is twice the
+/// window on a 2x screen, its content off in a corner.
+pub fn window_points(window: &tauri::Window) -> tauri::Result<tauri::LogicalSize<f64>> {
+    Ok(window.inner_size()?.to_logical(window.scale_factor()?))
+}
+
+/// Every web view showing in the window takes the window's size again, in points. tao (macOS) reports a resize in
+/// pixels of the scale at that moment, and Tauri sizes the web views with the scale when it handles it: a window that
+/// opens on a display of another scale than the main one (a 1x display beside a 2x built-in one) gets the site laid
+/// out at twice (or half) its size, the sign-in off in a corner. The scale change is reported after that resize, so
+/// this runs on it. Views put away at size 0 (the cover, the app layer) stay so.
+pub fn refit(window: &tauri::Window) {
+    let (Ok(points), Ok(scale)) = (window_points(window), window.scale_factor()) else { return };
+    for view in window.webviews() {
+        let Ok(size) = view.size() else { continue };
+        if size.width == 0 || size.height == 0 {
+            continue;
+        }
+        let now = size.to_logical::<f64>(scale);
+        if (now.width - points.width).abs() > 1.0 || (now.height - points.height).abs() > 1.0 {
+            let (label, w, h, pw, ph) = (view.label(), now.width, now.height, points.width, points.height);
+            let what = format!("{label} was {w:.0}x{h:.0} pt in a {pw:.0}x{ph:.0} pt window: fitted again");
+            crate::health::note(window.app_handle(), &what);
+            let _ = view.set_size(points);
+        }
+    }
+}
+
 /// Tells the page the zoom (`--app-zoom`: its title bar stays 48pt and level with the window's buttons) and
 /// whether the window is full screen (no room kept for the buttons then), and puts the buttons back in the
 /// bar's middle (a resize or full screen lays them out anew). AppKit is touched on the main thread. The page hears
