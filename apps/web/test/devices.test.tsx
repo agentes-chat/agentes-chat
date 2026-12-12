@@ -165,6 +165,52 @@ describe("Settings › Devices", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/devices/phones/${PIXEL}`);
   });
 
+  test("a Charm's menu: Find device sounds it with a Stop in its row, and says why when it can't", async () => {
+    const at = "2026-12-08T03:00:00.000Z";
+    const charm = (id: string, name: string, over: object = {}) => ({
+      id,
+      name,
+      model: "ESP32-S3 1.54",
+      board: "waveshare-154",
+      firmware: "0.21.0",
+      lastSeenAt: at,
+      createdAt: at,
+      online: true,
+      update: null,
+      canFind: true,
+      find: null,
+      ...over,
+    });
+    const state = acmeState();
+    state.gadgets = {
+      firmware: null,
+      gadgets: [
+        charm("00000000-0000-4000-8000-0000000000a1", "Desk Charm"),
+        charm("00000000-0000-4000-8000-0000000000a2", "Old Charm", { firmware: "0.14.3", canFind: false }),
+        charm("00000000-0000-4000-8000-0000000000a3", "Car Charm", { online: false }),
+      ],
+    };
+    await open(`/org/${ORG_ID}/settings/devices`, undefined, state);
+    // Sounding: the row says so and offers Stop, and the menu turns into "Stop sounding".
+    let menu = await openMenu(screen().getByRole("button", { name: "Desk Charm actions" }));
+    await click(within(menu).getByRole("menuitem", { name: "Find device" }));
+    expect(calls(state, "gadgets.find")).toHaveLength(1);
+    const row = () => screen().getByText("Desk Charm").closest(".dv-row") as HTMLElement;
+    expect(row().querySelector(".dv-status")?.textContent).toBe("Sounding on the Charm…");
+    menu = await openMenu(within(row()).getByRole("button", { name: "Desk Charm actions" }));
+    expect(within(menu).getByRole("menuitem", { name: "Stop sounding" })).toBeTruthy();
+    await click(within(menu).getByRole("menuitem", { name: "Stop sounding" }));
+    expect(calls(state, "gadgets.stopFind")).toHaveLength(1);
+
+    // An old firmware and a Charm that is off: the reason and what to do, as for the other actions.
+    menu = await openMenu(screen().getByRole("button", { name: "Old Charm actions" }));
+    await click(within(menu).getByRole("menuitem", { name: "Find device" }));
+    expect(screen().getByText(/firmware is too old to be found by sound/)).toBeTruthy();
+    menu = await openMenu(screen().getByRole("button", { name: "Car Charm actions" }));
+    await click(within(menu).getByRole("menuitem", { name: "Find device" }));
+    expect(screen().getByText("The Charm is disconnected. Turn it on and check its Wi-Fi.")).toBeTruthy();
+  });
+
   test("a simulator's menu: Start when it's off, Shut down once it runs, and the Mac's refusal in words", async () => {
     const sim: PhoneDevice = {
       id: "p-sim",

@@ -1866,6 +1866,29 @@
     "pick": "컴퓨터 선택",
     "pickHelp": "켜져 있는 컴퓨터 중 하나를 고르세요."
   },
+  "charm": {
+    "title": "이 Charm을 연결할까요?",
+    "lead": "코드가 Charm 화면에 보이는 것과 같은지 확인하세요.",
+    "code": "코드",
+    "model": "모델 {{model}} · 펌웨어 {{firmware}}",
+    "warning": "Charm이 지금 곁에 있을 때만 수락하세요.",
+    "name": "이름",
+    "defaultName": "{{name}}의 Charm",
+    "accept": "수락",
+    "deny": "제가 아니에요",
+    "confirmed": {
+      "title": "Charm 연결됨",
+      "text": "완료되었습니다. 이제 Charm이 에이전트와 대화할 수 있습니다."
+    },
+    "denied": {
+      "title": "연결되지 않음",
+      "text": "Charm이 연결되지 않았어요. 당신의 것이 아니었다면 아무도 접근하지 못했어요."
+    },
+    "gone": {
+      "title": "코드 만료",
+      "text": "이 코드는 이미 처리되었거나 만료되었습니다. Charm에서 새 코드를 받으세요."
+    }
+  },
   "devices": {
     "title": "기기",
     "empty": {

@@ -1866,6 +1866,29 @@
     "pick": "选择电脑",
     "pickHelp": "从开机的电脑中选择一台。"
   },
+  "charm": {
+    "title": "连接这个 Charm？",
+    "lead": "请确认代码与 Charm 屏幕上显示的一致。",
+    "code": "代码",
+    "model": "型号 {{model}} · 固件 {{firmware}}",
+    "warning": "只有当 Charm 此刻就在你身边时才接受。",
+    "name": "名称",
+    "defaultName": "{{name}}的 Charm",
+    "accept": "接受",
+    "deny": "不是我",
+    "confirmed": {
+      "title": "Charm 已连接",
+      "text": "完成。Charm 现在可以和你的智能体对话了。"
+    },
+    "denied": {
+      "title": "未连接",
+      "text": "Charm 未连接。如果它不是你的，没有人获得访问权限。"
+    },
+    "gone": {
+      "title": "代码已过期",
+      "text": "这个代码已被处理或已过期。请在 Charm 上获取新代码。"
+    }
+  },
   "devices": {
     "title": "设备",
     "empty": {

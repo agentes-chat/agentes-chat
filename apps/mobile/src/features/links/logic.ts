@@ -32,6 +32,7 @@ export type AppHref =
   | `/routines/${string}`
   | `/settings/computers/${string}`
   | `/settings/devices/${string}`
+  | `/charm-confirm?code=${string}`
   | `/settings/skills/${string}`
   | `/memory/${string}`
   | `/consultation/${string}?channel=${string}`
@@ -328,6 +329,12 @@ export function notificationHref(
   if (n.kind === "right_hand_paused") return "/settings/right-hand";
   // An update of a skill from its link: the skill's page, where what waits is applied.
   if (n.kind === "skill_update") return isSafeId(s.skillId) ? `/settings/skills/${s.skillId}` : "/settings/skills";
+  // A Charm asking to connect: its confirmation, by the code it shows (ADR 0295). Its update: Devices.
+  if (n.kind === "gadget_pair_request") {
+    const code = (n.latest?.title ?? "").replace(/[^A-Za-z0-9]/g, "");
+    return code ? `/charm-confirm?code=${code}` : "/settings/devices";
+  }
+  if (n.kind === "gadget_update") return "/settings/devices";
   if (n.kind === "machine_connected")
     return isSafeId(s.machineId) ? `/settings/devices/${s.machineId}` : "/settings/devices";
   // A device's notice (someone's agent on it, asking for it, waiting for it, a computer asking to join): the device.

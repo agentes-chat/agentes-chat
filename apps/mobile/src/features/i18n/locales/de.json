@@ -1971,6 +1971,29 @@
     "pick": "Computer wählen",
     "pickHelp": "Wähle einen der eingeschalteten Computer."
   },
+  "charm": {
+    "title": "Diesen Charm verbinden?",
+    "lead": "Prüfe, ob der Code derselbe ist wie auf dem Bildschirm des Charms.",
+    "code": "Der Code",
+    "model": "Modell {{model}} · Firmware {{firmware}}",
+    "warning": "Akzeptiere nur, wenn der Charm gerade bei dir ist.",
+    "name": "Bezeichnung",
+    "defaultName": "Charm von {{name}}",
+    "accept": "Akzeptieren",
+    "deny": "Das war ich nicht",
+    "confirmed": {
+      "title": "Charm verbunden",
+      "text": "Fertig. Der Charm kann jetzt mit deinen Agenten sprechen."
+    },
+    "denied": {
+      "title": "Nicht verbunden",
+      "text": "Der Charm wurde nicht verbunden. Wenn es nicht deiner war, hat niemand Zugriff bekommen."
+    },
+    "gone": {
+      "title": "Code abgelaufen",
+      "text": "Dieser Code wurde schon beantwortet oder ist abgelaufen. Hol dir auf dem Charm einen neuen."
+    }
+  },
   "devices": {
     "title": "Geräte",
     "empty": {

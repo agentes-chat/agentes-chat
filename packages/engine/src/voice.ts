@@ -326,8 +326,8 @@ async function wordsOf(
   deps: VoiceDeps,
   clip: Clip,
   audio: Uint8Array,
+  terms: string[],
 ): Promise<{ engine: SpeechEngine; text: string } | null> {
-  const terms = await namesFor(deps.db, clip.orgId);
   const input = {
     audio,
     contentType: clip.contentType,
@@ -370,33 +370,60 @@ function keepRecording(
 const costOf = (engine: SpeechEngine, durationMs: number) =>
   Math.round((Math.max(durationMs / 1000, engine.minBilledSeconds) / 3600) * engine.nanoUsdPerHour);
 
+/** Where the time of one recording went, from the clip's arrival to its message (ms): what the job logs. */
+export interface VoiceStages {
+  /** From the clip's arrival (its row) to the job starting: the queue's wait, until a worker took it. */
+  waitMs: number;
+  /** The recording out of storage and the names the engines are told, together. */
+  readMs: number;
+  /** The speech engine (the first words that came back), with its id. */
+  speechMs: number;
+  engine: string | null;
+  /** Posting the message, which starts the agent's run, and marking the clip sent. */
+  postMs: number;
+  totalMs: number;
+  audioMs: number;
+}
+
 /**
  * Job `voice.transcribe`: the recording's words, then the message, as if the person had sent it, with the text typed
  * beside the take first and its files. Nothing said and nothing typed or attached drops the recording and tells its
  * sender; words nobody can make out after every try still go out, as audio people can hear, and the agent is told so.
  */
-export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, options: { finalAttempt: boolean }) {
+export async function transcribeVoiceClip(
+  deps: VoiceDeps,
+  clipId: string,
+  options: { finalAttempt: boolean },
+): Promise<VoiceStages | undefined> {
+  const startedAt = performance.now();
   const [clip] = await deps.db.select().from(voiceClips).where(eq(voiceClips.id, clipId));
   if (clip?.status !== "pending") return;
-  if (!clip.userId) return dropClip(deps, clip, "refused");
+  if (!clip.userId) return void (await dropClip(deps, clip, "refused"));
+  const waitMs = Math.max(0, Date.now() - clip.createdAt.getTime());
   const place = await deps.blobs.forConfig(clip.orgId, clip.storageConfigId);
-  const stored = await place.get(clip.blobKey);
-  if (!stored) return dropClip(deps, clip, "refused");
+  // The names the engines are told need nothing from the recording: both are read at once.
+  const noEngine = deps.engines().length === 0;
+  const [stored, terms] = await Promise.all([
+    place.get(clip.blobKey),
+    noEngine ? Promise.resolve([]) : namesFor(deps.db, clip.orgId),
+  ]);
+  if (!stored) return void (await dropClip(deps, clip, "refused"));
+  const readAt = performance.now();
   let words: Awaited<ReturnType<typeof wordsOf>> = null;
   // No engine at all: nothing to wait for, the recording goes now as audio.
-  const noEngine = deps.engines().length === 0;
   if (!noEngine) {
     const recorded = keepRecording(deps, { channelId: clip.channelId, threadId: clip.threadId, userId: clip.userId });
     try {
-      words = await wordsOf(deps, clip, stored.body);
+      words = await wordsOf(deps, clip, stored.body, terms);
     } catch (error) {
       if (!options.finalAttempt) throw error;
     } finally {
       await recorded();
     }
   }
+  const spokeAt = performance.now();
   const typed = clip.text ?? "";
-  if (words && !words.text && !typed && !clip.attachments?.length) return dropClip(deps, clip, "silent");
+  if (words && !words.text && !typed && !clip.attachments?.length) return void (await dropClip(deps, clip, "silent"));
   const expiresAt = expiryOf(clip.createdAt, deps.retentionDays);
   const voice: MessageVoice = {
     clipId: clip.id,
@@ -445,10 +472,11 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
       .where(eq(voiceClips.id, clip.id));
   } catch (error) {
     if (error instanceof ForbiddenError || error instanceof NotFoundError || error instanceof ValidationError) {
-      return dropClip(deps, clip, "refused");
+      return void (await dropClip(deps, clip, "refused"));
     }
     throw error;
   }
+  const postedAt = performance.now();
   // Heard on the surface, not in an app: the person has read their DM up to it, as a typed surface message. After
   // the clip is sent, so losing the DM now can't drop a recording a message already plays.
   if (clip.via) {
@@ -463,6 +491,16 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
       if (!(error instanceof NotFoundError)) throw error;
     });
   }
+  const round = (ms: number) => Math.round(ms);
+  return {
+    waitMs,
+    readMs: round(readAt - startedAt),
+    speechMs: round(spokeAt - readAt),
+    engine: words?.engine.id ?? null,
+    postMs: round(postedAt - spokeAt),
+    totalMs: round(performance.now() - startedAt),
+    audioMs: clip.durationMs,
+  };
 }
 
 /** A recording to play, for who can read its channel: a signed link where the store has them, else where it is kept. */

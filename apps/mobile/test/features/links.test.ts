@@ -193,6 +193,15 @@ describe("inbox items", () => {
     expect(notificationHref(notification({ id: "n", kind: "machine_connected", source: {} }))).toBe(
       "/settings/devices",
     );
+    // A Charm's request to connect opens its confirmation by its code; without one, Devices.
+    expect(
+      notificationHref(
+        notification({ id: "n", kind: "gadget_pair_request", source: {}, latest: { title: "K7Q·4ZP" } }),
+      ),
+    ).toBe("/charm-confirm?code=K7Q4ZP");
+    expect(notificationHref(notification({ id: "n", kind: "gadget_pair_request", source: {} }))).toBe(
+      "/settings/devices",
+    );
     expect(notificationHref(notification({ id: "n", kind: "org_standing", source: { agentId: "a1" } }))).toBe(
       "/agent/a1",
     );

@@ -4846,6 +4846,51 @@
   "computer.pickHelp": {
     "value": "Pick one of the computers that are on."
   },
+  "charm.title": {
+    "value": "Connect this Charm?"
+  },
+  "charm.lead": {
+    "value": "Check that the code is the same one on the Charm's screen."
+  },
+  "charm.code": {
+    "value": "Code"
+  },
+  "charm.model": {
+    "value": "Model {{model}} · firmware {{firmware}}"
+  },
+  "charm.warning": {
+    "value": "Only accept if the Charm is with you right now."
+  },
+  "charm.name": {
+    "value": "Name"
+  },
+  "charm.defaultName": {
+    "value": "{{name}}'s Charm"
+  },
+  "charm.accept": {
+    "value": "Accept"
+  },
+  "charm.deny": {
+    "value": "It wasn't me"
+  },
+  "charm.confirmed.title": {
+    "value": "Charm connected"
+  },
+  "charm.confirmed.text": {
+    "value": "Done. The Charm can now talk to your agents."
+  },
+  "charm.denied.title": {
+    "value": "Not connected"
+  },
+  "charm.denied.text": {
+    "value": "The Charm was not connected. If it wasn't yours, nobody got access."
+  },
+  "charm.gone.title": {
+    "value": "Code expired"
+  },
+  "charm.gone.text": {
+    "value": "This code was answered or expired. Ask the Charm for a new one."
+  },
   "devices.title": {
     "value": "Devices"
   },

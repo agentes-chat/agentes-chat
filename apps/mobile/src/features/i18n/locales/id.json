@@ -1866,6 +1866,29 @@
     "pick": "Pilih komputer",
     "pickHelp": "Pilih salah satu komputer yang menyala."
   },
+  "charm": {
+    "title": "Hubungkan Charm ini?",
+    "lead": "Pastikan kodenya sama dengan yang tampil di layar Charm.",
+    "code": "Kode",
+    "model": "Tipe {{model}} · firmware {{firmware}}",
+    "warning": "Terima hanya jika Charm sedang bersamamu sekarang.",
+    "name": "Nama",
+    "defaultName": "Charm {{name}}",
+    "accept": "Terima",
+    "deny": "Bukan saya",
+    "confirmed": {
+      "title": "Charm terhubung",
+      "text": "Selesai. Charm sekarang bisa bicara dengan agen kamu."
+    },
+    "denied": {
+      "title": "Tidak terhubung",
+      "text": "Charm tidak dihubungkan. Jika itu bukan milikmu, tidak ada yang mendapat akses."
+    },
+    "gone": {
+      "title": "Kode kedaluwarsa",
+      "text": "Kode ini sudah dijawab atau kedaluwarsa. Minta kode baru di Charm."
+    }
+  },
   "devices": {
     "title": "Perangkat",
     "empty": {
