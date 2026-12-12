@@ -100,7 +100,7 @@ function splitRecords(text: string, sep: string, max = Number.POSITIVE_INFINITY)
   return rows;
 }
 
-const PLAIN_NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const PLAIN_NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const GROUPED_DOT = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
 const GROUPED_COMMA = /^-?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/;
 const COMMA_DECIMAL = /^-?\d+,\d+$/;

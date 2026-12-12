@@ -2125,9 +2125,6 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   color: var(--ink-muted);
   font-size: var(--text-sm);
 }
-.artifact-table__kind .ac-icon {
-  flex: none;
-}
 .artifact-table {
   max-height: 70vh;
   overflow: auto;
