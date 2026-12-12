@@ -1724,7 +1724,8 @@ async function doCodexTurn(
     });
   }
   // A Codex turn's timings on its final event, as Claude Code turns give them: its first event, and whether a process
-  // already open took it (`warm`, an app-server's). Only Codex says `warm`: another CLI's would read as a cold start.
+  // already open took it (`warm`, an app-server's). Only Codex says `warm` here: another CLI's would read as a cold
+  // start (Antigravity times its own turns).
   const timedHere = !cursor && !opencode && !grok && !agy && !devin;
   const startedAt = Date.now();
   let firstEventMs: number | undefined;
@@ -1736,7 +1737,7 @@ async function doCodexTurn(
         event = { ...event, timings: { warm, ...(firstEventMs === undefined ? {} : { firstEventMs }) } };
       final = event;
       ended = true;
-    } else firstEventMs ??= Date.now() - startedAt;
+    } else if (event.type !== "session_fresh") firstEventMs ??= Date.now() - startedAt;
     scope.emit?.({ type: "brain.event", runId, event });
   };
   if (opencode) opencodeRuns.add(runId);

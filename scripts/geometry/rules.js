@@ -1238,6 +1238,51 @@
       }
     },
     /**
+     * A message that mentions me paints a plate past its words (its `--msg-block`, paid back by the list): the plate
+     * never reaches into the message above or under it, whose words would then sit on its edge.
+     */
+    plateover(out) {
+      for (const row of document.querySelectorAll(".ac-msg--mentions-me")) {
+        if (!seen(row)) continue;
+        const r = row.getBoundingClientRect();
+        for (const near of [row.previousElementSibling, row.nextElementSibling]) {
+          if (!near?.matches(".ac-msg") || !seen(near)) continue;
+          const n = near.getBoundingClientRect();
+          const ox = Math.min(r.right, n.right) - Math.max(r.left, n.left);
+          const oy = Math.min(r.bottom, n.bottom) - Math.max(r.top, n.top);
+          if (ox > 0.5 && oy > 0.5)
+            out.push({ rule: "plateover", node: row, el: sig(row), box: sig(near), px: +oy.toFixed(1) });
+        }
+      }
+    },
+    /**
+     * A line inside a message (a stopped reply, a stand-in, a request) starts where the message's words start, and so
+     * do its actions when they wrap under its sentence: only a line standing alone in the conversation is centred. A
+     * line set to the end (an own bubble's tab) is its look's choice.
+     */
+    pillstart(out) {
+      for (const pill of document.querySelectorAll(".ac-msg__body > .ac-eventpill")) {
+        const frame = pill.querySelector(":scope > .ac-eventpill__frame");
+        if (!frame || !seen(frame)) continue;
+        const main = frame.querySelector(":scope > .ac-eventpill__main");
+        const actions = frame.querySelector(":scope > .ac-eventpill__actions");
+        const pairs = [[frame, pill]];
+        if (main && actions && seen(actions))
+          if (actions.getBoundingClientRect().top >= main.getBoundingClientRect().bottom - 0.5)
+            pairs.push([actions, frame]);
+        for (const [el, box] of pairs) {
+          const b = box.getBoundingClientRect();
+          const s = style(box);
+          const left = b.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
+          const right = b.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight);
+          const r = el.getBoundingClientRect();
+          const px = r.left - left;
+          if (px > 0.5 && Math.abs(px - (right - r.right)) < 1)
+            out.push({ rule: "pillstart", node: el, el: sig(el), box: sig(box), px: +px.toFixed(1) });
+        }
+      }
+    },
+    /**
      * A box that scrolls for a few px: margins, a border or rounding past its edge show a scrollbar (and let the wheel
      * nudge it) over content that, to the eye, fits. The check keeps one only if it stays in a taller window
      * (`lasting` in check.ts). A box with no class of its own is named by the nearest one with a class around it, so

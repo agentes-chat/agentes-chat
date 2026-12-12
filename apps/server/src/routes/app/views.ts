@@ -269,6 +269,11 @@ const ConnectPage = z
   .object({
     connector: z.string(),
     label: z.string(),
+    iconUrl: z
+      .string()
+      .nullable()
+      .openapi({ description: "Its mark, as the connectors store shows it; null: a monogram." }),
+    brandColor: z.string().nullable(),
     personal: z.boolean().openapi({ description: "The person's own connection, not the team's." }),
     way: z.enum(["oauth", "database"]).openapi({
       description: "`oauth`: the app's own sign-in. `database`: a connection string typed on the page.",

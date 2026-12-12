@@ -566,7 +566,7 @@ seat (a stored id the computer takes for an agent's), with its own Linux user, h
 
 - **The plan it picks by itself.** `servingPlans` ranks the plans that may think for a person: on the workspace's own computer first (`workspaceHomeId`; in Cloud the always-on one), then on a computer online now, then their own, then the most room. `servingPlanFor` takes the first, for a person and now also for work nobody is behind (only plans that serve everyone), and also when the workspace's brain is a plan with no account. A plan signed in on Cloud's computer therefore thinks for the right hand without anyone choosing it.
 - **The stand-in.** When its plan can't think now, `rightHandStandIn` (`right-hand.ts`) is the one place the order lives: another plan that serves the person on a computer online now (checked through the live status), else the workspace's API key (`modelReady`, the check the AI status uses). `agentAiState` returns `ready` with `standIn`, so the DM shows it available and routines run. `resolveBrain` returns the stand-in's plan (`BrainPlan.standIn`). Mid-turn (its computer dropped, its CLI failed) the executor hands the turn to the key as any agent's fallback does. Its CLI stopped for tools of its own (`tools_not_locked`) and a turn whose tools already ran there are never handed over.
-- **One line, never silent.** A run that thought through a stand-in posts one quiet line under its reply, at most once per conversation every 6 hours (`postStandInLine`, `bodyCode: right_hand_stand_in`): "Answered with Acme OpenAI: Claude Max needs a computer.", with "Change", which opens its settings. The reply carries no fallback note of its own.
+- **One line, never silent.** A run that thought through a stand-in posts one quiet line under its reply, at most once per conversation every 6 hours (`postStandInLine`, `bodyCode: right_hand_stand_in`): "Answered with Acme OpenAI: Claude Max needs a computer.", with "Change", which opens its settings. The reply carries no fallback note of its own. Amended 2026-12-11: another plan of the same maker answering is the usual failover, at no extra cost, and posts no line. A line stays only when the workspace's API key (billed by use) or another maker's plan answered (`viaKind` `key` or `plan` in `meta.noAi.standIn`), in plain words ("The Claude Max account reached its limit, so I answered with the workspace's API key (billed by use).") with "See accounts", the workspace's AI accounts.
 - **Nothing at all.** With no other plan online and no key, the run fails `no_ai` with its card as before. Its way out is the workspace's: on a billing hold the plan (`plan_hold`), otherwise Connect. There is no button of the right hand's own to give it a computer.
 - **What can't think, shown.** The dialog that picks its AI lists, dimmed under the others, the plans it can't think with now, each with why: a computer's own sign-in, and an account on a computer that is away. On self-host, who may connect computers also gets "Connect a computer".
 
@@ -741,3 +741,9 @@ tool, answered from memory.
 "Every agent asks for its own settings, always with a click" (2026-11-12) and the team map's drag as a reviewed card
 (2026-11-04) no longer hold: what a person who may make it asks for is made at once with Undo, an agent's own settings
 included (ADR 0092, amendment of 2026-12-07). Deleting an agent always takes a click.
+
+## Amendment (2026-12-12) · Personal model picker in the DM header (§11)
+
+On web and desktop, the right hand's DM header shows the current model and opens the same personal choice as
+"Sua IA" in its settings. This replaces "Como pensa" in the DM's Details panel. The choice still applies only to
+the person making it. On the phone, the picker stays in the right hand's profile.

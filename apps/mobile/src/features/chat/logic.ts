@@ -16,6 +16,7 @@ import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import type { ChatStyle, ChatTextSize } from "@agenteschat/client/lib/chat-look";
+import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { issueWorkOf } from "@agenteschat/client/lib/issues";
@@ -157,11 +158,13 @@ export const MENTION_INSET = 6;
 
 /**
  * Where a mention of me that no bubble says is painted, around its row: a plate `MENTION_INSET` in from the screen's
- * edges and half a turn over and under the row's words, which stay where they are (it reaches past the row's own
- * `block`). On a quote (or the line about a file's part) it starts at the row's top, never over what is above it.
+ * edges and half the `gap` around it over and under the row's words, which stay where they are (it reaches past the
+ * row's own `block`). The gap is a turn's, or a part's when the row is grouped or a grouped row follows it, so the
+ * plate never reaches into a neighbour. On a quote (or the line about a file's part) it starts at the row's top,
+ * never over what is above it.
  */
-export const mentionPlateFrame = (block: number, turn: number, onQuote: boolean) => {
-  const past = block - turn / 2;
+export const mentionPlateFrame = (block: number, gap: number, onQuote: boolean) => {
+  const past = block - gap / 2;
   return { left: MENTION_INSET, right: MENTION_INSET, top: onQuote ? 0 : past, bottom: past };
 };
 
@@ -371,7 +374,9 @@ export type ChatRow =
       works?: readonly WorkView[];
       /** Its run's questions drawn elsewhere here, space-joined: its pair row leaves them out. */
       elsewhere?: string;
-      /** Talk rows right after it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
+      /** The exchanges right above that its first hand-off card stands for (`ConsultPlaces.earlier`). */
+      before?: readonly ConsultPairItem[];
+      /** Talk rows right before it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
       talk?: TalkNotice[];
     };
 
@@ -1347,7 +1352,12 @@ function plainBlocks(body: string): Block[] {
 
 function textBlocks(chunk: string, out: Block[]) {
   let para: string[] = [];
+  // Consecutive "> " lines are one quote, as Markdown reads them: a bare ">" is a paragraph break inside it.
+  let quote: string[] = [];
   const flush = () => {
+    const quoteText = quote.join("\n").trim();
+    if (quoteText) out.push({ kind: "quote", inline: parseInline(quoteText) });
+    quote = [];
     const text = para.join("\n");
     // A paragraph that is one quotation (a message the agent sent, a caption) reads as a quote, its marks left out.
     const quoted = para.length ? wholeQuote(text) : null;
@@ -1377,16 +1387,19 @@ function textBlocks(chunk: string, out: Block[]) {
     }
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
     const bullet = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
-    const quote = /^>\s?(.*)$/.exec(line);
+    const quoted = /^>\s?(.*)$/.exec(line);
+    if (quoted) {
+      if (para.length) flush();
+      quote.push(quoted[1] ?? "");
+      continue;
+    }
+    if (quote.length) flush();
     if (heading) {
       flush();
       out.push({ kind: "heading", inline: parseInline(heading[1] ?? "") });
     } else if (bullet) {
       flush();
       out.push({ kind: "bullet", inline: parseInline(bullet[2] ?? ""), ordinal: bullet[1] ?? null });
-    } else if (quote) {
-      flush();
-      out.push({ kind: "quote", inline: parseInline(quote[1] ?? "") });
     } else para.push(line);
   }
   flush();
@@ -1456,4 +1469,12 @@ export function arrivalOf(args: {
     host: order[0]?.id ?? null,
     alsoIn: args.channels.filter((c) => c.isMember && c.name !== "general").map((c) => `#${c.name}`),
   };
+}
+
+/** Each exchange as the line that last opened its screen had it: the screen offers it while the list lacks it. */
+// ponytail: kept for the app's life, one small entry per exchange opened; drop when a line's items travel with its route.
+const lineOwn = new Map<string, ConsultPairItem>();
+export const lineOwnItem = (id: string) => lineOwn.get(id);
+export function keepLineItems(items: readonly ConsultPairItem[]) {
+  for (const x of items) lineOwn.set(x.id, x);
 }

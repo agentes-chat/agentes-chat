@@ -315,7 +315,7 @@
     },
     "previewWhere": "채팅에서",
     "sameAs": "같게",
-    "deleteLeave": "{{name}}을(를) 통해서만 보던 채널에서 나가는 사람:",
+    "deleteLeave": "{{name}}을(를) 통해서만 보던 채널을 더는 볼 수 없는 사람:",
     "deleteReading": "채널에서 나가는 사람을 확인하는 중…",
     "ownerAdd": "소유자 추가"
   },
@@ -753,7 +753,7 @@
       "lead": "소유자 계정을 만드세요. 팀은 그다음에 초대해요.",
       "create": "소유자 계정 만들기",
       "noLink": "이 서버의 소유자 링크를 여세요",
-      "noLinkLead": "이 페이지에는 이 서버의 소유자 링크(#claim=…으로 끝나요)가 필요해요.",
+      "noLinkLead": "이 서버를 설정할 때 표시된 링크예요.",
       "wrongLink": "이 서버의 링크가 아니에요.",
       "wrongLinkLead": "이 서버용으로 만든 가장 최근 소유자 링크를 여세요.",
       "taken": "이 서버에는 이미 소유자가 있어요.",
@@ -1694,6 +1694,7 @@
           "member": "agentes.chat에서 {{org}} 워크스페이스에 방금 들어왔어요. 팀에서 내 역할 중 반복되는 일을 내 하루에서 덜어 줄 AI 에이전트로 시작하고 싶어요.",
           "personal": "agentes.chat을, 일이든 일상이든 반복되는 일을 내 하루에서 덜어 줄 AI 에이전트로 시작하고 싶어요.",
           "cron": "각 루틴의 요일과 시간도 내 시간대 기준으로 5필드 cron으로 알려 줘요.",
+          "limits": "짧게 써 주세요. 이름은 {{name}}자 이내, 역할은 {{role}}자 이내, 이유는 {{why}}자 이내, 책임은 최대 {{tasks}}개(각 {{task}}자 이내), 첫날 결과물은 최대 {{today}}개로 해 주세요.",
           "send": "4. 이 형식의 JSON으로만 답해 줘요. 앞뒤에 다른 글은 붙이지 마요:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"매주 월요일 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2072,7 +2073,8 @@
       "installOn": "{{system}}에 설치",
       "system": "시스템",
       "whyTitle": "컴퓨터가 왜 확인을 요청하나요?",
-      "whyText": "agentes.chat은 베타 버전이에요. Mac 버전은 아직 Apple의 공증을 받지 않았고, Windows 설치 프로그램에는 아직 Microsoft 인증서가 없어요. 그래서 인터넷에서 다운로드한 앱을 열기 전에 컴퓨터가 한 번 확인을 요청해요. 그다음부터는 바로 열리고 스스로 업데이트돼요. 베타가 끝나기 전에 이 단계는 없어져요.",
+      "whyMac": "Mac 버전은 아직 Apple의 공증을 받지 않아서, 열기 전에 macOS가 한 번 확인을 요청해요. 그다음부터는 바로 열리고 스스로 업데이트돼요.",
+      "whyWindows": "Windows 설치 프로그램에는 아직 Microsoft 인증서가 없어서, 실행하기 전에 Windows가 한 번 확인을 요청해요. 그다음부터는 바로 열리고 스스로 업데이트돼요.",
       "openSource": "오픈 소스",
       "onlyHere": "여기와 프로젝트 릴리스에만 게시돼요",
       "signedUpdates": "서명된 업데이트"
@@ -2262,7 +2264,7 @@
       },
       "routines": {
         "title": "루틴과 미션",
-        "help": "멈추거나, 실패하거나, 컴퓨터를 기다릴 때"
+        "help": "멈추거나, 실패하거나, 컴퓨터를 기다릴 때, 그리고 위젯 알림"
       },
       "computers": {
         "title": "컴퓨터",
@@ -2619,7 +2621,8 @@
       "closes": "{{when}}까지 열 수 있습니다",
       "opening": "페이지를 여는 중",
       "gone": {
-        "title": "이 링크는 만료되었습니다"
+        "title": "이 링크는 만료되었습니다",
+        "lead": "채팅에서 새 링크를 요청하세요."
       },
       "done": {
         "title": "이미 여기서 완료되었습니다"
@@ -2637,7 +2640,7 @@
         "all": "모든 작업"
       },
       "plan": {
-        "lead": "{{org}}의 플랜을 고르세요. 결제 페이지에서 결제한 뒤 이곳으로 돌아옵니다.",
+        "lead": "결제 페이지에서 결제한 뒤 이곳으로 돌아옵니다.",
         "choose": "플랜 고르기",
         "paid": {
           "title": "결제 완료",
@@ -2675,7 +2678,7 @@
       },
       "connectAi": {
         "lead": "AI 플랜으로 로그인하거나 API 키를 추가하세요.",
-        "forAgents": "{{agents}}이(가) 이걸로 생각해요. AI 플랜으로 로그인하거나 API 키를 추가하세요."
+        "forAgents_other": "{{agents}}이(가) 이걸로 생각해요."
       },
       "connect": {
         "lead": {
@@ -2714,6 +2717,7 @@
       "onlyYou": "본인일 때만 연결하세요.",
       "askedBy": "이 보낸 사람이 계정 연결을 요청했어요",
       "onlyIfAsked": "본인이고 방금 {{surface}}에서 직접 요청했을 때만 연결하세요.",
+      "askExpired": "이 요청은 만료되었습니다(유효 시간 10분). {{surface}}에서 다시 요청하거나 여기에서 연결하세요:",
       "shared": "이 보낸 사람은 이미 다른 계정에 연결되어 있어요. 두 계정 모두 연결된 채로 남고, {{surface}}에서 어느 계정과 대화할지 고를 수 있어요.",
       "digits": "채팅에 표시된 두 자리 숫자",
       "digitsHint": "{{surface}}에 표시된 두 자리 숫자를 입력하세요. 기회는 한 번뿐이에요.",
@@ -2759,7 +2763,7 @@
       "done": "{{surface}} 연결을 해제했어요",
       "doneLead": "{{display}}는 이제 계정에 닿을 수 없어요.",
       "ended": "이미 해제됐어요",
-      "endedLead": "{{surface}}의 {{display}}는 이미 해제됐어요. 더 할 일은 없어요.",
+      "endedLead": "{{surface}}의 {{display}}는 이제 계정에 닿을 수 없어요.",
       "gone": "이 취소 링크는 더 이상 작동하지 않아요",
       "sender": "그 보낸 사람"
     },
@@ -3218,6 +3222,7 @@
       "empty_reply": "AI가 답을 쓰지 않고 끝냈어요",
       "empty_reply_limit": "AI가 답하기 전에 출력 한도에 닿았어요",
       "account_missing": "고른 계정이 더 이상 컴퓨터에 없어요",
+      "plan_not_shared": "AI 계정이 요청한 사람에게 답하지 않아요",
       "provider_no_credit": "{{provider}}에 크레딧이 없어요",
       "provider_invalid_key": "{{provider}}이(가) 키를 거부했어요",
       "credential_unreadable": "저장된 키를 열 수 없어요"
@@ -5044,7 +5049,8 @@
     "line": "<from/> 계정이 한도에 가까워서 <to/> 계정으로 이어서 했어요",
     "extra": "<from/> 계정이 유료 추가 사용량으로 넘어가게 되어 <to/> 계정으로 이어서 했어요",
     "busy": "<from/> 계정이 동시에 답할 수 있는 대화 수만큼 이미 답하고 있어서 <to/> 계정으로 이어서 진행했습니다",
-    "signed_out": "<from/> 계정의 로그인이 끝나서 <to/> 계정으로 이어서 했어요"
+    "signed_out": "<from/> 계정의 로그인이 끝나서 <to/> 계정으로 이어서 했어요",
+    "not_shared": "<from/> 계정이 요청한 사람에게 답하지 않아서 <to/> 계정으로 이어서 했어요"
   },
   "channelRefs": {
     "list": "채널",
@@ -7083,6 +7089,7 @@
         "cli_sandbox": "{{brain}} 프로그램이 이 컴퓨터에서 샌드박스를 시작할 수 없어요. 에이전트 설정에서 다른 AI를 고르세요.",
         "cli_system": "{{brain}} 프로그램은 아직 이 컴퓨터의 시스템에서 실행되지 않아요. 에이전트 설정에서 다른 AI를 고르세요.",
         "account_missing": "이 에이전트에 고른 계정이 더 이상 컴퓨터에 없어요. 에이전트 설정에서 다른 계정을 고르거나 다시 추가하세요.",
+        "plan_not_shared": "에이전트의 AI 계정이 요청한 사람에게 답하지 않아요. 에이전트 설정에서 다른 계정을 고르거나, 이 계정이 그 사람에게 답하도록 허용하세요.",
         "windows_sandbox": "이 Windows 컴퓨터에서 Codex가 명령을 격리하는 방법을 하나도 시작하지 못했어요. 이 에이전트에 Claude나 API 키를 선택하거나, 컴퓨터를 최신 업데이트가 적용된 Windows 11 24H2 이상으로 업데이트하세요.",
         "our_error": "저희 쪽에서 문제가 생겨 작업이 멈췄어요. 잠시 후 다시 요청해 주세요.",
         "unknown": "실패했어요."
@@ -7870,6 +7877,7 @@
       "opus": "길고 어려운 작업",
       "haiku": "빠르고 저렴함",
       "other": "100만 토큰당 US$ {{input}} / US$ {{output}}",
+      "estimated": "예상 가격: 100만 토큰당 최대 US$ {{input}} / US$ {{output}}",
       "free": "무료, 하루 한도 있음"
     },
     "price": "100만 토큰당 US$ {{input}} / {{output}}",
@@ -8210,14 +8218,12 @@
     },
     "passwordLink": {
       "item": "새 비밀번호 링크 만들기",
-      "hint": "비밀번호를 잊었을 때",
       "title": "{{name}}의 새 비밀번호 링크",
       "lead": "한 번, 1시간 동안 쓸 수 있어요. 평소 대화하는 곳으로 보내세요.",
       "label": "링크",
       "making": "링크 만드는 중…",
       "copy": "링크 복사"
     },
-    "everyoneNote": "모두는 워크스페이스의 모든 사람에게 적용돼요.",
     "everyoneNotePersonal": "역할이 없으면 에이전트를 사용해요. {{role}} 역할이 있으면 관리를 도와줘요.",
     "noRolesToGive": "부여할 수 있는 하위 역할이 없어요.",
     "rolesAbove": "내 역할보다 위의 역할은 보이지 않아요.",
@@ -8358,7 +8364,6 @@
       "roleSaved": "{{email}}은(는) {{roles}}(으)로 참여해요."
     },
     "suggest": {
-      "title": "{{org}}에 누군가를 데려오고 싶나요?",
       "lead_other": "이곳에서는 {{names}} 님이 사람을 초대해요. 누군가를 제안하면 받아서 클릭 한 번으로 승인해요.",
       "leadNoNames": "누군가를 제안하세요. 초대 담당자가 받아서 클릭 한 번으로 승인해요.",
       "button": "누군가 제안하기",
@@ -8443,8 +8448,7 @@
       "earlierNoName": "{{when}} 만든 이전 링크예요. {{date}}까지 유효해요.",
       "until": "{{date}}까지 유효",
       "renew": "갱신",
-      "renewed": "링크는 {{date}}까지 유효해요. 링크는 그대로예요.",
-      "none": "활성 링크가 없어요."
+      "renewed": "링크는 {{date}}까지 유효해요. 링크는 그대로예요."
     },
     "ownerLine": "소유자: {{name}}",
     "noOwner": "소유자: 관리자",
@@ -11512,7 +11516,6 @@
     "tab": "AI 계정",
     "usageTab": "사용량",
     "accounts": "계정",
-    "accountsHint": "누가 연결했든 에이전트가 생각하는 데 쓸 수 있는 모든 플랜과 API 키.",
     "apiKey": "API 키",
     "of": "{{name}} 님의",
     "moreSpeed": "속도와 컨텍스트 창",
@@ -12085,7 +12088,7 @@
       "onNoEngineAsk": "여기서 음성을 보낼 수 있어요. 이 서버 관리자가 음성을 텍스트로 바꿀 방법을 고를 때까지 에이전트는 들을 수 없어요.",
       "off": "여기서는 아무도 음성을 보낼 수 없어요.",
       "unavailable": "이 서버에는 아직 음성을 텍스트로 바꾸는 것이 없어요. 아래에서 고르세요.",
-      "unavailableAsk": "이 서버에는 아직 음성을 텍스트로 바꾸는 것이 없어요. 관리자가 이 페이지에서 고를 수 있어요."
+      "unavailableAsk": "이 서버는 아직 음성을 텍스트로 바꿀 수 없어요. 관리자가 여기에서 설정할 수 있어요."
     },
     "here": {
       "title": "내 서버",
@@ -13568,7 +13571,7 @@
   "access": {
     "matrixTitle": "에이전트 접근 권한",
     "matrixHint": "기본적으로 민감한 작업(머지, 배포, 공유, 결제)은 승인을 요청해요. 도구별로 설정하려면 커넥터를 여세요.",
-    "matrixHow": "셀을 클릭해 변경하세요:",
+    "matrixHow": "셀을 클릭하면 수준을 바꿀 수 있어요.",
     "openConnectors": "커넥터 열기",
     "kindLabel": "표시",
     "kind": {
@@ -14101,8 +14104,6 @@
       "regionPick": "리전 선택",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Cloudflare에서의 이름: Access Key ID",
-        "r2Secret": "Cloudflare에서의 이름: Secret Access Key",
         "r2Endpoint": "Cloudflare에서는 r2.cloudflarestorage.com으로 끝나는 엔드포인트예요.",
         "s3Key": "AWS에서의 이름: Access key",
         "s3Secret": "AWS에서의 이름: Secret access key",
@@ -14268,12 +14269,12 @@
     },
     "undo": {
       "title": "GitHub 계정 연결을 해제할까요?",
-      "lead": "방금 내 계정에 GitHub 계정이 연결됐어요. 본인이 아니라면 여기서 해제하세요. 내 계정의 모든 세션도 로그아웃돼요.",
+      "lead": "방금 내 계정에 GitHub 계정이 연결됐어요. 본인이 아니라면 해제하세요. 모든 세션도 로그아웃돼요.",
       "button": "연결 해제",
       "done": "@{{login}} 연결 해제됨",
-      "doneLead": "이제 이 계정이 GitHub에 남긴 댓글이 나로서 에이전트를 깨우지 않아요. 다른 사람이 세션을 갖고 있었을 수도 있어서 내 계정의 모든 세션을 로그아웃했어요. 다시 로그인하세요.",
+      "doneLead": "이제 GitHub에서 나로서 행동할 수 없어요. 모든 세션을 로그아웃했어요.",
       "ended": "이미 연결 해제됨",
-      "endedLead": "@{{login}}은(는) 이미 연결이 해제돼 있었어요. 다른 사람이 세션을 갖고 있었을 수도 있어서 내 계정의 모든 세션을 로그아웃했어요. 다시 로그인하세요.",
+      "endedLead": "@{{login}}은(는) GitHub에서 나로서 행동할 수 없어요. 모든 세션을 로그아웃했어요.",
       "gone": "이 링크는 더 이상 쓸 수 없어요",
       "goneLead": "이미 사용됐거나 만료됐어요. 내 계정의 로그인 방법에서 GitHub 연결을 해제하세요."
     },
@@ -14408,7 +14409,6 @@
       "toolsText": "에이전트가 이걸로 할 수 있는 일과 확인을 요청하는 일이에요.",
       "addressesText": "에이전트가 이 메일함으로 연락할 수 있는 상대예요.",
       "bandTitle_other": "연결할 수 있는 서비스 {{count}}개",
-      "bandText": "{{names}} 등.",
       "appMissing": "아직 만들어지지 않음",
       "appEvents": "앱에 이벤트가 빠져 있어요",
       "appLine": "이 서버의 앱",
@@ -17178,8 +17178,7 @@
       "notRestartable": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 보내세요.",
       "notRestartableVoice": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 녹음하세요.",
       "cancelForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 멈출 수 있어요.",
-      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
-      "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
+      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요."
     },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",
@@ -17236,6 +17235,11 @@
       "tasksOwnerOnly": "이 컴퓨터가 동시에 실행하는 작업 수는 컴퓨터를 연결한 사람만 바꿀 수 있어요.",
       "tasksCloud": "이 컴퓨터의 작업 여유는 Cloud가 알아서 정해요.",
       "notHome": "에이전트는 워크스페이스 컴퓨터에 있고, 이름을 부를 때 이 컴퓨터를 써요."
+    },
+    "brain": {
+      "invalidModel": "이 AI는 그 모델을 사용할 수 없습니다. 목록에서 다른 모델을 고르세요.",
+      "invalidEffort": "이 모델은 그 노력 수준을 지원하지 않습니다. 다른 수준을 고르세요.",
+      "invalid": "그 AI 선택은 사용할 수 없습니다. 목록에서 다시 고르세요."
     },
     "machine": {
       "forbidden": "관리자나 컴퓨터를 연결한 사람만 할 수 있어요.",
@@ -18487,25 +18491,25 @@
     "near": "{{place}} 근처",
     "org": "워크스페이스",
     "orgHelp": "누군가 이 컴퓨터를 선택하면 워크스페이스의 에이전트가 사용할 수 있어요.",
-    "noOrgs": "컴퓨터를 연결할 수 있는 워크스페이스가 없어요. 관리자에게 요청하세요.",
+    "noOrgsTitle": "컴퓨터를 연결할 수 없어요",
+    "noOrgsAsk": "워크스페이스 관리자에게 연결해 달라고 하거나, 권한을 달라고 요청하세요.",
     "confirm": "연결",
     "deny": "제가 아니에요",
     "loading": "컴퓨터를 찾는 중…",
     "expiredTitle": "코드 만료",
     "expired": "코드가 만료됐어요. 컴퓨터에서 다시 시작하세요.",
-    "missing": "코드가 없어요. 컴퓨터에 표시된 링크를 여세요.",
+    "missingTitle": "코드가 없어요",
+    "missingText": "컴퓨터에 표시된 링크를 여세요.",
     "doneTitle": "컴퓨터 연결됨",
-    "done": "완료됐어요. 이제 컴퓨터로 돌아가도 돼요.",
-    "doneText": "{{name}}이(가) {{org}}에 추가됐어요. 아직 사용하는 에이전트가 없어요. 에이전트 페이지에서 선택하세요.",
+    "doneLine": "{{name}}이(가) {{org}}에 추가됐어요. 사용하려면 에이전트 페이지에서 선택하세요.",
     "openComputer": "컴퓨터 보기",
     "reconnectTitle": "{{name}}을(를) 다시 연결할까요?",
-    "reconnectLead": "이 컴퓨터를 쓰던 에이전트가 다시 사용하게 돼요.",
-    "reconnectIn": "{{org}}에서 같은 이름과 권한으로 연결돼요.",
+    "reconnectLead": "같은 이름과 권한으로 {{org}}에 돌아가고, 쓰던 에이전트가 다시 사용해요.",
     "reconnectConfirm": "다시 연결",
     "reconnectDoneTitle": "컴퓨터 다시 연결됨",
     "reconnectDoneText": "{{name}}이(가) {{org}}에 돌아왔어요.",
     "deniedTitle": "연결 안 됨",
-    "denied": "컴퓨터를 연결하지 않았어요. 직접 연 게 아니라면 아무도 접근 권한을 얻지 못했어요.",
+    "denied": "직접 연 게 아니라면 아무도 접근 권한을 얻지 못했어요.",
     "home": "agentes로 가기"
   },
   "integrations": {
@@ -18822,9 +18826,9 @@
     "filters": "표시",
     "filter": {
       "all": "전체",
-      "problems": "거절 및 실패",
+      "problems": "문제",
       "waiting": "대기 중",
-      "people": "사람이 한 변경"
+      "people": "사람의 변경"
     },
     "agent": "에이전트",
     "anyAgent": "모든 에이전트",
@@ -19464,7 +19468,7 @@
   "personalMode": {
     "toTeam": {
       "title": "팀 워크스페이스로 바꾸기",
-      "lead": "다른 사람과 함께 일하는 모드예요. 채널과 사람이 보여요.",
+      "lead": "다른 사람과 함께 일하는 모드예요.",
       "channels": "사이드바의 채널과 사람",
       "roles": "사람 초대와, 각자 할 수 있는 일을 정하는 역할",
       "admin": "다른 사람 대신 하는 승인과 감사 로그가 설정에 다시 생겨요",
@@ -19494,6 +19498,97 @@
       "workText": "먼저 팀 워크스페이스로 바꿔요. 채널, 사람, 역할이 보여요.",
       "workLocked": "이 워크스페이스를 관리하는 사람만 팀으로 바꿀 수 있어요."
     }
+  },
+  "usageOverview": {
+    "title": "얼마나 썼는지",
+    "situation": "지금 상황",
+    "state": {
+      "short": "부족해질 거예요",
+      "ok": "괜찮아요"
+    },
+    "verdict": {
+      "planShort": "{{name}}의 한도가 {{day}} {{time}}쯤 다 차요.",
+      "planAt": "{{name}}의 한도가 다 찼어요. {{renew}}에 갱신돼요.",
+      "planOk": "{{name}}의 한도는 갱신될 때까지 충분해요.",
+      "plansOk": "플랜 모두 갱신될 때까지 충분해요.",
+      "apiShort": "API를 쓰는 에이전트는 {{day}} 중에 예산을 넘어요.",
+      "apiOk": "오늘 같은 속도라면 {{month}}에는 예산의 {{percent}} 정도를 쓰게 돼요.",
+      "apiOkMoney": "오늘 같은 속도라면 {{month}} 지출은 {{amount}} 정도가 돼요."
+    },
+    "why": {
+      "planShort": "갱신({{renew}})까지 아직 {{left}} 남았어요.",
+      "planOk": "지금 속도라면 갱신({{renew}}) 때 {{percent}} 정도가 돼요.",
+      "agents_other": "이 계정으로 생각하는 에이전트: {{names}}",
+      "apiSpent": "지금까지 예산 {{budget}} 중 {{spent}} 썼어요.",
+      "apiPercent": "지금까지 예산의 {{percent}}를 썼어요.",
+      "apiBudget": "API를 쓰는 에이전트들은 예산을 합쳐 한 달에 {{budget}}까지 쓸 수 있어요."
+    },
+    "day": {
+      "today": "오늘",
+      "tomorrow": "내일",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}} {{hours}}",
+    "connect": "다른 계정 연결",
+    "chart": {
+      "label": "{{name}}: 지금까지와 오늘 속도로 본 예상",
+      "apiLabel": "이번 달 API 지출: 지금까지와 오늘 속도로 본 예상",
+      "limit": "한도",
+      "budget": "예산",
+      "budgetMoney": "예산 · {{amount}}",
+      "now": "지금 · {{value}}"
+    },
+    "others": "다른 계정",
+    "usedBy": "{{names}} 사용 중",
+    "api": "API 키",
+    "apiShare": "예산의 {{percent}}",
+    "apiSpent": "{{budget}} 중 {{spent}}",
+    "total": {
+      "month": "토큰 ({{month}})",
+      "last7": "토큰 (최근 7일)",
+      "last30": "토큰 (최근 30일)",
+      "lastMonth": "토큰 ({{month}})"
+    },
+    "responses_other": "답변 {{n}}개",
+    "change": {
+      "more": "{{than}} {{percent}} 많아요",
+      "less": "{{than}} {{percent}} 적어요",
+      "same": "이전 기간과 거의 같아요"
+    },
+    "than": {
+      "month": "{{month}}의 같은 기간보다",
+      "last7": "이전 7일보다",
+      "last30": "이전 30일보다",
+      "lastMonth": "{{month}}보다"
+    },
+    "cost": {
+      "mixed": "API 가격으로는 {{total}}. 키로 {{billed}} 결제했고, 나머지는 플랜에 포함돼요.",
+      "billed": "API 키로 {{billed}} 청구됐어요.",
+      "plans": "API 가격으로는 {{total}}. 플랜에 이미 포함돼 있어요."
+    },
+    "days": {
+      "label": "일별·모델별 토큰",
+      "average": "평일 평균 · {{value}}",
+      "ahead": "남은 날 (오늘 속도 기준)",
+      "today": "오늘",
+      "soFar": "지금까지"
+    },
+    "byModel": "모델별",
+    "byAgent": "에이전트별",
+    "otherModels_other": "기타 모델 {{count}}개",
+    "kinds": {
+      "label": "종류별 토큰",
+      "input": "입력",
+      "inputHint": "모델이 새로 읽은 것",
+      "cacheRead": "캐시에서 읽음",
+      "cacheReadHint": "읽은 것 전체의 {{percent}}",
+      "cacheWrite": "캐시에 저장",
+      "cacheWriteHint": "나중에 다시 쓰기 위해",
+      "output": "출력",
+      "outputHint": "모델이 쓴 것"
+    },
+    "empty": "이 기간에는 AI를 쓰지 않았어요."
   },
   "peopleUsage": {
     "tabs": {
@@ -19746,6 +19841,7 @@
     "list": "{{names, list}}",
     "andMore": "외 {{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}}B",
     "tokensMillions": "{{value}}M",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}}분 전",
@@ -19865,12 +19961,21 @@
       "action": "에이전트 열기"
     },
     "standIn": {
-      "needsComputer": "{{via}}(으)로 답했어요: {{plan}}에는 컴퓨터가 필요해요.",
-      "away": "{{via}}(으)로 답했어요: {{plan}}의 컴퓨터가 자리를 비웠어요.",
-      "notShared": "{{via}}(으)로 답했어요: {{plan}}은(는) 연결한 사람만 쓸 수 있어요.",
-      "limit": "{{via}}(으)로 답했어요: {{plan}}이(가) 한도에 도달했어요.",
-      "cant": "{{via}}(으)로 답했어요: {{plan}}이(가) 지금 생각할 수 없어요.",
-      "change": "변경"
+      "key": {
+        "needsComputer": "{{plan}} 계정에 컴퓨터가 필요해서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "away": "{{plan}} 계정의 컴퓨터가 자리를 비워서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "notShared": "{{plan}} 계정은 연결한 사람만 쓸 수 있어서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "limit": "{{plan}} 계정이 한도에 도달해서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "cant": "{{plan}} 계정이 지금 생각할 수 없어서 워크스페이스의 API 키(사용량 과금)로 답했어요."
+      },
+      "plan": {
+        "needsComputer": "{{plan}} 계정에 컴퓨터가 필요해서 {{via}} 계정으로 답했어요.",
+        "away": "{{plan}} 계정의 컴퓨터가 자리를 비워서 {{via}} 계정으로 답했어요.",
+        "notShared": "{{plan}} 계정은 연결한 사람만 쓸 수 있어서 {{via}} 계정으로 답했어요.",
+        "limit": "{{plan}} 계정이 한도에 도달해서 {{via}} 계정으로 답했어요.",
+        "cant": "{{plan}} 계정이 지금 생각할 수 없어서 {{via}} 계정으로 답했어요."
+      },
+      "accounts": "계정 보기"
     },
     "noInternet": {
       "back": "다시 연결됨 · {{time}}",
@@ -19879,8 +19984,6 @@
       "ownerTurnsOn": "{{owner}}님이 {{computer}} 페이지에서 다시 켤 수 있어요.",
       "undo": "실행 취소"
     },
-    "automatic": "자동",
-    "automaticTip": "에이전트의 AI가 아니라 agentes.chat이 쓴 메시지예요",
     "spilled": {
       "full": "{{to}}에서 생각했습니다: {{from}}이(가) 가득 찼습니다.",
       "away": "{{to}}에서 생각했습니다: {{from}}이(가) 없었습니다.",
@@ -20018,6 +20121,9 @@
       "noReply": "답하지 않고 끝냄",
       "someAnswered": "{{total}}명 중 {{done}}명 답함",
       "labelMany": "{{from}}와 {{to}}의 대화",
+      "exchangeQuestion": "질문 {{time}}",
+      "exchangeNote": "작업 {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "→",
       "forYou": "나 대신",
       "askedIn": "{{channel}}에서"
@@ -20529,6 +20635,7 @@
       "usage_credits_ended": "{{plan}} 크레딧도 다 썼어요.",
       "usage_wait_canceled": "취소했어요. 한도가 초기화돼도 실행되지 않아요.",
       "usage_wait_archived": "실행되지 않아요. 에이전트가 보관됐어요.",
+      "usage_wait_failed": "오류로 멈춰서 한도가 초기화돼도 실행되지 않아요.",
       "usage_wait_closed_solved": "답하지 않았어요. {{name}}님이 이미 처리했어요.",
       "usage_wait_closed_withdrawn": "답하지 않았어요. {{name}}님이 이제 필요 없다고 했어요.",
       "usage_wait_closed_task_canceled": "답하지 않았어요. {{name}}님이 작업을 취소했어요.",
@@ -21534,9 +21641,11 @@
     "submit": "워크스페이스 삭제"
   },
   "emailUndo": {
-    "title": "이메일 되돌리기",
-    "lead": "이 링크를 받은 주소가 다시 계정의 이메일이 돼요. 모든 세션에서 로그아웃되고, AI 앱 연결이 끊기고, 비밀번호와 변경 후에 추가된 로그인 방법이 지워져요.",
-    "button": "제가 아니에요",
+    "title": "이메일을 되돌릴까요?",
+    "lead": "모든 세션에서 로그아웃되고 비밀번호가 지워져요.",
+    "moreAbout": "그 밖에 바뀌는 것",
+    "more": "이 링크를 받은 주소가 다시 계정의 이메일이 돼요. AI 앱 연결이 끊기고, 변경 후에 추가된 로그인 방법은 더 이상 작동하지 않아요.",
+    "button": "되돌리기",
     "done": "이메일이 돌아왔어요",
     "doneLead": "{{email}}이(가) 다시 계정의 이메일이 됐어요. 로그인하려면 “비밀번호를 잊었어요”에서 새 비밀번호를 정하세요.",
     "gone": "이 링크는 더 이상 쓸 수 없어요",
@@ -21644,8 +21753,17 @@
   "limits": {
     "members": {
       "full": "이 워크스페이스에는 {{limit}}명 중 {{members}}명이 있어요.",
-      "fullOne": "이 워크스페이스의 agentes.chat 요금제는 1명까지 이용할 수 있어요.",
-      "fullAdmin": "더 많은 사람을 초대하려면 agentes.chat 요금제 옵션을 확인하세요.",
+      "fullOne": "이 워크스페이스는 1명까지 이용할 수 있어요.",
+      "fullAdmin": "더 많은 사람을 초대하려면 요금제를 업그레이드하세요.",
+      "fullTeam": "이 워크스페이스의 요금제는 agentes.chat 팀이 설정했어요. 더 많은 사람을 초대하려면 채팅으로 문의하세요.",
+      "upgrade": "요금제 업그레이드",
+      "approveUpgrade": "승인하려면 요금제를 업그레이드하세요.",
+      "approveTeam": "승인하려면 저희에게 자리를 더 요청하세요.",
+      "approveAskPayer": "승인하려면 이 워크스페이스 비용을 내는 {{payer}}님에게 요청하세요.",
+      "approveAsk": "승인하려면 이 워크스페이스 비용을 내는 사람에게 요청하세요.",
+      "approveMember": "승인하려면 워크스페이스 관리자에게 자리를 마련해 달라고 요청하세요.",
+      "approvePhone": "요금제에 남은 자리가 없어서 아직 이 요청을 승인할 수 없어요.",
+      "approvePhoneTeam": "승인하려면 agentes.chat 팀에 자리를 더 요청하세요.",
       "fullMember": "워크스페이스 관리자에게 자리를 마련해 달라고 요청하세요.",
       "fullAddSeat": "결제한 자리가 모두 찼어요. 요금제와 결제에서 자리를 추가하세요.",
       "fullTop": "이 요금제로는 사람을 더 추가할 수 없어요. 요금제와 결제에서 요금제를 바꾸세요.",
@@ -21655,7 +21773,8 @@
       "fullAskPayerTop": "이 워크스페이스 비용을 내는 {{payer}}님에게 요금제를 바꿔 달라고 요청하세요.",
       "fullAskTop": "이 워크스페이스 비용을 내는 사람에게 요금제를 바꿔 달라고 요청하세요.",
       "fullPhone": "결제한 자리가 모두 찼어요. 이 워크스페이스 비용을 내는 사람에게 문의하세요.",
-      "fullPhonePayer": "결제한 자리가 모두 찼어요."
+      "fullPhonePayer": "결제한 자리가 모두 찼어요.",
+      "fullPhoneTeam": "이 워크스페이스의 요금제는 agentes.chat 팀이 설정했어요. 더 많은 사람을 초대하려면 팀에 요청하세요."
     },
     "storage": {
       "meter": "{{limit}} 중 {{used}}를 사용했어요.",
@@ -22210,10 +22329,7 @@
     "stopped": {
       "line": "{{agent}}을(를) 중지했어요",
       "lineBy": "{{name}}이(가) {{agent}}을(를) 중지했어요",
-      "reason": "이유: “{{reason}}”",
-      "sayWhy": "이유 말하기",
-      "whyPlaceholder": "이유를 알려 줄래요? (선택)",
-      "send": "보내기"
+      "reason": "이유: “{{reason}}”"
     },
     "activity": "최근 30분",
     "failed": "중지하지 못했어요. 다시 시도해 주세요.",
@@ -23419,11 +23535,10 @@
   "problemReport": {
     "button": "보고서 보내기",
     "title": "agentes.chat에 보고서 보내기",
-    "lead": "agentes.chat 팀이 받는 내용: 버전, 설정된 항목(값은 제외), 실패한 내용, 로그의 마지막 줄. 메시지, 페이지, 이름, 키는 포함되지 않아요.",
+    "lead": "버전, 설정된 항목, 실패한 내용, 로그의 마지막 줄을 받아요. 메시지, 페이지, 이름, 키, 설정 값은 받지 않아요.",
     "noteLabel": "무슨 일이 있었나요? (선택)",
     "notePlaceholder": "멈췄을 때 하고 있던 일",
     "emailLabel": "답장받을 이메일 (선택)",
-    "emailHelp": "답장을 원할 때만 입력하세요.",
     "showAll": "보내는 내용 모두 보기",
     "copy": "보고서 복사",
     "copied": "복사했어요",

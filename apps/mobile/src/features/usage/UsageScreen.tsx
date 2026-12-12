@@ -1,4 +1,4 @@
-import type { OrgPlanUsage } from "@agenteschat/client";
+import type { OrgPlanUsage, UsageOverviewPeriod } from "@agenteschat/client";
 import {
   useAiAccounts,
   useApi,
@@ -6,6 +6,7 @@ import {
   usePlanUsage,
   useSettings,
   useUpdateSettings,
+  useUsageOverview,
   useUsageReport,
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
@@ -40,14 +41,16 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, usePullRefresh } from "../shared/hooks";
 import { Loaded, PushedHeader } from "../shared/parts";
+import { UsageOverviewCards } from "./overview";
 import { UsageCard } from "./parts";
 import { MyUsageCard, PeopleList } from "./people";
 
 /*
- * Uso, as the web's Configurações › IA e uso › Uso (ADR 0063): what bills per use (the API per agent, its spend by
- * kind, the default budget), only once the workspace uses the API (`workspaceUsesApi`), and Composio's calls; then
- * each person's month. Money only where the server sent it. The plan accounts, each with its agents' parts of its
- * windows (`UsageAccountScreen`), are on the AI accounts screen.
+ * Uso, as the web's Configurações › IA e uso › Uso (ADR 0063, 0296): whether the agents' AI lasts until it renews and
+ * how much was used (`UsageOverviewCards`), then what bills per use (the API per agent, its spend by kind, the default
+ * budget), only once the workspace uses the API (`workspaceUsesApi`), and Composio's calls; then each person's month.
+ * Money only where the server sent it. The plan accounts, each with its agents' parts of its windows
+ * (`UsageAccountScreen`), are on the AI accounts screen.
  */
 
 export const openAgentUsage = (agentId: string) => router.push(`/agent-usage/${agentId}` as never);
@@ -69,11 +72,10 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
   }, [api, orgId]);
   // Uso › Pessoas (ADR 0141): each person's month for who sees money, else one's own.
-  const [picked, setView] = useState<"summary" | "people">(initialView);
-  // Each plan account's own use is on its screen (AI accounts): Resumo is only what bills per use and Composio's calls,
-  // so with neither there is no Resumo, only the people.
-  const summary = usesApi || (composio.data !== undefined && showsComposioUsage(composio.data));
-  const view = summary ? picked : "people";
+  const [view, setView] = useState<"summary" | "people">(initialView);
+  // Resumo opens on the overview (ADR 0296), its period picked on its card.
+  const [period, setPeriod] = useState<UsageOverviewPeriod>("month");
+  const overview = useUsageOverview(orgId, period);
   // The viewer's own logins of one account are one row, as their plans group them.
   const mine = useAiAccounts(orgId);
   // A pull asks the plans for their usage again and reads every card again (the API's report only where it shows).
@@ -81,6 +83,7 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
     return Promise.allSettled([
       usage.refetch(),
+      overview.refetch(),
       mine.refetch(),
       composio.refetch(),
       ...(allowed && usesApi ? [report.refetch()] : []),
@@ -106,22 +109,27 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
         contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
       >
-        {summary ? (
-          <Segmented
-            value={view}
-            onChange={(v) => setView(v === "people" ? "people" : "summary")}
-            items={[
-              { key: "summary", label: t("peopleUsage.tabs.summary") },
-              { key: "people", label: allowed ? t("peopleUsage.tabs.people") : t("peopleUsage.tabs.mine") },
-            ]}
-          />
-        ) : null}
+        <Segmented
+          value={view}
+          onChange={(v) => setView(v === "people" ? "people" : "summary")}
+          items={[
+            { key: "summary", label: t("peopleUsage.tabs.summary") },
+            { key: "people", label: allowed ? t("peopleUsage.tabs.people") : t("peopleUsage.tabs.mine") },
+          ]}
+        />
         {/* A view switched to, or numbers that came in, fade in; what is here when the screen opens just shows. */}
         <LayoutAnimationConfig skipEntering>
           {view === "people" ? <Loaded>{allowed ? <PeopleList /> : <MyUsageCard />}</Loaded> : null}
-          {view === "people" ? null : usage.isLoading ? <SkeletonList rows={3} /> : null}
-          {view === "people" ? null : !usage.isLoading && !data ? (
-            <LoadFailed onRetry={() => void usage.refetch()} />
+          {view === "people" ? null : overview.isLoading ? <SkeletonList rows={3} /> : null}
+          {view === "people" ? null : !overview.isLoading && !overview.data ? (
+            <LoadFailed onRetry={() => void overview.refetch()} />
+          ) : null}
+          {view === "summary" && overview.data ? (
+            <Loaded>
+              <View style={styles.stack}>
+                <UsageOverviewCards view={overview.data} period={period} onPeriod={setPeriod} />
+              </View>
+            </Loaded>
           ) : null}
           {data && view === "summary" ? (
             <Loaded>

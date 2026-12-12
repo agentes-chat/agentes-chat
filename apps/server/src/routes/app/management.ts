@@ -91,7 +91,6 @@ import {
   setMyStatus,
   setShowActivity,
   setStartPage,
-  setStopReason,
   setWorkspaceApprovalsLevel,
   sidebarPlaceAllowed,
   speakerOf,
@@ -466,12 +465,12 @@ const Run = z
           name: z.string(),
         }),
         to: z.object({ id: z.uuid(), name: z.string() }),
-        cause: z.enum(["limit", "line", "extra", "busy", "signed_out"]),
+        cause: z.enum(["limit", "line", "extra", "busy", "signed_out", "not_shared"]),
       })
       .nullable()
       .openapi({
         description:
-          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, or its sign-in ended). Said in its details, never in the chat.",
+          "It went on with another account than its agent's own: the first it left, the last it moved to, and why (its plan's limit, the pause line of long work, the paid extra usage it would go into, every run the account takes at once already thinking on it, its sign-in ended, or the account not answering the person who asked). Said in its details, never in the chat.",
       }),
   })
   .openapi("Run");
@@ -1642,6 +1641,7 @@ export function managementRoutes(deps: AppDeps) {
                 }),
                 endpoint: Model.shape.endpoint,
                 unpriced: Model.shape.unpriced,
+                estimated: Model.shape.estimated,
               }),
             ),
             providers: z.array(
@@ -1673,6 +1673,7 @@ export function managementRoutes(deps: AppDeps) {
             ...(m.pick !== undefined ? { pick: m.pick } : {}),
             ...(m.tier ? { tier: m.tier } : {}),
             ...pickerEndpoint(id, m),
+            ...(m.estimated ? { estimated: true } : {}),
           })),
           providers: providerIds.map((id) => ({
             id,
@@ -1927,29 +1928,6 @@ export function managementRoutes(deps: AppDeps) {
         },
         200,
       );
-    },
-  );
-
-  app.openapi(
-    createRoute({
-      method: "post",
-      path: "/organizations/{orgId}/runs/{runId}/stop-reason",
-      tags: ["Usage"],
-      security,
-      summary: "Say why you stopped an agent's task (ADR 0128): the agent reads it",
-      description:
-        "Only who stopped it, once. The notice in that conversation (`meta.notice.kind = run_stopped`) gets the reason; 404 when the task wasn't stopped by a person.",
-      request: {
-        params: OrgParams.extend({ runId: z.uuid() }),
-        body: body(z.object({ reason: z.string().min(1).max(STOP_REASON_MAX) })),
-      },
-      responses: { 200: json(z.object({ messageId: z.uuid() })), ...errors },
-    }),
-    async (c) => {
-      const { orgId, runId } = c.req.valid("param");
-      const { reason } = c.req.valid("json");
-      const out = await setStopReason({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, runId, reason);
-      return c.json(out, 200);
     },
   );
 

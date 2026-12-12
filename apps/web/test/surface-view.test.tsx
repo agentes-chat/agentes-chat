@@ -17,6 +17,7 @@ import { fakeSockets } from "./fake-socket";
 import { makeServices, renderApp, screen, settle, showIn } from "./render";
 import {
   CONNECT_AI,
+  CONNECT_LINEAR,
   SECRET_FOR_REQUEST,
   SECRET_FOR_VAULT,
   screenOf,
@@ -234,18 +235,27 @@ test("a task's own page shows that task, with no way to a board", async () => {
   expect(screen().queryByRole("heading", { level: 2 })).toBeNull();
   expect(text()).toContain("Sign-in works on Safari 17");
   expect(screen().queryByRole("link", { name: "Todas as tarefas" })).toBeNull();
+  // A comment in the activity is someone's words: who and when on their line, the words under them, never run into
+  // the name.
+  const comment = screen()
+    .getByText(/The cookie is dropped by Safari/)
+    .closest("li");
+  expect(comment?.classList.contains("sv-said")).toBe(true);
+  expect(comment?.querySelector(".sv-said__by")?.textContent).not.toContain("cookie");
 });
 
-test("no link, a link that ran out and one already used for what it is for each end on a page with its title alone", async () => {
+test("no link, a link that ran out and one already used for what it is for each end on a page that says what next", async () => {
   await open(undefined, { token: null });
   expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
   cleanup();
   await open(undefined);
   expect(screen().getByRole("heading", { name: "Este link expirou" })).toBeTruthy();
-  expect(document.querySelector(".auth__lead")).toBeNull();
+  // The way on is in the chat: the page says where a new link comes from.
+  expect(document.querySelector(".auth__lead")?.textContent).toBe("Peça um link novo na conversa.");
   cleanup();
   await open(viewState("connect_ai", { done: true }), { path: "/v/connect-ai" });
   expect(screen().getByRole("heading", { name: "Isso já foi feito por aqui" })).toBeTruthy();
+  expect(document.querySelector(".auth__lead")?.textContent).toBe("Você já pode voltar para a conversa.");
 });
 
 test("a reload in the same tab, or the same link tapped there again, goes on with its session", async () => {
@@ -446,7 +456,9 @@ test("a plan's page: one button mints the billing link on the click and leaves f
   setNavigateAway((url) => left.push(url));
   const { state } = await open(viewState("plan"));
   expect(screen().getByRole("heading", { level: 1, name: "Plan for Acme" })).toBeTruthy();
-  expect(text()).toContain("Choose a plan for Acme. You pay on our billing page and come back here.");
+  // The title names the plan: the line under it only says how paying goes.
+  expect(text()).toContain("You pay on our billing page, then come back here.");
+  expect(text()).not.toContain("Choose a plan for Acme");
   // Nothing is minted before the click: a link opens once and lasts minutes.
   expect(calls(state, "views.billingLink")).toEqual([]);
   await click(screen().getByRole("button", { name: "Choose a plan" }));
@@ -467,7 +479,8 @@ test("back from paying, the page waits for the plan to start, then leads back to
   expect(app.router.state.location.hash).toBe(`t=${VIEW_TOKEN}`);
   expect(screen().getByRole("heading", { level: 1, name: "Payment received" })).toBeTruthy();
   expect(text()).toContain("Starting Acme");
-  expect(screen().queryByRole("button")).toBeNull();
+  // While it starts, the chat stays a way on.
+  expect(screen().getByRole("button", { name: "Back to Example Chat" })).toBeTruthy();
   if (state.view?.plan) state.view.plan = { ...state.view.plan, held: false };
   await act(async () => {
     await app.services.queryClient.refetchQueries({ queryKey: ["surface-view", "data"] });
@@ -505,7 +518,7 @@ test("a secret's page for the Vault: one password field, saved once, cleared, th
   const { state } = await open(viewState("secret"));
   expect(screen().getByRole("heading", { level: 1, name: "Type OpenAI key privately" })).toBeTruthy();
   expect(text()).toContain("It goes straight into the Vault, never through the chat.");
-  expect(text()).toContain("Used by Ada, Atlas");
+  expect(text()).toContain("Used by Ada and Atlas");
   // Whose Vault: the workspace by name.
   expect(text()).toContain("Acme");
   // A key: a password field the phone never offers to keep, and the team switch for someone who may.
@@ -579,7 +592,7 @@ test("a page that replaces a saved value says so instead of who may use it, unti
   expect(text()).not.toContain("Used by");
   await typeIn(screen().getByRole("textbox", { name: "Username" }) as HTMLInputElement, "other@example.com");
   expect(text()).not.toContain("This replaces");
-  expect(text()).toContain("Used by Ada, Atlas");
+  expect(text()).toContain("Used by Ada and Atlas");
 });
 
 test("switching to the team's says it replaces the team's saved value, and switching back says who may use it", async () => {
@@ -594,7 +607,7 @@ test("switching to the team's says it replaces the team's saved value, and switc
   expect(text()).not.toContain("Used by");
   await click(screen().getByRole("radio", { name: "Only me" }));
   expect(text()).not.toContain("This replaces");
-  expect(text()).toContain("Used by Ada, Atlas");
+  expect(text()).toContain("Used by Ada and Atlas");
 });
 
 test("the Vault's page offers no team switch to someone who can't manage credentials", async () => {
@@ -623,7 +636,8 @@ const connectAiPage = (over: Partial<typeof CONNECT_AI> = {}) =>
 test("a connect_ai page is the app's own Connect an AI: every plan the app offers, and every key with another endpoint", async () => {
   await connectAiPage();
   expect(screen().getByRole("heading", { level: 1, name: "Connect an AI" })).toBeTruthy();
-  expect(text()).toContain("Ada, Atlas will think with it.");
+  expect(text()).toContain("Ada and Atlas will think with it.");
+  expect(text()).not.toContain("Sign in with your AI plan, or add an API key.");
   expect(screen().getByRole("radio", { name: "With a plan" })).toBeTruthy();
   const plans = (await openAiSelect(document.body, "Plan" as "Plano")).map((o) => o.textContent);
   for (const plan of ["Claude", "ChatGPT", "Gemini", "Grok", "Cursor", "Devin", "GLM Coding"]) {
@@ -848,9 +862,11 @@ test("a connect_ai page signs in to Cursor, and with a coding plan's key, as the
 test("a connect page leaves for the app's sign-in, and back from it finishes with the page's session", async () => {
   const left: string[] = [];
   setNavigateAway((url) => left.push(url));
-  const connect = { connector: "linear", label: "Linear", personal: true, way: "oauth" as const, ...BACK };
+  const connect = { ...CONNECT_LINEAR, personal: true };
   const first = await open(viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect }));
-  expect(screen().getByRole("heading", { level: 1, name: "Connect Linear" })).toBeTruthy();
+  const heading = screen().getByRole("heading", { level: 1, name: "Connect Linear" });
+  // Linear by its own logo before the title, as the connectors store shows it.
+  expect(heading.querySelector(".connector-icon__mark")?.getAttribute("style")).toContain("/connectors/linear.svg");
   expect(text()).toContain("Your own connection.");
   await click(screen().getByRole("button", { name: "Sign in to Linear" }));
   expect(calls(first.state, "views.startConnect")).toHaveLength(1);
@@ -873,7 +889,7 @@ test("a connect page leaves for the app's sign-in, and back from it finishes wit
 });
 
 test("a return to an older /v address goes on to the connect page with what the provider sent", async () => {
-  const connect = { connector: "linear", label: "Linear", personal: true, way: "oauth" as const, ...BACK };
+  const connect = { ...CONNECT_LINEAR, personal: true };
   const view = viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect });
   await open(view, { path: "/v/connect" });
   cleanup();

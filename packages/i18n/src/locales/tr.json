@@ -329,7 +329,7 @@
     },
     "previewWhere": "sohbette",
     "sameAs": "Aynısı",
-    "deleteLeave": "Yalnızca {{name}} sayesinde gördükleri kanallardan ayrılacaklar:",
+    "deleteLeave": "Yalnızca {{name}} sayesinde gördükleri kanallara erişimi kaybedecekler:",
     "deleteReading": "Kanallardan kimin ayrılacağına bakılıyor…",
     "ownerAdd": "Sahip ekle"
   },
@@ -770,7 +770,7 @@
       "lead": "Sahip hesabını oluşturun. Ekibinizi sonra davet edersiniz.",
       "create": "Sahip hesabını oluştur",
       "noLink": "Bu sunucunun sahip bağlantısını açın",
-      "noLinkLead": "Bu sayfa için bu sunucunun sahip bağlantısı gerekiyor (#claim=… ile biter).",
+      "noLinkLead": "Bu sunucu kurulurken gösterilmişti.",
       "wrongLink": "Bu bağlantı bu sunucuya ait değil.",
       "wrongLinkLead": "Bu sunucu için oluşturulan en yeni sahip bağlantısını açın.",
       "taken": "Bu sunucunun zaten bir sahibi var.",
@@ -1767,6 +1767,7 @@
           "member": "agentes.chat'te {{org}} çalışma alanına az önce katıldım ve ekipteki rolümden tekrar eden bir işi günümden alacak bir yapay zeka ajanıyla başlamak istiyorum.",
           "personal": "agentes.chat'i, iş ya da iş dışı fark etmeden günümden tekrar eden bir işi alacak bir yapay zeka ajanıyla kullanmaya başlamak istiyorum.",
           "cron": "Her rutinin gününü ve saatini de benim saat dilimimde 5 alanlı bir cron olarak ver.",
+          "limits": "Kısa tut: ad en fazla {{name}} karakter, rol en fazla {{role}}, neden en fazla {{why}}, her biri en fazla {{task}} karakter olan en fazla {{tasks}} sorumluluk ve en fazla {{today}} ilk gün teslimatı.",
           "send": "4. Yalnızca bu biçimde bir JSON ile yanıt ver, öncesinde ya da sonrasında metin olmasın:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"her pazartesi 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2147,7 +2148,8 @@
       "installOn": "{{system}} için kur",
       "system": "Sistem",
       "whyTitle": "Bilgisayarım neden onay istiyor?",
-      "whyText": "agentes.chat beta aşamasında: Mac sürümü henüz Apple tarafından onaylanmadı (notarize edilmedi) ve Windows yükleyicisi henüz bir Microsoft sertifikası taşımıyor. Bunlar olmadan bilgisayarınız, internetten indirilen bir uygulamayı açmadan önce bir kez sorar. Sonrasında doğrudan açılır ve kendini günceller. Beta bitmeden bu adım kalkacak.",
+      "whyMac": "Mac sürümü henüz Apple tarafından onaylanmadı (notarize edilmedi), bu yüzden macOS açmadan önce bir kez sorar. Sonrasında doğrudan açılır ve kendini günceller.",
+      "whyWindows": "Windows yükleyicisi henüz bir Microsoft sertifikası taşımıyor, bu yüzden Windows çalıştırmadan önce bir kez sorar. Sonrasında uygulama doğrudan açılır ve kendini günceller.",
       "openSource": "Açık kaynak",
       "onlyHere": "Yalnızca burada ve projenin sürümlerinde yayımlanır",
       "signedUpdates": "İmzalı güncellemeler"
@@ -2337,7 +2339,7 @@
       },
       "routines": {
         "title": "Rutinler ve misyonlar",
-        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde"
+        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde ve widget uyarıları"
       },
       "computers": {
         "title": "Bilgisayarlar",
@@ -2710,7 +2712,8 @@
       "closes": "{{when}} saatine kadar çalışır",
       "opening": "Sayfa açılıyor",
       "gone": {
-        "title": "Bu bağlantının süresi doldu"
+        "title": "Bu bağlantının süresi doldu",
+        "lead": "Sohbette yeni bir bağlantı isteyin."
       },
       "done": {
         "title": "Bu zaten burada yapıldı"
@@ -2728,7 +2731,7 @@
         "all": "Tüm görevler"
       },
       "plan": {
-        "lead": "{{org}} için bir plan seçin. Ödemeyi faturalama sayfamızda yapıp buraya dönersiniz.",
+        "lead": "Ödemeyi faturalama sayfamızda yapıp buraya dönersiniz.",
         "choose": "Plan seç",
         "paid": {
           "title": "Ödeme alındı",
@@ -2766,7 +2769,8 @@
       },
       "connectAi": {
         "lead": "Yapay zekâ planınla giriş yap ya da bir API anahtarı ekle.",
-        "forAgents": "{{agents}} bununla düşünecek. Yapay zekâ planınla giriş yap ya da bir API anahtarı ekle."
+        "forAgents_one": "{{agents}} bununla düşünecek.",
+        "forAgents_other": "{{agents}} bununla düşünecek."
       },
       "connect": {
         "lead": {
@@ -2805,6 +2809,7 @@
       "onlyYou": "Yalnızca bu sizseniz bağlayın.",
       "askedBy": "Bu gönderen hesabınızı bağlamak istedi",
       "onlyIfAsked": "Yalnızca bu sizseniz ve bunu az önce {{surface}} üzerinden siz istediyseniz bağlayın.",
+      "askExpired": "Bu isteğin süresi doldu (10 dakika geçerlidir). {{surface}} üzerinden yeniden iste veya buradan bağla:",
       "shared": "Bu gönderen zaten başka bir hesaba bağlı. İkisi de bağlı kalır ve {{surface}} üzerinde hangisiyle konuşacağınızı siz seçersiniz.",
       "digits": "Sohbetteki iki rakam",
       "digitsHint": "{{surface}} uygulamasının size gösterdiği iki rakamı yazın. Tek deneme hakkınız var.",
@@ -2850,7 +2855,7 @@
       "done": "{{surface}} bağlantısı kaldırıldı",
       "doneLead": "{{display}} artık hesabınıza ulaşamaz.",
       "ended": "Bağlantı zaten kaldırılmış",
-      "endedLead": "{{surface}} üzerindeki {{display}} bağlantısı daha önce kaldırılmış. Yapılacak başka bir şey yok.",
+      "endedLead": "{{surface}} üzerindeki {{display}} artık hesabınıza ulaşamaz.",
       "gone": "Bu geri alma bağlantısı artık çalışmıyor",
       "sender": "O gönderen"
     },
@@ -3356,6 +3361,7 @@
       "empty_reply": "yapay zekâ yanıt yazmadan bitirdi",
       "empty_reply_limit": "yapay zekâ yanıt vermeden çıktı sınırına ulaştı",
       "account_missing": "seçilen hesap artık bilgisayarda değil",
+      "plan_not_shared": "yapay zekâ hesabı soran kişiye yanıt vermiyor",
       "provider_no_credit": "{{provider}} hesabında kredi kalmadı",
       "provider_invalid_key": "anahtar {{provider}} tarafından reddedildi",
       "credential_unreadable": "kayıtlı anahtar açılamıyor"
@@ -5220,7 +5226,8 @@
     "line": "<from/> hesabı sınırına yaklaştığı için <to/> hesabıyla devam etti",
     "extra": "<from/> hesabı ücretli ek kullanıma geçeceği için <to/> hesabıyla devam etti",
     "busy": "<from/> hesabı aynı anda yanıtlayabileceği kadar sohbeti zaten yanıtladığı için <to/> hesabıyla devam etti",
-    "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti"
+    "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti",
+    "not_shared": "<from/> hesabı soran kişiye yanıt vermediği için <to/> hesabıyla devam etti"
   },
   "channelRefs": {
     "list": "Kanallar",
@@ -7354,6 +7361,7 @@
         "cli_sandbox": "{{brain}} programı bu bilgisayarda sandbox'ını başlatamıyor. Ajanın ayarlarından başka bir yapay zekâ seçin.",
         "cli_system": "{{brain}} programı henüz bu bilgisayarın sisteminde çalışmıyor. Ajanın ayarlarından başka bir yapay zekâ seçin.",
         "account_missing": "Bu ajan için seçilen hesap artık bilgisayarında değil. Ajanın ayarlarından başka bir hesap seçin ya da yeniden ekleyin.",
+        "plan_not_shared": "Ajanın yapay zekâ hesabı soran kişiye yanıt vermiyor. Ajanın ayarlarından başka bir hesap seçin ya da bu hesabın o kişiye yanıt vermesine izin verin.",
         "windows_sandbox": "Codex bu Windows bilgisayarda komutları için hiçbir yalıtım başlatamadı. Bu ajan için Claude'u ya da bir API anahtarını seçin veya bilgisayarı en son güncellemeleriyle Windows 11 24H2 ya da daha yeni bir sürüme güncelleyin.",
         "our_error": "Bizim tarafımızda bir şeyler ters gitti ve görev durdu. Birazdan yeniden isteyin.",
         "unknown": "Başarısız oldu."
@@ -8147,6 +8155,7 @@
       "opus": "Uzun, zor görevler",
       "haiku": "Hızlı ve ucuz",
       "other": "Milyon token başına US$ {{input}} / US$ {{output}}",
+      "estimated": "Tahmini fiyat: milyon token başına en fazla US$ {{input}} / US$ {{output}}",
       "free": "Ücretsiz, günlük sınırla"
     },
     "price": "Milyon token başına US$ {{input}} / {{output}}",
@@ -8490,14 +8499,12 @@
     },
     "passwordLink": {
       "item": "Yeni şifre bağlantısı oluştur",
-      "hint": "Şifresini unuttuğunda",
       "title": "{{name}} için yeni şifre bağlantısı",
       "lead": "Bir kez, 1 saat boyunca çalışır. Konuştuğunuz yerden gönder.",
       "label": "Bağlantı",
       "making": "Bağlantı oluşturuluyor…",
       "copy": "Bağlantıyı kopyala"
     },
-    "everyoneNote": "Herkes, çalışma alanındaki her kişi için geçerlidir.",
     "everyoneNotePersonal": "Rolü yoksa ajanları kullanır. {{role}} rolüyle buranın yönetimine yardım eder.",
     "noRolesToGive": "Verebileceğiniz, sizinkinden düşük bir rol yok.",
     "rolesAbove": "Sizinkinin üstündeki roller görünmez.",
@@ -8652,7 +8659,6 @@
       "roleSaved": "{{email}} şu rolle katılacak: {{roles}}."
     },
     "suggest": {
-      "title": "{{org}} çalışma alanına birini getirmek mi istiyorsunuz?",
       "lead_one": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alır ve tek tıkla onaylar.",
       "lead_other": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alırlar ve tek tıkla onaylarlar.",
       "leadNoNames": "Birini önerin: burada davet eden kişi öneriyi alır ve tek tıkla onaylar.",
@@ -8740,8 +8746,7 @@
       "earlierNoName": "Önceki bağlantı, oluşturulma: {{when}}. {{date}} tarihine kadar geçerli.",
       "until": "{{date}} tarihine kadar geçerli",
       "renew": "Yenile",
-      "renewed": "Bağlantı {{date}} tarihine kadar geçerli. Hâlâ aynı bağlantı.",
-      "none": "Etkin bağlantı yok."
+      "renewed": "Bağlantı {{date}} tarihine kadar geçerli. Hâlâ aynı bağlantı."
     },
     "ownerLine": "Sahip: {{name}}",
     "noOwner": "Sahip: yöneticiler",
@@ -11943,7 +11948,6 @@
     "tab": "Yapay zekâ hesapları",
     "usageTab": "Kullanım",
     "accounts": "Hesaplar",
-    "accountsHint": "Kim bağlamış olursa olsun, ajanların düşünmek için kullanabileceği her plan ve API anahtarı.",
     "apiKey": "API anahtarı",
     "of": "{{name}} kişisinin",
     "moreSpeed": "Hız ve bağlam penceresi",
@@ -12532,7 +12536,7 @@
       "onNoEngineAsk": "Burada ses gönderilebilir. Bu sunucuyu yöneten kişi sesi metne neyin çevireceğini seçene kadar ajanlar onu duyamaz.",
       "off": "Burada kimse ses gönderemez.",
       "unavailable": "Bu sunucuda henüz sesi metne çeviren bir şey yok. Aşağıdan seçin.",
-      "unavailableAsk": "Bu sunucuda henüz sesi metne çeviren bir şey yok. Sunucuyu yöneten kişi bunu bu sayfada seçer."
+      "unavailableAsk": "Bu sunucu henüz sesi metne çeviremiyor. Sunucuyu yöneten kişi bunu burada ayarlayabilir."
     },
     "here": {
       "title": "Kendi sunucunuz",
@@ -14082,7 +14086,7 @@
   "access": {
     "matrixTitle": "Ajan erişimi",
     "matrixHint": "Varsayılan olarak hassas işlemler (birleştirme, dağıtım, paylaşım, ödeme) onay ister. Araç araç ayarlamak için bağlayıcıyı açın.",
-    "matrixHow": "Değiştirmek için bir hücreye tıklayın:",
+    "matrixHow": "Seviyeyi değiştirmek için bir hücreye tıklayın.",
     "openConnectors": "Bağlayıcıları aç",
     "kindLabel": "Göster",
     "kind": {
@@ -14639,8 +14643,6 @@
       "regionPick": "Bölgeyi seçin",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Cloudflare'de: Access Key ID",
-        "r2Secret": "Cloudflare'de: Secret Access Key",
         "r2Endpoint": "Cloudflare'de: sonu r2.cloudflarestorage.com ile biten uç nokta.",
         "s3Key": "AWS'de: Access key",
         "s3Secret": "AWS'de: Secret access key",
@@ -14806,12 +14808,12 @@
     },
     "undo": {
       "title": "GitHub hesabının bağlantısı kaldırılsın mı?",
-      "lead": "Az önce hesabınıza bir GitHub hesabı bağlandı. Siz değilseniz bağlantıyı buradan kaldırın. Hesabınızın tüm oturumları da kapatılır.",
+      "lead": "Az önce hesabınıza bir GitHub hesabı bağlandı. Siz değilseniz bağlantıyı kaldırın. Tüm oturumlar da kapatılır.",
       "button": "Bağlantıyı kaldır",
       "done": "@{{login}} bağlantısı kaldırıldı",
-      "doneLead": "Bu hesabın GitHub'daki yorumları artık sizin adınıza ajanları uyandırmıyor. Başka biri oturum açmış olabilir diye hesabınızın tüm oturumları kapatıldı. Yeniden giriş yapın.",
+      "doneLead": "Artık GitHub'da sizin adınıza hareket edemez. Tüm oturumlar kapatıldı.",
       "ended": "Bağlantı zaten kaldırılmış",
-      "endedLead": "@{{login}} bağlantısı daha önce kaldırılmıştı. Başka biri oturum açmış olabilir diye hesabınızın tüm oturumları kapatıldı. Yeniden giriş yapın.",
+      "endedLead": "@{{login}} GitHub'da sizin adınıza hareket edemez. Tüm oturumlar kapatıldı.",
       "gone": "Bu bağlantı artık çalışmıyor",
       "goneLead": "Zaten kullanılmış ya da süresi dolmuş. GitHub bağlantısını hesabınızın giriş yöntemlerinden kaldırın."
     },
@@ -14950,7 +14952,6 @@
       "addressesText": "Ajanların bu posta kutusuyla kimlerle yazışabileceği.",
       "bandTitle_one": "Bağlanacak {{count}} hizmet",
       "bandTitle_other": "Bağlanacak {{count}} hizmet",
-      "bandText": "{{names}} ve daha fazlası.",
       "appMissing": "Henüz oluşturulmadı",
       "appEvents": "Uygulamada eksik olaylar var",
       "appLine": "Bu sunucunun uygulaması",
@@ -17764,8 +17765,7 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
-      "stopReasonForbidden": "Nedenini yalnızca durduran kişi söyleyebilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} MB'ı aşıyor.",
@@ -17822,6 +17822,11 @@
       "tasksOwnerOnly": "Bu bilgisayarın aynı anda kaç görev çalıştıracağını yalnızca onu bağlayan kişi değiştirebilir.",
       "tasksCloud": "Bu bilgisayarın görevler için yerini Cloud kendisi belirler.",
       "notHome": "Ajanlar workspace bilgisayarında yaşar ve adını söylediklerinde bunu kullanır."
+    },
+    "brain": {
+      "invalidModel": "Bu yapay zekâ o modeli kullanamaz. Listeden başka bir model seç.",
+      "invalidEffort": "Bu model o efor seviyesini desteklemiyor. Başka birini seç.",
+      "invalid": "O yapay zekâ seçimi kullanılamıyor. Listeden yeniden seç."
     },
     "machine": {
       "forbidden": "Bunu yalnızca bir yönetici veya bilgisayarı bağlayan kişi yapabilir.",
@@ -19093,25 +19098,25 @@
     "near": "Konum: {{place}} yakınları",
     "org": "Çalışma alanı",
     "orgHelp": "Biri seçtiğinde, ajanları bu bilgisayarı kullanabilecek.",
-    "noOrgs": "Hiçbir çalışma alanında bilgisayar bağlayamıyorsunuz. Bir yöneticiye sorun.",
+    "noOrgsTitle": "Bilgisayar bağlayamazsınız",
+    "noOrgsAsk": "Bir çalışma alanı yöneticisinden bilgisayarı bağlamasını ya da size izin vermesini isteyin.",
     "confirm": "Bağla",
     "deny": "Ben değildim",
     "loading": "Bilgisayar aranıyor…",
     "expiredTitle": "Kodun süresi doldu",
     "expired": "Bu kodun süresi doldu. Bilgisayarda yeniden başlayın.",
-    "missing": "Kod eksik. Bilgisayarda gösterilen bağlantıyı açın.",
+    "missingTitle": "Kod eksik",
+    "missingText": "Bilgisayarda gösterilen bağlantıyı açın.",
     "doneTitle": "Bilgisayar bağlandı",
-    "done": "Tamam. Bilgisayara geri dönebilirsiniz.",
-    "doneText": "{{name}}, {{org}} çalışma alanına katıldı. Henüz hiçbir ajan kullanmıyor: bir ajanın sayfasından seçin.",
+    "doneLine": "{{name}}, {{org}} çalışma alanına katıldı. Kullanmak için bir ajanın sayfasından seçin.",
     "openComputer": "Bilgisayarı gör",
     "reconnectTitle": "{{name}} yeniden bağlansın mı?",
-    "reconnectLead": "Bu bilgisayarı kullanan ajanlar onu yeniden kullanacak.",
-    "reconnectIn": "{{org}} içinde, aynı ad ve izinlerle.",
+    "reconnectLead": "Aynı ad ve izinlerle {{org}} içine geri döner ve ajanları onu yeniden kullanır.",
     "reconnectConfirm": "Yeniden bağla",
     "reconnectDoneTitle": "Bilgisayar yeniden bağlandı",
     "reconnectDoneText": "{{name}}, {{org}} çalışma alanına geri döndü.",
     "deniedTitle": "Bağlanmadı",
-    "denied": "Bilgisayar bağlanmadı. Onu açan siz değilseniz kimse erişim almadı.",
+    "denied": "Onu açan siz değilseniz kimse erişim almadı.",
     "home": "agentes'e git"
   },
   "integrations": {
@@ -19434,9 +19439,9 @@
     "filters": "Göster",
     "filter": {
       "all": "Tümü",
-      "problems": "Reddedilen ve başarısız olanlar",
+      "problems": "Sorunlar",
       "waiting": "Bekleyenler",
-      "people": "Kişilerin yaptığı değişiklikler"
+      "people": "Kişilerden"
     },
     "agent": "Ajan",
     "anyAgent": "Tüm ajanlar",
@@ -20087,7 +20092,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Ekip çalışma alanına geç",
-      "lead": "Başkalarıyla çalışmak için. Kanallar ve kişiler görünür olur.",
+      "lead": "Başkalarıyla çalışmak için.",
       "channels": "Kenar çubuğunda kanallar ve kişiler",
       "roles": "Kişi davet etme ve herkesin neler yapabileceğini belirleyen roller",
       "admin": "Başkaları adına onay ve denetim kaydı, yeniden Ayarlar'da",
@@ -20118,6 +20123,100 @@
       "workText": "Önce bir ekip çalışma alanına geçin: kanallar, kişiler ve roller görünür olur.",
       "workLocked": "Bu çalışma alanını yalnızca onu yönetenler ekibe geçirebilir."
     }
+  },
+  "usageOverview": {
+    "title": "Ne kadar kullanıldı",
+    "situation": "Durum",
+    "state": {
+      "short": "Yetmeyecek",
+      "ok": "Her şey yolunda"
+    },
+    "verdict": {
+      "planShort": "{{name}} {{day}} saat {{time}} civarında sınırına ulaşacak.",
+      "planAt": "{{name}} yenilenene kadar sınırda ({{renew}}).",
+      "planOk": "{{name}} yenilenene kadar yetecek.",
+      "plansOk": "Planlar yenilenene kadar yetecek.",
+      "apiShort": "API'deki ajanlar {{day}} bütçeyi aşacak.",
+      "apiOk": "Bugünkü hızla {{month}} ayı sonunda bütçenin yaklaşık {{percent}} kadarı kullanılmış olacak.",
+      "apiOkMoney": "Bugünkü hızla {{month}} ayı sonunda harcama yaklaşık {{amount}} olacak."
+    },
+    "why": {
+      "planShort": "Yenilenmesine {{left}} kala ({{renew}}).",
+      "planOk": "Bu hızla yenilendiğinde ({{renew}}) yaklaşık {{percent}} seviyesinde olacak.",
+      "agents_one": "{{names}} bu hesapla düşünüyor.",
+      "agents_other": "{{names}} bu hesapla düşünüyorlar.",
+      "apiSpent": "{{budget}} bütçeden şimdiye kadar {{spent}} kullanıldı.",
+      "apiPercent": "Bütçenin şimdiye kadar {{percent}} kadarı kullanıldı.",
+      "apiBudget": "API'deki ajanların bütçeleri toplamda ayda {{budget}}."
+    },
+    "day": {
+      "today": "bugün",
+      "tomorrow": "yarın",
+      "weekday": "{{day}} günü",
+      "date": "{{date}} tarihinde"
+    },
+    "daysHours": "{{days}} {{hours}}",
+    "connect": "Başka bir hesap bağla",
+    "chart": {
+      "label": "{{name}}: şimdiye kadar ve bugünkü hızla",
+      "apiLabel": "Bu ay API'de yapılan harcama: şimdiye kadar ve bugünkü hızla",
+      "limit": "sınır",
+      "budget": "bütçe",
+      "budgetMoney": "bütçe · {{amount}}",
+      "now": "şimdi · {{value}}"
+    },
+    "others": "Diğer hesaplar",
+    "usedBy": "{{names}} tarafından kullanılıyor",
+    "api": "API anahtarı",
+    "apiShare": "bütçenin {{percent}} kadarı",
+    "apiSpent": "{{spent}} / {{budget}}",
+    "total": {
+      "month": "token, {{month}} ayında",
+      "last7": "token, son 7 günde",
+      "last30": "token, son 30 günde",
+      "lastMonth": "token, {{month}} ayında"
+    },
+    "responses_one": "{{n}} yanıt",
+    "responses_other": "{{n}} yanıt",
+    "change": {
+      "more": "{{than}} {{percent}} daha fazla",
+      "less": "{{than}} {{percent}} daha az",
+      "same": "önceki dönemle hemen hemen aynı"
+    },
+    "than": {
+      "month": "{{month}} ayının aynı günlerine göre",
+      "last7": "önceki 7 güne göre",
+      "last30": "önceki 30 güne göre",
+      "lastMonth": "{{month}} ayına göre"
+    },
+    "cost": {
+      "mixed": "API fiyatlarıyla {{total}}: {{billed}} anahtar üzerinden ödendi, gerisi zaten planlara dahil.",
+      "billed": "API anahtarı üzerinden {{billed}} ücretlendirildi.",
+      "plans": "API fiyatlarıyla {{total}}. Bunu planlar zaten karşılıyor."
+    },
+    "days": {
+      "label": "Güne ve modele göre token",
+      "average": "hafta içi ortalaması · {{value}}",
+      "ahead": "kalan günler, bugünkü hızla",
+      "today": "bugün",
+      "soFar": "şimdiye kadar"
+    },
+    "byModel": "Modele göre",
+    "byAgent": "Ajana göre",
+    "otherModels_one": "Başka bir model",
+    "otherModels_other": "{{count}} model daha",
+    "kinds": {
+      "label": "Türe göre token",
+      "input": "Giriş",
+      "inputHint": "modellerin baştan okuduğu",
+      "cacheRead": "Önbellekten okunan",
+      "cacheReadHint": "okudukları her şeyin {{percent}} kadarı",
+      "cacheWrite": "Önbelleğe yazılan",
+      "cacheWriteHint": "sonra yeniden kullanmak için",
+      "output": "Çıkış",
+      "outputHint": "modellerin yazdığı"
+    },
+    "empty": "Bu dönemde yapay zeka kullanımı yok."
   },
   "peopleUsage": {
     "tabs": {
@@ -20369,6 +20468,7 @@
     "list": "{{names, list}}",
     "andMore": "ve {{count}} daha",
     "usd": "{{value}} ABD$",
+    "tokensBillions": "{{value}} Mr",
     "tokensMillions": "{{value}} Mn",
     "tokensThousands": "{{value}} B",
     "minutesAgo": "{{count}} dk önce",
@@ -20494,12 +20594,21 @@
       "action": "Ajanı aç"
     },
     "standIn": {
-      "needsComputer": "{{via}} ile yanıtladım: {{plan}} bir bilgisayara ihtiyaç duyuyor.",
-      "away": "{{via}} ile yanıtladım: {{plan}} bilgisayarı şu an uzakta.",
-      "notShared": "{{via}} ile yanıtladım: {{plan}} yalnızca onu bağlayan kişiye hizmet ediyor.",
-      "limit": "{{via}} ile yanıtladım: {{plan}} sınırına ulaştı.",
-      "cant": "{{via}} ile yanıtladım: {{plan}} şu an düşünemiyor.",
-      "change": "Değiştir"
+      "key": {
+        "needsComputer": "{{plan}} hesabının bir bilgisayara ihtiyacı var, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "away": "{{plan}} hesabının bilgisayarı şu an uzakta, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "notShared": "{{plan}} hesabı yalnızca onu bağlayan kişiye hizmet ediyor, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "limit": "{{plan}} hesabı sınırına ulaştı, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir).",
+        "cant": "{{plan}} hesabı şu an düşünemiyor, bu yüzden çalışma alanının API anahtarıyla yanıtladım (kullanım başına ücretlendirilir)."
+      },
+      "plan": {
+        "needsComputer": "{{plan}} hesabının bir bilgisayara ihtiyacı var, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "away": "{{plan}} hesabının bilgisayarı şu an uzakta, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "notShared": "{{plan}} hesabı yalnızca onu bağlayan kişiye hizmet ediyor, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "limit": "{{plan}} hesabı sınırına ulaştı, bu yüzden {{via}} hesabıyla yanıtladım.",
+        "cant": "{{plan}} hesabı şu an düşünemiyor, bu yüzden {{via}} hesabıyla yanıtladım."
+      },
+      "accounts": "Hesapları gör"
     },
     "noInternet": {
       "back": "Yeniden çevrimiçi · {{time}}",
@@ -20508,8 +20617,6 @@
       "ownerTurnsOn": "{{owner}} bunu {{computer}} sayfasından yeniden açabilir.",
       "undo": "Geri al"
     },
-    "automatic": "Otomatik",
-    "automaticTip": "Ajanın yapay zekası değil, agentes.chat yazdı",
     "spilled": {
       "full": "{{to}} üzerinde düşündü: {{from}} doluydu.",
       "away": "{{to}} üzerinde düşündü: {{from}} uzaktaydı.",
@@ -20648,6 +20755,9 @@
       "noReply": "yanıt vermeden bitirdi",
       "someAnswered": "{{total}} ajandan {{done}} tanesi yanıt verdi",
       "labelMany": "{{from}} ile {{to}} arasındaki konuşmalar",
+      "exchangeQuestion": "Soru {{time}}",
+      "exchangeNote": "Görev {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "→",
       "forYou": "sizin yerinize",
       "askedIn": "{{channel}} kanalında"
@@ -21165,6 +21275,7 @@
       "usage_credits_ended": "{{plan}} kredileri de bitti.",
       "usage_wait_canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
       "usage_wait_archived": "Çalışmayacak: ajan arşivlendi.",
+      "usage_wait_failed": "Bir hatayla durdu ve sınır sıfırlanınca çalışmayacak.",
       "usage_wait_closed_solved": "Yanıt vermedim: {{name}} bununla zaten ilgilendi.",
       "usage_wait_closed_withdrawn": "Yanıt vermedim: {{name}} artık gerek olmadığını söyledi.",
       "usage_wait_closed_task_canceled": "Yanıt vermedim: {{name}} görevi iptal etti.",
@@ -22177,9 +22288,11 @@
     "submit": "Çalışma alanını sil"
   },
   "emailUndo": {
-    "title": "E-postanı geri al",
-    "lead": "Bu bağlantının gittiği adres yeniden hesabının e-postası olur. Bu, tüm oturumları kapatır, yapay zekâ uygulamalarının bağlantısını keser ve şifreyle birlikte değişiklikten sonra eklenen giriş yollarını siler.",
-    "button": "Bu ben değildim",
+    "title": "E-postanız geri gelsin mi?",
+    "lead": "Tüm oturumlar kapatılır ve şifre silinir.",
+    "moreAbout": "Başka neler değişir",
+    "more": "Bu bağlantının gittiği adres yeniden hesabınızın e-postası olur. Yapay zekâ uygulamalarının bağlantısı kesilir ve değişiklikten sonra eklenen giriş yolları artık çalışmaz.",
+    "button": "Geri getir",
     "done": "E-postan geri geldi",
     "doneLead": "{{email}} yeniden hesabının e-postası. Giriş yapmak için “Şifremi unuttum” ile yeni bir şifre belirle.",
     "gone": "Bu bağlantı artık çalışmıyor",
@@ -22291,8 +22404,17 @@
   "limits": {
     "members": {
       "full": "Bu çalışma alanında {{limit}} kişiden {{members}} kişi var.",
-      "fullOne": "Bu çalışma alanının agentes.chat planı 1 kişiliktir.",
-      "fullAdmin": "Daha fazla kişi eklemek için agentes.chat planının seçeneklerine bakın.",
+      "fullOne": "Bu çalışma alanında 1 kişilik yer var.",
+      "fullAdmin": "Daha fazla kişi eklemek için planı yükseltin.",
+      "fullTeam": "Bu çalışma alanının planını agentes.chat ekibi ayarladı. Daha fazla kişi eklemek için bizimle sohbet edin.",
+      "upgrade": "Planı yükselt",
+      "approveUpgrade": "Onaylamak için planı yükseltin.",
+      "approveTeam": "Onaylamak için bizden daha fazla yer isteyin.",
+      "approveAskPayer": "Onaylamak için bu çalışma alanının ödemesini yapan kişiye ({{payer}}) başvurun.",
+      "approveAsk": "Onaylamak için bu çalışma alanının ödemesini yapan kişiye başvurun.",
+      "approveMember": "Onaylamak için çalışma alanını yöneten kişiden yer açmasını isteyin.",
+      "approvePhone": "Planda yer kalmadı, bu yüzden bu istek henüz onaylanamaz.",
+      "approvePhoneTeam": "Onaylamak için agentes.chat ekibinden daha fazla yer isteyin.",
       "fullMember": "Yer açması için çalışma alanını yöneten kişiye sorun.",
       "fullAddSeat": "Ücreti ödenmiş tüm yerler dolu. Plan ve faturalandırma bölümünden bir yer ekleyin.",
       "fullTop": "Bu plan daha fazla kişi alamıyor. Plan ve faturalandırma bölümünden planı değiştirin.",
@@ -22302,7 +22424,8 @@
       "fullAskPayerTop": "Bu çalışma alanının ödemesini yapan kişiden ({{payer}}) planı değiştirmesini isteyin.",
       "fullAskTop": "Bu çalışma alanının ödemesini yapan kişiden planı değiştirmesini isteyin.",
       "fullPhone": "Ücreti ödenmiş tüm yerler dolu. Bu çalışma alanının ödemesini yapan kişiyle görüşün.",
-      "fullPhonePayer": "Ücreti ödenmiş tüm yerler dolu."
+      "fullPhonePayer": "Ücreti ödenmiş tüm yerler dolu.",
+      "fullPhoneTeam": "Bu çalışma alanının planını agentes.chat ekibi ayarladı. Daha fazla kişi eklemek için ekibe başvurun."
     },
     "storage": {
       "meter": "{{limit}} alanın {{used}} kadarını kullandınız.",
@@ -22880,10 +23003,7 @@
     "stopped": {
       "line": "{{agent}} sizin tarafınızdan durduruldu",
       "lineBy": "{{agent}}, {{name}} tarafından durduruldu",
-      "reason": "Neden: “{{reason}}”",
-      "sayWhy": "Nedenini söyle",
-      "whyPlaceholder": "Nedenini söylemek ister misiniz? (isteğe bağlı)",
-      "send": "Gönder"
+      "reason": "Neden: “{{reason}}”"
     },
     "activity": "Son 30 dk",
     "failed": "Durdurulamadı. Tekrar deneyin.",
@@ -24108,11 +24228,10 @@
   "problemReport": {
     "button": "Rapor gönder",
     "title": "agentes.chat'e rapor gönderin",
-    "lead": "agentes.chat ekibi şunları alır: sürümler, hangi ayarların tanımlı olduğu (değerleri asla), neyin başarısız olduğu ve günlüklerin son satırları. Mesaj, sayfa, ad veya anahtar yoktur.",
+    "lead": "Sürümleri, hangi ayarların tanımlı olduğunu, neyin başarısız olduğunu ve günlüklerin son satırlarını alırız. Asla mesajları, sayfaları, adları, anahtarları veya ayar değerlerini almayız.",
     "noteLabel": "Ne oldu? (isteğe bağlı)",
     "notePlaceholder": "Durduğunda ne yapıyordunuz",
     "emailLabel": "Yanıt için e-posta (isteğe bağlı)",
-    "emailHelp": "Yalnızca yanıt istiyorsanız.",
     "showAll": "Gönderilen her şeyi görün",
     "copy": "Raporu kopyala",
     "copied": "Kopyalandı",

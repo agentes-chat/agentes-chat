@@ -419,6 +419,8 @@ import type {
   UndoAllResult,
   UnreadFile,
   UnreadTask,
+  UsageOverview,
+  UsageOverviewPeriod,
   UsageQueue,
   UsageReport,
   WaitingList,
@@ -908,6 +910,8 @@ export interface ApiClient {
     usageReport(orgId: string, since?: string): Promise<UsageReport>;
     /** Every plan account by computer and the API per agent, this month (ADR 0063). */
     planUsage(orgId: string): Promise<OrgPlanUsage>;
+    /** Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use. */
+    usageOverview(orgId: string, period?: UsageOverviewPeriod): Promise<UsageOverview>;
     /** Uso › Pessoas (ADR 0141): each person's use, their limit and what they do now (`view_usage`). */
     peopleUsage(orgId: string, period?: { since?: string; until?: string }): Promise<PeopleUsage>;
     /** Where the CSV of `peopleUsage` downloads from, one row per person per day. */
@@ -1149,8 +1153,6 @@ export interface ApiClient {
      * when given (ADR 0128). `chain`: what it asked of other agents stops with it, all the way down.
      */
     cancelRun(orgId: string, runId: string, reason?: string, chain?: boolean): Promise<void>;
-    /** "Dizer por quê" after stopping a task (only who stopped it, once): the agent reads it. */
-    stopReason?(orgId: string, runId: string, reason: string): Promise<void>;
     /**
      * "Continuar" under a reply a person stopped (same people as `cancelRun`): a new run picks up
      * where it stopped. 409 `run.not_continuable` (already continued, not stopped by a person) or

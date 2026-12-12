@@ -73,6 +73,9 @@ describe("a message that mentions me", () => {
     // narrow screen it stands 6 off the edges while its words keep their place.
     const plate = '.channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"])';
     expect(value(css, plate, "--msg-block")).toBe("calc(var(--msg-turn-gap) / 2)");
+    // Grouped, or over a grouped row, only a part gap separates them: the plate takes half of it, never into the other.
+    const tight = `${plate}:is(.ac-msg--grouped, :has(+ .ac-msg--grouped))`;
+    expect(value(css, tight, "--msg-block")).toBe("calc(var(--msg-part-gap) / 2)");
     const narrow = atRule(
       await Bun.file(join(ROOT, "apps/web/src/responsive.css")).text(),
       "@media (max-width: 760px)",

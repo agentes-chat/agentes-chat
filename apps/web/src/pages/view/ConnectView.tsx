@@ -1,10 +1,12 @@
 import { ApiError } from "@agenteschat/client";
+import { POSTGRES_MARK } from "@agenteschat/client/lib/databases";
 import { errorText } from "@agenteschat/client/lib/errors";
 import type { ViewApi, ViewConnect, ViewConnectReturn } from "@agenteschat/client/lib/surface-view";
 import { Button, Field, Input } from "@agenteschat/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { takeFragment } from "@/lib/fragment";
 import { navigateAway } from "@/lib/navigate";
 import { putViewLinkBack } from "@/lib/view-link";
@@ -65,6 +67,16 @@ export function ConnectView({
   return <ConnectForm api={api} data={data} back={back} onDone={() => setDone(true)} onError={onError} />;
 }
 
+/** The app's official mark before the page's title, as the connectors store shows it; a database's is Postgres'. */
+function AppMark({ data }: { data: ViewConnect }) {
+  const def = data.way === "database" ? { iconUrl: POSTGRES_MARK, brandColor: null } : data;
+  return (
+    <span className="sv-mark">
+      <ConnectorIcon def={def} label={data.label} />
+    </span>
+  );
+}
+
 function ConnectForm({
   api,
   data,
@@ -109,11 +121,12 @@ function ConnectForm({
     finish(returned);
   }, [returned, finish]);
 
-  if (complete.isPending) return <Said title={t("connectAi.popup.title", { name })} busy />;
+  if (complete.isPending)
+    return <Said title={t("connectAi.popup.title", { name })} busy mark={<AppMark data={data} />} />;
   const lead = data.personal ? t("surface.view.connect.lead.personal") : t("surface.view.connect.lead.team");
   if (data.way === "database") return <DatabaseForm api={api} data={data} onDone={onDone} onError={onError} />;
   return (
-    <Said title={t("surface.view.title.connect", { name })} lead={lead}>
+    <Said title={t("surface.view.title.connect", { name })} lead={lead} mark={<AppMark data={data} />}>
       <div className="sv-secret">
         {problem && <p className="sv-secret__note">{problem}</p>}
         <Button variant="primary" size="lg" block loading={start.isPending} onClick={() => start.mutate()}>
@@ -158,9 +171,18 @@ function DatabaseForm({
     connect.mutate(url.trim(), { onSettled: () => connect.reset() });
   };
   return (
-    <Said title={t("surface.view.title.connect", { name: data.label })} lead={t("database.urlHelp")}>
+    <Said
+      title={t("surface.view.title.connect", { name: data.label })}
+      lead={data.personal ? t("surface.view.connect.lead.personal") : t("surface.view.connect.lead.team")}
+      mark={<AppMark data={data} />}
+    >
       <form className="sv-secret" onSubmit={submit} noValidate>
-        <Field label={t("database.url")} error={problem ?? undefined}>
+        {/* What it starts with and how it is kept, behind the ⓘ: the placeholder already shows its shape. */}
+        <Field
+          label={t("database.url")}
+          error={problem ?? undefined}
+          hint={{ name: t("common.about", { label: t("database.url") }), text: t("database.urlHelp") }}
+        >
           <Input
             type="password"
             autoComplete="off"

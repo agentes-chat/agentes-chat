@@ -206,6 +206,9 @@ export type ViewSignInStatus = AccountLoginStatus & { moved?: string[]; notMoved
 export interface ViewConnect {
   connector: string;
   label: string;
+  /** Its mark, as the connectors store shows it: null for a monogram. */
+  iconUrl: string | null;
+  brandColor: string | null;
   personal: boolean;
   way: "oauth" | "database";
   surface: string;

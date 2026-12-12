@@ -145,6 +145,9 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
       if (WEB_ONLY_QUERIES.some((key) => key in q)) return null;
       // A join request's Approve/Deny in its email: that request, on top of the requests (Convites on the web now).
       if ((id === "members" || id === "invites") && isSafeId(q.request)) return `/join-requests?request=${q.request}`;
+      // The outside chat app's link sheet, open (`asked`: from a link request's email, which says when it ran out).
+      if (id === "notifications" && q.link !== undefined)
+        return `/me/notifications?link=${q.link === "asked" ? "asked" : 1}`;
       if ((id === "computers" || id === "devices") && sub !== undefined) {
         // A phone's guide (the web's and the desktop app's QR codes name it `computer`), for the computer it plugs into.
         if (sub === "android-setup" || sub === "iphone-setup") {

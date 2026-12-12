@@ -152,7 +152,7 @@ describe("every old address opens its new home", () => {
       // The entry marked is the page shown: IA e uso's, its Plano e cobrança brought into view.
       expect(marked()).toBe("IA e uso");
       expect(screen().getByRole("heading", { level: 2, name: "IA e uso" })).toBeTruthy();
-      // The part, around its own card of the same name.
+      // The part: its card, named by the card's title.
       const part = screen().getAllByRole("region", { name: "Plano e cobrança" })[0] as HTMLElement;
       await settle(4);
       expect(scrolled).toContain(part);
