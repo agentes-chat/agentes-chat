@@ -55,7 +55,7 @@ We want a phone app with the same identity and behavior as the web. Today all cl
 - One place for API contracts, translations and tokens, so web and app cannot drift.
 - The CSRF change widens `/api/app` to non-browser clients carrying a valid session. Sessions from the app show up in the session list and can be revoked.
 - The app has two drawing paths for the sky (Canvas on the web, a shader in the app), held together by a test.
-- `apps/mobile` brings React Native into the workspace install. CI installs it but tests only its pure logic. Builds run on EAS.
+- `apps/mobile` brings React Native into the workspace install. CI installs it but tests only its pure logic. Builds run in the Android and iOS build workflows.
 
 ## Addendum (2026-11-11): a browser sign-in is tied to the app that started it
 
