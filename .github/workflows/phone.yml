@@ -37,6 +37,7 @@ permissions:
 env:
   SCENARIOS: ${{ inputs.scenarios }}
   APP_VARIANT: preview
+  EXPO_PUBLIC_AUDIT_TIMING: ${{ inputs.scenarios == 'timing' && '1' || '0' }}
   EXPO_PUBLIC_AUDIT: ${{ inputs.mode }}
   EXPO_PUBLIC_PERF_LOG: ${{ (inputs.mode == 'measure' || inputs.mode == 'gestures') && '1' || '0' }}
 
@@ -89,6 +90,7 @@ jobs:
         run: |
           entry=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -n 1)
           echo "ENTRY=$entry" >> "$GITHUB_ENV"
+          python3 ../../scripts/catalog/enable-tour.py
           bunx expo export:embed --platform android --dev false --reset-cache \
             --entry-file "$entry" --bundle-output "$RUNNER_TEMP/pictures.bundle" --assets-dest "$RUNNER_TEMP/res" \
             --sourcemap-output "$RUNNER_TEMP/pictures.bundle.map"
@@ -123,6 +125,7 @@ jobs:
           git restore --source=0299cfc7ea7d9e96de19dbace7b4d4c10fd5a949 --staged --worktree -- app src ../../packages/client/src/lib/format.ts ../../packages/ui/src/timezones.ts
           entry=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -n 1)
           echo "ENTRY=$entry" >> "$GITHUB_ENV"
+          python3 ../../scripts/catalog/enable-tour.py
           bunx expo export:embed --platform android --dev false --reset-cache \
             --entry-file "$entry" --bundle-output "$RUNNER_TEMP/pictures.bundle" --assets-dest "$RUNNER_TEMP/res" \
             --sourcemap-output "$RUNNER_TEMP/pictures.bundle.map"

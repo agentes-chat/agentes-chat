@@ -70,7 +70,7 @@ export function current(): Built {
   const seeded = inEnglish(seedState());
   const state = inEnglish(world.state?.(seeded) ?? seeded);
   const measuring = process.env.EXPO_PUBLIC_AUDIT==="measure" && !shot && process.env.EXPO_PUBLIC_PERF_LOG === "1" && Platform.OS === "ios";
-  const tour = measuring ? Settings.get("perfTour") : null;
+  const tour = process.env.EXPO_PUBLIC_AUDIT_TIMING === "1" ? DM_ADA_ID : measuring ? Settings.get("perfTour") : null;
   // A manual launch of the Simulator copy can exercise both the long DM and an attachment. Keep
   // gestures, scripted walks and the catalog's screenshots independent.
   const interactive = measuring && !tour;
