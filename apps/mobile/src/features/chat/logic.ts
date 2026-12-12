@@ -906,6 +906,23 @@ export const hangsUnder = (
   Boolean(messageMediaOf(m.meta)) ||
   Boolean(issueWorkOf(m.meta));
 
+/**
+ * VoiceOver reads a plain row in one stop. Grouping a row with buttons hides every one of them, including the
+ * thread link and approval decisions. Treat attachments as interactive so new card types stay reachable too.
+ */
+export function readMessageAsOne(m: Message, hasFooter: boolean, hasWork: boolean): boolean {
+  return !(
+    hasFooter ||
+    hasWork ||
+    m.longWork ||
+    m.actions?.length ||
+    m.mentionedAgentIds.length ||
+    m.liveRef ||
+    (m.meta && Object.keys(m.meta).length) ||
+    /https?:\/\//i.test(m.body)
+  );
+}
+
 // ── Pins ─────────────────────────────────────────────────────────────────────
 
 /** "Fixadas": one entry per message, the latest pin first (the server's order, kept even if events raced). */
