@@ -162,7 +162,7 @@ function SwipeHost({ children }: { children: ReactNode }) {
     clearTimeout(grace.current);
     grace.current = setTimeout(() => {
       if (inFront.current) rest();
-    }, ANDROID ? 2600 : PUSH_GRACE_MS);
+    }, PUSH_GRACE_MS);
   }, [rest]);
 
   // The bar's mark: the same open from bare sky, no mark to form.
@@ -301,7 +301,7 @@ function SwipeHost({ children }: { children: ReactNode }) {
       rest();
       return;
     }
-    const timer = setTimeout(rest, ANDROID ? 2400 : REST_AFTER_MS);
+    const timer = setTimeout(rest, REST_AFTER_MS);
     return () => clearTimeout(timer);
   }, [focused, rest]);
   useEffect(() => {

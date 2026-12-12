@@ -501,8 +501,30 @@ def walk_backtrack():
     back('46-back')
     screen('47-root','^Recent')
 
+def walk_account():
+    click('50-home','^You($|,)','Button')
+    click('51-you','^Edit$','Button')
+    screen('52-account','^Change photo$')
+    time.sleep(1)
+    front=tree('52-account')
+    change=find(front,'^Change photo$','Button')
+    bar=find(front,'^OK$','Button')
+    size=92 if IOS else 184
+    check(change.y >= bar.y + bar.h + size,'photo-clears-bar',change,bar)
+    find(front,'^Time zone$|^Time zone,')
+    fields=[x for x in front if re.search('TextField|EditText',x.kind)]
+    check(len(fields)>0,'account-name-editable')
+    if fields:
+        fields[0].tap()
+        time.sleep(1)
+        snap('53-name')
+        keyboard('account-keyboard', True) if not IOS else find(tree('53-name'),'^Next$|^next$|^Return$|^return$|^space$')
+    if not IOS:sh('input keyevent 4')
+    click('54-account','^OK$','Button')
+    screen('55-you','^Settings($|,|[.])','Button')
+
 SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('missing',walk_missing),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
-SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin)])
+SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin),('account',walk_account)])
 if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace),('backtrack',walk_backtrack)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
