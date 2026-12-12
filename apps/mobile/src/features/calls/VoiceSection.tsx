@@ -60,7 +60,7 @@ export function VoiceSection({ agent }: { agent: Agent }) {
         <GroupedRow
           icon="sound"
           label={t("mobile.phoneCall.voice.voice")}
-          value={label ? voiceName(t, label) : t("mobile.phoneCall.voice.notYet")}
+          value={label ? voiceName(t, label) : now.voiceId ? "" : t("mobile.phoneCall.voice.notYet")}
           {...(editable ? { chevron: true, onPress: () => router.push(`/agent-voice/${agent.id}`) } : {})}
         />
         <GroupedRow

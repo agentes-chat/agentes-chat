@@ -42,7 +42,7 @@ export function RoundControl({
       >
         <Icon name={icon} size={24} color={ink} />
       </PressScale>
-      <Text variant="caption" tone="muted" numberOfLines={1} style={styles.controlLabel}>
+      <Text variant="caption" tone="muted" numberOfLines={2} style={styles.controlLabel}>
         {label}
       </Text>
     </View>
@@ -95,14 +95,14 @@ export function CallTile({
     : (tile.kind === "agent" ? agent?.name : dir.memberById.get(tile.id)?.name) || t("channel.unknownPerson");
   const chip = chipText(t, tile, name);
   const ring = tile.speaking ? (agent ? agentLook(agent).color : colors.ink) : colors.line;
-  const size = Math.round(width * 0.5);
+  const size = Math.round(width * 0.4);
   const now = Date.now();
   const gaze = face ? gazeOf(face.gaze, viewer, tile.identity) : undefined;
   return (
     <View
       accessible
       accessibilityLabel={[name, chip].filter(Boolean).join(", ")}
-      style={[styles.tile, { width, height: width, borderColor: ring, backgroundColor: colors.raised }]}
+      style={[styles.tile, { width, minHeight: width, borderColor: ring, backgroundColor: colors.raised }]}
     >
       <View style={[styles.faceRoom, tile.chip === "joining" && styles.joining]}>
         {tile.camera ? (
@@ -121,7 +121,7 @@ export function CallTile({
         )}
       </View>
       <View style={styles.words}>
-        <Text variant="label" numberOfLines={1}>
+        <Text variant="label" numberOfLines={2}>
           {name}
         </Text>
         {chip ? (
@@ -151,7 +151,7 @@ export function CallTile({
 }
 
 const styles = StyleSheet.create({
-  control: { alignItems: "center", gap: SPACE[1], width: CONTROL + SPACE[2] },
+  control: { flex: 1, minWidth: 0, alignItems: "center", gap: SPACE[1] },
   circle: { width: CONTROL, height: CONTROL, borderRadius: CONTROL / 2, overflow: "hidden" },
   center: { alignItems: "center", justifyContent: "center" },
   controlLabel: { textAlign: "center" },

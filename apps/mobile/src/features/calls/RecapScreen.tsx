@@ -89,8 +89,9 @@ export function RecapScreen({ callId }: { callId: string }) {
             {card.decisions.length > 0 ? (
               <View style={styles.block}>
                 <GroupedHeader>{t("mobile.phoneCall.recap.decisions")}</GroupedHeader>
-                {card.decisions.map((d) => (
-                  <Text key={d} variant="body">
+                {card.decisions.map((d, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the recap's decisions, fixed once posted
+                  <Text key={i} variant="body">
                     {d}
                   </Text>
                 ))}
@@ -99,8 +100,9 @@ export function RecapScreen({ callId }: { callId: string }) {
             {card.sections.length > 0 ? (
               <View style={styles.block}>
                 <GroupedHeader>{t("mobile.phoneCall.recap.summary")}</GroupedHeader>
-                {card.sections.map((s) => (
-                  <View key={`${s.title}:${s.atMs}`} style={styles.section}>
+                {card.sections.map((s, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the recap's sections, fixed once posted
+                  <View key={i} style={styles.section}>
                     <Text variant="title">
                       {s.title}
                       {s.atMs !== null ? <Text variant="footnote" tone="muted">{`  ${callClock(s.atMs)}`}</Text> : null}
