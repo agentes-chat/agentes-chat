@@ -4782,6 +4782,8 @@
     "open": "Buka di Perbaikan agen"
   },
   "newChannel": {
+    "voice": "Kanal suara",
+    "voiceDesc": "Orang dan agen berbicara di sini. Chat tetap di samping panggilan.",
     "open": "Buat kanal",
     "title": "Buat kanal",
     "titlePersonal": "Percakapan grup baru",
@@ -6063,6 +6065,8 @@
       "answered": "<b>{{name}}</b> membalas",
       "answeredIn": "<b>{{name}}</b> membalas di <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> mengirimimu pesan",
+      "callIncoming": "<b>{{name}}</b> sedang meneleponmu",
+      "callMissed": "Panggilan tak terjawab dari <b>{{name}}</b>",
       "question": "<b>{{name}}</b> mengajukan pertanyaan",
       "issueAssigned": "<b>{{name}}</b> memberimu tugas",
       "issueComment_other": "<b>{{names}}</b> berkomentar di tugas yang kamu ikuti",
@@ -6459,6 +6463,19 @@
     "notFoundTeam": "Lihat tim"
   },
   "agentPage": {
+    "voice": {
+      "title": "Suara dan panggilan",
+      "sub": "Cara {{name}} terdengar dan bereaksi dalam panggilan.",
+      "voice": "Suara",
+      "play": "Putar contoh {{word}}",
+      "stop": "Hentikan contoh",
+      "look": "Reaksi di kamera",
+      "looks": {
+        "calm": "Tenang",
+        "natural": "Alami",
+        "expressive": "Ekspresif"
+      }
+    },
     "work": {
       "cell": {
         "label": "Cara kerjanya",
@@ -15833,6 +15850,7 @@
       "screenshot": "Ambil tangkapan layar",
       "send_dm": "Kirim pesan langsung",
       "read_conversation": "Baca percakapan",
+      "read_call_transcript": "Baca transkrip panggilan",
       "add_agent_to_channel": "Tambah agen ke kanal",
       "set_channel_lead": "Pilih agen penanggung jawab kanal",
       "ask_agent": "Tanya agen lain",
@@ -16882,6 +16900,12 @@
       "same": "Pilih ruang kerja lain untuk tujuan paket.",
       "targetHasPlan": "Ruang kerja itu sudah punya paket. Muat ulang untuk melihat ruang kerjamu yang terbaru.",
       "targetDeleting": "Ruang kerja itu sedang dihapus. Pulihkan dulu, atau pilih yang lain."
+    },
+    "call": {
+      "ended": "Panggilan ini sudah berakhir. Mulai yang baru untuk bicara lagi.",
+      "unavailable": "Panggilan belum diaktifkan di workspace ini sekarang. Muat ulang untuk melihat keadaannya sekarang.",
+      "agentNotHere": "Hanya agen percakapan ini yang bergabung ke panggilannya. Panggil agen lain dari percakapan mereka sendiri.",
+      "agentNotMember": "{{agentName}} tidak ada di channel ini, dan hanya pemiliknya atau admin yang bisa menambahkannya. Minta salah satu dari mereka menambahkannya dulu."
     },
     "surface": {
       "off": "Penautan aplikasi chat sudah dimatikan. Muat ulang untuk melihat pengaturanmu yang sekarang.",
@@ -19443,7 +19467,8 @@
       "embedding": "Pencarian",
       "summary": "Ringkasan",
       "image": "Gambar",
-      "video": "Video"
+      "video": "Video",
+      "voice": "Suara"
     },
     "usageCalls_other": "{{count}} panggilan",
     "usageHidden": "Hanya admin yang melihat pemakaian ruang kerja.",
@@ -20602,6 +20627,8 @@
       "no_reply_budget": "Pesanmu di #{{channel}} tidak mendapat jawaban hari ini. {{agent}}, penanggung jawab kanal, sudah menghabiskan anggaran bulan ini. Orang yang mengelola {{agent}} dapat menaikkannya di halaman agen.",
       "no_reply_cap": "Pesanmu di #{{channel}} tidak mendapat jawaban hari ini. Kanal ini mencapai batas per jam untuk jawaban yang tidak diminta dengan nama. Sebut {{agent}} untuk mendapat jawaban.",
       "no_reply_not_needed": "Pesanmu di #{{channel}} tidak mendapat jawaban hari ini. Pesan itu tampak tidak memerlukan agen, jadi {{agent}} tidak menjawab. Sebut {{agent}} untuk mendapat jawaban.",
+      "call_recap": "Ringkasan panggilan: {{name}}",
+      "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
       "lodi_slowed": "Saya perhatikan ringkasan harian tidak membantumu, jadi saya akan lebih jarang menulis. Jika ada yang butuh kamu, saya tetap memberi tahu di hari yang sama.",
       "weekly_check_stopped": "Saya menghentikan rutinitas cek mingguanmu. Kartu mingguan yang saya kirim setiap Jumat sudah mencakupnya, dengan angka langsung dari catatan. Minta saya jika ingin rutinitas itu kembali.",
       "weekly_check_stoppedDaily": "Saya menghentikan rutinitas cek mingguanmu. Ringkasan harianmu sudah memberi tahu saat ada yang butuh kamu. Minta saya jika ingin rutinitas itu kembali.",
@@ -25395,5 +25422,95 @@
       "signed_out": "Akun sudah keluar: masuk lagi.",
       "failed": "Terjadi kesalahan saat pemasangan."
     }
+  },
+  "call": {
+    "callName": "Telepon {{name}}",
+    "start": "Mulai panggilan",
+    "join": "Gabung",
+    "expand": "Buka panggilan",
+    "back": "Kembali ke panggilan",
+    "leave": "Keluar",
+    "mute": "Bisukan",
+    "cameraOff": "Matikan kamera",
+    "shareOn": "Bagikan layar",
+    "invite": "Undang agen",
+    "inviteNone": "Semua agen yang bisa kamu panggil sudah di sini.",
+    "inProgress": "Panggilan berlangsung",
+    "withName": "Panggilan dengan {{name}}",
+    "people_other": "{{count}} dalam panggilan",
+    "you": "Kamu",
+    "stage": "Panggilan",
+    "connecting": "Menghubungkan",
+    "reconnecting": "Menghubungkan ulang",
+    "chip": {
+      "listening": "Mendengarkan",
+      "thinking": "Berpikir",
+      "speaking": "Berbicara"
+    },
+    "joiningSoon": "{{name}} akan bergabung sebentar lagi",
+    "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
+    "micOff": "Mikrofon mati",
+    "sharing": "{{name}} sedang membagikan layar",
+    "captions": "Teks",
+    "ring": {
+      "title": "{{name}} menelepon",
+      "place": "Panggilan suara di {{place}}",
+      "placeDm": "Panggilan suara",
+      "decline": "Tolak",
+      "reply": "Balas",
+      "answer": "Angkat"
+    },
+    "stillHere": {
+      "title": "Masih di sana?",
+      "body": "Panggilan berakhir dalam satu menit jika tidak ada yang bicara.",
+      "stay": "Tetap di sini"
+    },
+    "ended": {
+      "idle": "Panggilan berakhir setelah 5 menit hening.",
+      "ended": "Panggilan berakhir.",
+      "left": "Kamu keluar dari panggilan.",
+      "again": "Telepon lagi"
+    },
+    "problem": {
+      "micBlocked": "Mikrofon kamu diblokir untuk situs ini. Izinkan di pengaturan situs browser, lalu coba lagi.",
+      "noWebrtc": "Panggilan tidak berfungsi di jendela ini. Buka ruang kerja di browser untuk bergabung.",
+      "openBrowser": "Buka di browser",
+      "connect": "Panggilan tidak tersambung. Periksa koneksi internet kamu lalu coba lagi.",
+      "off": "Panggilan sedang dimatikan di ruang kerja ini.",
+      "service": "Panggilan sedang tidak merespons. Coba lagi dalam satu menit.",
+      "tryAgain": "Coba lagi"
+    },
+    "members": "Dalam panggilan",
+    "voiceWords": {
+      "clear": "Jernih",
+      "warm": "Hangat",
+      "bright": "Cerah",
+      "soft": "Lembut",
+      "steady": "Mantap",
+      "calm": "Tenang",
+      "crisp": "Tegas",
+      "deep": "Dalam",
+      "light": "Ringan",
+      "lively": "Ceria",
+      "gentle": "Ramah",
+      "bold": "Kuat"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} selesai",
+    "titleDm": "Panggilan selesai",
+    "minutes_other": "{{count}} menit",
+    "joined_other": "{{count}} peserta",
+    "actionItems": "Tindak lanjut",
+    "decisions": "Keputusan",
+    "summary": "Ringkasan",
+    "makeTasks": "Buat tugas",
+    "tasksMade": "Tugas dibuat",
+    "open": "Buka ringkasan",
+    "recap": "Ringkasan",
+    "transcript": "Transkrip",
+    "noTranscript": "Panggilan ini tidak punya transkrip.",
+    "due": "Tenggat {{date}}"
   }
 }

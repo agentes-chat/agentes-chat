@@ -5619,6 +5619,9 @@ export const en = {
     open: "Open in Agent improvements",
   },
   newChannel: {
+    /** A voice channel: people and agents talk in it, its chat beside the call. */
+    voice: "Voice channel",
+    voiceDesc: "People and agents talk in it. Its chat stays beside the call.",
     open: "Create channel",
     title: "Create channel",
     /** `<key>Personal`: a personal workspace calls a channel a group conversation (ADR 0159). */
@@ -7061,6 +7064,10 @@ export const en = {
       answered: "<b>{{name}}</b> replied",
       answeredIn: "<b>{{name}}</b> replied in <b>{{label}}</b>",
       dm: "<b>{{name}}</b> sent you a message",
+      /** A call ringing the person (`call_incoming`, ADR 0297); it goes away when the ring stops. */
+      callIncoming: "<b>{{name}}</b> is calling you",
+      /** A call that rang the person and stopped unanswered (`call_missed`). */
+      callMissed: "You missed a call from <b>{{name}}</b>",
       question: "<b>{{name}}</b> asked a question",
       issueAssigned: "<b>{{name}}</b> assigned you a task",
       issueComment_one: "<b>{{names}}</b> commented on a task you follow",
@@ -7498,6 +7505,20 @@ export const en = {
     notFoundTeam: "See the team",
   },
   agentPage: {
+    /** Settings › Voice and calls: how the agent sounds and moves in calls. */
+    voice: {
+      title: "Voice and calls",
+      sub: "How {{name}} sounds and reacts in calls.",
+      voice: "Voice",
+      play: "Play a sample of {{word}}",
+      stop: "Stop the sample",
+      look: "Reacts on camera",
+      looks: {
+        calm: "Calm",
+        natural: "Natural",
+        expressive: "Expressive",
+      },
+    },
     work: {
       cell: {
         label: "How he works",
@@ -17422,6 +17443,7 @@ export const en = {
       // agentes.chat's own tools
       send_dm: "Send direct message",
       read_conversation: "Read conversation",
+      read_call_transcript: "Read a call's transcript",
       add_agent_to_channel: "Add agent to a channel",
       set_channel_lead: "Choose the agent responsible for a channel",
       ask_agent: "Ask another agent",
@@ -18484,6 +18506,15 @@ export const en = {
       same: "Pick another workspace to move the plan to.",
       targetHasPlan: "That workspace has a plan already. Reload to see your workspaces as they are now.",
       targetDeleting: "That workspace is being deleted. Restore it first, or pick another one.",
+    },
+    /** Calls with agents (ADR 0298). `{{agentName}}`: the agent asked into the call. */
+    call: {
+      ended: "This call ended. Start a new one to talk again.",
+      unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      agentNotHere:
+        "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
+      agentNotMember:
+        "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
     },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {
@@ -21442,6 +21473,7 @@ export const en = {
       summary: "Summaries",
       image: "Images",
       video: "Videos",
+      voice: "Voice",
     },
     usageCalls_one: "{{count}} call",
     usageCalls_other: "{{count}} calls",
@@ -22753,6 +22785,11 @@ export const en = {
         "Your messages in #{{channel}} got no answer today. The channel reached its hourly limit of answers nobody asked for by name. Mention {{agent}} to get one.",
       no_reply_not_needed:
         "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer.",
+      /** The right hand's recap of a call with an agent (ADR 0298): the card under it holds the action items and summary. */
+      call_recap: "Call recap: {{name}}",
+      /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
+      call_voice_capped:
+        "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
       lodi_slowed:
         "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",
@@ -28064,6 +28101,109 @@ export const en = {
       signed_out: "The account signed out: sign in again.",
       failed: "Something went wrong with the install.",
     },
+  },
+  /** Calls with agents (ADR 0297): voice channels, DM calls, the call stage and its controls. */
+  call: {
+    /** The header button in a DM. */
+    callName: "Call {{name}}",
+    start: "Start a call",
+    join: "Join",
+    expand: "Open the call",
+    back: "Back to the call",
+    leave: "Leave",
+    mute: "Mute",
+    cameraOff: "Turn off camera",
+    shareOn: "Share your screen",
+    invite: "Invite an agent",
+    inviteNone: "Every agent you can call is already here.",
+    inProgress: "Call in progress",
+    withName: "Call with {{name}}",
+    people_one: "{{count}} in the call",
+    people_other: "{{count}} in the call",
+    you: "You",
+    stage: "The call",
+    connecting: "Connecting",
+    reconnecting: "Reconnecting",
+    /** An agent's state on its tile. */
+    chip: {
+      listening: "Listening",
+      thinking: "Thinking",
+      speaking: "Speaking",
+    },
+    /** An agent waiting for its voice to start: never "full" or "unavailable". */
+    joiningSoon: "{{name}} will join in a moment",
+    /** The muted mark's tooltip, when the workspace's voice time for the month is used up. */
+    capped:
+      "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}.",
+    micOff: "Microphone off",
+    sharing: "{{name}} is sharing the screen",
+    captions: "Captions",
+    ring: {
+      title: "{{name}} is calling",
+      place: "Voice call in {{place}}",
+      placeDm: "Voice call",
+      decline: "Decline",
+      reply: "Reply",
+      answer: "Answer",
+    },
+    stillHere: {
+      title: "Still here?",
+      body: "The call ends in a minute unless someone speaks.",
+      stay: "Stay",
+    },
+    ended: {
+      idle: "The call ended after 5 quiet minutes.",
+      ended: "The call ended.",
+      left: "You left the call.",
+      again: "Call again",
+    },
+    problem: {
+      micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",
+      noWebrtc: "Calls don't work in this window. Open the workspace in your browser to join.",
+      openBrowser: "Open in your browser",
+      connect: "The call didn't connect. Check your internet connection and try again.",
+      off: "Calls are switched off in this workspace right now.",
+      /** Our calls service didn't answer (not the person's connection). */
+      service: "Calls aren't answering right now. Try again in a minute.",
+      tryAgain: "Try again",
+    },
+    members: "In the call",
+    /** The words voices are named by. */
+    voiceWords: {
+      clear: "Clear",
+      warm: "Warm",
+      bright: "Bright",
+      soft: "Soft",
+      steady: "Steady",
+      calm: "Calm",
+      crisp: "Crisp",
+      deep: "Deep",
+      light: "Light",
+      lively: "Lively",
+      gentle: "Gentle",
+      bold: "Bold",
+    },
+    /** Two voices with the same word: "Warm 2". */
+    voiceNumbered: "{{word}} {{n}}",
+  },
+  /** The recap card posted when a call with an agent ends, and its panel. */
+  callRecap: {
+    title: "{{title}} ended",
+    titleDm: "Call ended",
+    minutes_one: "{{count}} minute",
+    minutes_other: "{{count}} minutes",
+    joined_one: "{{count}} joined",
+    joined_other: "{{count}} joined",
+    actionItems: "Action items",
+    decisions: "Decisions",
+    summary: "Summary",
+    makeTasks: "Make tasks",
+    tasksMade: "Tasks made",
+    open: "Open the recap",
+    recap: "Recap",
+    transcript: "Transcript",
+    noTranscript: "This call has no transcript.",
+    due: "Due {{date}}",
   },
 };
 

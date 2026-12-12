@@ -276,6 +276,8 @@ export async function createChannel(
     groupId?: string | null;
     /** Who joins it right after its creator, with the same checks as adding them one by one (`addChannelMember`). */
     members?: ({ userId: string } | { agentId: string })[];
+    /** A voice channel (ADR 0298); the caller checks that calls are on. */
+    voice?: boolean;
   },
   options: { pubsub?: PubSub } = {},
 ): Promise<Channel> {
@@ -300,6 +302,7 @@ export async function createChannel(
           createdByUserId: actorId,
           groupId,
           position: await endOfSector(tx, orgId, groupId),
+          voice: input.voice ?? false,
         })
         .returning();
       if (!channel) throw new Error("channel insert returned nothing");
@@ -354,6 +357,8 @@ export interface ChannelListItem {
   replyInThreads: boolean;
   /** The agent responsible for the channel (ADR 0095, addendum of 2026-11-23); null: none. */
   leadAgentId: string | null;
+  /** A voice channel (ADR 0298). */
+  voice: boolean;
   isMember: boolean;
   /** Listed only because I'm an administrator (ADR 0151): the apps keep it off the sidebar until opened or joined. */
   seenAsAdmin: boolean;
@@ -406,6 +411,7 @@ interface ChannelListRow {
   group_id: string | null;
   position: number | string;
   reply_in_threads: boolean | string;
+  voice: boolean | string;
   lead_agent_id: string | null;
   is_member: boolean;
   seen_as_admin: boolean;
@@ -456,7 +462,7 @@ export async function listChannels(db: Database, userId: string, orgId: string):
     and u.meta->>'mediaAfter' is null`;
   const rows = rowsOf<ChannelListRow>(
     await db.execute(sql`select c.id, c.org_id, c.name, c.topic, c.visibility, c.audience_role_ids, c.created_by_user_id, c.created_at,
-        c.group_id, c.position, c.reply_in_threads, c.lead_agent_id,
+        c.group_id, c.position, c.reply_in_threads, c.voice, c.lead_agent_id,
         (cm.id is not null) as is_member,
         (cm.id is null and c.visibility <> 'public' and not ${channelAudienceSql("c", sql`${userId}`)}) as seen_as_admin,
         coalesce(un.n, 0) as unread_count, coalesce(un.m, 0) as mention_count,
@@ -531,6 +537,7 @@ export async function listChannels(db: Database, userId: string, orgId: string):
       groupId: r.group_id,
       position: Number(r.position),
       replyInThreads: r.reply_in_threads === true || r.reply_in_threads === "t",
+      voice: r.voice === true || r.voice === "t",
       leadAgentId: r.lead_agent_id,
       isMember: r.is_member === true,
       seenAsAdmin: r.seen_as_admin === true,

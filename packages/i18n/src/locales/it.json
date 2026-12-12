@@ -5137,6 +5137,8 @@
     "open": "Apri in Miglioramenti degli agenti"
   },
   "newChannel": {
+    "voice": "Canale vocale",
+    "voiceDesc": "Persone e agenti parlano qui. La chat resta accanto alla chiamata.",
     "open": "Crea canale",
     "title": "Crea canale",
     "titlePersonal": "Nuova conversazione di gruppo",
@@ -6515,6 +6517,8 @@
       "answered": "<b>{{name}}</b> ha risposto",
       "answeredIn": "<b>{{name}}</b> ha risposto in <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> ti ha mandato un messaggio",
+      "callIncoming": "<b>{{name}}</b> ti sta chiamando",
+      "callMissed": "Chiamata persa da <b>{{name}}</b>",
       "question": "<b>{{name}}</b> ha fatto una domanda",
       "issueAssigned": "<b>{{name}}</b> ti ha assegnato un'attività",
       "issueComment_one": "<b>{{names}}</b> ha commentato un'attività che segui",
@@ -6957,6 +6961,19 @@
     "notFoundTeam": "Vedi il team"
   },
   "agentPage": {
+    "voice": {
+      "title": "Voce e chiamate",
+      "sub": "Come suona e reagisce {{name}} nelle chiamate.",
+      "voice": "Voce",
+      "play": "Ascolta un esempio di {{word}}",
+      "stop": "Ferma l'esempio",
+      "look": "Reazioni in camera",
+      "looks": {
+        "calm": "Calmo",
+        "natural": "Naturale",
+        "expressive": "Espressivo"
+      }
+    },
     "work": {
       "cell": {
         "label": "Come lavora",
@@ -16969,6 +16986,7 @@
       "screenshot": "Fai uno screenshot",
       "send_dm": "Invia messaggio diretto",
       "read_conversation": "Leggi conversazione",
+      "read_call_transcript": "Leggere la trascrizione di una chiamata",
       "add_agent_to_channel": "Aggiungi agente a un canale",
       "set_channel_lead": "Scegli l'agente responsabile di un canale",
       "ask_agent": "Chiedi a un altro agente",
@@ -18096,6 +18114,12 @@
       "same": "Scegli un altro spazio di lavoro in cui spostare il piano.",
       "targetHasPlan": "Quello spazio di lavoro ha già un piano. Ricarica per vedere i tuoi spazi di lavoro come sono ora.",
       "targetDeleting": "Quello spazio di lavoro è in fase di eliminazione. Ripristinalo prima, o scegline un altro."
+    },
+    "call": {
+      "ended": "Questa chiamata è finita. Avviane una nuova per parlare di nuovo.",
+      "unavailable": "Le chiamate non sono attive in questo workspace adesso. Ricarica per vederlo com'è ora.",
+      "agentNotHere": "Solo l'agente di questa conversazione entra nella sua chiamata. Chiama gli altri agenti dalle loro conversazioni.",
+      "agentNotMember": "{{agentName}} non è in questo canale, e solo il suo proprietario o un admin può aggiungerlo. Chiedi a uno di loro di aggiungerlo prima."
     },
     "surface": {
       "off": "Il collegamento delle app di chat è stato disattivato. Ricarica per vedere le impostazioni come sono ora.",
@@ -20725,7 +20749,8 @@
       "embedding": "Ricerca",
       "summary": "Riepiloghi",
       "image": "Immagini",
-      "video": "Video"
+      "video": "Video",
+      "voice": "Voce"
     },
     "usageCalls_one": "{{count}} chiamata",
     "usageCalls_many": "{{count}} chiamate",
@@ -21937,6 +21962,8 @@
       "no_reply_budget": "I tuoi messaggi in #{{channel}} oggi sono rimasti senza risposta. {{agent}}, responsabile del canale, ha esaurito il budget del mese. Chi gestisce {{agent}} può aumentarlo nella pagina dell'agente.",
       "no_reply_cap": "I tuoi messaggi in #{{channel}} oggi sono rimasti senza risposta. Il canale ha raggiunto il limite orario di risposte che nessuno ha chiesto per nome. Menziona {{agent}} per averne una.",
       "no_reply_not_needed": "I tuoi messaggi in #{{channel}} oggi sono rimasti senza risposta. Sembravano non richiedere un agente, quindi {{agent}} non ha risposto. Menziona {{agent}} per avere una risposta.",
+      "call_recap": "Riepilogo della chiamata: {{name}}",
+      "call_voice_capped": "Il tempo voce di questo mese è finito. Gli agenti in questa chiamata continuano ad ascoltare, prendere appunti e rispondere qui in chat. La voce torna il {{date}}.",
       "lodi_slowed": "Ho notato che i riepiloghi giornalieri non ti stanno aiutando, quindi scriverò meno spesso. Quando qualcosa ha bisogno di te, te lo dico comunque lo stesso giorno.",
       "weekly_check_stopped": "Ho fermato la tua routine di controllo settimanale. La scheda settimanale che ti mando il venerdì la copre già, con numeri presi direttamente dai dati. Chiedimelo se rivuoi la routine.",
       "weekly_check_stoppedDaily": "Ho fermato la tua routine di controllo settimanale. Il tuo riepilogo giornaliero ti dice già quando qualcosa ha bisogno di te. Chiedimelo se rivuoi la routine.",
@@ -26939,5 +26966,101 @@
       "signed_out": "L'account si è disconnesso: accedi di nuovo.",
       "failed": "Qualcosa è andato storto durante l'installazione."
     }
+  },
+  "call": {
+    "callName": "Chiama {{name}}",
+    "start": "Avvia una chiamata",
+    "join": "Partecipa",
+    "expand": "Apri la chiamata",
+    "back": "Torna alla chiamata",
+    "leave": "Esci",
+    "mute": "Disattiva microfono",
+    "cameraOff": "Spegni fotocamera",
+    "shareOn": "Condividi lo schermo",
+    "invite": "Invita un agente",
+    "inviteNone": "Tutti gli agenti che puoi chiamare sono già qui.",
+    "inProgress": "Chiamata in corso",
+    "withName": "Chiamata con {{name}}",
+    "people_one": "{{count}} nella chiamata",
+    "people_many": "{{count}} nella chiamata",
+    "people_other": "{{count}} nella chiamata",
+    "you": "Tu",
+    "stage": "La chiamata",
+    "connecting": "Connessione",
+    "reconnecting": "Riconnessione",
+    "chip": {
+      "listening": "In ascolto",
+      "thinking": "Sta pensando",
+      "speaking": "Sta parlando"
+    },
+    "joiningSoon": "{{name}} si unirà tra un attimo",
+    "capped": "Il tempo di voce di questo mese è finito. {{name}} continua ad ascoltare, prende appunti e risponde in chat. La voce torna il {{date}}.",
+    "micOff": "Microfono spento",
+    "sharing": "{{name}} sta condividendo lo schermo",
+    "captions": "Sottotitoli",
+    "ring": {
+      "title": "{{name}} ti sta chiamando",
+      "place": "Chiamata vocale in {{place}}",
+      "placeDm": "Chiamata vocale",
+      "decline": "Rifiuta",
+      "reply": "Rispondi",
+      "answer": "Accetta"
+    },
+    "stillHere": {
+      "title": "Ci sei ancora?",
+      "body": "La chiamata termina tra un minuto se nessuno parla.",
+      "stay": "Resta"
+    },
+    "ended": {
+      "idle": "La chiamata è terminata dopo 5 minuti di silenzio.",
+      "ended": "La chiamata è terminata.",
+      "left": "Sei uscito dalla chiamata.",
+      "again": "Richiama"
+    },
+    "problem": {
+      "micBlocked": "Il microfono è bloccato per questo sito. Consentilo nelle impostazioni del sito del browser, poi riprova.",
+      "noWebrtc": "Le chiamate non funzionano in questa finestra. Apri lo spazio di lavoro nel browser per partecipare.",
+      "openBrowser": "Apri nel browser",
+      "connect": "La chiamata non si è connessa. Controlla la connessione a internet e riprova.",
+      "off": "Le chiamate sono disattivate in questo spazio di lavoro al momento.",
+      "service": "Le chiamate non rispondono in questo momento. Riprova tra un minuto.",
+      "tryAgain": "Riprova"
+    },
+    "members": "Nella chiamata",
+    "voiceWords": {
+      "clear": "Chiara",
+      "warm": "Calda",
+      "bright": "Luminosa",
+      "soft": "Morbida",
+      "steady": "Stabile",
+      "calm": "Calma",
+      "crisp": "Nitida",
+      "deep": "Profonda",
+      "light": "Leggera",
+      "lively": "Vivace",
+      "gentle": "Gentile",
+      "bold": "Decisa"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} è terminata",
+    "titleDm": "Chiamata terminata",
+    "minutes_one": "{{count}} minuto",
+    "minutes_many": "{{count}} minuti",
+    "minutes_other": "{{count}} minuti",
+    "joined_one": "{{count}} partecipante",
+    "joined_many": "{{count}} partecipanti",
+    "joined_other": "{{count}} partecipanti",
+    "actionItems": "Prossimi passi",
+    "decisions": "Decisioni",
+    "summary": "Riepilogo",
+    "makeTasks": "Crea attività",
+    "tasksMade": "Attività create",
+    "open": "Apri il riepilogo",
+    "recap": "Riepilogo",
+    "transcript": "Trascrizione",
+    "noTranscript": "Questa chiamata non ha trascrizione.",
+    "due": "Scadenza {{date}}"
   }
 }

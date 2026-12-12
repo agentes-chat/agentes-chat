@@ -5124,6 +5124,8 @@
     "open": "Abrir en Mejoras de los agentes"
   },
   "newChannel": {
+    "voice": "Canal de voz",
+    "voiceDesc": "Personas y agentes hablan aquí. El chat queda al lado de la llamada.",
     "open": "Crear canal",
     "title": "Crear canal",
     "titlePersonal": "Nueva conversación en grupo",
@@ -6501,6 +6503,8 @@
       "answered": "<b>{{name}}</b> respondió",
       "answeredIn": "<b>{{name}}</b> respondió en <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> te envió un mensaje",
+      "callIncoming": "<b>{{name}}</b> te está llamando",
+      "callMissed": "Llamada perdida de <b>{{name}}</b>",
       "question": "<b>{{name}}</b> hizo una pregunta",
       "issueAssigned": "<b>{{name}}</b> te asignó una tarea",
       "issueComment_one": "<b>{{names}}</b> comentó en una tarea que sigues",
@@ -6934,6 +6938,19 @@
     "notFoundTeam": "Ver el equipo"
   },
   "agentPage": {
+    "voice": {
+      "title": "Voz y llamadas",
+      "sub": "Cómo suena y reacciona {{name}} en las llamadas.",
+      "voice": "Voz",
+      "play": "Escuchar una muestra de {{word}}",
+      "stop": "Detener la muestra",
+      "look": "Reacciones en cámara",
+      "looks": {
+        "calm": "Tranquilo",
+        "natural": "Natural",
+        "expressive": "Expresivo"
+      }
+    },
     "work": {
       "cell": {
         "label": "Cómo trabaja",
@@ -16869,6 +16886,7 @@
       "screenshot": "Tomar captura de pantalla",
       "send_dm": "Enviar mensaje directo",
       "read_conversation": "Leer conversación",
+      "read_call_transcript": "Leer la transcripción de una llamada",
       "add_agent_to_channel": "Agregar agente a un canal",
       "set_channel_lead": "Elegir el agente responsable de un canal",
       "ask_agent": "Preguntar a otro agente",
@@ -17996,6 +18014,12 @@
       "same": "Elige otro espacio de trabajo al que mover el plan.",
       "targetHasPlan": "Ese espacio de trabajo ya tiene un plan. Recarga para ver tus espacios de trabajo como están ahora.",
       "targetDeleting": "Ese espacio de trabajo se está eliminando. Restáuralo primero o elige otro."
+    },
+    "call": {
+      "ended": "Esta llamada terminó. Empieza otra para volver a hablar.",
+      "unavailable": "Las llamadas no están activadas en este workspace ahora. Recarga para verlo como está ahora.",
+      "agentNotHere": "Solo el agente de esta conversación entra en su llamada. Llama a otros agentes desde sus propias conversaciones.",
+      "agentNotMember": "{{agentName}} no está en este canal, y solo su dueño o un admin puede añadirlo. Pide a uno de ellos que lo añada primero."
     },
     "surface": {
       "off": "Se desactivó la vinculación de apps de chat. Recarga para ver tu configuración como está ahora.",
@@ -20625,7 +20649,8 @@
       "embedding": "Búsqueda",
       "summary": "Resúmenes",
       "image": "Imágenes",
-      "video": "Videos"
+      "video": "Videos",
+      "voice": "Voz"
     },
     "usageCalls_one": "{{count}} llamada",
     "usageCalls_many": "{{count}} llamadas",
@@ -21828,6 +21853,8 @@
       "no_reply_budget": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. {{agent}}, responsable del canal, gastó todo el presupuesto del mes. Quien gestiona a {{agent}} puede aumentarlo en la página del agente.",
       "no_reply_cap": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. El canal llegó a su límite por hora de respuestas que nadie pidió por nombre. Menciona a {{agent}} para recibir una.",
       "no_reply_not_needed": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. Parecían no necesitar un agente, así que {{agent}} no respondió. Menciona a {{agent}} para recibir una respuesta.",
+      "call_recap": "Resumen de la llamada: {{name}}",
+      "call_voice_capped": "Se acabó el tiempo de voz de este mes. Los agentes de esta llamada siguen escuchando, tomando notas y respondiendo aquí en el chat. La voz vuelve el {{date}}.",
       "lodi_slowed": "Noté que los resúmenes diarios no te están ayudando, así que escribiré menos. Cuando algo te necesite, te aviso el mismo día.",
       "weekly_check_stopped": "Detuve tu rutina de revisión semanal. La tarjeta semanal que te envío los viernes ya lo cubre, con números tomados directamente de los registros. Pídemelo si quieres la rutina de vuelta.",
       "weekly_check_stoppedDaily": "Detuve tu rutina de revisión semanal. Tu resumen diario ya te avisa cuando algo te necesita. Pídemelo si quieres la rutina de vuelta.",
@@ -26767,5 +26794,101 @@
       "signed_out": "La cuenta cerró sesión: inicia sesión de nuevo.",
       "failed": "Algo salió mal en la instalación."
     }
+  },
+  "call": {
+    "callName": "Llamar a {{name}}",
+    "start": "Iniciar llamada",
+    "join": "Unirse",
+    "expand": "Abrir la llamada",
+    "back": "Volver a la llamada",
+    "leave": "Salir",
+    "mute": "Silenciar",
+    "cameraOff": "Apagar cámara",
+    "shareOn": "Compartir tu pantalla",
+    "invite": "Invitar a un agente",
+    "inviteNone": "Todos los agentes que puedes llamar ya están aquí.",
+    "inProgress": "Llamada en curso",
+    "withName": "Llamada con {{name}}",
+    "people_one": "{{count}} en la llamada",
+    "people_many": "{{count}} en la llamada",
+    "people_other": "{{count}} en la llamada",
+    "you": "Tú",
+    "stage": "La llamada",
+    "connecting": "Conectando",
+    "reconnecting": "Reconectando",
+    "chip": {
+      "listening": "Escuchando",
+      "thinking": "Pensando",
+      "speaking": "Hablando"
+    },
+    "joiningSoon": "{{name}} se une en un momento",
+    "capped": "Se agotó el tiempo de voz de este mes. {{name}} sigue escuchando, toma notas y responde en el chat. La voz vuelve el {{date}}.",
+    "micOff": "Micrófono apagado",
+    "sharing": "{{name}} está compartiendo la pantalla",
+    "captions": "Subtítulos",
+    "ring": {
+      "title": "{{name}} te está llamando",
+      "place": "Llamada de voz en {{place}}",
+      "placeDm": "Llamada de voz",
+      "decline": "Rechazar",
+      "reply": "Responder",
+      "answer": "Contestar"
+    },
+    "stillHere": {
+      "title": "¿Sigues ahí?",
+      "body": "La llamada termina en un minuto si nadie habla.",
+      "stay": "Quedarme"
+    },
+    "ended": {
+      "idle": "La llamada terminó tras 5 minutos de silencio.",
+      "ended": "La llamada terminó.",
+      "left": "Saliste de la llamada.",
+      "again": "Llamar de nuevo"
+    },
+    "problem": {
+      "micBlocked": "Tu micrófono está bloqueado para este sitio. Permítelo en la configuración del sitio del navegador y vuelve a intentarlo.",
+      "noWebrtc": "Las llamadas no funcionan en esta ventana. Abre el espacio de trabajo en tu navegador para unirte.",
+      "openBrowser": "Abrir en el navegador",
+      "connect": "La llamada no se conectó. Revisa tu conexión a internet y vuelve a intentarlo.",
+      "off": "Las llamadas están desactivadas en este espacio de trabajo por ahora.",
+      "service": "Las llamadas no responden ahora mismo. Inténtalo de nuevo en un minuto.",
+      "tryAgain": "Intentar de nuevo"
+    },
+    "members": "En la llamada",
+    "voiceWords": {
+      "clear": "Clara",
+      "warm": "Cálida",
+      "bright": "Luminosa",
+      "soft": "Suave",
+      "steady": "Firme",
+      "calm": "Serena",
+      "crisp": "Nítida",
+      "deep": "Grave",
+      "light": "Ligera",
+      "lively": "Animada",
+      "gentle": "Amable",
+      "bold": "Firme y marcada"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} terminó",
+    "titleDm": "Llamada terminada",
+    "minutes_one": "{{count}} minuto",
+    "minutes_many": "{{count}} minutos",
+    "minutes_other": "{{count}} minutos",
+    "joined_one": "{{count}} participante",
+    "joined_many": "{{count}} participantes",
+    "joined_other": "{{count}} participantes",
+    "actionItems": "Próximos pasos",
+    "decisions": "Decisiones",
+    "summary": "Resumen",
+    "makeTasks": "Crear tareas",
+    "tasksMade": "Tareas creadas",
+    "open": "Abrir el resumen",
+    "recap": "Resumen",
+    "transcript": "Transcripción",
+    "noTranscript": "Esta llamada no tiene transcripción.",
+    "due": "Vence {{date}}"
   }
 }

@@ -4937,6 +4937,8 @@
     "open": "Ajan iyileştirmeleri'nde aç"
   },
   "newChannel": {
+    "voice": "Sesli kanal",
+    "voiceDesc": "Kişiler ve ajanlar burada konuşur. Sohbet aramanın yanında kalır.",
     "open": "Kanal oluştur",
     "title": "Kanal oluştur",
     "titlePersonal": "Yeni grup sohbeti",
@@ -6271,6 +6273,8 @@
       "answered": "<b>{{name}}</b> yanıt verdi",
       "answeredIn": "<b>{{name}}</b>, <b>{{label}}</b> içinde yanıt verdi",
       "dm": "<b>{{name}}</b> size bir mesaj gönderdi",
+      "callIncoming": "<b>{{name}}</b> sizi arıyor",
+      "callMissed": "<b>{{name}}</b> adlı kişiden cevapsız arama",
       "question": "<b>{{name}}</b> bir soru sordu",
       "issueAssigned": "<b>{{name}}</b> size bir görev atadı",
       "issueComment_one": "<b>{{names}}</b> takip ettiğiniz bir göreve yorum yaptı",
@@ -6685,6 +6689,19 @@
     "notFoundTeam": "Ekibi gör"
   },
   "agentPage": {
+    "voice": {
+      "title": "Ses ve aramalar",
+      "sub": "{{name}} aramalarda nasıl duyulur ve tepki verir.",
+      "voice": "Ses",
+      "play": "{{word}} örneğini dinle",
+      "stop": "Örneği durdur",
+      "look": "Kamerada tepkiler",
+      "looks": {
+        "calm": "Sakin",
+        "natural": "Doğal",
+        "expressive": "Canlı"
+      }
+    },
     "work": {
       "cell": {
         "label": "Nasıl çalışır",
@@ -16311,6 +16328,7 @@
       "screenshot": "Ekran görüntüsü al",
       "send_dm": "Doğrudan mesaj gönder",
       "read_conversation": "Sohbeti oku",
+      "read_call_transcript": "Arama dökümünü oku",
       "add_agent_to_channel": "Kanala ajan ekle",
       "set_channel_lead": "Bir kanalın sorumlu ajanını seç",
       "ask_agent": "Başka bir ajana sor",
@@ -17400,6 +17418,12 @@
       "same": "Planı taşımak için başka bir çalışma alanı seç.",
       "targetHasPlan": "O çalışma alanının zaten bir planı var. Çalışma alanlarını şimdiki hâliyle görmek için yenile.",
       "targetDeleting": "O çalışma alanı siliniyor. Önce geri yükle ya da başka birini seç."
+    },
+    "call": {
+      "ended": "Bu arama bitti. Yeniden konuşmak için yeni bir arama başlatın.",
+      "unavailable": "Bu çalışma alanında aramalar şu anda açık değil. Şu anki hâlini görmek için yeniden yükleyin.",
+      "agentNotHere": "Bu konuşmanın aramasına yalnızca kendi ajanı katılır. Diğer ajanları kendi konuşmalarından arayın.",
+      "agentNotMember": "{{agentName}} bu kanalda değil ve onu yalnızca sahibi veya bir yönetici ekleyebilir. Önce eklemesi için birinden rica edin."
     },
     "surface": {
       "off": "Sohbet uygulamalarını bağlama kapatıldı. Ayarlarınızın şu anki halini görmek için sayfayı yenileyin.",
@@ -19995,7 +20019,8 @@
       "embedding": "Arama",
       "summary": "Özetler",
       "image": "Görseller",
-      "video": "Videolar"
+      "video": "Videolar",
+      "voice": "Ses"
     },
     "usageCalls_one": "{{count}} çağrı",
     "usageCalls_other": "{{count}} çağrı",
@@ -21171,6 +21196,8 @@
       "no_reply_budget": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Kanalın sorumlusu {{agent}} bu ayın bütçesini bitirdi. {{agent}} yöneten kişi bütçeyi ajanın sayfasından artırabilir.",
       "no_reply_cap": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Kanal, kimsenin adıyla istemediği yanıtlar için saatlik sınırına ulaştı. Yanıt almak için {{agent}} adını an.",
       "no_reply_not_needed": "#{{channel}} kanalındaki mesajların bugün yanıt almadı. Bir ajana ihtiyaç duymuyor gibi göründüler, bu yüzden {{agent}} yanıt vermedi. Yanıt almak için {{agent}} adını an.",
+      "call_recap": "Arama özeti: {{name}}",
+      "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
       "weekly_check_stopped": "Haftalık kontrol rutinini durdurdum. Cuma günleri gönderdiğim haftalık kart bunu zaten karşılıyor, rakamlar doğrudan kayıtlardan geliyor. Rutini geri istersen bana söyle.",
       "weekly_check_stoppedDaily": "Haftalık kontrol rutinini durdurdum. Günlük özetin sana ihtiyaç duyan bir şey olduğunda bunu zaten söylüyor. Rutini geri istersen bana söyle.",
@@ -25995,5 +26022,98 @@
       "signed_out": "Hesabın oturumu kapandı: tekrar giriş yapın.",
       "failed": "Kurulumda bir şeyler ters gitti."
     }
+  },
+  "call": {
+    "callName": "{{name}} adlı kişiyi ara",
+    "start": "Arama başlat",
+    "join": "Katıl",
+    "expand": "Aramayı aç",
+    "back": "Aramaya dön",
+    "leave": "Ayrıl",
+    "mute": "Sesi kapat",
+    "cameraOff": "Kamerayı kapat",
+    "shareOn": "Ekranınızı paylaşın",
+    "invite": "Ajan davet et",
+    "inviteNone": "Arayabileceğiniz tüm ajanlar zaten burada.",
+    "inProgress": "Arama sürüyor",
+    "withName": "{{name}} ile arama",
+    "people_one": "Aramada {{count}} kişi",
+    "people_other": "Aramada {{count}} kişi",
+    "you": "Siz",
+    "stage": "Arama",
+    "connecting": "Bağlanıyor",
+    "reconnecting": "Yeniden bağlanıyor",
+    "chip": {
+      "listening": "Dinliyor",
+      "thinking": "Düşünüyor",
+      "speaking": "Konuşuyor"
+    },
+    "joiningSoon": "{{name}} birazdan katılacak",
+    "capped": "Bu ayın ses süresi doldu. {{name}} dinlemeye ve not almaya devam eder, sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
+    "micOff": "Mikrofon kapalı",
+    "sharing": "{{name}} ekranı paylaşıyor",
+    "captions": "Altyazı",
+    "ring": {
+      "title": "{{name}} arıyor",
+      "place": "{{place}} içinde sesli arama",
+      "placeDm": "Sesli arama",
+      "decline": "Reddet",
+      "reply": "Yanıtla",
+      "answer": "Cevapla"
+    },
+    "stillHere": {
+      "title": "Hâlâ orada mısınız?",
+      "body": "Kimse konuşmazsa arama bir dakika içinde sona erer.",
+      "stay": "Kal"
+    },
+    "ended": {
+      "idle": "Arama 5 dakikalık sessizlikten sonra sona erdi.",
+      "ended": "Arama sona erdi.",
+      "left": "Aramadan ayrıldınız.",
+      "again": "Tekrar ara"
+    },
+    "problem": {
+      "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",
+      "noWebrtc": "Aramalar bu pencerede çalışmaz. Katılmak için çalışma alanını tarayıcınızda açın.",
+      "openBrowser": "Tarayıcıda aç",
+      "connect": "Arama bağlanmadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+      "off": "Aramalar şu anda bu çalışma alanında kapalı.",
+      "service": "Aramalar şu anda yanıt vermiyor. Bir dakika sonra tekrar deneyin.",
+      "tryAgain": "Tekrar dene"
+    },
+    "members": "Aramada",
+    "voiceWords": {
+      "clear": "Net",
+      "warm": "Sıcak",
+      "bright": "Parlak",
+      "soft": "Yumuşak",
+      "steady": "Dengeli",
+      "calm": "Sakin",
+      "crisp": "Keskin",
+      "deep": "Derin",
+      "light": "Hafif",
+      "lively": "Canlı",
+      "gentle": "Nazik",
+      "bold": "Güçlü"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} sona erdi",
+    "titleDm": "Arama bitti",
+    "minutes_one": "{{count}} dakika",
+    "minutes_other": "{{count}} dakika",
+    "joined_one": "{{count}} katılımcı",
+    "joined_other": "{{count}} katılımcı",
+    "actionItems": "Yapılacaklar",
+    "decisions": "Kararlar",
+    "summary": "Özet",
+    "makeTasks": "Görev oluştur",
+    "tasksMade": "Görevler oluşturuldu",
+    "open": "Özeti aç",
+    "recap": "Özet",
+    "transcript": "Döküm",
+    "noTranscript": "Bu aramanın dökümü yok.",
+    "due": "Son tarih {{date}}"
   }
 }

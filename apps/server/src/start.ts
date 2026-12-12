@@ -30,6 +30,7 @@ import {
   createRelayPushSender,
   createS3BlobStore,
   createSmtpEmailSender,
+  createVoiceService,
   createWebPushSender,
   type EmailSender,
   type ErrorReporter,
@@ -370,6 +371,8 @@ async function boot(
     ),
     // Product analytics' collector (ADR 0274): the apps' events and the workspaces' own, only with `ANALYTICS_API_URL`.
     productAnalytics: createProductAnalyticsSender(productAnalyticsOf(config)),
+    // Calls with agents (ADR 0298), only with `VOICE_SERVICE_URL` and its token.
+    voice: createVoiceService({ url: config.VOICE_SERVICE_URL, token: config.VOICE_SERVICE_TOKEN }),
   };
   log.info("platform file storage", { kind: defaults.platformBlobs.kind });
   log.info("transactional email", { sender: defaults.email.id });
@@ -667,6 +670,7 @@ async function boot(
     artifacts: engine.artifacts,
     feedbackFiles: { db: database.db, blobs: adapters.platformBlobs },
     voice: engine.voice,
+    calls: engine.calls,
     siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },
@@ -748,6 +752,7 @@ async function boot(
       speech: engine.speech,
       speechLocal: engine.speechLocal,
       voice: engine.voice,
+      calls: engine.calls,
       gitProxy: engine.gitProxy,
       pushRelaySender: relayServeSender(direct),
       live: engine.live,
@@ -875,6 +880,7 @@ async function boot(
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,
         surface: services,
+        calls: engine.calls,
       });
   if (operator && config.OPERATOR_API_TOKEN) {
     log.info("operator API listening", { url: `http://${config.HOST}:${operator.port}${OPERATOR_API_PREFIX}` });

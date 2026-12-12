@@ -4962,6 +4962,8 @@
     "open": "Openen in Verbeteringen van agents"
   },
   "newChannel": {
+    "voice": "Spraakkanaal",
+    "voiceDesc": "Mensen en agents praten hier met elkaar. De chat staat naast het gesprek.",
     "open": "Kanaal maken",
     "title": "Kanaal maken",
     "titlePersonal": "Nieuw groepsgesprek",
@@ -6301,6 +6303,8 @@
       "answered": "<b>{{name}}</b> heeft geantwoord",
       "answeredIn": "<b>{{name}}</b> heeft geantwoord in <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> heeft je een bericht gestuurd",
+      "callIncoming": "<b>{{name}}</b> belt je",
+      "callMissed": "Gemiste oproep van <b>{{name}}</b>",
       "question": "<b>{{name}}</b> heeft een vraag gesteld",
       "issueAssigned": "<b>{{name}}</b> heeft je een taak toegewezen",
       "issueComment_one": "<b>{{names}}</b> heeft gereageerd op een taak die je volgt",
@@ -6724,6 +6728,19 @@
     "notFoundTeam": "Bekijk het team"
   },
   "agentPage": {
+    "voice": {
+      "title": "Stem en gesprekken",
+      "sub": "Hoe {{name}} klinkt en reageert in gesprekken.",
+      "voice": "Stem",
+      "play": "Voorbeeld van {{word}} afspelen",
+      "stop": "Voorbeeld stoppen",
+      "look": "Reacties in beeld",
+      "looks": {
+        "calm": "Rustig",
+        "natural": "Natuurlijk",
+        "expressive": "Expressief"
+      }
+    },
     "work": {
       "cell": {
         "label": "Hoe hij werkt",
@@ -16454,6 +16471,7 @@
       "screenshot": "Screenshot maken",
       "send_dm": "Direct bericht sturen",
       "read_conversation": "Gesprek lezen",
+      "read_call_transcript": "Het transcript van een gesprek lezen",
       "add_agent_to_channel": "Agent aan een kanaal toevoegen",
       "set_channel_lead": "De verantwoordelijke agent voor een kanaal kiezen",
       "ask_agent": "Een andere agent vragen",
@@ -17543,6 +17561,12 @@
       "same": "Kies een andere werkruimte om het abonnement naartoe te verplaatsen.",
       "targetHasPlan": "Die werkruimte heeft al een abonnement. Herlaad om je werkruimtes te zien zoals ze nu zijn.",
       "targetDeleting": "Die werkruimte wordt verwijderd. Zet hem eerst terug of kies een andere."
+    },
+    "call": {
+      "ended": "Dit gesprek is beëindigd. Start een nieuw gesprek om weer te praten.",
+      "unavailable": "Bellen staat nu niet aan in deze workspace. Laad opnieuw om te zien hoe het er nu voor staat.",
+      "agentNotHere": "Alleen de eigen agent van dit gesprek komt in de call. Bel andere agents vanuit hun eigen gesprekken.",
+      "agentNotMember": "{{agentName}} zit niet in dit kanaal, en alleen de eigenaar of een admin kan hem toevoegen. Vraag een van hen om hem eerst toe te voegen."
     },
     "surface": {
       "off": "Het koppelen van chat-apps is uitgezet. Laad opnieuw om je instellingen te zien zoals ze nu zijn.",
@@ -20138,7 +20162,8 @@
       "embedding": "Zoeken",
       "summary": "Samenvattingen",
       "image": "Afbeeldingen",
-      "video": "Video’s"
+      "video": "Video’s",
+      "voice": "Spraak"
     },
     "usageCalls_one": "{{count}} aanroep",
     "usageCalls_other": "{{count}} aanroepen",
@@ -21329,6 +21354,8 @@
       "no_reply_budget": "Je berichten in #{{channel}} kregen vandaag geen antwoord. {{agent}}, verantwoordelijk voor het kanaal, heeft het budget van deze maand opgebruikt. Wie {{agent}} beheert, kan het verhogen op de pagina van de agent.",
       "no_reply_cap": "Je berichten in #{{channel}} kregen vandaag geen antwoord. Het kanaal bereikte zijn uurlimiet voor antwoorden waar niemand bij naam om vroeg. Noem {{agent}} om er een te krijgen.",
       "no_reply_not_needed": "Je berichten in #{{channel}} kregen vandaag geen antwoord. Ze leken geen agent nodig te hebben, dus {{agent}} antwoordde niet. Noem {{agent}} om een antwoord te krijgen.",
+      "call_recap": "Samenvatting van het gesprek: {{name}}",
+      "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",
       "weekly_check_stopped": "Ik heb je routine voor de weekcheck gestopt. De weekkaart die ik je op vrijdag stuur dekt dat al, met cijfers rechtstreeks uit de gegevens. Vraag het me als je de routine terug wilt.",
       "weekly_check_stoppedDaily": "Ik heb je routine voor de weekcheck gestopt. Je dagelijkse samenvatting laat je al weten wanneer iets jou nodig heeft. Vraag het me als je de routine terug wilt.",
@@ -26261,5 +26288,98 @@
       "signed_out": "Het account is uitgelogd: log opnieuw in.",
       "failed": "Er ging iets mis bij de installatie."
     }
+  },
+  "call": {
+    "callName": "{{name}} bellen",
+    "start": "Gesprek starten",
+    "join": "Deelnemen",
+    "expand": "Gesprek openen",
+    "back": "Terug naar het gesprek",
+    "leave": "Verlaten",
+    "mute": "Dempen",
+    "cameraOff": "Camera uitzetten",
+    "shareOn": "Scherm delen",
+    "invite": "Agent uitnodigen",
+    "inviteNone": "Alle agents die je kunt bellen zijn er al.",
+    "inProgress": "Gesprek bezig",
+    "withName": "Gesprek met {{name}}",
+    "people_one": "{{count}} in het gesprek",
+    "people_other": "{{count}} in het gesprek",
+    "you": "Jij",
+    "stage": "Het gesprek",
+    "connecting": "Verbinden",
+    "reconnecting": "Opnieuw verbinden",
+    "chip": {
+      "listening": "Luistert",
+      "thinking": "Denkt na",
+      "speaking": "Spreekt"
+    },
+    "joiningSoon": "{{name}} komt er zo bij",
+    "capped": "De spreektijd voor deze maand is op. {{name}} blijft luisteren, maakt notities en antwoordt in de chat. De stem komt terug op {{date}}.",
+    "micOff": "Microfoon uit",
+    "sharing": "{{name}} deelt het scherm",
+    "captions": "Ondertiteling",
+    "ring": {
+      "title": "{{name}} belt",
+      "place": "Spraakgesprek in {{place}}",
+      "placeDm": "Spraakgesprek",
+      "decline": "Weigeren",
+      "reply": "Antwoorden",
+      "answer": "Opnemen"
+    },
+    "stillHere": {
+      "title": "Ben je er nog?",
+      "body": "Het gesprek stopt over een minuut als niemand iets zegt.",
+      "stay": "Blijven"
+    },
+    "ended": {
+      "idle": "Het gesprek is gestopt na 5 stille minuten.",
+      "ended": "Het gesprek is afgelopen.",
+      "left": "Je hebt het gesprek verlaten.",
+      "again": "Opnieuw bellen"
+    },
+    "problem": {
+      "micBlocked": "Je microfoon is geblokkeerd voor deze site. Sta hem toe in de site-instellingen van je browser en probeer het opnieuw.",
+      "noWebrtc": "Gesprekken werken niet in dit venster. Open de werkruimte in je browser om deel te nemen.",
+      "openBrowser": "Openen in browser",
+      "connect": "Het gesprek kon niet verbinden. Controleer je internetverbinding en probeer het opnieuw.",
+      "off": "Gesprekken staan nu uit in deze werkruimte.",
+      "service": "Gesprekken reageren nu niet. Probeer het over een minuut opnieuw.",
+      "tryAgain": "Opnieuw proberen"
+    },
+    "members": "In het gesprek",
+    "voiceWords": {
+      "clear": "Helder",
+      "warm": "Warm",
+      "bright": "Fris",
+      "soft": "Zacht",
+      "steady": "Kalm",
+      "calm": "Rustig",
+      "crisp": "Scherp",
+      "deep": "Diep",
+      "light": "Licht",
+      "lively": "Levendig",
+      "gentle": "Vriendelijk",
+      "bold": "Krachtig"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} is afgelopen",
+    "titleDm": "Gesprek beëindigd",
+    "minutes_one": "{{count}} minuut",
+    "minutes_other": "{{count}} minuten",
+    "joined_one": "{{count}} deelnemer",
+    "joined_other": "{{count}} deelnemers",
+    "actionItems": "Actiepunten",
+    "decisions": "Besluiten",
+    "summary": "Samenvatting",
+    "makeTasks": "Taken maken",
+    "tasksMade": "Taken gemaakt",
+    "open": "Samenvatting openen",
+    "recap": "Samenvatting",
+    "transcript": "Transcript",
+    "noTranscript": "Dit gesprek heeft geen transcript.",
+    "due": "Deadline {{date}}"
   }
 }

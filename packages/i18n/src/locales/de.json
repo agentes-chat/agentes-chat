@@ -4965,6 +4965,8 @@
     "open": "In „Verbesserungen der Agenten“ öffnen"
   },
   "newChannel": {
+    "voice": "Sprachkanal",
+    "voiceDesc": "Personen und Agenten sprechen hier miteinander. Der Chat bleibt neben dem Anruf.",
     "open": "Kanal erstellen",
     "title": "Kanal erstellen",
     "titlePersonal": "Neue Gruppenunterhaltung",
@@ -6302,6 +6304,8 @@
       "answered": "<b>{{name}}</b> hat geantwortet",
       "answeredIn": "<b>{{name}}</b> hat in <b>{{label}}</b> geantwortet",
       "dm": "<b>{{name}}</b> hat dir eine Nachricht geschickt",
+      "callIncoming": "<b>{{name}}</b> ruft dich an",
+      "callMissed": "Verpasster Anruf von <b>{{name}}</b>",
       "question": "<b>{{name}}</b> hat eine Frage gestellt",
       "issueAssigned": "<b>{{name}}</b> hat dir eine Aufgabe zugewiesen",
       "issueComment_one": "<b>{{names}}</b> hat eine Aufgabe kommentiert, der du folgst",
@@ -6717,6 +6721,19 @@
     "notFoundTeam": "Team ansehen"
   },
   "agentPage": {
+    "voice": {
+      "title": "Stimme und Anrufe",
+      "sub": "Wie {{name}} in Anrufen klingt und reagiert.",
+      "voice": "Stimme",
+      "play": "Hörprobe von {{word}} abspielen",
+      "stop": "Hörprobe stoppen",
+      "look": "Reaktionen vor der Kamera",
+      "looks": {
+        "calm": "Ruhig",
+        "natural": "Natürlich",
+        "expressive": "Ausdrucksstark"
+      }
+    },
     "work": {
       "cell": {
         "label": "So arbeitet er",
@@ -16389,6 +16406,7 @@
       "screenshot": "Screenshot aufnehmen",
       "send_dm": "Direktnachricht senden",
       "read_conversation": "Unterhaltung lesen",
+      "read_call_transcript": "Das Transkript eines Anrufs lesen",
       "add_agent_to_channel": "Agenten zu einem Kanal hinzufügen",
       "set_channel_lead": "Verantwortlichen Agenten für einen Kanal wählen",
       "ask_agent": "Anderen Agenten fragen",
@@ -17478,6 +17496,12 @@
       "same": "Wähle einen anderen Workspace, in den der Tarif soll.",
       "targetHasPlan": "Dieser Workspace hat schon einen Tarif. Lade neu, um deine Workspaces aktuell zu sehen.",
       "targetDeleting": "Dieser Workspace wird gerade gelöscht. Stell ihn zuerst wieder her oder wähle einen anderen."
+    },
+    "call": {
+      "ended": "Dieser Anruf ist beendet. Starte einen neuen, um wieder zu sprechen.",
+      "unavailable": "Anrufe sind in diesem Workspace gerade nicht eingeschaltet. Lade neu, um ihn so zu sehen, wie er jetzt ist.",
+      "agentNotHere": "Nur der eigene Agent dieser Unterhaltung kommt in ihren Anruf. Rufe andere Agenten in ihren eigenen Unterhaltungen an.",
+      "agentNotMember": "{{agentName}} ist nicht in diesem Kanal, und nur der Besitzer oder ein Admin kann ihn hinzufügen. Bitte einen von ihnen, ihn zuerst hinzuzufügen."
     },
     "surface": {
       "off": "Das Verknüpfen von Chat-Apps wurde ausgeschaltet. Lade neu, um deine Einstellungen im aktuellen Stand zu sehen.",
@@ -20073,7 +20097,8 @@
       "embedding": "Suche",
       "summary": "Zusammenfassungen",
       "image": "Bilder",
-      "video": "Videos"
+      "video": "Videos",
+      "voice": "Sprache"
     },
     "usageCalls_one": "{{count}} Aufruf",
     "usageCalls_other": "{{count}} Aufrufe",
@@ -21255,6 +21280,8 @@
       "no_reply_budget": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. {{agent}}, verantwortlich für den Kanal, hat das Budget dieses Monats aufgebraucht. Wer {{agent}} verwaltet, kann es auf der Seite des Agenten erhöhen.",
       "no_reply_cap": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Der Kanal hat sein stündliches Limit an Antworten erreicht, um die niemand namentlich gebeten hat. Erwähne {{agent}}, um eine zu bekommen.",
       "no_reply_not_needed": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Sie schienen keinen Agenten zu brauchen, also hat {{agent}} nicht geantwortet. Erwähne {{agent}}, um eine Antwort zu bekommen.",
+      "call_recap": "Zusammenfassung des Anrufs: {{name}}",
+      "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
       "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
       "weekly_check_stopped": "Ich habe deine Routine für den Wochencheck gestoppt. Die Wochenkarte, die ich dir freitags schicke, deckt das schon ab, mit Zahlen direkt aus den Daten. Sag mir, wenn du die Routine zurückhaben möchtest.",
       "weekly_check_stoppedDaily": "Ich habe deine Routine für den Wochencheck gestoppt. Deine tägliche Zusammenfassung sagt dir schon, wenn etwas dich braucht. Sag mir, wenn du die Routine zurückhaben möchtest.",
@@ -26081,5 +26108,98 @@
       "signed_out": "Das Konto wurde abgemeldet: Melde dich erneut an.",
       "failed": "Bei der Installation ist etwas schiefgelaufen."
     }
+  },
+  "call": {
+    "callName": "{{name}} anrufen",
+    "start": "Anruf starten",
+    "join": "Beitreten",
+    "expand": "Anruf öffnen",
+    "back": "Zurück zum Anruf",
+    "leave": "Verlassen",
+    "mute": "Stummschalten",
+    "cameraOff": "Kamera ausschalten",
+    "shareOn": "Bildschirm teilen",
+    "invite": "Agenten einladen",
+    "inviteNone": "Alle Agenten, die du anrufen kannst, sind schon hier.",
+    "inProgress": "Anruf läuft",
+    "withName": "Anruf mit {{name}}",
+    "people_one": "{{count}} im Anruf",
+    "people_other": "{{count}} im Anruf",
+    "you": "Du",
+    "stage": "Der Anruf",
+    "connecting": "Verbinden",
+    "reconnecting": "Neu verbinden",
+    "chip": {
+      "listening": "Hört zu",
+      "thinking": "Denkt nach",
+      "speaking": "Spricht"
+    },
+    "joiningSoon": "{{name}} kommt gleich dazu",
+    "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
+    "micOff": "Mikrofon aus",
+    "sharing": "{{name}} teilt den Bildschirm",
+    "captions": "Untertitel",
+    "ring": {
+      "title": "{{name}} ruft an",
+      "place": "Sprachanruf in {{place}}",
+      "placeDm": "Sprachanruf",
+      "decline": "Ablehnen",
+      "reply": "Antworten",
+      "answer": "Annehmen"
+    },
+    "stillHere": {
+      "title": "Noch da?",
+      "body": "Der Anruf endet in einer Minute, wenn niemand spricht.",
+      "stay": "Bleiben"
+    },
+    "ended": {
+      "idle": "Der Anruf wurde nach 5 stillen Minuten beendet.",
+      "ended": "Der Anruf ist beendet.",
+      "left": "Du hast den Anruf verlassen.",
+      "again": "Erneut anrufen"
+    },
+    "problem": {
+      "micBlocked": "Dein Mikrofon ist für diese Seite blockiert. Erlaube es in den Website-Einstellungen des Browsers und versuche es dann erneut.",
+      "noWebrtc": "Anrufe funktionieren in diesem Fenster nicht. Öffne den Workspace in deinem Browser, um beizutreten.",
+      "openBrowser": "Im Browser öffnen",
+      "connect": "Der Anruf wurde nicht verbunden. Prüfe deine Internetverbindung und versuche es erneut.",
+      "off": "Anrufe sind in diesem Workspace gerade ausgeschaltet.",
+      "service": "Anrufe antworten gerade nicht. Versuch es in einer Minute noch einmal.",
+      "tryAgain": "Erneut versuchen"
+    },
+    "members": "Im Anruf",
+    "voiceWords": {
+      "clear": "Klar",
+      "warm": "Warm",
+      "bright": "Hell",
+      "soft": "Sanft",
+      "steady": "Gleichmäßig",
+      "calm": "Ruhig",
+      "crisp": "Präzise",
+      "deep": "Tief",
+      "light": "Leicht",
+      "lively": "Lebhaft",
+      "gentle": "Behutsam",
+      "bold": "Kräftig"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} ist beendet",
+    "titleDm": "Anruf beendet",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "joined_one": "{{count}} Teilnehmer",
+    "joined_other": "{{count}} Teilnehmende",
+    "actionItems": "Nächste Schritte",
+    "decisions": "Entscheidungen",
+    "summary": "Zusammenfassung",
+    "makeTasks": "Aufgaben erstellen",
+    "tasksMade": "Aufgaben erstellt",
+    "open": "Zusammenfassung öffnen",
+    "recap": "Zusammenfassung",
+    "transcript": "Transkript",
+    "noTranscript": "Für diesen Anruf gibt es kein Transkript.",
+    "due": "Fällig {{date}}"
   }
 }

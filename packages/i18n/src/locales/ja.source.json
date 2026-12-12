@@ -12143,6 +12143,12 @@
   "inlineProposal.open": {
     "value": "Open in Agent improvements"
   },
+  "newChannel.voice": {
+    "value": "Voice channel"
+  },
+  "newChannel.voiceDesc": {
+    "value": "People and agents talk in it. Its chat stays beside the call."
+  },
   "newChannel.open": {
     "value": "Create channel"
   },
@@ -15424,6 +15430,12 @@
   "notifications.what.dm": {
     "value": "<b>{{name}}</b> sent you a message"
   },
+  "notifications.what.callIncoming": {
+    "value": "<b>{{name}}</b> is calling you"
+  },
+  "notifications.what.callMissed": {
+    "value": "You missed a call from <b>{{name}}</b>"
+  },
   "notifications.what.question": {
     "value": "<b>{{name}}</b> asked a question"
   },
@@ -16540,6 +16552,33 @@
   },
   "agent.notFoundTeam": {
     "value": "See the team"
+  },
+  "agentPage.voice.title": {
+    "value": "Voice and calls"
+  },
+  "agentPage.voice.sub": {
+    "value": "How {{name}} sounds and reacts in calls."
+  },
+  "agentPage.voice.voice": {
+    "value": "Voice"
+  },
+  "agentPage.voice.play": {
+    "value": "Play a sample of {{word}}"
+  },
+  "agentPage.voice.stop": {
+    "value": "Stop the sample"
+  },
+  "agentPage.voice.look": {
+    "value": "Reacts on camera"
+  },
+  "agentPage.voice.looks.calm": {
+    "value": "Calm"
+  },
+  "agentPage.voice.looks.natural": {
+    "value": "Natural"
+  },
+  "agentPage.voice.looks.expressive": {
+    "value": "Expressive"
   },
   "agentPage.work.cell.label": {
     "value": "How he works",
@@ -40182,6 +40221,9 @@
   "toolNames.label.read_conversation": {
     "value": "Read conversation"
   },
+  "toolNames.label.read_call_transcript": {
+    "value": "Read a call's transcript"
+  },
   "toolNames.label.add_agent_to_channel": {
     "value": "Add agent to a channel"
   },
@@ -42824,6 +42866,18 @@
   },
   "errors.planMove.targetDeleting": {
     "value": "That workspace is being deleted. Restore it first, or pick another one."
+  },
+  "errors.call.ended": {
+    "value": "This call ended. Start a new one to talk again."
+  },
+  "errors.call.unavailable": {
+    "value": "Calls aren't turned on in this workspace right now. Reload to see it as it is now."
+  },
+  "errors.call.agentNotHere": {
+    "value": "Only this conversation's own agent joins its call. Call other agents from their own conversations."
+  },
+  "errors.call.agentNotMember": {
+    "value": "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first."
   },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
@@ -49385,6 +49439,9 @@
   "settings.kinds.video": {
     "value": "Videos"
   },
+  "settings.kinds.voice": {
+    "value": "Voice"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",
@@ -52335,6 +52392,12 @@
   },
   "chat.body.no_reply_not_needed": {
     "value": "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer."
+  },
+  "chat.body.call_recap": {
+    "value": "Call recap: {{name}}"
+  },
+  "chat.body.call_voice_capped": {
+    "value": "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}."
   },
   "chat.body.lodi_slowed": {
     "value": "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day."
@@ -63729,5 +63792,236 @@
   },
   "plugins.error.failed": {
     "value": "Something went wrong with the install."
+  },
+  "call.callName": {
+    "value": "Call {{name}}"
+  },
+  "call.start": {
+    "value": "Start a call"
+  },
+  "call.join": {
+    "value": "Join"
+  },
+  "call.expand": {
+    "value": "Open the call"
+  },
+  "call.back": {
+    "value": "Back to the call"
+  },
+  "call.leave": {
+    "value": "Leave"
+  },
+  "call.mute": {
+    "value": "Mute"
+  },
+  "call.cameraOff": {
+    "value": "Turn off camera"
+  },
+  "call.shareOn": {
+    "value": "Share your screen"
+  },
+  "call.invite": {
+    "value": "Invite an agent"
+  },
+  "call.inviteNone": {
+    "value": "Every agent you can call is already here."
+  },
+  "call.inProgress": {
+    "value": "Call in progress"
+  },
+  "call.withName": {
+    "value": "Call with {{name}}"
+  },
+  "call.people": {
+    "value": {
+      "one": "{{count}} in the call",
+      "other": "{{count}} in the call"
+    }
+  },
+  "call.you": {
+    "value": "You"
+  },
+  "call.stage": {
+    "value": "The call"
+  },
+  "call.connecting": {
+    "value": "Connecting"
+  },
+  "call.reconnecting": {
+    "value": "Reconnecting"
+  },
+  "call.chip.listening": {
+    "value": "Listening"
+  },
+  "call.chip.thinking": {
+    "value": "Thinking"
+  },
+  "call.chip.speaking": {
+    "value": "Speaking"
+  },
+  "call.joiningSoon": {
+    "value": "{{name}} will join in a moment"
+  },
+  "call.capped": {
+    "value": "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}."
+  },
+  "call.micOff": {
+    "value": "Microphone off"
+  },
+  "call.sharing": {
+    "value": "{{name}} is sharing the screen"
+  },
+  "call.captions": {
+    "value": "Captions"
+  },
+  "call.ring.title": {
+    "value": "{{name}} is calling"
+  },
+  "call.ring.place": {
+    "value": "Voice call in {{place}}"
+  },
+  "call.ring.placeDm": {
+    "value": "Voice call"
+  },
+  "call.ring.decline": {
+    "value": "Decline"
+  },
+  "call.ring.reply": {
+    "value": "Reply"
+  },
+  "call.ring.answer": {
+    "value": "Answer"
+  },
+  "call.stillHere.title": {
+    "value": "Still here?"
+  },
+  "call.stillHere.body": {
+    "value": "The call ends in a minute unless someone speaks."
+  },
+  "call.stillHere.stay": {
+    "value": "Stay"
+  },
+  "call.ended.idle": {
+    "value": "The call ended after 5 quiet minutes."
+  },
+  "call.ended.ended": {
+    "value": "The call ended."
+  },
+  "call.ended.left": {
+    "value": "You left the call."
+  },
+  "call.ended.again": {
+    "value": "Call again"
+  },
+  "call.problem.micBlocked": {
+    "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."
+  },
+  "call.problem.noWebrtc": {
+    "value": "Calls don't work in this window. Open the workspace in your browser to join."
+  },
+  "call.problem.openBrowser": {
+    "value": "Open in your browser"
+  },
+  "call.problem.connect": {
+    "value": "The call didn't connect. Check your internet connection and try again."
+  },
+  "call.problem.off": {
+    "value": "Calls are switched off in this workspace right now."
+  },
+  "call.problem.service": {
+    "value": "Calls aren't answering right now. Try again in a minute."
+  },
+  "call.problem.tryAgain": {
+    "value": "Try again"
+  },
+  "call.members": {
+    "value": "In the call"
+  },
+  "call.voiceWords.clear": {
+    "value": "Clear"
+  },
+  "call.voiceWords.warm": {
+    "value": "Warm"
+  },
+  "call.voiceWords.bright": {
+    "value": "Bright"
+  },
+  "call.voiceWords.soft": {
+    "value": "Soft"
+  },
+  "call.voiceWords.steady": {
+    "value": "Steady"
+  },
+  "call.voiceWords.calm": {
+    "value": "Calm"
+  },
+  "call.voiceWords.crisp": {
+    "value": "Crisp"
+  },
+  "call.voiceWords.deep": {
+    "value": "Deep"
+  },
+  "call.voiceWords.light": {
+    "value": "Light"
+  },
+  "call.voiceWords.lively": {
+    "value": "Lively"
+  },
+  "call.voiceWords.gentle": {
+    "value": "Gentle"
+  },
+  "call.voiceWords.bold": {
+    "value": "Bold"
+  },
+  "call.voiceNumbered": {
+    "value": "{{word}} {{n}}"
+  },
+  "callRecap.title": {
+    "value": "{{title}} ended"
+  },
+  "callRecap.titleDm": {
+    "value": "Call ended"
+  },
+  "callRecap.minutes": {
+    "value": {
+      "one": "{{count}} minute",
+      "other": "{{count}} minutes"
+    }
+  },
+  "callRecap.joined": {
+    "value": {
+      "one": "{{count}} joined",
+      "other": "{{count}} joined"
+    }
+  },
+  "callRecap.actionItems": {
+    "value": "Action items"
+  },
+  "callRecap.decisions": {
+    "value": "Decisions"
+  },
+  "callRecap.summary": {
+    "value": "Summary"
+  },
+  "callRecap.makeTasks": {
+    "value": "Make tasks"
+  },
+  "callRecap.tasksMade": {
+    "value": "Tasks made"
+  },
+  "callRecap.open": {
+    "value": "Open the recap"
+  },
+  "callRecap.recap": {
+    "value": "Recap"
+  },
+  "callRecap.transcript": {
+    "value": "Transcript"
+  },
+  "callRecap.noTranscript": {
+    "value": "This call has no transcript."
+  },
+  "callRecap.due": {
+    "value": "Due {{date}}"
   }
 }
