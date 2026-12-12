@@ -818,7 +818,10 @@ function Row({
             variant="body"
             numberOfLines={labelLines}
             {...(labelLines !== 1 ? { onTextLayout: linesOf("label") } : {})}
-            style={[styles.shrink, { color: tone }]}
+            // A label that wraps takes the line's whole room, measured at it: shrunk from its one-line width, Android
+            // kept the one line's height and hid the second line (Ask before costly work lost "work"), its ⓘ at the
+            // end of the box. One that fits keeps its own width, the ⓘ right after its words.
+            style={[laid.label > 1 ? styles.grow : styles.shrink, { color: tone }]}
           >
             {labelParts
               ? labelParts.map((part, i) =>
