@@ -3067,7 +3067,6 @@
       "editingShapes_other": "正在编辑 {{count}} 个元素",
       "followingName": "正在跟随 {{name}}",
       "stop": "停止",
-      "alone": "现在只有你在这里",
       "aloneHint": "打开这个文件的人都会显示在这里，还能看到他们正在做什么。"
     },
     "card": {

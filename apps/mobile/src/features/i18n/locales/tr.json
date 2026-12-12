@@ -3197,7 +3197,6 @@
       "editingShapes_other": "{{count}} öğeyi düzenliyor",
       "followingName": "Takip ediliyor: {{name}}",
       "stop": "Durdur",
-      "alone": "Şu anda burada yalnızca siz varsınız",
       "aloneHint": "Bu dosyayı açan herkes, ne yaptığıyla birlikte burada görünür."
     },
     "card": {

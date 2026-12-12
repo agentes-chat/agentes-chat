@@ -7792,9 +7792,6 @@
   "live.here.stop": {
     "value": "Stop"
   },
-  "live.here.alone": {
-    "value": "Only you are here now"
-  },
   "live.here.aloneHint": {
     "value": "Whoever opens this file shows up here, with what they're doing."
   },

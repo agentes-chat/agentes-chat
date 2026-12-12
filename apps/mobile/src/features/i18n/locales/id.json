@@ -3067,7 +3067,6 @@
       "editingShapes_other": "mengedit {{count}} item",
       "followingName": "Mengikuti {{name}}",
       "stop": "Hentikan",
-      "alone": "Sekarang hanya kamu yang ada di sini",
       "aloneHint": "Siapa pun yang membuka file ini akan muncul di sini, beserta apa yang sedang dilakukannya."
     },
     "card": {

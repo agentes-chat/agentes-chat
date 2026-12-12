@@ -3523,7 +3523,6 @@ export const featureKeysEn = {
       editingShapes_other: "editing {{count}} items",
       followingName: "Following {{name}}",
       stop: "Stop",
-      alone: "Only you are here now",
       aloneHint: "Whoever opens this file shows up here, with what they're doing.",
     },
     /** A live file's card on a message: how big it is. */

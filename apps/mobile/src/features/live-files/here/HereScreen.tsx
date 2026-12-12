@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   Button,
-  EmptyState,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -79,14 +78,8 @@ export function HereScreen({ id }: { id: string }) {
                 </GroupedList>
               </Fragment>
             ))}
-            {alone ? (
-              <EmptyState
-                size="inline"
-                icon="members"
-                title={t("mobile.live.here.alone")}
-                subtitle={t("mobile.live.here.aloneHint")}
-              />
-            ) : null}
+            {/* Alone, the list above says so (only you in it): the line under it says what it is for. */}
+            {alone ? <GroupedFooter>{t("mobile.live.here.aloneHint")}</GroupedFooter> : null}
           </>
         )}
       </View>

@@ -3317,7 +3317,6 @@
       "editingShapes_other": "editando {{count}} elementos",
       "followingName": "Siguiendo a {{name}}",
       "stop": "Detener",
-      "alone": "Ahora solo estás tú aquí",
       "aloneHint": "Quien abra este archivo aparece aquí, con lo que está haciendo."
     },
     "card": {

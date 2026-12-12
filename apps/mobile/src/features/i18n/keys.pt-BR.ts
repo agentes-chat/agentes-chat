@@ -3324,7 +3324,6 @@ export const featureKeysPtBR = {
       editingShapes_other: "mexendo em {{count}} itens",
       followingName: "Seguindo {{name}}",
       stop: "Parar",
-      alone: "Só você está aqui agora",
       aloneHint: "Quem abrir este arquivo aparece aqui, com o que está fazendo.",
     },
     card: {

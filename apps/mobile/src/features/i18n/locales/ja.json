@@ -3067,7 +3067,6 @@
       "editingShapes_other": "{{count}}個の項目を編集中",
       "followingName": "{{name}}をフォロー中",
       "stop": "やめる",
-      "alone": "今ここにいるのはあなただけです",
       "aloneHint": "このファイルを開いた人は、何をしているかと一緒にここに表示されます。"
     },
     "card": {
