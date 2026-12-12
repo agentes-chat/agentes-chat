@@ -23,8 +23,8 @@ import { agentLook } from "../shared/logic";
 import {
   AGENT_BODY,
   fitStars,
-  nameOffset,
   namedStars,
+  nameOffset,
   type Point,
   pixelsAlong,
   placeStars,

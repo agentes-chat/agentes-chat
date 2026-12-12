@@ -370,9 +370,7 @@ function OrgChart({
                   accessibilityLabel={[a.name, a.role].filter(Boolean).join(", ")}
                   style={[styles.node, { paddingLeft: rail + depth * INDENT }]}
                 >
-                  {i > 0 ? (
-                    <View style={[styles.nodeLine, stem, { left: rail + depth * INDENT + AGENT + 8 }]} />
-                  ) : null}
+                  {i > 0 ? <View style={[styles.nodeLine, stem, { left: rail + depth * INDENT + AGENT + 8 }]} /> : null}
                   <AgentFace agentId={a.id} size={AGENT} mode={a.busy ? "run" : "idle"} live={false} />
                   <View style={styles.grow}>
                     <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={1}>

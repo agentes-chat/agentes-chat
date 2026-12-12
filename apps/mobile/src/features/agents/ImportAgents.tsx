@@ -540,7 +540,9 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
           return (
             <GroupedRow
               key={a.id}
-              leading={<AgentAvatar agent={fullLook(a.appearance)} size={GROUPED_ROW.lead} name={a.name} live={false} />}
+              leading={
+                <AgentAvatar agent={fullLook(a.appearance)} size={GROUPED_ROW.lead} name={a.name} live={false} />
+              }
               label={a.name}
               {...(sub ? { sub, subLines: 2 } : {})}
               {...(note ? { belowText: note } : {})}
