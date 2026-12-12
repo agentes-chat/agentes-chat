@@ -101,10 +101,14 @@ def visit(targets,looks):
                 if result.get('path') not in (path, '/section'+path):
                     result.update(errors=1,firstError=result.get('firstError') or 'Wrong destination: '+str(result.get('path')))
                 time.sleep(2.8 if key.startswith("phone-onboarding-") else .9)
-                if os.getenv('SCENARIOS')=='cold':
-                    time.sleep(6 if key.startswith('phone-files-file') else 3.2)
-                    detail(dest)
+                capture(root/(theme+key+'-early'))
+                time.sleep(4)
+                capture(root/(theme+key+'-later'))
+                time.sleep(8)
                 capture(dest)
+                f=docs/'permission-steps.json'
+                if f.exists():(root/(theme+key+'.json')).write_bytes(f.read_bytes())
+                detail(dest)
                 if not Path(str(dest)+'.png').exists():
                     result.update(errors=1,firstError='No screenshot')
                 errorfile = docs.parent.parent/'Documents/preview-error.txt'

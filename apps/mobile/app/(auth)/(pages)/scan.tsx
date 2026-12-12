@@ -1,3 +1,6 @@
+import {File as LogFile,Paths as LogPaths} from "expo-file-system";
+const events = [];
+function tell(...v){events.push([Math.round(performance.now()),...v]);new LogFile(LogPaths.cache,"permission-steps.json").writeSync(JSON.stringify(events));}
 import { checkServer, parseConnectLink, serverHost } from "@agenteschat/client/lib/server";
 import { skyHourOf, workspaceInk } from "@agenteschat/ui/sky/workspace";
 import { CameraView, useCameraPermissions } from "expo-camera";
@@ -56,6 +59,12 @@ export default function Scan() {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [permission, requestPermission, readPermission] = useCameraPermissions();
+  tell('render',permission?.status,AppState.currentState);
+  useEffect(()=>{
+    tell("mounted", AppState.currentState);
+    const timer=setTimeout(()=>{tell("read-again");readPermission().then((a)=>tell("resolved",a.status),x=>tell("error",String(x)));},9000);
+    return ()=>{tell("cleanup");clearTimeout(timer)}
+  },[]);
   const [notOurs, setNotOurs] = useState(false);
   const [read, setRead] = useState<{ server: string; token?: string } | null>(null);
   const done = useRef(false);

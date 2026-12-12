@@ -376,32 +376,6 @@ def walk_drivequery():
     screen("90-files","^Reports|^Archive")
     items=tree('90-files')
     check(not any(n.name.lower() in ('clear filters','zzqfern') for n in items),'drive-query-cleared')
-def walk_key(mode):
-    label='tap'+mode
-    section('Drive')
-    click('field-'+mode,'^Search the Drive','TextField')
-    time.sleep(1)
-    text(mode)
-    screen('none-'+mode,'^Clear filters')
-    try:
-        node=wait(label,'^Clear filters')
-        x,y=round(node.x+node.w/2),round(node.y+node.h/2)
-        try:hit=axe('describe-ui','--point',f'{x},{y}')
-        except Exception:hit=None
-        (OUT/(label+'-hit.json')).write_text(json.dumps(hit))
-        node.tap()
-        time.sleep(1.3)
-        snap('first-'+mode)
-        data=tree('first-'+mode)
-        if any(n.name=='Clear filters' for n in data):
-            note('1st tap did not clear',mode)
-            find(data,'^Clear filters$').tap()
-            time.sleep(1.8)
-            snap('second-'+mode)
-        screen('done-'+mode,"^Reports|^Archive")
-    finally:
-        p=Path(sim('get_app_container',PKG,'data'))/'Library/Caches/keyboard-drive.json'
-        if p.exists():(OUT/(label+'-touch.json')).write_text(p.read_text())
 def walk_agents():
     section("Agents")
     screen("15-agents","^In progress")
@@ -673,7 +647,6 @@ SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin),('account',walk_account)
 if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace),('backtrack',walk_backtrack)])
 SCENARIOS.append(('drivequery',walk_drivequery))
 SCENARIOS.extend([('vault',walk_vault),('skills',walk_skills),('connectors',walk_connectors)])
-SCENARIOS.extend([('always', lambda:walk_key('xxq')),('handled',lambda:walk_key('zzq')),('disabledpan',lambda:walk_key('yyq'))])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return
