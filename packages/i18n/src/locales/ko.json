@@ -2960,7 +2960,6 @@
     "working_other": "에이전트 {{count}}명 작업 중"
   },
   "channel": {
-    "teamStalled": "팀 작업 중단",
     "settingsNav": {
       "permissions": "권한",
       "members": "멤버"
@@ -10635,7 +10634,6 @@
     },
     "actions": {
       "close": "닫기",
-      "closeHint": "해결됨",
       "reopen": "다시 열기",
       "archive": "보관",
       "unarchive": "보관 해제",
@@ -20072,7 +20070,6 @@
       "again": "{{why}} 다시 시도하려면 {{name}}과(와) 대화하세요."
     },
     "consultGroup": {
-      "progress": "{{total}}개 중 {{done}}개",
       "working": "{{name}}이(가) 작업 중",
       "waitingApproval": "{{name}}이(가) 승인을 기다리는 중",
       "waitingInput": "{{name}}이(가) 답을 기다리는 중",

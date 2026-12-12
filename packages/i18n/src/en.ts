@@ -3456,8 +3456,6 @@ export const en = {
     working_other: "{{count}} agents working",
   },
   channel: {
-    /** Above #general's composer, before who is out of budget (`notifications.teamWatch.budget_out`). */
-    teamStalled: "Team stalled",
     /** The channel settings' pages a row opens, for who manages it (ADR 0134): their titles and the rows' names. */
     settingsNav: {
       permissions: "Permissions",
@@ -12010,7 +12008,6 @@ export const en = {
     },
     actions: {
       close: "Close",
-      closeHint: "resolved",
       reopen: "Reopen",
       archive: "Archive",
       unarchive: "Unarchive",
@@ -22188,7 +22185,6 @@ export const en = {
     },
     /** The words of each question an agent asked other agents (or work it handed them), by where it is. */
     consultGroup: {
-      progress: "{{done}} of {{total}}",
       working: "{{name}} is working",
       waitingApproval: "{{name}} is waiting for an approval",
       waitingInput: "{{name}} is waiting for an answer",

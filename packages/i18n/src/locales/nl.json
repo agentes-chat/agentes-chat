@@ -3080,7 +3080,6 @@
     "working_other": "{{count}} agents aan het werk"
   },
   "channel": {
-    "teamStalled": "Team staat stil",
     "settingsNav": {
       "permissions": "Rechten",
       "members": "Leden"
@@ -11126,7 +11125,6 @@
     },
     "actions": {
       "close": "Sluiten",
-      "closeHint": "opgelost",
       "reopen": "Heropenen",
       "archive": "Archiveren",
       "unarchive": "Uit archief halen",
@@ -20851,7 +20849,6 @@
       "again": "{{why}} Om het opnieuw te proberen, praat met {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} van {{total}}",
       "working": "{{name}} is aan het werk",
       "waitingApproval": "{{name}} wacht op een goedkeuring",
       "waitingApproval_female": "{{name}} wacht op een goedkeuring",

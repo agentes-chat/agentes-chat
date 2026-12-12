@@ -3083,7 +3083,6 @@
     "working_other": "{{count}} Agenten arbeiten"
   },
   "channel": {
-    "teamStalled": "Team steht still",
     "settingsNav": {
       "permissions": "Berechtigungen",
       "members": "Mitglieder"
@@ -11085,7 +11084,6 @@
     },
     "actions": {
       "close": "Schließen",
-      "closeHint": "erledigt",
       "reopen": "Wieder öffnen",
       "archive": "Archivieren",
       "unarchive": "Aus dem Archiv holen",
@@ -20787,7 +20785,6 @@
       "again": "{{why}} Um es noch einmal zu versuchen, sprich mit {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} von {{total}}",
       "working": "{{name}} arbeitet",
       "waitingApproval": "{{name}} wartet auf eine Freigabe",
       "waitingInput": "{{name}} wartet auf eine Antwort",

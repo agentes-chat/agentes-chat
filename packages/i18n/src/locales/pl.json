@@ -3317,7 +3317,6 @@
     "working_other": "{{count}} agentów pracuje"
   },
   "channel": {
-    "teamStalled": "Zespół stoi",
     "settingsNav": {
       "permissions": "Uprawnienia",
       "members": "Członkowie"
@@ -11862,7 +11861,6 @@
     },
     "actions": {
       "close": "Zamknij",
-      "closeHint": "rozwiązany",
       "reopen": "Otwórz ponownie",
       "archive": "Archiwizuj",
       "unarchive": "Przywróć z archiwum",
@@ -22105,7 +22103,6 @@
       "again": "{{why}} Aby spróbować ponownie, porozmawiaj z {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} z {{total}}",
       "working": "{{name}} pracuje",
       "waitingApproval": "{{name}} czeka na zatwierdzenie",
       "waitingApproval_female": "{{name}} czeka na zatwierdzenie",

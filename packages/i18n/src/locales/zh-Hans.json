@@ -2960,7 +2960,6 @@
     "working_other": "{{count}} 个智能体正在工作"
   },
   "channel": {
-    "teamStalled": "团队停滞",
     "settingsNav": {
       "permissions": "权限",
       "members": "成员"
@@ -10684,7 +10683,6 @@
     },
     "actions": {
       "close": "关闭",
-      "closeHint": "已解决",
       "reopen": "重新打开",
       "archive": "归档",
       "unarchive": "取消归档",
@@ -20148,7 +20146,6 @@
       "again": "{{why}} 要再试一次，请和 {{name}} 对话。"
     },
     "consultGroup": {
-      "progress": "{{done}} / {{total}}",
       "working": "{{name}} 正在工作",
       "waitingApproval": "{{name}} 正在等待审批",
       "waitingApproval_female": "{{name}} 正在等待审批",

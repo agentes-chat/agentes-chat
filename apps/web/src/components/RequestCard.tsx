@@ -29,6 +29,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { lookOf } from "@/lib/look";
 import { inlineWords } from "@/lib/markdown";
+import { softBreaks } from "@/lib/soft-breaks";
 import { AgentAvatar } from "./AgentAvatar";
 import { CardSky, colorOf } from "./Sky";
 import "./request-card.css";
@@ -213,6 +214,14 @@ export type RequestAnswer = {
   /** What can still be done about it (Desfazer, Cancelar): small ghost buttons. */
   action?: ReactNode;
 };
+
+/**
+ * A person's answer in its line ("question.answered"'s `<b>`): `Trans` hands it the interpolated words, it draws its
+ * own, so an address in it wraps after its slashes, never inside a name.
+ */
+export function AnswerWords({ text }: { text: string }) {
+  return <b className="rq__answer">{softBreaks(text)}</b>;
+}
 
 /**
  * One card for every request an agent makes in the conversation, read as one of its messages, so each reads the same
@@ -566,8 +575,8 @@ function RequestResult({ answer }: { answer: RequestAnswer }) {
           <span className="rq__result-text">{answer.text}</span>
           {answer.time && (
             <>
-              {" · "}
-              <span className="rq__result-time">{answer.time}</span>
+              {" "}
+              <span className="rq__result-time">· {answer.time}</span>
             </>
           )}
         </span>

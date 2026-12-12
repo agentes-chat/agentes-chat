@@ -2960,7 +2960,6 @@
     "working_other": "{{count}} agen bekerja"
   },
   "channel": {
-    "teamStalled": "Tim terhenti",
     "settingsNav": {
       "permissions": "Izin",
       "members": "Anggota"
@@ -10697,7 +10696,6 @@
     },
     "actions": {
       "close": "Tutup",
-      "closeHint": "beres",
       "reopen": "Buka lagi",
       "archive": "Arsipkan",
       "unarchive": "Batalkan arsip",
@@ -20140,7 +20138,6 @@
       "again": "{{why}} Untuk mencoba lagi, bicaralah dengan {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} dari {{total}}",
       "working": "{{name}} sedang bekerja",
       "waitingApproval": "{{name}} sedang menunggu persetujuan",
       "waitingInput": "{{name}} sedang menunggu jawaban",

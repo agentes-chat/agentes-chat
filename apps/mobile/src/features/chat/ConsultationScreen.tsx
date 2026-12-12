@@ -321,8 +321,9 @@ function Consultation({
           <Text variant="footnote" tone="muted" style={styles.grow}>
             <Text variant="footnote" tone="ink2" style={styles.bold}>
               {t("chat.consultPanel.readOnly")}
-            </Text>{" "}
-            {t("chat.consultPanel.steer", { name: from.name, context: from.context })}
+            </Text>
+            {/* The button under it talks to the agent that asked: the words say so only where there is none. */}
+            {asker ? null : ` ${t("chat.consultPanel.steer", { name: from.name, context: from.context })}`}
           </Text>
         </View>
         {asker ? (

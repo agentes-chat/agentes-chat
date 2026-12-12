@@ -163,13 +163,13 @@ export function ConsultationDialog({
   const said =
     query.data?.messages.some((m) => m.author.id === c?.consultedAgentId && m.channelId !== channelId) ?? false;
 
-  // Read only: to change course, talk to the agent that asked.
+  // Read only. The button beside it talks to the agent that asked: the words say so only where there is none.
   const readOnly = (
     <span className="ac-iconline">
       <Icon name="lock" size={16} />
       <span>
-        <b>{t("chat.consultPanel.readOnly")}</b>{" "}
-        {t("chat.consultPanel.steer", { name: from.name, context: from.context })}
+        <b>{t("chat.consultPanel.readOnly")}</b>
+        {!asker && ` ${t("chat.consultPanel.steer", { name: from.name, context: from.context })}`}
       </span>
     </span>
   );
