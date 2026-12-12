@@ -2063,7 +2063,7 @@ export const featureKeysPtBR = {
   },
   computer: {
     pick: "Escolher computador",
-    pickHelp: "Escolha um dos computadores ligados.",
+    pickHelp: "O computador precisa estar ligado.",
   },
   devices: {
     title: "Dispositivos",

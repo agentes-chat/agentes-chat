@@ -2,7 +2,7 @@ import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { Image } from "expo-image";
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { CARD_PAD, ComputerSky, Glass, type IconName, LineIcon, PixelOrbit, Text, useTheme } from "@/ui";
+import { CARD_PAD, ComputerSky, Glass, type IconName, LineIcon, PixelOrbit, Text, useFontScale, useTheme } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { DOCK_HANG, EdgeDock } from "./EdgeDock";
 import { coverFrame } from "./logic";
@@ -67,6 +67,8 @@ export function Cover({
   const { colors: c, shadows } = useTheme();
   const last = useContext(LastPictureContext);
   const [stageWidth, setStageWidth] = useState(0);
+  // Keep the same reading width as type grows, up to the available space inside the cover.
+  const textWidth = 300 * Math.max(1, useFontScale());
   // On the words' first line, however many a long name makes them.
   const lead = spinner ? (
     <LineIcon variant="subhead" size={16} mark>
@@ -117,7 +119,7 @@ export function Cover({
       ) : sky ? (
         <ComputerSky color={color} style={StyleSheet.absoluteFill} />
       ) : null}
-      <View style={styles.say}>
+      <View style={[styles.say, { maxWidth: textWidth }]}>
         {art}
         <View style={styles.row}>
           {lead}
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
   aboveDock: { paddingBottom: CARD_PAD + DOCK_HANG },
   // The capsule's hang and a little air, as the live screen's.
   docked: { marginBottom: DOCK_HANG + 12 },
-  say: { alignItems: "center", gap: 8, maxWidth: 300 },
+  say: { alignItems: "center", gap: 8, width: "100%" },
   lift: { maxWidth: "100%", borderRadius: 14 },
   card: { alignItems: "center", gap: 10, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 8, flexShrink: 1 },

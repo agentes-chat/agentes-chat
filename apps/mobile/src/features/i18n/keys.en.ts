@@ -2185,7 +2185,7 @@ export const featureKeysEn = {
   computer: {
     /** The capsule's word on an agent's screen with no computer: the system's list of computers opens. */
     pick: "Choose a computer",
-    pickHelp: "Pick one of the computers that are on.",
+    pickHelp: "The computer needs to be on.",
   },
   // Bring your own devices: computers people connect and the phones those reach, as agents' targets.
   devices: {
