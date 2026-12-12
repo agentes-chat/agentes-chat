@@ -3,6 +3,22 @@ export function swipeInsets(android: boolean) {
   return android ? { left: -32, right: -32 } : { left: -24 };
 }
 
+// Wait for a deliberate horizontal drag. The default 10 points can catch a drifting vertical scroll.
+const SIDEWAYS = 24;
+// Gesture Handler takes a numeric bound on each side. Keep an unused direction outside the screen.
+const OUT_OF_REACH = 1e6;
+
+/**
+ * Android acts on release. A side without an action must let the screen take that pull, even if one
+ * fast event crosses both thresholds (e.g. Chats to You). On iOS a reverse drag closes an open pane.
+ */
+export function swipeOffsets(android: boolean, hasLeft: boolean, hasRight: boolean) {
+  return {
+    dragOffsetFromLeft: android && !hasLeft ? OUT_OF_REACH : SIDEWAYS,
+    dragOffsetFromRight: android && !hasRight ? -OUT_OF_REACH : -SIDEWAYS,
+  };
+}
+
 /** A small reversal near a threshold shouldn't play another tick. */
 export function swipeArmed(distance: number, threshold: number, armed: boolean) {
   "worklet";

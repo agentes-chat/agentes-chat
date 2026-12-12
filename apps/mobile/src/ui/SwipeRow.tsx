@@ -14,7 +14,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
-import { fullSwipeSide, swipeArmed, swipeInsets } from "./swipe";
+import { fullSwipeSide, swipeArmed, swipeInsets, swipeOffsets } from "./swipe";
 import { Text } from "./Text";
 import { useReducedMotion } from "./theme";
 
@@ -29,12 +29,6 @@ export interface SwipeAction {
 
 /** The pane's width: the row opens this far, and letting go past half of it leaves it open. */
 const PANE = 92;
-/**
- * How far the finger goes sideways before the row takes it (the library's 10 points by default). A scroll down that
- * drifted that much sideways before the list took it (Android's list waits about 8 points) slid the row instead, as if
- * to pin it: a row now waits until a drag is clearly sideways, so a scroll stays a scroll.
- */
-const SIDEWAYS = 24;
 
 const ANDROID = Platform.OS === "android";
 const PAN_INSETS = swipeInsets(ANDROID);
@@ -153,8 +147,7 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
   return (
     <ReanimatedSwipeable
       ref={ref}
-      dragOffsetFromLeft={SIDEWAYS}
-      dragOffsetFromRight={-SIDEWAYS}
+      {...swipeOffsets(ANDROID, !!renderLeft, !!renderRight)}
       hitSlop={PAN_INSETS}
       animationOptions={SETTLE}
       enableTrackpadTwoFingerGesture={!ANDROID}

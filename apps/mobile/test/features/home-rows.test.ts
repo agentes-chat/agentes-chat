@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildConversations, type ConversationRow } from "../../src/features/chats/logic";
 import { createRowReader, type RowContext, reuseByKey, rowFacts, samePlain } from "../../src/features/chats/rowFacts";
+import { swipeOffsets } from "../../src/ui/swipe";
 import { agent, at, thread, translator } from "./fixtures";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src/features", path), "utf8");
@@ -296,10 +297,24 @@ describe("a screen of rows", () => {
   });
 
   test("a scroll that drifts sideways stays a scroll: a row slides only once the drag is clearly sideways", () => {
-    const swipe = readFileSync(join(import.meta.dir, "../../src/ui/SwipeRow.tsx"), "utf8");
-    expect(swipe).toContain("const SIDEWAYS = 24;");
-    expect(swipe).toContain("dragOffsetFromLeft={SIDEWAYS}");
-    expect(swipe).toContain("dragOffsetFromRight={-SIDEWAYS}");
+    const both = { dragOffsetFromLeft: 24, dragOffsetFromRight: -24 };
+    expect(swipeOffsets(true, true, true)).toEqual(both);
+    // The opposite direction must still close the open pane on iOS.
+    expect(swipeOffsets(false, false, true)).toEqual(both);
+    expect(swipeOffsets(false, true, false)).toEqual(both);
+  });
+
+  test("an Android row leaves a drag toward an empty side to the screen, including a fast swipe to You", () => {
+    const row = swipeOffsets(true, false, true);
+    expect(row.dragOffsetFromLeft).toBeGreaterThan(4096);
+    expect(row.dragOffsetFromRight).toBe(-24);
+    const reverse = swipeOffsets(true, true, false);
+    expect(reverse.dragOffsetFromLeft).toBe(24);
+    expect(reverse.dragOffsetFromRight).toBeLessThan(-4096);
+    expect(swipeOffsets(true, false, false)).toEqual({
+      dragOffsetFromLeft: row.dragOffsetFromLeft,
+      dragOffsetFromRight: reverse.dragOffsetFromRight,
+    });
   });
 
   test("the home never sways: lists glide to a new place in a set time, rows fade in where they stand, no hop", () => {

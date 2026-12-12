@@ -46,6 +46,7 @@ import {
 } from "../../src/features/you-sky/logic";
 import { holdYouSkyOpen, playYouSky } from "../../src/features/you-sky/opener";
 import { shaderToneIndex } from "../../src/sky/math";
+import { swipeOffsets } from "../../src/ui/swipe";
 
 const APP = join(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(APP, path), "utf8");
@@ -93,8 +94,11 @@ describe("the pull: the sky follows the finger, arms at the line and lets go onl
   });
 
   test("it starts before a row's own swipe, so the rows' left swipe keeps its actions", () => {
-    expect(read("src/ui/SwipeRow.tsx")).toContain("const SIDEWAYS = 24;");
-    expect(START).toBeLessThan(24);
+    for (const android of [false, true]) {
+      const row = swipeOffsets(android, false, true);
+      expect(START).toBeLessThan(row.dragOffsetFromLeft);
+      expect(row.dragOffsetFromRight).toBe(-24);
+    }
     const host = read("src/features/you-sky/SwipeToYou.tsx");
     expect(host).toContain("activeOffsetX: [-1e6, START],");
     expect(host).toContain("failOffsetX: [-8, 1e6],");
