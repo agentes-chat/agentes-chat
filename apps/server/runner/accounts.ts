@@ -43,7 +43,9 @@ import {
   providerOrgIdOf,
   providerOrgNameOf,
   type RunnerAccountInfo,
+  SHARED_LOGIN_OFF,
   SHARED_LOGIN_REFUSED,
+  SHARED_LOGIN_STARTING,
   TOKEN_RECHECK_MS,
   USAGE_PROBE_KINDS,
   type WireSecretBox,
@@ -1978,7 +1980,6 @@ export class AccountManager {
     shared = false,
     method?: string,
   ): Promise<MachineReplies["account"]> {
-    if (this.closed) throw new RunnerError("internal", "The runner is stopping");
     if (!isAccountKind(kind)) throw new RunnerError("bad_request", "Unknown account kind");
     if (!isAccountId(loginId)) throw new RunnerError("bad_request", "Invalid sign-in id");
     if (email !== undefined && (kind !== "claude_code" || provider !== undefined || !isLoginEmail(email))) {
@@ -1998,6 +1999,7 @@ export class AccountManager {
     const canCliShare =
       this.opts.sharedLogin?.ready() === true ||
       (wantsCliShare && shared && (await this.sharedLoginReady(this.opts.sharedLoginWaitMs ?? SHARED_LOGIN_WAIT_MS)));
+    if (this.closed) throw new RunnerError("internal", "The runner is stopping");
     // Signing in again a one-agent folder for all agents starts over below, the setup-token way.
     if (
       !canCliShare &&
@@ -2009,7 +2011,7 @@ export class AccountManager {
     ) {
       throw new RunnerError(
         "unsupported",
-        "This computer can't make a Claude sign-in for all agents with Claude's own login yet.",
+        this.opts.sharedLogin?.settling() ? SHARED_LOGIN_STARTING : SHARED_LOGIN_OFF,
       );
     }
     const cliKey: CliKeyProvider | null =
@@ -2066,6 +2068,8 @@ export class AccountManager {
       // Claude's own login that can't run here now signs in again with a token (`CLAUDE_RELOGIN_TOKEN_PROTOCOL`): the
       // server asks only then, and its row takes the new method.
       const toToken = forAll && method === "setup_token" && this.isCliShared(kind, loginId);
+      // Its store goes for the token's sign-in: never while the check settles, when the login may still come back.
+      if (toToken && this.opts.sharedLogin?.settling()) throw new RunnerError("unsupported", SHARED_LOGIN_STARTING);
       if (method && kept && kept !== method && !toToken) {
         throw new RunnerError("bad_request", "This account signs in another way");
       }
@@ -3667,7 +3671,8 @@ export class AccountManager {
     for (const name of names) {
       const id = name.endsWith(".invalid") ? name.slice(0, -".invalid".length) : "";
       if (this.closed || !this.isCliShared(kind, id) || this.logins.get(id)?.state === "waiting") continue;
-      const check = await this.recheck(id);
+      // One sign-in's user that can't be made must not keep the others from their check.
+      const check = await this.recheck(id).catch(() => "skip" as const);
       if (check === "skip" || check === "later" || !check?.ok) continue;
       this.log(`account ${id.slice(0, 8)} (${kind}): signed out, but the login answered again: signed in`);
       await this.signedInAgain(kind, id);

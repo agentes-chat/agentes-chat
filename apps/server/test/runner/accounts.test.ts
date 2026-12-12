@@ -1705,7 +1705,7 @@ function sharedLoginSetup(ready = true, over: Partial<AccountManagerOptions> = {
   const store = tempDir("accounts-store-");
   dirs.push(store);
   const removed: string[] = [];
-  const state = { ready, turns: true, settling: false };
+  const state = { ready, turns: true, settling: false, broken: "" };
   const made = setup({
     lending: { chown: async () => {} },
     authEgress: () => ["/usr/bin/env", "FAKE_AUTH_GROUP=1"],
@@ -1713,18 +1713,21 @@ function sharedLoginSetup(ready = true, over: Partial<AccountManagerOptions> = {
       ready: () => state.ready,
       turnsReady: () => state.ready && state.turns,
       settling: () => state.settling,
-      launcher: () => ({
-        // Stands in for the mount view and `setpriv`.
-        prefix: ["/usr/bin/env", "FAKE_ACCOUNT_USER=1"],
-        env: {
-          PATH: process.env.PATH,
-          CLAUDE_CONFIG_DIR: store,
-          FAKE_ACCOUNT_LOG: process.env.FAKE_ACCOUNT_LOG,
-          ...(process.env.FAKE_ACCOUNT_MODE ? { FAKE_ACCOUNT_MODE: process.env.FAKE_ACCOUNT_MODE } : {}),
-          ...(process.env.FAKE_ACCOUNT_USAGE ? { FAKE_ACCOUNT_USAGE: process.env.FAKE_ACCOUNT_USAGE } : {}),
-        } as Record<string, string>,
-        home: store,
-      }),
+      launcher: (id: string) => {
+        if (id === state.broken) throw new Error("useradd failed");
+        return {
+          // Stands in for the mount view and `setpriv`.
+          prefix: ["/usr/bin/env", "FAKE_ACCOUNT_USER=1"],
+          env: {
+            PATH: process.env.PATH,
+            CLAUDE_CONFIG_DIR: store,
+            FAKE_ACCOUNT_LOG: process.env.FAKE_ACCOUNT_LOG,
+            ...(process.env.FAKE_ACCOUNT_MODE ? { FAKE_ACCOUNT_MODE: process.env.FAKE_ACCOUNT_MODE } : {}),
+            ...(process.env.FAKE_ACCOUNT_USAGE ? { FAKE_ACCOUNT_USAGE: process.env.FAKE_ACCOUNT_USAGE } : {}),
+          } as Record<string, string>,
+          home: store,
+        };
+      },
       remove: (id) => void removed.push(id),
     },
     ...over,
@@ -1842,6 +1845,14 @@ test.if(posix)(
     await signInClaude(m, id, false, true, "cli_login");
     await m.refused("claude_code", id);
     state.ready = false;
+    // While the computer's check settles the login may still come back: its store stays, and the person waits.
+    state.settling = true;
+    expect(await errorCode(() => m.begin("claude_code", id, true, undefined, undefined, true, "setup_token"))).toBe(
+      "unsupported",
+    );
+    expect(removed).toEqual([]);
+    expect(readFileSync(path.join(root, "claude_code", `${id}.method`), "utf8")).toBe("cli_shared");
+    state.settling = false;
     expect((await signInClaude(m, id, true, true, "setup_token")).state).toBe("done");
     expect(removed).toEqual([id]);
     const dir = path.join(root, "claude_code");
@@ -1918,10 +1929,15 @@ test.if(posix)(
     await m.recheckSignedOut();
     expect(existsSync(invalid)).toBe(true);
     state.ready = true;
+    // Another sign-in whose user can't be made doesn't keep this one from its check.
+    const broken = LOGIN(209);
+    await signInClaude(m, broken, false, true, "cli_login");
+    writeFileSync(path.join(root, "claude_code", `${broken}.invalid`), "");
+    state.broken = broken;
     await m.recheckSignedOut();
     expect(existsSync(invalid)).toBe(false);
     m.invalidate();
-    expect((await m.list())[0]).toMatchObject({ loggedIn: true, authMethod: "cli_login" });
+    expect((await m.list()).find((a) => a.id === id)).toMatchObject({ loggedIn: true, authMethod: "cli_login" });
     // One the provider ended stays signed out.
     rmSync(path.join(store, "signed-in"), { force: true });
     writeFileSync(invalid, "");

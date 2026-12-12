@@ -155,6 +155,8 @@ const KNOWN = {
   "machine.not_found": "errors.machine.notFound",
   "machine.name_required": "errors.machine.nameRequired",
   "account.method_unsupported": "errors.machine.accountMethodUnsupported",
+  "account.claude_login_starting": "agentPage.work.brain.add.notReady",
+  "account.claude_login_off": "agentPage.work.brain.add.loginOff",
   "account.windows_one_gemini": "errors.machine.windowsOneGemini",
   "account.signed_in_as_gone": "errors.machine.signedInAsGone",
   "brain.unavailable": "errors.machine.brainUnavailable",
@@ -1082,22 +1084,6 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
       Object.hasOwn(FIELD_ISSUES, issue) ? FIELD_ISSUES[issue as keyof typeof FIELD_ISSUES] : "errors.said.input",
     );
   return error.status === 429 || error.code === "rate_limited" ? t("common.tooMany") : null;
-}
-
-/**
- * Why a computer couldn't start an AI account's sign-in (web and phone). Claude's own login it can't run yet has its
- * own line; another refusal of the computer's is said in its words; "no answer" only where it gave none.
- */
-export function signInStartText(t: TFunction, error: unknown, computer: string): string {
-  if (error instanceof ApiError && error.code === "machine.unsupported") {
-    return t("agentPage.work.brain.add.notReady", { computer });
-  }
-  const known = knownErrorText(t, error);
-  if (known) return known;
-  if (error instanceof ApiError && error.code.startsWith("machine.") && error.message) {
-    return t("agentPage.work.brain.add.refused", { computer, why: error.message });
-  }
-  return t("agentPage.work.brain.add.startFailed", { computer });
 }
 
 /**

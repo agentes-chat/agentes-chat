@@ -47,6 +47,8 @@ import {
   SHARED_GEMINI_PROTOCOL,
   SHARED_GROK_PROTOCOL,
   SHARED_OPENCODE_PROTOCOL,
+  sharedLoginRefused,
+  sharedLoginStarting,
   TOKEN_RECHECK_MS,
   USAGE_PROBE_KINDS,
 } from "@agenteschat/adapters";
@@ -1987,26 +1989,34 @@ export async function beginAccountLogin(
         reason: machine.executors?.claudeLoginBlocked ?? "pending",
       });
     }
-    // Signing in again on Claude's own login while the computer doesn't offer it: a token, as a new sign-in takes,
-    // where the runner can switch (the row takes the new method). Waiting for the computer's check would keep the
-    // person out for as long as it fails; a runner that can't switch still waits for a check that is settling.
+    // Signing in again on Claude's own login while the computer doesn't offer it. A runner that can't switch to a
+    // token is told to update. One that can switches only a login already signed out: a working one stays as it is,
+    // and its runner waits for a check that is settling or says why it can't run (`claude_login_*` below).
     if (
       again &&
       method === "cli_login" &&
       system &&
       shared &&
       !offered.includes("cli_login") &&
-      offered.includes("setup_token") &&
-      protocol >= CLAUDE_RELOGIN_TOKEN_PROTOCOL
+      protocol >= CLAUDE_AUTH_PROTOCOL
     ) {
-      method = "setup_token";
-      toToken = true;
-      deps.log?.error("Claude sign-in again used a setup token: the computer doesn't offer Claude's own login now", {
-        orgId,
-        machineId: machine.id,
-        protocol,
-        reason: machine.executors?.claudeLoginBlocked ?? "pending",
-      });
+      if (protocol < CLAUDE_RELOGIN_TOKEN_PROTOCOL) {
+        throw new ConflictError(
+          "This computer can't connect Claude this way yet. Update the agentes.chat program on it, or use an API key.",
+          "account.method_unsupported",
+          { name: machine.name },
+        );
+      }
+      if (existing?.status === "signed_out" && offered.includes("setup_token")) {
+        method = "setup_token";
+        toToken = true;
+        deps.log?.error("Claude sign-in again used a setup token: the computer doesn't offer Claude's own login now", {
+          orgId,
+          machineId: machine.id,
+          protocol,
+          reason: machine.executors?.claudeLoginBlocked ?? "pending",
+        });
+      }
     }
   }
   // How it signs in, where nothing else can happen: a key, or a CLI's own sign-in.
@@ -2045,6 +2055,13 @@ export async function beginAccountLogin(
     });
   } catch (error) {
     await fail();
+    // Claude's own login for all agents the computer can't run: its check still settling, or off or failing.
+    if (error instanceof MachineRequestError && sharedLoginRefused(error.code, error.message)) {
+      if (sharedLoginStarting(error.code, error.message)) {
+        throw new ConflictError(error.message, "account.claude_login_starting", { computer: machine.name });
+      }
+      if (again) throw new ConflictError(error.message, "account.claude_login_off", { computer: machine.name });
+    }
     throw error;
   }
   if (toToken) {

@@ -300,18 +300,23 @@ describe("Quem pensa: the account on the computer and the effort (ADR 0041)", ()
     }
   });
 
-  test("a sign-in the computer refuses says why in its words; Claude's login it can't run yet says to wait", async () => {
+  test("a sign-in the computer refuses: Claude's login it can't run yet says to wait, one off how to connect again", async () => {
     const realOpen = window.open;
     window.open = (() => null) as unknown as typeof window.open;
     try {
       for (const [error, line] of [
         [
-          new ApiError(503, "machine.unsupported", "This computer can't make a Claude sign-in for all agents yet."),
-          "O MacBook ainda está se preparando para o login do Claude para todos os agentes depois de reiniciar. Tente de novo em alguns minutos.",
+          new ApiError(409, "account.claude_login_starting", "not yet", { computer: "MacBook" }),
+          "O MacBook ainda está se preparando para o login do Claude para todos os agentes. Tente de novo em alguns minutos.",
         ],
         [
+          new ApiError(409, "account.claude_login_off", "off", { computer: "MacBook" }),
+          "O MacBook não consegue usar o login do Claude para todos os agentes agora. Remova esta conta em Contas de IA e conecte o Claude de novo.",
+        ],
+        // The computer's own English stays out of a translated screen.
+        [
           new ApiError(503, "machine.bad_request", "Too many sign-ins are in progress on this computer."),
-          "O MacBook não conseguiu começar o login: Too many sign-ins are in progress on this computer.",
+          "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
         ],
         [
           new ApiError(503, "machine.timeout", "the computer mac did not answer within 120 s"),

@@ -1036,7 +1036,10 @@ export const CLI_MODEL_LISTS_PROTOCOL = 111;
 /**
  * From this protocol on, a Claude login for all agents that ran on Claude's own login (`cli_login`) may sign in again
  * with a token (`begin` with `again` and `method: "setup_token"`): its sign-in's user and store go, and the folder
- * starts over the token's way. An older runner refuses it ("signs in another way"); the server asks no older runner.
+ * starts over the token's way. The server asks only for a login signed out on a computer that doesn't offer `cli_login`;
+ * the runner refuses it with `SHARED_LOGIN_STARTING` while its check settles. A `cli_login` sign-in it can't run is
+ * refused with `SHARED_LOGIN_STARTING` or `SHARED_LOGIN_OFF`. An older runner refuses a switch ("signs in another
+ * way"); the server asks no older runner, and tells a person signing in again on one to update it.
  */
 export const CLAUDE_RELOGIN_TOKEN_PROTOCOL = 112;
 /** `browser.picture`: its width, its JPEG quality, and the most bytes it takes (a larger one isn't sent). */

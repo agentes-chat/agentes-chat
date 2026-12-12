@@ -1345,7 +1345,8 @@ export class AccountUsers {
 
   /**
    * The runner just started: no CLI of a sign-in survives it, and turns resume from their sessions. Asked to end first
-   * (`SWEEP`): one killed between its provider rotating the login's refresh token and writing it would lose the login.
+   * (`SWEEP`): a CLI that ends on TERM gets to write a refresh token its provider just rotated, which a KILL in between
+   * would lose; one that doesn't handle TERM ends as with KILL. `remove` kills at once: its login goes anyway.
    */
   sweep() {
     const uids = readAccountUsers(this.opts.home).map((r) => String(r.uid));

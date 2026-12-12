@@ -2,7 +2,7 @@ import type { AccountLoginStart, AccountLoginStatus, MachineAccount, MachineAcco
 import { keys, useAccountLogin, useAiAccounts, useMachines } from "@agenteschat/client";
 import { accountInLine, accountTitle, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
 import { useStalled } from "@agenteschat/client/lib/devices";
-import { errorText, signInStartText } from "@agenteschat/client/lib/errors";
+import { errorText } from "@agenteschat/client/lib/errors";
 import {
   beginLogin,
   freeDuplicate,
@@ -387,7 +387,7 @@ function AddAccountFlow({
       return l;
     } catch (error) {
       tab?.close();
-      if (!gone.current) setStartFailed(signInStartText(t, error, computer));
+      if (!gone.current) setStartFailed(errorText(t, error));
       return null;
     } finally {
       if (!gone.current) setStarting(false);
