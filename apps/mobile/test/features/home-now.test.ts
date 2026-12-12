@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { light as lightTokens } from "@agenteschat/tokens";
 import { nextRoutine, sortWaiting, upcomingDay, waitingCardOf } from "../../src/features/activity/logic";
 import type { WorkItem } from "../../src/features/agents/logic";
-import type { ConversationRow } from "../../src/features/chats/logic";
 import { indexAgentRows } from "../../src/features/chats/now";
 import { chatHref, notificationHref } from "../../src/features/links/logic";
 import { appColors, appShadows } from "../../src/ui/palette";
@@ -25,19 +24,6 @@ const work = (key: string, agentId: string, over: Partial<WorkItem> = {}): WorkI
   waiting: false,
   ...over,
 });
-
-const dm = (channelId: string, agentId: string, over: Partial<Extract<ConversationRow, { kind: "dm" }>> = {}) =>
-  ({
-    kind: "dm",
-    key: `d:${channelId}`,
-    channelId,
-    with: { type: "agent", id: agentId, name: agentId },
-    last: { author: { type: "agent", id: agentId }, text: "Pronto, abri o PR #128." },
-    at: at(5),
-    unread: 2,
-    working: false,
-    ...over,
-  }) as ConversationRow;
 
 describe("an agent's row says what matters", () => {
   test("waiting on you wins over working; it carries the exact request", () => {
