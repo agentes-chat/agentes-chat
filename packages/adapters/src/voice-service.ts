@@ -4,6 +4,8 @@
  * its media secrets: it asks for a room per call and a join token per person.
  */
 
+import { withoutTrailingSlashes } from "./product-analytics";
+
 export type VoiceServiceConfig = { calls: "off" | "on"; orgs: "all" | string[] };
 
 /** What an app needs to join a call's room. `expiresAt` is ISO time. */
@@ -77,7 +79,7 @@ export function createVoiceService(options: {
   fetch?: typeof fetch;
 }): VoiceService | null {
   if (!options.url || !options.token) return null;
-  const base = options.url.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(options.url);
   const token = options.token;
   const http = options.fetch ?? fetch;
 

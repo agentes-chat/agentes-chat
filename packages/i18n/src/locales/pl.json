@@ -18693,6 +18693,12 @@
       "targetHasPlan": "Ta przestrzeń robocza ma już plan. Odśwież, aby zobaczyć aktualny stan swoich przestrzeni.",
       "targetDeleting": "Ta przestrzeń robocza jest usuwana. Najpierw ją przywróć albo wybierz inną."
     },
+    "call": {
+      "ended": "To połączenie się zakończyło. Rozpocznij nowe, aby znów porozmawiać.",
+      "unavailable": "Połączenia nie są teraz włączone w tym workspace. Odśwież, aby zobaczyć, jak wygląda teraz.",
+      "agentNotHere": "Do połączenia tej rozmowy dołącza tylko jej własny agent. Dzwoń do innych agentów z ich własnych rozmów.",
+      "agentNotMember": "{{agentName}} nie ma na tym kanale, a dodać go może tylko jego właściciel lub admin. Poproś jedno z nich, aby najpierw go dodało."
+    },
     "surface": {
       "off": "Łączenie aplikacji czatu zostało wyłączone. Odśwież stronę, aby zobaczyć aktualne ustawienia.",
       "notAllowed": "Łączenie aplikacji czatu nie jest jeszcze dostępne dla twojego konta. Do tego czasu korzystaj z aplikacji tutaj.",

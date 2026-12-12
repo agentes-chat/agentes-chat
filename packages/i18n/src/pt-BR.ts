@@ -18216,6 +18216,13 @@ export const ptBR = {
       targetHasPlan: "Esse workspace já tem um plano. Recarregue para ver seus workspaces como estão agora.",
       targetDeleting: "Esse workspace está sendo apagado. Restaure antes, ou escolha outro.",
     },
+    call: {
+      ended: "Esta chamada terminou. Comece outra para conversar de novo.",
+      unavailable: "As chamadas não estão ligadas neste workspace agora. Recarregue para ver como ele está agora.",
+      agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
+      agentNotMember:
+        "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
+    },
     surface: {
       off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",
       notAllowed: "Vincular um app de chat ainda não está aberto para sua conta. Continue usando o app aqui até abrir.",

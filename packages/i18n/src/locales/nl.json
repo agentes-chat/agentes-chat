@@ -17543,6 +17543,12 @@
       "targetHasPlan": "Die werkruimte heeft al een abonnement. Herlaad om je werkruimtes te zien zoals ze nu zijn.",
       "targetDeleting": "Die werkruimte wordt verwijderd. Zet hem eerst terug of kies een andere."
     },
+    "call": {
+      "ended": "Dit gesprek is beëindigd. Start een nieuw gesprek om weer te praten.",
+      "unavailable": "Bellen staat nu niet aan in deze workspace. Laad opnieuw om te zien hoe het er nu voor staat.",
+      "agentNotHere": "Alleen de eigen agent van dit gesprek komt in de call. Bel andere agents vanuit hun eigen gesprekken.",
+      "agentNotMember": "{{agentName}} zit niet in dit kanaal, en alleen de eigenaar of een admin kan hem toevoegen. Vraag een van hen om hem eerst toe te voegen."
+    },
     "surface": {
       "off": "Het koppelen van chat-apps is uitgezet. Laad opnieuw om je instellingen te zien zoals ze nu zijn.",
       "notAllowed": "Een chat-app koppelen is nog niet open voor je account. Gebruik de app hier tot het opengaat.",
