@@ -41,7 +41,7 @@ import { os, Text, textLineOf } from "./Text";
 import { ToggleSwitch } from "./Toggle";
 import { useFontScale, useRowType } from "./text-scale";
 import { motion, useTheme } from "./theme";
-import { leadBox, listTextLayout, weights } from "./type-scale";
+import { inlineFigure, leadBox, listTextLayout, weights } from "./type-scale";
 
 const ANDROID = Platform.OS === "android";
 
@@ -714,9 +714,9 @@ function Row({
           : valueTone === "ink"
             ? c.ink2
             : quiet;
-  // On Android and at accessibility sizes, stack a setting and its note under the label. A picture or a figure
-  // belongs with its value at the end of the row.
-  const summary = stacked && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";
+  // On Android and at accessibility sizes, stack a setting and its note under the label. Keep short counts at the end.
+  const trailing = valueLeading || (figure && inlineFigure(fullWidth, value));
+  const summary = stacked && !trailing ? [value, valueNote].filter(Boolean).join(" · ") : "";
   const choice = rowChoice(ANDROID ? "android" : "ios", checked, many);
   const leadingChoice = choice?.role === "checkbox" || choice?.role === "radio";
   // Android: a lone action leads with its icon (the trash for a destructive one), and a row on a sheet with the list's

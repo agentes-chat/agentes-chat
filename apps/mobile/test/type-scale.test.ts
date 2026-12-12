@@ -8,6 +8,7 @@ import {
   countBadge,
   countStyle,
   initialText,
+  inlineFigure,
   leadBox,
   listTextLayout,
   ownTracking,
@@ -426,6 +427,13 @@ describe("the person's text size, for the whole app", () => {
 });
 
 describe("grouped text at accessibility sizes", () => {
+  test("usage fits under the setting when the trailing column only has room for a count", () => {
+    expect(inlineFigure(false, "14% usado")).toBe(true);
+    expect(inlineFigure(true, "14% usado")).toBe(false);
+    expect(inlineFigure(true, "100%")).toBe(true);
+    expect(inlineFigure(true, "2")).toBe(true);
+  });
+
   test("keeps fields inline on iOS until labels would be squeezed, Android always stacks", () => {
     expect(listTextLayout("ios", 1).stacked).toBe(false);
     expect(listTextLayout("ios", CHROME_MAX_SCALE).stacked).toBe(false);
