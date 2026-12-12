@@ -1,3 +1,4 @@
+import { useMemo, useSyncExternalStore } from "react";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 
 /** A wait for room this long before the payer reads that a bigger computer would shorten it. */
@@ -21,15 +22,35 @@ export function biggerOfferShows(seen: BiggerSeen | null, runId: string, now: nu
 }
 
 const keyOf = (userId: string, orgId: string) => `${STORAGE_KEYS.biggerSeen}.${userId}.${orgId}`;
+const CHANGE_EVENT = "agentes:bigger-seen";
 
-export function readBiggerSeen(userId: string, orgId: string): BiggerSeen | null {
+function parseSeen(raw: string | null): BiggerSeen | null {
   try {
-    const v = JSON.parse(storage.get(keyOf(userId, orgId)) ?? "null") as Partial<BiggerSeen> | null;
+    const v = JSON.parse(raw ?? "null") as Partial<BiggerSeen> | null;
     return v && typeof v.runId === "string" && typeof v.at === "number" ? (v as BiggerSeen) : null;
   } catch {
     return null;
   }
 }
 
-export const writeBiggerSeen = (userId: string, orgId: string, seen: BiggerSeen) =>
+export const readBiggerSeen = (userId: string, orgId: string) => parseSeen(storage.get(keyOf(userId, orgId)));
+
+export function writeBiggerSeen(userId: string, orgId: string, seen: BiggerSeen) {
   storage.set(keyOf(userId, orgId), JSON.stringify(seen));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+function onBiggerSeen(cb: () => void) {
+  window.addEventListener(CHANGE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+/** One record every waiting turn reads, so the offer shows on one of them and "Not now" hides it on all. */
+export function useBiggerSeen(userId: string, orgId: string) {
+  const raw = useSyncExternalStore(onBiggerSeen, () => storage.get(keyOf(userId, orgId)));
+  return useMemo(() => parseSeen(raw), [raw]);
+}

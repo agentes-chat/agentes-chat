@@ -226,9 +226,9 @@ Deploy order: either. Until the billing service answers the address, the step sh
 - `PUT /orgs/{orgId}/limits` takes `biggerComputer` (`{ cpus, memoryGb }`, null or left out: none): not a limit, the
   computer another plan gives. The billing service sets it for a paying workspace whose plan has a smaller one. This
   server still names no plan or price, only the computer's numbers.
-- A computer's line says `full` when it is a provider's computer, not away, and a run waits for room itself (its
-  memory, or the line ahead of it), not only for a sign-in or the spacing between agents' asks. Each waiting row says
-  `since`, when it started waiting for room.
+- A computer's line says `full` when it is a provider's computer, not away, and a run waits because its memory is
+  short, never for a sign-in's limit, the spacing between agents' asks, or a line held by either. Each waiting row
+  says `since`, when it started waiting for room.
 - While `full` and `biggerComputer` is set, the web app's line dialog says it: whoever pays gets the way there (`from`
   `computer_full`), other owners and admins read whom to ask, anyone else reads the fact. On a waiting agent's turn,
   past 60 seconds of waiting, whoever pays gets a link on one wait a day, hidden for 14 days by "Not now", kept in

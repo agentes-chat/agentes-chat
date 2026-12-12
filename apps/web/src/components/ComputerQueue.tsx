@@ -46,7 +46,7 @@ import {
   useNow,
 } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { BillingLinkButton, useOpenBilling } from "@/components/BillingLinkButton";
@@ -62,6 +62,7 @@ import {
   BIGGER_NOT_NOW_MS,
   biggerOfferShows,
   readBiggerSeen,
+  useBiggerSeen,
   writeBiggerSeen,
 } from "@/lib/bigger-computer";
 import { useLive } from "@/realtime/context";
@@ -368,21 +369,18 @@ function BiggerTurnLink({ runId, since, full }: { runId: string; since: string |
   const eligible = full && billing && Boolean(limits?.biggerComputer) && limits?.members.payer?.you === true;
   const start = since ? Date.parse(since) : null;
   const now = useNow(eligible && start !== null ? 10_000 : false);
-  const [seen, setSeen] = useState(() => readBiggerSeen(me.user.id, org.id));
+  const seen = useBiggerSeen(me.user.id, org.id);
   const open = useOpenBilling(org.id, "computer_full");
   const shows = eligible && start !== null && now - start >= BIGGER_AFTER_MS && biggerOfferShows(seen, runId, now);
-  useEffect(() => {
+  // Read again here: another turn's effect in the same commit may have claimed today's showing.
+  useLayoutEffect(() => {
     if (!shows || seen?.runId === runId) return;
-    const next = { runId, at: Date.now() };
-    writeBiggerSeen(me.user.id, org.id, next);
-    setSeen(next);
+    if (!biggerOfferShows(readBiggerSeen(me.user.id, org.id), runId, Date.now())) return;
+    writeBiggerSeen(me.user.id, org.id, { runId, at: Date.now() });
   }, [shows, seen, runId, me.user.id, org.id]);
   if (!shows) return null;
-  const notNow = () => {
-    const next = { runId, at: Date.now(), hiddenUntil: Date.now() + BIGGER_NOT_NOW_MS };
-    writeBiggerSeen(me.user.id, org.id, next);
-    setSeen(next);
-  };
+  const notNow = () =>
+    writeBiggerSeen(me.user.id, org.id, { runId, at: Date.now(), hiddenUntil: Date.now() + BIGGER_NOT_NOW_MS });
   return (
     <>
       <button

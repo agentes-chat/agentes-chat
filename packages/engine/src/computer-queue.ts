@@ -386,8 +386,8 @@ export interface ComputerQueue {
   working: QueueWorking[];
   waiting: QueueWaiting[];
   /**
-   * A provider's computer (`managed`), not away, where a run waits for room itself (its memory, or the line ahead of
-   * it), never only for a sign-in or the spacing between agents' asks: a bigger computer would shorten the wait.
+   * A provider's computer (`managed`), not away, where a run waits because its memory is short: a bigger computer would
+   * shorten the wait. Never for a sign-in's limit, the spacing between agents' asks, or a line held by either.
    */
   full: boolean;
 }
@@ -637,8 +637,7 @@ export async function computerQueue(
     canStop: r.manages === true || r.owns === true || r.authorUserId === actorId,
   });
   const moving = shownMoving(machine);
-  const full =
-    machine.kind === "managed" && !moving && waitingRows.some((r) => r.room === "line" || r.room === "memory");
+  const full = machine.kind === "managed" && !moving && waitingRows.some((r) => r.room === "memory");
   return {
     machineId,
     name: machine.name,

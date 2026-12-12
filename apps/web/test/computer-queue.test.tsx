@@ -5,6 +5,7 @@ setupDom();
 
 import type { ActiveRun, Agent, ComputerQueue, Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { biggerOfferShows } from "@/lib/bigger-computer";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { atRule, builtCss, declarations, topLevel } from "./built-css";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
@@ -441,9 +442,21 @@ describe("a computer's line", () => {
   });
 });
 
+test("the bigger computer's offer: one wait a day, never while Not now hides it", () => {
+  const now = Date.now();
+  expect(biggerOfferShows(null, "r-1", now)).toBe(true);
+  // Shown today on another wait: not on this one, again on the same.
+  expect(biggerOfferShows({ runId: "r-0", at: now - 3_600_000 }, "r-1", now)).toBe(false);
+  expect(biggerOfferShows({ runId: "r-1", at: now - 3_600_000 }, "r-1", now)).toBe(true);
+  expect(biggerOfferShows({ runId: "r-0", at: now - 86_400_000 }, "r-1", now)).toBe(true);
+  const hidden = { runId: "r-0", at: now - 2 * 86_400_000, hiddenUntil: now + 1 };
+  expect(biggerOfferShows(hidden, "r-1", now)).toBe(false);
+  expect(biggerOfferShows({ ...hidden, hiddenUntil: now }, "r-1", now)).toBe(true);
+});
+
 describe("a bigger computer while agents wait for room", () => {
   /** A provider's computer, full, in a workspace its billing service offers a bigger one to. */
-  function bigger(payer: { you: boolean; name: string | null }, waitedMin = 2) {
+  function bigger(payer: { you: boolean; name: string | null }, waitedMin = 2, both = false) {
     const ctx = setup();
     ctx.state.authConfig = { ...ctx.state.authConfig, billingUrl: "https://billing.example.com" };
     ctx.state.limits = {
@@ -463,7 +476,12 @@ describe("a bigger computer while agents wait for room", () => {
         receipts: {
           seenBy: [ATLAS_ID],
           pickedBy: [ATLAS_ID],
-          handled: [{ agentId: ATLAS_ID, runId: "r-atlas", status: "waiting_input", computer: "queued" }],
+          handled: [
+            { agentId: ATLAS_ID, runId: "r-atlas", status: "waiting_input", computer: "queued" },
+            ...(both
+              ? [{ agentId: RIO_ID, runId: "r-rio", status: "waiting_input", computer: "queued" } as const]
+              : []),
+          ],
           blocked: [],
         },
       }),
@@ -502,6 +520,24 @@ describe("a bigger computer while agents wait for room", () => {
     const dialog = await openLine();
     expect(dialog.textContent).toContain("Peça a Bia, que paga o plano.");
     expect(within(dialog).queryByRole("button", { name: "Ver o plano" })).toBeNull();
+  });
+
+  test("the payer's wait under a minute shows no link", async () => {
+    const { api } = bigger({ you: true, name: null }, 0.5);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    expect(turns()[0]?.textContent).not.toContain("computador maior");
+  });
+
+  test("two waits on screen: the link shows on one, and Not now hides it on both", async () => {
+    const { api } = bigger({ you: true, name: null }, 2, true);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    const links = () => screen().queryAllByRole("button", { name: "Espere menos com um computador maior" });
+    expect(turns()).toHaveLength(2);
+    expect(links()).toHaveLength(1);
+    await click(screen().getByRole("button", { name: "Agora não" }));
+    expect(links()).toHaveLength(0);
   });
 
   test("nothing without a bigger computer to offer, or while the line waits on sign-ins alone", async () => {

@@ -596,7 +596,7 @@ const ComputerQueue = z
     ),
     full: z.boolean().openapi({
       description:
-        "A provider's computer, not away, where a run waits for room itself (its memory, or the line ahead of it), not only for a sign-in or the spacing between agents' asks: a bigger computer would shorten the wait.",
+        "A provider's computer, not away, where a run waits because its memory is short: a bigger computer would shorten the wait. Never for a sign-in's limit, the spacing between agents' asks, or a line held by either.",
     }),
   })
   .openapi("ComputerQueue");

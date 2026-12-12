@@ -6601,7 +6601,7 @@ export interface ComputerQueue {
   maintenance?: ComputerMaintenance | null;
   working: QueueWorking[];
   waiting: QueueWaiting[];
-  /** A provider's computer where a run waits for room itself (not a sign-in): a bigger one would help. Absent: no. */
+  /** A provider's computer where a run waits because its memory is short: a bigger one would help. Absent: no. */
   full?: boolean;
 }
 
