@@ -347,12 +347,12 @@ describe("what outside text fed a routine's run, and what it is about", () => {
     expect(inboundOfRun(two, null)).toEqual({ inbound: true, about: [], within: [] });
   });
 
-  test("a connector's email: its ids and inbox, and its sender only when MillionSend authenticated it", () => {
+  test("a connector's email: its ids and inbox, never its sender, since MillionSend's call is unsigned", () => {
     const event = (...calls: unknown[]) => ({ type: "webhook.received", summary: "", calls });
     const hook = { source: millionsend, trusted: false };
-    expect(inboundOfRun(event(call("Ana <Ana@Example.com>", "external")), hook)).toEqual({
+    expect(inboundOfRun(event(call("Ana <Ana@Example.com>", "owner")), hook)).toEqual({
       inbound: true,
-      about: ["em_1", "th_1", "ana@example.com"],
+      about: ["em_1", "th_1"],
       within: ["in_1"],
     });
     expect(inboundOfRun(event(call("ana@example.com", "unauthenticated")), hook).about).toEqual(["em_1", "th_1"]);
