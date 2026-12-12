@@ -4644,7 +4644,15 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       startOAuth: async (orgId, connector, input) => {
         log("connectors.startOAuth", orgId, connector, input);
-        return `https://github.com/login/oauth/authorize?state=s&return=${encodeURIComponent(input.returnTo)}`;
+        return {
+          authorizeUrl: `https://github.com/login/oauth/authorize?state=s&return=${encodeURIComponent(input.returnTo)}`,
+        };
+      },
+      relayReady: async (input) => {
+        log("connectors.relayReady", input);
+      },
+      relayOpen: async (orgId, input) => {
+        log("connectors.relayOpen", orgId, input);
       },
       completeOAuth: async (orgId, input) => {
         log("connectors.completeOAuth", orgId, input);

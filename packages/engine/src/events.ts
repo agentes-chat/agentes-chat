@@ -1,4 +1,12 @@
-import { channelTopic, chatActivityTopic, orgTopic, type PubSub, typingTopic, userTopic } from "@agenteschat/adapters";
+import {
+  channelTopic,
+  chatActivityTopic,
+  orgTopic,
+  type PubSub,
+  personTopic,
+  typingTopic,
+  userTopic,
+} from "@agenteschat/adapters";
 import { modelProvider } from "@agenteschat/providers";
 import { plainLines } from "@agenteschat/ui/markdown";
 import type { AgentActionView } from "./agent-actions";
@@ -1026,6 +1034,14 @@ export async function publishUserEvent(pubsub: PubSub | undefined, orgId: string
   if (!pubsub) return;
   try {
     await pubsub.publish(userTopic(orgId, userId), event);
+  } catch {}
+}
+
+/** An event for one person in every organization they have open (`personTopic`). */
+export async function publishPersonEvent(pubsub: PubSub | undefined, userId: string, event: UserEvent) {
+  if (!pubsub) return;
+  try {
+    await pubsub.publish(personTopic(userId), event);
   } catch {}
 }
 

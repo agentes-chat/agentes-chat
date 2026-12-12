@@ -225,7 +225,7 @@ pub fn read_link_info(status: u16, body: &str) -> Result<LinkInfo, String> {
 }
 
 /// This computer's name as people see it: the Mac's own, else the system's host name.
-fn computer_name() -> Option<String> {
+pub(crate) fn computer_name() -> Option<String> {
     crate::host_sync::computer_name()
         .or_else(|| std::env::var("COMPUTERNAME").ok())
         .or_else(|| std::fs::read_to_string("/etc/hostname").ok())

@@ -1,16 +1,24 @@
 import { ApiError } from "@agenteschat/client";
 import { POSTGRES_MARK } from "@agenteschat/client/lib/databases";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { parseRelayReturn } from "@agenteschat/client/lib/relay";
 import type { ViewApi, ViewConnect, ViewConnectReturn } from "@agenteschat/client/lib/surface-view";
-import { Button, Field, Input } from "@agenteschat/ui";
+import { Button, Disclosure, Field, Input } from "@agenteschat/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { takeFragment } from "@/lib/fragment";
 import { navigateAway } from "@/lib/navigate";
+import { sessionStore } from "@/lib/storage";
 import { putViewLinkBack } from "@/lib/view-link";
 import { ConnectedSaid, Said } from "./Said";
+
+/**
+ * This tab started a sign-in through the computer (ADR 0298): back here without the app having caught it, the page
+ * takes the address it ended on.
+ */
+const VIA_COMPUTER = "agentes.viewViaComputer";
 
 /** What the provider sent back to `/v/connect`, read once as the page first shows. */
 type Back = { kind: "return"; input: ViewConnectReturn } | { kind: "failed" } | null;
@@ -99,18 +107,40 @@ function ConnectForm({
     if (error instanceof ApiError && error.code === "view.gone") return onError(error);
     setProblem(errorText(t, error, i18n.language));
   };
+  const [viaComputer, setViaComputer] = useState(() => sessionStore.get(VIA_COMPUTER) === "1");
+  const [pasted, setPasted] = useState("");
   const start = useMutation({
     meta: { silent: true },
     mutationFn: api.startConnect,
-    onSuccess: ({ url, connected }) => (connected || !url ? onDone() : navigateAway(url)),
+    onSuccess: ({ url, connected, via }) => {
+      if (connected || !url) return onDone();
+      if (via === "computer") sessionStore.set(VIA_COMPUTER, "1");
+      else sessionStore.remove(VIA_COMPUTER);
+      navigateAway(url);
+    },
     onError: failed,
   });
   const complete = useMutation({
     meta: { silent: true },
     mutationFn: api.completeConnect,
-    onSuccess: ({ connected }) => (connected ? onDone() : setProblem(t("surface.view.connect.notYet", { name }))),
+    onSuccess: ({ connected }) => {
+      if (!connected) return setProblem(t("surface.view.connect.notYet", { name }));
+      sessionStore.remove(VIA_COMPUTER);
+      onDone();
+    },
     onError: failed,
   });
+  // The address a sign-in through the computer ended on: never said back nor kept.
+  const paste = (e: FormEvent) => {
+    e.preventDefault();
+    const back = parseRelayReturn(pasted);
+    setPasted("");
+    if (!back) return setProblem(t("connectFlow.computer.paste.wrong", { name }));
+    if ("error" in back) return setProblem(t("surface.view.connect.failed", { name }));
+    setProblem(null);
+    setViaComputer(false);
+    complete.mutate(back);
+  };
   const returned = back?.kind === "return" ? back.input : null;
   const { mutate: finish } = complete;
   // Once: a provider's code is good for one exchange.
@@ -132,6 +162,26 @@ function ConnectForm({
         <Button variant="primary" size="lg" block loading={start.isPending} onClick={() => start.mutate()}>
           {t("surface.view.connect.signIn", { name })}
         </Button>
+        {viaComputer && (
+          <Disclosure summary={t("connectFlow.computer.paste.open")}>
+            <form onSubmit={paste} noValidate>
+              <p className="sv-secret__note">{t("connectFlow.computer.body", { name })}</p>
+              <Field label={t("connectFlow.computer.paste.label")} example={t("connectFlow.computer.paste.own")}>
+                <Input
+                  value={pasted}
+                  onChange={(e) => setPasted(e.target.value)}
+                  placeholder="http://127.0.0.1"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </Field>
+              <Button type="submit" block disabled={!pasted.trim()} loading={complete.isPending}>
+                {t("connectFlow.computer.paste.finish")}
+              </Button>
+            </form>
+          </Disclosure>
+        )}
       </div>
     </Said>
   );

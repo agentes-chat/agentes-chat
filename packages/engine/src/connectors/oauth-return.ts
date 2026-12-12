@@ -6,6 +6,31 @@
  * caught by anyone else can't be used.
  */
 
+/**
+ * The port the desktop app listens on, on this computer only, for a sign-in that comes back through it (ADR 0298).
+ * Fixed: authorization servers match return addresses exactly. Mirror: `PORT` in apps/desktop/src-tauri/src/oauth_relay.rs.
+ */
+export const RELAY_PORT = 47823;
+
+/** How a vendor writes this computer's address in a return it takes: `127.0.0.1` (RFC 8252 §8.3) or `localhost`. */
+export type RelayHost = "127.0.0.1" | "localhost";
+
+/** The return address the desktop app catches and hands on to this server's callback (ADR 0298). */
+export const relayRedirectUri = (host: RelayHost = "127.0.0.1") =>
+  `http://${host}:${RELAY_PORT}/api/app/connectors/oauth/callback`;
+
+/** Both spellings, registered with every new client so a vendor that takes one of them can be signed in to later. */
+export const RELAY_REDIRECT_URIS = [relayRedirectUri("127.0.0.1"), relayRedirectUri("localhost")];
+
+/** A sign-in started to come back through the desktop app. */
+export const isRelayRedirect = (uri: string | null | undefined) => Boolean(uri && RELAY_REDIRECT_URIS.includes(uri));
+
+/**
+ * Where a sign-in through the computer started on a web page lands, in the tab it opened (apps/web ConnectedTabPage):
+ * the page that started it stays open and hears that it ended.
+ */
+export const RELAY_TAB_RETURN = "/conectado";
+
 /** Stored as the state's `returnTo` when the phone app started the authorization. */
 export const APP_OAUTH_RETURN = "app:connectors";
 

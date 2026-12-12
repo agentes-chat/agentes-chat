@@ -415,7 +415,9 @@ test("one-click servers that haven't approved agentes.chat: `soon`, refused by i
     presets: { id: string; soon: boolean }[];
   };
   const soon = (id: string) => presets.find((p) => p.id === id)?.soon;
-  expect(["asana", "vercel", "figma", "linear", "calendly"].map(soon)).toEqual([true, true, true, false, false]);
+  expect(["asana", "figma", "linear", "calendly"].map(soon)).toEqual([true, true, false, false]);
+  // Vercel takes an app on the person's computer: it signs in through the desktop app (ADR 0298).
+  expect(presets.find((p) => p.id === "vercel")).toMatchObject({ soon: false, viaComputer: true });
   const { connectors } = (await (await owner("/api/app/connectors/catalog")).json()) as { connectors: Listed[] };
   expect(connectors.find((c) => c.id === "asana")).toMatchObject({ available: false, soon: true });
   expect(connectors.find((c) => c.id === "notion")).toMatchObject({ available: true, soon: false });

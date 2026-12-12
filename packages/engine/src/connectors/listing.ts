@@ -131,6 +131,11 @@ export interface ConnectorListingEntry {
   address?: "optional" | "required";
   /** Connects through Composio (its page, its OAuth app): available only with `COMPOSIO_API_KEY` (ADR 0107). */
   via?: "composio";
+  /**
+   * Its vendor sends the sign-in back only to an app on the person's computer: it signs in through the desktop app
+   * (ADR 0298), on the web and in that app; the phone hands it to a computer.
+   */
+  viaComputer?: true;
   /** Where it connects, by the way this server picked (a `remote_mcp` entry's address). */
   serverUrl: string;
   /** Served by the web app: `/connectors/{file}.svg` (one color) or `/brands/{file}.svg` (its own colors); null for a monogram. */
@@ -181,13 +186,19 @@ export interface ServerCatalog {
 /**
  * The one way a preset connects here (ADR 0107 §1): the vendor's server when it connects today, else Composio when this
  * server is set up for it, else "Em breve" for a vendor that hasn't approved agentes.chat, else unavailable. A server
- * that takes only the workspace's own app (`ownAppOnly`) comes after Composio.
+ * that takes only the workspace's own app (`ownAppOnly`) or signs in only through the desktop app (`returnsToComputer`)
+ * comes after Composio, which needs neither.
  */
 function presetWay(p: McpPreset, composio: ComposioConnectors | null | undefined) {
   const viaComposio = p.composio ? composioToolkitUrl(p.composio.toolkit) : null;
-  const composioFirst = Boolean(p.ownAppOnly && viaComposio && composio);
+  const composioFirst = Boolean((p.ownAppOnly || p.returnsToComputer) && viaComposio && composio);
   if (!p.soon && p.serverUrl !== viaComposio && !composioFirst) {
-    return { serverUrl: p.serverUrl, available: true, soon: false };
+    return {
+      serverUrl: p.serverUrl,
+      available: true,
+      soon: false,
+      ...(p.returnsToComputer ? { viaComputer: true as const } : {}),
+    };
   }
   if (viaComposio && composio) {
     return { serverUrl: viaComposio, available: true, soon: false, via: "composio" as const };

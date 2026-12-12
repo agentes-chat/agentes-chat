@@ -447,7 +447,30 @@ export const thisMac = {
    * there). An app without it refuses: the caller falls back to the app's servers window.
    */
   openServer: (server: string) => invoke<unknown>({ kind: "openServer", server }),
+  /**
+   * A sign-in through the computer (ADR 0298): the app listens on this computer's address for the return whose state
+   * hashes to `stateHash`, and hands it to this window's server.
+   */
+  relayArm: (stateHash: string) => invoke<RelayAnswer>({ kind: "relayArm", stateHash }),
+  /**
+   * "Open on {{device}}" from another screen: the app whose id is `deviceId` listens as above and opens the sign-in's
+   * page in this computer's browser; any other app does nothing.
+   */
+  relayOpen: (stateHash: string, url: string, deviceId: string) =>
+    invoke<RelayAnswer>({ kind: "relayOpen", stateHash, url, deviceId }),
 };
+
+/** This computer's name, the app's id for this run, and `busy` when another program holds the relay's port. */
+export interface RelayAnswer {
+  device: string;
+  deviceId: string;
+  busy?: true;
+}
+
+/** The app catches sign-ins through the computer (`connectorRelay` in `window.__agentesDesktop`, ADR 0298). */
+export const desktopRelays = () =>
+  inDesktopApp() &&
+  (window as { __agentesDesktop?: { connectorRelay?: unknown } }).__agentesDesktop?.connectorRelay === true;
 
 /**
  * This {{device}}'s settings on `section`: the app's layer where it has one (ADR 0265), else the old Preferences on the

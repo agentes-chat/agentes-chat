@@ -26,6 +26,7 @@ mod local_server;
 mod main_window;
 mod menus;
 mod notch;
+mod oauth_relay;
 mod prepare;
 mod problem_report;
 mod runners;
