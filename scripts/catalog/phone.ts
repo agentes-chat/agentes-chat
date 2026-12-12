@@ -341,7 +341,7 @@ if (import.meta.main) {
       if (same(a, b)) return { png: a };
       await sleep(1000);
     }
-    return null;
+    return { png: picture() };
   };
   const keep = (png: Uint8Array): Extract<Shot, { hash: string }> => {
     const hash = sha(png);
