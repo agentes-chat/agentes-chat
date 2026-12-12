@@ -5505,7 +5505,7 @@ export const ptBR = {
     clearsAt: "Some às {{time}}",
     clearsOn: "Some {{when}}",
     help: {
-      auto: "Online enquanto o agentes.chat estiver aberto.",
+      auto: "Com o agentes.chat aberto.",
       away: "A resposta pode demorar.",
       busy: "Melhor não interromper agora.",
       out: "Fora do trabalho até o status sumir.",

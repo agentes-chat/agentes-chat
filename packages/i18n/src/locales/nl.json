@@ -5089,7 +5089,7 @@
     "clearsAt": "Wordt gewist om {{time}}",
     "clearsOn": "Wordt gewist {{when}}",
     "help": {
-      "auto": "Online zolang agentes.chat open is.",
+      "auto": "Zolang agentes.chat open is.",
       "away": "Antwoorden kunnen even duren.",
       "busy": "Liever nu niet storen.",
       "out": "Afwezig tot je status verdwijnt.",

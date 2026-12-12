@@ -5266,7 +5266,7 @@
     "clearsAt": "Si cancella alle {{time}}",
     "clearsOn": "Si cancella {{when}}",
     "help": {
-      "auto": "Online mentre agentes.chat è aperto.",
+      "auto": "Mentre agentes.chat è aperto.",
       "away": "Le risposte possono tardare.",
       "busy": "Meglio non interrompere ora.",
       "out": "Assente finché il tuo stato non scade.",

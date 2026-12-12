@@ -5092,7 +5092,7 @@
     "clearsAt": "Wird um {{time}} gelöscht",
     "clearsOn": "Wird {{when}} gelöscht",
     "help": {
-      "auto": "Online, solange agentes.chat offen ist.",
+      "auto": "Solange agentes.chat offen ist.",
       "away": "Antworten können dauern.",
       "busy": "Besser jetzt nicht stören.",
       "out": "Nicht da, bis dein Status endet.",

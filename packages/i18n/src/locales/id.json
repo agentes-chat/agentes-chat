@@ -4906,7 +4906,7 @@
     "clearsAt": "Dihapus pukul {{time}}",
     "clearsOn": "Dihapus {{when}}",
     "help": {
-      "auto": "Online selama agentes.chat terbuka.",
+      "auto": "Selama agentes.chat terbuka.",
       "away": "Balasan mungkin butuh waktu.",
       "busy": "Sebaiknya jangan diganggu dulu.",
       "out": "Tidak bekerja sampai statusmu hilang.",

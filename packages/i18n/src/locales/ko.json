@@ -4886,7 +4886,7 @@
     "clearsAt": "{{time}}에 지워져요",
     "clearsOn": "{{when}} 지워져요",
     "help": {
-      "auto": "agentes.chat이 열려 있는 동안 온라인이에요.",
+      "auto": "agentes.chat이 열려 있는 동안.",
       "away": "답장이 늦을 수 있어요.",
       "busy": "지금은 방해하지 않는 게 좋아요.",
       "out": "상태가 사라질 때까지 부재 중으로 보여요.",

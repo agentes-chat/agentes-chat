@@ -192,9 +192,12 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
   font-weight: 650;
   color: var(--ink);
 }
-/* The four ways to appear: one card of rows, the badge first and the radio last. */
+/* The ways to appear: one card of rows, the badge first and the radio last, both on the name's line however many lines
+   the help under it takes (the badge an `.ac-iconline` lead). */
 .status-avail__opt.ac-list__row {
   flex-wrap: nowrap;
+  align-items: flex-start;
+  line-height: 20px;
   padding: 11px 14px;
   cursor: pointer;
 }
@@ -214,8 +217,12 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
 }
 .status-avail__help {
   font-size: 13px;
+  line-height: 18px;
   color: var(--muted);
 }
+/* A field keeps the browser's own line, not the row's: inherited, its `lh` is the name's line it centres on. */
 .status-avail__opt .ac-radio {
   margin: 0;
+  line-height: inherit;
+  translate: 0 calc(0.5lh - 50%);
 }

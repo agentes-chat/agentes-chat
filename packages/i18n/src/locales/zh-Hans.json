@@ -4888,7 +4888,7 @@
     "clearsAt": "将于 {{time}} 清除",
     "clearsOn": "将于{{when}}清除",
     "help": {
-      "auto": "打开 agentes.chat 时显示在线。",
+      "auto": "打开 agentes.chat 期间。",
       "away": "回复可能会慢一些。",
       "busy": "现在最好不要打扰。",
       "out": "状态消失前显示为不在工作。",

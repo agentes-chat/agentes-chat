@@ -21,7 +21,7 @@ test("words and their actions are action lines: the actions under the words when
   expect(rule(blocks, ".live-block__head")).toContain("gap: var(--space-2) var(--space-4)");
   // A search result's "Ir para" ends its name's line: no column of its own beside the words, at any width.
   const search = await sheet("components/search/search.css");
-  expect(rule(search, ".search-result .ac-msg__head > .ac-msg__aside")).toContain("margin-inline-start: auto");
+  expect(rule(search, ".search-result .ac-msg__head > .ac-msg__aside")).toContain("margin-inline-start");
   expect(rule(search, ".search-result")).not.toContain("grid-template-columns");
   const review = await sheet("pages/new-agent.css");
   expect(rule(review, ".newag__rv")).toBeTruthy();

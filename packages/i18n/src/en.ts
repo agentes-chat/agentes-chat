@@ -5756,7 +5756,7 @@ export const en = {
     clearsOn: "Clears {{when}}",
     /** Under each "Show as" choice: one short line, so every choice is one height on a phone. */
     help: {
-      auto: "Online while agentes.chat is open.",
+      auto: "While agentes.chat is open.",
       away: "Answers may take a while.",
       busy: "Better not to interrupt now.",
       out: "Off work until your status clears.",

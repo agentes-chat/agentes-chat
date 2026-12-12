@@ -5253,7 +5253,7 @@
     "clearsAt": "Se borra a las {{time}}",
     "clearsOn": "Se borra {{when}}",
     "help": {
-      "auto": "En línea mientras agentes.chat está abierto.",
+      "auto": "Mientras agentes.chat está abierto.",
       "away": "Las respuestas pueden tardar.",
       "busy": "Mejor no interrumpir ahora.",
       "out": "Fuera hasta que tu estado termine.",

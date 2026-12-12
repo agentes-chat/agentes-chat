@@ -5063,7 +5063,7 @@
     "clearsAt": "{{time}} saatinde temizlenir",
     "clearsOn": "{{when}} temizlenir",
     "help": {
-      "auto": "agentes.chat açıkken çevrimiçi.",
+      "auto": "agentes.chat açıkken.",
       "away": "Yanıtlar gecikebilir.",
       "busy": "Şu an rahatsız etmemek daha iyi.",
       "out": "Durumun kaybolana kadar işten uzakta.",

@@ -5436,7 +5436,7 @@
     "clearsAt": "Zniknie o {{time}}",
     "clearsOn": "Zniknie {{when}}",
     "help": {
-      "auto": "Online, gdy agentes.chat jest otwarte.",
+      "auto": "Gdy agentes.chat jest otwarte.",
       "away": "Odpowiedź może potrwać.",
       "busy": "Lepiej teraz nie przeszkadzać.",
       "out": "Poza pracą, dopóki status nie zniknie.",

@@ -5260,7 +5260,7 @@
     "clearsAt": "S'efface à {{time}}",
     "clearsOn": "S'efface {{when}}",
     "help": {
-      "auto": "En ligne tant qu'agentes.chat est ouvert.",
+      "auto": "Tant qu'agentes.chat est ouvert.",
       "away": "Les réponses peuvent tarder.",
       "busy": "Mieux vaut ne pas déranger.",
       "out": "Absent jusqu'à la fin de votre statut.",
