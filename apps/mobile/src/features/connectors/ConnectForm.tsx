@@ -71,6 +71,8 @@ export interface ConnectFormParams {
   /** A server answered it needs a key: `not_approved` (only apps it approved), or `key`. */
   why?: string;
   detail?: string;
+  /** "unreachable": the server would let in this server's CIMD document, but `PUBLIC_URL` isn't public https. */
+  cimd?: string;
   problem?: string;
   /** "1": opened for its advanced settings. */
   advanced?: string;
@@ -116,6 +118,7 @@ export function ConnectFormScreen({ params }: { params: ConnectFormParams }) {
         status: "needs_key",
         ...(params.why === "not_approved" ? { reason: "not_approved" as const } : {}),
         ...(params.detail ? { detail: params.detail } : {}),
+        ...(params.cimd === "unreachable" ? { cimdUnreachable: true as const } : {}),
       }
     : null;
   return (

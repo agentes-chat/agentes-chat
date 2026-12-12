@@ -17320,6 +17320,7 @@
     "withKey": "Collega con una chiave API",
     "needsKey": "Questo server non supporta OAuth. Collegalo con una chiave API.",
     "notApproved": "{{name}} consente l'accesso solo alle app che ha approvato, e agentes.chat non è ancora approvato. Se ti fornisce una chiave API, puoi collegarti con quella.",
+    "needsPublicUrl": "{{name}} fa entrare le app che può consultare online, ma l'indirizzo di questo server non è https pubblico. Chi gestisce questo server può impostare `PUBLIC_URL` su un indirizzo https pubblico.",
     "serverSaid": "Il server ha risposto: {{detail}}",
     "keyGuide": {
       "title": "Come ottenere la chiave API",
@@ -18248,7 +18249,10 @@
       "noOAuth": "Il server MCP non accede con OAuth, quindi non accetta una tua app. Collegalo con una chiave API.",
       "oauthDiscovery": "Il server MCP accede con OAuth, ma non è stato possibile leggere i suoi dati di accesso su {{host}}. Riprova tra qualche minuto.",
       "ownClientInUse": "Ci sono ancora account che accedono con l'app salvata prima. Scollegali prima, poi cambiala.",
-      "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider."
+      "ownClientId": "Controlla l'ID client: una sola parola, come lo mostra il provider.",
+      "closedToGateways": "{{name}} non permette ancora a servizi come agentes.chat di accedere, quindi non si può collegare qui.",
+      "wrongIssuer": "Questo accesso è tornato da un server diverso da quello in cui era iniziato, quindi è stato fermato. Collega di nuovo.",
+      "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso."
     },
     "wiki": {
       "githubNoNotes": "Nessuna nota Markdown in questo link.",

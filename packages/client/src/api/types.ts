@@ -3805,9 +3805,10 @@ export type CustomConnectStart =
   | { status: "oauth"; authorizeUrl: string }
   /**
    * `not_approved`: it has OAuth but only lets in apps it approved, and agentes.chat isn't one yet. `detail`: how it
-   * refused our registration, in its own words (`error: error_description`, short).
+   * refused our registration, in its own words (`error: error_description`, short). `cimdUnreachable`: it would let in
+   * this server's client ID metadata document, but `PUBLIC_URL` isn't a public https address it can fetch.
    */
-  | { status: "needs_key"; reason?: "not_approved"; detail?: string };
+  | { status: "needs_key"; reason?: "not_approved"; detail?: string; cimdUnreachable?: true };
 
 /**
  * A workspace's own OAuth client (its app at the provider) for an MCP server that takes only clients it approved: one

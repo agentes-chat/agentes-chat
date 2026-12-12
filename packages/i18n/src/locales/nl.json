@@ -16789,6 +16789,7 @@
     "withKey": "Koppelen met een API-sleutel",
     "needsKey": "Deze server ondersteunt geen OAuth. Koppel met een API-sleutel.",
     "notApproved": "{{name}} laat alleen goedgekeurde apps inloggen, en agentes.chat is nog niet goedgekeurd. Krijg je er een API-sleutel, dan kun je daarmee koppelen.",
+    "needsPublicUrl": "{{name}} laat apps toe die het online kan opzoeken, maar het adres van deze server is geen openbaar https-adres. Wie deze server beheert, kan `PUBLIC_URL` op een openbaar https-adres zetten.",
     "serverSaid": "De server antwoordde: {{detail}}",
     "keyGuide": {
       "title": "Zo krijg je de API-sleutel",
@@ -17695,7 +17696,10 @@
       "noOAuth": "De MCP-server meldt niet aan met OAuth en neemt dus geen eigen app aan. Verbind hem met een API-sleutel.",
       "oauthDiscovery": "De MCP-server meldt aan met OAuth, maar de aanmeldgegevens op {{host}} konden niet worden gelezen. Probeer het over een paar minuten opnieuw.",
       "ownClientInUse": "Er melden nog accounts aan met de eerder opgeslagen app. Verbreek die eerst en wijzig hem dan.",
-      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont."
+      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
+      "closedToGateways": "{{name}} laat diensten zoals agentes.chat nog niet inloggen, dus het kan hier niet worden gekoppeld.",
+      "wrongIssuer": "Die aanmelding kwam terug van een andere server dan waar ze begon, dus is ze gestopt. Koppel opnieuw.",
+      "missingIssuer": "De aanmelding kwam terug zonder de naam van de server, die deze server naar eigen zeggen altijd meestuurt, dus is ze gestopt. Vraag wie de server beheert om de aanmelding te herstellen."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

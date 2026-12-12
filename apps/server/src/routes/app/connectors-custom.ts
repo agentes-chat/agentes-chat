@@ -169,6 +169,10 @@ const ConnectStart = z.union([
       description:
         "With `not_approved`: how the server refused our registration, in its own words (`error: error_description`, at most 200 characters).",
     }),
+    cimdUnreachable: z.literal(true).optional().openapi({
+      description:
+        "With `not_approved`: the server would let in this server's client ID metadata document (ADR 0297), but `PUBLIC_URL` isn't a public https address it can fetch.",
+    }),
   }),
 ]);
 const ReconnectId = z.uuid().optional().openapi({

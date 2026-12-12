@@ -110,6 +110,7 @@ export function connectFormParams(target: ConnectTarget, extra: FormExtra = {}):
     personal: target.personal ? "1" : undefined,
     why: extra.needs ? (extra.needs.reason ?? "key") : undefined,
     detail: extra.needs?.detail,
+    cimd: extra.needs?.cimdUnreachable ? "unreachable" : undefined,
     problem: extra.problem,
     advanced: extra.advanced ? "1" : undefined,
   };

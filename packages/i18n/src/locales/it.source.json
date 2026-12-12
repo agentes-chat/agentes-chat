@@ -41070,6 +41070,9 @@
   "connectFlow.notApproved": {
     "value": "{{name}} only lets apps it approved sign in, and agentes.chat isn't approved yet. If it gives you an API key, you can connect with that."
   },
+  "connectFlow.needsPublicUrl": {
+    "value": "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address."
+  },
   "connectFlow.serverSaid": {
     "value": "The server answered: {{detail}}"
   },
@@ -43229,6 +43232,15 @@
   },
   "errors.connector.ownClientId": {
     "value": "Check the client ID: one word, as the provider shows it."
+  },
+  "errors.connector.closedToGateways": {
+    "value": "{{name}} doesn't let services like agentes.chat sign in yet, so it can't be connected here."
+  },
+  "errors.connector.wrongIssuer": {
+    "value": "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again."
+  },
+  "errors.connector.missingIssuer": {
+    "value": "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in."
   },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."

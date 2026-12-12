@@ -1,4 +1,4 @@
-# 0297. Learning from repeated feedback and showing applied improvements in Lodi’s recaps
+# 0298. Learning from repeated feedback and showing applied improvements in Lodi’s recaps
 
 - Proposed on 2026-12-12
 - Amends ADR 0120 (learning), 0137 and 0177 (the weekly and daily cards), and 0219 (review and Undo)
