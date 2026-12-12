@@ -317,9 +317,7 @@ export function GeneralScreen() {
       hint={{ name: t("common.about", { label: t("settings.timezone") }), text: t("settings.timezoneHelp") }}
       {...(editable ? { onPress: () => router.push("/settings/zone") } : {})}
     >
-      <Text variant="callout" numberOfLines={1}>
-        {zoneLabel(timezone || "UTC", i18n.language)}
-      </Text>
+      <Text variant="callout">{zoneLabel(timezone || "UTC", i18n.language)}</Text>
     </GroupedField>
   );
   const actionCheck = t(modeKey(org, "settings.actionCheck"));

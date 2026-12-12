@@ -601,7 +601,7 @@ export function GroupedRow({ hint, status, ...props }: GroupedRowProps) {
 
 /** VoiceOver merges a button inside the row's button into it: the row reads the note out with its label. */
 function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: string } }) {
-  // On the label's first line, also when the label wraps.
+  // Follows the label, or shares the controls' line when accessibility text needs the whole width.
   const info = useInfoHint({ ...hint, variant: "body" });
   return (
     <View>
@@ -856,7 +856,7 @@ function Row({
   );
   const labelText = (
     <>
-      {labelAfter ? (
+      {labelAfter && !separate ? (
         <View style={styles.labelLine}>
           <Text
             variant="body"
@@ -1153,12 +1153,18 @@ function Row({
             <View style={styles.mediaHead}>
               {lead}
               <View style={styles.grow} />
+              {labelAfter}
               {end}
             </View>
           ) : null}
           {labelText}
           {under}
-          {!icon && !leading ? <View style={styles.separateEnd}>{end}</View> : null}
+          {!icon && !leading ? (
+            <View style={styles.separateEnd}>
+              {labelAfter}
+              {end}
+            </View>
+          ) : null}
         </>
       ) : flat ? (
         <>
@@ -1409,7 +1415,7 @@ const styles = StyleSheet.create({
   firstLine: { alignItems: "flex-start" },
   media: { flexDirection: "column", alignItems: "stretch", gap: MEDIA_ROW.under },
   mediaHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  separateEnd: { flexDirection: "row", justifyContent: "flex-end", paddingTop: 8 },
+  separateEnd: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 16, paddingTop: 8 },
   // A control taller than the label's line (the 28-point switch) is centred on it rather than pushed below it.
   onLine: { justifyContent: "center" },
   lead: { width: LEAD_COLUMN, alignItems: "center", justifyContent: "center" },

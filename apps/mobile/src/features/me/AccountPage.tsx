@@ -200,9 +200,7 @@ export function AccountPage() {
           />
         </GroupedField>
         <GroupedField label={t("mobile.me.account.email")} onPress={() => router.push("/me/email")}>
-          <Text variant="callout" numberOfLines={1}>
-            {me.data?.user.email ?? ""}
-          </Text>
+          <Text variant="callout">{me.data?.user.email ?? ""}</Text>
         </GroupedField>
       </GroupedList>
       <GroupedHeader>{t("mobile.me.account.inWorkspace", { org: org.org?.name ?? "" })}</GroupedHeader>
@@ -234,9 +232,7 @@ export function AccountPage() {
           }}
           onPress={() => router.push("/me/zone")}
         >
-          <Text variant="callout" numberOfLines={1}>
-            {zoneLabel}
-          </Text>
+          <Text variant="callout">{zoneLabel}</Text>
         </GroupedField>
       </GroupedList>
       {shownProblem || error ? (
