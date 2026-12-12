@@ -221,6 +221,20 @@ const adb = (...args: string[]) =>
 const shell = (command: string) => adb("shell", command);
 const sleep = (ms: number) => Bun.sleep(ms);
 
+// Dismiss only the emulator launcher's own ANR, and only with the Wait action.
+// App failures, store screens and other system dialogs are left untouched.
+function checkPixelLauncher() {
+  const focus = shell("dumpsys window | grep -E 'mCurrentFocus|Application Not Responding|Application Error' | head -8")
+  if (!/not responding|application error|anr|launcher|application_status|alerttitle/i.test(focus)) return
+  const tree = shell("uiautomator dump --compressed /sdcard/top.xml && cat /sdcard/top.xml")
+  if (!tree.includes("Pixel Launcher isn")) return
+  const wait = tree.match(/<node [^>]*text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+  if (wait) {
+    const [,x,y,a,b] = wait.map(Number)
+    console.log("Wait for Pixel Launcher", focus.slice(0, 220))
+    shell(`input tap ${Math.floor((x+a)/2)} ${Math.floor((y+b)/2)}; sleep 2`)
+  }
+}
 function picture() {
   shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
   return new Uint8Array(adbBytes("exec-out", "screencap", "-p"));
@@ -334,6 +348,7 @@ if (import.meta.main) {
 
   /** Two takes a second apart; again once if they differ. */
   const take = async (): Promise<{ png: Uint8Array } | null> => {
+    checkPixelLauncher();
     for (let attempt = 0; attempt < 2; attempt++) {
       const a = picture();
       await sleep(1000);
