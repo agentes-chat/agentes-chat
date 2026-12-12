@@ -157,6 +157,15 @@ grows into a second command policy that has to stay as tight as the first.
    (`closedToRead`) also takes a repository's `.git` (a remote's URL in its config can carry a token) and a sign-in's
    whole account folder (`accounts/<kind>/<id>`), and `list_files` and `search_files` refuse it as a start just as
    `read_file` refuses it. Other hidden files stay readable by name (`.gitignore`, `.github/…`, a mission's
-   `.agentes/`).
+   `.agentes/`). A folder sent with `upload_file` is zipped without what `closedToRead` names inside it, and a FIFO,
+   socket or device is refused by `read_file` and left out by `search_files` (opened with `O_NONBLOCK`, so a FIFO
+   never waits for a writer, then refused as no regular file).
 4. The tool descriptions and a webhook routine's prompt point agents at `read_file`, `list_files` and `search_files`
    for reading code.
+5. **Known ceilings.** The checks are on names and real paths, so two cases pass them. A **hard link** inside the
+   folder to a file elsewhere on the same disk (a key under another name) is a plain file there and is read; making one
+   takes a program that can write to the folder (in a webhook's run the agent's own commands ask a person first). The
+   **parent-swap race**: the real path is
+   checked right before the open, and `O_NOFOLLOW` covers only the last part, so a folder above the file swapped for a
+   link in the moment between that check and the open is followed; closing it needs `openat` from a held folder
+   handle (or `RESOLVE_BENEATH` on Linux), which Node's `fs` does not offer.

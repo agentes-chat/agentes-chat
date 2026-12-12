@@ -259,12 +259,13 @@ export function closedToRead(rel: string) {
 /**
  * Opens `real` (a real path, as checked) to read, right before reading: refused when it no longer is its own real path
  * (a part of it swapped for a link since the check) or is a link itself (`O_NOFOLLOW`, where the system has it).
+ * `O_NONBLOCK` so a FIFO opens at once instead of waiting for a writer; the caller's `isFile` check then refuses it.
  */
 export async function openReal(real: string) {
   if ((await realpath(real)) !== real) {
     throw new RunnerError("outside_workspace", `${real} changed into a link while it was being read`);
   }
-  return open(real, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  return open(real, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
 }
 
 /**

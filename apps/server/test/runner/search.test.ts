@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
@@ -275,3 +276,21 @@ test.skipIf(!posix)("a file or a folder swapped for a link out after the walk sa
   symlinkSync(path.join(root, "a-moved"), path.join(root, "a-old"));
   expect(await errorCode(() => openReal(real))).toBe("outside_workspace");
 });
+
+test.skipIf(!posix)(
+  "a FIFO is refused by read_file and left out by search_files, without waiting for a writer",
+  async () => {
+    const { ctx, granted } = setup();
+    put(path.join(granted, "a.txt"), "needle\n");
+    execFileSync("mkfifo", [path.join(granted, "pipe")]);
+    symlinkSync(path.join(granted, "pipe"), path.join(granted, "pipe-link.txt"));
+    const started = Date.now();
+    const read = (p: string) => handleRequest(ctx, { op: "read", path: p, maxBytes: 1000, agent: AGENT }, scope());
+    expect(await errorCode(() => read(path.join(granted, "pipe")))).toBe("bad_request");
+    expect((await search(ctx, { path: granted })).hits.map((h) => h.path)).toEqual([
+      `${granted}/a.txt`.split(path.sep).join("/"),
+    ]);
+    expect((await search(ctx, { path: path.join(granted, "pipe") })).hits).toEqual([]);
+    expect(Date.now() - started).toBeLessThan(2000);
+  },
+);
