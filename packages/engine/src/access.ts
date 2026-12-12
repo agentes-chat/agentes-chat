@@ -153,7 +153,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
  * Tools a built-in scope carries with no row of their own on the access page: turned off with their scope.
  */
 const UNLISTED_TOOLS: Record<string, string[]> = {
-  "context:read": ["read_conversation"],
+  "context:read": ["read_conversation", "read_call_transcript"],
   "schedule:write": ["delete_routine", "run_routine_now"],
   "sandbox:files": ["review_media"],
   // The person's own apps (ADR 0258): on with the desktop, for a computer whose runner serves them.

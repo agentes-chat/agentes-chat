@@ -237,6 +237,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Play), release builds without unused resources.
     "./plugins/with-android-baseline-profile",
     "./plugins/with-android-shrink-resources",
+    // Native early DNS/TCP/TLS preconnect at process launch (modules/app-perf), before JS evaluates.
+    "./plugins/with-native-preconnect",
     // What Android draws itself (a field's cursor and handles, a system dialog) in the app's ink, and no translucent
     // strip over the tab bar with three-button navigation.
     "./plugins/with-android-theme",

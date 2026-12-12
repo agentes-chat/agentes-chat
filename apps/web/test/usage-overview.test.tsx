@@ -35,7 +35,7 @@ test("Uso comes first: the answer, the window's chart, how much was used by mode
 
   const used = screen().getByRole("region", { name: "Quanto foi usado" });
   expect(text(used)).toMatch(/tokens em \S+/);
-  expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API, que os planos já cobrem.");
+  expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API: US$ 1,00 pagos pela chave, o resto já vem nos planos.");
   const lists = within(used).getAllByRole("list");
   expect(lists.map((l) => [...l.querySelectorAll(".uso-parts__name")].map((n) => n.textContent))).toEqual([
     ["Opus 5.5", "Sonnet 5.5"],
@@ -96,8 +96,8 @@ test("only the longer list offers more, and a member still sees shares without a
   const state = manyUsageRows(seedState());
   meWithRole(state, []);
   const usage = state.usageOverview;
-  state.usageOverview = (money) => {
-    const view = (usage ?? fakeUsageOverview)(money);
+  state.usageOverview = (money, period) => {
+    const view = (usage ?? fakeUsageOverview)(money, period);
     return { ...view, models: view.models.slice(0, 5) };
   };
   await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(state) });
@@ -115,8 +115,8 @@ test("a member with no visible agents can still search a long model list, includ
   const state = seedState();
   meWithRole(state, []);
   const long = `custom-${"ab".repeat(30)}`;
-  state.usageOverview = (money) => {
-    const view = fakeUsageOverview(money);
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
     const models = Array.from({ length: 40 }, (_, i) => ({
       key: i === 0 ? long : `model-${i}`,
       label: null,
@@ -140,12 +140,13 @@ test("a member with no visible agents can still search a long model list, includ
 
 test("a plan that runs out says when, and offers another account", async () => {
   const state = seedState();
-  state.usageOverview = (money) => {
-    const view = fakeUsageOverview(money);
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
     const outlook = view.outlook;
     if (!outlook) return view;
     return {
       ...view,
+      billedUsd: 0,
       outlook: {
         ...outlook,
         short: true,
@@ -161,6 +162,8 @@ test("a plan that runs out says when, and offers another account", async () => {
   expect(text(answer)).toContain("Vai faltar");
   expect(within(answer).getByRole("heading", { level: 2 }).textContent).toMatch(/chega ao limite .+, por volta das/);
   expect(within(answer).getByRole("button", { name: "Conectar outra conta" })).toBeTruthy();
+  const used = screen().getByRole("region", { name: "Quanto foi usado" });
+  expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API, que os planos já cobrem.");
 });
 
 test("the period is the one choice: another one asks for its own numbers", async () => {
@@ -182,7 +185,10 @@ test("the period is the one choice: another one asks for its own numbers", async
   await act(async () => fireEvent.keyDown(period, { key: "Enter" }));
   await act(async () => fireEvent.click(screen().getByRole("option", { name: "Últimos 7 dias" })));
   await settle(6);
-  expect(text(screen().getByRole("region", { name: "Quanto foi usado" }))).toContain("tokens nos últimos 7 dias");
+  const week = screen().getByRole("region", { name: "Quanto foi usado" });
+  expect(text(week)).toContain("tokens nos últimos 7 dias");
+  expect(week.querySelectorAll(".uso-days__col")).toHaveLength(7);
+  expect(week.querySelector(".uso-days__ghost")).toBeNull();
   await act(async () => fireEvent.click(screen().getByRole("button", { name: /Ver mais.*Por modelo/ })));
   await settle();
   expect(text(screen().getByRole("dialog", { name: "Por modelo" }))).toContain("tokens nos últimos 7 dias");

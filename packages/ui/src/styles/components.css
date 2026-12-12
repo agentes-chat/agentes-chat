@@ -15669,3 +15669,198 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
     inset-block: calc(-1 * var(--space-2));
   }
 }
+
+/*
+ * A call's tile (CallTile): its size is its grid's; the face in the middle, a camera over everything, the name and the
+ * agent's chip on dark glass at the foot. Speaking: a ring in the speaker's tones round the inside edge.
+ */
+.ac-call-tile {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  border-radius: var(--radius-section);
+  background: var(--sunken);
+}
+.ac-call-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-lifted);
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.15s ease-out;
+}
+.ac-call-tile[data-speaking]::after {
+  box-shadow: inset 0 0 0 3px var(--call-ring-l);
+}
+[data-theme="dark"] .ac-call-tile[data-speaking]::after {
+  box-shadow: inset 0 0 0 3px var(--call-ring-d);
+}
+.ac-call-tile__backdrop,
+.ac-call-tile__video {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-under);
+  display: grid;
+}
+.ac-call-tile__video {
+  z-index: var(--z-raised);
+  background: var(--screen-bg);
+}
+.ac-call-tile__backdrop > *,
+.ac-call-tile__video > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ac-call-tile__face {
+  display: grid;
+  height: 52%;
+  max-height: calc(var(--space-8) * 4);
+  aspect-ratio: 1;
+  transition: opacity 0.2s ease-out;
+}
+.ac-call-tile__face > .ac-avatar {
+  width: 100%;
+  height: 100%;
+}
+.ac-call-tile[data-state="joining"] .ac-call-tile__face {
+  opacity: 0.55;
+}
+.ac-call-tile__foot {
+  position: absolute;
+  inset: auto var(--space-2) var(--space-2);
+  z-index: var(--z-lifted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ac-call-tile__name,
+.ac-call-tile__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+  border-radius: var(--control-r-sm);
+  background: var(--call-label);
+  backdrop-filter: blur(8px);
+  color: var(--on-dark);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ac-call-tile__chip {
+  color: var(--on-dark-soft);
+  font-weight: 500;
+}
+.ac-call-tile[data-state="thinking"] .ac-call-tile__chip::before {
+  content: "";
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: currentColor;
+}
+.ac-call-tile__muted {
+  display: inline-grid;
+  color: var(--on-dark-danger);
+  border-radius: var(--radius-xs);
+}
+html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
+   joining face still shows it waiting. */
+@container (max-width: 279px) {
+  .ac-call-tile__chip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-call-tile::after,
+  .ac-call-tile__face {
+    transition: none;
+  }
+}
+
+/* The call's bar (CallControls): its start (the time), the toggles in the middle, leave at the end. Narrow, invite and
+   leave keep only their icons, and under 400 the time goes. */
+.ac-call-controls {
+  container-type: inline-size;
+}
+.ac-call-controls__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.ac-call-controls__start,
+.ac-call-controls__end {
+  flex: 1 1 0;
+  min-width: max-content;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.ac-call-controls__end {
+  justify-content: flex-end;
+}
+.ac-call-controls__main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.ac-call-controls .ac-btn[data-off] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, var(--raised));
+}
+.ac-call-controls .ac-call-controls__leave:is(:not(:disabled), .ac-btn--loading) {
+  color: var(--on-dark);
+  background: var(--call-end);
+}
+@container (max-width: 559px) {
+  .ac-call-controls__start,
+  .ac-call-controls__end {
+    flex: 0 0 auto;
+  }
+  .ac-call-controls__icon-narrow {
+    width: var(--control-h-md);
+    padding: 0;
+  }
+  .ac-call-controls--sm .ac-call-controls__icon-narrow {
+    width: var(--control-h-sm);
+  }
+  .ac-call-controls__icon-narrow .ac-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (max-width: 399px) {
+  .ac-call-controls__start {
+    display: none;
+  }
+}
+.ac-call-controls .ac-call-controls__leave:not(:disabled):hover {
+  background: var(--call-end-hover);
+}

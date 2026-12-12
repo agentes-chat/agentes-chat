@@ -1187,7 +1187,7 @@ export const featureKeysPtBR = {
       members: "pessoas, equipe, time",
       invites: "convidar, convite, link",
       roles: "permissões, cargos",
-      usage: "custos, gastos, plano, tokens, orçamento",
+      usage: "custos, gastos, plano, tokens, orçamento, gráficos de uso de IA, consumo, modelos",
       connectors: "integrações, MCP, serviços",
       skills: "habilidades",
       vault: "senhas, chaves, logins, segredos, acessos, vault, password, key",
