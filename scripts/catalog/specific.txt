@@ -1,6 +1,12 @@
-phone-onboarding-scan-a-code--camera-not-allowed
-phone-agents-agent-computer--on-the-studio-mac
 phone-agents-agent-computer--no-computer
-phone-shell-scan-a-code--camera-not-allowed
-phone-agents-agent-computer--member
-phone-files-presenting--first-slide
+phone-ai-accounts-usage--could-not-load
+phone-files-file--document
+phone-onboarding-server-address--blank
+phone-onboarding-sign-up--blank
+phone-settings-connectors--loaded
+phone-settings-connectors--member
+phone-settings-general--admin
+phone-shell-account--loaded
+phone-shell-activity--loaded
+phone-shell-email--loaded
+phone-shell-you--team-workspace-admin
