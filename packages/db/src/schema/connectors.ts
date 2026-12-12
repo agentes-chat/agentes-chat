@@ -485,7 +485,10 @@ export const telegramUpdates = pgTable(
     senderId: text(),
     messageId: bigint({ mode: "number" }),
     text: text(),
-    /** `message`, `edited`, `sent` (the bot's own) or `member` (the bot added, removed or made admin: `status`). */
+    /**
+     * `message`, `edited`, `sent` (the bot's own), `member` (the bot added, removed or made admin: `status`) or
+     * `reaction` (`text` the emoji added, `message_id` the message it was put on).
+     */
     kind: text().notNull(),
     status: text(),
     receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

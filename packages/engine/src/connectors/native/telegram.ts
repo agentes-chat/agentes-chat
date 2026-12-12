@@ -119,6 +119,12 @@ interface TgMessage {
   reply_to_message?: { from?: TgUser };
   entities?: { type: string; offset: number; length: number; user?: TgUser }[];
 }
+/** One reaction: an emoji, a custom emoji (Premium) or a paid ⭐. */
+interface TgReaction {
+  type: string;
+  emoji?: string;
+  custom_emoji_id?: string;
+}
 export interface TgUpdate {
   update_id: number;
   message?: TgMessage;
@@ -126,7 +132,35 @@ export interface TgUpdate {
   channel_post?: TgMessage;
   edited_channel_post?: TgMessage;
   my_chat_member?: { chat: TgChat; from: TgUser; date: number; new_chat_member: { status: string } };
+  /** Someone's reactions to a message changed (only where the bot is an admin). `user` is absent for an anonymous one. */
+  message_reaction?: {
+    chat: TgChat;
+    message_id: number;
+    user?: TgUser;
+    actor_chat?: TgChat;
+    date: number;
+    old_reaction: TgReaction[];
+    new_reaction: TgReaction[];
+  };
 }
+
+/**
+ * What the bot asks Telegram for. `message_reaction` comes only when asked by name, and only from chats where the bot
+ * is an admin. A webhook keeps the list `setWebhook` gave it: a bot connected before reactions were asked for gets
+ * them once it is reconnected; `getUpdates` asks every time.
+ */
+export const TELEGRAM_UPDATES = [
+  "message",
+  "edited_message",
+  "channel_post",
+  "edited_channel_post",
+  "my_chat_member",
+  "message_reaction",
+];
+
+const reactionKey = (r: TgReaction) => `${r.type}:${r.emoji ?? r.custom_emoji_id ?? ""}`;
+const reactionText = (r: TgReaction) =>
+  r.type === "emoji" ? (r.emoji ?? "") : r.type === "paid" ? "⭐" : "[custom emoji]";
 
 const nameOf = (u?: TgUser) =>
   u ? [u.first_name, u.last_name].filter(Boolean).join(" ") || (u.username ? `@${u.username}` : String(u.id)) : null;
@@ -164,24 +198,42 @@ export function addressesBot(m: TgMessage, bot: { id: string | null; username: s
 }
 
 /**
- * Keeps the updates the bot heard (each once, by `update_id`). Returns the new messages addressed to the bot, for the
- * routines listening to it.
+ * What the bot heard, for the routines: a private chat with it (`dm`), a mention of it or an answer to it (`mention`),
+ * any other message of a group it reads (`group_message`: privacy mode off in @BotFather, or the bot an admin), or a
+ * reaction someone added to a message (`reaction`: the bot an admin of the chat).
+ */
+export type TelegramKind = "dm" | "mention" | "group_message" | "reaction";
+
+export interface TelegramHeard {
+  kind: TelegramKind;
+  updateId: number;
+  chatId: string;
+  chatTitle: string | null;
+  sender: string | null;
+  /** The message's text; for a reaction, the text of the message it was put on, when the bot heard or sent it. */
+  text: string;
+  messageId: number | null;
+  /** The emoji added, for a reaction. */
+  reaction?: string;
+}
+
+/** Which routines a new message is for; none for a channel's post that doesn't mention the bot. */
+function messageKind(m: TgMessage, addressed: boolean): TelegramKind | null {
+  if (m.chat.type === "private") return "dm";
+  if (addressed) return "mention";
+  return m.chat.type === "group" || m.chat.type === "supergroup" ? "group_message" : null;
+}
+
+/**
+ * Keeps the updates the bot heard (each once, by `update_id`). Returns the new ones the routines listening to it act
+ * on: new messages (not edits), and reactions that added an emoji.
  */
 export async function ingestTelegramUpdates(
   db: Database,
   connection: NativeConnection,
   updates: TgUpdate[],
-): Promise<
-  {
-    updateId: number;
-    chatId: string;
-    chatTitle: string | null;
-    sender: string | null;
-    text: string;
-    messageId: number | null;
-  }[]
-> {
-  type Row = typeof telegramUpdates.$inferInsert & { updateId: number; addressed: boolean };
+): Promise<TelegramHeard[]> {
+  type Row = typeof telegramUpdates.$inferInsert & { updateId: number; heard: TelegramKind | null };
   const rows = updates.flatMap((u): Row[] => {
     const m = u.message ?? u.channel_post ?? u.edited_message ?? u.edited_channel_post;
     const base = { orgId: connection.orgId, connectionId: connection.id, updateId: u.update_id };
@@ -198,7 +250,31 @@ export async function ingestTelegramUpdates(
           text: bodyOf(m).slice(0, MESSAGE_MAX),
           kind: u.edited_message || u.edited_channel_post ? "edited" : "message",
           status: null,
-          addressed: addressesBot(m, { id: connection.accountId, username: connection.accountLabel }),
+          heard:
+            u.edited_message || u.edited_channel_post
+              ? null
+              : messageKind(m, addressesBot(m, { id: connection.accountId, username: connection.accountLabel })),
+        },
+      ];
+    }
+    const reaction = u.message_reaction;
+    if (reaction) {
+      // Only what was added: a reaction taken back fires nothing (still kept, so polling moves past it).
+      const before = new Set(reaction.old_reaction.map(reactionKey));
+      const added = reaction.new_reaction.filter((r) => !before.has(reactionKey(r))).map(reactionText);
+      return [
+        {
+          ...base,
+          chatId: String(reaction.chat.id),
+          chatType: reaction.chat.type,
+          chatTitle: chatTitle(reaction.chat),
+          senderName: nameOf(reaction.user) ?? (reaction.actor_chat ? chatTitle(reaction.actor_chat) : null),
+          senderId: reaction.user ? String(reaction.user.id) : null,
+          messageId: reaction.message_id,
+          text: added.join(" "),
+          kind: "reaction",
+          status: null,
+          heard: added.length > 0 ? "reaction" : null,
         },
       ];
     }
@@ -216,7 +292,7 @@ export async function ingestTelegramUpdates(
           text: null,
           kind: "member",
           status: member.new_chat_member.status,
-          addressed: false,
+          heard: null,
         },
       ];
     }
@@ -225,20 +301,48 @@ export async function ingestTelegramUpdates(
   if (rows.length === 0) return [];
   const added = await db
     .insert(telegramUpdates)
-    .values(rows.map(({ addressed: _, ...r }) => r))
+    .values(rows.map(({ heard: _, ...r }) => r))
     .onConflictDoNothing()
     .returning({ updateId: telegramUpdates.updateId });
   const fresh = new Set(added.map((a) => a.updateId));
-  return rows
-    .filter((r) => r.addressed && r.kind === "message" && fresh.has(r.updateId))
-    .map((r) => ({
+  const heard: TelegramHeard[] = [];
+  for (const r of rows) {
+    if (!r.heard || !fresh.has(r.updateId)) continue;
+    const one: TelegramHeard = {
+      kind: r.heard,
       updateId: r.updateId,
       chatId: r.chatId,
       chatTitle: r.chatTitle ?? null,
       sender: r.senderName ?? null,
       text: r.text ?? "",
       messageId: r.messageId ?? null,
-    }));
+    };
+    if (r.heard === "reaction") {
+      // A reaction carries only its emoji: the message it was put on is what a routine reads.
+      one.reaction = one.text;
+      one.text = r.messageId == null ? "" : await keptText(db, connection.id, r.chatId, r.messageId);
+    }
+    heard.push(one);
+  }
+  return heard;
+}
+
+/** The text of a message the bot heard or sent, or "" when it has none of it. */
+async function keptText(db: Database, connectionId: string, chatId: string, messageId: number) {
+  const [row] = await db
+    .select({ text: telegramUpdates.text })
+    .from(telegramUpdates)
+    .where(
+      and(
+        eq(telegramUpdates.connectionId, connectionId),
+        eq(telegramUpdates.chatId, chatId),
+        eq(telegramUpdates.messageId, messageId),
+        inArray(telegramUpdates.kind, ["message", "edited", "sent"]),
+      ),
+    )
+    .orderBy(desc(telegramUpdates.receivedAt))
+    .limit(1);
+  return row?.text ?? "";
 }
 
 /** Drops what the bot heard more than `TELEGRAM_KEEP_DAYS` ago. */
@@ -539,7 +643,7 @@ export const telegram: NativeService = {
     await telegramCall(http, secret, "setWebhook", {
       url: `${publicBase.replace(/\/$/, "")}${telegramWebhookPath(connection.id)}`,
       secret_token: webhookSecret,
-      allowed_updates: ["message", "edited_message", "channel_post", "edited_channel_post", "my_chat_member"],
+      allowed_updates: TELEGRAM_UPDATES,
     });
     return { ...secret, webhookSecret };
   },
@@ -565,7 +669,7 @@ export async function pollTelegram(
     offset: last?.id ? last.id + 1 : undefined,
     limit: 100,
     timeout: 0,
-    allowed_updates: ["message", "edited_message", "channel_post", "edited_channel_post", "my_chat_member"],
+    allowed_updates: TELEGRAM_UPDATES,
   });
   return ingestTelegramUpdates(db, connection, updates);
 }

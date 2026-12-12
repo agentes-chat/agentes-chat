@@ -10782,6 +10782,30 @@ export const ptBR = {
         prompt:
           "Abra esta página: (cole o endereço aqui). Se algo importante mudou desde a última vez, diga o que mudou.",
       },
+      telegramDm: {
+        name: "Responder mensagens privadas no Telegram",
+        text: "Quando alguém escreve para o bot do Telegram numa conversa privada, o agente responde lá mesmo.",
+        prompt:
+          "Alguém escreveu para o bot do Telegram numa conversa privada. Responda com a ferramenta send_message do Telegram, na mesma conversa (use o chat_id do evento e o message_id dele como reply_to). Seja breve e útil.",
+      },
+      telegramQuestions: {
+        name: "Responder perguntas num grupo do Telegram",
+        text: "Quando alguém escreve num grupo que o bot do Telegram lê, o agente responde se for uma pergunta em que pode ajudar.",
+        prompt:
+          "Leia a mensagem nova no grupo do Telegram. Se for uma pergunta que você sabe responder, responda a ela com a ferramenta send_message do Telegram (use o chat_id do evento e o message_id dele como reply_to). Se não for uma pergunta, ou se você não puder ajudar, não faça nada e não poste.",
+      },
+      telegramMention: {
+        name: "Responder quando mencionado no Telegram",
+        text: "Quando alguém menciona ou responde o bot do Telegram num grupo, o agente responde lá.",
+        prompt:
+          "Alguém mencionou ou respondeu o bot do Telegram num grupo. Responda com a ferramenta send_message do Telegram, na mesma conversa (use o chat_id do evento e o message_id dele como reply_to). Seja breve e útil.",
+      },
+      telegramReaction: {
+        name: "Agir numa reação do Telegram",
+        text: "Quando alguém reage a uma mensagem numa conversa em que o bot do Telegram é admin, o agente decide o que fazer.",
+        prompt:
+          "Alguém reagiu a uma mensagem do Telegram (o evento traz o emoji, o texto da mensagem quando o bot a viu, e o chat_id e o message_id dela). Se a reação for ✍, crie aqui uma tarefa a partir dessa mensagem. Para qualquer outra reação, não faça nada.",
+      },
       newTask: {
         name: "Organizar tarefas novas",
         text: "Quando criarem uma tarefa, o agente confere.",
@@ -10836,7 +10860,11 @@ export const ptBR = {
       "github.pr_closed": "PR mesclado ou fechado no GitHub",
       "issue.created": "Tarefa criada no agentes",
       "deploy.succeeded": "Deploy concluído",
-      "telegram.message": "Mensagem para o bot do Telegram",
+      "telegram.message": "Mensagem para o bot do Telegram (privada ou menção)",
+      "telegram.dm": "Mensagem privada para o bot do Telegram",
+      "telegram.mention": "Mencionado no Telegram",
+      "telegram.group_message": "Mensagem num grupo do Telegram",
+      "telegram.reaction": "Reação no Telegram",
     },
     when: { event: "Quando: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */

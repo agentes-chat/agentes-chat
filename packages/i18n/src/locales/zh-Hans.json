@@ -9727,6 +9727,26 @@
         "text": "每天 9 点，只在变化时提醒。",
         "prompt": "打开这个页面：（在此粘贴地址）。如果与上次相比有重要变化，请说明变了什么。"
       },
+      "telegramDm": {
+        "name": "回复 Telegram 私聊消息",
+        "text": "有人在私聊中给 Telegram 机器人发消息时,智能体在那里回复。",
+        "prompt": "有人在私聊中给 Telegram 机器人发了消息。请用 Telegram 的 send_message 工具在同一个聊天中回复(使用事件的 chat_id,并把它的 message_id 作为 reply_to)。简短且有帮助。"
+      },
+      "telegramQuestions": {
+        "name": "回答 Telegram 群组中的问题",
+        "text": "有人在 Telegram 机器人能读取的群组里发言时,如果是它能帮上忙的问题,智能体就会回答。",
+        "prompt": "阅读 Telegram 群组中的新消息。如果是你能回答的问题,请用 Telegram 的 send_message 工具回复它(使用事件的 chat_id,并把它的 message_id 作为 reply_to)。如果不是问题,或者你帮不上忙,就什么都不做,也不要发帖。"
+      },
+      "telegramMention": {
+        "name": "在 Telegram 中被提及时回复",
+        "text": "有人在群组中提及或回复 Telegram 机器人时,智能体在那里回复。",
+        "prompt": "有人在群组中提及或回复了 Telegram 机器人。请用 Telegram 的 send_message 工具在同一个聊天中回复(使用事件的 chat_id,并把它的 message_id 作为 reply_to)。简短且有帮助。"
+      },
+      "telegramReaction": {
+        "name": "根据 Telegram 表情回应行动",
+        "text": "有人在 Telegram 机器人担任管理员的聊天中对消息做出表情回应时,智能体决定该做什么。",
+        "prompt": "有人对一条 Telegram 消息做出了表情回应(事件包含表情、机器人看到过时的消息文本,以及它的 chat_id 和 message_id)。如果回应是 ✍,请根据该消息在此创建一个任务。其他任何回应都不要做任何事。"
+      },
       "newTask": {
         "name": "整理新任务",
         "text": "创建任务时，智能体进行检查。",
@@ -9786,7 +9806,11 @@
         "succeeded": "部署完成"
       },
       "telegram": {
-        "message": "发给 Telegram 机器人的消息"
+        "message": "发给 Telegram 机器人的消息(私聊或提及)",
+        "dm": "发给 Telegram 机器人的私聊消息",
+        "mention": "在 Telegram 中被提及",
+        "group_message": "Telegram 群组中的消息",
+        "reaction": "Telegram 表情回应"
       }
     },
     "when": {

@@ -10000,6 +10000,26 @@
         "text": "Her gün saat 9'da, yalnızca değişince.",
         "prompt": "Şu sayfayı açın: (adresi buraya yapıştırın). Son seferden beri önemli bir şey değiştiyse neyin değiştiğini söyleyin."
       },
+      "telegramDm": {
+        "name": "Telegram özel mesajlarını yanıtla",
+        "text": "Biri Telegram botuna özel sohbette yazdığında ajan orada yanıt verir.",
+        "prompt": "Biri Telegram botuna özel sohbette yazdı. Telegram'ın send_message aracıyla aynı sohbette yanıt ver (olayın chat_id değerini ve message_id değerini reply_to olarak kullan). Kısa ve yardımcı ol."
+      },
+      "telegramQuestions": {
+        "name": "Telegram grubundaki soruları yanıtla",
+        "text": "Biri Telegram botunun okuduğu bir grupta yazdığında, yardımcı olabileceği bir soruysa ajan yanıt verir.",
+        "prompt": "Telegram grubundaki yeni mesajı oku. Yanıtlayabileceğin bir soruysa Telegram'ın send_message aracıyla ona yanıt ver (olayın chat_id değerini ve message_id değerini reply_to olarak kullan). Soru değilse ya da yardımcı olamıyorsan hiçbir şey yapma ve paylaşım yapma."
+      },
+      "telegramMention": {
+        "name": "Telegram'da anıldığında yanıtla",
+        "text": "Biri bir grupta Telegram botunu andığında ya da ona yanıt verdiğinde ajan orada yanıt verir.",
+        "prompt": "Biri bir grupta Telegram botunu andı ya da ona yanıt verdi. Telegram'ın send_message aracıyla aynı sohbette yanıt ver (olayın chat_id değerini ve message_id değerini reply_to olarak kullan). Kısa ve yardımcı ol."
+      },
+      "telegramReaction": {
+        "name": "Telegram tepkisine göre davran",
+        "text": "Telegram botunun yönetici olduğu bir sohbette biri bir mesaja tepki verdiğinde ajan ne yapacağına karar verir.",
+        "prompt": "Biri bir Telegram mesajına tepki verdi (olay emojiyi, bot gördüyse mesajın metnini ve chat_id ile message_id değerlerini içerir). Tepki ✍ ise bu mesajdan burada bir görev oluştur. Başka herhangi bir tepkide hiçbir şey yapma."
+      },
       "newTask": {
         "name": "Yeni görevleri düzenleyin",
         "text": "Bir görev oluşturulunca ajan kontrol eder.",
@@ -10059,7 +10079,11 @@
         "succeeded": "Dağıtım tamamlandı"
       },
       "telegram": {
-        "message": "Telegram botuna mesaj"
+        "message": "Telegram botuna mesaj (özel veya anma)",
+        "dm": "Telegram botuna özel mesaj",
+        "mention": "Telegram'da anıldı",
+        "group_message": "Telegram grubunda mesaj",
+        "reaction": "Telegram'da tepki"
       }
     },
     "when": {

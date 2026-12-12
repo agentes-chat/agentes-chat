@@ -150,6 +150,68 @@ test("the webhook keeps what the bot heard, a message to it fires its routines o
   expect(await f.db.select().from(schema.telegramUpdates)).toHaveLength(3);
 });
 
+test("a routine picks what it hears: a private message, a mention, a group message or a reaction", async () => {
+  const tg = fakeTelegram();
+  await world(tg.http);
+  const row = await createApiKeyConnection(deps(tg.http), f.owner.id, f.org.id, {
+    connector: "telegram",
+    apiKey: TOKEN,
+  });
+  const setWebhook = tg.calls.find((c) => c.method === "setWebhook");
+  // Reactions come only when asked for by name.
+  expect(setWebhook?.body.allowed_updates).toContain("message_reaction");
+  const secret = String(setWebhook?.body.secret_token);
+  const events = ["telegram.dm", "telegram.mention", "telegram.group_message", "telegram.reaction"] as const;
+  for (const e of [...events, "telegram.message"] as const) {
+    await createRoutine(routineDeps(f), f.owner.id, f.org.id, {
+      agentId: f.agent.id,
+      prompt: `On ${e}`,
+      target: { type: "channel", channelId: f.general.id },
+      trigger: { type: "event", event: e },
+    });
+  }
+  const hook = (update: unknown) => handleTelegramWebhook(deps(tg.http), row.id, secret, JSON.stringify(update));
+  const inChat = (id: number, chat: Record<string, unknown>, text: string, entities: unknown[] = []) => ({
+    update_id: id,
+    message: { message_id: id, date: 1, chat, from: { id: 1, first_name: "Bia" }, text, entities },
+  });
+  const group = { id: -100, type: "supergroup", title: "Acme" };
+  const react = (id: number, old: unknown[], now: unknown[]) => ({
+    update_id: id,
+    message_reaction: {
+      chat: group,
+      message_id: 3,
+      user: { id: 1, first_name: "Bia" },
+      date: 1,
+      old_reaction: old,
+      new_reaction: now,
+    },
+  });
+  const fired = async () =>
+    (await f.db.select().from(schema.routineRuns)).map((r) => [r.event?.type, r.event?.text, r.event?.reaction]);
+
+  // A private message: its own routine and telegram.message, as before.
+  expect(await hook(privateMessage(1, "Oi"))).toEqual({ fired: 2 });
+  // A mention in a group: its own routine and telegram.message.
+  const mention = inChat(2, group, "@acme_bot qual o horário?", [{ type: "mention", offset: 0, length: 9 }]);
+  expect(await hook(mention)).toEqual({ fired: 2 });
+  // Any other message of a group: only the group routine, once.
+  expect(await hook(inChat(3, group, "Alguém sabe o horário?"))).toEqual({ fired: 1 });
+  expect(await hook(inChat(3, group, "Alguém sabe o horário?"))).toEqual({ fired: 0 });
+  // A channel's post that doesn't mention the bot is for no routine.
+  expect(await hook(inChat(4, { id: -200, type: "channel", title: "News" }, "Novidades"))).toEqual({ fired: 0 });
+  // An added reaction fires its routine with the message it was put on; one taken back fires nothing.
+  const thumbs = { type: "emoji", emoji: "👍" };
+  expect(await hook(react(5, [], [thumbs]))).toEqual({ fired: 1 });
+  expect(await hook(react(6, [thumbs], []))).toEqual({ fired: 0 });
+
+  // One run each (telegram.message's two events wait in the same run).
+  const runs = await fired();
+  expect(runs.map(([type]) => type).sort()).toEqual([...events, "telegram.message"].sort());
+  expect(runs).toContainEqual(["telegram.reaction", "Alguém sabe o horário?", "👍"]);
+  expect(runs).toContainEqual(["telegram.group_message", "Alguém sabe o horário?", undefined]);
+});
+
 test("the tools: chats it heard, a chat's messages with its own sends, Telegram's limits in words", async () => {
   const tg = fakeTelegram();
   const ctx = await world(tg.http);

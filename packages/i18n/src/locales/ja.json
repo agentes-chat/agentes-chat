@@ -9684,6 +9684,26 @@
         "text": "毎日9時に、変わったときだけ知らせます。",
         "prompt": "このページを開いてください：（ここにアドレスを貼り付け）。前回から重要な変更があれば、何が変わったかを教えてください。"
       },
+      "telegramDm": {
+        "name": "Telegramの個人メッセージに返信",
+        "text": "誰かが個人チャットでTelegramボットにメッセージを送ると、エージェントがそこで返信します。",
+        "prompt": "誰かが個人チャットでTelegramボットにメッセージを送りました。Telegramのsend_messageツールで、同じチャットに返信してください(イベントのchat_idを使い、そのmessage_idをreply_toに指定)。短く、役に立つ内容にしてください。"
+      },
+      "telegramQuestions": {
+        "name": "Telegramグループの質問に回答",
+        "text": "Telegramボットが読んでいるグループで誰かが書き込むと、手伝える質問ならエージェントが回答します。",
+        "prompt": "Telegramグループの新しいメッセージを読んでください。答えられる質問なら、Telegramのsend_messageツールで返信してください(イベントのchat_idを使い、そのmessage_idをreply_toに指定)。質問でない場合や手伝えない場合は、何もせず投稿しないでください。"
+      },
+      "telegramMention": {
+        "name": "Telegramでメンションされたら返信",
+        "text": "グループで誰かがTelegramボットをメンションするか返信すると、エージェントがそこで返信します。",
+        "prompt": "グループで誰かがTelegramボットをメンションするか返信しました。Telegramのsend_messageツールで、同じチャットに返信してください(イベントのchat_idを使い、そのmessage_idをreply_toに指定)。短く、役に立つ内容にしてください。"
+      },
+      "telegramReaction": {
+        "name": "Telegramのリアクションに対応",
+        "text": "Telegramボットが管理者のチャットで誰かがメッセージにリアクションすると、エージェントが対応を判断します。",
+        "prompt": "誰かがTelegramのメッセージにリアクションしました(イベントには絵文字、ボットが見た場合はメッセージの本文、そのchat_idとmessage_idが含まれます)。リアクションが✍なら、そのメッセージからここにタスクを作成してください。他のリアクションなら何もしないでください。"
+      },
       "newTask": {
         "name": "新しいタスクの整理",
         "text": "タスクが作られると、エージェントが確認します。",
@@ -9743,7 +9763,11 @@
         "succeeded": "デプロイが完了したとき"
       },
       "telegram": {
-        "message": "Telegramボットへのメッセージ"
+        "message": "Telegramボットへのメッセージ(個人またはメンション)",
+        "dm": "Telegramボットへの個人メッセージ",
+        "mention": "Telegramでメンションされた",
+        "group_message": "Telegramグループのメッセージ",
+        "reaction": "Telegramのリアクション"
       }
     },
     "when": {

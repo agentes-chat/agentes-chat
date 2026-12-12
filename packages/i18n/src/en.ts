@@ -11014,6 +11014,30 @@ export const en = {
         prompt:
           "Open this page: (paste the address here). If something important changed since last time, say what changed.",
       },
+      telegramDm: {
+        name: "Answer Telegram private messages",
+        text: "When someone writes to the Telegram bot in a private chat, the agent answers them there.",
+        prompt:
+          "Someone wrote to the Telegram bot in a private chat. Answer them with the Telegram send_message tool, in the same chat (use the event's chat_id, and its message_id as reply_to). Keep it short and helpful.",
+      },
+      telegramQuestions: {
+        name: "Answer questions in a Telegram group",
+        text: "When someone writes in a group the Telegram bot reads, the agent answers if it's a question it can help with.",
+        prompt:
+          "Read the new message in the Telegram group. If it is a question you can answer, reply to it with the Telegram send_message tool (use the event's chat_id, and its message_id as reply_to). If it is not a question, or you can't help, do nothing and don't post.",
+      },
+      telegramMention: {
+        name: "Answer when mentioned in Telegram",
+        text: "When someone mentions or replies to the Telegram bot in a group, the agent answers there.",
+        prompt:
+          "Someone mentioned or replied to the Telegram bot in a group. Answer them with the Telegram send_message tool, in the same chat (use the event's chat_id, and its message_id as reply_to). Keep it short and helpful.",
+      },
+      telegramReaction: {
+        name: "Act on a Telegram reaction",
+        text: "When someone reacts to a message in a chat where the Telegram bot is an admin, the agent decides what to do.",
+        prompt:
+          "Someone reacted to a Telegram message (the event has the emoji, the message's text when the bot saw it, and its chat_id and message_id). If the reaction is ✍, create a task here from that message. For any other reaction, do nothing.",
+      },
       newTask: {
         name: "Sort new tasks",
         text: "When a task is created, the agent reviews it.",
@@ -11068,7 +11092,11 @@ export const en = {
       "github.pr_closed": "PR merged or closed on GitHub",
       "issue.created": "Task created in agentes",
       "deploy.succeeded": "Deploy finished",
-      "telegram.message": "Message to the Telegram bot",
+      "telegram.message": "Message to the Telegram bot (private or mention)",
+      "telegram.dm": "Private message to the Telegram bot",
+      "telegram.mention": "Mentioned in Telegram",
+      "telegram.group_message": "Message in a Telegram group",
+      "telegram.reaction": "Reaction in Telegram",
     },
     when: { event: "When: {{event}}" },
     /** A GitHub pull request routine's filters, under its event in the form. */

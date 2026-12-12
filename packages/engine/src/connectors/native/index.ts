@@ -4,7 +4,7 @@ import { type ArtifactDeps, fileBytesOf } from "../../artifacts";
 import { UUID } from "../../authority";
 import { NotFoundError, TooManyError } from "../../errors";
 import { connectorBudgetLeft } from "../../limits";
-import { fireRoutineEvent } from "../../routines";
+import { fireRoutineEvent, type RoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
 import { CONNECTOR_CATALOG, connectorScope, fillTitle } from "../catalog";
@@ -21,7 +21,7 @@ import {
 import { exposedToolName } from "../mcp";
 import { auditLabel, personalTool, usableConnections } from "../personal";
 import { NATIVE_SERVICES } from "./services";
-import { ingestTelegramUpdates, pollTelegram, type TgUpdate } from "./telegram";
+import { ingestTelegramUpdates, pollTelegram, type TelegramHeard, type TelegramKind, type TgUpdate } from "./telegram";
 import { type NativeCall, NativeError } from "./types";
 
 /** The answer an agent reads for a vendor's refusal: its words and one way out (`data.code`). */
@@ -178,28 +178,41 @@ async function callsThisMonth(db: Database, connection: ConnectorConnection) {
 
 const { connectorConnections } = schema;
 
-/** The messages to the bot fire the routines listening to `telegram.message`, each once. */
-async function fireTelegramRoutines(
-  db: Database,
-  connection: ConnectorConnection,
-  heard: Awaited<ReturnType<typeof ingestTelegramUpdates>>,
-) {
+/** Which routines hear what the bot heard. `telegram.message` keeps firing for a private message and a mention. */
+const TELEGRAM_EVENTS: Record<TelegramKind, RoutineEvent[]> = {
+  dm: ["telegram.dm", "telegram.message"],
+  mention: ["telegram.mention", "telegram.message"],
+  group_message: ["telegram.group_message"],
+  reaction: ["telegram.reaction"],
+};
+
+/** What the bot heard fires the routines listening to it, each once. */
+async function fireTelegramRoutines(db: Database, connection: ConnectorConnection, heard: TelegramHeard[]) {
   let fired = 0;
   for (const m of heard) {
-    fired += await fireRoutineEvent(
-      { db },
-      connection.orgId,
-      "telegram.message",
-      {
-        summary: `${m.sender ?? "Someone"} wrote to ${connection.accountLabel ?? "the bot"} on Telegram${m.chatTitle ? ` (${m.chatTitle})` : ""}: ${m.text.slice(0, 200)}`,
-        chat_id: m.chatId,
-        chat: m.chatTitle,
-        from: m.sender,
-        text: m.text,
-        message_id: m.messageId,
-      },
-      { dedupeKey: `telegram:${connection.id}:${m.updateId}` },
-    );
+    const did =
+      m.kind === "reaction"
+        ? `reacted ${m.reaction} to a message of`
+        : m.kind === "group_message"
+          ? "wrote in a group of"
+          : "wrote to";
+    for (const event of TELEGRAM_EVENTS[m.kind]) {
+      fired += await fireRoutineEvent(
+        { db },
+        connection.orgId,
+        event,
+        {
+          summary: `${m.sender ?? "Someone"} ${did} ${connection.accountLabel ?? "the bot"} on Telegram${m.chatTitle ? ` (${m.chatTitle})` : ""}: ${m.text.slice(0, 200)}`,
+          chat_id: m.chatId,
+          chat: m.chatTitle,
+          from: m.sender,
+          text: m.text,
+          message_id: m.messageId,
+          ...(m.reaction ? { reaction: m.reaction } : {}),
+        },
+        { dedupeKey: `telegram:${connection.id}:${m.updateId}` },
+      );
+    }
   }
   return fired;
 }

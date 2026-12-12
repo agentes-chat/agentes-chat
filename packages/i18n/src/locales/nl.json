@@ -10098,6 +10098,26 @@
         "text": "Elke dag om 9:00, alleen als die verandert.",
         "prompt": "Open deze pagina: (plak het adres hier). Als er sinds de vorige keer iets belangrijks veranderde, zeg dan wat."
       },
+      "telegramDm": {
+        "name": "Privéberichten in Telegram beantwoorden",
+        "text": "Als iemand de Telegram-bot schrijft in een privéchat, antwoordt de agent daar.",
+        "prompt": "Iemand heeft de Telegram-bot geschreven in een privéchat. Antwoord met de Telegram-tool send_message in dezelfde chat (gebruik de chat_id van de gebeurtenis en de message_id ervan als reply_to). Houd het kort en behulpzaam."
+      },
+      "telegramQuestions": {
+        "name": "Vragen in een Telegram-groep beantwoorden",
+        "text": "Als iemand schrijft in een groep die de Telegram-bot leest, antwoordt de agent als het een vraag is waarmee hij kan helpen.",
+        "prompt": "Lees het nieuwe bericht in de Telegram-groep. Is het een vraag die je kunt beantwoorden, antwoord er dan op met de Telegram-tool send_message (gebruik de chat_id van de gebeurtenis en de message_id ervan als reply_to). Is het geen vraag, of kun je niet helpen, doe dan niets en plaats niets."
+      },
+      "telegramMention": {
+        "name": "Antwoorden als je in Telegram wordt genoemd",
+        "text": "Als iemand de Telegram-bot noemt of erop antwoordt in een groep, antwoordt de agent daar.",
+        "prompt": "Iemand heeft de Telegram-bot genoemd of erop geantwoord in een groep. Antwoord met de Telegram-tool send_message in dezelfde chat (gebruik de chat_id van de gebeurtenis en de message_id ervan als reply_to). Houd het kort en behulpzaam."
+      },
+      "telegramReaction": {
+        "name": "Reageren op een Telegram-reactie",
+        "text": "Als iemand reageert op een bericht in een chat waar de Telegram-bot admin is, bepaalt de agent wat te doen.",
+        "prompt": "Iemand heeft op een Telegram-bericht gereageerd (de gebeurtenis bevat de emoji, de tekst van het bericht als de bot het zag, en de chat_id en message_id ervan). Is de reactie ✍, maak dan hier een taak van dat bericht. Doe bij elke andere reactie niets."
+      },
       "newTask": {
         "name": "Nieuwe taken ordenen",
         "text": "Als er een taak wordt gemaakt, bekijkt de agent die.",
@@ -10157,7 +10177,11 @@
         "succeeded": "Deploy voltooid"
       },
       "telegram": {
-        "message": "Bericht aan de Telegram-bot"
+        "message": "Bericht aan de Telegram-bot (privé of vermelding)",
+        "dm": "Privébericht aan de Telegram-bot",
+        "mention": "Genoemd in Telegram",
+        "group_message": "Bericht in een Telegram-groep",
+        "reaction": "Reactie in Telegram"
       }
     },
     "when": {

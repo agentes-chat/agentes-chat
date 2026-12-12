@@ -9728,6 +9728,26 @@
         "text": "Setiap hari pukul 9, hanya saat berubah.",
         "prompt": "Buka halaman ini: (tempel alamatnya di sini). Jika ada hal penting yang berubah sejak terakhir kali, katakan apa."
       },
+      "telegramDm": {
+        "name": "Balas pesan pribadi Telegram",
+        "text": "Saat seseorang menulis ke bot Telegram di chat pribadi, agen membalasnya di sana.",
+        "prompt": "Seseorang menulis ke bot Telegram di chat pribadi. Balas dengan alat send_message Telegram, di chat yang sama (gunakan chat_id dari event dan message_id-nya sebagai reply_to). Singkat dan membantu."
+      },
+      "telegramQuestions": {
+        "name": "Jawab pertanyaan di grup Telegram",
+        "text": "Saat seseorang menulis di grup yang dibaca bot Telegram, agen menjawab jika itu pertanyaan yang bisa dibantunya.",
+        "prompt": "Baca pesan baru di grup Telegram. Jika itu pertanyaan yang bisa kamu jawab, balas pesan itu dengan alat send_message Telegram (gunakan chat_id dari event dan message_id-nya sebagai reply_to). Jika bukan pertanyaan, atau kamu tidak bisa membantu, jangan lakukan apa pun dan jangan memposting."
+      },
+      "telegramMention": {
+        "name": "Balas saat disebut di Telegram",
+        "text": "Saat seseorang menyebut atau membalas bot Telegram di grup, agen membalas di sana.",
+        "prompt": "Seseorang menyebut atau membalas bot Telegram di grup. Balas dengan alat send_message Telegram, di chat yang sama (gunakan chat_id dari event dan message_id-nya sebagai reply_to). Singkat dan membantu."
+      },
+      "telegramReaction": {
+        "name": "Bertindak atas reaksi Telegram",
+        "text": "Saat seseorang memberi reaksi pada pesan di chat tempat bot Telegram menjadi admin, agen memutuskan apa yang dilakukan.",
+        "prompt": "Seseorang memberi reaksi pada pesan Telegram (event berisi emoji, teks pesan jika bot melihatnya, serta chat_id dan message_id-nya). Jika reaksinya ✍, buat tugas di sini dari pesan itu. Untuk reaksi lain, jangan lakukan apa pun."
+      },
       "newTask": {
         "name": "Rapikan tugas baru",
         "text": "Saat tugas dibuat, agen memeriksanya.",
@@ -9787,7 +9807,11 @@
         "succeeded": "Deploy selesai"
       },
       "telegram": {
-        "message": "Pesan ke bot Telegram"
+        "message": "Pesan ke bot Telegram (pribadi atau sebutan)",
+        "dm": "Pesan pribadi ke bot Telegram",
+        "mention": "Disebut di Telegram",
+        "group_message": "Pesan di grup Telegram",
+        "reaction": "Reaksi di Telegram"
       }
     },
     "when": {

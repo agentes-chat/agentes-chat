@@ -24403,6 +24403,42 @@
   "routines.presets.page.prompt": {
     "value": "Open this page: (paste the address here). If something important changed since last time, say what changed."
   },
+  "routines.presets.telegramDm.name": {
+    "value": "Answer Telegram private messages"
+  },
+  "routines.presets.telegramDm.text": {
+    "value": "When someone writes to the Telegram bot in a private chat, the agent answers them there."
+  },
+  "routines.presets.telegramDm.prompt": {
+    "value": "Someone wrote to the Telegram bot in a private chat. Answer them with the Telegram send_message tool, in the same chat (use the event's chat_id, and its message_id as reply_to). Keep it short and helpful."
+  },
+  "routines.presets.telegramQuestions.name": {
+    "value": "Answer questions in a Telegram group"
+  },
+  "routines.presets.telegramQuestions.text": {
+    "value": "When someone writes in a group the Telegram bot reads, the agent answers if it's a question it can help with."
+  },
+  "routines.presets.telegramQuestions.prompt": {
+    "value": "Read the new message in the Telegram group. If it is a question you can answer, reply to it with the Telegram send_message tool (use the event's chat_id, and its message_id as reply_to). If it is not a question, or you can't help, do nothing and don't post."
+  },
+  "routines.presets.telegramMention.name": {
+    "value": "Answer when mentioned in Telegram"
+  },
+  "routines.presets.telegramMention.text": {
+    "value": "When someone mentions or replies to the Telegram bot in a group, the agent answers there."
+  },
+  "routines.presets.telegramMention.prompt": {
+    "value": "Someone mentioned or replied to the Telegram bot in a group. Answer them with the Telegram send_message tool, in the same chat (use the event's chat_id, and its message_id as reply_to). Keep it short and helpful."
+  },
+  "routines.presets.telegramReaction.name": {
+    "value": "Act on a Telegram reaction"
+  },
+  "routines.presets.telegramReaction.text": {
+    "value": "When someone reacts to a message in a chat where the Telegram bot is an admin, the agent decides what to do."
+  },
+  "routines.presets.telegramReaction.prompt": {
+    "value": "Someone reacted to a Telegram message (the event has the emoji, the message's text when the bot saw it, and its chat_id and message_id). If the reaction is ✍, create a task here from that message. For any other reaction, do nothing."
+  },
   "routines.presets.newTask.name": {
     "value": "Sort new tasks"
   },
@@ -24500,7 +24536,19 @@
     "value": "Deploy finished"
   },
   "routines.event.telegram.message": {
-    "value": "Message to the Telegram bot"
+    "value": "Message to the Telegram bot (private or mention)"
+  },
+  "routines.event.telegram.dm": {
+    "value": "Private message to the Telegram bot"
+  },
+  "routines.event.telegram.mention": {
+    "value": "Mentioned in Telegram"
+  },
+  "routines.event.telegram.group_message": {
+    "value": "Message in a Telegram group"
+  },
+  "routines.event.telegram.reaction": {
+    "value": "Reaction in Telegram"
   },
   "routines.when.event": {
     "value": "When: {{event}}"

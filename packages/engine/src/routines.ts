@@ -190,6 +190,14 @@ export const ROUTINE_EVENTS = [
   "webhook.received",
   /** A message to the workspace's Telegram bot: a private chat with it, or one that mentions or answers it (ADR 0170). */
   "telegram.message",
+  /** Only a private chat with the Telegram bot. */
+  "telegram.dm",
+  /** Only a mention of the Telegram bot, or an answer to it, in a group. */
+  "telegram.mention",
+  /** Any other message in a group the Telegram bot reads (privacy mode off in @BotFather, or the bot an admin). */
+  "telegram.group_message",
+  /** Someone adds a reaction to a message in a chat where the Telegram bot is an admin. */
+  "telegram.reaction",
 ] as const;
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 /**

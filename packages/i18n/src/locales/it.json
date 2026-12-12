@@ -10414,6 +10414,26 @@
         "text": "Ogni giorno alle 9, solo quando cambia.",
         "prompt": "Apri questa pagina: (incolla qui l'indirizzo). Se qualcosa di importante è cambiato dall'ultima volta, di' cosa."
       },
+      "telegramDm": {
+        "name": "Rispondere ai messaggi privati di Telegram",
+        "text": "Quando qualcuno scrive al bot di Telegram in una chat privata, l'agente gli risponde lì.",
+        "prompt": "Qualcuno ha scritto al bot di Telegram in una chat privata. Rispondigli con lo strumento send_message di Telegram, nella stessa chat (usa il chat_id dell'evento e il suo message_id come reply_to). Sii breve e utile."
+      },
+      "telegramQuestions": {
+        "name": "Rispondere alle domande in un gruppo Telegram",
+        "text": "Quando qualcuno scrive in un gruppo che il bot di Telegram legge, l'agente risponde se è una domanda su cui può aiutare.",
+        "prompt": "Leggi il nuovo messaggio nel gruppo Telegram. Se è una domanda a cui sai rispondere, rispondi con lo strumento send_message di Telegram (usa il chat_id dell'evento e il suo message_id come reply_to). Se non è una domanda, o non puoi aiutare, non fare nulla e non pubblicare."
+      },
+      "telegramMention": {
+        "name": "Rispondere quando menzionato su Telegram",
+        "text": "Quando qualcuno menziona o risponde al bot di Telegram in un gruppo, l'agente risponde lì.",
+        "prompt": "Qualcuno ha menzionato o risposto al bot di Telegram in un gruppo. Rispondigli con lo strumento send_message di Telegram, nella stessa chat (usa il chat_id dell'evento e il suo message_id come reply_to). Sii breve e utile."
+      },
+      "telegramReaction": {
+        "name": "Agire su una reazione di Telegram",
+        "text": "Quando qualcuno reagisce a un messaggio in una chat in cui il bot di Telegram è admin, l'agente decide cosa fare.",
+        "prompt": "Qualcuno ha reagito a un messaggio Telegram (l'evento contiene l'emoji, il testo del messaggio se il bot l'ha visto, e il suo chat_id e message_id). Se la reazione è ✍, crea qui un'attività da quel messaggio. Per qualsiasi altra reazione, non fare nulla."
+      },
       "newTask": {
         "name": "Sistemare le nuove attività",
         "text": "Quando viene creata un'attività, l'agente la controlla.",
@@ -10473,7 +10493,11 @@
         "succeeded": "Deploy completato"
       },
       "telegram": {
-        "message": "Messaggio al bot di Telegram"
+        "message": "Messaggio al bot di Telegram (privato o menzione)",
+        "dm": "Messaggio privato al bot di Telegram",
+        "mention": "Menzionato su Telegram",
+        "group_message": "Messaggio in un gruppo Telegram",
+        "reaction": "Reazione su Telegram"
       }
     },
     "when": {

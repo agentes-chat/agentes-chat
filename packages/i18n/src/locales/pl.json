@@ -10728,6 +10728,26 @@
         "text": "Codziennie o 9:00, tylko gdy się zmieni.",
         "prompt": "Otwórz tę stronę: (wklej tu adres). Jeśli od ostatniego razu zmieniło się coś ważnego, powiedz co."
       },
+      "telegramDm": {
+        "name": "Odpowiadaj na prywatne wiadomości w Telegramie",
+        "text": "Gdy ktoś pisze do bota w Telegramie na czacie prywatnym, agent odpowiada tam.",
+        "prompt": "Ktoś napisał do bota w Telegramie na czacie prywatnym. Odpowiedz narzędziem send_message Telegrama na tym samym czacie (użyj chat_id zdarzenia i jego message_id jako reply_to). Pisz krótko i pomocnie."
+      },
+      "telegramQuestions": {
+        "name": "Odpowiadaj na pytania w grupie w Telegramie",
+        "text": "Gdy ktoś pisze w grupie, którą czyta bot w Telegramie, agent odpowiada, jeśli to pytanie, w którym może pomóc.",
+        "prompt": "Przeczytaj nową wiadomość w grupie w Telegramie. Jeśli to pytanie, na które umiesz odpowiedzieć, odpowiedz na nie narzędziem send_message Telegrama (użyj chat_id zdarzenia i jego message_id jako reply_to). Jeśli to nie jest pytanie albo nie możesz pomóc, nic nie rób i nic nie publikuj."
+      },
+      "telegramMention": {
+        "name": "Odpowiadaj na wzmianki w Telegramie",
+        "text": "Gdy ktoś wspomni bota w Telegramie w grupie lub mu odpowie, agent odpowiada tam.",
+        "prompt": "Ktoś wspomniał bota w Telegramie w grupie lub mu odpowiedział. Odpowiedz narzędziem send_message Telegrama na tym samym czacie (użyj chat_id zdarzenia i jego message_id jako reply_to). Pisz krótko i pomocnie."
+      },
+      "telegramReaction": {
+        "name": "Reaguj na reakcję w Telegramie",
+        "text": "Gdy ktoś zareaguje na wiadomość na czacie, w którym bot w Telegramie jest adminem, agent decyduje, co zrobić.",
+        "prompt": "Ktoś zareagował na wiadomość w Telegramie (zdarzenie zawiera emoji, tekst wiadomości, jeśli bot ją widział, oraz jej chat_id i message_id). Jeśli reakcja to ✍, utwórz tutaj zadanie na podstawie tej wiadomości. Przy każdej innej reakcji nic nie rób."
+      },
       "newTask": {
         "name": "Porządkowanie nowych zadań",
         "text": "Gdy powstanie zadanie, agent je sprawdza.",
@@ -10787,7 +10807,11 @@
         "succeeded": "Wdrożenie zakończone"
       },
       "telegram": {
-        "message": "Wiadomość do bota w Telegramie"
+        "message": "Wiadomość do bota w Telegramie (prywatna lub wzmianka)",
+        "dm": "Prywatna wiadomość do bota w Telegramie",
+        "mention": "Wspomniano w Telegramie",
+        "group_message": "Wiadomość w grupie w Telegramie",
+        "reaction": "Reakcja w Telegramie"
       }
     },
     "when": {

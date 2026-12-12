@@ -10057,6 +10057,26 @@
         "text": "Täglich um 9 Uhr, nur wenn sie sich ändert.",
         "prompt": "Öffne diese Seite: (Adresse hier einfügen). Wenn sich seit dem letzten Mal etwas Wichtiges geändert hat, sag, was."
       },
+      "telegramDm": {
+        "name": "Private Telegram-Nachrichten beantworten",
+        "text": "Wenn jemand dem Telegram-Bot in einem privaten Chat schreibt, antwortet der Agent dort.",
+        "prompt": "Jemand hat dem Telegram-Bot in einem privaten Chat geschrieben. Antworte mit dem Telegram-Tool send_message im selben Chat (nutze chat_id des Ereignisses und seine message_id als reply_to). Halte dich kurz und hilfreich."
+      },
+      "telegramQuestions": {
+        "name": "Fragen in einer Telegram-Gruppe beantworten",
+        "text": "Wenn jemand in einer Gruppe schreibt, die der Telegram-Bot liest, antwortet der Agent, falls es eine Frage ist, bei der er helfen kann.",
+        "prompt": "Lies die neue Nachricht in der Telegram-Gruppe. Ist es eine Frage, die du beantworten kannst, antworte darauf mit dem Telegram-Tool send_message (nutze chat_id des Ereignisses und seine message_id als reply_to). Ist es keine Frage oder kannst du nicht helfen, tu nichts und poste nichts."
+      },
+      "telegramMention": {
+        "name": "Antworten, wenn man in Telegram erwähnt wird",
+        "text": "Wenn jemand den Telegram-Bot in einer Gruppe erwähnt oder ihm antwortet, antwortet der Agent dort.",
+        "prompt": "Jemand hat den Telegram-Bot in einer Gruppe erwähnt oder ihm geantwortet. Antworte mit dem Telegram-Tool send_message im selben Chat (nutze chat_id des Ereignisses und seine message_id als reply_to). Halte dich kurz und hilfreich."
+      },
+      "telegramReaction": {
+        "name": "Auf eine Telegram-Reaktion reagieren",
+        "text": "Wenn jemand auf eine Nachricht in einem Chat reagiert, in dem der Telegram-Bot Admin ist, entscheidet der Agent, was zu tun ist.",
+        "prompt": "Jemand hat auf eine Telegram-Nachricht reagiert (das Ereignis enthält das Emoji, den Text der Nachricht, falls der Bot sie gesehen hat, sowie chat_id und message_id). Ist die Reaktion ✍, erstelle hier eine Aufgabe aus dieser Nachricht. Bei jeder anderen Reaktion tu nichts."
+      },
       "newTask": {
         "name": "Neue Aufgaben sortieren",
         "text": "Wenn eine Aufgabe entsteht, prüft der Agent sie.",
@@ -10116,7 +10136,11 @@
         "succeeded": "Deploy abgeschlossen"
       },
       "telegram": {
-        "message": "Nachricht an den Telegram-Bot"
+        "message": "Nachricht an den Telegram-Bot (privat oder Erwähnung)",
+        "dm": "Private Nachricht an den Telegram-Bot",
+        "mention": "In Telegram erwähnt",
+        "group_message": "Nachricht in einer Telegram-Gruppe",
+        "reaction": "Reaktion in Telegram"
       }
     },
     "when": {

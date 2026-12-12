@@ -242,6 +242,11 @@ const EVENT_WORDS: Record<RoutineEvent, string> = {
   "webhook.received": "its webhook address is called",
   "telegram.message":
     "someone writes to the workspace's Telegram bot (a private chat, or a mention or reply in a group)",
+  "telegram.dm": "someone writes to the workspace's Telegram bot in a private chat",
+  "telegram.mention": "someone mentions or replies to the workspace's Telegram bot in a group",
+  "telegram.group_message":
+    "someone writes in a Telegram group the workspace's bot reads (not a mention of it, which is telegram.mention; needs privacy mode off in @BotFather, or the bot an admin)",
+  "telegram.reaction": "someone adds a reaction to a message in a Telegram chat where the workspace's bot is an admin",
 };
 
 /** The zone a routine's times are read in (schedules and one-offs have their own). */
