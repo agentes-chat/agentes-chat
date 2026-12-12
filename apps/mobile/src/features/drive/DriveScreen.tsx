@@ -26,7 +26,7 @@ import { noteCardsScrolled } from "../files/pdf-preview";
 import { LIVE_ICON, LIVE_KINDS_MADE, LIVE_SF } from "../live-files/routes";
 import { useCreateLive } from "../live-files/shared/useCreateLive";
 import { chooseAction } from "../settings/parts";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useLatest } from "../shared/parts";
@@ -224,10 +224,13 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
       ) : view === "failed" ? (
         <LoadFailed onRetry={() => void (list.isFetchNextPageError ? fetchNextPage() : list.refetch())} />
       ) : view === "noMatch" ? (
-        <EmptyState
-          size="inline"
-          title={t("mobile.drive.noResults")}
-          action={<Button variant="secondary" size="sm" label={t("filters.clearAll")} onPress={clear} />}
+        <NoResults
+          size={search ? "panel" : "page"}
+          icon={search ? "search" : "filter"}
+          title={t("drive.noResults")}
+          subtitle={t("drive.noResultsHint")}
+          label={t("filters.clearAll")}
+          onPress={clear}
         />
       ) : view === "empty" && (folderId || subfolders.length > 0) ? (
         subfolders.length > 0 ? null : (

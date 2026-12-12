@@ -649,8 +649,8 @@ describe("a task's number and title on one row; its conversation on the card", (
     expect(column).not.toContain("ScrollView");
     expect(column).not.toContain("RefreshControl");
     // A search or a project with nothing says so, with the way to clear it; a failed load offers to try again.
-    expect(list).toContain('label={t("filters.clearSearch")} onPress={() => setQ("")}');
-    expect(list).toContain('label={t("filters.clearAll")} onPress={onAllProjects}');
+    expect(list.replace(/\s+/g, " ")).toContain('label={t("filters.clearSearch")} onPress={() => setQ("")}');
+    expect(list.replace(/\s+/g, " ")).toContain('label={t("filters.clearAll")} onPress={onAllProjects}');
     expect(screen).toContain("<LoadFailed onRetry={() => void issues.refetch()} />");
     // A project just picked loads under the views: the control stays where it is.
     expect(screen.indexOf("{issues.isLoading ? (")).toBeGreaterThan(screen.indexOf("<Segmented"));

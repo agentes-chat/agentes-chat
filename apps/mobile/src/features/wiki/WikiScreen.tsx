@@ -66,7 +66,7 @@ import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { chooseAction, NEXT_FIELD, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed, useEmptyLook } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -381,13 +381,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
       ) : search ? (
         found.length === 0 ? (
           pages.length > 0 ? (
-            <EmptyState
-              size="inline"
-              title={t("wiki.noMatch")}
-              action={
-                <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-              }
-            />
+            <NoResults title={t("wiki.noMatch")} label={t("filters.clearSearch")} onPress={() => setQ("")} />
           ) : null
         ) : (
           <Animated.View key="found" {...fade}>

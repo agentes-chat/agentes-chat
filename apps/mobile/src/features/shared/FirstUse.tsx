@@ -26,6 +26,33 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+/** A filtered list still has content behind it. Leave room for the keyboard and one clear way back. */
+export function NoResults({
+  title,
+  subtitle,
+  icon = "search",
+  size = "panel",
+  label,
+  onPress,
+}: {
+  title: string;
+  subtitle?: string;
+  icon?: IconName;
+  size?: "page" | "panel";
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <EmptyState
+      size={size}
+      icon={icon}
+      title={title}
+      {...(subtitle ? { subtitle } : {})}
+      action={<Button variant="primary" size="sm" wrap label={label} onPress={onPress} />}
+    />
+  );
+}
+
 /**
  * A place with nothing in it yet: the agent, its words, and the first step. With `acts` false the button is gone
  * (the server would refuse it) and the words say who does it.
