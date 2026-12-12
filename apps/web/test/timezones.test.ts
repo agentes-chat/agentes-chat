@@ -21,6 +21,23 @@ describe("time zones", () => {
     expect(offsetLabel(-210)).toBe("UTC−3:30");
   });
 
+  test("offsets follow the calendar across midnight, daylight changes and fractional hours", () => {
+    const evening = new Date("2026-12-31T18:15:59.999Z");
+    expect(zoneOption("Asia/Kathmandu", undefined, evening).offsetLabel).toBe("UTC+5:45");
+    expect(zoneOption("Pacific/Kiritimati", undefined, evening).offset).toBe(840);
+    expect(zoneOption("America/Los_Angeles", undefined, new Date("2026-01-01T03:04:59Z")).offset).toBe(-480);
+    expect(zoneOption("Europe/Lisbon", undefined, new Date("2026-03-29T00:59:59Z")).offset).toBe(0);
+    expect(zoneOption("Europe/Lisbon", undefined, new Date("2026-03-29T01:00:00Z")).offset).toBe(60);
+  });
+
+  test("a phone on Etc/UTC or GMT and a workspace on UTC give a single searchable UTC row", () => {
+    const { suggested, rest } = zoneOptions(["Etc/UTC", "GMT", "UTC"], ptName, at, ["UTC", "Etc/GMT", "Europe/London"]);
+    expect(suggested.map((o) => o.zone)).toEqual(["UTC"]);
+    expect(rest.map((o) => o.zone)).toEqual(["Europe/London"]);
+    expect(filterZones(suggested, "gmt")).toHaveLength(1);
+    expect(filterZones(suggested, "etc/utc")).toHaveLength(1);
+  });
+
   test("suggested first (no duplicates), the rest by region", () => {
     const { suggested, rest } = zoneOptions(["Europe/Lisbon", "UTC", "Europe/Lisbon"], ptName, at, ZONES);
     expect(suggested.map((o) => o.zone)).toEqual(["Europe/Lisbon", "UTC"]);
