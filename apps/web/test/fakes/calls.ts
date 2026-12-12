@@ -17,7 +17,7 @@ import { ApiError } from "@agenteschat/client";
 import { callIdentity } from "@agenteschat/client/lib/call-card";
 import type { Caption } from "@agenteschat/client/lib/call-faces";
 import type { CallAgentActivity, CallMember } from "@agenteschat/client/lib/call-store";
-import type { ConnectCallMedia } from "@/calls/media";
+import type { ConnectCallMedia } from "../../src/calls/media";
 
 /** How the fake media room looks: who speaks, what each agent does, its captions. */
 export interface FakeRoom {
