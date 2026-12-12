@@ -75,7 +75,7 @@ async function fromDetails(title: string, item: string) {
   return panel;
 }
 
-const shareDialog = (title: string) => screen().getByRole("dialog", { name: `Compartilhar ${title}` });
+const shareDialog = (title: string) => screen().getByRole("dialog", { name: `Compartilhar “${title}”` });
 const names = (dialog: HTMLElement) => [...dialog.querySelectorAll(".ac-access__name")].map((n) => n.textContent);
 const levelBox = (dialog: HTMLElement, name: string) =>
   within(dialog).getByRole("combobox", { name: `O que ${name} pode fazer` });
