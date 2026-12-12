@@ -12,7 +12,7 @@
   "commands": { "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" } } },
   "background": { "service_worker": "worker.js", "type": "module" },
   "side_panel": { "default_path": "panel.html" },
-  "permissions": ["activeTab", "scripting", "storage", "alarms", "sidePanel"],
+  "permissions": ["activeTab", "scripting", "storage", "alarms", "sidePanel", "tabGroups"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "incognito": "not_allowed",
   "content_security_policy": {

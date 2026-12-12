@@ -13,9 +13,11 @@ import {
   type View,
   validOffer,
 } from "./protocol";
+import { TabIndicators } from "./tab-indicators";
 import { hide, Tabs } from "./tabs";
 
 const panel = chrome.runtime.getURL("panel.html");
+const indicators = new TabIndicators();
 const issue = (error: unknown): Issue => (error instanceof Problem ? error.issue : "offline");
 const permits = (url: string) => chrome.permissions.contains({ origins: [permissionPattern(url)] });
 let current: Session | undefined;
@@ -87,6 +89,7 @@ class Session {
     this.api = deviceApi(credential, this.lifetime.signal);
     this.tabs = new Tabs(
       credential.server,
+      indicators,
       () => {
         if (this === current) publish();
       },
@@ -333,6 +336,7 @@ class Session {
 
 async function restore() {
   await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+  await indicators.restore();
   const { cleanup } = await chrome.storage.session.get("cleanup");
   if (Array.isArray(cleanup)) await Promise.all(cleanup.map((g) => hide(g)));
   const { credential, paused } = await chrome.storage.local.get<{ credential?: Credential; paused?: boolean }>([

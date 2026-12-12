@@ -9,7 +9,6 @@ import {
 import { drawAccessory, drawAgent } from "@agenteschat/ui/agent/engine";
 import { normalizeAppearance } from "@agenteschat/ui/agent/look";
 import type { PageTask } from "./page";
-
 import {
   allowedSite,
   currentTab,
@@ -20,6 +19,7 @@ import {
   type SharedTab,
   siteAccess,
 } from "./protocol";
+import type { TabIndicators } from "./tab-indicators";
 
 declare const agentesPage: typeof import("./page");
 
@@ -109,8 +109,10 @@ async function settled(id: number, active: () => boolean) {
 /** A grant covers exactly one agent, one tab and one origin. No tab ID is sent off the device. */
 export class Tabs {
   private grants = new Map<string, Grant>();
+  private navigating = new Set<number>();
   constructor(
     readonly server: string,
+    private indicators: TabIndicators,
     private changed: () => void,
     private releaseHosts: () => Promise<void>,
   ) {}
@@ -132,7 +134,7 @@ export class Tabs {
     if (!grant) return;
     this.grants.delete(handle);
     this.changed();
-    await hide(grant);
+    await Promise.all([hide(grant), this.navigating.has(grant.tabId) ? undefined : this.indicators.clear(grant.tabId)]);
     await this.releaseHosts();
   }
   async clear(allowed: string[] = []) {
@@ -151,12 +153,14 @@ export class Tabs {
     )
       throw new Problem("tab");
     if (!active() || this.byId(tabId) || this.grants.size >= DEVICE_LIMITS.tabs) throw new Problem("unavailable");
+    if (fromPanel && this.navigating.has(tabId)) throw new Problem("unavailable");
     const handle = crypto.randomUUID();
+    const look = indicator(agent);
     const shown = await inject(tabId, {
       kind: "show",
       handle,
       origin,
-      ...indicator(agent),
+      ...look,
     });
     const grant = {
       handle,
@@ -172,6 +176,11 @@ export class Tabs {
       throw stopped();
     }
     this.grants.set(handle, grant);
+    await this.indicators.show(tabId, agent.id, look);
+    if (!active() || this.grants.get(handle) !== grant) {
+      await this.unshare(handle);
+      throw stopped();
+    }
     this.changed();
     return grant;
   }
@@ -186,10 +195,11 @@ export class Tabs {
     }
     if (change.status !== "complete") return;
     try {
+      const look = indicator(grant.agent);
       const next = await inject(tabId, {
         kind: "show",
         ...address(grant),
-        ...indicator(grant.agent),
+        ...look,
       });
       if (this.grants.get(grant.handle) !== grant) {
         await hide({ ...grant, documentId: next.documentId });
@@ -197,6 +207,7 @@ export class Tabs {
       }
       grant.documentId = next.documentId;
       grant.title = next.text;
+      await this.indicators.show(tabId, grant.agentId, look);
       this.changed();
     } catch {
       if (this.grants.get(grant.handle) === grant) await this.unshare(grant.handle);
@@ -335,12 +346,19 @@ export class Tabs {
     const { tabId } = grant;
     if (command.action === "navigate") {
       if (!site) throw stopped();
-      await this.unshare(grant.handle);
-      if (!active()) throw stopped();
-      await chrome.tabs.update(tabId, { url: site.href });
-      await settled(tabId, active);
-      const g = await this.share(tabId, site.origin, agent, active);
-      return success(JSON.stringify({ tab: g.handle, site: g.origin, title: g.title }));
+      // Rotate the document grant without moving the tab out of its group between pages.
+      this.navigating.add(tabId);
+      try {
+        await this.unshare(grant.handle);
+        if (!active()) throw stopped();
+        await chrome.tabs.update(tabId, { url: site.href });
+        await settled(tabId, active);
+        const g = await this.share(tabId, site.origin, agent, active);
+        return success(JSON.stringify({ tab: g.handle, site: g.origin, title: g.title }));
+      } finally {
+        this.navigating.delete(tabId);
+        if (!this.byId(tabId)) await this.indicators.clear(tabId);
+      }
     }
     if (command.action === "focus") {
       await chrome.tabs.update(tabId, { active: true });
