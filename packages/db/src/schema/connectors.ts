@@ -160,6 +160,13 @@ export const oauthStates = pgTable(
      * for an MCP sign-in started at its loopback origin (RFC 8252, ADR 0265 §5). The code is traded with the same one.
      */
     redirectUri: text(),
+    /**
+     * An MCP sign-in's authorization server (RFC 9207): a return whose `iss` names another is refused before the code
+     * goes anywhere, whatever that server's metadata says (in a mix-up, the attacker's server doesn't say).
+     */
+    issuer: text(),
+    /** Its metadata says it always sends `iss` (RFC 9207 §3): a return without one is refused too. */
+    issuerRequired: boolean().notNull().default(false),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     usedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
