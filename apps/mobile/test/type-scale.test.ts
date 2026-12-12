@@ -440,6 +440,13 @@ describe("grouped text at accessibility sizes", () => {
       expect(listTextLayout(system, 3, 0, 5)).toMatchObject({ labelLines: 0, subLines: 5 });
     }
   });
+
+  test("a switch keeps its full description at accessibility sizes, whether on or off", () => {
+    for (const system of ["android", "ios"] as const) {
+      expect(listTextLayout(system, 1, 2, 1, true).labelLines).toBe(2);
+      expect(listTextLayout(system, 2, 2, 1, true)).toMatchObject({ labelLines: 0, subLines: 3 });
+    }
+  });
 });
 
 test("larger text leaves the full segment width for the words when three or more counters compete", () => {

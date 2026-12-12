@@ -655,6 +655,7 @@ function Row({
     fontScale,
     requestedLabelLines,
     requestedSubLines,
+    toggle !== undefined,
   );
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.

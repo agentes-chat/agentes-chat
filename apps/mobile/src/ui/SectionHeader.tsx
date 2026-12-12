@@ -35,14 +35,14 @@ export interface SectionHeaderProps {
  */
 export function SectionHeader({ title, count, action }: SectionHeaderProps) {
   const { colors } = useTheme();
-  const large = useFontScale() > CHROME_MAX_SCALE;
+  const stacked = useFontScale() > CHROME_MAX_SCALE && Boolean(action);
   return (
-    <View style={[ACT_LINE.row, styles.h, ANDROID ? m3.h : null]}>
+    <View style={[ACT_LINE.row, styles.h, ANDROID ? m3.h : null, stacked && styles.stacked]}>
       <Text
         variant="small"
         tone="ink"
         accessibilityRole="header"
-        style={[ACT_LINE.text, styles.title, ANDROID ? m3.title : null, large && action ? styles.full : null]}
+        style={[ACT_LINE.text, styles.title, ANDROID ? m3.title : null, stacked && styles.full]}
       >
         {title}
         {/* In the title's words, so a wrapped title keeps it on its last line; an en space, the row's 8. */}
@@ -98,7 +98,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   title: { fontWeight: "600" },
-  full: { flexBasis: "100%" },
+  stacked: { flexDirection: "column", flexWrap: "nowrap", alignItems: "flex-start" },
+  full: { alignSelf: "stretch", flexGrow: 0, flexShrink: 0 },
   action: { flexDirection: "row", alignItems: "baseline", gap: 2, maxWidth: "100%" },
   actionText: { fontWeight: weights.medium, flexShrink: 1 },
   pressed: { opacity: 0.6 },
