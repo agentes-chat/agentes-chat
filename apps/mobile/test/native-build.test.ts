@@ -19,6 +19,11 @@ const theme = require("../plugins/with-android-theme") as {
   TOOLBAR_STYLE: { name: string; parent: string };
   withThemeItems: (styles: StylesXml) => StylesXml;
 };
+const preconnect = require("../plugins/with-native-preconnect") as {
+  IOS_KEY: string;
+  ANDROID_META_NAME: string;
+  originOf: (url: unknown) => string | null;
+};
 
 type Property = { type: "property"; key: string; value: string } | { type: "comment"; value: string };
 /** An Android styles.xml as the config plugins read it (xml2js). */
@@ -146,10 +151,19 @@ describe("the native build's config", () => {
       "./plugins/with-android-baseline-profile",
       "./plugins/with-android-shrink-resources",
       "./plugins/with-android-theme",
+      "./plugins/with-native-preconnect",
     ]) {
       expect(pluginNames).toContain(name);
       expect(existsSync(join(ROOT, `${name}.js`))).toBe(true);
     }
+    expect(profile.PACKAGES).toContain("com/shopify/reactnative/skia");
+    expect(profile.PACKAGES).toContain("com/horcrux/svg");
+    expect(profile.PACKAGES).toContain("chat/agentes");
+    expect(preconnect.originOf("https://api.example.com/v1/chat")).toBe("https://api.example.com");
+    expect(preconnect.originOf("http://localhost:3000/api")).toBe("http://localhost:3000");
+    expect(preconnect.originOf("ftp://example.com")).toBeNull();
+    expect(preconnect.originOf("")).toBeNull();
+    expect(existsSync(join(ROOT, "modules/app-perf/expo-module.config.json"))).toBe(true);
     const font = plugins.find((p) => Array.isArray(p) && p[0] === "expo-font") as [string, { fonts: string[] }];
     expect(font[1].fonts).toEqual([
       "./assets/fonts/FunnelDisplay-Light.ttf",
