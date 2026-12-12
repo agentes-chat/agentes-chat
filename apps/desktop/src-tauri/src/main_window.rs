@@ -530,13 +530,18 @@ pub fn refit(window: &tauri::Window) {
             continue;
         }
         let now = size.to_logical::<f64>(scale);
-        if (now.width - points.width).abs() > 1.0 || (now.height - points.height).abs() > 1.0 {
+        if off_window(now, points) {
             let (label, w, h, pw, ph) = (view.label(), now.width, now.height, points.width, points.height);
             let what = format!("{label} was {w:.0}x{h:.0} pt in a {pw:.0}x{ph:.0} pt window: fitted again");
             crate::health::note(window.app_handle(), &what);
             let _ = view.set_size(points);
         }
     }
+}
+
+/// A web view more than a point off the window's size, either way. Sizes in points.
+fn off_window(view: tauri::LogicalSize<f64>, window: tauri::LogicalSize<f64>) -> bool {
+    (view.width - window.width).abs() > 1.0 || (view.height - window.height).abs() > 1.0
 }
 
 /// Tells the page the zoom (`--app-zoom`: its title bar stays 48pt and level with the window's buttons) and
@@ -1697,6 +1702,16 @@ pub fn this_mac_reply(app: AppHandle, window: tauri::Window, id: u64, ok: bool, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_view_more_than_a_point_off_the_window_is_off() {
+        let size = |w, h| tauri::LogicalSize::new(w, h);
+        assert!(!off_window(size(1512.0, 949.0), size(1512.0, 949.0)));
+        assert!(!off_window(size(1512.5, 948.2), size(1512.0, 949.0)));
+        assert!(off_window(size(3024.0, 1898.0), size(1512.0, 949.0)));
+        assert!(off_window(size(756.0, 474.5), size(1512.0, 949.0)));
+        assert!(off_window(size(1512.0, 951.0), size(1512.0, 949.0)));
+    }
 
     #[test]
     fn another_port_of_the_same_name_is_a_move() {

@@ -1087,7 +1087,10 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             // Full screen in or out: the page's title bar keeps or drops the room for the buttons.
             main_window::fit_page(window.app_handle());
         }
-        WindowEvent::ScaleFactorChanged { .. } if window.label() == main_window::LABEL => main_window::refit(window),
+        // Only macOS reports the scale change after the stale resize; on Windows it comes first, before the new size.
+        WindowEvent::ScaleFactorChanged { .. } if cfg!(target_os = "macos") && window.label() == main_window::LABEL => {
+            main_window::refit(window)
+        }
         WindowEvent::ThemeChanged(theme) if window.label() == main_window::LABEL => {
             let color = main_window::backdrop(*theme);
             let _ = window.set_background_color(Some(color));
