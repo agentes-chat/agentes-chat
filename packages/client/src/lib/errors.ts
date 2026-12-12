@@ -280,6 +280,7 @@ const KNOWN = {
   "routine.agent_not_in_channel": "errors.routine.agentNotInChannel",
   "routine.github_repo_invalid": "errors.routine.githubRepoInvalid",
   "routine.github_author_invalid": "errors.routine.githubAuthorInvalid",
+  "routine.slack_channel_invalid": "errors.routine.slackChannelInvalid",
   "routine.github_repo_not_allowed": "errors.routine.githubRepoNotAllowed",
   "routine.github_path_invalid": "errors.said.tooLong",
   "routine.github_filter_too_many": "errors.said.tooMany",
