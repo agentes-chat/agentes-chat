@@ -1,10 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createFakeComposioClient, createFakeErrorReporter, createFakeMailConnector } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { desktopBackLink, type McpConnect, mcpPreset } from "@agenteschat/engine";
-import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
+import { browser, createTestServer, joinByInvitation, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
 afterEach(() => t.close());
@@ -974,4 +976,90 @@ test("request headers for a server by address (ADR 0186): taken by the route, na
     components: { schemas: { CustomServer: { properties: Record<string, unknown>; required: string[] } } };
   };
   expect(doc.components.schemas.CustomServer.required).toContain("headerNames");
+});
+
+test("our client ID metadata document (ADR 0297): served at its own URL, which is its client_id, with no redirect", async () => {
+  const web = mkdtempSync(join(tmpdir(), "agentes-web-"));
+  writeFileSync(join(web, "index.html"), "<!doctype html><title>app</title>");
+  t = await createTestServer({ webDir: web });
+  try {
+    const res = await t.app.request("/oauth/connector-client", { headers: { origin: "https://auth.example.com" } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBe("*");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+    expect(res.headers.get("content-type")).toContain("application/json");
+    expect(await res.json()).toEqual({
+      client_id: `${ORIGIN}/oauth/connector-client`,
+      client_name: "agentes.chat",
+      client_uri: ORIGIN,
+      redirect_uris: [`${ORIGIN}/api/app/connectors/oauth/callback`],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+    });
+  } finally {
+    rmSync(web, { recursive: true, force: true });
+  }
+});
+
+test("RFC 9207: a return whose `iss` isn't its sign-in's issuer is refused before the code is traded", async () => {
+  const SERVER = "https://mcp.example.com/mcp";
+  let traded = 0;
+  const http = (async (input: string | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === SERVER && init?.method === "POST") {
+      return new Response("", {
+        status: 401,
+        headers: {
+          "www-authenticate":
+            'Bearer resource_metadata="https://mcp.example.com/.well-known/oauth-protected-resource/mcp"',
+        },
+      });
+    }
+    if (url === "https://mcp.example.com/.well-known/oauth-protected-resource/mcp") {
+      return Response.json({ resource: SERVER, authorization_servers: ["https://auth.example.com"] });
+    }
+    if (url === "https://auth.example.com/.well-known/oauth-authorization-server") {
+      return Response.json({
+        issuer: "https://auth.example.com",
+        authorization_endpoint: "https://auth.example.com/authorize",
+        token_endpoint: "https://auth.example.com/token",
+        registration_endpoint: "https://auth.example.com/register",
+        code_challenge_methods_supported: ["S256"],
+        authorization_response_iss_parameter_supported: true,
+      });
+    }
+    if (url === "https://auth.example.com/register")
+      return Response.json({ client_id: "fake-client" }, { status: 201 });
+    if (url === "https://auth.example.com/token") {
+      traded++;
+      return Response.json({ error: "invalid_grant" }, { status: 400 });
+    }
+    return new Response("not found", { status: 404 });
+  }) as unknown as typeof fetch;
+  t = await createTestServer({ http, resolveHost: async () => ["93.184.216.34"] });
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const start = async () => {
+    const res = await owner(`/api/app/organizations/${orgId}/connectors/custom`, {
+      json: { serverUrl: SERVER, returnTo: "/settings/connectors" },
+    });
+    const started = (await res.json()) as { status: string; authorizeUrl: string };
+    expect(started.status).toBe("oauth");
+    return new URL(started.authorizeUrl).searchParams.get("state") ?? "";
+  };
+  const back = async (state: string, iss?: string) =>
+    (
+      await owner(
+        `/api/app/connectors/oauth/callback?state=${state}&code=abc${iss ? `&iss=${encodeURIComponent(iss)}` : ""}`,
+      )
+    ).headers.get("location") ?? "";
+  const refused = `${ORIGIN}/settings/connectors?connector_error=connector.wrong_issuer`;
+  expect(await back(await start(), "https://other.example.com")).toBe(refused);
+  expect(await back(await start())).toBe(refused);
+  expect(traded).toBe(0);
+  // Its own issuer: on to the trade.
+  expect(await back(await start(), "https://auth.example.com")).not.toContain("wrong_issuer");
+  expect(traded).toBe(1);
 });

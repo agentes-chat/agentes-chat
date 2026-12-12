@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { type AccessInput, type ConnectorDef, keys } from "@agenteschat/client";
+import { type AccessInput, ApiError, type ConnectorDef, keys } from "@agenteschat/client";
 import { connectedSummary } from "@agenteschat/client/lib/connected";
 import { icons } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -660,6 +660,27 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(8);
     expect(connectForm()).toBeNull();
     expect(toasts().at(-1)).toStartWith("Linear conectado.");
+  });
+
+  test("a server whose vendor keeps services like agentes.chat out says so before its page opens, with no key or app to try", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    api.customConnectors.connect = async () => {
+      throw new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
+        name: "HeyGen",
+      });
+    };
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { store } = await open(state, api);
+    await pick(store, "Linear");
+    await settle(4);
+    expect(left).toEqual([]);
+    expect(toasts().at(-1)).toBe(
+      "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+    );
+    expect(document.body.textContent).not.toContain("Chave de API");
+    expect(document.body.textContent).not.toContain("App OAuth próprio");
   });
 
   test("an admin connects a server that lets in only apps it approved with the workspace's own OAuth app", async () => {

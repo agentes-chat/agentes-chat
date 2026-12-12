@@ -18395,6 +18395,10 @@ export const ptBR = {
         "O servidor MCP entra por OAuth, mas não deu para ler os dados de login dele em {{host}}. Tente de novo daqui a alguns minutos.",
       ownClientInUse: "Ainda há contas entrando com o app salvo antes. Desconecte-as primeiro e depois troque.",
       ownClientId: "Confira o ID do cliente: uma palavra só, como o provedor mostra.",
+      closedToGateways:
+        "{{name}} ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+      wrongIssuer:
+        "Esse login voltou de um servidor diferente daquele onde começou, então foi interrompido. Conecte de novo.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {

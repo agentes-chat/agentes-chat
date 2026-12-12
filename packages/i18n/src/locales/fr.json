@@ -18215,7 +18215,9 @@
       "noOAuth": "Le serveur MCP ne se connecte pas par OAuth, il n'accepte donc pas d'app de votre part. Connectez-le avec une clé d'API.",
       "oauthDiscovery": "Le serveur MCP se connecte par OAuth, mais ses informations de connexion sur {{host}} n'ont pas pu être lues. Réessayez dans quelques minutes.",
       "ownClientInUse": "Des comptes se connectent encore avec l'app enregistrée avant. Déconnectez-les d'abord, puis changez-la.",
-      "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche."
+      "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche.",
+      "closedToGateways": "{{name}} ne laisse pas encore des services comme agentes.chat se connecter, donc il ne peut pas être connecté ici.",
+      "wrongIssuer": "Cette connexion est revenue d'un autre serveur que celui où elle a commencé, elle a donc été arrêtée. Connecte-toi à nouveau."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",

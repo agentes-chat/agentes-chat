@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/client";
 import { connectedItems, isMcpItem, itemName } from "@agenteschat/client/lib/connected";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
-import { knownErrorText } from "@agenteschat/client/lib/errors";
+import { knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
 import {
   appAccountsText,
   githubAppName,
@@ -211,6 +211,23 @@ describe("connectors gallery", () => {
     expect(galleryTiles([drive], items).map((x) => [x.def.id, x.connected, x.opens])).toEqual([["drive", true, true]]);
     // Its account shows no address: Composio's means nothing to people.
     expect(items[0]?.account).toBeNull();
+  });
+
+  test("a vendor that keeps services like agentes.chat out, and a sign-in back from another server: said plainly, in the phone's words", async () => {
+    const closed = new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
+      name: "HeyGen",
+    });
+    const pt = await translator("pt-BR");
+    expect(knownErrorText(pt, closed)).toBe(
+      "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+    );
+    const en = await translator("en");
+    expect(knownErrorText(en, closed)).toBe(
+      "HeyGen doesn't let services like agentes.chat sign in yet, so it can't be connected here.",
+    );
+    expect(oauthReturnText(en, "connector.wrong_issuer")).toBe(
+      "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again.",
+    );
   });
 
   test("a server whose OAuth only lets in apps it approved says so; one with no sign-in just asks for a key", async () => {

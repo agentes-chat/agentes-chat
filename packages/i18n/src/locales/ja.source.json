@@ -43200,6 +43200,12 @@
   "errors.connector.ownClientId": {
     "value": "Check the client ID: one word, as the provider shows it."
   },
+  "errors.connector.closedToGateways": {
+    "value": "{{name}} doesn't let services like agentes.chat sign in yet, so it can't be connected here."
+  },
+  "errors.connector.wrongIssuer": {
+    "value": "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again."
+  },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."
   },

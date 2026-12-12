@@ -18138,7 +18138,9 @@
       "noOAuth": "El servidor MCP no inicia sesión con OAuth, así que no acepta una app tuya. Conéctalo con una clave de API.",
       "oauthDiscovery": "El servidor MCP inicia sesión con OAuth, pero no se pudieron leer sus datos de inicio de sesión en {{host}}. Vuelve a intentarlo en unos minutos.",
       "ownClientInUse": "Todavía hay cuentas que inician sesión con la app guardada antes. Desconéctalas primero y luego cámbiala.",
-      "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor."
+      "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor.",
+      "closedToGateways": "{{name}} todavía no deja que servicios como agentes.chat inicien sesión, así que no se puede conectar aquí.",
+      "wrongIssuer": "Ese inicio de sesión volvió de un servidor distinto al que lo empezó, así que se detuvo. Conecta de nuevo."
     },
     "wiki": {
       "githubNoNotes": "No hay notas en Markdown en este enlace.",

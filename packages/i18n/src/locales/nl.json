@@ -17685,7 +17685,9 @@
       "noOAuth": "De MCP-server meldt niet aan met OAuth en neemt dus geen eigen app aan. Verbind hem met een API-sleutel.",
       "oauthDiscovery": "De MCP-server meldt aan met OAuth, maar de aanmeldgegevens op {{host}} konden niet worden gelezen. Probeer het over een paar minuten opnieuw.",
       "ownClientInUse": "Er melden nog accounts aan met de eerder opgeslagen app. Verbreek die eerst en wijzig hem dan.",
-      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont."
+      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
+      "closedToGateways": "{{name}} laat diensten zoals agentes.chat nog niet inloggen, dus het kan hier niet worden gekoppeld.",
+      "wrongIssuer": "Die aanmelding kwam terug van een andere server dan waar ze begon, dus is ze gestopt. Koppel opnieuw."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",

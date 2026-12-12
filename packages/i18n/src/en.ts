@@ -18658,6 +18658,14 @@ export const en = {
         "The MCP server signs in with OAuth, but its sign-in details at {{host}} couldn't be read. Try again in a few minutes.",
       ownClientInUse: "Accounts still sign in with the app saved before. Disconnect them first, then change it.",
       ownClientId: "Check the client ID: one word, as the provider shows it.",
+      /**
+       * `{{name}}`: a service (HeyGen) whose own rules let only the AI apps it lists sign in to its MCP server, not a
+       * service like agentes.chat that connects it for a team. Nothing to try instead, for now.
+       */
+      closedToGateways: "{{name}} doesn't let services like agentes.chat sign in yet, so it can't be connected here.",
+      /** A sign-in came back naming another server than the one it started at (a possible attack): it was stopped. */
+      wrongIssuer:
+        "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",

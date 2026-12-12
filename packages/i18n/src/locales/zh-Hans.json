@@ -17033,7 +17033,9 @@
       "noOAuth": "该 MCP 服务器不通过 OAuth 登录，所以不接受你自己的应用。请用 API 密钥连接。",
       "oauthDiscovery": "该 MCP 服务器通过 OAuth 登录，但无法读取它在 {{host}} 上的登录信息。请几分钟后再试。",
       "ownClientInUse": "仍有账号在用之前保存的应用登录。请先断开它们，再进行更改。",
-      "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。"
+      "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。",
+      "closedToGateways": "{{name}} 目前还不允许 agentes.chat 这类服务登录，所以无法在这里连接。",
+      "wrongIssuer": "这次登录是从另一个服务器返回的，不是开始登录的那个，所以已停止。请重新连接。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",

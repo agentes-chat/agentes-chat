@@ -71,6 +71,7 @@ import {
 } from "./personal";
 import { seedToolPins } from "./pins";
 import {
+  closedToGateways,
   composioToolkitOf,
   composioToolkitTyped,
   composioToolName,
@@ -1047,10 +1048,10 @@ export async function connectCustomServer(
 }
 
 /**
- * Starts an MCP-native OAuth authorization: authorization server metadata,
- * a registered client (DCR), state + PKCE S256 + `resource`. `needs_key` when
- * the server can't do it, with `not_approved` when it only registers clients
- * it approved; `connector.oauth_discovery` when its metadata can't be read.
+ * Starts an MCP-native OAuth authorization: authorization server metadata, a client (DCR or our CIMD document,
+ * ADR 0297), state + PKCE S256 + `resource`. `needs_key` when the server can't do it, with `not_approved` when it only
+ * registers clients it approved; `connector.oauth_discovery` when its metadata can't be read;
+ * `connector.closed_to_gateways` when its vendor keeps gateways out (`CLOSED_TO_GATEWAYS`).
  */
 export async function beginMcpOAuth(
   deps: McpOAuthDeps,
@@ -1070,6 +1071,12 @@ export async function beginMcpOAuth(
     personal?: boolean;
   },
 ): Promise<Exclude<CustomConnectStart, { status: "connected" }>> {
+  // Said here, before the person lands on the vendor's own error page.
+  const closed = closedToGateways(input.serverUrl, input.issuer);
+  if (closed) {
+    const name = closed.label;
+    throw new ValidationError(`${name}: ${closed.reason}`, "connector.closed_to_gateways", { name });
+  }
   const meta = await authServerMetadata(deps, input.issuer);
   if (!meta) throw discoveryFailed(input.issuer);
   // Worked out again each time: a client still in use keeps the scope it was registered with, maybe without
@@ -1078,6 +1085,7 @@ export async function beginMcpOAuth(
   const client = await ensureOAuthClient(deps, orgId, input.issuer, meta, {
     redirectUris: oauthRedirectUris(deps),
     scope: asked,
+    preferCimd: presetForServer(input.serverUrl)?.prefersCimd === true,
   });
   if (client && "notApproved" in client) {
     return { status: "needs_key", reason: "not_approved", ...(client.detail ? { detail: client.detail } : {}) };
@@ -1114,6 +1122,7 @@ export async function beginMcpOAuth(
     connectionId: input.connectionId ?? null,
     personal: input.personal === true,
     redirectUri: redirectUri === loopback ? loopback : null,
+    issuer: meta.authorization_response_iss_parameter_supported === true ? meta.issuer : null,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
   const url = new URL(client.authorizationEndpoint);

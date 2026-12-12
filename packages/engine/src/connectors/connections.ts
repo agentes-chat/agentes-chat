@@ -21,7 +21,7 @@ import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
 import { NativeError } from "./native/types";
-import { clientAuth, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
+import { clientAuth, connectorClientUrl, getOAuthClient, type McpOAuthDeps, probeMcpServer } from "./oauth-mcp";
 import { oauthReturnTo } from "./oauth-return";
 import { isOwnGitAccount } from "./own-github";
 import {
@@ -248,6 +248,20 @@ const stateAad = (orgId: string, id: string) => `oauth-state|${orgId}|${id}`;
 export const OAUTH_STATE_TTL_MS = 10 * 60_000;
 export const oauthRedirectUri = (publicUrl: string) =>
   `${publicUrl.replace(/\/$/, "")}/api/app/connectors/oauth/callback`;
+
+/**
+ * The document at `connectorClientUrl` (`GET /oauth/connector-client`, ADR 0297): a public client whose only return is
+ * `PUBLIC_URL`'s https callback.
+ */
+export const connectorClientDocument = (publicUrl: string) => ({
+  client_id: connectorClientUrl(publicUrl),
+  client_name: "agentes.chat",
+  client_uri: new URL(publicUrl).origin,
+  redirect_uris: [oauthRedirectUri(publicUrl)],
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: "none",
+});
 
 /**
  * The return addresses a client registered with an MCP server's authorization server lists: `publicUrl`'s callback
@@ -1120,7 +1134,7 @@ export async function noteRefusedSignIn(db: Database, connection: ConnectorConne
 export async function peekOAuthState(
   deps: Pick<ConnectorDeps, "db" | "now">,
   state: string,
-): Promise<{ orgId: string; userId: string; connector: string; returnTo: string } | null> {
+): Promise<{ orgId: string; userId: string; connector: string; returnTo: string; issuer: string | null } | null> {
   const at = deps.now?.() ?? new Date();
   const [row] = await deps.db
     .select({
@@ -1128,14 +1142,22 @@ export async function peekOAuthState(
       userId: oauthStates.userId,
       connector: oauthStates.connector,
       returnTo: oauthStates.returnTo,
+      issuer: oauthStates.issuer,
       usedAt: oauthStates.usedAt,
       expiresAt: oauthStates.expiresAt,
     })
     .from(oauthStates)
     .where(eq(oauthStates.stateHash, sha256(state)));
   if (!row || row.usedAt || row.expiresAt <= at) return null;
-  return { orgId: row.orgId, userId: row.userId, connector: row.connector, returnTo: row.returnTo };
+  return { orgId: row.orgId, userId: row.userId, connector: row.connector, returnTo: row.returnTo, issuer: row.issuer };
 }
+
+/**
+ * A return whose `iss` isn't the issuer its sign-in expects (RFC 9207 §2.4): missing or another, from an authorization
+ * server that said it sends one. Simple string comparison, as the RFC asks.
+ */
+export const wrongIssuer = (started: { issuer: string | null } | null, iss: string | undefined) =>
+  started?.issuer != null && iss !== started.issuer;
 
 /**
  * OAuth callback: checks state (exists, unused, not expired, same person),
