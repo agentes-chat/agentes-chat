@@ -28,6 +28,18 @@ const t = words("pt-BR");
 const src = (file: string) => readFileSync(join(import.meta.dir, "..", "..", file), "utf8");
 
 describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
+  test("the AI charts open the usage overview for any member, including in a personal workspace", () => {
+    for (const mode of ["team", "personal"] as const) {
+      const entries = settingsIndex({ org: org(["read"], { mode }), others: 0 });
+      for (const [locale, q] of [
+        ["pt-BR", "graficos de uso de IA"],
+        ["en", "AI usage charts"],
+      ] as const) {
+        expect(findSettings(q, entries, words(locale))[0]?.entry.href).toBe("/usage");
+      }
+    }
+  });
+
   test("every name, place and word it reads exists in both languages", () => {
     const everything = settingsIndex({
       org: org([...ALL, "manage_roles"], {

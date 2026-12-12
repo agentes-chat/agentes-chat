@@ -83,8 +83,10 @@ const mean = (values: number[]) => (values.length > 0 ? values.reduce((s, v) => 
  * still to come at the usual of a weekday or a weekend day so far. `average`: a whole weekday's, for its line (null
  * before the first one ends).
  */
-export function overviewDays(view: Pick<UsageOverview, "days" | "to" | "today">, series: readonly string[]) {
+export function overviewDays(view: Pick<UsageOverview, "period" | "days" | "to" | "today">, series: readonly string[]) {
   const shown = new Set(series);
+  // The server caps `today` at the end of a finished period. Its last day is complete, too.
+  const partial = view.period === "lastMonth" ? null : view.today;
   const days: OverviewDay[] = view.days.map((d) => {
     const parts: Record<string, number> = {};
     let total = 0;
@@ -93,7 +95,7 @@ export function overviewDays(view: Pick<UsageOverview, "days" | "to" | "today">,
       parts[k] = (parts[k] ?? 0) + n;
       total += n;
     }
-    return { date: d.date, parts, total, today: d.date === view.today, ahead: false, weekend: isWeekend(d.date) };
+    return { date: d.date, parts, total, today: d.date === partial, ahead: false, weekend: isWeekend(d.date) };
   });
   // Today isn't over: it would pull the usual down.
   const whole = days.filter((d) => !d.today);

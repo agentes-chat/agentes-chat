@@ -149,6 +149,7 @@ const WORK: Shot[] = [
   ),
   W("AI accounts", "Usage", "Summary", main("usage.tsx"), "/usage"),
   { ...W("AI accounts", "Usage", "People", main("usage.tsx"), "/usage?view=people"), cold: true },
+  W("AI accounts", "Usage of a person", "By agent", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   W(
     "AI accounts",
     "Usage of an account",
@@ -545,6 +546,7 @@ const MEMBER: Shot[] = [
   M("AI accounts", "AI accounts", "Member", main("ai-accounts.tsx"), "/ai-accounts"),
   M("Agents", "Thinks with", "Member", main("agent-ai/[id].tsx"), `/agent-ai/${ADA_ID}`),
   M("AI accounts", "Usage", "Member", main("usage.tsx"), "/usage"),
+  { ...M("AI accounts", "Usage", "Your usage", main("usage.tsx"), "/usage?view=people"), cold: true },
   M("Work", "Routine", "Member", main("routines/[id].tsx"), `/routines/${FIXED.routine}`),
   M("Files", "Board", "Member", main("board/[id].tsx"), `/board/${BOARD_ID}`),
   M("Files", "Wiki page", "Locked, as a member", main("wiki/[slug].tsx"), `/wiki/${WIKI_SLUG}`),
@@ -602,6 +604,8 @@ const WORST: Shot[] = [
   X("Agents", "Agents", "Long names", main("(tabs)/agents/index.tsx"), "/agents"),
   X("Agents", "Agent profile", "Long name", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
   X("Agents", "Sector", "Long name", main("sector/[id].tsx"), `/sector/${SECTOR_ID}`),
+  X("AI accounts", "Usage", "Long names", main("usage.tsx"), "/usage"),
+  X("AI accounts", "Usage of a person", "Long names", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   X("Settings", "Members", "Long names", main("me/members.tsx"), "/me/members"),
   X("Work", "Inbox", "Long names", main("(tabs)/activity/index.tsx"), "/activity"),
 ];
@@ -622,6 +626,7 @@ const EMPTY: Shot[] = [
   E("Settings", "Join requests", "Empty", main("join-requests.tsx"), "/join-requests"),
   E("Chat", "Archived channels", "Empty", main("archived-channels.tsx"), "/archived-channels"),
   E("AI accounts", "AI accounts", "Empty", main("ai-accounts.tsx"), "/ai-accounts"),
+  E("AI accounts", "Usage", "Empty", main("usage.tsx"), "/usage"),
   E("Files", "New code session", "No agent codes", main("coding/new.tsx"), "/coding/new"),
 ];
 
@@ -653,6 +658,7 @@ const FAILING: Shot[] = [
   R("Agents", "Memory", "Could not load", main("memory/index.tsx"), "/memory"),
   R("Agents", "Proposals", "Could not load", main("proposals.tsx"), "/proposals"),
   R("AI accounts", "Usage", "Could not load", main("usage.tsx"), "/usage"),
+  R("AI accounts", "Usage of a person", "Could not load", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   R("Settings", "Audit", "Could not load", main("settings/audit/index.tsx"), "/settings/audit"),
   R("Settings", "Join requests", "Could not load", main("join-requests.tsx"), "/join-requests"),
   R("Work", "Inbox", "Could not load", main("(tabs)/activity/index.tsx"), "/activity"),

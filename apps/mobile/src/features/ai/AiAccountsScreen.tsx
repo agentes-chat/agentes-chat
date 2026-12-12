@@ -75,7 +75,7 @@ import { SheetTitle } from "../shared/PromptForm";
 import { errorHaptic, goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { overLimit, TextArea } from "../shared/TextArea";
-import { PlanMeter } from "../usage/parts";
+import { PlanMeter, useUsageLink } from "../usage/parts";
 import { openKeyForAll } from "./AgentSetupScreen";
 import { HubList } from "./AiHubScreens";
 import { CliFetchNote } from "./CliFetchNote";
@@ -116,6 +116,7 @@ export function AiAccountsScreen() {
 }
 
 function AiAccounts() {
+  const usageLink = useUsageLink("/usage");
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
   /** A computer's name in this workspace's words (a personal one's: its person's agents', ADR 0159). */
@@ -245,6 +246,7 @@ function AiAccounts() {
     <View style={[styles.screen, { backgroundColor: c.grouped }]}>
       <PushedHeader
         title={t(isPersonal(org) ? "settings.section.keysPersonal" : "mobile.ai.row")}
+        {...usageLink}
         solid={false}
         grouped
       />

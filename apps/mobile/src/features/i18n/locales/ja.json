@@ -1046,7 +1046,7 @@
       "members": "メンバー, チーム",
       "invites": "招待, 招待状, リンク",
       "roles": "権限, ロール",
-      "usage": "費用, 支出, プラン, トークン, 予算",
+      "usage": "費用, 支出, プラン, トークン, 予算, AI 使用量グラフ, 消費量, モデル",
       "connectors": "連携, MCP, サービス",
       "skills": "スキル",
       "vault": "パスワード, キー, ログイン, シークレット, vault, cofre, password, login, key, senha",

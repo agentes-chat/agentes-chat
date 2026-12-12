@@ -46,8 +46,8 @@ test("Uso comes first: the answer, the window's chart, how much was used by mode
 
 test("a plan that runs out says when, and offers another account", async () => {
   const state = seedState();
-  state.usageOverview = (money) => {
-    const view = fakeUsageOverview(money);
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
     const outlook = view.outlook;
     if (!outlook) return view;
     return {
@@ -89,5 +89,8 @@ test("the period is the one choice: another one asks for its own numbers", async
   await act(async () => fireEvent.click(screen().getByRole("option", { name: "Últimos 7 dias" })));
   await settle(6);
   expect(asked).toEqual(["month", "last7"]);
-  expect(text(screen().getByRole("region", { name: "Quanto foi usado" }))).toContain("tokens nos últimos 7 dias");
+  const week = screen().getByRole("region", { name: "Quanto foi usado" });
+  expect(text(week)).toContain("tokens nos últimos 7 dias");
+  expect(week.querySelectorAll(".uso-days__col")).toHaveLength(7);
+  expect(week.querySelector(".uso-days__ghost")).toBeNull();
 });
