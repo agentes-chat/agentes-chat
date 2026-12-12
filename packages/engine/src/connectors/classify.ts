@@ -43,6 +43,7 @@ export type ReasonCode =
   | "verb_write"
   | "verb_sensitive"
   | "preset_read"
+  | "preset_ask"
   | "unknown"
   | JudgeReason;
 
@@ -168,20 +169,25 @@ export function verbIndex(words: string[], known: (w: string) => boolean = isVer
 const ruleVerb = (w: string) => READ_VERBS.has(w) || WRITE_VERBS.has(w) || SENSITIVE_VERBS.has(w);
 
 /**
- * Annotations, a preset's read-only list, its posts (`writeTools`, writes whatever their name), then the verb. Null =
+ * A preset's asking list (`askTools`: they spend, send or reach the whole account whatever their name or hints say),
+ * annotations, its read-only list, its posts (`writeTools`, writes whatever their name), then the verb. Null =
  * ambiguous (the judge decides).
  */
 export function classifyByRules(
   tool: ToolToClassify,
   readTools: readonly string[] = [],
   writeTools: readonly string[] = [],
+  askTools: readonly string[] = [],
 ): ToolClass | null {
-  if (tool.readOnlyHint === true)
+  const asks = askTools.includes(tool.name);
+  if (tool.readOnlyHint === true && !asks)
     return { level: "read", source: "annotation", reason: "read_only_hint", sensitive: false };
   const words = nameWords(tool.name);
   const verb = words[verbIndex(words, ruleVerb)];
   const locked: ToolClass = { level: "approval", source: "verb", reason: "verb_sensitive", sensitive: true };
   const byVerb = verb && SENSITIVE_VERBS.has(verb) ? locked : null;
+  // Our own sensitive words still lock it.
+  if (asks) return byVerb ?? { level: "approval", source: "preset", reason: "preset_ask", sensitive: false };
   // The server's warning only suggests asking: the lock comes from our own words. With the warning, one of them
   // anywhere in the name locks (`create_and_send_invoice`), not only in the verb's place.
   if (tool.destructiveHint === true)
@@ -417,6 +423,7 @@ export async function classifyTools(
     judge?: Judge;
     readTools?: readonly string[];
     writeTools?: readonly string[];
+    askTools?: readonly string[];
     /** Earlier judge answers for this connection, by tool name. */
     cached?: Map<string, ToolClass>;
   },
@@ -424,7 +431,7 @@ export async function classifyTools(
   const out = new Map<string, ToolClass>();
   const ask: ToolToClassify[] = [];
   for (const tool of tools) {
-    const byRules = classifyByRules(tool, options.readTools, options.writeTools);
+    const byRules = classifyByRules(tool, options.readTools, options.writeTools, options.askTools);
     const hit = options.cached?.get(tool.name);
     if (byRules) out.set(tool.name, byRules);
     else if (hit && hit.source === "judge") out.set(tool.name, hit);

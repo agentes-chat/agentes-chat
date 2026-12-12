@@ -388,6 +388,36 @@ describe("custom MCP servers", () => {
     }
   });
 
+  test("a preset's asking tools arrive asking for approval, even one the server calls read-only (Runway's generations)", async () => {
+    f = await setup();
+    const connect: McpConnect = async () => {
+      const server = new McpServer({ name: "runway", version: "1" });
+      const ok = async () => ({ content: [{ type: "text" as const, text: "ok" }] });
+      server.registerTool(
+        "generate_video",
+        { description: "Generate a video", annotations: { readOnlyHint: true } },
+        ok,
+      );
+      server.registerTool("edit_video", { description: "Edit a video" }, ok);
+      server.registerTool("get_task", { description: "Get a task" }, ok);
+      const [client, transport] = InMemoryTransport.createLinkedPair();
+      await server.connect(transport);
+      return mcpSessionOver(client);
+    };
+    const deps = depsOf(f, { connect, resolveHost: async () => ["93.184.216.34"] });
+    const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
+      serverUrl: mcpPreset("runway")?.serverUrl ?? "",
+      apiKey: "fake_runway_key_123",
+      label: "Runway",
+    });
+    if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
+    expect(started.server.tools.map((t) => [t.name, t.access, t.suggestionReason])).toEqual([
+      ["edit_video", "approval", "preset_ask"],
+      ["generate_video", "approval", "preset_ask"],
+      ["get_task", "read", "verb_read"],
+    ]);
+  });
+
   test("a preset's connection keeps its URL (query and all) and our usual suggestions", async () => {
     f = await setup();
     const mcp = ticketsMcp();

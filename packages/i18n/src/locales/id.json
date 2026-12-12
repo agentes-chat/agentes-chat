@@ -14935,6 +14935,110 @@
         "1": "Lihat profil dan video",
         "2": "Kirim video ke draf untuk diselesaikan di TikTok",
         "ask": "Setiap unggahan selalu meminta persetujuan Anda"
+      },
+      "descript": {
+        "1": "Cari proyek, edit, dan terbitkan",
+        "ask": "Editor AI-nya dan klip media sosial meminta persetujuanmu"
+      },
+      "runway": {
+        "1": "Buat dan edit video dan gambar",
+        "ask": "Setiap pembuatan meminta persetujuanmu"
+      },
+      "huggingface": {
+        "1": "Cari model, dataset, dan makalah"
+      },
+      "apollo": {
+        "1": "Cari dan perkaya data orang dan perusahaan",
+        "2": "Tambah dan perbarui kontak",
+        "ask": "Mengirim email, perubahan massal, dan pembelian meminta persetujuanmu"
+      },
+      "mailchimp": {
+        "1": "Lihat audiens, kampanye, dan hasil",
+        "2": "Buat segmen dan draf kampanye",
+        "ask": "Email uji dan penjadwalan meminta persetujuanmu"
+      },
+      "cloudflare": {
+        "1": "Lihat dan ubah apa pun di akun",
+        "ask": "Setiap panggilan API meminta persetujuanmu"
+      },
+      "cloudflare_browser": {
+        "1": "Buka halaman, baca, dan ambil tangkapan layar"
+      },
+      "perplexity": {
+        "1": "Cari di web dan jawab dengan sumber"
+      },
+      "tavily": {
+        "1": "Cari di web dan baca halaman"
+      },
+      "exa": {
+        "1": "Cari di web dan kode"
+      },
+      "firecrawl": {
+        "1": "Scrape, crawl, dan cari situs web"
+      },
+      "apify": {
+        "1": "Jalankan Actors dan ambil datanya"
+      },
+      "context7": {
+        "1": "Lihat dokumentasi pustaka terbaru"
+      },
+      "digitalocean": {
+        "1": "Lihat dan ubah Droplet, aplikasi, dan database",
+        "ask": "Setiap tindakan meminta persetujuanmu"
+      },
+      "render": {
+        "1": "Lihat layanan, deploy, dan log"
+      },
+      "otter": {
+        "1": "Cari dan baca transkrip dan ringkasan"
+      },
+      "readai": {
+        "1": "Cari dan baca laporan rapat"
+      },
+      "lucid": {
+        "1": "Baca dan buat diagram"
+      },
+      "lucid_readonly": {
+        "1": "Cari dan baca diagram"
+      },
+      "egnyte": {
+        "1": "Cari dan baca file"
+      },
+      "cloudinary": {
+        "1": "Cari, unggah, dan ubah media"
+      },
+      "similarweb": {
+        "1": "Lihat data trafik dan pesaing"
+      },
+      "customerio": {
+        "1": "Lihat dan edit orang, segmen, dan kampanye"
+      },
+      "customerio_eu": {
+        "1": "Lihat dan edit orang, segmen, dan kampanye"
+      },
+      "helpscout": {
+        "1": "Cari percakapan, pelanggan, dan laporan"
+      },
+      "gorgias": {
+        "1": "Baca dan perbarui tiket dan pelanggan"
+      },
+      "pylon": {
+        "1": "Baca dan perbarui isu dan akun"
+      },
+      "pylon_eu": {
+        "1": "Baca dan perbarui isu dan akun"
+      },
+      "ramp": {
+        "1": "Lihat pengeluaran, struk, dan tagihan"
+      },
+      "hex": {
+        "1": "Kueri data dan jalankan proyek"
+      },
+      "clickhouse": {
+        "1": "Kueri layanan ClickHouse Cloud"
+      },
+      "motherduck": {
+        "1": "Kueri database MotherDuck"
       }
     },
     "connected": "Terhubung",
@@ -14994,7 +15098,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid (hanya baca)",
+      "pylon_eu": "Pylon (UE)",
+      "customerio_eu": "Customer.io (UE)",
+      "cloudflare_browser": "Cloudflare (peramban)"
     },
     "descriptions": {
       "github": "Kode, PR, issue, dan Actions.",
@@ -15086,7 +15194,39 @@
       "telegram": "Bot Telegram milik Anda: obrolan, grup, dan kanalnya.",
       "x": "Postingan di akun X Anda: menulis, membaca sebutan, dan mencari.",
       "threads": "Postingan dan balasan di akun Threads Anda.",
-      "tiktok": "Profil dan video TikTok Anda, serta video yang dikirim ke draf Anda."
+      "tiktok": "Profil dan video TikTok Anda, serta video yang dikirim ke draf Anda.",
+      "descript": "Proyek video dan podcast, diedit lewat transkripnya.",
+      "runway": "Pembuatan video, gambar, dan audio.",
+      "huggingface": "Model, dataset, Spaces, dan makalah.",
+      "apollo": "Pencarian dan pengayaan data orang dan perusahaan, kontak, dan sequence.",
+      "mailchimp": "Audiens, kampanye, dan laporan.",
+      "cloudflare": "Seluruh akun Cloudflare lewat API-nya: DNS, zona, Workers, R2, dan lainnya.",
+      "cloudflare_browser": "Halaman web dibuka, dibaca sebagai Markdown, dan ditangkap di peramban Cloudflare.",
+      "perplexity": "Riset web dengan jawaban bersumber.",
+      "tavily": "Pencarian web dan ekstraksi halaman.",
+      "exa": "Pencarian web dan kode.",
+      "firecrawl": "Scraping, crawling, dan pencarian web.",
+      "apify": "Scraper dan otomatisasi (Actors), beserta datanya.",
+      "context7": "Dokumentasi terbaru dan contoh kode pustaka.",
+      "digitalocean": "Droplet, aplikasi, database, dan lainnya.",
+      "render": "Layanan, deploy, log, dan metrik.",
+      "otter": "Transkrip dan ringkasan rapat.",
+      "readai": "Laporan dan transkrip rapat.",
+      "lucid": "Diagram dan papan (Lucidchart, Lucidspark).",
+      "lucid_readonly": "Diagram dan papan, hanya baca.",
+      "egnyte": "File dan folder: cari dan baca.",
+      "cloudinary": "Gambar dan video: unggah, cari, dan ubah.",
+      "similarweb": "Data trafik dan pesaing untuk situs web.",
+      "customerio": "Orang, segmen, dan kampanye (wilayah AS).",
+      "customerio_eu": "Orang, segmen, dan kampanye, untuk akun di wilayah UE.",
+      "helpscout": "Percakapan, pelanggan, dan laporan.",
+      "gorgias": "Tiket, pelanggan, dan makro.",
+      "pylon": "Isu dukungan, akun, dan kontak.",
+      "pylon_eu": "Isu dukungan, akun, dan kontak, untuk akun di wilayah UE.",
+      "ramp": "Pengeluaran, kartu, struk, tagihan, dan penggantian, hanya baca.",
+      "hex": "Proyek: kueri data dan jalankan.",
+      "clickhouse": "Kueri di layanan ClickHouse Cloud.",
+      "motherduck": "Kueri pada data MotherDuck dan DuckDB."
     },
     "needsApp": "Server ini belum punya aplikasi {{name}}: pengelolanya mendaftarkan satu di {{name}} dan mengatur variabelnya (docs/social-apps-checklist.md)."
   },
@@ -16034,7 +16174,8 @@
       "verb_read": "dari namanya, ini hanya melihat",
       "verb_write": "dari namanya, ini membuat atau mengedit",
       "verb_sensitive": "dari namanya, ini menghapus, mengirim, atau mengeluarkan uang",
-      "preset_read": "layanannya hanya mengizinkan melihat"
+      "preset_read": "layanannya hanya mengizinkan melihat",
+      "preset_ask": "bisa memakai kredit, menjangkau orang, atau mengubah apa pun"
     },
     "asks_other": "{{count}} tindakan minta persetujuanmu dulu",
     "see": "Lihat",
