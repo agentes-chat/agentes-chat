@@ -16869,6 +16869,7 @@
       "screenshot": "Tomar captura de pantalla",
       "send_dm": "Enviar mensaje directo",
       "read_conversation": "Leer conversación",
+      "read_call_transcript": "Leer la transcripción de una llamada",
       "add_agent_to_channel": "Agregar agente a un canal",
       "set_channel_lead": "Elegir el agente responsable de un canal",
       "ask_agent": "Preguntar a otro agente",
@@ -17996,6 +17997,12 @@
       "same": "Elige otro espacio de trabajo al que mover el plan.",
       "targetHasPlan": "Ese espacio de trabajo ya tiene un plan. Recarga para ver tus espacios de trabajo como están ahora.",
       "targetDeleting": "Ese espacio de trabajo se está eliminando. Restáuralo primero o elige otro."
+    },
+    "call": {
+      "ended": "Esta llamada terminó. Empieza otra para volver a hablar.",
+      "unavailable": "Las llamadas no están activadas en este workspace ahora. Recarga para verlo como está ahora.",
+      "agentNotHere": "Solo el agente de esta conversación entra en su llamada. Llama a otros agentes desde sus propias conversaciones.",
+      "agentNotMember": "{{agentName}} no está en este canal, y solo su dueño o un admin puede añadirlo. Pide a uno de ellos que lo añada primero."
     },
     "surface": {
       "off": "Se desactivó la vinculación de apps de chat. Recarga para ver tu configuración como está ahora.",
@@ -20625,7 +20632,8 @@
       "embedding": "Búsqueda",
       "summary": "Resúmenes",
       "image": "Imágenes",
-      "video": "Videos"
+      "video": "Videos",
+      "voice": "Voz"
     },
     "usageCalls_one": "{{count}} llamada",
     "usageCalls_many": "{{count}} llamadas",
@@ -21828,6 +21836,8 @@
       "no_reply_budget": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. {{agent}}, responsable del canal, gastó todo el presupuesto del mes. Quien gestiona a {{agent}} puede aumentarlo en la página del agente.",
       "no_reply_cap": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. El canal llegó a su límite por hora de respuestas que nadie pidió por nombre. Menciona a {{agent}} para recibir una.",
       "no_reply_not_needed": "Tus mensajes en #{{channel}} no tuvieron respuesta hoy. Parecían no necesitar un agente, así que {{agent}} no respondió. Menciona a {{agent}} para recibir una respuesta.",
+      "call_recap": "Resumen de la llamada: {{name}}",
+      "call_voice_capped": "Se acabó el tiempo de voz de este mes. Los agentes de esta llamada siguen escuchando, tomando notas y respondiendo aquí en el chat. La voz vuelve el {{date}}.",
       "lodi_slowed": "Noté que los resúmenes diarios no te están ayudando, así que escribiré menos. Cuando algo te necesite, te aviso el mismo día.",
       "weekly_check_stopped": "Detuve tu rutina de revisión semanal. La tarjeta semanal que te envío los viernes ya lo cubre, con números tomados directamente de los registros. Pídemelo si quieres la rutina de vuelta.",
       "weekly_check_stoppedDaily": "Detuve tu rutina de revisión semanal. Tu resumen diario ya te avisa cuando algo te necesita. Pídemelo si quieres la rutina de vuelta.",

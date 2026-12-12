@@ -15842,6 +15842,7 @@
       "screenshot": "截取屏幕",
       "send_dm": "发送私信",
       "read_conversation": "读取对话",
+      "read_call_transcript": "读取通话记录",
       "add_agent_to_channel": "向频道添加智能体",
       "set_channel_lead": "选择频道的负责智能体",
       "ask_agent": "询问其他智能体",
@@ -16891,6 +16892,12 @@
       "same": "请选择另一个工作区来接收套餐。",
       "targetHasPlan": "那个工作区已经有套餐了。刷新页面查看工作区的最新状态。",
       "targetDeleting": "那个工作区正在删除。请先恢复它，或选择另一个。"
+    },
+    "call": {
+      "ended": "此通话已结束。开始新的通话即可再次交谈。",
+      "unavailable": "此工作区目前未开启通话。请重新加载以查看当前状态。",
+      "agentNotHere": "只有此对话自己的智能体能加入它的通话。请在其他智能体各自的对话中呼叫它们。",
+      "agentNotMember": "{{agentName}} 不在此频道中，只有其所有者或管理员可以添加它。请先让其中一位添加它。"
     },
     "surface": {
       "off": "聊天应用关联已关闭。刷新页面即可查看当前设置。",
@@ -19452,7 +19459,8 @@
       "embedding": "搜索",
       "summary": "摘要",
       "image": "图片",
-      "video": "视频"
+      "video": "视频",
+      "voice": "语音"
     },
     "usageCalls_other": "{{count}} 次调用",
     "usageHidden": "只有管理员能看到工作区的用量。",
@@ -20620,6 +20628,8 @@
       "no_reply_budget": "你今天在 #{{channel}} 发的消息没有得到回复。频道负责人 {{agent}} 已用完本月预算。管理 {{agent}} 的人可以在智能体页面提高预算。",
       "no_reply_cap": "你今天在 #{{channel}} 发的消息没有得到回复。该频道已达到每小时未点名回复的上限。提及 {{agent}} 即可获得回复。",
       "no_reply_not_needed": "你今天在 #{{channel}} 发的消息没有得到回复。这些消息看起来不需要智能体，所以 {{agent}} 没有回复。提及 {{agent}} 即可获得回复。",
+      "call_recap": "通话回顾：{{name}}",
+      "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
       "lodi_slowed": "我注意到每日摘要对你没什么帮助，所以我会少发一些。有需要你处理的事时，我仍会当天告诉你。",
       "weekly_check_stopped": "我停用了你的每周检查例行任务。我每周五发给你的每周卡片已经涵盖了它，数字直接取自记录。想恢复这个例行任务时请告诉我。",
       "weekly_check_stoppedDaily": "我停用了你的每周检查例行任务。你的每日摘要已经会在有事需要你时提醒你。想恢复这个例行任务时请告诉我。",

@@ -87,6 +87,24 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       throw new ConfigError([`SURFACE_BRIDGE_TOKEN must differ from ${other}`]);
     }
   }
+  const voiceSet = [config.VOICE_SERVICE_URL, config.VOICE_SERVICE_TOKEN, config.VOICE_BRIDGE_TOKEN].filter(Boolean);
+  if (voiceSet.length > 0 && voiceSet.length < 3) {
+    throw new ConfigError([
+      "VOICE_SERVICE_URL, VOICE_SERVICE_TOKEN and VOICE_BRIDGE_TOKEN go together: set all three or none",
+    ]);
+  }
+  // Each token opens one door: equal to another, the voice service could walk through that one too.
+  for (const other of [
+    "OPERATOR_API_TOKEN",
+    "OPERATOR_API_READ_TOKEN",
+    "OPERATOR_API_REVEAL_TOKEN",
+    "SURFACE_BRIDGE_TOKEN",
+    "VOICE_SERVICE_TOKEN",
+  ] as const) {
+    if (config.VOICE_BRIDGE_TOKEN && config.VOICE_BRIDGE_TOKEN === config[other]) {
+      throw new ConfigError([`VOICE_BRIDGE_TOKEN must differ from ${other}`]);
+    }
+  }
   if (config.MACHINE_PROVISIONING === "external" && config.HOST_COMPUTER_TOKEN) {
     throw new ConfigError([
       "HOST_COMPUTER_TOKEN can't be set with MACHINE_PROVISIONING=external: every workspace gets its own computer, and no other computer joins it",

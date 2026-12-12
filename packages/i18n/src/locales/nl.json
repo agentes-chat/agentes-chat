@@ -16454,6 +16454,7 @@
       "screenshot": "Screenshot maken",
       "send_dm": "Direct bericht sturen",
       "read_conversation": "Gesprek lezen",
+      "read_call_transcript": "Het transcript van een gesprek lezen",
       "add_agent_to_channel": "Agent aan een kanaal toevoegen",
       "set_channel_lead": "De verantwoordelijke agent voor een kanaal kiezen",
       "ask_agent": "Een andere agent vragen",
@@ -17543,6 +17544,12 @@
       "same": "Kies een andere werkruimte om het abonnement naartoe te verplaatsen.",
       "targetHasPlan": "Die werkruimte heeft al een abonnement. Herlaad om je werkruimtes te zien zoals ze nu zijn.",
       "targetDeleting": "Die werkruimte wordt verwijderd. Zet hem eerst terug of kies een andere."
+    },
+    "call": {
+      "ended": "Dit gesprek is beëindigd. Start een nieuw gesprek om weer te praten.",
+      "unavailable": "Bellen staat nu niet aan in deze workspace. Laad opnieuw om te zien hoe het er nu voor staat.",
+      "agentNotHere": "Alleen de eigen agent van dit gesprek komt in de call. Bel andere agents vanuit hun eigen gesprekken.",
+      "agentNotMember": "{{agentName}} zit niet in dit kanaal, en alleen de eigenaar of een admin kan hem toevoegen. Vraag een van hen om hem eerst toe te voegen."
     },
     "surface": {
       "off": "Het koppelen van chat-apps is uitgezet. Laad opnieuw om je instellingen te zien zoals ze nu zijn.",
@@ -20138,7 +20145,8 @@
       "embedding": "Zoeken",
       "summary": "Samenvattingen",
       "image": "Afbeeldingen",
-      "video": "Video’s"
+      "video": "Video’s",
+      "voice": "Spraak"
     },
     "usageCalls_one": "{{count}} aanroep",
     "usageCalls_other": "{{count}} aanroepen",
@@ -21329,6 +21337,8 @@
       "no_reply_budget": "Je berichten in #{{channel}} kregen vandaag geen antwoord. {{agent}}, verantwoordelijk voor het kanaal, heeft het budget van deze maand opgebruikt. Wie {{agent}} beheert, kan het verhogen op de pagina van de agent.",
       "no_reply_cap": "Je berichten in #{{channel}} kregen vandaag geen antwoord. Het kanaal bereikte zijn uurlimiet voor antwoorden waar niemand bij naam om vroeg. Noem {{agent}} om er een te krijgen.",
       "no_reply_not_needed": "Je berichten in #{{channel}} kregen vandaag geen antwoord. Ze leken geen agent nodig te hebben, dus {{agent}} antwoordde niet. Noem {{agent}} om een antwoord te krijgen.",
+      "call_recap": "Samenvatting van het gesprek: {{name}}",
+      "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",
       "weekly_check_stopped": "Ik heb je routine voor de weekcheck gestopt. De weekkaart die ik je op vrijdag stuur dekt dat al, met cijfers rechtstreeks uit de gegevens. Vraag het me als je de routine terug wilt.",
       "weekly_check_stoppedDaily": "Ik heb je routine voor de weekcheck gestopt. Je dagelijkse samenvatting laat je al weten wanneer iets jou nodig heeft. Vraag het me als je de routine terug wilt.",

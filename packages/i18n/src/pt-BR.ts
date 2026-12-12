@@ -17179,6 +17179,7 @@ export const ptBR = {
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
       read_conversation: "Ler conversa",
+      read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
       set_channel_lead: "Escolher o agente responsável por um canal",
       ask_agent: "Perguntar a outro agente",
@@ -18218,6 +18219,13 @@ export const ptBR = {
       same: "Escolha outro workspace para onde mover o plano.",
       targetHasPlan: "Esse workspace já tem um plano. Recarregue para ver seus workspaces como estão agora.",
       targetDeleting: "Esse workspace está sendo apagado. Restaure antes, ou escolha outro.",
+    },
+    call: {
+      ended: "Esta chamada terminou. Comece outra para conversar de novo.",
+      unavailable: "As chamadas não estão ligadas neste workspace agora. Recarregue para ver como ele está agora.",
+      agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
+      agentNotMember:
+        "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
     },
     surface: {
       off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",
@@ -20984,6 +20992,7 @@ export const ptBR = {
       summary: "Resumos",
       image: "Imagens",
       video: "Vídeos",
+      voice: "Voz",
     },
     usageCalls_one: "{{count}} chamada",
     usageCalls_other: "{{count}} chamadas",
@@ -22288,6 +22297,9 @@ export const ptBR = {
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. O canal chegou ao limite por hora de respostas que ninguém pediu pelo nome. Mencione {{agent}} para ter uma.",
       no_reply_not_needed:
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. Pareceram não precisar de um agente, então {{agent}} não respondeu. Mencione {{agent}} para ter uma resposta.",
+      call_recap: "Resumo da chamada: {{name}}",
+      call_voice_capped:
+        "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       lodi_slowed:
         "Notei que os resumos diários não estão ajudando, então vou escrever menos. Quando algo precisar de você, aviso no mesmo dia.",
       weekly_check_stopped:

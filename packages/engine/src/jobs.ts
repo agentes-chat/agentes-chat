@@ -26,6 +26,17 @@ import { PLAN_LENT_JOB } from "./brain-settings";
 import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy } from "./brakes";
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
+import { sayRunAnswer } from "./calls/bridge";
+import {
+  CALL_RECAP_JOB,
+  CALL_RING_TIMEOUT_JOB,
+  CALL_SAY_JOB,
+  CALL_SWEEP_JOB,
+  endChannelCalls,
+  ringTimedOut,
+  sweepCalls,
+} from "./calls/calls";
+import { postCallRecap } from "./calls/recap";
 import { CHANNEL_DELETE_JOB, purgeChannel } from "./channel-deletion";
 import { announceJoins, CHANNEL_JOINED_JOB } from "./channel-joins";
 import { tellChannelLead } from "./channel-lead";
@@ -1081,6 +1092,21 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         String(job.payload.routineRunId),
       );
     },
+    [CALL_RECAP_JOB]: async (job) => {
+      if (!deps.calls) return;
+      await postCallRecap({ ...deps.calls, resolveModel: deps.calls.recapModel }, String(job.payload.callId));
+    },
+    [CALL_SWEEP_JOB]: async () => {
+      if (deps.calls) await sweepCalls(deps.calls);
+    },
+    [CALL_SAY_JOB]: async (job) => {
+      if (!deps.calls) return;
+      const { callId, agentId, runId } = job.payload;
+      await sayRunAnswer(deps.calls, { callId: String(callId), agentId: String(agentId), runId: String(runId) });
+    },
+    [CALL_RING_TIMEOUT_JOB]: async (job) => {
+      if (deps.calls) await ringTimedOut(deps.calls, String(job.payload.callId), String(job.payload.userId));
+    },
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
       await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
@@ -1108,6 +1134,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // A deleted channel's contents (`purgeChannel`): a no-op for one that isn't deleted.
     [CHANNEL_DELETE_JOB]: async (job) => {
+      if (deps.calls) await endChannelCalls(deps.calls, orgOf(job), String(job.payload.channelId));
       await purgeChannel(
         { db: deps.db, pubsub: deps.pubsub, ...(deps.voice ? { blobs: deps.voice.blobs } : {}) },
         orgOf(job),

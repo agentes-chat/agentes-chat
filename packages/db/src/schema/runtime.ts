@@ -453,9 +453,18 @@ export const askKinds = pgTable(
 
 /**
  * `image`: pictures made through the gateway (ADR 0197), billed like an agent's own calls when an agent asked; `video`:
- * clips made the same way (ADR 0293).
+ * clips made the same way (ADR 0293); `voice`: an agent's spoken answers in a call (ADR 0298), recorded with the agent
+ * but never held against its budget.
  */
-export const usageKindEnum = pgEnum("usage_kind", ["agent", "router", "embedding", "summary", "image", "video"]);
+export const usageKindEnum = pgEnum("usage_kind", [
+  "agent",
+  "router",
+  "embedding",
+  "summary",
+  "image",
+  "video",
+  "voice",
+]);
 
 /**
  * One row per model call, written by the Model Gateway only. Same numbers in

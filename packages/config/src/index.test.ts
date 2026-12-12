@@ -185,6 +185,26 @@ describe("loadConfig", () => {
     );
   });
 
+  test("calls: the voice service's address and both tokens go together, and the bridge token is its own", () => {
+    const voice = {
+      VOICE_SERVICE_URL: "http://voice.example.com:7890",
+      VOICE_SERVICE_TOKEN: "v".repeat(32),
+      VOICE_BRIDGE_TOKEN: "w".repeat(32),
+    };
+    const on = loadConfig({ ...valid, ...voice });
+    expect(redactConfig(on).VOICE_SERVICE_TOKEN).toBe("********");
+    expect(redactConfig(on).VOICE_BRIDGE_TOKEN).toBe("********");
+    expect(loadConfig(valid).VOICE_SERVICE_URL).toBeUndefined();
+    expect(() => loadConfig({ ...valid, VOICE_SERVICE_URL: voice.VOICE_SERVICE_URL })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...voice, VOICE_BRIDGE_TOKEN: undefined })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...voice, VOICE_BRIDGE_TOKEN: voice.VOICE_SERVICE_TOKEN })).toThrow(
+      /VOICE_BRIDGE_TOKEN must differ from VOICE_SERVICE_TOKEN/,
+    );
+    expect(() => loadConfig({ ...valid, ...voice, OPERATOR_API_TOKEN: voice.VOICE_BRIDGE_TOKEN })).toThrow(
+      /VOICE_BRIDGE_TOKEN must differ from OPERATOR_API_TOKEN/,
+    );
+  });
+
   test("the chat surface bridge: its token needs a name and an address, the rest need the token, never an operator token", () => {
     const token = "b".repeat(32);
     const surface = {

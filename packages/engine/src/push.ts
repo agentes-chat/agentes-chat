@@ -494,6 +494,8 @@ export const PUSH_PLACE_KEYS = [
   // A device and a request about it (bring your own devices): the apps open its page or the request.
   "phoneId",
   "requestId",
+  // A call (ADR 0298): the phone opens its conversation and its ring.
+  "callId",
 ] as const;
 
 /** The in-app page a browser notification opens: the inbox, which opens the notification itself. */
