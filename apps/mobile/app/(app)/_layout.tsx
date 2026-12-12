@@ -154,7 +154,6 @@ function AppSheets() {
       switchComputer: sheet([0.8, 1]),
       computerSetup: sheet([0.7, 1]),
       workspaces: sheet([0.76, 1]),
-      wikiNew: sheet([0.55, 1]),
       newChannel: sheet([0.45, 1]),
       fileShare: sheet([0.7, 1]),
     }),
@@ -187,7 +186,7 @@ function AppSheets() {
       <Sheet.Screen name="arrival-photo" options={auto} />
       <Sheet.Screen name="arrival-permissions" options={auto} />
       <Sheet.Screen name="arrival-tour" options={auto} />
-      <Sheet.Screen name="wiki-new" options={o.wikiNew} />
+      <Sheet.Screen name="wiki-new" options={auto} />
       <Sheet.Screen name="new-channel" options={o.newChannel} />
       <Sheet.Screen name="new-chat" options={full} />
       <Sheet.Screen name="file-share" options={o.fileShare} />
