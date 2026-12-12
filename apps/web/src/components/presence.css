@@ -192,14 +192,19 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
   font-weight: 650;
   color: var(--ink);
 }
-/* The ways to appear: one card of rows, the badge first and the radio last, both on the name's line however many lines
-   the help under it takes (the badge an `.ac-iconline` lead). */
+/* The ways to appear: one card of rows, the badge first and the radio last, both on the name's 20px line however many
+   lines the help under it takes. The badge sits on the name's capitals' middle as an `.ac-iconline` lead does: that
+   class itself would lose to the list row's own centring. */
 .status-avail__opt.ac-list__row {
   flex-wrap: nowrap;
   align-items: flex-start;
   line-height: 20px;
   padding: 11px 14px;
   cursor: pointer;
+}
+.status-avail__opt > .ac-presence {
+  flex: none;
+  translate: 0 calc(10px - var(--cap-mid) - 50%);
 }
 .status-avail__opt:hover {
   /* The kit's row hover: in the dialog the page's color was a near-black plate in dark. */
@@ -220,9 +225,7 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
   line-height: 18px;
   color: var(--muted);
 }
-/* A field keeps the browser's own line, not the row's: inherited, its `lh` is the name's line it centres on. */
 .status-avail__opt .ac-radio {
   margin: 0;
-  line-height: inherit;
-  translate: 0 calc(0.5lh - 50%);
+  translate: 0 calc(10px - 50%);
 }

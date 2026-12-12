@@ -249,7 +249,7 @@ function StatusForm({
             onValueChange={(availability) => set({ availability })}
           >
             {AVAILABILITIES.map((a) => (
-              <label key={a} htmlFor={`${id}-${a}`} className="ac-list__row ac-iconline status-avail__opt">
+              <label key={a} htmlFor={`${id}-${a}`} className="ac-list__row status-avail__opt">
                 <PresenceBadge presence={presenceOfAvailability(a)} size="lg" ring={false} />
                 <span className="status-avail__text">
                   <span className="status-avail__title">{t(`presence.${presenceOfAvailability(a)}`)}</span>
