@@ -163,8 +163,11 @@ def toolbar(items,create,filter_name=None):
     check(avatar.x/scale<32 and right>edge-32 and abs(button.y+button.h/2-avatar.y-avatar.h/2)<2,
           'menu-left-create-right',avatar,button)
     if filter_name:
-        filt=find(items,filter_name,"Button")
-        check(avatar.x+avatar.w < filt.x and filt.x+filt.w <= button.x+1,'filter-order',filt)
+        try:
+            filt=find(items,filter_name,"Button")
+            check(avatar.x+avatar.w < filt.x and filt.x+filt.w <= button.x+1,'filter-order',filt)
+        except AssertionError:
+            check(False,'filter-order')
     if not IOS:
         check(min(button.w,button.h,avatar.w,avatar.h)>=48*scale,'android-touch-targets')
     return button
@@ -193,6 +196,7 @@ def walk_usage():
     person=find(summary,'^People$')
     total=find(summary,'^Summary$')
     check(abs(person.h-total.h)<=1 and abs(person.y-total.y)<=1,'aligned-usage-controls')
+    check(abs(person.w-total.w)<=1.5 and min(person.w,total.w)>=(135 if IOS else 270),'even-usage-tabs',person,total)
     person.tap()
     screen('00g-people','.*Usage by person')
     now=tree('00g-people')
@@ -281,6 +285,14 @@ def walk_drive():
     if not IOS:check(find(selected,'^Documents$','Button').selected and not find(selected,'^All$','Button').selected, 'selected-documents')
     find(selected,'^Spreadsheets$','Button').tap()
     screen('12-sheets','^Clear filters|^Nothing with')
+    empty=tree('12-sheets')
+    chip=find(empty,'^Spreadsheets$','Button')
+    clear=find(empty,'^Clear filters$')
+    check(any('Try another search' in n.name for n in empty),'drive-explains-no-results')
+    check(clear.y-chip.y-chip.h>(100 if IOS else 200),'drive-empty-below-filters')
+    clear.tap()
+    screen('12b-restored','^Reports|^Archive')
+    check(not any(n.name=='Clear filters' for n in tree('12b-restored')),'drive-clear-restores-list')
     click('13-create-file','^Make a new file')
     time.sleep(1)
     snap('13-create-file')
@@ -379,6 +391,7 @@ def main():
     global OUT
     root=OUT
     if not IOS:
+        sh("settings put system show_touches 1")
         sh("settings put secure show_ime_with_hard_keyboard 1")
         sh("settings put global hide_error_dialogs 1")
     compare=bool(os.environ.get('BEFORE_APP' if IOS else 'BEFORE_APK'))
@@ -394,6 +407,8 @@ def main():
         if not IOS:adb("logcat","-c")
         report[version]={}
         for name,fn in SCENARIOS:
+            only=os.getenv('SCENARIOS','')
+            if only and name not in only.split(','):continue
             for attempt in range(3):
                 try:
                     launch()

@@ -8,8 +8,6 @@ import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } fr
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
-  Button,
-  EmptyState,
   Filters,
   GroupedList,
   GroupedRow,
@@ -27,7 +25,7 @@ import { CollapsibleSection } from "../chats/HomeSection";
 import { routineHref, widgetHref } from "../links/logic";
 import { mayCreate } from "../new/logic";
 import { AgentFace } from "../shared/Face";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useNextText, useSay, useWhenText } from "./hooks";
@@ -157,10 +155,11 @@ export function RoutinesScreen() {
               ))}
               {groups.length === 0 && sections.filtered ? (
                 <Animated.View {...fade} layout={layout}>
-                  <EmptyState
-                    size="inline"
+                  <NoResults
+                    icon="filter"
                     title={t("routines.noResults")}
-                    action={<Button variant="secondary" size="sm" label={t("filters.clearAll")} onPress={clear} />}
+                    label={t("filters.clearAll")}
+                    onPress={clear}
                   />
                 </Animated.View>
               ) : null}

@@ -58,12 +58,12 @@ runs:
           # the same native sampler, even if the older screens predate it. Keep each version's navigation.
           before="$RUNNER_TEMP/before.app"
           ditto "$APP" "$before"
-          git diff --quiet HEAD -- app src
-          trap 'git restore --source=HEAD --staged --worktree -- app src' EXIT
-          git restore --source="$COMPARE" --staged --worktree -- app src
+          git diff --quiet HEAD -- app src ../../packages/client/src/lib/format.ts ../../packages/ui/src/timezones.ts
+          trap 'git restore --source=HEAD --staged --worktree -- app src ../../packages/client/src/lib/format.ts ../../packages/ui/src/timezones.ts' EXIT
+          git restore --source="$COMPARE" --staged --worktree -- app src ../../packages/client/src/lib/format.ts ../../packages/ui/src/timezones.ts
           git restore --source=HEAD --staged --worktree -- src/lib/perf-bench.ts
           bundle_simulator "$before"
-          git restore --source=HEAD --staged --worktree -- app src
+          git restore --source=HEAD --staged --worktree -- app src ../../packages/client/src/lib/format.ts ../../packages/ui/src/timezones.ts
           trap - EXIT
           echo "BEFORE_APP=$before" >> "$GITHUB_ENV"
         fi

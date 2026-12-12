@@ -94,7 +94,7 @@ import { Note } from "../ai/parts";
 import { MessageText } from "../chat/MessageText";
 import { useConnectNow } from "../connectors/connect";
 import { AgentFace } from "../shared/Face";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
@@ -243,12 +243,10 @@ export function SkillsScreen() {
             <FirstUse place="skills" size="panel" acts label={t("skills.install")} onPress={install} />
           ) : null}
           {list.length > 0 && shown.length === 0 ? (
-            <EmptyState
-              size="inline"
+            <NoResults
               title={t("skills.noResults", { q: q.trim() })}
-              action={
-                <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-              }
+              label={t("filters.clearSearch")}
+              onPress={() => setQ("")}
             />
           ) : null}
           {shown.length > 0 ? (

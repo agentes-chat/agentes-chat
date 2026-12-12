@@ -19,7 +19,7 @@ export type SegmentedProps = FiltersProps & {
    * `fit`: each as wide as its words first, so long labels stay on one line (a form's choice).
    */
   wide?: boolean | "fit";
-  /** `page`: the views of a whole screen (a proposal's or a document's views): 44 tall, a finger's target whole. */
+  /** A whole screen's views: a 44pt track on iOS and 48dp secondary tabs on Android. */
   size?: "page";
 };
 
@@ -32,20 +32,22 @@ const PAGE_SEGMENT_H = 38;
 const ANDROID = Platform.OS === "android";
 
 /**
- * On iOS the raised selection slides along a tonal track. Android uses separate buttons and a native ripple.
+ * On iOS the raised selection slides along a tonal track. Android uses an indicator under page tabs
+ * and separate buttons for compact choices, both with a native ripple.
  * The corners stay the same as the choice changes, including while a finger is down.
  */
 export function Segmented(props: SegmentedProps) {
-  return ANDROID ? <ConnectedButtons {...props} /> : <SlidingSegments {...props} />;
+  return ANDROID && props.size !== "page" ? <ConnectedButtons {...props} /> : <SlidingSegments {...props} />;
 }
 
 function SlidingSegments({ items, value, onChange, wide = false, size }: SegmentedProps) {
   const stack = stackSegmentCounts(useFontScale(), items);
   const page = size === "page";
-  const segment = page ? PAGE_SEGMENT_H : SEGMENT_H;
-  const height = segment + 2 * PAD;
+  const segment = ANDROID ? TOUCH : page ? PAGE_SEGMENT_H : SEGMENT_H;
+  const inset = ANDROID ? 0 : PAD;
+  const height = segment + 2 * inset;
   const radius = controlRadius(height);
-  const insetRadius = radius - PAD;
+  const insetRadius = radius - inset;
   const { colors, shadows, motion, reducedMotion } = useTheme();
   const [boxes, setBoxes] = useState<Record<string, { x: number; width: number }>>({});
   const at = boxes[value];
@@ -61,24 +63,32 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
     placed.current = true;
   }, [at, x, width, reducedMotion, motion]);
   const plate = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: width.value }));
-  const raised = { backgroundColor: colors.raised, boxShadow: `${shadows.e1}, ${shadows.top}` };
+  const selection = ANDROID
+    ? { bottom: 0, height: 2, backgroundColor: colors.ink }
+    : {
+        top: PAD,
+        bottom: PAD,
+        borderRadius: insetRadius,
+        backgroundColor: colors.raised,
+        boxShadow: `${shadows.e1}, ${shadows.top}`,
+      };
   return (
     <View
       style={{
         flexDirection: "row",
-        padding: PAD,
-        borderRadius: radius,
-        backgroundColor: colors.tonal,
+        padding: inset,
+        ...(!ANDROID && { borderRadius: radius, backgroundColor: colors.tonal }),
         alignSelf: wide || stack ? "stretch" : "flex-start",
       }}
       accessibilityRole="tablist"
     >
-      {at ? (
-        <Animated.View
+      {ANDROID ? (
+        <View
           pointerEvents="none"
-          style={[{ position: "absolute", left: 0, top: PAD, bottom: PAD, borderRadius: insetRadius }, raised, plate]}
+          style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line }}
         />
       ) : null}
+      {at ? <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0 }, selection, plate]} /> : null}
       {items.map((item) => {
         const on = item.key === value;
         const off = item.disabled === true && !on;
@@ -91,6 +101,7 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
               onChange(item.key);
             }}
             accessibilityRole="tab"
+            android_ripple={rippleOf(colors.ripple)}
             accessibilityState={{ selected: on, disabled: off }}
             accessibilityLabel={item.accessibilityLabel}
             onLayout={(e) => {
@@ -101,12 +112,12 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
             }}
             style={({ pressed }) => [
               segmentWidth(stack && !wide ? "fit" : wide),
-              pressed && !on ? { opacity: 0.6 } : null,
+              !ANDROID && pressed && !on ? { opacity: 0.6 } : null,
             ]}
             // The slop gives a segment the 44 a finger needs, past the track's own padding.
             hitSlop={{
-              top: Math.max(0, (TOUCH - height) / 2) + PAD,
-              bottom: Math.max(0, (TOUCH - height) / 2) + PAD,
+              top: Math.max(0, (TOUCH - height) / 2) + inset,
+              bottom: Math.max(0, (TOUCH - height) / 2) + inset,
             }}
           >
             <View
@@ -122,9 +133,11 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
                   justifyContent: "center",
                   gap: stack ? 0 : 6,
                 },
-                on && !at ? raised : null,
               ]}
             >
+              {on && !at ? (
+                <View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0 }, selection]} />
+              ) : null}
               {item.icon ? <Icon name={item.icon} size={13} color={on ? colors.ink : colors.muted} /> : null}
               <RNText
                 maxFontSizeMultiplier={CHROME_MAX_SCALE}
