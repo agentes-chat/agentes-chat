@@ -1161,7 +1161,7 @@ export const featureKeysPtBR = {
   settingsSearch: {
     open: "Buscar nas configurações",
     title: "Buscar",
-    placeholder: "Buscar em Você e nas configurações",
+    placeholder: "Buscar nas configurações",
     workspace: "Configurações do workspace",
     words: {
       status: "ausente, ocupado, presença, online",

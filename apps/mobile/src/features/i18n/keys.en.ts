@@ -1207,7 +1207,7 @@ export const featureKeysEn = {
   settingsSearch: {
     open: "Search settings",
     title: "Search",
-    placeholder: "Search You and settings",
+    placeholder: "Search settings",
     workspace: "Workspace settings",
     words: {
       status: "away, busy, presence, online",
