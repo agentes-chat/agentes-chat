@@ -13,6 +13,7 @@ import {
   ownTracking,
   readingMiddle,
   scaleMetrics,
+  stackSegmentCounts,
   type TextVariant,
   type TypeStyle,
   typeScale,
@@ -292,7 +293,7 @@ test("a row's switch beside words that may wrap sits level with the label's line
   expect(src("ui/Grouped.tsx")).toContain(
     "{ marginTop: line.middle - SWITCH_H / 2, marginBottom: line.height - line.middle - SWITCH_H / 2 }",
   );
-  expect(src("ui/Grouped.tsx")).toContain("<View style={switchOnLine}>");
+  expect(src("ui/Grouped.tsx")).toContain("<View style={[switchOnLine, inactive]}>");
   expect(src("features/shared/parts.tsx")).not.toContain("<View style={onLine(28)}>");
 });
 
@@ -439,4 +440,12 @@ describe("grouped text at accessibility sizes", () => {
       expect(listTextLayout(system, 3, 0, 5)).toMatchObject({ labelLines: 0, subLines: 5 });
     }
   });
+});
+
+test("larger text leaves the full segment width for the words when three or more counters compete", () => {
+  const counted = [{ count: 2 }, { count: 123 }, { count: 0 }];
+  expect(stackSegmentCounts(1, counted)).toBe(false);
+  expect(stackSegmentCounts(1.15, counted)).toBe(true);
+  expect(stackSegmentCounts(2, counted.slice(0, 2))).toBe(false);
+  expect(stackSegmentCounts(2, [{}, {}, {}])).toBe(false);
 });
