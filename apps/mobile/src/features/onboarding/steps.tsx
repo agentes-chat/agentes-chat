@@ -27,6 +27,8 @@ import {
 } from "@/ui";
 import { AuthField } from "@/ui/auth/AuthField";
 import { CENTER } from "@/ui/auth/AuthScaffold";
+import { useFontScale } from "@/ui/text-scale";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { agentLook } from "../shared/logic";
 import { PURPOSES } from "./logic";
@@ -298,6 +300,7 @@ export function AreaView({
   askMarks: ReactNode;
 }) {
   const { t } = useTranslation();
+  const large = useFontScale() > CHROME_MAX_SCALE;
   return (
     <Locked when={busy} style={styles.lists}>
       <GroupedList>
@@ -305,8 +308,8 @@ export function AreaView({
           leading={<AgentAvatar agent={APP_AGENT} size={36} framed live={false} />}
           label={t("onboarding.areas.ask")}
           sub={t("onboarding.areas.askLine")}
-          subLines={2}
-          valueLeading={askMarks}
+          subLines={0}
+          valueLeading={large ? null : askMarks}
           chevron
           onPress={onAsk}
         />
@@ -322,7 +325,7 @@ export function AreaView({
                 leading={<AgentAvatar agent={{ ...agent.look, id: agent.id }} size={36} framed live={false} />}
                 label={t(`onboarding.areas.list.${a}.title`)}
                 sub={t(`onboarding.areas.list.${a}.line`)}
-                subLines={2}
+                subLines={0}
                 chevron
                 onPress={() => onArea(a)}
               />
@@ -332,7 +335,7 @@ export function AreaView({
             icon="plus"
             label={t("onboarding.areas.other")}
             sub={t("onboarding.areas.otherLine")}
-            subLines={2}
+            subLines={0}
             chevron
             onPress={onOther}
           />
