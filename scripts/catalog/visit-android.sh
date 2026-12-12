@@ -8,7 +8,9 @@ if [ "$MODE" = routes ]; then
   bun scripts/catalog/phone.ts --apk "$APK" --out results --shard "$PART/$TOTAL"
 else
   adb install -r -g "$APK"
-  if [ "$SCENARIOS" = timing ]; then
+  if [ "$SCENARIOS" = isolate ]; then
+    python3 -u scripts/catalog/drive.py
+  elif [ "$SCENARIOS" = timing ]; then
     python3 -u scripts/catalog/android-tour.py
   elif [ "$MODE" = measure ]; then
     python3 -u scripts/catalog/measure.py
