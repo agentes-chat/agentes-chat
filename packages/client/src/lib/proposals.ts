@@ -183,7 +183,16 @@ export function cardHead(
 }
 
 /** Why it is proposed, in the person's language: the server's own reasons are codes, an agent's are its words. */
-export function proposalWhy(t: TFunction, p: Pick<Proposal, "why" | "whyCode">): string {
+export function proposalWhy(t: TFunction, p: Pick<Proposal, "why" | "whyCode" | "skillFiles" | "examples">): string {
+  const why = reason(t, p);
+  if (p.skillFiles?.length)
+    return t("common.joinSentences", { a: why, b: t("teamWeek.updatedFiles", { files: p.skillFiles.join(", ") }) });
+  if (p.examples && p.examples >= 2)
+    return [why, t("teamWeek.examples", { count: p.examples })].filter(Boolean).join(" · ");
+  return why;
+}
+
+function reason(t: TFunction, p: Pick<Proposal, "why" | "whyCode">): string {
   // As text: a server newer than this build may send a code its type does not list yet.
   switch (p.whyCode as string | null | undefined) {
     case "refused":
@@ -394,6 +403,8 @@ export function proposalTitle(
     const { key, org } = contextWords(orgName, "proposals.titleContext");
     return tt(key, { org, defaultValue: p.title });
   }
+  if (p.target.type === "skill" && p.skillChange === "created")
+    return t("teamWeek.learnedSkill", { skill: p.target.name });
   return tt(TITLE_KEY[p.target.type], {
     ...agentGrammar(agentName(p.target.agentId)),
     skill: p.target.type === "skill" ? p.target.name : "",

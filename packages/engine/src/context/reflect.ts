@@ -10,6 +10,7 @@ import {
   changesPermissions,
   consolidateItem,
   type Evidence,
+  feedbackExample,
   insertContextItem,
   looksLikeSecret,
   normalizeSubject,
@@ -165,6 +166,7 @@ export async function reflectThread(
   if (state && state.runs >= cfg.maxPerThread) return { ...out, skipped: "cap_reached" };
   if (state?.coveredUntil && state.coveredUntil >= last.createdAt) return { ...out, skipped: "nothing_new" };
 
+  const exampleId = await feedbackExample(db, input.orgId, thread.root);
   const agentIds = [...new Set(thread.messages.flatMap((m) => (m.authorAgentId ? [m.authorAgentId] : [])))];
   const outcomeRows = await outcomesForThread(db, input.orgId, {
     threadRootId: input.threadRootId,
@@ -256,7 +258,7 @@ export async function reflectThread(
         const m = s.message;
         sourceIds.push(m.id);
         if (!isTrustedMessage(m)) trusted = false;
-        else if (m.authorType === "person") evidence.push({ type: "human", ref: m.id, at: now });
+        else if (m.authorType === "person") evidence.push({ type: "human", ref: m.id, exampleId, at: now });
         else if (m.authorAgentId) {
           evidence.push({
             type: aboutAgent && m.authorAgentId === aboutAgent ? "self" : "agent",
@@ -266,14 +268,22 @@ export async function reflectThread(
           });
           // People's reactions on an agent's message are human feedback on it.
           for (const r of reactions) {
-            if (r.messageId === m.id && (r.reaction === "+1" || r.reaction === "-1"))
-              evidence.push({ type: "human", ref: `reaction:${m.id}:${r.userId}`, at: now });
+            if (r.messageId === m.id && r.userId && (r.reaction === "+1" || r.reaction === "-1"))
+              evidence.push({ type: "human", ref: `reaction:${m.id}:${r.userId}`, exampleId, at: now });
           }
         }
       } else if (s.outcome) {
         // An outcome is evidence only about the agent it happened to (or a team-wide item).
         if (!aboutAgent || s.outcome.agentId === aboutAgent)
-          evidence.push({ type: "outcome", ref: s.outcome.id, at: now });
+          evidence.push({
+            type: "outcome",
+            ref: s.outcome.id,
+            exampleId:
+              s.outcome.threadRootId === thread.root.id
+                ? exampleId
+                : (s.outcome.threadRootId ?? s.outcome.runId ?? s.outcome.id),
+            at: now,
+          });
         sourceIds.push(s.outcome.id);
       }
     }

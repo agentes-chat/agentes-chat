@@ -3,13 +3,16 @@ import { and, eq, inArray, schema, sql } from "@agenteschat/db";
 import { en, STRINGS } from "@agenteschat/i18n";
 import {
   actOnTeamWeek,
+  createAgent,
   createSetupToolSource,
   createToolGateway,
   decideProposal,
   enqueueTeamWeeks,
   getLodiPrefs,
   IDLE_REASON,
+  improvementIds,
   insertMessage,
+  judgeCards,
   LIGHT_WORK_REASON,
   LODI_PREFS_DEFAULTS,
   lastTeamWeekSlot,
@@ -19,6 +22,7 @@ import {
   openPersonAgentDm,
   postPersonMessage,
   postTeamWeek,
+  proposeChange,
   RIGHT_HAND,
   readLodiPrefs,
   requestKey,
@@ -29,6 +33,7 @@ import {
   TEAM_WEEK_JOB,
   type TeamWeekCard,
   teamWeekCardOf,
+  undoProposal,
   weekKey,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -215,6 +220,94 @@ describe("the card", () => {
     if (!m || !card) throw new Error("no card");
     return { m, card };
   };
+
+  const appliedRule = async (text: string, at: Date, agentId = f.agent.id) => {
+    const [row] = (
+      await proposeChange(f, {
+        orgId: f.org.id,
+        agentId,
+        requesterId: f.owner.id,
+        target: "agent_instructions",
+        change: text,
+        rationale: "",
+      })
+    ).proposals;
+    if (!row) throw new Error("no rule");
+    await decideProposal(f.db, f.owner.id, f.org.id, row.id, "accept");
+    await f.db
+      .update(schema.contextProposals)
+      .set({ createdAt: new Date(at.getTime() - 14 * DAY), decidedAt: at })
+      .where(eq(schema.contextProposals.id, row.id));
+    return row.id;
+  };
+  const recap = (period: "day" | "week", slot: Date, userId = f.owner.id) =>
+    postTeamWeek(f, f.org.id, { userId, slot: slot.toISOString(), period });
+
+  test("a quiet day's improvements are enough for a private recap, selected by application time and never sent to review again", async () => {
+    f = await setup({ rightHand: true });
+    const day = new Date(SLOT.getTime() - DAY);
+    const rule = "Dê o total em reais.";
+    const first = await appliedRule(rule, new Date(day.getTime() - DAY));
+    const second = await appliedRule("Cite a data.", day);
+    const member = await addMember(f.db, f.org.id, "member", "Bia");
+    expect(await recap("day", day, member.id)).toBeNull();
+    const { card, m } = await cardOf(f, (await recap("day", day)) as string);
+    expect(card.improvementIds).toEqual([first]);
+    expect(card.proposalIds).toEqual([]);
+    expect(card.rows).toEqual([]);
+    expect(card.moreRows).toEqual([]);
+    expect(JSON.stringify(m)).not.toContain(rule);
+    expect(await recap("day", day)).toBeNull();
+    const week = (await cardOf(f, (await recap("week", SLOT)) as string)).card;
+    expect(week.improvementIds).toEqual([second]);
+    expect(week.proposalIds).toEqual([]);
+    expect(week.lead).toBeUndefined();
+    expect(await recap("day", new Date(SLOT.getTime() + DAY))).toBeNull();
+    expect(await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "proposals.settle"))).toHaveLength(0);
+    const judged = judgeCards(
+      LODI_PREFS_DEFAULTS,
+      [card, week, card].map((card) => ({ card, read: true, at: SLOT.toISOString() })),
+    );
+    expect(judged.prefs.ignored).toBe(0);
+    expect(judged.slowed).toBe(false);
+  });
+
+  test("only still-applied changes, at most five, with another agent ahead of the first one's second highlight", async () => {
+    f = await setup({ rightHand: true });
+    const at = (hours: number) => new Date(SLOT.getTime() - hours * HOUR);
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      {
+        name: "Ada",
+        handle: "ada",
+        role: "Tester",
+        instructions: "Check the report.",
+      },
+      { model: "claude-sonnet-5-5" },
+    );
+    const another = await appliedRule("Include the sources.", at(12), other.id);
+    const rules = [];
+    for (let n = 0; n < 6; n++) rules.push(await appliedRule(`Check section ${n}.`, at(n + 1)));
+    await undoProposal(f, f.owner.id, f.org.id, rules[0] as string);
+    await proposeChange(f, {
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      requesterId: f.owner.id,
+      target: "agent_instructions",
+      change: "Pending change.",
+      rationale: "",
+    });
+    expect(await improvementIds(f.db, f.owner.id, f.org.id, { start: at(24), end: SLOT })).toEqual([
+      ...rules.slice(1, 2),
+      another,
+      ...rules.slice(2, 5),
+    ]);
+    await setLodiPrefs(f.db, f.org.id, f.owner.id, { dayOff: true });
+    expect(await recap("day", SLOT)).toBeNull();
+    expect((await cardOf(f, (await recap("week", SLOT)) as string)).card.improvementIds).toHaveLength(5);
+  });
 
   test("posted in the admin's DM with Lodi from stored data, each fix a row, once a week", async () => {
     f = await setup({ rightHand: true });

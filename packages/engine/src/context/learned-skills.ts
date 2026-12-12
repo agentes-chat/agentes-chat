@@ -2,6 +2,7 @@ import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, gt, inArray, isNull, lt, or, rowsOf, schema, sql } from "@agenteschat/db";
 import { recordAgentActions } from "../agent-actions";
 import { runCalls } from "../continuation";
+import { sha256 } from "../crypto";
 import { dmPeople } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import type { Judge } from "../judge";
@@ -37,8 +38,10 @@ import {
   changesPermissions,
   howToSql,
   insertContextItem,
+  itemWords,
   looksLikeSecret,
   mergeEvidence,
+  normalizedWording,
 } from "./items";
 import { overlap } from "./judgments";
 import { askedWords, proposeSkillChange } from "./proposals";
@@ -261,6 +264,59 @@ export async function changeSkillAsAgent(
     );
     if (p) proposalIds.push(p.id);
   };
+  // An undo is feedback too. Remember this exact edit, including any files, without copying their contents.
+  const changeHash = sha256(
+    JSON.stringify([
+      bodyChanged ? text : null,
+      textFiles.map((f) => [f.path, f.content] as const).sort(([a], [b]) => a.localeCompare(b)),
+    ]),
+  );
+  const wasUndone = () =>
+    new ValidationError("A person undid this change to the skill. Leave it as it is unless they ask.");
+  if (!decides) {
+    // A review applies one part at a time. Respect its Undo even if another run can apply that part directly.
+    const p = schema.contextProposals;
+    const [undone] = await ctx.db
+      .select({ id: p.id })
+      .from(p)
+      .where(
+        and(
+          eq(p.orgId, ctx.orgId),
+          eq(p.target, "skill"),
+          eq(p.status, "undone"),
+          sql`${p.access}->0->>'id' = ${skill.id}`,
+          or(
+            bodyChanged ? and(isNull(p.skillPath), eq(p.proposedText, text)) : undefined,
+            ...[...textFiles, ...scripts].map((f) => and(eq(p.skillPath, f.path), eq(p.proposedText, f.content))),
+          ),
+        ),
+      )
+      .limit(1);
+    if (undone) throw wasUndone();
+  }
+  if (!decides && (bodyChanged || textFiles.length)) {
+    const [undone] = await ctx.db
+      .select({ id: agentActions.id })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.orgId, ctx.orgId),
+          eq(agentActions.kind, "skill.updated"),
+          eq(agentActions.targetId, skill.id),
+          sql`${agentActions.undoneAt} is not null`,
+          or(
+            sql`${agentActions.after}->>'changeHash' = ${changeHash}`,
+            // Older receipts kept the body but no hash. Only match an edit of the body alone.
+            bodyChanged && !textFiles.length
+              ? sql`${agentActions.after}->>'changeHash' is null and ${agentActions.after}->>'body' = ${text}
+              and ${agentActions.params}->'files' is null and ${agentActions.params}->>'fromLink' is distinct from 'true'`
+              : undefined,
+          ),
+        ),
+      )
+      .limit(1);
+    if (undone) throw wasUndone();
+  }
   let next: SkillRow | undefined;
   if (!why && (bodyChanged || textFiles.length > 0)) {
     const blobs = deps.blobs && textFiles.length > 0 ? await pinBlobs(deps.blobs, ctx.orgId) : deps.blobs;
@@ -277,7 +333,7 @@ export async function changeSkillAsAgent(
           target: { type: "skill", id: skill.id, title: skill.name },
           params: { name: skill.name, ...(textFiles.length ? { files: textFiles.map((f) => f.path) } : {}) },
           before,
-          after: snapshotOf(row),
+          after: { ...snapshotOf(row), changeHash },
         },
       ]);
       const [marked] = await db
@@ -504,6 +560,7 @@ export async function promoteHowTos(deps: ContextDeps, orgId: string, skillAfter
       and(
         eq(contextItems.orgId, orgId),
         howToSql(),
+        isNull(contextItems.proposedAt),
         eq(contextItems.status, "active"),
         isNull(contextItems.supersededBy),
         sql`${contextItems.agentId} is not null`,
@@ -563,6 +620,9 @@ export async function promoteHowTos(deps: ContextDeps, orgId: string, skillAfter
       (n) =>
         !done.has(n.id) &&
         n.agentId === note.agentId &&
+        // Combining separate audiences would create a skill that neither group should see.
+        n.channelIds.length === note.channelIds.length &&
+        n.channelIds.every((id) => note.channelIds.includes(id)) &&
         n.trust === "high" &&
         !n.disputed &&
         (byItem.get(n.id)?.negative ?? 0) === 0 &&
@@ -576,24 +636,30 @@ export async function promoteHowTos(deps: ContextDeps, orgId: string, skillAfter
 
 /**
  * Whose skill how-tos make: the one person they were all learned with, when each came only from DMs between that
- * person and agents, and skills here are the team's and each person's (`personalSkillsOn`). Else the team's (null).
+ * person and agents, and skills here are the team's and each person's (`personalSkillsOn`). Team skills (null)
+ * can come from public channels. Private rooms, missing sources and mixed audiences stay notes (undefined).
  */
 async function learnedFor(db: Database, orgId: string, cluster: ContextItem[]) {
   const ids = [...new Set(cluster.flatMap((n) => n.channelIds))];
-  if (ids.length === 0 || cluster.some((n) => n.channelIds.length === 0)) return null;
+  if (ids.length === 0) return null;
+  if (cluster.some((n) => n.channelIds.length === 0)) return undefined;
   const rows = await db
-    .select({ kind: channels.kind, dmKey: channels.dmKey })
+    .select({ kind: channels.kind, dmKey: channels.dmKey, visibility: channels.visibility })
     .from(channels)
     .where(and(eq(channels.orgId, orgId), inArray(channels.id, ids)));
-  if (rows.length !== ids.length || rows.some((c) => c.kind !== "dm")) return null;
+  if (rows.length !== ids.length) return undefined;
+  if (rows.every((c) => c.kind === "channel" && c.visibility === "public")) return null;
+  if (rows.some((c) => c.kind !== "dm")) return undefined;
   const people = new Set(rows.flatMap((c) => dmPeople(c.dmKey)));
   const [person] = people;
-  if (people.size !== 1 || rows.some((c) => dmPeople(c.dmKey).length !== 1) || !person) return null;
+  if (people.size !== 1 || rows.some((c) => dmPeople(c.dmKey).length !== 1) || !person) return undefined;
   return (await personalSkillsOn(db, orgId)) ? person : null;
 }
 
 async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string, cluster: ContextItem[]) {
   const { db } = deps;
+  const owner = await learnedFor(db, orgId, cluster);
+  if (owner === undefined) return false;
   const notesText = cluster.map((n, i) => `n${i + 1} ${n.title ? `${n.title}: ` : ""}${n.content}`).join("\n\n");
   const result = await deps.gateway.complete({
     orgId,
@@ -622,7 +688,6 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
     .slice(0, 56);
   if (!SKILL_NAME.test(name) || !body || !description || looksLikeSecret(`${description}\n${body}`)) return false;
   if (await changesPermissions(judgeOf(deps), orgId, body)) return false;
-  const owner = await learnedFor(db, orgId, cluster);
   const taken = await db
     .select({ slug: skills.slug })
     .from(skills)
@@ -634,10 +699,11 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
   const [usedIn] = await db
     .select({ run: agentRuns })
     .from(contextUsage)
-    .innerJoin(agentRuns, eq(agentRuns.id, contextUsage.runId))
+    .innerJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, contextUsage.runId)))
     .where(
       and(
         eq(contextUsage.orgId, orgId),
+        eq(agentRuns.agentId, agentId),
         inArray(
           contextUsage.itemId,
           cluster.map((n) => n.id),
@@ -646,7 +712,36 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
     )
     .orderBy(desc(contextUsage.createdAt))
     .limit(1);
+  if (!usedIn) return false;
+  const sources = new Map(cluster.map((n) => [n.id, n]));
   await db.transaction(async (tx) => {
+    // While the model worked a person may have edited a note or made its channel private. Claim the notes
+    // once, with the skill and its receipt. A failed check rolls the whole cluster back.
+    const claimed = await tx
+      .update(contextItems)
+      .set({ status: "archived", updatedAt: new Date() })
+      .where(
+        and(
+          eq(contextItems.orgId, orgId),
+          eq(contextItems.agentId, agentId),
+          inArray(contextItems.id, [...sources.keys()]),
+          eq(contextItems.status, "active"),
+          isNull(contextItems.supersededBy),
+          isNull(contextItems.proposedAt),
+          eq(contextItems.trust, "high"),
+          eq(contextItems.disputed, false),
+        ),
+      )
+      .returning();
+    if (
+      claimed.length !== sources.size ||
+      claimed.some((n) => {
+        const source = sources.get(n.id);
+        return n.content !== source?.content || n.title !== source.title;
+      }) ||
+      (await learnedFor(tx as unknown as Database, orgId, claimed)) !== owner
+    )
+      throw new ConflictError("The notes used to learn this skill changed.");
     const [skill] = await tx
       .insert(skills)
       .values({
@@ -664,37 +759,27 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
     if (!skill) throw new Error("skill insert returned nothing");
     await tx.insert(agentSkills).values({ orgId, agentId, skillId: skill.id, enabled: true });
     await queueSkillDescribe(tx, orgId, skill.id);
-    await tx
-      .update(contextItems)
-      .set({ status: "archived", updatedAt: new Date() })
-      .where(
-        inArray(
-          contextItems.id,
-          cluster.map((n) => n.id),
-        ),
-      );
     for (const n of cluster)
       await enqueue(tx, { orgId, kind: "search.index", payload: { kind: "context_item", sourceId: n.id } });
-    if (usedIn)
-      await recordAgentActions(
-        tx,
+    await recordAgentActions(
+      tx,
+      {
+        orgId,
+        agentId,
+        runId: usedIn.run.id,
+        channelId: usedIn.run.channelId,
+        triggerMessageId: usedIn.run.triggerMessageId,
+      },
+      [
         {
-          orgId,
-          agentId,
-          runId: usedIn.run.id,
-          channelId: usedIn.run.channelId,
-          triggerMessageId: usedIn.run.triggerMessageId,
+          kind: "skill.created",
+          target: { type: "skill", id: skill.id, title: name },
+          params: { name },
+          before: null,
+          after: { skillId: skill.id, noteIds: cluster.map((n) => n.id) },
         },
-        [
-          {
-            kind: "skill.created",
-            target: { type: "skill", id: skill.id, title: name },
-            params: { name },
-            before: null,
-            after: { skillId: skill.id, noteIds: cluster.map((n) => n.id) },
-          },
-        ],
-      );
+      ],
+    );
   });
   return true;
 }
@@ -723,7 +808,17 @@ export async function shareAcrossAgents(deps: ContextDeps, orgId: string) {
     );
   const groups = new Map<string, ContextItem[]>();
   for (const r of rows) {
-    const key = `${r.kind}|${r.subjectKey}|${[...r.channelIds].sort().join(",")}`;
+    // Each agent's review, undo and refusals stay its own. Never pool personal feedback as a team lesson.
+    if (r.scopeType === "person" || r.proposedAt || itemWords(r).how === "refused") continue;
+    // A common subject alone can mean opposite instructions. Only pool evidence for the same lesson.
+    const words = itemWords(r);
+    const key = JSON.stringify([
+      r.kind,
+      r.subjectKey,
+      words.how,
+      normalizedWording(words.text),
+      [...r.channelIds].sort(),
+    ]);
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   let shared = 0;

@@ -147,7 +147,12 @@ export function autoPostNote(m: { agentRunId?: string | null; meta?: Record<stri
       : code.startsWith("no_reply_")
         ? "their messages in a channel went unanswered twice in a day, so you told them why and the way out"
         : AUTO_POSTS[code];
-  return `[You posted the message above on your own${what ? `: ${what}` : ""}. It is yours: asked about it, explain it; never say you didn't send it.]`;
+  const card = m.meta?.actionCard as { improvementIds?: unknown } | undefined;
+  const recap =
+    code === "team_week" && Array.isArray(card?.improvementIds) && card.improvementIds.length
+      ? " It includes applied improvements. Each can be undone on the card while it still holds. Use offer_open_page with page proposals for the live history."
+      : "";
+  return `[You posted the message above on your own${what ? `: ${what}` : ""}.${recap} It is yours: asked about it, explain it; never say you didn't send it.]`;
 }
 
 /**

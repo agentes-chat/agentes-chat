@@ -1,13 +1,14 @@
 import { and, asc, type Database, eq, inArray, isNull, lt, lte, ne, or, rowsOf, schema, sql } from "@agenteschat/db";
-import { isPlaybook } from "../audience";
 import { dailySlot } from "../format";
 import { enqueue, enqueueBatch } from "../outbox";
 import {
   accessSql,
   type ContextItem,
   isVerified,
+  itemWords,
   mergeEvidence,
   type NewContextItem,
+  normalizedWording,
   SAME_ITEM_SIMILARITY,
   wordSet,
   wordSetSimilarity,
@@ -115,7 +116,19 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
     // reads only in its own person's runs, so the other would lose theirs.
     const person = item.scopeType === "person" ? item.scopeId : "";
     const giver = item.kind === "rule" ? item.createdById : "";
-    const key = `${item.kind}|${item.agentId ?? ""}|${item.scopeType}|${person ?? ""}|${giver ?? ""}`;
+    // A private item's evidence cannot vouch for a public one. Two different corrections can quote the same reply.
+    const origin = itemWords(item);
+    const key = JSON.stringify([
+      item.kind,
+      item.agentId,
+      item.scopeType,
+      person,
+      giver,
+      item.disputed,
+      [...item.channelIds].sort(),
+      origin.how,
+      origin.how === "corrected" ? normalizedWording(origin.text) : null,
+    ]);
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   for (const items of groups.values()) {
@@ -126,6 +139,7 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
           .update(contextItems)
           .set({
             evidence,
+            proposedAt: keep.proposedAt ?? dup.proposedAt,
             verified: evidence.length === 0 ? keep.verified : isVerified(evidence),
             recurrence: keep.recurrence + dup.recurrence,
             confidence: Math.max(keep.confidence, dup.confidence),
@@ -144,6 +158,9 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
       });
       keep.recurrence += dup.recurrence;
       keep.evidence = evidence;
+      keep.proposedAt ??= dup.proposedAt;
+      keep.sourceIds = [...new Set([...keep.sourceIds, ...dup.sourceIds])];
+      if (dup.trust === "low") keep.trust = "low";
       merged++;
     }
   }
@@ -255,8 +272,7 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
         inArray(contextItems.kind, ["lesson", "preference", "decision", "fact"]),
       ),
     );
-  // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
-  for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
+  for (const item of candidates) if (await proposeFromItem(deps, item)) proposals++;
   const skills = await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0);
   const shared = await shareAcrossAgents(deps, orgId).catch(() => 0);
   const skillsArchived = await decayAgentSkills(deps, orgId, now).catch(() => 0);
@@ -327,6 +343,10 @@ export async function consolidateByMeaning(deps: ContextDeps, orgId: string, now
       (c) =>
         c.id !== item.id &&
         !gone.has(c.id) &&
+        c.disputed === item.disputed &&
+        // The daily merge keeps the winner's channels. Don't let it drop the loser's audience restrictions.
+        c.channelIds.length === item.channelIds.length &&
+        c.channelIds.every((id) => item.channelIds.includes(id)) &&
         !item.relatedIds.includes(c.id) &&
         // Each pair once, from its newer side (ties by id).
         (c.createdAt.getTime() < item.createdAt.getTime() ||
@@ -367,6 +387,7 @@ export async function consolidateByMeaning(deps: ContextDeps, orgId: string, now
           .update(contextItems)
           .set({
             evidence,
+            proposedAt: winner.proposedAt ?? loser.proposedAt,
             verified: evidence.length === 0 ? winner.verified : isVerified(evidence),
             recurrence: winner.recurrence + loser.recurrence,
             confidence: Math.max(winner.confidence, loser.confidence),

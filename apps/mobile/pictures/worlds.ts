@@ -1,5 +1,6 @@
 import type { ApiClient, Approval, CodeSession, DriveFolder } from "@agenteschat/client";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
+import { lodiImprovements } from "../../web/stories/chat/lodi-cards";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import {
@@ -343,6 +344,10 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   offers: { signedIn: true, state: offers, prepare: teamApi },
+  "improvements-day": { signedIn: true, state: lodiImprovements("day") },
+  "improvements-undone": { signedIn: true, state: lodiImprovements("undone") },
+  "improvements-week": { signedIn: true, state: lodiImprovements("week") },
+  "improvements-asked": { signedIn: true, state: lodiImprovements("asked") },
   views: views(VIEW_TASK_TITLE.long),
   "views-worst": views(VIEW_TASK_TITLE.worst),
   "first-day": {

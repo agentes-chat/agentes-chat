@@ -3657,6 +3657,15 @@
       "budget": "이번 달 {{budget}} 중"
     },
     "worked": "잘된 일",
+    "improvements": "적용된 개선 사항",
+    "history": "기록 보기",
+    "examples_other": "사례 {{count}}건",
+    "learnedSkill": "{{skill}} 스킬을 배웠어요",
+    "updatedFiles": "{{files}} 업데이트",
+    "improvedSkill": "{{skill}} 스킬을 업데이트했어요",
+    "newRole": "새 역할 · {{role}}",
+    "changedSince": "이후 변경됨",
+    "improvementsUnavailable": "이 개선 사항을 볼 수 없어요.",
     "workedRuns_other": "{{name}} 님이 #{{channel}}에서 작업 {{count}}개를 했어요",
     "workedTasks_other": "{{name}} 님이 작업 {{count}}개를 끝냈어요",
     "improve": "개선할 일",
@@ -3805,9 +3814,9 @@
     },
     "settings": {
       "label": "팀의 한 주",
-      "help": "매주 {{name}} 님이 DM으로 팀의 한 주와 개선할 점을 알려 줘요. 관리자만 받아요.",
+      "help": "매주 {{name}} 님이 관리자에게 DM으로 팀의 성과, 되돌릴 수 있는 개선 사항과 제안을 보내요.",
       "dayLabel": "오늘의 정리",
-      "dayHelp": "매일 {{name}}이(가) DM으로 당신을 기다리는 일, 당신의 에이전트가 끝낸 일, 막힌 일을 알려줘요. 새로운 것이 있는 날에만요."
+      "dayHelp": "새 소식이 있는 날에는 {{name}} 님이 DM으로 확인이 필요한 일, 에이전트가 마친 일과 막힌 일, 되돌릴 수 있는 개선 사항을 알려 줘요."
     }
   },
   "routing": {

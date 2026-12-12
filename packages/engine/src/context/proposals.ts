@@ -9,6 +9,7 @@ import {
   gte,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   rowsOf,
@@ -84,9 +85,12 @@ import {
   checkPermissionText,
   consolidateItem,
   getContextItems,
+  isAccess,
   isQuote,
   itemVisibleIn,
   itemWords,
+  learningExamples,
+  normalizedWording,
   REFUSED_CHANGE,
 } from "./items";
 
@@ -213,7 +217,8 @@ export const LATER_REASONS: ReadonlySet<string> = new Set(["idle", "light_work"]
 export const PROMOTION = { minRecurrence: 2, minConfidence: 0.8, minRelevance: 0.7 };
 
 export function isPromotable(item: ContextItem) {
-  if (item.status !== "active" || item.supersededBy || item.proposedAt) return false;
+  if (item.status !== "active" || item.supersededBy || item.proposedAt || item.disputed || item.scopeType === "person")
+    return false;
   // A refusal teaches the agent what not to ask for: it is no rule to ask a person to accept.
   if (itemWords(item).how === "refused") return false;
   // Untrusted content and unverified lessons are never promoted (memory poisoning, echo chambers).
@@ -223,11 +228,48 @@ export function isPromotable(item: ContextItem) {
   // bullet of whatever they said.
   if (isQuote(item)) return false;
   // A fact about the work is what an agent remembers, not how it behaves: only the workspace's goes to its context.
-  if (item.kind === "fact" && item.agentId) return false;
+  if (item.kind === "fact" && (item.agentId || isAccess(item))) return false;
+  // Technical notes stay in the agent's playbook. A lesson it saved from repeated corrections is different.
+  // Neither re-reading one conversation nor retrieving an item often makes a preference a lasting instruction.
+  if (item.kind === "lesson" || item.kind === "preference")
+    return learningExamples(item, item.kind === "lesson" && item.createdByKind === "agent") >= PROMOTION.minRecurrence;
   return (
     item.recurrence >= PROMOTION.minRecurrence ||
     (item.confidence >= PROMOTION.minConfidence && item.relevance >= PROMOTION.minRelevance)
   );
+}
+
+/** An instruction travels to every run. A lesson tied to a private or missing room stays in memory. */
+async function publicLesson(db: Executor, item: Pick<ContextItem, "orgId" | "channelIds">) {
+  if (!item.channelIds.length) return true;
+  const publicRooms = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(
+      and(
+        eq(channels.orgId, item.orgId),
+        inArray(channels.id, item.channelIds),
+        eq(channels.kind, "channel"),
+        eq(channels.visibility, "public"),
+      ),
+    );
+  return publicRooms.length === new Set(item.channelIds).size;
+}
+
+/** A correction may have been disputed, forgotten or made private while the review was waiting. */
+export async function reviewLessons(db: Executor, p: Proposal, lock = false) {
+  if (!p.itemIds.length) return [];
+  const query = db
+    .select()
+    .from(contextItems)
+    .where(and(eq(contextItems.orgId, p.orgId), inArray(contextItems.id, p.itemIds)));
+  const lessons = await (lock ? query.for("update") : query);
+  if (lessons.length !== p.itemIds.length) return null;
+  for (const item of lessons) {
+    if (item.agentId !== p.agentId || !isPromotable({ ...item, proposedAt: null }) || !(await publicLesson(db, item)))
+      return null;
+  }
+  return lessons;
 }
 
 /** A line diff (LCS) in unified style: ` ` kept, `-` removed, `+` added. */
@@ -282,22 +324,13 @@ export async function proposeFromItem(
 ): Promise<Proposal | null> {
   if (!isPromotable(item)) return null;
   const { db } = deps;
-  // What came from a DM stays there: a proposal shows it to who decides, and once accepted every run reads it.
-  if (item.scopeType === "person") return null;
-  if (item.channelIds.length > 0) {
-    const [dm] = await db
-      .select({ id: channels.id })
-      .from(channels)
-      .where(and(inArray(channels.id, item.channelIds), eq(channels.kind, "dm")))
-      .limit(1);
-    if (dm) return null;
-  }
+  if (!(await publicLesson(db, item))) return null;
   let target: Proposal["target"];
   let current: string;
   let agentId: string | null = null;
   if (item.agentId) {
     const agent = await getAgent(db, item.orgId, item.agentId);
-    if (!agent || agent.archivedAt) return null;
+    if (!agent || agent.archivedAt || isRightHand(agent)) return null;
     target = "agent_instructions";
     current = agent.instructions;
     agentId = agent.id;
@@ -313,20 +346,35 @@ export async function proposeFromItem(
   const baseHash = sha256(current);
   // Already waiting, or already refused: asking again is the noise a refusal is meant to end.
   if (
-    await sameChange(db, { orgId: item.orgId, target, agentId, baseHash, proposedText, diff }, ["pending", "rejected"])
+    await sameChange(db, { orgId: item.orgId, target, agentId, baseHash, proposedText, diff }, [
+      "pending",
+      "rejected",
+      "undone",
+    ])
   ) {
     await db.update(contextItems).set({ proposedAt: new Date() }).where(eq(contextItems.id, item.id));
     return null;
   }
-  const evidence = item.evidence.map((e) => e.type).join(", ");
-  const [proposal] = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const claimed = await tx
       .update(contextItems)
       .set({ proposedAt: new Date() })
-      .where(and(eq(contextItems.id, item.id), eq(contextItems.status, "active")))
+      .where(
+        and(
+          eq(contextItems.orgId, item.orgId),
+          eq(contextItems.id, item.id),
+          eq(contextItems.status, "active"),
+          isNull(contextItems.proposedAt),
+          isNull(contextItems.supersededBy),
+          eq(contextItems.disputed, false),
+          eq(contextItems.trust, "high"),
+          eq(contextItems.verified, true),
+          eq(contextItems.channelIds, item.channelIds),
+        ),
+      )
       .returning({ id: contextItems.id });
-    if (claimed.length === 0) return [];
-    return tx
+    if (claimed.length === 0) return null;
+    const [proposal] = await tx
       .insert(contextProposals)
       .values({
         orgId: item.orgId,
@@ -336,15 +384,15 @@ export async function proposeFromItem(
         baseHash,
         proposedText,
         diff,
-        rationale: `Seen ${item.recurrence}× (confidence ${item.confidence.toFixed(2)}, evidence: ${evidence || "none"}).`,
+        rationale: `Independent examples: ${learningExamples(item)}. Confidence: ${item.confidence.toFixed(2)}.`,
         itemIds: [item.id],
       })
       .returning();
+    if (!proposal) throw new Error("Proposal insert returned nothing");
+    // A worker can never see a proposal without its review, even on a retry or a concurrent daily pass.
+    await queueSettle(tx, item.orgId, [proposal.id], "memory");
+    return proposal;
   });
-  if (!proposal) return null;
-  // The review rewrites the lesson as one short rule and applies it, or leaves it in memory (ADR 0219).
-  await queueSettle(db, item.orgId, [proposal.id], "memory");
-  return proposal;
 }
 
 /**
@@ -376,7 +424,7 @@ export async function offerTextChange(
     proposedText,
     diff: lineDiff(current, proposedText),
   };
-  const same = await sameChange(db, row, ["pending", "rejected"]);
+  const same = await sameChange(db, row, ["pending", "rejected", "undone"]);
   if (same) return same.status === "pending" ? same : null;
   const [p] = await db
     .insert(contextProposals)
@@ -594,9 +642,16 @@ export async function listProposals(
   db: Database,
   actorId: string,
   orgId: string,
-  options: { status?: Proposal["status"]; agentId?: string; ids?: string[] } = {},
+  options: {
+    status?: Proposal["status"];
+    agentId?: string;
+    ids?: string[];
+    /** Lodi's recap follows the application time, which can be much later than the proposal. */
+    applied?: { start: Date; end: Date };
+  } = {},
 ) {
   const membership = await requirePermission(db, actorId, orgId, "read");
+  const { applied } = options;
   const all = await db
     .select()
     .from(contextProposals)
@@ -606,14 +661,25 @@ export async function listProposals(
         options.status ? eq(contextProposals.status, options.status) : undefined,
         options.agentId ? eq(contextProposals.agentId, options.agentId) : undefined,
         options.ids ? inArray(contextProposals.id, options.ids) : undefined,
+        applied
+          ? and(
+              eq(contextProposals.status, "accepted"),
+              inArray(contextProposals.target, ["agent_instructions", "agent_role", "org_context", "skill"]),
+              gte(contextProposals.decidedAt, applied.start),
+              lt(contextProposals.decidedAt, applied.end),
+            )
+          : undefined,
       ),
     )
     // Pending first: decided ones are what the cap leaves out.
-    .orderBy(desc(sql`${contextProposals.status} = 'pending'`), desc(contextProposals.createdAt))
+    .orderBy(
+      applied ? desc(contextProposals.decidedAt) : desc(sql`${contextProposals.status} = 'pending'`),
+      desc(contextProposals.createdAt),
+    )
     .limit(200);
   const shown = await proposalsShown(db, actorId, membership, all);
   const rows = can(membership, "review_memory") ? shown : await proposalsVisible(db, actorId, orgId, shown);
-  const outdated = await outdatedIds(db, orgId, rows);
+  const { outdated, moved } = await outdatedIds(db, orgId, rows);
   const out: (Proposal & { canDecide: boolean; undoable: boolean; applicable: boolean })[] = [];
   // Who may put a change back depends on what kind of change it is and on which agent, not on the row: the history's
   // 200 rows ask once per kind (a settings row's lines differ, so each asks).
@@ -642,7 +708,7 @@ export async function listProposals(
           mayDecide(db, actorId, r, membership, true).catch(() => false),
         );
       const may = await (mayUndo.get(key) as Promise<boolean>);
-      if (r.status === "accepted") undoable = may;
+      if (r.status === "accepted") undoable = may && !moved.has(r.id);
       else applicable = may;
     }
     if (outdated.has(r.id)) out.push({ ...r, status: "stale", canDecide: false, undoable: false, applicable: false });
@@ -663,15 +729,19 @@ export async function listProposals(
 async function outdatedIds(db: Database, orgId: string, rows: Proposal[]) {
   // What the review left out is still a person's to apply: an answer given since (asked again, done by hand) ends it.
   const open = rows.filter((r) => r.status === "pending" || leftOutByReview(r));
-  const agentIds = [...new Set(open.flatMap((r) => (r.agentId ? [r.agentId] : [])))];
+  const applied = rows.filter(
+    (r) => r.status === "accepted" && r.target !== "agent_settings" && r.target !== "agent_access",
+  );
+  const checked = [...open, ...applied];
+  const agentIds = [...new Set(checked.flatMap((r) => (r.agentId ? [r.agentId] : [])))];
   const team = agentIds.length
     ? await db
         .select({ id: agents.id, instructions: agents.instructions, role: agents.role, archivedAt: agents.archivedAt })
         .from(agents)
-        .where(inArray(agents.id, agentIds))
+        .where(and(eq(agents.orgId, orgId), inArray(agents.id, agentIds)))
     : [];
   const byId = new Map(team.map((a) => [a.id, a]));
-  const [org] = open.some((r) => r.target === "org_context")
+  const [org] = checked.some((r) => r.target === "org_context")
     ? await db.select({ context: organizations.context }).from(organizations).where(eq(organizations.id, orgId))
     : [];
   const current = (r: Proposal) => {
@@ -694,7 +764,32 @@ async function outdatedIds(db: Database, orgId: string, rows: Proposal[]) {
     const agent = await getAgent(db, orgId, r.agentId);
     if (agent && !agent.archivedAt && !(await settingsHold(db, agent, r.settings ?? []))) out.add(r.id);
   }
-  return out;
+  // An accepted rule can have been replaced. It remains in history but isn't an improvement still in effect.
+  const skillIds = applied.flatMap((r) => (r.target === "skill" ? (proposalSkillId(r) ?? []) : []));
+  const skills = skillIds.length
+    ? await db
+        .select({ id: schema.skills.id, body: schema.skills.body })
+        .from(schema.skills)
+        .where(
+          and(eq(schema.skills.orgId, orgId), inArray(schema.skills.id, skillIds), isNull(schema.skills.deletedAt)),
+        )
+    : [];
+  const skillBodies = new Map(skills.map((s) => [s.id, s.body]));
+  const moved = new Set<string>();
+  for (const r of applied) {
+    const text = current(r);
+    if (r.agentId && byId.get(r.agentId)?.archivedAt) moved.add(r.id);
+    if (r.target === "skill") {
+      const body = skillBodies.get(proposalSkillId(r) ?? "");
+      if (body === undefined || (!r.skillPath && body !== r.proposedText)) moved.add(r.id);
+    } else if (
+      text === undefined ||
+      (r.target === "agent_role" ? text !== r.proposedText : undoText(r, text) === null)
+    ) {
+      moved.add(r.id);
+    }
+  }
+  return { outdated: out, moved };
 }
 
 /**
@@ -755,7 +850,14 @@ export async function decideProposal(
   const decided = await db.transaction(async (tx) => {
     const as = tx as unknown as Database;
     let status: Proposal["status"] = decision === "accept" ? "accepted" : "rejected";
-    if (decision === "accept" && p.target === "skill") {
+    if (
+      decision === "accept" &&
+      p.itemIds.length &&
+      p.proposedByAgentId === p.agentId &&
+      !(await reviewLessons(tx, p, true))
+    ) {
+      status = "stale";
+    } else if (decision === "accept" && p.target === "skill") {
       if (!(await appliedToSkill({ db: as, blobs }, p))) status = "stale";
     } else if (decision === "accept" && p.target === "org_context") {
       const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId)).for("update");
@@ -1148,7 +1250,7 @@ function changeLine(p: ProposedChange) {
  * A row of the same target with one of `statuses` asking for the same change as `row`. An open one made against an
  * older text doesn't count: it reads as stale (`outdatedIds`), so it can't stand for this one.
  */
-async function sameChange(
+export async function sameChange(
   db: Database,
   row: ProposedChange & Pick<Proposal, "orgId" | "baseHash"> & { agentId?: string | null; skillPath?: string | null },
   statuses: Proposal["status"][],
@@ -1165,8 +1267,16 @@ async function sameChange(
         row.skillPath ? eq(contextProposals.skillPath, row.skillPath) : isNull(contextProposals.skillPath),
       ),
     );
-  const line = changeLine(row);
-  return rows.find((r) => changeLine(r) === line && (r.status !== "pending" || r.baseHash === row.baseHash));
+  const comparable = (p: ProposedChange) => {
+    const line = changeLine(p);
+    return p.target === "agent_instructions" || p.target === "org_context"
+      ? normalizedWording(line)
+          .replace(/^[-*]\s+/, "")
+          .replace(/[.。]$/, "")
+      : line;
+  };
+  const line = comparable(row);
+  return rows.find((r) => comparable(r) === line && (r.status !== "pending" || r.baseHash === row.baseHash));
 }
 
 /**
@@ -1347,7 +1457,7 @@ export const CARD_MAX_AGENTS = 25;
 /** How much of a text a skipped swap returns, for the agent to retry with the exact words. */
 const CURRENT_CHARS = 2000;
 /** The editors' own limits (`PATCH …/agents/{id}`, the workspace settings): an accepted text must still save there. */
-const TEXT_MAX = { instructions: 50_000, context: 20_000 };
+export const TEXT_MAX = { instructions: 50_000, context: 20_000 };
 
 /**
  * `text` with a change: a rule added (`withLearnedBullet`), or `replaces` swapped for `change`, only when it appears
@@ -1710,6 +1820,43 @@ export const beforeOf = (diff: string) =>
     .map((l) => l.slice(1))
     .join("\n");
 
+/**
+ * Undo only the rule that landed. A later rule (or a hand edit elsewhere) needn't be lost to undo this one.
+ * For a larger rewrite, an edited rule or an ambiguous match the editor is the only safe way back.
+ */
+function undoText(p: Proposal, current: string, before = beforeOf(p.diff)): string | null {
+  if (current === p.proposedText) return before;
+  const after = p.proposedText.split("\n");
+  const lines = current.split("\n");
+  const org = p.target === "org_context";
+  const added = after.at(-1);
+  if (added?.startsWith("- ") && withLearnedBullet(before, added.slice(2), org) === p.proposedText) {
+    const at = lines.indexOf(added);
+    if (at < 0 || at !== lines.lastIndexOf(added)) return null;
+    lines.splice(at, 1);
+    // Keep the list's separator until its last bullet goes, whichever order the person chose.
+    if (at === lines.length) {
+      if (org && lines.at(-1) === LEARNED && !before.trimEnd().endsWith(LEARNED)) lines.pop();
+      if (lines.at(-1) === "") lines.pop();
+    }
+    return lines.join("\n");
+  }
+  // A reviewed swap replaces one whole line. A new copy of either version makes putting it back ambiguous.
+  const old = before.split("\n");
+  if (!p.itemIds.length || old.length !== after.length) return null;
+  const changed = after.flatMap((line, i) => (old[i] === line ? [] : [i]));
+  const i = changed[0];
+  if (changed.length !== 1 || i === undefined) return null;
+  const from = old[i];
+  const to = after[i];
+  if (!from?.trim() || !to?.trim() || lines.includes(from)) return null;
+  const at = lines.indexOf(to);
+  if (at < 0 || at !== lines.lastIndexOf(to)) return null;
+  lines[at] = from;
+  const restored = lines.join("\n");
+  return restored.length <= (org ? TEXT_MAX.context : TEXT_MAX.instructions) ? restored : null;
+}
+
 /** Puts a skill (or its file) back to `before` while it is still what the change left; false when it moved since. */
 async function revertedSkill(deps: { db: Database; blobs?: BlobStoreResolver }, p: Proposal, before: string) {
   const { db } = deps;
@@ -1762,15 +1909,18 @@ export async function undoProposal(
   if (deletes(p)) throw new ConflictError("A deleted agent can't come back", "proposal.not_undoable");
   const before = beforeOf(p.diff);
   const changed = () => new ConflictError("It changed since it was applied: change it by hand.", "proposal.changed");
+  // Resolve storage before locking the skill, as on accept. The resolver can need its own database read.
+  const blobs = deps.blobs && p.skillPath ? await pinBlobs(deps.blobs, orgId) : deps.blobs;
   const events = holdEvents(deps.pubsub);
   const undone = await db.transaction(async (tx) => {
     const as = tx as unknown as Database;
     if (p.target === "org_context") {
       const [org] = await tx.select().from(organizations).where(eq(organizations.id, orgId)).for("update");
-      if (!org || org.context !== p.proposedText) throw changed();
-      await tx.update(organizations).set({ context: before }).where(eq(organizations.id, orgId));
+      const context = org && undoText(p, org.context, before);
+      if (context == null) throw changed();
+      await tx.update(organizations).set({ context }).where(eq(organizations.id, orgId));
     } else if (p.target === "skill") {
-      if (!(await revertedSkill({ db: as, blobs: deps.blobs }, p, before))) throw changed();
+      if (!(await revertedSkill({ db: as, blobs }, p, before))) throw changed();
     } else {
       const [agent] = await tx
         .select()
@@ -1779,8 +1929,9 @@ export async function undoProposal(
         .for("update");
       if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
       if (p.target === "agent_instructions") {
-        if (agent.instructions !== p.proposedText) throw changed();
-        await tx.update(agents).set({ instructions: before, updatedAt: new Date() }).where(eq(agents.id, agent.id));
+        const instructions = undoText(p, agent.instructions, before);
+        if (instructions === null) throw changed();
+        await tx.update(agents).set({ instructions, updatedAt: new Date() }).where(eq(agents.id, agent.id));
       } else if (p.target === "agent_role") {
         if (agent.role !== p.proposedText) throw changed();
         await updateAgent(as, actorId, orgId, agent.id, { role: before });

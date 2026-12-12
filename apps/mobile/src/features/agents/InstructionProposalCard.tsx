@@ -377,7 +377,7 @@ export function ReviewWhy({ why }: { why: string | null }) {
  * read again (what it put back). `row`: the word under a row's words, at their start (`styles.under`); else the card's
  * words.
  */
-export function UndoProposal({ id, row = false }: { id: string; row?: boolean }) {
+export function UndoProposal({ id, row = false, label }: { id: string; row?: boolean; label?: string }) {
   const { t } = useTranslation();
   const { orgId } = useOrg();
   const qc = useQueryClient();
@@ -390,7 +390,13 @@ export function UndoProposal({ id, row = false }: { id: string; row?: boolean })
     });
   return row ? (
     <View style={styles.under}>
-      <RowAction strong label={t("teamWeek.undo")} disabled={undo.isPending} onPress={onPress} />
+      <RowAction
+        strong
+        label={t("teamWeek.undo")}
+        accessibilityLabel={label}
+        disabled={undo.isPending}
+        onPress={onPress}
+      />
     </View>
   ) : (
     <Button variant="text" size="card" label={t("rightHand.card.undo")} loading={undo.isPending} onPress={onPress} />

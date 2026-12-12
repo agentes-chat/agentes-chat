@@ -71,6 +71,7 @@ import { useOrg } from "@/components/org-context";
 import { RemoveMemberDialog } from "@/components/RemoveMember";
 import { type RequestAnswer, RequestCard, RequestNote } from "@/components/RequestCard";
 import { DelegateNote, DelegateUndo, useDelegateLine } from "@/components/RightHandDelegate";
+import { ImprovementRecap } from "@/components/TeamWeekCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { inlineWords } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
@@ -544,7 +545,7 @@ function MemberChanges({ message, card }: { message: Message; card: MemberChange
  */
 export function OpenPageCardView({ message, card }: { message: Message; card: OpenPageCard }) {
   const { t, i18n } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const channels = useChannels(org.id);
   const server = useAuthConfig().data;
@@ -575,6 +576,8 @@ export function OpenPageCardView({ message, card }: { message: Message; card: Op
     screen,
     locale: i18n.language,
   });
+  if (card.improvementIds?.length && card.forUserId === me.user.id && allowed)
+    return <ImprovementRecap ids={card.improvementIds} lead={lead} />;
   return (
     <RequestNote
       agent={agent}

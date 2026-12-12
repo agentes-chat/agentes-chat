@@ -1,6 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { OVER_BUDGET_REASON, proposeChange, proposeSettings, WAITING_GROUP } from "@agenteschat/engine";
+import {
+  insertMessage,
+  OVER_BUDGET_REASON,
+  proposeChange,
+  proposeSettings,
+  TEAM_DAY_JOB,
+  teamWeekCardOf,
+  WAITING_GROUP,
+} from "@agenteschat/engine";
+import { systemText } from "@agenteschat/providers";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -106,6 +115,8 @@ test("knowledge API: search, context items (add, pin, edit), reactions, correcti
   expect(proposals.proposals).toHaveLength(1);
   expect(proposals.proposals[0]).toMatchObject({
     title: "Update Dev's instructions",
+    examples: 2,
+    evidence: [{ type: "human", what: "Builds: Buildkite." }],
     proposedByAgentId: agentId,
     access: null,
     before: "",
@@ -120,6 +131,159 @@ test("knowledge API: search, context items (add, pin, edit), reactions, correcti
   const agent = (await (await api(`/agents/${agentId}`)).json()) as { instructions: string };
   expect(agent.instructions).toBe("Our CI is Buildkite.");
   expect((await api("/search/reindex", { json: {} })).status).toBe(202);
+});
+
+test("two corrections reach review, the next private recap and Undo, then stay out of the next pass", async () => {
+  const rule = "Cite a fonte de cada total.";
+  const why = "O time precisa conferir os números dos relatórios.";
+  t = await createTestServer({
+    reply: (req) => ({
+      chunks: [
+        systemText(req.system).includes("You look after how")
+          ? JSON.stringify({ changes: [{ id: "c1", apply: true, rule, why, replaces: "" }] })
+          : "ok",
+      ],
+    }),
+  });
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const userId = ((await (await owner("/api/app/me")).json()) as { user: { id: string } }).user.id;
+  const { orgId, agentId, channelId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const correct = async (body: string, runId: string | null = null) => {
+    const message = await insertMessage(t.db, {
+      orgId,
+      channelId,
+      author: { type: "agent", agentId, runId, hop: 0, stretchId: null },
+      body,
+    });
+    const res = await api(`/messages/${message.id}/correction`, { json: { body: "Faltaram as fontes dos totais." } });
+    expect(res.status).toBe(201);
+    await t.drain();
+  };
+  const instructions = async () =>
+    ((await (await api(`/agents/${agentId}`)).json()) as { instructions: string }).instructions;
+  const recap = async (slot: Date) => {
+    await t.engine.handlers[TEAM_DAY_JOB]?.(
+      { orgId, payload: { period: "day", slot: slot.toISOString(), userId } } as never,
+      { finalAttempt: false },
+    );
+    return (await t.db.select().from(schema.messages).where(eq(schema.messages.orgId, orgId))).find(
+      (m) => teamWeekCardOf(m.meta)?.slot === slot.toISOString(),
+    );
+  };
+  const before = await instructions();
+  const task = await insertMessage(t.db, {
+    orgId,
+    channelId,
+    author: { type: "person", userId },
+    body: "O relatório de janeiro, por favor.",
+  });
+  const [run] = await t.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId,
+      agentId,
+      channelId,
+      threadRootId: task.id,
+      triggerMessageId: task.id,
+      trigger: "mention",
+      hop: 1,
+      status: "done",
+    })
+    .returning();
+  if (!run) throw new Error("no run");
+  // Two versions posted separately in the timeline are still one piece of work.
+  await correct("O total de janeiro foi 21.", run.id);
+  await correct("Na revisão de janeiro o total foi 23.", run.id);
+  expect(await instructions()).toBe(before);
+  expect(await (await api("/proposals")).json()).toEqual({ proposals: [] });
+  await correct("Em fevereiro o total chegou a 34.");
+  expect(await instructions()).toContain(rule);
+  const first = new Date(Date.now() + 1000);
+  const message = await recap(first);
+  const card = teamWeekCardOf(message?.meta);
+  const id = card?.improvementIds?.[0];
+  if (!message || !id) throw new Error("no recap");
+  expect(message.channelId).not.toBe(channelId);
+  expect(JSON.stringify(message)).not.toContain(rule);
+  expect(JSON.stringify(message)).not.toContain("Faltaram as fontes");
+  expect(card).toMatchObject({ forUserId: userId, proposalIds: [], improvementIds: [id] });
+  expect(await (await api(`/proposals?ids=${id}`)).json()).toMatchObject({
+    proposals: [{ id, agentId, status: "accepted", review: why, examples: 2, undoable: true, reviewed: true }],
+  });
+  const undo = await api(`/proposals/${id}/undo`, { json: {} });
+  expect(await undo.json()).toMatchObject({ status: "undone", undoable: false });
+  expect(await instructions()).toBe(before);
+  await correct("O total de março ficou em 55.");
+  await t.engine.handlers["context.consolidate"]?.({ orgId } as never, { finalAttempt: false });
+  await t.drain();
+  expect(await instructions()).toBe(before);
+  expect(await (await api("/proposals?status=accepted")).json()).toEqual({ proposals: [] });
+  const later = await recap(new Date(first.getTime() + 86_400_000));
+  expect(teamWeekCardOf(later?.meta)?.improvementIds).toBeUndefined();
+});
+
+test("direct skill improvements use the same history and Undo, including version and viewer checks", async () => {
+  t = await createTestServer();
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, agentId, channelId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "reader@example.com");
+  const path = `/api/app/organizations/${orgId}/proposals`;
+  const snapshot = (version: number, body: string) => ({ version, body, description: "Check reports", metadata: {} });
+  const [skill] = await t.db
+    .insert(schema.skills)
+    .values({
+      orgId,
+      slug: "reports",
+      name: "reports",
+      ...snapshot(3, "3. Show the date."),
+      source: "manual",
+    })
+    .returning();
+  if (!skill) throw new Error("no skill");
+  const receipts = await t.db
+    .insert(schema.agentActions)
+    .values(
+      [2, 3].map((version) => ({
+        orgId,
+        agentId,
+        channelId,
+        kind: "skill.updated",
+        targetType: "skill",
+        targetId: skill.id,
+        undoableUntil: new Date(0),
+        before: snapshot(version - 1, "1. Show the total."),
+        after: snapshot(version, "3. Show the date."),
+      })),
+    )
+    .returning();
+  const [old, current] = receipts;
+  if (!current || !old) throw new Error("no receipts");
+  const url = `${path}?ids=${current.id}`;
+  expect(await (await member(url)).json()).toEqual({ proposals: [] });
+  expect((await member(`${path}/${current.id}/undo`, { json: {} })).status).toBe(403);
+  expect(await (await owner(url)).json()).toMatchObject({
+    proposals: [
+      {
+        skillChange: "updated",
+        status: "accepted",
+        id: current.id,
+        undoable: true,
+        target: { type: "skill", name: "reports" },
+      },
+    ],
+  });
+  expect((await owner(`${path}/${old.id}/undo`, { json: {} })).status).toBe(409);
+  const undone = await owner(`${path}/${current.id}/undo`, { json: {} });
+  expect(await undone.json()).toMatchObject({ id: current.id, status: "undone", undoable: false });
+  const [restored] = await t.db.select().from(schema.skills).where(eq(schema.skills.id, skill.id));
+  expect(restored).toMatchObject({ body: "1. Show the total.", version: 4 });
+  expect((await owner(`${path}/${current.id}/undo`, { json: {} })).status).toBe(409);
+  expect(await (await owner(url)).json()).toMatchObject({ proposals: [{ status: "undone" }] });
+  expect(await (await owner(`${path}?status=pending`)).json()).toEqual({ proposals: [] });
 });
 
 test("proposals an agent made for a teammate name it and say what they change: instructions, role, apps", async () => {
