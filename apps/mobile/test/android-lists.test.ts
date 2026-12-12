@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { alignToLabel, listRowAccessories } from "../src/ui/list-row";
 import { shiftOf } from "../src/ui/reorder";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
@@ -99,7 +100,11 @@ describe("Android's grouped lists are Material 3's lists", () => {
     // Past two lines of text everything starts at the top, 10 down, as Material's list has it.
     expect(grouped).toContain('tall: { alignItems: "flex-start", paddingVertical: M3_ROW.padY },');
     // Android centres one and two lines (Material's two-line item); iOS's own first-line rows don't touch it.
-    expect(grouped).toContain('const line = (tall || headFirst) && !ANDROID ? textLineOf("body", fontScale) : null;');
+    expect(alignToLabel("android", true, false)).toBe(false);
+    expect(alignToLabel("android", true, true)).toBe(false);
+    expect(alignToLabel("ios", true, false)).toBe(true);
+    expect(alignToLabel("ios", false, false)).toBe(false);
+    expect(alignToLabel("ios", true, true)).toBe(false);
     expect(grouped).toContain("const headFirst = flat && laid.label > (ANDROID ? 2 : 1);");
     // A tree's portrait starts at that top too, where its lines meet it.
     expect(grouped).toContain("const TREE_TOP = ANDROID ? M3_ROW.padY : GROUPED_ROW.tallPadY;");
@@ -187,13 +192,24 @@ describe("Android's other lists and cards", () => {
     expect(row).toContain("const ANDROID_TIME: TextStyle = { fontWeight: weights.medium, letterSpacing: 0.5 };");
     expect(row).toContain("dot: { width: 6, height: 6, borderRadius: 3 },");
     expect(row).toContain("{ backgroundColor: ANDROID ? c.danger : c.badge }");
-    expect(row).toContain(
-      "{divider && !ANDROID ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}",
-    );
-    // No chevron on Android; on iOS it stands on the face's band (`listRowBand`).
-    expect(row).toMatch(/\{chevron && !ANDROID \? \(\s*<View style=\{\[styles\.end, band\]\}>\s*<Disclosure \/>/);
     // The secondary ink on Android, as Material's trailing text; darker when unread on both.
     expect(row).toContain('tone={unread ? "ink2" : ANDROID ? "muted" : "faint"}');
+  });
+
+  test("only full-title links move their faces above the words, keeping each system's marks", () => {
+    for (const os of ["android", "ios"] as const) {
+      for (const fullWidth of [false, true]) {
+        const link = { fullWidth, titleLines: 0, chevron: true, divider: true };
+        const marks = { showChevron: os === "ios", showDivider: os === "ios" };
+        expect(listRowAccessories(os, link)).toEqual({ ...marks, separate: fullWidth });
+        expect(listRowAccessories(os, { ...link, titleLines: 1 })).toEqual({ ...marks, separate: false });
+        expect(listRowAccessories(os, { ...link, chevron: false, divider: false })).toEqual({
+          separate: false,
+          showChevron: false,
+          showDivider: false,
+        });
+      }
+    }
   });
 
   test("a row in a card: 56/72, the 40 column, the title in body large, a 1dp divider 16 in from both sides", () => {

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
-import { listRowBand, pastTwoLines } from "./list-row";
+import { listRowAccessories, listRowBand, pastTwoLines } from "./list-row";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
 import { rippleOf } from "./ripple";
@@ -128,8 +128,7 @@ export function ListRow({
 }: ListRowProps) {
   const { colors: c } = useTheme();
   const { fontScale, fullWidth } = useRowType();
-  // Links with a full title (In progress, Team) can use a second band. Conversation faces stay beside their name.
-  const separate = fullWidth && titleLines === 0 && chevron;
+  const { separate, showDivider, showChevron } = listRowAccessories(os, { fullWidth, titleLines, chevron, divider });
   // The badge or state stays on the preview's first line: centred on a two-line preview it sat between lines. It takes
   // that line's height, no more: as tall as itself it made an unread row's words 2 taller than a read one's.
   const previewLine = textLineOf("small", fontScale, LIST_PREVIEW).height;
@@ -161,7 +160,7 @@ export function ListRow({
       hold={opens && !ANDROID}
       style={[styles.row, background ? { backgroundColor: background } : null]}
     >
-      {divider && !ANDROID ? (
+      {showDivider ? (
         <View style={[styles.divider, separate && styles.fullDivider, { backgroundColor: c.separator }]} />
       ) : null}
       {/* The row's parts on one line, as tall as the taller of the face and the words, centred in the row's 72. */}
@@ -169,7 +168,7 @@ export function ListRow({
         {separate ? (
           <View style={styles.marks}>
             {leading}
-            {!ANDROID ? <Disclosure /> : null}
+            {showChevron ? <Disclosure /> : null}
           </View>
         ) : (
           <View style={[styles.avatar, band]}>{leading}</View>
@@ -232,7 +231,7 @@ export function ListRow({
           ) : null}
         </View>
         {/* The chevron stands beside the face, on the same band of the words' first lines. */}
-        {chevron && !ANDROID && !separate ? (
+        {showChevron && !separate ? (
           <View style={[styles.end, band]}>
             <Disclosure />
           </View>
