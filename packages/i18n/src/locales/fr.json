@@ -3200,7 +3200,6 @@
     "working_other": "{{count}} agents au travail"
   },
   "channel": {
-    "teamStalled": "Équipe bloquée",
     "settingsNav": {
       "permissions": "Autorisations",
       "members": "Membres"
@@ -11474,7 +11473,6 @@
     },
     "actions": {
       "close": "Fermer",
-      "closeHint": "résolu",
       "reopen": "Rouvrir",
       "archive": "Archiver",
       "unarchive": "Désarchiver",
@@ -21436,7 +21434,6 @@
       "again": "{{why}} Pour réessayer, parlez à {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} sur {{total}}",
       "working": "{{name}} travaille",
       "waitingApproval": "{{name}} attend une approbation",
       "waitingApproval_female": "{{name}} attend une approbation",

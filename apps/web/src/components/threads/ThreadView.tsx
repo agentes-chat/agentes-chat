@@ -231,11 +231,7 @@ export function ThreadHeader({
                       {t("threads.actions.reopen")}
                     </MenuItem>
                   ) : (
-                    <MenuItem
-                      icon="check"
-                      description={t("threads.actions.closeHint")}
-                      onSelect={() => controls.request([thread], "close")}
-                    >
+                    <MenuItem icon="check" onSelect={() => controls.request([thread], "close")}>
                       {t("threads.actions.close")}
                     </MenuItem>
                   )}

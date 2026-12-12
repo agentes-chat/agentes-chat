@@ -6371,11 +6371,11 @@ function ChannelDetails({
               </Field>
               {/* The rows after the fields, from edge to edge of the dialog, the last on its bottom edge. */}
               <SettingRows dialog>
-                {/* Both choices on screen, and what the second does under the title. */}
+                {/* Both choices on screen, what the second does behind the title's ⓘ. */}
                 <SettingRow
                   className="channel-settings__row"
                   title={t("channel.agentsReply")}
-                  sub={t("channel.agentsReplySub")}
+                  hint={t("channel.agentsReplySub")}
                 >
                   <Segmented
                     size="sm"

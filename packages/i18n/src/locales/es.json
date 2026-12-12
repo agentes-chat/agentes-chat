@@ -3196,7 +3196,6 @@
     "working_other": "{{count}} agentes trabajando"
   },
   "channel": {
-    "teamStalled": "Equipo detenido",
     "settingsNav": {
       "permissions": "Permisos",
       "members": "Miembros"
@@ -11423,7 +11422,6 @@
     },
     "actions": {
       "close": "Cerrar",
-      "closeHint": "resuelto",
       "reopen": "Reabrir",
       "archive": "Archivar",
       "unarchive": "Desarchivar",
@@ -21354,7 +21352,6 @@
       "again": "{{why}} Para intentarlo de nuevo, habla con {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} de {{total}}",
       "working": "{{name}} está trabajando",
       "waitingApproval": "{{name}} está esperando una aprobación",
       "waitingInput": "{{name}} está esperando una respuesta",

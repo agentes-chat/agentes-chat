@@ -3077,7 +3077,6 @@
     "working_other": "{{count}} ajan çalışıyor"
   },
   "channel": {
-    "teamStalled": "Ekip durdu",
     "settingsNav": {
       "permissions": "İzinler",
       "members": "Üyeler"
@@ -11016,7 +11015,6 @@
     },
     "actions": {
       "close": "Kapat",
-      "closeHint": "çözüldü",
       "reopen": "Yeniden aç",
       "archive": "Arşivle",
       "unarchive": "Arşivden çıkar",
@@ -20703,7 +20701,6 @@
       "again": "{{why}} Yeniden denemek için {{name}} ile konuş."
     },
     "consultGroup": {
-      "progress": "{{total}} içinden {{done}}",
       "working": "{{name}} çalışıyor",
       "waitingApproval": "{{name}} bir onay bekliyor",
       "waitingInput": "{{name}} bir yanıt bekliyor",

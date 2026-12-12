@@ -1,6 +1,7 @@
 import { type Message, useIssue } from "@agenteschat/client";
 import { type HandedTask, handedTasksOf, type IssueWorkRef, issueTakenOf } from "@agenteschat/client/lib/issues";
 import { viewRefsOf } from "@agenteschat/client/lib/surface-view";
+import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -211,7 +212,7 @@ function ViewChip({ icon, title, onPress }: { icon: IconName; title: string; onP
       <View style={styles.lines}>
         <LineIcon variant="small" name={icon} size={14} color={c.ink2} />
         <Text variant="small" tone="ink" style={[styles.fit, styles.bold]} numberOfLines={3}>
-          {title}
+          {breaksAfterSlashes(title)}
         </Text>
       </View>
     </PressScale>
