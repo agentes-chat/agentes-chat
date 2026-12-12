@@ -814,25 +814,30 @@ function Row({
     <>
       {labelAfter ? (
         <View style={styles.labelLine}>
-          <Text
-            variant="body"
-            numberOfLines={labelLines}
-            {...(labelLines !== 1 ? { onTextLayout: linesOf("label") } : {})}
-            style={[styles.shrink, { color: tone }]}
-          >
-            {labelParts
-              ? labelParts.map((part, i) =>
-                  part.mark ? (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
-                    <Text key={i} variant="body" style={[{ color: tone }, styles.marked]}>
-                      {part.text}
-                    </Text>
-                  ) : (
-                    part.text
-                  ),
-                )
-              : label}
-          </Text>
+          {/* The words in a box that shrinks, measured again at its width: a shrunk Text of its own kept the one-line
+              height it was measured at on Android, so a label that wrapped lost its second line and its ⓘ stood far
+              from the words, at the end of the box. */}
+          <View style={styles.shrink}>
+            <Text
+              variant="body"
+              numberOfLines={labelLines}
+              {...(labelLines !== 1 ? { onTextLayout: linesOf("label") } : {})}
+              style={{ color: tone }}
+            >
+              {labelParts
+                ? labelParts.map((part, i) =>
+                    part.mark ? (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
+                      <Text key={i} variant="body" style={[{ color: tone }, styles.marked]}>
+                        {part.text}
+                      </Text>
+                    ) : (
+                      part.text
+                    ),
+                  )
+                : label}
+            </Text>
+          </View>
           {labelAfter}
         </View>
       ) : (
