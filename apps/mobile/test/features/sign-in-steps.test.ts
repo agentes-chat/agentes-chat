@@ -59,7 +59,9 @@ describe("the screens before the app never leave anyone without a way on", () =>
       parts.indexOf("export function ErrorLine("),
     );
     expect(locked).not.toContain("numberOfLines");
-    expect(locked).toContain('<LineIcon variant="subhead" name="lock"');
+    // The mail's mark (a lock read as a password's), on a plate that shows on the dark page too.
+    expect(locked).toContain('<LineIcon variant="subhead" name="mail"');
+    expect(locked).toContain("backgroundColor: c.plate");
     const screen = flat("features/auth/InviteScreen.tsx");
     expect(screen).toContain('<Text variant="body">{invitation.email}</Text>');
   });

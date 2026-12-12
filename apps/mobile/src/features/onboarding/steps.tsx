@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
   },
   crew: { flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: CREW_GAP },
   lists: { gap: 24 },
-  form: { gap: 8 },
+  form: { gap: 16 },
   wall: {
     position: "absolute",
     top: 0,
