@@ -14495,7 +14495,7 @@
     "value": "nobody watching"
   },
   "approval.outsideRead.line": {
-    "value": "Wants to read {{app}} in a conversation someone outside the team started. {{app}} keeps other people's records."
+    "value": "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data, like {{app}}. An admin can let this connection be read in those runs."
   },
   "approval.outsideRead.open": {
     "value": "Let outside conversations read {{app}}"
@@ -37651,7 +37651,7 @@
     "value": "Outside conversations can read"
   },
   "connectors.outside.help": {
-    "value": "Off: agents that answer customers, emails and webhooks ask before reading here, except to look up the verified person who wrote. On: they read anything here without asking."
+    "value": "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data. An admin can let this connection be read in those runs."
   },
   "connectors.outside.scoped": {
     "value": "This server limits what outside conversations read on its own."

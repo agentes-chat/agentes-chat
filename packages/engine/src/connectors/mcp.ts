@@ -93,7 +93,7 @@ export interface McpSession {
 
 /**
  * A server's tools as one listing gave them, with its own instructions from the same session, and whether it said
- * there that it holds fed calls to their verified subject itself (`scopesFed`).
+ * there that it scopes fed calls itself (`scopesFed`).
  */
 interface ServerListing {
   tools: McpTool[];
@@ -102,8 +102,8 @@ interface ServerListing {
 }
 
 /**
- * Whether a session's server declared in `initialize` that it serves a fed call only what belongs to that call's
- * verified subject (ADR 0181 addendum of 2026-12-11). Only a vouched server's word counts (`customToolsOf`).
+ * Whether a session's server declared in `initialize` that it serves a fed call only what its claims tie to that call
+ * (ADR 0181 addendum of 2026-12-11). Only a vouched server's word counts (`customToolsOf`).
  */
 export function scopesFed(session: Pick<McpSession, "capabilities">): boolean {
   const experimental = session.capabilities?.()?.experimental as Record<string, unknown> | undefined;

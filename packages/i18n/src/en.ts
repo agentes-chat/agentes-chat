@@ -6643,7 +6643,7 @@ export const en = {
     },
     /** A read of an app that keeps other people's records, in a run someone outside started (ADR 0294). */
     outsideRead: {
-      line: "Wants to read {{app}} in a conversation someone outside the team started. {{app}} keeps other people's records.",
+      line: "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data, like {{app}}. An admin can let this connection be read in those runs.",
       /** An admin's link under that line: lets outside conversations read the app unasked. */
       open: "Let outside conversations read {{app}}",
       opened: "Outside conversations now read {{app}} without asking.",
@@ -16523,7 +16523,7 @@ export const en = {
     /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
     outside: {
       title: "Outside conversations can read",
-      help: "Off: agents that answer customers, emails and webhooks ask before reading here, except to look up the verified person who wrote. On: they read anything here without asking.",
+      help: "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data. An admin can let this connection be read in those runs.",
       /** Instead of the switch, for a server the operator listed that limits such reads itself. */
       scoped: "This server limits what outside conversations read on its own.",
     },

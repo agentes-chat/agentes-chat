@@ -6372,7 +6372,7 @@ export const ptBR = {
     },
     /** A read of an app that keeps other people's records, in a run someone outside started (ADR 0294). */
     outsideRead: {
-      line: "Quer ler {{app}} numa conversa que alguém de fora começou. {{app}} guarda dados de outras pessoas.",
+      line: "Execuções iniciadas por uma mensagem de fora da sua equipe (e-mail, Telegram, webhook…) perguntam antes de ler apps que guardam dados de outras pessoas, como {{app}}. Um admin pode liberar a leitura desta conexão nessas execuções.",
       /** An admin's link under that line: lets outside conversations read the app unasked. */
       open: "Liberar {{app}} para conversas de fora",
       opened: "Conversas de fora agora leem {{app}} sem perguntar.",
@@ -16323,7 +16323,7 @@ export const ptBR = {
     /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
     outside: {
       title: "Conversas de fora podem ler",
-      help: "Desligado: agentes que respondem a clientes, e-mails e webhooks perguntam antes de ler aqui, exceto para consultar a pessoa verificada que escreveu. Ligado: leem tudo aqui sem perguntar.",
+      help: "Execuções iniciadas por uma mensagem de fora da sua equipe (e-mail, Telegram, webhook…) perguntam antes de ler apps que guardam dados de outras pessoas. Um admin pode liberar a leitura desta conexão nessas execuções.",
       /** Instead of the switch, for a server the operator listed that limits such reads itself. */
       scoped: "Este servidor limita sozinho o que conversas de fora leem.",
     },

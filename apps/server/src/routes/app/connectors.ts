@@ -111,7 +111,7 @@ const Connection = z
     }),
     scopesOutside: z.boolean().openapi({
       description:
-        "A server the operator listed (MCP_CALLER_IDENTITY) said at its last listing that it limits what outside runs read to their verified subject itself (ADR 0181).",
+        "A server the operator listed (MCP_CALLER_IDENTITY) said at its last listing that it scopes what outside runs read itself (ADR 0181).",
     }),
   })
   .openapi("ConnectorConnection");

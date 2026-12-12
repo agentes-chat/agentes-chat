@@ -5915,7 +5915,7 @@
       "unattended": "niemand sah zu"
     },
     "outsideRead": {
-      "line": "Möchte {{app}} in einer Unterhaltung lesen, die jemand außerhalb des Teams begonnen hat. {{app}} enthält Daten anderer Personen.",
+      "line": "Ausführungen, die eine Nachricht von außerhalb deines Teams gestartet hat (E-Mail, Telegram, Webhook…), fragen nach, bevor sie Apps mit Daten anderer Personen lesen, etwa {{app}}. Ein Admin kann erlauben, dass diese Verbindung in solchen Ausführungen gelesen wird.",
       "open": "Unterhaltungen von außen {{app}} lesen lassen",
       "opened": "Unterhaltungen von außen lesen {{app}} jetzt ohne Nachfrage."
     },
@@ -15533,7 +15533,7 @@
     "sendsToo": "Sendet außerdem: <names/>. Zum Ändern nutze Erneut verbinden.",
     "outside": {
       "title": "Unterhaltungen von außen dürfen lesen",
-      "help": "Aus: Agenten, die Kunden, E-Mails und Webhooks antworten, fragen nach, bevor sie hier lesen, außer um die verifizierte Person nachzuschlagen, die geschrieben hat. Ein: Sie lesen hier alles ohne Nachfrage.",
+      "help": "Ausführungen, die eine Nachricht von außerhalb deines Teams gestartet hat (E-Mail, Telegram, Webhook…), fragen nach, bevor sie Apps mit Daten anderer Personen lesen. Ein Admin kann erlauben, dass diese Verbindung in solchen Ausführungen gelesen wird.",
       "scoped": "Dieser Server begrenzt selbst, was Unterhaltungen von außen lesen."
     },
     "adds": {

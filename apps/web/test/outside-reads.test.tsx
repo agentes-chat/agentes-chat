@@ -80,7 +80,7 @@ describe("the card of a read someone outside asked for", () => {
     await settle(4);
     const card = screen().getAllByRole("group", { name: "Pedido de aprovação" })[0] as HTMLElement;
     expect(card.textContent).toContain(
-      "Quer ler HubSpot numa conversa que alguém de fora começou. HubSpot guarda dados de outras pessoas.",
+      "perguntam antes de ler apps que guardam dados de outras pessoas, como HubSpot. Um admin pode liberar a leitura desta conexão nessas execuções.",
     );
     await click(within(card).getByRole("button", { name: "Liberar HubSpot para conversas de fora" }));
     expect(state.calls.find((c) => c.method === "connectors.setOpenToOutside")?.args).toEqual([

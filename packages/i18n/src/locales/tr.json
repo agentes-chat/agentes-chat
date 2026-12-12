@@ -5885,7 +5885,7 @@
       "unattended": "kimse izlemiyordu"
     },
     "outsideRead": {
-      "line": "Ekip dışından birinin başlattığı bir konuşmada {{app}} okumak istiyor. {{app}} başka kişilerin verilerini tutuyor.",
+      "line": "Ekibinizin dışından gelen bir mesajla başlayan çalıştırmalar (e-posta, Telegram, webhook…), {{app}} gibi başka kişilerin verilerini tutan uygulamaları okumadan önce sorar. Bir yönetici, bu bağlantının bu çalıştırmalarda okunmasına izin verebilir.",
       "open": "Dışarıdan gelen konuşmaların {{app}} okumasına izin ver",
       "opened": "Dışarıdan gelen konuşmalar artık {{app}} uygulamasını sormadan okuyor."
     },
@@ -15455,7 +15455,7 @@
     "sendsToo": "Şunları da gönderir: <names/>. Değiştirmek için Yeniden bağla'yı kullanın.",
     "outside": {
       "title": "Dışarıdan gelen konuşmalar okuyabilir",
-      "help": "Kapalı: müşterilere, e-postalara ve webhook'lara yanıt veren ajanlar burada okumadan önce sorar. Yazan doğrulanmış kişiyi aramak bunun dışındadır. Açık: buradaki her şeyi sormadan okurlar.",
+      "help": "Ekibinizin dışından gelen bir mesajla başlayan çalıştırmalar (e-posta, Telegram, webhook…), başka kişilerin verilerini tutan uygulamaları okumadan önce sorar. Bir yönetici, bu bağlantının bu çalıştırmalarda okunmasına izin verebilir.",
       "scoped": "Bu sunucu dışarıdan gelen konuşmaların ne okuduğunu kendisi sınırlar."
     },
     "adds": {

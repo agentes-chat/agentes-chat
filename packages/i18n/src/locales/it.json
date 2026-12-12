@@ -6100,7 +6100,7 @@
       "unattended": "nessuno guardava"
     },
     "outsideRead": {
-      "line": "Vuole leggere {{app}} in una conversazione avviata da qualcuno esterno al team. {{app}} contiene dati di altre persone.",
+      "line": "Le esecuzioni avviate da un messaggio esterno al tuo team (email, Telegram, webhook…) chiedono prima di leggere app che contengono dati di altre persone, come {{app}}. Un amministratore può consentire la lettura di questa connessione in quelle esecuzioni.",
       "open": "Lascia che le conversazioni esterne leggano {{app}}",
       "opened": "Le conversazioni esterne ora leggono {{app}} senza chiedere."
     },
@@ -16111,7 +16111,7 @@
     "sendsToo": "Invia anche: <names/>. Per cambiare, usa Ricollega.",
     "outside": {
       "title": "Le conversazioni esterne possono leggere",
-      "help": "Disattivato: gli agenti che rispondono a clienti, email e webhook chiedono prima di leggere qui, tranne per consultare la persona verificata che ha scritto. Attivato: leggono tutto qui senza chiedere.",
+      "help": "Le esecuzioni avviate da un messaggio esterno al tuo team (email, Telegram, webhook…) chiedono prima di leggere app che contengono dati di altre persone. Un amministratore può consentire la lettura di questa connessione in quelle esecuzioni.",
       "scoped": "Questo server limita da solo ciò che leggono le conversazioni esterne."
     },
     "adds": {

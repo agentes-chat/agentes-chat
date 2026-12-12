@@ -4,9 +4,8 @@
 - Date: 2026-12-11
 - Builds on: ADR 0053 (who is behind a run, the run policy table), ADR 0173 (approvals levels), ADR 0181 (the caller
   statement, and its addendum of 2026-12-11), ADR 0252 (a run an outside person feeds reads nothing unasked)
-- Code: engine `authority.ts` (`fedByInbound`), `routine-brief.ts` (`inbound`, `about`, `within`),
-  `routine-inbound.ts` (`ROUTINE_EVENT_TEXT`, `inboundOfRun`), `tools/about.ts` (`readsOnlyAbout`),
-  `tools/run-policy.ts` (`outsideText`, `outsideRead`, `outsideOnce`, `outsideReadRefusal`), `tools/gateway.ts`, `approvals.ts`
+- Code: engine `authority.ts` (`fedByInbound`), `routine-brief.ts` (`inbound`),
+  `routine-inbound.ts` (`ROUTINE_EVENT_TEXT`, `inboundOfRun`), `tools/run-policy.ts` (`outsideText`, `outsideRead`, `outsideOnce`, `outsideReadRefusal`), `tools/gateway.ts`, `approvals.ts`
   (`outsideRead` on the view, the level-change sweep), `connectors/catalog.ts` (`TEAM_DATA_CATEGORIES`,
   `keepsPeople`), `connectors/custom.ts` (`connectionKeepsPeople`), `connectors/mcp.ts` (`outsideFlags`,
   `scopesFed`), `connectors/connections.ts` (`setConnectionOpenToOutside`); web `ConnectorDialog.tsx` and
@@ -44,32 +43,23 @@ apps keep other people's records.
    `outsideWrite` is: a one-time card at "Sempre perguntar" and "Só o arriscado", no "Aprovar sempre", never a
    routine's own action, and refused with a reason at "Nunca perguntar" (`data.refusal` `outsideFed`). Its card stores
    `origin.outsideOnce`, so the sweep that frees cards when an agent moves to "never" keeps it.
-4. **What reads unasked.** Built-in reads, the team's own apps, a connection an admin opened ("Conversas de fora podem
-   ler", `connector_connections.open_to_outside`, audited as `connector.outside_opened` and `connector.outside_closed`),
-   a server that scopes such calls itself, and a read about the requester (point 7).
+4. **What reads unasked.** Built-in reads, the team's own apps, and exactly two exceptions among apps that keep other
+   people's records: a connection an admin opened ("Conversas de fora podem ler", `connector_connections.open_to_outside`,
+   audited as `connector.outside_opened` and `connector.outside_closed`), and a server that scopes such calls itself
+   (point 5). Nothing a call's arguments name frees it ("Considered and rejected").
 5. **Server self-scoping.** A server on `MCP_CALLER_IDENTITY` that declares
    `capabilities.experimental["chat.agentes/caller"] = { "fed": "scoped" }` in `initialize` gets the caller statement
-   and keeps the rule of ADR 0181: serve a fed call only what belongs to its verified subject, else what you'd serve a
-   stranger. Its reads run unasked in outside runs (`scopesOutside`), app runs included. The word is read from each
-   listing (kept in `connector_connections.scopes_outside` for its screen and for a run that starts on pinned tools).
-   A server that stops declaring it loses the exemption at its next listing. A server nobody listed can't claim it.
+   and keeps the rule of ADR 0181: serve a fed call only what its signed claims and its own records tie to that call,
+   else what you'd serve a stranger. Its reads run unasked in outside runs (`scopesOutside`), app runs included. The
+   word is read from each listing (kept in `connector_connections.scopes_outside` for its screen and for a run that
+   starts on pinned tools). A server that stops declaring it loses the exemption at its next listing. A server nobody
+   listed can't claim it.
 6. Approvals stay absolute: "Nunca perguntar" asks nothing, so a held read is refused there. Its reason tells the agent
    to answer from what the person shared or to report what it would look up.
-7. **Work about whoever wrote stays autonomous.** An outside run's brief names what it is about, only as a server or
-   provider verified it (`RoutineBrief.about`, ADR 0181 addendum of 2026-12-11): the items that started it (the emails,
-   their threads, a Sentry issue) and the one person who wrote them (a sender Gmail's DMARC verdict authenticated,
-   Telegram's user id; a MillionSend event's sender never, as its webhook call is unsigned). A read of a people-data app
-   runs unasked only when every argument, at any depth, is on a strict allowlist (`readsOnlyAbout`, applied by the
-   gateway before the policy): one of these identifiers whole (a phone number in any format), where the item sits (an
-   inbox's id, `within`, never alone), or a benign option with a safe value (`user_id: "me"`, a page size up to 100, a
-   page or offset up to 1000, a format from a fixed list, a standard mailbox label, a list of field names), and at least
-   one identifier is there. An email routine looking its sender up in a CRM (`{email: <sender>, limit: 10}`) and a desk
-   reading the email that started it with Composio's defaults (`{message_id, user_id: "me"}`) run. Any other key or
-   value is held as in point 3: another address or id, a search, a query, SQL, JQL, a filter or formula, free text, even
-   when it mentions the run's identifiers (`not from:<sender>`, `... OR 1=1`, `-- <message id>`). An unverified From
-   line, several senders in one run, a plain webhook's caller and an app's message name nobody, so those runs' reads all
-   ask. The source a run came through is not freed whole: a support inbox's routine reads the email that started it, not
-   the other customers' mail.
+7. **Plain words.** The connection's switch help and the card both say: "Runs started by a message from outside your
+   team (email, Telegram, webhook…) ask before reading apps that hold other people's data. An admin can let this
+   connection be read in those runs." The card names the app, and for who may change connections it carries the link
+   that turns the switch on. The agent's refusal at "Nunca perguntar" says the same and tells it what to do instead.
 
 No workspace toggle and no new environment variable. Everything is in core, for self-hosters too.
 
@@ -78,22 +68,17 @@ No workspace toggle and no new environment variable. Everything is in core, for 
 - A support agent on a desk answers from what the customer wrote, its instructions and the team's docs. A lookup in
   a CRM waits for its owner, or runs once an admin opens that connection, or always runs through a server that
   checks the customer itself.
-- Inbound-email routines read the email that started them and look up its verified sender (a CRM, payments, a desk)
-  with no card. Reading other mail of the same inbox, or anyone else's records, asks.
-- Existing automations whose lookups name someone other than the verified requester, or whose mailbox gives no
-  verdict (IMAP, Outlook), get a card per read, and at "Nunca perguntar" those reads are refused until an admin opens
-  the connection. Shipping needs the owner's sign-off, a changelog line and a notice to existing workspaces.
+- Inbound-email routines ask before reading the mailbox, even the email that started them, and before looking its
+  sender up in a CRM, payments or a desk, until an admin opens that connection. The email's sender, subject and
+  opening lines reach the run in its trigger without a read.
+- Existing automations that read such apps from an outside run get a card per read, and at "Nunca perguntar" those
+  reads are refused until an admin opens the connection. Shipping needs the owner's sign-off, a changelog line and a
+  notice to existing workspaces.
 
 ## Not done, and why
 
-- Scanning results for other people's identifiers: a read about the requester may still return records that name
-  others (a CRM contact's company). Arguments are matched exactly against an allowlist, never read for meaning: a tool
-  that needs any other option (an attachment's id, a cursor, an organization's slug) asks, never freed by mistake.
-- MillionSend's connector events name no sender: its MCP's `create_webhook` neither takes nor returns a signing
-  secret, so the hook's call is unsigned. Registering the hook with a secret core keeps (MillionSend's REST API takes
-  one) and checking its Standard Webhooks signature would let a DMARC-aligned `sender_trust` count.
-- IMAP and Outlook give no sender verdict in what core reads (`MailSummary.fromVerified`), so their senders are
-  never named. Reading `Authentication-Results` from IMAP headers would add them.
+- Scanning results for other people's identifiers: an opened connection or a scoping server may still return records
+  that name others. The admin who opens a connection, or the server, owns that line.
 - An outbound check of the reply against what was read: a desk can keep its own (a reply refused when it names another
   conversation).
 - Built-in workspace reads (`search`, `read_channel`) in outside runs still reach other conversations of the
@@ -106,3 +91,15 @@ No workspace toggle and no new environment variable. Everything is in core, for 
   `outsideText` runs the same way, or keep such runs off a signed-in computer.
 - A widget's refresh returns before the run policy's outside checks (`widgetRunPolicy`); widgets are scheduled, so no
   outside text feeds them today.
+
+## Considered and rejected
+
+- **Freeing a read whose arguments name only the run's verified requester** (the sender of the email that started
+  it, as the provider authenticated them, or the item itself). It was built and dropped before shipping: each tightening
+  still left a way through. Matching argument values against the requester (by mention, then by whole
+  value, then by a strict allowlist of keys and option values) kept meeting tools whose meaning core can't see: an id
+  under an unknown key that selects another record, an option that widens a lookup, a search field that reads as an
+  id, a provider whose sender verdict could be forged upstream (an unsigned connector hook). Each fix added more code
+  and more inputs an attacker writes. What the arguments mean is the app's to know, so the line sits where core can
+  hold it: per connection, by an admin, or inside a server that checks the caller itself. The brief records no
+  requester, and no sender verdict is read for it.

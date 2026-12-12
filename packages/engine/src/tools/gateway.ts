@@ -80,7 +80,6 @@ import {
 import { carriesCredential, promptAnswer, promptRefused, toolCommand, toolDetail } from "../tool-detail";
 import { untrustedBlock } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
-import { readsOnlyAbout } from "./about";
 import { checkToolCall } from "./checks";
 import {
   asksOutside,
@@ -257,7 +256,7 @@ export function cardOffers(
     : tool.scope.startsWith("mail:")
       ? "whether a mailbox's sends ask is that mailbox's own setting, which its owner changes"
       : outsideRead(authority, tool)
-        ? `text from outside the team started this run and ${tool.connectorLabel ?? "this app"} keeps other people's records, so only a person's yes for this one read lets it run. An admin can let outside conversations read it on its connection page`
+        ? `a message from outside the team (an email, a Telegram message, a webhook's call, an app's message) started this run, and runs like it ask before reading apps that hold other people's data, as ${tool.connectorLabel ?? "this app"} does, so only a person's yes for this one read lets it run. An admin can let this connection be read in those runs on its connection page`
         : outsideOnce(authority, tool)
           ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : "an app's message"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
           : level === "always"
@@ -1656,12 +1655,6 @@ export function createToolGateway(deps: {
         if (actions?.length && actions.every(opensPullRequestName)) tool = { ...tool, opensPullRequest: true };
       }
       if (tool.sensitive && tool.asksNobody?.(call.input)) tool = { ...tool, sensitive: false };
-      // A read of other people's records whose arguments name only the person outside who wrote, as verified, or the
-      // item that started the run (ADR 0294): their own lookup runs as any read of the team's does.
-      if (tool.people && readsOnlyAbout(authority, takeWhy(tool.inputSchema, call.input).input)) {
-        const { people: _, ...theirs } = tool;
-        tool = theirs;
-      }
       const surfaceSays = await surfaceRefusal(ctx, tool);
       if (surfaceSays) {
         return finish(

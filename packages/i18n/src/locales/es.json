@@ -6088,7 +6088,7 @@
       "unattended": "nadie mirando"
     },
     "outsideRead": {
-      "line": "Quiere leer {{app}} en una conversación que empezó alguien de fuera del equipo. {{app}} guarda datos de otras personas.",
+      "line": "Las ejecuciones que inicia un mensaje de fuera de tu equipo (correo, Telegram, webhook…) preguntan antes de leer apps que guardan datos de otras personas, como {{app}}. Un administrador puede permitir que esta conexión se lea en esas ejecuciones.",
       "open": "Permitir que las conversaciones de fuera lean {{app}}",
       "opened": "Las conversaciones de fuera ahora leen {{app}} sin preguntar."
     },
@@ -16011,7 +16011,7 @@
     "sendsToo": "También envía: <names/>. Para cambiarlo, usa Volver a conectar.",
     "outside": {
       "title": "Las conversaciones de fuera pueden leer",
-      "help": "Desactivado: los agentes que responden a clientes, correos y webhooks preguntan antes de leer aquí, salvo para consultar a la persona verificada que escribió. Activado: leen todo aquí sin preguntar.",
+      "help": "Las ejecuciones que inicia un mensaje de fuera de tu equipo (correo, Telegram, webhook…) preguntan antes de leer apps que guardan datos de otras personas. Un administrador puede permitir que esta conexión se lea en esas ejecuciones.",
       "scoped": "Este servidor limita por sí mismo lo que leen las conversaciones de fuera."
     },
     "adds": {

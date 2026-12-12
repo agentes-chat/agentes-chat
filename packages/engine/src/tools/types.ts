@@ -226,8 +226,8 @@ export interface ToolDefinition {
    */
   people?: true;
   /**
-   * A `vouched` server said in `initialize`, in this same listing, that it holds fed calls to their verified subject
-   * itself (ADR 0181 addendum of 2026-12-11): its reads run unasked in outside runs.
+   * A `vouched` server said in `initialize`, in this same listing, that it scopes fed calls itself
+   * (ADR 0181 addendum of 2026-12-11): its reads run unasked in outside runs.
    */
   scopesOutside?: true;
   /**

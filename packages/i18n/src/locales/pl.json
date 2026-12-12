@@ -6318,7 +6318,7 @@
       "unattended": "nikt nie patrzył"
     },
     "outsideRead": {
-      "line": "Chce odczytać {{app}} w rozmowie rozpoczętej przez kogoś spoza zespołu. {{app}} przechowuje dane innych osób.",
+      "line": "Uruchomienia rozpoczęte przez wiadomość spoza twojego zespołu (e-mail, Telegram, webhook…) pytają przed odczytaniem aplikacji z danymi innych osób, na przykład {{app}}. Administrator może pozwolić na odczyt tego połączenia w takich uruchomieniach.",
       "open": "Pozwól rozmowom z zewnątrz czytać {{app}}",
       "opened": "Rozmowy z zewnątrz czytają teraz {{app}} bez pytania."
     },
@@ -16664,7 +16664,7 @@
     "sendsToo": "Wysyła też: <names/>. Aby to zmienić, użyj Połącz ponownie.",
     "outside": {
       "title": "Rozmowy z zewnątrz mogą czytać",
-      "help": "Wyłączone: agenci odpowiadający klientom, na e-maile i webhooki pytają przed czytaniem tutaj, chyba że sprawdzają zweryfikowaną osobę, która napisała. Włączone: czytają tu wszystko bez pytania.",
+      "help": "Uruchomienia rozpoczęte przez wiadomość spoza twojego zespołu (e-mail, Telegram, webhook…) pytają przed odczytaniem aplikacji z danymi innych osób. Administrator może pozwolić na odczyt tego połączenia w takich uruchomieniach.",
       "scoped": "Ten serwer sam ogranicza, co czytają rozmowy z zewnątrz."
     },
     "adds": {

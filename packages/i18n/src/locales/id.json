@@ -5699,7 +5699,7 @@
       "unattended": "tidak ada yang memantau"
     },
     "outsideRead": {
-      "line": "Ingin membaca {{app}} dalam percakapan yang dimulai orang di luar tim. {{app}} menyimpan data orang lain.",
+      "line": "Eksekusi yang dimulai oleh pesan dari luar tim kamu (email, Telegram, webhook…) bertanya dulu sebelum membaca aplikasi yang menyimpan data orang lain, seperti {{app}}. Admin bisa mengizinkan koneksi ini dibaca dalam eksekusi tersebut.",
       "open": "Izinkan percakapan dari luar membaca {{app}}",
       "opened": "Percakapan dari luar sekarang membaca {{app}} tanpa bertanya."
     },
@@ -14979,7 +14979,7 @@
     "sendsToo": "Juga mengirim: <names/>. Untuk mengubahnya, pakai Hubungkan ulang.",
     "outside": {
       "title": "Percakapan dari luar boleh membaca",
-      "help": "Mati: agen yang menjawab pelanggan, email, dan webhook bertanya dulu sebelum membaca di sini, kecuali untuk mencari orang terverifikasi yang menulis. Nyala: mereka membaca semua di sini tanpa bertanya.",
+      "help": "Eksekusi yang dimulai oleh pesan dari luar tim kamu (email, Telegram, webhook…) bertanya dulu sebelum membaca aplikasi yang menyimpan data orang lain. Admin bisa mengizinkan koneksi ini dibaca dalam eksekusi tersebut.",
       "scoped": "Server ini sendiri membatasi apa yang dibaca percakapan dari luar."
     },
     "adds": {

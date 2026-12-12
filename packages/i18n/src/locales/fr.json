@@ -6095,7 +6095,7 @@
       "unattended": "personne ne regardait"
     },
     "outsideRead": {
-      "line": "Veut lire {{app}} dans une conversation lancée par quelqu’un d’extérieur à l’équipe. {{app}} contient des données d’autres personnes.",
+      "line": "Les exécutions lancées par un message venu de l’extérieur de votre équipe (e-mail, Telegram, webhook…) demandent avant de lire les apps qui contiennent des données d’autres personnes, comme {{app}}. Un administrateur peut autoriser la lecture de cette connexion dans ces exécutions.",
       "open": "Laisser les conversations extérieures lire {{app}}",
       "opened": "Les conversations extérieures lisent maintenant {{app}} sans demander."
     },
@@ -16088,7 +16088,7 @@
     "sendsToo": "Envoie aussi : <names/>. Pour changer cela, utilisez Reconnecter.",
     "outside": {
       "title": "Les conversations extérieures peuvent lire",
-      "help": "Désactivé : les agents qui répondent aux clients, aux e-mails et aux webhooks demandent avant de lire ici, sauf pour consulter la personne vérifiée qui a écrit. Activé : ils lisent tout ici sans demander.",
+      "help": "Les exécutions lancées par un message venu de l’extérieur de votre équipe (e-mail, Telegram, webhook…) demandent avant de lire les apps qui contiennent des données d’autres personnes. Un administrateur peut autoriser la lecture de cette connexion dans ces exécutions.",
       "scoped": "Ce serveur limite lui-même ce que lisent les conversations extérieures."
     },
     "adds": {

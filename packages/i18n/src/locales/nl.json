@@ -5911,7 +5911,7 @@
       "unattended": "niemand keek mee"
     },
     "outsideRead": {
-      "line": "Wil {{app}} lezen in een gesprek dat iemand buiten het team begon. {{app}} bevat gegevens van andere mensen.",
+      "line": "Uitvoeringen die een bericht van buiten je team start (e-mail, Telegram, webhook…), vragen het eerst voordat ze apps lezen met gegevens van andere mensen, zoals {{app}}. Een beheerder kan toestaan dat deze verbinding in die uitvoeringen gelezen wordt.",
       "open": "Laat gesprekken van buiten {{app}} lezen",
       "opened": "Gesprekken van buiten lezen {{app}} nu zonder te vragen."
     },
@@ -15598,7 +15598,7 @@
     "sendsToo": "Stuurt ook mee: <names/>. Gebruik Opnieuw koppelen om dat te wijzigen.",
     "outside": {
       "title": "Gesprekken van buiten mogen lezen",
-      "help": "Uit: agents die klanten, e-mails en webhooks beantwoorden, vragen het eerst voordat ze hier lezen, behalve om de geverifieerde persoon op te zoeken die schreef. Aan: ze lezen hier alles zonder te vragen.",
+      "help": "Uitvoeringen die een bericht van buiten je team start (e-mail, Telegram, webhook…), vragen het eerst voordat ze apps lezen met gegevens van andere mensen. Een beheerder kan toestaan dat deze verbinding in die uitvoeringen gelezen wordt.",
       "scoped": "Deze server beperkt zelf wat gesprekken van buiten lezen."
     },
     "adds": {

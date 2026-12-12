@@ -101,7 +101,7 @@ export const connectorConnections = pgTable(
      */
     openToOutside: boolean().notNull().default(false),
     /**
-     * A listed server by address said at its last listing that it holds fed calls to their verified subject itself
+     * A listed server by address said at its last listing that it scopes fed calls itself
      * (`initialize`'s `experimental["chat.agentes/caller"].fed = "scoped"`, ADR 0181): its screen says so, and a run
      * that starts before the next listing reads it as said. Its runs go by each listing's own word.
      */
