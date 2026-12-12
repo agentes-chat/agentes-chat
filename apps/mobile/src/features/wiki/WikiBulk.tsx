@@ -265,6 +265,7 @@ export function WikiAgentsScreen({ ids }: { ids: string[] }) {
                   key={a.id}
                   leading={<AgentFace agentId={a.id} size={GROUPED_ROW.lead} live={false} />}
                   label={a.name}
+                  multi
                   checked={on}
                   onPress={() => {
                     const next = new Set(picked);

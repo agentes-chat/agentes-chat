@@ -186,6 +186,7 @@ function AboutYouStep({ typed }: { typed: string | null }) {
           <GroupedRow
             key={area}
             label={t(`teamPlan.lifeArea.${area}`)}
+            multi
             checked={picked.has(area)}
             onPress={() => toggle(area)}
           />
@@ -456,6 +457,7 @@ function WhereStep({ agent }: { agent: Agent }) {
                 icon="hash"
                 label={ch.name}
                 {...(sub ? { sub } : {})}
+                multi
                 checked={picked.has(ch.id)}
                 onPress={() => toggle(ch.id)}
               />
@@ -584,6 +586,7 @@ function WhoStep({ agent }: { agent: Agent }) {
                 key={r.id}
                 leading={<RoleMark color={r.color} icon={r.icon} size={30} />}
                 label={r.name}
+                multi
                 checked={pickedRoles.has(r.id)}
                 onPress={() => flip("roleIds", r.id)}
               />
@@ -593,6 +596,7 @@ function WhoStep({ agent }: { agent: Agent }) {
                 key={m.userId}
                 icon="person"
                 label={m.name}
+                multi
                 checked={pickedPeople.has(m.userId)}
                 onPress={() => flip("userIds", m.userId)}
               />
