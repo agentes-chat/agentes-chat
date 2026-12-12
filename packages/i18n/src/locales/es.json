@@ -6503,6 +6503,8 @@
       "answered": "<b>{{name}}</b> respondió",
       "answeredIn": "<b>{{name}}</b> respondió en <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> te envió un mensaje",
+      "callIncoming": "<b>{{name}}</b> te está llamando",
+      "callMissed": "Llamada perdida de <b>{{name}}</b>",
       "question": "<b>{{name}}</b> hizo una pregunta",
       "issueAssigned": "<b>{{name}}</b> te asignó una tarea",
       "issueComment_one": "<b>{{names}}</b> comentó en una tarea que sigues",

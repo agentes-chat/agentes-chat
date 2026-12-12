@@ -114,7 +114,8 @@ export async function connectRoom(join: CallJoin, options: { on: CallMediaHandle
       publish();
     })
     .on(RoomEvent.DataReceived, (payload, p, _kind, topic) => {
-      if (!p) return;
+      // Faces and captions come from the agents' side only: a person's packets can't put words in anyone's mouth.
+      if (!p || parseCallIdentity(p.identity)?.kind !== "agent") return;
       const data = packetJson(payload);
       if (topic === FACE_TOPIC) {
         const event = parseFaceEvent(data);
@@ -167,12 +168,21 @@ export async function connectRoom(join: CallJoin, options: { on: CallMediaHandle
       await room.localParticipant.setScreenShareEnabled(next, { audio: false }).finally(publish);
     },
     attachVideo(identity, source, el) {
-      const p =
-        identity === room.localParticipant.identity ? room.localParticipant : room.remoteParticipants.get(identity);
-      const track = p?.getTrackPublication(source === "camera" ? Track.Source.Camera : Track.Source.ScreenShare)?.track;
-      if (!track) return () => {};
-      track.attach(el);
-      return () => void track.detach(el);
+      // The tile shows as soon as the camera is on, often before its track arrives here: attach it when it does.
+      let track: Track | undefined;
+      const tryAttach = () => {
+        if (track) return;
+        const p =
+          identity === room.localParticipant.identity ? room.localParticipant : room.remoteParticipants.get(identity);
+        track = p?.getTrackPublication(source === "camera" ? Track.Source.Camera : Track.Source.ScreenShare)?.track;
+        track?.attach(el);
+      };
+      tryAttach();
+      room.on(RoomEvent.TrackSubscribed, tryAttach).on(RoomEvent.LocalTrackPublished, tryAttach);
+      return () => {
+        room.off(RoomEvent.TrackSubscribed, tryAttach).off(RoomEvent.LocalTrackPublished, tryAttach);
+        track?.detach(el);
+      };
     },
     level: levelRef,
     disconnect() {

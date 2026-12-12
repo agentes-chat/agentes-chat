@@ -15430,6 +15430,12 @@
   "notifications.what.dm": {
     "value": "<b>{{name}}</b> sent you a message"
   },
+  "notifications.what.callIncoming": {
+    "value": "<b>{{name}}</b> is calling you"
+  },
+  "notifications.what.callMissed": {
+    "value": "You missed a call from <b>{{name}}</b>"
+  },
   "notifications.what.question": {
     "value": "<b>{{name}}</b> asked a question"
   },

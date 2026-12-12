@@ -6756,6 +6756,8 @@
       "answered": "<b>{{name}}</b> ответил(а)",
       "answeredIn": "<b>{{name}}</b> ответил(а) в <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> отправил(а) вам сообщение",
+      "callIncoming": "<b>{{name}}</b> звонит вам",
+      "callMissed": "Пропущенный звонок от <b>{{name}}</b>",
       "question": "<b>{{name}}</b> задал(а) вопрос",
       "issueAssigned": "<b>{{name}}</b> назначил(а) вам задачу",
       "issueComment_one": "<b>{{names}}</b> прокомментировал(а) задачу, за которой вы следите",

@@ -6273,6 +6273,8 @@
       "answered": "<b>{{name}}</b> yanıt verdi",
       "answeredIn": "<b>{{name}}</b>, <b>{{label}}</b> içinde yanıt verdi",
       "dm": "<b>{{name}}</b> size bir mesaj gönderdi",
+      "callIncoming": "<b>{{name}}</b> sizi arıyor",
+      "callMissed": "<b>{{name}}</b> adlı kişiden cevapsız arama",
       "question": "<b>{{name}}</b> bir soru sordu",
       "issueAssigned": "<b>{{name}}</b> size bir görev atadı",
       "issueComment_one": "<b>{{names}}</b> takip ettiğiniz bir göreve yorum yaptı",

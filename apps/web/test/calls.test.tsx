@@ -108,6 +108,15 @@ describe("calls in a conversation", () => {
     await click(within(dialog).getByRole("button", { name: /Atlas/ }));
     expect(state.calls.some((c) => c.method === "calls.inviteAgent" && c.args[1] === ATLAS_ID)).toBe(true);
   });
+
+  test("no WebRTC here: the way out is the browser, and the call started on the server is left at once", async () => {
+    const state = voiceChannel(seedState());
+    state.voiceCalls = fakeVoiceCalls({ room: { fail: "no_webrtc" } });
+    await open(state);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    expect(screen().getByRole("alert").textContent).toContain("Abrir no navegador");
+    expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
+  });
 });
 
 const recap = (patch: Partial<CallRecapCard> = {}): CallRecapCard => ({

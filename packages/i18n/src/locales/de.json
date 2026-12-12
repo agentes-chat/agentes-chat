@@ -6304,6 +6304,8 @@
       "answered": "<b>{{name}}</b> hat geantwortet",
       "answeredIn": "<b>{{name}}</b> hat in <b>{{label}}</b> geantwortet",
       "dm": "<b>{{name}}</b> hat dir eine Nachricht geschickt",
+      "callIncoming": "<b>{{name}}</b> ruft dich an",
+      "callMissed": "Verpasster Anruf von <b>{{name}}</b>",
       "question": "<b>{{name}}</b> hat eine Frage gestellt",
       "issueAssigned": "<b>{{name}}</b> hat dir eine Aufgabe zugewiesen",
       "issueComment_one": "<b>{{names}}</b> hat eine Aufgabe kommentiert, der du folgst",

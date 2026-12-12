@@ -6042,6 +6042,8 @@
       "answered": "<b>{{name}}</b>이(가) 답장했어요",
       "answeredIn": "<b>{{name}}</b>이(가) <b>{{label}}</b>에서 답장했어요",
       "dm": "<b>{{name}}</b>이(가) 메시지를 보냈어요",
+      "callIncoming": "<b>{{name}}</b>이(가) 전화하고 있어요",
+      "callMissed": "<b>{{name}}</b>의 부재중 전화",
       "question": "<b>{{name}}</b>이(가) 질문했어요",
       "issueAssigned": "<b>{{name}}</b>이(가) 나에게 작업을 배정했어요",
       "issueComment_other": "<b>{{names}}</b>이(가) 팔로우하는 작업에 댓글을 달았어요",

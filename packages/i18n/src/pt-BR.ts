@@ -6788,6 +6788,8 @@ export const ptBR = {
       answered: "<b>{{name}}</b> respondeu",
       answeredIn: "<b>{{name}}</b> respondeu em <b>{{label}}</b>",
       dm: "<b>{{name}}</b> mandou uma mensagem",
+      callIncoming: "<b>{{name}}</b> está ligando para você",
+      callMissed: "Você perdeu uma chamada de <b>{{name}}</b>",
       question: "<b>{{name}}</b> fez uma pergunta",
       issueAssigned: "<b>{{name}}</b> atribuiu uma tarefa a você",
       issueComment_one: "<b>{{names}}</b> comentou numa tarefa que você segue",
@@ -27498,7 +27500,8 @@ export const ptBR = {
       speaking: "Falando",
     },
     joiningSoon: "{{name}} entra em instantes",
-    capped: "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
+    capped:
+      "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
     sharing: "{{name}} está compartilhando a tela",
     captions: "Legendas",
@@ -27522,7 +27525,8 @@ export const ptBR = {
       again: "Ligar de novo",
     },
     problem: {
-      micBlocked: "O microfone está bloqueado para este site. Permita nas configurações do site no navegador e tente de novo.",
+      micBlocked:
+        "O microfone está bloqueado para este site. Permita nas configurações do site no navegador e tente de novo.",
       noWebrtc: "Chamadas não funcionam nesta janela. Abra o workspace no navegador para entrar.",
       openBrowser: "Abrir no navegador",
       connect: "A chamada não conectou. Confira sua conexão com a internet e tente de novo.",

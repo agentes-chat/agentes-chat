@@ -39,6 +39,8 @@ import "./calls.css";
 
 /** How often an unanswered call rings again (ms). */
 const RING_EVERY_MS = 3000;
+/** The server stops a ring at 45 s; past this the tab stops on its own, in case its `call.ring_ended` was lost. */
+const RING_GIVE_UP_MS = 60_000;
 
 export interface CallsValue {
   store: CallStore;
@@ -124,11 +126,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
 
   const postActivity = useCallback(
     (force = false) => {
-      const { callId } = store.get();
+      const { callId, orgId: callOrg } = store.get();
       const now = Date.now();
       if (!callId || (!force && now - lastPosted.current < CALL_ACTIVITY_EVERY_MS)) return;
       lastPosted.current = now;
-      void api.calls.activity(orgId, callId).catch(() => {});
+      void api.calls.activity(callOrg ?? orgId, callId).catch(() => {});
     },
     [api, orgId, store],
   );
@@ -146,8 +148,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
 
   const leave = useCallback(
     (reason: "left" | "idle" = "left") => {
-      const { callId } = store.get();
-      if (callId) void api.calls.leave(orgId, callId).catch(() => {});
+      // The call's own workspace: the person may have switched to another one since it started.
+      const { callId, orgId: callOrg } = store.get();
+      if (callId) void api.calls.leave(callOrg ?? orgId, callId).catch(() => {});
       finish(reason);
     },
     [api, finish, orgId, store],
@@ -165,7 +168,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       store.set({ ...CALL_IDLE_SNAPSHOT, orgId, channelId, status: "connecting" });
       try {
         const { call, join } = await api.calls.start(orgId, channelId, clientId);
-        if (store.get().channelId !== channelId) return;
+        if (store.get().channelId !== channelId) {
+          // Left (or moved to another call) while this one was starting.
+          void api.calls.leave(orgId, call.id).catch(() => {});
+          return;
+        }
         store.set({ callId: call.id, kind: call.kind, startedAt: call.startedAt });
         idle.current = callIdleStart(Date.now());
         const handle = await connect(join, {
@@ -182,6 +189,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
             },
             speaking: () => {
               idle.current = callIdleActivity(idle.current, Date.now());
+              if (store.get().idle !== "active") store.set({ idle: "active" });
               postActivity();
             },
           },
@@ -197,6 +205,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       } catch (error) {
         media.current?.disconnect();
         media.current = null;
+        // Started on the server but never connected here: leave it, or it rings and holds a seat for nobody.
+        const started = store.get().callId;
+        if (started && store.get().channelId === channelId) void api.calls.leave(orgId, started).catch(() => {});
         store.set({ status: "idle", callId: null, problem: problemOf(error) });
       }
     },
@@ -206,6 +217,16 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   // Holds the tab on its version while in a call: an update's reload would drop it.
   const callId = useCallSnapshot(store, (s) => s.callId);
   useEffect(() => (callId ? holdReload() : undefined), [callId]);
+  // Signing out or leaving the workspace's pages ends the call here: never a microphone left on with no screen.
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(
+    () => () => {
+      const now = store.get();
+      if (now.callId || now.status === "connecting") leaveRef.current();
+    },
+    [store],
+  );
 
   // Idle auto-end: alone and quiet, "Still here?" at 4 minutes, leaving at 5.
   const stage = useCallSnapshot(store, (s) => s.idle);
@@ -250,7 +271,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     if (!ringing) return;
     playSound("attention");
     const timer = setInterval(() => playSound("attention"), RING_EVERY_MS);
-    return () => clearInterval(timer);
+    const giveUp = setTimeout(() => setRinging(null), RING_GIVE_UP_MS);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(giveUp);
+    };
   }, [ringing]);
 
   const toggle = useCallback(

@@ -6757,6 +6757,8 @@
       "answered": "Odpowiedź od <b>{{name}}</b>",
       "answeredIn": "Odpowiedź od <b>{{name}}</b> w <b>{{label}}</b>",
       "dm": "Wiadomość od <b>{{name}}</b>",
+      "callIncoming": "Połączenie od <b>{{name}}</b>",
+      "callMissed": "Nieodebrane połączenie od <b>{{name}}</b>",
       "question": "Pytanie od <b>{{name}}</b>",
       "issueAssigned": "Zadanie przypisane ci przez <b>{{name}}</b>",
       "issueComment_one": "Komentarz od <b>{{names}}</b> do obserwowanego zadania",

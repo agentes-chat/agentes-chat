@@ -17,7 +17,7 @@ import { ApiError } from "@agenteschat/client";
 import { callIdentity } from "@agenteschat/client/lib/call-card";
 import type { Caption } from "@agenteschat/client/lib/call-faces";
 import type { CallAgentActivity, CallMember } from "@agenteschat/client/lib/call-store";
-import type { ConnectCallMedia } from "../../src/calls/media";
+import { CallMediaError, type ConnectCallMedia } from "../../src/calls/media";
 
 /** How the fake media room looks: who speaks, what each agent does, its captions. */
 export interface FakeRoom {
@@ -28,6 +28,8 @@ export interface FakeRoom {
   captions?: Caption[];
   /** People who show their camera (no picture in the fake). */
   camera?: string[];
+  /** The media connection fails this way (after the server started the call). */
+  fail?: "connect" | "no_webrtc";
 }
 
 export interface FakeVoiceCalls {
@@ -157,6 +159,7 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
     const calls = fakeRooms.get(api.calls)?.();
     const call = await api.calls.get("", join.token.replace(/^fake:/, ""));
     const room = calls?.room ?? {};
+    if (room.fail) throw new CallMediaError(room.fail);
     const members = (): CallMember[] =>
       call.participants
         .filter((p) => p.state === "in")

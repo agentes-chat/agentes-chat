@@ -6046,6 +6046,8 @@
       "answered": "<b>{{name}}</b> 回复了",
       "answeredIn": "<b>{{name}}</b> 在 <b>{{label}}</b> 中回复了",
       "dm": "<b>{{name}}</b> 给你发了消息",
+      "callIncoming": "<b>{{name}}</b> 正在呼叫你",
+      "callMissed": "来自 <b>{{name}}</b> 的未接来电",
       "question": "<b>{{name}}</b> 提了一个问题",
       "issueAssigned": "<b>{{name}}</b> 给你分配了一个任务",
       "issueComment_other": "<b>{{names}}</b> 评论了你关注的任务",

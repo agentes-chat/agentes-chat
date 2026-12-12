@@ -6517,6 +6517,8 @@
       "answered": "<b>{{name}}</b> ha risposto",
       "answeredIn": "<b>{{name}}</b> ha risposto in <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> ti ha mandato un messaggio",
+      "callIncoming": "<b>{{name}}</b> ti sta chiamando",
+      "callMissed": "Chiamata persa da <b>{{name}}</b>",
       "question": "<b>{{name}}</b> ha fatto una domanda",
       "issueAssigned": "<b>{{name}}</b> ti ha assegnato un'attività",
       "issueComment_one": "<b>{{names}}</b> ha commentato un'attività che segui",

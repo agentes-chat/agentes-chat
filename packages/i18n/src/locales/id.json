@@ -6065,6 +6065,8 @@
       "answered": "<b>{{name}}</b> membalas",
       "answeredIn": "<b>{{name}}</b> membalas di <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> mengirimimu pesan",
+      "callIncoming": "<b>{{name}}</b> sedang meneleponmu",
+      "callMissed": "Panggilan tak terjawab dari <b>{{name}}</b>",
       "question": "<b>{{name}}</b> mengajukan pertanyaan",
       "issueAssigned": "<b>{{name}}</b> memberimu tugas",
       "issueComment_other": "<b>{{names}}</b> berkomentar di tugas yang kamu ikuti",

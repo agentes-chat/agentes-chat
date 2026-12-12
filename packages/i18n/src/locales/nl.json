@@ -6303,6 +6303,8 @@
       "answered": "<b>{{name}}</b> heeft geantwoord",
       "answeredIn": "<b>{{name}}</b> heeft geantwoord in <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> heeft je een bericht gestuurd",
+      "callIncoming": "<b>{{name}}</b> belt je",
+      "callMissed": "Gemiste oproep van <b>{{name}}</b>",
       "question": "<b>{{name}}</b> heeft een vraag gesteld",
       "issueAssigned": "<b>{{name}}</b> heeft je een taak toegewezen",
       "issueComment_one": "<b>{{names}}</b> heeft gereageerd op een taak die je volgt",

@@ -121,7 +121,7 @@ export function CallTile({ member, me = false, joining = false, voiceBackOn = ""
             <div className="call-tile-slot__sky" style={{ background: `linear-gradient(${top}, ${bottom})` }} />
           ) : undefined
         }
-        video={showVideo ? <video ref={video} autoPlay playsInline muted={me} /> : undefined}
+        video={showVideo ? <video ref={video} autoPlay playsInline muted /> : undefined}
         face={
           member.kind === "agent" ? (
             <AgentAvatar

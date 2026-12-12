@@ -6044,6 +6044,8 @@
       "answered": "<b>{{name}}</b>が返信しました",
       "answeredIn": "<b>{{name}}</b>が<b>{{label}}</b>で返信しました",
       "dm": "<b>{{name}}</b>からメッセージが届きました",
+      "callIncoming": "<b>{{name}}</b>から着信中",
+      "callMissed": "<b>{{name}}</b>からの不在着信",
       "question": "<b>{{name}}</b>が質問しました",
       "issueAssigned": "<b>{{name}}</b>があなたにタスクを割り当てました",
       "issueComment_other": "<b>{{names}}</b>がフォロー中のタスクにコメントしました",
