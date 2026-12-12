@@ -677,19 +677,23 @@ function Row({
   const chevron = opensScreen && selected === undefined;
   // A value's quiet color: the system's secondary label on iOS, the secondary ink on Android (Material's, at 4.5:1).
   const quiet = ANDROID ? c.muted : c.label2;
-  const tone = danger
-    ? c.danger
-    : accent
-      ? c.agent
-      : faint
-        ? c.faint
-        : labelTone === "ok"
-          ? c.ok
-          : labelTone === "amber"
-            ? c.amberInk
-            : labelTone === "quiet"
-              ? quiet
-              : c.ink;
+  // Keep the words legible. Dimming the whole row also faded its already secondary explanation.
+  const inactive = disabled ? styles.off : null;
+  const tone = disabled
+    ? c.muted
+    : danger
+      ? c.danger
+      : accent
+        ? c.agent
+        : faint
+          ? c.faint
+          : labelTone === "ok"
+            ? c.ok
+            : labelTone === "amber"
+              ? c.amberInk
+              : labelTone === "quiet"
+                ? quiet
+                : c.ink;
   const valueColor =
     valueTone === "ok"
       ? c.ok
@@ -794,7 +798,7 @@ function Row({
   const lead = (
     <>
       {leadingChoice ? (
-        <View style={m3.icon}>
+        <View style={[m3.icon, inactive]}>
           {choice.role === "checkbox" ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
         </View>
       ) : null}
@@ -802,7 +806,7 @@ function Row({
           start at 64 in every row, so a list mixing tiles and faces reads as one column (Android: the 40 column, the
           text at 68). */}
       {plainIcon ? (
-        <View style={wideLead ? styles.lead : m3.icon}>
+        <View style={[wideLead ? styles.lead : m3.icon, inactive]}>
           {mark ? (
             <MarkIcon uri={mark} fallback={plainIcon} size={M3_ROW.icon} color={plainColor} />
           ) : (
@@ -811,13 +815,13 @@ function Row({
         </View>
       ) : icon && !centered ? (
         // A lone action's words stand alone in the middle of its row on iOS: no tile beside them.
-        <View style={[styles.lead, tileOnLine]}>
+        <View style={[styles.lead, tileOnLine, inactive]}>
           {/* The system Settings' 30-point tile, in the 36 column: 11 from the row's top and bottom. Android's is the
               list's 40dp avatar size, its column's whole width. */}
           <IconTile icon={icon} danger={danger} mark={mark ?? null} />
         </View>
       ) : null}
-      {leading ? <View style={styles.lead}>{leading}</View> : null}
+      {leading ? <View style={[styles.lead, inactive]}>{leading}</View> : null}
     </>
   );
   const labelText = (
@@ -881,7 +885,7 @@ function Row({
           tone={small.tone}
           numberOfLines={subLines}
           {...(subLines !== 1 ? { onTextLayout: linesOf("sub") } : {})}
-          style={subTone === "amber" ? { color: c.amberInk } : null}
+          style={disabled ? { color: c.muted } : subTone === "amber" ? { color: c.amberInk } : null}
         >
           {sub}
         </Text>
@@ -955,22 +959,22 @@ function Row({
       {/* iOS's marks at the end. Android's list has none: the value is the summary, a choice its leading mark, and a row that
           opens a screen says so by opening it. */}
       {menu && !ANDROID ? (
-        <View style={onLine(ROW_MARK.menu)}>
+        <View style={[onLine(ROW_MARK.menu), inactive]}>
           <MenuMark />
         </View>
       ) : null}
       {checked && !ANDROID ? (
-        <View style={onLine(ROW_MARK.check)}>
+        <View style={[onLine(ROW_MARK.check), inactive]}>
           <CheckMark />
         </View>
       ) : null}
       {toggle !== undefined ? (
-        <View style={switchOnLine}>
+        <View style={[switchOnLine, inactive]}>
           <ToggleSwitch value={toggle} />
         </View>
       ) : null}
       {chevron && !ANDROID ? (
-        <View style={onLine(ROW_MARK.disclosure)}>
+        <View style={[onLine(ROW_MARK.disclosure), inactive]}>
           <Disclosure />
         </View>
       ) : null}
@@ -980,11 +984,12 @@ function Row({
         // row keeps its height.
         <Pressable
           onPress={remove.onPress}
+          disabled={disabled}
           unstable_pressDelay={PRESS_DELAY}
           android_ripple={rippleOf(c.ripple, ICON_RIPPLE)}
           accessibilityRole="button"
           accessibilityLabel={remove.label}
-          style={({ pressed }) => [styles.button, styles.remove, buttonOnLine, pressed ? pressedFill : null]}
+          style={({ pressed }) => [styles.button, styles.remove, buttonOnLine, inactive, pressed ? pressedFill : null]}
         >
           <Icon name="x" size={REMOVE_GLYPH} color={ANDROID ? c.muted : c.faint} />
         </Pressable>
@@ -995,13 +1000,16 @@ function Row({
             <Pressable
               key={b.label}
               onPress={b.onPress}
-              disabled={b.disabled}
+              disabled={disabled || b.disabled}
               unstable_pressDelay={PRESS_DELAY}
               android_ripple={rippleOf(c.ripple, ICON_RIPPLE)}
               accessibilityRole="button"
               accessibilityLabel={b.label}
-              accessibilityState={{ disabled: Boolean(b.disabled) }}
-              style={({ pressed }) => [styles.button, b.disabled ? styles.buttonOff : pressed ? pressedFill : null]}
+              accessibilityState={{ disabled: disabled || Boolean(b.disabled) }}
+              style={({ pressed }) => [
+                styles.button,
+                disabled || b.disabled ? styles.buttonOff : pressed ? pressedFill : null,
+              ]}
             >
               <Icon name={b.icon} size={BUTTON_GLYPH} color={ANDROID ? c.muted : c.ink2} />
             </Pressable>
@@ -1037,12 +1045,14 @@ function Row({
     </>
   );
   // VoiceOver reads the row as one: its ×, its buttons and its menu's actions are its actions.
-  const a11y = [
-    ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
-    ...(action && !disabled ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }] : []),
-    ...(buttons ?? []).filter((b) => !b.disabled).map((b) => ({ name: b.label, label: b.label, run: b.onPress })),
-    ...(actions?.items ?? []).map((a) => ({ name: a.label, label: a.label, run: a.onPress })),
-  ];
+  const a11y = disabled
+    ? []
+    : [
+        ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
+        ...(action ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }] : []),
+        ...(buttons ?? []).filter((b) => !b.disabled).map((b) => ({ name: b.label, label: b.label, run: b.onPress })),
+        ...(actions?.items ?? []).map((a) => ({ name: a.label, label: a.label, run: a.onPress })),
+      ];
   const row = (
     <RowPressable
       onPress={press}
@@ -1083,8 +1093,6 @@ function Row({
             ? [m3.selected, { backgroundColor: c.tonal }]
             : { backgroundColor: withAlpha(c.ink, SELECTED_TINT) }
           : null,
-        // Off, it looks off: a tap that does nothing never looks like one that should.
-        disabled ? styles.off : null,
       ]}
     >
       {tree ? <TreeLines tree={tree} color={c.line2} /> : null}
@@ -1127,7 +1135,7 @@ function Row({
     <View ref={rowBox} onLayout={placeMenu}>
       {row}
       <View
-        style={[styles.menuOver, menuAt ?? styles.menuUnplaced, disabled ? styles.off : null]}
+        style={[styles.menuOver, menuAt ?? styles.menuUnplaced, inactive]}
         pointerEvents={disabled || !menuAt ? "none" : "auto"}
         onStartShouldSetResponder={() => true}
         accessibilityElementsHidden
