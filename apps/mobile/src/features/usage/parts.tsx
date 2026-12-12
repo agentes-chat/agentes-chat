@@ -188,14 +188,10 @@ export function PlanMeter({
                 {...(w.segments && fresh ? { segments: w.segments } : {})}
               />
             )}
-            {w.note && fresh ? (
+            {/* Its part and when it resets on one caption line under the bar, not two lines apart. */}
+            {fresh && (w.note || (w.resetsAt && !children)) ? (
               <Text variant="caption" tone="muted">
-                {w.note}
-              </Text>
-            ) : null}
-            {w.resetsAt && fresh && !children ? (
-              <Text variant="caption" tone="muted">
-                {text.resets(w.resetsAt)}
+                {[w.note, w.resetsAt && !children ? text.resets(w.resetsAt) : null].filter(Boolean).join(" · ")}
               </Text>
             ) : null}
           </View>
