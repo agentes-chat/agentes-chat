@@ -21,7 +21,7 @@ on:
         required: true
         type: choice
         default: inspect
-        options: [inspect]
+        options: [inspect, internal-119, production-119]
       variant:
         description: "App variant"
         type: choice
@@ -401,6 +401,26 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
+      - name: Check the signed bundle from the production build
+        if: inputs.distribution != 'inspect'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          gh api repos/agentes-chat/agentes-chat/actions/runs/48979791508/artifacts > artifacts.json
+          artifact=$(jq -cer '[.artifacts[] | select(.name == "android-production-119" and .expired == false)] | select(length == 1) | .[0]' artifacts.json)
+          id=$(jq -er '.id' <<< "$artifact")
+          digest=$(jq -er '.digest | sub("^sha256:"; "")' <<< "$artifact")
+          [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/agentes-chat/agentes-chat/actions/artifacts/$id/zip" > bundle.zip
+          echo "$digest  bundle.zip" | sha256sum -c -
+          path=$(unzip -Z1 bundle.zip | grep -E '(^|/)app-release[.]aab$')
+          [[ "$path" =~ ^[a-zA-Z0-9_./-]+$ ]]
+          unzip -p bundle.zip "$path" > release.aab
+          jarsigner -verify release.aab > signature.log
+          grep -q 'jar verified' signature.log
+          echo "BUNDLE_SHA256=$(sha256sum release.aab | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Verify play distribution
         env:
           MODE: ${{ inputs.distribution }}
