@@ -213,7 +213,14 @@ export function driveSections(list: Artifact[], now = new Date()): DriveDaySecti
   return out;
 }
 
-/** The 2-column grid's rows. */
+export const GRID_GAP = 12;
+
+/** A card needs space for a short name and its author. At larger text sizes let one file take the row. */
+export function driveColumns(width: number, fontScale: number): 1 | 2 {
+  return (width - GRID_GAP) / 2 < 120 * fontScale ? 1 : 2;
+}
+
+/** The grid's rows, in the order the viewer swipes through them. */
 export function gridRows<T>(items: T[], columns = 2): T[][] {
   const rows: T[][] = [];
   for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));

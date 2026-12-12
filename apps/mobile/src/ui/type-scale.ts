@@ -83,12 +83,13 @@ export const stackSegmentCounts = (fontScale: number, items: readonly { count?: 
   fontScale >= 1.15 && items.length >= 3 && items.some((item) => item.count !== undefined);
 
 /** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
-export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1) {
+export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1, hasSwitch = false) {
   const expanded = fontScale > CHROME_MAX_SCALE;
   const lines = (n: number) => (expanded && n > 0 ? Math.max(3, n) : n);
   return {
     stacked: os === "android" || expanded,
-    labelLines: lines(labelLines),
+    // A switch's label must tell the whole effect of changing the setting, even beside a hint.
+    labelLines: expanded && hasSwitch ? 0 : lines(labelLines),
     subLines: lines(subLines),
     summaryLines: lines(1),
   };

@@ -514,12 +514,12 @@ function ManagerRow({ working, waiting, onPress }: { working: number; waiting: n
       accessibilityLabel={[t("mobile.taskManager.title"), line].join(", ")}
       leading={<Tile icon="list" size={LIST_AVATAR} />}
       title={t("mobile.taskManager.title")}
+      titleLines={0}
       sub={
-        <Text variant="small" style={[LIST_PREVIEW, { color: waiting > 0 ? c.amber : c.muted }]} numberOfLines={1}>
+        <Text variant="small" style={[LIST_PREVIEW, { color: waiting > 0 ? c.amber : c.muted }]}>
           {line}
         </Text>
       }
-      subLines={1}
       chevron
     />
   );

@@ -261,7 +261,7 @@ function useScreenOptions(stack: "main" | "sheet") {
         if (slide) return { ...options, ...slide };
       }
       // The You screen opened by the swipe on Chats: a crossfade between the two equal skies (`YOU_SKY_PUSH`).
-      if (isFromSky(route.params)) return Platform.OS==="android" && !reducedMotion ? { ...options, animation:"none" }:{ ...options, ...YOU_SKY_PUSH };
+      if (isFromSky(route.params)) return { ...options, ...YOU_SKY_PUSH };
       return options;
     };
   }, [colors, pushed, scrollUnder, side, section, stack, reducedMotion]);

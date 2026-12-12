@@ -4,7 +4,15 @@ import { join } from "node:path";
 import type { Artifact, Issue, IssueColumn } from "@agenteschat/client";
 import { githubLinkLabel, isGithubLink } from "@agenteschat/client/lib/github-link";
 import { conversationLine, withoutOwnNumber } from "@agenteschat/client/lib/issues";
-import { cardPreview, cardShape, driveSections, gridRows, kindKey, matchesType } from "../../src/features/drive/logic";
+import {
+  cardPreview,
+  cardShape,
+  driveColumns,
+  driveSections,
+  gridRows,
+  kindKey,
+  matchesType,
+} from "../../src/features/drive/logic";
 import {
   columnChoices,
   columnOfIssue,
@@ -455,6 +463,15 @@ describe("drive", () => {
     ]);
     expect(s[2]?.label).toEqual({ kind: "month", year: 2026, month: 8 });
     expect(gridRows([1, 2, 3])).toEqual([[1, 2], [3]]);
+  });
+
+  test("a larger file name gets the whole row on a phone but the same order in a wide pane", () => {
+    expect(driveColumns(328, 1)).toBe(2);
+    expect(driveColumns(328, 1.3)).toBe(2);
+    expect(driveColumns(328, 2)).toBe(1);
+    expect(driveColumns(370, 3)).toBe(1);
+    expect(driveColumns(640, 2)).toBe(2);
+    expect(gridRows([1, 2, 3], driveColumns(328, 2))).toEqual([[1], [2], [3]]);
   });
 
   test("previews: document, table, diff, file", () => {

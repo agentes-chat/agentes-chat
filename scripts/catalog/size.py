@@ -42,13 +42,13 @@ for row in rows:
   adb('logcat','-c')
   sh('am start -W -a android.intent.action.VIEW -d',shlex.quote(row['link']),pkg)
   settled=False
-  while time.time()-began<35:
+  while time.time()-began<70:
    time.sleep(.33)
    log=adb('logcat','-d','-v','raw','-s','ReactNativeJS:I','AndroidRuntime:E')
    if '[pictures] settled '+world+'/'+key+' errors=0' in log:
     settled=True; break
    if ('[pictures] stuck ' in log or '[pictures] error ' in log or 'FATAL EXCEPTION' in log):break
-  time.sleep(.88)
+  time.sleep(3.5 if key.startswith("phone-onboarding-") else 1.35)
   if not settled:
    dest.with_suffix('.log').write_text(log);world=None
   meta['ok']=settled
