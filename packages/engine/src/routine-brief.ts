@@ -56,14 +56,6 @@ export interface RoutineBrief {
    * routine's bounds as before.
    */
   inbound?: true;
-  /**
-   * With `inbound`: what its trigger is about, as the server or the provider verified it (`inboundOfRun`): the ids of
-   * the items that started it (the emails, their threads) and the one person who wrote them (an authenticated sender's
-   * address, a Telegram user's id). A read whose arguments name only these doesn't wait on a person (`outsideRead`).
-   */
-  about?: string[];
-  /** With `about`: where those items sit (an inbox's id), which such a read may name too, though never alone. */
-  within?: string[];
   /** The slot it was due at (ISO); for a manual or event run, when it was asked. */
   dueAt: string;
   /**
@@ -97,8 +89,6 @@ export function routineBriefOf(meta: Record<string, unknown> | null | undefined)
     trigger: typeof b.trigger === "string" ? b.trigger : "schedule",
     ...(b.webhook === true ? { webhook: true } : {}),
     ...(b.inbound === true ? { inbound: true } : {}),
-    ...(b.inbound === true && textList(b.about) ? { about: textList(b.about) } : {}),
-    ...(b.inbound === true && textList(b.within) ? { within: textList(b.within) } : {}),
     dueAt: typeof b.dueAt === "string" ? b.dueAt : "",
     ...widgetOf(b.widget),
     ...(typeof b.aiUserId === "string" || b.aiUserId === null ? { aiUserId: b.aiUserId } : {}),
@@ -106,12 +96,6 @@ export function routineBriefOf(meta: Record<string, unknown> | null | undefined)
 }
 
 /** A brief's widget (ADR 0135 §4), when well formed. */
-/** A non-empty list of non-empty strings, else undefined. */
-function textList(raw: unknown): string[] | undefined {
-  const list = Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string" && v !== "") : [];
-  return list.length > 0 ? list : undefined;
-}
-
 function widgetOf(raw: unknown): Pick<RoutineBrief, "widget"> {
   const w = raw as Partial<NonNullable<RoutineBrief["widget"]>> | undefined;
   if (!w || typeof w !== "object" || typeof w.widgetId !== "string" || typeof w.dashboardId !== "string") return {};

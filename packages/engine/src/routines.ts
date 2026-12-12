@@ -2699,8 +2699,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           .from(schema.routineHooks)
           .where(eq(schema.routineHooks.routineId, routine.id))
       : [];
-  // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request),
-  // and what it is about as the provider verified it.
+  // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request).
   const inbound = inboundOfRun(run.event ?? null, hook ?? null);
   const brief: RoutineBrief = {
     routineId: routine.id,
@@ -2713,13 +2712,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     report: routineReportOf(routine.report),
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
-    ...(inbound.inbound
-      ? {
-          inbound: true as const,
-          ...(inbound.about.length > 0 ? { about: inbound.about } : {}),
-          ...(inbound.within.length > 0 ? { within: inbound.within } : {}),
-        }
-      : {}),
+    ...(inbound ? { inbound: true as const } : {}),
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),

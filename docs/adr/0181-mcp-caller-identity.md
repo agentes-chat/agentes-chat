@@ -135,14 +135,9 @@ and an agent that never asks has them refused (`outsideWrite`, `packages/engine/
   the team's own systems write opts out where it is defined (`internal` in `connector-triggers.ts`). A server serves
   such a call what it serves any other fed call. Core's own write rules for these runs are unchanged (`outsideFed`);
   their reads of other people's records and this claim go by `outsideText`.
-- Such a run's brief names what it is about, only as a server or provider verified it (`RoutineBrief.about`): the
-  items that started it (the emails, their threads) and the one person who wrote them (a sender Gmail's DMARC verdict
-  authenticated, Telegram's user id). An unverified From line, or several senders, names nobody. A MillionSend
-  connector event names its email and thread but never its sender: its webhook is registered through MillionSend's
-  MCP, whose `create_webhook` neither takes nor returns a signing secret, so the call is unsigned and anyone who
-  learned the hook's address could claim any sender. With a signed hook, only a DMARC-aligned `sender_trust`
-  (`owner`, `allowlisted`, `external`; not `known_thread`) would count. Core uses `about` to let reads about that
-  person run unasked (ADR 0294).
+- Core names no person outside behind such a run, verified or not: no requester, no sender, nothing the server could
+  read as "the caller is this customer". Core frees no read by what its arguments name (ADR 0294, "Considered and
+  rejected").
 - `routine` and `group` are signed on every routine-rooted run (a routine's own run, or a run its report or work
   woke), fed or not: a hook the workspace marked as its own systems' drops `fed`, and a server that knows a routine as
   one fed by customers still holds it by its id.
@@ -151,8 +146,8 @@ and an agent that never asks has them refused (`outsideWrite`, `packages/engine/
 - A person writing into a run an email or a connector's event started never puts them behind it, as for a plain
   webhook's run.
 
-A server tells core it holds fed calls to their verified subject itself by declaring, in `initialize`,
+A server tells core it scopes fed calls itself by declaring, in `initialize`,
 `capabilities.experimental["chat.agentes/caller"] = { "fed": "scoped" }`. Core honours it only for a server on
 `MCP_CALLER_IDENTITY` (a "vouched" server, the only kind that gets the statement): its reads then run without a card
-in outside runs (ADR 0294). The rule such a server keeps: serve a fed call only what belongs to its verified subject,
-and with none, what you would serve a stranger.
+in outside runs (ADR 0294). The rule such a server keeps: serve a fed call only what the signed claims (`routine`,
+`group`, `fed`) and its own records tie to that call, and with nothing tied, what you would serve a stranger.
