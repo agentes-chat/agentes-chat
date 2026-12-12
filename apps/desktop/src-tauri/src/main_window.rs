@@ -1300,6 +1300,78 @@ pub fn notice(app: &AppHandle, title: &str, body: &str, url: Url) {
 /// The notifications' Stop button (`stop_from_notices`).
 const STOP_ACTIONS: &str = "device-stop";
 
+/// At most this many of the app's notifications wait in macOS's Notification Center. With a click handler
+/// (`stop_from_notices`), every notification shown keeps a 0.5 s main-thread timer in mac-notification-sys that
+/// reads the app's whole delivered list until it is clicked or closed: 100 left there kept the app and macOS's
+/// usernoted busy all the time. One removed from the list ends its timer.
+#[cfg(any(target_os = "macos", test))]
+const NOTICES_KEPT: usize = 5;
+
+/// Which of the delivered notifications (their delivery times, in seconds) go so that `keep` stay: the oldest.
+#[cfg(any(target_os = "macos", test))]
+fn oldest_beyond(delivered_at: &[f64], keep: usize) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..delivered_at.len()).collect();
+    order.sort_by(|a, b| delivered_at[*a].total_cmp(&delivered_at[*b]));
+    order.truncate(delivered_at.len().saturating_sub(keep));
+    order
+}
+
+/// The app's notifications in Notification Center: NSUserNotificationCenter, where mac-notification-sys (through
+/// notify-rust and the notification plugin) delivers them. Main thread only, as that library reads it.
+#[cfg(target_os = "macos")]
+mod delivered {
+    use objc2::msg_send;
+    use objc2::rc::autoreleasepool;
+    use objc2::runtime::{AnyClass, AnyObject};
+
+    fn center() -> Option<*mut AnyObject> {
+        let class = AnyClass::get(c"NSUserNotificationCenter")?;
+        // SAFETY: the process's shared center; nil outside an app bundle, checked below.
+        let center: *mut AnyObject = unsafe { msg_send![class, defaultUserNotificationCenter] };
+        (!center.is_null()).then_some(center)
+    }
+
+    /// Removes every notification of the app still in Notification Center.
+    pub fn clear() {
+        let Some(center) = center() else { return };
+        // SAFETY: the shared center, on the main thread.
+        unsafe {
+            let _: () = msg_send![center, removeAllDeliveredNotifications];
+        }
+    }
+
+    /// Removes the oldest of the app's notifications in Notification Center so that at most `keep` stay.
+    pub fn make_room(keep: usize) {
+        let Some(center) = center() else { return };
+        autoreleasepool(|_| {
+            // SAFETY: the shared center, on the main thread; `deliveredNotifications` is an NSArray copy of
+            // NSUserNotification, alive for this pool, and removing from the center doesn't change it.
+            unsafe {
+                let list: *mut AnyObject = msg_send![center, deliveredNotifications];
+                if list.is_null() {
+                    return;
+                }
+                let count: usize = msg_send![list, count];
+                if count <= keep {
+                    return;
+                }
+                let mut shown: Vec<*mut AnyObject> = Vec::with_capacity(count);
+                let mut delivered_at: Vec<f64> = Vec::with_capacity(count);
+                for i in 0..count {
+                    let notification: *mut AnyObject = msg_send![list, objectAtIndex: i];
+                    let date: *mut AnyObject = msg_send![notification, actualDeliveryDate];
+                    let at: f64 = if date.is_null() { 0.0 } else { msg_send![date, timeIntervalSince1970] };
+                    delivered_at.push(at);
+                    shown.push(notification);
+                }
+                for i in super::oldest_beyond(&delivered_at, keep) {
+                    let _: () = msg_send![center, removeDeliveredNotification: shown[i]];
+                }
+            }
+        });
+    }
+}
+
 /// `stop`: the server, workspace and phone a Stop button takes back, labelled in the app's language (none before
 /// the labels arrived).
 fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>) {
@@ -1311,6 +1383,8 @@ fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<
             return;
         }
     }
+    #[cfg(target_os = "macos")]
+    let _ = app.run_on_main_thread(|| delivered::make_room(NOTICES_KEPT - 1));
     let mut builder = app.notification().builder().title(title).body(body).extra("url", url.as_str());
     if let (Some(stop), Some(label)) = (stop, crate::menus::labels(app).get("notifyStop").cloned()) {
         let stop_type = ActionType::builder(STOP_ACTIONS).actions(vec![Action::builder("stop", label).build()]).build();
@@ -1365,6 +1439,9 @@ fn tapped_page(url: Option<&Value>) -> Option<Url> {
 /// The main window came to the front: the other servers' workspaces are read again. Its page stays as it was, even
 /// when a notification came meanwhile: only that notification's click opens its page.
 pub fn focused(app: &AppHandle) {
+    // The person is here: what waited in Notification Center was for this, and each one there costs a timer.
+    #[cfg(target_os = "macos")]
+    delivered::clear();
     keep_lights(app);
     crate::workspaces::on_focus(app);
     // Brought forward by a notification of the server here: the popover says what happened and how to fix it.
@@ -1988,5 +2065,16 @@ mod tests {
         }
         assert!(!notice_fits(&mut sent, at + Duration::from_secs(10)), "60 an hour");
         assert!(notice_fits(&mut sent, start + Duration::from_secs(3601)), "an hour later the oldest is gone");
+    }
+
+    #[test]
+    fn notification_center_keeps_the_newest_few() {
+        // Delivery times out of order, as Notification Center may list them.
+        let delivered_at = [30.0, 10.0, 50.0, 20.0, 40.0, 60.0];
+        let mut dropped = oldest_beyond(&delivered_at, NOTICES_KEPT - 1);
+        dropped.sort_unstable();
+        assert_eq!(dropped, vec![1, 3], "the two oldest go, so the new one makes five");
+        assert!(oldest_beyond(&delivered_at[..3], NOTICES_KEPT - 1).is_empty(), "room left: nothing goes");
+        assert!(oldest_beyond(&[], NOTICES_KEPT - 1).is_empty());
     }
 }
