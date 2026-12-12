@@ -197,8 +197,8 @@ html:not([data-pointer]) .agora-row:has(.tm-hit:focus-visible, > a:focus-visible
 /*
  * Narrow (a phone's drawer up to 360 wide), with no tip under a finger to say the rest: the time leaves the row (a
  * stop keeps its spinner), and what the agent does goes under its name rather than end in "…". Where and on what
- * leave it: the row opens them. The face, ⋯ and the spinner stay on the first line, centred on its capitals as on a
- * row of one line (`.ac-iconline`).
+ * leave it: the row opens them. Its words start as low as a row of one line has them, so the face, ⋯ and the spinner
+ * stay on the first line, centred on its capitals (`.ac-iconline`).
  */
 @container agora (max-width: 280px) {
   .agora-row:not([data-held]) {
@@ -212,13 +212,17 @@ html:not([data-pointer]) .agora-row:has(.tm-hit:focus-visible, > a:focus-visible
   }
   .agora-row .tm-hit {
     height: auto;
-    padding-block: calc((var(--control-h-sm) - 1lh) / 2);
   }
   .agora-row .tm-hit > small {
     display: none;
   }
   .agora-row__who {
     flex-wrap: wrap;
+  }
+  @supports (top: 1lh) {
+    .agora-row .tm-hit {
+      padding-block: calc((var(--control-h-sm) - 1lh) / 2);
+    }
   }
   .agora-row:has(> .tm-hit) > :first-child {
     translate: 0 calc(var(--control-h-sm) / 2 - var(--cap-mid) - 50%);
