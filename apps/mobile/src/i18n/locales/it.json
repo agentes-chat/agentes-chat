@@ -6,9 +6,10 @@
     "continue": "Continua",
     "done": "Fatto",
     "retry": "Riprova",
-    "loadFailed": "Impossibile caricare",
-    "loadFailedHint": "Controlla la connessione.",
+    "loadFailed": "Impossibile caricare. Controlla la connessione.",
     "openSettings": "Apri Impostazioni",
+    "loadFailedTitle": "Impossibile caricare",
+    "loadFailedHint": "Controlla la connessione.",
     "loading": "Caricamento",
     "or": "oppure"
   },

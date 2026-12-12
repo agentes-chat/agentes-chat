@@ -93,8 +93,7 @@ export function EmptyState({
           </View>
         </View>
       ) : icon && !inline ? (
-        // A plate over whatever it stands on (the white page, the grouped gray, the dark page), never a fill that is
-        // nearly the ground's own color.
+        // The plate, a step off whatever it stands on: the sunken fill was a hole in a dark sheet and gone on the gray.
         <View style={[styles.tile, { backgroundColor: colors.plate, borderColor: colors.line2 }]}>
           <Icon name={icon} size={24} color={colors.muted} />
         </View>

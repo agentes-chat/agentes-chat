@@ -66,7 +66,7 @@ export function TeamTemplatesScreen() {
       {/* The lead stands apart from the list it introduces, as a header does. */}
       <Gap />
       {list.isPending ? <SkeletonList rows={3} /> : null}
-      {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
+      {list.isError && !list.data ? <LoadFailed page onRetry={() => void list.refetch()} /> : null}
       <GroupedList>
         {(list.data ?? []).map((x) => (
           <GroupedRow
@@ -177,7 +177,7 @@ export function TeamTemplateScreen({ id }: { id: string }) {
       {list.isPending ? (
         <SkeletonList rows={3} />
       ) : list.isError && !list.data ? (
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed page onRetry={() => void list.refetch()} />
       ) : !chosen ? (
         // A template this server no longer offers (an old link): said, never an empty page.
         <EmptyState icon="agent" title={t("common.loadFailed")} />

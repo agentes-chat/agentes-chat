@@ -93,7 +93,7 @@ export function AgentUsageScreen({ agentId }: { agentId: string }) {
         {/* The numbers fade in over the spinner; numbers already here when the screen opens just show. */}
         <LayoutAnimationConfig skipEntering>
           {usage.isLoading ? <SkeletonList rows={3} /> : null}
-          {!usage.isLoading && !data ? <LoadFailed onRetry={() => void usage.refetch()} /> : null}
+          {!usage.isLoading && !data ? <LoadFailed page onRetry={() => void usage.refetch()} /> : null}
           {data ? (
             <Loaded>
               <View style={styles.stack}>

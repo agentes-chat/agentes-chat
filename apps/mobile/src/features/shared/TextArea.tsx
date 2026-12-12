@@ -3,7 +3,7 @@ import { LIMIT_NEAR, overLimitText, tooLongText, tooLongToSend } from "@agentesc
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps } from "react-native";
-import { GROUPED_ROW, Text, useSystemText } from "@/ui";
+import { Text, useSystemText } from "@/ui";
 import { useColors } from "./hooks";
 
 /**
@@ -91,15 +91,15 @@ export function TextArea({
 }
 
 const styles = StyleSheet.create({
-  // Its words start where a list row's do (16 in), also inside a grouped list that draws its surface.
   field: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: GROUPED_ROW.padX,
+    // The words where a row's and a one-line field's start (16 in), under the label over the field.
+    paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 12,
   },
   // Under the field's words, as far in as they are.
-  line: { paddingHorizontal: GROUPED_ROW.padX },
+  line: { paddingHorizontal: 16 },
   count: { alignSelf: "flex-end", fontVariant: ["tabular-nums"] },
 });

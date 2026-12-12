@@ -407,7 +407,7 @@ function AgentsList() {
         </SkeletonOver>
       ) : null}
       {dir.loading ? null : directory.isError && !directory.data ? (
-        <LoadFailed onRetry={() => void directory.refetch()} />
+        <LoadFailed page onRetry={() => void directory.refetch()} />
       ) : dir.agents.length === 0 ? (
         <FirstUse
           place="agents"

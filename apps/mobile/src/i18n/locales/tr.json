@@ -6,9 +6,10 @@
     "continue": "Devam et",
     "done": "Tamam",
     "retry": "Tekrar deneyin",
-    "loadFailed": "Yüklenemedi",
-    "loadFailedHint": "Bağlantınızı kontrol edin.",
+    "loadFailed": "Yüklenemedi. Bağlantınızı kontrol edin.",
     "openSettings": "Ayarları aç",
+    "loadFailedTitle": "Yüklenemedi",
+    "loadFailedHint": "Bağlantınızı kontrol edin.",
     "loading": "Yükleniyor",
     "or": "veya"
   },

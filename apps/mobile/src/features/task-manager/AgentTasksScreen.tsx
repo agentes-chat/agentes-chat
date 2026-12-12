@@ -95,7 +95,7 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
       {query.isLoading ? (
         <SkeletonList rows={4} />
       ) : query.isError && !data ? (
-        <LoadFailed onRetry={() => void query.refetch()} />
+        <LoadFailed page onRetry={() => void query.refetch()} />
       ) : (
         // Loaded, the list fades in over the skeleton; the rows it starts with don't each fade again.
         <Animated.View {...fade}>
