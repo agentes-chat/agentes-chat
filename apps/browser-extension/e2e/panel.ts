@@ -8,7 +8,7 @@ const shots = process.env.EXTENSION_SHOTS;
 export async function picture(name: string) {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
-  await Bun.sleep(280);
+  await Bun.sleep(620);
   display("mousemove", "1", "950");
   execFileSync("scrot", ["-o", join(shots, `${name}.png`)]);
 }
