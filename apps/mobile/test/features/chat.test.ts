@@ -640,7 +640,7 @@ describe("working line", () => {
     expect(line).not.toContain("seeable");
     expect(line).toContain("const stopHere = stop?.runs ?? [];");
     expect(line).toContain(
-      '<LineStop runs={stopHere} onStop={stop.onStop} place="word" variant={talk ? "small" : "caption"} />',
+      '<LineStop runs={stopHere} onStop={stop.onStop} place="word" variant={talk ? "small" : LINE_VARIANT} />',
     );
     const screen = chatScreenSource();
     expect(screen).toContain("const busy = busyRuns.length > 0;");

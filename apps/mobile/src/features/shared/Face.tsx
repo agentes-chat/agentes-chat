@@ -228,6 +228,22 @@ export function AgentFace({
   return inAura(face, look.color, size, aura, auraSize, isRound(size, radius));
 }
 
+/** A channel or group member stands on its own, with its work aura only while it is busy. */
+export function AgentPortrait({
+  agentId,
+  size,
+  working = false,
+}: {
+  agentId: string;
+  size: number;
+  working?: boolean;
+}) {
+  const dir = useRowDirectory();
+  const look = agentLook(dir.anyAgent(agentId));
+  const face = <AgentAvatar agent={look} size={size} framed={false} portrait live={false} />;
+  return inAura(face, look.color, size, working, undefined, false);
+}
+
 function PresentAgentFace({
   agentId,
   look,
