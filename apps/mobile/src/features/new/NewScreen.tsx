@@ -11,7 +11,6 @@ import {
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
-  TextInput,
   type TextInputInstance,
   View,
 } from "react-native";
@@ -20,17 +19,15 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   EmptyState,
-  fieldText,
   GroupedHeader,
   GroupedList,
   GroupedRow,
   type IconName,
+  SearchField,
   SHEET_X,
   SheetBar,
   SheetSurface,
-  Text,
   useRouteSheetScrollable,
-  useTheme,
 } from "@/ui";
 import { SheetLists } from "@/ui/Grouped";
 import { router } from "@/ui/navigation";
@@ -42,10 +39,9 @@ import { goBack } from "../shared/parts";
 import { useConversations, useWorkingNow } from "../shared/queries";
 import { newWikiPage } from "../wiki/WikiScreen";
 import { askTargets, type CreateItem, chatMatches, createItems } from "./logic";
+import { NEW_SHEET_DETENTS as DETENTS_REST } from "./sheet";
 import { useOpenDm } from "./useOpenDm";
 
-/** The sheet's detents: two thirds over the list at rest; the whole screen once the keyboard is up. */
-const DETENTS_REST = [0.66, 1];
 const DETENTS_TYPING = [1];
 
 /**
@@ -64,7 +60,6 @@ export function NewScreen() {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const navigation = useTrueSheetNavigation();
-  const { colors } = useTheme();
   const { org } = useOrg();
   const meId = useMeId();
   const dir = useDirectory();
@@ -97,7 +92,7 @@ export function NewScreen() {
   };
 
   // The keyboard up: the sheet rises to the whole screen (the system animates the detent change); down, it may rest
-  // at two thirds again. The route is a TrueSheet screen (`app/(app)/_layout.tsx`): its heights are its `detents`.
+  // at its opening height again. The route is a TrueSheet screen (`app/(app)/_layout.tsx`): its heights are its `detents`.
   useEffect(() => {
     navigation.setOptions({ detents: typing ? DETENTS_TYPING : DETENTS_REST });
   }, [navigation, typing]);
@@ -132,30 +127,20 @@ export function NewScreen() {
       >
         <SheetBar title={t("mobile.new.title")} onClose={cancel} />
         <View>
-          {/* "Para:" and the words, white with a hairline on the gray, as the system's new message. */}
           <View style={styles.search}>
-            <View
-              style={[styles.field, { backgroundColor: colors.raised, boxShadow: `0px 0px 0px 0.5px ${colors.line2}` }]}
-            >
-              <Text variant="body" tone="muted">
-                {t("mobile.new.to")}
-              </Text>
-              <TextInput
-                ref={field}
-                value={q}
-                onChangeText={setQ}
-                onFocus={() => setTyping(true)}
-                onBlur={() => setTyping(false)}
-                placeholder={t("mobile.new.search")}
-                placeholderTextColor={colors.faint}
-                accessibilityLabel={t("mobile.new.chatSearch")}
-                autoCorrect={false}
-                autoCapitalize="words"
-                returnKeyType="search"
-                selectionColor={colors.agent}
-                style={[styles.input, fieldText("body"), { color: colors.ink }]}
-              />
-            </View>
+            <SearchField
+              ref={field}
+              value={q}
+              onChangeText={setQ}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              recipientLabel={t("mobile.new.to")}
+              placeholder={t("mobile.new.search")}
+              accessibilityLabel={t("mobile.new.chatSearch")}
+              autoCapitalize="words"
+              raised
+              showCancel={false}
+            />
           </View>
           <View style={styles.lists}>
             <SheetLists inset={SHEET_X}>
@@ -316,8 +301,6 @@ const FACE = 36;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   search: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  field: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 14 },
-  input: { flex: 1, minWidth: 0, paddingVertical: 0 },
   // The sheet's sides, which its lists reach past on Android (`SheetLists`).
   lists: { paddingHorizontal: SHEET_X, paddingBottom: 24 },
 });
