@@ -12,7 +12,7 @@ import {
   tokenFacts,
 } from "@agenteschat/client/lib/apps";
 import { openTarget } from "@agenteschat/client/lib/notifications";
-import { appVia } from "@agenteschat/client/lib/via";
+import { appVia, askedBy } from "@agenteschat/client/lib/via";
 import { markOf } from "@agenteschat/ui/brand/marks";
 import { notificationHref } from "../../src/features/links/logic";
 import { visibleSections } from "../../src/features/settings/logic";
@@ -76,6 +76,18 @@ describe("Apps de IA on the phone (ADR 0119)", () => {
     });
     expect(appVia({ via: { kind: "app", name: "" } })).toBeNull();
     expect(appVia(null)).toBeNull();
+  });
+
+  test("an agent's message sent for someone: who asked, beside its name, in both languages", async () => {
+    expect(askedBy({ agentDm: { fromChannelId: "c", byUserId: "u-1" } })).toBe("u-1");
+    expect(askedBy({ postedFrom: { fromChannelId: "c" } })).toBeNull();
+    const pt = await translator("pt-BR");
+    const en = await translator("en");
+    expect(pt("chat.notice.askedBy", { person: "Bia" })).toBe("a pedido de Bia");
+    expect(en("chat.notice.askedByYou")).toBe("asked by you");
+    expect(en("chat.notice.askedByTip", { person: "Bia", agent: "Lodi" })).toBe("Bia asked Lodi to send this");
+    const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
+    expect(row).toContain("const askerId = isAgent ? askedBy(meta) : null;");
   });
 
   test("the screen is in the stack, pushed", () => {

@@ -21554,7 +21554,10 @@
       "talker": "mentre lavora",
       "talkerTip": "Ha risposto senza fermare l'attività in corso.",
       "talkerWaiting": "mentre aspetta",
-      "talkerWaitingTip": "Ha risposto mentre l'attività aspetta."
+      "talkerWaitingTip": "Ha risposto mentre l'attività aspetta.",
+      "askedBy": "su richiesta di {{person}}",
+      "askedByYou": "su tua richiesta",
+      "askedByTip": "{{person}} ha chiesto a {{agent}} di inviarlo"
     },
     "joined": {
       "label": "si è unito",

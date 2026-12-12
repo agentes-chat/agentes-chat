@@ -22209,7 +22209,10 @@
       "talker": "w trakcie pracy",
       "talkerTip": "Odpowiedź bez przerywania trwającego zadania.",
       "talkerWaiting": "w trakcie czekania",
-      "talkerWaitingTip": "Odpowiedź w czasie, gdy zadanie czeka."
+      "talkerWaitingTip": "Odpowiedź w czasie, gdy zadanie czeka.",
+      "askedBy": "na prośbę: {{person}}",
+      "askedByYou": "na Twoją prośbę",
+      "askedByTip": "{{agent}} wysyła to na prośbę: {{person}}"
     },
     "joined": {
       "label": "dołącza do rozmowy",

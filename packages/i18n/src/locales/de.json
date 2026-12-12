@@ -20876,7 +20876,10 @@
       "talker": "während der Arbeit",
       "talkerTip": "Hat geantwortet, ohne die laufende Aufgabe zu unterbrechen.",
       "talkerWaiting": "beim Warten",
-      "talkerWaitingTip": "Hat geantwortet, während die Aufgabe wartet."
+      "talkerWaitingTip": "Hat geantwortet, während die Aufgabe wartet.",
+      "askedBy": "im Auftrag von {{person}}",
+      "askedByYou": "in deinem Auftrag",
+      "askedByTip": "{{person}} hat {{agent}} gebeten, dies zu senden"
     },
     "joined": {
       "label": "hat sich eingeschaltet",

@@ -21887,6 +21887,9 @@ export const ptBR = {
       talkerTip: "Respondeu sem parar a tarefa em andamento.",
       talkerWaiting: "enquanto espera",
       talkerWaitingTip: "Respondeu enquanto a tarefa espera.",
+      askedBy: "a pedido de {{person}}",
+      askedByYou: "a seu pedido",
+      askedByTip: "{{person}} pediu a {{agent}} que enviasse isto",
     },
     /** Next to the time on a reply of an agent nobody called. */
     joined: {

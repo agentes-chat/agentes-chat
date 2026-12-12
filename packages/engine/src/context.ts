@@ -2426,8 +2426,9 @@ const ORIGIN_QUOTE = 300;
  * Why the agent sent its messages here from another conversation (`meta.agentDm` of `send_dm`, `meta.postedFrom` of
  * `post_message`), one line each, so "where did he ask?" has an answer: who asked and where, with the request quoted
  * and linked when `requester` (whom this run answers) is in that conversation and, unless it is a public channel, so is
- * everyone here (the reply is read by all of them); otherwise who asked (never from a DM), and the channel only when
- * it is public (ADR 0017: a private conversation's name never reaches someone outside it).
+ * everyone here (the reply is read by all of them); otherwise who asked (from a DM only when the message names them,
+ * `byUserId`), and the channel only when it is public (ADR 0017: a private conversation's name never reaches someone
+ * outside it).
  */
 async function originNotes(
   db: Database,
@@ -2438,10 +2439,13 @@ async function originNotes(
   requester: string | null,
 ): Promise<Map<string, string>> {
   const from = new Map<string, string>();
+  const named = new Set<string>();
   for (const m of history) {
-    const o = (m.meta?.agentDm ?? m.meta?.postedFrom) as { fromMessageId?: unknown } | undefined;
-    if (m.authorAgentId === agentId && typeof o?.fromMessageId === "string" && UUID.test(o.fromMessageId))
+    const o = (m.meta?.agentDm ?? m.meta?.postedFrom) as { fromMessageId?: unknown; byUserId?: unknown } | undefined;
+    if (m.authorAgentId === agentId && typeof o?.fromMessageId === "string" && UUID.test(o.fromMessageId)) {
       from.set(m.id, o.fromMessageId);
+      if (typeof o.byUserId === "string") named.add(m.id);
+    }
   }
   if (from.size === 0) return new Map();
   const origins = new Map((await describeMessages(db, orgId, [...from.values()])).map((o) => [o.id, o]));
@@ -2469,8 +2473,12 @@ async function originNotes(
   for (const [id, originId] of from) {
     const o = origins.get(originId);
     if (!o) continue;
-    // Who asked in a DM stays in that DM, as what they said there does.
-    const who = member.has(o.channelId) || o.channelKind !== "dm" ? o.who.replace(/ \(@[^)]*\)$/, "") : "Someone";
+    // Who asked in a DM stays in that DM, as what they said there does, unless the message names them (`byUserId`):
+    // the apps show it to everyone here.
+    const who =
+      member.has(o.channelId) || o.channelKind !== "dm" || named.has(id)
+        ? o.who.replace(/ \(@[^)]*\)$/, "")
+        : "Someone";
     if (member.has(o.channelId)) {
       const said = o.body.replace(/\s+/g, " ").trim();
       const quote = said.length > ORIGIN_QUOTE ? `${cutText(said, ORIGIN_QUOTE).trimEnd()}…` : said;

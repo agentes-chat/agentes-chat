@@ -20243,7 +20243,10 @@
       "talker": "工作间隙",
       "talkerTip": "在不中断进行中任务的情况下作了回复。",
       "talkerWaiting": "等待期间",
-      "talkerWaitingTip": "在任务等待期间作了回复。"
+      "talkerWaitingTip": "在任务等待期间作了回复。",
+      "askedBy": "应 {{person}} 的请求",
+      "askedByYou": "应你的请求",
+      "askedByTip": "{{person}} 请 {{agent}} 发送了这条消息"
     },
     "joined": {
       "label": "主动加入",
