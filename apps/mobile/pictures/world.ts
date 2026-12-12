@@ -1,4 +1,5 @@
 import type { ApiClient } from "@agenteschat/client";
+import type { QueryClient } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
@@ -11,11 +12,17 @@ export function shotOf(url: string | null) {
   return found ? { world: decodeURIComponent(found[1] as string), id: decodeURIComponent(found[2] as string) } : null;
 }
 
-/** The api calls in flight, and when the last one ended (`performance.now()`): the settle probe reads them. */
-export const busy = { calls: 0, last: 0 };
+/**
+ * The api calls in flight, when the last one ended (`performance.now()`), and the app's query client (a read waiting to
+ * be tried again is in none of the calls): the settle probe reads them.
+ */
+export const busy = { calls: 0, last: 0, queries: null as QueryClient | null };
 
 /** The shot whose screen is being settled (`<world>/<id>`), so that what it asks for is logged for it. */
 export const showing = { key: "" };
+
+/** The world's fixed ids (`World.made`) both ways, once known: until then a call waits for `ready`. */
+export type Ids = { ready: Promise<void>; known: boolean; in: Map<string, string>; out: Map<string, string> };
 
 type Built = {
   name: string;
@@ -24,7 +31,31 @@ type Built = {
   user: { id: string; name: string; email: string; image?: string | null } | null;
   api: ApiClient;
   sockets: ReturnType<typeof fakeSockets>;
+  ids: Ids;
 };
+
+/** A fixed id the world could not find, or a world that could not make its part, is said in the log. */
+function idsOf(made: Promise<Record<string, string | undefined>> | undefined): Ids {
+  const ids: Ids = { ready: Promise.resolve(), known: !made, in: new Map(), out: new Map() };
+  if (!made) return ids;
+  ids.ready = made
+    .then(
+      (found) => {
+        for (const [fixed, id] of Object.entries(found)) {
+          if (!id) console.log(`[pictures] made-missing ${fixed}`);
+          else {
+            ids.in.set(fixed, id);
+            ids.out.set(id, fixed);
+          }
+        }
+      },
+      (error) => console.log(`[pictures] made-failed ${error instanceof Error ? error.message : String(error)}`),
+    )
+    .finally(() => {
+      ids.known = true;
+    });
+  return ids;
+}
 
 let built: Built | null = null;
 
@@ -42,7 +73,7 @@ export function current(): Built {
   pageCards(api);
   world.prepare?.(api);
   const sockets = fakeSockets({ live: fakeLiveOf.get(api)?.server });
-  built = { name, world, user: state.me?.user ?? null, api, sockets };
+  built = { name, world, user: state.me?.user ?? null, api, sockets, ids: idsOf(world.made?.(api)) };
   return built;
 }
 

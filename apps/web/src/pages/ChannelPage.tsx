@@ -3608,11 +3608,7 @@ function ChannelView({
                                 add={{
                                   button: t("composer.add.button"),
                                   tip: addTip,
-                                  attachText: t("composer.add.attachText"),
-                                  emojiText: t("composer.add.emojiText"),
                                   mention: t("composer.add.mention"),
-                                  mentionText: t("composer.add.mentionText"),
-                                  commandsText: t("composer.add.commandsText"),
                                 }}
                                 pills={composerPills}
                                 links={{

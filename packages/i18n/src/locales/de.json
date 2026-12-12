@@ -4863,6 +4863,7 @@
       "changed_drive_file_rename": "Datei <b>{{title}}</b> umbenannt",
       "changed_drive_file_delete": "Datei <b>{{title}}</b> gelöscht",
       "changed_drive_file_restore": "Datei <b>{{title}}</b> wiederhergestellt",
+      "changed_drive_file_share": "Datei <b>{{title}}</b> hier geteilt",
       "changed_skill_admin_delete": "Skill <b>{{name}}</b> gelöscht",
       "changed_skill_admin_restore": "Skill <b>{{name}}</b> wiederhergestellt",
       "changed_skill_admin_lock": "Skill <b>{{name}}</b> gesperrt",
@@ -12446,11 +12447,7 @@
       "tipEmoji": "Emoji",
       "tipAgent": "Agent",
       "tipCommand": "Befehl",
-      "attachText": "Vom Computer oder hierher ziehen",
-      "emojiText": "Oder tippe : und den Namen",
-      "mention": "Einen Agenten rufen",
-      "mentionText": "Oder tippe @ und den Namen",
-      "commandsText": "Oder tippe / am Anfang"
+      "mention": "Einen Agenten rufen"
     },
     "format": {
       "toolbar": "Formatierung",

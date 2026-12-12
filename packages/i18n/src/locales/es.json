@@ -5021,6 +5021,7 @@
       "changed_drive_file_rename": "Cambié el nombre del archivo <b>{{title}}</b>",
       "changed_drive_file_delete": "Eliminé el archivo <b>{{title}}</b>",
       "changed_drive_file_restore": "Restauré el archivo <b>{{title}}</b>",
+      "changed_drive_file_share": "Compartí el archivo <b>{{title}}</b> aquí",
       "changed_skill_admin_delete": "Eliminé la habilidad <b>{{name}}</b>",
       "changed_skill_admin_restore": "Restauré la habilidad <b>{{name}}</b>",
       "changed_skill_admin_lock": "Bloqueé la habilidad <b>{{name}}</b>",
@@ -12852,11 +12853,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "attachText": "Desde tu ordenador, o arrástralo aquí",
-      "emojiText": "O escribe : y el nombre",
-      "mention": "Llamar a un agente",
-      "mentionText": "O escribe @ y el nombre",
-      "commandsText": "O escribe / al principio"
+      "mention": "Llamar a un agente"
     },
     "format": {
       "toolbar": "Formato",

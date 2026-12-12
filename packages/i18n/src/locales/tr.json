@@ -4835,6 +4835,7 @@
       "changed_drive_file_rename": "<b>{{title}}</b> dosyasını yeniden adlandırdım",
       "changed_drive_file_delete": "<b>{{title}}</b> dosyasını sildim",
       "changed_drive_file_restore": "<b>{{title}}</b> dosyasını geri yükledim",
+      "changed_drive_file_share": "<b>{{title}}</b> dosyasını burada paylaştım",
       "changed_skill_admin_delete": "<b>{{name}}</b> becerisini sildim",
       "changed_skill_admin_restore": "<b>{{name}}</b> becerisini geri yükledim",
       "changed_skill_admin_lock": "<b>{{name}}</b> becerisini kilitledim",
@@ -12375,11 +12376,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "ajan",
       "tipCommand": "komut",
-      "attachText": "Bilgisayarından seç ya da buraya sürükle",
-      "emojiText": "Ya da : ve adını yaz",
-      "mention": "Bir ajan çağır",
-      "mentionText": "Ya da @ ve adını yaz",
-      "commandsText": "Ya da başa / yaz"
+      "mention": "Bir ajan çağır"
     },
     "format": {
       "toolbar": "Biçimlendirme",

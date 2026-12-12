@@ -5028,6 +5028,7 @@
       "changed_drive_file_rename": "J'ai renommé le fichier <b>{{title}}</b>",
       "changed_drive_file_delete": "J'ai supprimé le fichier <b>{{title}}</b>",
       "changed_drive_file_restore": "J'ai restauré le fichier <b>{{title}}</b>",
+      "changed_drive_file_share": "J'ai partagé le fichier <b>{{title}}</b> ici",
       "changed_skill_admin_delete": "J'ai supprimé la compétence <b>{{name}}</b>",
       "changed_skill_admin_restore": "J'ai restauré la compétence <b>{{name}}</b>",
       "changed_skill_admin_lock": "J'ai verrouillé la compétence <b>{{name}}</b>",
@@ -12927,11 +12928,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agent",
       "tipCommand": "commande",
-      "attachText": "Depuis votre ordinateur, ou glissez-le ici",
-      "emojiText": "Ou tapez : et le nom",
-      "mention": "Appeler un agent",
-      "mentionText": "Ou tapez @ et le nom",
-      "commandsText": "Ou tapez / au début"
+      "mention": "Appeler un agent"
     },
     "format": {
       "toolbar": "Mise en forme",

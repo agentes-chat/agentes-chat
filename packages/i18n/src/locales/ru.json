@@ -5199,6 +5199,7 @@
       "changed_drive_file_rename": "Переименован файл <b>{{title}}</b>",
       "changed_drive_file_delete": "Удалён файл <b>{{title}}</b>",
       "changed_drive_file_restore": "Восстановлен файл <b>{{title}}</b>",
+      "changed_drive_file_share": "Файл <b>{{title}}</b> отправлен сюда",
       "changed_skill_admin_delete": "Удалён навык <b>{{name}}</b>",
       "changed_skill_admin_restore": "Восстановлен навык <b>{{name}}</b>",
       "changed_skill_admin_lock": "Заблокирован навык <b>{{name}}</b>",
@@ -13326,11 +13327,7 @@
       "tipEmoji": "эмодзи",
       "tipAgent": "агент",
       "tipCommand": "команда",
-      "attachText": "С компьютера или перетащите сюда",
-      "emojiText": "Или введите : и название",
-      "mention": "Позвать агента",
-      "mentionText": "Или введите @ и имя",
-      "commandsText": "Или введите / в начале"
+      "mention": "Позвать агента"
     },
     "format": {
       "toolbar": "Форматирование",

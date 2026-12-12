@@ -359,15 +359,17 @@ p {
   padding-top: var(--msg-part-gap);
 }
 
-/* A line each, quiet: what a proposed agent gets, the skills a pill updates, a team's week, a waiting update. */
+/* A line each, quiet: what a proposed agent gets, the skills a pill updates, a team's week, a waiting update. Every
+   lead (an icon, a service's bare mark, a face) is 14 on its words' capitals, 8 from them (`.ac-iconline`). */
 .waitcard__lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
+  line-height: 18px;
   color: var(--ink2);
 }
 .waitcard__lines > li[data-given="true"] > .ac-icon {
@@ -376,10 +378,12 @@ p {
 .waitcard__needs {
   color: var(--attention);
 }
-/* What each run of its routine is told, folded under its line. */
-.waitcard__prompt p {
-  margin: 0;
+/* What each run of its routine is told, quiet under its line. */
+.waitcard__prompt {
+  display: block;
+  color: var(--muted);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 /* Under the request card's well, on its 4px grid. */
 .rq > .ac-locked > .waitcard__lines {
@@ -4972,6 +4976,18 @@ html:not([data-pointer]) .settings__link:focus-visible {
   width: 58%;
   height: 58%;
   object-fit: contain;
+}
+/* In a line of words (`size="line"`): the bare mark at the line's icon size, never a tile that crowds the lines. */
+.connector-icon--line {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.connector-icon--line > :is(.connector-icon__mark, .connector-icon__img) {
+  width: 100%;
+  height: 100%;
 }
 /* A service in a chip: its bare mark in the box of the chip's icons, a little smaller since it fills its square. */
 .ac-chip > .connector-icon {

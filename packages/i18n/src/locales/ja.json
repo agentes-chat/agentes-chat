@@ -4663,6 +4663,7 @@
       "changed_drive_file_rename": "ファイル<b>{{title}}</b>の名前を変更しました",
       "changed_drive_file_delete": "ファイル<b>{{title}}</b>を削除しました",
       "changed_drive_file_restore": "ファイル<b>{{title}}</b>を復元しました",
+      "changed_drive_file_share": "ファイル<b>{{title}}</b>をここで共有しました",
       "changed_skill_admin_delete": "スキル<b>{{name}}</b>を削除しました",
       "changed_skill_admin_restore": "スキル<b>{{name}}</b>を復元しました",
       "changed_skill_admin_lock": "スキル<b>{{name}}</b>をロックしました",
@@ -11933,11 +11934,7 @@
       "tipEmoji": "絵文字",
       "tipAgent": "エージェント",
       "tipCommand": "コマンド",
-      "attachText": "パソコンから選ぶか、ここにドラッグ",
-      "emojiText": "または : と名前を入力",
-      "mention": "エージェントを呼ぶ",
-      "mentionText": "または @ と名前を入力",
-      "commandsText": "または先頭に / を入力"
+      "mention": "エージェントを呼ぶ"
     },
     "format": {
       "toolbar": "書式",

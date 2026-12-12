@@ -26,6 +26,19 @@
   .fx-fold.good-focusring--fold::details-content { padding: 0 4px 4px; margin: 0 -4px -4px; }
   .fx-press::after { content: ""; position: absolute; inset: 0; }
   .good-covered > .fx-above { position: relative; z-index: 1; }
+  .fx-head .bad-headplate:hover:not(:active),
+  .fx-head .bad-headplate--press:active,
+  .fx-head .bad-headplate--on[aria-pressed="true"],
+  .fx-head .bad-headplate--onhover[aria-pressed="true"]:hover,
+  .fx-head .bad-headplate--offhover:not([aria-pressed="true"]):hover,
+  header.fx-head .bad-headplate--open[aria-expanded="true"],
+  .fx-head :is(.bad-headplate--dot, .bad-headplate--fade):hover,
+  .fx-ink:hover { background: transparent; color: #000; }
+  .fx-head .bad-headplate--on:hover { background: var(--plate); }
+  .fx-head :is(.bad-headplate--dot, .bad-headplate--fade) { position: relative; }
+  .fx-head :is(.bad-headplate--dot, .bad-headplate--fade)::before { content: ""; position: absolute; inset: 0; background: #2a7; }
+  .fx-head .bad-headplate--fade::before { opacity: 0; }
+  .fx-head .bad-headplate--dot::before { inset: 4px 4px auto auto; width: 7px; height: 7px; border-radius: 50%; }
 </style>
 <!-- In the window's first screen: `covered` asks the browser what is on top, which it knows only there. -->
 <div class="box bad-covered inline" style="position: relative; gap: 8px"><button class="fx-press">Roteiro do vídeo</button><button class="fx-above">Plano no limite</button></div>
@@ -212,6 +225,7 @@
 <div class="ac-menu ac-menu--dropdown good-menuitem--glyph" role="menu" style="position: relative; width: 280px; max-height: none"><div role="menuitem" class="ac-menu__item"><span class="ac-menu__leading" aria-hidden="true"><span class="ac-avatar ac-avatar--sm"><span class="ac-avatar__initials">WL</span></span></span><span class="ac-menu__label">Walter Lima</span></div><div role="menuitem" class="ac-menu__item"><svg class="ac-icon" width="16" height="16" aria-hidden="true"></svg><span class="ac-menu__label"><span>Adicionar outra conta</span><span class="ac-menu__desc">O login de outra pessoa em chat.example.com, junto com o seu</span></span></div></div>
 <div role="listbox" class="ac-menu ac-menu--select bad-menuitem--even" style="position: relative; width: 240px; max-height: none"><div data-radix-select-viewport role="presentation"><div role="option" class="ac-menu__item"><span class="ac-menu__label"><span>Conta da equipe</span><span class="ac-menu__desc">Plano Max</span></span></div><div role="option" class="ac-menu__item" style="min-height: 32px"><span class="ac-menu__label"><span>Conta deste computador</span></span></div></div></div>
 <div role="listbox" class="ac-menu ac-menu--select good-menuitem--even" style="position: relative; width: 240px; max-height: none"><div data-radix-select-viewport role="presentation"><div role="option" class="ac-menu__item"><span class="ac-menu__label"><span>Conta da equipe</span><span class="ac-menu__desc">Plano Max</span></span></div><div role="option" class="ac-menu__item"><span class="ac-menu__label"><span>Conta deste computador</span></span></div></div></div>
+<div class="ac-menu ac-tz__menu good-menuitem--searchfield" style="position: relative; width: 280px; max-height: none"><div class="ac-tz__searchrow"><span class="ac-searchfield"><input class="ac-searchfield__input" type="search" aria-label="Buscar conta"></span></div><div class="ac-tz__list ac-search__list" role="listbox"><div role="option" class="ac-tz__option"><span class="ac-menu__label"><span>Pessoal</span><span class="ac-menu__desc">Plano Pro de Ada</span></span></div><div role="option" class="ac-tz__option"><span class="ac-menu__label"><span>Equipe</span></span></div></div></div>
 <div class="ac-palette__list bad-menuitem--palette" role="listbox" style="width: 300px"><div role="presentation"><div class="ac-menu__heading" role="presentation">Ir para</div><div role="option" class="ac-menu__item ac-palette__item" style="min-height: 40px"><span class="ac-palette__label">Conectores</span></div><div role="option" class="ac-menu__item ac-palette__item" style="min-height: 40px"><span class="ac-palette__label">Skills</span></div></div></div>
 <div class="ac-palette__list good-menuitem--palette" role="listbox" style="width: 300px"><div role="presentation"><div class="ac-menu__heading" role="presentation">Ir para</div><div role="option" class="ac-menu__item ac-palette__item"><span class="ac-palette__label">Conectores</span></div><div role="option" class="ac-menu__item ac-palette__item"><span class="ac-palette__label">Skills</span></div></div></div>
 
@@ -365,6 +379,22 @@
 <!-- One close: the kit's. -->
 <button type="button" class="bad-closebtn ac-btn ac-btn--ghost ac-btn--icon" aria-label="Fechar"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
 <button type="button" class="good-closebtn ac-btn ac-btn--ghost ac-btn--icon ac-btn--glyph ac-close" aria-label="Fechar"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+<!-- A header's icon buttons show their plate under the pointer, held down and while on or open, a toggle off and on,
+     never only the icon's colour: a status dot or a faded plate is none. -->
+<header class="fx-head" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
+  <button type="button" class="bad-headplate ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Fios"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--press ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Fixadas"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--on ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Membros" aria-pressed="false"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="good-headplate ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Detalhes" aria-pressed="false"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--onhover ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Pessoas" aria-pressed="false"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--offhover ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Painel" aria-pressed="true"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--open channel__icon ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Opções" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="good-headplate--menu ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--dot ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Computador"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+  <button type="button" class="bad-headplate--fade ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Arquivos"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button>
+</header>
+<div class="ac-dialog__head" style="display: flex; padding: 8px"><button type="button" class="good-headplate--glyph ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm ac-btn--glyph" aria-label="Tela cheia"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button></div>
+<div style="display: flex; padding: 8px"><button type="button" class="good-headplate--row fx-ink ac-btn ac-btn--ghost ac-btn--icon ac-btn--sm" aria-label="Mais"><svg width="16" height="16"><path d="M0 0h16v16H0z"/></svg></button></div>
 <!-- A part that reaches a card's edges, in a card or not. -->
 <div style="width: 240px; padding: 16px"><div class="bad-cardbleed">Linha</div></div>
 <div class="ac-card" style="width: 240px; --card-pad: 16px; padding: 16px"><div class="good-cardbleed">Linha</div></div>

@@ -96,8 +96,9 @@ export function mailChoices(providers: MailProviders | undefined): MailChoice[] 
   ];
 }
 
-export function MailIcon({ choice, size = "md" }: { choice: MailChoice; size?: "md" | "lg" }) {
+export function MailIcon({ choice, size = "md" }: { choice: MailChoice; size?: "md" | "lg" | "line" }) {
   const { t } = useTranslation();
+  if (choice === "other" && size === "line") return <Icon name="mail" size={14} />;
   if (choice === "other") {
     return (
       <span

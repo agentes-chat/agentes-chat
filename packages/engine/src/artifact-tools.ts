@@ -1,5 +1,5 @@
 import { holdEvents } from "@agenteschat/adapters";
-import { actWithUndo, catalogReceipt } from "./agent-actions";
+import { actWithUndo, catalogReceipt, recordAgentActions } from "./agent-actions";
 import {
   ARTIFACT_KINDS,
   ARTIFACT_TRASH_DAYS,
@@ -21,6 +21,7 @@ import {
   moveArtifacts,
   moveToSharedDrive,
   nothingListed,
+  privateMarks,
   readableTitles,
   renameArtifact,
   restoreArtifact,
@@ -553,7 +554,7 @@ export function createArtifactToolSource(
     {
       name: "read_artifact",
       description:
-        "Read an artifact (latest version unless you ask for one). Tables come as CSV, diffs as a patch; uploaded files as name, type and size, plus their text (pictures and PDFs shown to you). Long ones go on at `offset`.",
+        "Read an artifact (latest version unless you ask for one). Tables come as CSV, diffs as a patch; uploaded files as name, type and size, plus their text (pictures and PDFs shown to you). Long ones go on at `offset`. A file some people here can't see (one private to a DM, asked about in a channel) doesn't open here, since they would read your answer: the result says where it is private and what to offer.",
       scope: "drive:read",
       inputSchema: {
         type: "object",
@@ -599,7 +600,7 @@ export function createArtifactToolSource(
     {
       name: "list_artifacts",
       description:
-        "List Drive files you can see, newest first, with where each came from (#channel, DM, Drive) and who made it. By default it includes the conversations (DMs, private channels) you share with the person who asked, and your own files wherever they read them; filter by words, kind, your own files or date.",
+        "List Drive files you can see, newest first, with where each came from (#channel, DM, Drive) and who made it. By default it includes the conversations (DMs, private channels) you share with the person who asked, and your own files wherever they read them; filter by words, kind, your own files or date. A file some people here can't see is marked private: don't open it here.",
       scope: "drive:read",
       inputSchema: {
         type: "object",
@@ -625,7 +626,8 @@ export function createArtifactToolSource(
       async execute(input, ctx) {
         try {
           const since = str(input.since) ? new Date(str(input.since)) : undefined;
-          const requester = input.visibleToRequester === false ? null : await personBehindCall(ctx);
+          const person = await personBehindCall(ctx);
+          const requester = input.visibleToRequester === false ? null : person;
           const folderId = str(input.folder)
             ? await folderByPath(deps, actorOf(ctx), ctx.orgId, str(input.folder), { create: false })
             : undefined;
@@ -640,10 +642,18 @@ export function createArtifactToolSource(
             folderId,
             inTrash: input.in_trash === true,
           };
-          const list = await listArtifacts(deps.db, actor, ctx.orgId, {
+          const found = await listArtifacts(deps.db, actor, ctx.orgId, {
             ...filters,
             limit: typeof input.limit === "number" && input.limit >= 1 ? Math.min(30, Math.floor(input.limit)) : 30,
           });
+          const { mark, note, unnamed } = await privateMarks(
+            deps.db,
+            actor,
+            ctx.orgId,
+            found.map((a) => a.id),
+            person,
+          );
+          const list = found.filter((a) => !unnamed.has(a.id));
           if (list.length === 0 && input.in_trash === true)
             return { content: "No file you can reach is in the trash." };
           if (list.length === 0) return { content: await nothingListed(deps.db, actor, ctx.orgId, filters) };
@@ -658,9 +668,9 @@ export function createArtifactToolSource(
             const path = a.folderId ? paths.get(a.folderId) : null;
             const inFolder = path ? `; in folder "${path}"` : "";
             const trash = input.in_trash === true ? "; in the trash" : "";
-            return `${a.id} "${a.title}" (${a.kind}, v${a.version}, ${when}) — from: ${here}; created by ${names.creator(a)}${inFolder}${trash}`;
+            return `${a.id} "${a.title}" (${a.kind}, v${a.version}, ${when}) — from: ${here}; created by ${names.creator(a)}${inFolder}${trash}${mark(a.id)}`;
           });
-          return { content: lines.join("\n") };
+          return { content: [...lines, note].filter(Boolean).join("\n") };
         } catch (error) {
           return failed(error);
         }
@@ -669,7 +679,7 @@ export function createArtifactToolSource(
     {
       name: "share_artifact",
       description:
-        "Bring an existing file into this conversation: its card goes with your reply (documents and tables can be downloaded as PDF from the card). Use it when someone asks for a file you made elsewhere, e.g. in a DM. It comes as is when everyone here already sees it, and as a copy from a DM or a private channel you and the person who asked are both in. Otherwise it says why not and the way out.",
+        "Bring an existing file into this conversation: its card goes with your reply (documents and tables can be downloaded as PDF from the card). Use it when someone asks for a file from elsewhere, e.g. one private to a DM. It comes as is when everyone here already sees it. Otherwise a copy is saved here for the people here, with Undo: call it at once when the person who asked says to share it here (their word is the approval, don't ask again), for a file they see in its DM, private channel or the Drive. Otherwise it says why not and the way out.",
       scope: "drive:read",
       inputSchema: {
         type: "object",
@@ -686,14 +696,22 @@ export function createArtifactToolSource(
           const result = await shareArtifact(deps, actor, ctx.orgId, str(input.artifact_id), {
             requesterUserId: await personBehindCall(ctx),
             note: str(input.note) || null,
+            onWord: true,
           });
+          // A copy shows the file to everyone here: its receipt's Undo puts the copy in the trash. Written after the copy,
+          // not in its transaction: the blob store reads the database on a handle of its own.
+          if (result.copied) {
+            await recordAgentActions(ctx.db, ctx, [
+              catalogReceipt(DRIVE_FILE_ACTION, driveFileDone(result.artifact, "share")),
+            ]);
+          }
           const a = result.artifact;
           let from = "It was already visible here.";
           if (result.copied && result.from.kind === "dm") {
             from =
               'It came from a DM: a copy was saved here. Say you are bringing it from your private conversation (e.g. "bringing it over from our DM").';
           } else if (result.copied) from = "It came from another conversation: a copy was saved here.";
-          if (result.copied) from += ` ${await fileReach(deps.db, ctx.orgId, a.id)}`;
+          if (result.copied) from += ` ${await fileReach(deps.db, ctx.orgId, a.id)} Read it here by this new id.`;
           return {
             content: `Shared "${a.title}" (${a.kind}) in this conversation as artifact ${a.id}; its card goes with your reply. ${from}`,
             data: { artifact: { id: a.id, version: a.version, title: a.title } },

@@ -4661,6 +4661,7 @@
       "changed_drive_file_rename": "파일 <b>{{title}}</b> 이름을 바꿨어요",
       "changed_drive_file_delete": "파일 <b>{{title}}</b>을(를) 삭제했어요",
       "changed_drive_file_restore": "파일 <b>{{title}}</b>을(를) 복원했어요",
+      "changed_drive_file_share": "파일 <b>{{title}}</b>을(를) 여기에 공유했어요",
       "changed_skill_admin_delete": "스킬 <b>{{name}}</b>을(를) 삭제했어요",
       "changed_skill_admin_restore": "스킬 <b>{{name}}</b>을(를) 복원했어요",
       "changed_skill_admin_lock": "스킬 <b>{{name}}</b>을(를) 잠갔어요",
@@ -11927,11 +11928,7 @@
       "tipEmoji": "이모지",
       "tipAgent": "에이전트",
       "tipCommand": "명령",
-      "attachText": "컴퓨터에서 고르거나 여기로 끌어오기",
-      "emojiText": "또는 : 와 이름 입력",
-      "mention": "에이전트 부르기",
-      "mentionText": "또는 @ 와 이름 입력",
-      "commandsText": "또는 맨 앞에 / 입력"
+      "mention": "에이전트 부르기"
     },
     "format": {
       "toolbar": "서식",

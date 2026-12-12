@@ -4663,6 +4663,7 @@
       "changed_drive_file_rename": "重命名了文件 <b>{{title}}</b>",
       "changed_drive_file_delete": "删除了文件 <b>{{title}}</b>",
       "changed_drive_file_restore": "恢复了文件 <b>{{title}}</b>",
+      "changed_drive_file_share": "在这里共享了文件 <b>{{title}}</b>",
       "changed_skill_admin_delete": "删除了技能 <b>{{name}}</b>",
       "changed_skill_admin_restore": "恢复了技能 <b>{{name}}</b>",
       "changed_skill_admin_lock": "锁定了技能 <b>{{name}}</b>",
@@ -12005,11 +12006,7 @@
       "tipEmoji": "表情",
       "tipAgent": "智能体",
       "tipCommand": "命令",
-      "attachText": "从电脑选择，或拖到这里",
-      "emojiText": "或输入 : 和名称",
-      "mention": "呼叫智能体",
-      "mentionText": "或输入 @ 和名称",
-      "commandsText": "或在开头输入 /"
+      "mention": "呼叫智能体"
     },
     "format": {
       "toolbar": "格式",

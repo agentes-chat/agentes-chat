@@ -4860,6 +4860,7 @@
       "changed_drive_file_rename": "Bestand <b>{{title}}</b> hernoemd",
       "changed_drive_file_delete": "Bestand <b>{{title}}</b> verwijderd",
       "changed_drive_file_restore": "Bestand <b>{{title}}</b> teruggezet",
+      "changed_drive_file_share": "Bestand <b>{{title}}</b> hier gedeeld",
       "changed_skill_admin_delete": "Skill <b>{{name}}</b> verwijderd",
       "changed_skill_admin_restore": "Skill <b>{{name}}</b> teruggezet",
       "changed_skill_admin_lock": "Skill <b>{{name}}</b> vergrendeld",
@@ -12514,11 +12515,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agent",
       "tipCommand": "opdracht",
-      "attachText": "Van je computer, of sleep het hierheen",
-      "emojiText": "Of typ : en de naam",
-      "mention": "Een agent roepen",
-      "mentionText": "Of typ @ en de naam",
-      "commandsText": "Of typ / aan het begin"
+      "mention": "Een agent roepen"
     },
     "format": {
       "toolbar": "Opmaak",

@@ -5034,6 +5034,7 @@
       "changed_drive_file_rename": "Ho rinominato il file <b>{{title}}</b>",
       "changed_drive_file_delete": "Ho eliminato il file <b>{{title}}</b>",
       "changed_drive_file_restore": "Ho ripristinato il file <b>{{title}}</b>",
+      "changed_drive_file_share": "Ho condiviso il file <b>{{title}}</b> qui",
       "changed_skill_admin_delete": "Ho eliminato la skill <b>{{name}}</b>",
       "changed_skill_admin_restore": "Ho ripristinato la skill <b>{{name}}</b>",
       "changed_skill_admin_lock": "Ho bloccato la skill <b>{{name}}</b>",
@@ -12955,11 +12956,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "attachText": "Dal computer, o trascinalo qui",
-      "emojiText": "Oppure scrivi : e il nome",
-      "mention": "Chiama un agente",
-      "mentionText": "Oppure scrivi @ e il nome",
-      "commandsText": "Oppure scrivi / all'inizio"
+      "mention": "Chiama un agente"
     },
     "format": {
       "toolbar": "Formattazione",

@@ -17,6 +17,7 @@
 import type {
   ApiClient,
   Artifact,
+  ArtifactContent,
   ArtifactLiveContent,
   AskAgentInput,
   CreateLiveFileInput,
@@ -34,10 +35,13 @@ import { ApiError, IMAGE_ASPECTS, MAX_IMAGES_PER_REQUEST } from "@agenteschat/cl
 import { FAKE_SERVER_ORIGIN, FakeLiveServer } from "@agenteschat/client/live/testing";
 import {
   addShape,
+  blocksMarkdown,
+  documentPreview,
   fillPending,
   initLiveDoc,
   livePreview,
   placeBoxes,
+  readDocument,
   readShapes,
   replaceLiveContent,
   SYSTEM,
@@ -134,7 +138,11 @@ export function createFakeLive(
   const snapshots = new Map<string, { version: number; state: Uint8Array }[]>();
   const me = async () => ({ kind: "person" as const, id: (await ctx.lookup.me())?.user.id ?? "me" });
 
-  const contentOf = (kind: LiveKind, doc: Y.Doc) => ({ kind, preview: livePreview(doc) }) as ArtifactLiveContent;
+  // As the server's (engine live/preview.ts): a document's content carries its whole text too.
+  const contentOf = (kind: LiveKind, doc: Y.Doc): ArtifactContent =>
+    kind === "document"
+      ? { kind, preview: documentPreview(doc), markdown: blocksMarkdown(readDocument(doc)) }
+      : ({ kind, preview: livePreview(doc) } as ArtifactLiveContent);
   const live = (fileId: string) => {
     const file = server.files.get(fileId);
     if (!file) throw notFound();
