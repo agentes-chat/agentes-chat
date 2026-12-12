@@ -2260,6 +2260,15 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   gap: var(--space-1);
   min-width: 0;
 }
+/* Inside a message (a stopped reply, a stand-in, a request), it starts where the message's words start, its actions
+   under it from the same edge: only a line standing alone in the conversation is centred. */
+.ac-msg__body > .ac-eventpill {
+  align-items: flex-start;
+}
+.ac-msg__body > .ac-eventpill > .ac-eventpill__frame,
+.ac-msg__body > .ac-eventpill .ac-eventpill__actions {
+  justify-content: flex-start;
+}
 /* The sentence and its actions on one line while they fit, the actions under it when they don't. */
 .ac-eventpill__frame {
   display: inline-flex;

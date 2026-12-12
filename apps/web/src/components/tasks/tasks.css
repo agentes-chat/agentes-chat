@@ -283,21 +283,6 @@
   }
 }
 
-/* "Dizer por quê": the reason's field and Mandar, side by side (the chat's stopped line, the task's panel). */
-.tm-saywhy {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.tm-saywhy .tm-why {
-  flex: 1;
-  min-width: 0;
-}
-.tm-saywhy > .ac-btn {
-  flex: none;
-}
-
 /* A task's panel ("Ver passos"): the thread's panel (.thread-panel in threads.css), narrower; its body and foot. */
 @media (min-width: 861px) {
   .tm-panel.thread-panel {

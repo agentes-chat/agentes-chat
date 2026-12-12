@@ -1153,8 +1153,6 @@ export interface ApiClient {
      * when given (ADR 0128). `chain`: what it asked of other agents stops with it, all the way down.
      */
     cancelRun(orgId: string, runId: string, reason?: string, chain?: boolean): Promise<void>;
-    /** "Dizer por quê" after stopping a task (only who stopped it, once): the agent reads it. */
-    stopReason?(orgId: string, runId: string, reason: string): Promise<void>;
     /**
      * "Continuar" under a reply a person stopped (same people as `cancelRun`): a new run picks up
      * where it stopped. 409 `run.not_continuable` (already continued, not stopped by a person) or

@@ -17899,8 +17899,7 @@
       "notRestartable": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Stuur je bericht opnieuw.",
       "notRestartableVoice": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Neem je bericht opnieuw op.",
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
-      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
-      "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
+      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
@@ -20724,12 +20723,21 @@
       "action": "Agent openen"
     },
     "standIn": {
-      "needsComputer": "Beantwoord met {{via}}: {{plan}} heeft een computer nodig.",
-      "away": "Beantwoord met {{via}}: de computer van {{plan}} is afwezig.",
-      "notShared": "Beantwoord met {{via}}: {{plan}} is alleen voor wie het koppelde.",
-      "limit": "Beantwoord met {{via}}: {{plan}} heeft zijn limiet bereikt.",
-      "cant": "Beantwoord met {{via}}: {{plan}} kan nu niet denken.",
-      "change": "Wijzigen"
+      "key": {
+        "needsComputer": "Het account {{plan}} heeft een computer nodig, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "away": "De computer van het account {{plan}} is afwezig, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "notShared": "Het account {{plan}} is alleen voor wie het koppelde, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "limit": "Het account {{plan}} heeft zijn limiet bereikt, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "cant": "Het account {{plan}} kan nu niet denken, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik)."
+      },
+      "plan": {
+        "needsComputer": "Het account {{plan}} heeft een computer nodig, dus ik antwoordde met het account {{via}}.",
+        "away": "De computer van het account {{plan}} is afwezig, dus ik antwoordde met het account {{via}}.",
+        "notShared": "Het account {{plan}} is alleen voor wie het koppelde, dus ik antwoordde met het account {{via}}.",
+        "limit": "Het account {{plan}} heeft zijn limiet bereikt, dus ik antwoordde met het account {{via}}.",
+        "cant": "Het account {{plan}} kan nu niet denken, dus ik antwoordde met het account {{via}}."
+      },
+      "accounts": "Accounts bekijken"
     },
     "noInternet": {
       "back": "Weer online · {{time}}",
@@ -20738,8 +20746,6 @@
       "ownerTurnsOn": "{{owner}} kan het weer aanzetten op de pagina van {{computer}}.",
       "undo": "Ongedaan maken"
     },
-    "automatic": "Automatisch",
-    "automaticTip": "Geschreven door agentes.chat, niet door de AI van de agent",
     "spilled": {
       "full": "Dacht op {{to}}: {{from}} was vol.",
       "away": "Dacht op {{to}}: {{from}} was weg.",
@@ -23231,10 +23237,7 @@
     "stopped": {
       "line": "Je hebt {{agent}} gestopt",
       "lineBy": "{{name}} heeft {{agent}} gestopt",
-      "reason": "Reden: “{{reason}}”",
-      "sayWhy": "Zeg waarom",
-      "whyPlaceholder": "Wil je zeggen waarom? (optioneel)",
-      "send": "Versturen"
+      "reason": "Reden: “{{reason}}”"
     },
     "activity": "Afgelopen 30 min",
     "failed": "Stoppen lukte niet. Probeer het opnieuw.",

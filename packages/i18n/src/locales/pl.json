@@ -19053,8 +19053,7 @@
       "notRestartable": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Wyślij swoją wiadomość ponownie.",
       "notRestartableVoice": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Nagraj swoją wiadomość ponownie.",
       "cancelForbidden": "Zatrzymać może tylko osoba, która prosiła, właściciel agenta albo administrator.",
-      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
-      "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
+      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
@@ -21979,12 +21978,21 @@
       "action": "Otwórz agenta"
     },
     "standIn": {
-      "needsComputer": "Odpowiedziałem przez {{via}}: {{plan}} potrzebuje komputera.",
-      "away": "Odpowiedziałem przez {{via}}: komputer z {{plan}} jest nieobecny.",
-      "notShared": "Odpowiedziałem przez {{via}}: {{plan}} służy tylko osobie, która go połączyła.",
-      "limit": "Odpowiedziałem przez {{via}}: {{plan}} osiągnął limit.",
-      "cant": "Odpowiedziałem przez {{via}}: {{plan}} nie może teraz myśleć.",
-      "change": "Zmień"
+      "key": {
+        "needsComputer": "Konto {{plan}} potrzebuje komputera, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "away": "Komputer konta {{plan}} jest nieobecny, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "notShared": "Konto {{plan}} służy tylko osobie, która je połączyła, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "limit": "Konto {{plan}} osiągnęło limit, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "cant": "Konto {{plan}} nie może teraz myśleć, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie)."
+      },
+      "plan": {
+        "needsComputer": "Konto {{plan}} potrzebuje komputera, więc odpowiedziałem przez konto {{via}}.",
+        "away": "Komputer konta {{plan}} jest nieobecny, więc odpowiedziałem przez konto {{via}}.",
+        "notShared": "Konto {{plan}} służy tylko osobie, która je połączyła, więc odpowiedziałem przez konto {{via}}.",
+        "limit": "Konto {{plan}} osiągnęło limit, więc odpowiedziałem przez konto {{via}}.",
+        "cant": "Konto {{plan}} nie może teraz myśleć, więc odpowiedziałem przez konto {{via}}."
+      },
+      "accounts": "Zobacz konta"
     },
     "noInternet": {
       "back": "Znów online · {{time}}",
@@ -21993,8 +22001,6 @@
       "ownerTurnsOn": "{{owner}} może to ponownie włączyć na stronie {{computer}}.",
       "undo": "Cofnij"
     },
-    "automatic": "Automatyczna",
-    "automaticTip": "Napisane przez agentes.chat, nie przez AI agenta",
     "spilled": {
       "full": "Myślał na {{to}}: {{from}} był pełny.",
       "away": "Myślał na {{to}}: {{from}} był niedostępny.",
@@ -24531,10 +24537,7 @@
     "stopped": {
       "line": "Zatrzymałeś(-aś) agenta {{agent}}",
       "lineBy": "{{name}} zatrzymał(a) agenta {{agent}}",
-      "reason": "Powód: „{{reason}}”",
-      "sayWhy": "Podaj powód",
-      "whyPlaceholder": "Chcesz podać powód? (opcjonalnie)",
-      "send": "Wyślij"
+      "reason": "Powód: „{{reason}}”"
     },
     "activity": "Ostatnie 30 min",
     "failed": "Nie udało się zatrzymać. Spróbuj ponownie.",

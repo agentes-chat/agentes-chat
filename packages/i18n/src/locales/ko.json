@@ -17170,8 +17170,7 @@
       "notRestartable": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 보내세요.",
       "notRestartableVoice": "이 답변은 이미 시작돼서 처음부터 다시 할 수 없어요. 메시지를 다시 녹음하세요.",
       "cancelForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 멈출 수 있어요.",
-      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요.",
-      "stopReasonForbidden": "멈춘 사람만 이유를 말할 수 있어요."
+      "answerForbidden": "요청한 사람, 에이전트 소유자 또는 관리자만 할 수 있어요."
     },
     "artifact": {
       "fileTooLarge": "파일이 파일당 한도인 {{max}}MB를 넘어요.",
@@ -19949,12 +19948,21 @@
       "action": "에이전트 열기"
     },
     "standIn": {
-      "needsComputer": "{{via}}(으)로 답했어요: {{plan}}에는 컴퓨터가 필요해요.",
-      "away": "{{via}}(으)로 답했어요: {{plan}}의 컴퓨터가 자리를 비웠어요.",
-      "notShared": "{{via}}(으)로 답했어요: {{plan}}은(는) 연결한 사람만 쓸 수 있어요.",
-      "limit": "{{via}}(으)로 답했어요: {{plan}}이(가) 한도에 도달했어요.",
-      "cant": "{{via}}(으)로 답했어요: {{plan}}이(가) 지금 생각할 수 없어요.",
-      "change": "변경"
+      "key": {
+        "needsComputer": "{{plan}} 계정에 컴퓨터가 필요해서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "away": "{{plan}} 계정의 컴퓨터가 자리를 비워서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "notShared": "{{plan}} 계정은 연결한 사람만 쓸 수 있어서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "limit": "{{plan}} 계정이 한도에 도달해서 워크스페이스의 API 키(사용량 과금)로 답했어요.",
+        "cant": "{{plan}} 계정이 지금 생각할 수 없어서 워크스페이스의 API 키(사용량 과금)로 답했어요."
+      },
+      "plan": {
+        "needsComputer": "{{plan}} 계정에 컴퓨터가 필요해서 {{via}} 계정으로 답했어요.",
+        "away": "{{plan}} 계정의 컴퓨터가 자리를 비워서 {{via}} 계정으로 답했어요.",
+        "notShared": "{{plan}} 계정은 연결한 사람만 쓸 수 있어서 {{via}} 계정으로 답했어요.",
+        "limit": "{{plan}} 계정이 한도에 도달해서 {{via}} 계정으로 답했어요.",
+        "cant": "{{plan}} 계정이 지금 생각할 수 없어서 {{via}} 계정으로 답했어요."
+      },
+      "accounts": "계정 보기"
     },
     "noInternet": {
       "back": "다시 연결됨 · {{time}}",
@@ -19963,8 +19971,6 @@
       "ownerTurnsOn": "{{owner}}님이 {{computer}} 페이지에서 다시 켤 수 있어요.",
       "undo": "실행 취소"
     },
-    "automatic": "자동",
-    "automaticTip": "에이전트의 AI가 아니라 agentes.chat이 쓴 메시지예요",
     "spilled": {
       "full": "{{to}}에서 생각했습니다: {{from}}이(가) 가득 찼습니다.",
       "away": "{{to}}에서 생각했습니다: {{from}}이(가) 없었습니다.",
@@ -22294,10 +22300,7 @@
     "stopped": {
       "line": "{{agent}}을(를) 중지했어요",
       "lineBy": "{{name}}이(가) {{agent}}을(를) 중지했어요",
-      "reason": "이유: “{{reason}}”",
-      "sayWhy": "이유 말하기",
-      "whyPlaceholder": "이유를 알려 줄래요? (선택)",
-      "send": "보내기"
+      "reason": "이유: “{{reason}}”"
     },
     "activity": "최근 30분",
     "failed": "중지하지 못했어요. 다시 시도해 주세요.",

@@ -501,7 +501,6 @@ const LODI_GAPS: Record<string, string> = {
   "POST /team-templates/:templateId/use": OTHERS,
   "POST /team/channel-move": OTHERS,
   "PATCH /channels/:channelId/members/agents/:agentId": OTHERS,
-  "POST /runs/:runId/stop-reason": OTHERS,
 };
 
 // ── What Lodi does ───────────────────────────────────────────────────────────

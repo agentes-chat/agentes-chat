@@ -9888,19 +9888,6 @@ export function useContinueTasks(orgId: string) {
   });
 }
 
-/** "Dizer por quê" after stopping a task: the agent reads it (only who stopped it, once). */
-export function useStopReason(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { runId: string; reason: string }) => {
-      if (!api.agents.stopReason) throw new Error("This server can't take a reason yet");
-      return api.agents.stopReason(orgId, input.runId, input.reason);
-    },
-    onSettled: () => readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) }),
-  });
-}
-
 /** Your pending reminders, soonest first. */
 export function useReminders(orgId: string, enabled = true) {
   const api = useApi();
