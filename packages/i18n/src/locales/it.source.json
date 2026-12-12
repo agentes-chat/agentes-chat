@@ -17231,10 +17231,10 @@
     "value": "No answer from {{computer}}. Try again in a moment."
   },
   "agentPage.work.brain.add.notReady": {
-    "value": "{{computer}} is still getting ready to sign in to Claude for all agents. Try again in a few minutes."
+    "value": "Claude's sign-in for all agents is still getting ready on {{computer}}. Try again in a few minutes."
   },
   "agentPage.work.brain.add.loginOff": {
-    "value": "{{computer}} can't use Claude's sign-in for all agents right now. Remove this account in AI accounts and connect Claude again."
+    "value": "Claude's sign-in for all agents can't run on {{computer}} right now. Remove this account in AI accounts and connect Claude again."
   },
   "agentPage.work.brain.add.sendFailed": {
     "value": "Couldn't send the code. Check it and try again."

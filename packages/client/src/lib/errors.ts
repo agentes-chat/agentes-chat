@@ -1122,6 +1122,16 @@ export const invitedErrorText = (t: TFunction, error: unknown, locale?: string):
   errorCode(error) === "org.members_full" ? t("errors.org.membersFull") : knownErrorText(t, error, locale);
 
 /**
+ * An AI account's sign-in its computer couldn't start: the server's reason when the app has words for it, the
+ * computer's own refusal (`machine.<code>`) by its kind, anything else that the computer didn't answer.
+ */
+export const loginStartErrorText = (t: TFunction, error: unknown, computer: string): string =>
+  knownErrorText(t, error) ??
+  (errorCode(error)?.startsWith("machine.")
+    ? errorText(t, error)
+    : t("agentPage.work.brain.add.startFailed", { computer }));
+
+/**
  * The device says it has no network: a browser's `navigator.onLine`. React Native has none, so the phone says the
  * server is out of reach instead.
  */

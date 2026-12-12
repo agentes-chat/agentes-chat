@@ -7215,8 +7215,8 @@
             "opencode": "Esa clave de OpenCode ya está conectada como {{account}}."
           },
           "startFailed": "{{computer}} no respondió. Inténtalo de nuevo en un momento.",
-          "notReady": "{{computer}} todavía se está preparando para iniciar sesión en Claude para todos los agentes. Inténtalo de nuevo en unos minutos.",
-          "loginOff": "{{computer}} no puede usar ahora el inicio de sesión de Claude para todos los agentes. Quita esta cuenta en Cuentas de IA y vuelve a conectar Claude.",
+          "notReady": "El inicio de sesión de Claude para todos los agentes todavía se está preparando en {{computer}}. Inténtalo de nuevo en unos minutos.",
+          "loginOff": "El inicio de sesión de Claude para todos los agentes no puede funcionar ahora en {{computer}}. Quita esta cuenta en Cuentas de IA y vuelve a conectar Claude.",
           "sendFailed": "No se pudo enviar el código. Revísalo e inténtalo de nuevo.",
           "done": "La cuenta {{account}} volvió a iniciar sesión en {{computer}}. Ya está en uso."
         },
