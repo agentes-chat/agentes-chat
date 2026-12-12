@@ -206,30 +206,6 @@ main > .ac-pixel-spinner {
 .scene .details p {
   width: min(100%, 33ch);
 }
-.capture {
-  display: block;
-  width: 100%;
-  overflow: auto;
-  max-height: max(30dvh, 160px);
-  border-radius: var(--radius-item);
-  cursor: zoom-in;
-}
-.preview {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.capture[aria-pressed="false"] .preview {
-  max-height: max(30dvh, 160px);
-  object-fit: contain;
-}
-.capture[aria-pressed="true"] {
-  cursor: zoom-out;
-}
-.capture[aria-pressed="true"] .preview {
-  width: auto;
-  max-width: none;
-}
 @media (max-height: 600px) {
   .portrait {
     margin-block: var(--space-2) var(--space-4);

@@ -2,6 +2,7 @@ import {
   type BrowserAction,
   type BrowserCommand,
   type BrowserOffer,
+  type BrowserRisk,
   browserCommand,
   browserSite,
   type PairedBrowser,
@@ -28,10 +29,11 @@ export interface Prompt {
   action: BrowserAction;
   origin: string;
   destination?: string;
+  requestHost?: boolean;
   link?: string;
   target?: string;
   value?: string;
-  preview?: string;
+  reason: BrowserRisk | "site";
 }
 
 export interface Activity {
@@ -47,6 +49,7 @@ export interface View {
   online: boolean;
   tabs: SharedTab[];
   prompt?: Prompt;
+  workingTab?: string;
   recent: Activity[];
   notice?: Issue;
 }
@@ -76,6 +79,7 @@ export type Message =
   | { type: "share"; agentId: string; tabId: number; origin: string }
   | { type: "unshare"; handle: string }
   | { type: "reveal"; id: string }
+  | { type: "watch"; handle: string }
   | { type: "decide"; id: string; allow: boolean }
   | { type: "pause"; paused: boolean };
 
@@ -140,7 +144,30 @@ export function validOffer(offer: BrowserOffer, profile: Profile): BrowserComman
   return browserCommand(offer.command);
 }
 
-export const needsApproval = (command: BrowserCommand) => !["tabs", "read", "scroll"].includes(command.action);
+/** The native host grant can cover more tabs, agents and ports than the owner actually shared. */
+export function siteAccess(
+  command: Extract<BrowserCommand, { url: string }>,
+  agentId: string,
+  shared: SharedTab[],
+  hostPermission: boolean,
+) {
+  const origin = new URL(command.url).origin;
+  const mine = shared.filter((tab) => tab.origin === origin && tab.agentId === agentId);
+  // A toolbar grant follows the same tab within its origin. It does not extend to a newly created tab.
+  if (command.action === "navigate" && mine.some((tab) => tab.handle === command.tab)) return "tab";
+  return hostPermission && mine.length ? "site" : "ask";
+}
+
+export function reviewReason(
+  command: BrowserCommand,
+  control?: BrowserRisk,
+  access?: ReturnType<typeof siteAccess>,
+  externalLink?: string,
+): Prompt["reason"] | undefined {
+  if (control || command.risk) return control ?? command.risk;
+  if (externalLink) return "disclosure";
+  if ("url" in command && (!access || access === "ask")) return "site";
+}
 
 /** The detached panel is a popup. It must never turn into the person's target window. */
 export async function currentTab() {

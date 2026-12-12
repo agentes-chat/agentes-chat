@@ -1,6 +1,7 @@
-import type { BrowserCommand } from "@agenteschat/adapters/browser-device";
+import type { BrowserCommand, BrowserRisk } from "@agenteschat/adapters/browser-device";
 
 import { pageCursor } from "./cursor";
+import { controlRisk } from "./risk";
 
 type OnTab = Extract<BrowserCommand, { tab: string }>;
 export type PageTask = {
@@ -9,10 +10,13 @@ export type PageTask = {
 } & (
   | { kind: "show"; name: string; takeOver: string; face: number[]; color: string }
   | { kind: "hide" | "check" | "dismiss" }
-  | { kind: "inspect" | "act"; command: OnTab }
+  | { kind: "inspect"; command: OnTab }
+  | { kind: "act"; command: OnTab; reviewed?: BrowserRisk; link?: string }
 );
-type PageResult = { ok: true; text: string; link?: string } | { ok: false; text: string };
-type Entry = { element: HTMLElement; fingerprint: string };
+type PageResult =
+  | { ok: true; text: string; link?: string; risk?: BrowserRisk; glide?: number }
+  | { ok: false; text: string };
+type Entry = { element: HTMLElement; fingerprint: string; submitter?: HTMLElement; review?: string };
 type PageState = {
   handle: string;
   chip: HTMLElement;
@@ -78,6 +82,7 @@ export function onPage(task: PageTask): PageResult {
     return success("");
   }
   if (task.kind === "dismiss") {
+    state.refs.clear();
     state.cursor.clear();
     return success("");
   }
@@ -103,6 +108,17 @@ export function onPage(task: PageTask): PageResult {
     return body.trim();
   }
   function label(el: HTMLElement) {
+    const button = el instanceof HTMLInputElement && ["button", "submit"].includes(el.type);
+    const labelledBy = el
+      .getAttribute("aria-labelledby")
+      ?.split(/\s+/)
+      .slice(0, 4)
+      .map((id) => {
+        const text = document.getElementById(id);
+        return text ? plainText(text, 120) : "";
+      })
+      .join(" ")
+      .trim();
     const associated =
       el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
         ? el.labels?.[0]
@@ -110,7 +126,9 @@ export function onPage(task: PageTask): PageResult {
     const text = el.matches("input,textarea,select") ? "" : plainText(el, 120);
 
     return clean(
-      el.getAttribute("aria-label") ||
+      labelledBy ||
+        el.getAttribute("aria-label") ||
+        (button && el.value) ||
         (associated && plainText(associated, 120)) ||
         text ||
         el.getAttribute("placeholder") ||
@@ -122,6 +140,10 @@ export function onPage(task: PageTask): PageResult {
   }
   function visible(el: HTMLElement) {
     if (!el.isConnected || el.closest('[hidden],[inert],[aria-hidden="true"]')) return false;
+    return rendered(el);
+  }
+  // aria-hidden and inert do not keep a field out of a screenshot.
+  function rendered(el: HTMLElement) {
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     const style = getComputedStyle(el);
     return (
@@ -133,21 +155,42 @@ export function onPage(task: PageTask): PageResult {
   }
   function sensitive(el: HTMLElement) {
     if (el.closest(secret) || el.querySelector(secret)) return true;
-    const id = [el.id, el.getAttribute("name"), el.getAttribute("autocomplete"), label(el)]
+    const id = [
+      el.id,
+      el.getAttribute("name"),
+      el.getAttribute("autocomplete"),
+      el.getAttribute("placeholder"),
+      el.getAttribute("aria-label"),
+      label(el),
+    ]
       .join(" ")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
-    return /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token/i.test(
+    return /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token|recovery.?code|codigo de recuperacao|secret.?key|chave privada|seed.?phrase/i.test(
       id,
     );
   }
   const formFor = (el: HTMLElement) =>
     "form" in el && el.form instanceof HTMLFormElement ? el.form : el.closest("form");
+  // Include fields associated by the form attribute even when they sit outside the form's subtree.
+  const privateForms = new Map<HTMLFormElement, boolean>();
+  function privateForm(form: HTMLFormElement) {
+    if (command.action === "read" && privateForms.has(form)) return privateForms.get(form);
+    const blocked =
+      !!form.querySelector(secret) ||
+      Array.from(form.elements).some(
+        (field) =>
+          field instanceof HTMLElement &&
+          (field.matches(secret) || (field.matches('input:not([type="hidden"]),textarea,select') && sensitive(field))),
+      );
+    if (command.action === "read") privateForms.set(form, blocked);
+    return blocked;
+  }
   function usable(el: HTMLElement) {
     if (!visible(el) || el.matches(':disabled,[aria-disabled="true"],input[type="hidden"]') || sensitive(el))
       return false;
     const form = formFor(el);
-    if (form?.querySelector(secret)) return false;
+    if (form && privateForm(form)) return false;
     if (el instanceof HTMLAnchorElement && (!/^https?:$/.test(el.protocol) || el.username || el.password)) return false;
     return !(
       el instanceof HTMLInputElement &&
@@ -167,6 +210,17 @@ export function onPage(task: PageTask): PageResult {
       ].includes(el.type)
     );
   }
+  function defaultSubmitter(el: HTMLElement) {
+    if (!(el instanceof HTMLInputElement) || !el.form || ["button", "checkbox", "radio", "submit"].includes(el.type))
+      return;
+    return Array.from(el.form.elements).find(
+      (field): field is HTMLInputElement | HTMLButtonElement =>
+        (field instanceof HTMLButtonElement || field instanceof HTMLInputElement) && field.type === "submit",
+    );
+  }
+  function trigger(el: HTMLElement) {
+    return command.action === "press" && command.key === "Enter" ? (defaultSubmitter(el) ?? el) : el;
+  }
   function linkFor(el: HTMLElement) {
     if (
       command.action !== "click" &&
@@ -178,11 +232,63 @@ export function onPage(task: PageTask): PageResult {
     const form = formFor(el);
     if (form && (el instanceof HTMLButtonElement || el instanceof HTMLInputElement)) {
       if (el.type === "submit") return el.hasAttribute("formaction") ? el.formAction : form.action;
-      if (command.action === "press" && command.key === "Enter" && el instanceof HTMLInputElement) return form.action;
+      if (command.action === "press" && command.key === "Enter" && el instanceof HTMLInputElement) {
+        const submit = defaultSubmitter(el);
+        return submit?.hasAttribute("formaction") ? submit.formAction : form.action;
+      }
     }
+  }
+  function riskFor(el: HTMLElement) {
+    if (!("ref" in command)) return;
+    const control = trigger(el);
+    const form = formFor(control);
+    const dialog = control.closest('dialog,[role="dialog"],[role="alertdialog"]');
+    const target = linkFor(el);
+    const path = target && URL.canParse(target) ? new URL(target).pathname : "";
+    const heading = (dialog ?? form)?.querySelector('h1,h2,h3,legend,[role="heading"]');
+    const context = [
+      path,
+      form?.id,
+      form?.getAttribute("name"),
+      dialog?.getAttribute("aria-label"),
+      dialog && plainText(dialog, 280),
+      heading && plainText(heading, 220),
+    ].join(" ");
+    const identity = [
+      control.id,
+      control.getAttribute("name"),
+      control.title,
+      control.getAttribute("aria-label"),
+      control instanceof HTMLInputElement && ["button", "submit"].includes(control.type)
+        ? control.value
+        : plainText(control, 160),
+    ].join(" ");
+    return controlRisk(command, label(control), identity, context);
+  }
+  // A one-time decision applies to the form the person saw. This snapshot stays in the isolated document.
+  function reviewSnapshot(el: HTMLElement) {
+    const form = formFor(el);
+    const dialog = el.closest('dialog,[role="dialog"],[role="alertdialog"]');
+    const inputs =
+      form &&
+      Array.from(form.elements).flatMap((field) => {
+        if (
+          !(
+            field instanceof HTMLInputElement ||
+            field instanceof HTMLSelectElement ||
+            field instanceof HTMLTextAreaElement
+          ) ||
+          field.matches(':disabled,[type="hidden"]') ||
+          sensitive(field)
+        )
+          return [];
+        return [[field.name, field.value, field instanceof HTMLInputElement && field.checked]];
+      });
+    return JSON.stringify([dialog && plainText(dialog, 500), form && plainText(form, 500), inputs]);
   }
   function fingerprint(el: HTMLElement) {
     const form = formFor(el);
+    const submit = defaultSubmitter(el);
     return JSON.stringify([
       location.href,
       el.localName,
@@ -190,7 +296,10 @@ export function onPage(task: PageTask): PageResult {
       el.getAttribute("name"),
       el.getAttribute("role"),
       el.getAttribute("type"),
+      el.title,
+      submit && [label(submit), submit.formAction, submit.formMethod, submit.disabled, submit.id, submit.value],
       label(el),
+      el instanceof HTMLInputElement && ["button", "submit"].includes(el.type) ? el.value : null,
       el.closest<HTMLAnchorElement>("a[href]")?.href,
       el instanceof HTMLButtonElement || el instanceof HTMLInputElement ? el.formAction : null,
       form?.action,
@@ -205,8 +314,8 @@ export function onPage(task: PageTask): PageResult {
   if (command.action === "screenshot") {
     state.cursor.clear();
     const blocked = Array.from(
-      document.querySelectorAll<HTMLElement>(`${secret},iframe,object,embed,input,textarea`),
-    ).some((el) => visible(el) && (!el.matches("input,textarea") || sensitive(el)));
+      document.querySelectorAll<HTMLElement>(`${secret},iframe,frame,fencedframe,object,embed,input,textarea,select`),
+    ).some((el) => rendered(el) && (!el.matches("input,textarea,select") || sensitive(el)));
     return blocked ? reject("This page has private or embedded fields. Ask the person to take over.") : success("");
   }
   if (command.action === "read") {
@@ -219,7 +328,7 @@ export function onPage(task: PageTask): PageResult {
       if (out.length >= 100 || ++visited > 3000) break;
       if (!usable(el)) continue;
       const ref = `r${prefix}_${out.length + 1}`;
-      state.refs.set(ref, { element: el, fingerprint: fingerprint(el) });
+      state.refs.set(ref, { element: el, fingerprint: fingerprint(el), submitter: defaultSubmitter(el) });
       const kind = el.getAttribute("role") || (el instanceof HTMLInputElement ? el.type : el.localName);
       out.push({
         ref,
@@ -254,24 +363,40 @@ export function onPage(task: PageTask): PageResult {
   const entry = state.refs.get(command.ref);
   if (!entry) return stale();
   const el = entry.element;
-  if (!usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
+  const original = () => {
+    const control = trigger(el);
+    return (
+      usable(el) &&
+      fingerprint(el) === entry.fingerprint &&
+      (control === el || (control === entry.submitter && usable(control)))
+    );
+  };
+  if (!original()) return stale();
   const gesture = command.action === "fill" || command.action === "press" ? "type" : "click";
   if (task.kind === "inspect") {
     el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-    if (!usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
-    state.cursor.point(el, gesture, true);
-    return { ok: true, text: label(el), link: linkFor(el) };
+    if (!original()) return stale();
+    const risk = riskFor(el);
+    const link = linkFor(el);
+    if (risk || command.risk || (link && !link.startsWith(`${location.origin}/`))) entry.review = reviewSnapshot(el);
+    const glide = state.cursor.point(el, gesture, true);
+    return { ok: true, text: label(trigger(el)), link, risk, glide };
   }
+  const unchanged = () =>
+    original() &&
+    riskFor(el) === task.reviewed &&
+    linkFor(el) === task.link &&
+    (!entry.review || reviewSnapshot(el) === entry.review);
   state.refs.clear();
   el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-  if (!usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
+  if (!unchanged()) return stale();
   state.cursor.point(el, gesture, false);
   if (command.action === "click") {
     el.click();
     return success("Clicked.");
   }
   el.focus({ preventScroll: true });
-  if (document.activeElement !== el || !usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
+  if (document.activeElement !== el || !unchanged()) return stale();
   if (command.action === "fill") {
     if (
       !(
@@ -304,13 +429,15 @@ export function onPage(task: PageTask): PageResult {
   const key = command.key === "Space" ? " " : command.key;
   const fire = (type: string) =>
     el.dispatchEvent(new KeyboardEvent(type, { key, code: command.key, bubbles: true, cancelable: true }));
-  if (fire("keydown") && usable(el) && fingerprint(el) === entry.fingerprint) {
+  if (fire("keydown") && unchanged()) {
     if (
       (key === "Enter" || key === " ") &&
-      el.matches('a,button,summary,[role="button"],input[type="checkbox"],input[type="radio"],input[type="submit"]')
+      el.matches(
+        'a,button,summary,[role="button"],input[type="checkbox"],input[type="radio"],input[type="button"],input[type="submit"]',
+      )
     )
       el.click();
-    else if (key === "Enter" && el instanceof HTMLInputElement) el.form?.requestSubmit();
+    else if (key === "Enter" && el instanceof HTMLInputElement) el.form?.requestSubmit(defaultSubmitter(el));
     else if (key === "Tab") {
       const items = Array.from(document.querySelectorAll<HTMLElement>(controls)).filter(usable);
       items[items.indexOf(el) + 1]?.focus();

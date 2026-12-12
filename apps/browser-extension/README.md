@@ -1,8 +1,8 @@
 # agentes.chat for Chromium
 
 Connect the browser profile you use every day as a personal device. Ask an agent for help in your direct
-conversation in agentes.chat. The extension lets you share a specific tab, see the agent's cursor, review
-actions and take control back.
+conversation in agentes.chat. Share a specific tab, watch the agent's cursor and take control back at any time.
+Routine actions run autonomously. You can review critical actions in the extension.
 
 ## Install locally
 
@@ -31,9 +31,9 @@ once. Keep it private. You can also pair this way from a different device if the
 1. Open the page, invoke the extension there and select the agent if you allowed several. Check the site
    and choose **Share this tab**.
 2. Select **Ask in the app**. In your direct conversation, describe the task and mention your shared tab.
-3. Use **View tab** to inspect the target when the request appears over another tab. Review the exact
-   value or destination before granting a single action. For screenshots, bring the tab forward, approve
-   capture, then review the image before sending. Select the preview to zoom in.
+3. Stay in the conversation or select **View tab** to watch. The agent can fill out forms and work through
+   the steps without asking at each one. The cursor identifies the agent. If an action looks critical, review
+   the control and site before allowing it once. Denying it stops the action.
 4. **Stop sharing** releases this tab. **Take over** on the page or **Pause** in the panel stops all
    sharing and cancels pending decisions. After resuming, share the tabs again.
 
@@ -45,16 +45,25 @@ installation, replace the files in the same folder and use **Reload** on the ext
 - Only the owner can grant access. The workspace must allow that person to connect devices. The agent
   needs access to `personal_browser` through its browser scope or a specific grant. Its site rules still apply.
   A group conversation or another workspace member cannot use the owner's browser.
-- A shared tab allows reading page text and available controls, and scrolling. The agent can list its own
-  shared tabs. Changes, opening a site, navigation, focus, closing a tab and screenshots require approval.
-  The browser may also ask for site permission. The extension checks the exact origin, including the port.
+- A shared tab allows reading, scrolling, filling fields, clicking, pressing keys, selecting options, focusing,
+  navigating within the same origin, capturing the visible area and closing the tab. The usual agent approval
+  settings and workspace restrictions still apply. New site access can require a browser prompt, including
+  when the agent needs a new tab that the current toolbar permission cannot cover.
+- The extension checks for financial commitments, account access changes, irreversible loss and disclosure
+  of private information. It inspects controls, links and forms locally. The model can flag a critical
+  consequence even on a generic button. The extension asks before following links or submitting forms to
+  another origin. These checks cannot infer every site's behavior. Only share pages the agent may act on.
+- A screenshot brings the tab forward. It can be sent without a separate preview. A visible private field,
+  an embedded frame or a detected tab switch during capture blocks the image. Screenshots may need the
+  toolbar gesture on that tab. The extension does not request access to every site at installation.
 - The extension stores a device credential locally. Site sessions stay in the browser. Shared text, tool
-  results and approved images can reach the workspace server and its configured model provider.
+  results and images can reach the workspace server and its configured model provider.
   Private-field checks are best effort. Keep sensitive pages unshared and handle passwords, verification
   codes, payment details and captchas yourself.
 - The extension works on regular web pages in a normal profile. Browser settings, extension stores, the
   connected app and private windows are excluded. Controls in embedded frames, closed shadow trees and
-  sites that require a physical input event may need you to take over. See [ADR 0297](../../docs/adr/0297-personal-browser-devices.md).
+  sites that require a physical input event may need you to take over. See [ADR 0297](../../docs/adr/0297-personal-browser-devices.md)
+  and [ADR 0298](../../docs/adr/0298-browser-autonomy.md).
 
 ## Build
 
@@ -87,6 +96,8 @@ CHROME_BIN=/path/to/chrome LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:pt \
 The test unpacks the local ZIP into a temporary folder, loads it on launch and checks the download from the
 real Devices dialog against the same bytes. It runs the app, server, a local test site and PGlite with a
 deterministic model. The model uses the live tab handles and control references returned through the tool
-gateway. No API key is required. Set `EXTENSION_DARK=1` for dark mode, `EXTENSION_MANUAL=1` for the code path
-or `EXTENSION_TEST_PORT` to change the default loopback port of 49783. Omit `EXTENSION_SHOTS` to skip captures.
+gateway. It counts local decisions, verifies tasks in foreground and background tabs, delays a response and
+checks the device request limit. It also exercises denial, stale forms, capture interruption and takeover.
+No API key is required. Set `EXTENSION_DARK=1` for dark mode, `EXTENSION_MANUAL=1` for the code path or
+`EXTENSION_TEST_PORT` to change the default loopback port of 49783. Omit `EXTENSION_SHOTS` to skip captures.
 Manual-pairing screenshots can contain a one-time code and should stay private.

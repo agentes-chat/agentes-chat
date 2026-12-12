@@ -104,7 +104,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     if (!end) return;
     const from = glideStart(previous, end);
     const distance = Math.hypot(end.x - from.x, ((end.y - from.y) * h) / w);
-    const duration = reduced.matches || distance < 0.005 ? 0 : glideMs(distance);
+    const duration = reduced.matches || document.hidden || distance < 0.005 ? 0 : glideMs(distance);
     pointer.className = "brw-cur";
     let lastPosition = "";
     const draw = () => {
@@ -146,6 +146,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     draw();
     // Even if the worker is interrupted, a prompt never owns the page indefinitely.
     if (waiting) timer = window.setTimeout(clear, 120_000);
+    return duration;
   }
   return { point, clear };
 }

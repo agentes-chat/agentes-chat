@@ -1,7 +1,7 @@
 {
   "takeOver": { "message": "Take over" },
   "description": {
-    "message": "Connect your browser to agentes.chat, share selected tabs and approve agent actions."
+    "message": "Share a tab with your agents in agentes.chat and take control back at any time."
   },
   "open": {
     "message": "Open agentes.chat"

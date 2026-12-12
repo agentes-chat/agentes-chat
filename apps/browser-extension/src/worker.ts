@@ -38,6 +38,7 @@ function view(): View {
     online: current?.online ?? false,
     tabs: current?.tabs.shared ?? [],
     prompt: current?.question?.prompt,
+    workingTab: current?.workingTab,
     recent: current?.recent ?? [],
     notice,
   };
@@ -67,6 +68,9 @@ class Session {
   recent: Activity[] = [];
   question?: { prompt: Prompt; answer: (allow: boolean) => void };
   private job?: { agentId: string; handle?: string; destination?: string };
+  get workingTab() {
+    return this.job?.handle;
+  }
   get hosts() {
     const sites = [this.credential.server, ...this.tabs.shared.map((g) => g.origin)];
     if (this.job?.destination) sites.push(this.job.destination);
@@ -118,13 +122,15 @@ class Session {
     this.polling = true;
     clearTimeout(this.retry);
     try {
+      if (!(await permits(this.credential.server))) throw new Problem("access");
+      await this.sync();
       while (this === current) {
-        if (!(await permits(this.credential.server))) throw new Problem("access");
-        await this.sync();
-        if (this !== current) break;
         const { offer } = await this.api.poll();
         if (this !== current) break;
-        if (offer) void this.perform(offer).catch(() => {});
+        // A change to the profile wakes the poll. The server separately checks every offer and begin.
+        if (!offer || this.profile?.paused || !this.profile?.agents.some((a) => a.id === offer.agentId))
+          await this.sync();
+        if (offer && this === current) void this.perform(offer).catch(() => {});
       }
     } catch (error) {
       if (this !== current) return;
@@ -187,7 +193,10 @@ class Session {
       });
       if (this !== current) return;
       if (capture) notice = "capture";
-      await this.api.answer(offer.id, !active() ? { ok: false, text: "The person stopped sharing this tab." } : answer);
+      // The next offer can arrive before the HTTP acknowledgement for this answer. The gesture is already over.
+      const reply = active() ? answer : { ok: false, text: "The person stopped sharing this tab." };
+      if (this.job === job) this.job = undefined;
+      await this.api.answer(offer.id, reply);
       activity.state = state;
     } catch (error) {
       activity.state = "stopped";
@@ -196,8 +205,8 @@ class Session {
       if (this.job === job) {
         this.job = undefined;
         this.question?.answer(false);
-        publish();
       }
+      if (this === current) publish();
       if (job.destination) await releaseUnusedHosts();
     }
   }
@@ -275,6 +284,11 @@ class Session {
         await this.sync();
         void this.listen();
         break;
+      case "watch": {
+        const watching = () => this === current && !!this.profile && !this.profile.paused && !this.question;
+        await this.tabs.reveal(message.handle, watching);
+        break;
+      }
       case "reveal": {
         const pending = () => this.question?.prompt.id === message.id;
         if (!pending() || !this.job?.handle) throw new Problem("expired");

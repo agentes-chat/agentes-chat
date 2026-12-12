@@ -43,16 +43,23 @@ const words = {
   stop: ["Stop sharing", "Parar de compartilhar"],
   noTab: ["Open the page you want to share.", "Abra a página que quer compartilhar."],
   toolbar: ["Click the toolbar icon", "Na barra do navegador, clique em"],
-  canRead: ["I’ll be able to read and scroll.", "Vou poder ler e rolar a página."],
-  canChange: ["You approve changes and screenshots.", "Você aprova mudanças e capturas."],
+  canAct: [
+    "I can read, take screenshots and make changes on this tab.",
+    "Vou poder ler, fazer capturas e agir por você nesta aba.",
+  ],
+  working: ["Working on this tab", "Trabalhando na aba"],
   shared: ["Tab shared", "Aba compartilhada"],
   tabsShared: ["shared tabs", "abas compartilhadas"],
   approve: ["Allow once", "Permitir uma vez"],
   deny: ["Deny", "Negar"],
-  captureHelp: ["You can review the image before sending it.", "Você confere a imagem antes de enviar."],
-  shareImage: ["Send this screenshot?", "Enviar esta captura?"],
-  sendImage: ["Send image", "Enviar imagem"],
-  preview: ["Review the screenshot", "Confira a captura de tela"],
+  siteAccess: ["Allow access to this site?", "Permitir acesso a este site?"],
+  useSite: ["Allow access", "Permitir acesso"],
+  newSite: ["I’ll be able to read and act on the new page.", "Vou poder ler e agir na nova página."],
+  payment: ["Confirm a payment?", "Confirmar uma transação?"],
+  accessChange: ["Allow a change to account access?", "Permitir alteração de acesso?"],
+  destruction: ["Allow a permanent change?", "Permitir uma alteração irreversível?"],
+  disclosure: ["Allow sharing private data?", "Permitir o envio de dados privados?"],
+  external: ["Continue to another site?", "Continuar em outro site?"],
   remaining: ["Time left", "Tempo restante"],
   recent: ["Recent activity", "Atividade recente"],
   denied: ["Denied", "Negado"],
@@ -104,18 +111,3 @@ const words = {
   slow: ["Please try again in a moment.", "Aguarde um pouco e tente de novo."],
 };
 export const t = (key: keyof typeof words) => words[key][pt ? 1 : 0] ?? key;
-
-const questions = {
-  open: ["Can I open this site in a new tab?", "Posso abrir este site em outra aba?"],
-  focus: ["Can I bring this tab to the front?", "Posso trazer esta aba para frente?"],
-  navigate: ["Can I go to this page?", "Posso ir para esta página?"],
-  click: ["Can I click “$target”?", "Posso clicar em “$target”?"],
-  fill: ["Can I fill in “$target”?", "Posso preencher “$target”?"],
-  select: ["Can I choose this in “$target”?", "Posso selecionar esta opção em “$target”?"],
-  press: ["Can I press this key in “$target”?", "Posso pressionar esta tecla em “$target”?"],
-  screenshot: ["Can I take a screenshot of this tab?", "Posso tirar uma captura desta aba?"],
-  close: ["Can I close this tab?", "Posso fechar esta aba?"],
-};
-export function question(action: keyof typeof questions, target?: string) {
-  return questions[action][pt ? 1 : 0]?.replace("$target", () => target ?? "") ?? t(action);
-}

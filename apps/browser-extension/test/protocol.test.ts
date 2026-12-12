@@ -2,10 +2,11 @@ import { expect, test } from "bun:test";
 import type { BrowserCommand, BrowserOffer } from "@agenteschat/adapters/browser-device";
 import {
   allowedSite,
-  needsApproval,
   type Profile,
   parsePairing,
   permissionPattern,
+  reviewReason,
+  siteAccess,
   suggestedPairing,
   validOffer,
 } from "../src/protocol";
@@ -122,20 +123,45 @@ test("only a current offer to the chosen agent on an unpaused browser is actiona
     expect(validOffer({ ...offer, ...invalid } as BrowserOffer, profile)).toBeNull();
 });
 
-test("only listing, reading and scrolling a shared tab run without another local decision", () => {
-  const target = { tab: "current", ref: "row" };
-  for (const command of [{ action: "tabs" }, read, { ...target, action: "scroll", pixels: 100 }] as const)
-    expect(needsApproval(command)).toBe(false);
-  const changes: BrowserCommand[] = [
-    { action: "open", url: "https://example.com" },
-    { action: "navigate", tab: target.tab, url: "https://example.com" },
-    { action: "focus", tab: target.tab },
-    { action: "screenshot", tab: target.tab },
-    { action: "close", tab: target.tab },
+const shared = [{ handle: "one", tabId: 1, origin: "https://example.com", title: "Home", agentId: "dev" }];
+
+test("sharing once covers the whole ordinary task, including the screenshot and closing a tab", () => {
+  const target = { tab: "one", ref: "row" };
+  const steps: BrowserCommand[] = [
+    { action: "tabs" },
+    read,
+    { action: "scroll", tab: "one", pixels: 100 },
+    { action: "focus", tab: "one" },
+    { action: "screenshot", tab: "one" },
     { action: "click", ...target },
-    { action: "fill", ...target, text: "hello" },
-    { action: "select", ...target, text: "one" },
+    { action: "fill", ...target, text: "Pay the invoice" },
+    { action: "select", ...target, text: "One" },
     { action: "press", ...target, key: "Enter" },
+    { action: "close", tab: "one" },
   ];
-  for (const command of changes) expect(needsApproval(command)).toBe(true);
+  for (const step of steps) expect(reviewReason(step)).toBeUndefined();
+});
+
+test("a site's native grant alone never expands the agent's access to a new origin", () => {
+  const go = { action: "navigate", tab: "one", url: "https://example.com/path" } as const;
+  const open = { action: "open", url: go.url } as const;
+  expect(siteAccess(go, "dev", shared, false)).toBe("tab");
+  expect(siteAccess(open, "dev", shared, false)).toBe("ask");
+  expect(siteAccess(open, "dev", shared, true)).toBe("site");
+  expect(siteAccess(open, "other", shared, true)).toBe("ask");
+  expect(siteAccess(go, "dev", [], true)).toBe("ask");
+  for (const url of ["https://example.com:8443", "https://other.example.com", "http://example.com"]) {
+    expect(siteAccess({ ...go, url }, "dev", shared, true)).toBe("ask");
+  }
+  expect(reviewReason(go, undefined, "tab")).toBeUndefined();
+  expect(reviewReason(open, undefined, "site")).toBeUndefined();
+  expect(reviewReason(go, undefined, "ask")).toBe("site");
+  expect(reviewReason(go)).toBe("site");
+});
+
+test("model signals can add a review and never suppress local evidence", () => {
+  const click = { action: "click", tab: "one", ref: "go" } as const;
+  expect(reviewReason({ ...click, risk: "access" })).toBe("access");
+  expect(reviewReason({ ...click, risk: "access" }, "payment")).toBe("payment");
+  expect(reviewReason(click, undefined, undefined, "https://elsewhere.example/")).toBe("disclosure");
 });

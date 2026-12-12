@@ -3,6 +3,7 @@ import {
   type BrowserAnswer,
   type BrowserCommand,
   type BrowserOffer,
+  type BrowserRisk,
   DEVICE_LIMITS,
 } from "@agenteschat/adapters/browser-device";
 import { drawAccessory, drawAgent } from "@agenteschat/ui/agent/engine";
@@ -12,11 +13,12 @@ import type { PageTask } from "./page";
 import {
   allowedSite,
   currentTab,
-  needsApproval,
   Problem,
   type Prompt,
   permissionPattern,
+  reviewReason,
   type SharedTab,
+  siteAccess,
 } from "./protocol";
 
 declare const agentesPage: typeof import("./page");
@@ -88,7 +90,7 @@ async function inject(tabId: number, task: PageTask, documentId?: string) {
   });
   if (top?.frameId !== 0 || !top.documentId || !top.result) throw stopped();
   if (!top.result.ok) throw new Refusal(top.result.text);
-  return { documentId: top.documentId, text: top.result.text, link: top.result.link };
+  return { documentId: top.documentId, ...top.result };
 }
 export async function hide(grant: Pick<Grant, "handle" | "origin" | "tabId" | "documentId">) {
   await inject(grant.tabId, { kind: "hide", ...address(grant) }, grant.documentId).catch(() => {});
@@ -216,7 +218,7 @@ export class Tabs {
     return tab;
   }
 
-  /** Only the person reviewing this specific request can bring its tab forward without approving anything. */
+  /** Let the person watch a shared tab or review the target of a critical action. */
   async reveal(handle: string, pending: () => boolean) {
     const grant = this.grants.get(handle);
     if (!grant) throw new Problem("tab");
@@ -259,6 +261,8 @@ export class Tabs {
     if ((destination && !site) || (grant && !allowed(grant.origin, offer.domains))) throw stopped();
     const origin = grant?.origin ?? site?.origin ?? "";
     let target: string | undefined;
+    let control: BrowserRisk | undefined;
+    let readyAt = 0;
     let link: string | undefined;
     if (grant && "tab" in command) {
       await this.checked(grant, documentId, active);
@@ -268,29 +272,45 @@ export class Tabs {
           : { kind: "check", ...address(grant) };
       const outcome = await inject(grant.tabId, task, documentId);
       target = outcome.text;
+      control = outcome.risk;
+      // Let the pointer arrive before acting. Hidden tabs and reduced motion need no animation delay.
+      if (outcome.glide) readyAt = performance.now() + outcome.glide;
       link = outcome.link;
       if (link && !allowed(link, offer.domains)) throw stopped();
     }
-    const question: Prompt = {
-      id: offer.id,
-      tabId: grant?.tabId,
-      agentId,
-      expiresAt,
-      action: command.action,
-      origin,
-      destination: site?.href,
-      target,
-      link: link && new URL(link).origin !== origin ? link : undefined,
-      value: "text" in command ? command.text : "key" in command ? command.key : undefined,
-    };
+    const hasHost = () => site && chrome.permissions.contains({ origins: [permissionPattern(site.href)] });
+    const permitted = !!(await hasHost());
+    const access = "url" in command ? siteAccess(command, agentId, this.shared, permitted) : undefined;
+    const externalLink = link && new URL(link).origin !== origin ? link : undefined;
+    const reason = reviewReason(command, control, access, externalLink);
     if (!active()) throw stopped();
-    if (needsApproval(command) && !(await approve(question))) throw refused();
-    if (site && !(await chrome.permissions.contains({ origins: [permissionPattern(site.href)] }))) throw refused();
+    if (
+      reason &&
+      !(await approve({
+        reason,
+        id: offer.id,
+        tabId: grant?.tabId,
+        agentId,
+        expiresAt,
+        action: command.action,
+        origin,
+        destination: site?.href,
+        requestHost: access === "ask" && !permitted,
+        target,
+        link: externalLink,
+        value: "text" in command ? command.text : undefined,
+      }))
+    )
+      throw refused();
+    if (site && access !== "tab" && !(await hasHost())) throw refused();
+    const wait = readyAt - performance.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     if (!active()) throw stopped();
     // Recheck the server's grant, DM, run and domain policy after the human and native prompts.
     const { domains } = await begin();
     if (
       !active() ||
+      (access === "site" && "url" in command && siteAccess(command, agentId, this.shared, true) !== "site") ||
       (destination && !allowed(destination, domains)) ||
       (link && !allowed(link, domains)) ||
       (grant && !allowed(grant.origin, domains))
@@ -333,40 +353,55 @@ export class Tabs {
       await chrome.tabs.remove(tabId);
       return success("Closed.");
     }
-    if (command.action === "screenshot") return this.capture(grant, documentId, command, question, active, approve);
-    const { text } = await inject(tabId, { kind: "act", command, ...address(grant) }, documentId);
+    if (command.action === "screenshot") return this.capture(grant, documentId, command, active);
+    const { text } = await inject(
+      tabId,
+      { kind: "act", command, reviewed: control, link, ...address(grant) },
+      documentId,
+    );
     if (!active()) throw stopped();
     return success(text.slice(0, DEVICE_LIMITS.text));
   }
 
-  /** captureVisibleTab is window-scoped. Verify the foreground document on both sides, then show the exact image
-   * locally for a second decision. An unexpected tab is never sent just because the person agreed to capture. */
+  /** captureVisibleTab targets a window. Discard the image if the active document could have changed,
+   * including switching away and back between the two checks. Block private or embedded controls on either side. */
   private async capture(
     grant: Grant,
     documentId: string,
     command: Extract<BrowserCommand, { tab: string }>,
-    question: Prompt,
     active: () => boolean,
-    approve: Approve,
   ) {
-    const check = async () => {
-      const tab = await this.checked(grant, documentId, active);
-      if (!tab.active || (await currentTab())?.id !== grant.tabId)
-        throw new Refusal("The shared tab must be in front for a screenshot.");
-      await inject(grant.tabId, { kind: "inspect", ...address(grant), command }, documentId);
-      return tab.windowId;
+    const tab = await this.checked(grant, documentId, active);
+    if (!tab.active || (await currentTab())?.id !== grant.tabId) await this.reveal(grant.handle, active);
+    let changed = false;
+    const switched = (info: chrome.tabs.OnActivatedInfo) => {
+      if (info.windowId === tab.windowId && info.tabId !== grant.tabId) changed = true;
     };
-    const win = await check();
-    if (!active()) throw stopped();
-    const preview = await chrome.tabs.captureVisibleTab(win, { format: "jpeg", quality: 72 }).catch(() => {
-      throw new Problem("capture");
-    });
-    await check();
-    const image = preview.split(",")[1];
-    if (!image?.startsWith("/9j/") || image.length > DEVICE_LIMITS.image)
-      throw new Refusal("The screenshot is too large.");
-    if (!active() || !(await approve({ ...question, id: crypto.randomUUID(), preview }))) throw refused();
-    await check();
-    return { ok: true, text: "The person approved this screenshot.", image };
+    const moved = (id: number, change: chrome.tabs.OnUpdatedInfo) => {
+      if (id === grant.tabId && (change.status === "loading" || change.url)) changed = true;
+    };
+    const check = async () => {
+      const current = await this.checked(grant, documentId, active);
+      if (current.windowId !== tab.windowId || !current.active || (await currentTab())?.id !== grant.tabId)
+        throw stopped();
+      await inject(grant.tabId, { kind: "inspect", ...address(grant), command }, documentId);
+      if (!active() || changed) throw stopped();
+    };
+    chrome.tabs.onActivated.addListener(switched);
+    chrome.tabs.onUpdated.addListener(moved);
+    try {
+      await check();
+      const jpeg = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 72 }).catch(() => {
+        throw new Problem("capture");
+      });
+      await check();
+      const image = jpeg.split(",")[1];
+      if (!image?.startsWith("/9j/") || image.length > DEVICE_LIMITS.image)
+        throw new Refusal("The screenshot is too large.");
+      return { ok: true, text: "Captured the shared tab.", image };
+    } finally {
+      chrome.tabs.onActivated.removeListener(switched);
+      chrome.tabs.onUpdated.removeListener(moved);
+    }
   }
 }
