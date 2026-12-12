@@ -51,7 +51,9 @@ def visit(targets,looks):
         depth=0
         folder = root / theme
         folder.mkdir(exist_ok=True)
-        for row in targets:
+        queue=list(targets)
+        retried=set()
+        for row in queue:
             if time.time()>budget:
                 print('Saving completed screens')
                 return
@@ -118,7 +120,15 @@ def visit(targets,looks):
                 depth+=1
             except Exception as err:
                 result={'errors':1,'firstError':str(err)[:220]}
-            save(dict(result,id=key,theme=theme,elapsed=round(time.time()-start,2)))
+            # Keep the first result in the trace. Give a Simulator transport failure one fresh install
+            # after the rest of the theme. Application errors stay visible and never count as a pass.
+            network=result.get("firstError","") or ""
+            noCapture=not Path(str(dest)+'.png').exists()
+            attempt=2 if key in retried else 1
+            save(dict(result,id=key,theme=theme,elapsed=round(time.time()-start,2),attempt=attempt))
+            if attempt==1 and (noCapture or ("simctl" in network and 'Wrong destination' not in network)):
+                queue.append(row)
+                retried.add(key)
             stale=0 if 'url' in result else stale+1
             world=None if result.get('errors') else row['world']
             if row.get('sheet') or section: depth=23
