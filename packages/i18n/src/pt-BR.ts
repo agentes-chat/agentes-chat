@@ -200,7 +200,7 @@ export const ptBR = {
     startFrom: "Começar de",
     templates: {
       blank: "Do zero",
-      blankDesc: "Só o que Todos podem. Você escolhe o resto.",
+      blankDesc: "Ainda sem permissões próprias. Você adiciona.",
       mod: "Organiza conversas",
       modDesc: "Cria e organiza canais e categorias.",
       agents: "Cuida dos agentes",
@@ -6149,9 +6149,9 @@ export const ptBR = {
     source: {
       onepassword: {
         step: {
-          "1": "Crie no 1Password um cofre só para seus agentes e mova para ele os logins que eles podem usar",
-          "2": "Crie uma conta de serviço com acesso só a esse cofre (leitura e escrita, se seus agentes forem salvar novos logins nele)",
-          "3": "Cole aqui o token da conta de serviço",
+          "1": "Crie no 1Password um cofre para seus agentes, com os logins que eles podem usar",
+          "2": "Crie uma conta de serviço só para esse cofre (leitura e escrita se os agentes forem salvar logins)",
+          "3": "Cole o token dela aqui",
         },
         field: {
           token: "Token da conta de serviço",
@@ -7542,8 +7542,8 @@ export const ptBR = {
           limitHelp: "Enquanto isso o {{name}} pode pensar com outra conta que já está conectada.",
           limitHelp_female: "Enquanto isso a {{name}} pode pensar com outra conta que já está conectada.",
           /** Under the list, with an account at its limit picked: the row above says until when. */
-          fullWait: "Nesta conta o {{name}} espera até o plano renovar.",
-          fullWait_female: "Nesta conta a {{name}} espera até o plano renovar.",
+          fullWait: "No limite, o {{name}} espera o plano renovar.",
+          fullWait_female: "No limite, a {{name}} espera o plano renovar.",
           switchTo: "Trocar para {{label}}",
           seeUsage: "Ver uso",
           moreTitle: "Mais opções do {{name}}",
@@ -9407,16 +9407,16 @@ export const ptBR = {
     },
     // A member who may not invite suggests someone: a request for whoever invites (ADR 0090).
     suggest: {
-      lead_one: "Quem convida aqui é {{names}}. Sugira a pessoa: a sugestão chega e é aprovada com um clique.",
-      lead_other: "Quem convida aqui são {{names}}. Sugira a pessoa: eles recebem e aprovam com um clique.",
-      leadNoNames: "Sugira a pessoa: quem convida recebe e aprova com um clique.",
+      lead_one: "Quem convida aqui é {{names}}, que aprova as suas sugestões.",
+      lead_other: "Quem convida aqui são {{names}}, que aprovam as suas sugestões.",
+      leadNoNames: "Quem convida pessoas aqui aprova as suas sugestões.",
       button: "Sugerir pessoa",
       dialogTitle: "Sugerir alguém para a {{org}}",
-      dialogText: "Quem convida recebe a sugestão e aprova com um clique. A pessoa recebe o convite por e-mail.",
-      dialogTextNoEmail: "Quem convida recebe a sugestão e aprova com um clique.",
+      dialogText: "Quem convida aprova, e a pessoa recebe o convite por e-mail.",
+      dialogTextNoEmail: "Quem convida aprova com um clique.",
       email: "E-mail",
       who: "Quem é",
-      whoPlaceholder: "Freelancer de design, vai ajudar no site novo.",
+      whoPlaceholder: "Freelancer de design do site novo.",
       send: "Mandar para os admins",
       sent_one: "Sugestão enviada. {{names}} vê em Convites.",
       sent_other: "Sugestão enviada. {{names}} veem em Convites.",
@@ -9518,7 +9518,7 @@ export const ptBR = {
     role: "Cargo",
     roleHint: "O que a pessoa pode fazer. Cargos somam ao que Todos podem. Vale só para pessoas.",
     rolePersonal: "Pode",
-    rolesFoot: "Cargos somam ao que Todos podem. Os canais e os agentes do cargo vêm marcados.",
+    rolesFoot: "Os canais e os agentes do cargo vêm marcados.",
     channels: "Canais",
     channelsPersonal: "Conversas",
     channelsHint: "Onde a pessoa já entra. Os canais do cargo vêm marcados.",
@@ -12283,7 +12283,7 @@ export const ptBR = {
     refreshed: "{{name}} atualizada do link.",
     upToDate: "{{name}} já tem o que o link tem.",
     waitingToast: "A atualização de {{name}} muda arquivos que rodam, então espera uma revisão.",
-    autoUpdate: "Atualizar sozinha",
+    autoUpdate: "Atualizar pelo link",
     autoUpdateHelp:
       "Lê o link todo dia. Texto novo entra com Desfazer. Mudanças em scripts esperam alguém que gerencia skills.",
     autoChip: "Atualiza sozinha",
@@ -12874,7 +12874,7 @@ export const ptBR = {
       },
     },
     done: {
-      name: "Como quer chamar esta conta? Os outros veem este nome.",
+      name: "Todos no workspace veem este nome.",
       savedAgent: "{{agent}} agora pensa com {{label}}.",
     },
     page: {
@@ -15490,7 +15490,7 @@ export const ptBR = {
     // What the option in use holds, no-break spaces inside each part: a narrow card breaks the line after its "·".
     usage: {
       files: "{{size}}\u00a0de\u00a0arquivos",
-      none: "Nenhum\u00a0arquivo",
+      none: "Nenhum\u00a0arquivo\u00a0ainda",
       free: "{{files}}\u00a0· {{size}}\u00a0livres\u00a0no\u00a0disco",
     },
     endpoint: "Endpoint",
@@ -20642,7 +20642,7 @@ export const ptBR = {
       vault: "Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
       access: "O que cada agente pode usar: um nível por conector.",
       connectors: "Serviços e servidores MCP, conectados para a equipe ou só para você.",
-      skills: "Instruções em Markdown que os agentes abrem quando precisam.",
+      skills: "Instruções que os agentes abrem quando precisam.",
       storage: "Onde ficam os arquivos do workspace.",
       usage: "As contas de IA do workspace, e quanto cada pessoa e agente usa.",
       audit: "O que os agentes fizeram fora da conversa e o que as pessoas mudaram.",
@@ -20872,8 +20872,7 @@ export const ptBR = {
     removeDefaultBlocked: "Escolha outra chave padrão antes de apagar esta.",
     provider: "Provedor",
     keysTitle: "Chaves de provedor",
-    keysSubtitle:
-      "Ficam cifradas no servidor e nunca aparecem no navegador. Os agentes usam a chave que você escolher.",
+    keysSubtitle: "Ficam cifradas no servidor e nunca aparecem de novo. Os agentes usam a chave que você escolher.",
     keyEndsIn: "Termina em {{hint}}",
     keyAdded: "Adicionada {{when}}",
     makeDefault: "Tornar padrão",

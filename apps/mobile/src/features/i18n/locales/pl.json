@@ -2447,6 +2447,7 @@
   },
   "connectors": {
     "title": "Konektory",
+    "nonePicked": "Jeszcze nikogo nie wybrano",
     "search": "Szukaj albo wklej adres",
     "mcps": "MCP",
     "mcpsNone": "Tu pojawiają się serwery MCP połączone przez ich adres.",
@@ -2504,7 +2505,7 @@
       "toolsAsk_many": "{{count}} wymaga zatwierdzenia",
       "toolsAsk_other": "{{count}} wymaga zatwierdzenia",
       "toolsAskNone": "żadne nie wymaga zatwierdzenia",
-      "toolsLater": "po połączeniu",
+      "toolsLater": "Widoczne po połączeniu",
       "who": "Kto łączy",
       "whoAdmins": "Administratorzy {{org}}",
       "whoRuns": "Kto zarządza workspace",
@@ -2677,8 +2678,8 @@
     "keyRow": "Klucz",
     "keyRowSub": "Płacisz za użycie, bezpośrednio dostawcy",
     "stepOf": "{{step}} z {{total}}",
-    "forAgent": "{{name}} będzie z niego myśleć. Konto zostaje na {{computer}}.",
-    "forAgent_female": "{{name}} będzie z niego myśleć. Konto zostaje na {{computer}}.",
+    "forAgent": "Dla {{name}}. Konto zostaje na {{computer}}.",
+    "forAgent_female": "Dla {{name}}. Konto zostaje na {{computer}}.",
     "forAgentKey": "{{name}} będzie z niego myśleć. Płacisz za użycie, bezpośrednio dostawcy.",
     "forAgentKey_female": "{{name}} będzie z niego myśleć. Płacisz za użycie, bezpośrednio dostawcy.",
     "useOn": "Użyj dla {{name}}",
@@ -2706,7 +2707,9 @@
       "access": "Dostęp agentów",
       "connectors": "Konektory"
     },
-    "ofOnline": "{{online}} z {{count}}",
+    "mediaAgents": "Agenci, którzy je wysyłają",
+    "ofOnline": "{{online}} z {{count}} online",
+    "usedShare": "{{share}} wykorzystane",
     "deleteName": "Usuń {{name}}",
     "deleteFoot": "Masz 7 dni, żeby zmienić zdanie.",
     "deleteAlert": "Wszyscy od razu mogą już tylko czytać. Przywrócenie jest możliwe przez 7 dni.",
@@ -2891,7 +2894,7 @@
       "whoSees": "Kto widzi",
       "allSub": "Każdy w przestrzeni roboczej widzi go i może dołączyć.",
       "invited": "Tylko dodane osoby",
-      "invitedSub": "Nikt nowy go nie widzi. Kto jest, zostaje.",
+      "invitedSub": "Widzą go tylko osoby, które dodasz. Kto jest, zostaje.",
       "unsee": "Kto jest, zostaje. Przestają widzieć: {{names}}."
     },
     "agents": {
@@ -2962,7 +2965,7 @@
     },
     "import": {
       "title": "Import z komputera",
-      "text": "Aby przenieść hasła z przeglądarki lub menedżera haseł, zaimportuj je w wersji webowej."
+      "text": "Z przeglądarki lub menedżera haseł, w wersji webowej."
     },
     "connections": {
       "text": "Połącz menedżer haseł, a twoi agenci będą używać przechowywanych w nim loginów. Nic nie jest kopiowane: hasło jest odczytywane dopiero wtedy, gdy jest potrzebne.",
@@ -3017,7 +3020,7 @@
       "unreadable": "Nie można tu odczytać danych tego kontaktu. Osoba, która nim zarządza, może wpisać je ponownie i zapisać.",
       "externalText": "Pochodzi z {{name}}. Zmień tam nazwę, adres, nazwę użytkownika lub hasło.",
       "noValue": "Nie zapisano jeszcze żadnej wartości.",
-      "sealedHelp": "Ze względów bezpieczeństwa to, co tu zapisano, nie jest już pokazywane. Aby to zmienić, wpisz ponownie.",
+      "sealedHelp": "Ze względów bezpieczeństwa to, co tu zapisano, nie jest już pokazywane.",
       "changePassword": "Zmień hasło",
       "changeValue": "Zmień wartość",
       "changeHelp": "Agenci używają nowej wartości, gdy ją zapiszesz.",
