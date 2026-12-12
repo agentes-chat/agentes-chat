@@ -148,9 +148,13 @@
   font-size: var(--text-sm);
 }
 
-.voice-roster__row[data-speaking] .ac-avatar {
-  box-shadow: 0 0 0 2px var(--ok);
+.voice-roster__face {
+  display: inline-flex;
   border-radius: var(--radius-full);
+}
+
+.voice-roster__row[data-speaking] .voice-roster__face {
+  box-shadow: 0 0 0 2px var(--ok);
 }
 
 .voice-roster__row[data-joining] {

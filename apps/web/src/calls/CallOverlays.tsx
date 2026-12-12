@@ -1,4 +1,4 @@
-import { Button, Dialog } from "@agenteschat/ui";
+import { Button, Dialog, DialogBody, DialogFooter } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useCallState, useCalls } from "./CallProvider";
@@ -68,33 +68,35 @@ function RingDialog() {
       description={isDm ? t("call.ring.placeDm") : t("call.ring.place", { place: place(ring.channelId) })}
       size="sm"
     >
-      <div className="call-ring">
-        <ActorAvatar actor={{ type: ring.from.kind, id: ring.from.id }} name={who} size="lg" />
-        <div className="ac-acts">
-          <Button variant="quiet" onClick={calls.decline}>
-            {t("call.ring.decline")}
-          </Button>
-          <Button
-            icon="comment"
-            onClick={() => {
-              calls.decline();
-              open(ring.channelId);
-            }}
-          >
-            {t("call.ring.reply")}
-          </Button>
-          <Button
-            variant="primary"
-            icon={"call"}
-            onClick={() => {
-              open(ring.channelId);
-              void calls.answer();
-            }}
-          >
-            {t("call.ring.answer")}
-          </Button>
+      <DialogBody>
+        <div className="call-ring">
+          <ActorAvatar actor={{ type: ring.from.kind, id: ring.from.id }} name={who} size="lg" />
         </div>
-      </div>
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="quiet" onClick={calls.decline}>
+          {t("call.ring.decline")}
+        </Button>
+        <Button
+          icon="comment"
+          onClick={() => {
+            calls.decline();
+            open(ring.channelId);
+          }}
+        >
+          {t("call.ring.reply")}
+        </Button>
+        <Button
+          variant="primary"
+          icon={"call"}
+          onClick={() => {
+            open(ring.channelId);
+            void calls.answer();
+          }}
+        >
+          {t("call.ring.answer")}
+        </Button>
+      </DialogFooter>
     </Dialog>
   );
 }
@@ -107,15 +109,17 @@ function StillHere() {
   if (!calls || !prompt) return null;
   return (
     <Dialog open onOpenChange={(o) => !o && calls.stay()} title={t("call.stillHere.title")} size="sm">
-      <p>{t("call.stillHere.body")}</p>
-      <div className="ac-acts">
+      <DialogBody>
+        <p>{t("call.stillHere.body")}</p>
+      </DialogBody>
+      <DialogFooter>
         <Button variant="danger" onClick={() => calls.leave()}>
           {t("call.leave")}
         </Button>
         <Button variant="primary" onClick={calls.stay}>
           {t("call.stillHere.stay")}
         </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

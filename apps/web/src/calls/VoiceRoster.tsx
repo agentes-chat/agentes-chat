@@ -28,7 +28,9 @@ export function VoiceRoster({ channelId }: { channelId: string }) {
             data-speaking={live?.speaking || live?.activity === "speaking" || undefined}
             data-joining={p.state === "joining" || undefined}
           >
-            <ActorAvatar actor={{ type: p.kind, id: p.id }} name={name(p.kind, p.id)} size="xs" />
+            <span className="voice-roster__face">
+              <ActorAvatar actor={{ type: p.kind, id: p.id }} name={name(p.kind, p.id)} size="xs" />
+            </span>
             <span className="voice-roster__name">{name(p.kind, p.id)}</span>
           </li>
         );

@@ -90,31 +90,33 @@ function InviteAgentDialog({
   const choices = (agents.data ?? []).filter((a) => a.listed !== false && !present.has(a.id));
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("call.invite")} size="sm">
-      {choices.length === 0 ? (
-        <p>{t("call.inviteNone")}</p>
-      ) : (
-        <Locked when={invite.isPending}>
-          <div className="call-invite">
-            {choices.map((a) => (
-              <Button
-                key={a.id}
-                variant="ghost"
-                block
-                loading={invite.isPending && invite.variables === a.id}
-                onClick={() =>
-                  invite.mutate(a.id, {
-                    onSuccess: () => onOpenChange(false),
-                    onError: (error) => toast.show(errorText(t, error)),
-                  })
-                }
-              >
-                <AgentAvatar agentId={a.id} name={a.name} size="sm" />
-                {a.name}
-              </Button>
-            ))}
-          </div>
-        </Locked>
-      )}
+      <DialogBody>
+        {choices.length === 0 ? (
+          <p>{t("call.inviteNone")}</p>
+        ) : (
+          <Locked when={invite.isPending}>
+            <div className="call-invite">
+              {choices.map((a) => (
+                <Button
+                  key={a.id}
+                  variant="ghost"
+                  block
+                  loading={invite.isPending && invite.variables === a.id}
+                  onClick={() =>
+                    invite.mutate(a.id, {
+                      onSuccess: () => onOpenChange(false),
+                      onError: (error) => toast.show(errorText(t, error)),
+                    })
+                  }
+                >
+                  <AgentAvatar agentId={a.id} name={a.name} size="sm" />
+                  {a.name}
+                </Button>
+              ))}
+            </div>
+          </Locked>
+        )}
+      </DialogBody>
     </Dialog>
   );
 }
