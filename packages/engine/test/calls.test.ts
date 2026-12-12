@@ -11,6 +11,7 @@ import {
   endCall,
   forgetVoiceConfig,
   IDLE_END_MS,
+  insertMessage,
   inviteAgent,
   leaveCall,
   makeRecapTasks,
@@ -23,6 +24,7 @@ import {
   startOrJoinCall,
   sweepCalls,
   voiceBackOn,
+  voiceContext,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -375,5 +377,34 @@ test("a call in a DM with an agent brings the agent in", async () => {
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
   expect(call.participants.find((p) => p.kind === "agent")).toMatchObject({ id: f.agent.id, state: "in" });
   expect(voice.agentsIn.get(call.id)?.has(f.agent.id)).toBe(true);
+  await endCall(calls, call.id, "empty");
+});
+
+test("an agent the voice service fails to take is never left joining", async () => {
+  const room = await channel("standup-fail");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  voice.addAgent = async () => {
+    throw new Error("voice service down");
+  };
+  await expect(inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id)).rejects.toThrow("voice service down");
+  expect((await participants(call.id)).find((p) => p.agentId === f.agent.id)?.state).toBe("left");
+  await endCall(calls, call.id, "empty");
+});
+
+test("a call hears a confidential message only as its stub", async () => {
+  const room = await channel("standup-sealed");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "the launch code is 0000",
+    meta: { confidential: true },
+  });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+  const context = await voiceContext(calls, call.id, f.agent.id);
+  expect(JSON.stringify(context.recentChat)).not.toContain("launch code");
   await endCall(calls, call.id, "empty");
 });

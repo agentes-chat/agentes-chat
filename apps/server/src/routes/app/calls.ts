@@ -47,7 +47,7 @@ const tags = ["Calls"];
 const ChannelParams = OrgParams.extend({ channelId: z.uuid() });
 const CallParams = OrgParams.extend({ callId: z.uuid() });
 const CallAgentParams = CallParams.extend({ agentId: z.uuid() });
-const VoiceParams = OrgParams.extend({ voiceId: z.string().min(1).max(64) });
+const VoiceParams = OrgParams.extend({ voiceId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) });
 
 const STARTS = { limit: 30, windowMs: 60_000 };
 const ACTIVITY = { limit: 4, windowMs: 60_000 };
@@ -113,6 +113,7 @@ export function callRoutes(deps: AppDeps) {
       if (!(await allowed("read", user.id, READS))) return slow(c);
       const calls = deps.extras?.calls;
       if (!calls) return c.json([], 200);
+      await requireMember(user.id, orgId);
       return c.json(await liveCalls(calls, user.id, orgId), 200);
     },
   );

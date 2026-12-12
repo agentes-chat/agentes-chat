@@ -107,18 +107,26 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
     async (c) => {
       const input = c.req.valid("json");
       const encoder = new TextEncoder();
+      // The service hangs up when someone talks over the agent: the model call stops with it.
+      const hangUp = new AbortController();
       let controller!: ReadableStreamDefaultController<Uint8Array>;
       const stream = new ReadableStream<Uint8Array>({
         start: (ctl) => {
           controller = ctl;
         },
+        cancel: () => hangUp.abort(),
       });
-      const line = (o: object) => controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
+      const line = (o: object) => {
+        if (hangUp.signal.aborted) return;
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(o)}\n`));
+        } catch {}
+      };
       let spoke!: () => void;
       const firstWord = new Promise<void>((resolve) => {
         spoke = resolve;
       });
-      const reply = voiceReply(calls, input, (delta) => {
+      const reply = voiceReply(calls, { ...input, signal: hangUp.signal }, (delta) => {
         spoke();
         line({ delta });
       });
@@ -129,7 +137,11 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
           ({ costNanoUsd }) => line({ done: true, costNanoUsd }),
           (error) => line({ error: (error as { code?: string }).code ?? "reply_failed" }),
         )
-        .finally(() => controller.close());
+        .finally(() => {
+          try {
+            controller.close();
+          } catch {}
+        });
       return new Response(stream, {
         headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" },
       }) as never;
