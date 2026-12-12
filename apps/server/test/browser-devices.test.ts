@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import type { BrowserChat, BrowserOffer, PairedBrowser } from "@agenteschat/adapters/browser-device";
+import type { BrowserOffer, PairedBrowser } from "@agenteschat/adapters/browser-device";
 import { and, eq, schema } from "@agenteschat/db";
 import { type BrowserDeviceView, grantScopes, sweepBrowserDevices, type ToolContext } from "@agenteschat/engine";
 import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
@@ -65,7 +65,7 @@ test("pair once, with no grants, and keep browser names and tokens private even 
   expect(connected.agents).toEqual([]);
   expect((await client(code)("status")).status).toBe(401);
   expect((await owner("/api/browser-devices/status")).status).toBe(401);
-  expect((await extension("chat", { agentId })).status).toBe(403);
+  expect((await extension("chat", { agentId })).status).toBe(404);
   const mine = await list();
   expect(mine.browsers).toMatchObject([{ id: connected.id, name: "Work", online: true, paused: false, agentIds: [] }]);
   expect(mine.browserAgents.some((a) => a.id === agentId)).toBe(true);
@@ -75,7 +75,10 @@ test("pair once, with no grants, and keep browser names and tokens private even 
   expect((await edit([crypto.randomUUID()])).status).toBe(403);
   expect((await edit([agentId])).status).toBe(204);
   const status = await read<PairedBrowser>(await extension("status"));
-  expect(status.agents).toEqual([{ id: agentId, name: "Dev" }]);
+  expect(status.agents).toMatchObject([{ id: agentId, name: "Dev" }]);
+  expect((await extension("chat", { agentId, message: { body: "No access" } })).status).toBe(404);
+  const dmPath = `/api/app/organizations/${orgId}/dms`;
+  expect((await t.app.request(dmPath, { headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
   const rows = JSON.stringify([
     await list(),
     await t.db.select().from(schema.browserDevices),
@@ -107,8 +110,10 @@ async function chatting() {
   const { extension, edit } = device;
   expect((await edit([agentId])).status).toBe(204);
   const message = { body: "Open a page in my browser", clientId: crypto.randomUUID() };
-  const dm = await read<BrowserChat>(await extension("chat", { agentId, message }));
-  expect(dm.messages).toMatchObject([{ mine: true, body: message.body }]);
+  const path = `/api/app/organizations/${orgId}`;
+  const dm = await read<{ channelId: string }>(await fixture.owner(`${path}/dms`, { json: { agentId } }));
+  const sent = await fixture.owner(`${path}/channels/${dm.channelId}/messages`, { json: message });
+  expect(sent.status).toBe(201);
   const [run] = await t.db
     .update(schema.agentRuns)
     .set({ status: "running" })
@@ -188,7 +193,7 @@ test("revoking the agent, pausing, cancellation and a scope change all stop acti
   expect((await edit([])).status).toBe(204);
   expect((await first.result).isError).toBe(true);
   expect((await extension("begin", { id: first.id })).status).toBe(409);
-  expect((await extension("chat", { agentId })).status).toBe(403);
+  expect((await extension("chat", { agentId })).status).toBe(404);
   expect((await edit([agentId])).status).toBe(204);
   const second = await request();
   expect((await extension("pause", { paused: true })).status).toBe(204);

@@ -16,11 +16,11 @@ for a runner. The person may have several browser profiles or use a different de
    five-minute single-use code in Settings › Devices. The browser exchanges it for its own bearer credential.
    Both secrets are random and only their hashes are stored by the server. A new browser has no agent grants.
    Only its owner can see it, give it agents or disconnect it. Leaving the workspace deletes the browser.
-2. A grant lets that installation read and send text in the owner's direct conversation with that agent. The
-   extension uses the ordinary DM and message services. It has no app session, account administration, file,
-   terminal, runner or model API. The agent uses `personal_browser` through the Tool Gateway with `browser:use`,
-   only on the owner's request in that DM. A routine, a shared channel, another person's request or a relayed
-   message cannot borrow the profile. The agent's ordinary `browser_*` tools keep using its own computer.
+2. The person asks an authorized agent in their direct conversation in the app. The browser credential gives
+   no access to messages, account settings, files, terminals, runners or the model API. The extension handles
+   tab sharing, approvals and taking control back. The agent uses `personal_browser` through the Tool Gateway
+   with `browser:use`, only on the owner's request in that DM. A routine, a shared channel, another person's
+   request or a relayed message cannot borrow the profile. Ordinary `browser_*` tools stay on the agent's computer.
 3. One authenticated long poll at a time reports presence. An action has a random id, a two-minute deadline and
    a single transition from pending to offered, then to started after local consent. A rejection can end the
    offer directly. The extension needs fresh server authorization before every action. Cancellation, expiry,

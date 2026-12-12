@@ -1,18 +1,14 @@
-import { type BrowserChat, DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
+import { DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
 import {
   answerBrowserAction,
   authenticateBrowser,
   type BrowserDeviceRow,
   beginBrowserAction,
   createBrowserPairing,
-  ForbiddenError,
-  listMessages,
-  openDm,
   pairBrowser,
   pairedBrowser,
   pausePersonalBrowser,
   pollPersonalBrowser,
-  postPersonMessage,
   removePersonalBrowser,
   updatePersonalBrowser,
 } from "@agenteschat/engine";
@@ -34,7 +30,11 @@ import {
 
 const tags = ["Browsers"];
 const Name = z.string().trim().min(1).max(DEVICE_LIMITS.name);
-const Agent = z.object({ id: z.uuid(), name: z.string() });
+const Agent = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  appearance: z.object({ color: z.string(), eyes: z.string(), accessory: z.string() }).optional(),
+});
 export const BrowserFields = {
   browsers: z.array(
     z.object({
@@ -148,13 +148,9 @@ const Answer = z
       .optional(),
   })
   .strict();
-const Chat = z.object({
-  channelId: z.uuid(),
-  messages: z.array(z.object({ id: z.uuid(), body: z.string(), mine: z.boolean(), createdAt: z.string() })),
-});
 type ExtensionEnv = { Variables: { device: BrowserDeviceRow } };
 
-/** No cookie authentication or general purpose session here. Even a chat names only an explicitly granted agent. */
+/** Browser credentials are only for presence and control. Messages stay in the signed-in app. */
 export function browserDeviceRoutes(deps: AppDeps) {
   const { db, config, adapters } = deps;
   const { pubsub, rateLimiter } = adapters;
@@ -198,7 +194,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       path: "/status",
       tags,
       security,
-      summary: "This profile and the agents it may chat with",
+      summary: "This profile and its authorized agents",
       responses: { 200: json(Browser.extend({ paused: z.boolean() })), ...refused },
     }),
     async (c) => {
@@ -277,67 +273,6 @@ export function browserDeviceRoutes(deps: AppDeps) {
       const { orgId, ownerUserId, id } = c.get("device");
       await removePersonalBrowser(link, orgId, ownerUserId, id);
       return c.body(null, 204);
-    },
-  );
-  app.openapi(
-    createRoute({
-      method: "post",
-      path: "/chat",
-      tags,
-      security,
-      summary: "Read or send text in my DM with one of this browser's agents",
-      request: {
-        body: body(
-          z
-            .object({
-              agentId: z.uuid(),
-              message: z
-                .object({ body: z.string().trim().min(1).max(8000), clientId: z.uuid() })
-                .strict()
-                .optional(),
-              before: z.iso.datetime().optional(),
-            })
-            .strict(),
-        ),
-      },
-      responses: { 200: json(Chat), ...refused },
-    }),
-    async (c) => {
-      const device = c.get("device");
-      const { orgId, ownerUserId } = device;
-      const { agentId, message, before } = c.req.valid("json");
-      const session = await pairedBrowser(db, device);
-      if (!session.agents.some((a) => a.id === agentId)) throw new ForbiddenError();
-      const channel = await openDm(db, ownerUserId, orgId, { agentId }, { pubsub });
-      if (message) {
-        if (!(await rateLimiter.consume(`post:${ownerUserId}`, { limit: 30, windowMs: 10_000 })).allowed)
-          return apiError(c, 429, "rate_limited", "Slow down");
-        await postPersonMessage(
-          { db, pubsub, judge: deps.extras?.context?.judge, talker: deps.extras?.talker },
-          ownerUserId,
-          orgId,
-          channel.id,
-          { body: message.body, clientId: message.clientId, origin: "app" },
-        );
-        deps.wakeWorkers?.();
-      }
-      const recent = await listMessages(db, ownerUserId, orgId, channel.id, {
-        limit: 40,
-        includeReplies: true,
-        before: before ? new Date(before) : undefined,
-      });
-      const messages = recent
-        .flatMap((m) => [m, ...(m.replies?.latest ?? [])])
-        .filter(
-          (m) =>
-            m.body &&
-            (m.author.type === "person"
-              ? m.author.id === ownerUserId
-              : m.author.type === "agent" && m.author.id === agentId),
-        )
-        .map(({ id, author, createdAt, body }) => ({ id, mine: author.type === "person", createdAt, body }))
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-      return c.json({ channelId: channel.id, messages } satisfies BrowserChat, 200);
     },
   );
   return app;

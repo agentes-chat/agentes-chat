@@ -9,6 +9,10 @@ test("personal browser sites are web pages, the agent's allowlist matches whole 
     "file:///etc",
     "https://me:secret@example.com/",
     "https://",
+    "https://*/",
+    "https://%2a.example.com",
+    "https://exam\nple.com",
+    "https://site.example.com\\@example.com",
     "about:blank",
   ]) {
     expect(browserSite(url)).toBeNull();

@@ -51,33 +51,34 @@ export interface BrowserAnswer {
   image?: string;
 }
 
+export interface BrowserAgent {
+  id: string;
+  name: string;
+  appearance?: { color: string; eyes: string; accessory: string };
+}
+
 export interface PairedBrowser {
   id: string;
   name: string;
   workspace: string;
   orgId: string;
-  agents: { id: string; name: string }[];
-}
-
-export interface BrowserChatMessage {
-  id: string;
-  mine: boolean;
-  body: string;
-  createdAt: string;
-}
-
-export interface BrowserChat {
-  channelId: string;
-  messages: BrowserChatMessage[];
+  agents: BrowserAgent[];
 }
 
 export const BROWSER_DEVICE_PATH = "/api/browser-devices";
 
 /** No credentials embedded in URLs. Check again at the document, including after every redirect. */
 export function browserSite(value: string, domains: readonly string[] | null = null): URL | null {
-  if (value.length > DEVICE_LIMITS.url || !/^https?:\/\//i.test(value) || !URL.canParse(value)) return null;
-  const url = new URL(value);
-  if (url.username || url.password || !["http:", "https:"].includes(url.protocol)) return null;
+  if (value.length > DEVICE_LIMITS.url || !/^https?:\/\//i.test(value) || /[\r\n\t\\]/.test(value)) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  // A literal or percent-encoded star must never turn a site into a wildcard extension permission.
+  if (url.username || url.password || url.hostname.includes("*") || !["http:", "https:"].includes(url.protocol))
+    return null;
   const host = url.hostname.toLowerCase();
   if (
     domains &&

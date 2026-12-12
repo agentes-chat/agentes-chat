@@ -78,7 +78,13 @@ async function eligible(db: Executor, membership: Membership, userId: string, de
     isNull(agentScopes.connectionId),
   );
   const rows = await db
-    .select({ id: agents.id, name: agents.name, builtin: agents.builtin, ...REACH_COLUMNS })
+    .select({
+      id: agents.id,
+      name: agents.name,
+      appearance: agents.appearance,
+      builtin: agents.builtin,
+      ...REACH_COLUMNS,
+    })
     .from(agents)
     .where(
       and(
@@ -95,7 +101,7 @@ async function eligible(db: Executor, membership: Membership, userId: string, de
     .orderBy(agents.name);
   return rows
     .filter((a) => canTalkTo(a, userId, speakerOf(membership)) && !noDmRefusal(membership, a))
-    .map(({ id, name }) => ({ id, name }));
+    .map(({ id, name, appearance }) => ({ id, name, ...(appearance ? { appearance } : {}) }));
 }
 
 /** Unlike computers, even the list of profiles is private to its owner. */
