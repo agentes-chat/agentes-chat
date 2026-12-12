@@ -26,6 +26,10 @@ describe("time zones", () => {
     expect(suggested.map((o) => o.zone)).toEqual(["Europe/Lisbon", "UTC"]);
     expect(rest.map((o) => o.region)).toEqual(["America", "America", "Asia", "Asia"]);
     expect(rest.map((o) => o.zone)).not.toContain("Europe/Lisbon");
+    // The phone's "Etc/UTC" and the list's "UTC" are one zone by one name: suggested once.
+    const utc = zoneOptions(["Etc/UTC", "Europe/Lisbon", "UTC"], ptName, at, ZONES);
+    expect(utc.suggested.map((o) => o.zone)).toEqual(["Etc/UTC", "Europe/Lisbon"]);
+    expect(utc.rest.map((o) => o.zone)).not.toContain("UTC");
   });
 
   test("search by city, country words, IANA id or offset", () => {

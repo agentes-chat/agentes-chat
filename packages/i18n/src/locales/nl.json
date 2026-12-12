@@ -23873,7 +23873,7 @@
   },
   "share": {
     "button": "Delen",
-    "title": "{{name}} delen",
+    "title": "“{{name}}” delen",
     "everyone": "De hele werkruimte",
     "everyonePersonal": "Iedereen hier",
     "whereDm": "Het directe bericht met {{name}}",

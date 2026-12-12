@@ -96,6 +96,7 @@ import {
   isReminder,
   isRunning,
   mailTrouble,
+  nextLine,
   routineTitle,
   targetIcon,
   zoneOf,
@@ -210,7 +211,8 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
       ? chatHref(whereChannel, r.target.type === "conversation" ? r.target.threadId : null)
       : null;
   const list = runs.data ?? r.recentRuns;
-  const next = done ? "" : nextText(r, at);
+  // A next run days away is the first of the "Next:" chain already: its own line said it again under it.
+  const next = done || (nexts.length > 0 && nextLine(r, at).kind === "at") ? "" : nextText(r, at);
   // A run that starts while the person watches fades in; the runs under it slide into place.
   const reduced = useReducedMotion();
   const fade = reduced ? {} : { entering: FadeIn.duration(160), exiting: FadeOut.duration(120) };
@@ -238,11 +240,10 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
               <Text variant="title" accessibilityRole="header">
                 {title}
               </Text>
-              <Text variant="subhead" tone="muted" numberOfLines={1}>
+              {/* The agent and its state on one line ("Ada · Active"): a face beside three lines stood alone. */}
+              <Text variant="subhead" tone="muted" accessibilityLiveRegion="polite">
                 {agentName}
-              </Text>
-              <Text variant="footnote" style={{ color: stateColor }} accessibilityLiveRegion="polite">
-                {stateLine}
+                {stateLine ? <Text variant="subhead" style={{ color: stateColor }}>{` · ${stateLine}`}</Text> : null}
               </Text>
             </View>
           </View>
@@ -362,7 +363,8 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                 </Text>
               ) : null}
               <View style={styles.strip}>
-                <RoutineRunBars routine={r} running={running} />
+                {/* With no run this week its runs were older ones: the line beside it says the last. */}
+                {health || running ? <RoutineRunBars routine={r} running={running} /> : null}
                 <Text variant="caption" tone="faint" style={styles.shrink}>
                   {words.caption(r, at)}
                 </Text>

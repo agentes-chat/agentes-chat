@@ -1,4 +1,4 @@
-import { upperFirst } from "@agenteschat/client/lib/format";
+import { headerCase } from "@agenteschat/client/lib/format";
 import {
   Children,
   type ComponentRef,
@@ -30,7 +30,7 @@ import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
-import { CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
+import { CheckboxMark, CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
 import { ROW_MENU_ROOM, RowMenu, type RowMenuProps } from "./RowMenu";
 import { RowPressable } from "./RowPressable";
 import { GROUPED_ROW, TOUCH } from "./rhythm";
@@ -344,15 +344,6 @@ interface GroupedHeaderProps {
   hint?: { name: string; text: string };
 }
 
-/** Whether a word has a capital after its first letter, as a name like "iPhone" or "macOS" does. */
-const mixedCase = (word: string) => [...word.slice(1)].some((ch) => ch !== ch.toLocaleLowerCase());
-
-/**
- * A header's words as a title: a first letter in lower case becomes a capital (a long date over its day's rows, which
- * some languages write in lower case), unless the first word already mixes cases.
- */
-const headerWords = (words: string) => (mixedCase(words.split(/\s/, 1)[0] ?? "") ? words : upperFirst(words));
-
 /**
  * The small header of a group, semibold in its own case, with `aside` at the end of its line: a small text action. On
  * Android Material's title small (14/20 medium) in the secondary ink, 24 over the group.
@@ -375,7 +366,7 @@ export function GroupedHeader({ children, aside, hint }: GroupedHeaderProps) {
         accessibilityRole="header"
         style={[styles.header, ANDROID ? m3.header : null, plain ? styles.plainHeader : null, styles.shrink]}
       >
-        {headerWords(children)}
+        {headerCase(children)}
       </Text>
       {aside ? <View style={styles.headerAside}>{aside}</View> : null}
     </View>
@@ -396,7 +387,7 @@ function HintedHeader({ children, aside, hint }: GroupedHeaderProps & { hint: { 
             accessibilityRole="header"
             style={[styles.headerText, ANDROID ? m3.headerText : null, styles.shrink]}
           >
-            {headerWords(children)}
+            {headerCase(children)}
           </Text>
           {info.button}
         </View>
@@ -529,6 +520,8 @@ interface RowProps {
   moreRoom?: boolean;
   /** A checkmark: the chosen option (on Android a radio at the row's start, chosen or not). */
   checked?: boolean;
+  /** `checked` is one of several choices that can all be on: on Android a checkbox, not a radio. */
+  multi?: boolean;
   /** A switch on the right (the whole row toggles). */
   toggle?: boolean;
   danger?: boolean;
@@ -626,6 +619,7 @@ function Row({
   moreRoom = false,
   actions,
   checked,
+  multi = false,
   toggle,
   danger = false,
   centered = false,
@@ -784,8 +778,9 @@ function Row({
   const lead = (
     <>
       {radio ? (
-        <View style={m3.icon}>
-          <RadioMark on={Boolean(checked)} />
+        // At the top of a three-line row, on its tile's middle: on the label's line it stood over the tile's.
+        <View style={[m3.icon, tall && icon && !centered && !plainIcon ? m3.onTile : null]}>
+          {multi ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
         </View>
       ) : null}
       {/* One column for whatever leads (an icon's tile, a 24 to 36 face, a mark): the text, and the hairline above,
@@ -1045,7 +1040,7 @@ function Row({
       light={ANDROID || (toggle === undefined && press !== undefined)}
       // A row of buttons stays enabled with nothing to press itself: VoiceOver still offers its actions.
       disabled={disabled || (!onPress && !a11y.length)}
-      accessibilityRole={toggle !== undefined ? "switch" : radio ? "radio" : "button"}
+      accessibilityRole={toggle !== undefined ? "switch" : radio ? (multi ? "checkbox" : "radio") : "button"}
       // The row is one element to VoiceOver: its own label stands for every word inside, its small line too.
       accessibilityLabel={[leadingSaid, label, sub, belowText, said, value, valueNote].filter(Boolean).join(", ")}
       {...(a11y.length
@@ -1401,6 +1396,7 @@ const m3 = StyleSheet.create({
   mediaHead: { gap: M3_ROW.gap },
   // An icon or a radio's column (the list's 24dp leading icon).
   icon: { width: M3_ROW.icon, alignItems: "center", justifyContent: "center" },
+  onTile: { height: M3_ROW.lead },
   selected: { borderRadius: SELECTED_CORNER },
   // A row's icon buttons side by side, each a finger's target, pulled in by as much as each overhangs its 24 glyph: the
   // glyphs sit where a list's trailing icons do (the row's 12 after the words, 16 from the row's end) and the row keeps

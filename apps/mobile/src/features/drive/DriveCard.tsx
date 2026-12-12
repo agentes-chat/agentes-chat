@@ -7,7 +7,7 @@ import {
 } from "@agenteschat/client";
 import { whoSees } from "@agenteschat/client/lib/drive";
 import { Image } from "expo-image";
-import { memo, useState } from "react";
+import { memo, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, Text as RNText, StyleSheet, useWindowDimensions, View } from "react-native";
 import { CHROME_MAX_SCALE, Icon, type IconName, LineIcon, PressScale, systemText, Text, useTheme, weights } from "@/ui";
@@ -25,6 +25,9 @@ import { MONO, useSurface } from "../shared/parts";
 import { type CardPreview, cardPreview, cardShape, kindKey } from "./logic";
 
 const CROP = cropLine();
+
+/** The foot of a card that its kind's chip stands in: 8 under it, its 20, 4 over it. */
+const KIND_ROOM = 32;
 
 const KIND_ICON: Record<ReturnType<typeof kindKey>, IconName> = {
   document: "doc",
@@ -103,7 +106,7 @@ export const DriveCard = memo(function DriveCard({
           </View>
         )}
       </View>
-      <Text variant="subhead" numberOfLines={1} style={styles.name}>
+      <Text variant="subhead" numberOfLines={2} style={styles.name}>
         {a.title}
       </Text>
       <View style={styles.by}>
@@ -235,12 +238,24 @@ function Placeholder() {
   );
 }
 
+/**
+ * A text preview's lines: 12 in from the card's edges, cropped there (a line ran to the card's edge), and ending above
+ * the kind's chip, which never stands on a line of it.
+ */
+function Above({ children }: { children: ReactNode }) {
+  return (
+    <View style={[styles.above, styles.abovePad]}>
+      <View style={[styles.clip, styles.lines]}>{children}</View>
+    </View>
+  );
+}
+
 function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: "image" } | { kind: "live" }> }) {
   const { colors: c, fonts } = useTheme();
   switch (p.kind) {
     case "document":
       return (
-        <View style={styles.pad}>
+        <Above>
           <RNText
             numberOfLines={2}
             maxFontSizeMultiplier={1}
@@ -260,7 +275,7 @@ function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: 
               {l}
             </RNText>
           ))}
-        </View>
+        </Above>
       );
     case "table": {
       const cols = Math.max(1, p.columns.length);
@@ -273,17 +288,19 @@ function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: 
             head && { backgroundColor: c.sunken },
           ]}
         >
-          <RNText
-            numberOfLines={1}
-            maxFontSizeMultiplier={1}
-            style={[styles.cellText, { color: head ? c.ink2 : c.muted }, head && styles.bold, CROP]}
-          >
-            {text}
-          </RNText>
+          <View style={styles.cellClip}>
+            <RNText
+              numberOfLines={1}
+              maxFontSizeMultiplier={1}
+              style={[styles.cellText, { color: head ? c.ink2 : c.muted }, head && styles.bold, CROP]}
+            >
+              {text}
+            </RNText>
+          </View>
         </View>
       );
       return (
-        <View style={styles.table}>
+        <View style={[styles.above, styles.table]}>
           {p.columns.map((h, j) => cell(h, true, `h${j}`))}
           {p.rows.flatMap((r, i) => r.map((v, j) => cell(v, false, `${i}:${j}`)))}
         </View>
@@ -291,7 +308,7 @@ function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: 
     }
     case "diff":
       return (
-        <View style={styles.pad}>
+        <Above>
           {p.lines.map((l, i) => (
             <RNText
               // biome-ignore lint/suspicious/noArrayIndexKey: a static preview
@@ -308,7 +325,7 @@ function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: 
               {l.text}
             </RNText>
           ))}
-        </View>
+        </Above>
       );
     case "file":
       return (
@@ -327,6 +344,13 @@ const styles = StyleSheet.create({
   card: { flex: 1, minWidth: 0 },
   preview: { aspectRatio: 4 / 3, borderRadius: 14, overflow: "hidden" },
   pad: { padding: 12, gap: 4 },
+  // Over the card down to the kind's chip (8 from the foot, 20 tall) and 4 of air.
+  above: { position: "absolute", top: 0, left: 0, right: 0, bottom: KIND_ROOM, overflow: "hidden" },
+  abovePad: { paddingTop: 12, paddingHorizontal: 12 },
+  clip: { flex: 1, overflow: "hidden" },
+  // A cell's words cropped inside its padding, not at its line.
+  cellClip: { overflow: "hidden" },
+  lines: { gap: 4 },
   line: { height: 5, borderRadius: 2, marginBottom: 2 },
   // The built-in display font is its Light face already; Android finds a built-in font by its file name, and a weight
   // would make it look for (or fake) another face.

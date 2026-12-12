@@ -140,8 +140,13 @@ describe("Android's grouped lists are Material 3's lists", () => {
     for (const mark of ["menu", "checked", "chevron"])
       expect({ mark, ios: grouped.includes(`{${mark} && !ANDROID ? (`) }).toEqual({ mark, ios: true });
     expect(grouped).toContain("const radio = ANDROID && checked !== undefined;");
-    expect(grouped).toMatch(/\{radio \? \(\s*<View style=\{m3\.icon\}>\s*<RadioMark on=\{Boolean\(checked\)\} \/>/);
-    expect(grouped).toContain('accessibilityRole={toggle !== undefined ? "switch" : radio ? "radio" : "button"}');
+    // A choice among several that can all be on is a checkbox (`multi`); one of a few, a radio.
+    expect(grouped).toMatch(
+      /\{radio \? \([\s\S]{0,200}<View style=\{\[m3\.icon,[^\]]*\]\}>\s*\{multi \? <CheckboxMark on=\{Boolean\(checked\)\} \/> : <RadioMark on=\{Boolean\(checked\)\} \/>\}/,
+    );
+    expect(grouped).toContain(
+      'accessibilityRole={toggle !== undefined ? "switch" : radio ? (multi ? "checkbox" : "radio") : "button"}',
+    );
     const marks = src("ui/RowMarks.tsx");
     // The marks themselves draw nothing on Android, wherever they are used.
     expect(body(marks, "export function Disclosure(", "\n}\n")).toContain("if (ANDROID) return null;");
