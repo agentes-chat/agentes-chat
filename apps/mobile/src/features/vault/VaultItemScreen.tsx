@@ -381,9 +381,9 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
           <Gap />
           <GroupedList>
             <GroupedRow
-              icon="trash"
               label={t("mobile.vault.item.delete")}
               danger
+              centered
               disabled={remove.isPending}
               onPress={askDelete}
             />

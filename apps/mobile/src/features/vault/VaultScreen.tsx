@@ -179,7 +179,7 @@ export function VaultScreen() {
         : {})}
     >
       <Loaded>
-        <GroupedFooter>{t("settings.sectionText.vault")}</GroupedFooter>
+        {/* Each tab says what it holds under it: no line for the whole page over the tabs. */}
         <View style={styles.tabs}>
           <Segmented
             items={[
@@ -336,7 +336,8 @@ function Items({
           <GroupedList>
             {mayAdd ? (
               <GroupedRow
-                icon="key"
+                // Pasted or read from a file: not a key of the list's.
+                icon="paste"
                 label={t("vault.env.open")}
                 chevron
                 onPress={() => router.push(vaultHref.env(tab) as never)}
@@ -346,7 +347,7 @@ function Items({
               icon="laptop"
               label={t("mobile.vault.import.title")}
               sub={t("mobile.vault.import.text")}
-              subLines={4}
+              subLines={2}
               media
               chevron
               onPress={() => openPage(webSettingsUrl(serverUrl(), orgId, "vault"))}
@@ -498,7 +499,8 @@ function ConnectionRow({ icon, conn, now }: { icon: IconName; conn: VaultConnect
 const styles = StyleSheet.create({
   bulk: { flexDirection: "row", gap: 10 },
   grow: { flex: 1, minWidth: 0 },
-  tabs: { paddingTop: 20, paddingBottom: 4, paddingHorizontal: 4 },
+  // On the page's edge, where the cards under them start.
+  tabs: { paddingTop: 8, paddingBottom: 4 },
   search: { paddingTop: 12, paddingBottom: 4 },
   // The pills scroll to the screen's edges; their row has its own inset.
   filters: { marginHorizontal: -16, paddingTop: 10, paddingBottom: 10 },
