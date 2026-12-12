@@ -21325,8 +21325,6 @@
       "chipLabel": "Gesprek van taak #{{number}} openen, {{title}}"
     },
     "body": {
-      "call_recap": "Hier is de samenvatting van {{name}}.",
-      "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek blijven luisteren en antwoorden hier in de chat. De stem komt terug op {{date}}.",
       "autonomy_proposal": {
         "pr": "Niemand vroeg hier direct om. Mag ik een pull request openen?",
         "install": "Niemand vroeg hier direct om. Mag ik deze pakketten installeren?",

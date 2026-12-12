@@ -21251,8 +21251,6 @@
       "chipLabel": "Unterhaltung der Aufgabe #{{number}} öffnen, {{title}}"
     },
     "body": {
-      "call_recap": "Hier ist die Zusammenfassung von {{name}}.",
-      "call_voice_capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
       "autonomy_proposal": {
         "pr": "Niemand hat direkt darum gebeten. Darf ich einen Pull Request öffnen?",
         "install": "Niemand hat direkt darum gebeten. Darf ich diese Pakete installieren?",

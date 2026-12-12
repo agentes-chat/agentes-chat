@@ -210,7 +210,7 @@ test("the voice-capped line names the day voice comes back, in the reader's word
   const line = serverBody(t, "FALLBACK", { bodyCode: "call_voice_capped", bodyParams: { date: "2027-01-01" } }, "en");
   expect(line).toContain("January 1");
   expect(serverBody(t, "FALLBACK", { bodyCode: "call_recap", bodyParams: { name: "Standup" } }, "en")).toBe(
-    "Here is the recap of Standup.",
+    "Call recap: Standup",
   );
 });
 

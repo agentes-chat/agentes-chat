@@ -21823,8 +21823,6 @@
       "chipLabel": "Abrir la conversación de la tarea #{{number}}, {{title}}"
     },
     "body": {
-      "call_recap": "Aquí está el resumen de {{name}}.",
-      "call_voice_capped": "Se agotó el tiempo de voz de este mes. Los agentes de esta llamada siguen escuchando y responden aquí en el chat. La voz vuelve el {{date}}.",
       "autonomy_proposal": {
         "pr": "Nadie lo pidió directamente. ¿Puedo abrir un pull request?",
         "install": "Nadie lo pidió directamente. ¿Puedo instalar estos paquetes?",

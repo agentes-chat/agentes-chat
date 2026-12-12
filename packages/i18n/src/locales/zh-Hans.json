@@ -20617,8 +20617,6 @@
       "chipLabel": "打开任务 #{{number}} 的对话，{{title}}"
     },
     "body": {
-      "call_recap": "这是 {{name}} 的总结。",
-      "call_voice_capped": "本月的语音时长已用完。此通话中的智能体会继续听，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
       "autonomy_proposal": {
         "pr": "没人直接要求这件事。我可以打开一个拉取请求吗？",
         "install": "没人直接要求这件事。我可以安装这些软件包吗？",

@@ -21915,8 +21915,6 @@
       "chipLabel": "Ouvrir la conversation de la tâche #{{number}}, {{title}}"
     },
     "body": {
-      "call_recap": "Voici le résumé de {{name}}.",
-      "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter et répondent ici dans le chat. La voix revient le {{date}}.",
       "autonomy_proposal": {
         "pr": "Personne ne l'a demandé directement. Puis-je ouvrir une pull request ?",
         "install": "Personne ne l'a demandé directement. Puis-je installer ces paquets ?",

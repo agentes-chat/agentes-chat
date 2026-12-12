@@ -22589,8 +22589,6 @@
       "chipLabel": "Otwórz rozmowę zadania #{{number}}, {{title}}"
     },
     "body": {
-      "call_recap": "Oto podsumowanie: {{name}}.",
-      "call_voice_capped": "Czas głosu na ten miesiąc się skończył. Agenci w tej rozmowie dalej słuchają i odpowiadają tutaj na czacie. Głos wróci {{date}}.",
       "autonomy_proposal": {
         "pr": "Nikt nie prosił o to bezpośrednio. Czy mogę otworzyć pull request?",
         "install": "Nikt nie prosił o to bezpośrednio. Czy mogę zainstalować te pakiety?",

@@ -21167,8 +21167,6 @@
       "chipLabel": "#{{number}} görevinin sohbetini aç, {{title}}"
     },
     "body": {
-      "call_recap": "{{name}} özeti burada.",
-      "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye devam eder ve burada sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
       "autonomy_proposal": {
         "pr": "Bunu kimse doğrudan istemedi. Bir pull request açabilir miyim?",
         "install": "Bunu kimse doğrudan istemedi. Bu paketleri kurabilir miyim?",

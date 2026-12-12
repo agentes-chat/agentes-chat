@@ -21932,8 +21932,6 @@
       "chipLabel": "Apri la conversazione dell'attività #{{number}}, {{title}}"
     },
     "body": {
-      "call_recap": "Ecco il riepilogo di {{name}}.",
-      "call_voice_capped": "Il tempo di voce di questo mese è finito. Gli agenti in questa chiamata continuano ad ascoltare e rispondono qui in chat. La voce torna il {{date}}.",
       "autonomy_proposal": {
         "pr": "Nessuno l'ha chiesto direttamente. Posso aprire una pull request?",
         "install": "Nessuno l'ha chiesto direttamente. Posso installare questi pacchetti?",

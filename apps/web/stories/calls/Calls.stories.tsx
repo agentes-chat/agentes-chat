@@ -193,7 +193,7 @@ const withRecap = (state: CallRecapCard["state"]) => (s: FakeState) => {
     channelId: ENG_ID,
     threadId: null,
     author: { type: "agent", id: ATLAS_ID },
-    body: "Here is the recap of Standup.",
+    body: "Call recap: Standup",
     mentionedAgentIds: [],
     agentRunId: null,
     meta: { bodyCode: "call_recap", bodyParams: { name: "Standup" }, callRecap: recap(state) },

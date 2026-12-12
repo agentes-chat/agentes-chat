@@ -22716,11 +22716,6 @@ export const en = {
       chipLabel: "Open the conversation of task #{{number}}, {{title}}",
     },
     body: {
-      /** A call's recap card (ADR 0297), posted by the right hand; `name` is the call's title. */
-      call_recap: "Here is the recap of {{name}}.",
-      /** Once per call, when the workspace's voice time for the month is used up. `date`: when voice comes back. */
-      call_voice_capped:
-        "Voice time for this month is used up. Agents in this call keep listening and answer here in the chat. Voice comes back on {{date}}.",
       /** The autonomy brakes (ADR 0131): an agent asks before costly work nobody asked for, the noise digest, a loop stop. */
       autonomy_proposal: {
         pr: "Nobody asked for this directly. May I open a pull request?",

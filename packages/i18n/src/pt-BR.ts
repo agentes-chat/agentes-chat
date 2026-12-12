@@ -22271,9 +22271,6 @@ export const ptBR = {
       chipLabel: "Abrir a conversa da tarefa #{{number}}, {{title}}",
     },
     body: {
-      call_recap: "Aqui está o resumo de {{name}}.",
-      call_voice_capped:
-        "O tempo de voz deste mês acabou. Os agentes desta chamada continuam ouvindo e respondem aqui no chat. A voz volta em {{date}}.",
       /** Os freios da autonomia (ADR 0131): o agente pede antes de trabalho caro que ninguém pediu, o resumo de ruído, a parada de repetição. */
       autonomy_proposal: {
         pr: "Ninguém pediu isso diretamente. Posso abrir um pull request?",

@@ -20599,8 +20599,6 @@
       "chipLabel": "Buka percakapan tugas #{{number}}, {{title}}"
     },
     "body": {
-      "call_recap": "Ini ringkasan {{name}}.",
-      "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan dan menjawab di chat ini. Suara kembali pada {{date}}.",
       "autonomy_proposal": {
         "pr": "Tidak ada yang memintanya langsung. Boleh saya buka pull request?",
         "install": "Tidak ada yang memintanya langsung. Boleh saya pasang paket ini?",

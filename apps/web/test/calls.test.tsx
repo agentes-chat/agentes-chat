@@ -136,7 +136,7 @@ const recapMessage = (card: CallRecapCard): Message => ({
   channelId: ENG_ID,
   threadId: null,
   author: { type: "agent", id: ATLAS_ID },
-  body: "Here is the recap of Standup.",
+  body: "Call recap: Standup",
   mentionedAgentIds: [],
   agentRunId: null,
   meta: { bodyCode: "call_recap", bodyParams: { name: "Standup" }, callRecap: card },

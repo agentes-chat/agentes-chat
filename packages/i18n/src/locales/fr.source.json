@@ -52318,12 +52318,6 @@
   "chat.issueWork.chipLabel": {
     "value": "Open the conversation of task #{{number}}, {{title}}"
   },
-  "chat.body.call_recap": {
-    "value": "Here is the recap of {{name}}."
-  },
-  "chat.body.call_voice_capped": {
-    "value": "Voice time for this month is used up. Agents in this call keep listening and answer here in the chat. Voice comes back on {{date}}."
-  },
   "chat.body.autonomy_proposal.pr": {
     "value": "Nobody asked for this directly. May I open a pull request?"
   },
