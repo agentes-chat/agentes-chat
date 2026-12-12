@@ -75,20 +75,44 @@ export async function sidePanel(ctx: BrowserContext, page: Page) {
         .catch(reject);
     });
   }
-  const evaluate = async <T>(expression: string) => {
-    const result = await send("Runtime.evaluate", { expression, returnByValue: true });
+  function panelValue<T>(result: Record<string, unknown>) {
     if (result.exceptionDetails)
       throw new Error(`Could not read the panel ${JSON.stringify(result.exceptionDetails).slice(0, 240)}`);
     return (result.result as { value: T }).value;
-  };
+  }
+  const evaluate = async <T>(expression: string) =>
+    panelValue<T>(await send("Runtime.evaluate", { expression, returnByValue: true }));
   const text = () => evaluate<string>("document.body?.innerText??''");
   const has = (part: string) => until(async () => (await text()).includes(part), part);
+  await has("Conecte este navegador");
+
+  // Bind the function to the panel document and send labels and selectors as CDP values.
+  const doc = await send("Runtime.evaluate", { expression: "document" });
+  const { objectId } = doc.result as { objectId?: string };
+  if (!objectId) throw new Error("No panel document");
+  const onDocument = async <T>(functionDeclaration: string, argument: string) =>
+    panelValue<T>(
+      await send("Runtime.callFunctionOn", {
+        objectId,
+        functionDeclaration,
+        arguments: [{ value: argument }],
+        returnByValue: true,
+      }),
+    );
   const click = async (name: string) => {
-    const element = `[...document.querySelectorAll('button')].find(b=>!b.disabled&&(b.innerText.trim()===${JSON.stringify(name)}||b.getAttribute('aria-label')===${JSON.stringify(name)}))`;
     const pos = await until(
       () =>
-        evaluate<{ x: number; y: number } | null>(
-          `(()=>{ const button=${element}; if(!button)return null;button.scrollIntoView({block:'nearest'}); const r=button.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`,
+        onDocument<{ x: number; y: number } | null>(
+          `function (name) {
+            const button = [...this.querySelectorAll("button")].find(b =>
+              !b.disabled && (b.innerText.trim() === name || b.getAttribute("aria-label") === name)
+            );
+            if (!button) return null;
+            button.scrollIntoView({ block: "nearest" });
+            const r = button.getBoundingClientRect();
+            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+          }`,
+          name,
         ),
       name,
     );
@@ -96,10 +120,20 @@ export async function sidePanel(ctx: BrowserContext, page: Page) {
       await send("Input.dispatchMouseEvent", { type, ...pos, button: "left", clickCount: 1 });
   };
   const enter = async (selector: string, value: string) => {
-    await until(() => evaluate<boolean>(`!!document.querySelector(${JSON.stringify(selector)})`), selector);
-    await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+    await until(
+      () =>
+        onDocument<boolean>(
+          `function (selector) {
+            const field = this.querySelector(selector);
+            if (!field) return false;
+            field.focus();
+            return this.activeElement === field;
+          }`,
+          selector,
+        ),
+      selector,
+    );
     await send("Input.insertText", { text: value });
   };
-  await has("Conecte este navegador");
   return { text, has, click, enter, sw, evaluate };
 }
