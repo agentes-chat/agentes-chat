@@ -22471,8 +22471,17 @@
   "limits": {
     "members": {
       "full": "Dieser Workspace hat {{members}} von {{limit}} Personen.",
-      "fullOne": "Der agentes.chat-Tarif dieses Workspace reicht für 1 Person.",
-      "fullAdmin": "Um mehr Personen dazuzuholen, sieh dir die Optionen des agentes.chat-Tarifs an.",
+      "fullOne": "In diesen Workspace passt 1 Person.",
+      "fullAdmin": "Erweitere den Tarif, um mehr Personen dazuzuholen.",
+      "fullTeam": "Der Tarif dieses Workspace wurde vom agentes.chat-Team eingerichtet. Wenn du mehr Personen dazuholen willst, chatte mit uns.",
+      "upgrade": "Tarif erweitern",
+      "approveUpgrade": "Zum Freigeben erweitere den Tarif.",
+      "approveTeam": "Zum Freigeben bitte uns um mehr Plätze.",
+      "approveAskPayer": "Zum Freigeben frag {{payer}}, die Person, die diesen Workspace bezahlt.",
+      "approveAsk": "Zum Freigeben frag die Person, die diesen Workspace bezahlt.",
+      "approveMember": "Zum Freigeben bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
+      "approvePhone": "Im Tarif ist kein Platz mehr frei, daher kann diese Anfrage noch nicht freigegeben werden.",
+      "approvePhoneTeam": "Zum Freigeben bitte das agentes.chat-Team um mehr Plätze.",
       "fullMember": "Bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
       "fullAddSeat": "Alle bezahlten Plätze sind belegt. Füge unter Tarif und Abrechnung einen Platz hinzu.",
       "fullTop": "Dieser Tarif fasst keine weiteren Personen. Wechsle den Tarif unter Tarif und Abrechnung.",
@@ -22482,7 +22491,8 @@
       "fullAskPayerTop": "Bitte {{payer}}, die Person, die diesen Workspace bezahlt, den Tarif zu wechseln.",
       "fullAskTop": "Bitte die Person, die diesen Workspace bezahlt, den Tarif zu wechseln.",
       "fullPhone": "Alle bezahlten Plätze sind belegt. Wende dich an die Person, die diesen Workspace bezahlt.",
-      "fullPhonePayer": "Alle bezahlten Plätze sind belegt."
+      "fullPhonePayer": "Alle bezahlten Plätze sind belegt.",
+      "fullPhoneTeam": "Der Tarif dieses Workspace wurde vom agentes.chat-Team eingerichtet. Wenn du mehr Personen dazuholen willst, frag das Team."
     },
     "storage": {
       "meter": "Du hast {{used}} von {{limit}} genutzt.",

@@ -23195,8 +23195,17 @@
   "limits": {
     "members": {
       "full": "Cet espace de travail compte {{members}} personnes sur {{limit}}.",
-      "fullOne": "L'abonnement agentes.chat de cet espace de travail est prévu pour 1 personne.",
-      "fullAdmin": "Pour faire venir plus de monde, consultez les options de l'abonnement agentes.chat.",
+      "fullOne": "Cet espace de travail peut accueillir 1 personne.",
+      "fullAdmin": "Passez à un abonnement supérieur pour faire venir plus de monde.",
+      "fullTeam": "L'abonnement de cet espace de travail a été mis en place par l'équipe agentes.chat. Pour faire venir plus de monde, discutez avec nous.",
+      "upgrade": "Passer à un abonnement supérieur",
+      "approveUpgrade": "Pour approuver, passez à un abonnement supérieur.",
+      "approveTeam": "Pour approuver, demandez-nous plus de places.",
+      "approveAskPayer": "Pour approuver, demandez à {{payer}}, qui paie cet espace de travail.",
+      "approveAsk": "Pour approuver, demandez à la personne qui paie cet espace de travail.",
+      "approveMember": "Pour approuver, demandez à la personne qui gère l'espace de travail de faire de la place.",
+      "approvePhone": "Il n'y a plus de place dans l'abonnement, cette demande ne peut donc pas encore être approuvée.",
+      "approvePhoneTeam": "Pour approuver, demandez plus de places à l'équipe agentes.chat.",
       "fullMember": "Demandez à la personne qui gère l'espace de travail de faire de la place.",
       "fullAddSeat": "Toutes les places payées sont prises. Ajoutez une place dans Abonnement et facturation.",
       "fullTop": "Cet abonnement ne peut pas accueillir plus de personnes. Changez d'abonnement dans Abonnement et facturation.",
@@ -23206,7 +23215,8 @@
       "fullAskPayerTop": "Demandez à {{payer}}, qui paie cet espace de travail, de changer d'abonnement.",
       "fullAskTop": "Demandez à la personne qui paie cet espace de travail de changer d'abonnement.",
       "fullPhone": "Toutes les places payées sont prises. Adressez-vous à la personne qui paie cet espace de travail.",
-      "fullPhonePayer": "Toutes les places payées sont prises."
+      "fullPhonePayer": "Toutes les places payées sont prises.",
+      "fullPhoneTeam": "L'abonnement de cet espace de travail a été mis en place par l'équipe agentes.chat. Pour faire venir plus de monde, demandez à l'équipe."
     },
     "storage": {
       "meter": "Vous avez utilisé {{used}} sur {{limit}}.",
