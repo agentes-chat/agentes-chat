@@ -16,21 +16,51 @@ function counts(groups) {
 }
 
 async function build(app, number, versionName) {
-  const query =
-    "/v1/builds?filter[app]=" +
-    app +
-    "&filter[version]=" +
-    number +
-    "&filter[preReleaseVersion.platform]=IOS&filter[preReleaseVersion.version]=" +
-    versionName +
-    "&include=buildBetaDetail,preReleaseVersion,betaAppReviewSubmission,betaGroups,betaBuildLocalizations" +
+  const expand =
+    "include=buildBetaDetail,preReleaseVersion,betaAppReviewSubmission,betaGroups,betaBuildLocalizations" +
     "&fields[betaGroups]=" +
     fields +
     "&fields[betaBuildLocalizations]=locale,whatsNew";
-  const { data, included = [] } = await apple("TestFlight build", query);
+  const select = `filter[app]=${app}&filter[version]=${number}`;
+  const pinned = `filter[preReleaseVersion.platform]=IOS&filter[preReleaseVersion.version]=${versionName}`;
+  let { data, included = [] } = await apple("TestFlight build", `/v1/builds?${select}&${pinned}&${expand}`);
   if (!data.length) {
-    console.log("iOS", versionName, number, "not indexed yet");
-    return null;
+    console.log("iOS", versionName, number, "checking the upload receipt");
+    const fallback = await apple("Find by build number", `/v1/builds?${select}&${expand}`);
+    if (fallback.data.length) {
+      data = fallback.data;
+      included = fallback.included || [];
+    } else {
+      const receipt = await apple(
+        "Upload receipt",
+        `/v1/apps/${app}/buildUploads?filter[cfBundleVersion]=${number}&filter[platform]=IOS&include=build`,
+      );
+      const uploads = receipt.data.filter((u) => u.attributes.cfBundleVersion === number);
+      check(uploads.length === 1, "Waiting for a unique Apple upload");
+      const { attributes, relationships } = uploads[0];
+      const errors = (attributes.state.errors || []).map((e) =>
+        /^[-A-Z0-9_.]{1,60}$/.test(e.code) ? e.code : "UNKNOWN",
+      );
+      console.log(
+        "iOS upload",
+        attributes.platform,
+        attributes.cfBundleShortVersionString,
+        number,
+        attributes.state.state,
+        errors.join(","),
+      );
+      check(
+        attributes.cfBundleShortVersionString === versionName && attributes.platform === "IOS",
+        "Unexpected upload",
+      );
+      check(attributes.state.state !== "FAILED", "Apple rejected the upload");
+      const id = relationships?.build?.data?.id;
+      if (!id) return null;
+      const exact = await apple("iOS build details", `/v1/builds/${id}?${expand}`);
+      check(exact.data.id === id, "Unexpected linked build");
+      data = [exact.data];
+      included = exact.included || [];
+    }
   }
   const related = (type) => included.filter((r) => r.type === type);
   const release = related("preReleaseVersions")[0]?.attributes;

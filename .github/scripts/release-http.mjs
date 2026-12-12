@@ -18,6 +18,37 @@ export async function run(task) {
 function code(value) {
   return /^[A-Z_.]{1,72}$/.test(value) ? value : "UNKNOWN";
 }
+// Keep the original service messages and account data off the Actions log.
+const hints = [
+  [
+    "caller lacks permission",
+    /caller does not have permission|insufficient permission|not (?:authorized|allowed|permitted)|does not have (?:the )?(?:right|permission)|do not have (?:the )?(?:right|permission)|permission denied|access denied/i,
+  ],
+  [
+    "production release permission",
+    /permission.{0,120}production|production.{0,120}permission|release to production|access to production/i,
+  ],
+  ["production access required", /apply for production|production access|closed test|testing requirements/i],
+  ["pending agreement", /agreement|terms of service|developer terms/i],
+  [
+    "app declaration",
+    /declaration|declare|permissions form|privacy policy|data safety|content rating|app content|financial features/i,
+  ],
+  ["policy", /policy|policies|suspended/i],
+  ["account verification", /verify your|verification|developer profile/i],
+  ["app availability", /unpublished|unavailable|availability|not available/i],
+  ["api level", /target sdk|target api|api level|targetSdkVersion/i],
+  ["testing track", /testing track|test track/i],
+  ["managed publishing", /managed publishing|publishing overview/i],
+  ["review state", /review state|under review|already submitted/i],
+  [
+    "review information",
+    /contact information|review information|beta app description|review details|test information/i,
+  ],
+  ["export compliance", /encryption|export compliance/i],
+  ["quota", /rate limit|quota|too many/i],
+  ["app status", /app status|status of your app/i],
+];
 export async function request(label, url, method, token, payload, form = false) {
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -38,7 +69,14 @@ export async function request(label, url, method, token, payload, form = false) 
   }
   if (!response.ok) {
     const flags = data.errors?.map((e) => code(e.code)) ?? [code(data.error?.status)];
-    const explanation = String(data.error?.message || "");
+    const explanation = [
+      data.error?.message,
+      ...[data.error?.errors, data.error?.details, data.errors].flatMap((list) =>
+        Array.isArray(list) ? list.flatMap((d) => [d?.reason, d?.message, d?.title, d?.detail]) : [],
+      ),
+    ]
+      .filter((e) => typeof e === "string")
+      .join(" ");
     const hint = [
       "in review",
       "permissions",
@@ -51,7 +89,8 @@ export async function request(label, url, method, token, payload, form = false) 
       "shadowed",
       "country",
       "changes in review",
-    ].filter((word) => explanation.includes(word));
+    ].filter((word) => explanation.toLowerCase().includes(word.toLowerCase()));
+    for (const [tag, pattern] of hints) if (pattern.test(explanation)) hint.push(tag);
     throw new StoreError([label, "HTTP", response.status, ...flags, ...hint].join(" "));
   }
   return data;
