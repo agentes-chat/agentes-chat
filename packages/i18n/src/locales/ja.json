@@ -2003,6 +2003,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "システム",
     "markRead": "既読にする",
+    "markUnread": "未読にする",
     "muteChannel": "チャンネルをミュート",
     "unmuteChannel": "ミュートを解除",
     "mention": "メンション",
@@ -2355,7 +2356,6 @@
       "moveSection": "ドラッグして{{name}}セクションを移動、クリックでオプションを表示",
       "moveTool": "ドラッグして{{name}}を移動"
     },
-    "inviteHint": "メールまたはリンクで",
     "profileHint": "名前、写真、@",
     "email": {
       "label": "メール",
@@ -2389,9 +2389,7 @@
     "createdOn": "{{date}}に作成",
     "newWorkspace": "新しいワークスペース",
     "addWorkspace": "ワークスペースを追加",
-    "addWorkspaceHint": "別のワークスペースに参加、新しく作成、またはアドレスでサーバーにサインイン",
     "addAccount": "別のアカウントを追加",
-    "addAccountHint": "{{host}} に別の人としてサインイン、今のアカウントはそのまま",
     "yourServer": "自分のサーバー",
     "serverHere": "この{{device}}の agentes.chat",
     "serverStopped": "停止中",
@@ -2537,9 +2535,7 @@
     },
     "invite": "メンバーを招待",
     "invited": "招待済み",
-    "invitedTip": "{{email}} はまだ招待を承認していません",
     "agentTag": "AI",
-    "agentTip": "AIエージェント",
     "noMessages": "まだメッセージはありません"
   },
   "sidebarColumn": {

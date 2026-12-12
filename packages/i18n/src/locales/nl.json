@@ -2081,6 +2081,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Systeem",
     "markRead": "Markeren als gelezen",
+    "markUnread": "Markeren als ongelezen",
     "muteChannel": "Kanaal dempen",
     "unmuteChannel": "Kanaal niet meer dempen",
     "mention": "Vermelden",
@@ -2433,7 +2434,6 @@
       "moveSection": "Sleep om de sectie {{name}} te verplaatsen of klik voor opties",
       "moveTool": "Sleep om {{name}} te verplaatsen"
     },
-    "inviteHint": "Via e-mail of link",
     "profileHint": "Naam, foto en @",
     "email": {
       "label": "E-mail",
@@ -2467,9 +2467,7 @@
     "createdOn": "Gemaakt op {{date}}",
     "newWorkspace": "Nieuwe werkruimte",
     "addWorkspace": "Werkruimte toevoegen",
-    "addWorkspaceHint": "Bij een andere werkruimte aansluiten, er een maken of via het adres inloggen bij een server",
     "addAccount": "Nog een account toevoegen",
-    "addAccountHint": "De login van iemand anders op {{host}}, naast die van jou",
     "yourServer": "Je server",
     "serverHere": "agentes.chat op deze {{device}}",
     "serverStopped": "gestopt",
@@ -2626,9 +2624,7 @@
     },
     "invite": "Mensen uitnodigen",
     "invited": "Uitnodiging verstuurd",
-    "invitedTip": "{{email}} heeft de uitnodiging nog niet geaccepteerd",
     "agentTag": "AI",
-    "agentTip": "AI-agent",
     "noMessages": "Nog geen berichten"
   },
   "sidebarColumn": {

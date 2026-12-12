@@ -2084,6 +2084,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "System",
     "markRead": "Als gelesen markieren",
+    "markUnread": "Als ungelesen markieren",
     "muteChannel": "Kanal stummschalten",
     "unmuteChannel": "Stummschaltung aufheben",
     "mention": "Erwähnen",
@@ -2436,7 +2437,6 @@
       "moveSection": "Ziehen, um den Bereich {{name}} zu verschieben, oder klicken für Optionen",
       "moveTool": "Ziehen, um {{name}} zu verschieben"
     },
-    "inviteHint": "Per E-Mail oder Link",
     "profileHint": "Name, Foto und @",
     "email": {
       "label": "E-Mail",
@@ -2470,9 +2470,7 @@
     "createdOn": "Erstellt am {{date}}",
     "newWorkspace": "Neuer Workspace",
     "addWorkspace": "Workspace hinzufügen",
-    "addWorkspaceHint": "Einem anderen Workspace beitreten, einen erstellen oder dich per Adresse bei einem Server anmelden",
     "addAccount": "Weiteres Konto hinzufügen",
-    "addAccountHint": "Die Anmeldung einer anderen Person auf {{host}}, neben deiner",
     "yourServer": "Dein Server",
     "serverHere": "agentes.chat auf diesem {{device}}",
     "serverStopped": "gestoppt",
@@ -2629,9 +2627,7 @@
     },
     "invite": "Personen einladen",
     "invited": "Einladung gesendet",
-    "invitedTip": "{{email}} hat die Einladung noch nicht angenommen",
     "agentTag": "KI",
-    "agentTip": "KI-Agent",
     "noMessages": "Noch keine Nachrichten"
   },
   "sidebarColumn": {

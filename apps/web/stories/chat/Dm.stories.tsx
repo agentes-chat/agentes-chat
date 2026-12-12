@@ -1,8 +1,9 @@
+import type { ManagedTask } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { fakeAgentBrain, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { account, withAccounts } from "../ai-accounts/shared";
-import { ADA_ID, ATLAS_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { withoutAi } from "../onboarding/setup";
 import { dialogOpen, onPage } from "../plays";
 
@@ -151,3 +152,70 @@ export const WithPerson: StoryObj = {
 };
 
 export const WithPersonEmpty: StoryObj = screen(`/org/${ORG_ID}/dm/person/u-joao`);
+
+const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+const atlasTask = (over: Partial<ManagedTask> & Pick<ManagedTask, "runId" | "label">): ManagedTask => ({
+  agentId: ATLAS_ID,
+  channelId: ENG_ID,
+  channelKind: "channel",
+  channelName: "eng",
+  threadId: null,
+  status: "running",
+  startedAt: ago(26),
+  createdAt: ago(26),
+  background: false,
+  routine: null,
+  plan: null,
+  requester: { userId: "u-walter", name: "Walter" },
+  brain: "model",
+  machine: null,
+  now: null,
+  steps: 4,
+  pendingMessageIds: [],
+  canStop: true,
+  ...over,
+});
+
+/**
+ * The agent's tasks beside its DM (the header's "2 tasks"): a card each with its Stop at the row's end, whose hover
+ * plate keeps the card's padding from its edge.
+ */
+export const AgentTasksOpen: StoryObj = {
+  ...screen(`/org/${ORG_ID}/dm/agent/${ATLAS_ID}`, {
+    state: (s) => {
+      seedDm(s, { type: "agent", id: ATLAS_ID }, { ago: 12, body: "On it: two things running." });
+      s.taskManager = {
+        tasks: [
+          // A task's label is at most 80 characters: the longest wraps whole, its Stop on its first line.
+          atlasTask({
+            runId: "r-api",
+            label: "Find why the invoice export times out for workspaces with over 2,000 invoices",
+          }),
+          atlasTask({ runId: "r-report", label: "Weekly report", startedAt: ago(4), createdAt: ago(4) }),
+        ],
+        ended: [],
+        activity: {},
+      };
+      return s;
+    },
+    // By the pill's and the panel's own classes: the story is pictured in German too.
+    play: async () => {
+      const pill = await waitFor(
+        () => {
+          const found = document.querySelector<HTMLElement>(".channel__header .tm-pill");
+          if (!found) throw new Error("No tasks pill yet");
+          return found;
+        },
+        { timeout: 5000 },
+      );
+      await userEvent.click(pill);
+      await waitFor(() => expect(document.querySelector(".tm-agentpanel")).toBeVisible(), { timeout: 5000 });
+    },
+  }),
+  parameters: {
+    layout: "fullscreen",
+    covers: { route: "/org/$orgId/dm/agent/$agentId", files: ["components/tasks/AgentTasksPanel.tsx"] },
+  },
+  tags: ["long-text"],
+};
+AgentTasksOpen.name = "Agent's tasks open";

@@ -5126,6 +5126,9 @@
   "contextMenu.markRead": {
     "value": "Mark as read"
   },
+  "contextMenu.markUnread": {
+    "value": "Mark as unread"
+  },
   "contextMenu.muteChannel": {
     "value": "Mute channel"
   },
@@ -5984,9 +5987,6 @@
   "shell.sidebarSetup.moveTool": {
     "value": "Drag to move {{name}}"
   },
-  "shell.inviteHint": {
-    "value": "By email or link"
-  },
   "shell.profileHint": {
     "value": "Name, photo and @"
   },
@@ -6080,14 +6080,8 @@
   "shell.addWorkspace": {
     "value": "Add workspace"
   },
-  "shell.addWorkspaceHint": {
-    "value": "Join another workspace, create one, or sign in to a server by its address"
-  },
   "shell.addAccount": {
     "value": "Add another account"
-  },
-  "shell.addAccountHint": {
-    "value": "Someone else's sign-in on {{host}}, next to yours"
   },
   "shell.yourServer": {
     "value": "Your server"
@@ -6509,14 +6503,8 @@
   "sidebarDms.invited": {
     "value": "Invite sent"
   },
-  "sidebarDms.invitedTip": {
-    "value": "{{email}} hasn't accepted the invitation yet"
-  },
   "sidebarDms.agentTag": {
     "value": "AI"
-  },
-  "sidebarDms.agentTip": {
-    "value": "AI agent"
   },
   "sidebarDms.noMessages": {
     "value": "No messages yet"
