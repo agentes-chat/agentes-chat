@@ -144,7 +144,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "computer_status",
     "vault_make_password",
   ],
-  "sandbox:files": ["read_file", "write_file", "list_files"],
+  "sandbox:files": ["read_file", "write_file", "list_files", "search_files"],
   [BROWSER_SCOPE]: [...BROWSER_TOOLS],
   [DESKTOP_SCOPE]: Object.keys(DESKTOP_TOOL_INFO),
 };
@@ -412,6 +412,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   write_file: { label: "Write to environment", description: "Writes a file in the code environment." },
   read_file: { label: "Read from environment", description: "Reads a file from the code environment." },
   list_files: { label: "List environment", description: "Lists the files in the code environment." },
+  search_files: { label: "Search environment", description: "Finds text in the files of the code environment." },
   export_file: { label: "Save to Drive", description: "Takes a file from the environment to the Drive." },
   upload_file: {
     label: "Upload to Drive",

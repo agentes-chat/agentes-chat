@@ -16946,6 +16946,7 @@
       "read_file": "Leer archivo",
       "write_file": "Escribir archivo",
       "list_files": "Listar archivos",
+      "search_files": "Buscar en archivos",
       "run_code": "Ejecutar código",
       "run_skill_script": "Ejecutar script de habilidad",
       "start_task": "Iniciar tarea en la computadora",
@@ -22259,6 +22260,10 @@
     "list_files": {
       "label": "Listar el entorno",
       "description": "Lista los archivos del entorno de código."
+    },
+    "search_files": {
+      "label": "Buscar en el entorno",
+      "description": "Encuentra texto en los archivos del entorno de código."
     },
     "export_file": {
       "label": "Guardar en el Drive",

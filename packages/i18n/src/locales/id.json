@@ -15906,6 +15906,7 @@
       "read_file": "Baca file",
       "write_file": "Tulis file",
       "list_files": "Daftar file",
+      "search_files": "Cari di file",
       "run_code": "Jalankan kode",
       "run_skill_script": "Jalankan skrip skill",
       "start_task": "Mulai tugas di komputer",
@@ -21029,6 +21030,10 @@
     "list_files": {
       "label": "Daftar lingkungan",
       "description": "Menampilkan daftar file di lingkungan kode."
+    },
+    "search_files": {
+      "label": "Cari di lingkungan",
+      "description": "Mencari teks di file lingkungan kode."
     },
     "export_file": {
       "label": "Simpan ke Drive",

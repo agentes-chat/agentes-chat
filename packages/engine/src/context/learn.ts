@@ -181,6 +181,7 @@ const OTHERS_WORDS = new Set([
   "read_artifact",
   "read_document",
   "read_file",
+  "search_files",
   "read_spreadsheet",
   "read_presentation",
   "read_canvas",

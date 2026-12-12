@@ -16386,6 +16386,7 @@
       "read_file": "Dosyayı oku",
       "write_file": "Dosya yaz",
       "list_files": "Dosyaları listele",
+      "search_files": "Dosyalarda ara",
       "run_code": "Kod çalıştır",
       "run_skill_script": "Beceri betiğini çalıştır",
       "start_task": "Bilgisayarda görev başlat",
@@ -21600,6 +21601,10 @@
     "list_files": {
       "label": "Ortamı listele",
       "description": "Kod ortamındaki dosyaları listeler."
+    },
+    "search_files": {
+      "label": "Ortamda ara",
+      "description": "Kod ortamındaki dosyalarda metin bulur."
     },
     "export_file": {
       "label": "Drive'a kaydet",

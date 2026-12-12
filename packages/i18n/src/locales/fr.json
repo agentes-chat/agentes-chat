@@ -17023,6 +17023,7 @@
       "read_file": "Lire un fichier",
       "write_file": "Écrire un fichier",
       "list_files": "Lister les fichiers",
+      "search_files": "Rechercher dans les fichiers",
       "run_code": "Exécuter du code",
       "run_skill_script": "Exécuter un script de compétence",
       "start_task": "Démarrer une tâche sur l'ordinateur",
@@ -22351,6 +22352,10 @@
     "list_files": {
       "label": "Lister l'environnement",
       "description": "Liste les fichiers de l'environnement de code."
+    },
+    "search_files": {
+      "label": "Rechercher dans l'environnement",
+      "description": "Trouve du texte dans les fichiers de l'environnement de code."
     },
     "export_file": {
       "label": "Enregistrer dans le Drive",

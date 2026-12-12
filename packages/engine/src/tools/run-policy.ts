@@ -224,6 +224,7 @@ const READS = new Set([
   "read_file",
   "review_media",
   "list_files",
+  "search_files",
   "list_tasks",
   "task_status",
   "get_context",

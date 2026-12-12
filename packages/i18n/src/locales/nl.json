@@ -16529,6 +16529,7 @@
       "read_file": "Bestand lezen",
       "write_file": "Bestand schrijven",
       "list_files": "Bestanden weergeven",
+      "search_files": "Bestanden doorzoeken",
       "run_code": "Code uitvoeren",
       "run_skill_script": "Skillscript uitvoeren",
       "start_task": "Taak op de computer starten",
@@ -21758,6 +21759,10 @@
     "list_files": {
       "label": "Omgeving tonen",
       "description": "Toont de bestanden in de code-omgeving."
+    },
+    "search_files": {
+      "label": "Omgeving doorzoeken",
+      "description": "Zoekt tekst in de bestanden van de code-omgeving."
     },
     "export_file": {
       "label": "Opslaan in Drive",

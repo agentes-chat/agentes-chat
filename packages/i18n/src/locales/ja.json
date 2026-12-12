@@ -15846,6 +15846,7 @@
       "read_file": "ファイルを読み取り",
       "write_file": "ファイルを書き込み",
       "list_files": "ファイルを一覧表示",
+      "search_files": "ファイルを検索",
       "run_code": "コードを実行",
       "run_skill_script": "スキルのスクリプトを実行",
       "start_task": "コンピューターでタスクを開始",
@@ -20969,6 +20970,10 @@
     "list_files": {
       "label": "環境の一覧",
       "description": "コード環境のファイルを一覧表示します。"
+    },
+    "search_files": {
+      "label": "環境を検索",
+      "description": "コード環境のファイルからテキストを探します。"
     },
     "export_file": {
       "label": "Driveに保存",

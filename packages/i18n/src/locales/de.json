@@ -16464,6 +16464,7 @@
       "read_file": "Datei lesen",
       "write_file": "Datei schreiben",
       "list_files": "Dateien auflisten",
+      "search_files": "Dateien durchsuchen",
       "run_code": "Code ausführen",
       "run_skill_script": "Skill-Skript ausführen",
       "start_task": "Aufgabe auf dem Computer starten",
@@ -21684,6 +21685,10 @@
     "list_files": {
       "label": "Umgebung auflisten",
       "description": "Listet die Dateien in der Code-Umgebung auf."
+    },
+    "search_files": {
+      "label": "Umgebung durchsuchen",
+      "description": "Findet Text in den Dateien der Code-Umgebung."
     },
     "export_file": {
       "label": "In Drive speichern",
