@@ -6,6 +6,8 @@
     "continue": "Weiter",
     "done": "Fertig",
     "retry": "Erneut versuchen",
+    "loadFailed": "Konnte nicht geladen werden",
+    "loadFailedHint": "Prüf deine Verbindung.",
     "openSettings": "Einstellungen öffnen",
     "loading": "Wird geladen",
     "or": "oder"

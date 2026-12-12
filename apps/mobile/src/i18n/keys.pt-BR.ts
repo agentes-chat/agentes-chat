@@ -13,6 +13,9 @@ export const mobilePtBR = {
     continue: "Continuar",
     done: "Pronto",
     retry: "Tentar de novo",
+    /** A list or a page that didn't load: its title, over the hint and "Try again". */
+    loadFailed: "Não deu para carregar",
+    loadFailedHint: "Confira sua conexão.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Abrir Ajustes",
     loading: "Carregando",

@@ -14,13 +14,18 @@ export function useEmptyLook(): StickerLook | true {
   return lodi ? agentLook(lodi) : true;
 }
 
-/** A list that didn't load is not an empty one: what happened, and the way to ask again. */
+/**
+ * A list that didn't load is not an empty one: what happened, and the way to ask again. One centred block (an icon, a
+ * short title, a hint, the button on its axis), as the web's error state: one long sentence over a centred button read
+ * as two alignments and wrapped with a lone word.
+ */
 export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation();
   return (
     <EmptyState
-      size="inline"
-      title={t("common.loadFailed")}
+      icon="cloud"
+      title={t("mobile.common.loadFailed")}
+      subtitle={t("mobile.common.loadFailedHint")}
       action={<Button variant="secondary" size="sm" label={t("mobile.common.retry")} onPress={onRetry} />}
     />
   );

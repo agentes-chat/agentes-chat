@@ -6,6 +6,8 @@
     "continue": "Lanjut",
     "done": "Selesai",
     "retry": "Coba lagi",
+    "loadFailed": "Tidak bisa dimuat",
+    "loadFailedHint": "Periksa koneksi Anda.",
     "openSettings": "Buka Pengaturan",
     "loading": "Memuat",
     "or": "atau"
