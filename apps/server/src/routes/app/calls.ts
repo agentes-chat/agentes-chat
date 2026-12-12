@@ -56,7 +56,7 @@ const READS = { limit: 120, windowMs: 60_000 };
 const tooMany = { 429: errorResponse("Too many (`rate_limited`)") };
 
 /**
- * Calls with agents (ADR 0297): the app asks to start or join a conversation's call and gets what its media client
+ * Calls with agents (ADR 0298): the app asks to start or join a conversation's call and gets what its media client
  * needs; the call's changes come over the socket (`call.*`). With no voice service, or a workspace it doesn't serve,
  * every route answers 409 `call.unavailable` and `GET /calls/available` says false.
  */

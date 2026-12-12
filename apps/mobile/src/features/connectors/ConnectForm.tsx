@@ -71,6 +71,8 @@ export interface ConnectFormParams {
   /** A server answered it needs a key: `not_approved` (only apps it approved), or `key`. */
   why?: string;
   detail?: string;
+  /** "unreachable": the server would let in this server's CIMD document, but `PUBLIC_URL` isn't public https. */
+  cimd?: string;
   problem?: string;
   /** "1": opened for its advanced settings. */
   advanced?: string;
@@ -116,6 +118,7 @@ export function ConnectFormScreen({ params }: { params: ConnectFormParams }) {
         status: "needs_key",
         ...(params.why === "not_approved" ? { reason: "not_approved" as const } : {}),
         ...(params.detail ? { detail: params.detail } : {}),
+        ...(params.cimd === "unreachable" ? { cimdUnreachable: true as const } : {}),
       }
     : null;
   return (
@@ -371,6 +374,8 @@ function Form({
                 wide
                 label={viaApp ? t("githubApp.install") : t("mobile.connectors.connect")}
                 loading={busy}
+                // Off until a key is typed, as the vault's Connect is.
+                disabled={way === "key" && !viaApp && !key.trim()}
                 onPress={() => void (way === "key" && !viaApp ? submitKey() : signIn())}
               />
             ),
@@ -474,11 +479,14 @@ export function KeyField({
   value,
   onChange,
   label,
+  placeholder,
   onSubmit,
 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
+  /** Under no header of its own: the label inside the empty field (under one, it would say the header again). */
+  placeholder?: string;
   onSubmit: () => void;
 }) {
   const { t } = useTranslation();
@@ -494,20 +502,22 @@ export function KeyField({
         autoComplete="off"
         spellCheck={false}
         textContentType="none"
-        placeholder={label}
-        placeholderTextColor={c.faint}
+        {...(placeholder ? { placeholder, placeholderTextColor: c.faint } : {})}
         accessibilityLabel={label}
         returnKeyType="done"
         onSubmitEditing={onSubmit}
         style={[fieldText("callout"), styles.input, { color: c.ink }]}
       />
+      {/* A button keeps to its row's top (`alignSelf: flex-start`): its box holds it on the field's middle. */}
       {value ? null : (
-        <Button
-          variant="secondary"
-          size="sm"
-          label={t("mobile.connectors.paste")}
-          onPress={() => void Clipboard.getStringAsync().then((v) => onChange(v.trim()))}
-        />
+        <View>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("mobile.connectors.paste")}
+            onPress={() => void Clipboard.getStringAsync().then((v) => onChange(v.trim()))}
+          />
+        </View>
       )}
     </View>
   );
@@ -548,6 +558,7 @@ const styles = StyleSheet.create({
   },
   // What isn't a grouped list (the headers, the own app's fields, what went wrong) keeps the lists' rhythm.
   block: { paddingTop: 16 },
-  more: { alignItems: "flex-start", paddingTop: 8 },
+  // Its words where the groups' headers and footers start, 16 in from the cards.
+  more: { alignItems: "flex-start", paddingTop: 8, paddingHorizontal: 16 },
   guide: { gap: 8, paddingHorizontal: 16 },
 });

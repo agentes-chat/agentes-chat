@@ -180,7 +180,7 @@
     "startFrom": "Beginnen met",
     "templates": {
       "blank": "Niets",
-      "blankDesc": "Alleen wat Iedereen kan. De rest kies jij.",
+      "blankDesc": "Nog geen eigen rechten. Die voeg jij toe.",
       "mod": "Houdt gesprekken netjes",
       "modDesc": "Maakt en ordent kanalen en categorieën.",
       "agents": "Zorgt voor de agents",
@@ -5734,9 +5734,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Maak in 1Password een kluis alleen voor je agenten en zet daar de logins in die ze mogen gebruiken",
-          "2": "Maak een serviceaccount met alleen toegang tot die kluis (lezen en schrijven, als je agenten daar nieuwe logins moeten opslaan)",
-          "3": "Plak hier het token van het serviceaccount"
+          "1": "Maak in 1Password een kluis voor je agenten, met de logins die ze mogen gebruiken",
+          "2": "Maak een serviceaccount alleen voor die kluis (lezen en schrijven als agenten logins moeten opslaan)",
+          "3": "Plak hier het token ervan"
         },
         "field": {
           "token": "Token van het serviceaccount"
@@ -7035,7 +7035,7 @@
           "only": "Alleen voor {{name}}.",
           "more": "Meer opties",
           "limitHelp": "Tot die tijd kan {{name}} denken met een ander account dat al gekoppeld is.",
-          "fullWait": "Op dit account wacht {{name}} tot het abonnement vernieuwt.",
+          "fullWait": "Op de limiet wacht {{name}} tot het abonnement vernieuwt.",
           "switchTo": "Overstappen naar {{label}}",
           "seeUsage": "Gebruik bekijken",
           "moreTitle": "Meer opties voor {{name}}",
@@ -8759,16 +8759,16 @@
       "roleSaved": "{{email}} doet mee als {{roles}}."
     },
     "suggest": {
-      "lead_one": "{{names}} nodigt hier mensen uit. Stel iemand voor: hij of zij krijgt het en keurt het met één klik goed.",
-      "lead_other": "{{names}} nodigen hier mensen uit. Stel iemand voor: zij krijgen het en keuren het met één klik goed.",
-      "leadNoNames": "Stel iemand voor: wie hier uitnodigt krijgt het en keurt het met één klik goed.",
+      "lead_one": "{{names}} nodigt hier mensen uit en keurt je voorstellen goed.",
+      "lead_other": "{{names}} nodigen hier mensen uit en keuren je voorstellen goed.",
+      "leadNoNames": "Wie hier mensen uitnodigt, keurt je voorstellen goed.",
       "button": "Iemand voorstellen",
       "dialogTitle": "Iemand voorstellen voor {{org}}",
-      "dialogText": "Wie uitnodigt krijgt het voorstel en keurt het met één klik goed. De persoon krijgt de uitnodiging per e-mail.",
-      "dialogTextNoEmail": "Wie uitnodigt krijgt het voorstel en keurt het met één klik goed.",
+      "dialogText": "Wie uitnodigt keurt het goed, en de persoon krijgt de uitnodiging per e-mail.",
+      "dialogTextNoEmail": "Wie uitnodigt keurt het met één klik goed.",
       "email": "E-mailadres",
       "who": "Wie het is",
-      "whoPlaceholder": "Freelance ontwerper, helpt met de nieuwe site.",
+      "whoPlaceholder": "Freelance designer voor de nieuwe site.",
       "send": "Naar de beheerders sturen",
       "sent_one": "Voorstel verstuurd. {{names}} ziet het bij Uitnodigingen.",
       "sent_other": "Voorstel verstuurd. {{names}} zien het bij Uitnodigingen.",
@@ -8862,7 +8862,7 @@
     "role": "Rol",
     "roleHint": "Wat de persoon kan doen. Rollen komen bij wat Iedereen kan. Geldt alleen voor mensen.",
     "rolePersonal": "Mag",
-    "rolesFoot": "Rollen komen bovenop wat Iedereen kan. De kanalen en agents van de rol staan al aangevinkt.",
+    "rolesFoot": "De kanalen en agents van de rol staan al aangevinkt.",
     "channels": "Kanalen",
     "channelsPersonal": "Gesprekken",
     "channelsHint": "Waar de persoon meteen in zit. De kanalen van de rol staan al aangevinkt.",
@@ -8884,7 +8884,7 @@
     "groupRole_other": "Van de rollen {{roles}}",
     "agent": {
       "byRole": "Via de rol {{role}}",
-      "opens": "Beperkt · jij geeft vrij",
+      "opens": "Beperkt · jij kunt vrijgeven",
       "locked": "Beperkt · alleen {{name}} geeft vrij",
       "lockedNoOwner": "Beperkt · alleen beheerders geven vrij",
       "mailbox": "Leest de e-mail van {{names}}",
@@ -11713,7 +11713,7 @@
     "refreshed": "{{name}} bijgewerkt vanaf de link.",
     "upToDate": "{{name}} heeft al wat de link bevat.",
     "waitingToast": "De update van {{name}} wijzigt bestanden die worden uitgevoerd, dus die wacht op een controle.",
-    "autoUpdate": "Zelf bijwerken",
+    "autoUpdate": "Bijwerken via de link",
     "autoUpdateHelp": "Leest de link elke dag. Nieuwe tekst komt erin met Ongedaan maken. Wijzigingen in scripts wachten op iemand die skills beheert.",
     "autoChip": "Werkt zichzelf bij",
     "waitingChip": "Update wacht",
@@ -12245,7 +12245,7 @@
       }
     },
     "done": {
-      "name": "Hoe wil je het noemen? Anderen zien deze naam.",
+      "name": "Iedereen in de werkruimte ziet deze naam.",
       "savedAgent": "{{agent}} denkt nu met {{label}}."
     },
     "page": {
@@ -14684,7 +14684,7 @@
     },
     "usage": {
       "files": "{{size}} aan bestanden",
-      "none": "Geen bestanden",
+      "none": "Nog geen bestanden",
       "free": "{{files}} · {{size}} vrij op schijf"
     },
     "endpoint": "Endpoint",
@@ -16797,6 +16797,7 @@
     "withKey": "Koppelen met een API-sleutel",
     "needsKey": "Deze server ondersteunt geen OAuth. Koppel met een API-sleutel.",
     "notApproved": "{{name}} laat alleen goedgekeurde apps inloggen, en agentes.chat is nog niet goedgekeurd. Krijg je er een API-sleutel, dan kun je daarmee koppelen.",
+    "needsPublicUrl": "{{name}} laat apps toe die het online kan opzoeken, maar het adres van deze server is geen openbaar https-adres. Wie deze server beheert, kan `PUBLIC_URL` op een openbaar https-adres zetten.",
     "serverSaid": "De server antwoordde: {{detail}}",
     "keyGuide": {
       "title": "Zo krijg je de API-sleutel",
@@ -17559,6 +17560,12 @@
       "targetHasPlan": "Die werkruimte heeft al een abonnement. Herlaad om je werkruimtes te zien zoals ze nu zijn.",
       "targetDeleting": "Die werkruimte wordt verwijderd. Zet hem eerst terug of kies een andere."
     },
+    "call": {
+      "ended": "Dit gesprek is beëindigd. Start een nieuw gesprek om weer te praten.",
+      "unavailable": "Bellen staat nu niet aan in deze workspace. Laad opnieuw om te zien hoe het er nu voor staat.",
+      "agentNotHere": "Alleen de eigen agent van dit gesprek komt in de call. Bel andere agents vanuit hun eigen gesprekken.",
+      "agentNotMember": "{{agentName}} zit niet in dit kanaal, en alleen de eigenaar of een admin kan hem toevoegen. Vraag een van hen om hem eerst toe te voegen."
+    },
     "surface": {
       "off": "Het koppelen van chat-apps is uitgezet. Laad opnieuw om je instellingen te zien zoals ze nu zijn.",
       "notAllowed": "Een chat-app koppelen is nog niet open voor je account. Gebruik de app hier tot het opengaat.",
@@ -17703,7 +17710,10 @@
       "noOAuth": "De MCP-server meldt niet aan met OAuth en neemt dus geen eigen app aan. Verbind hem met een API-sleutel.",
       "oauthDiscovery": "De MCP-server meldt aan met OAuth, maar de aanmeldgegevens op {{host}} konden niet worden gelezen. Probeer het over een paar minuten opnieuw.",
       "ownClientInUse": "Er melden nog accounts aan met de eerder opgeslagen app. Verbreek die eerst en wijzig hem dan.",
-      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont."
+      "ownClientId": "Controleer de client-ID: één woord, zoals de aanbieder hem toont.",
+      "closedToGateways": "{{name}} laat diensten zoals agentes.chat nog niet inloggen, dus het kan hier niet worden gekoppeld.",
+      "wrongIssuer": "Die aanmelding kwam terug van een andere server dan waar ze begon, dus is ze gestopt. Koppel opnieuw.",
+      "missingIssuer": "De aanmelding kwam terug zonder de naam van de server, die deze server naar eigen zeggen altijd meestuurt, dus is ze gestopt. Vraag wie de server beheert om de aanmelding te herstellen."
     },
     "wiki": {
       "githubNoNotes": "Geen Markdown-notities in deze link.",
@@ -19865,7 +19875,7 @@
       "vault": "Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
       "access": "Wat elke agent kan gebruiken: één niveau per connector.",
       "connectors": "Diensten en MCP-servers, gekoppeld voor het team of alleen voor jou.",
-      "skills": "Markdown-instructies die agents openen als ze ze nodig hebben.",
+      "skills": "Instructies die agents openen als ze ze nodig hebben.",
       "storage": "Waar de bestanden van de werkruimte staan.",
       "usage": "De AI-accounts van de werkruimte, en hoeveel elke persoon en elke agent gebruikt.",
       "audit": "Wat agents buiten het gesprek deden en wat mensen veranderden.",
@@ -20083,7 +20093,7 @@
     "removeDefaultBlocked": "Kies een andere standaardsleutel voordat je deze verwijdert.",
     "provider": "Aanbieder",
     "keysTitle": "Sleutels van aanbieders",
-    "keysSubtitle": "Versleuteld op de server en nooit getoond in de browser. Agents gebruiken de sleutel die jij kiest.",
+    "keysSubtitle": "Versleuteld op de server en nooit meer getoond. Agents gebruiken de sleutel die jij kiest.",
     "keyEndsIn": "Eindigt op {{hint}}",
     "keyAdded": "Toegevoegd {{when}}",
     "makeDefault": "Standaard maken",
@@ -20317,7 +20327,7 @@
     "cost": {
       "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
       "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
-      "plans": "{{total}} tegen API-prijzen, al gedekt door de abonnementen."
+      "plans": "{{total}} tegen API-prijzen, gedekt door de abonnementen."
     },
     "days": {
       "label": "Tokens per dag en per model",

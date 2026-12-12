@@ -349,6 +349,8 @@ describe("Dialog", () => {
             query={q}
             onQueryChange={setQ}
             searchLabel="Buscar permissões"
+            listLabel="Permissões"
+            focusableList
             emptyText={`Nada encontrado com “${q}”.`}
             isEmpty={shown.length === 0}
           >
@@ -363,6 +365,8 @@ describe("Dialog", () => {
     }
     render(<Search />);
     const search = body().getByRole("searchbox", { name: "Buscar permissões" });
+    const list = body().getByRole("region", { name: "Permissões" });
+    expect(list.tabIndex).toBe(0);
     expect(body().getAllByRole("listitem")).toHaveLength(3);
     await act(async () => fireEvent.change(search, { target: { value: "merge" } }));
     expect(
@@ -372,6 +376,7 @@ describe("Dialog", () => {
     ).toEqual(["Fazer merge"]);
     await act(async () => fireEvent.change(search, { target: { value: "deploy" } }));
     expect(body().queryAllByRole("listitem")).toHaveLength(0);
+    expect(list.hasAttribute("tabindex")).toBe(false);
     expect(body().getByText("Nada encontrado com “deploy”.")).toBeTruthy();
   });
 });
@@ -434,6 +439,7 @@ describe("Dialog without a footer", () => {
     );
     const dialog = body().getByRole("dialog", { name: "Membros" });
     expect(dialog.querySelector(".ac-dialog__foot")).toBeNull();
+    expect(dialog.lastElementChild?.hasAttribute("tabindex")).toBe(false);
     expect(dialog.lastElementChild?.classList.contains("ac-dialog__list")).toBe(true);
   });
 });

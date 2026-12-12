@@ -3,7 +3,7 @@
   "info": {
     "title": "agentes.chat voice bridge",
     "version": "test",
-    "description": "For the voice service that hosts calls with agents (ADR 0297): what it heard and saw in calls, and the agents' spoken answers through the Model Gateway."
+    "description": "For the voice service that hosts calls with agents (ADR 0298): what it heard and saw in calls, and the agents' spoken answers through the Model Gateway."
   },
   "servers": [
     {

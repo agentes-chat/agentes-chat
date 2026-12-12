@@ -1,4 +1,4 @@
-/** Shapes of calls (ADR 0297) shared by the engine, the routes, the voice bridge and the apps' mirrors. */
+/** Shapes of calls (ADR 0298) shared by the engine, the routes, the voice bridge and the apps' mirrors. */
 
 export type CallKind = "dm" | "channel";
 export type CallParticipantState = "ringing" | "joining" | "in" | "left" | "declined" | "missed";

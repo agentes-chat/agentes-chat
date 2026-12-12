@@ -134,9 +134,9 @@ export interface AgentInput {
   autonomyBrakes?: Partial<AutonomySettings>;
   /** How much it asks before acting (ADR 0173): its own choice; null follows the workspace's. */
   approvalsLevel?: ApprovalsLevel | null;
-  /** Its voice in calls (ADR 0297), one of the voice service's; null: the service picks one when it first joins. */
+  /** Its voice in calls (ADR 0298), one of the voice service's; null: the service picks one when it first joins. */
   voiceId?: string | null;
-  /** How lively its face is in calls (ADR 0297). */
+  /** How lively its face is in calls (ADR 0298). */
   callLook?: "calm" | "natural" | "expressive";
 }
 
@@ -1063,7 +1063,7 @@ export const agentView = (a: Agent) => ({
   approvalsLevel: a.approvalsLevel,
   /** Whether that level is its own choice; false: it follows the workspace's. */
   approvalsLevelOwn: a.approvalsLevelOwn,
-  /** Its voice in calls (ADR 0297); null: none chosen yet. */
+  /** Its voice in calls (ADR 0298); null: none chosen yet. */
   voiceId: a.voiceId ?? null,
   /** How lively its face is in calls. */
   callLook: a.callLook,

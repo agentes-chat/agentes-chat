@@ -3,7 +3,7 @@ import { createFakeVoiceService, type FakeVoiceService, VoiceServiceError } from
 import { forgetVoiceConfig } from "@agenteschat/engine";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
-/** Calls over HTTP (ADR 0297): the gates, CSRF, rate limits, and nothing at all without a voice service. */
+/** Calls over HTTP (ADR 0298): the gates, CSRF, rate limits, and nothing at all without a voice service. */
 
 let t: TestServer | undefined;
 afterEach(async () => {

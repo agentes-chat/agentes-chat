@@ -27,7 +27,7 @@ const errors = {
 const body = <T extends z.ZodType>(schema: T) => ({ required: true, content: { "application/json": { schema } } });
 
 /**
- * The voice service's way back in (ADR 0297): what it heard and saw in calls, and an agent's spoken answers, behind
+ * The voice service's way back in (ADR 0298): what it heard and saw in calls, and an agent's spoken answers, behind
  * `VOICE_BRIDGE_TOKEN`. Served only by the operator listener, never by `createApp`; no other token opens it and this
  * one opens nothing else. Each call is logged (method, route, status), never its content.
  */
@@ -178,7 +178,7 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
       title: "agentes.chat voice bridge",
       version,
       description:
-        "For the voice service that hosts calls with agents (ADR 0297): what it heard and saw in calls, and the agents' spoken answers through the Model Gateway.",
+        "For the voice service that hosts calls with agents (ADR 0298): what it heard and saw in calls, and the agents' spoken answers through the Model Gateway.",
     },
     servers: [{ url: VOICE_PREFIX }],
     security: [{ voice: [] }],

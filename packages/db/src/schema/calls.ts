@@ -18,7 +18,7 @@ import { channels } from "./chat";
 import { organizations } from "./tenancy";
 
 /**
- * A call (ADR 0297): people and agents talking in a channel or DM, at most one live call per channel. The media goes
+ * A call (ADR 0298): people and agents talking in a channel or DM, at most one live call per channel. The media goes
  * between the apps and the voice service; core keeps who is in it, when it last heard someone, and what it posted.
  */
 export const calls = pgTable(

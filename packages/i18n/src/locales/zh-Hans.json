@@ -176,7 +176,7 @@
     "startFrom": "从这里开始",
     "templates": {
       "blank": "无",
-      "blankDesc": "只有“所有人”的权限，其余由你选择。",
+      "blankDesc": "还没有自己的权限，由你来添加。",
       "mod": "维护对话秩序",
       "modDesc": "创建和整理频道及分类。",
       "agents": "照看智能体",
@@ -5505,9 +5505,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "在 1Password 中创建一个只给智能体用的保险库，并把它们可以使用的登录信息移进去",
-          "2": "创建一个只能访问该保险库的服务账号（如果智能体要在其中保存新的登录信息，需授予读取和写入权限）",
-          "3": "在这里粘贴服务账号的令牌"
+          "1": "在 1Password 中为智能体创建一个保险库，放入它们可以使用的登录信息",
+          "2": "为该保险库单独创建一个服务账号（如果智能体要保存登录信息，需授予读取和写入权限）",
+          "3": "在这里粘贴它的令牌"
         },
         "field": {
           "token": "服务账号令牌"
@@ -6751,7 +6751,7 @@
           "only": "仅适用于 {{name}}。",
           "more": "更多选项",
           "limitHelp": "在此期间，{{name}} 可以用另一个已连接的账号思考。",
-          "fullWait": "在这个账号上，{{name}} 会等到套餐续期。",
+          "fullWait": "达到上限时，{{name}} 会等到套餐续期。",
           "switchTo": "切换到 {{label}}",
           "seeUsage": "查看用量",
           "moreTitle": "{{name}} 的更多选项",
@@ -8416,15 +8416,15 @@
       "roleSaved": "{{email}} 将以 {{roles}} 身份加入。"
     },
     "suggest": {
-      "lead_other": "这里由 {{names}} 负责邀请。推荐一个人：他们会收到推荐，一键即可批准。",
-      "leadNoNames": "推荐一个人：负责邀请的人会收到推荐，一键即可批准。",
+      "lead_other": "这里由 {{names}} 负责邀请，并批准你的推荐。",
+      "leadNoNames": "这里负责邀请的人会批准你的推荐。",
       "button": "推荐成员",
       "dialogTitle": "为 {{org}} 推荐成员",
-      "dialogText": "负责邀请的人会收到推荐，一键即可批准。对方会通过邮件收到邀请。",
-      "dialogTextNoEmail": "负责邀请的人会收到推荐，一键即可批准。",
+      "dialogText": "负责邀请的人批准后，对方会通过邮件收到邀请。",
+      "dialogTextNoEmail": "负责邀请的人一键即可批准。",
       "email": "邮箱",
       "who": "对方是谁",
-      "whoPlaceholder": "设计自由职业者，正在帮忙做新网站。",
+      "whoPlaceholder": "新网站的自由设计师。",
       "send": "发送给管理员",
       "sent_other": "推荐已发送。{{names}} 会在“邀请”中看到。",
       "sentNoNames": "推荐已发送。负责邀请的人会在“邀请”中看到。",
@@ -8515,7 +8515,7 @@
     "role": "角色",
     "roleHint": "这个人能做什么。角色会在所有人能做的基础上叠加。只适用于成员。",
     "rolePersonal": "可以",
-    "rolesFoot": "角色在“所有人”能做的基础上叠加。角色的频道和智能体已勾选。",
+    "rolesFoot": "角色的频道和智能体已勾选。",
     "channels": "频道",
     "channelsPersonal": "对话",
     "channelsHint": "这个人一开始就在的地方。角色的频道已勾选。",
@@ -11234,7 +11234,7 @@
     "refreshed": "已从链接更新 {{name}}。",
     "upToDate": "{{name}} 已经和链接中的内容一致。",
     "waitingToast": "{{name}} 的更新会修改会运行的文件，所以要等审核。",
-    "autoUpdate": "自动更新",
+    "autoUpdate": "从链接更新",
     "autoUpdateHelp": "每天读取它的链接。新文本会生效，可撤销。脚本的改动要等管理技能的人处理。",
     "autoChip": "自动更新",
     "waitingChip": "更新待处理",
@@ -11752,7 +11752,7 @@
       }
     },
     "done": {
-      "name": "想叫它什么？其他人会看到这个名称。",
+      "name": "工作区里的所有人都会看到这个名称。",
       "savedAgent": "{{agent}} 现在使用 {{label}} 思考。"
     },
     "page": {
@@ -14084,7 +14084,7 @@
     },
     "usage": {
       "files": "{{size}} 文件",
-      "none": "没有文件",
+      "none": "还没有文件",
       "free": "{{files}} · 磁盘剩余 {{size}}"
     },
     "endpoint": "端点",
@@ -16169,6 +16169,7 @@
     "withKey": "用 API 密钥连接",
     "needsKey": "此服务器不支持 OAuth，请用 API 密钥连接。",
     "notApproved": "{{name}} 只允许它批准过的应用登录，而 agentes.chat 还未获批。如果它提供 API 密钥，你可以用密钥连接。",
+    "needsPublicUrl": "{{name}} 允许它能在网上查到的应用登录，但此服务器的地址不是公开的 https 地址。此服务器的管理者可以把 `PUBLIC_URL` 设为公开的 https 地址。",
     "serverSaid": "服务器返回：{{detail}}",
     "keyGuide": {
       "title": "如何获取 API 密钥",
@@ -16907,6 +16908,12 @@
       "targetHasPlan": "那个工作区已经有套餐了。刷新页面查看工作区的最新状态。",
       "targetDeleting": "那个工作区正在删除。请先恢复它，或选择另一个。"
     },
+    "call": {
+      "ended": "此通话已结束。开始新的通话即可再次交谈。",
+      "unavailable": "此工作区目前未开启通话。请重新加载以查看当前状态。",
+      "agentNotHere": "只有此对话自己的智能体能加入它的通话。请在其他智能体各自的对话中呼叫它们。",
+      "agentNotMember": "{{agentName}} 不在此频道中，只有其所有者或管理员可以添加它。请先让其中一位添加它。"
+    },
     "surface": {
       "off": "聊天应用关联已关闭。刷新页面即可查看当前设置。",
       "notAllowed": "你的账号暂时还不能关联聊天应用。在开放之前，请继续在这里使用应用。",
@@ -17051,7 +17058,10 @@
       "noOAuth": "该 MCP 服务器不通过 OAuth 登录，所以不接受你自己的应用。请用 API 密钥连接。",
       "oauthDiscovery": "该 MCP 服务器通过 OAuth 登录，但无法读取它在 {{host}} 上的登录信息。请几分钟后再试。",
       "ownClientInUse": "仍有账号在用之前保存的应用登录。请先断开它们，再进行更改。",
-      "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。"
+      "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。",
+      "closedToGateways": "{{name}} 目前还不允许 agentes.chat 这类服务登录，所以无法在这里连接。",
+      "wrongIssuer": "这次登录是从另一个服务器返回的，不是开始登录的那个，所以已停止。请重新连接。",
+      "missingIssuer": "登录返回时没有带上服务器名称，而该服务器声明总会发送，所以已停止。请联系该服务器的管理者修复登录。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",
@@ -19185,7 +19195,7 @@
       "vault": "你的智能体的密码、密钥和联系人。它们永远看不到密码。",
       "access": "每个智能体可以使用什么：每个连接器一个级别。",
       "connectors": "为团队或只为你连接的服务和 MCP 服务器。",
-      "skills": "智能体在需要时打开的 Markdown 指令。",
+      "skills": "智能体在需要时打开的指令。",
       "storage": "工作区文件的存放位置。",
       "usage": "工作区的 AI 账号,以及每个人和每个智能体的用量。",
       "audit": "智能体在对话之外做了什么，以及人们改了什么。",
@@ -19401,7 +19411,7 @@
     "removeDefaultBlocked": "删除前请先选择另一个默认密钥。",
     "provider": "服务商",
     "keysTitle": "服务商密钥",
-    "keysSubtitle": "在服务器上加密保存，绝不会在浏览器中显示。智能体使用你选择的密钥。",
+    "keysSubtitle": "在服务器上加密保存，不会再显示。智能体使用你选择的密钥。",
     "keyEndsIn": "结尾为 {{hint}}",
     "keyAdded": "{{when}}添加",
     "makeDefault": "设为默认",
@@ -19627,7 +19637,7 @@
     "cost": {
       "mixed": "按 API 价格计算为{{total}}：其中{{billed}}通过密钥支付，其余已包含在套餐中。",
       "billed": "通过 API 密钥扣费{{billed}}。",
-      "plans": "按 API 价格计算为{{total}}，已包含在套餐中。"
+      "plans": "按 API 价格计算为{{total}}，由套餐覆盖。"
     },
     "days": {
       "label": "按日期和模型的 Token",

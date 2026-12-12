@@ -465,7 +465,7 @@
     "value": "Nothing"
   },
   "rolesPage.templates.blankDesc": {
-    "value": "Only what Everyone can. You pick the rest."
+    "value": "No permissions of its own yet. You add them."
   },
   "rolesPage.templates.mod": {
     "value": "Keeps conversations tidy"
@@ -14108,13 +14108,13 @@
     "value": "Try Sync now, or reconnect."
   },
   "vault.source.onepassword.step.1": {
-    "value": "Create a vault in 1Password only for your agents and move into it the logins they may use"
+    "value": "Create a 1Password vault for your agents, with the logins they may use"
   },
   "vault.source.onepassword.step.2": {
-    "value": "Create a service account with access to that vault only (read and write, if your agents should save new logins there)"
+    "value": "Create a service account for that vault only (read and write if agents should save logins)"
   },
   "vault.source.onepassword.step.3": {
-    "value": "Paste the service account token here"
+    "value": "Paste its token here"
   },
   "vault.source.onepassword.field.token": {
     "value": "Service account token"
@@ -17291,7 +17291,7 @@
     "value": "Meanwhile {{name}} can think with another account that's already connected."
   },
   "agentPage.work.brain.v2.fullWait": {
-    "value": "On this account {{name}} waits until the plan renews."
+    "value": "At its limit, {{name}} waits for the plan to renew."
   },
   "agentPage.work.brain.v2.switchTo": {
     "value": "Switch to {{label}}"
@@ -21335,12 +21335,12 @@
   },
   "members.suggest.lead": {
     "value": {
-      "one": "{{names}} invites people here. Suggest someone: they get it and approve with one click.",
-      "other": "{{names}} invite people here. Suggest someone: they get it and approve with one click."
+      "one": "{{names}} invites people here and approves your suggestions.",
+      "other": "{{names}} invite people here and approve your suggestions."
     }
   },
   "members.suggest.leadNoNames": {
-    "value": "Suggest someone: whoever invites here gets it and approves with one click."
+    "value": "Whoever invites people here approves your suggestions."
   },
   "members.suggest.button": {
     "value": "Suggest someone"
@@ -21349,10 +21349,10 @@
     "value": "Suggest someone for {{org}}"
   },
   "members.suggest.dialogText": {
-    "value": "Whoever invites gets the suggestion and approves with one click. The person gets the invitation by email."
+    "value": "Whoever invites approves it, and the person gets the invitation by email."
   },
   "members.suggest.dialogTextNoEmail": {
-    "value": "Whoever invites gets the suggestion and approves with one click."
+    "value": "Whoever invites approves it with one click."
   },
   "members.suggest.email": {
     "value": "Email"
@@ -21361,7 +21361,7 @@
     "value": "Who they are"
   },
   "members.suggest.whoPlaceholder": {
-    "value": "Design freelancer, helping with the new site."
+    "value": "Design freelancer for the new site."
   },
   "members.suggest.send": {
     "value": "Send to the admins"
@@ -21602,7 +21602,7 @@
     "value": "Can"
   },
   "invites.rolesFoot": {
-    "value": "Roles add to what Everyone can. The role's channels and agents come ticked."
+    "value": "The role's channels and agents come ticked."
   },
   "invites.channels": {
     "value": "Channels"
@@ -21665,7 +21665,7 @@
     "value": "Through the {{role}} role"
   },
   "invites.agent.opens": {
-    "value": "Restricted · you let them in"
+    "value": "Restricted · you can let them in"
   },
   "invites.agent.locked": {
     "value": "Restricted · only {{name}} lets people in"
@@ -21758,7 +21758,7 @@
     "value": "Expires after"
   },
   "invites.maxUses": {
-    "value": "Most people"
+    "value": "Max people"
   },
   "invites.onJoin": {
     "value": "On joining"
@@ -28375,7 +28375,7 @@
     "value": "The update of {{name}} changes files that run, so it waits for a review."
   },
   "skills.autoUpdate": {
-    "value": "Update by itself"
+    "value": "Update from its link"
   },
   "skills.autoUpdateHelp": {
     "value": "Reads its link every day. New text goes in with Undo. Changes to scripts wait for someone who manages skills."
@@ -29637,7 +29637,7 @@
     "value": "{{program}} isn't installed on {{computer}}. That's on our side, not your plan. Use an API key for now, and try this plan again later."
   },
   "aiAccounts.done.name": {
-    "value": "What do you want to call it? Others see this name."
+    "value": "Everyone in the workspace sees this name."
   },
   "aiAccounts.done.savedAgent": {
     "value": "{{agent}} now thinks with {{label}}."
@@ -35703,7 +35703,7 @@
     "value": "{{size}} of files"
   },
   "storage.usage.none": {
-    "value": "No files"
+    "value": "No files yet"
   },
   "storage.usage.free": {
     "value": "{{files}} · {{size}} free on disk"
@@ -41082,6 +41082,9 @@
   "connectFlow.notApproved": {
     "value": "{{name}} only lets apps it approved sign in, and agentes.chat isn't approved yet. If it gives you an API key, you can connect with that."
   },
+  "connectFlow.needsPublicUrl": {
+    "value": "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address."
+  },
   "connectFlow.serverSaid": {
     "value": "The server answered: {{detail}}"
   },
@@ -42858,6 +42861,18 @@
   "errors.planMove.targetDeleting": {
     "value": "That workspace is being deleted. Restore it first, or pick another one."
   },
+  "errors.call.ended": {
+    "value": "This call ended. Start a new one to talk again."
+  },
+  "errors.call.unavailable": {
+    "value": "Calls aren't turned on in this workspace right now. Reload to see it as it is now."
+  },
+  "errors.call.agentNotHere": {
+    "value": "Only this conversation's own agent joins its call. Call other agents from their own conversations."
+  },
+  "errors.call.agentNotMember": {
+    "value": "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first."
+  },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
   },
@@ -43241,6 +43256,15 @@
   },
   "errors.connector.ownClientId": {
     "value": "Check the client ID: one word, as the provider shows it."
+  },
+  "errors.connector.closedToGateways": {
+    "value": "{{name}} doesn't let services like agentes.chat sign in yet, so it can't be connected here."
+  },
+  "errors.connector.wrongIssuer": {
+    "value": "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again."
+  },
+  "errors.connector.missingIssuer": {
+    "value": "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in."
   },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."
@@ -48642,7 +48666,7 @@
     "value": "Services and MCP servers, connected for the team or just for you."
   },
   "settings.sectionText.skills": {
-    "value": "Markdown instructions agents open when they need them."
+    "value": "Instructions agents open when they need them."
   },
   "settings.sectionText.storage": {
     "value": "Where the workspace's files live."
@@ -49215,7 +49239,7 @@
     "value": "Provider keys"
   },
   "settings.keysSubtitle": {
-    "value": "Encrypted on the server and never shown in the browser. Agents use the key you choose."
+    "value": "Encrypted on the server and never shown again. Agents use the key you choose."
   },
   "settings.keyEndsIn": {
     "value": "Ends in {{hint}}"
@@ -49776,7 +49800,7 @@
     "value": "{{billed}} charged through the API key."
   },
   "usageOverview.cost.plans": {
-    "value": "{{total}} at API prices, which the plans already cover."
+    "value": "{{total}} at API prices, covered by the plans."
   },
   "usageOverview.days.label": {
     "value": "Tokens by day and model"

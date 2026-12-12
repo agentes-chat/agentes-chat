@@ -180,7 +180,7 @@
     "startFrom": "Başlangıç",
     "templates": {
       "blank": "Boş",
-      "blankDesc": "Yalnızca Herkes'in yapabildikleri. Gerisini siz seçersiniz.",
+      "blankDesc": "Henüz kendi izni yok. İzinleri siz eklersiniz.",
       "mod": "Konuşmaları düzenli tutar",
       "modDesc": "Kanal ve kategori oluşturur ve düzenler.",
       "agents": "Ajanlarla ilgilenir",
@@ -5708,9 +5708,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "1Password'de yalnızca ajanlarınız için bir kasa oluşturun ve kullanabilecekleri giriş bilgilerini oraya taşıyın",
-          "2": "Yalnızca o kasaya erişimi olan bir hizmet hesabı oluşturun (ajanlarınız oraya yeni giriş bilgileri kaydedecekse okuma ve yazma)",
-          "3": "Hizmet hesabının token'ını buraya yapıştırın"
+          "1": "1Password'de ajanlarınız için, kullanabilecekleri giriş bilgileriyle bir kasa oluşturun",
+          "2": "Yalnızca o kasa için bir hizmet hesabı oluşturun (ajanlar giriş bilgisi kaydedecekse okuma ve yazma)",
+          "3": "Token'ını buraya yapıştırın"
         },
         "field": {
           "token": "Hizmet hesabı token'ı"
@@ -6985,7 +6985,7 @@
           "only": "Yalnızca {{name}} için.",
           "more": "Diğer seçenekler",
           "limitHelp": "Bu arada {{name}}, zaten bağlı olan başka bir hesapla düşünebilir.",
-          "fullWait": "Bu hesapta {{name}}, plan yenilenene kadar bekler.",
+          "fullWait": "Sınırına gelince {{name}}, plan yenilenene kadar bekler.",
           "switchTo": "{{label}} hesabına geç",
           "seeUsage": "Kullanımı gör",
           "moreTitle": "{{name}} için diğer seçenekler",
@@ -8671,16 +8671,16 @@
       "roleSaved": "{{email}} şu rolle katılacak: {{roles}}."
     },
     "suggest": {
-      "lead_one": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alır ve tek tıkla onaylar.",
-      "lead_other": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alırlar ve tek tıkla onaylarlar.",
-      "leadNoNames": "Birini önerin: burada davet eden kişi öneriyi alır ve tek tıkla onaylar.",
+      "lead_one": "Buraya kişileri {{names}} davet eder ve önerilerinizi onaylar.",
+      "lead_other": "Buraya kişileri {{names}} davet eder ve önerilerinizi onaylar.",
+      "leadNoNames": "Buraya kişi davet eden, önerilerinizi onaylar.",
       "button": "Birini öner",
       "dialogTitle": "{{org}} için birini önerin",
-      "dialogText": "Davet eden kişi öneriyi alır ve tek tıkla onaylar. Önerilen kişiye davet e-postayla gider.",
-      "dialogTextNoEmail": "Davet eden kişi öneriyi alır ve tek tıkla onaylar.",
+      "dialogText": "Davet eden kişi onaylar ve önerilen kişiye davet e-postayla gider.",
+      "dialogTextNoEmail": "Davet eden kişi tek tıkla onaylar.",
       "email": "E-posta",
       "who": "Kim olduğu",
-      "whoPlaceholder": "Tasarım serbest çalışanı, yeni sitede yardım ediyor.",
+      "whoPlaceholder": "Yeni site için serbest tasarımcı.",
       "send": "Yöneticilere gönder",
       "sent_one": "Öneri gönderildi. {{names}} bunu Davetler bölümünde görecek.",
       "sent_other": "Öneri gönderildi. {{names}} bunu Davetler bölümünde görecek.",
@@ -8773,7 +8773,7 @@
     "role": "Rol",
     "roleHint": "Kişinin neler yapabileceği. Roller, Herkes'in yapabildiklerine eklenir. Yalnızca kişiler için geçerlidir.",
     "rolePersonal": "Yapabilir",
-    "rolesFoot": "Roller, Herkes'in yapabildiklerine eklenir. Rolün kanalları ve ajanları işaretli gelir.",
+    "rolesFoot": "Rolün kanalları ve ajanları işaretli gelir.",
     "channels": "Kanallar",
     "channelsPersonal": "Sohbetler",
     "channelsHint": "Kişinin hemen gireceği yerler. Rolün kanalları zaten işaretli.",
@@ -11603,7 +11603,7 @@
     "refreshed": "{{name}} bağlantısından güncellendi.",
     "upToDate": "{{name}} zaten bağlantısındakiyle aynı.",
     "waitingToast": "{{name}} güncellemesi çalışan dosyaları değiştiriyor, bu yüzden inceleme bekliyor.",
-    "autoUpdate": "Kendi kendine güncelle",
+    "autoUpdate": "Bağlantısından güncelle",
     "autoUpdateHelp": "Bağlantısını her gün okur. Yeni metin Geri al ile gelir. Betik değişiklikleri becerileri yöneten birini bekler.",
     "autoChip": "Kendi kendine güncellenir",
     "waitingChip": "Güncelleme bekliyor",
@@ -12127,7 +12127,7 @@
       }
     },
     "done": {
-      "name": "Ona ne ad vermek istersiniz? Diğerleri bu adı görür.",
+      "name": "Çalışma alanındaki herkes bu adı görür.",
       "savedAgent": "{{agent}} artık {{label}} ile düşünüyor."
     },
     "page": {
@@ -14541,7 +14541,7 @@
     },
     "usage": {
       "files": "{{size}} dosya",
-      "none": "Dosya yok",
+      "none": "Henüz dosya yok",
       "free": "{{files}} · diskte {{size}} boş alan"
     },
     "endpoint": "Uç nokta",
@@ -16654,6 +16654,7 @@
     "withKey": "API anahtarıyla bağla",
     "needsKey": "Bu sunucu OAuth desteklemiyor. API anahtarıyla bağlayın.",
     "notApproved": "{{name}} yalnızca onayladığı uygulamaların giriş yapmasına izin veriyor ve agentes.chat henüz onaylanmadı. Size bir API anahtarı veriyorsa onunla bağlanabilirsiniz.",
+    "needsPublicUrl": "{{name}}, çevrimiçi kontrol edebildiği uygulamaları içeri alır, ancak bu sunucunun adresi herkese açık bir https adresi değil. Bu sunucuyu yöneten kişi `PUBLIC_URL`'yi herkese açık bir https adresine ayarlayabilir.",
     "serverSaid": "Sunucunun yanıtı: {{detail}}",
     "keyGuide": {
       "title": "API anahtarı nasıl alınır",
@@ -17416,6 +17417,12 @@
       "targetHasPlan": "O çalışma alanının zaten bir planı var. Çalışma alanlarını şimdiki hâliyle görmek için yenile.",
       "targetDeleting": "O çalışma alanı siliniyor. Önce geri yükle ya da başka birini seç."
     },
+    "call": {
+      "ended": "Bu arama bitti. Yeniden konuşmak için yeni bir arama başlatın.",
+      "unavailable": "Bu çalışma alanında aramalar şu anda açık değil. Şu anki hâlini görmek için yeniden yükleyin.",
+      "agentNotHere": "Bu konuşmanın aramasına yalnızca kendi ajanı katılır. Diğer ajanları kendi konuşmalarından arayın.",
+      "agentNotMember": "{{agentName}} bu kanalda değil ve onu yalnızca sahibi veya bir yönetici ekleyebilir. Önce eklemesi için birinden rica edin."
+    },
     "surface": {
       "off": "Sohbet uygulamalarını bağlama kapatıldı. Ayarlarınızın şu anki halini görmek için sayfayı yenileyin.",
       "notAllowed": "Sohbet uygulaması bağlama hesabınıza henüz açık değil. Açılana kadar buradaki uygulamayı kullanmaya devam edin.",
@@ -17560,7 +17567,10 @@
       "noOAuth": "MCP sunucusu OAuth ile giriş yapmıyor, bu yüzden kendi uygulamanı kabul etmez. Bir API anahtarıyla bağla.",
       "oauthDiscovery": "MCP sunucusu OAuth ile giriş yapıyor, ancak {{host}} adresindeki giriş bilgileri okunamadı. Birkaç dakika sonra yeniden dene.",
       "ownClientInUse": "Önceden kaydedilen uygulamayla giriş yapan hesaplar hâlâ var. Önce onların bağlantısını kes, sonra değiştir.",
-      "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime."
+      "ownClientId": "İstemci kimliğini kontrol et: sağlayıcının gösterdiği gibi tek bir kelime.",
+      "closedToGateways": "{{name}}, agentes.chat gibi hizmetlerin oturum açmasına henüz izin vermiyor, bu yüzden burada bağlanamıyor.",
+      "wrongIssuer": "Bu oturum açma, başladığı sunucudan farklı bir sunucudan döndü, bu yüzden durduruldu. Yeniden bağlan.",
+      "missingIssuer": "Oturum açma, sunucunun adı olmadan döndü. Bu sunucu adını her zaman gönderdiğini söylüyor, bu yüzden durduruldu. Sunucuyu yöneten kişiden oturum açmayı düzeltmesini iste."
     },
     "wiki": {
       "githubNoNotes": "Bu bağlantıda Markdown notu yok.",
@@ -19722,7 +19732,7 @@
       "vault": "Ajanlarınızın parolaları, anahtarları ve kişileri. Parolaları asla görmezler.",
       "access": "Her ajanın neleri kullanabileceği: bağlayıcı başına bir düzey.",
       "connectors": "Ekip için ya da yalnızca senin için bağlanan hizmetler ve MCP sunucuları.",
-      "skills": "Ajanların ihtiyaç duyduklarında açtıkları Markdown talimatları.",
+      "skills": "Ajanların ihtiyaç duyduklarında açtıkları talimatlar.",
       "storage": "Çalışma alanının dosyalarının durduğu yer.",
       "usage": "Çalışma alanının yapay zeka hesapları ve her kişinin ve her ajanın ne kadar kullandığı.",
       "audit": "Ajanların konuşma dışında yaptıkları ve kişilerin değiştirdikleri.",
@@ -19940,7 +19950,7 @@
     "removeDefaultBlocked": "Bunu silmeden önce başka bir varsayılan anahtar seçin.",
     "provider": "Sağlayıcı",
     "keysTitle": "Sağlayıcı anahtarları",
-    "keysSubtitle": "Sunucuda şifrelenir ve tarayıcıda asla gösterilmez. Ajanlar seçtiğiniz anahtarı kullanır.",
+    "keysSubtitle": "Sunucuda şifrelenir ve bir daha gösterilmez. Ajanlar seçtiğiniz anahtarı kullanır.",
     "keyEndsIn": "Sonu {{hint}}",
     "keyAdded": "{{when}} eklendi",
     "makeDefault": "Varsayılan yap",
@@ -20174,7 +20184,7 @@
     "cost": {
       "mixed": "API fiyatlarıyla {{total}}: {{billed}} anahtar üzerinden ödendi, gerisi zaten planlara dahil.",
       "billed": "API anahtarı üzerinden {{billed}} ücretlendirildi.",
-      "plans": "API fiyatlarıyla {{total}}. Bunu planlar zaten karşılıyor."
+      "plans": "API fiyatlarıyla {{total}}, planlar karşılıyor."
     },
     "days": {
       "label": "Güne ve modele göre token",

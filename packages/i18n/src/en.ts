@@ -202,7 +202,7 @@ export const en = {
     startFrom: "Start from",
     templates: {
       blank: "Nothing",
-      blankDesc: "Only what Everyone can. You pick the rest.",
+      blankDesc: "No permissions of its own yet. You add them.",
       mod: "Keeps conversations tidy",
       modDesc: "Creates and arranges channels and categories.",
       agents: "Looks after the agents",
@@ -6449,9 +6449,9 @@ export const en = {
     source: {
       onepassword: {
         step: {
-          "1": "Create a vault in 1Password only for your agents and move into it the logins they may use",
-          "2": "Create a service account with access to that vault only (read and write, if your agents should save new logins there)",
-          "3": "Paste the service account token here",
+          "1": "Create a 1Password vault for your agents, with the logins they may use",
+          "2": "Create a service account for that vault only (read and write if agents should save logins)",
+          "3": "Paste its token here",
         },
         field: {
           token: "Service account token",
@@ -7855,7 +7855,7 @@ export const en = {
           more: "More options",
           limitHelp: "Meanwhile {{name}} can think with another account that's already connected.",
           /** Under the list, with an account at its limit picked: the row above says until when. */
-          fullWait: "On this account {{name}} waits until the plan renews.",
+          fullWait: "At its limit, {{name}} waits for the plan to renew.",
           switchTo: "Switch to {{label}}",
           seeUsage: "See usage",
           moreTitle: "More options for {{name}}",
@@ -9675,17 +9675,16 @@ export const en = {
     },
     // A member who may not invite suggests someone: a request for whoever invites (ADR 0090).
     suggest: {
-      lead_one: "{{names}} invites people here. Suggest someone: they get it and approve with one click.",
-      lead_other: "{{names}} invite people here. Suggest someone: they get it and approve with one click.",
-      leadNoNames: "Suggest someone: whoever invites here gets it and approves with one click.",
+      lead_one: "{{names}} invites people here and approves your suggestions.",
+      lead_other: "{{names}} invite people here and approve your suggestions.",
+      leadNoNames: "Whoever invites people here approves your suggestions.",
       button: "Suggest someone",
       dialogTitle: "Suggest someone for {{org}}",
-      dialogText:
-        "Whoever invites gets the suggestion and approves with one click. The person gets the invitation by email.",
-      dialogTextNoEmail: "Whoever invites gets the suggestion and approves with one click.",
+      dialogText: "Whoever invites approves it, and the person gets the invitation by email.",
+      dialogTextNoEmail: "Whoever invites approves it with one click.",
       email: "Email",
       who: "Who they are",
-      whoPlaceholder: "Design freelancer, helping with the new site.",
+      whoPlaceholder: "Design freelancer for the new site.",
       send: "Send to the admins",
       sent_one: "Suggestion sent. {{names}} sees it in Invitations.",
       sent_other: "Suggestion sent. {{names}} see it in Invitations.",
@@ -9789,7 +9788,7 @@ export const en = {
     roleHint: "What the person can do. Roles add to what Everyone can. Only for people.",
     rolePersonal: "Can",
     /** Under the phone's Role list. */
-    rolesFoot: "Roles add to what Everyone can. The role's channels and agents come ticked.",
+    rolesFoot: "The role's channels and agents come ticked.",
     channels: "Channels",
     channelsPersonal: "Conversations",
     channelsHint: "Where the person starts. The role's channels come ticked.",
@@ -9813,7 +9812,7 @@ export const en = {
     /** Why an agent can or can't go with an invitation, on its row in the list. */
     agent: {
       byRole: "Through the {{role}} role",
-      opens: "Restricted · you let them in",
+      opens: "Restricted · you can let them in",
       locked: "Restricted · only {{name}} lets people in",
       lockedNoOwner: "Restricted · only admins let people in",
       mailbox: "Reads {{names}}'s email",
@@ -9851,7 +9850,7 @@ export const en = {
     untilDate: "Until {{date}}",
     validFor: "Works for {{ttl}} once made.",
     expiresIn: "Expires after",
-    maxUses: "Most people",
+    maxUses: "Max people",
     /** The phone's groups in Link mode and Edit link: what the person gets, then the link's own limits. */
     onJoin: "On joining",
     theLink: "The link",
@@ -12553,7 +12552,7 @@ export const en = {
     refreshed: "{{name}} updated from its link.",
     upToDate: "{{name}} already has what its link has.",
     waitingToast: "The update of {{name}} changes files that run, so it waits for a review.",
-    autoUpdate: "Update by itself",
+    autoUpdate: "Update from its link",
     autoUpdateHelp:
       "Reads its link every day. New text goes in with Undo. Changes to scripts wait for someone who manages skills.",
     autoChip: "Updates by itself",
@@ -13111,7 +13110,7 @@ export const en = {
       },
     },
     done: {
-      name: "What do you want to call it? Others see this name.",
+      name: "Everyone in the workspace sees this name.",
       savedAgent: "{{agent}} now thinks with {{label}}.",
     },
     page: {
@@ -15738,7 +15737,7 @@ export const en = {
     },
     usage: {
       files: "{{size}}\u00a0of\u00a0files",
-      none: "No\u00a0files",
+      none: "No\u00a0files\u00a0yet",
       free: "{{files}}\u00a0· {{size}}\u00a0free\u00a0on\u00a0disk",
     },
     endpoint: "Endpoint",
@@ -17758,6 +17757,12 @@ export const en = {
     needsKey: "This server doesn't support OAuth. Connect with an API key.",
     notApproved:
       "{{name}} only lets apps it approved sign in, and agentes.chat isn't approved yet. If it gives you an API key, you can connect with that.",
+    /**
+     * A self-hosted server whose address the vendor can't reach: the vendor would let it in by its client ID metadata
+     * document, which it fetches from this server's `PUBLIC_URL` (an environment variable, kept as written).
+     */
+    needsPublicUrl:
+      "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
     serverSaid: "The server answered: {{detail}}",
     /** Steps to make a service's key, above the key field of a one-click server (PlanetScale's dashboard is in English). */
     keyGuide: {
@@ -18493,6 +18498,15 @@ export const en = {
       targetHasPlan: "That workspace has a plan already. Reload to see your workspaces as they are now.",
       targetDeleting: "That workspace is being deleted. Restore it first, or pick another one.",
     },
+    /** Calls with agents (ADR 0298). `{{agentName}}`: the agent asked into the call. */
+    call: {
+      ended: "This call ended. Start a new one to talk again.",
+      unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      agentNotHere:
+        "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
+      agentNotMember:
+        "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
+    },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {
       off: "Linking chat apps was turned off. Reload to see your settings as they are now.",
@@ -18680,6 +18694,20 @@ export const en = {
         "The MCP server signs in with OAuth, but its sign-in details at {{host}} couldn't be read. Try again in a few minutes.",
       ownClientInUse: "Accounts still sign in with the app saved before. Disconnect them first, then change it.",
       ownClientId: "Check the client ID: one word, as the provider shows it.",
+      /**
+       * `{{name}}`: a service (HeyGen) whose own rules let only the AI apps it lists sign in to its MCP server, not a
+       * service like agentes.chat that connects it for a team. Nothing to try instead, for now.
+       */
+      closedToGateways: "{{name}} doesn't let services like agentes.chat sign in yet, so it can't be connected here.",
+      /** A sign-in came back naming another server than the one it started at (a possible attack): it was stopped. */
+      wrongIssuer:
+        "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again.",
+      /**
+       * A server that says it always names itself on a sign-in's way back (RFC 9207) didn't: stopped, and connecting
+       * again fails the same way until its owner fixes it.
+       */
+      missingIssuer:
+        "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",
@@ -21112,7 +21140,7 @@ export const en = {
       vault: "Your agents' passwords, keys and contacts. They never see a password.",
       access: "What each agent can use: one level per connector.",
       connectors: "Services and MCP servers, connected for the team or just for you.",
-      skills: "Markdown instructions agents open when they need them.",
+      skills: "Instructions agents open when they need them.",
       storage: "Where the workspace's files live.",
       usage: "The workspace's AI accounts, and how much each person and agent uses.",
       audit: "What agents did outside the conversation and what people changed.",
@@ -21358,7 +21386,7 @@ export const en = {
     removeDefaultBlocked: "Pick another default key before deleting this one.",
     provider: "Provider",
     keysTitle: "Provider keys",
-    keysSubtitle: "Encrypted on the server and never shown in the browser. Agents use the key you choose.",
+    keysSubtitle: "Encrypted on the server and never shown again. Agents use the key you choose.",
     keyEndsIn: "Ends in {{hint}}",
     keyAdded: "Added {{when}}",
     makeDefault: "Make default",
@@ -21589,7 +21617,7 @@ export const en = {
     cost: {
       mixed: "{{total}} at API prices: {{billed}} paid through the key, the plans cover the rest.",
       billed: "{{billed}} charged through the API key.",
-      plans: "{{total}} at API prices, which the plans already cover.",
+      plans: "{{total}} at API prices, covered by the plans.",
     },
     days: {
       label: "Tokens by day and model",
@@ -22748,9 +22776,9 @@ export const en = {
         "Your messages in #{{channel}} got no answer today. The channel reached its hourly limit of answers nobody asked for by name. Mention {{agent}} to get one.",
       no_reply_not_needed:
         "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer.",
-      /** The right hand's recap of a call with an agent (ADR 0297): the card under it holds the action items and summary. */
+      /** The right hand's recap of a call with an agent (ADR 0298): the card under it holds the action items and summary. */
       call_recap: "Call recap: {{name}}",
-      /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0297). */
+      /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
       call_voice_capped:
         "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */

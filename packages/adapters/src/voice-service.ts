@@ -1,8 +1,10 @@
 /**
- * The voice service for calls (ADR 0297): a separate server that hosts the calls' media, gives agents a voice and
+ * The voice service for calls (ADR 0298): a separate server that hosts the calls' media, gives agents a voice and
  * hears what is said. Core talks to it over HTTP with `VOICE_SERVICE_URL` + `VOICE_SERVICE_TOKEN`, and holds none of
  * its media secrets: it asks for a room per call and a join token per person.
  */
+
+import { withoutTrailingSlashes } from "./product-analytics";
 
 export type VoiceServiceConfig = { calls: "off" | "on"; orgs: "all" | string[] };
 
@@ -77,7 +79,7 @@ export function createVoiceService(options: {
   fetch?: typeof fetch;
 }): VoiceService | null {
   if (!options.url || !options.token) return null;
-  const base = options.url.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(options.url);
   const token = options.token;
   const http = options.fetch ?? fetch;
 

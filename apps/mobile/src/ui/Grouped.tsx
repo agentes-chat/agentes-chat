@@ -30,7 +30,7 @@ import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
-import { CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
+import { CheckboxMark, CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
 import { ROW_MENU_ROOM, RowMenu, type RowMenuProps } from "./RowMenu";
 import { RowPressable } from "./RowPressable";
 import { GROUPED_ROW, TOUCH } from "./rhythm";
@@ -54,6 +54,9 @@ const TILE = ROW_TILE;
 const SWITCH_H = 28;
 /** The remove ×'s glyph, inside its finger's button: 16 on iOS, a Material list's 24dp trailing icon on Android. */
 const REMOVE_GLYPH = ANDROID ? 24 : 16;
+/** The ⓘ after a label (`InfoHint`'s glyph), and the room between them. */
+const INFO_GLYPH = 18;
+const LABEL_GAP = 6;
 /** A row button's glyph (a cargo's ▲ ▼): 18 on iOS, an icon button's 24dp on Android. */
 const BUTTON_GLYPH = ANDROID ? 24 : 18;
 /** The ⋮ at a row's end: 20 on iOS, a Material list's 24dp trailing icon on Android. */
@@ -529,6 +532,11 @@ interface RowProps {
   moreRoom?: boolean;
   /** A checkmark: the chosen option (on Android a radio at the row's start, chosen or not). */
   checked?: boolean;
+  /**
+   * `checked` is one of several picks (a list that takes many): on Android a checkbox at the row's start, where a radio
+   * would say only one is taken. iOS checks each chosen one at the end alike.
+   */
+  many?: boolean;
   /** A switch on the right (the whole row toggles). */
   toggle?: boolean;
   danger?: boolean;
@@ -626,6 +634,7 @@ function Row({
   moreRoom = false,
   actions,
   checked,
+  many = false,
   toggle,
   danger = false,
   centered = false,
@@ -667,19 +676,25 @@ function Row({
   const chevron = opensScreen && selected === undefined;
   // A value's quiet color: the system's secondary label on iOS, the secondary ink on Android (Material's, at 4.5:1).
   const quiet = ANDROID ? c.muted : c.label2;
-  const tone = danger
-    ? c.danger
-    : accent
-      ? c.agent
-      : faint
-        ? c.faint
-        : labelTone === "ok"
-          ? c.ok
-          : labelTone === "amber"
-            ? c.amberInk
-            : labelTone === "quiet"
-              ? quiet
-              : c.ink;
+  // Off, the row's marks fade and its words go faint, never fainter: what says why it is off stays readable. The lines
+  // under the label go faint with it: Android draws them darker than faint, which put them over their own label.
+  const dim = disabled ? styles.off : null;
+  const underTone = disabled ? "faint" : small.tone;
+  const tone = disabled
+    ? c.faint
+    : danger
+      ? c.danger
+      : accent
+        ? c.agent
+        : faint
+          ? c.faint
+          : labelTone === "ok"
+            ? c.ok
+            : labelTone === "amber"
+              ? c.amberInk
+              : labelTone === "quiet"
+                ? quiet
+                : c.ink;
   const valueColor =
     valueTone === "ok"
       ? c.ok
@@ -724,6 +739,16 @@ function Row({
   const linesOf = (part: "label" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
+  };
+  // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from
+  // the words that end the label, as if it were the switch's.
+  const [tail, setTail] = useState<{ x: number; y: number } | null>(null);
+  const tailOf = (e: TextLayoutEvent) => {
+    const { lines } = e.nativeEvent;
+    const last = lines.length > 1 ? lines[lines.length - 1] : undefined;
+    const next = last ? { x: last.x + last.width, y: last.y } : null;
+    setTail((was) => (was?.x === next?.x && was?.y === next?.y ? was : next));
+    if (labelLines !== 1) linesOf("label")(e);
   };
   // Past two lines of text, or with more under them (`below`): the row is tall, its label starting where a one-line
   // row's does, and the tile and what is on the right stay on the label's first line, as the system lists do with three
@@ -784,15 +809,15 @@ function Row({
   const lead = (
     <>
       {radio ? (
-        <View style={m3.icon}>
-          <RadioMark on={Boolean(checked)} />
+        <View style={[m3.icon, dim]}>
+          {many ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
         </View>
       ) : null}
       {/* One column for whatever leads (an icon's tile, a 24 to 36 face, a mark): the text, and the hairline above,
           start at 64 in every row, so a list mixing tiles and faces reads as one column (Android: the 40 column, the
           text at 68). */}
       {plainIcon ? (
-        <View style={wideLead ? styles.lead : m3.icon}>
+        <View style={[wideLead ? styles.lead : m3.icon, dim]}>
           {mark ? (
             <MarkIcon uri={mark} fallback={plainIcon} size={M3_ROW.icon} color={plainColor} />
           ) : (
@@ -801,13 +826,13 @@ function Row({
         </View>
       ) : icon && !centered ? (
         // A lone action's words stand alone in the middle of its row on iOS: no tile beside them.
-        <View style={[styles.lead, tileOnLine]}>
+        <View style={[styles.lead, tileOnLine, dim]}>
           {/* The system Settings' 30-point tile, in the 36 column: 11 from the row's top and bottom. Android's is the
               list's 40dp avatar size, its column's whole width. */}
           <IconTile icon={icon} danger={danger} mark={mark ?? null} />
         </View>
       ) : null}
-      {leading ? <View style={styles.lead}>{leading}</View> : null}
+      {leading ? <View style={[styles.lead, dim]}>{leading}</View> : null}
     </>
   );
   const labelText = (
@@ -817,7 +842,7 @@ function Row({
           <Text
             variant="body"
             numberOfLines={labelLines}
-            {...(labelLines !== 1 ? { onTextLayout: linesOf("label") } : {})}
+            onTextLayout={tailOf}
             style={[styles.shrink, { color: tone }]}
           >
             {labelParts
@@ -833,7 +858,13 @@ function Row({
                 )
               : label}
           </Text>
-          {labelAfter}
+          {/* Wrapped: its room stays in the line, so the words keep their breaks, and the ⓘ follows the last word. */}
+          {tail ? <View style={styles.tailRoom} /> : null}
+          {tail ? (
+            <View style={[styles.tail, { left: tail.x + LABEL_GAP, top: tail.y }]}>{labelAfter}</View>
+          ) : (
+            labelAfter
+          )}
         </View>
       ) : (
         <Text
@@ -861,14 +892,14 @@ function Row({
   const under = (
     <>
       {summary ? (
-        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: valueColor }}>
+        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: disabled ? c.faint : valueColor }}>
           {summary}
         </Text>
       ) : null}
       {sub ? (
         <Text
           variant={small.variant}
-          tone={small.tone}
+          tone={underTone}
           numberOfLines={subLines}
           {...(subLines !== 1 ? { onTextLayout: linesOf("sub") } : {})}
           style={subTone === "amber" ? { color: c.amberInk } : null}
@@ -889,7 +920,7 @@ function Row({
         below
       )}
       {belowText ? (
-        <Text variant={small.variant} tone={small.tone} numberOfLines={2}>
+        <Text variant={small.variant} tone={underTone} numberOfLines={2}>
           {belowText}
         </Text>
       ) : null}
@@ -945,22 +976,22 @@ function Row({
       {/* iOS's marks at the end. Android's list has none: the value is the summary, a choice its radio, and a row that
           opens a screen says so by opening it. */}
       {menu && !ANDROID ? (
-        <View style={onLine(ROW_MARK.menu)}>
+        <View style={[onLine(ROW_MARK.menu), dim]}>
           <MenuMark />
         </View>
       ) : null}
       {checked && !ANDROID ? (
-        <View style={onLine(ROW_MARK.check)}>
+        <View style={[onLine(ROW_MARK.check), dim]}>
           <CheckMark />
         </View>
       ) : null}
       {toggle !== undefined ? (
-        <View style={switchOnLine}>
+        <View style={[switchOnLine, dim]}>
           <ToggleSwitch value={toggle} />
         </View>
       ) : null}
       {chevron && !ANDROID ? (
-        <View style={onLine(ROW_MARK.disclosure)}>
+        <View style={[onLine(ROW_MARK.disclosure), dim]}>
           <Disclosure />
         </View>
       ) : null}
@@ -970,13 +1001,16 @@ function Row({
         // row keeps its height.
         <Pressable
           onPress={remove.onPress}
+          disabled={disabled}
           unstable_pressDelay={PRESS_DELAY}
           android_ripple={rippleOf(c.ripple, ICON_RIPPLE)}
           accessibilityRole="button"
           accessibilityLabel={remove.label}
           style={({ pressed }) => [styles.button, styles.remove, buttonOnLine, pressed ? pressedFill : null]}
         >
-          <Icon name="x" size={REMOVE_GLYPH} color={ANDROID ? c.muted : c.faint} />
+          <View style={dim}>
+            <Icon name="x" size={REMOVE_GLYPH} color={ANDROID ? c.muted : c.faint} />
+          </View>
         </Pressable>
       ) : null}
       {buttons?.length ? (
@@ -985,13 +1019,16 @@ function Row({
             <Pressable
               key={b.label}
               onPress={b.onPress}
-              disabled={b.disabled}
+              disabled={disabled || b.disabled}
               unstable_pressDelay={PRESS_DELAY}
               android_ripple={rippleOf(c.ripple, ICON_RIPPLE)}
               accessibilityRole="button"
               accessibilityLabel={b.label}
-              accessibilityState={{ disabled: Boolean(b.disabled) }}
-              style={({ pressed }) => [styles.button, b.disabled ? styles.buttonOff : pressed ? pressedFill : null]}
+              accessibilityState={{ disabled: disabled || Boolean(b.disabled) }}
+              style={({ pressed }) => [
+                styles.button,
+                disabled || b.disabled ? styles.buttonOff : pressed ? pressedFill : null,
+              ]}
             >
               <Icon name={b.icon} size={BUTTON_GLYPH} color={ANDROID ? c.muted : c.ink2} />
             </Pressable>
@@ -1007,7 +1044,7 @@ function Row({
           // well; as the finger lands, what an action will need starts to load (`onOpen`). A row that is off takes no
           // touch there.
           <View
-            style={[styles.menu, m3.menu, buttonOnLine]}
+            style={[styles.menu, m3.menu, buttonOnLine, dim]}
             pointerEvents={disabled ? "none" : "auto"}
             onStartShouldSetResponder={() => true}
             {...(actions.onOpen ? { onTouchStart: actions.onOpen } : {})}
@@ -1018,7 +1055,7 @@ function Row({
       ) : null}
       {/* After the row's own buttons: the mark says what a tap on the rest of the row opens. */}
       {more ? (
-        <View style={onLine(MORE_GLYPH)}>
+        <View style={[onLine(MORE_GLYPH), dim]}>
           <Icon name="more" size={MORE_GLYPH} color={quiet} />
         </View>
       ) : moreRoom ? (
@@ -1026,13 +1063,16 @@ function Row({
       ) : null}
     </>
   );
-  // VoiceOver reads the row as one: its ×, its buttons and its menu's actions are its actions.
-  const a11y = [
-    ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
-    ...(action && !disabled ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }] : []),
-    ...(buttons ?? []).filter((b) => !b.disabled).map((b) => ({ name: b.label, label: b.label, run: b.onPress })),
-    ...(actions?.items ?? []).map((a) => ({ name: a.label, label: a.label, run: a.onPress })),
-  ];
+  // VoiceOver reads the row as one: its ×, its buttons and its menu's actions are its actions (none while it is off,
+  // as none of them takes a touch then).
+  const a11y = disabled
+    ? []
+    : [
+        ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
+        ...(action ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }] : []),
+        ...(buttons ?? []).filter((b) => !b.disabled).map((b) => ({ name: b.label, label: b.label, run: b.onPress })),
+        ...(actions?.items ?? []).map((a) => ({ name: a.label, label: a.label, run: a.onPress })),
+      ];
   const row = (
     <RowPressable
       onPress={press}
@@ -1045,7 +1085,7 @@ function Row({
       light={ANDROID || (toggle === undefined && press !== undefined)}
       // A row of buttons stays enabled with nothing to press itself: VoiceOver still offers its actions.
       disabled={disabled || (!onPress && !a11y.length)}
-      accessibilityRole={toggle !== undefined ? "switch" : radio ? "radio" : "button"}
+      accessibilityRole={toggle !== undefined ? "switch" : radio ? (many ? "checkbox" : "radio") : "button"}
       // The row is one element to VoiceOver: its own label stands for every word inside, its small line too.
       accessibilityLabel={[leadingSaid, label, sub, belowText, said, value, valueNote].filter(Boolean).join(", ")}
       {...(a11y.length
@@ -1080,8 +1120,6 @@ function Row({
             ? [m3.selected, { backgroundColor: c.tonal }]
             : { backgroundColor: withAlpha(c.ink, SELECTED_TINT) }
           : null,
-        // Off, it looks off: a tap that does nothing never looks like one that should.
-        disabled ? styles.off : null,
       ]}
     >
       {tree ? <TreeLines tree={tree} color={c.line2} /> : null}
@@ -1100,7 +1138,8 @@ function Row({
             <View style={styles.grow}>{labelText}</View>
             {end}
           </View>
-          {hasUnder ? <View>{under}</View> : null}
+          {/* Under the face and the words, never under the choice's mark: the mark answers for the whole row. */}
+          {hasUnder ? <View style={radio ? m3.underMark : null}>{under}</View> : null}
         </>
       ) : (
         <>
@@ -1344,7 +1383,9 @@ const styles = StyleSheet.create({
   onLine: { justifyContent: "center" },
   lead: { width: LEAD_COLUMN, alignItems: "center", justifyContent: "center" },
   grow: { flex: 1, minWidth: 0 },
-  labelLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  labelLine: { flexDirection: "row", alignItems: "flex-start", gap: LABEL_GAP },
+  tailRoom: { width: INFO_GLYPH },
+  tail: { position: "absolute" },
   value: { flexShrink: 1, maxWidth: "50%" },
   valued: { flexDirection: "row", alignItems: "center", gap: 6 },
   // A note that doesn't fit beside its value goes under it, so the value isn't cut for it.
@@ -1401,6 +1442,8 @@ const m3 = StyleSheet.create({
   mediaHead: { gap: M3_ROW.gap },
   // An icon or a radio's column (the list's 24dp leading icon).
   icon: { width: M3_ROW.icon, alignItems: "center", justifyContent: "center" },
+  // A media row's lines under its head start past the radio or checkbox, where its face does.
+  underMark: { paddingLeft: M3_ROW.icon + M3_ROW.gap },
   selected: { borderRadius: SELECTED_CORNER },
   // A row's icon buttons side by side, each a finger's target, pulled in by as much as each overhangs its 24 glyph: the
   // glyphs sit where a list's trailing icons do (the row's 12 after the words, 16 from the row's end) and the row keeps

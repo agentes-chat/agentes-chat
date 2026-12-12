@@ -1368,7 +1368,7 @@ export const envVars = {
   VOICE_SERVICE_URL: {
     schema: z.url().optional(),
     description:
-      "Turns on calls with agents (ADR 0297): the address of a voice service that hosts the calls' media and gives agents a voice. The server asks it which workspaces may call, opens a room per call and invites agents. It must speak the voice-service protocol in the ADR. Needs `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN`. Unset (default): no calls, and nothing about them shows in the apps.",
+      "Turns on calls with agents (ADR 0298): the address of a voice service that hosts the calls' media and gives agents a voice. The server asks it which workspaces may call, opens a room per call and invites agents. It must speak the voice-service protocol in the ADR. Needs `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN`. Unset (default): no calls, and nothing about them shows in the apps.",
     section: "Chat",
     example: "http://voice.internal:7890",
   },

@@ -3749,6 +3749,13 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   /* As the body's: room for the first and last rows' focus rings, which the scroll area would clip. */
   padding: var(--dialog-ring) var(--dialog-pad);
 }
+/* A read-only list takes focus itself. Leave room for its ring above the first row, inside the dialog's corners. */
+.ac-dialog__list[tabindex="0"] {
+  margin-top: calc(-1 * var(--dialog-ring));
+  padding-top: calc(2 * var(--dialog-ring));
+  border-radius: var(--radius-md) var(--radius-md) var(--radius-section) var(--radius-section);
+  outline-offset: -2px;
+}
 /* Under a search, a floor: narrowing the list never shrinks the dialog under the field. A short list with no search
    ends at its last row. */
 .ac-dialog__list--search {

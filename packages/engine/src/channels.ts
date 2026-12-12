@@ -276,7 +276,7 @@ export async function createChannel(
     groupId?: string | null;
     /** Who joins it right after its creator, with the same checks as adding them one by one (`addChannelMember`). */
     members?: ({ userId: string } | { agentId: string })[];
-    /** A voice channel (ADR 0297); the caller checks that calls are on. */
+    /** A voice channel (ADR 0298); the caller checks that calls are on. */
     voice?: boolean;
   },
   options: { pubsub?: PubSub } = {},
@@ -357,7 +357,7 @@ export interface ChannelListItem {
   replyInThreads: boolean;
   /** The agent responsible for the channel (ADR 0095, addendum of 2026-11-23); null: none. */
   leadAgentId: string | null;
-  /** A voice channel (ADR 0297). */
+  /** A voice channel (ADR 0298). */
   voice: boolean;
   isMember: boolean;
   /** Listed only because I'm an administrator (ADR 0151): the apps keep it off the sidebar until opened or joined. */

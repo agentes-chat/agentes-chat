@@ -961,7 +961,7 @@ export function buildEngine(o: EngineOptions) {
         }
       : null,
   };
-  // Calls with agents (ADR 0297): only with a voice service; spoken answers on the small model, the recap on the
+  // Calls with agents (ADR 0298): only with a voice service; spoken answers on the small model, the recap on the
   // summary one.
   const calls: CallsEngine | undefined = adapters.voice
     ? {

@@ -97,7 +97,7 @@ export const channels = pgTable(
      * Regular channels only; cleared when the agent leaves the channel.
      */
     leadAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
-    /** A voice channel (ADR 0297): a regular channel whose page is a call people and agents drop into. */
+    /** A voice channel (ADR 0298): a regular channel whose page is a call people and agents drop into. */
     voice: boolean().notNull().default(false),
   },
   (t) => [unique().on(t.orgId, t.name), unique().on(t.orgId, t.id), unique().on(t.orgId, t.dmKey)],

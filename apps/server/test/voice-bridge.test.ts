@@ -7,7 +7,7 @@ import { OPERATOR_API_PREFIX, operatorFetch } from "../src/operator/app";
 import { VOICE_PREFIX } from "../src/voice-bridge/app";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
-/** The voice service's way back in (ADR 0297): its own token, its events, spoken answers and work handed over. */
+/** The voice service's way back in (ADR 0298): its own token, its events, spoken answers and work handed over. */
 
 const OPERATOR = "operator-test-token-".padEnd(48, "x");
 const SURFACE = "surface-test-token-".padEnd(48, "y");
