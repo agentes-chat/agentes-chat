@@ -93,6 +93,10 @@
 [data-theme="dark"] .thread-row.is-open {
   --stack-ring: color-mix(in srgb, var(--ink) 8%, var(--raised));
 }
+/* A picked row keeps its own ground over those, as in light. */
+[data-theme="dark"] .thread-row.is-picked {
+  --stack-ring: color-mix(in srgb, var(--ink) 4%, var(--raised));
+}
 .thread-row.is-picked {
   --stack-ring: color-mix(in srgb, var(--ink) 4%, var(--raised));
   background: var(--stack-ring);
