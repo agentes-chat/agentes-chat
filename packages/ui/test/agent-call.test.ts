@@ -40,7 +40,9 @@ describe("a nod", () => {
 
 describe("other gestures", () => {
   test("a shake turns side to side, never up or down", () => {
-    const xs = [0.1, 0.3, 0.6].map((d) => gesturePose("shake", GESTURE_SECONDS.shake * d, 0.15)?.turn ?? ([0, 0] as const));
+    const xs = [0.1, 0.3, 0.6].map(
+      (d) => gesturePose("shake", GESTURE_SECONDS.shake * d, 0.15)?.turn ?? ([0, 0] as const),
+    );
     expect(xs.some(([x]) => (x ?? 0) > 0)).toBe(true);
     expect(xs.some(([x]) => (x ?? 0) < 0)).toBe(true);
     for (const [, y] of xs) expect(y).toBe(0);
