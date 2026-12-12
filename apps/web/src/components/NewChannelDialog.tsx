@@ -93,7 +93,10 @@ export function ChannelAccessChoice({
         hint={{
           name: t("common.about", { label: t("newChannel.visibility") }),
           // The roles' rule is said here once: who holds one joins, who loses it leaves.
-          text: value.mode === "roles" ? `${t(desc("roles"))} ${t("newChannel.rolesLeave")}` : t(desc(value.mode)),
+          text:
+            value.mode === "roles"
+              ? t("common.joinSentences", { a: t(desc("roles")), b: t("newChannel.rolesLeave") })
+              : t(desc(value.mode)),
         }}
         labelAside={
           value.mode === "roles" && (

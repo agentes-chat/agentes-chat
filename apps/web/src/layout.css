@@ -13156,7 +13156,8 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   display: flex;
   gap: var(--space-2);
 }
-/* No room beside the name on a phone: the arrows stay on its line, the choices go under it. */
+/* No room beside the name on a phone: the arrows stay on its line, the choices go under it at the row's whole width,
+   from under the icon too, so a third choice keeps its words on one line. */
 @media (max-width: 680px) {
   .sidebar-setup {
     grid-template-columns: auto 1fr auto;
@@ -13164,7 +13165,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   }
   .sidebar-setup__row > .ac-seg {
     grid-row: 2;
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
   }
 }
 /* Phones and touch screens keep the taller rows a finger hits, and the Go to… field and its toggle at 40px. */
