@@ -1,12 +1,13 @@
+import { gazeToward } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
-import { type AgentState, Icon, playAgentReaction } from "@agenteschat/ui";
-import { useEffect, useRef } from "react";
+import { type AgentState, agentGradient, CallTile as KitCallTile, playAgentReaction } from "@agenteschat/ui";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { lookOf } from "@/lib/look";
 import { useCallState, useCalls } from "./CallProvider";
-import { CALL_ICONS } from "./icons";
 
 /** A participant's name as the workspace knows it. */
 export function useCallName() {
@@ -23,23 +24,40 @@ const FACE_STATE: Record<NonNullable<CallMember["activity"]>, AgentState> = {
   speaking: "writing",
 };
 
+/** Where this face looks: toward the tile of whom it looks at, straight out at me, or nowhere. */
+function useGaze(self: HTMLElement | null, target: string | null | undefined, myIdentity: string) {
+  const [gaze, setGaze] = useState<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    if (!self || !target) return setGaze(null);
+    if (target === myIdentity) return setGaze([0, 0]);
+    const other = self
+      .closest("[data-call-tiles]")
+      ?.querySelector<HTMLElement>(`[data-call-identity="${CSS.escape(target)}"]`);
+    setGaze(other ? gazeToward(self.getBoundingClientRect(), other.getBoundingClientRect()) : null);
+  }, [self, target, myIdentity]);
+  return gaze;
+}
+
 export interface CallTileProps {
   member: CallMember;
   /** This device's own tile. */
   me?: boolean;
   /** Waiting for a free voice: "{name} will join in a moment". */
   joining?: boolean;
-  size?: "stage" | "small";
-  /** First of next month, said in the muted mark's tooltip. */
+  /** "January 1": when a capped voice comes back, said in the muted mark's tip. */
   voiceBackOn?: string;
 }
 
-/** One person or agent in the call: camera or face, name, an agent's state, and the marks (muted, voice paused). */
-export function CallTile({ member, me = false, joining = false, size = "stage", voiceBackOn = "" }: CallTileProps) {
+/** One person or agent in the call, on the kit's tile: camera or live face, name, an agent's state, muted marks. */
+export function CallTile({ member, me = false, joining = false, voiceBackOn = "" }: CallTileProps) {
   const { t } = useTranslation();
   const calls = useCalls();
+  const { org, me: account } = useOrg();
+  const dir = useDirectory(org.id);
   const name = useCallName()(member.kind, member.id);
   const face = useCallState((s) => s.faces[member.identity]);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const gaze = useGaze(box, face?.gaze, `u:${account.user.id}`);
   const video = useRef<HTMLVideoElement>(null);
   const showVideo = member.kind === "person" && (member.screenOn || member.cameraOn);
   const source = member.screenOn ? "screen" : "camera";
@@ -50,69 +68,77 @@ export function CallTile({ member, me = false, joining = false, size = "stage", 
   }, [calls, member.identity, showVideo, source]);
   const reactionKey = `call:${member.identity}`;
   const nod = face?.nodKey ?? 0;
+  const amp = face?.nodAmp;
   useEffect(() => {
-    if (nod > 0) playAgentReaction(reactionKey, "up");
-  }, [nod, reactionKey]);
+    if (nod > 0) playAgentReaction(reactionKey, "nod", amp);
+  }, [nod, amp, reactionKey]);
+  const pre = face?.speak === "pre";
+  useEffect(() => {
+    if (pre) playAgentReaction(reactionKey, "inhale");
+  }, [pre, reactionKey]);
+  const agent = member.kind === "agent" ? dir.anyAgent(member.id) : undefined;
+  const color = lookOf(agent)?.color ?? "sky";
   const speaking = member.speaking || member.activity === "speaking";
-  const agentState: AgentState = joining ? "waiting" : member.activity ? FACE_STATE[member.activity] : "idle";
-  const chip = joining
-    ? null
+  const state = joining
+    ? "joining"
     : member.activity === "thinking"
-      ? t("call.chip.thinking")
+      ? "thinking"
       : member.activity === "speaking"
-        ? t("call.chip.speaking")
+        ? "speaking"
         : member.kind === "agent"
+          ? "listening"
+          : undefined;
+  const chip = joining
+    ? t("call.joiningSoon", { name })
+    : state === "thinking"
+      ? t("call.chip.thinking")
+      : state === "speaking"
+        ? t("call.chip.speaking")
+        : state === "listening"
           ? t("call.chip.listening")
-          : null;
-  const avatarSize = size === "stage" ? "xl" : "lg";
+          : member.screenOn
+            ? t("call.sharing", { name: me ? t("call.you") : name })
+            : undefined;
+  const muted =
+    member.voice === "capped"
+      ? t("call.capped", { name, date: voiceBackOn })
+      : member.kind === "person" && !member.micOn
+        ? t("call.micOff")
+        : undefined;
+  const [top, bottom] = agentGradient(color);
   return (
-    <div
-      className="call-tile"
-      data-size={size}
-      data-speaking={speaking || undefined}
-      data-joining={joining || undefined}
-      data-kind={member.kind}
-    >
-      <div className="call-tile__view">
-        {showVideo ? (
-          <video ref={video} className="call-tile__video" autoPlay playsInline muted={me} />
-        ) : member.kind === "agent" ? (
-          <AgentAvatar
-            agentId={member.id}
-            name={name}
-            size={avatarSize}
-            state={agentState}
-            reactionKey={reactionKey}
-            expression={face && face.happyUntil > Date.now() ? "happy" : undefined}
-          />
-        ) : (
-          <PersonAvatar id={member.id} name={name} size={avatarSize} />
-        )}
-      </div>
-      <div className="call-tile__foot ac-iconline">
-        <span className="call-tile__name">{me ? t("call.you") : name}</span>
-        {chip && <span className="call-tile__chip">{chip}</span>}
-        {member.kind === "person" && !member.micOn && (
-          <span className="call-tile__mark" role="img" aria-label={t("call.micOff")} title={t("call.micOff")}>
-            <Icon name={CALL_ICONS.micOff} size={16} />
-          </span>
-        )}
-        {member.voice === "capped" && (
-          <span
-            className="call-tile__mark"
-            data-capped
-            role="img"
-            aria-label={t("call.capped", { name, date: voiceBackOn })}
-            title={t("call.capped", { name, date: voiceBackOn })}
-          >
-            <Icon name={CALL_ICONS.capped} size={16} />
-          </span>
-        )}
-      </div>
-      {joining && <p className="call-tile__joining">{t("call.joiningSoon", { name })}</p>}
-      {member.screenOn && (
-        <p className="call-tile__sharing">{t("call.sharing", { name: me ? t("call.you") : name })}</p>
-      )}
+    <div ref={setBox} className="call-tile-slot" data-call-identity={member.identity}>
+      <KitCallTile
+        name={me ? t("call.you") : name}
+        state={state}
+        chip={chip}
+        speaking={speaking}
+        color={member.kind === "agent" ? color : undefined}
+        muted={muted}
+        backdrop={
+          member.kind === "agent" ? (
+            <div className="call-tile-slot__sky" style={{ background: `linear-gradient(${top}, ${bottom})` }} />
+          ) : undefined
+        }
+        video={showVideo ? <video ref={video} autoPlay playsInline muted={me} /> : undefined}
+        face={
+          member.kind === "agent" ? (
+            <AgentAvatar
+              agentId={member.id}
+              name={name}
+              size="fill"
+              framed={false}
+              state={joining ? "waiting" : member.activity ? FACE_STATE[member.activity] : "idle"}
+              reactionKey={reactionKey}
+              level={calls?.level(member.identity)}
+              gaze={gaze}
+              expression={face && face.happyUntil > Date.now() ? "happy" : undefined}
+            />
+          ) : (
+            <PersonAvatar id={member.id} name={name} size="fill" />
+          )
+        }
+      />
     </div>
   );
 }

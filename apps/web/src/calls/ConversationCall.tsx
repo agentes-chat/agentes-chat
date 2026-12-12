@@ -10,7 +10,6 @@ import { useCallState, useCalls } from "./CallProvider";
 import { CallControls, CallStage } from "./CallStage";
 import { useCallName } from "./CallTile";
 import { useConversationName, useIsDm } from "./conversation";
-import { CALL_ICONS } from "./icons";
 
 const PROBLEM_KEY = {
   mic_blocked: "call.problem.micBlocked",
@@ -87,7 +86,7 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
           size="sm"
           variant="ghost"
           iconOnly
-          icon={CALL_ICONS.expand}
+          icon={"expand"}
           aria-label={t("call.expand")}
           title={t("call.expand")}
           onClick={() => calls.setExpanded(true)}
@@ -127,7 +126,7 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
       <div className="call-notice" role="status">
         <p>{t(`call.ended.${s.ended}`)}</p>
         <div className="call-notice__acts">
-          <Button size="sm" icon={CALL_ICONS.call} onClick={() => void calls.start(channelId)}>
+          <Button size="sm" icon={"call"} onClick={() => void calls.start(channelId)}>
             {t("call.ended.again")}
           </Button>
           <CloseButton onClick={calls.clearEnded} />
@@ -154,7 +153,7 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
         </span>
       </span>
       <span className="call-strip__acts">
-        <Button size="sm" variant="primary" icon={CALL_ICONS.call} onClick={() => void calls.start(channelId)}>
+        <Button size="sm" variant="primary" icon={"call"} onClick={() => void calls.start(channelId)}>
           {live ? t("call.join") : t("call.start")}
         </Button>
       </span>

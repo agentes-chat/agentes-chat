@@ -1,6 +1,16 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { callRecapOf } from "../lib/call-card";
 import { callKeys } from "./queries";
-import { CALL_CHANNEL_EVENTS, CALL_RING_ENDED, CALL_RINGING, type CallRinging, CALLS_CHANGED } from "./types";
+import {
+  CALL_CHANNEL_EVENTS,
+  CALL_RECAP_UPDATED,
+  CALL_RING_ENDED,
+  CALL_RINGING,
+  CALLS_CHANGED,
+  type CallRecapCard,
+  type CallRinging,
+  type CallView,
+} from "./types";
 
 const CHANNEL = new Set<string>(CALL_CHANNEL_EVENTS);
 
@@ -15,10 +25,30 @@ export function applyCallEvent(qc: QueryClient, orgId: string, event: { type: st
     return true;
   }
   if (!CHANNEL.has(event.type)) return false;
-  void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
-  const callId = (event as { callId?: unknown }).callId;
-  if (typeof callId === "string") void qc.invalidateQueries({ queryKey: callKeys.one(orgId, callId) });
+  const call = (event as { call?: CallView }).call;
+  if (!call || typeof call.id !== "string") {
+    void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
+    return true;
+  }
+  // The whole call comes with it: the list and the call's own row take it as is.
+  qc.setQueryData<CallView[]>(callKeys.live(orgId), (list) => {
+    if (!list) return list;
+    const rest = list.filter((c) => c.id !== call.id);
+    return call.state === "live" ? [...rest, call] : rest;
+  });
+  qc.setQueryData(callKeys.one(orgId, call.id), call);
   return true;
+}
+
+/** `call_recap.updated`: a recap card's new state (its items became tasks), for the message's cached meta. */
+export function callRecapUpdateOf(event: {
+  type: string;
+}): { channelId: string; messageId: string; recap: CallRecapCard } | null {
+  if (event.type !== CALL_RECAP_UPDATED) return null;
+  const e = event as { channelId?: unknown; messageId?: unknown; recap?: unknown };
+  if (typeof e.channelId !== "string" || typeof e.messageId !== "string") return null;
+  const recap = callRecapOf({ callRecap: e.recap });
+  return recap ? { channelId: e.channelId, messageId: e.messageId, recap } : null;
 }
 
 /** `call.ringing` for me: who calls, from where (null for any other event). */

@@ -23,84 +23,13 @@
   gap: var(--space-3);
 }
 
-.call-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  box-shadow: 0 0 0 2px transparent;
-  transition: box-shadow var(--dur-base);
-}
-
-.call-tile[data-speaking] {
-  box-shadow: 0 0 0 2px var(--ok);
-}
-
-.call-tile[data-joining] {
-  opacity: 0.8;
-}
-
-.call-tile__view {
+.call-tile-slot {
   display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-}
-
-.call-tile[data-size="small"] .call-tile__view {
-  aspect-ratio: 4 / 3;
-}
-
-.call-tile__video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.call-tile__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.call-tile__name {
   min-width: 0;
-  overflow-wrap: anywhere;
-  font-weight: 600;
 }
 
-.call-tile__chip {
-  color: var(--muted);
-}
-
-.call-tile__mark {
-  display: inline-flex;
-  color: var(--muted);
-}
-
-.call-tile__mark[data-capped] {
-  color: var(--warn);
-}
-
-.call-tile__joining,
-.call-tile__sharing {
-  margin: 0;
-  padding: 0 var(--space-3) var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.call-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.call-tile-slot__sky {
+  height: 100%;
 }
 
 .call-captions {
@@ -322,8 +251,8 @@
   gap: var(--space-2);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .call-tile {
-    transition: none;
-  }
+.call-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }

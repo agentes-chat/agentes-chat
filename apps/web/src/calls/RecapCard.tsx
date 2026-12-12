@@ -9,7 +9,6 @@ import { ActorAvatar } from "@/components/AgentAvatar";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
-import { CALL_ICONS } from "./icons";
 
 const minutesOf = (card: CallRecapCard) => Math.max(1, Math.round(card.durationMs / 60_000));
 
@@ -152,7 +151,7 @@ export function RecapCard({ message, card }: { message: Pick<Message, "channelId
   return (
     <Card className="call-recap" aria-label={t("callRecap.open")}>
       <CardHeader
-        icon={CALL_ICONS.voice}
+        icon={"volume"}
         title={card.title ? t("callRecap.title", { title: card.title }) : t("callRecap.titleDm")}
         subtitle={facts}
       />

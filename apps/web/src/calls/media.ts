@@ -42,6 +42,10 @@ export class CallMediaError extends Error {
 /** A browser without WebRTC (the Linux desktop app's web view): calls open in a real browser instead. */
 export const webrtcMissing = () => typeof window !== "undefined" && typeof window.RTCPeerConnection !== "function";
 
+/** A browser that can share its screen (not a phone's). */
+export const screenShareSupported = () =>
+  typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
+
 export const isMicBlocked = (error: unknown) =>
   error instanceof Error && (error.name === "NotAllowedError" || error.name === "SecurityError");
 

@@ -126,7 +126,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { CALL_ICONS } from "@/calls/icons";
 import { VoiceRoster } from "@/calls/VoiceRoster";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useArrived } from "@/hooks/useArrived";
@@ -1474,7 +1473,7 @@ function useChannelSections({
         ) : (
           <>
             <Icon
-              name={c.voice ? CALL_ICONS.voice : c.visibility === "private" ? "lock" : "channel"}
+              name={c.voice ? "volume" : c.visibility === "private" ? "lock" : "channel"}
               className="sidebar__channel-icon"
             />
             <span className="sidebar__channel-abbr" aria-hidden="true">

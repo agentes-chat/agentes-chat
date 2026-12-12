@@ -1,7 +1,6 @@
 import { Button } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useCallState, useCalls } from "./CallProvider";
-import { CALL_ICONS } from "./icons";
 
 /** The header's call glyph: starts or joins the conversation's call; pressed while this tab is in it (opens it). */
 export function CallButton({ channelId, name }: { channelId: string; name?: string }) {
@@ -15,7 +14,7 @@ export function CallButton({ channelId, name }: { channelId: string; name?: stri
       size="sm"
       variant="ghost"
       iconOnly
-      icon={CALL_ICONS.call}
+      icon={"call"}
       className="channel__icon"
       aria-label={label}
       title={label}

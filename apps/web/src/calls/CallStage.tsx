@@ -3,15 +3,15 @@ import { callIdentity, parseCallIdentity, voiceBackDate } from "@agenteschat/cli
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { dateFormat } from "@agenteschat/client/lib/format";
-import { Button, Menu, MenuItem } from "@agenteschat/ui";
-import { useMemo } from "react";
+import { Button, Dialog, CallControls as KitCallControls, Locked } from "@agenteschat/ui";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallTile, useCallName } from "./CallTile";
-import { CALL_ICONS } from "./icons";
+import { screenShareSupported } from "./media";
 
 /** "January 1": when voice comes back, in the reader's language. */
 export function useVoiceBackOn(): string {
@@ -71,7 +71,17 @@ export function CallCaptions() {
 }
 
 /** Invite an agent: agents of the workspace not in the call yet; the server checks who may call which. */
-function InviteAgent({ callId, present }: { callId: string; present: Set<string> }) {
+function InviteAgentDialog({
+  callId,
+  present,
+  open,
+  onOpenChange,
+}: {
+  callId: string;
+  present: Set<string>;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
@@ -79,81 +89,72 @@ function InviteAgent({ callId, present }: { callId: string; present: Set<string>
   const invite = useInviteAgentToCall(org.id, callId);
   const choices = (agents.data ?? []).filter((a) => a.listed !== false && !present.has(a.id));
   return (
-    <Menu
-      label={t("call.invite")}
-      side="top"
-      trigger={
-        <Button size="sm" icon={CALL_ICONS.invite} loading={invite.isPending} disabled={invite.isPending}>
-          {t("call.invite")}
-        </Button>
-      }
-    >
+    <Dialog open={open} onOpenChange={onOpenChange} title={t("call.invite")} size="sm">
       {choices.length === 0 ? (
-        <MenuItem disabled>{t("call.inviteNone")}</MenuItem>
+        <p>{t("call.inviteNone")}</p>
       ) : (
-        choices.map((a) => (
-          <MenuItem
-            key={a.id}
-            leading={<AgentAvatar agentId={a.id} name={a.name} size="xs" />}
-            onSelect={() => invite.mutate(a.id, { onError: (error) => toast.show(errorText(t, error)) })}
-          >
-            {a.name}
-          </MenuItem>
-        ))
+        <Locked when={invite.isPending}>
+          <div className="call-invite">
+            {choices.map((a) => (
+              <Button
+                key={a.id}
+                variant="ghost"
+                block
+                loading={invite.isPending && invite.variables === a.id}
+                onClick={() =>
+                  invite.mutate(a.id, {
+                    onSuccess: () => onOpenChange(false),
+                    onError: (error) => toast.show(errorText(t, error)),
+                  })
+                }
+              >
+                <AgentAvatar agentId={a.id} name={a.name} size="sm" />
+                {a.name}
+              </Button>
+            ))}
+          </div>
+        </Locked>
       )}
-    </Menu>
+    </Dialog>
   );
 }
 
-/** Mic, camera, screen, captions (with an agent in the call), invite, leave. */
-export function CallControls({ compact = false }: { compact?: boolean }) {
+/** The kit's call bar on this tab's call: mic, camera, screen, captions (with an agent in it), invite, leave. */
+export function CallControls({ compact = false, start }: { compact?: boolean; start?: ReactNode }) {
   const { t } = useTranslation();
   const calls = useCalls();
   const s = useCallState((x) => x);
+  const [inviting, setInviting] = useState(false);
   if (!calls || !s.callId) return null;
   const hasAgent = s.members.some((m) => m.kind === "agent");
-  const connected = s.status === "connected";
   const present = new Set(s.members.filter((m) => m.kind === "agent").map((m) => m.id));
-  const glyph = (label: string, icon: Parameters<typeof Button>[0]["icon"], pressed: boolean, onClick: () => void) => (
-    <Button
-      size="sm"
-      variant="ghost"
-      iconOnly
-      icon={icon}
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      disabled={!connected}
-      onClick={onClick}
-    />
-  );
   return (
-    <div className="call-controls" role="toolbar" aria-label={t("call.stage")}>
-      {glyph(
-        s.micOn ? t("call.mute") : t("call.unmute"),
-        s.micOn ? CALL_ICONS.micOn : CALL_ICONS.micOff,
-        !s.micOn,
-        calls.toggleMic,
-      )}
-      {glyph(
-        s.cameraOn ? t("call.cameraOff") : t("call.cameraOn"),
-        CALL_ICONS.cameraOn,
-        s.cameraOn,
-        calls.toggleCamera,
-      )}
-      {glyph(s.screenOn ? t("call.shareOff") : t("call.shareOn"), CALL_ICONS.screen, s.screenOn, calls.toggleScreen)}
-      {hasAgent &&
-        glyph(
-          s.captionsOn ? t("call.captionsOff") : t("call.captionsOn"),
-          CALL_ICONS.captions,
-          s.captionsOn,
-          calls.toggleCaptions,
-        )}
-      {!compact && <InviteAgent callId={s.callId} present={present} />}
-      <Button size="sm" variant="danger" icon={CALL_ICONS.leave} onClick={() => calls.leave()}>
-        {t("call.leave")}
-      </Button>
-    </div>
+    <>
+      <KitCallControls
+        size={compact ? "sm" : "md"}
+        start={start}
+        words={{
+          mute: t("call.mute"),
+          cameraOff: t("call.cameraOff"),
+          share: t("call.shareOn"),
+          captions: t("call.captions"),
+          invite: t("call.invite"),
+          leave: t("call.leave"),
+        }}
+        muted={!s.micOn}
+        onMute={calls.toggleMic}
+        cameraOff={compact ? undefined : !s.cameraOn}
+        onCamera={compact ? undefined : calls.toggleCamera}
+        sharing={compact ? undefined : s.screenOn}
+        onShare={compact || !screenShareSupported() ? undefined : calls.toggleScreen}
+        captions={hasAgent ? s.captionsOn : undefined}
+        onCaptions={hasAgent ? calls.toggleCaptions : undefined}
+        onInvite={compact ? undefined : () => setInviting(true)}
+        onLeave={() => calls.leave()}
+        leaving={s.status === "connecting"}
+      />
+      {inviting && <InviteAgentDialog callId={s.callId} present={present} open={inviting} onOpenChange={setInviting} />}
+    </>
   );
 }
 
@@ -172,7 +173,7 @@ export function CallStage({ channelId }: { channelId: string }) {
           {status === "reconnecting" ? t("call.reconnecting") : t("call.connecting")}
         </p>
       )}
-      <div className="call-stage__tiles">
+      <div className="call-stage__tiles" data-call-tiles>
         {members.map((m) => (
           <CallTile key={m.identity} member={m} me={m.kind === "person" && m.id === me} voiceBackOn={back} />
         ))}

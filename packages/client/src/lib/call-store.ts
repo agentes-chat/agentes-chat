@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { CallKind, CallVoice } from "../calls/types";
-import type { CallIdleStage } from "./call-idle";
 import type { Caption, FaceState } from "./call-faces";
+import type { CallIdleStage } from "./call-idle";
 
 /**
  * The call this device is in (ADR 0297), as one store: who is in the room and what each is doing, my mic, camera and

@@ -112,6 +112,8 @@ export const CALL_CHANNEL_EVENTS = ["call.started", "call.updated", "call.ended"
 /** User events: a call rings me, or stopped ringing me. */
 export const CALL_RINGING = "call.ringing";
 export const CALL_RING_ENDED = "call.ring_ended";
+/** Channel event: a recap card's message changed (`{ messageId, recap }`). */
+export const CALL_RECAP_UPDATED = "call_recap.updated";
 /** Org broadcast, id-free: some call started, changed or ended (the sidebar's rosters ask again). */
 export const CALLS_CHANGED = "calls.changed";
 

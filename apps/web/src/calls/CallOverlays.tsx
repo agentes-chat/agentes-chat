@@ -2,10 +2,10 @@ import { Button, Dialog } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useCallState, useCalls } from "./CallProvider";
+import { CallControls } from "./CallStage";
 import { CallTile, useCallName } from "./CallTile";
 import { CallClock } from "./ConversationCall";
 import { useConversationName, useIsDm, useOpenConversation } from "./conversation";
-import { CALL_ICONS } from "./icons";
 
 /** The call in a small window while the person reads elsewhere: the other side's face, mute, back, leave. */
 function MiniCall() {
@@ -19,39 +19,29 @@ function MiniCall() {
   const other = s.members.find((m) => m.kind === "agent") ?? s.members.find((m) => m !== me) ?? me;
   return (
     <aside className="call-mini" aria-label={t("call.withName", { name: place })}>
-      {other && <CallTile member={other} size="small" />}
-      <div className="call-mini__bar ac-iconline">
-        <span className="call-mini__who">
-          <b>{place}</b>
-          <CallClock since={s.startedAt} />
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon={s.micOn ? CALL_ICONS.micOn : CALL_ICONS.micOff}
-          aria-label={s.micOn ? t("call.mute") : t("call.unmute")}
-          title={s.micOn ? t("call.mute") : t("call.unmute")}
-          aria-pressed={!s.micOn}
-          onClick={calls.toggleMic}
+      {other && (
+        <div data-call-tiles>
+          <CallTile member={other} />
+        </div>
+      )}
+      <div className="call-mini__bar">
+        <CallControls
+          compact
+          start={
+            <span className="call-mini__who">
+              <b>{place}</b>
+              <CallClock since={s.startedAt} />
+            </span>
+          }
         />
         <Button
           size="sm"
           variant="ghost"
           iconOnly
-          icon={CALL_ICONS.expand}
+          icon={"expand"}
           aria-label={t("call.back")}
           title={t("call.back")}
           onClick={() => s.channelId && open(s.channelId)}
-        />
-        <Button
-          size="sm"
-          variant="danger"
-          iconOnly
-          icon={CALL_ICONS.leave}
-          aria-label={t("call.leaveCall")}
-          title={t("call.leaveCall")}
-          onClick={() => calls.leave()}
         />
       </div>
     </aside>
@@ -95,7 +85,7 @@ function RingDialog() {
           </Button>
           <Button
             variant="primary"
-            icon={CALL_ICONS.call}
+            icon={"call"}
             onClick={() => {
               open(ring.channelId);
               void calls.answer();

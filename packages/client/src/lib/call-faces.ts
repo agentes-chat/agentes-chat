@@ -35,7 +35,9 @@ export function parseFaceEvent(raw: unknown): FaceEvent | null {
     case "speak":
       return raw.p === "pre" || raw.p === "start" || raw.p === "end" ? { k: "speak", p: raw.p } : null;
     case "expr":
-      return raw.e === "happy" && typeof raw.ms === "number" ? { k: "expr", e: "happy", ms: clamp(raw.ms, 0, 5000) } : null;
+      return raw.e === "happy" && typeof raw.ms === "number"
+        ? { k: "expr", e: "happy", ms: clamp(raw.ms, 0, 5000) }
+        : null;
     default:
       return null;
   }
@@ -45,7 +47,13 @@ export function parseCaption(raw: unknown): Caption | null {
   if (!isObj(raw)) return null;
   const { id, speaker, text, final, lang } = raw;
   if (typeof id !== "string" || typeof speaker !== "string" || typeof text !== "string") return null;
-  return { id, speaker, text: text.slice(0, 2000), final: final === true, lang: typeof lang === "string" ? lang : null };
+  return {
+    id,
+    speaker,
+    text: text.slice(0, 2000),
+    final: final === true,
+    lang: typeof lang === "string" ? lang : null,
+  };
 }
 
 /** A data packet's bytes as JSON (null when not JSON). */

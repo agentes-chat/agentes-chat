@@ -23,7 +23,6 @@ import { useTranslation } from "react-i18next";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useCalls } from "./CallProvider";
-import { CALL_ICONS } from "./icons";
 
 /** The sample's language: the reader's when the voices speak it, else English. */
 const previewLang = (language: string) => (language.startsWith("pt") ? "pt" : language.startsWith("es") ? "es" : "en");
@@ -67,7 +66,7 @@ export function VoiceCallsCard({ agent, editable }: { agent: Agent; editable: bo
     <Card className="agp-card agp-sec" aria-labelledby="agp-h-voice">
       <CardHeader
         id="agp-h-voice"
-        icon={CALL_ICONS.voice}
+        icon={"volume"}
         title={t("agentPage.voice.title")}
         subtitle={t("agentPage.voice.sub", { name: agent.name })}
       />

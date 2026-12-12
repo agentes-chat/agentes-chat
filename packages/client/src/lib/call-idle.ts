@@ -19,7 +19,10 @@ export type CallIdleStage = "active" | "prompt" | "leave";
 export const callIdleStart = (now: number): CallIdleState => ({ lastActivityAt: now, aloneSince: null });
 
 /** I spoke, tapped or pressed Stay. */
-export const callIdleActivity = (state: CallIdleState, now: number): CallIdleState => ({ ...state, lastActivityAt: now });
+export const callIdleActivity = (state: CallIdleState, now: number): CallIdleState => ({
+  ...state,
+  lastActivityAt: now,
+});
 
 /** How many people (not agents) are in the call now, me included. */
 export function callIdlePeople(state: CallIdleState, people: number, now: number): CallIdleState {

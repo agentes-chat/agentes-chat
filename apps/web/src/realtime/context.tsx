@@ -57,6 +57,7 @@ import {
   cacheResolved,
   cacheTask,
   cacheTeamCard,
+  callRecapUpdateOf,
   catchUpChannel,
   consultSeeds,
   createBrowserLiveConnection,
@@ -876,6 +877,8 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       applyLiveEvent(qc, orgId, event);
       // The conversation's call started, changed or ended (ADR 0297): the call lists ask again.
       applyCallEvent(qc, orgId, event);
+      const recap = callRecapUpdateOf(event);
+      if (recap) cacheMessageMeta(qc, orgId, recap.channelId, recap.messageId, () => ({ callRecap: recap.recap }));
       if (event.type === "poll.updated") qc.setQueryData(keys.poll(orgId, event.poll.id), event.poll);
       if (event.type === "block.state") {
         const { block } = event;

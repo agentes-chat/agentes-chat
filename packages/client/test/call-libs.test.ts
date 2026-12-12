@@ -224,3 +224,27 @@ test("the voice-capped line names the day voice comes back, in the reader's word
     "Here is the recap of Standup.",
   );
 });
+
+test("a call event carries the whole call: the live list takes it, an ended one leaves", async () => {
+  const { QueryClient } = await import("@tanstack/react-query");
+  const { applyCallEvent, callKeys, callRecapUpdateOf } = await import("../src/calls");
+  const qc = new QueryClient();
+  const call = {
+    id: "c1",
+    channelId: "ch",
+    kind: "channel" as const,
+    state: "live" as const,
+    startedAt: "2026-12-12T10:00:00Z",
+    endedAt: null,
+    endReason: null,
+    participants: [],
+  };
+  qc.setQueryData(callKeys.live("o"), []);
+  applyCallEvent(qc, "o", { type: "call.started", call } as never);
+  expect(qc.getQueryData<unknown[]>(callKeys.live("o"))).toHaveLength(1);
+  applyCallEvent(qc, "o", { type: "call.ended", call: { ...call, state: "ended" } } as never);
+  expect(qc.getQueryData<unknown[]>(callKeys.live("o"))).toHaveLength(0);
+  expect(
+    callRecapUpdateOf({ type: "call_recap.updated", channelId: "ch", messageId: "m", recap: {} } as never),
+  ).toBeNull();
+});
