@@ -2,12 +2,12 @@ import {
   activeRunsIn,
   addChannelMember,
   answerNow,
+  ConflictError,
+  callsAvailable,
   cancelFollowUp,
   channelCard,
   consultationConversation,
   consultationsIn,
-  callsAvailable,
-  ConflictError,
   createChannel,
   handedConversation,
   idRef,
@@ -250,7 +250,8 @@ export function chatRoutes(deps: AppDeps) {
             }),
             groupId: z.uuid().nullable().optional().openapi({ description: "Put it in this sector (`agent-groups`)." }),
             voice: z.boolean().optional().openapi({
-              description: "A voice channel (ADR 0297): its page is a call. Refused (409 `call.unavailable`) without calls.",
+              description:
+                "A voice channel (ADR 0297): its page is a call. Refused (409 `call.unavailable`) without calls.",
             }),
             members: z
               .array(z.union([z.object({ userId: z.string() }), z.object({ agentId: z.uuid() })]))

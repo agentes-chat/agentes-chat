@@ -18,8 +18,8 @@ import {
   postCallRecap,
   RING_MS,
   ringTimedOut,
-  spokenRunEnded,
   STALE_END_MS,
+  spokenRunEnded,
   startOrJoinCall,
   sweepCalls,
   voiceBackOn,
@@ -116,7 +116,9 @@ test("no calls where the voice service doesn't serve the workspace, or the works
 test("a private channel's call is for its members only", async () => {
   const room = await channel("secret-room", "private");
   const outsider = await addMember(f.db, f.org.id, "member", "caio");
-  await expect(startOrJoinCall(calls, outsider.id, f.org.id, room.id)).rejects.toMatchObject({ name: "ForbiddenError" });
+  await expect(startOrJoinCall(calls, outsider.id, f.org.id, room.id)).rejects.toMatchObject({
+    name: "ForbiddenError",
+  });
 });
 
 test("a DM call rings the other person; declining it ends a call between two people", async () => {
@@ -205,10 +207,7 @@ test("the sweep ends empty calls, a lone silent person's at five minutes, and st
   const pair = (await startOrJoinCall(calls, f.owner.id, f.org.id, b.id)).call;
   await startOrJoinCall(calls, bia.id, f.org.id, b.id);
   const lost = (await startOrJoinCall(calls, f.owner.id, f.org.id, c.id)).call;
-  await f.db
-    .update(schema.callParticipants)
-    .set({ state: "left" })
-    .where(eq(schema.callParticipants.callId, lost.id));
+  await f.db.update(schema.callParticipants).set({ state: "left" }).where(eq(schema.callParticipants.callId, lost.id));
   later(IDLE_END_MS - 1000);
   await sweepCalls(calls);
   const state = async (id: string) =>
@@ -254,11 +253,14 @@ test("the recap: the right hand posts the card once, and Make tasks makes them o
       items: [{ speaker: `u:${f.owner.id}`, startMs: 0, endMs: 4000, text: words, lang: "en" }],
     },
   ]);
-  expect(
-    await f.db.select().from(schema.callUtterances).where(eq(schema.callUtterances.callId, call.id)),
-  ).toHaveLength(3);
+  expect(await f.db.select().from(schema.callUtterances).where(eq(schema.callUtterances.callId, call.id))).toHaveLength(
+    3,
+  );
   await endCall(calls, call.id, "empty");
-  const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.dedupeKey, `call.recap:${call.id}`));
+  const [job] = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(eq(schema.outbox.dedupeKey, `call.recap:${call.id}`));
   expect(job).toBeDefined();
   RECAP.actionItems[0] = { text: "Ship the login fix", owner: `u:${f.owner.id}`, due: "2027-01-08" };
   const messageId = await postCallRecap({ ...calls, resolveModel: calls.recapModel }, call.id);
@@ -358,7 +360,10 @@ test("a run for work asked out loud speaks its answer when it ends", async () =>
     .returning();
   const run = { id: crypto.randomUUID(), orgId: f.org.id, agentId: f.agent.id, triggerMessageId: m?.id as string };
   expect(await spokenRunEnded(f.db, run)).toBe(true);
-  const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.dedupeKey, `call.say:${run.id}`));
+  const [job] = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(eq(schema.outbox.dedupeKey, `call.say:${run.id}`));
   expect(job?.kind).toBe("call.say");
   expect(await spokenRunEnded(f.db, { ...run, agentId: crypto.randomUUID() })).toBe(false);
 });
