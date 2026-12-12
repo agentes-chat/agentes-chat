@@ -1384,7 +1384,7 @@ export const featureKeysEn = {
     computerSignIn: {
       title: "Sign in on a computer",
       stepOpen: "On the computer, open {{server}}.",
-      stepCode: "Choose {{ask}} on its sign-in page and type this code.",
+      stepCode: "On its sign-in page, choose “{{ask}}” and type this code.",
       stepLink: "Send yourself this link and open it on the computer.",
       share: "Share the link",
     },

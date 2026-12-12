@@ -1326,7 +1326,7 @@ export const featureKeysPtBR = {
     computerSignIn: {
       title: "Entrar em um computador",
       stepOpen: "No computador, abra {{server}}.",
-      stepCode: "Escolha {{ask}} na página de entrada e digite este código.",
+      stepCode: "Na página de entrada, escolha “{{ask}}” e digite este código.",
       stepLink: "Mande este link para você e abra no computador.",
       share: "Compartilhar o link",
     },
