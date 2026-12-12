@@ -22161,7 +22161,7 @@
     "value": "Use a browser"
   },
   "scopes.browser_use.description": {
-    "value": "Browse websites in its own browser on its computer (logins kept per agent)."
+    "value": "Browse in the agent's own browser or in tabs a person shares through the extension."
   },
   "scopes.desktop_use.label": {
     "value": "Use its desktop"
@@ -34654,8 +34654,8 @@
     "value": "Runs code on the agent's computer."
   },
   "access.areaText.browser.write": {
-    "value": "Browses websites in his own browser, on his computer. Logins are kept per agent.",
-    "female": "Browses websites in her own browser, on her computer. Logins are kept per agent."
+    "value": "Browses websites in his own browser, on his computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
+    "female": "Browses websites in her own browser, on her computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension."
   },
   "access.areaText.setup.write": {
     "value": "Offers to connect an AI and creates channels for whoever asked."
@@ -40044,6 +40044,9 @@
   "toolNames.label.remote_bash_tool": {
     "value": "Run command"
   },
+  "toolNames.label.personal_browser": {
+    "value": "Use shared tabs"
+  },
   "toolNames.label.browser_open": {
     "value": "Open page"
   },
@@ -45023,6 +45026,78 @@
   "machines.access.agentPlaceholder": {
     "value": "<agent>"
   },
+  "devices.browser.title": {
+    "value": "Browser"
+  },
+  "devices.browser.line": {
+    "value": "Share selected tabs with your agents in Chrome or another Chromium browser."
+  },
+  "devices.browser.connect": {
+    "value": "Connect a browser"
+  },
+  "devices.browser.download": {
+    "value": "Download extension"
+  },
+  "devices.browser.copyLink": {
+    "value": "Copy extension link"
+  },
+  "devices.browser.installed": {
+    "value": "I’ve installed it"
+  },
+  "devices.browser.extract": {
+    "value": "Extract the ZIP and keep the folder."
+  },
+  "devices.browser.address": {
+    "value": "Paste this address into a new tab."
+  },
+  "devices.browser.developerMode": {
+    "value": "Turn on Developer mode."
+  },
+  "devices.browser.load": {
+    "value": "Click Load unpacked and select the folder you extracted."
+  },
+  "devices.browser.confirm": {
+    "value": "Open agentes.chat"
+  },
+  "devices.browser.toolbar": {
+    "value": "In the browser’s extensions menu, select agentes.chat and click Connect."
+  },
+  "devices.browser.useCode": {
+    "value": "Use a code"
+  },
+  "devices.browser.private": {
+    "value": "You choose which tabs the agent can work in."
+  },
+  "devices.browser.generate": {
+    "value": "Generate code"
+  },
+  "devices.browser.setup": {
+    "value": "Open the agentes.chat extension in the browser profile you want to connect."
+  },
+  "devices.browser.paste": {
+    "value": "Paste this code into the extension within 5 minutes. It works once. Keep it private."
+  },
+  "devices.browser.expired": {
+    "value": "This code expired. Generate another one."
+  },
+  "devices.browser.choose": {
+    "value": "Choose your agents"
+  },
+  "devices.browser.agents": {
+    "value": "Allowed agents"
+  },
+  "devices.browser.access": {
+    "value": "Share a tab in the extension and ask the agent in a direct message. You can take over at any time."
+  },
+  "devices.browser.none": {
+    "value": "No agents allowed"
+  },
+  "devices.browser.empty": {
+    "value": "Give an agent browser access in its settings to see it here."
+  },
+  "devices.browser.remove": {
+    "value": "Agents will lose access to this browser. Generate a new code to reconnect."
+  },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"
   },
@@ -45063,7 +45138,7 @@
     "value": "Where your agents work: the workspace computer and the devices people connect."
   },
   "devices.lead": {
-    "value": "Where your agents work: the computers and phones people connect."
+    "value": "Your agents can work on connected computers, phones and browsers."
   },
   "devices.connect": {
     "value": "Connect a device"
@@ -45091,6 +45166,9 @@
   },
   "devices.filter.phones": {
     "value": "Phones"
+  },
+  "devices.filter.browsers": {
+    "value": "Browsers"
   },
   "devices.how": {
     "value": "How devices work"
@@ -45870,7 +45948,7 @@
     "value": "No devices yet"
   },
   "devices.empty.text": {
-    "value": "Connect a computer or a phone for your agents to work on."
+    "value": "Connect a computer, phone or browser for your agents to use."
   },
   "devices.empty.phonesTitle": {
     "value": "No phones yet"
@@ -53385,6 +53463,12 @@
   },
   "builtinTools.browser_do.description": {
     "value": "Does several steps in the browser in one go (open, fill, click, wait), checking each one."
+  },
+  "builtinTools.personal_browser.label": {
+    "value": "Use shared tabs"
+  },
+  "builtinTools.personal_browser.description": {
+    "value": "Uses tabs the person shares in a connected browser, on request in their direct conversation."
   },
   "builtinTools.browser_open.label": {
     "value": "Open a page"

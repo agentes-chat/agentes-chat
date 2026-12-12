@@ -2,7 +2,14 @@ import { and, asc, type Database, type Executor, eq, inArray, isNull, or, schema
 import { getAgent } from "./agents";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
-import { BROWSER_SCOPE, BROWSER_TOOL_INFO, BROWSER_TOOLS, DESKTOP_SCOPE, DESKTOP_TOOL_INFO } from "./browser/types";
+import {
+  BROWSER_SCOPE,
+  BROWSER_TOOL_INFO,
+  BROWSER_TOOLS,
+  DESKTOP_SCOPE,
+  DESKTOP_TOOL_INFO,
+  PERSONAL_BROWSER,
+} from "./browser/types";
 import { caches } from "./cache";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
 import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
@@ -145,7 +152,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "vault_make_password",
   ],
   "sandbox:files": ["read_file", "write_file", "list_files"],
-  [BROWSER_SCOPE]: [...BROWSER_TOOLS],
+  [BROWSER_SCOPE]: [...BROWSER_TOOLS, PERSONAL_BROWSER],
   [DESKTOP_SCOPE]: Object.keys(DESKTOP_TOOL_INFO),
 };
 
@@ -166,7 +173,9 @@ const UNLISTED_TOOLS: Record<string, string[]> = {
  */
 const usesComputer = (granted: Set<string>) =>
   RIGHT_HAND_COMPUTER_GRANTS.some((scope) =>
-    (BUILTIN_TOOLS[scope] ?? []).some((name) => isAllowed(toolAccess(granted, { name, scope }))),
+    (BUILTIN_TOOLS[scope] ?? []).some(
+      (name) => name !== PERSONAL_BROWSER && isAllowed(toolAccess(granted, { name, scope })),
+    ),
   );
 
 /** Setting the workspace up is the right hand's job (ADR 0137): never an area to turn off, so its page has no row for it. */
@@ -426,6 +435,10 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   vault_make_password: {
     label: "Make a password",
     description: "Makes a strong password on its computer and keeps it in the Vault as a key, never seeing it.",
+  },
+  [PERSONAL_BROWSER]: {
+    label: "Use shared tabs",
+    description: "Uses tabs the person shares in a connected browser, on request in their direct conversation.",
   },
   ...BROWSER_TOOL_INFO,
   ...DESKTOP_TOOL_INFO,

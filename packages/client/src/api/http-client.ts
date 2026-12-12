@@ -95,6 +95,7 @@ import type {
   BlockState,
   BrainMachine,
   BrowserHandoff,
+  BrowserPairing,
   BrowserProfile,
   CalendarEvent,
   CalendarRange,
@@ -1541,6 +1542,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
     },
     devices: {
+      pairBrowser: (orgId) => request<BrowserPairing>(`${org(orgId)}/devices/browsers`, { json: {} }),
+      updateBrowser: (orgId, id, input) =>
+        request<void>(`${org(orgId)}/devices/browsers/${enc(id)}`, { method: "PATCH", json: input }),
+      removeBrowser: (orgId, id) => request<void>(`${org(orgId)}/devices/browsers/${enc(id)}`, { method: "DELETE" }),
       list: (orgId) => request<DevicesList>(`${org(orgId)}/devices`),
       updateComputer: (orgId, machineId, input) =>
         request<ComputerDevice>(`${org(orgId)}/devices/computers/${enc(machineId)}`, { method: "PATCH", json: input }),

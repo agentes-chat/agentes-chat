@@ -8777,7 +8777,7 @@
     },
     "browser_use": {
       "label": "Pakai browser",
-      "description": "Menjelajah situs di browsernya sendiri di komputernya (login disimpan per agen)."
+      "description": "Menjelajah di peramban agen atau di tab yang dibagikan seseorang melalui ekstensi."
     },
     "desktop_use": {
       "label": "Pakai desktopnya",
@@ -13701,8 +13701,8 @@
         "write": "Menjalankan kode di komputer agen."
       },
       "browser": {
-        "write": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen.",
-        "write_female": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen."
+        "write": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen. Juga dapat menggunakan tab yang dibagikan seseorang melalui ekstensi.",
+        "write_female": "Menjelajah situs web dengan browsernya sendiri, di komputernya. Login disimpan per agen. Juga dapat menggunakan tab yang dibagikan seseorang melalui ekstensi."
       },
       "setup": {
         "write": "Menawarkan untuk menghubungkan AI dan membuat kanal untuk siapa pun yang meminta."
@@ -15787,6 +15787,7 @@
       "get_tool_schemas": "Baca detail alat",
       "remote_workbench": "Jalankan kode di workbench",
       "remote_bash_tool": "Jalankan perintah",
+      "personal_browser": "Gunakan tab bersama",
       "browser_open": "Buka halaman",
       "browser_navigate": "Buka halaman",
       "browser_navigate_back": "Kembali",
@@ -17762,6 +17763,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Peramban",
+      "line": "Bagikan tab pilihan dengan agen di Chrome atau browser Chromium lainnya.",
+      "connect": "Hubungkan browser",
+      "download": "Unduh ekstensi",
+      "copyLink": "Salin tautan ekstensi",
+      "installed": "Sudah saya instal",
+      "extract": "Ekstrak file ZIP dan simpan foldernya.",
+      "address": "Tempel alamat ini di tab baru.",
+      "developerMode": "Aktifkan Mode developer.",
+      "load": "Klik Muat yang belum dipaketkan, lalu pilih folder hasil ekstraksi.",
+      "confirm": "Buka ekstensi agentes.chat",
+      "toolbar": "Di menu ekstensi browser, pilih agentes.chat lalu klik Hubungkan.",
+      "useCode": "Gunakan kode",
+      "private": "Kamu memilih tab tempat agen dapat bekerja.",
+      "generate": "Buat kode",
+      "setup": "Buka ekstensi agentes.chat di profil browser yang ingin Anda hubungkan.",
+      "paste": "Tempel kode ini di ekstensi dalam 5 menit. Kode hanya berlaku sekali. Jangan bagikan kepada siapa pun.",
+      "expired": "Kode telah kedaluwarsa. Buat yang baru.",
+      "choose": "Pilih agen Anda",
+      "agents": "Agen yang diizinkan",
+      "access": "Bagikan tab lewat ekstensi dan sampaikan permintaanmu lewat pesan langsung ke agen. Kamu bisa mengambil alih kapan saja.",
+      "none": "Belum ada agen yang diizinkan",
+      "empty": "Izinkan agen menggunakan browser di pengaturannya agar muncul di sini.",
+      "remove": "Agen akan kehilangan akses ke peramban ini. Buat kode baru untuk menghubungkannya lagi."
+    },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
       "next": "Izinkan di aplikasi agentes.chat di komputer itu.",
@@ -17779,7 +17806,7 @@
       }
     },
     "leadCloud": "Tempat agenmu bekerja: komputer ruang kerja dan perangkat yang dihubungkan orang-orang.",
-    "lead": "Tempat agenmu bekerja: komputer dan ponsel yang dihubungkan orang-orang.",
+    "lead": "Agen Anda dapat bekerja di komputer, ponsel, dan browser yang terhubung.",
     "connect": "Hubungkan perangkat",
     "connectPhone": "Hubungkan ponsel",
     "connectComputer": "Hubungkan komputer",
@@ -17789,7 +17816,8 @@
       "label": "Tampilkan",
       "all": "Semua",
       "computers": "Komputer",
-      "phones": "Ponsel"
+      "phones": "Ponsel",
+      "browsers": "Peramban"
     },
     "how": "Cara kerja perangkat",
     "back": "Perangkat",
@@ -18079,7 +18107,7 @@
     },
     "empty": {
       "title": "Belum ada perangkat",
-      "text": "Hubungkan komputer atau ponsel untuk tempat agenmu bekerja.",
+      "text": "Hubungkan komputer, ponsel, atau browser untuk digunakan agen Anda.",
       "phonesTitle": "Belum ada ponsel",
       "phonesText": "Colokkan ponsel Android ke komputer yang terhubung, atau iPhone ke Mac.",
       "searchTitle": "Tidak ada perangkat yang cocok",
@@ -21135,6 +21163,10 @@
     "browser_do": {
       "label": "Lakukan langkah di browser",
       "description": "Melakukan beberapa langkah di browser sekaligus (buka, isi, klik, tunggu), sambil memeriksa setiap langkah."
+    },
+    "personal_browser": {
+      "label": "Gunakan tab bersama",
+      "description": "Menggunakan tab yang dibagikan di peramban terhubung atas permintaan pemiliknya lewat pesan langsung."
     },
     "browser_open": {
       "label": "Buka halaman",

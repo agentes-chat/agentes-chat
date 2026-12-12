@@ -9134,7 +9134,7 @@
     },
     "browser_use": {
       "label": "Een browser gebruiken",
-      "description": "Websites bezoeken in een eigen browser op de eigen computer (logins bewaard per agent)."
+      "description": "Surfen in de eigen browser van de agent of in tabbladen die iemand via de extensie deelt."
     },
     "desktop_use": {
       "label": "Het bureaublad gebruiken",
@@ -14292,8 +14292,8 @@
         "write": "Voert code uit op de computer van de agent."
       },
       "browser": {
-        "write": "Surft op websites in zijn eigen browser, op zijn computer. Logins worden per agent bewaard.",
-        "write_female": "Surft op websites in haar eigen browser, op haar computer. Logins worden per agent bewaard."
+        "write": "Surft op websites in zijn eigen browser, op zijn computer. Logins worden per agent bewaard. Kan ook tabbladen gebruiken die iemand via de extensie deelt.",
+        "write_female": "Surft op websites in haar eigen browser, op haar computer. Logins worden per agent bewaard. Kan ook tabbladen gebruiken die iemand via de extensie deelt."
       },
       "setup": {
         "write": "Biedt aan een AI te koppelen en maakt kanalen voor wie erom vroeg."
@@ -16408,6 +16408,7 @@
       "get_tool_schemas": "Tooldetails lezen",
       "remote_workbench": "Code in de workbench uitvoeren",
       "remote_bash_tool": "Opdracht uitvoeren",
+      "personal_browser": "Gedeelde tabbladen gebruiken",
       "browser_open": "Pagina openen",
       "browser_navigate": "Pagina openen",
       "browser_navigate_back": "Teruggaan",
@@ -18426,6 +18427,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Webbrowser",
+      "line": "Deel tabbladen met je agenten in Chrome of een andere Chromium-browser.",
+      "connect": "Browser verbinden",
+      "download": "Extensie downloaden",
+      "copyLink": "Link naar extensie kopiëren",
+      "installed": "Al geïnstalleerd",
+      "extract": "Pak het ZIP-bestand uit en bewaar de map.",
+      "address": "Plak dit adres in een nieuw tabblad.",
+      "developerMode": "Zet de ontwikkelaarsmodus aan.",
+      "load": "Klik op Uitgepakte extensie laden en kies de uitgepakte map.",
+      "confirm": "Open de extensie agentes.chat",
+      "toolbar": "Kies agentes.chat in het extensiemenu van de browser en klik op Verbinden.",
+      "useCode": "Code gebruiken",
+      "private": "Je kiest op welke tabbladen de agent mag werken.",
+      "generate": "Code genereren",
+      "setup": "Open de extensie agentes.chat in het browserprofiel dat je wilt verbinden.",
+      "paste": "Plak deze code binnen 5 minuten in de extensie. Je kunt hem één keer gebruiken. Deel hem met niemand.",
+      "expired": "Deze code is verlopen. Maak een nieuwe.",
+      "choose": "Kies je agenten",
+      "agents": "Toegestane agenten",
+      "access": "Deel een tabblad in de extensie en stuur je verzoek aan de agent in een privébericht. Je kunt de bediening op elk moment overnemen.",
+      "none": "Geen agenten toegestaan",
+      "empty": "Geef een agent in de instellingen toegang tot de browser om die hier te zien.",
+      "remove": "Agenten verliezen toegang tot deze browser. Maak een nieuwe code om opnieuw verbinding te maken."
+    },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",
       "next": "Sta het toe in de agentes.chat-app op die computer.",
@@ -18443,7 +18470,7 @@
       }
     },
     "leadCloud": "Waar je agents werken: de computer van de werkruimte en de apparaten die mensen koppelen.",
-    "lead": "Waar je agents werken: de computers en telefoons die mensen koppelen.",
+    "lead": "Je agenten kunnen werken op verbonden computers, telefoons en browsers.",
     "connect": "Apparaat koppelen",
     "connectPhone": "Telefoon koppelen",
     "connectComputer": "Computer koppelen",
@@ -18453,7 +18480,8 @@
       "label": "Tonen",
       "all": "Alle",
       "computers": "Computers",
-      "phones": "Telefoons"
+      "phones": "Telefoons",
+      "browsers": "Webbrowsers"
     },
     "how": "Zo werken apparaten",
     "back": "Apparaten",
@@ -18749,7 +18777,7 @@
     },
     "empty": {
       "title": "Nog geen apparaten",
-      "text": "Koppel een computer of een telefoon waarop je agents kunnen werken.",
+      "text": "Verbind een computer, telefoon of browser voor je agenten.",
       "phonesTitle": "Nog geen telefoons",
       "phonesText": "Sluit een Android-telefoon aan op een gekoppelde computer, of een iPhone op een Mac.",
       "searchTitle": "Geen apparaat gevonden",
@@ -21865,6 +21893,10 @@
     "browser_do": {
       "label": "Stappen doen in de browser",
       "description": "Doet meerdere stappen in de browser in één keer (openen, invullen, klikken, wachten) en controleert elke stap."
+    },
+    "personal_browser": {
+      "label": "Gedeelde tabbladen gebruiken",
+      "description": "Gebruikt op verzoek in een privébericht de tabbladen die de persoon in een verbonden browser deelt."
     },
     "browser_open": {
       "label": "Pagina openen",

@@ -9045,7 +9045,7 @@
     },
     "browser_use": {
       "label": "Tarayıcı kullanma",
-      "description": "Bilgisayarındaki kendi tarayıcısında web sitelerinde gezinme (oturumlar her ajan için ayrı saklanır)."
+      "description": "Ajanın kendi tarayıcısında veya birinin uzantı aracılığıyla paylaştığı sekmelerde gezin."
     },
     "desktop_use": {
       "label": "Masaüstünü kullanma",
@@ -14149,8 +14149,8 @@
         "write": "Ajanın bilgisayarında kod çalıştırır."
       },
       "browser": {
-        "write": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır.",
-        "write_female": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır."
+        "write": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır. Uzantı aracılığıyla paylaşılan sekmeleri de kullanabilir.",
+        "write_female": "Kendi bilgisayarında, kendi tarayıcısıyla web sitelerinde gezinir. Oturumlar her ajan için ayrı saklanır. Uzantı aracılığıyla paylaşılan sekmeleri de kullanabilir."
       },
       "setup": {
         "write": "İsteyen kişi için bir yapay zeka bağlamayı önerir ve kanallar oluşturur."
@@ -16265,6 +16265,7 @@
       "get_tool_schemas": "Araç ayrıntılarını oku",
       "remote_workbench": "Workbench'te kod çalıştır",
       "remote_bash_tool": "Komut çalıştır",
+      "personal_browser": "Paylaşılan sekmeleri kullan",
       "browser_open": "Sayfayı aç",
       "browser_navigate": "Sayfayı aç",
       "browser_navigate_back": "Geri dön",
@@ -18283,6 +18284,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Tarayıcı",
+      "line": "Chrome veya başka bir Chromium tarayıcısında seçtiğiniz sekmeleri ajanlarınızla paylaşın.",
+      "connect": "Tarayıcı bağla",
+      "download": "Uzantıyı indir",
+      "copyLink": "Uzantı bağlantısını kopyala",
+      "installed": "Zaten yükledim",
+      "extract": "ZIP dosyasını çıkarın ve klasörü saklayın.",
+      "address": "Bu adresi yeni bir sekmeye yapıştırın.",
+      "developerMode": "Geliştirici modunu açın.",
+      "load": "Paketlenmemiş öğe yükle seçeneğine tıklayın ve çıkardığınız klasörü seçin.",
+      "confirm": "agentes.chat uzantısını açın",
+      "toolbar": "Tarayıcının uzantılar menüsünde agentes.chat’i seçin ve Bağlan’a tıklayın.",
+      "useCode": "Kod kullan",
+      "private": "Ajanın hangi sekmelerde çalışabileceğini sen seçersin.",
+      "generate": "Kod oluştur",
+      "setup": "Bağlamak istediğiniz tarayıcı profilinde agentes.chat uzantısını açın.",
+      "paste": "Bu kodu 5 dakika içinde uzantıya yapıştırın. Tek kullanımlıktır. Kimseyle paylaşmayın.",
+      "expired": "Kodun süresi doldu. Yeni bir kod oluşturun.",
+      "choose": "Ajanlarınızı seçin",
+      "agents": "İzin verilen ajanlar",
+      "access": "Uzantıda bir sekme paylaş ve isteğini ajana doğrudan mesajla ilet. İstediğin zaman kontrolü devralabilirsin.",
+      "none": "İzin verilen ajan yok",
+      "empty": "Bir ajanın burada görünmesi için ayarlarından tarayıcı kullanımına izin verin.",
+      "remove": "Ajanlar bu tarayıcıya erişimini kaybedecek. Yeniden bağlanmak için yeni bir kod oluşturun."
+    },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
       "next": "O bilgisayardaki agentes.chat uygulamasında izin verin.",
@@ -18300,7 +18327,7 @@
       }
     },
     "leadCloud": "Ajanlarınızın çalıştığı yer: çalışma alanının bilgisayarı ve kişilerin bağladığı cihazlar.",
-    "lead": "Ajanlarınızın çalıştığı yer: kişilerin bağladığı bilgisayarlar ve telefonlar.",
+    "lead": "Ajanlarınız bağlı bilgisayarlarda, telefonlarda ve tarayıcılarda çalışabilir.",
     "connect": "Cihaz bağla",
     "connectPhone": "Telefon bağla",
     "connectComputer": "Bilgisayar bağla",
@@ -18310,7 +18337,8 @@
       "label": "Göster",
       "all": "Tümü",
       "computers": "Bilgisayarlar",
-      "phones": "Telefonlar"
+      "phones": "Telefonlar",
+      "browsers": "Tarayıcılar"
     },
     "how": "Cihazlar nasıl çalışır",
     "back": "Cihazlar",
@@ -18606,7 +18634,7 @@
     },
     "empty": {
       "title": "Henüz cihaz yok",
-      "text": "Ajanlarınızın üzerinde çalışacağı bir bilgisayar ya da telefon bağlayın.",
+      "text": "Ajanlarınızın kullanması için bir bilgisayar, telefon veya tarayıcı bağlayın.",
       "phonesTitle": "Henüz telefon yok",
       "phonesText": "Bağlı bir bilgisayara bir Android telefon, ya da bir Mac'e bir iPhone takın.",
       "searchTitle": "Eşleşen cihaz yok",
@@ -21707,6 +21735,10 @@
     "browser_do": {
       "label": "Tarayıcıda adımlar uygula",
       "description": "Tarayıcıda tek seferde birkaç adım uygular (açma, doldurma, tıklama, bekleme) ve her birini kontrol eder."
+    },
+    "personal_browser": {
+      "label": "Paylaşılan sekmeleri kullan",
+      "description": "Kişi doğrudan mesajla istediğinde bağlı tarayıcıda paylaştığı sekmeleri kullanır."
     },
     "browser_open": {
       "label": "Sayfa aç",

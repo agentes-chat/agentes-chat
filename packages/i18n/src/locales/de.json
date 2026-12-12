@@ -9099,7 +9099,7 @@
     },
     "browser_use": {
       "label": "Einen Browser nutzen",
-      "description": "Websites im eigenen Browser auf seinem Computer aufrufen (Anmeldungen bleiben pro Agent erhalten)."
+      "description": "Im eigenen Browser des Agenten oder in Tabs surfen, die jemand über die Erweiterung freigibt."
     },
     "desktop_use": {
       "label": "Seinen Desktop nutzen",
@@ -14223,8 +14223,8 @@
         "write": "Führt Code auf dem Computer des Agenten aus."
       },
       "browser": {
-        "write": "Surft im eigenen Browser auf seinem Computer. Anmeldungen werden pro Agent gespeichert.",
-        "write_female": "Surft im eigenen Browser auf ihrem Computer. Anmeldungen werden pro Agent gespeichert."
+        "write": "Surft im eigenen Browser auf seinem Computer. Anmeldungen werden pro Agent gespeichert. Kann auch Tabs verwenden, die jemand über die Erweiterung freigibt.",
+        "write_female": "Surft im eigenen Browser auf ihrem Computer. Anmeldungen werden pro Agent gespeichert. Kann auch Tabs verwenden, die jemand über die Erweiterung freigibt."
       },
       "setup": {
         "write": "Bietet an, eine KI zu verbinden, und erstellt Kanäle für die Person, die gefragt hat."
@@ -16343,6 +16343,7 @@
       "get_tool_schemas": "Details der Tools lesen",
       "remote_workbench": "Code in der Workbench ausführen",
       "remote_bash_tool": "Befehl ausführen",
+      "personal_browser": "Freigegebene Tabs verwenden",
       "browser_open": "Seite öffnen",
       "browser_navigate": "Seite öffnen",
       "browser_navigate_back": "Zurückgehen",
@@ -18361,6 +18362,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Webbrowser",
+      "line": "Teile ausgewählte Tabs mit deinen Agenten in Chrome oder einem anderen Chromium-Browser.",
+      "connect": "Browser verbinden",
+      "download": "Erweiterung herunterladen",
+      "copyLink": "Link zur Erweiterung kopieren",
+      "installed": "Schon installiert",
+      "extract": "Entpacke die ZIP-Datei und behalte den Ordner.",
+      "address": "Füge diese Adresse in einem neuen Tab ein.",
+      "developerMode": "Aktiviere den Entwicklermodus.",
+      "load": "Klicke auf Entpackte Erweiterung laden und wähle den entpackten Ordner aus.",
+      "confirm": "Öffne die Erweiterung agentes.chat",
+      "toolbar": "Wähle im Erweiterungsmenü des Browsers agentes.chat und klicke auf Verbinden.",
+      "useCode": "Code verwenden",
+      "private": "Du wählst die Tabs aus, in denen der Agent arbeiten darf.",
+      "generate": "Code erstellen",
+      "setup": "Öffne die Erweiterung agentes.chat im Browserprofil, das du verbinden möchtest.",
+      "paste": "Füge den Code innerhalb von 5 Minuten in die Erweiterung ein. Er gilt nur einmal. Behalte ihn für dich.",
+      "expired": "Dieser Code ist abgelaufen. Erstelle einen neuen.",
+      "choose": "Agenten auswählen",
+      "agents": "Zugelassene Agenten",
+      "access": "Teile einen Tab in der Erweiterung und schicke dem Agenten eine Direktnachricht. Du kannst jederzeit übernehmen.",
+      "none": "Keine Agenten zugelassen",
+      "empty": "Erlaube einem Agenten in seinen Einstellungen den Browserzugriff, damit er hier erscheint.",
+      "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code."
+    },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
       "next": "Erlaube es dort in der agentes.chat-App.",
@@ -18378,7 +18405,7 @@
       }
     },
     "leadCloud": "Wo deine Agenten arbeiten: der Computer des Workspace und die Geräte, die Personen verbinden.",
-    "lead": "Wo deine Agenten arbeiten: die Computer und Handys, die Personen verbinden.",
+    "lead": "Deine Agenten können auf verbundenen Computern, Smartphones und Browsern arbeiten.",
     "connect": "Gerät verbinden",
     "connectPhone": "Handy verbinden",
     "connectComputer": "Computer verbinden",
@@ -18388,7 +18415,8 @@
       "label": "Anzeigen",
       "all": "Alle",
       "computers": "Computer",
-      "phones": "Handys"
+      "phones": "Handys",
+      "browsers": "Webbrowser"
     },
     "how": "So funktionieren Geräte",
     "back": "Geräte",
@@ -18684,7 +18712,7 @@
     },
     "empty": {
       "title": "Noch keine Geräte",
-      "text": "Verbinde einen Computer oder ein Handy, auf dem deine Agenten arbeiten können.",
+      "text": "Verbinde einen Computer, ein Smartphone oder einen Browser für deine Agenten.",
       "phonesTitle": "Noch keine Handys",
       "phonesText": "Schließ ein Android-Handy an einen verbundenen Computer an, oder ein iPhone an einen Mac.",
       "searchTitle": "Kein passendes Gerät",
@@ -21791,6 +21819,10 @@
     "browser_do": {
       "label": "Schritte im Browser ausführen",
       "description": "Führt mehrere Schritte im Browser auf einmal aus (öffnen, ausfüllen, klicken, warten) und prüft jeden einzeln."
+    },
+    "personal_browser": {
+      "label": "Freigegebene Tabs verwenden",
+      "description": "Verwendet auf Anfrage im Direktchat die Tabs, die jemand in einem verbundenen Browser freigibt."
     },
     "browser_open": {
       "label": "Seite öffnen",

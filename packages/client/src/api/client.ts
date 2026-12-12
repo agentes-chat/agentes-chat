@@ -130,6 +130,7 @@ import type {
   BrainMachine,
   BrainScope,
   BrowserHandoff,
+  BrowserPairing,
   BrowserProfile,
   CalendarEvent,
   CalendarEventInput,
@@ -1473,6 +1474,9 @@ export interface ApiClient {
   /** Bring your own devices: computers people connect and the phones they reach, as agents' targets. */
   devices: {
     list(orgId: string): Promise<DevicesList>;
+    pairBrowser(orgId: string): Promise<BrowserPairing>;
+    updateBrowser(orgId: string, id: string, input: { name?: string; agentIds?: string[] }): Promise<void>;
+    removeBrowser(orgId: string, id: string): Promise<void>;
     updateComputer(orgId: string, machineId: string, input: ComputerDeviceInput): Promise<ComputerDevice>;
     /** Admins: people's computers may help when the workspace's is full or away, or none may. */
     setHelp(orgId: string, on: boolean): Promise<{ on: boolean }>;

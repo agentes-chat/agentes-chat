@@ -9365,7 +9365,7 @@
     },
     "browser_use": {
       "label": "Usar un navegador",
-      "description": "Navegar por sitios web en su propio navegador, en su computadora (las sesiones se guardan por agente)."
+      "description": "Navegar en el navegador del agente o en las pestañas que alguien comparta con la extensión."
     },
     "desktop_use": {
       "label": "Usar su escritorio",
@@ -14669,8 +14669,8 @@
         "write": "Ejecuta código en la computadora del agente."
       },
       "browser": {
-        "write": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente.",
-        "write_female": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente."
+        "write": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente. También puede usar las pestañas que alguien comparta mediante la extensión.",
+        "write_female": "Navega por sitios web con su propio navegador, en su computadora. Las sesiones se guardan por agente. También puede usar las pestañas que alguien comparta mediante la extensión."
       },
       "setup": {
         "write": "Ofrece conectar una IA y crea canales para quien lo pidió."
@@ -16823,6 +16823,7 @@
       "get_tool_schemas": "Leer detalles de herramientas",
       "remote_workbench": "Ejecutar código en el workbench",
       "remote_bash_tool": "Ejecutar comando",
+      "personal_browser": "Usar pestañas compartidas",
       "browser_open": "Abrir página",
       "browser_navigate": "Abrir página",
       "browser_navigate_back": "Volver atrás",
@@ -18882,6 +18883,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Navegador",
+      "line": "Comparte pestañas con tus agentes en Chrome u otro navegador Chromium.",
+      "connect": "Conectar un navegador",
+      "download": "Descargar extensión",
+      "copyLink": "Copiar enlace de la extensión",
+      "installed": "Ya la instalé",
+      "extract": "Extrae el ZIP y conserva la carpeta.",
+      "address": "Pega esta dirección en una pestaña nueva.",
+      "developerMode": "Activa el modo de desarrollador.",
+      "load": "Haz clic en Cargar descomprimida y elige la carpeta extraída.",
+      "confirm": "Abre la extensión agentes.chat",
+      "toolbar": "En el menú de extensiones del navegador, elige agentes.chat y haz clic en Conectar.",
+      "useCode": "Usar un código",
+      "private": "Tú eliges en qué pestañas puede actuar el agente.",
+      "generate": "Generar código",
+      "setup": "Abre la extensión agentes.chat en el perfil del navegador que quieras conectar.",
+      "paste": "Pega este código en la extensión en 5 minutos. Es de un solo uso. No lo compartas.",
+      "expired": "El código ha caducado. Genera otro.",
+      "choose": "Elige tus agentes",
+      "agents": "Agentes autorizados",
+      "access": "Comparte una pestaña en la extensión y pide la tarea al agente por mensaje directo. Puedes retomar el control cuando quieras.",
+      "none": "Ningún agente autorizado",
+      "empty": "Permite que un agente use el navegador en sus ajustes para que aparezca aquí.",
+      "remove": "Los agentes perderán el acceso a este navegador. Genera otro código para volver a conectarlo."
+    },
     "permission": {
       "title": "Esperando {{permission}} en {{computer}}",
       "next": "Permítelo en la app agentes.chat de ese equipo.",
@@ -18899,7 +18926,7 @@
       }
     },
     "leadCloud": "Donde trabajan tus agentes: la computadora del espacio de trabajo y los dispositivos que conectan las personas.",
-    "lead": "Donde trabajan tus agentes: las computadoras y los teléfonos que conectan las personas.",
+    "lead": "Tus agentes pueden trabajar en los ordenadores, teléfonos y navegadores conectados.",
     "connect": "Conectar un dispositivo",
     "connectPhone": "Conectar un teléfono",
     "connectComputer": "Conectar una computadora",
@@ -18909,7 +18936,8 @@
       "label": "Mostrar",
       "all": "Todos",
       "computers": "Computadoras",
-      "phones": "Teléfonos"
+      "phones": "Teléfonos",
+      "browsers": "Navegadores"
     },
     "how": "Cómo funcionan los dispositivos",
     "back": "Dispositivos",
@@ -19211,7 +19239,7 @@
     },
     "empty": {
       "title": "Aún no hay dispositivos",
-      "text": "Conecta una computadora o un teléfono para que tus agentes trabajen en él.",
+      "text": "Conecta un ordenador, teléfono o navegador para que lo usen tus agentes.",
       "phonesTitle": "Aún no hay teléfonos",
       "phonesText": "Conecta un teléfono Android a una computadora conectada, o un iPhone a una Mac.",
       "searchTitle": "Ningún dispositivo coincide",
@@ -22367,6 +22395,10 @@
     "browser_do": {
       "label": "Hacer pasos en el navegador",
       "description": "Hace varios pasos en el navegador de una vez (abrir, completar, hacer clic, esperar), comprobando cada uno."
+    },
+    "personal_browser": {
+      "label": "Usar pestañas compartidas",
+      "description": "Usa las pestañas que la persona comparte en un navegador conectado cuando se lo pide por mensaje directo."
     },
     "browser_open": {
       "label": "Abrir una página",

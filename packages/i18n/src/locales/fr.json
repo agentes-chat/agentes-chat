@@ -9416,7 +9416,7 @@
     },
     "browser_use": {
       "label": "Utiliser un navigateur",
-      "description": "Naviguer sur des sites dans son propre navigateur, sur son ordinateur (connexions conservées par agent)."
+      "description": "Naviguer dans le navigateur de l’agent ou dans les onglets partagés via l’extension."
     },
     "desktop_use": {
       "label": "Utiliser son bureau",
@@ -14746,8 +14746,8 @@
         "write": "Exécute du code sur l'ordinateur de l'agent."
       },
       "browser": {
-        "write": "Navigue sur des sites dans son propre navigateur, sur son ordinateur. Les connexions sont gardées par agent.",
-        "write_female": "Navigue sur des sites dans son propre navigateur, sur son ordinateur. Les connexions sont gardées par agent."
+        "write": "Navigue sur des sites dans son propre navigateur, sur son ordinateur. Les connexions sont gardées par agent. Peut aussi utiliser les onglets partagés via l’extension.",
+        "write_female": "Navigue sur des sites dans son propre navigateur, sur son ordinateur. Les connexions sont gardées par agent. Peut aussi utiliser les onglets partagés via l’extension."
       },
       "setup": {
         "write": "Propose de connecter une IA et crée des canaux pour la personne qui l'a demandé."
@@ -16900,6 +16900,7 @@
       "get_tool_schemas": "Lire les détails des outils",
       "remote_workbench": "Exécuter du code dans le workbench",
       "remote_bash_tool": "Exécuter une commande",
+      "personal_browser": "Utiliser les onglets partagés",
       "browser_open": "Ouvrir une page",
       "browser_navigate": "Ouvrir une page",
       "browser_navigate_back": "Revenir à la page précédente",
@@ -18959,6 +18960,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "Navigateur",
+      "line": "Partagez des onglets avec vos agents dans Chrome ou un autre navigateur Chromium.",
+      "connect": "Connecter un navigateur",
+      "download": "Télécharger l’extension",
+      "copyLink": "Copier le lien de l’extension",
+      "installed": "Déjà installée",
+      "extract": "Décompressez le fichier ZIP et gardez le dossier.",
+      "address": "Collez cette adresse dans un nouvel onglet.",
+      "developerMode": "Activez le mode développeur.",
+      "load": "Cliquez sur Charger l’extension non empaquetée et sélectionnez le dossier extrait.",
+      "confirm": "Ouvrez l’extension agentes.chat",
+      "toolbar": "Dans le menu des extensions du navigateur, choisissez agentes.chat et cliquez sur Connecter.",
+      "useCode": "Utiliser un code",
+      "private": "Vous choisissez les onglets où l’agent peut agir.",
+      "generate": "Générer un code",
+      "setup": "Ouvrez l’extension agentes.chat dans le profil de navigateur à connecter.",
+      "paste": "Collez ce code dans l’extension sous 5 minutes. Il ne sert qu’une fois. Gardez-le secret.",
+      "expired": "Ce code a expiré. Générez-en un autre.",
+      "choose": "Choisissez vos agents",
+      "agents": "Agents autorisés",
+      "access": "Partagez un onglet dans l’extension et envoyez votre demande à l’agent par message direct. Vous pouvez reprendre la main à tout moment.",
+      "none": "Aucun agent autorisé",
+      "empty": "Pour voir un agent ici, autorisez-le à utiliser le navigateur dans ses paramètres.",
+      "remove": "Les agents n’auront plus accès à ce navigateur. Générez un nouveau code pour le reconnecter."
+    },
     "permission": {
       "title": "En attente de {{permission}} sur {{computer}}",
       "next": "Autorisez-le dans l’app agentes.chat sur cet ordinateur.",
@@ -18976,7 +19003,7 @@
       }
     },
     "leadCloud": "Là où travaillent vos agents : l'ordinateur de l'espace de travail et les appareils que les personnes connectent.",
-    "lead": "Là où travaillent vos agents : les ordinateurs et les téléphones que les personnes connectent.",
+    "lead": "Vos agents peuvent travailler sur les ordinateurs, téléphones et navigateurs connectés.",
     "connect": "Connecter un appareil",
     "connectPhone": "Connecter un téléphone",
     "connectComputer": "Connecter un ordinateur",
@@ -18986,7 +19013,8 @@
       "label": "Afficher",
       "all": "Tous",
       "computers": "Ordinateurs",
-      "phones": "Téléphones"
+      "phones": "Téléphones",
+      "browsers": "Navigateurs"
     },
     "how": "Comment fonctionnent les appareils",
     "back": "Appareils",
@@ -19288,7 +19316,7 @@
     },
     "empty": {
       "title": "Aucun appareil pour l'instant",
-      "text": "Connectez un ordinateur ou un téléphone sur lequel vos agents pourront travailler.",
+      "text": "Connectez un ordinateur, un téléphone ou un navigateur pour vos agents.",
       "phonesTitle": "Aucun téléphone pour l'instant",
       "phonesText": "Branchez un téléphone Android sur un ordinateur connecté, ou un iPhone sur un Mac.",
       "searchTitle": "Aucun appareil ne correspond",
@@ -22459,6 +22487,10 @@
     "browser_do": {
       "label": "Faire des étapes dans le navigateur",
       "description": "Fait plusieurs étapes dans le navigateur d'un coup (ouvrir, remplir, cliquer, attendre), en vérifiant chacune."
+    },
+    "personal_browser": {
+      "label": "Utiliser les onglets partagés",
+      "description": "Utilise les onglets partagés dans un navigateur connecté à la demande de la personne en message direct."
     },
     "browser_open": {
       "label": "Ouvrir une page",

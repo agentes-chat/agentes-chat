@@ -977,6 +977,14 @@ export const SHOTS: Shot[] = [
   },
   {
     area: "Settings",
+    screen: "Devices",
+    state: "Connect a browser",
+    world: "team",
+    route: "(app)/(main,sheet)/settings/devices/connect.tsx",
+    path: "/settings/devices/connect?kind=browser",
+  },
+  {
+    area: "Settings",
     screen: "Notifications",
     state: "Loaded",
     world: "team",

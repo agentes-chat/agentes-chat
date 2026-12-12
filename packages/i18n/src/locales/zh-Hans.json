@@ -8779,7 +8779,7 @@
     },
     "browser_use": {
       "label": "使用浏览器",
-      "description": "在自己电脑上的浏览器中浏览网站（每个智能体的登录状态单独保存）。"
+      "description": "使用智能体自己的浏览器或他人通过扩展程序共享的标签页浏览网页。"
     },
     "desktop_use": {
       "label": "使用桌面",
@@ -13714,8 +13714,8 @@
         "write": "在智能体的电脑上运行代码。"
       },
       "browser": {
-        "write": "在他电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。",
-        "write_female": "在她电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。"
+        "write": "在他电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。还可以使用他人通过扩展程序共享的标签页。",
+        "write_female": "在她电脑上用自己的浏览器浏览网站。登录状态按智能体分别保存。还可以使用他人通过扩展程序共享的标签页。"
       },
       "setup": {
         "write": "为提出请求的人连接 AI 并创建频道。"
@@ -15796,6 +15796,7 @@
       "get_tool_schemas": "读取工具详情",
       "remote_workbench": "在工作台中运行代码",
       "remote_bash_tool": "运行命令",
+      "personal_browser": "使用共享标签页",
       "browser_open": "打开页面",
       "browser_navigate": "打开页面",
       "browser_navigate_back": "返回",
@@ -17771,6 +17772,32 @@
     }
   },
   "devices": {
+    "browser": {
+      "title": "浏览器",
+      "line": "在 Chrome 或其他 Chromium 浏览器中与智能体共享选定的标签页。",
+      "connect": "连接浏览器",
+      "download": "下载扩展程序",
+      "copyLink": "复制扩展程序链接",
+      "installed": "已安装",
+      "extract": "解压 ZIP 文件并保留文件夹。",
+      "address": "将此地址粘贴到新标签页。",
+      "developerMode": "开启开发者模式。",
+      "load": "点击“加载已解压的扩展程序”，然后选择解压后的文件夹。",
+      "confirm": "打开 agentes.chat 扩展程序",
+      "toolbar": "在浏览器的扩展程序菜单中选择 agentes.chat，然后点击“连接”。",
+      "useCode": "使用连接码",
+      "private": "由你选择智能体可以操作哪些标签页。",
+      "generate": "生成代码",
+      "setup": "在要连接的浏览器个人资料中打开 agentes.chat 扩展程序。",
+      "paste": "请在 5 分钟内将此代码粘贴到扩展程序中。代码只能使用一次，请勿告诉他人。",
+      "expired": "代码已过期，请重新生成。",
+      "choose": "选择智能体",
+      "agents": "已授权的智能体",
+      "access": "在扩展程序中共享标签页，然后通过私信向智能体提出请求。你可以随时接管操作。",
+      "none": "尚未授权任何智能体",
+      "empty": "在智能体设置中允许使用浏览器后，该智能体就会显示在这里。",
+      "remove": "智能体将失去此浏览器的访问权限。要重新连接，请生成新代码。"
+    },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",
       "next": "请在那台电脑上的 agentes.chat 应用中允许。",
@@ -17788,7 +17815,7 @@
       }
     },
     "leadCloud": "你的智能体工作的地方：工作区的电脑，以及成员连接的设备。",
-    "lead": "你的智能体工作的地方：成员连接的电脑和手机。",
+    "lead": "智能体可以在已连接的电脑、手机和浏览器中工作。",
     "connect": "连接设备",
     "connectPhone": "连接手机",
     "connectComputer": "连接电脑",
@@ -17798,7 +17825,8 @@
       "label": "显示",
       "all": "全部",
       "computers": "电脑",
-      "phones": "手机"
+      "phones": "手机",
+      "browsers": "浏览器"
     },
     "how": "设备的工作方式",
     "back": "设备",
@@ -18088,7 +18116,7 @@
     },
     "empty": {
       "title": "还没有设备",
-      "text": "连接一台电脑或手机，供你的智能体工作。",
+      "text": "连接电脑、手机或浏览器供智能体使用。",
       "phonesTitle": "还没有手机",
       "phonesText": "把 Android 手机插到已连接的电脑上，或把 iPhone 插到 Mac 上。",
       "searchTitle": "没有匹配的设备",
@@ -21153,6 +21181,10 @@
     "browser_do": {
       "label": "在浏览器中执行步骤",
       "description": "在浏览器中一次执行多个步骤（打开、填写、点击、等待），并逐一检查。"
+    },
+    "personal_browser": {
+      "label": "使用共享标签页",
+      "description": "收到私聊请求后，使用对方在已连接的浏览器中共享的标签页。"
     },
     "browser_open": {
       "label": "打开页面",

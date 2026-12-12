@@ -9804,8 +9804,7 @@ export const ptBR = {
     },
     browser_use: {
       label: "Usar um navegador",
-      description:
-        "Navegar em sites no navegador próprio do agente, no computador dele (o login fica salvo por agente).",
+      description: "Navegar no navegador do agente ou nas abas que uma pessoa compartilhar pela extensão.",
     },
     desktop_use: {
       label: "Usar a própria tela",
@@ -15125,8 +15124,10 @@ export const ptBR = {
         write: "Roda código no computador do agente.",
       },
       browser: {
-        write: "Navega em sites com o próprio navegador, no computador dele. Os logins ficam por agente.",
-        write_female: "Navega em sites com o próprio navegador, no computador dela. Os logins ficam por agente.",
+        write:
+          "Navega em sites com o próprio navegador, no computador dele. Os logins ficam por agente. Também pode usar abas que alguém compartilhar pela extensão.",
+        write_female:
+          "Navega em sites com o próprio navegador, no computador dela. Os logins ficam por agente. Também pode usar abas que alguém compartilhar pela extensão.",
       },
       setup: { write: "Oferece conectar uma IA e cria canais para quem pediu." },
       desktop: {
@@ -17133,6 +17134,7 @@ export const ptBR = {
       get_tool_schemas: "Ler os detalhes das ferramentas",
       remote_workbench: "Rodar código no workbench",
       remote_bash_tool: "Rodar comando",
+      personal_browser: "Usar abas compartilhadas",
       browser_open: "Abrir página",
       browser_navigate: "Abrir página",
       browser_navigate_back: "Voltar",
@@ -19188,6 +19190,33 @@ export const ptBR = {
     },
   },
   devices: {
+    browser: {
+      title: "Navegador",
+      line: "Compartilhe abas com seus agentes no Chrome ou em outro navegador Chromium.",
+      connect: "Conectar um navegador",
+      download: "Baixar extensão",
+      copyLink: "Copiar link da extensão",
+      installed: "Já instalei",
+      extract: "Extraia o arquivo ZIP e guarde a pasta.",
+      address: "Cole este endereço em uma nova aba.",
+      developerMode: "Ative o Modo do desenvolvedor.",
+      load: "Clique em Carregar sem compactação e escolha a pasta extraída.",
+      confirm: "Abra a extensão agentes.chat",
+      toolbar: "No menu de extensões do navegador, escolha agentes.chat e clique em Conectar.",
+      useCode: "Usar código",
+      private: "Você escolhe em quais abas o agente pode agir.",
+      generate: "Gerar código",
+      setup: "Abra a extensão agentes.chat no perfil do navegador que você quer conectar.",
+      paste: "Cole este código na extensão em até 5 minutos. Ele só funciona uma vez. Não compartilhe com ninguém.",
+      expired: "O código expirou. Gere outro.",
+      choose: "Escolha os agentes",
+      agents: "Agentes autorizados",
+      access:
+        "Compartilhe uma aba na extensão e faça o pedido na conversa direta. Você pode assumir o controle quando quiser.",
+      none: "Nenhum agente autorizado",
+      empty: "Para um agente aparecer aqui, permita o uso do navegador nas configurações dele.",
+      remove: "Os agentes perderão o acesso a este navegador. Para reconectar, gere outro código.",
+    },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
       next: "Permita no app agentes.chat nesse computador.",
@@ -19205,13 +19234,13 @@ export const ptBR = {
       },
     },
     leadCloud: "Onde seus agentes trabalham: o computador do workspace e os dispositivos que as pessoas conectam.",
-    lead: "Onde seus agentes trabalham: os computadores e celulares que as pessoas conectam.",
+    lead: "Seus agentes podem trabalhar nos computadores, celulares e navegadores conectados.",
     connect: "Conectar um dispositivo",
     connectPhone: "Conectar um celular",
     connectComputer: "Conectar um computador",
     search: "Buscar",
     searchLabel: "Buscar dispositivos",
-    filter: { label: "Mostrar", all: "Todos", computers: "Computadores", phones: "Celulares" },
+    filter: { label: "Mostrar", all: "Todos", computers: "Computadores", phones: "Celulares", browsers: "Navegadores" },
     how: "Como os dispositivos funcionam",
     back: "Dispositivos",
     done: "Pronto",
@@ -19520,7 +19549,7 @@ export const ptBR = {
     },
     empty: {
       title: "Nenhum dispositivo ainda",
-      text: "Conecte um computador ou um celular para seus agentes trabalharem.",
+      text: "Conecte um computador, celular ou navegador para seus agentes usarem.",
       phonesTitle: "Nenhum celular ainda",
       phonesText: "Conecte um Android a um computador conectado, ou um iPhone a um Mac.",
       searchTitle: "Nenhum dispositivo com esse nome",
@@ -22890,6 +22919,10 @@ export const ptBR = {
     browser_do: {
       label: "Fazer passos no navegador",
       description: "Faz vários passos no navegador de uma vez (abrir, preencher, clicar, esperar), conferindo cada um.",
+    },
+    personal_browser: {
+      label: "Usar abas compartilhadas",
+      description: "Usa as abas que a pessoa compartilha em um navegador conectado, a pedido dela na conversa direta.",
     },
     browser_open: {
       label: "Abrir uma página",
