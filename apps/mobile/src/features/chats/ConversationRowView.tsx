@@ -333,9 +333,8 @@ export function OpensConversation({
   };
   const prefetch = usePrefetchConversation(orgId);
   const warm = () => {
-    if (!r.channelId) return;
-    hydrateSavedChat(orgId, r.channelId);
-    prefetch(r.channelId, r.kind === "thread" || r.kind === "mission" ? r.threadId : null);
+    if (r.channelId) hydrateSavedChat(orgId, r.channelId);
+    if (r.channelId) prefetch(r.channelId, r.kind === "thread" || r.kind === "mission" ? r.threadId : null);
   };
   const peekHref = starts && r.kind === "dm" ? (`/agent/${r.with.id}` as const) : href;
   // Beside the list (ADR 0212) the conversation opens next to it: no preview to peek at, the long press is the menu.

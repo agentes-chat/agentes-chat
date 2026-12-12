@@ -362,9 +362,9 @@ function RowBody({
   };
   const qc = useQueryClient();
   const orgId = useRowOrgId();
-  const rowOrg = useRowOrgSummary();
-  const spilled = isAgent ? spilledText(t, meta, rowOrg) : null;
-  const shows = useShowsWork(rowOrg);
+  const org = useRowOrgSummary();
+  const spilled = isAgent ? spilledText(t, meta, org) : null;
+  const shows = useShowsWork(org);
   // Found again only when the cached lists it reads change, not on every draw of the row.
   const noticeId = routine?.noticeId;
   const listed = noticeId ? qc.getQueryData<Message[]>(keys.messages(orgId, m.channelId)) : undefined;
@@ -385,8 +385,14 @@ function RowBody({
   // Written on the outside chat surface (ADR 0187): "via <surface>", or that it was forwarded there.
   // Only query `keys.surfaceLinks` when the message actually carries surface metadata.
   const surfaceTag =
-    m.author.type === "person" && surfaceVia(meta)
-      ? surfaceTagText(t, meta, name, qc.getQueryData<SurfaceLinks>(keys.surfaceLinks), language)
+    m.author.type === "person"
+      ? surfaceTagText(
+          t,
+          meta,
+          name,
+          surfaceVia(meta) ? qc.getQueryData<SurfaceLinks>(keys.surfaceLinks) : undefined,
+          language,
+        )
       : null;
   // The words it shows, in the person's language, worked out once for the message (`rowWordsOf`): where a task ran is
   // said only where the workspace has more than one computer.
@@ -556,17 +562,19 @@ function RowBody({
   const cardTop = body || media ? cardGap - rhythm.part : 0;
   // Where it browsed, or what it did on its desktop, after the run (as on the web): the steps' card.
   // Step summaries, no picture: activity, so the person's setting hides them like the tool block.
-  const trails = (() => {
-    if (!isAgent || !m.author.id || m.local || !shows) return null;
-    const browser = browserTrailOf(meta);
-    const desktop = desktopTrailOf(meta);
-    if (browser.length === 0 && desktop.length === 0) return null;
-    return {
-      browser,
-      desktop,
-      recent: Date.now() - Date.parse(m.createdAt) < TRAIL_RECENT_MS,
-    };
-  })();
+  const trails =
+    isAgent && m.author.id && !m.local && shows
+      ? (() => {
+          const browser = browserTrailOf(meta);
+          const desktop = desktopTrailOf(meta);
+          if (browser.length === 0 && desktop.length === 0) return null;
+          return {
+            browser,
+            desktop,
+            recent: Date.now() - Date.parse(m.createdAt) < TRAIL_RECENT_MS,
+          };
+        })()
+      : null;
   // Calls that have their own card under the message (where it browsed, its desktop) stay out of its tools.
   const onCards: ScreenKind[] = [
     ...(trails?.browser.length ? (["browser"] as const) : []),
