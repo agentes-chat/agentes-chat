@@ -198,8 +198,6 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
   align-items: flex-start;
   padding: 11px 14px;
   cursor: pointer;
-  /* The title's size: the badge reads its line and its capitals as the title's. */
-  font-size: 14.5px;
 }
 /* The badge's middle on the title's capitals, as `.ac-iconline` places a lead (centred on the title and its help as one
    block it sat 11px under them). Browsers without the lh unit: the page's 22px line. */
