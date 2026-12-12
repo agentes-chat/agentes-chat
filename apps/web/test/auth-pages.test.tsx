@@ -1056,7 +1056,7 @@ describe("Aceitar convite", () => {
       {},
       {
         path: `/invite/inv?mail=${proof}`,
-        seed: { authConfig: { termsUrl: "/termos", privacyUrl: "/privacidade" } },
+        seed: { authConfig: { termsUrl: "/terms", privacyUrl: "/privacy" } },
         auth: (fake) => {
           const signUp = auth.signUp;
           auth.signUp = async (input, humanCheck) => {
@@ -1079,7 +1079,7 @@ describe("Aceitar convite", () => {
     const who = document.querySelector(".auth__who");
     expect(who?.textContent).toBe("rafael@acme.com.br");
     expect(who?.getAttribute("title")).toBe("O convite vale só para este e-mail.");
-    expect(screen().getByRole("link", { name: "Termos" }).getAttribute("href")).toBe("/termos");
+    expect(screen().getByRole("link", { name: "Termos" }).getAttribute("href")).toBe("/terms");
     expect(
       screen()
         .getByRole("button", { name: /^Continuar(?! com)/ })

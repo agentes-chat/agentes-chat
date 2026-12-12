@@ -99,15 +99,10 @@ const CAMERA_USE = "To take pictures for your conversations and scan QR codes.";
 
 /**
  * Paths the app no longer has, sent where they live now so a stale link, notification or restored URL never lands on
- * "not found": the old Início and Conversas routes to Conversas (`/`), the old Threads tab (`agenteschat://threads`)
- * to its list, pushed over the tabs (the Drive took its tab: ADR 0035, addendum of 2026-11-29). expo-router applies
- * these to deep links and to in-app navigation alike. (`/search` is the search tab again.)
+ * "not found": the old Threads tab (`agenteschat://threads`) to its list, pushed over the tabs (the Drive took its
+ * tab: ADR 0035, addendum of 2026-11-29). expo-router applies these to deep links and to in-app navigation alike.
  */
-export const LEGACY_REDIRECTS = [
-  { source: "/chats", destination: "/" },
-  { source: "/home", destination: "/" },
-  { source: "/threads", destination: "/conversations/threads" },
-];
+export const LEGACY_REDIRECTS = [{ source: "/threads", destination: "/conversations/threads" }];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
