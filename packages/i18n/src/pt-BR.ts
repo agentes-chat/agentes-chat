@@ -3643,7 +3643,7 @@ export const ptBR = {
     profile: {
       how: "Como funciona",
       permissions: "Age como você, sem ir além",
-      apps: "Exceto os apps que um admin liberou: esses servem a todos.",
+      apps: "Exceto apps e bancos de dados que um admin liberou: esses servem a todos.",
       private: "Sua conversa e memória ficam com você",
       thinks: "Pensa com a sua IA ou a do workspace",
       channels: "Nos canais, age por quem pediu",

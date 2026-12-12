@@ -107,8 +107,7 @@ export function RightHandSettingsSection({ agent }: { agent: Agent }) {
       <section className="rh-group" aria-labelledby="rh-group-how">
         <GroupHeading id="rh-group-how" title={t("rightHand.profile.how")} />
         <Card>
-          <RightHandFacts />
-          <p className="small muted">{t("rightHand.profile.shared")}</p>
+          <RightHandFacts ai={false} />
         </Card>
       </section>
       <Card id="agp-sec-computer">

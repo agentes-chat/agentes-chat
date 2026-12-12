@@ -185,7 +185,9 @@ describe("the right hand elsewhere", () => {
     expect(document.querySelector(".page")?.textContent).toContain("O assistente de cada pessoa.");
     const how = screen().getByRole("region", { name: "Como funciona" });
     expect(how.textContent).toContain("Age como você, sem ir além");
-    expect(how.textContent).toContain("Nome, instruções e ferramentas valem para todos.");
+    // Said once on the page: the AI picker and the whole workspace's group below say the rest.
+    expect(how.textContent).not.toContain("Pensa com a sua IA");
+    expect(how.textContent).not.toContain("valem para todos");
     // The exception behind its ⓘ, never in the way.
     expect(how.querySelector(".ac-hintline")).not.toBeNull();
   });

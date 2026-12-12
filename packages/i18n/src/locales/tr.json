@@ -3442,7 +3442,7 @@
     "profile": {
       "how": "Nasıl çalışır",
       "permissions": "Senin gibi davranır, fazlası değil",
-      "apps": "Bir yöneticinin verdiği uygulamalar hariç: onlar herkes içindir.",
+      "apps": "Bir yöneticinin verdiği uygulamalar ve veritabanları hariç: onlar herkes içindir.",
       "private": "Sohbetin ve hafızası sende kalır",
       "thinks": "Senin yapay zekânla ya da çalışma alanınınkiyle düşünür",
       "channels": "Kanallarda, isteyen kişi için çalışır",

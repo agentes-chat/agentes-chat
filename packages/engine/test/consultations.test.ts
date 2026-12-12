@@ -580,7 +580,10 @@ describe("ask_agent", () => {
     if (!row?.targetRunId) throw new Error("the consulted run didn't start");
     const run = { id: row.targetRunId, orgId: f.org.id };
     const opened = async () => (await consultationConversation(f.db, f.org.id, f.general.id, row.id))?.consultation;
-    // Any other agent: nothing to say.
+    // Any other agent: its run keeps no such step, and there is nothing to say.
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, run.id));
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.some((s) => "thoughtWith" in s.data)).toBe(false);
     expect((await opened())?.thoughtWith).toBeNull();
     await addRunStep(f.db, run, "context", { thoughtWith: { person: f.owner.id, brain: "grok", account: null } });
     expect((await opened())?.thoughtWith).toEqual({ personId: f.owner.id, plan: "Grok", planOwnerId: null });

@@ -3873,11 +3873,11 @@ export const en = {
       /** One right hand, each person's own conversation with it: one short line each. */
       permissions: "Acts as you, never more",
       /** Behind the ⓘ of `permissions`. */
-      apps: "Except apps an admin gave it: those work for everyone.",
+      apps: "Except apps and databases an admin gave it: those work for everyone.",
       private: "Your chat and memory stay yours",
       thinks: "Thinks with your AI, or the workspace's",
       channels: "In channels, acts for whoever asked",
-      /** Under the lines on its page: what the "For the whole workspace" group sets. */
+      /** Under the lines on the phone's profile: what the web's "For the whole workspace" group sets. */
       shared: "Its name, instructions and tools are the same for everyone.",
       model: "Model",
       message: "Message",
@@ -22200,7 +22200,7 @@ export const en = {
     },
     /**
      * The team's right hand asked by another agent: one quiet line, whom it worked for and whose AI it took, the two
-     * parts joined by " · " ("for Walter · Walter's Grok"). `plan`: the plan's name ("Grok"); `owner`, `name`: first names.
+     * parts joined by " · " ("for Walter · Ada's Grok"). `plan`: the plan's name ("Grok"); `owner`, `name`: first names.
      */
     consultWho: {
       for: "for {{name}}",

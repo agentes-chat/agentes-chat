@@ -3731,7 +3731,7 @@
     "profile": {
       "how": "Jak to działa",
       "permissions": "Działa jak ty, nic ponad to",
-      "apps": "Poza aplikacjami od admina: te działają dla wszystkich.",
+      "apps": "Poza aplikacjami i bazami danych od admina: te działają dla wszystkich.",
       "private": "Twój czat i pamięć zostają przy tobie",
       "thinks": "Myśli twoją AI albo AI workspace'u",
       "channels": "Na kanałach działa dla tego, kto poprosił",

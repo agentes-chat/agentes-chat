@@ -3584,7 +3584,7 @@
     "profile": {
       "how": "Come funziona",
       "permissions": "Agisce come te, mai oltre",
-      "apps": "Tranne le app che un admin gli ha dato: valgono per tutti.",
+      "apps": "Tranne le app e i database che un admin gli ha dato: valgono per tutti.",
       "private": "La tua chat e la sua memoria restano tue",
       "thinks": "Pensa con la tua IA o con quella del workspace",
       "channels": "Nei canali agisce per chi l'ha chiesto",

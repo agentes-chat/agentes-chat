@@ -3585,7 +3585,7 @@
     "profile": {
       "how": "Cómo funciona",
       "permissions": "Actúa como tú, nunca más allá",
-      "apps": "Salvo las apps que un admin le dio: esas sirven para todos.",
+      "apps": "Salvo las apps y bases de datos que un admin le dio: esas sirven para todos.",
       "private": "Tu chat y su memoria quedan contigo",
       "thinks": "Piensa con tu IA o con la del workspace",
       "channels": "En los canales, actúa por quien lo pidió",

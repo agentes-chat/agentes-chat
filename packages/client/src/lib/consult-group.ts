@@ -574,7 +574,7 @@ export function consultReasonText(
 
 /**
  * Whom the team's right hand worked for when another agent asked it, and whose AI it took (`thoughtWith`), as one
- * quiet line: "for Walter · Walter's Grok". `nameOf`: a person's first name as the viewer's directory has it; a name it
+ * quiet line: "for Walter · Ada's Grok". `nameOf`: a person's first name as the viewer's directory has it; a name it
  * lacks is left out, never guessed. Null when the server said nothing.
  */
 export function thoughtWithLine(
@@ -590,7 +590,8 @@ export function thoughtWithLine(
       ? say("chat.consultWho.for", { name: person })
       : null
     : say("chat.consultWho.nobody");
-  const owner = took.planOwnerId ? nameOf(took.planOwnerId) : undefined;
+  // Their own plan: "for Walter · Grok", the name said once.
+  const owner = took.planOwnerId && took.planOwnerId !== took.personId ? nameOf(took.planOwnerId) : undefined;
   const ai = took.plan
     ? owner
       ? say("chat.consultWho.planOf", { plan: took.plan, owner })

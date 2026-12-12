@@ -1075,7 +1075,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 }}
               />
               <GroupedRow icon="lock" label={t("rightHand.profile.private")} labelLines={2} />
-              <GroupedRow icon="bulb" label={t("rightHand.profile.thinks")} labelLines={2} />
               <GroupedRow icon="hash" label={t("rightHand.profile.channels")} labelLines={2} />
               <GroupedRow
                 {...(agent.brain?.maker

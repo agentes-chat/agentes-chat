@@ -3306,7 +3306,7 @@
     "profile": {
       "how": "Cara kerjanya",
       "permissions": "Bertindak sebagai Anda, tidak lebih",
-      "apps": "Kecuali aplikasi yang diberikan admin: itu berlaku untuk semua orang.",
+      "apps": "Kecuali aplikasi dan database yang diberikan admin: itu berlaku untuk semua orang.",
       "private": "Obrolan dan ingatan Anda tetap milik Anda",
       "thinks": "Berpikir dengan AI Anda, atau AI workspace",
       "channels": "Di kanal, bertindak untuk siapa pun yang meminta",

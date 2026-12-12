@@ -941,6 +941,10 @@ describe("consultReasonText (why one came back with nothing)", () => {
       `chat.consultWho.for {"name":"Walter"} · chat.consultWho.planOf {"plan":"Grok","owner":"Ada"}`,
     );
     expect(say({ personId: null, plan: null, planOwnerId: null })).toBe("chat.consultWho.nobody · chat.consultWho.key");
+    // Their own plan: the name once.
+    expect(say({ personId: "u-walter", plan: "Grok", planOwnerId: "u-walter" })).toBe(
+      `chat.consultWho.for {"name":"Walter"} · Grok`,
+    );
     expect(say({ personId: "u-gone", plan: "Grok", planOwnerId: "u-gone" })).toBe("Grok");
     expect(say(null)).toBeNull();
   });

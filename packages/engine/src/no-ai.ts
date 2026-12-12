@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gt, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { aiConnectIntent, type ConnectIntent } from "./ai-intent";
 import { type AgentAi, type AiStatusDeps, agentAiState, NO_AI_REASONS, orgHasAi } from "./ai-status";
 import { audienceError, canTalkTo, type Speaker, speakerFor } from "./audience";
@@ -355,11 +355,26 @@ const notRestartable = () =>
  */
 const WORK_STEPS = ["tool_call", "message", "approval"] as const;
 
-async function didWork(db: Executor, runId: string, kinds: readonly (typeof WORK_STEPS)[number][] = WORK_STEPS) {
+/**
+ * A tool call that only looked: a tool directory's search, or one of our own read tools. There is no read-only mark on
+ * a tool, so these are named; anything else (a connected app's tool, a computer's command, a write) may have changed
+ * something.
+ */
+const LOOKED_ONLY = sql`coalesce(${agentRunSteps.data}->>'name' like '%find_tools' or (${agentRunSteps.data}->'builtIn' = 'true'::jsonb
+  and ${agentRunSteps.data}->>'name' ~ ${"^(web_search|web_fetch|read_\\w+|list_\\w+|search_\\w+|notebook_read|load_skill|set_status|say_now)$"}), false)`;
+
+/** `redo`: the turn was thrown away whole (`plan_tools`), so a call that only looked doesn't count. */
+async function didWork(db: Executor, runId: string, redo = false) {
+  const work = redo
+    ? or(
+        inArray(agentRunSteps.kind, ["message", "approval"]),
+        and(eq(agentRunSteps.kind, "tool_call"), sql`not ${LOOKED_ONLY}`),
+      )
+    : inArray(agentRunSteps.kind, [...WORK_STEPS]);
   const [step] = await db
     .select({ id: agentRunSteps.id })
     .from(agentRunSteps)
-    .where(and(eq(agentRunSteps.runId, runId), inArray(agentRunSteps.kind, [...kinds])))
+    .where(and(eq(agentRunSteps.runId, runId), work))
     .limit(1);
   return step !== undefined;
 }
@@ -373,9 +388,8 @@ async function didWork(db: Executor, runId: string, kinds: readonly (typeof WORK
 async function restartFailedRun(deps: AnswerNowDeps, userId: string, failed: AgentRun, redo = false) {
   const trigger = await getMessage(deps.db, failed.orgId, failed.triggerMessageId);
   if (!trigger || trigger.deletedAt) return null;
-  // A failed run gets no more steps, so this still holds in the transaction below. `redo`: its turn was thrown away
-  // whole (`plan_tools`), so only a message it posted counts as work.
-  if (await didWork(deps.db, failed.id, redo ? ["message"] : WORK_STEPS)) return "worked" as const;
+  // A failed run gets no more steps, so this still holds in the transaction below.
+  if (await didWork(deps.db, failed.id, redo)) return "worked" as const;
   const started = await deps.db.transaction(async (tx) => {
     const [gone] = await tx
       .delete(agentRuns)

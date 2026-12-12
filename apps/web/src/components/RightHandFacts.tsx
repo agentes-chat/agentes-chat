@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 
 /**
  * How the team's right hand works (ADR 0137): one agent, each person's own conversation with it. Its card, its page and
- * the phone's profile say the same lines.
+ * the phone's profile say the same lines. `ai`: the line on which AI it thinks with, left out where an AI picker is.
  */
-export function RightHandFacts() {
+export function RightHandFacts({ ai = true }: { ai?: boolean }) {
   const { t } = useTranslation();
   const acts = t("rightHand.profile.permissions");
   return (
@@ -21,10 +21,12 @@ export function RightHandFacts() {
         <Icon name="lock" size={16} />
         {t("rightHand.profile.private")}
       </li>
-      <li className="ac-iconline">
-        <Icon name="bulb" size={16} />
-        {t("rightHand.profile.thinks")}
-      </li>
+      {ai && (
+        <li className="ac-iconline">
+          <Icon name="bulb" size={16} />
+          {t("rightHand.profile.thinks")}
+        </li>
+      )}
       <li className="ac-iconline">
         <Icon name="message" size={16} />
         {t("rightHand.profile.channels")}

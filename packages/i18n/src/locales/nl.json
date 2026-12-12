@@ -3448,7 +3448,7 @@
     "profile": {
       "how": "Zo werkt het",
       "permissions": "Handelt als jou, nooit meer",
-      "apps": "Behalve apps die een admin het gaf: die werken voor iedereen.",
+      "apps": "Behalve apps en databases die een admin het gaf: die werken voor iedereen.",
       "private": "Je chat en geheugen blijven van jou",
       "thinks": "Denkt met jouw AI, of die van de workspace",
       "channels": "In kanalen handelt het voor wie het vroeg",

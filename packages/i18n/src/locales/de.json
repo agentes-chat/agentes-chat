@@ -3452,7 +3452,7 @@
     "profile": {
       "how": "So funktioniert es",
       "permissions": "Handelt wie du, nie mehr",
-      "apps": "Außer Apps, die ein Admin freigegeben hat: Die gelten für alle.",
+      "apps": "Außer Apps und Datenbanken, die ein Admin freigegeben hat: Die gelten für alle.",
       "private": "Dein Chat und das Gedächtnis bleiben bei dir",
       "thinks": "Denkt mit deiner KI oder der des Workspace",
       "channels": "In Kanälen handelt es für die Person, die fragt",

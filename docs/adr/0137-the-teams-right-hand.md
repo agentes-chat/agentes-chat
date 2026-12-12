@@ -750,14 +750,17 @@ the person making it. On the phone, the picker stays in the right hand's profile
 
 ## Amendment (2026-12-12): a guard's stop is one turn, and whose Lodi answered (§4, §11)
 
-- Grok's `use_tool` reaching our bridge by a bare name or as `mcp__agenteschat_agentes__…` is ours: the `init` check
-  already proved our bridge the only MCP server. Another server's name, a built-in or `server_tool_use` still stops
-  the turn, and the stop's reason (which tool) stays in the run's error step. `find_tools` gives the exact call
-  (`{"tool", "arguments"}`), so a CLI with a `use_tool` of its own doesn't take ours for it.
-- `plan_tools` is one turn, not the plan: its way out is "Tentar de novo" (that turn starts over though it called
-  tools, since nothing of it was posted), never an API key. A consultation that ended this way says that cause, not
-  "no AI".
+- Grok's `use_tool` is read by its name key alone (`tool_name`, `tool` or `name`). It is ours as
+  `agenteschat_agentes__…` (also with `mcp__` before it), or as a bare name that is none of Grok's built-ins or
+  meta-tools: the `init` check already proved our bridge the only MCP server. A bare `use_tool` is our directory's only
+  when the tool it runs passes the same check. Another server's name or `server`, a name in any other spelling, no
+  name, a built-in or `server_tool_use` still stops the turn, and the stop's reason (the name only) stays in the run's
+  error step. `find_tools` gives the exact call (`{"tool", "arguments"}`).
+- `plan_tools` is one turn, not the plan: its way out is "Tentar de novo", never an API key. The turn starts over only
+  if it did nothing that could happen twice: no message, no approval, no tool call but a look-up of our own
+  (`find_tools`, `web_fetch`, `read_…`, `list_…`, `search_…`). Otherwise it is "ask again". A consultation that ended
+  this way says that cause, not "no AI".
 - When another agent asks the right hand, its conversation says whom it worked for and whose AI it took (the
   `thoughtWith` step), with names the viewer already sees.
 - Its profile says how it works in four lines: acts as you, your chat and memory stay yours, thinks with your AI or
-  the workspace's, acts for whoever asked in channels. Apps an admin gave it work for everyone (behind an ⓘ).
+  the workspace's (left out where an AI picker already says it), acts for whoever asked in channels. Apps and databases an admin gave it work for everyone (behind an ⓘ).

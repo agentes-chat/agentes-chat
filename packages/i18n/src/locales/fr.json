@@ -3592,7 +3592,7 @@
     "profile": {
       "how": "Comment ça marche",
       "permissions": "Agit comme vous, jamais au-delà",
-      "apps": "Sauf les apps qu'un admin lui a données : elles servent à tout le monde.",
+      "apps": "Sauf les apps et bases de données qu'un admin lui a données : elles servent à tout le monde.",
       "private": "Votre conversation et sa mémoire restent à vous",
       "thinks": "Réfléchit avec votre IA, ou celle du workspace",
       "channels": "Dans les canaux, agit pour qui l'a demandé",

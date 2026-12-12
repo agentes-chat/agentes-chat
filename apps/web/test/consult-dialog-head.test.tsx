@@ -78,7 +78,9 @@ test("the right hand asked: one quiet line says whom it worked for and whose AI 
     failure: { errorCode: "run.no_ai", errorParams: { why: "plan_tools" } },
     thoughtWith: { personId: "u-walter", plan: "Grok", planOwnerId: "u-walter" },
   });
-  expect(dialog.textContent).toContain("por Walter · Grok de Walter");
+  // Walter's own plan: his name once.
+  expect(dialog.textContent).toContain("por Walter · Grok");
+  expect(dialog.textContent).not.toContain("Grok de Walter");
   expect(dialog.textContent).toContain(
     "A IA do plano tentou usar uma ferramenta fora do agentes.chat. Para tentar de novo, fale com Ada.",
   );
