@@ -128,6 +128,21 @@ describe("drawing it", () => {
     expect(named.has("m1")).toBe(true);
   });
 
+  test("a name can move above a star to clear a nearby face or the bottom of a short card", () => {
+    const pair = { stars: map.stars.filter((s) => s.id === "ada" || s.id === "m0"), links: [] };
+    const at = new Map([
+      ["m0", { x: 130, y: 76 }],
+      ["ada", { x: 140, y: 116 }],
+    ]);
+    const layout = namedStars(pair, at, "m0", 170);
+    expect(layout.get("m0")).toBeLessThan(0);
+    expect(layout.has("ada")).toBe(false);
+    at.set("m0", { x: 300, y: 140 });
+    expect(namedStars(pair, at, "m0", 170).get("m0")).toBeLessThan(0);
+    at.set("m0", { x: 300, y: 28 });
+    expect(namedStars(pair, at, "m0", 170).get("m0")).toBeGreaterThan(0);
+  });
+
   test("a sky only to look at frames every star", () => {
     const at = new Map([
       ["a", { x: 56, y: 56 }],
