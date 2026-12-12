@@ -7,7 +7,7 @@ import {
   effortTextOf,
   effortToSave,
 } from "@agenteschat/client/lib/brain-advanced";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { saveErrorText } from "@agenteschat/client/lib/errors";
 import { AUTO } from "@agenteschat/client/lib/providers";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -103,7 +103,7 @@ export function useBrainChoice<V>(agentId: string, saved: V, input: (value: V) =
         await api.agents.setBrain(orgId, agentId, { ...(scope ? { scope } : {}), ...input(value) }),
       );
     } catch (error) {
-      toast({ title: errorText(t, error), icon: "x" });
+      toast({ title: saveErrorText(t, error), icon: "x" });
     }
     sending.current = false;
     const queued = next.current;

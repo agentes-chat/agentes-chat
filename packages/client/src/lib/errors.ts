@@ -1356,6 +1356,10 @@ export function errorText(t: TFunction, error: unknown, locale?: string, { maxMb
   return error instanceof ApiError ? untranslatedText(t, error) : t("common.unknownError");
 }
 
+/** A failed save: the server's reason when it answered, else "couldn't save, try again" (never "unknown error"). */
+export const saveErrorText = (t: TFunction, error: unknown): string =>
+  error instanceof ApiError ? errorText(t, error) : t("agentPage.work.failed");
+
 const KEY_FAILURES = new Set([
   "run.missing_credential",
   "run.credential_revoked",

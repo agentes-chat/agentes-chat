@@ -18704,7 +18704,7 @@ export const ptBR = {
     brain: {
       invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
       invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
-      invalid: "Este servidor não aceita essa escolha de IA. Escolha de novo na lista.",
+      invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
     },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",

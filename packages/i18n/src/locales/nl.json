@@ -17971,7 +17971,7 @@
     "brain": {
       "invalidModel": "Deze AI kan dat model niet gebruiken. Kies een ander model uit de lijst.",
       "invalidEffort": "Dit model ondersteunt dat inspanningsniveau niet. Kies een ander.",
-      "invalid": "Deze server accepteert die AI-keuze niet. Kies opnieuw uit de lijst."
+      "invalid": "Die AI-keuze is niet beschikbaar. Kies opnieuw uit de lijst."
     },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",

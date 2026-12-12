@@ -17906,7 +17906,7 @@
     "brain": {
       "invalidModel": "Diese KI kann dieses Modell nicht nutzen. Wähle ein anderes aus der Liste.",
       "invalidEffort": "Dieses Modell unterstützt diese Denkstufe nicht. Wähle eine andere.",
-      "invalid": "Dieser Server nimmt diese KI-Auswahl nicht an. Wähle erneut aus der Liste."
+      "invalid": "Diese KI-Auswahl ist nicht verfügbar. Wähle erneut aus der Liste."
     },
     "machine": {
       "forbidden": "Das kann nur ein Admin oder die Person, die den Computer verbunden hat.",

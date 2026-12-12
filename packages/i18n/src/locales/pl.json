@@ -19125,7 +19125,7 @@
     "brain": {
       "invalidModel": "Ta AI nie może używać tego modelu. Wybierz inny z listy.",
       "invalidEffort": "Ten model nie obsługuje tego poziomu wysiłku. Wybierz inny.",
-      "invalid": "Ten serwer nie przyjmuje takiego wyboru AI. Wybierz ponownie z listy."
+      "invalid": "Ten wybór AI jest niedostępny. Wybierz ponownie z listy."
     },
     "machine": {
       "forbidden": "Może to zrobić tylko administrator albo osoba, która podłączyła komputer.",

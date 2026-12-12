@@ -17828,7 +17828,7 @@
     "brain": {
       "invalidModel": "Bu yapay zekâ o modeli kullanamaz. Listeden başka bir model seç.",
       "invalidEffort": "Bu model o efor seviyesini desteklemiyor. Başka birini seç.",
-      "invalid": "Bu sunucu o yapay zekâ seçimini kabul etmiyor. Listeden yeniden seç."
+      "invalid": "O yapay zekâ seçimi kullanılamıyor. Listeden yeniden seç."
     },
     "machine": {
       "forbidden": "Bunu yalnızca bir yönetici veya bilgisayarı bağlayan kişi yapabilir.",

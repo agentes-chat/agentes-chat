@@ -1,6 +1,6 @@
 import type { AgentBrain, AgentBrainInput, BrainScope } from "@agenteschat/client";
 import { keys, useApi } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { saveErrorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -64,7 +64,7 @@ export function useSaveBrain(agentId: string, scope?: BrainScope) {
         });
       return saved;
     } catch (error) {
-      if (newest(input)) toast({ title: errorText(t, error), icon: "x" });
+      if (newest(input)) toast({ title: saveErrorText(t, error), icon: "x" });
       return null;
     } finally {
       // Its fields show what the server says now, unless a newer change of the same field is still on its way.

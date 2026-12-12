@@ -43894,7 +43894,7 @@
     "value": "This model doesn't take that effort level. Choose another one."
   },
   "errors.brain.invalid": {
-    "value": "This server doesn't take that AI choice. Choose again from the list."
+    "value": "That AI choice isn't available. Choose again from the list."
   },
   "errors.machine.forbidden": {
     "value": "Only an admin, or whoever connected the computer, can do that."

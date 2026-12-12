@@ -12,6 +12,7 @@ import {
   hasWordsFor,
   noAnswer,
   oauthReturnText,
+  saveErrorText,
   sendFailureOf,
   sendFailureText,
   sendNeedsEdit,
@@ -416,6 +417,10 @@ test("an AI choice the server refused says which part: the model, the effort or 
     "errors.brain.invalidEffort",
     "errors.brain.invalid",
   ]);
+  expect(saveErrorText(t, new ApiError(400, "brain.invalid_model", "Choose another"))).toBe(
+    "errors.brain.invalidModel",
+  );
+  expect(saveErrorText(t, new Error("offline"))).toBe("agentPage.work.failed");
 });
 
 test("a provider refused this server's own OAuth app: what's wrong and who fixes it, never 'try again'", () => {

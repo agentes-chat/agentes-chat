@@ -1782,12 +1782,3 @@ test("Desfazer after taking a login from another agent gives it back to that age
     '<Text variant="small" accessibilityRole="link" style={styles.link} onPress={link.onPress}>',
   );
 });
-
-test("a refused model or effort save says the server's reason, not a generic failure", async () => {
-  const read = (file: string) => Bun.file(new URL(`../../src/features/ai/${file}`, import.meta.url).pathname).text();
-  for (const file of ["useSaveBrain.ts", "EffortRow.tsx"]) {
-    const source = await read(file);
-    expect(source).toContain('toast({ title: errorText(t, error), icon: "x" })');
-    expect(source).not.toContain('t("agentPage.work.failed")');
-  }
-});

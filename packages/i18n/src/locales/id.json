@@ -17308,7 +17308,7 @@
     "brain": {
       "invalidModel": "AI ini tidak bisa memakai model itu. Pilih model lain dari daftar.",
       "invalidEffort": "Model ini tidak menerima tingkat usaha itu. Pilih yang lain.",
-      "invalid": "Server ini tidak menerima pilihan AI itu. Pilih lagi dari daftar."
+      "invalid": "Pilihan AI itu tidak tersedia. Pilih lagi dari daftar."
     },
     "machine": {
       "forbidden": "Hanya Admin, atau orang yang menghubungkan komputer, yang bisa melakukan itu.",

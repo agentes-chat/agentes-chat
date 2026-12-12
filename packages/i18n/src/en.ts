@@ -18972,7 +18972,7 @@ export const en = {
     brain: {
       invalidModel: "This AI can't use that model. Choose another one from the list.",
       invalidEffort: "This model doesn't take that effort level. Choose another one.",
-      invalid: "This server doesn't take that AI choice. Choose again from the list.",
+      invalid: "That AI choice isn't available. Choose again from the list.",
     },
     machine: {
       forbidden: "Only an admin, or whoever connected the computer, can do that.",
