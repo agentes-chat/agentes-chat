@@ -16,7 +16,7 @@ import { firstIn, productEvent } from "../product-events";
 import { CONNECTOR_ALL } from "../tools/scopes";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
-import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
+import { beginMcpOAuth, connectionKeepsPeople, isCustom, storeCustomConnection } from "./custom";
 import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
@@ -289,6 +289,11 @@ export const connectionView = (c: ConnectorConnection) => ({
   revokedAt: c.revokedAt ? c.revokedAt.toISOString() : null,
   reconnectAdds: missingOAuthScopes(c),
   status: c.status === "needs_reconnect" ? ("needs_reconnect" as const) : ("active" as const),
+  // Runs outside text started (ADR 0294): whether its app keeps other people's records, whether an admin opened it to
+  // them, and whether its server limits such reads itself.
+  keepsPeople: connectionKeepsPeople(c),
+  openToOutside: c.openToOutside,
+  scopesOutside: c.scopesOutside,
 });
 
 /**
@@ -616,6 +621,46 @@ export async function renameConnection(db: Database, actorId: string, orgId: str
         label: auditLabel(row),
         ...(c.ownerUserId ? { personalOf: c.ownerUserId } : {}),
       },
+    });
+    return row;
+  });
+  caches.connections.delete(`${orgId}:active`);
+  return row;
+}
+
+/**
+ * "Conversas de fora podem ler" (ADR 0294): runs outside text started read this connection's app unasked though it
+ * keeps other people's records. Only a workspace admin (`configure`) who may also change the connection decides; each
+ * change is audited.
+ */
+export async function setConnectionOpenToOutside(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  id: string,
+  open: boolean,
+) {
+  const c = await connectionFor(db, actorId, orgId, id, "change");
+  if (!can(await requirePermission(db, actorId, orgId, "read"), "configure")) {
+    throw new ForbiddenError(
+      "Only admins let outside conversations read a connection",
+      "connector.outside_admins_only",
+    );
+  }
+  if (c.openToOutside === open) return c;
+  const row = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(connectorConnections)
+      .set({ openToOutside: open })
+      .where(and(eq(connectorConnections.id, c.id), activeOf(orgId)))
+      .returning();
+    if (!row) throw new NotFoundError("Connection not found");
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: open ? "connector.outside_opened" : "connector.outside_closed",
+      target: { type: "connector_connection", id: c.id },
+      details: { label: auditLabel(row), ...(c.ownerUserId ? { personalOf: c.ownerUserId } : {}) },
     });
     return row;
   });

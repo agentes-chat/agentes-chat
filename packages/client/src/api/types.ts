@@ -2718,6 +2718,11 @@ export interface Approval {
   why?: string | null;
   /** Asked while nobody watched: by a routine (its name) or by an unattended run. Null: a person was there. */
   origin?: ApprovalOrigin | null;
+  /**
+   * A read outside text asked for of an app that keeps other people's records (ADR 0294): the app, and its connection
+   * for an admin's "Liberar … para conversas de fora" (null for a mailbox or a database). Older servers leave it out.
+   */
+  outsideRead?: { app: string; connectionId: string | null } | null;
   issue?: { id: string; number: number; title: string } | null;
   /** One approval only: what the agent said at each turn before asking. */
   trail?: { text: string; at: string }[];
@@ -2868,6 +2873,14 @@ export interface Connection {
   ownerUserId?: string | null;
   /** A personal connection's agents (a grant of their own on it), in the list only. */
   agentIds?: string[];
+  /**
+   * Runs outside text started (ADR 0294): its app keeps other people's records (`keepsPeople`), an admin let outside
+   * conversations read it unasked (`openToOutside`), or its server limits such reads itself (`scopesOutside`). Older
+   * servers leave them out.
+   */
+  keepsPeople?: boolean;
+  openToOutside?: boolean;
+  scopesOutside?: boolean;
 }
 
 /** An installation of our GitHub App bound to the organization (repository access for git and PRs). */
@@ -3768,6 +3781,14 @@ export interface CustomServer {
   ownerUserId?: string | null;
   /** A personal connection's agents (a grant of their own on it), in the list only. */
   agentIds?: string[];
+  /**
+   * Runs outside text started (ADR 0294): its app keeps other people's records (`keepsPeople`), an admin let outside
+   * conversations read it unasked (`openToOutside`), or its server limits such reads itself (`scopesOutside`). Older
+   * servers leave them out.
+   */
+  keepsPeople?: boolean;
+  openToOutside?: boolean;
+  scopesOutside?: boolean;
 }
 
 /** The workspace's Composio calls this month (UTC): connectors and mailboxes together (ADR 0107 §7). */

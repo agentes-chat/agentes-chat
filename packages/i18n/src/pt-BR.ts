@@ -6370,6 +6370,13 @@ export const ptBR = {
       routine: "rotina «{{name}}»",
       unattended: "sem ninguém acompanhando",
     },
+    /** A read of an app that keeps other people's records, in a run someone outside started (ADR 0294). */
+    outsideRead: {
+      line: "Execuções iniciadas por uma mensagem de fora da sua equipe (e-mail, Telegram, webhook…) perguntam antes de ler apps que guardam dados de outras pessoas, como {{app}}. Um admin pode liberar a leitura desta conexão nessas execuções.",
+      /** An admin's link under that line: lets outside conversations read the app unasked. */
+      open: "Liberar {{app}} para conversas de fora",
+      opened: "Conversas de fora agora leem {{app}} sem perguntar.",
+    },
     said: "<b>{{name}}:</b> “{{text}}”",
     /** A request in the conversation, as the agent asking (ApprovalAsk). */
     askPlain: "Preciso do seu ok para seguir:",
@@ -10386,7 +10393,7 @@ export const ptBR = {
       /** A switch on the address's settings: the workspace's own systems call it (an alert, a deploy). */
       trustedSwitch: "Vem de um sistema nosso",
       trustedSwitchHelp:
-        "Ligue só se quem chama este endereço é um sistema da equipe, como um alerta ou um deploy. Assim a rotina roda comandos no computador como nas outras vezes. Deixe desligado se o texto pode vir de clientes ou de fora.",
+        "Só para sistemas da equipe (alertas, deploys). Um chat, formulário ou e-mail de clientes vem de fora: deixe desligado.",
       /** Why the switch is off for everyone but the routine's creator. */
       trustedCreatorOnly: "Só quem criou a rotina pode ligar.",
       methods: "Métodos aceitos",
@@ -16313,6 +16320,13 @@ export const ptBR = {
     connectedAs: "Conectado como {{account}}",
     reconnectAdds: "Reconecte o {{name}} para os agentes também poderem {{what}}.",
     sendsToo: "Envia também: <names/>. Para mudar, use Reconectar.",
+    /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
+    outside: {
+      title: "Conversas de fora podem ler",
+      help: "Execuções iniciadas por uma mensagem de fora da sua equipe (e-mail, Telegram, webhook…) perguntam antes de ler apps que guardam dados de outras pessoas. Um admin pode liberar a leitura desta conexão nessas execuções.",
+      /** Instead of the switch, for a server the operator listed that limits such reads itself. */
+      scoped: "Este servidor limita sozinho o que conversas de fora leem.",
+    },
     adds: { github_project: "usar o GitHub Projects (ler quadros e mover cards)" },
     toolsCount_one: "{{count}} ferramenta",
     toolsCount_other: "{{count}} ferramentas",
@@ -21866,8 +21880,8 @@ export const ptBR = {
         rules: "Fora do que agentes podem fazer sozinhos",
         noAccess: "O agente não tem acesso a isso",
         policy: "Não é permitido neste tipo de trabalho",
-        /** A write or code in a run a webhook's call or an app's message started, at "Nunca perguntar". */
-        outsideFed: "Iniciado por um webhook ou pela mensagem de um app, então não pode fazer isso",
+        /** A call only a person's yes runs, in a run a webhook's call, an app's message, an email or an event started, at "Nunca perguntar". */
+        outsideFed: "Iniciado por uma mensagem de fora da equipe, então não pode fazer isso",
         credential: "Envia o que parece uma chave",
         repo: "Esse repositório não está na lista do agente",
       },
@@ -21888,6 +21902,7 @@ export const ptBR = {
         why: {
           app: "uma mensagem de um app integrado iniciou esta execução",
           webhook: "uma chamada de webhook iniciou esta execução",
+          outside: "uma mensagem de fora da sua equipe iniciou esta execução",
           notLent: "a rotina não empresta {{keys}}",
           computer: "o computador não recebeu as chaves do Cofre",
           vaultOff: "Ver o Cofre está desligado para este agente",

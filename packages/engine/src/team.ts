@@ -31,7 +31,7 @@ import type { MachineCaller, MachineStatus } from "./machine-hub";
 import { parseMentionHandles } from "./messages";
 import { getMembership, requirePermission } from "./organizations";
 import { maySql } from "./permissions";
-import { personBehindCall, routineCreatorOfCall } from "./requester";
+import { personBehindCall, readsAsCreatorOfCall, routineCreatorOfCall } from "./requester";
 import { getSandboxSettings } from "./sandbox";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { enabledSkills } from "./skills";
@@ -530,7 +530,7 @@ export function createFindAgentToolSource(deps: { machines?: Pick<MachineCaller,
     async execute(input, ctx) {
       // A routine reads what its creator may read in chat; it changes nothing (the propose tools need a person).
       const asker = await personBehindCall(ctx);
-      const person = asker ?? (await routineCreatorOfCall(ctx));
+      const person = asker ?? (await readsAsCreatorOfCall(ctx));
       if (!person) {
         return {
           content: "Only a person's request, or a routine they created, reads another agent's setup.",

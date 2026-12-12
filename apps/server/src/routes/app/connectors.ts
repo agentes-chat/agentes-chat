@@ -32,6 +32,7 @@ import {
   revokeAtProvider,
   revokeConnection,
   setAgentScopes,
+  setConnectionOpenToOutside,
   settleConnectCards,
   startOAuth,
   takeConnectionOffAgent,
@@ -100,6 +101,17 @@ const Connection = z
     }),
     agentIds: z.array(z.uuid()).optional().openapi({
       description: "A personal connection's agents (a grant of their own on it), in the list only.",
+    }),
+    keepsPeople: z.boolean().openapi({
+      description:
+        "Its app keeps other people's records (a CRM, a desk, payments, a server by address nobody described, ADR 0294): runs outside text started (a customer, an email, a webhook's caller, an app's message) use it only with a person's yes, unless `openToOutside` or `scopesOutside`.",
+    }),
+    openToOutside: z.boolean().openapi({
+      description: '"Conversas de fora podem ler": who may change the connection let outside runs read it unasked.',
+    }),
+    scopesOutside: z.boolean().openapi({
+      description:
+        "A server the operator listed (MCP_CALLER_IDENTITY) said at its last listing that it scopes what outside runs read itself (ADR 0181).",
     }),
   })
   .openapi("ConnectorConnection");
@@ -317,22 +329,31 @@ export function connectorRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/connectors/{connectionId}",
       tags,
       security,
-      summary: "Rename a connection, any kind, or move a personal one to the team",
+      summary: "Rename a connection, any kind, move a personal one to the team, or open it to outside conversations",
       description:
-        "`label`: 1 to 80 characters, and no other live connection of the workspace has it (409 `connector.label_taken`). Its tools keep their names, so grants and denials of single tools keep applying. The team's by who manages connectors, a personal one by its person. `personal: false` moves the person's own connection to the team, when they also manage connectors (409 when the team already has that catalog connector).",
+        "`label`: 1 to 80 characters, and no other live connection of the workspace has it (409 `connector.label_taken`). Its tools keep their names, so grants and denials of single tools keep applying. The team's by who manages connectors, a personal one by its person. `personal: false` moves the person's own connection to the team, when they also manage connectors (409 when the team already has that catalog connector). `openToOutside`: whether runs outside text started use its app unasked (\"Conversas de fora podem ler\", ADR 0294), by a workspace admin (`configure`) only (403 `connector.outside_admins_only`), audited as `connector.outside_opened` or `connector.outside_closed`.",
       request: {
         params: OrgParams.extend({ connectionId: z.uuid() }),
-        body: body(z.object({ label: z.string().max(200).optional(), personal: z.literal(false).optional() })),
+        body: body(
+          z.object({
+            label: z.string().max(200).optional(),
+            personal: z.literal(false).optional(),
+            openToOutside: z.boolean().optional(),
+          }),
+        ),
       },
       responses: { 200: json(Connection), ...errors },
     }),
     async (c) => {
       const { orgId, connectionId } = c.req.valid("param");
       const userId = c.get("user").id;
-      const { label, personal } = c.req.valid("json");
+      const { label, personal, openToOutside } = c.req.valid("json");
       let row = label === undefined ? null : await renameConnection(db, userId, orgId, connectionId, label);
       if (personal === false) row = await moveConnectionToTeam(db, userId, orgId, connectionId);
-      if (!row) throw new ValidationError("Nothing to change: send a label, or personal: false");
+      if (openToOutside !== undefined) {
+        row = await setConnectionOpenToOutside(db, userId, orgId, connectionId, openToOutside);
+      }
+      if (!row) throw new ValidationError("Nothing to change: send a label, personal: false or openToOutside");
       return c.json(connectionViewFor(row, userId), 200);
     },
   );

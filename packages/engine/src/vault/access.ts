@@ -16,7 +16,7 @@
  * - Team: that person is in its audience, or nobody is behind the run and it is shared with everyone.
  */
 import { and, type Executor, eq, inArray, isNull, schema } from "@agenteschat/db";
-import { fedByWebhook, runAuthorityById, UUID } from "../authority";
+import { routineFedFromOutside, runAuthorityById, UUID } from "../authority";
 import { ValidationError } from "../errors";
 import { can, getMembership } from "../organizations";
 import { routineCreatorOf } from "../requester";
@@ -113,14 +113,15 @@ export interface VaultRunPerson {
 
 /**
  * The person a run uses the Vault for (ADR 0144): who asked (`authority.ts`), else the creator of the routine behind
- * it (`routineCreatorOf`) unless a webhook's calls feed it (`fedByWebhook`), else nobody. A person counts only while an active member (a blocked account or one who
+ * it (`routineCreatorOf`) unless a webhook's calls, an email or a connector's event feed it (`fedByWebhook`,
+ * `fedByInbound`), else nobody. A person counts only while an active member (a blocked account or one who
  * left counts as nobody).
  */
 export async function vaultPersonOfRun(db: Executor, run: VaultRun): Promise<VaultRunPerson> {
   const authority = await runAuthorityById(db, run.orgId, run.runId);
   const routineId = authority.kind === "person" ? null : (authority.brief?.routineId ?? null);
-  const webhook = fedByWebhook(authority);
-  const candidate = authority.personId ?? (webhook ? null : routineCreatorOf(authority));
+  const outside = routineFedFromOutside(authority);
+  const candidate = authority.personId ?? (outside ? null : routineCreatorOf(authority));
   const mayAsk = toolPolicy(authority, { name: "request_secret", scope: "" }).action !== "refuse";
   const nobody = { personId: null, roleIds: [], manages: false, routineId, mayAsk };
   if (!candidate) return nobody;

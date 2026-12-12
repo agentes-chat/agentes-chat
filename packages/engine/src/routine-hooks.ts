@@ -354,8 +354,8 @@ export async function removeRoutineHookSecret(deps: RoutineHookDeps, actorId: st
 
 /**
  * The operator's switch (ADR 0106 addendum): marks whether the workspace's own systems call a webhook routine, for a
- * workspace that asked through support. Recorded in the workspace's audit log as the operator's. Null: no webhook
- * routine with this id in this workspace.
+ * workspace that asked through support. Recorded in the workspace's audit log as the operator's. Null: no plain webhook
+ * routine with this id in this workspace (a connector's event routine is never trusted).
  */
 export async function setRoutineHookTrusted(db: Database, orgId: string, routineId: string, trusted: boolean) {
   const [routine] = await db
@@ -370,10 +370,11 @@ export async function setRoutineHookTrusted(db: Database, orgId: string, routine
       ),
     );
   if (!routine) return null;
+  // A connector's event comes through a hook too (`source`): what it carries is anyone's, so it is never trusted.
   const [before] = await db
     .select({ trusted: routineHooks.trusted })
     .from(routineHooks)
-    .where(and(eq(routineHooks.routineId, routineId), eq(routineHooks.orgId, orgId)));
+    .where(and(eq(routineHooks.routineId, routineId), eq(routineHooks.orgId, orgId), isNull(routineHooks.source)));
   if (!before) return null;
   if (before.trusted !== trusted) {
     await db

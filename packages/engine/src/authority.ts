@@ -425,7 +425,7 @@ export async function runAuthority(db: Executor, run: AuthorityRun): Promise<Run
   // A person writing into it never puts them behind what outside text started (`steeredBy`): an app's message, a
   // plain webhook's calls (`fedByWebhook`), which anyone holding the address writes, or an email or a connector's
   // event (`fedByInbound`). A support conversation can't borrow the authority of a teammate who wrote a line into it.
-  if (fedByWebhook(unsteered) || fedByInbound(unsteered)) return unsteered;
+  if (routineFedFromOutside(unsteered)) return unsteered;
   const steeredBy = steeredByOf(run.transcript ?? run.state);
   return steeredBy ? steeredAuthority(db, run, steeredBy, run.transcript ?? run.state) : unsteered;
 }
@@ -474,11 +474,18 @@ export const fedByWebhook = (authority: RunAuthority | null): boolean =>
 
 /**
  * Whether text from outside the team that isn't a plain webhook's feeds this run (`RoutineBrief.inbound`): an email its
- * routine's mailbox received, or a connector's event; the routine's own run, or one its report or work woke. Its reads
- * of other people's records ask (`outsideText`), and a person writing into it never puts them behind it.
+ * routine's mailbox received, or a connector's event; the routine's own run, or one its report or work woke. It is bound
+ * as a plain webhook's run is (`outsideFed`), and a person writing into it never puts them behind it.
  */
 export const fedByInbound = (authority: RunAuthority | null): boolean =>
   !!authority && authority.kind !== "person" && fedByRoutine(authority) && authority.brief?.inbound === true;
+
+/**
+ * Whether outside text feeds this routine's run (`fedByWebhook`, `fedByInbound`): it acts for nobody, never for the
+ * routine's creator (their rules, preferences, seat, private rooms or personal connections).
+ */
+export const routineFedFromOutside = (authority: RunAuthority | null): boolean =>
+  fedByWebhook(authority) || fedByInbound(authority);
 
 /**
  * A run an integration app's message started (ADR 0251): someone outside wrote what feeds it and reads its reply, so
@@ -512,12 +519,7 @@ export async function runAuthorityById(db: Executor, orgId: string, runId: strin
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
   if (!run) return { kind: "unattended", personId: null, reason: "agent" };
   const authority = await runAuthority(db, run);
-  if (
-    authority.kind !== "unattended" ||
-    authority.reason === "app" ||
-    fedByWebhook(authority) ||
-    fedByInbound(authority)
-  )
+  if (authority.kind !== "unattended" || authority.reason === "app" || routineFedFromOutside(authority))
     return authority;
   // `steeredBy` (read off the run's state copy) only for a run no person is behind yet.
   const [steered] = await db

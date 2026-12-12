@@ -5914,6 +5914,11 @@
       "routine": "Routine „{{name}}“",
       "unattended": "niemand sah zu"
     },
+    "outsideRead": {
+      "line": "Ausführungen, die eine Nachricht von außerhalb deines Teams gestartet hat (E-Mail, Telegram, Webhook…), fragen nach, bevor sie Apps mit Daten anderer Personen lesen, etwa {{app}}. Ein Admin kann erlauben, dass diese Verbindung in solchen Ausführungen gelesen wird.",
+      "open": "Unterhaltungen von außen {{app}} lesen lassen",
+      "opened": "Unterhaltungen von außen lesen {{app}} jetzt ohne Nachfrage."
+    },
     "said": "<b>{{name}}:</b> „{{text}}“",
     "askPlain": "Ich brauche dein OK, um weiterzumachen:",
     "askPlainOther": "Ich brauche ein OK, um weiterzumachen:",
@@ -9677,7 +9682,7 @@
       "nobody": "Durch einen Aufruf gestartete Ausführungen arbeiten ohne die E-Mails, den Vault und das Gedächtnis der Person, die die Routine erstellt hat.",
       "trusted": "Die Aufrufe kommen von den eigenen Systemen deines Workspace: Die von ihnen gestarteten Ausführungen arbeiten mit den E-Mails, dem Vault und dem Gedächtnis der Person, die die Routine erstellt hat.",
       "trustedSwitch": "Kommt von einem unserer Systeme",
-      "trustedSwitchHelp": "Schalte das nur ein, wenn ein System deines Teams diese Adresse aufruft, etwa eine Warnung oder ein Deploy. Dann führt die Routine Befehle auf dem Computer aus wie bei ihren anderen Ausführungen. Lass es aus, wenn der Text von Kunden oder von außen kommen kann.",
+      "trustedSwitchHelp": "Nur für eigene Systeme des Teams (Warnungen, Deploys). Ein Kundenchat, ein Formular oder eine E-Mail von Kunden kommt von außen: lass es aus.",
       "trustedCreatorOnly": "Nur wer die Routine erstellt hat, kann das einschalten.",
       "methods": "Akzeptierte Methoden",
       "methodsHelp": "Die Adresse antwortet nur auf die markierten Methoden. Bei GET sind die Query-Parameter der URL die Daten des Aufrufs.",
@@ -15526,6 +15531,11 @@
     "connectedAs": "Verbunden als {{account}}",
     "reconnectAdds": "Verbinde {{name}} neu, damit Agenten auch {{what}} können.",
     "sendsToo": "Sendet außerdem: <names/>. Zum Ändern nutze Erneut verbinden.",
+    "outside": {
+      "title": "Unterhaltungen von außen dürfen lesen",
+      "help": "Ausführungen, die eine Nachricht von außerhalb deines Teams gestartet hat (E-Mail, Telegram, Webhook…), fragen nach, bevor sie Apps mit Daten anderer Personen lesen. Ein Admin kann erlauben, dass diese Verbindung in solchen Ausführungen gelesen wird.",
+      "scoped": "Dieser Server begrenzt selbst, was Unterhaltungen von außen lesen."
+    },
     "adds": {
       "github_project": "GitHub Projects nutzen (Boards lesen und Karten verschieben)"
     },
@@ -20847,7 +20857,7 @@
         "rules": "Außerhalb dessen, was Agenten selbstständig tun dürfen",
         "noAccess": "Der Agent hat keinen Zugriff darauf",
         "policy": "Bei dieser Art Arbeit nicht erlaubt",
-        "outsideFed": "Von einem Webhook oder der Nachricht einer App gestartet, daher nicht erlaubt",
+        "outsideFed": "Von einer Nachricht von außerhalb des Teams gestartet, daher nicht erlaubt",
         "credential": "Es sendet etwas, das wie ein Schlüssel aussieht",
         "repo": "Dieses Repository steht nicht auf der Liste des Agenten"
       },
@@ -20863,6 +20873,7 @@
         "why": {
           "app": "eine Nachricht einer Integrations-App hat diesen Lauf gestartet",
           "webhook": "ein Webhook-Aufruf hat diesen Lauf gestartet",
+          "outside": "eine Nachricht von außerhalb deines Teams hat diesen Lauf gestartet",
           "notLent": "die Routine leiht {{keys}} nicht aus",
           "computer": "der Computer konnte seine Vault-Schlüssel nicht annehmen",
           "vaultOff": "Vault sehen ist für diesen Agenten aus",

@@ -1194,4 +1194,16 @@ test("an operator marks a webhook routine as the workspace's own, recorded in it
   expect(audit).toEqual([
     { action: "operator.routine_trusted_changed", actorType: "system", details: { from: false, to: true } },
   ]);
+  // A connector's event comes through a hook too: anyone writes the mail or chat it carries, so it is never trusted.
+  await t.db
+    .update(schema.routineHooks)
+    .set({
+      trusted: false,
+      source: { connectionId: crypto.randomUUID(), event: "millionsend.email.received", filter: {} },
+    })
+    .where(sql`${schema.routineHooks.routineId} = ${id}`);
+  expect(await refusal(await put(`/orgs/${LIA}/routines/${id}/trusted`, { trusted: true }))).toEqual([
+    404,
+    "not_found",
+  ]);
 });

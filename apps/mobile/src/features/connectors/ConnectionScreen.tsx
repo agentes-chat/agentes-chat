@@ -39,6 +39,7 @@ import { GitHubAppGroup } from "./GitHubApp";
 import { GithubOrgs } from "./GithubOrgs";
 import { accountActions, headerNamesText, whoUsesValue } from "./logic";
 import { connectorsHref } from "./nav";
+import { OutsideRow } from "./OutsideRow";
 import { Problem } from "./Problem";
 import { RoutineRow } from "./RoutineRow";
 import { RefreshToolsRow } from "./ToolReview";
@@ -263,6 +264,7 @@ function Connection({ id }: { id: string }) {
               onPress={() => openTools(item.id)}
             />
             {routine ? <RoutineRow item={item} /> : null}
+            <OutsideRow item={item} editable={acts.change && can(org, "configure")} />
           </GroupedList>
           {item.custom && accountUnchecked([item.server]) ? (
             <GroupedFooter>{t("connectFlow.replaceUnchecked")}</GroupedFooter>

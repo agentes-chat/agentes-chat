@@ -5884,6 +5884,11 @@
       "routine": "“{{name}}” rutini",
       "unattended": "kimse izlemiyordu"
     },
+    "outsideRead": {
+      "line": "Ekibinizin dışından gelen bir mesajla başlayan çalıştırmalar (e-posta, Telegram, webhook…), {{app}} gibi başka kişilerin verilerini tutan uygulamaları okumadan önce sorar. Bir yönetici, bu bağlantının bu çalıştırmalarda okunmasına izin verebilir.",
+      "open": "Dışarıdan gelen konuşmaların {{app}} okumasına izin ver",
+      "opened": "Dışarıdan gelen konuşmalar artık {{app}} uygulamasını sormadan okuyor."
+    },
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
@@ -9623,7 +9628,7 @@
       "nobody": "Bir çağrıyla başlayan çalıştırmalar, rutini oluşturan kişinin e-postası, Vault'u ve hafızası olmadan çalışır.",
       "trusted": "Çağrılar çalışma alanının kendi sistemlerinden gelir: başlattıkları çalıştırmalar, rutini oluşturan kişinin e-postası, Vault'u ve hafızasıyla çalışır.",
       "trustedSwitch": "Kendi sistemimizden geliyor",
-      "trustedSwitchHelp": "Yalnızca bu adresi ekibin bir sistemi, örneğin bir uyarı ya da bir dağıtım çağırıyorsa açın. Böylece rutin, diğer çalıştırmalarında olduğu gibi bilgisayarda komut çalıştırır. Metin müşterilerden ya da dışarıdan gelebiliyorsa kapalı bırakın.",
+      "trustedSwitchHelp": "Yalnızca ekibin kendi sistemleri için (uyarılar, dağıtımlar). Müşterilerden gelen sohbet, form veya e-posta dışarıdan gelir: kapalı bırak.",
       "trustedCreatorOnly": "Bunu yalnızca rutini oluşturan kişi açabilir.",
       "methods": "Kabul edilen yöntemler",
       "methodsHelp": "Adres yalnızca işaretli yöntemlere yanıt verir. GET ile URL'nin sorgu parametreleri çağrının verisi olur.",
@@ -15448,6 +15453,11 @@
     "connectedAs": "{{account}} olarak bağlı",
     "reconnectAdds": "Ajanlar {{what}} diye {{name}} bağlantısını yeniden kurun.",
     "sendsToo": "Şunları da gönderir: <names/>. Değiştirmek için Yeniden bağla'yı kullanın.",
+    "outside": {
+      "title": "Dışarıdan gelen konuşmalar okuyabilir",
+      "help": "Ekibinizin dışından gelen bir mesajla başlayan çalıştırmalar (e-posta, Telegram, webhook…), başka kişilerin verilerini tutan uygulamaları okumadan önce sorar. Bir yönetici, bu bağlantının bu çalıştırmalarda okunmasına izin verebilir.",
+      "scoped": "Bu sunucu dışarıdan gelen konuşmaların ne okuduğunu kendisi sınırlar."
+    },
     "adds": {
       "github_project": "GitHub Projects'i de kullanabilsin (panoları okuyup kartları taşıyabilsin)"
     },
@@ -20763,7 +20773,7 @@
         "rules": "Ajanların kendi başına yapabileceklerinin dışında",
         "noAccess": "Ajanın buna erişimi yok",
         "policy": "Bu tür işlerde izin verilmiyor",
-        "outsideFed": "Bir webhook veya bir uygulamanın mesajıyla başladı, bu yüzden bunu yapamaz",
+        "outsideFed": "Ekip dışından gelen bir mesajla başlatıldı, bu yüzden bunu yapamaz",
         "credential": "Anahtara benzeyen bir şey gönderiyor",
         "repo": "Bu depo ajanın listesinde değil"
       },
@@ -20779,6 +20789,7 @@
         "why": {
           "app": "bu çalışmayı bir entegrasyon uygulamasının mesajı başlattı",
           "webhook": "bu çalışmayı bir webhook çağrısı başlattı",
+          "outside": "bu çalıştırmayı ekibinizin dışından gelen bir mesaj başlattı",
           "notLent": "rutin {{keys}} anahtarını ödünç vermiyor",
           "computer": "bilgisayar Vault anahtarlarını alamadı",
           "vaultOff": "bu ajan için Vault'u görme kapalı",

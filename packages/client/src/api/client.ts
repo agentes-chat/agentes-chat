@@ -1415,6 +1415,8 @@ export interface ApiClient {
     rename(orgId: string, connectionId: string, label: string): Promise<Connection>;
     /** Moves the person's own connection to the team (they must manage connectors). 409: the team already has it. */
     moveToTeam(orgId: string, connectionId: string): Promise<Connection>;
+    /** "Conversas de fora podem ler" (ADR 0294): who may change the connection; any kind but a mailbox or a database. */
+    setOpenToOutside(orgId: string, connectionId: string, open: boolean): Promise<Connection>;
     /**
      * "Tirar de um agente": every grant the agent has on the connection goes (its person, who manages connectors or
      * agents, or the agent's owner). Any kind of connection, a mailbox aside.

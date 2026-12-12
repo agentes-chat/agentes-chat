@@ -14494,6 +14494,15 @@
   "approval.originShort.unattended": {
     "value": "nobody watching"
   },
+  "approval.outsideRead.line": {
+    "value": "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data, like {{app}}. An admin can let this connection be read in those runs."
+  },
+  "approval.outsideRead.open": {
+    "value": "Let outside conversations read {{app}}"
+  },
+  "approval.outsideRead.opened": {
+    "value": "Outside conversations now read {{app}} without asking."
+  },
   "approval.said": {
     "value": "<b>{{name}}:</b> “{{text}}”"
   },
@@ -23519,7 +23528,7 @@
     "value": "Comes from one of our systems"
   },
   "routines.webhook.trustedSwitchHelp": {
-    "value": "Turn it on only if what calls this address is your team's own system, like an alert or a deploy. Then the routine runs commands on the computer as it does on its other runs. Leave it off if the text may come from customers or from outside."
+    "value": "Only for your team's own systems (alerts, deploys). A customer chat, form or email comes from outside: leave it off."
   },
   "routines.webhook.trustedCreatorOnly": {
     "value": "Only the routine's creator can turn it on."
@@ -37638,6 +37647,15 @@
   "connectors.sendsToo": {
     "value": "Also sends: <names/>. To change that, use Reconnect."
   },
+  "connectors.outside.title": {
+    "value": "Outside conversations can read"
+  },
+  "connectors.outside.help": {
+    "value": "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data. An admin can let this connection be read in those runs."
+  },
+  "connectors.outside.scoped": {
+    "value": "This server limits what outside conversations read on its own."
+  },
   "connectors.adds.github_project": {
     "value": "use GitHub Projects (read boards and move cards)"
   },
@@ -51254,7 +51272,7 @@
     "value": "Not allowed in this kind of work"
   },
   "chat.work.refusal.outsideFed": {
-    "value": "Started by a webhook or an app's message, so it can't do this"
+    "value": "Started by a message from outside the team, so it can't do this"
   },
   "chat.work.refusal.credential": {
     "value": "It sends what looks like a key"
@@ -51291,6 +51309,9 @@
   },
   "chat.work.leftOut.why.webhook": {
     "value": "a webhook's call started this run"
+  },
+  "chat.work.leftOut.why.outside": {
+    "value": "a message from outside your team started this run"
   },
   "chat.work.leftOut.why.notLent": {
     "value": "the routine doesn't lend {{keys}}"

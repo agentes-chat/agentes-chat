@@ -7,9 +7,12 @@ import { type McpConnect, mcpSessionOver } from "../src";
  * An in-process MCP server shaped like GitHub's (no network). Records every
  * call, the auth headers each session was opened with, and every request a
  * session sent as it left (`requests`: the handshake and listings too, each
- * with its `params._meta`). `instructions`: what it answers `initialize` with.
+ * with its `params._meta`). `instructions`: what it answers `initialize` with; `scopesFed`: it declares that it holds
+ * fed calls to their subject itself (ADR 0181).
  */
-export function fakeGithubMcp(options: { issueWrite?: boolean; writes?: boolean; instructions?: string } = {}) {
+export function fakeGithubMcp(
+  options: { issueWrite?: boolean; writes?: boolean; instructions?: string; scopesFed?: boolean } = {},
+) {
   const calls: { tool: string; args: Record<string, unknown> }[] = [];
   const sessions: { serverUrl: string; headers: Record<string, string> }[] = [];
   const requests: { method: string; params?: Record<string, unknown> }[] = [];
@@ -18,7 +21,10 @@ export function fakeGithubMcp(options: { issueWrite?: boolean; writes?: boolean;
   const build = () => {
     const server = new McpServer(
       { name: "fake-github", version: "1" },
-      options.instructions === undefined ? {} : { instructions: options.instructions },
+      {
+        ...(options.instructions === undefined ? {} : { instructions: options.instructions }),
+        ...(options.scopesFed ? { capabilities: { experimental: { "chat.agentes/caller": { fed: "scoped" } } } } : {}),
+      },
     );
     server.registerTool("pull_request_read", { description: "Get a pull request", inputSchema: pr }, async (args) => {
       calls.push({ tool: "pull_request_read", args });

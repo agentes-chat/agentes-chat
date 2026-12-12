@@ -8,7 +8,7 @@ import { accountOrderSql } from "./ai-accounts/chain";
 import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { accountServesSql } from "./ai-accounts/serves";
 import { recordAudit } from "./audit";
-import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
+import { accountablePerson, fedByRoutine, personOfMessage, routineFedFromOutside, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
 import { ForbiddenError } from "./errors";
@@ -289,8 +289,8 @@ export async function scrubRightHandReply(
 /**
  * Who a run of the right hand reads for (ADR 0137 §13): the person behind it, in their own DM with it. A routine's own
  * run reads for its creator where only they read what it says (`readByCreatorAlone`): only they set what it does
- * (`updateRoutine`), unless a webhook's calls feed it (`fedByWebhook`). Null anywhere else, since others read a reply in
- * a channel, and for any other agent.
+ * (`updateRoutine`), unless outside text feeds it (`routineFedFromOutside`: a webhook's calls, an email, an event).
+ * Null anywhere else, since others read a reply in a channel, and for any other agent.
  */
 export async function rightHandReader(
   ctx: Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "triggerMessageId"> & { db: Executor },
@@ -299,7 +299,7 @@ export async function rightHandReader(
   const behind = await personBehindCall(ctx);
   if (behind) return (await readsAlone(ctx.db, ctx.channelId, behind, ctx.agentId)) ? behind : null;
   const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
-  const creator = authority && !fedByWebhook(authority) ? accountablePerson(authority) : null;
+  const creator = authority && !routineFedFromOutside(authority) ? accountablePerson(authority) : null;
   if (!creator) return null;
   if (await readsAlone(ctx.db, ctx.channelId, creator, ctx.agentId)) return creator;
   const brief = authority?.kind === "routine" ? authority.brief : null;
@@ -372,7 +372,7 @@ export type TurnLock = "chat" | "files" | null;
 
 /**
  * Whether a computer turn is locked to our tools (`RIGHT_HAND_TURN`): the right hand's; one of a run text from outside
- * the team feeds (`outsideFed`: an integration app's message, ADR 0252, or a plain webhook's calls, with every run it
+ * the team feeds (`outsideFed`: an integration app's message, ADR 0252, a plain webhook's calls, an email or an event, with every run it
  * asks or mentions), where the CLI's own shell and files would act on the computer, unasked, for someone outside; and a computer-brain agent's whose "Run code" (`sandbox:run`) is off, or on a computer whose Commands switch
  * is off (ADR 0252 addendum), so either switch means no shell for every brain. A computer-brain agent at "Files only"
  * (`sandbox:files` without `sandbox:run`) is locked to `files`: no shell, its CLI's file tools kept where the brain

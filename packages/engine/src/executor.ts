@@ -67,7 +67,14 @@ import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./app
 import { deciderName, publishApproval } from "./approvals";
 import { withFileFacts } from "./artifacts";
 import { judgeAskKind, recordAskKind } from "./asks";
-import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthority } from "./authority";
+import {
+  accountablePerson,
+  fedByRoutine,
+  fromApp,
+  personOfMessage,
+  routineFedFromOutside,
+  runAuthority,
+} from "./authority";
 import {
   type AutoChoice,
   type AutoLine,
@@ -3046,11 +3053,11 @@ async function executeRunInner(
       }),
       contextDeps && !appRun
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
-          // creator, whose preferences a webhook's calls never get (`fedByWebhook`).
+          // creator, whose preferences outside text never gets (`routineFedFromOutside`).
           (trigger?.authorUserId && !run.background
             ? Promise.resolve(trigger.authorUserId)
             : authority()
-                .then((a) => (fedByWebhook(a) ? null : (trigger?.authorUserId ?? a.personId)))
+                .then((a) => (routineFedFromOutside(a) ? null : (trigger?.authorUserId ?? a.personId)))
                 .catch(() => null)
           )
             .then(async (personId) =>

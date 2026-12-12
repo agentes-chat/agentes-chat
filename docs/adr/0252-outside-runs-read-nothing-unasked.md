@@ -125,3 +125,11 @@ The rest of what such a run reaches follows `outsideFed` too:
   (`outsideWrite`), each call asks a person at "risky" and "always", no "Aprovar sempre" rule covers it, a routine's
   own actions never include it, and at "never" it is refused (`REFUSALS.outsideCode`) instead of run. A webhook
   routine's prompt says so instead of pointing it at `run_code`.
+
+## Addendum (2026-12-11): people-data reads in every outside run, and servers that scope themselves
+
+Reads of apps that keep other people's records now wait for a person in every run outside text started, not only an
+app's: a plain webhook's call, an email and a connector's event too (ADR 0294). Such a read is refused at "Nunca
+perguntar", where this ADR's app runs read without a card before: whose records it reads is no question that level
+lifts. A server the operator listed that declares it scopes fed calls itself (ADR 0181 addendum of 2026-12-11) reads
+unasked in an app's run too.

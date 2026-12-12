@@ -115,6 +115,10 @@ describe("who is behind a run", () => {
     expect(behindRoutine.personId).toBe(v.ana.id);
     expect(behindRoutine.routineId).not.toBeNull();
     expect((await vaultPersonOfRun(v.f.db, await routineRun(v, v.dev.id, null))).personId).toBeNull();
+    // Text from outside the team feeds it (a webhook's call, an email, an event): it answers for nobody.
+    for (const fed of ["webhook", "inbound"] as const) {
+      expect((await vaultPersonOfRun(v.f.db, await routineRun(v, v.dev.id, v.ana.id, fed))).personId).toBeNull();
+    }
     expect((await vaultPersonOfRun(v.f.db, await unattendedRun(v, v.dev.id))).personId).toBeNull();
 
     // Bruno leaves: his runs are nobody's.

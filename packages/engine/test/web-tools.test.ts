@@ -7,6 +7,8 @@ import {
   type JudgeRequest,
   parseDuckDuckGoHtml,
   presentTools,
+  type RoutineBrief,
+  type RunAuthority,
   type ToolContext,
   type ToolDefinition,
   toolPolicy,
@@ -284,6 +286,20 @@ describe("web_fetch", () => {
     const routine = { kind: "routine", personId: null, brief: null } as const;
     for (const name of ["web_search", "web_fetch"])
       expect(toolPolicy(routine, { name, scope: "" }).action).toBe("allow");
+  });
+
+  test("a routine's run outside text feeds asks before reading the web; an app's run reads it unasked", () => {
+    const fed = (side: "webhook" | "inbound"): RunAuthority => ({
+      kind: "routine",
+      personId: null,
+      brief: { [side]: true } as unknown as RoutineBrief,
+    });
+    const app: RunAuthority = { kind: "unattended", personId: null, reason: "app" };
+    for (const name of ["web_search", "web_fetch", "image_search"]) {
+      expect(toolPolicy(fed("webhook"), { name, scope: "" }).action).toBe("approve");
+      expect(toolPolicy(fed("inbound"), { name, scope: "" }).action).toBe("approve");
+      expect(toolPolicy(app, { name, scope: "" }).action).toBe("allow");
+    }
   });
 });
 

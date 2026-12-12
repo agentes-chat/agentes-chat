@@ -7,6 +7,7 @@ import {
   useCustomServers,
   useDecideApproval,
   useDecideApprovals,
+  useOpenToOutside,
   useRoutineZone,
   useRunApprovalNow,
 } from "@agenteschat/client";
@@ -29,6 +30,7 @@ import {
 } from "@agenteschat/client/lib/approval-words";
 import { fromServer, itemName } from "@agenteschat/client/lib/connected";
 import { nextLabel } from "@agenteschat/client/lib/format";
+import { can } from "@agenteschat/client/lib/permissions";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { TFunction } from "i18next";
@@ -46,7 +48,7 @@ import { MessageText } from "../chat/MessageText";
 import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
 import { hasOwnMark } from "../connectors/logic";
 import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 import { ApprovalDecision } from "./ApprovalDecision";
@@ -637,6 +639,47 @@ export function ApprovalWhy({
         <Text variant="small" tone="ink2" style={styles.said}>
           {t("mobile.approval.why", { name, text: said })}
         </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A read someone outside the team asked for of an app that keeps other people's records (ADR 0294): why it asks, and
+ * for an admin "Liberar … para conversas de fora", as on the web (`OutsideReadLine`).
+ */
+export function ApprovalOutsideLine({ approval: a }: { approval: Pick<Approval, "outsideRead" | "status"> }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const orgId = useOrgId();
+  const toast = useToast();
+  const open = useOpenToOutside(orgId);
+  const failed = useErrorToast();
+  const read = a.outsideRead;
+  if (!read || a.status !== "pending") return null;
+  const connectionId = read.connectionId;
+  return (
+    <View>
+      <Text variant="small" tone="ink">
+        {t("approval.outsideRead.line", { app: read.app })}
+      </Text>
+      {connectionId && org && can(org, "configure") ? (
+        <Button
+          variant="text"
+          size="sm"
+          wrap
+          label={t("approval.outsideRead.open", { app: read.app })}
+          loading={open.isPending}
+          onPress={() =>
+            open.mutate(
+              { id: connectionId, open: true },
+              {
+                onSuccess: () => toast({ title: t("approval.outsideRead.opened", { app: read.app }), icon: "check" }),
+                onError: failed,
+              },
+            )
+          }
+        />
       ) : null}
     </View>
   );

@@ -6317,6 +6317,11 @@
       "routine": "rutyna „{{name}}”",
       "unattended": "nikt nie patrzył"
     },
+    "outsideRead": {
+      "line": "Uruchomienia rozpoczęte przez wiadomość spoza twojego zespołu (e-mail, Telegram, webhook…) pytają przed odczytaniem aplikacji z danymi innych osób, na przykład {{app}}. Administrator może pozwolić na odczyt tego połączenia w takich uruchomieniach.",
+      "open": "Pozwól rozmowom z zewnątrz czytać {{app}}",
+      "opened": "Rozmowy z zewnątrz czytają teraz {{app}} bez pytania."
+    },
     "said": "<b>{{name}}:</b> „{{text}}”",
     "askPlain": "Potrzebuję twojej zgody, żeby kontynuować:",
     "askPlainOther": "Potrzebuję zgody, żeby kontynuować:",
@@ -10345,7 +10350,7 @@
       "nobody": "Uruchomienia rozpoczęte przez wywołanie działają bez poczty, Vault i pamięci twórcy rutyny.",
       "trusted": "Wywołania pochodzą z własnych systemów twojego obszaru roboczego: uruchomienia, które rozpoczynają, działają z pocztą, Vault i pamięcią twórcy rutyny.",
       "trustedSwitch": "Pochodzi z naszego systemu",
-      "trustedSwitchHelp": "Włącz tylko wtedy, gdy ten adres wywołuje system zespołu, na przykład alert albo wdrożenie. Wtedy rutyna uruchamia polecenia na komputerze tak jak przy innych uruchomieniach. Zostaw wyłączone, jeśli tekst może pochodzić od klientów lub z zewnątrz.",
+      "trustedSwitchHelp": "Tylko dla własnych systemów zespołu (alerty, wdrożenia). Czat, formularz lub e-mail od klientów przychodzi z zewnątrz: zostaw wyłączone.",
       "trustedCreatorOnly": "Włączyć może tylko twórca rutyny.",
       "methods": "Akceptowane metody",
       "methodsHelp": "Adres odpowiada tylko na zaznaczone metody. Przy GET parametry zapytania w URL są danymi wywołania.",
@@ -16657,6 +16662,11 @@
     "connectedAs": "Połączono jako {{account}}",
     "reconnectAdds": "Połącz ponownie {{name}}, aby agenci mogli też {{what}}.",
     "sendsToo": "Wysyła też: <names/>. Aby to zmienić, użyj Połącz ponownie.",
+    "outside": {
+      "title": "Rozmowy z zewnątrz mogą czytać",
+      "help": "Uruchomienia rozpoczęte przez wiadomość spoza twojego zespołu (e-mail, Telegram, webhook…) pytają przed odczytaniem aplikacji z danymi innych osób. Administrator może pozwolić na odczyt tego połączenia w takich uruchomieniach.",
+      "scoped": "Ten serwer sam ogranicza, co czytają rozmowy z zewnątrz."
+    },
     "adds": {
       "github_project": "korzystać z GitHub Projects (czytać tablice i przenosić karty)"
     },
@@ -22182,7 +22192,7 @@
         "rules": "Poza tym, co agenci mogą robić samodzielnie",
         "noAccess": "Agent nie ma do tego dostępu",
         "policy": "Niedozwolone przy takiej pracy",
-        "outsideFed": "Uruchomione przez webhook lub wiadomość z aplikacji, więc nie może tego zrobić",
+        "outsideFed": "Uruchomione przez wiadomość spoza zespołu, więc nie może tego zrobić",
         "credential": "Wysyła coś, co wygląda na klucz",
         "repo": "Tego repozytorium nie ma na liście agenta"
       },
@@ -22198,6 +22208,7 @@
         "why": {
           "app": "to uruchomienie rozpoczęła wiadomość z aplikacji integracji",
           "webhook": "to uruchomienie rozpoczęło wywołanie webhooka",
+          "outside": "to uruchomienie rozpoczęła wiadomość spoza Twojego zespołu",
           "notLent": "rutyna nie użycza {{keys}}",
           "computer": "komputer nie mógł przyjąć kluczy z Vault",
           "vaultOff": "Wgląd w Vault jest wyłączony dla tego agenta",

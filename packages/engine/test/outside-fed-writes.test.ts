@@ -22,7 +22,7 @@ import {
   updateAgent,
   updateRoutine,
 } from "../src";
-import { OUTSIDE_REFUSAL, outsideFed, outsideText, REFUSALS } from "../src/tools/run-policy";
+import { OUTSIDE_REFUSAL, outsideFed, REFUSALS } from "../src/tools/run-policy";
 import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 import { agentRunRow, routineDeps } from "./routine-fixtures";
 
@@ -524,7 +524,7 @@ describe("a teammate writing into a run a customer's words feed", () => {
     expect(await outcome(run, RUN_CODE)).toBe(REFUSALS.webhookCode);
   });
 
-  test("an email's run stays outside text: a teammate's words don't put them behind it, and its writes keep a routine's bounds", async () => {
+  test("an email's run stays outside text: a teammate's words don't put them behind it, and it is bound as a webhook's", async () => {
     const routineId = await world("risky");
     const tech = await teammate();
     const run = await cameBack((await routineRun(routineId, "inbound")).runId, tech, "question");
@@ -534,9 +534,20 @@ describe("a teammate writing into a run a customer's words feed", () => {
       .where(eq(schema.agentRuns.id, run.runId));
     const authority = await runAuthorityById(f.db, f.org.id, run.runId);
     expect(authority).toMatchObject({ kind: "unattended", personId: null });
-    expect([outsideText(authority), outsideFed(authority)]).toEqual([true, false]);
-    // Writes and code are what they were for an email's run: no outside-text refusal.
-    expect(await outcome(await routineRun(routineId, "inbound"), SUSPEND)).toBe("ran");
+    expect(outsideFed(authority)).toBe(true);
+    // A write and code wait for a person, as in a webhook's run; the routine's own action runs.
+    const mailed = await routineRun(routineId, "inbound");
+    expect(await outcome(mailed, SUSPEND)).toBe("asked");
+    expect(await outcome(mailed, RUN_CODE)).toBe("asked");
+    expect(await outcome(mailed, REPLY)).toBe("ran");
+  });
+
+  test("never: an email's run refuses a write and code with words to pass on", async () => {
+    const routineId = await world("never");
+    const mailed = await routineRun(routineId, "inbound");
+    expect(await outcome(mailed, SUSPEND)).toBe(REFUSALS.outsideWrite);
+    expect(await outcome(mailed, RUN_CODE)).toBe(REFUSALS.outsideCode);
+    expect(await outcome(mailed, REPLY)).toBe("ran");
   });
 
   test("a run no customer feeds is the teammate's from then on, as before", async () => {

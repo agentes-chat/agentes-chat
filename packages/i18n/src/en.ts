@@ -6641,6 +6641,13 @@ export const en = {
       routine: "routine “{{name}}”",
       unattended: "nobody watching",
     },
+    /** A read of an app that keeps other people's records, in a run someone outside started (ADR 0294). */
+    outsideRead: {
+      line: "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data, like {{app}}. An admin can let this connection be read in those runs.",
+      /** An admin's link under that line: lets outside conversations read the app unasked. */
+      open: "Let outside conversations read {{app}}",
+      opened: "Outside conversations now read {{app}} without asking.",
+    },
     said: "<b>{{name}}:</b> “{{text}}”",
     /** A request in the conversation, as the agent asking (ApprovalAsk). */
     askPlain: "I need your OK to go on:",
@@ -10606,7 +10613,7 @@ export const en = {
       /** A switch on the address's settings: the workspace's own systems call it (an alert, a deploy). */
       trustedSwitch: "Comes from one of our systems",
       trustedSwitchHelp:
-        "Turn it on only if what calls this address is your team's own system, like an alert or a deploy. Then the routine runs commands on the computer as it does on its other runs. Leave it off if the text may come from customers or from outside.",
+        "Only for your team's own systems (alerts, deploys). A customer chat, form or email comes from outside: leave it off.",
       /** Why the switch is off for everyone but the routine's creator. */
       trustedCreatorOnly: "Only the routine's creator can turn it on.",
       methods: "Accepted methods",
@@ -16513,6 +16520,13 @@ export const en = {
     reconnectAdds: "Reconnect {{name}} so agents can also {{what}}.",
     /** On a connected server's row: the request headers it also sends (`<names/>`: X-API-Key). Reconnect is the menu item. */
     sendsToo: "Also sends: <names/>. To change that, use Reconnect.",
+    /** A connection that keeps other people's records: whether runs someone outside started read it unasked (ADR 0294). */
+    outside: {
+      title: "Outside conversations can read",
+      help: "Runs started by a message from outside your team (email, Telegram, webhook…) ask before reading apps that hold other people's data. An admin can let this connection be read in those runs.",
+      /** Instead of the switch, for a server the operator listed that limits such reads itself. */
+      scoped: "This server limits what outside conversations read on its own.",
+    },
     adds: { github_project: "use GitHub Projects (read boards and move cards)" },
     toolsCount_one: "{{count}} tool",
     toolsCount_other: "{{count}} tools",
@@ -22296,8 +22310,8 @@ export const en = {
         /** Calls the Tool Gateway refused (`data.refusal`): the agent lacks access, the kind of work, a key, a repository. */
         noAccess: "The agent doesn't have access to this",
         policy: "Not allowed in this kind of work",
-        /** A write or code in a run a webhook's call or an app's message started, at "Nunca perguntar". */
-        outsideFed: "Started by a webhook or an app's message, so it can't do this",
+        /** A call only a person's yes runs, in a run a webhook's call, an app's message, an email or an event started, at "Nunca perguntar". */
+        outsideFed: "Started by a message from outside the team, so it can't do this",
         credential: "It sends what looks like a key",
         repo: "That repository isn't on the agent's list",
       },
@@ -22318,6 +22332,7 @@ export const en = {
         why: {
           app: "an integration app's message started this run",
           webhook: "a webhook's call started this run",
+          outside: "a message from outside your team started this run",
           notLent: "the routine doesn't lend {{keys}}",
           computer: "the computer couldn't take its Vault keys",
           vaultOff: "See the Vault is off for this agent",

@@ -58,6 +58,24 @@ export interface ConnectedItem {
   ownerUserId: string | null;
   /** Someone else's personal connection: the agents that hold it (the only detail its row may show). */
   agentIds: string[];
+  /** Runs someone outside started (ADR 0294), as the server says them; null from an older server. */
+  outside?: { keepsPeople: boolean; open: boolean; scopes: boolean } | null;
+}
+
+const outsideOf = (c: Pick<Connection, "keepsPeople" | "openToOutside" | "scopesOutside">): ConnectedItem["outside"] =>
+  c.keepsPeople === undefined
+    ? null
+    : { keepsPeople: c.keepsPeople, open: c.openToOutside === true, scopes: c.scopesOutside === true };
+
+/**
+ * "Conversas de fora podem ler" on a connection's page (ADR 0294): only for an app that keeps other people's records.
+ * A server that limits such reads itself shows a fixed line instead of the switch.
+ */
+export function outsideSetting(
+  item: Pick<ConnectedItem, "outside">,
+): { scoped: true } | { scoped: false; on: boolean } | null {
+  if (!item.outside?.keepsPeople) return null;
+  return item.outside.scopes ? { scoped: true } : { scoped: false, on: item.outside.open };
 }
 
 const host = (url: string) => {
@@ -94,6 +112,7 @@ export function fromConnection(c: Connection, catalog: ConnectorDef[]): Connecte
     server: null,
     ownerUserId: c.ownerUserId ?? null,
     agentIds: c.agentIds ?? [],
+    outside: outsideOf(c),
   };
 }
 
@@ -119,6 +138,7 @@ export function fromServer(s: CustomServer, catalog: ConnectorDef[]): ConnectedI
     server: s,
     ownerUserId: s.ownerUserId ?? null,
     agentIds: s.agentIds ?? [],
+    outside: outsideOf(s),
   };
 }
 

@@ -1601,7 +1601,8 @@ export async function createRoutine(
     .returning();
   if (!row) throw new Error("routine insert returned nothing");
   if (input.trigger.type === "email") await syncMailWatch(deps, row, emailWatch(input.trigger));
-  // A connector's provider posts its events: its address answers POST whatever a webhook trigger had chosen.
+  // A connector's provider posts its events: its address answers POST whatever a webhook trigger had chosen, and is
+  // never trusted (anyone writes the mail or chat its events carry).
   if (hooks)
     await ensureRoutineHook(
       db,
@@ -1609,7 +1610,7 @@ export async function createRoutine(
       row,
       input.trigger.type === "webhook"
         ? { methods: input.trigger.methods, groupBy: input.trigger.groupBy, trusted: input.trigger.trusted }
-        : { methods: DEFAULT_HOOK_METHODS },
+        : { methods: DEFAULT_HOOK_METHODS, trusted: false },
     );
   if (input.trigger.type === "connector") await syncConnector(deps, row, connectorSource(input.trigger));
   await recordAudit(db, {
@@ -2033,7 +2034,7 @@ export async function updateRoutine(
       row,
       patch.trigger?.type === "webhook"
         ? { methods: patch.trigger.methods, groupBy: patch.trigger.groupBy, trusted: patch.trigger.trusted }
-        : { methods: DEFAULT_HOOK_METHODS },
+        : { methods: DEFAULT_HOOK_METHODS, trusted: false },
     );
   if (connectorTrigger || hadConnector) await syncConnector(deps, row, connectorTrigger);
   // Pausing also stops its work in progress (§6.7); resuming clears why it paused itself.

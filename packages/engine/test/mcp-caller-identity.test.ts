@@ -7,17 +7,20 @@ import {
   connectCustomServer,
   createApiKeyConnection,
   createConnectorToolSource,
+  createRole,
   createToolGateway,
   decideApproval,
   drainOutbox,
   insertMessage,
   postPersonMessage,
   saveCustomTools,
+  setConnectionOpenToOutside,
+  setMemberRoles,
 } from "../src";
 import { closeWorlds } from "./autonomy/harness";
 import { vaultWorld } from "./confidential-fixtures";
 import { fakeGithubMcp } from "./fake-mcp";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -329,6 +332,45 @@ test("every routine-rooted run signs its routine, fed or not; an email's run say
   expect(email).toMatchObject({ fed: "event", routine: mailed.routineId });
   expect(fromApp).toMatchObject({ fed: "app", group: `${f.general.id}:${posted.id}` });
   expect(fromApp).not.toHaveProperty("routine");
+});
+
+test("a server by address keeps other people's records unless it scopes outside runs itself, as a listed host, or an admin opened it", async () => {
+  f = await setup();
+  const flags = async (scopesFed: boolean, listed: boolean) => {
+    const mcp = fakeGithubMcp({ scopesFed });
+    const deps = depsOf(f, mcp);
+    const id = await connectTools(f, deps);
+    const source = createConnectorToolSource({
+      ...deps,
+      ...(listed ? { callerIdentity: new Map([["tools.example.com", SECRET]]) } : {}),
+    });
+    const tool = (await source.tools(await runContext(f))).find((t) => t.name.endsWith("pull_request_read"));
+    const [row] = await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, id));
+    await f.db.delete(schema.connectorConnections).where(eq(schema.connectorConnections.id, id));
+    return { people: tool?.people ?? false, scopes: tool?.scopesOutside ?? false, kept: row?.scopesOutside };
+  };
+  expect(await flags(false, true)).toEqual({ people: true, scopes: false, kept: false });
+  // Only a host the operator listed is believed, on its tools and on its screen.
+  expect(await flags(true, true)).toEqual({ people: false, scopes: true, kept: true });
+  expect(await flags(true, false)).toEqual({ people: true, scopes: false, kept: false });
+  // "Conversas de fora podem ler": its reads run unasked in outside runs.
+  const mcp = fakeGithubMcp();
+  const deps = depsOf(f, mcp);
+  const id = await connectTools(f, deps);
+  // Only an admin opens it: managing connectors isn't enough.
+  const manager = await addMember(f.db, f.org.id, "member", "rui");
+  const role = await createRole(f.db, f.owner.id, f.org.id, { name: "Connectors", permissions: ["manage_connectors"] });
+  await setMemberRoles(f.db, f.owner.id, f.org.id, manager.id, [role.id]);
+  await expect(setConnectionOpenToOutside(f.db, manager.id, f.org.id, id, true)).rejects.toMatchObject({
+    code: "connector.outside_admins_only",
+  });
+  await setConnectionOpenToOutside(f.db, f.owner.id, f.org.id, id, true);
+  const open = (await createConnectorToolSource(deps).tools(await runContext(f))).find((t) =>
+    t.name.endsWith("pull_request_read"),
+  );
+  expect(open?.people).toBeUndefined();
+  const audit = await f.db.select({ action: schema.auditLog.action }).from(schema.auditLog);
+  expect(audit.map((a) => a.action)).toContain("connector.outside_opened");
 });
 
 test("what thinks for the run and where it answers: a model the server calls says its provider, a program on a computer only its kind", async () => {

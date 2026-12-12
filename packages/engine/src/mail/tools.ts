@@ -304,6 +304,8 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
         sensitive:
           effect === "delete" || (effect === "send" && askToSend) || account.askActions.includes(actionOf(verb)),
         ...(effect === "read" ? { readsOutside: true as const } : {}),
+        // Other people's mail: a run outside text started reads it only with a person's yes (ADR 0294).
+        people: true,
         ...(owner
           ? { approvers: (_input, ctx, requestedBy) => ownerApprovers(ctx.db, ctx.orgId, owner, requestedBy) }
           : {}),
@@ -884,7 +886,9 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
       if (active.length === 0) return [];
       const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
       // With nobody behind the run a mailbox serves as its grants say; the right hand uses only its owner's. A run a
-      // webhook's calls feed uses nobody's (`fedByWebhook`): anyone holding the address wrote what it reads.
+      // webhook's calls feed uses nobody's (`fedByWebhook`): anyone holding the address wrote what it reads. An email's
+      // or an event's run (`fedByInbound`) answers for nobody either, yet keeps the mailboxes its grants give: a mailbox
+      // is how it reads the email that started it, and each such call waits for a person's yes (`outsideRead`).
       const personalUse = await personalUseCheck(ctx, authority, {
         nobody: !fedByWebhook(authority),
         rightHandTeam: false,

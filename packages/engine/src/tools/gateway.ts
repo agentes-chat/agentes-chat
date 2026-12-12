@@ -26,6 +26,7 @@ import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
   fedByRoutine,
   fedByWebhook,
+  fromApp,
   MAX_AUTHORITY_CHAIN,
   type RunAuthority,
   runAuthorityById,
@@ -93,6 +94,7 @@ import { type BlockedTool, compactSchema, presentTools, resolveCall } from "./di
 import { canonicalJson, validateJson } from "./json-schema";
 import { missingPermissions, REQUEST_PERMISSION_TOOL } from "./permission";
 import {
+  type ApprovalOrigin,
   type ApprovalsLevel,
   approvalOrigin,
   approvalsLevelOf,
@@ -100,8 +102,9 @@ import {
   OUTSIDE_REFUSAL,
   opensPullRequest,
   opensPullRequestName,
+  outsideOnce,
+  outsideRead,
   outsideRefusal,
-  outsideWrite,
   type PolicyDecision,
   takeWhy,
   toolKind,
@@ -210,7 +213,7 @@ export async function rememberKinds(
   authority: RunAuthority | null,
   level: ApprovalsLevel,
 ): Promise<RememberedKind[]> {
-  if (!authority || level !== "risky" || tool.scope.startsWith("mail:") || outsideWrite(authority, tool)) return [];
+  if (!authority || level !== "risky" || tool.scope.startsWith("mail:") || outsideOnce(authority, tool)) return [];
   if (tool.rememberTarget && tool.connectionId) {
     const target = tool.rememberTarget(input);
     return target ? [{ tool: tool.name, actions: [target] }] : [];
@@ -241,7 +244,7 @@ export async function rememberKinds(
  */
 export function cardOffers(
   level: ApprovalsLevel,
-  tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">,
+  tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "people" | "scopesOutside" | "connectorLabel">,
   authority: RunAuthority | null,
   kept: RememberedKind | null,
 ): string {
@@ -253,12 +256,32 @@ export function cardOffers(
     ? "this tool's job is asking"
     : tool.scope.startsWith("mail:")
       ? "whether a mailbox's sends ask is that mailbox's own setting, which its owner changes"
-      : outsideWrite(authority, tool)
-        ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : "an app's message"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
-        : level === "always"
-          ? `your approvals level is "Sempre perguntar", which keeps nothing for good. To stop asking, a person who decides your approvals moves you to "Só o arriscado" ("Mudar quando perguntar" in the card's ⋯ menu, or request_settings_change)`
-          : null;
+      : outsideRead(authority, tool)
+        ? `a message from outside the team (an email, a Telegram message, a webhook's call, an app's message) started this run, and runs like it ask before using apps that hold other people's data, as ${tool.connectorLabel ?? "this app"} does, so only a person's yes for this one call lets it run. An admin can let this connection be read in those runs on its connection page`
+        : outsideOnce(authority, tool)
+          ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : fromApp(authority) ? "an app's message" : "an email or another app's event"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
+          : level === "always"
+            ? `your approvals level is "Sempre perguntar", which keeps nothing for good. To stop asking, a person who decides your approvals moves you to "Só o arriscado" ("Mudar quando perguntar" in the card's ⋯ menu, or request_settings_change)`
+            : null;
   return `${card}, and no "Aprovar sempre"${why ? `: ${why}` : ""}.`;
+}
+
+/**
+ * A card's `origin`, with `outsideOnce` when only a person's yes runs its call (`outsideOnce`: `read` or `write`): the
+ * level-change sweep keeps such a card, and the card says why a read asks.
+ */
+function outsideOrigin(origin: ApprovalOrigin | null, authority: RunAuthority, tool: ToolDefinition) {
+  if (!origin) return null;
+  if (outsideRead(authority, tool)) {
+    const app = tool.connectorLabel ?? tool.name;
+    return {
+      ...origin,
+      outsideOnce: "read" as const,
+      app,
+      ...(tool.connectionId ? { connectionId: tool.connectionId } : {}),
+    };
+  }
+  return outsideOnce(authority, tool) ? { ...origin, outsideOnce: "write" as const } : origin;
 }
 
 /** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
@@ -276,7 +299,7 @@ export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "conn
  * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
-  return level === "never" && authority !== null && !asksByChoice(tool) && !outsideWrite(authority, tool);
+  return level === "never" && authority !== null && !asksByChoice(tool) && !outsideOnce(authority, tool);
 }
 
 /**
@@ -775,7 +798,7 @@ export function createToolGateway(deps: {
     ]);
     // Rules are kept, and read by a call, only at "Só o que é arriscado" (`rememberKinds`).
     const ruled = (t: ToolDefinition) => {
-      const key = level === "risky" && !outsideWrite(authority, t) ? wholeToolKey(t) : null;
+      const key = level === "risky" && !outsideOnce(authority, t) ? wholeToolKey(t) : null;
       return key !== null && rules.has(key);
     };
     return [...all.values()]
@@ -1778,8 +1801,10 @@ export function createToolGateway(deps: {
       // came back to (`onOwnJob`, ADR 0053, addenda 2026-11-13 and 2026-12-10): anything else that woke or joined it
       // (another routine's report, another agent's message, words relayed from outside) is not the job the person set up, and would
       // choose an allowed action's arguments.
+      // A call of an app that keeps other people's records is never the job's on a run outside text started: whose
+      // records it reaches is what that text chose (ADR 0294).
       const ownJobBrief =
-        !approves || level === "always"
+        !approves || level === "always" || outsideRead(authority, tool)
           ? null
           : authority?.kind === "routine"
             ? authority.brief
@@ -1808,7 +1833,7 @@ export function createToolGateway(deps: {
       if (keysAsk !== null) approves = true;
       // "Pode fazer merge sem perguntar": a merge in a repository its owner or an admin chose, with no card. An agent
       // that never asks merges anywhere it may, and leaves the same receipt.
-      const mergeAlone: MergeDone | null = outsideWrite(authority, tool)
+      const mergeAlone: MergeDone | null = outsideOnce(authority, tool)
         ? null
         : approves
           ? await connectorMerge(ctx, tool, call.input)
@@ -1835,8 +1860,8 @@ export function createToolGateway(deps: {
       if (ahead?.status === "refused") {
         return finish({ content: AHEAD_REFUSED, isError: true, data: { code: "approval.ahead_refused" } }, "refused");
       }
-      // An agent that never asks has no card to open for a write outside text asked for (`outsideWrite`).
-      if (approves && !ahead && level === "never" && outsideWrite(authority, tool)) {
+      // An agent that never asks has no card to open for a write or a read outside text asked for (`outsideOnce`).
+      if (approves && !ahead && level === "never" && outsideOnce(authority, tool)) {
         return finish(
           {
             content: outsideRefusal(tool, authority),
@@ -1973,7 +1998,7 @@ export function createToolGateway(deps: {
             title: cutMarked(onCard(described.title), 300),
             detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             why,
-            origin: authority ? approvalOrigin(authority) : null,
+            origin: authority ? outsideOrigin(approvalOrigin(authority), authority, tool) : null,
             ownerUserId: owner.ownerUserId,
             ownerRoleId: owner.ownerRoleId,
             expiresAt: new Date(now().getTime() + APPROVAL_TTL_MS),

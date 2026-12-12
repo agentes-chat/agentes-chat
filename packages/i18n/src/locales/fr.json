@@ -6094,6 +6094,11 @@
       "routine": "routine « {{name}} »",
       "unattended": "personne ne regardait"
     },
+    "outsideRead": {
+      "line": "Les exécutions lancées par un message venu de l’extérieur de votre équipe (e-mail, Telegram, webhook…) demandent avant de lire les apps qui contiennent des données d’autres personnes, comme {{app}}. Un administrateur peut autoriser la lecture de cette connexion dans ces exécutions.",
+      "open": "Laisser les conversations extérieures lire {{app}}",
+      "opened": "Les conversations extérieures lisent maintenant {{app}} sans demander."
+    },
     "said": "<b>{{name}} :</b> « {{text}} »",
     "askPlain": "J'ai besoin de votre accord pour continuer :",
     "askPlainOther": "J'ai besoin d'un accord pour continuer :",
@@ -10016,7 +10021,7 @@
       "nobody": "Les exécutions lancées par un appel fonctionnent sans les e-mails, le Vault ni la mémoire de la personne qui a créé la routine.",
       "trusted": "Les appels viennent des propres systèmes de votre espace de travail : les exécutions qu'ils lancent fonctionnent avec les e-mails, le Vault et la mémoire de la personne qui a créé la routine.",
       "trustedSwitch": "Vient d'un de nos systèmes",
-      "trustedSwitchHelp": "Activez-le seulement si ce qui appelle cette adresse est un système de l'équipe, comme une alerte ou un déploiement. La routine exécute alors des commandes sur l'ordinateur comme lors de ses autres exécutions. Laissez-le désactivé si le texte peut venir de clients ou de l'extérieur.",
+      "trustedSwitchHelp": "Seulement pour les systèmes de l’équipe (alertes, déploiements). Un chat, un formulaire ou un e-mail de clients vient de l’extérieur : laisse désactivé.",
       "trustedCreatorOnly": "Seule la personne qui a créé la routine peut l'activer.",
       "methods": "Méthodes acceptées",
       "methodsHelp": "L’adresse ne répond qu’aux méthodes cochées. Avec GET, les paramètres de l’URL sont les données de l’appel.",
@@ -16081,6 +16086,11 @@
     "connectedAs": "Connecté en tant que {{account}}",
     "reconnectAdds": "Reconnectez {{name}} pour que les agents puissent aussi {{what}}.",
     "sendsToo": "Envoie aussi : <names/>. Pour changer cela, utilisez Reconnecter.",
+    "outside": {
+      "title": "Les conversations extérieures peuvent lire",
+      "help": "Les exécutions lancées par un message venu de l’extérieur de votre équipe (e-mail, Telegram, webhook…) demandent avant de lire les apps qui contiennent des données d’autres personnes. Un administrateur peut autoriser la lecture de cette connexion dans ces exécutions.",
+      "scoped": "Ce serveur limite lui-même ce que lisent les conversations extérieures."
+    },
     "adds": {
       "github_project": "utiliser GitHub Projects (lire les tableaux et déplacer les cartes)"
     },
@@ -21509,7 +21519,7 @@
         "rules": "Hors de ce que les agents peuvent faire seuls",
         "noAccess": "L'agent n'a pas accès à ceci",
         "policy": "Non autorisé dans ce type de travail",
-        "outsideFed": "Lancé par un webhook ou le message d'une app, donc impossible ici",
+        "outsideFed": "Lancé par un message venu de l'extérieur de l'équipe, donc impossible",
         "credential": "Envoie ce qui ressemble à une clé",
         "repo": "Ce dépôt n'est pas dans la liste de l'agent"
       },
@@ -21525,6 +21535,7 @@
         "why": {
           "app": "un message d'une app d'intégration a lancé cette exécution",
           "webhook": "un appel de webhook a lancé cette exécution",
+          "outside": "un message venu de l'extérieur de votre équipe a lancé cette exécution",
           "notLent": "la routine ne prête pas {{keys}}",
           "computer": "l'ordinateur n'a pas pu recevoir ses clés du Vault",
           "vaultOff": "Voir le Vault est désactivé pour cet agent",

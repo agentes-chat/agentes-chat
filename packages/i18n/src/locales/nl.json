@@ -5910,6 +5910,11 @@
       "routine": "routine “{{name}}”",
       "unattended": "niemand keek mee"
     },
+    "outsideRead": {
+      "line": "Uitvoeringen die een bericht van buiten je team start (e-mail, Telegram, webhook…), vragen het eerst voordat ze apps lezen met gegevens van andere mensen, zoals {{app}}. Een beheerder kan toestaan dat deze verbinding in die uitvoeringen gelezen wordt.",
+      "open": "Laat gesprekken van buiten {{app}} lezen",
+      "opened": "Gesprekken van buiten lezen {{app}} nu zonder te vragen."
+    },
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Ik heb je akkoord nodig om door te gaan:",
     "askPlainOther": "Ik heb een akkoord nodig om door te gaan:",
@@ -9721,7 +9726,7 @@
       "nobody": "Uitvoeringen die door een aanroep starten, werken zonder de mail, de Vault en het geheugen van de maker van de routine.",
       "trusted": "De aanroepen komen van de eigen systemen van je werkruimte: uitvoeringen die ze starten, werken met de mail, de Vault en het geheugen van de maker van de routine.",
       "trustedSwitch": "Komt van een eigen systeem",
-      "trustedSwitchHelp": "Zet dit alleen aan als een systeem van het team dit adres aanroept, zoals een melding of een deploy. Dan voert de routine opdrachten uit op de computer zoals bij haar andere uitvoeringen. Laat het uit als de tekst van klanten of van buiten kan komen.",
+      "trustedSwitchHelp": "Alleen voor eigen systemen van het team (meldingen, deploys). Een chat, formulier of e-mail van klanten komt van buiten: laat het uit.",
       "trustedCreatorOnly": "Alleen wie de routine heeft gemaakt, kan dit aanzetten.",
       "methods": "Toegestane methoden",
       "methodsHelp": "Het adres reageert alleen op de aangevinkte methoden. Bij GET zijn de queryparameters van de URL de gegevens van de aanroep.",
@@ -15591,6 +15596,11 @@
     "connectedAs": "Gekoppeld als {{account}}",
     "reconnectAdds": "Verbind {{name}} opnieuw zodat agents ook {{what}}.",
     "sendsToo": "Stuurt ook mee: <names/>. Gebruik Opnieuw koppelen om dat te wijzigen.",
+    "outside": {
+      "title": "Gesprekken van buiten mogen lezen",
+      "help": "Uitvoeringen die een bericht van buiten je team start (e-mail, Telegram, webhook…), vragen het eerst voordat ze apps lezen met gegevens van andere mensen. Een beheerder kan toestaan dat deze verbinding in die uitvoeringen gelezen wordt.",
+      "scoped": "Deze server beperkt zelf wat gesprekken van buiten lezen."
+    },
     "adds": {
       "github_project": "GitHub Projects kunnen gebruiken (borden lezen en kaarten verplaatsen)"
     },
@@ -20920,7 +20930,7 @@
         "rules": "Buiten wat agents zelf mogen doen",
         "noAccess": "De agent heeft hier geen toegang toe",
         "policy": "Niet toegestaan bij dit soort werk",
-        "outsideFed": "Gestart door een webhook of het bericht van een app, dus dit mag niet",
+        "outsideFed": "Gestart door een bericht van buiten het team, dus dit kan niet",
         "credential": "Het verstuurt iets wat op een sleutel lijkt",
         "repo": "Die repository staat niet op de lijst van de agent"
       },
@@ -20936,6 +20946,7 @@
         "why": {
           "app": "een bericht van een integratie-app startte deze run",
           "webhook": "een webhook-aanroep startte deze run",
+          "outside": "een bericht van buiten je team heeft deze run gestart",
           "notLent": "de routine leent {{keys}} niet uit",
           "computer": "de computer kon zijn Vault-sleutels niet ontvangen",
           "vaultOff": "De Vault bekijken staat uit voor deze agent",

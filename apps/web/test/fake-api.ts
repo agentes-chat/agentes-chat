@@ -4563,6 +4563,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         conn.ownerUserId = null;
         return structuredClone(conn);
       },
+      setOpenToOutside: async (orgId, connectionId, open) => {
+        log("connectors.setOpenToOutside", orgId, connectionId, open);
+        const conn = state.connections.find((c) => c.id === connectionId);
+        if (!conn) throw new ApiError(404, "not_found", "Connection not found");
+        conn.openToOutside = open;
+        return structuredClone(conn);
+      },
       disconnect: async (orgId, connectionId) => {
         log("connectors.disconnect", orgId, connectionId);
         state.connections = state.connections.filter((c) => c.id !== connectionId);

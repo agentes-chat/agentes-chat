@@ -27,3 +27,11 @@ export function approvalOriginShort(a: Pick<Approval, "origin">): Words | null {
   }
   return { key: "approval.originShort.unattended", values: {} };
 }
+
+/**
+ * A read someone outside the team asked for of an app that keeps other people's records (ADR 0294): why it asks, naming
+ * the app. Null for any other request.
+ */
+export function approvalOutsideRead(a: Pick<Approval, "outsideRead">): Words | null {
+  return a.outsideRead ? { key: "approval.outsideRead.line", values: { app: a.outsideRead.app } } : null;
+}

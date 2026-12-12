@@ -152,6 +152,9 @@ const CustomServer = z
     agentIds: z.array(z.uuid()).optional().openapi({
       description: "A personal connection's agents (a grant of their own on it), in the list only.",
     }),
+    keepsPeople: z.boolean().openapi({ description: "As on ConnectorConnection (ADR 0294)." }),
+    openToOutside: z.boolean().openapi({ description: "As on ConnectorConnection (ADR 0294)." }),
+    scopesOutside: z.boolean().openapi({ description: "As on ConnectorConnection (ADR 0294)." }),
   })
   .openapi("CustomServer");
 

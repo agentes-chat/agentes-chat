@@ -138,6 +138,12 @@ export interface ApprovalView {
   why: string | null;
   /** Asked while nobody watched: by a routine (its name) or an unattended run; null when a person was behind it. */
   origin: ApprovalOrigin | null;
+  /**
+   * A read outside text asked for of an app that keeps other people's records (`outsideRead`, ADR 0294): the app's
+   * name and its connection (a mailbox's or a database's is none a person opens), for the card's line and its admin's
+   * "Liberar … para conversas de fora".
+   */
+  outsideRead: { app: string; connectionId: string | null } | null;
   /** The issue the run works on, when there is one. */
   issue: { id: string; number: number; title: string } | null;
   /** How the run got here: what the agent said at each turn before asking (one approval only). */
@@ -189,6 +195,12 @@ export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | nu
     };
   }
   return null;
+}
+
+/** A card's `outsideRead` from its stored origin (`outsideOrigin` in the gateway). */
+function outsideReadOf(value: Approval["origin"]): ApprovalView["outsideRead"] {
+  if (value?.outsideOnce !== "read" || typeof value.app !== "string") return null;
+  return { app: value.app, connectionId: typeof value.connectionId === "string" ? value.connectionId : null };
 }
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
@@ -563,6 +575,7 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
   email: null,
   why: a.why.trim() || null,
   origin: approvalOriginOf(a.origin),
+  outsideRead: outsideReadOf(a.origin),
   issue: null,
   approveAlways: alwaysKindOf(a),
   runAt: a.runAt ? a.runAt.toISOString() : null,
@@ -1367,7 +1380,7 @@ const RELEASED = {
  * "Nunca perguntar", a tool moved off "Pede sua aprovação"): each is canceled, nothing is done, and its run wakes and
  * reads that it may call it again, now without a card. Never auto-approved: the agent redoes the call as things are
  * now. `agentIds`: runs' requests of those agents, if they now never ask, except a tool whose job is asking and a
- * write outside text asked for (`outsideWrite`: refused at "never", so the card stays).
+ * write or a read outside text asked for (`outsideOnce`: refused at "never", so the card stays).
  * `connectionId`: a person's runs' requests of those tools (`tools`, under the connection's `prefix`) whose agent asks
  * only for what is marked to ask, except one sensitive by its name.
  */
@@ -1407,9 +1420,11 @@ export async function releaseUnasked(
         if (!isSensitive({ ...tool, sensitive: false })) free.push(a.id);
         continue;
       }
-      // A write outside text asked for is refused at "never" (`outsideWrite`), not run: a person's yes on this card
-      // is still the only way it runs, so it stays.
-      if (asksByChoice(tool) || (a.runId && outsideWrite(await runAuthorityById(tx, orgId, a.runId), tool))) continue;
+      // A write or a read outside text asked for is refused at "never" (`outsideOnce`), not run: a person's yes on
+      // this card is still the only way it runs, so it stays. A read's card says so as it is asked (`outsideOnce` on
+      // its origin): the tool rebuilt here from the row has none of what made it ask.
+      if (asksByChoice(tool) || a.origin?.outsideOnce) continue;
+      if (a.runId && outsideWrite(await runAuthorityById(tx, orgId, a.runId), tool)) continue;
       free.push(a.id);
     }
     if (free.length === 0) return [];

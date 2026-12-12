@@ -12,7 +12,7 @@ import {
 import { and, type Database, eq, gt, like, schema, sql } from "@agenteschat/db";
 import { coveringRules } from "./approval-rules";
 import { NO_OWNER, OWNER_COLUMNS } from "./audience";
-import { fedByRoutine, fromApp, runAuthorityById } from "./authority";
+import { fedByRoutine, fedByWebhook, fromApp, runAuthorityById } from "./authority";
 import { cutMarked } from "./format";
 import type { MachineCaller } from "./machine-hub";
 import { requestVaultKey } from "./machine-provider";
@@ -41,7 +41,7 @@ export interface OwnMcpWithheld {
   every?: true;
 }
 
-export type OwnMcpLeftOutReason = "app" | "webhook" | "not_lent" | "computer" | "vault_off" | "vault";
+export type OwnMcpLeftOutReason = "app" | "webhook" | "outside" | "not_lent" | "computer" | "vault_off" | "vault";
 
 type Refusal = Pick<OwnMcpWithheld, "why" | "reason">;
 
@@ -52,6 +52,8 @@ const FROM_APP =
   "a message from outside the workspace (an integration app) started this run, and such a run never drives the owner's servers";
 const FROM_WEBHOOK =
   "a webhook's call from outside the workspace feeds this run, and such a run never drives the owner's servers";
+const FROM_OUTSIDE =
+  "a message from outside the workspace (an email, a Telegram message, an app's event) feeds this run, and such a run never drives the owner's servers";
 
 /**
  * The computer owner's MCP servers a Claude Code turn loads (ADR 0032, addendum 2026-12-02), as the turn's request
@@ -89,14 +91,16 @@ export async function ownMcpFields(
     }
     return withheld.length > 0 ? { withheld } : {};
   };
-  // A run outside text feeds (`outsideFed`: an app's message, ADR 0252, or a plain webhook's calls, with every run
+  // A run outside text feeds (`outsideFed`: an app's message, ADR 0252, a plain webhook's calls, an email or an event, with every run
   // that inherits it) loads none, whatever the approvals level: a person outside the workspace never drives the owner's
   // servers.
   const authority = await runAuthorityById(deps.db, turn.orgId, turn.runId);
   if (outsideFed(authority)) {
     const outside = fromApp(authority)
       ? { why: FROM_APP, reason: "app" as const }
-      : { why: FROM_WEBHOOK, reason: "webhook" as const };
+      : fedByWebhook(authority)
+        ? { why: FROM_WEBHOOK, reason: "webhook" as const }
+        : { why: FROM_OUTSIDE, reason: "outside" as const };
     return withhold(
       "personal" in own
         ? [{ name: "every server of the computer's owner", ...outside, every: true }]

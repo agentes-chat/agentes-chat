@@ -43,6 +43,7 @@ import {
   ApprovalAheadLine,
   ApprovalChangePreview,
   ApprovalMark,
+  ApprovalOutsideLine,
   ApprovalPreview,
   ApprovalWarningLine,
   approvalHeadline,
@@ -285,6 +286,7 @@ function Request({
       {heading}
       {pending ? <ApprovalWarningLine approval={a} large /> : null}
       {pending ? <ApprovalAheadLine approval={a} /> : null}
+      {pending ? <ApprovalOutsideLine approval={a} /> : null}
       <Change approval={a}>
         {(whole) => (
           <GroupedList>
