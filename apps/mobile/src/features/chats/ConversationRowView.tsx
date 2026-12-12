@@ -331,6 +331,8 @@ export function OpensConversation({
       const chat = chatOfRow(r);
       if (chat) opener.open(chat);
     } else if (href) {
+      if (Platform.OS === "android" && (r.kind === "dm" || r.kind === "channel"))
+        return openChatRow(r.channelId, () => router.push(href));
       startChatPush(r.channelId);
       router.push(href);
     }
