@@ -328,6 +328,7 @@ export function ChatDock({
           <Animated.View style={capsuleRest}>
             <ChatComposer
               placeholder={placeholder}
+              compactPlaceholder={t(threadId ? "mobile.chat.reply" : "messageRefs.message")}
               onSend={sendFromField}
               working={working}
               // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.

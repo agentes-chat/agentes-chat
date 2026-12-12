@@ -113,6 +113,8 @@ export interface PlusAnchor {
 
 export interface ComposerProps {
   placeholder: string;
+  /** A short visual hint for larger type. The field keeps its full accessible name. */
+  compactPlaceholder?: string;
   onSend: (text: string, how: SendHow) => void;
   /** Someone is working here (null otherwise). */
   working?: ComposerWorking | null;
@@ -412,6 +414,7 @@ function useShake(count: number, reduced: boolean) {
  */
 export function Composer({
   placeholder,
+  compactPlaceholder,
   onSend,
   working = null,
   onPlus,
@@ -746,9 +749,14 @@ export function Composer({
         {/* The placeholder is ours, on one line (cut with "…"): a long one wrapped and grew the empty field. */}
         <View style={styles.inputBox}>
           {!text ? (
-            <View style={styles.placeholder} pointerEvents="none">
+            <View
+              style={styles.placeholder}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
               <RNText numberOfLines={1} style={[placeholderText, { color: colors.faint }]}>
-                {placeholder}
+                {fontScale > CHROME_MAX_SCALE && compactPlaceholder ? compactPlaceholder : placeholder}
               </RNText>
             </View>
           ) : null}
