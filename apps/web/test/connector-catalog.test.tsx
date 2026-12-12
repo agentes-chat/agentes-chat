@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { type AccessInput, type ConnectorDef, keys } from "@agenteschat/client";
+import { type AccessInput, ApiError, type ConnectorDef, keys } from "@agenteschat/client";
 import { connectedSummary } from "@agenteschat/client/lib/connected";
 import { icons } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -660,6 +660,60 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(8);
     expect(connectForm()).toBeNull();
     expect(toasts().at(-1)).toStartWith("Linear conectado.");
+  });
+
+  test("a server whose vendor keeps services like agentes.chat out says so before its page opens, with no key or app to try", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    api.customConnectors.connect = async () => {
+      throw new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
+        name: "HeyGen",
+      });
+    };
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { store } = await open(state, api);
+    await pick(store, "Linear");
+    await settle(4);
+    expect(left).toEqual([]);
+    expect(toasts().at(-1)).toBe(
+      "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+    );
+    expect(document.body.textContent).not.toContain("Chave de API");
+    expect(document.body.textContent).not.toContain("App OAuth próprio");
+  });
+
+  test("by address, a server whose vendor keeps services like agentes.chat out says so in the dialog: no way to sign in left, only Fechar, until another address", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    api.customConnectors.connect = async () => {
+      throw new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
+        name: "HeyGen",
+      });
+    };
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    await open(state, api);
+    await byAddress();
+    const form = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });
+    const address = within(form).getByLabelText("Endereço do servidor MCP");
+    await type(address, "https://mcp.heygen.com/mcp/v1/");
+    await click(within(form).getByRole("button", { name: "Conectar" }));
+    await settle(4);
+    const said = "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.";
+    expect(left).toEqual([]);
+    expect(form.textContent).toContain(said);
+    expect(toasts()).not.toContain(said);
+    expect(within(form).queryByRole("button", { name: "Conectar" })).toBeNull();
+    expect(within(form).queryByRole("button", { name: "Configurações avançadas" })).toBeNull();
+    expect(form.textContent).not.toContain("Chave de API");
+    expect(form.textContent).not.toContain("App OAuth próprio");
+    expect(within(form).getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
+    // Another address is another server.
+    await type(address, "https://mcp.outro.example.com/mcp");
+    await settle(2);
+    expect(form.textContent).not.toContain(said);
+    expect(within(form).getByRole("button", { name: "Conectar" })).toBeTruthy();
   });
 
   test("an admin connects a server that lets in only apps it approved with the workspace's own OAuth app", async () => {

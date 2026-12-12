@@ -13,9 +13,12 @@ import {
   dayAxis,
   niceStep,
   OTHER_MODELS,
+  type OverviewList,
+  type OverviewPart,
   outlookWords,
   overviewDays,
-  overviewModels,
+  overviewLists,
+  overviewMatches,
   partLine,
   totalLine,
   totalUnit,
@@ -36,7 +39,18 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, LineIcon, ProviderLogo, Text, useTheme } from "@/ui";
+import {
+  Button,
+  EmptyState,
+  LineIcon,
+  ProviderLogo,
+  SearchField,
+  SHEET_X,
+  Sheet,
+  SheetBar,
+  Text,
+  useTheme,
+} from "@/ui";
 import { openConnectAi } from "../ai/NoAiCard";
 import { CellImage } from "../dashboards/cell-image";
 import { AgentFace } from "../shared/Face";
@@ -370,6 +384,100 @@ function PartRow({
   );
 }
 
+/** The full list lives only while its sheet is on screen, including while it slides away. */
+function Breakdown({ list, view, tones }: { list: OverviewList; view: UsageOverview; tones?: Map<string, string> }) {
+  const { t, i18n } = useTranslation();
+  const { scheme, colors } = useTheme();
+  const dir = useDirectory();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const more = list.all.length > list.rows.length;
+  const { searchable, rows } = overviewMatches(list, query ?? "");
+  const tokens = (n: number) => formatTokensShort(t, i18n.language, n);
+  const close = () => setOpen(false);
+  const row = (part: OverviewPart) => {
+    const model = "key" in part;
+    const key = model ? part.key : part.agentId;
+    const tone = tones?.get(key) ?? tones?.get(OTHER_MODELS) ?? colors.ink;
+    const [light, deep] = model ? [tone, tone] : gradientOf(agentLook(dir.agentById.get(key)).color);
+    return (
+      <PartRow
+        key={key}
+        lead={
+          model ? (
+            <View style={styles.lead}>
+              <Swatch color={tone} />
+              {part.provider ? <ProviderLogo id={part.provider} size="xs" /> : null}
+            </View>
+          ) : (
+            <AgentFace agentId={key} size={24} live={false} />
+          )
+        }
+        name={part.name}
+        tokens={tokens(part.tokens)}
+        share={(part.tokens / view.tokens) * 100}
+        line={partLine(i18n.language, part, view.tokens)}
+        color={scheme === "dark" ? light : deep}
+      />
+    );
+  };
+  return (
+    <View style={styles.list}>
+      <View style={styles.partHead}>
+        <Text variant="footnote" tone="muted" style={[styles.bold, styles.grow]} accessibilityRole="header">
+          {list.title}
+        </Text>
+        {more ? (
+          <Button
+            variant="text"
+            size="sm"
+            label={t("channel.long.more")}
+            hint={list.title}
+            onPress={() => {
+              setQuery("");
+              setOpen(true);
+            }}
+          />
+        ) : null}
+      </View>
+      {list.rows.map(row)}
+      {query !== null ? (
+        <Sheet
+          open={open}
+          onClose={close}
+          onGone={() => setQuery(null)}
+          {...(searchable ? { detents: [0.8, 1] } : {})}
+          header={
+            <View>
+              <SheetBar title={list.title} onClose={close} />
+              <View style={styles.sheetIntro}>
+                <Text variant="footnote" tone="muted">
+                  {`${tokens(view.tokens)} ${totalUnit(t, i18n.language, view)}`}
+                </Text>
+                {searchable ? (
+                  <SearchField
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={list.search}
+                    accessibilityLabel={list.search}
+                    returnKeyType="search"
+                  />
+                ) : null}
+              </View>
+            </View>
+          }
+        >
+          {rows.length ? (
+            <View style={styles.list}>{rows.map(row)}</View>
+          ) : (
+            <EmptyState size="inline" title={t("filters.noResults")} />
+          )}
+        </Sheet>
+      ) : null}
+    </View>
+  );
+}
+
 function UsedCard({
   view,
   period,
@@ -382,20 +490,18 @@ function UsedCard({
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
   const c = useColors();
-  const dir = useDirectory();
   const locale = i18n.language;
   const tokens = (n: number) => formatTokensShort(t, locale, n);
-  const share = (n: number) => (view.tokens > 0 ? (n / view.tokens) * 100 : 0);
-  const models = useMemo(() => overviewModels(t, view.models), [t, view.models]);
+  const { models, agents } = useMemo(() => overviewLists(t, view), [t, view]);
   const tones = useMemo(() => {
     const slices = chartSlices("sky", scheme === "dark");
-    return new Map(models.map((m, i) => [m.key, slices[i % slices.length] ?? c.ink]));
+    return new Map(models.rows.map((m, i) => [m.key, slices[i % slices.length] ?? c.ink]));
   }, [models, scheme, c.ink]);
   const { days, average } = useMemo(
     () =>
       overviewDays(
         view,
-        models.map((m) => m.key).filter((k) => k !== OTHER_MODELS),
+        models.rows.map((m) => m.key).filter((k) => k !== OTHER_MODELS),
       ),
     [view, models],
   );
@@ -405,7 +511,7 @@ function UsedCard({
     key: d.date,
     ahead: d.ahead,
     value: (d.total / top) * 100,
-    parts: models.map((m) => ({
+    parts: models.rows.map((m) => ({
       key: m.key,
       value: ((d.parts[m.key] ?? 0) / top) * 100,
       color: tones.get(m.key) ?? c.ink,
@@ -491,48 +597,8 @@ function UsedCard({
               </Text>
             ) : null}
           </View>
-          <View style={styles.list}>
-            <Text variant="footnote" tone="muted" style={styles.bold} accessibilityRole="header">
-              {t("usageOverview.byModel")}
-            </Text>
-            {models.map((m) => (
-              <PartRow
-                key={m.key}
-                lead={
-                  <View style={styles.lead}>
-                    <Swatch color={tones.get(m.key) ?? c.ink} />
-                    {m.provider ? <ProviderLogo id={m.provider} size="xs" /> : null}
-                  </View>
-                }
-                name={m.name}
-                tokens={tokens(m.tokens)}
-                share={share(m.tokens)}
-                line={partLine(locale, m, view.tokens)}
-                color={tones.get(m.key) ?? c.ink}
-              />
-            ))}
-          </View>
-          {view.agents.length > 0 ? (
-            <View style={styles.list}>
-              <Text variant="footnote" tone="muted" style={styles.bold} accessibilityRole="header">
-                {t("usageOverview.byAgent")}
-              </Text>
-              {view.agents.map((a) => {
-                const [light, deep] = gradientOf(agentLook(dir.agentById.get(a.agentId)).color);
-                return (
-                  <PartRow
-                    key={a.agentId}
-                    lead={<AgentFace agentId={a.agentId} size={24} live={false} />}
-                    name={a.name}
-                    tokens={tokens(a.tokens)}
-                    share={share(a.tokens)}
-                    line={partLine(locale, a, view.tokens)}
-                    color={scheme === "dark" ? light : deep}
-                  />
-                );
-              })}
-            </View>
-          ) : null}
+          <Breakdown list={models} view={view} tones={tones} />
+          {agents.rows.length > 0 ? <Breakdown list={agents} view={view} /> : null}
           <View style={styles.kinds} accessibilityLabel={t("usageOverview.kinds.label")}>
             {kinds.map((k) => (
               <View key={k.key} style={styles.kind}>
@@ -578,6 +644,7 @@ const styles = StyleSheet.create({
   chart: { gap: 8 },
   note: { alignSelf: "flex-end" },
   list: { gap: 16 },
+  sheetIntro: { paddingHorizontal: SHEET_X, gap: 12, paddingBottom: 8 },
   part: { gap: 4 },
   partHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   partFoot: { flexDirection: "row", alignItems: "center", gap: 12 },

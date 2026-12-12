@@ -401,6 +401,8 @@ export interface DialogSearchListProps {
   isEmpty: boolean;
   children: ReactNode;
   listLabel?: string;
+  /** Let the keyboard scroll a list whose rows have no focusable controls of their own. */
+  focusableList?: boolean;
   /** False hides the search field (a short list doesn't need one). */
   search?: boolean;
 }
@@ -415,6 +417,7 @@ export function DialogSearchList({
   isEmpty,
   children,
   listLabel,
+  focusableList,
   search = true,
 }: DialogSearchListProps) {
   return (
@@ -435,6 +438,7 @@ export function DialogSearchList({
         className={cx("ac-dialog__list", search && "ac-dialog__list--search")}
         role="region"
         aria-label={listLabel}
+        tabIndex={focusableList && !isEmpty ? 0 : undefined}
       >
         {isEmpty ? <p className="ac-dialog__empty">{emptyText}</p> : children}
       </ScrollArea>

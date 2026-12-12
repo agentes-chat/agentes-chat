@@ -53,6 +53,7 @@ import {
   authServerMetadata,
   discoveryFailed,
   ensureOAuthClient,
+  expectedIssuer,
   type McpOAuthDeps,
   oauthScope,
   probeMcpServer,
@@ -71,6 +72,7 @@ import {
 } from "./personal";
 import { seedToolPins } from "./pins";
 import {
+  closedToGateways,
   composioToolkitOf,
   composioToolkitTyped,
   composioToolName,
@@ -243,9 +245,10 @@ export type CustomConnectStart =
   | { status: "oauth"; authorizeUrl: string }
   /**
    * `not_approved`: it has OAuth but only lets in apps it approved, and agentes.chat isn't one yet. `detail`: how it
-   * refused our registration, in its own words (`error: error_description`, short).
+   * refused our registration, in its own words (`error: error_description`, short). `cimdUnreachable`: it would let in
+   * our client ID metadata document, but this server's `PUBLIC_URL` isn't a public https address it can fetch.
    */
-  | { status: "needs_key"; reason?: "not_approved"; detail?: string };
+  | { status: "needs_key"; reason?: "not_approved"; detail?: string; cimdUnreachable?: true };
 
 export interface CustomDeps extends McpOAuthDeps {
   /** Suggests a level for tools whose name doesn't say (none: they suggest approval). */
@@ -1047,10 +1050,10 @@ export async function connectCustomServer(
 }
 
 /**
- * Starts an MCP-native OAuth authorization: authorization server metadata,
- * a registered client (DCR), state + PKCE S256 + `resource`. `needs_key` when
- * the server can't do it, with `not_approved` when it only registers clients
- * it approved; `connector.oauth_discovery` when its metadata can't be read.
+ * Starts an MCP-native OAuth authorization: authorization server metadata, a client (DCR or our CIMD document,
+ * ADR 0297), state + PKCE S256 + `resource`. `needs_key` when the server can't do it, with `not_approved` when it only
+ * registers clients it approved; `connector.oauth_discovery` when its metadata can't be read;
+ * `connector.closed_to_gateways` when its vendor keeps gateways out (`CLOSED_TO_GATEWAYS`).
  */
 export async function beginMcpOAuth(
   deps: McpOAuthDeps,
@@ -1070,6 +1073,12 @@ export async function beginMcpOAuth(
     personal?: boolean;
   },
 ): Promise<Exclude<CustomConnectStart, { status: "connected" }>> {
+  // Said here, before the person lands on the vendor's own error page.
+  const closed = closedToGateways(input.serverUrl, input.issuer);
+  if (closed) {
+    const name = closed.label;
+    throw new ValidationError(`${name}: ${closed.reason}`, "connector.closed_to_gateways", { name });
+  }
   const meta = await authServerMetadata(deps, input.issuer);
   if (!meta) throw discoveryFailed(input.issuer);
   // Worked out again each time: a client still in use keeps the scope it was registered with, maybe without
@@ -1078,9 +1087,15 @@ export async function beginMcpOAuth(
   const client = await ensureOAuthClient(deps, orgId, input.issuer, meta, {
     redirectUris: oauthRedirectUris(deps),
     scope: asked,
+    preferCimd: presetForServer(input.serverUrl)?.prefersCimd === true,
   });
   if (client && "notApproved" in client) {
-    return { status: "needs_key", reason: "not_approved", ...(client.detail ? { detail: client.detail } : {}) };
+    return {
+      status: "needs_key",
+      reason: "not_approved",
+      ...(client.detail ? { detail: client.detail } : {}),
+      ...(client.cimdUnreachable ? { cimdUnreachable: true } : {}),
+    };
   }
   if (!client) return { status: "needs_key" };
   // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
@@ -1114,6 +1129,8 @@ export async function beginMcpOAuth(
     connectionId: input.connectionId ?? null,
     personal: input.personal === true,
     redirectUri: redirectUri === loopback ? loopback : null,
+    issuer: expectedIssuer(input.issuer, meta),
+    issuerRequired: meta.authorization_response_iss_parameter_supported === true,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
   const url = new URL(client.authorizationEndpoint);
