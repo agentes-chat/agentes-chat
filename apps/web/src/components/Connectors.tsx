@@ -267,8 +267,9 @@ export function ConnectorsSection({
   // Who uses a connection, in words: the agents by name while they are few, else how many of the team.
   const whoText = (list: Agent[]) => whoUsesText(t, i18n.language, list, agentList.length);
   const faces = (list: Agent[]) => <AgentFaces list={list} />;
-  const act = (label: string, name: string, run: () => void) => (
-    <Button size="sm" aria-label={name} onClick={run}>
+  // `main`: the line's button is the page's way out (Reconnect, where the sign-in ended), so it takes the main look.
+  const act = (label: string, name: string, run: () => void, main = false) => (
+    <Button size="sm" variant={main ? "primary" : undefined} aria-label={name} onClick={run}>
       {label}
     </Button>
   );
@@ -350,11 +351,12 @@ export function ConnectorsSection({
         {
           id: "account",
           title: t("connectors.store.account"),
+          // A mailbox whose sign-in ended names its address alone: the page says it needs reconnecting.
           text: [
-            t("connectors.connectedAs", { account: box.address }),
+            box.status === "needs_reconnect" ? box.address : t("connectors.connectedAs", { account: box.address }),
             relativeTime(t, i18n.language, box.createdAt),
           ].join(" · "),
-          action: act(t("mail.reconnect"), t("mail.reconnectName", { name }), signIn),
+          action: act(t("mail.reconnect"), t("mail.reconnectName", { name }), signIn, box.status === "needs_reconnect"),
         },
       ],
       more: [],

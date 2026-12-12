@@ -52,8 +52,8 @@ describe("the kit on Android and iOS alike", () => {
     const press = src("ui/PressScale.tsx");
     expect(press).toContain("haptic = !ANDROID,");
     expect(press).toContain("android_ripple={rippleOf(ripple?.color ?? colors.ripple, {");
-    expect(press).toContain("if (!ANDROID) k.value = reducedMotion ? 1 : withTiming(1, PRESS_IN);");
-    expect(press).toContain("if (!ANDROID) k.value = reducedMotion ? 0 : withTiming(0, PRESS_OUT);");
+    expect(press).toContain("export const PressScale = ANDROID ? PressTarget : ScaledPress;");
+    expect(body(press, "function PressTarget(", "const styles =")).not.toMatch(/useSharedValue|useAnimatedStyle/);
     // React Native's ripple is a rectangle: a rounded control clips it to its corners, a borderless one is a circle.
     expect(press).toContain("const bounded = ANDROID && !ripple?.borderless;");
     expect(press).toContain("contentStyle, bounded && rounds(contentStyle) ? styles.clip : null]");

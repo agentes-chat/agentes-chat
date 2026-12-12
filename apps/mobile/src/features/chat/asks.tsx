@@ -672,7 +672,9 @@ export function AskCard({
                 {face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}
                 {who ? <View style={styles.who}>{who}</View> : null}
                 {headless ? null : (
-                  <Text variant="cardKind" tone="ink2" style={styles.shrink}>
+                  // After the message's name (a bubble's), what it asks is a tag on the name's line, as "Automatic"
+                  // is; with the face alone, the card's own kind.
+                  <Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>
                     {kindNote ? `${words} · ${kindNote}` : words}
                   </Text>
                 )}

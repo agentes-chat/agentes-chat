@@ -5394,13 +5394,10 @@ html:not([data-pointer]) .settings__link:focus-visible {
   gap: 6px;
   width: fit-content;
 }
-.mail-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-.mail-hint .ac-icon {
+/* Google's mark in the button that signs in with Google, an icon's size. */
+.mail-continue > .auth-social__mark {
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 .mail-host {
@@ -13480,6 +13477,15 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel > .ac-setnote {
   margin: 0;
 }
+/* In a dialog the chosen option's panel is part of the dialog's body, under its picker: no card round it (a card in
+   the dialog's card), so its words and fields start on the picker's edge. */
+.ac-dialog .ai-panel {
+  --card-pad: 0px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
 /* Under the key's steps a note's icon sits centred in the numbers' 20px, its words the kit's gap after it. */
 .ai-panel > .agp-addacct__step ~ .ac-setnote > :first-child {
   margin-inline-start: calc((20px - 14px) / 2);
@@ -13765,6 +13771,10 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .key-row {
   padding: var(--row-py) var(--space-4);
 }
+/* The logo as far from the name as an account's in the list above, so both lists' names start on one edge. */
+.key-list .key-row {
+  column-gap: var(--space-3);
+}
 /* Their actions are small ghost buttons, 32px boxes: the name's line takes their axis, as the kit's MediaRow gives a
    plated one's, so they keep the row's padding above as the words under them keep it below. */
 .key-row:has(> .ac-mediarow__end .ac-btn--sm) {
@@ -13772,6 +13782,14 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 .key-row__tail {
   gap: var(--space-3);
+}
+/* Under the words in a narrow list, the key's state starts the line and its ⋯ ends it, on the row's right edge as on a
+   wide row. */
+@container (max-width: 479px) {
+  .key-row > .key-row__tail {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
 }
 .ai-accounts__name {
   font-weight: 600;
@@ -13827,7 +13845,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     align-self: stretch;
   }
 }
-/* Why Jev helps: an icon, the reason in bold and its few words, a line each. */
+/* Why Jev helps: an icon, the reason in bold and its few words under it. */
 .jev-why {
   display: flex;
   flex-direction: column;
@@ -13844,9 +13862,30 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev-why b {
   font-weight: 600;
 }
+.jev-why .muted {
+  display: block;
+}
 /* Under the key's field: where it is kept, or why it wasn't saved. */
 .jev-steps__below {
   margin: 0;
+}
+/* On a phone, inside the card's own cards, a step's number stays on its title's line and what follows (its button,
+   the field and its buttons) takes the step's whole width from its edge, not the title's column. */
+@media (max-width: 640px) {
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text {
+    display: contents;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text > :first-child {
+    flex: 1 1 calc(100% - 32px);
+    min-width: 0;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text > :not(:first-child) {
+    flex-basis: 100%;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > :not(i, .agp-addacct__text) {
+    margin-left: 0;
+    max-width: 100%;
+  }
 }
 /* The workspace's OpenRouter key on offer for Jev: the key's name and line, then the button that turns Jev on. */
 .jev-ready {
@@ -14501,13 +14540,6 @@ html:not([data-pointer]) .store-cats button:focus-visible {
   height: 52px;
   border-radius: 14px 14px 14px 4px;
 }
-.store-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink2);
-}
 .store-open {
   all: unset;
   cursor: pointer;
@@ -14661,10 +14693,15 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
-  /* One line, as the line under it: a long name ends in an ellipsis and reads whole on its page. */
+  /* A store's service: one line beside its tag (a long one ends in an ellipsis and reads whole on its page). */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A connection's name wraps whole, as the line under it does: its end is what tells two connections apart. */
+.store-item--link .store-item__text > b {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 /* The state under a name wraps rather than losing its end (an account, a count) to an ellipsis. */
 .store-item__text small {

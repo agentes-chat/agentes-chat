@@ -342,16 +342,15 @@ export function matchEntries(t: TFunction, entries: CatalogEntry[], query: strin
 
 /**
  * A suggestion beside or under the large one: its mark on its brand's pixel sky, its name and what it does, and an
- * arrow. The whole card opens the service's dialog (its name is the control).
+ * arrow (the tab says they are featured: no eyebrow on each). The whole card opens the service's dialog (its name is
+ * the control).
  */
 function FeatureCard({ entry, onOpen }: { entry: CatalogEntry; onOpen: (entry: CatalogEntry) => void }) {
-  const { t } = useTranslation();
   return (
     <article className="store-role">
       <BrandArt look={entry.look} template="glow" surface="--card-well" />
       <span className="store-role__mark">{entry.icon("lg")}</span>
       <span className="store-role__text">
-        {!entry.plugin && <span className="store-kicker">{t("connectors.store.suggested")}</span>}
         <span className="store-namerow">
           <button type="button" className="store-open store-role__name" onClick={() => onOpen(entry)}>
             {entry.name}
@@ -395,7 +394,6 @@ export function StoreFeatured({
             <article className="store-hero">
               <BrandArt look={hero.look} template="glow" surface="--card-well" />
               <span className="store-hero__mark">{hero.icon("lg")}</span>
-              {!hero.plugin && <span className="store-kicker">{t("connectors.store.suggested")}</span>}
               <h3 className="store-hero__name store-namerow">
                 <button type="button" className="store-open" onClick={() => onOpen(hero)}>
                   {hero.name}
@@ -657,9 +655,10 @@ export function StoreBack({ onBack }: { onBack: () => void }) {
 
 /**
  * A service's dialog in the store: its brand's art on top, its mark on the art's edge, its name with what it is and
- * what it does; a strip saying how it connects, who uses it and whether something asks a person; what agents could do
- * and what connecting changes; how it connects beside its one button. Connecting closes it and opens the connect flow.
- * A plugin's (ADR 0280) opens with what to know first, says what it needs, and installs on the agent its footer picks.
+ * what it does; a strip saying how it connects and who uses it; what agents could do (what asks a person marked) and
+ * what connecting changes; its one button, beside Advanced settings for whoever may change them. Each fact once.
+ * Connecting closes it and opens the connect flow. A plugin's (ADR 0280) opens with what to know first, says what it
+ * needs, and installs on the agent its footer picks.
  */
 export function ServiceDialog({
   entry,
@@ -678,7 +677,6 @@ export function ServiceDialog({
   if (entry.plugin) {
     return <PluginDialog entry={entry} plugin={entry.plugin} open={open} onClose={onClose} onOpenKey={onOpenKey} />;
   }
-  const asks = entry.can.some((c) => c.asks);
   const how = entry.how ?? "oneClick";
   const label = t(
     !entry.connected
@@ -708,12 +706,6 @@ export function ServiceDialog({
             <dt>{t("connectors.who")}</dt>
             <dd>{t(entry.everyone ? "connectors.store.whoAll" : "connectors.store.whoChoose")}</dd>
           </div>
-          {asks && (
-            <div>
-              <dt>{t("connectors.store.asksLabel")}</dt>
-              <dd>{t("connectors.store.asksSensitive")}</dd>
-            </div>
-          )}
         </dl>
         <EntryCan entry={entry} title={t("connectors.detail.can")} />
         {entry.after && (
@@ -725,7 +717,8 @@ export function ServiceDialog({
       </DialogBody>
       <DialogFooter
         note={
-          entry.advanced && entry.available ? (
+          entry.advanced &&
+          entry.available && (
             <Button
               variant="ghost"
               size="sm"
@@ -737,8 +730,6 @@ export function ServiceDialog({
             >
               {t("connectorUse.advanced")}
             </Button>
-          ) : (
-            t(`connectors.how.${how}`)
           )
         }
       >

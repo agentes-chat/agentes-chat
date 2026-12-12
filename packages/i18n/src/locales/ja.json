@@ -5293,7 +5293,7 @@
       "newPassword": "新しいパスワード",
       "newValue": "新しい値",
       "newValueHelp": "保存すると、保存済みの値が置き換わります。",
-      "sealedHelp": "安全のため、ここに保存した内容は二度と表示されません。変更するには、もう一度入力してください。",
+      "sealedHelp": "安全のため、ここに保存した内容は二度と表示されません。",
       "keepValue": "今の値を残す",
       "saved": "保存しました",
       "delete": "削除",
@@ -5363,7 +5363,7 @@
     "new": {
       "open": "新しい項目",
       "title": "新しい項目",
-      "text": "一度保存すれば、エージェントはパスワードやキーを見ずに使います。",
+      "text": "エージェントはパスワードやキーを見ずに使います。",
       "what": "何を保存しますか？",
       "who": "使える人",
       "teamLocked": "チームの項目を保存できるのはVaultを管理する人だけです。この項目はあなた個人のものになります。",
@@ -5374,7 +5374,6 @@
     "import": {
       "open": "インポート",
       "title": "パスワードをインポート",
-      "text": "ブラウザーやパスワードマネージャーがエクスポートしたファイル（.csv）から取り込みます。",
       "dropTitle": "ここにファイルをドロップ",
       "dropText": "またはクリックしてコンピューターから選択",
       "reading": "ファイルを読み取っています…",
@@ -5409,7 +5408,7 @@
     "env": {
       "open": ".envを読み込む",
       "title": "キーを読み込む",
-      "text": ".envファイル（キーごとに「名前=値」の1行）か、名前と値のJSONを読み込めます。",
+      "text": "1行に1つの「名前=値」を書いた.envファイル、または名前と値のJSON。",
       "paste": "または内容をここに貼り付け",
       "review": "確認",
       "none": "「名前=値」の行が見つかりません。ファイルを確認して、もう一度お試しください。",
@@ -6618,7 +6617,7 @@
           "keyLine": "従量課金",
           "titlePlan": "{{plan}}を追加",
           "againTitle": "{{brand}}にもう一度ログイン",
-          "haveNote": "ここにはすでに{{accounts}}があります。別のアカウントでログインするには、先にブラウザで{{brand}}からログアウトするか、リンクをコピーしてプライベートウィンドウで開いてください。",
+          "haveNote": "ここにはすでに{{accounts}}があります。別のアカウントにするには、リンクをコピーしてプライベートウィンドウで開いてください。",
           "againNote": "{{account}}としてもう一度ログインしてください。完了するとすぐに、{{name}}はまたこのアカウントで考えます。",
           "footSignIn": "パスワードは{{brand}}のページで入力します。",
           "footKey": "キーは暗号化されて{{computer}}に直接送られます。",
@@ -11464,7 +11463,6 @@
       "no_credit": "クレジット切れ"
     },
     "line": {
-      "invalid": "TypeSafeがこのキーを受け付けませんでした。新しいキーを作成してください。",
       "no_credit": "TypeSafeでクレジットを追加してください。Jevは自動で再開します。",
       "env": "このサーバーの設定（`TYPESAFE_API_KEY`）で設定されています。",
       "envInvalid": "TypeSafeがこのキーを受け付けませんでした。このサーバーの設定（`TYPESAFE_API_KEY`）で変更してください。"
@@ -11473,9 +11471,9 @@
     "via": {
       "label": "Jevの支払い先",
       "typesafe": "TypeSafe",
-      "typesafeText": "TypeSafeのアカウントで、前払いのクレジットを使います。",
+      "typesafeText": "前払いクレジット。",
       "openrouter": "OpenRouter",
-      "openrouterText": "OpenRouterのキーで、同じ料金です。",
+      "openrouterText": "同じ料金。",
       "connected": "キーは接続済み"
     },
     "openRouter": {
@@ -11491,7 +11489,6 @@
       "turnOn": "Jevをオンにする",
       "otherKey": "別のキーを使う",
       "line": {
-        "invalid": "OpenRouterがこのキーを受け付けませんでした。新しいキーを作成してください。",
         "no_credit": "OpenRouterでクレジットを追加してください。Jevは自動で再開します。",
         "envInvalid": "OpenRouterがこのキーを受け付けませんでした。このサーバーの設定（`TYPESAFE_API_KEY`）で変更してください。"
       }
@@ -11526,7 +11523,7 @@
       "manage": "アカウントを管理",
       "groups": {
         "yours": "あなたのアカウント",
-        "others": "チームの",
+        "others": "チームのアカウント",
         "keys": "APIキー"
       }
     },
@@ -11718,16 +11715,16 @@
       "copiesRemoved_other": "使われていないログインを{{count}}件削除しました。",
       "removeAllGrok": "Grok のログインをすべて削除",
       "removeAllTitle": "Grok のログイン {{n}} 件をすべて削除しますか？",
-      "removeAllText": "{{computers}} でそれぞれのエージェントのために考えなくなります。他の人のログインはそのまま残ります。",
+      "removeAllText": "{{computers}}のそれぞれのエージェントはGrokを使わなくなります。他の人のログインはそのまま残ります。",
       "removeAllDone": "Grok のログインを {{n}} 件削除しました。",
       "disconnect": "接続を解除",
       "renameTitle": "{{label}}の名前を変更",
       "nameLabel": "名前",
       "disconnectTitle": "{{label}}の接続を解除しますか？",
-      "disconnectAgent": "{{agent}}はこれで考えなくなります。{{computer}}はログアウトし、保存していたデータを削除します。",
-      "disconnectAgents_other": "{{agents}}はこれで考えなくなります。{{computer}}はログアウトし、保存していたデータを削除します。",
-      "disconnectNone": "{{computer}}はログアウトし、保存していたデータを削除します。",
-      "disconnectMoves_other": "{{agents}}は{{next}}に切り替わります。{{computer}}はログアウトし、保存していたデータを削除します。",
+      "disconnectAgent": "{{agent}}はこれで考えなくなります。{{computer}}はログアウトし、保存したログイン情報を削除します。",
+      "disconnectAgents_other": "{{agents}}はこれで考えなくなります。{{computer}}はログアウトし、保存したログイン情報を削除します。",
+      "disconnectNone": "{{computer}}はログアウトし、保存したログイン情報を削除します。",
+      "disconnectMoves_other": "{{agents}}は{{next}}に切り替わります。{{computer}}はログアウトし、保存したログイン情報を削除します。",
       "disconnected": "{{label}}の接続を解除しました。",
       "useFor": "{{name}}にも使う",
       "useForMenu": "ほかにも使う",
@@ -14372,7 +14369,6 @@
   "connectors": {
     "store": {
       "featured": "注目",
-      "suggested": "おすすめ",
       "seeAll": "すべて見る",
       "more": "詳しく見る",
       "moreName": "{{name}}の詳細を見る",
@@ -14383,7 +14379,6 @@
       "whoAll": "すべてのエージェント",
       "whoChoose": "あとで選べます",
       "asksLabel": "承認",
-      "asksSensitive": "重要な操作はあなたに確認します",
       "afterTitle": "接続したあと",
       "agents_other": "{{count}}体のエージェント",
       "whoEvery_other": "{{count}}体すべてのエージェントが使います。",
@@ -14488,13 +14483,6 @@
       "accountsText": "アカウントごとに、エージェントとレベルが分かれます。",
       "reconnect": "再接続",
       "replaceText": "現在のログインを置き換えます。使う人はそのままです。"
-    },
-    "how": {
-      "oneClick": "ワンクリック: サービスのページで承認します",
-      "oauthOrKey": "サービスのページで承認するか、APIキーを使います",
-      "key": "APIキーが必要です",
-      "appPassword": "アプリパスワードが必要です",
-      "addressPassword": "データベースのアドレスとパスワードが必要です"
     },
     "can": {
       "github": {
@@ -14950,16 +14938,16 @@
       "github": "コード、PR、Issue、Actions。",
       "sentry": "エラー、イベント、リリース。",
       "linear": "Issue、プロジェクト、サイクル。",
-      "drive": "Google Driveのファイルとフォルダ: 検索、閲覧、作成、共有。",
-      "google_docs": "Google Docsのドキュメントを、テキストとして読み書き。",
-      "google_sheets": "Google Sheetsのスプレッドシート: 閲覧、行の追加、セルの更新。",
-      "google_calendar": "Google Calendarの予定、スケジュール、空き時間。",
-      "onedrive": "OneDriveのファイルとフォルダ（Microsoft 365）。",
-      "slack": "Slackのチャンネル、メッセージ、スレッド。",
-      "microsoft_teams": "Microsoft Teamsのチーム、チャンネル、チャット、会議。",
-      "zendesk": "Zendeskのチケット、コメント、ユーザー、組織。",
-      "hubspot": "HubSpotの連絡先、会社、商談、メモ、タスク。",
-      "salesforce": "Salesforceの取引先、連絡先、リード、商談。",
+      "drive": "ファイルとフォルダ。",
+      "google_docs": "ドキュメントを、テキストとして読み書き。",
+      "google_sheets": "スプレッドシート、行、セル。",
+      "google_calendar": "予定、スケジュール、空き時間。",
+      "onedrive": "Microsoft 365のファイルとフォルダ。",
+      "slack": "チャンネル、メッセージ、スレッド。",
+      "microsoft_teams": "チーム、チャンネル、チャット、会議。",
+      "zendesk": "チケット、コメント、ユーザー、組織。",
+      "hubspot": "連絡先、会社、商談、メモ、タスク。",
+      "salesforce": "取引先、連絡先、リード、商談。",
       "notion": "ページとデータベース。",
       "atlassian": "JiraのIssueとConfluenceのページ。",
       "asana": "タスク、プロジェクト、チーム。",
@@ -16141,7 +16129,7 @@
       "undo": "元に戻す",
       "refused": "サーバーがこれらのヘッダーを受け付けませんでした。値を確認するか、APIキーで接続してください。"
     },
-    "nothingYet": "ステップ3までは、エージェントは何も使えません。",
+    "nothingYet": "誰が使うかを選ぶまで、エージェントは何も使えません。",
     "allCanUse": "すべてのエージェントが使えるようになります。",
     "replace": "現在のログインを置き換えます。使う人はそのままです。",
     "replaceUnchecked": "前と同じアカウントでログインしてください。どのアカウントかは確認できず、使う人はそのままです。",
@@ -16220,7 +16208,7 @@
     "name": "データベース",
     "cardText": "Postgres（読み取り専用）: エージェントがあなたのデータにクエリします。",
     "auth": "アドレスとパスワード",
-    "connectText": "エージェントはPostgresデータベースを読んで、データに関する質問に答えます。読むだけで、何も変更しません。",
+    "connectText": "エージェントはPostgresデータベースを読んで、データに関する質問に答えます。変更することはありません。",
     "providerLabel": "データベースの場所",
     "provider": {
       "supabase": "Supabase",
@@ -16233,12 +16221,12 @@
     "nameHelp": "あなたとエージェントに表示されるデータベース名。",
     "namePlaceholder": "例: 本番環境",
     "url": "データベースのアドレス",
-    "urlHelp": "postgres:// で始まります。末尾のデータベース名は省略できます。サーバーに暗号化して保存され、エージェントを含め誰も再び見られません。",
+    "urlHelp": "postgres:// で始まります。暗号化して保存され、エージェントを含め誰も再び見られません。",
     "urlPlaceholder": "postgres://ユーザー:パスワード@ホスト/DB",
     "urlInvalid": "postgres://で始まるアドレスを貼り付けるか、「詳細」の項目を入力してください。",
     "scope": "対象のデータベース",
     "scopeOne": "このデータベースだけ",
-    "scopeAll": "このサーバーのすべてのデータベース",
+    "scopeAll": "サーバーのすべて",
     "scopeAllHelp": "顧客ごとにデータベースがある場合に。エージェントは一覧を見て、クエリごとにデータベースを選びます。",
     "prefix": "名前の先頭がこれのものだけ",
     "prefixPlaceholder": "例: customer_",
@@ -16434,7 +16422,6 @@
       "3": "パスワードをコピーして、ここに貼り付けます。"
     },
     "openPage": "{{name}}のページを開く",
-    "dedicated": "ヒント: エージェント専用のメールアドレスがおすすめです。",
     "advanced": "詳細設定",
     "username": "ユーザー名",
     "usernameHelp": "プロバイダーがメールアドレス以外を求める場合のみ入力します。",

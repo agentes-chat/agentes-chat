@@ -5291,7 +5291,7 @@
       "newPassword": "새 비밀번호",
       "newValue": "새 값",
       "newValueHelp": "저장하면 저장된 값을 대신해요.",
-      "sealedHelp": "보안을 위해 여기에 저장한 내용은 다시 보이지 않아요. 바꾸려면 다시 입력하세요.",
+      "sealedHelp": "보안을 위해 여기에 저장한 내용은 다시 보이지 않아요.",
       "keepValue": "지금 값 유지",
       "saved": "저장했어요",
       "delete": "삭제",
@@ -5361,7 +5361,7 @@
     "new": {
       "open": "새 항목",
       "title": "새 항목",
-      "text": "한 번만 저장하세요. 에이전트는 비밀번호나 키를 보지 않고 사용해요.",
+      "text": "에이전트는 비밀번호나 키를 보지 않고 사용해요.",
       "what": "무엇을 저장할까요?",
       "who": "사용할 수 있는 사람",
       "teamLocked": "팀 항목은 Vault를 관리하는 사람만 저장할 수 있어요. 이 항목은 내 개인 항목으로 남아요.",
@@ -5372,7 +5372,6 @@
     "import": {
       "open": "가져오기",
       "title": "비밀번호 가져오기",
-      "text": "브라우저나 비밀번호 관리자에서 내보낸 파일(.csv)에서 가져와요.",
       "dropTitle": "여기에 파일을 놓으세요",
       "dropText": "또는 클릭해서 컴퓨터에서 고르세요",
       "reading": "파일을 읽는 중…",
@@ -5407,7 +5406,7 @@
     "env": {
       "open": ".env 가져오기",
       "title": "키 가져오기",
-      "text": "키마다 이름=값 한 줄로 된 .env 파일이나, 이름과 값으로 된 JSON을 받아요.",
+      "text": "한 줄에 이름=값 하나씩 적은 .env 파일이나, 이름과 값으로 된 JSON.",
       "paste": "또는 내용을 여기에 붙여넣기",
       "review": "검토",
       "none": "이름=값 줄을 찾지 못했어요. 파일을 확인하고 다시 시도하세요.",
@@ -6616,7 +6615,7 @@
           "keyLine": "사용한 만큼 결제",
           "titlePlan": "{{plan}} 추가",
           "againTitle": "{{brand}}에 다시 로그인",
-          "haveNote": "여기에 이미 {{accounts}}이(가) 있어요. 다른 계정으로 로그인하려면 먼저 브라우저에서 {{brand}}에서 로그아웃하거나, 링크를 복사해 시크릿 창에서 여세요.",
+          "haveNote": "여기에 이미 {{accounts}}이(가) 있어요. 다른 계정을 쓰려면 링크를 복사해 시크릿 창에서 여세요.",
           "againNote": "{{account}}(으)로 다시 로그인하세요. 끝나는 대로 {{name}}이(가) 다시 이 계정으로 생각해요.",
           "footSignIn": "비밀번호는 {{brand}} 페이지에서 입력해요.",
           "footKey": "키는 암호화되어 {{computer}}(으)로 바로 가요.",
@@ -11458,7 +11457,6 @@
       "no_credit": "크레딧 부족"
     },
     "line": {
-      "invalid": "TypeSafe가 이 키를 받지 않았어요. 새 키를 만드세요.",
       "no_credit": "TypeSafe에서 크레딧을 충전하세요. Jev가 알아서 다시 시작해요.",
       "env": "이 서버의 설정(`TYPESAFE_API_KEY`)에서 지정돼요.",
       "envInvalid": "TypeSafe가 이 키를 받지 않았어요. 이 서버의 설정(`TYPESAFE_API_KEY`)에서 바꾸세요."
@@ -11467,9 +11465,9 @@
     "via": {
       "label": "Jev 결제처",
       "typesafe": "TypeSafe",
-      "typesafeText": "TypeSafe 계정에서 선불 크레딧으로 결제해요.",
+      "typesafeText": "선불 크레딧.",
       "openrouter": "OpenRouter",
-      "openrouterText": "OpenRouter 키로, 같은 가격이에요.",
+      "openrouterText": "같은 가격.",
       "connected": "키가 이미 연결됨"
     },
     "openRouter": {
@@ -11485,7 +11483,6 @@
       "turnOn": "Jev 켜기",
       "otherKey": "다른 키 사용",
       "line": {
-        "invalid": "OpenRouter가 이 키를 받지 않았어요. 새 키를 만드세요.",
         "no_credit": "OpenRouter에서 크레딧을 충전하세요. Jev가 알아서 다시 시작해요.",
         "envInvalid": "OpenRouter가 이 키를 받지 않았어요. 이 서버의 설정(`TYPESAFE_API_KEY`)에서 바꾸세요."
       }
@@ -11712,16 +11709,16 @@
       "copiesRemoved_other": "쓰지 않는 로그인 {{count}}개를 삭제했어요.",
       "removeAllGrok": "Grok 로그인 모두 제거",
       "removeAllTitle": "Grok 로그인 {{n}}개를 모두 제거할까요?",
-      "removeAllText": "{{computers}}에서 각자의 에이전트를 위해 생각하지 않게 됩니다. 다른 사람의 로그인은 그대로 둡니다.",
+      "removeAllText": "{{computers}}에 있는 각자의 에이전트는 더 이상 Grok을 쓰지 않아요. 다른 사람의 로그인은 그대로 남아요.",
       "removeAllDone": "Grok 로그인 {{n}}개를 제거했습니다.",
       "disconnect": "연결 해제",
       "renameTitle": "{{label}} 이름 바꾸기",
       "nameLabel": "이름",
       "disconnectTitle": "{{label}} 연결을 해제할까요?",
-      "disconnectAgent": "{{agent}}은(는) 더 이상 이걸로 생각하지 않아요. {{computer}}은(는) 로그아웃하고 보관한 정보를 삭제해요.",
-      "disconnectAgents_other": "{{agents}}은(는) 더 이상 이걸로 생각하지 않아요. {{computer}}은(는) 로그아웃하고 보관한 정보를 삭제해요.",
-      "disconnectNone": "{{computer}}은(는) 로그아웃하고 보관한 정보를 삭제해요.",
-      "disconnectMoves_other": "{{agents}}은(는) {{next}}(으)로 옮겨가요. {{computer}}은(는) 로그아웃하고 보관한 정보를 삭제해요.",
+      "disconnectAgent": "{{agent}}은(는) 더 이상 이걸로 생각하지 않아요. {{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
+      "disconnectAgents_other": "{{agents}}은(는) 더 이상 이걸로 생각하지 않아요. {{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
+      "disconnectNone": "{{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
+      "disconnectMoves_other": "{{agents}}은(는) {{next}}(으)로 옮겨가요. {{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
       "disconnected": "{{label}} 연결을 해제했어요.",
       "useFor": "{{name}}에도 사용",
       "useForMenu": "다음에 사용",
@@ -14366,7 +14363,6 @@
   "connectors": {
     "store": {
       "featured": "추천",
-      "suggested": "제안",
       "seeAll": "모두 보기",
       "more": "더 보기",
       "moreName": "{{name}} 자세히 보기",
@@ -14377,7 +14373,6 @@
       "whoAll": "모든 에이전트",
       "whoChoose": "나중에 고를 수 있어요",
       "asksLabel": "승인",
-      "asksSensitive": "민감한 작업은 확인을 요청해요",
       "afterTitle": "연결한 다음",
       "agents_other": "에이전트 {{count}}명",
       "whoEvery_other": "에이전트 {{count}}명 모두 사용해요.",
@@ -14482,13 +14477,6 @@
       "accountsText": "계정마다 에이전트와 수준이 따로 있어요.",
       "reconnect": "다시 연결",
       "replaceText": "현재 로그인을 대체해요. 사용하는 대상은 그대로예요."
-    },
-    "how": {
-      "oneClick": "클릭 한 번: 서비스 페이지에서 승인해요",
-      "oauthOrKey": "서비스 페이지에서 승인하거나 API 키를 사용해요",
-      "key": "API 키가 필요해요",
-      "appPassword": "앱 비밀번호가 필요해요",
-      "addressPassword": "데이터베이스 주소와 비밀번호가 필요해요"
     },
     "can": {
       "github": {
@@ -14944,16 +14932,16 @@
       "github": "코드, PR, 이슈, Actions.",
       "sentry": "오류, 이벤트, 릴리스.",
       "linear": "이슈, 프로젝트, 사이클.",
-      "drive": "Google Drive 파일과 폴더: 검색, 읽기, 만들기, 공유.",
-      "google_docs": "Google Docs 문서를 텍스트로 읽고 써요.",
-      "google_sheets": "Google Sheets 스프레드시트: 읽기, 행 추가, 셀 업데이트.",
-      "google_calendar": "Google Calendar 일정, 스케줄, 빈 시간.",
-      "onedrive": "OneDrive 파일과 폴더(Microsoft 365).",
-      "slack": "Slack 채널, 메시지, 스레드.",
-      "microsoft_teams": "Microsoft Teams 팀, 채널, 채팅, 회의.",
-      "zendesk": "Zendesk 티켓, 댓글, 사용자, 조직.",
-      "hubspot": "HubSpot 연락처, 회사, 거래, 메모, 작업.",
-      "salesforce": "Salesforce 계정, 연락처, 리드, 영업 기회.",
+      "drive": "파일과 폴더.",
+      "google_docs": "문서를 텍스트로 읽고 써요.",
+      "google_sheets": "스프레드시트, 행, 셀.",
+      "google_calendar": "일정, 스케줄, 빈 시간.",
+      "onedrive": "Microsoft 365 파일과 폴더.",
+      "slack": "채널, 메시지, 스레드.",
+      "microsoft_teams": "팀, 채널, 채팅, 회의.",
+      "zendesk": "티켓, 댓글, 사용자, 조직.",
+      "hubspot": "연락처, 회사, 거래, 메모, 작업.",
+      "salesforce": "계정, 연락처, 리드, 영업 기회.",
       "notion": "페이지와 데이터베이스.",
       "atlassian": "Jira 이슈와 Confluence 페이지.",
       "asana": "작업, 프로젝트, 팀.",
@@ -16135,7 +16123,7 @@
       "undo": "실행 취소",
       "refused": "서버가 이 헤더를 받아들이지 않았어요. 값을 확인하거나 API 키로 연결하세요."
     },
-    "nothingYet": "3단계 전까지는 에이전트가 아무것도 사용할 수 없어요.",
+    "nothingYet": "누가 쓸지 고르기 전까지 에이전트는 아무것도 받지 않아요.",
     "allCanUse": "모든 에이전트가 사용할 수 있게 돼요.",
     "replace": "현재 로그인을 대체해요. 사용하는 대상은 그대로예요.",
     "replaceUnchecked": "이전과 같은 계정으로 로그인하세요. 어떤 계정인지 확인할 수 없고, 사용하는 대상은 그대로예요.",
@@ -16214,7 +16202,7 @@
     "name": "데이터베이스",
     "cardText": "Postgres 읽기 전용: 에이전트가 데이터를 조회해요.",
     "auth": "주소와 비밀번호",
-    "connectText": "에이전트가 Postgres 데이터베이스를 읽고 데이터에 관한 질문에 답해요. 읽기만 하고 아무것도 변경하지 않아요.",
+    "connectText": "에이전트가 Postgres 데이터베이스를 읽고 데이터에 관한 질문에 답해요. 절대 변경하지 않아요.",
     "providerLabel": "데이터베이스 위치",
     "provider": {
       "supabase": "Supabase",
@@ -16227,12 +16215,12 @@
     "nameHelp": "나와 에이전트에게 데이터베이스가 표시되는 이름이에요.",
     "namePlaceholder": "예: 프로덕션",
     "url": "데이터베이스 주소",
-    "urlHelp": "postgres://로 시작합니다. 끝의 데이터베이스 이름은 생략할 수 있습니다. 서버에 암호화되어 저장되며 에이전트를 포함해 아무도 다시 볼 수 없습니다.",
+    "urlHelp": "postgres://로 시작합니다. 암호화되어 저장되며 에이전트를 포함해 아무도 다시 볼 수 없습니다.",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "postgres://로 시작하는 주소를 붙여넣거나, 고급 설정의 항목을 채우세요.",
     "scope": "어떤 데이터베이스",
     "scopeOne": "이 데이터베이스만",
-    "scopeAll": "이 서버의 모든 데이터베이스",
+    "scopeAll": "서버의 전체",
     "scopeAllHelp": "고객마다 데이터베이스가 따로 있는 경우에 씁니다. 에이전트는 목록을 보고 쿼리마다 데이터베이스를 고릅니다.",
     "prefix": "이름이 이것으로 시작하는 것만",
     "prefixPlaceholder": "예: customer_",
@@ -16428,7 +16416,6 @@
       "3": "비밀번호를 복사해서 여기에 붙여넣으세요."
     },
     "openPage": "{{name}} 페이지 열기",
-    "dedicated": "팁: 에이전트 전용 이메일을 쓰는 게 좋아요.",
     "advanced": "고급",
     "username": "사용자 이름",
     "usernameHelp": "제공업체가 이메일 외에 다른 것을 요구할 때만 입력하세요.",

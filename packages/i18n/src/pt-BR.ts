@@ -5948,7 +5948,7 @@ export const ptBR = {
       newPassword: "Nova senha",
       newValue: "Novo valor",
       newValueHelp: "Substitui o salvo quando você salvar.",
-      sealedHelp: "Por segurança, o que foi salvo aqui não aparece mais. Para mudar, digite de novo.",
+      sealedHelp: "Por segurança, o que foi salvo aqui não aparece mais.",
       keepValue: "Manter o atual",
       saved: "Salvo",
       delete: "Excluir",
@@ -6022,7 +6022,7 @@ export const ptBR = {
     new: {
       open: "Novo item",
       title: "Novo item",
-      text: "Salve uma vez. Seus agentes usam sem ver a senha ou a chave.",
+      text: "Os agentes usam sem ver senhas ou chaves.",
       what: "O que você quer salvar?",
       who: "Quem pode usar",
       teamLocked: "Só quem gerencia o Cofre salva itens da equipe. Este fica só seu.",
@@ -6033,7 +6033,6 @@ export const ptBR = {
     import: {
       open: "Importar",
       title: "Importar senhas",
-      text: "De um arquivo que seu navegador ou gerenciador de senhas exporta (.csv).",
       dropTitle: "Solte o arquivo aqui",
       dropText: "ou clique para escolher no seu computador",
       reading: "Lendo o arquivo…",
@@ -6077,7 +6076,7 @@ export const ptBR = {
     env: {
       open: "Importar .env",
       title: "Importar chaves",
-      text: "Aceita um arquivo .env, com uma linha NOME=valor por chave, ou um JSON de nomes e valores.",
+      text: "Um arquivo .env com um NOME=valor por linha, ou um JSON de nomes e valores.",
       paste: "Ou cole o conteúdo aqui",
       review: "Revisar",
       none: "Nenhuma linha NOME=valor encontrada. Confira o arquivo e tente de novo.",
@@ -7441,8 +7440,7 @@ export const ptBR = {
           titlePlan: "Adicionar o {{plan}}",
           againTitle: "Entrar de novo no {{brand}}",
           /** Before a new sign-in where the person has accounts of that AI there: the browser would bring one of those back. */
-          haveNote:
-            "Você já tem {{accounts}} aqui. Para entrar com outra conta, saia do {{brand}} no navegador antes, ou copie o link e abra numa janela anônima.",
+          haveNote: "Você já tem {{accounts}} aqui. Para outra conta, copie o link e abra numa janela anônima.",
           againNote: "Entre de novo como {{account}}. O {{name}} volta a pensar com ela assim que você terminar.",
           againNote_female:
             "Entre de novo como {{account}}. A {{name}} volta a pensar com ela assim que você terminar.",
@@ -12629,7 +12627,6 @@ export const ptBR = {
       no_credit: "Sem crédito",
     },
     line: {
-      invalid: "A TypeSafe não aceitou esta chave. Crie uma nova.",
       no_credit: "Adicione crédito na TypeSafe. O Jev volta sozinho.",
       env: "Definida nas configurações deste servidor (`TYPESAFE_API_KEY`).",
       envInvalid: "A TypeSafe não aceitou esta chave. Troque nas configurações deste servidor (`TYPESAFE_API_KEY`).",
@@ -12639,9 +12636,9 @@ export const ptBR = {
     via: {
       label: "Onde você paga o Jev",
       typesafe: "TypeSafe",
-      typesafeText: "Uma conta direto na TypeSafe, com crédito pré-pago.",
+      typesafeText: "Crédito pré-pago.",
       openrouter: "OpenRouter",
-      openrouterText: "Com uma chave do OpenRouter, pelo mesmo preço.",
+      openrouterText: "Mesmo preço.",
       connected: "Chave já conectada",
     },
     /** Jev through OpenRouter: its steps, the workspace's own key, and the key's lines once saved. */
@@ -12659,7 +12656,6 @@ export const ptBR = {
       turnOn: "Ligar o Jev",
       otherKey: "Usar outra chave",
       line: {
-        invalid: "O OpenRouter não aceitou esta chave. Crie uma nova.",
         no_credit: "Adicione crédito no OpenRouter. O Jev volta sozinho.",
         envInvalid:
           "O OpenRouter não aceitou esta chave. Troque nas configurações deste servidor (`TYPESAFE_API_KEY`).",
@@ -12943,22 +12939,19 @@ export const ptBR = {
       /** Every Grok login the viewer owns at once (issue #319): one sign-in per agent, removed together. */
       removeAllGrok: "Remover todos os logins do Grok",
       removeAllTitle: "Remover todos os {{n}} logins do Grok?",
-      removeAllText:
-        "Eles deixam de pensar nos agentes deles em {{computers}}. Os logins de outras pessoas não são tocados.",
+      removeAllText: "Os agentes deles em {{computers}} param de usar o Grok. Os logins de outras pessoas ficam.",
       removeAllDone: "{{n}} logins do Grok removidos.",
       disconnect: "Desconectar",
       renameTitle: "Renomear {{label}}",
       nameLabel: "Nome",
       disconnectTitle: "Desconectar {{label}}?",
-      disconnectAgent: "{{agent}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o que guardava.",
-      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o que guardava.",
-      disconnectAgents_other:
-        "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta e apaga o que guardava.",
-      disconnectNone: "O {{computer}} sai da conta e apaga o que guardava dela.",
-      disconnectMoves_one:
-        "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta e apaga o que guardava.",
+      disconnectAgent: "{{agent}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectNone: "O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
       disconnectMoves_other:
-        "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta e apaga o que guardava.",
+        "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
       disconnected: "{{label}} desconectada.",
       useFor: "Usar também para o {{name}}",
       useFor_female: "Usar também para a {{name}}",
@@ -15963,7 +15956,6 @@ export const ptBR = {
     /** The connectors as a store: featured services, a line per service with one button, and each one's page. */
     store: {
       featured: "Destaques",
-      suggested: "Sugerido",
       seeAll: "Ver todos",
       more: "Ver mais",
       moreName: "Ver mais sobre {{name}}",
@@ -15974,7 +15966,6 @@ export const ptBR = {
       whoAll: "Todos os agentes",
       whoChoose: "Você escolhe depois",
       asksLabel: "Aprovação",
-      asksSensitive: "O que é sensível pede você",
       afterTitle: "Depois de conectar",
       agents_one: "{{count}} agente",
       agents_other: "{{count}} agentes",
@@ -16089,13 +16080,6 @@ export const ptBR = {
       accountsText: "Cada conta tem quem usa e níveis próprios.",
       reconnect: "Reconectar",
       replaceText: "Substitui o login atual. Quem usa continua igual.",
-    },
-    how: {
-      oneClick: "Um clique: você autoriza na página do serviço",
-      oauthOrKey: "Você autoriza na página do serviço, ou usa uma chave de API",
-      key: "Precisa de uma chave de API",
-      appPassword: "Precisa de uma senha de app",
-      addressPassword: "Precisa do endereço do banco e de uma senha",
     },
     can: {
       github: {
@@ -16357,16 +16341,16 @@ export const ptBR = {
       github: "Código, PRs, issues e Actions.",
       sentry: "Erros, eventos e releases.",
       linear: "Issues, projetos e ciclos.",
-      drive: "Arquivos e pastas do Google Drive: buscar, ler, criar e compartilhar.",
-      google_docs: "Documentos do Google Docs, lidos e escritos como texto.",
-      google_sheets: "Planilhas do Google Sheets: ler, adicionar linhas e atualizar células.",
-      google_calendar: "Eventos, agendas e horários livres do Google Agenda.",
-      onedrive: "Arquivos e pastas do OneDrive (Microsoft 365).",
-      slack: "Canais, mensagens e threads do Slack.",
-      microsoft_teams: "Times, canais, chats e reuniões do Microsoft Teams.",
-      zendesk: "Tickets, comentários, usuários e organizações do Zendesk.",
-      hubspot: "Contatos, empresas, negócios, notas e tarefas do HubSpot.",
-      salesforce: "Contas, contatos, leads e oportunidades do Salesforce.",
+      drive: "Arquivos e pastas.",
+      google_docs: "Documentos, lidos e escritos como texto.",
+      google_sheets: "Planilhas, linhas e células.",
+      google_calendar: "Eventos, agendas e horários livres.",
+      onedrive: "Arquivos e pastas do Microsoft 365.",
+      slack: "Canais, mensagens e threads.",
+      microsoft_teams: "Times, canais, chats e reuniões.",
+      zendesk: "Tickets, comentários, usuários e organizações.",
+      hubspot: "Contatos, empresas, negócios, notas e tarefas.",
+      salesforce: "Contas, contatos, leads e oportunidades.",
       notion: "Páginas e bancos de dados.",
       atlassian: "Issues do Jira e páginas do Confluence.",
       asana: "Tarefas, projetos e times.",
@@ -17563,7 +17547,7 @@ export const ptBR = {
       undo: "Desfazer",
       refused: "O servidor não aceitou esses cabeçalhos. Confira os valores, ou conecte com uma chave de API.",
     },
-    nothingYet: "Nada fica disponível para os agentes até o passo 3.",
+    nothingYet: "Os agentes não recebem nada até você escolher quem usa.",
     allCanUse: "Todos os agentes vão poder usar.",
     replace: "Substitui o login atual. Quem usa continua igual.",
     replaceUnchecked: "Entre na mesma conta de antes. A gente não consegue conferir qual é, e quem usa continua igual.",
@@ -17657,8 +17641,7 @@ export const ptBR = {
     name: "Banco de dados",
     cardText: "Postgres, só leitura: os agentes consultam seus dados.",
     auth: "Endereço e senha",
-    connectText:
-      "Os agentes leem o seu banco Postgres para responder sobre os seus dados. Eles só leem: nada é alterado.",
+    connectText: "Os agentes leem o seu banco Postgres para responder sobre os seus dados. Eles nunca o alteram.",
     providerLabel: "Onde fica o banco",
     provider: {
       supabase: "Supabase",
@@ -17671,13 +17654,12 @@ export const ptBR = {
     nameHelp: "É como o banco aparece para você e para os agentes.",
     namePlaceholder: "Ex.: Produção",
     url: "Endereço do banco",
-    urlHelp:
-      "Começa com postgres://. O nome do banco no fim é opcional. Fica cifrado no servidor. Ninguém vê depois, nem os agentes.",
+    urlHelp: "Começa com postgres://. Fica cifrado. Ninguém vê depois, nem os agentes.",
     urlPlaceholder: "postgres://usuario:senha@host/banco",
     urlInvalid: "Cole um endereço que comece com postgres://, ou preencha os campos em Avançado.",
     scope: "Quais bancos",
     scopeOne: "Só este banco",
-    scopeAll: "Todos os bancos deste servidor",
+    scopeAll: "Todos do servidor",
     scopeAllHelp: "Para quem tem um banco por cliente. Os agentes veem a lista e escolhem o banco em cada consulta.",
     prefix: "Só os que começam com",
     prefixPlaceholder: "Ex.: cliente_",
@@ -17868,7 +17850,6 @@ export const ptBR = {
       "3": "Copie a senha e cole aqui.",
     },
     openPage: "Abrir a página de {{name}}",
-    dedicated: "Dica: prefira um email só para os agentes.",
     advanced: "Avançado",
     username: "Usuário",
     usernameHelp: "Só se o provedor pedir algo diferente do email.",

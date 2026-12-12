@@ -190,7 +190,7 @@ import {
   rowFrame,
   workStepsOf,
 } from "./logic";
-import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook } from "./look";
+import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook, WordsSurfaceContext } from "./look";
 import { MessageText } from "./MessageText";
 import { aboveInset, QuoteAbove, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
@@ -967,6 +967,9 @@ function RowBody({
   const plainBehind = tinted ?? [bubbled ? c.bubble : c.bg];
   // A lifted bubble is solid: its own color is all there is behind its words.
   const behindWords = bubbled && lifted ? [otherBubble] : plainBehind;
+  // The same as one color, for a block lying flat on the words (`WordsSurfaceContext`): a tint mixed over the screen.
+  const wordsSurface =
+    tintsMe && !(bubbled && lifted) ? mixHex(c.bg, c.amber, (bubbled ? 0x21 : 0x17) / 0xff) : (behindWords[0] ?? c.bg);
   const messageWords = body ? (
     <MessageText
       body={body}
@@ -986,7 +989,7 @@ function RowBody({
       everyone={m.meta?.mentionsEveryone === true}
     />
   );
-  const words = deviceWait ? (
+  const said = deviceWait ? (
     <DeviceWait message={m} fallback={messageWords} />
   ) : brainWait ? (
     <BrainWait message={m} fallback={messageWords} />
@@ -1009,6 +1012,7 @@ function RowBody({
       {selecting ? <SelectingWords id={m.id} body={body} /> : saying(body)}
     </ClippedMessage>
   ) : null;
+  const words = said ? <WordsSurfaceContext.Provider value={wordsSurface}>{said}</WordsSurfaceContext.Provider> : null;
   // The bubble holds its words, the tags of its name line and, at its end, the time; a row with none keeps its line. A
   // voice message is said in a bubble too: its player (and its words) inside it, under the name, as a message's words.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;

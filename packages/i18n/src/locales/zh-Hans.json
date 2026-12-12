@@ -5293,7 +5293,7 @@
       "newPassword": "新密码",
       "newValue": "新值",
       "newValueHelp": "保存时会替换已保存的值。",
-      "sealedHelp": "为了安全，这里保存的内容不会再显示。如需更改，请重新输入。",
+      "sealedHelp": "为了安全，这里保存的内容不会再显示。",
       "keepValue": "保留当前值",
       "saved": "已保存",
       "delete": "删除",
@@ -5363,7 +5363,7 @@
     "new": {
       "open": "新建项目",
       "title": "新建项目",
-      "text": "只需保存一次。你的智能体使用时看不到密码或密钥。",
+      "text": "智能体使用时看不到密码或密钥。",
       "what": "你想保存什么？",
       "who": "谁可以使用",
       "teamLocked": "只有管理 Vault 的人才能保存团队项目。此项将保留为你的个人项目。",
@@ -5374,7 +5374,6 @@
     "import": {
       "open": "导入",
       "title": "导入密码",
-      "text": "从浏览器或密码管理器导出的文件（.csv）导入。",
       "dropTitle": "将文件拖放到这里",
       "dropText": "或点击从电脑中选择",
       "reading": "正在读取文件…",
@@ -5409,7 +5408,7 @@
     "env": {
       "open": "导入 .env",
       "title": "导入密钥",
-      "text": "支持 .env 文件（每个密钥一行“名称=值”），或由名称和值组成的 JSON。",
+      "text": "每行一个“名称=值”的 .env 文件，或由名称和值组成的 JSON。",
       "paste": "或将内容粘贴到这里",
       "review": "检查",
       "none": "没有找到“名称=值”的行。请检查文件后重试。",
@@ -6639,7 +6638,7 @@
           "keyLine": "按用量付费",
           "titlePlan": "添加 {{plan}}",
           "againTitle": "重新登录 {{brand}}",
-          "haveNote": "你在这里已经有 {{accounts}}。要用其他账号登录，请先在浏览器中退出 {{brand}}，或复制链接在无痕窗口中打开。",
+          "haveNote": "你在这里已经有 {{accounts}}。要用其他账号，请复制链接并在无痕窗口中打开。",
           "againNote": "以 {{account}} 重新登录。你一完成，{{name}} 就会再次用它思考。",
           "footSignIn": "你在 {{brand}} 的页面上输入密码。",
           "footKey": "密钥会加密后直接发送到 {{computer}}。",
@@ -11507,7 +11506,6 @@
       "no_credit": "余额不足"
     },
     "line": {
-      "invalid": "TypeSafe 不接受这个密钥。请创建一个新的。",
       "no_credit": "在 TypeSafe 充值后，Jev 会自动恢复。",
       "env": "已在此服务器的设置中配置（`TYPESAFE_API_KEY`）。",
       "envInvalid": "TypeSafe 不接受这个密钥。请在此服务器的设置中更改（`TYPESAFE_API_KEY`）。"
@@ -11516,9 +11514,9 @@
     "via": {
       "label": "Jev 的付费方式",
       "typesafe": "TypeSafe",
-      "typesafeText": "直接使用 TypeSafe 账户，预付费额度。",
+      "typesafeText": "预付费额度。",
       "openrouter": "OpenRouter",
-      "openrouterText": "使用 OpenRouter 密钥，价格相同。",
+      "openrouterText": "价格相同。",
       "connected": "密钥已连接"
     },
     "openRouter": {
@@ -11534,7 +11532,6 @@
       "turnOn": "开启 Jev",
       "otherKey": "使用其他密钥",
       "line": {
-        "invalid": "OpenRouter 不接受这个密钥。请创建一个新的。",
         "no_credit": "在 OpenRouter 充值后，Jev 会自动恢复。",
         "envInvalid": "OpenRouter 不接受这个密钥。请在此服务器的设置中更改（`TYPESAFE_API_KEY`）。"
       }
@@ -11569,7 +11566,7 @@
       "manage": "管理账号",
       "groups": {
         "yours": "你的账号",
-        "others": "团队的",
+        "others": "团队的账号",
         "keys": "API 密钥"
       }
     },
@@ -11769,16 +11766,16 @@
       "copiesRemoved_other": "已移除 {{count}} 个未使用的登录。",
       "removeAllGrok": "移除所有 Grok 登录",
       "removeAllTitle": "要移除全部 {{n}} 个 Grok 登录吗？",
-      "removeAllText": "它们将不再为 {{computers}} 上的代理思考。其他人的登录不会被改动。",
+      "removeAllText": "它们在 {{computers}} 上的智能体将不再使用 Grok。其他人的登录会保留。",
       "removeAllDone": "已移除 {{n}} 个 Grok 登录。",
       "disconnect": "断开连接",
       "renameTitle": "重命名 {{label}}",
       "nameLabel": "名称",
       "disconnectTitle": "断开 {{label}}？",
-      "disconnectAgent": "{{agent}} 将不再用它思考。{{computer}} 会退出登录并删除保存的内容。",
-      "disconnectAgents_other": "{{agents}} 将不再用它思考。{{computer}} 会退出登录并删除保存的内容。",
-      "disconnectNone": "{{computer}} 会退出登录并删除保存的相关内容。",
-      "disconnectMoves_other": "{{agents}} 将改用 {{next}}。{{computer}} 会退出登录并删除保存的内容。",
+      "disconnectAgent": "{{agent}} 将不再用它思考。{{computer}} 会退出该账号并删除保存的登录。",
+      "disconnectAgents_other": "{{agents}} 将不再用它思考。{{computer}} 会退出该账号并删除保存的登录。",
+      "disconnectNone": "{{computer}} 会退出该账号并删除保存的登录。",
+      "disconnectMoves_other": "{{agents}} 将改用 {{next}}。{{computer}} 会退出该账号并删除保存的登录。",
       "disconnected": "{{label}} 已断开。",
       "useFor": "也用于 {{name}}",
       "useFor_female": "也用于 {{name}}",
@@ -14441,7 +14438,6 @@
   "connectors": {
     "store": {
       "featured": "精选",
-      "suggested": "推荐",
       "seeAll": "查看全部",
       "more": "查看更多",
       "moreName": "查看 {{name}} 的更多信息",
@@ -14452,7 +14448,6 @@
       "whoAll": "所有智能体",
       "whoChoose": "之后再选",
       "asksLabel": "审批",
-      "asksSensitive": "敏感操作会先问你",
       "afterTitle": "连接之后",
       "agents_other": "{{count}} 个智能体",
       "whoEvery_other": "全部 {{count}} 个智能体都在使用。",
@@ -14557,13 +14552,6 @@
       "accountsText": "每个账号都有自己的智能体和权限级别。",
       "reconnect": "重新连接",
       "replaceText": "替换当前的登录，使用者保持不变。"
-    },
-    "how": {
-      "oneClick": "一键完成：在服务的页面上授权",
-      "oauthOrKey": "在服务的页面上授权，或使用 API 密钥",
-      "key": "需要 API 密钥",
-      "appPassword": "需要应用专用密码",
-      "addressPassword": "需要数据库地址和密码"
     },
     "can": {
       "github": {
@@ -15019,16 +15007,16 @@
       "github": "代码、PR、issue 和 Actions。",
       "sentry": "错误、事件和版本发布。",
       "linear": "issue、项目和周期。",
-      "drive": "Google Drive 文件和文件夹：搜索、读取、创建和共享。",
-      "google_docs": "Google Docs 文档，以文本形式读写。",
-      "google_sheets": "Google Sheets 电子表格：读取、添加行和更新单元格。",
-      "google_calendar": "Google Calendar 的活动、日程和空闲时间。",
-      "onedrive": "OneDrive 文件和文件夹（Microsoft 365）。",
-      "slack": "Slack 频道、消息和话题。",
-      "microsoft_teams": "Microsoft Teams 的团队、频道、聊天和会议。",
-      "zendesk": "Zendesk 工单、评论、用户和组织。",
-      "hubspot": "HubSpot 联系人、公司、交易、备注和任务。",
-      "salesforce": "Salesforce 客户、联系人、线索和商机。",
+      "drive": "文件和文件夹。",
+      "google_docs": "文档，以文本形式读写。",
+      "google_sheets": "电子表格、行和单元格。",
+      "google_calendar": "活动、日程和空闲时间。",
+      "onedrive": "Microsoft 365 文件和文件夹。",
+      "slack": "频道、消息和话题。",
+      "microsoft_teams": "团队、频道、聊天和会议。",
+      "zendesk": "工单、评论、用户和组织。",
+      "hubspot": "联系人、公司、交易、备注和任务。",
+      "salesforce": "客户、联系人、线索和商机。",
       "notion": "页面和数据库。",
       "atlassian": "Jira issue 和 Confluence 页面。",
       "asana": "任务、项目和团队。",
@@ -16210,7 +16198,7 @@
       "undo": "撤销",
       "refused": "服务器没有接受这些标头。请检查它们的值，或用 API 密钥连接。"
     },
-    "nothingYet": "到第 3 步之前，智能体都用不了任何功能。",
+    "nothingYet": "在你选择谁使用之前，智能体什么也拿不到。",
     "allCanUse": "所有智能体都将可以使用。",
     "replace": "替换当前的登录，使用者保持不变。",
     "replaceUnchecked": "请登录与之前相同的账号。我们无法核实是哪个账号，使用者保持不变。",
@@ -16289,7 +16277,7 @@
     "name": "数据库",
     "cardText": "Postgres，只读：智能体查询你的数据。",
     "auth": "地址和密码",
-    "connectText": "智能体读取你的 Postgres 数据库，回答关于你数据的问题。它们只读取，不会更改任何内容。",
+    "connectText": "智能体读取你的 Postgres 数据库，回答关于你数据的问题。它们从不更改它。",
     "providerLabel": "数据库在哪里",
     "provider": {
       "supabase": "Supabase",
@@ -16302,15 +16290,15 @@
     "nameHelp": "这个数据库对你和智能体显示的名称。",
     "namePlaceholder": "例如：生产环境",
     "url": "数据库地址",
-    "urlHelp": "以 postgres:// 开头。末尾的数据库名可以省略。加密保存在服务器上，之后没人能再看到，智能体也不能。",
+    "urlHelp": "以 postgres:// 开头。加密保存，之后没人能再看到，智能体也不能。",
     "urlPlaceholder": "postgres://user:password@host/db",
     "urlInvalid": "请粘贴以 postgres:// 开头的地址，或填写“高级”下的各项。",
     "scope": "哪些数据库",
     "scopeOne": "仅此数据库",
-    "scopeAll": "此服务器上的所有数据库",
+    "scopeAll": "服务器上的全部",
     "scopeAllHelp": "适合每个客户一个数据库的情况。智能体会看到列表，每次查询时选择一个数据库。",
     "prefix": "仅名称以此开头的",
-    "prefixPlaceholder": "例如 customer_",
+    "prefixPlaceholder": "例如：customer_",
     "prefixHelp": "留空表示全部。以此开头的新数据库会自动出现。",
     "howTitle": "如何创建只读用户？",
     "howText": "智能体只会执行查询，但只读用户能在数据库层面确保这一点。",
@@ -16503,7 +16491,6 @@
       "3": "复制密码并粘贴到这里。"
     },
     "openPage": "打开 {{name}} 页面",
-    "dedicated": "提示：最好使用一个专供智能体的邮箱。",
     "advanced": "高级",
     "username": "用户名",
     "usernameHelp": "仅当服务商要求填写邮箱以外的内容时才需要。",
