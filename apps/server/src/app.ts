@@ -170,6 +170,7 @@ export interface AppOptions {
  * - `/api/v1/*`           public: integration apps' API, `agi_` bearer tokens only (ADR 0251)
  * - `/api/push-relay/v1/*` other installations' phone pushes, server to server (only with PUSH_RELAY_SERVE, ADR 0152)
  * - `/mcp`                AI apps' MCP endpoint, bearer tokens only (ADR 0119); `/.well-known/oauth-*` its discovery
+ * - `/oauth/connector-client` public: our client ID metadata document as a client of other MCP servers (ADR 0297)
  * - `/api/ws`             WebSocket (real-time)
  * - `/api/live`           WebSocket: one live file, a spreadsheet, presentation or canvas (ADR 0196)
  * - `/api/openapi.json`   OpenAPI 3.1 document; `/api/reference` interactive docs
