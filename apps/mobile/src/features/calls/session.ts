@@ -174,29 +174,36 @@ export async function joinCall(input: {
     micBlocked: false,
   };
   for (const l of listeners) l();
+  const callId = input.callId;
+  // Left (or another call joined) while this one waited: it must not take the room or the audio session back.
+  const stale = () => current?.callId !== callId || current.status === "ended";
   const mic = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
+  if (stale()) return;
   if (!mic.granted) set({ micBlocked: true, mic: false });
   callAudio(stopPlayback);
   try {
     const { connectRoom } = require("./room") as typeof import("./room");
-    const callId = input.callId;
-    room = await connectRoom(input.join.url, input.join.token, {
+    const joined = await connectRoom(input.join.url, input.join.token, mic.granted, {
       onMembers: (members) => {
-        if (current?.callId === callId) set({ members });
+        if (!stale()) set({ members });
       },
       onLocalSpeech: markActive,
       onData,
       onStatus: (status) => {
-        if (current?.callId !== callId) return;
+        if (stale()) return;
         if (status === "ended") void leaveCall("ended");
         else set({ status });
       },
     });
-    if (!mic.granted) await room.setMic(false);
+    if (stale()) {
+      await joined.disconnect().catch(() => undefined);
+      return;
+    }
+    room = joined;
     startCallService(i18n.t("mobile.phoneCall.ongoing"), mic.granted, false);
     idleTimer = setInterval(tick, 5_000);
   } catch {
-    await leaveCall("failed");
+    if (!stale()) await leaveCall("failed");
   }
 }
 

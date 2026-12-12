@@ -30,7 +30,7 @@ class CallService : Service() {
     }
     val notification = NotificationCompat.Builder(this, CHANNEL)
       .setContentTitle(text)
-      .setSmallIcon(applicationInfo.icon)
+      .setSmallIcon(smallIcon())
       .setOngoing(true)
       .setCategory(NotificationCompat.CATEGORY_CALL)
       .setContentIntent(open)
@@ -38,11 +38,21 @@ class CallService : Service() {
     try {
       ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, types)
     } catch (e: Exception) {
-      // Refused (a permission withdrawn meanwhile): the call goes on while the app is in view.
-      stopSelf()
+      // Refused (a permission withdrawn meanwhile). A service started this way that stops before going foreground
+      // crashes the app, so it goes foreground as playback, which needs no permission at run time; the call then goes
+      // on while the app is in view.
+      try {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, playbackType())
+      } catch (again: Exception) {
+        stopSelf()
+      }
     }
     return START_NOT_STICKY
   }
+
+  /** The notifications' own icon (expo-notifications makes it), else the app's. */
+  private fun smallIcon(): Int =
+    resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: applicationInfo.icon
 
   companion object {
     const val CHANNEL = "calls_ongoing"
@@ -57,7 +67,10 @@ class CallService : Service() {
       var types = 0
       if (mic) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
       if (camera) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
-      return if (types == 0) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else types
+      return if (types == 0) playbackType() else types
     }
+
+    fun playbackType(): Int =
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
   }
 }

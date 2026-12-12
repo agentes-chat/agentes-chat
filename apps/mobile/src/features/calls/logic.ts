@@ -1,3 +1,4 @@
+import { videoClock } from "../files/logic";
 import type {
   CallParticipant,
   CallRecapCard,
@@ -275,13 +276,7 @@ export const captionsAt = (lines: readonly CaptionLine[], now: number) =>
   lines.filter((l) => !(l.final && now - l.at > CAPTION_KEEP_MS));
 
 /** A call's running time as a clock: "4:07", "1:02:09". */
-export function callClock(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
-}
+export const callClock = (ms: number) => videoClock(ms / 1000);
 
 /** Minutes a call lasted, at least one. */
 export const callMinutes = (ms: number) => Math.max(1, Math.round(ms / 60_000));

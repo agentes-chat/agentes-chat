@@ -4,7 +4,7 @@ import { type AudioPlayer, createAudioPlayer } from "expo-audio";
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { inCall } from "@/lib/audio-mode";
+import { inCall, releaseVoiceAudio, voiceAudio } from "@/lib/audio-mode";
 import { appHeaders, lastCookie } from "@/lib/auth";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -12,6 +12,7 @@ import { useFailed } from "../routines/hooks";
 import { SettingsPage } from "../settings/parts";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
+import { stopPlayback } from "../voice/playback";
 import { isVoiceWord, previewLang, voiceLabels } from "./logic";
 import { useCalls, useCallsAvailable, useSetAgentVoice, useVoices } from "./queries";
 import type { CallLook, VoiceOption } from "./types";
@@ -90,6 +91,7 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
   const [playing, setPlaying] = useState<string | null>(null);
   useEffect(
     () => () => {
+      if (player.current) releaseVoiceAudio();
       player.current?.remove();
       player.current = null;
     },
@@ -97,7 +99,7 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
   );
   const title = t("mobile.phoneCall.voice.pickTitle", { name: agent?.name ?? "" });
   const chosen = set.isPending ? (set.variables?.voiceId ?? null) : agent ? voiceOf(agent).voiceId : null;
-  const play = (v: VoiceOption) => {
+  const play = async (v: VoiceOption) => {
     if (inCall()) {
       toast({ title: t("mobile.phoneCall.voiceNoteWaits"), icon: "x" });
       return;
@@ -106,14 +108,20 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
     player.current = null;
     if (playing === v.id) {
       setPlaying(null);
+      releaseVoiceAudio();
       return;
     }
+    // A sample is a voice like a message's: heard in silent mode, and never over a message playing.
+    stopPlayback();
+    await voiceAudio(false).catch(() => undefined);
     const p = createAudioPlayer({
       uri: calls.previewUrl(orgId, v.id, previewLang(i18n.language)),
       headers: appHeaders(lastCookie()),
     });
     p.addListener("playbackStatusUpdate", (s) => {
-      if (s.didJustFinish) setPlaying((id) => (id === v.id ? null : id));
+      if (!s.didJustFinish) return;
+      setPlaying((id) => (id === v.id ? null : id));
+      if (player.current === p) releaseVoiceAudio();
     });
     p.play();
     player.current = p;
@@ -135,13 +143,14 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
                 key={v.id}
                 label={name}
                 checked={chosen === v.id}
+                disabled={set.isPending}
                 onPress={() => {
                   if (chosen !== v.id) set.mutate({ voiceId: v.id }, { onError: failed });
                 }}
                 action={{
                   label: t(playing === v.id ? "mobile.phoneCall.voice.stop" : "mobile.phoneCall.voice.play"),
                   said: t("mobile.phoneCall.voice.playSaid", { voice: name }),
-                  onPress: () => play(v),
+                  onPress: () => void play(v),
                 }}
               />
             );

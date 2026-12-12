@@ -45,7 +45,8 @@ const memberOf = (p: Participant): RoomMember => ({
 
 const decoder = new TextDecoder();
 
-export async function connectRoom(url: string, token: string, h: RoomHandlers): Promise<RoomControl> {
+/** `mic`: whether this person allowed the microphone. Refused, the call is listen-only and never asks for it. */
+export async function connectRoom(url: string, token: string, mic: boolean, h: RoomHandlers): Promise<RoomControl> {
   await AudioSession.configureAudio({
     android: {
       preferredOutputList: ["bluetooth", "headset", "speaker", "earpiece"],
@@ -90,7 +91,7 @@ export async function connectRoom(url: string, token: string, h: RoomHandlers): 
     h.onStatus("ended");
   });
   await room.connect(url, token);
-  await room.localParticipant.setMicrophoneEnabled(true);
+  if (mic) await room.localParticipant.setMicrophoneEnabled(true);
   h.onStatus("connected");
   members();
   const cameraOf = (p: LocalParticipant | RemoteParticipant | undefined) =>
