@@ -4764,6 +4764,8 @@
     "open": "在“智能体改进”中打开"
   },
   "newChannel": {
+    "voice": "语音频道",
+    "voiceDesc": "成员和智能体在这里通话。聊天显示在通话旁边。",
     "open": "创建频道",
     "title": "创建频道",
     "titlePersonal": "新建群组对话",
@@ -4917,10 +4919,10 @@
     "clearsOn": "将于{{when}}清除",
     "help": {
       "auto": "打开 agentes.chat 时显示在线。",
-      "away": "暂时离开：大家会知道你的回复可能会慢一些。",
-      "busy": "所有人都会看到现在最好不要打扰你。",
-      "out": "不在工作（休假、休息日）：在你的状态消失前所有人都能看到。",
-      "hidden": "你对所有人显示为离线，但仍可正常使用所有功能。"
+      "away": "回复可能会慢一些。",
+      "busy": "最好不要打扰。",
+      "out": "休假或休息日。",
+      "hidden": "显示为离线，但仍可使用所有功能。"
     },
     "suggest": {
       "meeting": "开会中",
@@ -6044,6 +6046,8 @@
       "answered": "<b>{{name}}</b> 回复了",
       "answeredIn": "<b>{{name}}</b> 在 <b>{{label}}</b> 中回复了",
       "dm": "<b>{{name}}</b> 给你发了消息",
+      "callIncoming": "<b>{{name}}</b> 正在呼叫你",
+      "callMissed": "来自 <b>{{name}}</b> 的未接来电",
       "question": "<b>{{name}}</b> 提了一个问题",
       "issueAssigned": "<b>{{name}}</b> 给你分配了一个任务",
       "issueComment_other": "<b>{{names}}</b> 评论了你关注的任务",
@@ -6447,6 +6451,19 @@
     "notFoundTeam": "查看团队"
   },
   "agentPage": {
+    "voice": {
+      "title": "语音和通话",
+      "sub": "{{name}} 在通话中的声音和反应。",
+      "voice": "声音",
+      "play": "播放 {{word}} 的示例",
+      "stop": "停止示例",
+      "look": "镜头前的反应",
+      "looks": {
+        "calm": "沉稳",
+        "natural": "自然",
+        "expressive": "生动"
+      }
+    },
     "work": {
       "cell": {
         "label": "他的工作方式",
@@ -14679,6 +14696,10 @@
         "1": "查看服务和日志",
         "2": "部署并更改变量"
       },
+      "elevenlabs": {
+        "1": "查看语音智能体及其对话",
+        "2": "生成语音并构建语音智能体"
+      },
       "datadog": {
         "1": "搜索日志和指标",
         "2": "查看监控和事件"
@@ -15073,6 +15094,7 @@
       "tiktok_ads": "TikTok 广告系列、广告组、广告及效果。",
       "klaviyo": "营销活动、流程、列表和用户档案。",
       "millionsend": "邮件营销活动、列表和联系人。",
+      "elevenlabs": "声音、语音和语音智能体。",
       "semrush": "关键词、域名和外链数据。",
       "ahrefs": "关键词、外链和网站数据。",
       "wix": "网站、CMS、商店和预订。",
@@ -17046,7 +17068,8 @@
       "ownClientId": "请检查客户端 ID：一个词，与服务提供方显示的一致。",
       "closedToGateways": "{{name}} 目前还不允许 agentes.chat 这类服务登录，所以无法在这里连接。",
       "wrongIssuer": "这次登录是从另一个服务器返回的，不是开始登录的那个，所以已停止。请重新连接。",
-      "missingIssuer": "登录返回时没有带上服务器名称，而该服务器声明总会发送，所以已停止。请联系该服务器的管理者修复登录。"
+      "missingIssuer": "登录返回时没有带上服务器名称，而该服务器声明总会发送，所以已停止。请联系该服务器的管理者修复登录。",
+      "oauthOnly": "{{name}} 只能通过登录连接，不能使用密钥。请清除密钥后重新连接，在它的页面上登录。"
     },
     "wiki": {
       "githubNoNotes": "此链接中没有 Markdown 笔记。",
@@ -19294,7 +19317,7 @@
           "color": "颜色",
           "photos": "你的照片",
           "choosePhoto": "选择照片",
-          "skyAutoHelp": "第一个随对话变化：在私信中是智能体颜色的天空，在频道中是工作区的天空。",
+          "skyAutoHelp": "第一个使用对话的天空：私信中是智能体的天空，频道中是工作区的天空。",
           "skyAutoHelpDms": "第一个是智能体颜色的天空。",
           "skyAutoHelpChannels": "第一个是工作区的天空。",
           "neutral": {
@@ -23133,7 +23156,7 @@
   },
   "share": {
     "button": "共享",
-    "title": "共享 {{name}}",
+    "title": "共享“{{name}}”",
     "everyone": "整个工作区",
     "everyonePersonal": "这里的所有人",
     "whereDm": "与 {{name}} 的私信",
@@ -25483,5 +25506,95 @@
       "signed_out": "账号已退出登录：请重新登录。",
       "failed": "安装时出了点问题。"
     }
+  },
+  "call": {
+    "callName": "呼叫 {{name}}",
+    "start": "发起通话",
+    "join": "加入",
+    "expand": "打开通话",
+    "back": "返回通话",
+    "leave": "离开",
+    "mute": "静音",
+    "cameraOff": "关闭摄像头",
+    "shareOn": "共享屏幕",
+    "invite": "邀请智能体",
+    "inviteNone": "你能呼叫的智能体都已在这里。",
+    "inProgress": "通话进行中",
+    "withName": "与 {{name}} 通话",
+    "people_other": "通话中 {{count}} 人",
+    "you": "你",
+    "stage": "通话",
+    "connecting": "正在连接",
+    "reconnecting": "正在重新连接",
+    "chip": {
+      "listening": "在听",
+      "thinking": "在思考",
+      "speaking": "在说话"
+    },
+    "joiningSoon": "{{name}} 马上加入",
+    "capped": "本月的语音时长已用完。{{name}} 会继续听、做笔记，并在聊天中回复。语音将于 {{date}} 恢复。",
+    "micOff": "麦克风已关闭",
+    "sharing": "{{name}} 正在共享屏幕",
+    "captions": "字幕",
+    "ring": {
+      "title": "{{name}} 来电",
+      "place": "{{place}} 中的语音通话",
+      "placeDm": "语音通话",
+      "decline": "拒绝",
+      "reply": "回复",
+      "answer": "接听"
+    },
+    "stillHere": {
+      "title": "还在吗？",
+      "body": "如果没人说话，通话将在一分钟后结束。",
+      "stay": "留下"
+    },
+    "ended": {
+      "idle": "安静 5 分钟后，通话已结束。",
+      "ended": "通话已结束。",
+      "left": "你已离开通话。",
+      "again": "再次呼叫"
+    },
+    "problem": {
+      "micBlocked": "此网站的麦克风已被阻止。请在浏览器的网站设置中允许，然后重试。",
+      "noWebrtc": "此窗口无法通话。请在浏览器中打开工作区加入。",
+      "openBrowser": "在浏览器中打开",
+      "connect": "通话未能连接。请检查网络连接后重试。",
+      "off": "此工作区目前已关闭通话。",
+      "service": "通话服务暂时没有响应。请一分钟后再试。",
+      "tryAgain": "重试"
+    },
+    "members": "通话中",
+    "voiceWords": {
+      "clear": "清晰",
+      "warm": "温暖",
+      "bright": "明亮",
+      "soft": "柔和",
+      "steady": "平稳",
+      "calm": "平静",
+      "crisp": "干脆",
+      "deep": "低沉",
+      "light": "轻快",
+      "lively": "活泼",
+      "gentle": "温和",
+      "bold": "有力"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} 已结束",
+    "titleDm": "通话已结束",
+    "minutes_other": "{{count}} 分钟",
+    "joined_other": "{{count}} 人参加",
+    "actionItems": "待办事项",
+    "decisions": "决定",
+    "summary": "摘要",
+    "makeTasks": "创建任务",
+    "tasksMade": "任务已创建",
+    "open": "打开总结",
+    "recap": "总结",
+    "transcript": "文字记录",
+    "noTranscript": "此通话没有文字记录。",
+    "due": "截止 {{date}}"
   }
 }

@@ -314,7 +314,7 @@ describe("the workspace's page: one short value per row", () => {
     ).toEqual({ members: "1", access: "0" });
   });
 
-  test("a group whose one row says its name keeps the header's room, never the header saying it twice", () => {
+  test("a group whose one row says its name takes the gap of a group without a header, never its name twice", () => {
     expect(loneGroup("AI and usage", ["AI and usage"], false)).toBe(true);
     // Two rows, another name, rows of the screen's own after it, or no header at all: as it is.
     expect(loneGroup("People", ["Members", "Roles"], false)).toBe(false);

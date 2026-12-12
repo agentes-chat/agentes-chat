@@ -13,6 +13,9 @@ export const mobileEn = {
     loadFailed: "Couldn't load this. Check your connection.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Open Settings",
+    /** A page whose whole body didn't load (`LoadFailed page`): its title, over the hint and Try again. */
+    loadFailedTitle: "Couldn't load this",
+    loadFailedHint: "Check your connection.",
     loading: "Loading",
     or: "or",
   },
@@ -36,7 +39,7 @@ export const mobileEn = {
       emailUp: "Create your account",
       emailUpLead: "Start with your email.",
       /** New here: the name and the password on one screen. */
-      signUp: "Nice to meet you. What does the team call you?",
+      signUp: "What does the team call you?",
     },
     /** The first screen before signing in: the team on the sky, the ways in under it (create an account, or sign in). */
     cover: {
@@ -115,6 +118,9 @@ export const mobileEn = {
       cameraText: "It's only used to read the QR code.",
       allow: "Allow camera",
       settings: "Open Settings",
+      /** Refused for good: the system won't ask again, the way back is its Settings (or typing the address). */
+      deniedTitle: "The camera is off for this app.",
+      deniedText: "Turn it on in Settings to scan the code.",
     },
   },
   org: {
@@ -143,7 +149,7 @@ export const mobileEn = {
     },
     ask: {
       title: "Know when an agent needs you",
-      text: "They work while you do something else. We'll tell you when they need your ok, finish what you asked or call you.",
+      text: "We'll tell you when an agent needs your ok, finishes or calls you.",
       on: "Turn on notifications",
       later: "Not now",
       done: "Notifications on",

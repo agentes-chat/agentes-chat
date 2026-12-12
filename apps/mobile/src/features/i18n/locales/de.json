@@ -250,7 +250,7 @@
       "proposed": "Vorgeschlagen"
     },
     "sayHi": "Sag {{name}} Hallo.",
-    "channelEmpty": "Noch keine Nachrichten. Starte die Unterhaltung.",
+    "channelEmpty": "Noch keine Nachrichten",
     "closed": "Geschlossen",
     "working": "arbeitet…",
     "missionProgress": "{{done}} von {{total}} Punkten",
@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Mission",
-    "in": "Mission in #{{channel}}",
     "working": "{{name}} arbeitet",
     "ofTotal": "von {{total}}",
     "waitingYou_one": "{{count}} wartet auf dich",
@@ -1099,7 +1098,7 @@
   "settingsSearch": {
     "open": "Einstellungen durchsuchen",
     "title": "Suchen",
-    "placeholder": "Du und Einstellungen durchsuchen",
+    "placeholder": "Einstellungen durchsuchen",
     "workspace": "Workspace-Einstellungen",
     "words": {
       "status": "abwesend, beschäftigt, Präsenz, online",
@@ -1145,7 +1144,7 @@
     "parts": "Was angezeigt wird",
     "widgetsHint": "Die Widgets deiner Agenten",
     "always": "Immer",
-    "hint": "Halte den Griff gedrückt und ziehe, um die Reihenfolge zu ändern. Die Liste der Chats wird immer angezeigt. Gilt für dieses Handy.",
+    "hint": "Zieh an einem Griff, um die Reihenfolge zu ändern. Gilt für dieses Handy.",
     "reset": "Auf Standard zurücksetzen",
     "move": "{{name}} verschieben",
     "hide": "In Chats ausblenden",
@@ -1169,7 +1168,7 @@
     "startHome": "Unterhaltungen",
     "startLast": "Wo du aufgehört hast",
     "startChannels": "Ein Kanal",
-    "startHint": "Für diesen Workspace, hier und auf deinem Computer, wo die Startseite die Startseite ist.",
+    "startHint": "Für diesen Workspace, auf dem Handy und am Computer.",
     "startFailed": "Das ließ sich nicht speichern. Versuch es noch einmal.",
     "activity": "Antworten der Agenten",
     "activityShow": "Unter jeder Antwort zeigen, was die Agenten gemacht haben",
@@ -1238,12 +1237,10 @@
     "addWorkspaceTeamSub": "Über seine Adresse oder den QR-Code auf dem Computer",
     "teamServer": "Server des Teams",
     "teamServerLead": "Die agentes.chat-Adresse deines Teams, dieselbe wie im Browser.",
-    "teamServerFoot": "Du verlässt keinen Workspace: Der Server deines Teams kommt in deine Liste, mit deinem Konto dort.",
     "workspacesHoldHint": "Gedrückt halten, um den Workspace zu wechseln",
-    "workspacesSheetFoot": "Du bleibst in allen angemeldet. Die Benachrichtigungen von jedem kommen hier an.",
     "addWorkspaceTeamShort": "Bei einem Server anmelden",
     "addWorkspaceTeamSubShort": "Adresse oder QR-Code des Computers",
-    "addWorkspaceFoot": "Du verlässt keinen Workspace.",
+    "addWorkspaceFoot": "Du bleibst in jedem Workspace angemeldet.",
     "addAccount": "Weiteres Konto hinzufügen",
     "addAccountSub": "Die Anmeldung einer anderen Person auf {{host}}, neben deiner",
     "accountNoWorkspace": "Noch kein Workspace",
@@ -1252,7 +1249,7 @@
     "computerSignIn": {
       "title": "Auf einem Computer anmelden",
       "stepOpen": "Öffne auf dem Computer {{server}}.",
-      "stepCode": "Wähle auf der Anmeldeseite {{ask}} und gib diesen Code ein.",
+      "stepCode": "Wähle auf der Anmeldeseite „{{ask}}“ und gib diesen Code ein.",
       "stepLink": "Schick dir diesen Link und öffne ihn auf dem Computer.",
       "share": "Link teilen"
     },
@@ -1491,7 +1488,6 @@
   },
   "memory": {
     "title": "Gedächtnis",
-    "subtitle": "Was die Agenten vom Team gelernt haben.",
     "search": "Erinnerungen durchsuchen",
     "all": "Alle",
     "sky": "Sternbild",
@@ -1516,7 +1512,7 @@
   "proposals": {
     "title": "Verbesserungen der Agenten",
     "emptyTitle": "Noch nichts geändert",
-    "empty": "Wenn ein Agent seine Anweisungen oder die eines Teamkollegen verbessert, erscheint die Änderung hier, mit „Rückgängig“.",
+    "empty": "Was Agenten an ihren Anweisungen ändern, erscheint hier, mit „Rückgängig“.",
     "more": "Mehr zeigen",
     "reviewing": "Wird geprüft…",
     "appliedBy": "Angewendet von {{name}}",
@@ -1587,8 +1583,8 @@
     "participantsCount": "Teilnehmende · {{count}}",
     "timeRange": "{{from}} bis {{to}}",
     "dayRange": "{{from}} bis {{to}}",
-    "noAnswer": "noch keine Antwort",
-    "agentPrepares": "Bereitet vorher eine Zusammenfassung vor",
+    "noAnswer": "Noch keine Antwort",
+    "agentPrepares": "Bereitet vor dem Start eine Zusammenfassung vor",
     "task": "Aufgabe",
     "conversation": "Unterhaltung",
     "deleteEvent": "Termin löschen",
@@ -1599,6 +1595,8 @@
     "addPeople": "Person oder Agent hinzufügen"
   },
   "coding": {
+    "noAgentTitle": "Noch programmiert kein Agent",
+    "noAgentText": "Gib einem Agenten in seinen Einstellungen einen Computer und eine Coding-App, oder lass ihn dort Code ausführen.",
     "removeTitle": "{{name}} aus der Sitzung entfernen?",
     "removeText": "Die Person sieht die Sitzung und ihre Unterhaltung nicht mehr. Um sie zurückzuholen, schreib @ und ihren Namen in die Unterhaltung.",
     "removeConfirm": "Entfernen",
@@ -1628,6 +1626,7 @@
   "taskManager": {
     "loadFailed": "Die Aufgaben konnten nicht geladen werden.",
     "gone": "Diese Aufgabe ist nicht mehr da.",
+    "goneWhy": "Der Task-Manager behält die Aufgaben von heute.",
     "title": "Laufend",
     "sections": {
       "you": "Wartet auf dich",
@@ -1969,7 +1968,9 @@
   },
   "computer": {
     "pick": "Computer wählen",
-    "pickHelp": "Wähle einen der eingeschalteten Computer."
+    "pickHelp": "Wähle einen der eingeschalteten Computer.",
+    "noScreenHelp": "Erlaube Bildschirm oder Browser unter Zugriff.",
+    "openAccess": "Zugriff öffnen"
   },
   "devices": {
     "title": "Geräte",
@@ -2337,14 +2338,8 @@
       "approves": "Jemand bei {{org}} stimmt deinem Beitritt zu.",
       "youTitle": "Nur du fehlst noch.",
       "emailConfirmed": "E-Mail bestätigt",
-      "stepOf": "{{n}} von {{total}} · {{name}}",
-      "step": {
-        "email": "Deine E-Mail",
-        "code": "Code",
-        "you": "Du"
-      },
       "haveAccount": "Ich habe ein Konto",
-      "notePlaceholder": "Eine Nachricht für die Person, die zustimmt? Optional"
+      "notePlaceholder": "Eine Nachricht für die Person, die zustimmt (optional)"
     },
     "join": {
       "skip": "Überspringen",
@@ -2377,7 +2372,7 @@
     "title": "Wähle ein neues Passwort",
     "save": "Speichern und anmelden",
     "done": "Passwort geändert.",
-    "expired": "Dieser Link ist abgelaufen",
+    "expiredLead": "Für einen neuen Link melde dich an und wähle {{forgot}}.",
     "toSignIn": "Zur Anmeldung"
   },
   "entering": {
@@ -2405,7 +2400,7 @@
     "enter": "Zum Workspace",
     "shareMessage": "Tritt {{org}} auf agentes.chat bei: {{url}}",
     "failed": "Speichern hat nicht geklappt. Versuch es noch einmal.",
-    "purposeLead": "Hallo {{first}}. Du kannst das später ändern, ohne etwas zu verlieren.",
+    "purposeLead": "Hallo {{first}}. Du kannst das später ändern.",
     "nameFrom": "Der Name kommt von deiner E-Mail-Domain, {{domain}}.",
     "nameSeen": "Das ganze Team sieht den Namen und das Logo.",
     "logoFailed": "Das Logo ließ sich nicht hochladen. Du kannst es in den Einstellungen ändern.",
@@ -2933,7 +2928,7 @@
       "which": "Welches Diagramm"
     },
     "organize": {
-      "hint": "Halte ein Widget gedrückt und zieh es an seinen neuen Platz, oder nutze die Pfeile, und wähle die Größe von jedem. Fertig speichert die Reihenfolge.",
+      "hint": "Halte ein Widget gedrückt, um es zu ziehen, oder nutze die Pfeile. Fertig speichert die Reihenfolge.",
       "holdHint": "Gedrückt halten und ziehen, um es zu verschieben.",
       "up": "Nach oben",
       "down": "Nach unten",
@@ -3198,8 +3193,7 @@
       "editingShapes_other": "bearbeitet {{count}} Elemente",
       "followingName": "Du folgst {{name}}",
       "stop": "Stopp",
-      "alone": "Gerade bist nur du hier",
-      "aloneHint": "Alle, die diese Datei öffnen, erscheinen hier mit dem, was sie gerade tun."
+      "aloneHint": "Alle, die diese Datei öffnen, erscheinen hier."
     },
     "card": {
       "sheets_one": "{{count}} Blatt",

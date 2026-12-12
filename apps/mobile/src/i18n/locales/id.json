@@ -8,6 +8,8 @@
     "retry": "Coba lagi",
     "loadFailed": "Gagal memuat. Periksa koneksimu.",
     "openSettings": "Buka Pengaturan",
+    "loadFailedTitle": "Tidak bisa dimuat",
+    "loadFailedHint": "Periksa koneksi Anda.",
     "loading": "Memuat",
     "or": "atau"
   },
@@ -27,7 +29,7 @@
       "emailLead": "Untuk masuk atau membuat akunmu.",
       "emailUp": "Buat akunmu",
       "emailUpLead": "Mulai dengan emailmu.",
-      "signUp": "Senang bertemu denganmu. Tim memanggilmu apa?"
+      "signUp": "Tim memanggilmu apa?"
     },
     "cover": {
       "title": "Bekerja dengan agen",
@@ -94,7 +96,9 @@
       "cameraTitle": "Pakai kamera",
       "cameraText": "Kamera hanya dipakai untuk membaca kode QR.",
       "allow": "Izinkan kamera",
-      "settings": "Buka Pengaturan"
+      "settings": "Buka Pengaturan",
+      "deniedTitle": "Kamera dimatikan untuk aplikasi ini.",
+      "deniedText": "Nyalakan di Pengaturan untuk memindai kodenya."
     }
   },
   "org": {
@@ -122,7 +126,7 @@
     },
     "ask": {
       "title": "Ketahui saat agen membutuhkanmu",
-      "text": "Mereka bekerja selagi kamu mengerjakan hal lain. Kami akan memberi tahu saat mereka butuh persetujuanmu, menyelesaikan permintaanmu, atau memanggilmu.",
+      "text": "Kami akan memberi tahu saat agen butuh persetujuanmu, selesai, atau memanggilmu.",
       "on": "Aktifkan notifikasi",
       "later": "Nanti saja",
       "done": "Notifikasi aktif",
