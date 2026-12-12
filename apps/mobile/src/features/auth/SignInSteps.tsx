@@ -17,7 +17,7 @@ import { haptics } from "@/ui/haptics";
 import { Locked } from "@/ui/Locked";
 import { goBack, router } from "@/ui/navigation";
 import { useHumanCheck } from "./HumanCheck";
-import { refusalOf } from "./human-check";
+import { passwordlessWay, refusalOf } from "./human-check";
 import { ResendLine } from "./InviteSteps";
 import { DidYouMean, ErrorLine } from "./invite-parts";
 import { refusalWords, thrownWords } from "./SignInStages";
@@ -117,15 +117,17 @@ export function NoPasswordStep() {
 }
 
 // A provider may disappear between lookup and opening this step. In particular a server with GitHub alone
-// has no usable provider on iOS. Keep the same code / alternate email path as a fresh lookup on this phone.
+// has no usable provider on iOS. The same alternatives apply as for a fresh lookup on this phone.
 function PasswordlessStep({ social }: { social: boolean }) {
   const { t } = useTranslation();
   const step = useStep("sign-in");
   const canReset = useAuthConfig().data?.passwordReset === true;
   const sendCode = useSendEmailCode(step);
-  const linked = useSocialProviders(step.flow?.options?.providers ?? []);
-  if (social && linked.length) {
-    const providers = linked.map((p) => t(`auth.provider.${p}`)).join(" · ");
+  const linked = step.flow?.options?.providers ?? [];
+  const usable = useSocialProviders(linked);
+  const way = passwordlessWay(linked, social ? usable : [], canReset);
+  if (way === "provider") {
+    const providers = usable.map((p) => t(`auth.provider.${p}`)).join(" · ");
     return (
       <AuthScaffold
         title={t("auth.flow.social", { providers })}
@@ -134,7 +136,7 @@ function PasswordlessStep({ social }: { social: boolean }) {
         overlay={step.human.view}
       >
         <ErrorLine error={step.error} />
-        <SocialButtons providers={linked} divider={false} onError={step.setError} />
+        <SocialButtons providers={usable} divider={false} onError={step.setError} />
         {canReset ? (
           <Locked when={step.pending} style={{ gap: 8 }}>
             <Quiet
@@ -147,7 +149,14 @@ function PasswordlessStep({ social }: { social: boolean }) {
       </AuthScaffold>
     );
   }
-  if (!canReset)
+  if (way === "scan")
+    return (
+      <AuthScaffold title={t("auth.flow.noPasswordEmail")} subtitle={t("mobile.auth.social.scanLead")}>
+        <Button variant="primary" wide label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
+        <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
+      </AuthScaffold>
+    );
+  if (way === "desktop")
     return (
       <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("auth.flow.noPasswordLead")}>
         <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />

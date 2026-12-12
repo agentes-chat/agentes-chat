@@ -60,7 +60,14 @@ class Item:
     def tap(self):
         x,y=round(self.x+self.w/2),round(self.y+self.h/2)
         note("tap",self.name,x,y)
-        if IOS:axe("tap","-x",str(x),"-y",str(y))
+        if IOS:
+            try:axe("tap","-x",str(x),"-y",str(y))
+            except RuntimeError as e:
+                if "inputFailed" not in str(e):raise
+                # AXe can interrupt a touch after UIKit accepts it. Never send it twice:
+                # read the current UI and require the next screen's exact postcondition.
+                note("AXe input interrupted; checking the result",self.name)
+                tree("interrupted-"+str(stamp()))
         else:sh('input','tap',str(x),str(y))
         time.sleep(.78)
 def nodes(raw):
@@ -198,9 +205,10 @@ def walk_usage():
     check(abs(person.h-total.h)<=1 and abs(person.y-total.y)<=1,'aligned-usage-controls')
     check(abs(person.w-total.w)<=1.5 and min(person.w,total.w)>=(135 if IOS else 270),'even-usage-tabs',person,total)
     person.tap()
-    screen('00g-people','.*Usage by person')
+    screen('00g-people','.*Usage by person|.*See what each person')
     now=tree('00g-people')
     people=find(now,'^People$')
+    check(any("When someone talks to an agent" in n.name for n in now),'people-empty-explained')
     check(abs(people.x-person.x)<=1 and abs(people.w-person.w)<=1, 'stable-usage-switch',person,people)
     find(now,'^Summary$').tap()
     screen('00h-summary','.*How much was used|.*All good')
@@ -298,7 +306,7 @@ def walk_drive():
     snap('13-create-file')
     menu_item("14-drive-menu",'.*New folder',4)
     screen("14a-folder-form",'^New folder|Folder name|^Name$')
-    wait('14a-folder-form','.*','TextField|EditText')
+    wait('14a-folder-form','.*','TextField|TextArea|EditText')
 def walk_agents():
     section("Agents")
     screen("15-agents","^In progress")

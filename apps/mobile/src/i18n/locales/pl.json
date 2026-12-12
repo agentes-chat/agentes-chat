@@ -14,7 +14,8 @@
     "skyLabel": "Niebo z agentami",
     "social": {
       "failed": "Nie udało się teraz zalogować. Spróbuj ponownie.",
-      "unfinished": "Logowanie się nie zakończyło. Spróbuj ponownie albo użyj adresu e-mail."
+      "unfinished": "Logowanie się nie zakończyło. Spróbuj ponownie albo użyj adresu e-mail.",
+      "scanLead": "Na komputerze, na którym jesteś zalogowany, otwórz Twoje konto › Otwórz na innym urządzeniu › Telefon."
     },
     "errors": {
       "network": "Brak połączenia. Sprawdź internet i spróbuj ponownie.",

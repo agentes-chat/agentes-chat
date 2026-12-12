@@ -14,7 +14,8 @@
     "skyLabel": "Lucht met agents",
     "social": {
       "failed": "Inloggen lukt nu niet. Probeer het opnieuw.",
-      "unfinished": "Inloggen is niet afgerond. Probeer het opnieuw of gebruik je e-mail."
+      "unfinished": "Inloggen is niet afgerond. Probeer het opnieuw of gebruik je e-mail.",
+      "scanLead": "Open op een computer waarop je bent ingelogd Je account › Op een ander apparaat openen › Telefoon."
     },
     "errors": {
       "network": "Geen verbinding. Controleer je internet en probeer het opnieuw.",

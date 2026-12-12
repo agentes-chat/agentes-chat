@@ -38,7 +38,7 @@ env:
   SCENARIOS: ${{ inputs.scenarios }}
   APP_VARIANT: preview
   EXPO_PUBLIC_AUDIT: ${{ inputs.mode }}
-  EXPO_PUBLIC_PERF_LOG: ${{ (inputs.mode == 'measure' || inputs.mode == 'gestures' || inputs.mode == 'sample') && '1' || '0' }}
+  EXPO_PUBLIC_PERF_LOG: ${{ (inputs.mode == 'measure' || inputs.mode == 'gestures') && '1' || '0' }}
 
 defaults:
   run:
