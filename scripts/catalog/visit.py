@@ -61,7 +61,7 @@ def visit(targets,looks):
             key=row["id"]
             path=row['path'].split('?')[0]
             section=path in ['/drive','/agents','/activity']
-            fresh=world!=row['world'] or row.get('sheet') or row.get('cold') or depth>=22 or section
+            fresh=os.getenv('SCENARIOS')=='cold' or world!=row['world'] or row.get('sheet') or row.get('cold') or depth>=22 or section
             dest=folder/key
             try:
                 if fresh:
@@ -101,6 +101,9 @@ def visit(targets,looks):
                 if result.get('path') not in (path, '/section'+path):
                     result.update(errors=1,firstError=result.get('firstError') or 'Wrong destination: '+str(result.get('path')))
                 time.sleep(2.8 if key.startswith("phone-onboarding-") else .9)
+                if os.getenv('SCENARIOS')=='cold':
+                    time.sleep(6 if key.startswith('phone-files-file') else 3.2)
+                    detail(dest)
                 capture(dest)
                 if not Path(str(dest)+'.png').exists():
                     result.update(errors=1,firstError='No screenshot')
