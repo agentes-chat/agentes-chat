@@ -184,6 +184,10 @@ app's account page). Type its 8-character code at **Have a code?** on the other 
 page, or open its link there. It works once, within 3 minutes, and shows in your inbox and the
 audit log.
 
+A sign-in on a self-hosted server doesn't end from disuse: it is renewed each day it is used, and only
+400 days with no use at all (the longest a browser keeps a cookie), signing out, a new password, a block
+or deleting the account end it. To end idle sign-ins after a number of days, set `SESSION_IDLE_DAYS`.
+
 </details>
 
 <details>
