@@ -754,6 +754,17 @@ export function readGrokAuth(dir: string): GrokAuth | null {
 }
 
 /**
+ * Root's copy of a Grok Build sign-in is safe to run its CLI on: Grok won't refresh it now (no copy, or one not
+ * near its expiry). Within `GROK_REFRESH_LEEWAY_MS` of `expires_at`, an agent's turn holding a copy is refreshing it
+ * too (Grok renews on startup and mid-run near expiry): a refresh by root could spend a refresh token that turn
+ * already rotated.
+ */
+export function grokProbeSafe(dir: string, now: number) {
+  const auth = readGrokAuth(dir);
+  return auth === null || auth.expiresAt === 0 || auth.expiresAt > now + GROK_REFRESH_LEEWAY_MS;
+}
+
+/**
  * In an agent's worker: root's copy of a sign-in for all agents goes into the agent's own `GROK_HOME`, unless what
  * is there is newer (a refresh this agent's Grok made, on its way back to root). Another issuer's entry in the store
  * stays: only this account's is replaced.
@@ -3260,9 +3271,9 @@ export class AccountManager {
    * A login that refreshes itself tried once more as its folder holds it now, after the account's other CLI work
    * (`cliOps`): Claude's (`checkClaudeSignIn`), ChatGPT's (its usage call, `probeOne`), Grok Build's (its status
    * look, which asks grok.com). `skip` where root can't or needn't: a coding plan's key, a token root keeps, a folder
-   * lent to an agent's user, a ChatGPT sign-in for all agents Codex would refresh now (`codexProbeSafe`), any other
-   * CLI. `later`: Claude's own login for all agents while no CLI may run on it, once a settling self-check was waited
-   * for.
+   * lent to an agent's user, a ChatGPT or Grok Build sign-in for all agents its CLI would refresh now
+   * (`codexProbeSafe`, `grokProbeSafe`), any other CLI. `later`: Claude's own login for all agents while no CLI may
+   * run on it, once a settling self-check was waited for.
    */
   private async recheck(
     kind: AccountKind,
@@ -3273,6 +3284,9 @@ export class AccountManager {
       const ok = { ok: true as const };
       const failed = { ok: false as const, error: "" };
       if (kind === "grok") {
+        // Its refreshed copy comes back and clears the mark (`keepGrokAuth`).
+        if (this.isShared(kind, id) && !grokProbeSafe(this.dirOf(kind, id), (this.opts.now ?? Date.now)()))
+          return "skip";
         const info = await this.look(kind, id, undefined, true);
         return info.loggedIn && !info.statusUnknown ? ok : failed;
       }
@@ -3690,13 +3704,25 @@ export class AccountManager {
 
   /**
    * Logins that refresh themselves and read as signed out, each tried again as its folder holds it now (`recheck`):
-   * one the provider takes reads as signed in again. Asked at the runner's start and after each self-check that passed
-   * (every `SELF_CHECK_EVERY_MS`), so a refusal that was passing (another process's refresh, a sign-out an older runner
+   * one the provider takes reads as signed in again. Asked at the runner's start, every `SELF_CHECK_EVERY_MS`, and
+   * after each self-check that passed, so a refusal that was passing (another process's refresh, a sign-out an older runner
    * marked while it couldn't check) ends by itself, not only when a person looks at its usage. Claude's own login for
    * all agents only while its self-check passes.
    */
-  async recheckSignedOut(): Promise<void> {
-    for (const kind of ["claude_code", "codex", "grok"] as const) {
+  recheckSignedOut(): Promise<void> {
+    this.rechecking ??= this.recheckAll().finally(() => {
+      this.rechecking = null;
+    });
+    return this.rechecking;
+  }
+
+  /** The `recheckSignedOut` running now: the runner's start and its first passing self-check share one. */
+  private rechecking: Promise<void> | null = null;
+
+  private async recheckAll(): Promise<void> {
+    // Claude's last, its readiness read with no wait after it: a self-check passing while this runs either lands
+    // before that read or starts a run of its own.
+    for (const kind of ["codex", "grok", "claude_code"] as const) {
       if (kind === "claude_code" && !this.opts.sharedLogin?.ready()) continue;
       const names = await readdir(path.join(this.opts.root, kind)).catch(() => [] as string[]);
       for (const name of names) {

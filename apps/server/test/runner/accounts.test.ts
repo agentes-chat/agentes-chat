@@ -2508,7 +2508,7 @@ test.if(posix)(
   "a Grok Build login for all agents: a refusal is checked with its status look; a refreshed copy or a later check signs it in again",
   async () => {
     let clock = Date.now();
-    const { m, root } = setup({ lending: { chown: async () => {} }, now: () => clock });
+    const { m, root, runs } = setup({ lending: { chown: async () => {} }, now: () => clock });
     const id = LOGIN(311);
     await m.begin("grok", id, false, undefined, undefined, true);
     await waitFor(() => m.status(id).state !== "waiting", 5000);
@@ -2527,6 +2527,21 @@ test.if(posix)(
     writeFileSync(invalid, "");
     clock = Date.parse(JSON.parse(kept)["https://accounts.x.ai/sign-in"].expires_at) + 3600_000;
     expect(m.keepGrokAuth(id, grokAuth("refreshed", clock))).toBe(true);
+    await waitFor(() => !existsSync(invalid));
+    // Due for its refresh, an agent's turn may be rotating it now: root never runs its CLI on that copy.
+    const refreshed = readFileSync(auth, "utf8");
+    clock = Date.parse(JSON.parse(refreshed)["https://accounts.x.ai/sign-in"].expires_at) - 60_000;
+    const before = runs().length;
+    await m.refused("grok", id, { by: "turn", message: "You are not authenticated." });
+    expect(JSON.parse(readFileSync(invalid, "utf8"))).toMatchObject({ retried: false });
+    // The runner's start and its first passing self-check share one run.
+    const once = m.recheckSignedOut();
+    expect(m.recheckSignedOut()).toBe(once);
+    await once;
+    expect(existsSync(invalid)).toBe(true);
+    expect(runs().length).toBe(before);
+    // Its refreshed copy coming back signs it in again.
+    expect(m.keepGrokAuth(id, grokAuth("refreshed-2", clock + 3600_000))).toBe(true);
     await waitFor(() => !existsSync(invalid));
   },
   30_000,

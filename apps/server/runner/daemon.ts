@@ -1077,6 +1077,13 @@ export class RunnerDaemon implements RequestObserver {
     }
     this.applyStored(stored, null, true);
     void this.accounts.recheckSignedOut().catch(() => undefined);
+    // ChatGPT's and Grok Build's logins, whatever Claude's self-check says (it only gates Claude's part).
+    const recheck = setInterval(
+      () => void this.accounts.recheckSignedOut().catch(() => undefined),
+      SELF_CHECK_EVERY_MS,
+    );
+    recheck.unref?.();
+    this.timers.push(recheck);
     if (this.accountUsers) {
       this.accountUsers.sweep();
       this.sharedLoginSince = this.now();
