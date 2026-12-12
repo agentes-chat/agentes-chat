@@ -1,3 +1,4 @@
+import { createCallsApi } from "../calls/api";
 import { createCodeApi } from "../code/api";
 import { createDashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -21,7 +22,6 @@ import type {
   ViewTask,
 } from "../lib/surface-view";
 import { type UnreadThreads, unreadThreadsOf } from "../lib/unread";
-import { createCallsApi } from "../calls/api";
 import { createLiveApi } from "../live/api";
 import type { PluginCatalog, PluginInstall } from "../plugins/types";
 import { consultSeeds } from "../realtime/consults";

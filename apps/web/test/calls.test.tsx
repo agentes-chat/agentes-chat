@@ -175,7 +175,8 @@ describe("the call's recap", () => {
   test("tasks made: the button stays, done and disabled", async () => {
     const state = seedState();
     state.voiceCalls = fakeVoiceCalls();
-    const made = recap({ state: "tasks_made", actionItems: [{ ...recap().actionItems[0]!, taskNumber: 42 }] });
+    const made = recap({ state: "tasks_made" });
+    made.actionItems = made.actionItems.map((item) => ({ ...item, taskNumber: 42 }));
     state.messages.push(recapMessage(made));
     await open(state);
     const card = screen().getByRole("region", { name: "Abrir o resumo" });
