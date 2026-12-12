@@ -212,3 +212,12 @@ describe("connecting a device", () => {
     expect(connect.match(/onPress=\{\(\) => [^\n]*finishOn\(/g)?.length).toBe(2);
   });
 });
+
+describe("a computer's folders", () => {
+  test("the line on allowing more names the kind of computer, never a bare {{device}}", () => {
+    expect(src("features/settings/MachineScreen.tsx")).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the screen's source
+      't("machines.access.grantText", { device: t(`machines.thisMac.device.${computerKind(m.os)}`) })',
+    );
+  });
+});

@@ -2235,6 +2235,7 @@
   },
   "connectors": {
     "title": "Connectors",
+    "nonePicked": "Nog geen gekozen",
     "search": "Zoek of plak een adres",
     "mcps": "MCP's",
     "mcpsNone": "MCP-servers die je via hun adres koppelt, verschijnen hier.",
@@ -2288,7 +2289,7 @@
       "toolsAsk_one": "{{count}} heeft goedkeuring nodig",
       "toolsAsk_other": "{{count}} hebben goedkeuring nodig",
       "toolsAskNone": "geen enkele heeft goedkeuring nodig",
-      "toolsLater": "na het verbinden",
+      "toolsLater": "Zichtbaar na het verbinden",
       "who": "Wie verbindt",
       "whoAdmins": "Beheerders van {{org}}",
       "whoRuns": "Wie de workspace beheert",
@@ -2453,8 +2454,8 @@
     "keyRow": "Een sleutel",
     "keyRowSub": "Je betaalt per gebruik, rechtstreeks aan de aanbieder",
     "stepOf": "{{step}} van {{total}}",
-    "forAgent": "{{name}} denkt ermee. Het account blijft op {{computer}}.",
-    "forAgent_female": "{{name}} denkt ermee. Het account blijft op {{computer}}.",
+    "forAgent": "Voor {{name}}. Het account blijft op {{computer}}.",
+    "forAgent_female": "Voor {{name}}. Het account blijft op {{computer}}.",
     "forAgentKey": "{{name}} denkt ermee. Je betaalt per gebruik, rechtstreeks aan de aanbieder.",
     "forAgentKey_female": "{{name}} denkt ermee. Je betaalt per gebruik, rechtstreeks aan de aanbieder.",
     "useOn": "Gebruiken voor {{name}}",
@@ -2482,7 +2483,9 @@
       "access": "Toegang van agents",
       "connectors": "Connectors"
     },
-    "ofOnline": "{{online}} van {{count}}",
+    "mediaAgents": "Agents die ze sturen",
+    "ofOnline": "{{online}} van {{count}} online",
+    "usedShare": "{{share}} gebruikt",
     "deleteName": "{{name}} verwijderen",
     "deleteFoot": "Je hebt 7 dagen om van gedachten te veranderen.",
     "deleteAlert": "Iedereen kan hem vanaf nu alleen nog lezen. Herstellen kan 7 dagen lang.",
@@ -2655,7 +2658,7 @@
       "whoSees": "Wie ziet",
       "allSub": "Iedereen in de werkruimte ziet het en kan meedoen.",
       "invited": "Alleen wie wordt toegevoegd",
-      "invitedSub": "Niemand nieuw ziet het. Wie erin zit, blijft.",
+      "invitedSub": "Alleen wie je toevoegt, ziet het. Wie erin zit, blijft.",
       "unsee": "Wie erin zit, blijft. Zien het niet meer: {{names}}."
     },
     "agents": {
@@ -2724,7 +2727,7 @@
     },
     "import": {
       "title": "Importeren vanaf een computer",
-      "text": "Om wachtwoorden uit een browser of wachtwoordmanager over te zetten, importeer je ze op het web."
+      "text": "Uit een browser of wachtwoordmanager, op het web."
     },
     "connections": {
       "text": "Koppel een wachtwoordmanager en je agenten gebruiken de logins die daar staan. Er wordt niets gekopieerd: een wachtwoord wordt pas gelezen als het nodig is.",
@@ -2775,7 +2778,7 @@
       "unreadable": "De gegevens van dit contact kunnen hier niet worden gelezen. Wie het beheert, kan ze opnieuw invullen en opslaan.",
       "externalText": "Het komt uit {{name}}. Wijzig daar de naam, het adres, de gebruikersnaam of het wachtwoord.",
       "noValue": "Er is nog geen waarde opgeslagen.",
-      "sealedHelp": "Voor de veiligheid wordt wat hier is opgeslagen niet meer getoond. Typ het opnieuw om het te wijzigen.",
+      "sealedHelp": "Voor de veiligheid wordt wat hier is opgeslagen niet meer getoond.",
       "changePassword": "Wachtwoord wijzigen",
       "changeValue": "Waarde wijzigen",
       "changeHelp": "Agents gebruiken het nieuwe nadat je hebt opgeslagen.",

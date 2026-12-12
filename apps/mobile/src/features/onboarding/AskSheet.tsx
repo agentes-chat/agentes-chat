@@ -79,12 +79,18 @@ export const namedAis = (): AppClient[] => NAMED_AIS.flatMap((id) => named(id) ?
 export const otherAis = (): AppClient[] => ASK_CLIENTS.filter((c) => !(NAMED_AIS as readonly string[]).includes(c.id));
 
 /** An AI's mark, or the plug for one without. */
-export function AiMark({ client, size = "sm" }: { client: Pick<AppClient, "mark">; size?: "xs" | "chip" | "sm" }) {
+export function AiMark({
+  client,
+  size = "sm",
+}: {
+  client: Pick<AppClient, "mark">;
+  size?: "xs" | "chip" | "sm" | "row";
+}) {
   const { colors: c } = useTheme();
   return client.mark ? (
     <ProviderLogo id={client.mark} size={size} />
   ) : (
-    <Icon name="plug" size={size === "sm" ? 18 : 14} color={c.muted} />
+    <Icon name="plug" size={size === "sm" || size === "row" ? 18 : 14} color={c.muted} />
   );
 }
 
@@ -162,7 +168,7 @@ export function AskListView({
           {ais.map((c) => (
             <GroupedRow
               key={c.id}
-              leading={<AiMark client={c} />}
+              leading={<AiMark client={c} size="row" />}
               label={c.name ?? ""}
               chevron
               onPress={() => onAi(c)}
@@ -202,7 +208,7 @@ export function MoreAisView({ onAi }: { onAi: (client: AppClient) => void }) {
         {otherAis().map((c) => (
           <GroupedRow
             key={c.id}
-            leading={<AiMark client={c} />}
+            leading={<AiMark client={c} size="row" />}
             label={c.name ?? t("apps.dialog.client.other")}
             chevron
             onPress={() => onAi(c)}
