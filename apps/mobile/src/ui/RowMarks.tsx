@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Icon } from "./Icon";
 import { useTheme } from "./theme";
@@ -65,23 +65,7 @@ export function RadioMark({ on }: { on: boolean }) {
   );
 }
 
-/** A Material checkbox within the same 24 dp column as a radio. The whole row receives the tap. */
-export function CheckboxMark({ on }: { on: boolean }) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={[
-        styles.box,
-        { borderColor: on ? colors.ink : colors.muted, backgroundColor: on ? colors.ink : "transparent" },
-      ]}
-    >
-      {on ? <Icon name="check" color={colors.bg} size={14} weight="bold" /> : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  box: { width: 18, height: 18, borderRadius: 2, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   ring: {
     width: RADIO.size,
     height: RADIO.size,

@@ -176,7 +176,10 @@ describe("the pieces every split shares", () => {
     );
     expect(grouped).toContain("selected: { borderRadius: SELECTED_CORNER },");
     expect(grouped).toContain("const SELECTED_CORNER = 16;");
-    // Platform roles and the selected and checked states are covered in row-choice.test.ts.
+    // The chosen option to VoiceOver; a choice is a radio button to TalkBack, checked or not.
+    expect(grouped).toMatch(
+      /\.\.\.\(radio\s*\? \{ checked: Boolean\(checked\) \}\s*: checked !== undefined\s*\? \{ selected: checked \}\s*: selected !== undefined\s*\? \{ selected \}\s*: \{\}\),/,
+    );
     expect(grouped).toContain("const SELECTED_TINT = 0.08;");
   });
 

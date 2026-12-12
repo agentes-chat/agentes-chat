@@ -5,9 +5,8 @@ import { Icon } from "./Icon";
 import { SCREEN_X } from "./rhythm";
 import { rippleOf } from "./ripple";
 import { Text } from "./Text";
-import { useFontScale } from "./text-scale";
 import { useTheme } from "./theme";
-import { CHROME_MAX_SCALE, weights } from "./type-scale";
+import { weights } from "./type-scale";
 
 const ANDROID = Platform.OS === "android";
 
@@ -35,14 +34,13 @@ export interface SectionHeaderProps {
  */
 export function SectionHeader({ title, count, action }: SectionHeaderProps) {
   const { colors } = useTheme();
-  const stacked = useFontScale() > CHROME_MAX_SCALE && Boolean(action);
   return (
-    <View style={[ACT_LINE.row, styles.h, ANDROID ? m3.h : null, stacked && styles.stacked]}>
+    <View style={[ACT_LINE.row, styles.h, ANDROID ? m3.h : null]}>
       <Text
         variant="small"
         tone="ink"
         accessibilityRole="header"
-        style={[ACT_LINE.text, styles.title, ANDROID ? m3.title : null, stacked && styles.full]}
+        style={[ACT_LINE.text, styles.title, ANDROID ? m3.title : null]}
       >
         {title}
         {/* In the title's words, so a wrapped title keeps it on its last line; an en space, the row's 8. */}
@@ -98,10 +96,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   title: { fontWeight: "600" },
-  stacked: { flexDirection: "column", flexWrap: "nowrap", alignItems: "flex-start" },
-  full: { alignSelf: "stretch", flexGrow: 0, flexShrink: 0 },
-  action: { flexDirection: "row", alignItems: "baseline", gap: 2, maxWidth: "100%" },
-  actionText: { fontWeight: weights.medium, flexShrink: 1 },
+  action: { flexDirection: "row", alignItems: "baseline", gap: 2 },
+  actionText: { fontWeight: weights.medium },
   pressed: { opacity: 0.6 },
 });
 

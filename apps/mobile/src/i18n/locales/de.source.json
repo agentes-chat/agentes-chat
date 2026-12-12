@@ -35,9 +35,6 @@
   "auth.social.unfinished": {
     "value": "Sign-in didn't finish. Try again or use your email."
   },
-  "auth.social.scanLead": {
-    "value": "On a computer where you're signed in, open Your account › Open on another device › Phone."
-  },
   "auth.errors.network": {
     "value": "No connection. Check the internet and try again."
   },

@@ -306,15 +306,6 @@ describe("missions", () => {
     expect(planRows(items).map((i) => i.id)).toEqual(["1", "2", "3", "4", "6"]);
   });
 
-  test("work can start before the first plan and dropped items do not leave a progress bar", () => {
-    const empty = mission({ id: "m", runningTasks: 1, plan: { version: 1, done: 0, total: 0, waiting: 0, items: [] } });
-    expect(planProgress(empty)).toBeNull();
-    expect(missionTrack(empty)).toEqual([]);
-    const dropped = { ...empty, plan: { ...empty.plan, total: 1, items: items.filter((i) => i.status === "dropped") } };
-    expect(planProgress(dropped)).toBeNull();
-    expect(missionTrack(dropped)).toEqual([]);
-  });
-
   test("progress from the items, or from the counts on older servers", () => {
     const m = mission({ id: "m", plan: { version: 1, done: 2, total: 5, waiting: 1, doing: 1, items } });
     expect(missionTrack(m)).toEqual(["done", "done", "run", "run", "todo"]);

@@ -58,7 +58,6 @@ export const PasswordField = forwardRef<ComponentRef<typeof TextInput>, Password
             report(false, show);
           }}
           accessibilityLabel={label}
-          placeholder={label}
           autoFocus={autoFocus}
           paddingRight={52}
         />

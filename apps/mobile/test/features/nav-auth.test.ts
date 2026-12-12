@@ -128,10 +128,8 @@ describe("signing in: the e-mail, the password and the name on one screen, each 
     expect(steps).toContain(
       'authClient().$fetch("/sign-in/email-code", { method: "POST", body: { email, code: value } })',
     );
-    // A provider that can't run here can still sign in on a computer and pass the session by QR.
-    expect(steps).toContain('if (way === "scan") return ( <AuthScaffold title={t("auth.flow.noPasswordEmail")}');
-    expect(steps).toContain('label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")}');
-    expect(steps).toContain('if (way === "desktop") return ( <AuthScaffold title={t("auth.flow.noPassword")}');
+    // The desktop app's words only where the server sends no email.
+    expect(steps).toContain('if (!canReset) return ( <AuthScaffold title={t("auth.flow.noPassword")}');
   });
 
   test("an invitation for an account with no password and no provider: the web's words, never the desktop app's", () => {

@@ -159,7 +159,7 @@ describe("no results keep a way out", () => {
     ["memory/MemoryScreen.tsx", 'label={t("filters.clearSearch")} onPress={() => setQ("")}'],
     ["settings/SkillsScreen.tsx", 'label={t("filters.clearSearch")} onPress={() => setQ("")}'],
   ])("%s", (file, clear) => {
-    expect(source(file).replace(/\s+/g, " ")).toContain(clear);
+    expect(source(file)).toContain(clear);
   });
 });
 

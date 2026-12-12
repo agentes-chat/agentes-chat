@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { androidTabLabels } from "../src/features/tabs/logic";
 import {
   AGAIN_MS,
   androidTabBadge,
@@ -65,30 +64,12 @@ describe("native navigation helpers", () => {
   test("Android's navigation bar: Android's bar tone, Medium labels from the system's medium face, the app's ripple", () => {
     const bar = readFileSync(join(import.meta.dir, "../src/features/tabs/SystemTabBar.tsx"), "utf8");
     // A weight of 500 draws the regular face in Material's bar there; the medium family draws Medium (Label Medium).
-    const colors = appColors("light", "android");
-    expect(androidTabLabels(colors, 72, 1)).toEqual({
-      default: { color: colors.muted, fontSize: 12, fontFamily: "sans-serif-medium" },
-      selected: { color: colors.ink, fontSize: 12 },
-    });
+    expect(bar).toContain('default: { color: colors.muted, fontSize: 12, fontFamily: "sans-serif-medium" },');
+    expect(bar).toContain("selected: { color: colors.ink, fontSize: 12 },");
     expect(bar).not.toContain('fontWeight: "500"');
     expect(bar).toContain("surface: colors.chrome,");
     expect(bar).toContain("ripple: colors.ripple,");
     expect(bar).toContain("rippleColor={look.ripple}");
-  });
-
-  test("Android tab labels follow the user's size without running into the next tab", () => {
-    const colors = appColors("dark", "android");
-    for (const [width, scale, size] of [
-      [64, 0.9, 10.8],
-      [64, 2, 12],
-      [72, 1.1, 13.2],
-      [72, 2, 13.5],
-      [100, 2, 15.6],
-    ] as const) {
-      const labels = androidTabLabels(colors, width, scale);
-      expect(labels.default.fontSize * scale).toBeCloseTo(size);
-      expect(labels.selected.fontSize).toBe(labels.default.fontSize);
-    }
   });
 });
 

@@ -467,7 +467,7 @@ function NativeHeader({
                 type: "button" as const,
                 label: word,
                 accessibilityLabel: word,
-                variant: wordVariant(wordOpens, wordOff),
+                variant: wordVariant(wordOpens),
                 disabled: wordOff,
                 onPress: () => press.current?.(),
               },
@@ -544,9 +544,8 @@ const titleSide = (word: string | null, buttons: number) => {
 };
 
 /** The system's bar button for a word: plain when it opens a screen, filled (prominent on iOS 26) when it saves. */
-// A disabled prominent button darkens the word and its background together on glass.
-const wordVariant = (opens: boolean, disabled: boolean) =>
-  opens || (disabled && liquidGlass) ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
+const wordVariant = (opens: boolean) =>
+  opens ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
 
 /**
  * A word and buttons together on a bar (a task's "Mark done" beside its "…"): on iOS the word at the bar's end, the
@@ -572,7 +571,7 @@ function withWord(
           type: "button" as const,
           label: word,
           accessibilityLabel: word,
-          variant: wordVariant(opens, disabled),
+          variant: wordVariant(opens),
           disabled,
           onPress,
         },

@@ -76,19 +76,14 @@ export function MissionCardView({ mission: m, pinned = false }: { mission: Missi
   const frame = useMessageCardFrame();
   const agent = dir.agentById.get(m.agentId);
   const color = agentLook(agent).color;
-  const progress = planProgress(m);
+  const { done, total } = planProgress(m);
   const waiting = waitingCount(m);
   const working = m.status === "active" && (m.runningTasks > 0 || (m.plan.doing ?? 0) > 0);
-  const status = working
-    ? t("mobile.mission.working", { name: agent?.name ?? "" })
-    : t(`mobile.mission.status.${m.status}`);
-  const waitLabel = waiting > 0 ? t("mobile.mission.waitingYou", { count: waiting }) : null;
-  const label = progress ? t("mobile.mission.cardLabel", { title: m.title, ...progress }) : m.title;
   return (
     <Pressable
       onPress={() => router.push(`/mission/${m.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={[label, status, waitLabel].filter(Boolean).join(", ")}
+      accessibilityLabel={t("mobile.mission.cardLabel", { title: m.title, done, total })}
       style={({ pressed }) => [styles.mcard, frame.style, ownTop, pressed && styles.pressed]}
     >
       <View style={styles.row}>
@@ -106,37 +101,32 @@ export function MissionCardView({ mission: m, pinned = false }: { mission: Missi
                 : m.status === "paused"
                   ? { icon: "pause" as const }
                   : {})}
-            label={status}
+            label={
+              working
+                ? t("mobile.mission.working", { name: agent?.name ?? "" })
+                : t(`mobile.mission.status.${m.status}`)
+            }
           />
         </View>
       </View>
-      <View style={styles.row}>
-        <Text variant="cardTitle" style={[styles.grow, pinned ? styles.titlePinned : styles.title]} numberOfLines={2}>
-          {m.title}
+      <Text variant="cardTitle" style={pinned ? styles.titlePinned : styles.title} numberOfLines={2}>
+        {m.title}
+      </Text>
+      <PlanTrack color={color} items={missionTrack(m)} />
+      <View style={[styles.row, styles.ft]}>
+        <Count value={done} size={13} />
+        <Text variant="footnote" tone="faint">
+          {t("mobile.mission.ofTotal", { total })}
         </Text>
-        {progress || waitLabel ? null : <Disclosure />}
+        {waiting > 0 ? (
+          <Text variant="footnote" tone="ink" style={styles.bold}>
+            {" · "}
+            {t("mobile.mission.waitingYou", { count: waiting })}
+          </Text>
+        ) : null}
+        <View style={styles.grow} />
+        <Disclosure />
       </View>
-      {progress ? <PlanTrack color={color} items={missionTrack(m)} /> : null}
-      {progress || waitLabel ? (
-        <View style={[styles.row, styles.ft]}>
-          {progress ? (
-            <>
-              <Count value={progress.done} size={13} />
-              <Text variant="footnote" tone="faint">
-                {t("mobile.mission.ofTotal", { total: progress.total })}
-              </Text>
-            </>
-          ) : null}
-          {waitLabel ? (
-            <Text variant="footnote" tone="ink" style={[styles.bold, styles.shrink]}>
-              {progress ? " · " : null}
-              {waitLabel}
-            </Text>
-          ) : null}
-          <View style={styles.grow} />
-          <Disclosure />
-        </View>
-      ) : null}
     </Pressable>
   );
 }

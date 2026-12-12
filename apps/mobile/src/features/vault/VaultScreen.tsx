@@ -10,6 +10,7 @@ import { serverUrl } from "@/lib/server";
 import {
   Button,
   Chip,
+  EmptyState,
   Filters,
   GroupedFooter,
   GroupedHeader,
@@ -27,7 +28,7 @@ import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { Gap, SettingsPage } from "../settings/parts";
-import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
+import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow, useOrgId } from "../shared/hooks";
 import { Loaded, MONO, successHaptic } from "../shared/parts";
 import { SiteIcon } from "../shared/SiteIcon";
@@ -285,14 +286,20 @@ function Items({
             <Gap />
           )}
           {shown.length === 0 ? (
-            <NoResults
-              icon="filter"
-              title={q.trim() ? t("mobile.vault.noResults", { q: q.trim() }) : t("vault.list.noMatch")}
-              label={t("filters.clearAll")}
-              onPress={() => {
-                setQ("");
-                setKind("all");
-              }}
+            <EmptyState
+              size="inline"
+              title={t("mobile.vault.noResults", { q: q.trim() })}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label={t("filters.clearAll")}
+                  onPress={() => {
+                    setQ("");
+                    setKind("all");
+                  }}
+                />
+              }
             />
           ) : (
             <>

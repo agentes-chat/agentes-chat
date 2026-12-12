@@ -22,7 +22,7 @@ describe("the keyboard comes up only for a tap", () => {
     const create = src("features/new/NewScreen.tsx");
     expect(create).not.toContain("compose: true");
     expect(create).toContain("openDm({ agentId }, { replace: true })");
-    expect(create).toContain("openDm({ userId }, { replace: true })");
+    expect(create).toContain("openDm({ userId: p.userId }, { replace: true })");
   });
 
   test("the wiki editor's tools ride on the keys, never a bar's height behind them", () => {
@@ -67,8 +67,9 @@ describe("New and Chat with…", () => {
   });
 
   test("a search that found nobody offers to clear it", () => {
-    expect(src("features/new/ChatTargets.tsx")).toContain('label={t("filters.clearSearch")}');
-    expect(src("features/new/NewScreen.tsx")).toContain('onClear={() => setQ("")}');
+    for (const file of ["features/new/NewScreen.tsx", "features/new/ChatTargets.tsx"]) {
+      expect({ file, clear: src(file).includes('label={t("filters.clearSearch")}') }).toEqual({ file, clear: true });
+    }
     expect(src("features/new/NewChatPicker.tsx")).toContain('onClear={() => setQ("")}');
   });
 

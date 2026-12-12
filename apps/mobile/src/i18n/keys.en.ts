@@ -19,7 +19,6 @@ export const mobileEn = {
     social: {
       failed: "Couldn't sign you in right now. Try again.",
       unfinished: "Sign-in didn't finish. Try again or use your email.",
-      scanLead: "On a computer where you're signed in, open Your account › Open on another device › Phone.",
     },
     errors: {
       network: "No connection. Check the internet and try again.",

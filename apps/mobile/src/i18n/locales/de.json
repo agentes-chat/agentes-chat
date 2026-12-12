@@ -14,8 +14,7 @@
     "skyLabel": "Himmel mit Agenten",
     "social": {
       "failed": "Die Anmeldung klappt gerade nicht. Versuch es noch einmal.",
-      "unfinished": "Die Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal oder nutze deine E-Mail.",
-      "scanLead": "Öffne auf einem Computer, auf dem du angemeldet bist, Dein Konto › Auf einem anderen Gerät öffnen › Handy."
+      "unfinished": "Die Anmeldung wurde nicht abgeschlossen. Versuch es noch einmal oder nutze deine E-Mail."
     },
     "errors": {
       "network": "Keine Verbindung. Prüf dein Internet und versuch es noch einmal.",

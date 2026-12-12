@@ -24,7 +24,6 @@ export const mobilePtBR = {
       failed: "Não deu para entrar agora. Tente de novo.",
       /** The browser's sign-in closed without a session (cancelled, or refused there). */
       unfinished: "O login não terminou. Tente de novo ou use seu email.",
-      scanLead: "Num computador em que você já entrou, abra Sua conta › Abrir em outro dispositivo › Celular.",
     },
     errors: {
       network: "Sem conexão. Confira a internet e tente de novo.",

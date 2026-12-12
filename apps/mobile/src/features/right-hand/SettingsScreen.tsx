@@ -488,13 +488,7 @@ function Form({ agent }: { agent: Agent }) {
               onPress={() => !everyone && save({ audience: audiencePatch({ ...audience, mode: "everyone" }) })}
             />
             {roles.map((r) => (
-              <GroupedRow
-                key={r.id}
-                label={r.name}
-                multi
-                checked={picked.includes(r.id)}
-                onPress={() => toggleRole(r.id)}
-              />
+              <GroupedRow key={r.id} label={r.name} checked={picked.includes(r.id)} onPress={() => toggleRole(r.id)} />
             ))}
           </GroupedList>
           <GroupedFooter>

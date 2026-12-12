@@ -79,7 +79,6 @@ export function AgentChooseScreen() {
                 leading={<AgentFace agentId={a.id} size={36} live={false} />}
                 label={a.name}
                 {...(a.role.trim() ? { sub: a.role.trim() } : {})}
-                multi={pick.multi === true}
                 checked={picked.has(a.id)}
                 onPress={() => choose(a)}
               />

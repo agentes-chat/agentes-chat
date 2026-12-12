@@ -460,7 +460,6 @@ export function AccountAudienceScreen({
               <GroupedRow
                 key={o.id}
                 label={o.label}
-                multi
                 checked={chosen.has(o.id)}
                 onPress={() =>
                   setPicked(() => {

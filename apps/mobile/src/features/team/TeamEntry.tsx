@@ -22,9 +22,8 @@ export function TeamEntry({ divider = false }: { divider?: boolean }) {
       accessibilityLabel={[t("team.title"), line].join(", ")}
       leading={<Tile icon="members" size={LIST_AVATAR} />}
       title={t("team.title")}
-      titleLines={0}
       sub={line}
-      subLines={0}
+      subLines={1}
       chevron
     />
   );

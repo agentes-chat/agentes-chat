@@ -110,8 +110,6 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
         contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
       >
         <Segmented
-          wide
-          size="page"
           value={view}
           onChange={(v) => setView(v === "people" ? "people" : "summary")}
           items={[

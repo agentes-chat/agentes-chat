@@ -14,8 +14,7 @@
     "skyLabel": "Ciel avec des agents",
     "social": {
       "failed": "Connexion impossible pour le moment. Réessayez.",
-      "unfinished": "La connexion n'a pas abouti. Réessayez ou utilisez votre e-mail.",
-      "scanLead": "Sur un ordinateur où vous êtes connecté, ouvrez Votre compte › Ouvrir sur un autre appareil › Téléphone."
+      "unfinished": "La connexion n'a pas abouti. Réessayez ou utilisez votre e-mail."
     },
     "errors": {
       "network": "Pas de connexion. Vérifiez votre accès à Internet et réessayez.",

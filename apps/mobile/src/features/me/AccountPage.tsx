@@ -19,7 +19,7 @@ import { CODE_LENGTH, typedCode } from "@agenteschat/client/lib/join-requests";
 import { browserTimezone, zoneDisplayName } from "@agenteschat/client/lib/routines";
 import { SIGN_IN_NAMES, signInStatus } from "@agenteschat/client/lib/sign-ins";
 import { isEmail } from "@agenteschat/client/lib/text";
-import { filterZones, type ZoneOption, zoneId, zoneOptions } from "@agenteschat/ui/timezones";
+import { filterZones, type ZoneOption, zoneOptions } from "@agenteschat/ui/timezones";
 import { type SheetDetent, TrueSheet } from "@lodev09/react-native-true-sheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -694,7 +694,7 @@ function ZoneSheetRows({
         ) : (
           <ZoneRow
             option={item}
-            checked={item.zone === zoneId(value ?? "")}
+            checked={item.zone === value}
             first={edge(index - 1)}
             last={edge(index + 1)}
             onPick={pick}
@@ -773,7 +773,7 @@ function ZonePicker({
           ) : (
             <ZoneRow
               option={item}
-              checked={item.zone === zoneId(value ?? "")}
+              checked={item.zone === value}
               first={edge(index - 1)}
               last={edge(index + 1)}
               onPick={onPick}
@@ -817,7 +817,7 @@ const ZoneRow = memo(function ZoneRow({
         {first ? null : <View style={[styles.zoneDivider, { backgroundColor: c.line2 }]} />}
         <GroupedRow
           label={option.name}
-          {...(option.name !== option.offsetLabel ? { value: option.offsetLabel } : {})}
+          value={option.offsetLabel}
           checked={checked}
           onPress={() => onPick(option.zone)}
         />

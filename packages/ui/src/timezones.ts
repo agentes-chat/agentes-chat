@@ -57,21 +57,13 @@ export function allZones(): string[] {
 /** Minutes east of UTC for `timeZone` at `at` (−180 for São Paulo). */
 export function offsetMinutes(timeZone: string, at = new Date()): number {
   try {
-    // Hermes on iOS can give no longOffset part, which used to label every city UTC. Read the
-    // local clock and calendar instead. Include the date for cities on the other side of midnight.
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).formatToParts(at);
-    const read = (key: string) => Number(parts.find((p) => p.type === key)?.value);
-    // Some clocks write midnight as 24:00 on the same day.
-    const local = Date.UTC(read("year"), read("month") - 1, read("day"), read("hour") % 24, read("minute"));
-    return Number.isFinite(local) ? local / 60_000 - Math.floor(at.getTime() / 60_000) : 0;
+    const part = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+      .formatToParts(at)
+      .find((p) => p.type === "timeZoneName")?.value;
+    const m = /GMT([+-])(\d{2}):(\d{2})/.exec(part ?? "");
+    if (!m) return 0;
+    const v = Number(m[2]) * 60 + Number(m[3]);
+    return m[1] === "-" ? -v : v;
   } catch {
     return 0;
   }
@@ -148,12 +140,9 @@ export function zoneOption(zone: string, nameOf?: (zone: string) => string | und
     offset,
     offsetLabel: offsetLabel(offset),
     region: regionOf(zone),
-    haystack: zone === "UTC" ? "utc gmt etc/utc etc/gmt" : fold(`${name} ${zone.replace(/[_/]/g, " ")} ${zone}`),
+    haystack: fold(`${name} ${zone.replace(/[_/]/g, " ")} ${zone}`),
   };
 }
-
-/** The same UTC choice on devices reporting different IANA aliases. Never combine cities by offset. */
-export const zoneId = (zone: string) => (/^(?:Etc\/)?(?:UTC|GMT)$/.test(zone) ? "UTC" : zone);
 
 /** Options, suggested first (in the given order), then the rest by region and offset. */
 export function zoneOptions(
@@ -164,13 +153,12 @@ export function zoneOptions(
 ): { suggested: ZoneOption[]; rest: ZoneOption[] } {
   const seen = new Set<string>();
   const top: ZoneOption[] = [];
-  for (const raw of suggested) {
-    const z = zoneId(raw);
+  for (const z of suggested) {
     if (!z || seen.has(z)) continue;
     seen.add(z);
     top.push(zoneOption(z, nameOf, at));
   }
-  const rest = [...new Set(zones.map(zoneId))]
+  const rest = zones
     .filter((z) => !seen.has(z))
     .map((z) => zoneOption(z, nameOf, at))
     .sort(

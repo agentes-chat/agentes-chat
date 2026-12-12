@@ -17,7 +17,6 @@ import {
   loadsAgain,
   lookUpFailureText,
   lookUpStep,
-  passwordlessWay,
   refusalOf,
   refusalText,
   signUpClosed,
@@ -387,14 +386,6 @@ describe("an early-access link on the phone", () => {
       pathname: "/sign-up",
       params: {},
     });
-  });
-
-  test("a linked account offers a usable provider, email, or the existing phone scanner", () => {
-    expect(passwordlessWay(["github"], ["github"], true)).toBe("provider");
-    expect(passwordlessWay(["github"], [], true)).toBe("email");
-    expect(passwordlessWay(["github"], [], false)).toBe("scan");
-    expect(passwordlessWay([], [], true)).toBe("email");
-    expect(passwordlessWay([], [], false)).toBe("desktop");
   });
 
   test("after the lookup, an expired link says so, as on the web; without one, sign-up is closed", () => {

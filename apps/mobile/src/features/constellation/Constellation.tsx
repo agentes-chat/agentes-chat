@@ -22,13 +22,11 @@ import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import {
   fitStars,
-  LABEL_WIDTH,
   namedStars,
   type Point,
   pixelsAlong,
   placeStars,
   ringAround,
-  STAR_FACE,
   type Star,
   type StarLink,
   type StarMap,
@@ -102,11 +100,12 @@ function StarSpot({
 }: {
   star: Star;
   at: Point;
-  named: number | undefined;
+  named: boolean;
   selected: boolean;
   onPress: ((id: string) => void) | undefined;
 }) {
   const agent = star.kind === "agent";
+  const body = agent ? 34 : 0;
   return (
     <Pressable
       accessibilityRole="button"
@@ -116,12 +115,9 @@ function StarSpot({
       onPress={() => onPress?.(star.id)}
       style={[styles.spot, { left: at.x - SPOT / 2, top: at.y - SPOT / 2 }]}
     >
-      {agent ? <Face who={{ type: "agent", id: star.id }} size={STAR_FACE} /> : null}
-      {named !== undefined ? (
-        <View
-          style={[styles.name, named > 0 ? { top: SPOT / 2 + named } : { bottom: SPOT / 2 - named }]}
-          pointerEvents="none"
-        >
+      {agent ? <Face who={{ type: "agent", id: star.id }} size={body} /> : null}
+      {named || selected ? (
+        <View style={[styles.name, { top: SPOT / 2 + (agent ? body / 2 + 3 : 9) }]} pointerEvents="none">
           <RNText
             numberOfLines={2}
             maxFontSizeMultiplier={1.2}
@@ -173,7 +169,7 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
   const side = worldSide(map.stars.length);
   const worldW = still ? width : side;
   const worldH = still ? height : side;
-  const named = useMemo(() => namedStars(map, at, selected, worldH), [map, at, selected, worldH]);
+  const named = useMemo(() => namedStars(map, at, selected), [map, at, selected]);
   const recent = useMemo(() => map.links.filter((l) => l.recent), [map]);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -318,7 +314,7 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
                   key={s.id}
                   star={s}
                   at={p}
-                  named={named.get(s.id)}
+                  named={named.has(s.id)}
                   selected={s.id === selected}
                   onPress={choose}
                 />
@@ -374,6 +370,14 @@ export function StarCard({
   const { t } = useTranslation();
   return (
     <View style={[styles.card, style]} accessibilityLabel={accessibilityLabel}>
+      <Constellation
+        map={map}
+        selected={selected}
+        height={height}
+        onSelect={onSelect}
+        explore={explore}
+        {...(assemble ? { assemble } : {})}
+      />
       {label ? (
         <View style={styles.cardHead} pointerEvents="none">
           <Icon name="sparkle" size={16} color="#ffffff" />
@@ -387,14 +391,6 @@ export function StarCard({
           ) : null}
         </View>
       ) : null}
-      <Constellation
-        map={map}
-        selected={selected}
-        height={label ? height - 44 : height}
-        onSelect={onSelect}
-        explore={explore}
-        {...(assemble ? { assemble } : {})}
-      />
       <Pressable
         accessibilityRole="button"
         accessibilityHint={t("mobile.constellation.openHint")}
@@ -432,8 +428,8 @@ const styles = StyleSheet.create({
   spot: { position: "absolute", width: SPOT, height: SPOT, alignItems: "center", justifyContent: "center" },
   name: {
     position: "absolute",
-    width: LABEL_WIDTH,
-    left: (SPOT - LABEL_WIDTH) / 2,
+    width: 112,
+    left: (SPOT - 112) / 2,
     alignItems: "center",
   },
   nameText: {
@@ -452,12 +448,16 @@ const styles = StyleSheet.create({
   pulse: { position: "absolute", left: 0, top: 0, width: 4, height: 4, backgroundColor: "#cfe0ff" },
   card: { marginHorizontal: 16, marginTop: 12, borderRadius: 20, overflow: "hidden", backgroundColor: NIGHT },
   cardHead: {
-    minHeight: 44,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingTop: 13,
+    paddingBottom: 18,
   },
   cardTitle: { flex: 1, color: "#ffffff", fontWeight: "600" },
   cardCount: { color: "rgba(255,255,255,0.62)" },

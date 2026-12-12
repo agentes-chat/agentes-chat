@@ -56,7 +56,6 @@ export function EditRolesScreen() {
                     leading={<RoleMark color={r.color} icon={r.icon} size={22} />}
                     label={r.name}
                     {...(sees ? {} : { sub: t("dashboards.edit.cantSee") })}
-                    multi
                     checked={pick.editRoleIds.includes(r.id)}
                     faint={!sees}
                     disabled={!sees}

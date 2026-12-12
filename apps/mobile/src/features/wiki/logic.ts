@@ -36,7 +36,6 @@ function folderAt(pages: WikiPageSummary[], path: string): WikiFolder<WikiPageSu
 
 /** The home, or a folder's screen (`folder`): its folders with how many pages each holds, then its pages. */
 export function wikiHome(pages: WikiPageSummary[], folder = ""): WikiHome | null {
-  if (!pages.length) return null;
   const node = folderAt(pages, folder);
   if (!node) return null;
   const top = folder === "";

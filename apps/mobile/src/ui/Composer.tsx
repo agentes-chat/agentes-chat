@@ -1196,7 +1196,7 @@ const styles = StyleSheet.create({
   attachRow: { width: "100%", paddingTop: 12 - INSET },
   inputFill: { flex: 0, width: "100%" },
   // Over the empty field's one line, centered on it.
-  placeholder: { ...StyleSheet.absoluteFill, justifyContent: "center" },
+  placeholder: { position: "absolute", left: 0, right: 0, bottom: 0, height: SEND, justifyContent: "center" },
   // To the screen edges (past the composer's own inset), so on a narrow phone the last buttons scroll in instead of
   // being cut at the padding. Two points over the top too: the bar's outline is drawn outside it, and the scroll view
   // clips what overflows its content, so the ring was cut along the bar's top edge; the bar itself stays put.

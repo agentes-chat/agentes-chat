@@ -436,7 +436,7 @@ describe("the choices pushed over a form", () => {
     const picks = src("features/members/InvitePickers.tsx");
     expect(picks).toContain("const [held] = useState(draft.roleIds);");
     expect(picks).toContain("cargoPicks(t, roles, draft.roleIds, personal, held)");
-    expect(picks).toMatch(/sub=\{p\.sub\}\s*multi\s*checked=\{p\.on\}\s*disabled=\{p\.disabled\}/);
+    expect(picks).toMatch(/sub=\{p\.sub\}\s*checked=\{p\.on\}\s*disabled=\{p\.disabled\}/);
   });
 
   test("the lines under Agentes: no talking, an Administrador, restricted agents that start answering", async () => {

@@ -199,8 +199,6 @@ export const ConversationItem = memo(function ConversationItem({
   return (
     <OpensConversation
       row={r}
-      label={a11y}
-      picking={Boolean(onPick)}
       onStart={onStart}
       onOpen={onOpen}
       onHold={onHold}
@@ -297,8 +295,6 @@ export interface HoldProps {
  */
 export function OpensConversation({
   row: r,
-  label,
-  picking = false,
   onStart,
   onOpen,
   onHold,
@@ -307,8 +303,6 @@ export function OpensConversation({
   children,
 }: {
   row: ConversationRow;
-  label: string;
-  picking?: boolean;
   onStart?: ((agentId: string) => void) | undefined;
   onOpen?: (() => void) | undefined;
   onHold?: ((row: ConversationRow) => void) | undefined;
@@ -361,47 +355,36 @@ export function OpensConversation({
         }
       : {};
   const item = (press: () => void) => children({ press, warm, hold });
-  if (!peeks || !peekHref || picking) return item(open);
+  if (!peeks || !peekHref) return item(open);
   const actions = holdActions?.(r) ?? [];
-  // The native preview swallows the trigger in the iOS accessibility tree. Make its whole row a single
-  // button, with the same name and actions. A thread picker keeps its own checkbox and never previews.
   return (
-    <View
-      accessible
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onAccessibilityTap={open}
-      accessibilityActions={actions.map(({ key, label }) => ({ name: key, label }))}
-      onAccessibilityAction={(e) => actions.find((a) => a.key === e.nativeEvent.actionName)?.run()}
-    >
-      <Link href={peekHref} asChild>
-        <Link.Trigger>
-          {/* A conversation that starts keeps its own press; the link only serves its preview. */}
-          <RowTrigger
-            row={item}
-            onOpen={onOpen}
-            own={starts ? open : undefined}
-            channelId={r.channelId}
-            direct={r.kind === "dm" || r.kind === "channel"}
-          />
-        </Link.Trigger>
-        <Link.Preview />
-        {starts || actions.length > 0 ? (
-          <Link.Menu>
-            {starts ? (
-              <Link.MenuAction icon="bubble.left" onPress={open}>
-                {t("mobile.agent.talk")}
-              </Link.MenuAction>
-            ) : null}
-            {actions.map((a) => (
-              <Link.MenuAction key={a.key} icon={a.symbol} onPress={a.run}>
-                {a.label}
-              </Link.MenuAction>
-            ))}
-          </Link.Menu>
-        ) : null}
-      </Link>
-    </View>
+    <Link href={peekHref} asChild>
+      <Link.Trigger>
+        {/* A conversation that starts keeps its own press; the link only serves its preview. */}
+        <RowTrigger
+          row={item}
+          onOpen={onOpen}
+          own={starts ? open : undefined}
+          channelId={r.channelId}
+          direct={r.kind === "dm" || r.kind === "channel"}
+        />
+      </Link.Trigger>
+      <Link.Preview />
+      {starts || actions.length > 0 ? (
+        <Link.Menu>
+          {starts ? (
+            <Link.MenuAction icon="bubble.left" onPress={open}>
+              {t("mobile.agent.talk")}
+            </Link.MenuAction>
+          ) : null}
+          {actions.map((a) => (
+            <Link.MenuAction key={a.key} icon={a.symbol} onPress={a.run}>
+              {a.label}
+            </Link.MenuAction>
+          ))}
+        </Link.Menu>
+      ) : null}
+    </Link>
   );
 }
 

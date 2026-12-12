@@ -211,15 +211,6 @@ describe("the row's lines", () => {
     expect(nextLine(routine({ id: "r" }), NOW)).toEqual({ kind: "none" });
   });
 
-  test("the detail skips a date it already lists but keeps countdowns and other dates", () => {
-    const far = later(25 * HOUR);
-    const r = routine({ id: "r", nextRunAt: far });
-    expect(nextLine(r, NOW, [far.replace("Z", "+00:00")])).toEqual({ kind: "none" });
-    expect(nextLine(r, NOW, [later(26 * HOUR)])).toEqual({ kind: "at", iso: far });
-    expect(nextLine({ ...r, nextRunAt: later(HOUR) }, NOW, [later(HOUR)])).toMatchObject({ kind: "hours" });
-    expect(nextLine({ ...r, active: false }, NOW, [far])).toEqual({ kind: "paused" });
-  });
-
   test("working, a one-off that ran or was cancelled, paused, an event's week", () => {
     expect(nextLine(routine({ id: "r", state: "running", nextRunAt: later(HOUR) }), NOW)).toEqual({ kind: "running" });
     const ran = run({ id: "x", at: later(-HOUR), status: "reported" });
@@ -485,21 +476,6 @@ describe("the horizon", () => {
       expect(k.pos).toBeCloseTo(horizonPos(k.at, from, to), 10);
     }
     expect(horizonPos(NOW, from, to)).toBeCloseTo(4 / 24, 10);
-  });
-
-  test("full clock labels have room on compact phones at large text sizes", () => {
-    const from = new Date(NOW.getTime() - 4 * HOUR);
-    const to = new Date(NOW.getTime() + 20 * HOUR);
-    for (const width of [234, 280, 320, 600]) {
-      const ticks = horizonTicks(from, to, NOW, 84 / width);
-      expect(ticks.length).toBeGreaterThan(0);
-      let end = 0;
-      for (const tick of ticks) {
-        expect(tick.pos * width - 42).toBeGreaterThanOrEqual(end);
-        end = tick.pos * width + 42;
-        expect(end).toBeLessThanOrEqual(width);
-      }
-    }
   });
 
   test("a lane's tag: minutes within the hour, else the time; none while the agent works", () => {

@@ -738,8 +738,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     columnGap: 8,
   },
-  stamp: { flexDirection: "row", alignItems: "center", minHeight: 16, marginLeft: "auto" },
-  meTime: { flexDirection: "row", justifyContent: "flex-end", minHeight: 16 },
+  stamp: { flexDirection: "row", alignItems: "center", height: 16, marginLeft: "auto" },
+  meTime: { flexDirection: "row", justifyContent: "flex-end", height: 16 },
   // A grouped card, as `GroupedList`'s.
   card: { borderRadius: 14, overflow: "hidden" },
   choices: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: 4 },

@@ -96,10 +96,9 @@ export function Spans({
             );
           case "code":
             return (
-              // Keep the narrow padding with the code. A breakable thin space paints an empty strip
-              // at the end of the previous line when the first word wraps on iOS.
+              // On the plate, a thin space of room at each side: a text inside a text takes no padding.
               <RNText key={key} style={[styles.inlineCode, codeSize, { backgroundColor: c.plate, color: c.ink2 }]}>
-                {`\u202f${s.text}\u202f`}
+                {`\u2009${s.text}\u2009`}
               </RNText>
             );
           case "link": {

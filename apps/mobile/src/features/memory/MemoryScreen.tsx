@@ -48,7 +48,7 @@ import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
 import { confirmAction, Gap } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
+import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { genderOf } from "../shared/logic";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -159,7 +159,13 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
       {search ? (
         <Animated.View key="found" {...fade}>
           {found.length === 0 ? (
-            <NoResults title={t("mobile.memory.noMatch")} label={t("filters.clearSearch")} onPress={() => setQ("")} />
+            <EmptyState
+              size="inline"
+              title={t("mobile.memory.noMatch")}
+              action={
+                <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
+              }
+            />
           ) : (
             found.map(row)
           )}

@@ -105,8 +105,8 @@ export function useNextText() {
   const { t, i18n } = useTranslation();
   const say = useSay();
   return useCallback(
-    (r: Routine, now: Date, listed?: readonly string[]): string => {
-      const n = nextLine(r, now, listed);
+    (r: Routine, now: Date): string => {
+      const n = nextLine(r, now);
       switch (n.kind) {
         case "running":
           return say(atWorkWords(r));

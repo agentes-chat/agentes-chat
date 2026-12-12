@@ -96,7 +96,7 @@ describe("the covers' bars over their pages", () => {
     const pushesYou = ALL.filter((path) => read(path).includes('router.push("/me")'));
     expect(pushesYou).toEqual(["src/features/shared/tabHeader.tsx"]);
     expect(read("src/features/shared/tabHeader.tsx")).toContain(
-      "return { left: inSheet ? undefined : button, actions };",
+      "if (inSheet) return { left: undefined, trail: undefined, actions };",
     );
   });
 });

@@ -227,6 +227,7 @@ describe("the search tab", () => {
     const search = src("features/search/SearchScreen.tsx");
     expect(search).not.toContain("FOCUS_DELAY_MS");
     // The only focus asked for is a filter word's (a tap on the screen already open), through the field's owner.
+    expect(search.match(/\.focus\(\)/g)?.length).toBe(1);
     const model = src("features/search/model.ts");
     expect(model.match(/\.focus\(\)/g)?.length).toBe(1);
     expect(model.slice(model.indexOf("const startOp"))).toContain("words.focus();");

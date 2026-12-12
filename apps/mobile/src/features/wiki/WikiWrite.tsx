@@ -498,7 +498,7 @@ export function WikiNewSheet({
   };
   const input = [styles.input, words, { color: c.ink }];
   return (
-    <SheetScreen fit>
+    <SheetScreen>
       <SheetHeader title={t("wiki.newPage")} />
       <View>
         <GroupedList>

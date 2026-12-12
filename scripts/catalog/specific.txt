@@ -1,15 +1,1 @@
-phone-agents-edit-agent--loaded
-phone-agents-memory--ada-s
-phone-agents-setup-step--how
-phone-chat-channel-section--eng
-phone-settings-right-hand--admin
-phone-settings-time-zone--workspace
-phone-onboarding-sign-in--your-name
-phone-onboarding-sign-in--password
-phone-onboarding-sign-in--github-only
-phone-agents-new-sector--blank
-phone-chat-mission--proposed
-phone-chat-conversation--channel-with-messages
-phone-work-routine--weekly
-phone-shell-time-zone--mine
 phone-files-file--document
