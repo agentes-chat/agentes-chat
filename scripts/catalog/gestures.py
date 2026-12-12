@@ -131,7 +131,24 @@ def back(name):
     if IOS:click(name,'^(Close|Back|Chats|Done|Cancel)$','Button')
     else:sh("input keyevent 4");time.sleep(.72)
 def text(s):
-    if IOS:axe('type',s)
+    if IOS and s=='zzqfern':
+        # On the miss path use the actual soft keys, and read the field after typing.
+        field=tree('soft-keyboard-'+str(stamp()))
+        keys=[n for n in field if n.kind=='Button' and n.y>530]
+        for ch in s:find(keys,'^'+ch+'$','Button').tap()
+        time.sleep(.7)
+        raw=axe('describe-ui','--minimal-keys')
+        fields=[]
+        def values(row):
+            if isinstance(row,list):
+                for x in row:values(x)
+            elif isinstance(row,dict):
+                if row.get('type') in ('TextField','SearchField'):fields.append(row.get('AXValue') or row.get('value') or '')
+                for x in row.values():values(x)
+        values(raw)
+        note('typed via keyboard',str(fields))
+        check(any(s.lower()==str(f).lower() for f in fields),'exact-query')
+    elif IOS:axe('type',s)
     else:sh("input text",s)
     time.sleep(1.1)
 def keyboard(label,expected):
