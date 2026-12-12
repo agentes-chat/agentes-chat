@@ -883,8 +883,34 @@ test("a connect page leaves for the app's sign-in, and back from it finishes wit
       hash: `#oauth_state=state-${"s".repeat(20)}&oauth_code=${encodeURIComponent("code/with+marks")}`,
     },
   );
-  expect(calls(state, "views.completeConnect")).toEqual([["oauth"]]);
+  expect(calls(state, "views.completeConnect")).toEqual([["oauth", undefined]]);
   expect(window.location.hash).toBe(`#t=${VIEW_TOKEN}`);
+  expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
+});
+
+test("a connect page's sign-in through the computer (ADR 0298): back with no app to catch it, the address it ended on finishes it", async () => {
+  const left: string[] = [];
+  setNavigateAway((url) => left.push(url));
+  const connect = { ...CONNECT_LINEAR, personal: true };
+  const view = viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect });
+  view.connectVia = "computer";
+  await open(view);
+  await click(screen().getByRole("button", { name: "Sign in to Linear" }));
+  expect(left).toEqual(["https://provider.example.com/authorize"]);
+  cleanup();
+  // Back in the same tab: the address the vendor's page ended on, pasted.
+  const { state } = await open(view);
+  await click(screen().getByText("Ended on a page that wouldn't load? Paste its address here."));
+  const field = screen().getByLabelText("Address of that page");
+  await typeIn(field as HTMLInputElement, "https://elsewhere.example.com/?code=x");
+  await click(screen().getByRole("button", { name: "Finish" }));
+  expect(text()).toContain("That isn't the address Linear sent you back to.");
+  expect(calls(state, "views.completeConnect")).toEqual([]);
+  const back =
+    "http://127.0.0.1:47823/api/app/connectors/oauth/callback?state=s1&code=c1&iss=https%3A%2F%2Fauth.example.com";
+  await typeIn(screen().getByLabelText("Address of that page") as HTMLInputElement, back);
+  await click(screen().getByRole("button", { name: "Finish" }));
+  expect(calls(state, "views.completeConnect")).toEqual([["oauth", "https://auth.example.com"]]);
   expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
 });
 
@@ -895,7 +921,7 @@ test("a return to an older /v address goes on to the connect page with what the 
   cleanup();
   const { state, app } = await open(view, { token: null, hash: "#mail=connected" });
   expect(app.router.state.location.pathname).toBe("/v/connect");
-  expect(calls(state, "views.completeConnect")).toEqual([["mail"]]);
+  expect(calls(state, "views.completeConnect")).toEqual([["mail", undefined]]);
   expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
 });
 

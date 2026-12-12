@@ -355,6 +355,8 @@ export interface FakeState {
     connectAi?: ViewConnectAi;
     /** A connect page's; `startConnect` leaves for its provider's page. */
     connect?: ViewConnect;
+    /** Its sign-in comes back through the person's desktop app (ADR 0298). */
+    connectVia?: "computer";
     /** An approval page's; its decision ends the page. */
     approval?: ViewApproval;
     /** A page of the link already did what it is for: opening it answers `view.done`. */
@@ -2222,11 +2224,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         },
         startConnect: async (session) => {
           log("views.startConnect");
-          page(session);
-          return { url: "https://provider.example.com/authorize", connected: false };
+          const via = page(session).connectVia;
+          return { url: "https://provider.example.com/authorize", connected: false, ...(via ? { via } : {}) };
         },
         completeConnect: async (session, input) => {
-          log("views.completeConnect", "mail" in input ? "mail" : "oauth");
+          log("views.completeConnect", "mail" in input ? "mail" : "oauth", "iss" in input ? input.iss : undefined);
           Object.assign(page(session), { ended: true, done: true });
           return { connected: true };
         },
