@@ -594,7 +594,6 @@
     "tooManyTries": "Çok fazla deneme. Birkaç dakika bekleyip tekrar deneyin.",
     "code": {
       "ask": "Kodunuz mu var?",
-      "type": "Kod gir",
       "title": "Kodu yazın",
       "lead": "Oturum açtığınız bir cihazda Hesabınız › Başka bir cihazda aç › Bilgisayar bölümünü açın.",
       "label": "Giriş kodu",
@@ -683,7 +682,6 @@
       "ownerWaits": "Bu sunucu sahibini bekliyor.",
       "ownerWaitsLead": "Bu sunucunun sahip bağlantısını (/owner#claim=… ile biter) bu bilgisayarda veya telefonunuzda açın.",
       "noPassword": "Bu hesap agentes.chat uygulamasından giriş yapar.",
-      "noPasswordLead": "Bu sunucunun çalıştığı bilgisayarda agentes.chat › Hesabınız › Başka bir cihazda aç › Bilgisayar bölümünü açın ve kodu buraya girin.",
       "ownerElsewhere": "Bu sunucuyu kendi bilgisayarınıza mı kurdunuz? Orada agentes.chat'i açın, Hesabınız › Başka bir cihazda aç › Bilgisayar bölümüne gidin ve kodu buraya girin.",
       "noPasswordEmail": "Bu hesabın henüz şifresi yok.",
       "noPasswordEmailLead": "Giriş yapman için e-postana bir kod gönderiyorum.",

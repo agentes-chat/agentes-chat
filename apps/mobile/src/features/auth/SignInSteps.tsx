@@ -135,7 +135,8 @@ export function SocialStep() {
 /**
  * The account has no password and no provider this server signs in with (made from an outside chat, or the owner's
  * account the desktop app made). Where the server sends email, a code to its address signs it in. Where it doesn't
- * (the desktop app's own server), the QR code that computer shows (Open on another device › Phone), or another e-mail.
+ * (the desktop app's own server), the QR code a signed-in device shows (Open on another device › Phone), or another
+ * e-mail.
  */
 export function NoPasswordStep() {
   const { t } = useTranslation();

@@ -622,7 +622,6 @@
     "tooManyTries": "Za dużo prób. Odczekaj kilka minut i spróbuj ponownie.",
     "code": {
       "ask": "Masz kod?",
-      "type": "Wpisz kod",
       "title": "Wpisz kod",
       "lead": "Na urządzeniu, na którym jesteś zalogowany, otwórz Twoje konto › Otwórz na innym urządzeniu › Komputer.",
       "label": "Kod logowania",
@@ -717,7 +716,6 @@
       "ownerWaits": "Ten serwer czeka na swojego właściciela.",
       "ownerWaitsLead": "Otwórz link właściciela tego serwera (kończy się na /owner#claim=…), na tym komputerze lub na telefonie.",
       "noPassword": "To konto loguje się z aplikacji agentes.chat.",
-      "noPasswordLead": "Na komputerze, na którym działa ten serwer, otwórz agentes.chat › Twoje konto › Otwórz na innym urządzeniu › Komputer i wpisz tutaj kod.",
       "ownerElsewhere": "Ten serwer działa na Twoim komputerze? Otwórz tam agentes.chat, przejdź do Twoje konto › Otwórz na innym urządzeniu › Komputer i wpisz tutaj kod.",
       "noPasswordEmail": "To konto nie ma jeszcze hasła.",
       "noPasswordEmailLead": "Wyślę Ci e-mailem kod do logowania.",

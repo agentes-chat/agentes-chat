@@ -580,7 +580,6 @@
     "tooManyTries": "尝试次数过多。请等几分钟后再试。",
     "code": {
       "ask": "有登录码吗？",
-      "type": "输入登录码",
       "title": "输入登录码",
       "lead": "在已登录的设备上，打开 你的账号 › 在其他设备上打开 › 电脑。",
       "label": "登录码",
@@ -666,7 +665,6 @@
       "ownerWaits": "这个服务器正在等待它的所有者。",
       "ownerWaitsLead": "在这台电脑或你的手机上，打开这个服务器的所有者链接（以 /owner#claim=… 结尾）。",
       "noPassword": "这个账号通过 agentes.chat 应用登录。",
-      "noPasswordLead": "在运行此服务器的电脑上，打开 agentes.chat › 你的账号 › 在其他设备上打开 › 电脑，然后在这里输入登录码。",
       "ownerElsewhere": "这个服务器装在你的电脑上？在那台电脑上打开 agentes.chat，进入 你的账号 › 在其他设备上打开 › 电脑，然后在这里输入登录码。",
       "noPasswordEmail": "这个账号还没有密码。",
       "noPasswordEmailLead": "我会通过邮件发给你一个登录验证码。",

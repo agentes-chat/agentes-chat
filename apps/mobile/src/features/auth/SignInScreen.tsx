@@ -291,6 +291,9 @@ export function SignInScreen({
   const toolbar = stage === "name";
   const keyboardBar = toolbar ? TOOLBAR_HEIGHT : 0;
   const words = stage === "cover" || stage === "email" ? stageWords(stage, mode) : null;
+  // A server the app runs on a computer (owner key): its owner has no password, so the QR that computer shows is said
+  // before the email. The phone is never that computer.
+  const ownerElsewhere = mode === "in" && config.data?.ownerOnItsComputer === true;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
@@ -355,7 +358,14 @@ export function SignInScreen({
 
           {stage === "email" && words ? (
             <>
-              <StageWords title={t(words.title)} lead={mode === "in" ? (purpose ?? t(words.lead)) : t(words.lead)} />
+              <StageWords
+                title={t(words.title)}
+                lead={
+                  mode === "in"
+                    ? (purpose ?? t(ownerElsewhere ? "mobile.auth.flow.ownerElsewhere" : words.lead))
+                    : t(words.lead)
+                }
+              />
               <View style={styles.answer}>
                 <Locked when={looking} keepKeyboard style={styles.fields}>
                   <AuthField
@@ -413,6 +423,9 @@ export function SignInScreen({
                   disabled={!ready}
                   onPress={submit}
                 />
+                {ownerElsewhere ? (
+                  <Quiet label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
+                ) : null}
               </View>
             </>
           ) : null}

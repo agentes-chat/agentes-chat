@@ -25,7 +25,8 @@
     "flow": {
       "email": "E-postanız nedir?",
       "emailLead": "Giriş yapmak ya da hesabınızı oluşturmak için.",
-      "noPasswordScan": "Bu sunucunun çalıştığı bilgisayarda agentes.chat › Hesabınız › Başka bir cihazda aç › Telefon bölümünü açın ve kodu tarayın.",
+      "ownerElsewhere": "Bu sunucuyu kendi bilgisayarınıza mı kurdunuz? Orada agentes.chat'i açın, Hesabınız › Başka bir cihazda aç › Telefon bölümüne gidin ve kodu tarayın.",
+      "noPasswordScan": "Oturum açtığınız bir cihazda Hesabınız › Başka bir cihazda aç › Telefon bölümünü açın ve kodu tarayın.",
       "emailUp": "Hesabınızı oluşturun",
       "emailUpLead": "E-postanızla başlayın.",
       "signUp": "Tanıştığımıza memnun oldum. Ekip size nasıl hitap ediyor?"

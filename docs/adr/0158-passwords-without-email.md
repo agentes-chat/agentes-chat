@@ -83,10 +83,14 @@ The owner's window on a laptop was signed out after 7 days without use (Better A
 asked for an email and, for the owner's, said to add a password: the code was a quiet link under the field.
 
 1. **Sessions last 60 days without use**, renewed at most once a day while in use (`session.expiresIn`, `updateAge`
-   in `auth.ts`), for every client: the desktop app's windows, the phone and the browser. Nothing caches a session
-   (`cookieCache` off), so signing out, a new password and a block still end it at once.
+   in `auth.ts`), for every account on every server, Cloud included, and every client: the desktop app's windows, the
+   phone and the browser. Nothing caches a session (`cookieCache` off), so signing out, a new password and a block
+   still end it at once. There is no list of signed-in devices yet.
 2. **`ownerOnItsComputer`** in `GET /api/app/auth-config` (`OWNER_KEY_SHA256` is set). In a window that is not on
    that computer, the email step's line says where the code is made (Your account › Open on another device ›
-   Computer) and "Type a code" is a button, not a quiet link.
-3. **An account with no password on a server that sends no email** is told the same way, with "Type the code" as its
-   first button. The phone says Open on another device › Phone and opens its QR scanner.
+   Computer) and "Have a code?" is a button, not a quiet link. It keeps that name because the code's dialog
+   (Open on another device, the phone's Sign in on a computer) says to choose it. The phone's email step says
+   Open on another device › Phone and links its QR scanner.
+3. **An account with no password on a server that sends no email** gets the general line ("On a device where
+   you're signed in…"), not the owner's: it may not be the owner's account, and the owner's code would sign in the
+   owner. "Have a code?" is its first button; the phone's is its QR scanner.

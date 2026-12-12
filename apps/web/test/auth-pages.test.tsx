@@ -167,8 +167,10 @@ describe("Tem um código? (a sign-in another device of the person's shows)", () 
     expect(lead()).toBe(
       "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
     );
-    expect(screen().queryByRole("button", { name: "Tem um código?" })).toBeNull();
-    await press("Digitar um código");
+    // A button now, under the name the code's dialog tells the person to choose (`openOnPhone.stepCode`).
+    const ask = screen().getByRole("button", { name: "Tem um código?" });
+    expect(ask.classList.contains("auth__quiet")).toBe(false);
+    await press("Tem um código?");
     expect(heading()).toBe("Digite o código");
   });
 
@@ -176,8 +178,7 @@ describe("Tem um código? (a sign-in another device of the person's shows)", () 
     const { api } = authApi(ACCOUNT);
     await renderApp("/login", { api });
     expect(lead()).toBe("Vale para entrar ou para criar uma conta.");
-    expect(screen().queryByRole("button", { name: "Digitar um código" })).toBeNull();
-    expect(screen().getByRole("button", { name: "Tem um código?" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Tem um código?" }).classList.contains("auth__quiet")).toBe(true);
   });
 
   test("a spent code and too many tries each say what happened and the way on", async () => {

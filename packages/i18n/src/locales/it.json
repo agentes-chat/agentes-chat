@@ -608,7 +608,6 @@
     "tooManyTries": "Troppi tentativi. Aspetta qualche minuto e riprova.",
     "code": {
       "ask": "Hai un codice?",
-      "type": "Inserisci un codice",
       "title": "Scrivi il codice",
       "lead": "Su un dispositivo dove hai già fatto l'accesso, apri Il tuo account › Apri su un altro dispositivo › Computer.",
       "label": "Codice di accesso",
@@ -700,7 +699,6 @@
       "ownerWaits": "Questo server aspetta il suo proprietario.",
       "ownerWaitsLead": "Apri il link del proprietario di questo server (finisce con /owner#claim=…), su questo computer o sul telefono.",
       "noPassword": "Questo account accede dall'app agentes.chat.",
-      "noPasswordLead": "Sul computer dove gira questo server, apri agentes.chat › Il tuo account › Apri su un altro dispositivo › Computer e inserisci qui il codice.",
       "ownerElsewhere": "Hai installato questo server sul tuo computer? Apri lì agentes.chat, vai su Il tuo account › Apri su un altro dispositivo › Computer e inserisci qui il codice.",
       "noPasswordEmail": "Questo account non ha ancora una password.",
       "noPasswordEmailLead": "Ti mando un codice via email per accedere.",

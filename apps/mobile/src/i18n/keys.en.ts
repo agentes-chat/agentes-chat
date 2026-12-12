@@ -32,9 +32,12 @@ export const mobileEn = {
       /** The first question, alone: the keyboard is open under it from the start. */
       email: "What's your email?",
       emailLead: "To sign in or create your account.",
-      /** An account with no password on a server that sends no email (the run-here owner): the QR from its computer. */
+      /** Under "What's your email?" on a server the app runs (owner key): its owner's way in, the QR its computer shows. */
+      ownerElsewhere:
+        "Set up this server on your computer? Open agentes.chat there, go to Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Phone, and scan the code.",
+      /** An account with no password on a server that sends no email: the QR another device of theirs shows. */
       noPasswordScan:
-        "On the computer that runs this server, open agentes.chat\u00a0›\u00a0Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Phone, and scan the code.",
+        "On a device where you're signed in, open Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Phone, and scan the code.",
       /** Criar conta: the same question, for a new account. */
       emailUp: "Create your account",
       emailUpLead: "Start with your email.",

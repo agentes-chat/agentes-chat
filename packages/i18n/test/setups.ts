@@ -116,9 +116,10 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "auth.owner.",
     "auth.flow.ownerWaits",
     "auth.flow.ownerWaitsLead",
-    "auth.flow.noPasswordLead",
     // Only where the owner key is set: the run-here owner's way in from another computer (`ownerOnItsComputer`).
     "auth.flow.ownerElsewhere",
+    "mobile.auth.flow.ownerElsewhere",
+    // An account with no password on a server that sends no email (`passwordReset` false).
     "mobile.auth.flow.noPasswordScan",
     "access.unavailable",
     "agentPage.computer.unavailable",

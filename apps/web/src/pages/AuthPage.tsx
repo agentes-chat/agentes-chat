@@ -631,7 +631,7 @@ export function AuthPage({
     social: [t("auth.flow.social", { providers: providerNames }), t("auth.flow.socialLead")],
     noPassword: canReset
       ? [t("auth.flow.noPasswordEmail"), t("auth.flow.noPasswordEmailLead")]
-      : [t("auth.flow.noPassword"), local ? t("auth.desktopOwner.text") : t("auth.flow.noPasswordLead")],
+      : [t("auth.flow.noPassword"), local ? t("auth.desktopOwner.text") : t("auth.code.lead")],
     name: [t("auth.flow.name"), t("auth.flow.nameLead")],
     newPassword: [first ? t("auth.flow.newPasswordNamed", { name: first }) : t("auth.flow.newPassword")],
     closed: [t("auth.flow.closed"), t("auth.flow.closedLead")],
@@ -955,7 +955,7 @@ export function AuthPage({
                 !local &&
                 (ownerElsewhere ? (
                   <Button type="button" size="lg" block onClick={() => go("code")}>
-                    {t("auth.code.type")}
+                    {t("auth.code.ask")}
                   </Button>
                 ) : (
                   <button type="button" className="auth__quiet" onClick={() => go("code")}>
@@ -1054,7 +1054,7 @@ export function AuthPage({
 
               {step === "noPassword" && !canReset && !local && (
                 <Button type="button" variant="primary" size="lg" block onClick={() => go("code")}>
-                  {t("auth.code.type")}
+                  {t("auth.code.ask")}
                 </Button>
               )}
 

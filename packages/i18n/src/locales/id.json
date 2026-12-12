@@ -580,7 +580,6 @@
     "tooManyTries": "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.",
     "code": {
       "ask": "Punya kode?",
-      "type": "Ketik kode",
       "title": "Ketik kodenya",
       "lead": "Di perangkat tempat kamu sudah masuk, buka Akunmu › Buka di perangkat lain › Komputer.",
       "label": "Kode masuk",
@@ -666,7 +665,6 @@
       "ownerWaits": "Server ini menunggu pemiliknya.",
       "ownerWaitsLead": "Buka tautan pemilik server ini (berakhiran /owner#claim=…), di komputer ini atau di ponselmu.",
       "noPassword": "Akun ini masuk dari aplikasi agentes.chat.",
-      "noPasswordLead": "Di komputer tempat server ini berjalan, buka agentes.chat › Akunmu › Buka di perangkat lain › Komputer, lalu ketik kodenya di sini.",
       "ownerElsewhere": "Kamu memasang server ini di komputermu? Buka agentes.chat di sana, masuk ke Akunmu › Buka di perangkat lain › Komputer, lalu ketik kodenya di sini.",
       "noPasswordEmail": "Akun ini belum punya kata sandi.",
       "noPasswordEmailLead": "Aku kirimkan kode lewat email untuk masuk.",

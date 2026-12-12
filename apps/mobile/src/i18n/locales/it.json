@@ -25,7 +25,8 @@
     "flow": {
       "email": "Qual è la tua email?",
       "emailLead": "Per accedere o creare il tuo account.",
-      "noPasswordScan": "Sul computer dove gira questo server, apri agentes.chat › Il tuo account › Apri su un altro dispositivo › Telefono e scansiona il codice.",
+      "ownerElsewhere": "Hai installato questo server sul tuo computer? Apri lì agentes.chat, vai su Il tuo account › Apri su un altro dispositivo › Telefono e scansiona il codice.",
+      "noPasswordScan": "Su un dispositivo dove hai già fatto l'accesso, apri Il tuo account › Apri su un altro dispositivo › Telefono e scansiona il codice.",
       "emailUp": "Crea il tuo account",
       "emailUpLead": "Inizia con la tua email.",
       "signUp": "Piacere di conoscerti. Come ti chiama il team?"
