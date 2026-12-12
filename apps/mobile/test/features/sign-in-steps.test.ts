@@ -88,15 +88,8 @@ describe("the screens before the app never leave anyone without a way on", () =>
     );
     expect(denied).toContain('label={t("mobile.auth.scan.settings")} onPress={() => void Linking.openSettings()}');
     expect(denied).toContain('<Quiet label={t("mobile.auth.scan.typeAddress")} onPress={typeAddress} />');
-    // "Type the address" reaches the address's screen: back to it when it is under the scanner, in the scanner's
-    // place when the sign-in's own menu opened it over the cover.
-    expect(scan).toContain(
-      'const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());',
-    );
+    // Both ways to the address (here and over the camera) go where the address is typed (nav-auth.test.ts).
     expect(scan.match(/onPress=\{typeAddress\}/g)?.length).toBe(2);
-    expect(flat("features/auth/ServerMenu.tsx")).toContain(
-      'router.push({ pathname: "/scan", params: { under: "cover" } })',
-    );
   });
 
   test("asking to join counts its steps as the first run does, the title naming the step", () => {
