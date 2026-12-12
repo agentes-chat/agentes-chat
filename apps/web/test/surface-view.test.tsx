@@ -888,7 +888,7 @@ test("a connect page leaves for the app's sign-in, and back from it finishes wit
   expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
 });
 
-test("a connect page's sign-in through the computer (ADR 0298): said before leaving, opened in a tab of its own, and the address it ended on finishes it", async () => {
+test("a connect page's sign-in through the computer (ADR 0299): said before leaving, opened in a tab of its own, and the address it ended on finishes it", async () => {
   const left: string[] = [];
   setNavigateAway((url) => left.push(url));
   const connect = { ...CONNECT_LINEAR, personal: true };

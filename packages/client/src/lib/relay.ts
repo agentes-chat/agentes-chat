@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { RelayEvent, UserEvent } from "../api/types";
 
 /**
- * A sign-in through the computer (ADR 0298): the vendor sends it back to this computer's address, where the
+ * A sign-in through the computer (ADR 0299): the vendor sends it back to this computer's address, where the
  * agentes.chat desktop app catches it. Mirror: `RELAY_PORT` in packages/engine/src/connectors/oauth-return.ts.
  */
 export const RELAY_PORT = 47823;

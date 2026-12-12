@@ -44,7 +44,7 @@ export function openComputerHandoff(input: {
 }
 
 /**
- * A sign-in through the computer started on the phone (ADR 0298): the vendor sends it back only to an app on a
+ * A sign-in through the computer started on the phone (ADR 0299): the vendor sends it back only to an app on a
  * computer, and none on the phone can catch it. A desktop app of the person's that answered opens it in its computer's
  * browser ("Open on Ana's MacBook"), and the screen closes once it connected there; with none, the link to this
  * service (or this address) in agentes.chat on the web, to copy or share to a computer. Refused, expired or gone, it

@@ -29,7 +29,7 @@ export function DesktopConnectorPage({
   org?: string;
   state?: string;
   code?: string;
-  /** RFC 9207's, passed on: a sign-in through the computer is checked again where it finishes (ADR 0298). */
+  /** RFC 9207's, passed on: a sign-in through the computer is checked again where it finishes (ADR 0299). */
   iss?: string;
   error?: string;
 }) {

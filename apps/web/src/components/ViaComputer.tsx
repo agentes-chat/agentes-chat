@@ -26,7 +26,7 @@ const GONE = new Set([
 ]);
 
 /**
- * A sign-in through the computer (ADR 0298): the vendor sends it back only to an app on the person's computer, where
+ * A sign-in through the computer (ADR 0299): the vendor sends it back only to an app on the person's computer, where
  * the agentes.chat desktop app catches it and hands it to this server. The dialog stays while the vendor's page opens in
  * a tab of its own, says which of the person's computers answered ("ready on Ana's MacBook"), offers to open it on one
  * of them from here, and takes the address the sign-in ended on when no app caught it. Coming back to it (or Check

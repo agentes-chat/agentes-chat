@@ -41,7 +41,7 @@ export function useUserEvents() {
   useEffect(() => {
     if (!connection) return;
     const offUser = connection.onUserEvent((event) => {
-      // Who answered a sign-in through the computer, for the screen that hands it to one (ADR 0298).
+      // Who answered a sign-in through the computer, for the screen that hands it to one (ADR 0299).
       hearRelay(event);
       if ((event.type === "approval.created" || event.type === "approval.decided") && "approval" in event) {
         cacheApproval(qc, orgId, event.approval as Approval);

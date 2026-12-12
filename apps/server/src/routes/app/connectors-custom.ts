@@ -164,7 +164,7 @@ const ConnectStart = z.union([
     authorizeUrl: z.string(),
     via: z.literal("computer").optional().openapi({
       description:
-        "The vendor sends the sign-in back only to an app on the person's computer: it returns through the desktop app (ADR 0298), which the person's open apps were told of (`connector.relay.arm`). Open `authorizeUrl` on that computer, or send it there with `oauth/relay-open`.",
+        "The vendor sends the sign-in back only to an app on the person's computer: it returns through the desktop app (ADR 0299), which the person's open apps were told of (`connector.relay.arm`). Open `authorizeUrl` on that computer, or send it there with `oauth/relay-open`.",
     }),
     pendingId: z
       .uuid()
@@ -189,7 +189,7 @@ const ConnectStart = z.union([
 /** Shared with `POST …/connectors/{connector}/oauth/start`. */
 export const ViaComputer = z.boolean().optional().openapi({
   description:
-    "Sign in through the person's desktop app (ADR 0298): the server refused our return address. A vendor known to need it gets it anyway.",
+    "Sign in through the person's desktop app (ADR 0299): the server refused our return address. A vendor known to need it gets it anyway.",
 });
 const ReconnectId = z.uuid().optional().openapi({
   description:
@@ -331,7 +331,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       serverUrl: z.string(),
       soon: z.boolean().openapi({ description: "The vendor hasn't approved agentes.chat yet: it can't be connected." }),
       viaComputer: z.boolean().openapi({
-        description: "It signs in through the person's desktop app (ADR 0298): the phone hands it to a computer.",
+        description: "It signs in through the person's desktop app (ADR 0299): the phone hands it to a computer.",
       }),
     })
     .openapi("McpPreset");

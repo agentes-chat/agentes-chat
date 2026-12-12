@@ -4,7 +4,7 @@ import { Main } from "@/components/Main";
 
 /**
  * The connectors store, a page of its own: `?service=` opens a service's page; `?address=` the connect dialog for a
- * server by that address, through the computer (the phone's link, ADR 0298); `?connected` and `?outcome` come back
+ * server by that address, through the computer (the phone's link, ADR 0299); `?connected` and `?outcome` come back
  * from a service's sign-in.
  */
 export const Route = createFileRoute("/org/$orgId/connectors")({

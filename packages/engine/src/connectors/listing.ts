@@ -78,6 +78,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   meta: { file: "meta", color: "#0467DF" },
   klaviyo: { file: "klaviyo", color: null },
   millionsend: { file: "millionsend", color: null },
+  elevenlabs: { file: "elevenlabs", color: null },
   semrush: { file: "semrush", color: "#FF642D" },
   ahrefs: { file: "ahrefs", color: "#FF8800" },
   wix: { file: "wix", color: null },
@@ -114,7 +115,7 @@ export interface ConnectorListingEntry {
    */
   kind: "catalog" | "remote_mcp";
   category: ConnectorCategory;
-  /** How it connects. A one-click server takes a key too, except one marked `cloudOAuthOnly`, on the Cloud. */
+  /** How it connects: a one-click server takes a key too, unless `oauthOnly` (or `cloudOAuthOnly`, on the Cloud). */
   auth: ("oauth" | "api_key")[];
   /** Signs in with OAuth here: our OAuth app, the vendor's MCP OAuth, or Composio's. */
   oauthConfigured: boolean;
@@ -133,7 +134,7 @@ export interface ConnectorListingEntry {
   via?: "composio";
   /**
    * Its vendor sends the sign-in back only to an app on the person's computer: it signs in through the desktop app
-   * (ADR 0298), on the web and in that app; the phone hands it to a computer.
+   * (ADR 0299), on the web and in that app; the phone hands it to a computer.
    */
   viaComputer?: true;
   /** Where it connects, by the way this server picked (a `remote_mcp` entry's address). */
@@ -257,7 +258,8 @@ export function connectorListing(server: ServerCatalog): ConnectorListingEntry[]
       kind: "remote_mcp",
       category: p.category,
       // A service through Composio signs in there; a vendor's own server takes a key too.
-      auth: way.via === "composio" || (p.cloudOAuthOnly && server.cloud) ? ["oauth"] : ["oauth", "api_key"],
+      auth:
+        way.via === "composio" || p.oauthOnly || (p.cloudOAuthOnly && server.cloud) ? ["oauth"] : ["oauth", "api_key"],
       oauthConfigured: true,
       ...way,
       ...brand(p.icon),

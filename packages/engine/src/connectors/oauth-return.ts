@@ -7,7 +7,7 @@
  */
 
 /**
- * The port the desktop app listens on, on this computer only, for a sign-in that comes back through it (ADR 0298).
+ * The port the desktop app listens on, on this computer only, for a sign-in that comes back through it (ADR 0299).
  * Fixed: authorization servers match return addresses exactly. Mirror: `PORT` in apps/desktop/src-tauri/src/oauth_relay.rs.
  */
 export const RELAY_PORT = 47823;
@@ -15,7 +15,7 @@ export const RELAY_PORT = 47823;
 /** How a vendor writes this computer's address in a return it takes: `127.0.0.1` (RFC 8252 §8.3) or `localhost`. */
 export type RelayHost = "127.0.0.1" | "localhost";
 
-/** The return address the desktop app catches and hands on to this server's callback (ADR 0298). */
+/** The return address the desktop app catches and hands on to this server's callback (ADR 0299). */
 export const relayRedirectUri = (host: RelayHost = "127.0.0.1") =>
   `http://${host}:${RELAY_PORT}/api/app/connectors/oauth/callback`;
 
@@ -88,7 +88,7 @@ export const isViewReturn = (returnTo: string) => returnTo === VIEW_OAUTH_RETURN
 
 /**
  * The page's address with what the provider sent back (or why it refused), in the fragment, which reaches no server
- * and no log. `iss` (RFC 9207) goes on too: a sign-in through the computer (ADR 0298) is checked again where it
+ * and no log. `iss` (RFC 9207) goes on too: a sign-in through the computer (ADR 0299) is checked again where it
  * finishes, since an address pasted there brings its own.
  */
 export function viewOAuthRedirect(

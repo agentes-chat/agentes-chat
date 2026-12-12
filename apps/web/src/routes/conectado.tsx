@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ConnectedTabPage } from "@/pages/ConnectedTabPage";
 
 /**
- * `/conectado`: where a sign-in through the computer lands in the tab it opened (ADR 0298), `?connected=` or
+ * `/conectado`: where a sign-in through the computer lands in the tab it opened (ADR 0299), `?connected=` or
  * `?connector_error=` added by the callback. It reads nothing: the page that started it does the rest.
  */
 export const Route = createFileRoute("/conectado")({

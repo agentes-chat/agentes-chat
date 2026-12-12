@@ -316,7 +316,7 @@ export async function ensureOAuthClient(
   /**
    * `redirectUris`: the return addresses to register, `PUBLIC_URL`'s callback first (`oauthRedirectUris`). One a
    * server refuses beside the first (an http loopback address, ADR 0265 §5) is left out of a second try. `relay`: the
-   * sign-in comes back through the desktop app (ADR 0298): no CIMD (its document lists no loopback address), and a
+   * sign-in comes back through the desktop app (ADR 0299): no CIMD (its document lists no loopback address), and a
    * server that refuses `PUBLIC_URL`'s callback is asked once more with the desktop app's addresses alone.
    */
   input: { redirectUris: string[]; scope: string | null; preferCimd?: boolean; relay?: boolean },

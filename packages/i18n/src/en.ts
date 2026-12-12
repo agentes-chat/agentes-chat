@@ -16360,6 +16360,7 @@ export const en = {
       netlify: { "1": "See sites and deploys", "2": "Deploy and change settings" },
       vercel: { "1": "See projects, deployments and logs" },
       railway: { "1": "See services and logs", "2": "Deploy and change variables" },
+      elevenlabs: { "1": "See voice agents and their conversations", "2": "Create speech and build voice agents" },
       datadog: { "1": "Search logs and metrics", "2": "See monitors and incidents" },
       datadog_us3: { "1": "Search logs and metrics", "2": "See monitors and incidents" },
       datadog_us5: { "1": "Search logs and metrics", "2": "See monitors and incidents" },
@@ -16622,6 +16623,7 @@ export const en = {
       tiktok_ads: "TikTok ad campaigns, ad groups, ads and their results.",
       klaviyo: "Campaigns, flows, lists and profiles.",
       millionsend: "Email campaigns, lists and contacts.",
+      elevenlabs: "Voices, speech and voice agents.",
       semrush: "Keyword, domain and backlink data.",
       ahrefs: "Keyword, backlink and site data.",
       wix: "Sites, CMS, stores and bookings.",
@@ -17422,6 +17424,7 @@ export const en = {
       // agentes.chat's own tools
       send_dm: "Send direct message",
       read_conversation: "Read conversation",
+      read_call_transcript: "Read a call's transcript",
       add_agent_to_channel: "Add agent to a channel",
       set_channel_lead: "Choose the agent responsible for a channel",
       ask_agent: "Ask another agent",
@@ -17751,7 +17754,7 @@ export const en = {
     needsPublicUrl:
       "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
     /**
-     * A service that sends its sign-in back only to an app on the person's computer (ADR 0298): the agentes.chat
+     * A service that sends its sign-in back only to an app on the person's computer (ADR 0299): the agentes.chat
      * desktop app catches it there and hands it on. `{{device}}`: a computer's own name ("Ana's MacBook Air"), never
      * "this computer", since the app that answered may be on another one.
      */
@@ -18544,6 +18547,15 @@ export const en = {
       targetHasPlan: "That workspace has a plan already. Reload to see your workspaces as they are now.",
       targetDeleting: "That workspace is being deleted. Restore it first, or pick another one.",
     },
+    /** Calls with agents (ADR 0298). `{{agentName}}`: the agent asked into the call. */
+    call: {
+      ended: "This call ended. Start a new one to talk again.",
+      unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      agentNotHere:
+        "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
+      agentNotMember:
+        "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
+    },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {
       off: "Linking chat apps was turned off. Reload to see your settings as they are now.",
@@ -18745,9 +18757,13 @@ export const en = {
        */
       missingIssuer:
         "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
-      /** A sign-in through the computer (ADR 0298) that ended, expired, or was someone else's. */
+      /** A sign-in through the computer (ADR 0299) that ended, expired, or was someone else's. */
       relayGone: "That sign-in expired. Start again.",
       relayUrl: "That isn't this sign-in's address. Start again.",
+
+      /** A key or headers sent to a service that connects only by signing in (`connector.oauth_only`). */
+      oauthOnly:
+        "{{name}} connects only by signing in, not with a key. Clear the key and connect again to sign in on its page.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",
@@ -21504,6 +21520,7 @@ export const en = {
       summary: "Summaries",
       image: "Images",
       video: "Videos",
+      voice: "Voice",
     },
     usageCalls_one: "{{count}} call",
     usageCalls_other: "{{count}} calls",
@@ -22815,6 +22832,11 @@ export const en = {
         "Your messages in #{{channel}} got no answer today. The channel reached its hourly limit of answers nobody asked for by name. Mention {{agent}} to get one.",
       no_reply_not_needed:
         "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer.",
+      /** The right hand's recap of a call with an agent (ADR 0298): the card under it holds the action items and summary. */
+      call_recap: "Call recap: {{name}}",
+      /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
+      call_voice_capped:
+        "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
       lodi_slowed:
         "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",

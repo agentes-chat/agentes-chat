@@ -50,7 +50,7 @@ export const userTopic = (orgId: string, userId: string) => `user:${orgId}:${use
 
 /**
  * Events for one person in every organization they have open (a connector sign-in their desktop app may receive,
- * ADR 0298): a window showing another workspace hears them too.
+ * ADR 0299): a window showing another workspace hears them too.
  */
 export const personTopic = (userId: string) => `person:${userId}`;
 

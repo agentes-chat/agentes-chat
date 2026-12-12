@@ -329,7 +329,7 @@ describe("the entries", () => {
     });
     expect(entry(withKey, "linear")).toMatchObject({ serverUrl: "https://mcp.linear.app/mcp" });
     // Still Em breve: Composio has no toolkit for Mercado Pago, and would connect Vercel only with a pasted key; their
-    // sign-in through the desktop app (ADR 0298) waits for a real one to prove it. Canva's goes through Composio.
+    // sign-in through the desktop app (ADR 0299) waits for a real one to prove it. Canva's goes through Composio.
     for (const id of ["mercadopago", "vercel"]) {
       expect(entry(withKey, id)).toMatchObject({ available: false, soon: true });
       expect(entry(withKey, id)?.via).toBeUndefined();

@@ -41,12 +41,12 @@ const EVER_ASKED = {
     "settings",
     "thisMacHealth",
     "localNetwork",
-    // An MCP sign-in that returns to this computer (ADR 0298).
+    // An MCP sign-in that returns to this computer (ADR 0299).
     "relayArm",
     "relayOpen",
   ],
   prefsTabs: ["folders", "tools", "updates", "servers"],
-  privacyPanes: ["microphone", "network"],
+  privacyPanes: ["microphone", "camera", "network"],
 };
 
 const ROOT = join(import.meta.dir, "../../..");

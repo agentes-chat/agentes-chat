@@ -238,7 +238,7 @@ export interface ConnectorDeps {
   resolveHost?: ResolveHost;
   now?: () => Date;
   log?: { warn(message: string, data?: Record<string, unknown>): void };
-  /** Where a sign-in through the computer is announced to the person's desktop apps (ADR 0298); none in most tests. */
+  /** Where a sign-in through the computer is announced to the person's desktop apps (ADR 0299); none in most tests. */
   pubsub?: PubSub;
   /** How to open MCP sessions (tests: in-process servers): the account a sign-in reached is asked with it. */
   connect?: McpConnect;
@@ -275,7 +275,7 @@ export const connectorClientDocument = (publicUrl: string) => ({
 
 /**
  * The return addresses a client registered with an MCP server's authorization server lists: `publicUrl`'s callback
- * first, then the loopback one where the server has it (ADR 0265 §5), then the desktop app's (ADR 0298), so a
+ * first, then the loopback one where the server has it (ADR 0265 §5), then the desktop app's (ADR 0299), so a
  * sign-in through the computer never needs a client registered again.
  */
 export const oauthRedirectUris = (deps: Pick<ConnectorDeps, "publicUrl" | "loopbackUrl">) => [
@@ -967,7 +967,7 @@ export async function startOAuth(
   actorId: string,
   orgId: string,
   connector: string,
-  /** `viaComputer`: an MCP-native sign-in comes back through the person's desktop app (ADR 0298). */
+  /** `viaComputer`: an MCP-native sign-in comes back through the person's desktop app (ADR 0299). */
   options: { returnTo?: string; personal?: boolean; viaComputer?: boolean } = {},
 ): Promise<{ authorizeUrl: string; state: string; via?: "computer"; pendingId?: string }> {
   const personal = options.personal === true;
@@ -1159,7 +1159,7 @@ export async function peekOAuthState(
   returnTo: string;
   issuer: string | null;
   issuerRequired: boolean;
-  /** Not `PUBLIC_URL`'s callback: the server's loopback one (ADR 0265 §5) or the desktop app's (ADR 0298). */
+  /** Not `PUBLIC_URL`'s callback: the server's loopback one (ADR 0265 §5) or the desktop app's (ADR 0299). */
   redirectUri: string | null;
 } | null> {
   const at = deps.now?.() ?? new Date();
@@ -1198,7 +1198,7 @@ export function issuerRefusal(
 }
 
 /**
- * A sign-in through the computer of this person's that still waits (ADR 0298): unused, not expired. Anyone else's, or
+ * A sign-in through the computer of this person's that still waits (ADR 0299): unused, not expired. Anyone else's, or
  * one that isn't through the computer, reads as gone, saying nothing of whose it is.
  */
 export async function pendingRelay(deps: Pick<ConnectorDeps, "db" | "now">, userId: string, pendingId: string) {
@@ -1250,7 +1250,7 @@ export async function relayArmAgain(
 }
 
 /**
- * "Open on my computer" (ADR 0298): the sign-in's page opens in the browser of the computer whose app answered
+ * "Open on my computer" (ADR 0299): the sign-in's page opens in the browser of the computer whose app answered
  * `deviceId`. The address must be this sign-in's own (its state, at its client's authorization endpoint), so nothing
  * else can be sent to open there. That browser has no session of ours: the sign-in now finishes in the app's window
  * (a `desktop:` return), whichever screen started it.

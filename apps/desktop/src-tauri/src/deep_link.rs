@@ -338,7 +338,7 @@ mod tests {
         let back: Url = "agenteschat://desktop/connectors/oauth?org=o1&state=s1&code=c%202&iss=https%3A%2F%2Fas.example.com&other=x"
             .parse()
             .unwrap();
-        // `iss` goes on: a sign-in through the computer is checked again where the window finishes it (ADR 0298).
+        // `iss` goes on: a sign-in through the computer is checked again where the window finishes it (ADR 0299).
         assert_eq!(
             connector_page(&back, &site).unwrap().as_str(),
             "https://app.agentes.chat/desktop/connector?org=o1&state=s1&code=c+2&iss=https%3A%2F%2Fas.example.com"

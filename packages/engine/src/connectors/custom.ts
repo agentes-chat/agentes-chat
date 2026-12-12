@@ -246,7 +246,7 @@ export type CustomConnectStart =
   | { status: "connected"; server: CustomServerView; outcome: ConnectOutcome }
   /**
    * `via: "computer"`: the vendor sends the sign-in back only to an app on the person's computer, so it returns
-   * through the desktop app (ADR 0298); `pendingId` names it for `relay-ready`, `relay-open` and the
+   * through the desktop app (ADR 0299); `pendingId` names it for `relay-ready`, `relay-open` and the
    * `connector.relay.*` events.
    */
   | { status: "oauth"; authorizeUrl: string; via?: "computer"; pendingId?: string }
@@ -859,6 +859,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     judge: deps.judge,
     readTools: preset?.readTools,
     writeTools,
+    askTools: preset?.askTools,
     cached,
   });
   const seen = new Set<string>();
@@ -866,7 +867,8 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     seen.add(tool.name);
     const old = byName.get(tool.name);
     const description = (tool.description ?? "").slice(0, 2000);
-    const cls = classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools) ?? UNKNOWN_CLASS;
+    const cls =
+      classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools) ?? UNKNOWN_CLASS;
     const suggestion = {
       suggestedAccess: cls.level,
       suggestionSource: cls.source,
@@ -974,22 +976,25 @@ export async function connectCustomServer(
     headers?: RequestHeader[];
     /** The actor's own connection, which any member adds, instead of the team's (who manages connectors). */
     personal?: boolean;
-    /** Its sign-in comes back through the person's desktop app (ADR 0298). */
+    /** Its sign-in comes back through the person's desktop app (ADR 0299). */
     viaComputer?: boolean;
   },
 ): Promise<CustomConnectStart> {
   const personal = input.personal === true;
   await requireConnect(deps.db, actorId, orgId, personal);
   const owner = personal ? actorId : null;
-  const signInOnly = () => new ValidationError("This service connects by signing in", "connector.oauth_only");
+  const signInOnly = (serverUrl: string) =>
+    new ValidationError("This service connects by signing in", "connector.oauth_only", {
+      name: presetForServer(serverUrl)?.label ?? new URL(serverUrl).hostname,
+    });
   // A service through Composio signs in on Composio's page: its address is never fetched.
   if (composioToolkitOf(input.serverUrl.trim())) {
-    if (input.headers?.length) throw signInOnly();
+    if (input.headers?.length) throw signInOnly(input.serverUrl.trim());
     return beginComposioConnect(deps, actorId, orgId, { ...input, personal });
   }
   const url = await assertPublicHttpsUrl(input.serverUrl.trim(), deps.resolveHost, { localMcp: true });
   // Composio's address spelled another way is still Composio's: nothing is sent or kept there.
-  if (composioToolkitTyped(url)) throw signInOnly();
+  if (composioToolkitTyped(url)) throw signInOnly(url.toString());
   // Checked before anyone signs in for nothing.
   const target = input.connectionId
     ? await reconnectTarget(deps.db, orgId, input.connectionId, url.toString(), owner)
@@ -1022,9 +1027,10 @@ export async function connectCustomServer(
     };
   };
   if (apiKey && apiKey.length < 8) throw new ValidationError("The key looks too short", "connector.key_too_short");
-  // The vendor's terms forbid asking for a token: on the Cloud it signs in only (ADR 0107).
-  if ((apiKey || headers) && presetForServer(serverUrl)?.cloudOAuthOnly && isAgentesCloud(deps.publicUrl)) {
-    throw signInOnly();
+  // Its server takes no key, or the vendor's terms forbid asking for one: on the Cloud it signs in only (ADR 0107).
+  const preset = (apiKey || headers) && presetForServer(serverUrl);
+  if (preset && (preset.oauthOnly || (preset.cloudOAuthOnly && isAgentesCloud(deps.publicUrl)))) {
+    throw signInOnly(serverUrl);
   }
   if (apiKey) return stored("api_key", { apiKey, ...(headers ? { headers } : {}) });
   const probe = await probeMcpServer(deps, serverUrl, secretHeaders({ headers }, serverUrl));
@@ -1064,7 +1070,7 @@ export async function connectCustomServer(
  * ADR 0297), state + PKCE S256 + `resource`. `needs_key` when the server can't do it, with `not_approved` when it only
  * registers clients it approved; `connector.oauth_discovery` when its metadata can't be read. A vendor that sends
  * sign-ins back only to apps on a person's computer (`computerReturn`), or a sign-in the person asked to take that way,
- * returns through the desktop app (ADR 0298): `via: "computer"`, announced to their desktop apps; such a vendor that
+ * returns through the desktop app (ADR 0299): `via: "computer"`, announced to their desktop apps; such a vendor that
  * takes neither our https callback nor the desktop app's address is `connector.closed_to_gateways`, and so is a vendor
  * that lists the AI apps it lets in (`closedToGateways`), unless the person asked to try the computer.
  */

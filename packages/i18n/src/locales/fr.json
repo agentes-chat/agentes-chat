@@ -15775,6 +15775,10 @@
         "1": "Voir les services et les logs",
         "2": "Déployer et modifier les variables"
       },
+      "elevenlabs": {
+        "1": "Voir les agents vocaux et leurs conversations",
+        "2": "Générer de la voix et créer des agents vocaux"
+      },
       "datadog": {
         "1": "Rechercher dans les logs et les métriques",
         "2": "Voir les moniteurs et les incidents"
@@ -16177,6 +16181,7 @@
       "tiktok_ads": "Campagnes, groupes d’annonces et annonces TikTok, avec leurs résultats.",
       "klaviyo": "Campagnes, flows, listes et profils.",
       "millionsend": "Campagnes e-mail, listes et contacts.",
+      "elevenlabs": "Voix, synthèse vocale et agents vocaux.",
       "semrush": "Données sur les mots-clés, domaines et backlinks.",
       "ahrefs": "Données sur les mots-clés, backlinks et sites.",
       "wix": "Sites, CMS, boutiques et réservations.",
@@ -16946,6 +16951,7 @@
       "screenshot": "Prendre une capture d'écran",
       "send_dm": "Envoyer un message direct",
       "read_conversation": "Lire une conversation",
+      "read_call_transcript": "Lire la transcription d'un appel",
       "add_agent_to_channel": "Ajouter un agent à un canal",
       "set_channel_lead": "Choisir l'agent responsable d'un canal",
       "ask_agent": "Demander à un autre agent",
@@ -18117,6 +18123,12 @@
       "targetHasPlan": "Cet espace de travail a déjà un abonnement. Recharge pour voir tes espaces de travail tels qu'ils sont.",
       "targetDeleting": "Cet espace de travail est en cours de suppression. Restaure-le d'abord, ou choisis-en un autre."
     },
+    "call": {
+      "ended": "Cet appel est terminé. Lancez-en un nouveau pour reparler.",
+      "unavailable": "Les appels ne sont pas activés dans cet espace de travail pour le moment. Rechargez pour le voir tel qu'il est maintenant.",
+      "agentNotHere": "Seul l'agent de cette conversation rejoint son appel. Appelez les autres agents depuis leurs propres conversations.",
+      "agentNotMember": "{{agentName}} n'est pas dans ce canal, et seul son propriétaire ou un admin peut l'ajouter. Demandez à l'un d'eux de l'ajouter d'abord."
+    },
     "surface": {
       "off": "La liaison des apps de chat a été désactivée. Rechargez pour voir vos paramètres tels qu'ils sont maintenant.",
       "notAllowed": "Relier une app de chat n'est pas encore ouvert à votre compte. Continuez à utiliser l'app ici en attendant.",
@@ -18266,7 +18278,8 @@
       "wrongIssuer": "Cette connexion est revenue d'un autre serveur que celui où elle a commencé, elle a donc été arrêtée. Connecte-toi à nouveau.",
       "missingIssuer": "La connexion est revenue sans le nom du serveur, alors que ce serveur dit toujours l'envoyer, elle a donc été arrêtée. Demande à la personne qui gère ce serveur de corriger sa connexion.",
       "relayGone": "Cette connexion a expiré. Recommence.",
-      "relayUrl": "Ce n'est pas l'adresse de cette connexion. Recommence."
+      "relayUrl": "Ce n'est pas l'adresse de cette connexion. Recommence.",
+      "oauthOnly": "{{name}} se connecte uniquement par connexion à son compte, pas avec une clé. Efface la clé et connecte-le à nouveau pour te connecter sur sa page."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",
@@ -20747,7 +20760,8 @@
       "embedding": "Recherche",
       "summary": "Résumés",
       "image": "Images",
-      "video": "Vidéos"
+      "video": "Vidéos",
+      "voice": "Voix"
     },
     "usageCalls_one": "{{count}} appel",
     "usageCalls_many": "{{count}} appels",
@@ -21965,6 +21979,8 @@
       "no_reply_budget": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. {{agent}}, responsable du canal, a épuisé le budget du mois. La personne qui gère {{agent}} peut l'augmenter sur la page de l'agent.",
       "no_reply_cap": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. Le canal a atteint sa limite horaire de réponses que personne n'a demandées nommément. Mentionnez {{agent}} pour en avoir une.",
       "no_reply_not_needed": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. Ils ne semblaient pas demander d'agent, donc {{agent}} n'a pas répondu. Mentionnez {{agent}} pour avoir une réponse.",
+      "call_recap": "Récapitulatif de l'appel : {{name}}",
+      "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
       "weekly_check_stopped": "J’ai arrêté votre routine de bilan hebdomadaire. La carte hebdomadaire que je vous envoie le vendredi la couvre déjà, avec des chiffres tirés directement des données. Demandez-moi si vous voulez récupérer la routine.",
       "weekly_check_stoppedDaily": "J’ai arrêté votre routine de bilan hebdomadaire. Votre résumé quotidien vous dit déjà quand quelque chose a besoin de vous. Demandez-moi si vous voulez récupérer la routine.",

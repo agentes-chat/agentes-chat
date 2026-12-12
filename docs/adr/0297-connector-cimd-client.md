@@ -3,10 +3,10 @@
 - Status: Proposed
 - Date: 2026-12-12
 - Amends: 0016 (MCP-native OAuth: how a client is made for an authorization server)
-- Amended by: 0298 (sign-in through the computer: §5 and the relay below)
+- Amended by: 0299 (sign-in through the computer: §5 and the relay below)
 - Code: `packages/engine/src/connectors/oauth-mcp.ts` (`ensureOAuthClient`, `connectorClientUrl`, `cimdClientId`),
   `connections.ts` (`connectorClientDocument`, `issuerRefusal`), `custom.ts` (`beginMcpOAuth`), `presets.ts`
-  (`prefersCimd`); route `GET /oauth/connector-client` (`apps/server/src/routes/oauth.ts`);
+  (`prefersCimd`, `CLOSED_TO_GATEWAYS`); route `GET /oauth/connector-client` (`apps/server/src/routes/oauth.ts`);
   callback `iss` check (`apps/server/src/routes/app/connectors.ts`); migrations 0427 and 0428 (`oauth_states.issuer`,
   `issuer_required`)
 
@@ -46,7 +46,7 @@ with no word from us.
    DNS that answers with a private address shows up there rather than as a silent "not approved".
 4. **`prefersCimd`** is set on a preset only after a real sign-in proves the vendor lets our document in. None has it
    yet.
-5. **Known refusals.** Amended by ADR 0298: a vendor that lets in only the apps it listed and apps on a person's
+5. **Known refusals.** Amended by ADR 0299: a vendor that lets in only the apps it listed and apps on a person's
    computer can sign in through the desktop app. `connector.closed_to_gateways` stays for a vendor that lists the AI
    apps it lets in (HeyGen) unless the person asks to try the computer, and for one that takes neither our https
    callback nor the desktop app's address.
@@ -74,7 +74,7 @@ with no word from us.
 ## Considered
 
 - **A relay through the desktop app** (a loopback return the app bounces to our callback) for vendors that refuse our
-  https return address: built in ADR 0298, with DCR only. The document lists no loopback address, since a public
+  https return address: built in ADR 0299, with DCR only. The document lists no loopback address, since a public
   client with one lets any local program start a sign-in that shows our name.
 - **Probing the authorize page** after registration to detect a refused return address: dropped, it misses checks
   made in the vendor's page and sends automated hits to vendors.

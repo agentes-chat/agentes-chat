@@ -9,7 +9,7 @@ import { AuthShell } from "@/components/AuthLayout";
 const CLOSE_MS = 300;
 
 /**
- * `/conectado`: the tab a sign-in through the computer opened (ADR 0298), once it ended. The page that started it
+ * `/conectado`: the tab a sign-in through the computer opened (ADR 0299), once it ended. The page that started it
  * stays open and heard it, so this one only says how it went, with Fechar as the way out. A browser that won't let a
  * page close its tab (Firefox, after the sign-in's sites) gets a link back to agentes.chat in its place.
  */

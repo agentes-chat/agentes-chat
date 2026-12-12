@@ -1,4 +1,4 @@
-# 0298. Connector sign-in through the computer
+# 0299. Connector sign-in through the computer
 
 - Status: Proposed
 - Date: 2026-12-12

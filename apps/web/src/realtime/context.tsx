@@ -503,9 +503,9 @@ export function RealtimeProvider({
     });
     // Approvals I can decide arrive here even when I'm not in that channel (sidebar badge, Aprovações).
     const offUser = conn.onUserEvent((event) => {
-      // Who answered a sign-in through the computer, for the dialog that waits on it (ADR 0298).
+      // Who answered a sign-in through the computer, for the dialog that waits on it (ADR 0299).
       hearRelay(event);
-      // In the desktop app: a sign-in through the computer I started anywhere (ADR 0298). The app listens for its
+      // In the desktop app: a sign-in through the computer I started anywhere (ADR 0299). The app listens for its
       // return and says so, with this computer's name, to the screen that waits; "Open on" opens its page here.
       if (desktopRelays() && event.type.startsWith("connector.relay.")) {
         const relay = event as RelayEvent;

@@ -3,7 +3,7 @@ import { personTopic, type RealtimeEvent } from "@agenteschat/adapters";
 import { browser, createTestServer, joinByInvitation, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
 
 /**
- * A sign-in through the computer (ADR 0298): the routes that finish it (the callback the desktop app hands it to, and
+ * A sign-in through the computer (ADR 0299): the routes that finish it (the callback the desktop app hands it to, and
  * `oauth/complete` with an address pasted), `relay-ready` and `relay-open`, each for the sign-in's own person only.
  */
 

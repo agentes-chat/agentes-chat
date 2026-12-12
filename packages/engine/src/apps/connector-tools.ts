@@ -311,7 +311,7 @@ export function registerConnectorTools(deps: AppsToolDeps, p: AppPrincipal, tool
       };
       /** A custom server's start: connected (then the agents get it), or a sign-in to open. */
       const started = async (s: Awaited<ReturnType<typeof connectCustomServer>>, ids: string[]) => {
-        // `via: "computer"` (ADR 0298): open it on a computer where the agentes.chat desktop app runs, which catches it.
+        // `via: "computer"` (ADR 0299): open it on a computer where the agentes.chat desktop app runs, which catches it.
         if (s.status === "oauth") {
           return { id: null, out: { status: "oauth", open_url: s.authorizeUrl, ...(s.via ? { via: s.via } : {}) } };
         }

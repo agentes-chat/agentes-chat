@@ -1,4 +1,4 @@
-//! A connector's sign-in through the computer (ADR 0298): some vendors send a sign-in back only to an app on the
+//! A connector's sign-in through the computer (ADR 0299): some vendors send a sign-in back only to an app on the
 //! person's own computer (an `http://127.0.0.1` or `http://localhost` return, RFC 8252). The app listens on that fixed
 //! address while a sign-in of its person's waits, and hands the return to the server it came from as a redirect to that
 //! server's own callback, which does the rest exactly as for any sign-in.

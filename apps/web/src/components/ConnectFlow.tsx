@@ -27,7 +27,7 @@ import {
   outcomeText,
   personalAllowed,
 } from "@agenteschat/client/lib/connected";
-import { MCP_MARK } from "@agenteschat/client/lib/connector-use";
+import { MCP_MARK, signInUnreachable } from "@agenteschat/client/lib/connector-use";
 import {
   isHttpsUrl,
   isServerUrl,
@@ -108,7 +108,7 @@ export type FlowState =
    * address already typed in (an agent's card). `account`: GitHub's sign-in alone, without the agentes.chat app first.
    * `personal`: a connection of the person's own (who may not add the team's always connects their own). `dialog`: the
    * form, not straight to the service's page (the store's "Configurações avançadas"; GitHub's organizations after a
-   * new sign-in). `viaComputer`: its sign-in comes back through the desktop app (ADR 0298), asked after the server
+   * new sign-in). `viaComputer`: its sign-in comes back through the desktop app (ADR 0299), asked after the server
    * refused our return address.
    */
   | {
@@ -239,7 +239,7 @@ function Connected({ item, onAdjust, onClose }: { item: ConnectedItem; onAdjust:
 
 /**
  * Back from a server's own page without connecting (Back from its error page): it may have refused our return address,
- * so one notice offers to connect through the desktop app instead (ADR 0298). Once per sign-in left, also when the
+ * so one notice offers to connect through the desktop app instead (ADR 0299). Once per sign-in left, also when the
  * browser shows the page again from its cache.
  */
 function useSignInLeftOffer(onChange: (flow: FlowState) => void) {
@@ -331,9 +331,12 @@ function ConnectStep({
   const [shown, setShown] = useState(false);
   const [needsKey, setNeedsKey] = useState<Extract<CustomConnectStart, { status: "needs_key" }> | null>(null);
   const [touched, setTouched] = useState<"oauth" | "key" | null>(null);
-  /** Its vendor keeps services like agentes.chat out (`connector.closed_to_gateways`): said here, nothing to try. */
+  /**
+   * Its vendor keeps services like agentes.chat out (`connector.closed_to_gateways`), or it signs in only and can't
+   * reach this server (`signInUnreachable`): said here, nothing to try.
+   */
   const [closed, setClosed] = useState<string | null>(null);
-  /** Signing in through the desktop app (ADR 0298): asked for, or the sign-in that came back that way. */
+  /** Signing in through the desktop app (ADR 0299): asked for, or the sign-in that came back that way. */
   const [computer, setComputer] = useState(viaComputer);
   const [relay, setRelay] = useState<{ authorizeUrl: string; pendingId: string } | null>(null);
   // Reconectar: the headers the account has, by name. They stay unless new ones are typed or "Remover" drops them.
@@ -460,8 +463,12 @@ function ConnectStep({
   const byAddressResult = (result: Awaited<ReturnType<typeof connect.mutateAsync>>) => {
     if (result.status === "oauth") signIn(result, { serverUrl, ...(def ? { defId: def.id } : {}) });
     else if (result.status === "needs_key") {
-      setNeedsKey(result);
       setShown(true);
+      if (signInUnreachable(result, listed)) {
+        setClosed(t("connectFlow.needsPublicUrl", { name: name ?? brand }));
+        return;
+      }
+      setNeedsKey(result);
       // Refused for want of approval, an admin's own app is the way in; anyone else gets the key.
       if (result.reason === "not_approved" && ownOffered) {
         setWay("own");
@@ -623,7 +630,7 @@ function ConnectStep({
           {needsKey.detail && (
             <span className="cflow__said small muted">{t("connectFlow.serverSaid", { detail: needsKey.detail })}</span>
           )}
-          {/* It may let in apps on the person's computer (ADR 0298): asked once, it says so if not. */}
+          {/* It may let in apps on the person's computer (ADR 0299): asked once, it says so if not. */}
           {byAddress && !computer && !needsKey.cimdUnreachable && (
             <span className="cflow__said">
               <Button variant="ghost" size="sm" onClick={throughComputer}>
@@ -808,7 +815,7 @@ function ConnectStep({
               ]}
             />
           )}
-          {closed ? <Alert tone="neutral">{closed}</Alert> : !viaApp && !wayInAdvanced && wayFields}
+          {closed ? <Alert tone="neutral">{inlineWords(closed)}</Alert> : !viaApp && !wayInAdvanced && wayFields}
           {replaceNote && <p className="small muted">{replaceNote}</p>}
           {hasAdvanced && advanced && (
             <section className="cflow-adv" aria-label={t("connectorUse.advanced")}>

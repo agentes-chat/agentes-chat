@@ -278,7 +278,7 @@ export function useConnectActions() {
   };
 
   /**
-   * A sign-in through the computer (ADR 0298): no app on the phone can catch its return, so a screen hands it to one
+   * A sign-in through the computer (ADR 0299): no app on the phone can catch its return, so a screen hands it to one
    * of the person's computers.
    */
   const handOff = (

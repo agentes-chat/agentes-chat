@@ -448,7 +448,7 @@ export const thisMac = {
    */
   openServer: (server: string) => invoke<unknown>({ kind: "openServer", server }),
   /**
-   * A sign-in through the computer (ADR 0298): the app listens on this computer's address for the return whose state
+   * A sign-in through the computer (ADR 0299): the app listens on this computer's address for the return whose state
    * hashes to `stateHash`, and hands it to this window's server.
    */
   relayArm: (stateHash: string) => invoke<RelayAnswer>({ kind: "relayArm", stateHash }),
@@ -467,7 +467,7 @@ export interface RelayAnswer {
   busy?: true;
 }
 
-/** The app catches sign-ins through the computer (`connectorRelay` in `window.__agentesDesktop`, ADR 0298). */
+/** The app catches sign-ins through the computer (`connectorRelay` in `window.__agentesDesktop`, ADR 0299). */
 export const desktopRelays = () =>
   inDesktopApp() &&
   (window as { __agentesDesktop?: { connectorRelay?: unknown } }).__agentesDesktop?.connectorRelay === true;

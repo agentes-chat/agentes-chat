@@ -55,7 +55,7 @@ export function ConnectorStorePage({
   outcome,
 }: {
   service?: string;
-  /** A server by its address, handed over from the phone: its connect dialog, through the computer (ADR 0298). */
+  /** A server by its address, handed over from the phone: its connect dialog, through the computer (ADR 0299). */
   address?: string;
   /** Back from a service's page: what came in, and how (`useConnectorReturn`). */
   connected?: string;

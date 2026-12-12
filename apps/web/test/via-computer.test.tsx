@@ -13,7 +13,7 @@ import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 /**
- * A sign-in through the computer (ADR 0298) in the web's connect dialog: each state says its cause with one way on.
+ * A sign-in through the computer (ADR 0299) in the web's connect dialog: each state says its cause with one way on.
  * The desktop apps' answers come as the person's realtime events; here they are heard directly (`hearRelay`).
  */
 

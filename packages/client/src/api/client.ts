@@ -1394,7 +1394,7 @@ export interface ApiClient {
     ): Promise<Connection>;
     /**
      * Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own.
-     * `viaComputer`: an MCP sign-in returns through the person's desktop app (ADR 0298); the answer says when it does.
+     * `viaComputer`: an MCP sign-in returns through the person's desktop app (ADR 0299); the answer says when it does.
      */
     startOAuth(
       orgId: string,
@@ -1860,7 +1860,7 @@ export interface ApiClient {
         headers?: RequestHeader[];
         /** The person's own connection, which any member adds. */
         personal?: boolean;
-        /** Its sign-in returns through the person's desktop app (ADR 0298). */
+        /** Its sign-in returns through the person's desktop app (ADR 0299). */
         viaComputer?: boolean;
       },
     ): Promise<CustomConnectStart>;

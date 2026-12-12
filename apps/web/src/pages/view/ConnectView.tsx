@@ -15,7 +15,7 @@ import { putViewLinkBack } from "@/lib/view-link";
 import { ConnectedSaid, Said } from "./Said";
 
 /**
- * This tab started a sign-in through the computer (ADR 0298): the vendor's page opens in a tab of its own, and this
+ * This tab started a sign-in through the computer (ADR 0299): the vendor's page opens in a tab of its own, and this
  * one, said beforehand, takes the address it ends on when no app caught it (also after a reload).
  */
 const VIA_COMPUTER = "agentes.viewViaComputer";
@@ -30,7 +30,7 @@ function backFromProvider(token: string | null): Back {
   if (!params) return null;
   const state = params.get("oauth_state");
   const code = params.get("oauth_code");
-  // RFC 9207's `iss`, checked again as this page finishes a sign-in through the computer (ADR 0298).
+  // RFC 9207's `iss`, checked again as this page finishes a sign-in through the computer (ADR 0299).
   const iss = params.get("oauth_iss");
   if (state && code) return { kind: "return", input: { state, code, ...(iss ? { iss } : {}) } };
   if (params.get("mail") === "connected") return { kind: "return", input: { mail: "connected" } };

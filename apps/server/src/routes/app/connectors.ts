@@ -412,7 +412,7 @@ export function connectorRoutes(deps: AppDeps) {
             authorizeUrl: z.string(),
             via: z.literal("computer").optional().openapi({
               description:
-                "An MCP-native sign-in that returns through the person's desktop app (ADR 0298), as `POST …/connectors/custom` says.",
+                "An MCP-native sign-in that returns through the person's desktop app (ADR 0299), as `POST …/connectors/custom` says.",
             }),
             pendingId: z.uuid().optional(),
           }),
@@ -441,7 +441,7 @@ export function connectorRoutes(deps: AppDeps) {
       path: "/connectors/oauth/relay-ready",
       tags,
       security,
-      summary: "The desktop app listens for a sign-in through the computer (its window says it, ADR 0298)",
+      summary: "The desktop app listens for a sign-in through the computer (its window says it, ADR 0299)",
       description:
         "Sent by the desktop app's window when told of a sign-in (`connector.relay.arm`), whichever workspace it shows: `device` is this computer's name and `deviceId` the app's for this run; `busy` when its port is taken by another program. Said to the person's open screens as `connector.relay.ready`. The sign-in must be the caller's own and still waiting, else a 404 (`connector.relay_gone`).",
       request: {
@@ -468,7 +468,7 @@ export function connectorRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/connectors/oauth/relay-open",
       tags,
       security,
-      summary: "Open a sign-in through the computer on one of the person's computers (ADR 0298)",
+      summary: "Open a sign-in through the computer on one of the person's computers (ADR 0299)",
       description:
         "From another screen (the phone, another computer's browser): the desktop app that answered `deviceId` opens `authorizeUrl` in its computer's browser and catches the return there; the window finishes it with its session. `authorizeUrl` must be this sign-in's own (its state, at its authorization endpoint): a 400 `connector.relay_url` otherwise. The sign-in must be the caller's and still waiting, else a 404 (`connector.relay_gone`).",
       request: {
@@ -495,7 +495,7 @@ export function connectorRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/connectors/oauth/relay-arm",
       tags,
       security,
-      summary: "Tell the person's desktop apps of a sign-in through the computer again (ADR 0298)",
+      summary: "Tell the person's desktop apps of a sign-in through the computer again (ADR 0299)",
       description:
         "The screen that waits asks when the person comes back to it, or presses Check again: a desktop app opened or installed after the sign-in started hears `connector.relay.arm` now and answers with `relay-ready`. The sign-in must be the caller's, in this workspace and still waiting, else a 404 (`connector.relay_gone`).",
       request: { params: OrgParams, body: body(z.object({ pendingId: z.uuid() })) },
@@ -536,7 +536,7 @@ export function connectorRoutes(deps: AppDeps) {
       // `iss` isn't its sign-in's issuer (RFC 9207, a mix-up) goes no further, whichever app finishes it; a return
       // with no code (a cancel) trades nothing, so its `iss` isn't checked.
       const issuerError = query.code ? issuerRefusal(started, query.iss) : null;
-      // A sign-in through the computer (ADR 0298): the screen that started it waits to hear how it ended.
+      // A sign-in through the computer (ADR 0299): the screen that started it waits to hear how it ended.
       const relayed = started && isRelayRedirect(started.redirectUri) ? started : null;
       const told = (end: Parameters<typeof relayDone>[3]) =>
         relayed ? relayDone(connectorDeps, relayed.userId, relayed.id, end) : Promise.resolve();
@@ -618,7 +618,7 @@ export function connectorRoutes(deps: AppDeps) {
       security,
       summary: "Finish an OAuth connection the phone app, the desktop app or a pasted address brought back (admins)",
       description:
-        "The phone app opened the authorize URL in the system browser (`returnTo: \"app:connectors\"`), or the desktop app's window did (`returnTo: \"desktop:\"` + a path); the callback handed `state` and `code` back to the app, which sends them here with its own session. Or a sign-in through the computer (ADR 0298) ended on this computer's address with no app to catch it, and the person pasted that address: its `state`, `code` and `iss` come here. The state must be this person's and this organization's, unused and not expired. `iss` is checked as at the callback (RFC 9207: `connector.wrong_issuer`, `connector.missing_issuer`). `returnTo`: the path a desktop authorization lands on. `connector.misconfigured` (500, with `provider`): the provider refused this server's own OAuth app, reported as an error.",
+        "The phone app opened the authorize URL in the system browser (`returnTo: \"app:connectors\"`), or the desktop app's window did (`returnTo: \"desktop:\"` + a path); the callback handed `state` and `code` back to the app, which sends them here with its own session. Or a sign-in through the computer (ADR 0299) ended on this computer's address with no app to catch it, and the person pasted that address: its `state`, `code` and `iss` come here. The state must be this person's and this organization's, unused and not expired. `iss` is checked as at the callback (RFC 9207: `connector.wrong_issuer`, `connector.missing_issuer`). `returnTo`: the path a desktop authorization lands on. `connector.misconfigured` (500, with `provider`): the provider refused this server's own OAuth app, reported as an error.",
       request: {
         params: OrgParams,
         body: body(

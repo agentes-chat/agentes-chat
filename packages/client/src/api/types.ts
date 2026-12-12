@@ -3654,7 +3654,7 @@ export interface UsageReport {
   defaultAgentBudgetUsd: number;
   totalUsd: number;
   byKind: {
-    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video";
+    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video" | "voice";
     calls: number;
     partialCalls: number;
     inputTokens: number;
@@ -3794,7 +3794,7 @@ export type ConnectOutcome = "connected" | "reconnected" | "same_account";
 
 /**
  * A sign-in's page to open. `via: "computer"`: its vendor sends the sign-in back only to an app on the person's
- * computer, so it returns through the agentes.chat desktop app (ADR 0298); `pendingId` names it for `relayOpen` and
+ * computer, so it returns through the agentes.chat desktop app (ADR 0299); `pendingId` names it for `relayOpen` and
  * the `connector.relay.*` events.
  */
 export interface OAuthStart {
@@ -3804,7 +3804,7 @@ export interface OAuthStart {
 }
 
 /**
- * A sign-in through the computer, as the person's screens hear it (ADR 0298): `arm`, the desktop apps listen for this
+ * A sign-in through the computer, as the person's screens hear it (ADR 0299): `arm`, the desktop apps listen for this
  * state's return (its SHA-256, hex); `ready`, one did on `device` (`busy`: another program holds its port there);
  * `open`, the one that answered `deviceId` opens the page in its computer's browser; `done`, it ended.
  */

@@ -21,7 +21,7 @@ const SERVER = "https://tickets.example.com/mcp";
 const PUBLIC = "https://agentes.tailnet-example.ts.net";
 const LOOPBACK = "http://127.0.0.1:4310";
 const callback = (origin: string) => `${origin}/api/app/connectors/oauth/callback`;
-/** The desktop app's addresses (ADR 0298), registered after these with every new client. */
+/** The desktop app's addresses (ADR 0299), registered after these with every new client. */
 const RELAY = ["http://127.0.0.1:47823", "http://localhost:47823"].map(callback);
 
 const connect: McpConnect = async () => {

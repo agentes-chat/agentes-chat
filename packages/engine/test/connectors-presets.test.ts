@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   CONNECTOR_BRANDS,
   type ConnectorDeps,
+  classifyByRules,
   completeOAuth,
   connectorListing,
   createApiKeyConnection,
@@ -74,7 +75,7 @@ describe("one-click MCP connectors", () => {
     ]);
     expect(mcpPreset("vercel")).toMatchObject({ serverUrl: "https://mcp.vercel.com", category: "dev", soon: true });
     expect(mcpPreset("figma")).toMatchObject({ serverUrl: "https://mcp.figma.com/mcp", soon: true });
-    // Those that refuse only our https return sign in through the desktop app (ADR 0298), and stay soon until a real
+    // Those that refuse only our https return sign in through the desktop app (ADR 0299), and stay soon until a real
     // sign-in proves it.
     expect(
       MCP_PRESETS.filter((p) => p.returnsToComputer)
@@ -128,6 +129,50 @@ describe("one-click MCP connectors", () => {
       auth: ["oauth", "api_key"],
       iconUrl: "/connectors/planetscale.svg",
     });
+  });
+
+  test("ElevenLabs: its hosted server, signing in only (it takes no key), here and on the Cloud", () => {
+    const url = "https://api.elevenlabs.io/v1/mcp";
+    expect(presetForServer(`${url}/`)).toMatchObject({ id: "elevenlabs", category: "marketing", oauthOnly: true });
+    // It has no registration: the CIMD document is the way in without `prefersCimd`, which only skips a working DCR.
+    expect(presetForServer(url)?.prefersCimd).toBeUndefined();
+    for (const cloud of [true, false]) {
+      expect(connectorListing({ oauthApps: {}, cloud }).find((e) => e.id === "elevenlabs")).toMatchObject({
+        kind: "remote_mcp",
+        serverUrl: url,
+        available: true,
+        soon: false,
+        auth: ["oauth"],
+        iconUrl: "/connectors/elevenlabs.svg",
+      });
+    }
+  });
+
+  test("ElevenLabs: generations (its credits) and changes ask first, even marked read-only; reads stay reads", () => {
+    const preset = mcpPreset("elevenlabs");
+    const level = (name: string, readOnlyHint?: boolean) => {
+      const c = classifyByRules({ name, readOnlyHint }, preset?.readTools, [], preset?.askTools);
+      return c && [c.level, c.reason];
+    };
+    expect(level("text_to_speech", true)).toEqual(["approval", "spends_money"]);
+    expect(level("generate_image")).toEqual(["approval", "spends_money"]);
+    expect(level("create_video")).toEqual(["approval", "spends_money"]);
+    expect(level("compose_music")).toEqual(["approval", "spends_money"]);
+    expect(level("create_agent")).toEqual(["approval", "verb_write"]);
+    expect(level("update_agent")).toEqual(["approval", "verb_write"]);
+    expect(level("create_webhook")).toEqual(["approval", "verb_write"]);
+    // Deleting stays locked as sensitive, as on any server.
+    expect(classifyByRules({ name: "delete_voice" }, [], [], preset?.askTools)).toMatchObject({
+      level: "approval",
+      reason: "verb_sensitive",
+      sensitive: true,
+    });
+    expect(level("list_agents")).toEqual(["read", "verb_read"]);
+    expect(level("get_conversation")).toEqual(["read", "verb_read"]);
+    expect(level("list_voices")).toEqual(["read", "verb_read"]);
+    expect(level("get_speech_history")).toEqual(["read", "verb_read"]);
+    // Another server's tools keep the usual rules.
+    expect(classifyByRules({ name: "text_to_speech", readOnlyHint: true })?.level).toBe("read");
   });
 
   test("every connector in the catalog has a logo the web app serves", () => {

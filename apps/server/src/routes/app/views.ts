@@ -907,7 +907,7 @@ export function viewRoutes(deps: AppDeps) {
             connected: z.boolean(),
             via: z.literal("computer").optional().openapi({
               description:
-                "Its vendor sends the sign-in back only to an app on the person's computer (ADR 0298): the desktop app there catches it, or the page takes the address it ended on.",
+                "Its vendor sends the sign-in back only to an app on the person's computer (ADR 0299): the desktop app there catches it, or the page takes the address it ended on.",
             }),
           }),
         ),
@@ -1012,7 +1012,7 @@ export function viewRoutes(deps: AppDeps) {
       if (!started || started.orgId !== orgId || started.userId !== userId || !isViewReturn(started.returnTo)) {
         throw new NotFoundError("This authorization link is invalid or expired");
       }
-      // A sign-in through the computer (ADR 0298) is checked here whichever way it came: the callback passes its `iss`
+      // A sign-in through the computer (ADR 0299) is checked here whichever way it came: the callback passes its `iss`
       // on, and a pasted address brings its own, so leaving it out can't skip the check.
       const issuerError =
         input.iss !== undefined || isRelayRedirect(started.redirectUri) ? issuerRefusal(started, input.iss) : null;

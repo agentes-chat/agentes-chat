@@ -22,7 +22,7 @@ import {
 import { addMember, type Fixture, setup } from "./fixtures";
 
 /**
- * A sign-in through the computer (ADR 0298): vendors that send sign-ins back only to an app on the person's computer
+ * A sign-in through the computer (ADR 0299): vendors that send sign-ins back only to an app on the person's computer
  * return to the desktop app's fixed loopback address, registered with every new client from the start.
  */
 
