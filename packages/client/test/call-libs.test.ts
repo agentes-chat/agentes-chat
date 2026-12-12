@@ -105,8 +105,14 @@ describe("call recap card", () => {
       title: "Standup",
       startedAt: "2026-12-12T10:00:00.000Z",
       endedAt: "2026-12-12T10:14:00.000Z",
-      participants: [{ kind: "agent", id: "a1", name: "Ada" }, { kind: "robot", id: "x" }],
-      actionItems: [{ id: "i1", text: "Retry the migration", owner: { kind: "agent", id: "a1" }, due: null }, { text: "" }],
+      participants: [
+        { kind: "agent", id: "a1", name: "Ada" },
+        { kind: "robot", id: "x" },
+      ],
+      actionItems: [
+        { id: "i1", text: "Retry the migration", owner: { kind: "agent", id: "a1" }, due: null },
+        { text: "" },
+      ],
       decisions: ["Ship Friday", 3],
       sections: [{ title: "Deploy", text: "It failed", atMs: 1200 }],
       words: 320,
@@ -145,7 +151,8 @@ describe("call store and events", () => {
     let list = withCaption([], { id: "1", speaker: "a:1", text: "Hel", final: false, lang: null });
     list = withCaption(list, { id: "1", speaker: "a:1", text: "Hello", final: true, lang: null });
     expect(list).toHaveLength(1);
-    for (let i = 2; i < 10; i++) list = withCaption(list, { id: String(i), speaker: "u:1", text: "x", final: true, lang: null });
+    for (let i = 2; i < 10; i++)
+      list = withCaption(list, { id: String(i), speaker: "u:1", text: "x", final: true, lang: null });
     expect(list).toHaveLength(CAPTIONS_KEPT);
     expect(list[list.length - 1]?.id).toBe("9");
   });
@@ -169,7 +176,9 @@ describe("call store and events", () => {
     expect(applyCallEvent(qc, "o", { type: "calls.changed" })).toBe(true);
     expect(qc.getQueryState(callKeys.live("o"))?.isInvalidated).toBe(true);
     expect(applyCallEvent(qc, "o", { type: "message.created" })).toBe(false);
-    expect(callRingingOf({ type: "call.ringing", callId: "c", channelId: "d", from: { kind: "agent", id: "a" } } as never)).toEqual({
+    expect(
+      callRingingOf({ type: "call.ringing", callId: "c", channelId: "d", from: { kind: "agent", id: "a" } } as never),
+    ).toEqual({
       callId: "c",
       channelId: "d",
       from: { kind: "agent", id: "a" },
@@ -177,4 +186,41 @@ describe("call store and events", () => {
     expect(callRingingOf({ type: "call.ringing", callId: "c" } as never)).toBeNull();
     expect(callRingEndedOf({ type: "call.ring_ended", callId: "c" } as never)).toBe("c");
   });
+});
+
+test("voice comes back on the first of next month, across the year's end", async () => {
+  const { voiceBackDate } = await import("../src/lib/call-card");
+  expect(voiceBackDate(new Date("2026-12-12T10:00:00Z")).toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  expect(voiceBackDate(new Date("2026-03-31T23:00:00Z")).toISOString()).toBe("2026-04-01T00:00:00.000Z");
+});
+
+test("two voices with one word are numbered, an unknown word reads as the first", async () => {
+  const { voiceNames } = await import("../src/lib/call-card");
+  const names = voiceNames(
+    [
+      { id: "a", word: "warm" },
+      { id: "b", word: "clear" },
+      { id: "c", word: "warm" },
+      { id: "d", word: "mystery" },
+    ],
+    ["clear", "warm"],
+  );
+  expect(names.get("a")).toEqual({ word: "warm", n: 1 });
+  expect(names.get("c")).toEqual({ word: "warm", n: 2 });
+  expect(names.get("b")).toEqual({ word: "clear", n: 1 });
+  expect(names.get("d")?.word).toBe("clear");
+});
+
+test("the voice-capped line names the day voice comes back, in the reader's words", async () => {
+  const { resources } = await import("@agenteschat/i18n");
+  const i18next = (await import("i18next")).default;
+  const { serverBody } = await import("../src/lib/message-body");
+  const instance = i18next.createInstance();
+  void instance.init({ lng: "en", fallbackLng: "en", resources, initAsync: false });
+  const t = instance.t.bind(instance) as unknown as import("i18next").TFunction;
+  const line = serverBody(t, "FALLBACK", { bodyCode: "call_voice_capped", bodyParams: { date: "2027-01-01" } }, "en");
+  expect(line).toContain("January 1");
+  expect(serverBody(t, "FALLBACK", { bodyCode: "call_recap", bodyParams: { name: "Standup" } }, "en")).toBe(
+    "Here is the recap of Standup.",
+  );
 });

@@ -1,6 +1,7 @@
 import type { TrackerSend } from "@agenteschat/analytics";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
+import type { CallsApi } from "../calls/api";
 import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -31,7 +32,6 @@ import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
 import type { WikiAccess } from "../lib/wiki";
 import type { WorkAreaAnswer } from "../lib/work-area";
-import type { CallsApi } from "../calls/api";
 import type { LiveApi } from "../live/api";
 import type { LiveRefInput } from "../live/types";
 import type { PluginCatalog, PluginInstall, PluginInstallInput } from "../plugins/types";
@@ -1231,6 +1231,8 @@ export interface ApiClient {
         name: string;
         groupId?: string | null;
         members?: ({ userId: string } | { agentId: string })[];
+        /** A voice channel (ADR 0297). */
+        voice?: boolean;
       },
     ): Promise<Channel>;
     /** Into sector `groupId` (null: none, ADR 0240), before `beforeChannelId` or at the end. */

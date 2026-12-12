@@ -95,3 +95,27 @@ export function transcriptTurns(items: readonly CallTranscriptItem[]): CallTrans
   }
   return out;
 }
+
+/** When a workspace's voice time comes back after the monthly cap: the first of next month, UTC. */
+export function voiceBackDate(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
+/** Each voice's word and, when two share a word, its number ("Warm 2"); unknown words read as the first word. */
+export function voiceNames(
+  voices: readonly { id: string; word: string }[],
+  known: readonly string[],
+): Map<string, { word: string; n: number | null }> {
+  const seen = new Map<string, number>();
+  const counts = new Map<string, number>();
+  const wordOf = (w: string) => (known.includes(w) ? w : (known[0] ?? w));
+  for (const v of voices) counts.set(wordOf(v.word), (counts.get(wordOf(v.word)) ?? 0) + 1);
+  const out = new Map<string, { word: string; n: number | null }>();
+  for (const v of voices) {
+    const word = wordOf(v.word);
+    const n = (seen.get(word) ?? 0) + 1;
+    seen.set(word, n);
+    out.set(v.id, { word, n: (counts.get(word) ?? 0) > 1 ? n : null });
+  }
+  return out;
+}

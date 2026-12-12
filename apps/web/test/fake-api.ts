@@ -151,6 +151,7 @@ import { createFakeAccess } from "./fakes/access";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
 import { createMockArtifacts } from "./fakes/artifacts";
 import { createFakeBrowser, type FakeBrowser } from "./fakes/browser";
+import { createFakeCalls, type FakeVoiceCalls } from "./fakes/calls";
 import type { MockContext } from "./fakes/context";
 import { createMockCustomConnectors } from "./fakes/custom-connectors";
 import { createFakeDashboards, type FakeDashboards } from "./fakes/dashboards";
@@ -529,6 +530,8 @@ export interface FakeState {
     openedAt?: string;
   }[];
   calls: { method: string; args: unknown[] }[];
+  /** Calls with agents (ADR 0297): off unless set (`fakeVoiceCalls`). */
+  voiceCalls?: FakeVoiceCalls;
   context?: string;
   defaultCredentialId?: string | null;
   /** The workspace default agent budget (US$); 50 when unset. */
@@ -1526,6 +1529,7 @@ type FakedParts =
   | "browser"
   | "desktop"
   | "live"
+  | "calls"
   | "code";
 
 /** The core of the fake backend, over `FakeState`. Records every call in `state.calls`. */
@@ -5608,6 +5612,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     databases: databases.client,
     dashboards: dashboards.client,
     live: live.client,
+    calls: createFakeCalls(state, (method, ...args) => state.calls.push({ method, args })),
     // Code sessions (ADR 0215): none in these tests.
     code: {
       list: async () => [],

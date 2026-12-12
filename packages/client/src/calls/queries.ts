@@ -30,7 +30,7 @@ export function useCallsAvailable(orgId: string | null | undefined): boolean {
     staleTime: CALLS_AVAILABLE_REFRESH_MS,
     refetchInterval: CALLS_AVAILABLE_REFRESH_MS,
     retry: false,
-    meta: { silent: true },
+    meta: { quiet: true },
   });
   return data?.available === true;
 }
@@ -42,7 +42,7 @@ export function useLiveCalls(orgId: string, enabled = true) {
     queryKey: callKeys.live(orgId),
     queryFn: () => api.calls.live(orgId),
     enabled,
-    meta: { silent: true },
+    meta: { quiet: true },
   });
 }
 
