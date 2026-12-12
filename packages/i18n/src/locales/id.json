@@ -1694,6 +1694,7 @@
           "member": "Aku baru bergabung ke ruang kerja {{org}} di agentes.chat dan aku ingin mulai dengan satu agen AI yang mengambil alih pekerjaan berulang dari peranku di tim.",
           "personal": "Aku ingin mulai memakai agentes.chat dengan satu agen AI yang mengambil alih pekerjaan berulang dari hariku, di tempat kerja atau di luar.",
           "cron": "Berikan juga hari dan jam tiap rutinitas sebagai cron 5 kolom, dalam zona waktuku.",
+          "limits": "Buat singkat: nama paling banyak {{name}} karakter, peran paling banyak {{role}}, alasan paling banyak {{why}}, paling banyak {{tasks}} tanggung jawab masing-masing paling banyak {{task}} karakter, dan paling banyak {{today}} hasil di hari pertama.",
           "send": "4. Jawab hanya dengan JSON dalam format ini, tanpa teks sebelum atau sesudahnya:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"setiap Senin pukul 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2262,7 +2263,7 @@
       },
       "routines": {
         "title": "Rutinitas dan misi",
-        "help": "Saat berhenti, gagal, atau menunggu komputernya"
+        "help": "Saat berhenti, gagal, atau menunggu komputernya, dan peringatan widget"
       },
       "computers": {
         "title": "Komputer",
@@ -2714,6 +2715,7 @@
       "onlyYou": "Tautkan hanya jika ini kamu.",
       "askedBy": "Pengirim ini meminta menautkan akunmu",
       "onlyIfAsked": "Tautkan hanya jika ini kamu dan kamu baru saja memintanya di {{surface}}.",
+      "askExpired": "Permintaan ini sudah kedaluwarsa (berlaku 10 menit). Minta lagi di {{surface}}, atau tautkan di sini:",
       "shared": "Pengirim ini sudah tertaut ke akun lain. Keduanya tetap tertaut, dan di {{surface}} kamu memilih akun mana yang kamu ajak bicara.",
       "digits": "Dua angka dari chat",
       "digitsHint": "Ketik dua angka yang ditampilkan {{surface}} kepadamu. Kamu punya satu kali percobaan.",
@@ -3218,6 +3220,7 @@
       "empty_reply": "AI selesai tanpa menulis jawaban",
       "empty_reply_limit": "AI mencapai batas output sebelum menjawab",
       "account_missing": "akun yang dipilih sudah tidak ada di komputer",
+      "plan_not_shared": "akun AI-nya tidak menjawab orang yang bertanya",
       "provider_no_credit": "kredit di {{provider}} habis",
       "provider_invalid_key": "kunci ditolak oleh {{provider}}",
       "credential_unreadable": "kunci yang tersimpan tidak bisa dibuka"
@@ -5064,7 +5067,8 @@
     "line": "Lanjut dengan akun <to/> karena akun <from/> hampir mencapai batasnya",
     "extra": "Lanjut dengan akun <to/> karena akun <from/> akan masuk ke penggunaan tambahan berbayar",
     "busy": "Lanjut dengan akun <to/> karena akun <from/> sudah menjawab percakapan sebanyak yang bisa ditanganinya sekaligus",
-    "signed_out": "Lanjut dengan akun <to/> karena akun <from/> sudah keluar"
+    "signed_out": "Lanjut dengan akun <to/> karena akun <from/> sudah keluar",
+    "not_shared": "Lanjut dengan akun <to/> karena akun <from/> tidak menjawab orang yang bertanya"
   },
   "channelRefs": {
     "list": "Kanal",
@@ -7107,6 +7111,7 @@
         "cli_sandbox": "Program {{brain}} tidak bisa menjalankan sandbox-nya di komputer ini. Pilih AI lain di pengaturan agen.",
         "cli_system": "Program {{brain}} belum berjalan di sistem komputer ini. Pilih AI lain di pengaturan agen.",
         "account_missing": "Akun yang dipilih untuk agen ini sudah tidak ada di komputernya. Pilih akun lain di pengaturan agen, atau tambahkan lagi.",
+        "plan_not_shared": "Akun AI agen tidak menjawab orang yang bertanya. Pilih akun lain di pengaturan agen, atau izinkan akun ini menjawab orang itu.",
         "windows_sandbox": "Codex tidak dapat memulai isolasi apa pun untuk perintahnya di komputer Windows ini. Pilih Claude atau kunci API untuk agen ini, atau perbarui komputer ke Windows 11 24H2 atau yang lebih baru, dengan pembaruan terbarunya.",
         "our_error": "Ada yang salah di pihak kami dan tugasnya berhenti. Minta lagi sebentar lagi.",
         "unknown": "Gagal."
@@ -17294,6 +17299,11 @@
       "tasksCloud": "Cloud menentukan sendiri ruang komputer ini untuk tugas.",
       "notHome": "Agen tinggal di komputer workspace dan memakai komputer ini saat menyebut namanya."
     },
+    "brain": {
+      "invalidModel": "AI ini tidak bisa memakai model itu. Pilih model lain dari daftar.",
+      "invalidEffort": "Model ini tidak menerima tingkat usaha itu. Pilih yang lain.",
+      "invalid": "Pilihan AI itu tidak tersedia. Pilih lagi dari daftar."
+    },
     "machine": {
       "forbidden": "Hanya Admin, atau orang yang menghubungkan komputer, yang bisa melakukan itu.",
       "notFound": "Komputer ini sudah tidak terhubung.",
@@ -20690,6 +20700,7 @@
       "usage_credits_ended": "Kredit {{plan}} juga sudah habis.",
       "usage_wait_canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
       "usage_wait_archived": "Tidak akan berjalan: agennya diarsipkan.",
+      "usage_wait_failed": "Berhenti karena galat dan tidak akan berjalan saat batasnya diatur ulang.",
       "usage_wait_closed_solved": "Aku tidak menjawab: {{name}} sudah menanganinya.",
       "usage_wait_closed_withdrawn": "Aku tidak menjawab: {{name}} bilang itu sudah tidak perlu.",
       "usage_wait_closed_task_canceled": "Aku tidak menjawab: {{name}} membatalkan tugasnya.",

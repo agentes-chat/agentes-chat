@@ -37,7 +37,6 @@ import {
   getArtifact,
   storedFileOfArtifact,
   tableToCsv,
-  updateArtifact,
 } from "./artifacts";
 import { recordAudit } from "./audit";
 import { fedByRoutine, runAuthorityById } from "./authority";
@@ -52,6 +51,8 @@ import { openForModel } from "./file-reader";
 import { syntaxError } from "./file-syntax";
 import { clockOf, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
+import { saveTable, saveVersion } from "./live/create";
+import type { LiveDocs } from "./live/docs";
 import { fullMachinePath, pathInOwnFolder, requestFolderAccess } from "./machine-access";
 import {
   HOLD_MAX_MS,
@@ -724,6 +725,8 @@ export function createSandboxToolSource(
     pubsub?: PubSub;
     /** The Vault (ADR 0144): `run_code` takes saved keys (`keys`) for one command. Without it, no `keys`. */
     vault?: VaultDeps;
+    /** Live files' documents: a CSV exported again to the spreadsheet it made becomes its cells. None: refused. */
+    live?: LiveDocs;
   },
 ): ToolSource {
   /**
@@ -795,7 +798,10 @@ export function createSandboxToolSource(
     const hit = held.find((f) => f === inFolder || inFolder === "" || f.startsWith(`${inFolder}/`));
     if (hit) throw new Error(`${path || "The workspace"} holds a secret (${hit}); it stays on the computer.`);
   };
-  /** Text from the computer as a native Drive file: a new one, or a new version of `artifactId`. */
+  /**
+   * Text from the computer as a native Drive file: a new one, or a new version of `artifactId`. A new CSV is a live
+   * spreadsheet, and a CSV sent to a spreadsheet becomes its cells; a new version of an old table stays a table.
+   */
   const saveNative = (
     ctx: ToolContext,
     path: string,
@@ -804,16 +810,17 @@ export function createSandboxToolSource(
     artifactId: string | null,
   ) => {
     const actor = actorOf(ctx);
-    return artifactId
-      ? updateArtifact(deps.artifacts, actor, ctx.orgId, artifactId, {
-          content,
-          note: str(input.note) || `Atualizado a partir de ${path}`,
-          title: str(input.title) || str(input.name) || undefined,
-        })
-      : createArtifact(deps.artifacts, actor, ctx.orgId, {
-          title: str(input.title) || str(input.name) || path.split("/").at(-1) || path,
-          content,
-        });
+    if (artifactId)
+      return saveVersion(deps.artifacts, deps.live, actor, ctx.orgId, artifactId, {
+        content,
+        note: str(input.note) || `Atualizado a partir de ${path}`,
+        title: str(input.title) || str(input.name) || undefined,
+      });
+    const title = str(input.title) || str(input.name) || path.split("/").at(-1) || path;
+    const table = content as { kind?: unknown; columns: string[]; rows: string[][] };
+    return table.kind === "table"
+      ? saveTable(deps.artifacts, actor, ctx.orgId, { title, columns: table.columns, rows: table.rows })
+      : createArtifact(deps.artifacts, actor, ctx.orgId, { title, content });
   };
   /**
    * An .html file's text, to save it as a page (ADR 0025 §4): null when it can't be one (no such file, a folder, not
@@ -1486,7 +1493,7 @@ export function createSandboxToolSource(
     {
       name: "export_file",
       description:
-        "Save a text file from your computer to the Drive as a native file people can open and edit here: .md/.txt as a document (downloadable as PDF), .csv as a table, .html as a page, .mmd as a diagram (max 5 MB). With artifact_id, saves a new version of that file instead. For any other file (PDF, images, zip, Office…) use upload_file.",
+        "Save a text file from your computer to the Drive as a native file people can open and edit here: .md/.txt as a document (downloadable as PDF), .csv as a live spreadsheet (changed with edit_spreadsheet), .html as a page, .mmd as a diagram (max 5 MB). With artifact_id, saves a new version of that file instead. For any other file (PDF, images, zip, Office…) use upload_file.",
       scope: SANDBOX_SCOPE,
       inputSchema: {
         type: "object",
@@ -1537,7 +1544,7 @@ export function createSandboxToolSource(
     },
     {
       name: "upload_file",
-      description: `Share a file from your computer in this conversation: it goes to the Drive as is and is attached to your reply, so people in the channel or chat see it. Send or attach any file this way (an image, a screenshot, a PDF, a zip, Office files, anything), up to ${ARTIFACT_LIMITS.fileBytes / 1024 / 1024} MB; a folder goes as a .zip. The bytes go straight to the Drive and never through you. With artifact_id, saves a new version of that uploaded file (not of an image, a video or a recording, which have no versions: share a new one without artifact_id). The path is relative to your workspace; a file elsewhere on the machine must be copied into the workspace first (run_code, e.g. \`cp ~/x/report.pdf .\`). An .html file up to ${ARTIFACT_LIMITS.htmlBytes / 1_000_000} MB goes as a page people open here, as export_file saves it (a new version of an uploaded .html stays a file); to turn another text file into a native document, table or diagram, use export_file. To file it in the Drive without posting it (organizing, archiving), set folder or shared_drive: filing never attaches the file to your reply unless you also set post.`,
+      description: `Share a file from your computer in this conversation: it goes to the Drive as is and is attached to your reply, so people in the channel or chat see it. Send or attach any file this way (an image, a screenshot, a PDF, a zip, Office files, anything), up to ${ARTIFACT_LIMITS.fileBytes / 1024 / 1024} MB; a folder goes as a .zip. The bytes go straight to the Drive and never through you. With artifact_id, saves a new version of that uploaded file (not of an image, a video or a recording, which have no versions: share a new one without artifact_id). The path is relative to your workspace; a file elsewhere on the machine must be copied into the workspace first (run_code, e.g. \`cp ~/x/report.pdf .\`). An .html file up to ${ARTIFACT_LIMITS.htmlBytes / 1_000_000} MB goes as a page people open here, as export_file saves it (a new version of an uploaded .html stays a file); to turn another text file into a native document, spreadsheet or diagram, use export_file. To file it in the Drive without posting it (organizing, archiving), set folder or shared_drive: filing never attaches the file to your reply unless you also set post.`,
       scope: SANDBOX_SCOPE,
       inputSchema: {
         type: "object",
@@ -1626,7 +1633,7 @@ export function createSandboxToolSource(
     {
       name: "import_file",
       description:
-        "Copy a Drive file you can see into your computer's workspace (documents as .md, tables as .csv, diffs as .patch, diagrams as .mmd, pages as .html; uploaded files as they are, under their original name).",
+        "Copy a Drive file you can see into your computer's workspace (documents as .md, tables and spreadsheets as .csv (a spreadsheet's first sheet), diffs as .patch, diagrams as .mmd, pages as .html; uploaded files as they are, under their original name).",
       scope: SANDBOX_SCOPE,
       needs: { name: "read_artifact", scope: "drive:read" },
       inputSchema: {
@@ -1642,7 +1649,12 @@ export function createSandboxToolSource(
       async execute(input, ctx) {
         try {
           const a = await getArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, str(input.artifact_id));
-          const file = fileOfArtifact(a);
+          // Loaded only here: the Office writers stay out of the server's start.
+          const sheet =
+            a.kind === "spreadsheet"
+              ? await (await import("./live/office")).exportLive(deps.artifacts, actorOf(ctx), ctx.orgId, a.id, "csv")
+              : null;
+          const file = sheet ? { ext: "csv", text: new TextDecoder().decode(sheet.body) } : fileOfArtifact(a);
           const raw = file ? null : await storedFileOfArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, a.id);
           const name = raw ? cleanFileName(raw.name) : `${slug(a.title)}.${file?.ext}`;
           const copied = await run(

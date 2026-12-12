@@ -1858,6 +1858,8 @@ export const ptBR = {
           personal:
             "Quero começar a usar o agentes.chat com um agente de IA que tire do meu dia um trabalho que se repete, no trabalho ou fora dele.",
           cron: "Dê também o dia e a hora de cada rotina como um cron de 5 campos, no meu fuso horário.",
+          limits:
+            "Seja breve: nome com até {{name}} caracteres, cargo com até {{role}}, porquê com até {{why}}, até {{tasks}} responsabilidades de até {{task}} caracteres cada e até {{today}} entregas do primeiro dia.",
           send: "4. Responda só com um JSON neste formato, sem texto antes ou depois:",
           example:
             '{"about":"…","options":[{"name":"…","role":"…","why":"…","tasks":["…","…","…"],"apps":["…"],"routine":{"title":"…","schedule":"toda segunda às 8:00","cron":"0 8 * * 1","prompt":"…"},"today":["…","…"],"instructions":"…"}]}',
@@ -2468,7 +2470,10 @@ export const ptBR = {
       mentions: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
-      routines: { title: "Rotinas e missões", help: "Quando param, falham ou esperam o computador" },
+      routines: {
+        title: "Rotinas e missões",
+        help: "Quando param, falham ou esperam o computador, e alertas de widgets",
+      },
       computers: { title: "Computadores", help: "Um computador entrou ou ficou pronto" },
       reactions: { title: "Reações", help: "Quando reagem a uma mensagem sua" },
     },
@@ -2954,6 +2959,7 @@ export const ptBR = {
       onlyYou: "Vincule só se for você.",
       askedBy: "Este remetente pediu para vincular sua conta",
       onlyIfAsked: "Vincule só se for você e se você pediu isso no {{surface}} agora há pouco.",
+      askExpired: "Esse pedido já expirou (vale 10 minutos). Peça de novo no {{surface}}, ou vincule por aqui:",
       shared:
         "Este remetente já está vinculado a outra conta. As duas continuam vinculadas, e no {{surface}} você escolhe com qual fala.",
       digits: "Os dois dígitos da conversa",
@@ -3532,6 +3538,7 @@ export const ptBR = {
       empty_reply: "a IA terminou sem escrever uma resposta",
       empty_reply_limit: "a IA chegou ao limite de saída antes de responder",
       account_missing: "a conta escolhida não está mais no computador",
+      plan_not_shared: "a conta de IA dele não atende quem pediu",
       provider_no_credit: "sem crédito no {{provider}}",
       provider_invalid_key: "chave recusada pelo {{provider}}",
       credential_unreadable: "a chave salva não abre",
@@ -5679,6 +5686,7 @@ export const ptBR = {
     extra: "Seguiu na conta <to/> porque a conta <from/> entraria no uso extra pago",
     busy: "Seguiu na conta <to/> porque a conta <from/> já estava respondendo o máximo de conversas ao mesmo tempo",
     signed_out: "Seguiu na conta <to/> porque o login da conta <from/> acabou",
+    not_shared: "Seguiu na conta <to/> porque a conta <from/> não atende quem pediu",
   },
   channelRefs: {
     list: "Canais",
@@ -8023,6 +8031,8 @@ export const ptBR = {
           "O {{brain}} ainda não roda no sistema deste computador. Escolha outra IA nas configurações do agente.",
         account_missing:
           "A conta escolhida para este agente não está mais no computador dele. Escolha outra nas configurações do agente ou adicione de novo.",
+        plan_not_shared:
+          "A conta de IA do agente não atende quem pediu. Escolha outra conta nas configurações do agente ou deixe esta atender essa pessoa.",
         /** A Codex turn on a Windows computer where no sandbox could hold its commands (runner `windows_sandbox`). */
         windows_sandbox:
           "O Codex não conseguiu isolar os comandos dele neste computador com Windows. Escolha o Claude ou uma chave de API para este agente, ou atualize o computador para o Windows\u00a011\u00a024H2 ou mais novo, com as atualizações em dia.",
@@ -18688,6 +18698,11 @@ export const ptBR = {
       tasksCloud: "A Cloud dimensiona sozinha o espaço deste computador para tarefas.",
       notHome: "Os agentes moram no computador do workspace e usam este quando o citam pelo nome.",
     },
+    brain: {
+      invalidModel: "Essa IA não usa esse modelo. Escolha outro da lista.",
+      invalidEffort: "Esse modelo não aceita esse nível de esforço. Escolha outro.",
+      invalid: "Essa escolha de IA não está disponível. Escolha de novo na lista.",
+    },
     machine: {
       forbidden: "Só um admin, ou quem conectou o computador, pode fazer isso.",
       notFound: "Este computador não está mais conectado.",
@@ -22413,6 +22428,7 @@ export const ptBR = {
       usage_credits_ended: "Os créditos do {{plan}} também acabaram.",
       usage_wait_canceled: "Cancelado. Não vai rodar quando o limite voltar.",
       usage_wait_archived: "Não vai rodar: o agente foi arquivado.",
+      usage_wait_failed: "Parou com um erro e não vai rodar quando o limite voltar.",
       usage_wait_closed_solved: "Não respondi: {{name}} já cuidou disso.",
       usage_wait_closed_withdrawn: "Não respondi: {{name}} disse que não precisa mais.",
       usage_wait_closed_task_canceled: "Não respondi: {{name}} cancelou a tarefa.",

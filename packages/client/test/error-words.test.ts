@@ -12,6 +12,7 @@ import {
   hasWordsFor,
   noAnswer,
   oauthReturnText,
+  saveErrorText,
   sendFailureOf,
   sendFailureText,
   sendNeedsEdit,
@@ -408,6 +409,20 @@ test("the right hand refused a place: its own line, never ask an admin", () => {
   expect(errorText(t, computer)).toBe("errors.rightHand.computer");
 });
 
+test("an AI choice the server refused says which part: the model, the effort or the AI", () => {
+  const t = ((key: string) => key) as unknown as TFunction;
+  const said = (code: string) => errorText(t, new ApiError(400, code, "Choose another"));
+  expect(["brain.invalid_model", "brain.invalid_effort", "brain.invalid"].map(said)).toEqual([
+    "errors.brain.invalidModel",
+    "errors.brain.invalidEffort",
+    "errors.brain.invalid",
+  ]);
+  expect(saveErrorText(t, new ApiError(400, "brain.invalid_model", "Choose another"))).toBe(
+    "errors.brain.invalidModel",
+  );
+  expect(saveErrorText(t, new Error("offline"))).toBe("agentPage.work.failed");
+});
+
 test("a provider refused this server's own OAuth app: what's wrong and who fixes it, never 'try again'", () => {
   const said = (lng: string) => {
     const instance = i18next.createInstance();
@@ -562,10 +577,7 @@ const PLAIN_LINE = new Set([
   "analytics.range",
   "approval_cover.self",
   "auth",
-  "brain.invalid",
   "brain.invalid_context",
-  "brain.invalid_effort",
-  "brain.invalid_model",
   "brain.invalid_speed",
   "brain.right_hand_account",
   "browser.not_allowed",

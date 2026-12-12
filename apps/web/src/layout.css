@@ -2112,6 +2112,23 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   background: #fff;
 }
 
+/* What an old table is, and its live copy ("Editar como planilha"), on one line over the table. */
+.artifact-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.artifact-table__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
 .artifact-table {
   max-height: 70vh;
   overflow: auto;

@@ -1839,6 +1839,7 @@
           "member": "Je viens de rejoindre l'espace de travail de {{org}} sur agentes.chat et je veux commencer avec un agent IA qui me décharge d'un travail répétitif de mon rôle dans l'équipe.",
           "personal": "Je veux commencer à utiliser agentes.chat avec un agent IA qui me décharge d'un travail répétitif, au travail ou en dehors.",
           "cron": "Donne aussi le jour et l'heure de chaque routine sous forme de cron à 5 champs, dans mon fuseau horaire.",
+          "limits": "Sois bref : un nom de {{name}} caractères maximum, un rôle de {{role}} maximum, la raison en {{why}} maximum, jusqu'à {{tasks}} responsabilités de {{task}} caractères maximum chacune et jusqu'à {{today}} livrables du premier jour.",
           "send": "4. Réponds uniquement avec un JSON dans ce format, sans texte avant ni après :",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"chaque lundi à 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2417,7 +2418,7 @@
       },
       "routines": {
         "title": "Routines et missions",
-        "help": "Quand elles s'arrêtent, échouent ou attendent leur ordinateur"
+        "help": "Quand elles s'arrêtent, échouent ou attendent leur ordinateur, et les alertes des widgets"
       },
       "computers": {
         "title": "Ordinateurs",
@@ -2901,6 +2902,7 @@
       "onlyYou": "Liez-le uniquement si c'est vous.",
       "askedBy": "Cet expéditeur a demandé à lier votre compte",
       "onlyIfAsked": "Liez-le uniquement si c'est vous et si vous venez de le demander sur {{surface}}.",
+      "askExpired": "Cette demande a expiré (elle dure 10 minutes). Redemande sur {{surface}}, ou associe le compte ici :",
       "shared": "Cet expéditeur est déjà lié à un autre compte. Les deux restent liés, et sur {{surface}} vous choisissez celui auquel vous parlez.",
       "digits": "Les deux chiffres de la conversation",
       "digitsHint": "Saisissez les deux chiffres que {{surface}} vous affiche. Vous avez un seul essai.",
@@ -3500,6 +3502,7 @@
       "empty_reply": "l'IA a terminé sans écrire de réponse",
       "empty_reply_limit": "l'IA a atteint sa limite de sortie avant de répondre",
       "account_missing": "le compte choisi n'est plus sur l'ordinateur",
+      "plan_not_shared": "son compte d'IA ne répond pas à la personne qui a demandé",
       "provider_no_credit": "plus de crédit chez {{provider}}",
       "provider_invalid_key": "clé refusée par {{provider}}",
       "credential_unreadable": "la clé enregistrée ne s'ouvre pas"
@@ -5416,7 +5419,8 @@
     "line": "A continué avec le compte <to/> car le compte <from/> approche de sa limite",
     "extra": "A continué avec le compte <to/> car le compte <from/> passerait en usage supplémentaire payant",
     "busy": "A continué avec le compte <to/> car le compte <from/> répondait déjà à autant de conversations qu'il peut à la fois",
-    "signed_out": "A continué avec le compte <to/> car le compte <from/> est déconnecté"
+    "signed_out": "A continué avec le compte <to/> car le compte <from/> est déconnecté",
+    "not_shared": "A continué avec le compte <to/> car le compte <from/> ne répond pas à la personne qui a demandé"
   },
   "channelRefs": {
     "list": "Canaux",
@@ -7662,6 +7666,7 @@
         "cli_sandbox": "Le programme {{brain}} ne peut pas démarrer sa sandbox sur cet ordinateur. Choisissez une autre IA dans les paramètres de l'agent.",
         "cli_system": "Le programme {{brain}} ne fonctionne pas encore sur le système de cet ordinateur. Choisissez une autre IA dans les paramètres de l'agent.",
         "account_missing": "Le compte choisi pour cet agent n'est plus sur son ordinateur. Choisissez-en un autre dans les paramètres de l'agent, ou ajoutez-le à nouveau.",
+        "plan_not_shared": "Le compte d'IA de l'agent ne répond pas à la personne qui a demandé. Choisissez un autre compte dans les paramètres de l'agent, ou laissez celui-ci lui répondre.",
         "windows_sandbox": "Codex n'a pu démarrer aucune isolation pour ses commandes sur cet ordinateur Windows. Choisissez Claude ou une clé API pour cet agent, ou mettez l'ordinateur à jour vers Windows 11 24H2 ou plus récent, avec ses dernières mises à jour.",
         "our_error": "Un problème est survenu de notre côté et la tâche s'est arrêtée. Redemandez dans un moment.",
         "unknown": "Échec."
@@ -18489,6 +18494,11 @@
       "tasksCloud": "Le Cloud dimensionne lui-même la place de cet ordinateur pour les tâches.",
       "notHome": "Les agents vivent sur l'ordinateur du workspace et utilisent celui-ci quand ils le nomment."
     },
+    "brain": {
+      "invalidModel": "Cette IA ne peut pas utiliser ce modèle. Choisis-en un autre dans la liste.",
+      "invalidEffort": "Ce modèle n'accepte pas ce niveau d'effort. Choisis-en un autre.",
+      "invalid": "Ce choix d'IA n'est pas disponible. Choisis à nouveau dans la liste."
+    },
     "machine": {
       "forbidden": "Seul un admin, ou la personne qui a connecté l'ordinateur, peut faire cela.",
       "notFound": "Cet ordinateur n'est plus connecté.",
@@ -22012,6 +22022,7 @@
       "usage_credits_ended": "Les crédits {{plan}} sont épuisés aussi.",
       "usage_wait_canceled": "Annulé. Ça ne s'exécutera pas quand la limite se renouvellera.",
       "usage_wait_archived": "Ça ne s'exécutera pas : l'agent a été archivé.",
+      "usage_wait_failed": "Ça s'est arrêté sur une erreur et ne s'exécutera pas quand la limite se renouvellera.",
       "usage_wait_closed_solved": "Je n'ai pas répondu : {{name}} s'en est déjà occupé.",
       "usage_wait_closed_withdrawn": "Je n'ai pas répondu : {{name}} a dit que ce n'était plus nécessaire.",
       "usage_wait_closed_task_canceled": "Je n'ai pas répondu : {{name}} a annulé la tâche.",

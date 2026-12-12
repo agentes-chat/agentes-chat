@@ -1767,6 +1767,7 @@
           "member": "Ik ben net lid geworden van de werkruimte van {{org}} op agentes.chat en ik wil beginnen met een AI-agent die me terugkerend werk uit mijn rol in het team uit handen neemt.",
           "personal": "Ik wil beginnen met agentes.chat, met een AI-agent die me terugkerend werk uit handen neemt, op het werk of daarbuiten.",
           "cron": "Geef ook de dag en tijd van elke routine als cron met 5 velden, in mijn tijdzone.",
+          "limits": "Houd het kort: een naam van maximaal {{name}} tekens, een rol van maximaal {{role}}, het waarom in maximaal {{why}}, maximaal {{tasks}} verantwoordelijkheden van elk maximaal {{task}} tekens en maximaal {{today}} opleveringen op de eerste dag.",
           "send": "4. Antwoord alleen met een JSON in dit formaat, zonder tekst ervoor of erna:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"elke maandag om 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2340,7 +2341,7 @@
       },
       "routines": {
         "title": "Routines en missies",
-        "help": "Als ze stoppen, mislukken of op hun computer wachten"
+        "help": "Als ze stoppen, mislukken of op hun computer wachten, en widgetmeldingen"
       },
       "computers": {
         "title": "Computers",
@@ -2808,6 +2809,7 @@
       "onlyYou": "Koppel het alleen als jij dit bent.",
       "askedBy": "Deze afzender vroeg om je account te koppelen",
       "onlyIfAsked": "Koppel het alleen als jij dit bent en je er zojuist zelf om vroeg op {{surface}}.",
+      "askExpired": "Dit verzoek is verlopen (het geldt 10 minuten). Vraag het opnieuw in {{surface}}, of koppel het hier:",
       "shared": "Deze afzender is al aan een ander account gekoppeld. Beide blijven gekoppeld, en in {{surface}} kies je met welk account je praat.",
       "digits": "De twee cijfers uit de chat",
       "digitsHint": "Typ de twee cijfers die {{surface}} je toont. Je hebt één poging.",
@@ -3362,6 +3364,7 @@
       "empty_reply": "de AI stopte zonder een antwoord te schrijven",
       "empty_reply_limit": "de AI bereikte zijn uitvoerlimiet vóór het antwoord",
       "account_missing": "het gekozen account staat niet meer op de computer",
+      "plan_not_shared": "zijn AI-account beantwoordt de persoon die het vroeg niet",
       "provider_no_credit": "geen tegoed meer bij {{provider}}",
       "provider_invalid_key": "sleutel geweigerd door {{provider}}",
       "credential_unreadable": "de opgeslagen sleutel gaat niet open"
@@ -5246,7 +5249,8 @@
     "line": "Ging verder met het account <to/> omdat het account <from/> bijna aan zijn limiet zit",
     "extra": "Ging verder met het account <to/> omdat het account <from/> in betaald extra gebruik zou gaan",
     "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan",
-    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd"
+    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd",
+    "not_shared": "Ging verder met het account <to/> omdat het account <from/> de persoon die het vroeg niet beantwoordt"
   },
   "channelRefs": {
     "list": "Kanalen",
@@ -7415,6 +7419,7 @@
         "cli_sandbox": "Het programma {{brain}} kan zijn sandbox niet starten op deze computer. Kies een andere AI in de instellingen van de agent.",
         "cli_system": "Het programma {{brain}} werkt nog niet op het systeem van deze computer. Kies een andere AI in de instellingen van de agent.",
         "account_missing": "Het account dat voor deze agent gekozen is staat niet meer op zijn computer. Kies een ander in de instellingen van de agent of voeg het opnieuw toe.",
+        "plan_not_shared": "Het AI-account van de agent beantwoordt de persoon die het vroeg niet. Kies een ander account in de instellingen van de agent of laat dit account die persoon beantwoorden.",
         "windows_sandbox": "Codex kon op deze Windows-computer geen isolatie voor zijn opdrachten starten. Kies Claude of een API-sleutel voor deze agent, of werk de computer bij naar Windows 11 24H2 of nieuwer, met de nieuwste updates.",
         "our_error": "Er ging iets mis aan onze kant en de taak is gestopt. Vraag het over een poosje opnieuw.",
         "unknown": "Mislukt."
@@ -17957,6 +17962,11 @@
       "tasksCloud": "De Cloud bepaalt zelf hoeveel ruimte deze computer heeft voor taken.",
       "notHome": "Agents wonen op de computer van de workspace en gebruiken deze als ze hem bij naam noemen."
     },
+    "brain": {
+      "invalidModel": "Deze AI kan dat model niet gebruiken. Kies een ander model uit de lijst.",
+      "invalidEffort": "Dit model ondersteunt dat inspanningsniveau niet. Kies een ander.",
+      "invalid": "Die AI-keuze is niet beschikbaar. Kies opnieuw uit de lijst."
+    },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",
       "notFound": "Deze computer is niet meer gekoppeld.",
@@ -21419,6 +21429,7 @@
       "usage_credits_ended": "Het {{plan}}-tegoed is ook op.",
       "usage_wait_canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
       "usage_wait_archived": "Het draait niet: de agent is gearchiveerd.",
+      "usage_wait_failed": "Het stopte door een fout en draait niet als de limiet opnieuw begint.",
       "usage_wait_closed_solved": "Ik heb niet geantwoord: {{name}} heeft het al geregeld.",
       "usage_wait_closed_withdrawn": "Ik heb niet geantwoord: {{name}} zei dat het niet meer nodig is.",
       "usage_wait_closed_task_canceled": "Ik heb niet geantwoord: {{name}} heeft de taak geannuleerd.",
