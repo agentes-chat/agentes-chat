@@ -12,7 +12,8 @@ The browser needs to reach the app over HTTPS or on this computer via HTTP on `l
 
 1. In your desktop browser, open **Settings → Devices → Connect a device → Browser**.
 2. Select **Download extension**, extract the ZIP and keep the folder. If you already have the folder,
-   skip the download.
+   skip the download. The link stays available during setup, including while you connect with a code.
+   On your phone, use **Copy extension link** to open the download on your computer.
 3. Open `chrome://extensions` in Chrome or Chromium, `brave://extensions` in Brave or `edge://extensions`
    in Edge. Enable **Developer mode**, select **Load unpacked** and choose the folder containing `manifest.json`.
 4. Go back to the app and select **I’ve installed it**. Open **agentes.chat** from the extensions menu.
@@ -71,19 +72,20 @@ Run these from the repository root with the project's Bun version.
 
 ```sh
 bun install --frozen-lockfile
-bun run --cwd apps/browser-extension build
 bun run --cwd apps/web build
 ```
 
-The first build writes `apps/browser-extension/dist/` and `apps/browser-extension/.data/agentes-chat-chromium.zip`.
-You can load `dist/` directly. Building the web app afterwards makes the same ZIP available from Devices.
-For development, start `bun run dev` after building the extension. A web build without the optional ZIP still
-supports pairing an installed copy.
+Both the web build and `bun run dev` build the extension first. The same ZIP is available in Devices and
+at `/downloads/agentes-chat-chromium.zip` on the app's server. This address contains no pairing code.
+
+To rebuild just the extension, run `bun run --cwd apps/browser-extension build`. This refreshes the development
+download and writes `apps/browser-extension/.data/agentes-chat-chromium.zip`. You can also load
+`apps/browser-extension/dist/` directly.
 
 ## Run the end-to-end check
 
 Use Linux, a separate X11 display, `xvfb-run`, `xdotool`, `scrot` and a Chromium binary that permits loading
-unpacked extensions at startup. Build both packages as above. The test drives the browser's own permission
+unpacked extensions at startup. Build the web app as above. The test drives the browser's own permission
 dialogs with keyboard input, so keep it off your working display.
 
 ```sh
@@ -94,10 +96,11 @@ CHROME_BIN=/path/to/chrome LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:pt \
 ```
 
 The test unpacks the local ZIP into a temporary folder, loads it on launch and checks the download from the
-real Devices dialog against the same bytes. It runs the app, server, a local test site and PGlite with a
-deterministic model. The model uses the live tab handles and control references returned through the tool
-gateway. It counts local decisions, verifies tasks in foreground and background tabs, delays a response and
-checks the device request limit. It also exercises denial, stale forms, capture interruption and takeover.
+real Devices dialog against the same bytes before and during pairing. It runs the app, server, a local test
+site and PGlite with a deterministic model. The model uses the live tab handles and control references
+returned through the tool gateway. The test counts local decisions, verifies tasks in foreground and
+background tabs, delays a response and checks the device request limit. It also exercises denial, stale forms,
+capture interruption and takeover.
 No API key is required. Set `EXTENSION_DARK=1` for dark mode, `EXTENSION_MANUAL=1` for the code path or
 `EXTENSION_TEST_PORT` to change the default loopback port of 49783. Omit `EXTENSION_SHOTS` to skip captures.
 Manual-pairing screenshots can contain a one-time code and should stay private.

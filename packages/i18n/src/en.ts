@@ -19521,6 +19521,7 @@ export const en = {
       line: "Share selected tabs with your agents in Chrome or another Chromium browser.",
       connect: "Connect a browser",
       download: "Download extension",
+      copyLink: "Copy extension link",
       installed: "I’ve installed it",
       extract: "Extract the ZIP and keep the folder.",
       address: "Paste this address into a new tab.",

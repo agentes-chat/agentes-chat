@@ -1,10 +1,12 @@
 import type { DevicesList, PersonalBrowser } from "@agenteschat/client";
+import { browserExtensionUrl } from "@agenteschat/client/lib/browser-extension";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { browserAccess, browserPairingText, browserStatus, LINK_POLL_MS } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useServer } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import { Button, EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Locked, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -14,6 +16,7 @@ import { CommandBlock, confirmAction, Gap, SettingsPage } from "../settings/part
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useNow } from "../shared/hooks";
+import { copyText } from "../shared/parts";
 import { DeviceNameField, StatusLine } from "./parts";
 import { useDeviceMutation, useDevices } from "./queries";
 
@@ -21,12 +24,20 @@ import { useDeviceMutation, useDevices } from "./queries";
 export function BrowserScreen({ profile }: { profile?: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const server = useServer();
+  const toast = useToast();
   const make = useDeviceMutation((api, id, _: undefined) => api.devices.pairBrowser(id));
   const pair = make.data;
   const now = useNow(pair ? 1000 : 60_000);
   const expired = !!pair && Date.parse(pair.expiresAt) <= now;
   const list = useDevices(pair && !expired ? LINK_POLL_MS : "browsers");
   const browser = list.data?.browsers?.find((b) => b.id === (profile ?? pair?.id));
+  const copyDownload = async () => {
+    const copied = await copyText(browserExtensionUrl(server), {
+      confirm: () => toast({ title: t("common.copied") }),
+    });
+    if (!copied) toast({ title: t("common.unknownError"), icon: "x" });
+  };
   if (browser && list.data) return <Profile key={browser.id} browser={browser} list={list.data} />;
   return (
     <SettingsPage
@@ -71,6 +82,14 @@ export function BrowserScreen({ profile }: { profile?: string }) {
               />
             </>
           )}
+          <Gap />
+          <Button
+            variant="secondary"
+            wide
+            wrap
+            label={t("devices.browser.copyLink")}
+            onPress={() => void copyDownload()}
+          />
           {make.isError && <Note icon="x">{errorText(t, make.error)}</Note>}
         </>
       )}

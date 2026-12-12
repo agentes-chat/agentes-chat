@@ -19618,6 +19618,7 @@
       "line": "Udostępniaj agentom wybrane karty w Chrome lub innej przeglądarce Chromium.",
       "connect": "Połącz przeglądarkę",
       "download": "Pobierz rozszerzenie",
+      "copyLink": "Skopiuj link do rozszerzenia",
       "installed": "Już zainstalowane",
       "extract": "Rozpakuj plik ZIP i zachowaj folder.",
       "address": "Wklej ten adres w nowej karcie.",

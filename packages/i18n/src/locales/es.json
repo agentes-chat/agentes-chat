@@ -18916,6 +18916,7 @@
       "line": "Comparte pestañas con tus agentes en Chrome u otro navegador Chromium.",
       "connect": "Conectar un navegador",
       "download": "Descargar extensión",
+      "copyLink": "Copiar enlace de la extensión",
       "installed": "Ya la instalé",
       "extract": "Extrae el ZIP y conserva la carpeta.",
       "address": "Pega esta dirección en una pestaña nueva.",

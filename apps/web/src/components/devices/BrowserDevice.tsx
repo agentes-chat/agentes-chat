@@ -1,4 +1,9 @@
 import type { DevicesList, PersonalBrowser } from "@agenteschat/client";
+import {
+  BROWSER_EXTENSION_FILE,
+  BROWSER_EXTENSION_PATH,
+  browserExtensionUrl,
+} from "@agenteschat/client/lib/browser-extension";
 import { browserAccess, browserPairingText, browserStatus, LINK_POLL_MS } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { isHandheld } from "@agenteschat/client/lib/machines";
@@ -17,6 +22,7 @@ import {
   Locked,
   SettingRow,
   SettingRows,
+  Stack,
   Switch,
   useNow,
 } from "@agenteschat/ui";
@@ -28,31 +34,60 @@ import { useOrg } from "@/components/org-context";
 import { inDesktopApp } from "@/lib/desktop";
 import { isLoopbackOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
-import { FlowFooter, type FlowProps } from "./flow";
+import type { FlowProps } from "./flow";
 import { OwnerLine, StatusPill } from "./parts";
 import { useDevices, usePairBrowser, useRemoveBrowser, useUpdateBrowser } from "./queries";
 import { Step } from "./Step";
 
 type Details = { browser: PersonalBrowser; list: DevicesList };
 
-// The archive exists only when the extension was built locally. An ordinary web build needs no extension toolchain.
-const archive =
-  import.meta.env?.MODE && import.meta.env.MODE !== "test"
-    ? Object.values(
-        import.meta.glob<string>("../../../../browser-extension/.data/agentes-chat-chromium.zip", {
-          eager: true,
-          query: "?url",
-          import: "default",
-        }),
-      )[0]
-    : undefined;
+type BrowserStep = "start" | "install" | "pair" | "code";
+
+function ExtensionDownload({
+  variant = "default",
+  onDownload,
+}: {
+  variant?: "primary" | "default" | "link";
+  onDownload?: () => void;
+}) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  if (isHandheld(navigator.userAgent)) {
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(browserExtensionUrl(location.origin));
+        toast.show(t("common.copied"));
+      } catch {
+        toast.show(t("common.unknownError"), "error");
+      }
+    };
+    return (
+      <Button icon="copy" onClick={() => void copy()}>
+        {t("devices.browser.copyLink")}
+      </Button>
+    );
+  }
+  return (
+    <Button asChild variant={variant}>
+      <a
+        href={BROWSER_EXTENSION_PATH}
+        download={BROWSER_EXTENSION_FILE}
+        onClick={onDownload && (() => requestAnimationFrame(onDownload))}
+      >
+        <Icon name="download" /> {t("devices.browser.download")}
+      </a>
+    </Button>
+  );
+}
 
 function Installation() {
   const { t } = useTranslation();
   const address = /Edg\//.test(navigator.userAgent) ? "edge://extensions" : "chrome://extensions";
   return (
     <ol className="dv-steps dv-browser-step">
-      <Step state="waiting" title={t("devices.browser.extract")} />
+      <Step state="waiting" title={t("devices.browser.extract")}>
+        <ExtensionDownload variant="link" />
+      </Step>
       <Step state="waiting" title={t("devices.browser.address")}>
         <CommandBlock command={address} labelled />
       </Step>
@@ -62,13 +97,12 @@ function Installation() {
 }
 
 /** Only a redemption of this very code advances the dialog, even with another profile joining concurrently. */
-export function BrowserFlow({ onClose, onBack, setTitle }: FlowProps) {
+export function BrowserFlow({ onClose, setTitle }: FlowProps) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const make = usePairBrowser(org.id);
   const pair = make.data;
-  const [install, setInstall] = useState(false);
-  const [manual, setManual] = useState(false);
+  const [steps, setSteps] = useState<BrowserStep[]>(["start"]);
   const now = useNow(pair ? 1000 : false);
   const expired = !!pair && Date.parse(pair.expiresAt) <= now;
   const list = useDevices(org.id, pair && !expired ? LINK_POLL_MS : false);
@@ -76,27 +110,49 @@ export function BrowserFlow({ onClose, onBack, setTitle }: FlowProps) {
   const title = t(browser ? "devices.browser.choose" : "devices.browser.connect");
   useEffect(() => setTitle(title), [title, setTitle]);
   if (browser && list.data) return <BrowserSettings browser={browser} list={list.data} onClose={onClose} joining />;
-  const download = archive && !isHandheld(navigator.userAgent) && !inDesktopApp() ? archive : undefined;
-  const waiting = pair && !expired;
+  const handheld = isHandheld(navigator.userAgent);
+  const step = steps.at(-1);
+  const pairing = step === "pair" || step === "code";
+  const push = (next: BrowserStep) => setSteps((stack) => [...stack, next]);
+  const back = () => setSteps(steps.slice(0, -1));
+  const connect = () => {
+    const proceed = () => {
+      // Only advance the step that made the request. The user can go back or download while it's in flight.
+      setSteps((current) => {
+        if (current !== steps || pairing) return current;
+        // A second download during pairing returns to the same screen and code.
+        return step === "install" && steps.at(-2) !== "start" ? steps.slice(0, -1) : [...steps, "pair"];
+      });
+    };
+    if (pair && !expired) proceed();
+    else make.mutate(undefined, { onSuccess: proceed });
+  };
   // In development Vite proxies the API on the same computer. The extension opens the signed-in web app there.
   const local = pair && isLoopbackOrigin(pair.server) && isLoopbackOrigin(location.origin);
-  const here =
-    !!pair && (pair.server === location.origin || local) && !inDesktopApp() && !isHandheld(navigator.userAgent);
-  const showCode = manual || !here;
-  const back = waiting
-    ? manual && here
-      ? () => setManual(false)
-      : () => {
-          make.reset();
-          setManual(false);
-        }
-    : install
-      ? () => setInstall(false)
-      : onBack;
+  const here = !!pair && (pair.server === location.origin || local) && !inDesktopApp() && !handheld;
+  const showCode = step === "code" || !here;
+  const download = (
+    <ExtensionDownload variant={step === "start" ? "primary" : "default"} onDownload={() => push("install")} />
+  );
+  const nextAction = (
+    <Button variant={step === "start" && !handheld ? "ghost" : "primary"} loading={make.isPending} onClick={connect}>
+      {t(handheld || pairing ? "devices.browser.generate" : "devices.browser.installed")}
+    </Button>
+  );
   return (
     <>
       <DialogBody>
-        {pair && waiting ? (
+        {step === "install" ? (
+          <Installation />
+        ) : pairing && (!pair || expired) ? (
+          <div className="dv-browser-step">
+            <EmptyState
+              size="panel"
+              title={<span role="status">{t("devices.browser.expired")}</span>}
+              actions={download}
+            />
+          </div>
+        ) : pairing && pair ? (
           <div
             className="ac-form dv-browser-step"
             key={showCode ? "code" : "extension"}
@@ -111,57 +167,53 @@ export function BrowserFlow({ onClose, onBack, setTitle }: FlowProps) {
                   labelled
                 />
                 <p className="small muted">{t("devices.browser.paste")}</p>
+                <div>{download}</div>
               </>
             ) : (
-              <EmptyState size="panel" agent mood="thinking" title={t("devices.browser.confirm")}>
+              <EmptyState size="panel" agent mood="thinking" title={t("devices.browser.confirm")} actions={download}>
                 {t("devices.browser.toolbar")}
               </EmptyState>
             )}
           </div>
-        ) : expired ? (
-          <p role="status">{t("devices.browser.expired")}</p>
-        ) : install ? (
-          <Installation />
         ) : (
           <div className="dv-browser-step">
-            <EmptyState agent size="panel" title={t("devices.browser.line")}>
-              {t(download ? "devices.browser.private" : "devices.browser.setup")}
+            <EmptyState
+              agent
+              size="panel"
+              title={t("devices.browser.line")}
+              actions={
+                <Stack gap={1} align="center">
+                  {handheld ? nextAction : download}
+                  {handheld ? download : nextAction}
+                </Stack>
+              }
+            >
+              {t(handheld ? "devices.browser.setup" : "devices.browser.private")}
             </EmptyState>
           </div>
         )}
         {make.isError && <p role="alert">{errorText(t, make.error)}</p>}
         {pair && list.isError && <p role="alert">{errorText(t, list.error)}</p>}
       </DialogBody>
-      <FlowFooter onClose={onClose} onBack={back}>
-        {waiting ? (
-          !showCode ? (
-            <Button onClick={() => setManual(true)}>{t("devices.browser.useCode")}</Button>
-          ) : (
-            <Button onClick={onClose}>{t("common.close")}</Button>
-          )
-        ) : (
-          <>
-            <Button
-              variant={!install && download && !expired ? "ghost" : "primary"}
-              loading={make.isPending}
-              onClick={() => make.mutate()}
-            >
-              {t(!download || expired ? "devices.browser.generate" : "devices.browser.installed")}
+      {step !== "start" && (
+        <DialogFooter
+          note={
+            <Button variant="ghost" icon="chevronLeft" onClick={back}>
+              {t("common.back")}
             </Button>
-            {download && !install && !expired && (
-              <Button asChild variant="primary">
-                <a
-                  href={download}
-                  download="agentes-chat-chromium.zip"
-                  onClick={() => requestAnimationFrame(() => setInstall(true))}
-                >
-                  <Icon name="download" /> {t("devices.browser.download")}
-                </a>
-              </Button>
-            )}
-          </>
-        )}
-      </FlowFooter>
+          }
+        >
+          {pairing && pair && !expired ? (
+            showCode ? (
+              <Button onClick={onClose}>{t("common.close")}</Button>
+            ) : (
+              <Button onClick={() => push("code")}>{t("devices.browser.useCode")}</Button>
+            )
+          ) : (
+            nextAction
+          )}
+        </DialogFooter>
+      )}
     </>
   );
 }

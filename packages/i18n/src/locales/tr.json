@@ -18315,6 +18315,7 @@
       "line": "Chrome veya başka bir Chromium tarayıcısında seçtiğiniz sekmeleri ajanlarınızla paylaşın.",
       "connect": "Tarayıcı bağla",
       "download": "Uzantıyı indir",
+      "copyLink": "Uzantı bağlantısını kopyala",
       "installed": "Zaten yükledim",
       "extract": "ZIP dosyasını çıkarın ve klasörü saklayın.",
       "address": "Bu adresi yeni bir sekmeye yapıştırın.",

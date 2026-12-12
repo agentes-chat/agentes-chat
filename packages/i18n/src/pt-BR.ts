@@ -19221,6 +19221,7 @@ export const ptBR = {
       line: "Compartilhe abas com seus agentes no Chrome ou em outro navegador Chromium.",
       connect: "Conectar um navegador",
       download: "Baixar extensão",
+      copyLink: "Copiar link da extensão",
       installed: "Já instalei",
       extract: "Extraia o arquivo ZIP e guarde a pasta.",
       address: "Cole este endereço em uma nova aba.",

@@ -17801,6 +17801,7 @@
       "line": "在 Chrome 或其他 Chromium 浏览器中与智能体共享选定的标签页。",
       "connect": "连接浏览器",
       "download": "下载扩展程序",
+      "copyLink": "复制扩展程序链接",
       "installed": "已安装",
       "extract": "解压 ZIP 文件并保留文件夹。",
       "address": "将此地址粘贴到新标签页。",

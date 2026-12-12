@@ -17724,6 +17724,7 @@
       "line": "Chrome 또는 다른 Chromium 브라우저에서 선택한 탭을 에이전트와 공유하세요.",
       "connect": "브라우저 연결",
       "download": "확장 프로그램 다운로드",
+      "copyLink": "확장 프로그램 링크 복사",
       "installed": "이미 설치했어요",
       "extract": "ZIP 파일을 풀고 폴더를 보관하세요.",
       "address": "새 탭에 이 주소를 붙여넣으세요.",

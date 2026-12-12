@@ -18993,6 +18993,7 @@
       "line": "Partagez des onglets avec vos agents dans Chrome ou un autre navigateur Chromium.",
       "connect": "Connecter un navigateur",
       "download": "Télécharger l’extension",
+      "copyLink": "Copier le lien de l’extension",
       "installed": "Déjà installée",
       "extract": "Décompressez le fichier ZIP et gardez le dossier.",
       "address": "Collez cette adresse dans un nouvel onglet.",

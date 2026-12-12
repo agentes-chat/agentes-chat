@@ -91,15 +91,29 @@ export const ConnectDialog: StoryObj = withDevices(devices, async () => {
   await dialogOpen("Connect a device");
 });
 
+const browserDownload = () => page().findByRole("link", { name: "Download extension" });
+
 export const BrowserInstall: StoryObj = withDevices(devices, async () => {
   await press("Connect a device");
   await press(/^Browser/);
+  await expect(await browserDownload()).toBeVisible();
+  await expect(page().queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+});
+
+export const BrowserInstructions: StoryObj = withDevices(devices, async () => {
+  await press("Connect a device");
+  await press(/^Browser/);
+  const link = await browserDownload();
+  link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+  await userEvent.click(link);
+  await expect(await page().findByText(/Turn on Developer mode/)).toBeVisible();
 });
 
 export const ConnectBrowser: StoryObj = withDevices(devices, async () => {
   await press("Connect a device");
   await press(/^Browser/);
-  await press(/Generate code|I’ve installed it/);
+  await press("I’ve installed it");
+  await expect(await browserDownload()).toBeVisible();
 });
 
 export const BrowserAccess: StoryObj = screen(devices, {

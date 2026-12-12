@@ -58,9 +58,9 @@ try {
   await button("Conectar um dispositivo").click();
   await button(/^Navegador/).click();
   const download = page.getByRole("link", { name: "Baixar extensão" });
-  {
+  const downloadInstaller = async () => {
     await download.waitFor();
-    await picture("00-baixar");
+    assert.equal(await download.getAttribute("href"), "/downloads/agentes-chat-chromium.zip");
     const pending = page.waitForEvent("download", { timeout: 10000 });
     await download.click();
     const file = await pending;
@@ -69,15 +69,33 @@ try {
     assert(Buffer.from(bytes).equals(archive), "Rebuild the web app after the extension");
     await page.getByText(/Ative o Modo do desenvolvedor/).waitFor();
     dismissDownload();
-    await picture("00-instalar");
-    await button("Já instalei").click();
-    console.log("Downloaded the exact local build from Devices");
-  }
+  };
+  await download.waitFor();
+  assert.equal(await button("Voltar").count(), 0);
+  await picture("00-baixar");
+  await downloadInstaller();
+  await picture("00-instalar");
+  await button("Já instalei").click();
   await button("Usar código").waitFor();
+  await picture("00-conectar");
+  const back = await button("Voltar").boundingBox();
+  const useCode = await button("Usar código").boundingBox();
+  const dialog = await page.getByRole("dialog").boundingBox();
+  assert(back && useCode && dialog);
+  assert(back.x - dialog.x < 44 && dialog.x + dialog.width - useCode.x - useCode.width < 44);
+  const pairing = () => page.locator("[data-agentes-browser-pairing]").getAttribute("data-agentes-browser-pairing");
+  const current = await pairing();
+  assert(current);
+  await downloadInstaller();
+  await button("Já instalei").click();
+  await button("Usar código").waitFor();
+  assert((await pairing()) === current, "Downloading again must keep the current pairing");
+  console.log("Downloaded the same local ZIP before and during pairing without replacing the code");
   assert.equal(await page.locator("[role=dialog] pre").count(), 0);
   let code = "";
   if (manual) {
     await button("Usar código").click();
+    await download.waitFor();
     const shown = await page.locator("dialog pre, [role=dialog] pre").innerText();
     assert(shown.startsWith(`${origin} acbp_`), "Expected the pairing address of the local fixture");
     await button("Copiar").click();

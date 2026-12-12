@@ -45116,6 +45116,9 @@
   "devices.browser.download": {
     "value": "Download extension"
   },
+  "devices.browser.copyLink": {
+    "value": "Copy extension link"
+  },
   "devices.browser.installed": {
     "value": "I’ve installed it"
   },

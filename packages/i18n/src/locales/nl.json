@@ -18458,6 +18458,7 @@
       "line": "Deel tabbladen met je agenten in Chrome of een andere Chromium-browser.",
       "connect": "Browser verbinden",
       "download": "Extensie downloaden",
+      "copyLink": "Link naar extensie kopiëren",
       "installed": "Al geïnstalleerd",
       "extract": "Pak het ZIP-bestand uit en bewaar de map.",
       "address": "Plak dit adres in een nieuw tabblad.",

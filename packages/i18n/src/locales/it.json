@@ -19016,6 +19016,7 @@
       "line": "Condividi le schede con gli agenti in Chrome o in un altro browser Chromium.",
       "connect": "Connetti un browser",
       "download": "Scarica estensione",
+      "copyLink": "Copia link dell’estensione",
       "installed": "Già installata",
       "extract": "Estrai il file ZIP e conserva la cartella.",
       "address": "Incolla questo indirizzo in una nuova scheda.",
