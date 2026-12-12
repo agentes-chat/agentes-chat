@@ -45,13 +45,8 @@
       "checking": "Vérification…",
       "scan": "Scanner un QR code",
       "backTo": "Revenir à {{host}}",
-      "footChange": "Changer",
-      "footChoose": "Serveur et langue",
-      "footServer": "Un autre serveur",
-      "footLanguage": "Langue",
       "footCloud": "Connexion à agentes.chat Cloud",
       "footOn": "Connexion à {{host}}",
-      "footSwitch": "Changer",
       "menuCloud": "agentes.chat",
       "menuTitle": "Où se trouve votre espace de travail ?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -99,9 +94,6 @@
     }
   },
   "org": {
-    "noneTitle": "Vous ne faites encore partie d'aucun espace de travail",
-    "noneSubtitle": "Demandez une invitation à quelqu'un de votre équipe ou créez l'espace de travail sur le site.",
-    "openSite": "Ouvrir le site",
     "signOut": "Se déconnecter"
   },
   "account": {
@@ -153,7 +145,6 @@
     "person": "{{name}}",
     "loading": "Chargement",
     "grabber": "Faire glisser vers le bas pour fermer",
-    "closeSheet": "Fermer",
     "send": "Envoyer",
     "attach": "Joindre et plus",
     "hold": "Maintenir pour confirmer",

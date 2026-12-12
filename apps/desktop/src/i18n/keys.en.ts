@@ -82,7 +82,6 @@ export const desktopEn = {
     hours: "{{count}} h",
   },
   status: {
-    connected: "Connected",
     connecting: "Connecting",
     offline: "Offline",
     paused: "Paused",
@@ -90,8 +89,6 @@ export const desktopEn = {
     outdated: "Needs an update",
     starting: "Starting",
   },
-  orgCount_one: "{{count}} workspace",
-  orgCount_other: "{{count}} workspaces",
   tray: {
     browser: {
       title: "{{agent}} in the browser",
@@ -397,15 +394,9 @@ export const desktopEn = {
     lead: "Your agents work wherever it is. You can change it later.",
     recommended: "Recommended",
     cloud: "In the agentes.chat cloud",
-    cloudText: "Always on. We take care of everything, you just use it.",
     here: "On this {{device}}",
-    hereText: "Your agents work while the app is open.",
     box: "On a server or VPS",
-    boxText: "Always on, even with this app closed. You install it once.",
-    goCloud: "Continue in the cloud",
-    goHere: "Get this {{device}} ready",
     goBox: "See how to install",
-    haveOne: "Have one already?",
     haveOneLink: "Sign in by its address",
   },
   /** "On a server or VPS": the one-command install, and the instructions to send to whoever installs it. */
@@ -568,8 +559,6 @@ export const desktopEn = {
     ownSub: "Your server",
     ownTailnet: "Your server · on your Tailscale network",
     ownHere: "Your server · on this {{device}}",
-    hereOnly: "Runs here · only on this {{device}}",
-    hereTailnet: "Runs here · on your Tailscale network",
     open: "Open",
     openNow: "Open now",
     add: "Add a server",
@@ -722,9 +711,6 @@ export const desktopEn = {
     body: "{{host}} asked. Agents get commands, the browser and coding tools here. Folders come later, in Settings.",
     allow: "Allow",
     notNow: "Not now",
-    /** Shown once after sign-in, for a workspace this computer doesn't work for yet. */
-    offerTitle: "Let {{org}}'s agents use this {{device}}?",
-    keepReady: "Keep it ready: open agentes.chat at login",
     /** The offer for a server elsewhere that this computer only opens: pairing lends it, it isn't needed to get in. */
     offerOnlyIf:
       "Only if you want this {{device}} to do agents' work too. With Not now you still use {{org}} here as usual.",
@@ -756,8 +742,6 @@ export const desktopEn = {
     internetOnly: "Use only this computer's internet",
     internetOnlyHint:
       "Agents use only this computer's internet, their AI included, and never the usual connection. While it's offline, they have no internet until it's back.",
-    shareOff: "Only you for now",
-    shareHint: "Everyone's agents in {{org}} can run tasks on it, as your user.",
     addFolders: "Add folders",
     openDevices: "Open Devices",
     /** A link that can't go on: what happened as the sheet's title, what to do under it. */
@@ -768,9 +752,6 @@ export const desktopEn = {
     unreachableTitle: "Couldn't reach {{server}}",
     unreachableLead: "Check the connection and try again.",
     failedTitle: "Couldn't connect this {{device}}",
-    /** Preferences › General › This Mac: one switch per workspace. */
-    letOrg: "Let {{org}}'s agents use this {{device}}",
-    canUse: "Agents can use it",
     notUsing: "Its agents don't use this {{device}}",
   },
   /** The sheets over the site (ADR 0265): getting this computer ready for a workspace, then macOS's permissions. */
@@ -955,7 +936,6 @@ export const desktopEn = {
       label: "Sections",
       general: "General",
       servers: "Servers",
-      thisDevice: "This {{device}}",
       folders: "Folders",
       tools: "Tools",
       updates: "Updates",
@@ -980,8 +960,6 @@ export const desktopEn = {
       left: "{{org}} disconnected",
       behavior: "Behavior",
       launchTitle: "Open at login",
-      launchDesc: "Agents only use this {{device}} while the app is open.",
-      launchHere: "agentes.chat on this {{device}} runs only while the app is open.",
       launchWork: "Agents work only while the app is open.",
       notifySiteTitle: "Let me know about messages and requests",
       notifySiteDesc: "Mentions, direct messages and what waits for you, while the app is in the background.",
@@ -1053,8 +1031,6 @@ export const desktopEn = {
       whoUses: "Who uses {{folder}}",
       noAgents: "No agent uses it yet",
       noOrgAgents: "No agent of this workspace uses this {{device}} yet.",
-      noneTitle: "No extra folder in {{org}}",
-      noneBody: "Its agents only use their own folders.",
       removeLabel: "Remove {{folder}}",
       removeTitle: "Remove {{folder}}?",
       removeBody: "Agents stop using this folder right away. Nothing is deleted.",
@@ -1066,9 +1042,6 @@ export const desktopEn = {
       title: "Tools",
       lead: "What agents of every workspace can run on this {{device}}.",
       connected: "Connected",
-      protection: "Protection",
-      protectedTitle: "Protected mode",
-      protectedDesc: "Coming: commands that write only in allowed folders and can't read the rest of this {{device}}.",
       commandsOn: "Commands are on",
     },
     accounts: {
@@ -1078,11 +1051,9 @@ export const desktopEn = {
       thisMac: "This {{device}}'s account",
       thisMacHint: "The one in {{tool}}",
       noEmail: "Account without email",
-      loggedOutDesc: "This account signed out. Remove it and add it again.",
       help: "Each agent picks its account on its own page. Accounts stay on this {{device}} only.",
       helpOrg: "Each {{org}} agent picks its account on its own page. Accounts stay on this {{device}} only.",
       add: "Add account",
-      removeLabel: "Remove {{account}}",
       removeTitle: "Remove {{account}}?",
       removeBody:
         "Agents using this account go back to this {{device}}'s account. To cut access for good, also sign out at {{site}}.",
@@ -1136,8 +1107,6 @@ export const desktopEn = {
       installerNote: "Open the downloaded file: it installs the new version over the old one.",
       keepNote: "Your servers and settings stay.",
       whatsNew: "What's new in {{version}}",
-      /** The app's and the system's versions (on Linux also how it draws the app), one line to copy. */
-      systemDetails: "System details",
       /** In the version row's ⋯: copies this computer's system details for a report. */
       copyDetails: "Copy system details",
     },
@@ -1305,12 +1274,10 @@ export const desktopEn = {
       title: "Folders and tools",
       lead: "What agents use on this {{device}}, in every workspace.",
       tools: "Tools",
-      browserDesc: "Only the agents', without your logins",
       commandsDesc: "Run as you and reach the rest of this {{device}}",
       notHere: "Not on this {{device}} yet",
       folders: "Allowed folders",
       addTitle: "Allow another folder",
-      addDesc: "When an agent needs one, it asks in the chat and here.",
       /** The workspace to allow a folder for, when several use this computer. */
       addFor: "For {{org}}",
     },

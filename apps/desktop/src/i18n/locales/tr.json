@@ -77,7 +77,6 @@
     "hours": "{{count}} sa"
   },
   "status": {
-    "connected": "Bağlı",
     "connecting": "Bağlanıyor",
     "offline": "Çevrimdışı",
     "paused": "Duraklatıldı",
@@ -85,8 +84,6 @@
     "outdated": "Güncelleme gerekiyor",
     "starting": "Başlatılıyor"
   },
-  "orgCount_one": "{{count}} çalışma alanı",
-  "orgCount_other": "{{count}} çalışma alanı",
   "tray": {
     "browser": {
       "title": "{{agent}} tarayıcıda",
@@ -352,15 +349,9 @@
     "lead": "Ajanlarınız onun bulunduğu yerde çalışır. Daha sonra değiştirebilirsiniz.",
     "recommended": "Önerilen",
     "cloud": "agentes.chat bulutunda",
-    "cloudText": "Hep açık. Her şeyle biz ilgileniriz, siz yalnızca kullanırsınız.",
     "here": "Bu {{device}} üzerinde",
-    "hereText": "Ajanlarınız uygulama açık olduğu sürece çalışır.",
     "box": "Bir sunucuda veya VPS'te",
-    "boxText": "Bu uygulama kapalıyken bile hep açık. Bir kez kurarsınız.",
-    "goCloud": "Bulutta devam et",
-    "goHere": "Bu {{device}} cihazını hazırla",
     "goBox": "Nasıl kurulacağını gör",
-    "haveOne": "Zaten var mı?",
     "haveOneLink": "Adresiyle giriş yap"
   },
   "install": {
@@ -500,8 +491,6 @@
     "ownSub": "Sunucunuz",
     "ownTailnet": "Sunucunuz · Tailscale ağınızda",
     "ownHere": "Sunucunuz · bu {{device}} üzerinde",
-    "hereOnly": "Burada çalışıyor · yalnızca bu {{device}} üzerinde",
-    "hereTailnet": "Burada çalışıyor · Tailscale ağınızda",
     "open": "Aç",
     "openNow": "Şu an açık",
     "add": "Sunucu ekle",
@@ -634,8 +623,6 @@
     "body": "{{host}} istedi. Ajanlar burada komutları, tarayıcıyı ve kodlama araçlarını kullanır. Klasörler sonra, Ayarlar'da.",
     "allow": "İzin ver",
     "notNow": "Şimdi değil",
-    "offerTitle": "{{org}} ajanları bu {{device}} cihazını kullanabilsin mi?",
-    "keepReady": "Hazır tut: oturum açılınca agentes.chat'i başlat",
     "offerOnlyIf": "Yalnızca bu {{device}} cihazının da ajanların işini yapmasını istiyorsan. Şimdi değil dersen {{org}} alanını burada her zamanki gibi kullanmaya devam edersin.",
     "canDo": "Ajanların burada yapabilecekleri",
     "foldersLater": "Henüz klasörünüz yok. Sonra Ayarlar › Klasörler ve araçlar bölümünden ekleyin.",
@@ -655,8 +642,6 @@
     "internetHintProxy": "Çalışma alanının ajanlarının tarayıcısı ve proxy ayarlarına uyan programlar (HTTPS üzerinden git, curl, çoğu komut satırı aracı) bu bilgisayarın bağlantısı üzerinden çevrimiçi olur. SSH, veritabanı istemcileri ve proxy ayarlarını yok sayan diğer programlar her zamanki bağlantılarını kullanır, ajanların yapay zekâsı, ad sorguları ve UDP trafiği de öyle. Kendi ağındaki hiçbir şeye asla erişilmez, 25 numaralı porttan e-posta da gönderilmez. Bu bilgisayar çevrimdışıyken her şey her zamanki bağlantıyı kullanır.",
     "internetOnly": "Yalnızca bu bilgisayarın internetini kullan",
     "internetOnlyHint": "Ajanlar, yapay zekâları dahil yalnızca bu bilgisayarın internetini kullanır, her zamanki bağlantıyı asla kullanmaz. Bu bilgisayar çevrimdışıyken, geri gelene kadar internetleri olmaz.",
-    "shareOff": "Şimdilik yalnızca siz",
-    "shareHint": "{{org}} içindeki herkesin ajanları üzerinde sizin kullanıcınız olarak görev çalıştırabilir.",
     "addFolders": "Klasör ekle",
     "openDevices": "Cihazları aç",
     "expiredTitle": "Bu bağlantının süresi doldu",
@@ -666,8 +651,6 @@
     "unreachableTitle": "{{server}} adresine ulaşılamadı",
     "unreachableLead": "Bağlantıyı kontrol edip tekrar dene.",
     "failedTitle": "Bu {{device}} bağlanamadı",
-    "letOrg": "{{org}} ajanları bu {{device}} cihazını kullanabilsin",
-    "canUse": "Ajanlar kullanabilir",
     "notUsing": "Ajanları bu {{device}} cihazını kullanmıyor"
   },
   "sheets": {
@@ -821,7 +804,6 @@
       "label": "Bölümler",
       "general": "Genel",
       "servers": "Sunucular",
-      "thisDevice": "Bu {{device}}",
       "folders": "Klasörler",
       "tools": "Araçlar",
       "updates": "Güncellemeler",
@@ -846,8 +828,6 @@
       "left": "{{org}} bağlantısı kesildi",
       "behavior": "Davranış",
       "launchTitle": "Oturum açılınca başlat",
-      "launchDesc": "Ajanlar bu {{device}} üzerinde yalnızca uygulama açıkken çalışır.",
-      "launchHere": "Bu {{device}} üzerindeki agentes.chat yalnızca uygulama açıkken çalışır.",
       "launchWork": "Ajanlar yalnızca uygulama açıkken çalışır.",
       "notifySiteTitle": "Mesajlar ve istekler için haber ver",
       "notifySiteDesc": "Uygulama arka plandayken bahsetmeler, doğrudan mesajlar ve sizi bekleyenler.",
@@ -910,8 +890,6 @@
       "whoUses": "{{folder}} klasörünü kimler kullanıyor",
       "noAgents": "Henüz hiçbir ajan kullanmıyor",
       "noOrgAgents": "Bu çalışma alanının hiçbir ajanı henüz bu {{device}} üzerinde çalışmıyor.",
-      "noneTitle": "{{org}} içinde ek klasör yok",
-      "noneBody": "Ajanları yalnızca kendi klasörlerini kullanır.",
       "removeLabel": "{{folder}} klasörünü kaldır",
       "removeTitle": "{{folder}} kaldırılsın mı?",
       "removeBody": "Ajanlar bu klasörü kullanmayı hemen bırakır. Hiçbir şey silinmez.",
@@ -923,9 +901,6 @@
       "title": "Araçlar",
       "lead": "Tüm çalışma alanlarının ajanlarının bu {{device}} üzerinde neleri çalıştırabileceği.",
       "connected": "Bağlı",
-      "protection": "Koruma",
-      "protectedTitle": "Korumalı mod",
-      "protectedDesc": "Yakında: yalnızca izin verilen klasörlere yazan ve bu {{device}} üzerindeki diğer şeyleri okuyamayan komutlar.",
       "commandsOn": "Komutlar açık"
     },
     "accounts": {
@@ -935,11 +910,9 @@
       "thisMac": "Bu {{device}} hesabı",
       "thisMacHint": "{{tool}} içindeki hesap",
       "noEmail": "E-postası olmayan hesap",
-      "loggedOutDesc": "Bu hesaptan çıkış yapılmış. Kaldırıp yeniden ekleyin.",
       "help": "Her ajan hesabını kendi sayfasında seçer. Hesaplar yalnızca bu {{device}} üzerinde kalır.",
       "helpOrg": "Her {{org}} ajanı hesabını kendi sayfasında seçer. Hesaplar yalnızca bu {{device}} üzerinde kalır.",
       "add": "Hesap ekle",
-      "removeLabel": "{{account}} hesabını kaldır",
       "removeTitle": "{{account}} kaldırılsın mı?",
       "removeBody": "Bu hesabı kullanan ajanlar Bu {{device}} hesabına geri döner. Erişimi tamamen kesmek için {{site}} üzerinden de çıkış yapın.",
       "removed": "Hesap kaldırıldı",
@@ -990,7 +963,6 @@
       "installerNote": "İndirilen dosyayı açın: yeni sürümü eskisinin yerine yükler.",
       "keepNote": "Sunucularınız ve ayarlarınız korunur.",
       "whatsNew": "{{version}} sürümündeki yenilikler",
-      "systemDetails": "Sistem ayrıntıları",
       "copyDetails": "Sistem ayrıntılarını kopyala"
     },
     "activity": {
@@ -1144,12 +1116,10 @@
       "title": "Klasörler ve araçlar",
       "lead": "Ajanların tüm çalışma alanlarında bu {{device}} üzerinde kullandıkları.",
       "tools": "Araçlar",
-      "browserDesc": "Yalnızca ajanların, sizin girişleriniz olmadan",
       "commandsDesc": "Sizin olarak çalışır ve bu {{device}} cihazının geri kalanına ulaşır",
       "notHere": "Henüz bu {{device}} üzerinde yok",
       "folders": "İzin verilen klasörler",
       "addTitle": "Başka bir klasöre izin ver",
-      "addDesc": "Bir ajanın klasöre ihtiyacı olduğunda sohbette ve burada sorar.",
       "addFor": "{{org}} için"
     },
     "app": {

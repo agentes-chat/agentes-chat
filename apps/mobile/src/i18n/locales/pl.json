@@ -45,13 +45,8 @@
       "checking": "Sprawdzanie…",
       "scan": "Zeskanuj kod QR",
       "backTo": "Wróć do {{host}}",
-      "footChange": "Zmień",
-      "footChoose": "Serwer i język",
-      "footServer": "Inny serwer",
-      "footLanguage": "Język",
       "footCloud": "Logowanie do agentes.chat Cloud",
       "footOn": "Logowanie na {{host}}",
-      "footSwitch": "Zmień",
       "menuCloud": "agentes.chat",
       "menuTitle": "Gdzie jest twoja przestrzeń robocza?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -101,9 +96,6 @@
     }
   },
   "org": {
-    "noneTitle": "Nie należysz jeszcze do żadnej przestrzeni roboczej",
-    "noneSubtitle": "Poproś kogoś z zespołu o zaproszenie albo utwórz przestrzeń roboczą na stronie.",
-    "openSite": "Otwórz stronę",
     "signOut": "Wyloguj się"
   },
   "account": {
@@ -155,7 +147,6 @@
     "person": "{{name}}",
     "loading": "Ładowanie",
     "grabber": "Przeciągnij w dół, aby zamknąć",
-    "closeSheet": "Zamknij",
     "send": "Wyślij",
     "attach": "Załącz i więcej",
     "hold": "Przytrzymaj, aby potwierdzić",

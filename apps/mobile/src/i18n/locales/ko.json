@@ -45,13 +45,8 @@
       "checking": "확인하는 중…",
       "scan": "QR 코드 스캔",
       "backTo": "{{host}}(으)로 돌아가기",
-      "footChange": "변경",
-      "footChoose": "서버와 언어",
-      "footServer": "다른 서버",
-      "footLanguage": "언어",
       "footCloud": "agentes.chat Cloud에 로그인 중",
       "footOn": "로그인할 서버: {{host}}",
-      "footSwitch": "변경",
       "menuCloud": "agentes.chat",
       "menuTitle": "워크스페이스가 어디에 있나요?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -98,9 +93,6 @@
     }
   },
   "org": {
-    "noneTitle": "아직 워크스페이스가 없어요",
-    "noneSubtitle": "팀원에게 초대를 요청하거나 웹사이트에서 워크스페이스를 만들어 주세요.",
-    "openSite": "웹사이트 열기",
     "signOut": "로그아웃"
   },
   "account": {
@@ -152,7 +144,6 @@
     "person": "{{name}}",
     "loading": "불러오는 중",
     "grabber": "아래로 끌어서 닫기",
-    "closeSheet": "닫기",
     "send": "보내기",
     "attach": "첨부 및 더 보기",
     "hold": "길게 눌러 확인",

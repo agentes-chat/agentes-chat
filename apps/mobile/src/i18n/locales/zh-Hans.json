@@ -45,13 +45,8 @@
       "checking": "正在检查…",
       "scan": "扫描二维码",
       "backTo": "返回 {{host}}",
-      "footChange": "更改",
-      "footChoose": "服务器和语言",
-      "footServer": "其他服务器",
-      "footLanguage": "语言",
       "footCloud": "正在登录 agentes.chat Cloud",
       "footOn": "登录到 {{host}}",
-      "footSwitch": "更改",
       "menuCloud": "agentes.chat",
       "menuTitle": "你的工作区在哪里？",
       "menuCloudRow": "agentes.chat Cloud",
@@ -98,9 +93,6 @@
     }
   },
   "org": {
-    "noneTitle": "你还没有加入工作区",
-    "noneSubtitle": "请团队成员邀请你，或在网站上创建工作区。",
-    "openSite": "打开网站",
     "signOut": "退出登录"
   },
   "account": {
@@ -152,7 +144,6 @@
     "person": "{{name}}",
     "loading": "正在加载",
     "grabber": "向下拖动以关闭",
-    "closeSheet": "关闭",
     "send": "发送",
     "attach": "附件及更多",
     "hold": "长按以确认",

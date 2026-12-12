@@ -287,9 +287,6 @@
   "approval.cancelAheadText": {
     "value": "It won't run at its time. To do it later, approve it again when the agent asks."
   },
-  "approval.asksIn": {
-    "value": "asks for your approval · #{{channel}}"
-  },
   "approval.asksYou": {
     "value": "asks for your approval"
   },
@@ -301,15 +298,6 @@
   },
   "approval.hold": {
     "value": "Hold to approve"
-  },
-  "approval.holdNote": {
-    "value": "High risk: hold the button for a second."
-  },
-  "approval.tapNote": {
-    "value": "Approving does it right away."
-  },
-  "approval.tapNoteAhead": {
-    "value": "Approving now covers {{when}}."
   },
   "approval.refuseTitle": {
     "value": "Decline the request"
@@ -340,9 +328,6 @@
   },
   "approval.sheet.service": {
     "value": "Service"
-  },
-  "approval.sheet.nextTime": {
-    "value": "Next time"
   },
   "approval.sheet.asks": {
     "value": "{{name}} asks for your approval"
@@ -421,12 +406,6 @@
   },
   "approval.via": {
     "value": "Through"
-  },
-  "approval.why": {
-    "value": "{{name}} said before: “{{text}}”"
-  },
-  "approval.saidText": {
-    "value": "“{{text}}”"
   },
   "approval.answers": {
     "value": "Answers “{{subject}}”"
@@ -599,12 +578,6 @@
   "chats.missionProgress": {
     "value": "{{done}} of {{total}} items"
   },
-  "chats.missionIn": {
-    "value": "Mission in {{where}}"
-  },
-  "chats.missionWith": {
-    "value": "Mission with {{who}}"
-  },
   "chats.mission": {
     "value": "Mission"
   },
@@ -638,18 +611,6 @@
   "chats.waitIn": {
     "value": "in {{where}}"
   },
-  "chats.workingNowLine": {
-    "value": {
-      "one": "{{count}} agent working now",
-      "other": "{{count}} agents working now"
-    }
-  },
-  "chats.nobodyWorking": {
-    "value": "No agent working right now"
-  },
-  "chats.workingOne": {
-    "value": "{{name}} is working"
-  },
   "chats.swipe.mute": {
     "value": "Mute"
   },
@@ -661,9 +622,6 @@
   },
   "chats.first.subtitle": {
     "value": "Give it a name and say what it does. It shows up here, as a chat."
-  },
-  "chats.first.examples": {
-    "value": "Examples of what it can do"
   },
   "chats.first.example.support.title": {
     "value": "Answer customers"
@@ -727,12 +685,6 @@
   },
   "new.create": {
     "value": "Create"
-  },
-  "new.chatShort": {
-    "value": "Conversation"
-  },
-  "new.chatHint": {
-    "value": "A person or an agent"
   },
   "new.taskHint": {
     "value": "With an assignee and a due date"
@@ -849,9 +801,6 @@
   },
   "chat.inBackground": {
     "value": "In the background"
-  },
-  "chat.pairAsked": {
-    "value": "{{from}} asked"
   },
   "chat.messageTo": {
     "value": "Message {{name}}"
@@ -1015,9 +964,6 @@
   "chat.steer.resolved": {
     "value": "{{name}} closed the help request"
   },
-  "chat.stopped.byYou": {
-    "value": "Stopped here"
-  },
   "chat.stopped.by": {
     "value": "{{name}} stopped here"
   },
@@ -1057,20 +1003,8 @@
   "chat.file": {
     "value": "File"
   },
-  "chat.fileOpen": {
-    "value": "Tap to open"
-  },
   "chat.fileDeleted": {
     "value": "File removed"
-  },
-  "chat.fileFailed": {
-    "value": "Couldn't open the file."
-  },
-  "chat.question.fromF": {
-    "value": "Question from {{name}}"
-  },
-  "chat.question.fromM": {
-    "value": "Question from {{name}}"
   },
   "chat.question.own": {
     "value": "Answer in my own words"
@@ -1173,9 +1107,6 @@
   },
   "chat.attach.tooMany": {
     "value": "Up to {{count}} files per message."
-  },
-  "chat.swipeReply": {
-    "value": "Swipe right to reply"
   },
   "chat.intent.arrived": {
     "value": "{{name}} joined the team"
@@ -1564,9 +1495,6 @@
   "pins.peek": {
     "value": "Pinned"
   },
-  "pins.peekHint": {
-    "value": "Pull down to see the pinned messages"
-  },
   "thread.threadIn": {
     "value": "Thread in #{{channel}}"
   },
@@ -1954,23 +1882,11 @@
   "agents.new": {
     "value": "New agent"
   },
-  "agents.namePlaceholder": {
-    "value": "Name, e.g. Nina"
-  },
-  "agents.whatPlaceholder": {
-    "value": "E.g. answer customers by email and tell me when something is urgent"
-  },
   "agents.create": {
     "value": "Create agent"
   },
   "agents.created": {
     "value": "{{name}} joined the team"
-  },
-  "agents.createFailed": {
-    "value": "Couldn't create the agent. Maybe that name is taken."
-  },
-  "agents.freeSection": {
-    "value": "Free"
   },
   "agents.noGroupSection": {
     "value": "No department"
@@ -2013,9 +1929,6 @@
   },
   "team.sectorBackup": {
     "value": "{{name}} stands in"
-  },
-  "team.mapHint": {
-    "value": "To move an agent to another channel, use the map on the web or talk to {{name}}."
   },
   "agentEdit.missing": {
     "value": "This agent no longer exists."
@@ -2114,9 +2027,6 @@
   "agent.now": {
     "value": "Now"
   },
-  "agent.freeHint": {
-    "value": "Call it when you need"
-  },
   "agent.does": {
     "value": "What it does"
   },
@@ -2126,9 +2036,6 @@
   "agent.month": {
     "value": "This month"
   },
-  "agent.ofBudget": {
-    "value": "of {{budget}} a month"
-  },
   "agent.ofMonthBudget": {
     "value": "of this month's budget"
   },
@@ -2137,21 +2044,6 @@
   },
   "agent.exhaustedM": {
     "value": "{{name}} used all of this month's budget."
-  },
-  "agent.taskForF": {
-    "value": "Task for {{name}}"
-  },
-  "agent.taskForM": {
-    "value": "Task for {{name}}"
-  },
-  "agent.taskPlaceholder": {
-    "value": "What needs to get done?"
-  },
-  "agent.sendTask": {
-    "value": "Send task"
-  },
-  "agent.taskSent": {
-    "value": "Task sent"
   },
   "agent.brakes.forgetTitle": {
     "value": "Forget these answers?"
@@ -2876,17 +2768,8 @@
   "me.sounds": {
     "value": "Sounds"
   },
-  "me.soundsOn": {
-    "value": "Sounds in the app"
-  },
   "me.soundsOff": {
     "value": "Off"
-  },
-  "me.soundsHint": {
-    "value": "Quiet, while the app is open. In silent mode, nothing plays."
-  },
-  "me.soundStyle": {
-    "value": "Style"
   },
   "me.soundTactile": {
     "value": "Tactile"
@@ -2909,23 +2792,8 @@
   "me.deleteAccount": {
     "value": "Delete account"
   },
-  "me.deleteAccountHint": {
-    "value": "For good, with everything that is only yours"
-  },
   "me.accountSub": {
     "value": "@{{handle}} · photo, name and account"
-  },
-  "me.workspaceSub": {
-    "value": {
-      "one": "You're {{role}} · {{count}} workspace",
-      "other": "You're {{role}} · {{count}} workspaces"
-    }
-  },
-  "me.switchOrg": {
-    "value": "Switch"
-  },
-  "me.fromWorkspace": {
-    "value": "From the workspace"
   },
   "me.issues": {
     "value": "Tasks"
@@ -2942,12 +2810,6 @@
   "me.preferences": {
     "value": "Preferences"
   },
-  "me.editProfile": {
-    "value": "Edit profile"
-  },
-  "me.switchWorkspace": {
-    "value": "Switch workspace"
-  },
   "me.yourAgents": {
     "value": "Your agents"
   },
@@ -2956,9 +2818,6 @@
   },
   "me.thinksWith": {
     "value": "They think with"
-  },
-  "me.ownOn": {
-    "value": "Signed in on {{computer}}"
   },
   "me.on": {
     "value": "On"
@@ -3032,9 +2891,6 @@
   "me.workspaces": {
     "value": "Workspaces"
   },
-  "me.workspacesIn": {
-    "value": "You're in"
-  },
   "me.workspacesFoot": {
     "value": "You stay signed in to each one and get notifications from all of them."
   },
@@ -3049,21 +2905,6 @@
   },
   "me.addWorkspaceCreateSub": {
     "value": "On agentes.chat"
-  },
-  "me.addWorkspaceTeam": {
-    "value": "Join your team's server"
-  },
-  "me.addWorkspaceTeamSub": {
-    "value": "By its address or the QR code shown on the computer"
-  },
-  "me.teamServer": {
-    "value": "Team server"
-  },
-  "me.teamServerLead": {
-    "value": "Your team's agentes.chat address, the same one shown in the browser."
-  },
-  "me.teamServerFoot": {
-    "value": "You don't leave any workspace: your team's server joins your list, with your account there."
   },
   "me.workspacesHoldHint": {
     "value": "Hold to switch workspace"
@@ -3200,26 +3041,14 @@
   "me.zone.none": {
     "value": "No time zone by that name"
   },
-  "delete.intro": {
-    "value": "There's no undo."
-  },
   "delete.introGrace": {
     "value": "You have 7 days to change your mind."
   },
   "delete.goes.account": {
     "value": "Your account, your access and your sessions are gone."
   },
-  "delete.goes.orgs": {
-    "value": "Workspaces where you are the only member are deleted."
-  },
   "delete.goes.phones": {
     "value": "This phone and the others stop getting alerts."
-  },
-  "delete.stays": {
-    "value": "Messages you wrote stay in the chats, without your name."
-  },
-  "delete.blocked": {
-    "value": "You're the only owner of {{names}}. On the website, in People, make someone else an owner, then come back."
   },
   "delete.addPasswordFirst": {
     "value": "Add a password to your account on the website first, then type it here."
@@ -3434,9 +3263,6 @@
   "issues.columnEmpty": {
     "value": "Nothing here for now."
   },
-  "issues.commentHere": {
-    "value": "Comment"
-  },
   "issues.state.running": {
     "value": "Working"
   },
@@ -3466,9 +3292,6 @@
   },
   "issues.until": {
     "value": "due {{date}}"
-  },
-  "issues.loadFailed": {
-    "value": "Couldn't load the tasks."
   },
   "issues.createdBy": {
     "value": "created by {{name}}"
@@ -3802,9 +3625,6 @@
   "wiki.more": {
     "value": "More options"
   },
-  "wiki.mapAgent": {
-    "value": "Agent that read pages this week"
-  },
   "wiki.usedBy": {
     "value": "Agents that use it"
   },
@@ -3986,9 +3806,6 @@
   "coding.pill": {
     "value": "{{who}}. See the code"
   },
-  "coding.seeChanges": {
-    "value": "See the changes"
-  },
   "coding.project": {
     "value": "Project"
   },
@@ -4007,9 +3824,6 @@
   "coding.next.pr": {
     "value": "Branch sent, no pull request yet"
   },
-  "coding.next.mergeLocal": {
-    "value": "Ready to merge into {{base}}"
-  },
   "coding.terminal.keys": {
     "value": "Terminal keys"
   },
@@ -4024,9 +3838,6 @@
   },
   "coding.terminal.key.CtrlD": {
     "value": "Control-D, end of input"
-  },
-  "taskManager.loadFailed": {
-    "value": "Couldn't load the tasks."
   },
   "taskManager.gone": {
     "value": "This task is no longer here."
@@ -4096,18 +3907,6 @@
       "one": "{{count}} working",
       "other": "{{count}} working"
     }
-  },
-  "homeNow.finished.run": {
-    "value": "finished “{{what}}”"
-  },
-  "homeNow.finished.mission": {
-    "value": "finished the mission “{{what}}”"
-  },
-  "homeNow.finished.routine": {
-    "value": "finished the routine “{{what}}”"
-  },
-  "homeNow.finished.plain": {
-    "value": "finished a task"
   },
   "homeNow.rowWait.approval": {
     "value": "waiting for you"
@@ -4184,9 +3983,6 @@
   "intentAgents.waitingSection": {
     "value": "Waiting on you"
   },
-  "intentAgents.waitingLine": {
-    "value": "{{title}} · waiting for you"
-  },
   "intentAgents.waitingMore": {
     "value": {
       "one": "{{title}} · and {{count}} more waiting on you",
@@ -4201,9 +3997,6 @@
   },
   "intentAgents.ownerYou": {
     "value": "Owner: you"
-  },
-  "intentAgents.nowWaiting": {
-    "value": "Waiting for you: {{title}}"
   },
   "intentAgents.did.title": {
     "value": "What he did for you",
@@ -4293,12 +4086,6 @@
   "intentAgents.knows.title": {
     "value": "What he knows about you",
     "female": "What she knows about you"
-  },
-  "intentAgents.knows.footF": {
-    "value": "Tap to correct or forget."
-  },
-  "intentAgents.knows.footM": {
-    "value": "Tap to correct or forget."
   },
   "intentAgents.knows.footSwipe": {
     "value": "Tap to correct. Swipe to forget."
@@ -4660,9 +4447,6 @@
   "browser.card.stop": {
     "value": "Stop"
   },
-  "browser.card.giveUp": {
-    "value": "Give up"
-  },
   "browser.live.inControl": {
     "value": "You're in control"
   },
@@ -4980,15 +4764,6 @@
   },
   "devices.onHost": {
     "value": "on {{host}}"
-  },
-  "devices.cpus": {
-    "value": {
-      "one": "{{count}} CPU",
-      "other": "{{count}} CPUs"
-    }
-  },
-  "devices.memory": {
-    "value": "{{gb}} GB"
   },
   "devices.audience.label": {
     "value": "Who can use it"
@@ -5521,15 +5296,6 @@
   "connectors.search": {
     "value": "Search or paste an address"
   },
-  "connectors.mcps": {
-    "value": "MCPs"
-  },
-  "connectors.mcpsNone": {
-    "value": "MCP servers you connect by their address show up here."
-  },
-  "connectors.addMcp": {
-    "value": "Add MCP"
-  },
   "connectors.connected": {
     "value": "Connected"
   },
@@ -5541,9 +5307,6 @@
   },
   "connectors.soon": {
     "value": "Soon"
-  },
-  "connectors.loadFailed": {
-    "value": "Couldn't load the connectors."
   },
   "connectors.adminsOnly": {
     "value": "Only an admin of {{org}} connects services. Ask one of them."
@@ -5804,12 +5567,6 @@
   "invite.join.skip": {
     "value": "Skip"
   },
-  "invite.join.sharedBy": {
-    "value": "{{name}} shared this link"
-  },
-  "invite.join.waitLead": {
-    "value": "You're in as soon as an admin approves. You can close the app: we'll let you know by email."
-  },
   "invite.join.waitLeadOpen": {
     "value": "With the app open, you're in by yourself once they approve. Closed, we'll tell you by email."
   },
@@ -5884,12 +5641,6 @@
   },
   "onb.logo": {
     "value": "Logo"
-  },
-  "onb.logoHelp": {
-    "value": "Optional."
-  },
-  "onb.logoPick": {
-    "value": "Choose"
   },
   "onb.zone": {
     "value": "Time zone: {{zone}}"
@@ -5974,15 +5725,6 @@
   "ai.dontRunText": {
     "value": "It's cancelled and won't run when the limit is back."
   },
-  "ai.yourPlan": {
-    "value": "Your AI plan"
-  },
-  "ai.plansSub": {
-    "value": "Claude, ChatGPT, Gemini, GLM and others"
-  },
-  "ai.plansFoot": {
-    "value": "Agents think with your plan, no API key needed. It signs in on the agent's computer."
-  },
   "ai.change": {
     "value": "Change"
   },
@@ -6006,15 +5748,6 @@
   },
   "ai.row": {
     "value": "AI accounts"
-  },
-  "ai.rowNone": {
-    "value": "None"
-  },
-  "ai.rowPlans": {
-    "value": {
-      "one": "{{count}} plan",
-      "other": "{{count}} plans"
-    }
   },
   "ai.rowKeys": {
     "value": {
@@ -6473,9 +6206,6 @@
   },
   "roles.whoCan": {
     "value": "Who can"
-  },
-  "roles.everyoneSub": {
-    "value": "Every person in the workspace"
   },
   "roles.someRoles": {
     "value": "Only some roles"
@@ -7168,14 +6898,8 @@
   "vault.card.saveText": {
     "value": "Next time your agents use it without asking you."
   },
-  "vault.card.personalOnly": {
-    "value": "Saved as personal: only you see it."
-  },
   "vault.card.choose": {
     "value": "Choose"
-  },
-  "vault.card.agentsText": {
-    "value": "The agent that asked is already chosen."
   },
   "vault.card.as": {
     "value": "Signs in as {{username}}."
@@ -7188,9 +6912,6 @@
   },
   "vault.card.codeIncomplete": {
     "value": "Type every digit of the code."
-  },
-  "vault.card.codeNote": {
-    "value": "Sent encrypted straight to the computer. Codes are never saved."
   },
   "status.title": {
     "value": "Status"

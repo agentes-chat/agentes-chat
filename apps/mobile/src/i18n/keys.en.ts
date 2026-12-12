@@ -56,15 +56,9 @@ export const mobileEn = {
       checking: "Checking…",
       scan: "Scan QR code",
       backTo: "Back to {{host}}",
-      /** The sign-in's quiet line ends in "Change", which offers the server or the language in the system's list. */
-      footChange: "Change",
-      footChoose: "Server and language",
-      footServer: "Another server",
-      footLanguage: "Language",
       /** The quiet line under the sign-in: where it goes (the Cloud or a server), and the way to another. */
       footCloud: "Signing in to agentes.chat Cloud",
       footOn: "Signing in on {{host}}",
-      footSwitch: "Change",
       /** The first screen's bar button: where the sign-in goes (agentes.chat, or a server's address), its menu the others. */
       menuCloud: "agentes.chat",
       menuTitle: "Where is your workspace?",
@@ -118,9 +112,6 @@ export const mobileEn = {
     },
   },
   org: {
-    noneTitle: "You're not in a workspace yet",
-    noneSubtitle: "Ask someone on your team for an invitation, or create the workspace on the website.",
-    openSite: "Open the website",
     signOut: "Sign out",
   },
   account: {
@@ -164,7 +155,6 @@ export const mobileEn = {
     person: "{{name}}",
     loading: "Loading",
     grabber: "Drag down to close",
-    closeSheet: "Close",
     send: "Send",
     attach: "Attach and more",
     hold: "Hold to confirm",

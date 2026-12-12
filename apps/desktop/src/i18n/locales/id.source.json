@@ -182,9 +182,6 @@
   "common.hours": {
     "value": "{{count}} h"
   },
-  "status.connected": {
-    "value": "Connected"
-  },
   "status.connecting": {
     "value": "Connecting"
   },
@@ -202,12 +199,6 @@
   },
   "status.starting": {
     "value": "Starting"
-  },
-  "orgCount": {
-    "value": {
-      "one": "{{count}} workspace",
-      "other": "{{count}} workspaces"
-    }
   },
   "tray.browser.title": {
     "value": "{{agent}} in the browser"
@@ -845,32 +836,14 @@
   "place.cloud": {
     "value": "In the agentes.chat cloud"
   },
-  "place.cloudText": {
-    "value": "Always on. We take care of everything, you just use it."
-  },
   "place.here": {
     "value": "On this {{device}}"
-  },
-  "place.hereText": {
-    "value": "Your agents work while the app is open."
   },
   "place.box": {
     "value": "On a server or VPS"
   },
-  "place.boxText": {
-    "value": "Always on, even with this app closed. You install it once."
-  },
-  "place.goCloud": {
-    "value": "Continue in the cloud"
-  },
-  "place.goHere": {
-    "value": "Get this {{device}} ready"
-  },
   "place.goBox": {
     "value": "See how to install"
-  },
-  "place.haveOne": {
-    "value": "Have one already?"
   },
   "place.haveOneLink": {
     "value": "Sign in by its address"
@@ -1228,12 +1201,6 @@
   },
   "servers.ownHere": {
     "value": "Your server · on this {{device}}"
-  },
-  "servers.hereOnly": {
-    "value": "Runs here · only on this {{device}}"
-  },
-  "servers.hereTailnet": {
-    "value": "Runs here · on your Tailscale network"
   },
   "servers.open": {
     "value": "Open"
@@ -1619,12 +1586,6 @@
   "pair.notNow": {
     "value": "Not now"
   },
-  "pair.offerTitle": {
-    "value": "Let {{org}}'s agents use this {{device}}?"
-  },
-  "pair.keepReady": {
-    "value": "Keep it ready: open agentes.chat at login"
-  },
   "pair.offerOnlyIf": {
     "value": "Only if you want this {{device}} to do agents' work too. With Not now you still use {{org}} here as usual."
   },
@@ -1682,12 +1643,6 @@
   "pair.internetOnlyHint": {
     "value": "Agents use only this computer's internet, their AI included, and never the usual connection. While it's offline, they have no internet until it's back."
   },
-  "pair.shareOff": {
-    "value": "Only you for now"
-  },
-  "pair.shareHint": {
-    "value": "Everyone's agents in {{org}} can run tasks on it, as your user."
-  },
   "pair.addFolders": {
     "value": "Add folders"
   },
@@ -1714,12 +1669,6 @@
   },
   "pair.failedTitle": {
     "value": "Couldn't connect this {{device}}"
-  },
-  "pair.letOrg": {
-    "value": "Let {{org}}'s agents use this {{device}}"
-  },
-  "pair.canUse": {
-    "value": "Agents can use it"
   },
   "pair.notUsing": {
     "value": "Its agents don't use this {{device}}"
@@ -2087,9 +2036,6 @@
   "prefs.nav.servers": {
     "value": "Servers"
   },
-  "prefs.nav.thisDevice": {
-    "value": "This {{device}}"
-  },
   "prefs.nav.folders": {
     "value": "Folders"
   },
@@ -2155,12 +2101,6 @@
   },
   "prefs.general.launchTitle": {
     "value": "Open at login"
-  },
-  "prefs.general.launchDesc": {
-    "value": "Agents only use this {{device}} while the app is open."
-  },
-  "prefs.general.launchHere": {
-    "value": "agentes.chat on this {{device}} runs only while the app is open."
   },
   "prefs.general.launchWork": {
     "value": "Agents work only while the app is open."
@@ -2336,12 +2276,6 @@
   "prefs.folders.noOrgAgents": {
     "value": "No agent of this workspace uses this {{device}} yet."
   },
-  "prefs.folders.noneTitle": {
-    "value": "No extra folder in {{org}}"
-  },
-  "prefs.folders.noneBody": {
-    "value": "Its agents only use their own folders."
-  },
   "prefs.folders.removeLabel": {
     "value": "Remove {{folder}}"
   },
@@ -2369,15 +2303,6 @@
   "prefs.tools.connected": {
     "value": "Connected"
   },
-  "prefs.tools.protection": {
-    "value": "Protection"
-  },
-  "prefs.tools.protectedTitle": {
-    "value": "Protected mode"
-  },
-  "prefs.tools.protectedDesc": {
-    "value": "Coming: commands that write only in allowed folders and can't read the rest of this {{device}}."
-  },
   "prefs.tools.commandsOn": {
     "value": "Commands are on"
   },
@@ -2399,9 +2324,6 @@
   "prefs.accounts.noEmail": {
     "value": "Account without email"
   },
-  "prefs.accounts.loggedOutDesc": {
-    "value": "This account signed out. Remove it and add it again."
-  },
   "prefs.accounts.help": {
     "value": "Each agent picks its account on its own page. Accounts stay on this {{device}} only."
   },
@@ -2410,9 +2332,6 @@
   },
   "prefs.accounts.add": {
     "value": "Add account"
-  },
-  "prefs.accounts.removeLabel": {
-    "value": "Remove {{account}}"
   },
   "prefs.accounts.removeTitle": {
     "value": "Remove {{account}}?"
@@ -2557,9 +2476,6 @@
   },
   "prefs.updates.whatsNew": {
     "value": "What's new in {{version}}"
-  },
-  "prefs.updates.systemDetails": {
-    "value": "System details"
   },
   "prefs.updates.copyDetails": {
     "value": "Copy system details"
@@ -2948,9 +2864,6 @@
   "settings.access.tools": {
     "value": "Tools"
   },
-  "settings.access.browserDesc": {
-    "value": "Only the agents', without your logins"
-  },
   "settings.access.commandsDesc": {
     "value": "Run as you and reach the rest of this {{device}}"
   },
@@ -2962,9 +2875,6 @@
   },
   "settings.access.addTitle": {
     "value": "Allow another folder"
-  },
-  "settings.access.addDesc": {
-    "value": "When an agent needs one, it asks in the chat and here."
   },
   "settings.access.addFor": {
     "value": "For {{org}}"

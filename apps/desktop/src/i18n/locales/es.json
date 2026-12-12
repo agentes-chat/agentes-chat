@@ -77,7 +77,6 @@
     "hours": "{{count}} h"
   },
   "status": {
-    "connected": "Conectada",
     "connecting": "Conectando",
     "offline": "Sin conexión",
     "paused": "En pausa",
@@ -85,9 +84,6 @@
     "outdated": "Necesita una actualización",
     "starting": "Iniciando"
   },
-  "orgCount_one": "{{count}} espacio de trabajo",
-  "orgCount_many": "{{count}} espacios de trabajo",
-  "orgCount_other": "{{count}} espacios de trabajo",
   "tray": {
     "browser": {
       "title": "{{agent}} en el navegador",
@@ -356,15 +352,9 @@
     "lead": "Tus agentes trabajan donde esté. Puedes cambiarlo después.",
     "recommended": "Recomendado",
     "cloud": "En la nube de agentes.chat",
-    "cloudText": "Siempre encendido. Nosotros nos ocupamos de todo, tú solo lo usas.",
     "here": "En esta {{device}}",
-    "hereText": "Tus agentes trabajan mientras la app esté abierta.",
     "box": "En un servidor o VPS",
-    "boxText": "Siempre encendido, incluso con esta app cerrada. Lo instalas una vez.",
-    "goCloud": "Seguir en la nube",
-    "goHere": "Preparar esta {{device}}",
     "goBox": "Ver cómo instalarlo",
-    "haveOne": "¿Ya tienes uno?",
     "haveOneLink": "Entrar con su dirección"
   },
   "install": {
@@ -504,8 +494,6 @@
     "ownSub": "Tu servidor",
     "ownTailnet": "Tu servidor · en tu red de Tailscale",
     "ownHere": "Tu servidor · en esta {{device}}",
-    "hereOnly": "Se ejecuta aquí · solo en esta {{device}}",
-    "hereTailnet": "Se ejecuta aquí · en tu red de Tailscale",
     "open": "Abrir",
     "openNow": "Abrir ahora",
     "add": "Agregar un servidor",
@@ -638,8 +626,6 @@
     "body": "{{host}} lo pidió. Los agentes tendrán comandos, navegador y herramientas de código. Carpetas, luego en Configuración.",
     "allow": "Permitir",
     "notNow": "Ahora no",
-    "offerTitle": "¿Dejar que los agentes de {{org}} usen esta {{device}}?",
-    "keepReady": "Tenerla lista: abrir agentes.chat al iniciar sesión",
     "offerOnlyIf": "Solo si quieres que esta {{device}} también haga trabajo de los agentes. Con Ahora no sigues usando {{org}} aquí como siempre.",
     "canDo": "Lo que los agentes pueden hacer aquí",
     "foldersLater": "Aún ninguna carpeta tuya. Añádelas después en Configuración › Carpetas y herramientas.",
@@ -659,8 +645,6 @@
     "internetHintProxy": "El navegador de los agentes del workspace y los programas que siguen la configuración de proxy (git por HTTPS, curl, la mayoría de las herramientas de línea de comandos) se conectan a internet por la conexión de esta computadora. SSH, los clientes de bases de datos y otros programas que ignoran la configuración de proxy usan su conexión de siempre, igual que la IA de los agentes, las consultas de nombres y el tráfico UDP. Nunca nada de tu propia red, ni correo por el puerto 25. Mientras esta computadora esté sin conexión, todo usa la conexión de siempre.",
     "internetOnly": "Usar solo el internet de esta computadora",
     "internetOnlyHint": "Los agentes usan solo el internet de esta computadora, también para su IA, y nunca la conexión de siempre. Mientras esté sin conexión, se quedan sin internet hasta que vuelva.",
-    "shareOff": "Solo tú por ahora",
-    "shareHint": "Los agentes de todos en {{org}} pueden ejecutar tareas ahí, con tu usuario.",
     "addFolders": "Agregar carpetas",
     "openDevices": "Abrir Dispositivos",
     "expiredTitle": "Este enlace caducó",
@@ -670,8 +654,6 @@
     "unreachableTitle": "No logramos conectar con {{server}}",
     "unreachableLead": "Revisa la conexión y vuelve a intentarlo.",
     "failedTitle": "No logramos conectar esta {{device}}",
-    "letOrg": "Dejar que los agentes de {{org}} usen esta {{device}}",
-    "canUse": "Los agentes pueden usarla",
     "notUsing": "Sus agentes no usan esta {{device}}"
   },
   "sheets": {
@@ -825,7 +807,6 @@
       "label": "Secciones",
       "general": "General",
       "servers": "Servidores",
-      "thisDevice": "Esta {{device}}",
       "folders": "Carpetas",
       "tools": "Herramientas",
       "updates": "Actualizaciones",
@@ -851,8 +832,6 @@
       "left": "{{org}} desconectado",
       "behavior": "Comportamiento",
       "launchTitle": "Abrir al iniciar sesión",
-      "launchDesc": "Los agentes solo usan esta {{device}} mientras la app está abierta.",
-      "launchHere": "agentes.chat en esta {{device}} solo se ejecuta mientras la app está abierta.",
       "launchWork": "Los agentes solo trabajan mientras la app está abierta.",
       "notifySiteTitle": "Avísame de mensajes y solicitudes",
       "notifySiteDesc": "Menciones, mensajes directos y lo que te espera, mientras la app está en segundo plano.",
@@ -915,8 +894,6 @@
       "whoUses": "Quién usa {{folder}}",
       "noAgents": "Todavía ningún agente la usa",
       "noOrgAgents": "Todavía ningún agente de este espacio de trabajo usa esta {{device}}.",
-      "noneTitle": "No hay carpetas extra en {{org}}",
-      "noneBody": "Sus agentes solo usan sus propias carpetas.",
       "removeLabel": "Quitar {{folder}}",
       "removeTitle": "¿Quitar {{folder}}?",
       "removeBody": "Los agentes dejan de usar esta carpeta de inmediato. No se elimina nada.",
@@ -928,9 +905,6 @@
       "title": "Herramientas",
       "lead": "Lo que los agentes de todos los espacios de trabajo pueden ejecutar en esta {{device}}.",
       "connected": "Conectadas",
-      "protection": "Protección",
-      "protectedTitle": "Modo protegido",
-      "protectedDesc": "Próximamente: comandos que solo escriben en las carpetas permitidas y no pueden leer el resto de esta {{device}}.",
       "commandsOn": "Los comandos están activados"
     },
     "accounts": {
@@ -940,11 +914,9 @@
       "thisMac": "La cuenta de esta {{device}}",
       "thisMacHint": "La de {{tool}}",
       "noEmail": "Cuenta sin correo",
-      "loggedOutDesc": "Esta cuenta cerró sesión. Quítala y agrégala de nuevo.",
       "help": "Cada agente elige su cuenta en su propia página. Las cuentas quedan solo en esta {{device}}.",
       "helpOrg": "Cada agente de {{org}} elige su cuenta en su propia página. Las cuentas quedan solo en esta {{device}}.",
       "add": "Agregar cuenta",
-      "removeLabel": "Quitar {{account}}",
       "removeTitle": "¿Quitar {{account}}?",
       "removeBody": "Los agentes que usan esta cuenta vuelven a la cuenta de esta {{device}}. Para cortar el acceso del todo, cierra sesión también en {{site}}.",
       "removed": "Cuenta quitada",
@@ -995,7 +967,6 @@
       "installerNote": "Abre el archivo descargado: instala la versión nueva sobre la anterior.",
       "keepNote": "Tus servidores y tu configuración se mantienen.",
       "whatsNew": "Novedades de la {{version}}",
-      "systemDetails": "Detalles del sistema",
       "copyDetails": "Copiar detalles del sistema"
     },
     "activity": {
@@ -1150,12 +1121,10 @@
       "title": "Carpetas y herramientas",
       "lead": "Lo que usan los agentes en esta {{device}}, en todos los espacios de trabajo.",
       "tools": "Herramientas",
-      "browserDesc": "Solo el de los agentes, sin tus inicios de sesión",
       "commandsDesc": "Se ejecutan como tú y llegan al resto de esta {{device}}",
       "notHere": "Aún no está en esta {{device}}",
       "folders": "Carpetas permitidas",
       "addTitle": "Permitir otra carpeta",
-      "addDesc": "Cuando un agente necesita una, la pide en el chat y aquí.",
       "addFor": "Para {{org}}"
     },
     "app": {

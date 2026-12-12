@@ -45,13 +45,8 @@
       "checking": "Проверяем…",
       "scan": "Сканировать QR-код",
       "backTo": "Вернуться к {{host}}",
-      "footChange": "Изменить",
-      "footChoose": "Сервер и язык",
-      "footServer": "Другой сервер",
-      "footLanguage": "Язык",
       "footCloud": "Вход в agentes.chat Cloud",
       "footOn": "Вход на {{host}}",
-      "footSwitch": "Сменить",
       "menuCloud": "agentes.chat",
       "menuTitle": "Где ваше рабочее пространство?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -101,9 +96,6 @@
     }
   },
   "org": {
-    "noneTitle": "Вы пока не в рабочем пространстве",
-    "noneSubtitle": "Попросите кого-нибудь из команды прислать приглашение или создайте рабочее пространство на сайте.",
-    "openSite": "Открыть сайт",
     "signOut": "Выйти"
   },
   "account": {
@@ -155,7 +147,6 @@
     "person": "{{name}}",
     "loading": "Загрузка",
     "grabber": "Потяните вниз, чтобы закрыть",
-    "closeSheet": "Закрыть",
     "send": "Отправить",
     "attach": "Вложения и другое",
     "hold": "Удерживайте для подтверждения",
