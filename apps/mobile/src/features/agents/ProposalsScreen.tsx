@@ -34,8 +34,10 @@ export function ProposalsScreen() {
   );
   const look = useEmptyLook();
   return (
+    // The grouped gray under its white cards: on the white page a card was white on white.
     <PushedLargeTitle
       title={t("mobile.proposals.title")}
+      grouped
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
       {/* The list's own shape while it loads, never a blank page. */}

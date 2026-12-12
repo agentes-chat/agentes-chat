@@ -1664,7 +1664,7 @@ export const featureKeysEn = {
   proposals: {
     title: "Agent improvements",
     emptyTitle: "Nothing changed yet",
-    empty: "When an agent improves its instructions or a teammate's, the change shows here, with Undo.",
+    empty: "What agents change in their instructions shows here, with Undo.",
     /** Adds more of the history under it. */
     more: "Show more",
     /** A change the agent's review hasn't weighed yet (a few seconds). */
@@ -1825,6 +1825,8 @@ export const featureKeysEn = {
   taskManager: {
     loadFailed: "Couldn't load the tasks.",
     gone: "This task is no longer here.",
+    /** Under `gone`: why it went. */
+    goneWhy: "The task manager keeps today's tasks.",
     /** The task manager's title, and the Agentes row that opens it. */
     title: "In progress",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */

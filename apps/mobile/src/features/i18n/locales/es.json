@@ -1600,7 +1600,7 @@
   "proposals": {
     "title": "Mejoras de los agentes",
     "emptyTitle": "Todavía no cambió nada",
-    "empty": "Cuando un agente mejora sus instrucciones o las de un compañero, el cambio aparece aquí, con Deshacer.",
+    "empty": "Lo que los agentes cambian en sus instrucciones aparece aquí, con Deshacer.",
     "more": "Mostrar más",
     "reviewing": "Evaluando…",
     "appliedBy": "Aplicado por {{name}}",
@@ -1714,6 +1714,7 @@
   "taskManager": {
     "loadFailed": "No se pudieron cargar las tareas.",
     "gone": "Esta tarea ya no está aquí.",
+    "goneWhy": "El gestor de tareas guarda las tareas de hoy.",
     "title": "En curso",
     "sections": {
       "you": "Esperando por ti",

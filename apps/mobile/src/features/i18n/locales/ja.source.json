@@ -3750,7 +3750,7 @@
     "value": "Nothing changed yet"
   },
   "proposals.empty": {
-    "value": "When an agent improves its instructions or a teammate's, the change shows here, with Undo."
+    "value": "What agents change in their instructions shows here, with Undo."
   },
   "proposals.more": {
     "value": "Show more"
@@ -4027,6 +4027,9 @@
   },
   "taskManager.gone": {
     "value": "This task is no longer here."
+  },
+  "taskManager.goneWhy": {
+    "value": "The task manager keeps today's tasks."
   },
   "taskManager.title": {
     "value": "In progress"

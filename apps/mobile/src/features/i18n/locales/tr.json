@@ -1515,7 +1515,7 @@
   "proposals": {
     "title": "Ajan iyileştirmeleri",
     "emptyTitle": "Henüz hiçbir şey değişmedi",
-    "empty": "Bir ajan kendi talimatlarını veya bir ekip arkadaşınınkileri iyileştirdiğinde, değişiklik Geri al seçeneğiyle burada görünür.",
+    "empty": "Ajanların talimatlarında yaptığı değişiklikler Geri al seçeneğiyle burada görünür.",
     "more": "Daha fazla göster",
     "reviewing": "İnceleniyor…",
     "appliedBy": "{{name}} uyguladı",
@@ -1627,6 +1627,7 @@
   "taskManager": {
     "loadFailed": "Görevler yüklenemedi.",
     "gone": "Bu görev artık burada değil.",
+    "goneWhy": "Görev yöneticisi bugünün görevlerini tutar.",
     "title": "Devam ediyor",
     "sections": {
       "you": "Seni bekliyor",
