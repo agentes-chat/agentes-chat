@@ -21246,7 +21246,7 @@ export const en = {
           photos: "Your photos",
           choosePhoto: "Choose a photo",
           skyAutoHelp:
-            "The first one follows the conversation: a sky of the agent's color in a DM, the workspace's sky in channels.",
+            "The first takes the conversation's sky, the agent's in a DM and the workspace's in channels.",
           skyAutoHelpDms: "The first one is a sky of the agent's color.",
           skyAutoHelpChannels: "The first one is the workspace's sky.",
           neutral: { paper: "Paper", mist: "Mist", sand: "Sand" },

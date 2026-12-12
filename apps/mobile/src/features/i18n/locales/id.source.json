@@ -2796,7 +2796,7 @@
     "value": "Always"
   },
   "homeLayout.hint": {
-    "value": "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone."
+    "value": "Drag a handle to change the order. Applies to this phone."
   },
   "homeLayout.reset": {
     "value": "Back to default"
@@ -2856,7 +2856,7 @@
     "value": "A channel"
   },
   "me.startHint": {
-    "value": "For this workspace, here and on your computer, where home is the Home page."
+    "value": "For this workspace, on the phone and the computer."
   },
   "me.startFailed": {
     "value": "Couldn't save that. Try again."

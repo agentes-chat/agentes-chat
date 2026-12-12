@@ -19289,7 +19289,7 @@
           "color": "Warna",
           "photos": "Fotomu",
           "choosePhoto": "Pilih foto",
-          "skyAutoHelp": "Yang pertama mengikuti percakapan: langit dengan warna agen di pesan langsung, langit ruang kerja di kanal.",
+          "skyAutoHelp": "Yang pertama memakai langit percakapan, langit agen di pesan langsung dan langit ruang kerja di kanal.",
           "skyAutoHelpDms": "Yang pertama adalah langit dengan warna agen.",
           "skyAutoHelpChannels": "Yang pertama adalah langit ruang kerja.",
           "neutral": {

@@ -1254,7 +1254,7 @@ export const featureKeysEn = {
     parts: "What shows",
     widgetsHint: "Your agents' widgets",
     always: "Always",
-    hint: "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone.",
+    hint: "Drag a handle to change the order. Applies to this phone.",
     reset: "Back to default",
     /** What VoiceOver says a row's handle does. */
     move: "Move {{name}}",
@@ -1283,7 +1283,7 @@ export const featureKeysEn = {
     startHome: "Conversations",
     startLast: "Where you left off",
     startChannels: "A channel",
-    startHint: "For this workspace, here and on your computer, where home is the Home page.",
+    startHint: "For this workspace, on the phone and the computer.",
     startFailed: "Couldn't save that. Try again.",
     activity: "Agents' replies",
     activityShow: "Show what agents did under each reply",

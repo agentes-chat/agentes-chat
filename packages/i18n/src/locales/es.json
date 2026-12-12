@@ -20461,7 +20461,7 @@
           "color": "Color",
           "photos": "Tus fotos",
           "choosePhoto": "Elegir una foto",
-          "skyAutoHelp": "El primero cambia con la conversación: un cielo del color del agente en un mensaje directo y el del espacio de trabajo en los canales.",
+          "skyAutoHelp": "El primero toma el cielo de la conversación, el del agente en un mensaje directo y el del espacio de trabajo en los canales.",
           "skyAutoHelpDms": "El primero es un cielo del color del agente.",
           "skyAutoHelpChannels": "El primero es el cielo del espacio de trabajo.",
           "neutral": {

@@ -19298,7 +19298,7 @@
           "color": "颜色",
           "photos": "你的照片",
           "choosePhoto": "选择照片",
-          "skyAutoHelp": "第一个随对话变化：在私信中是智能体颜色的天空，在频道中是工作区的天空。",
+          "skyAutoHelp": "第一个使用对话的天空：私信中是智能体的天空，频道中是工作区的天空。",
           "skyAutoHelpDms": "第一个是智能体颜色的天空。",
           "skyAutoHelpChannels": "第一个是工作区的天空。",
           "neutral": {

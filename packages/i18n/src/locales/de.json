@@ -19914,7 +19914,7 @@
           "color": "Farbe",
           "photos": "Deine Fotos",
           "choosePhoto": "Foto auswählen",
-          "skyAutoHelp": "Der erste richtet sich nach der Unterhaltung: in einer Direktnachricht ein Himmel in der Farbe des Agenten, in Kanälen der Himmel des Workspace.",
+          "skyAutoHelp": "Der erste nimmt den Himmel der Unterhaltung, in einer Direktnachricht den des Agenten, in Kanälen den des Workspace.",
           "skyAutoHelpDms": "Der erste ist ein Himmel in der Farbe des Agenten.",
           "skyAutoHelpChannels": "Der erste ist der Himmel des Workspace.",
           "neutral": {

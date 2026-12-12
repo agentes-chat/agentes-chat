@@ -21188,7 +21188,7 @@
           "color": "Kolor",
           "photos": "Twoje zdjęcia",
           "choosePhoto": "Wybierz zdjęcie",
-          "skyAutoHelp": "Pierwsze zmienia się z rozmową: w wiadomości bezpośredniej niebo w kolorze agenta, na kanałach niebo przestrzeni roboczej.",
+          "skyAutoHelp": "Pierwsze bierze niebo rozmowy, w wiadomości bezpośredniej niebo agenta, na kanałach niebo przestrzeni roboczej.",
           "skyAutoHelpDms": "Pierwsze to niebo w kolorze agenta.",
           "skyAutoHelpChannels": "Pierwsze to niebo przestrzeni roboczej.",
           "neutral": {

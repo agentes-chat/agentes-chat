@@ -19836,7 +19836,7 @@
           "color": "Renk",
           "photos": "Fotoğraflarınız",
           "choosePhoto": "Fotoğraf seçin",
-          "skyAutoHelp": "İlki sohbete göre değişir: doğrudan mesajda ajanın renginde bir gökyüzü, kanallarda çalışma alanının gökyüzü.",
+          "skyAutoHelp": "İlki sohbetin gökyüzünü kullanır, doğrudan mesajda ajanınkini, kanallarda çalışma alanınınkini.",
           "skyAutoHelpDms": "İlki ajanın renginde bir gökyüzü.",
           "skyAutoHelpChannels": "İlki çalışma alanının gökyüzü.",
           "neutral": {

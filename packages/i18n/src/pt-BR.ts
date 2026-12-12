@@ -20813,7 +20813,7 @@ export const ptBR = {
           photos: "Suas fotos",
           choosePhoto: "Escolher uma foto",
           skyAutoHelp:
-            "O primeiro acompanha a conversa: o céu da cor do agente numa DM e o céu do workspace nos canais.",
+            "O primeiro usa o céu da conversa, o do agente numa DM e o do workspace nos canais.",
           skyAutoHelpDms: "O primeiro é o céu da cor do agente.",
           skyAutoHelpChannels: "O primeiro é o céu do workspace.",
           neutral: { paper: "Papel", mist: "Névoa", sand: "Areia" },

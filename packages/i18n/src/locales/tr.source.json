@@ -48960,7 +48960,7 @@
     "value": "Choose a photo"
   },
   "settings.account.chat.wallpaper.skyAutoHelp": {
-    "value": "The first one follows the conversation: a sky of the agent's color in a DM, the workspace's sky in channels."
+    "value": "The first takes the conversation's sky, the agent's in a DM and the workspace's in channels."
   },
   "settings.account.chat.wallpaper.skyAutoHelpDms": {
     "value": "The first one is a sky of the agent's color."

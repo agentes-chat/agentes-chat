@@ -1208,7 +1208,7 @@ export const featureKeysPtBR = {
     parts: "O que aparece",
     widgetsHint: "Os widgets dos seus agentes",
     always: "Sempre",
-    hint: "Segure a alça e arraste para mudar a ordem. A lista das conversas fica sempre. Vale para este celular.",
+    hint: "Arraste pela alça para mudar a ordem. Vale para este celular.",
     reset: "Voltar ao padrão",
     /** What VoiceOver says a row's handle does. */
     move: "Mover {{name}}",
@@ -1235,7 +1235,7 @@ export const featureKeysPtBR = {
     startHome: "Conversas",
     startLast: "Onde você parou",
     startChannels: "Um canal",
-    startHint: "Vale para este workspace, aqui e no computador, onde o início é a página Início.",
+    startHint: "Vale para este workspace, no celular e no computador.",
     startFailed: "Não deu para salvar. Tente de novo.",
     activity: "Respostas dos agentes",
     activityShow: "Mostrar o que os agentes fizeram em cada resposta",
