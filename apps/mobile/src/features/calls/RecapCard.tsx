@@ -40,8 +40,10 @@ export function RecapCard({ message }: { message: Message }) {
   const { colors } = useTheme();
   const toast = useToast();
   const dir = useDirectory();
-  const card = callRecapOf(message.meta);
-  const make = useMakeTasks(card?.callId ?? "");
+  const posted = callRecapOf(message.meta);
+  const make = useMakeTasks(posted?.callId ?? "");
+  // "Make tasks" answers with the card as it is now (its task numbers): shown at once, before the message's update.
+  const card = (make.data ? callRecapOf({ callRecap: make.data }) : null) ?? posted;
   if (!card) return null;
   const items = card.actionItems.slice(0, ITEMS_ON_CARD);
   const rest = card.actionItems.length - items.length;
