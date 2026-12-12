@@ -45113,6 +45113,33 @@
   "devices.browser.connect": {
     "value": "Connect a browser"
   },
+  "devices.browser.download": {
+    "value": "Download extension"
+  },
+  "devices.browser.installed": {
+    "value": "I’ve installed it"
+  },
+  "devices.browser.extract": {
+    "value": "Extract the ZIP and keep the folder."
+  },
+  "devices.browser.address": {
+    "value": "Paste this address into a new tab."
+  },
+  "devices.browser.load": {
+    "value": "Turn on Developer mode, click Load unpacked and select the folder you extracted."
+  },
+  "devices.browser.confirm": {
+    "value": "Open agentes.chat"
+  },
+  "devices.browser.toolbar": {
+    "value": "In the browser’s extensions menu, select agentes.chat and click Connect."
+  },
+  "devices.browser.useCode": {
+    "value": "Use a code"
+  },
+  "devices.browser.private": {
+    "value": "You choose the tabs and approve changes."
+  },
   "devices.browser.generate": {
     "value": "Generate code"
   },
@@ -45124,6 +45151,9 @@
   },
   "devices.browser.expired": {
     "value": "This code expired. Generate another one."
+  },
+  "devices.browser.choose": {
+    "value": "Choose your agents"
   },
   "devices.browser.agents": {
     "value": "Allowed agents"

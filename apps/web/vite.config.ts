@@ -37,6 +37,11 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: true,
     rollupOptions: {
+      output: {
+        // Bun sends the basename as Content-Disposition. Keep the version hash in the URL, outside the ZIP name.
+        assetFileNames: ({ names }) =>
+          names.includes("agentes-chat-chromium.zip") ? "assets/[hash]/[name].[ext]" : "assets/[name]-[hash].[ext]",
+      },
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         screen: fileURLToPath(new URL("./screen.html", import.meta.url)),

@@ -91,10 +91,15 @@ export const ConnectDialog: StoryObj = withDevices(devices, async () => {
   await dialogOpen("Connect a device");
 });
 
+export const BrowserInstall: StoryObj = withDevices(devices, async () => {
+  await press("Connect a device");
+  await press(/^Browser/);
+});
+
 export const ConnectBrowser: StoryObj = withDevices(devices, async () => {
   await press("Connect a device");
   await press(/^Browser/);
-  await press("Generate code");
+  await press(/Generate code|I’ve installed it/);
 });
 
 export const BrowserAccess: StoryObj = screen(devices, {

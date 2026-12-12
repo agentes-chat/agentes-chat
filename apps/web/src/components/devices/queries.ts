@@ -1,9 +1,9 @@
 import type {
-  PersonalBrowser,
   ComputerDevice,
   ComputerDeviceInput,
   DeviceAudience,
   DevicesList,
+  PersonalBrowser,
   PhoneDevice,
   PhoneDeviceInput,
 } from "@agenteschat/client";

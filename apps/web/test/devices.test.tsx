@@ -88,6 +88,27 @@ async function open(
 }
 
 describe("Settings › Devices", () => {
+  test("a browser on the Devices page can confirm without showing a code or preparing a second one", async () => {
+    const path = `/org/${ORG_ID}/settings/devices`;
+    servedAt(`https://example.com${path}`);
+    const { state } = await open(path);
+    await click(screen().getByRole("button", { name: "Connect a device" }));
+    await click(screen().getByRole("button", { name: /^Browser/ }));
+    await click(screen().getByRole("button", { name: "Generate code" }));
+    const dialog = screen().getByRole("dialog");
+    const pairing = () =>
+      dialog.querySelector("[data-agentes-browser-pairing]")?.getAttribute("data-agentes-browser-pairing");
+    const text = pairing();
+    expect(text).toContain("https://example.com acbp_");
+    expect(dialog.textContent).not.toContain("acbp_");
+    await click(screen().getByRole("button", { name: "Use a code" }));
+    expect(dialog.textContent).toContain(text);
+    await click(screen().getByRole("button", { name: "Back" }));
+    expect(dialog.textContent).not.toContain("acbp_");
+    expect(pairing()).toBe(text);
+    expect(calls(state, "devices.pairBrowser")).toHaveLength(1);
+  });
+
   test("one browser code opens only its profile, then lets the owner choose an agent and disconnect", async () => {
     const { state, devices, services } = await open(`/org/${ORG_ID}/settings/devices`);
     await click(screen().getByRole("button", { name: "Connect a device" }));
@@ -109,9 +130,11 @@ describe("Settings › Devices", () => {
     expect(screen().getByRole("dialog").textContent).toContain("acbp_");
     devices.set({ ...list, browsers: [{ ...profile, id: "browser-pair" }] });
     await refetch(services);
-    const dialog = within(screen().getByRole("dialog", { name: "Office" }));
+    const dialog = within(screen().getByRole("dialog", { name: "Choose your agents" }));
     const grant = dialog.getByRole("switch", { name: "Guide" });
     expect(grant.getAttribute("aria-checked")).toBe("false");
+    expect(dialog.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+    expect(dialog.queryByRole("button", { name: "Remove" })).toBeNull();
     await click(grant);
     await click(dialog.getByRole("button", { name: "Save" }));
     expect(devices.list().browsers?.[0]?.agentIds).toEqual(["guide"]);

@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import type {
   AppNotification,
   AuthConfig,
-  PersonalBrowser,
   BrowserPairing,
   ComputerDevice,
   ComputerMaintenance,
@@ -15,6 +14,7 @@ import type {
   MachineTool,
   OrgSummary,
   PermissionNeed,
+  PersonalBrowser,
   PhoneDevice,
   WifiPairing,
 } from "../api/types";

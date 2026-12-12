@@ -1256,3 +1256,19 @@ html:not([data-pointer]) .dv-screen:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.dv-browser-step p {
+  text-wrap: balance;
+}
+/* Keep the dialog frame steady. Only the new step enters. */
+@media (prefers-reduced-motion: no-preference) {
+  .dv-browser-step {
+    animation: dv-browser-enter 180ms var(--out);
+  }
+  @keyframes dv-browser-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1));
+    }
+  }
+}
