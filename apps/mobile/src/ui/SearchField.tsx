@@ -10,8 +10,10 @@ import {
   type TextInputProps,
   View,
 } from "react-native";
+import { KeyboardController } from "react-native-keyboard-controller";
 import Animated, { FadeInRight, FadeOutRight, LinearTransition } from "react-native-reanimated";
 import { Icon, type IconName } from "./Icon";
+import { TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";
 import { searchCancelVisible } from "./searchMode";
 import { systemText } from "./Text";
@@ -26,6 +28,13 @@ const CANCEL_IN = FadeInRight.duration(motion.panel).easing(motion.easeOut);
 const CANCEL_OUT = FadeOutRight.duration(motion.base).easing(motion.easeOut);
 
 const ANDROID = Platform.OS === "android";
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Android Back can hide the keyboard without blurring the field. In that case TextInput.focus() does nothing. */
+export function focusSearchField(field: TextInputInstance | null) {
+  if (ANDROID && field?.isFocused() && !Keyboard.isVisible()) KeyboardController.setFocusTo("current");
+  else field?.focus();
+}
 
 /**
  * Android's field is Material 3's search bar (SearchBarTokens): 56 tall and fully round, its 24dp icons 16 from its
@@ -83,7 +92,13 @@ export function SearchField({
   const input = useRef<TextInputInstance | null>(null);
   useImperativeHandle(ref, () => input.current as TextInputInstance, []);
   const [focused, setFocused] = useState(false);
+  const hint = placeholder ?? t("mobile.search.placeholder");
   const cancelShown = Boolean(onCancel) && searchCancelVisible({ focused, value, showCancel });
+  const focus = () => focusSearchField(input.current);
+  const clear = () => {
+    onChangeText("");
+    focus();
+  };
   const cancel = () => {
     onChangeText("");
     input.current?.blur();
@@ -93,6 +108,7 @@ export function SearchField({
   };
   const field = (
     <TextInput
+      accessibilityLabel={hint}
       {...rest}
       ref={input}
       value={value}
@@ -105,7 +121,7 @@ export function SearchField({
         setFocused(false);
         onBlur?.(e);
       }}
-      placeholder={placeholder ?? t("mobile.search.placeholder")}
+      placeholder={hint}
       placeholderTextColor={ANDROID ? colors.muted : colors.faint}
       returnKeyType="search"
       autoCorrect={false}
@@ -128,7 +144,7 @@ export function SearchField({
     return (
       <Pressable
         // The whole bar is the field: a tap on its icon or its ends puts the cursor in it too.
-        onPress={() => input.current?.focus()}
+        onPress={focus}
         accessible={false}
         style={[
           {
@@ -149,26 +165,23 @@ export function SearchField({
         )}
         {field}
         {value ? (
-          <BarButton
-            icon="x"
-            label={t("mobile.a11y.clearSearch")}
-            color={colors.muted}
-            onPress={() => onChangeText("")}
-          />
+          <BarButton icon="x" label={t("mobile.a11y.clearSearch")} color={colors.muted} onPress={clear} />
         ) : null}
       </Pressable>
     );
   }
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <Animated.View
+      <AnimatedPressable
+        accessible={false}
+        onPress={focus}
         layout={reducedMotion ? undefined : FIELD_MOVE}
         style={{
           flex: 1,
           flexDirection: "row",
           alignItems: "center",
           gap: 8,
-          minHeight: 42,
+          minHeight: TOUCH,
           paddingHorizontal: 12,
           borderRadius: 14,
           // The system's fill (a gray at 10%) on white; white with a hairline on the grouped gray.
@@ -180,17 +193,23 @@ export function SearchField({
         {field}
         {value ? (
           <Pressable
-            onPress={() => onChangeText("")}
+            onPress={clear}
             accessibilityRole="button"
             accessibilityLabel={t("mobile.a11y.clearSearch")}
-            // A 16-point glyph: 14 of slop around it gives the 44-point target.
-            hitSlop={14}
-            style={({ pressed }) => (pressed ? { opacity: 0.4 } : null)}
+            style={({ pressed }) => ({
+              width: TOUCH,
+              minHeight: TOUCH,
+              marginRight: -12,
+              marginLeft: -8,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: pressed ? 0.4 : 1,
+            })}
           >
             <Icon name="x" size={16} color={colors.faint} />
           </Pressable>
         ) : null}
-      </Animated.View>
+      </AnimatedPressable>
       {cancelShown ? (
         <Animated.View
           entering={reducedMotion ? undefined : CANCEL_IN}

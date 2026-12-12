@@ -77,36 +77,66 @@ export interface LocalInput {
 
 /** What to show for `q`, given the action labels in the person's language. */
 export function searchResults(q: string, input: LocalInput & { hits: SearchHit[] }): SearchResults {
-  return { ...localResults(q, input), ...hitResults(q, input.hits) };
+  return { ...localResults(q, localSearchIndex(input)), ...hitResults(q, input.hits) };
 }
 
 /** Rows each group the phone finds by itself shows at most. */
 const LOCAL_ROWS = 8;
+
+/** People can match anywhere in the directory, even for the last of the eight rows. Fold their names once. */
+export function localSearchIndex(input: LocalInput) {
+  const people = Array.from(input.people ?? [], (member) => ({
+    member,
+    name: fold(member.name),
+    handle: member.handle ? fold(member.handle) : "",
+  }));
+  return { ...input, people };
+}
+
+/** The other lists already have their display order, so don't scan past the last visible match. */
+function firstMatches<T>(rows: T[], include: (row: T) => boolean): T[] {
+  const found: T[] = [];
+  for (const row of rows) {
+    if (!include(row)) continue;
+    found.push(row);
+    if (found.length === LOCAL_ROWS) break;
+  }
+  return found;
+}
 
 /**
  * The groups the phone finds by itself: the actions, the people (by name or handle, by name order), the agents (by
  * name, role or handle), the channels and the DMs. A DM whose person or agent already has a row above that opens it
  * is not listed twice.
  */
-export function localResults(q: string, input: LocalInput): LocalResults {
-  const people = [...(input.people ?? [])]
-    .filter((m) => m.userId !== input.meId && matches(q, m.name, m.handle))
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .slice(0, LOCAL_ROWS);
-  const agents = input.agents.filter((a) => matches(q, a.name, a.role, a.handle)).slice(0, LOCAL_ROWS);
+export function localResults(q: string, input: ReturnType<typeof localSearchIndex>): LocalResults {
+  const term = fold(q);
+  const includes = (field?: string | null) => !term || (!!field && fold(field).includes(term));
+  // Keep only the first page in name order. Equal names stay in directory order.
+  const people: Member[] = [];
+  for (const { member, name, handle } of input.people) {
+    if (member.userId === input.meId || !(name.includes(term) || handle.includes(term))) continue;
+    let at = people.length;
+    while ((people[at - 1]?.name.localeCompare(member.name) ?? 0) > 0) at--;
+    if (at === LOCAL_ROWS) continue;
+    people.splice(at, 0, member);
+    if (people.length > LOCAL_ROWS) people.pop();
+  }
+  const agents = firstMatches(input.agents, (a) => includes(a.name) || includes(a.role) || includes(a.handle));
   const opensDm = input.opensDm ?? (() => true);
   const shown = new Set([
     ...people.map((m) => `person:${m.userId}`),
     ...agents.filter(opensDm).map((a) => `agent:${a.id}`),
   ]);
   return {
-    actions: SEARCH_ACTIONS.filter((a) => matches(q, input.actionLabels[a])),
+    actions: SEARCH_ACTIONS.filter((a) => includes(input.actionLabels[a])),
     people,
     agents,
-    channels: input.channels.filter((c) => matches(q, c.name, c.topic)).slice(0, LOCAL_ROWS),
-    dms: input.dms
-      .filter((d) => !shown.has(`${d.with.type}:${d.with.id}`) && matches(q, d.with.name, d.with.handle))
-      .slice(0, LOCAL_ROWS),
+    channels: firstMatches(input.channels, (c) => includes(c.name) || includes(c.topic)),
+    dms: firstMatches(
+      input.dms,
+      (d) => !shown.has(`${d.with.type}:${d.with.id}`) && (includes(d.with.name) || includes(d.with.handle)),
+    ),
   };
 }
 

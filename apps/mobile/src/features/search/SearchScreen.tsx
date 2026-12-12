@@ -24,7 +24,7 @@ import {
   useTheme,
 } from "@/ui";
 import { ReadableColumn, usePane } from "@/ui/pane";
-import { SEARCH_BAR } from "@/ui/SearchField";
+import { focusSearchField, SEARCH_BAR } from "@/ui/SearchField";
 import { useDocked } from "../dock/here";
 import { type SearchModel, type SearchWords, useSearchModel, useSearchPull } from "./model";
 import { SearchBody } from "./SearchBody";
@@ -40,7 +40,7 @@ function useOwnWords() {
       setQ,
       searching,
       setSearching,
-      focus: () => field.current?.focus(),
+      focus: () => focusSearchField(field.current),
       blur: () => field.current?.blur(),
     }),
     [q, searching],
