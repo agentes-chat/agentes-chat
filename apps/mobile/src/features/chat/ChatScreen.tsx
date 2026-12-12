@@ -31,6 +31,7 @@ import { usePane } from "@/ui/pane";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { AgentSetupIntro } from "../agents/setup/SetupCard";
 import { OpenHandoffProvider } from "../browser/open";
+import { useCallStrip } from "../calls/entry";
 import { CodePlanCard } from "../coding/PlanCard";
 import { MissionCardView } from "../missions/cards";
 import { isOpenMission } from "../missions/logic";
@@ -409,6 +410,11 @@ function Chat({
     leavePlace,
     data,
   });
+  // A call on in this DM or voice channel (ADR 0297): over the composer, who is in it and Join.
+  const callStrip = useCallStrip(
+    channelId,
+    !isThread && Boolean(dm || (channel as { voice?: boolean } | undefined)?.voice),
+  );
   if (PERF_BENCH) markChatOpening("send");
   // A personal workspace's group conversation (ADR 0159), from a server that lists its agents: its cover at its start,
   // in its greeting while it is empty.
@@ -1117,7 +1123,16 @@ function Chat({
                 captionBack={captionBack}
                 quoteInsert={quoteInsert}
                 replyAt={replyAt}
-                composerBanner={composerBanner}
+                composerBanner={
+                  callStrip ? (
+                    <>
+                      {callStrip}
+                      {composerBanner}
+                    </>
+                  ) : (
+                    composerBanner
+                  )
+                }
                 composerAttachments={composerAttachments}
                 pending={pending}
                 canAttach={canAttach}

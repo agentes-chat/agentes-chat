@@ -3,6 +3,8 @@ import {
   AUDIT_ID,
   BOARD_ID,
   BROWSER_PROFILE_ID,
+  CALL_LIVE_ID,
+  CALL_RINGING_ID,
   CONSULTATION_ID,
   DESIGN_ID,
   DM_ADA_ID,
@@ -76,6 +78,7 @@ const inWorld =
   });
 
 const W = inWorld("work");
+const C = inWorld("calls");
 const M = inWorld("member");
 const X = inWorld("worst");
 const E = inWorld("first-day");
@@ -804,6 +807,22 @@ const SIGNED_OUT_ACCOUNT: Shot[] = [
   ),
 ];
 
+/** Calls (ADR 0297): a recap in #eng, a call on in Ada's DM, Atlas calling, joining one, an agent's voice. */
+const CALLS: Shot[] = [
+  C("Chat", "Conversation", "A call's recap card", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  C(
+    "Chat",
+    "Conversation",
+    "A call on here, Join over the composer",
+    main("chat/[channelId].tsx"),
+    `/chat/${DM_ADA_ID}`,
+  ),
+  C("Chat", "Call", "Ringing: Atlas calls", "(app)/call/[callId].tsx", `/call/${CALL_RINGING_ID}`, "sheet"),
+  C("Chat", "Call", "On, not joined yet", "(app)/call/[callId].tsx", `/call/${CALL_LIVE_ID}`, "sheet"),
+  C("Agents", "Agent access", "Voice and calls", main("agent-view/[id].tsx"), `/agent-view/${ADA_ID}?v=access`),
+  C("Agents", "Agent voice", "Voices with samples", main("agent-voice/[id].tsx"), `/agent-voice/${ADA_ID}`),
+];
+
 export const SHOTS: Shot[] = [
   {
     area: "Chat",
@@ -1248,6 +1267,7 @@ export const SHOTS: Shot[] = [
   ...FAILING,
   ...FIRST_RUN,
   ...STEPS,
+  ...CALLS,
 ];
 
 const WELCOME_SHEET =
@@ -1258,6 +1278,8 @@ const WELCOME_SHEET =
  * on to another screen, what the Android device cannot show, and what the made-up workspace cannot answer yet.
  */
 export const NOT_PICTURED: Record<string, string> = {
+  "(app)/(main,sheet)/call-recap/[callId].tsx":
+    "opens from its recap card with the card in hand, never from a link alone",
   "(app)/(main,sheet)/settings/computers/index.tsx": "sends on to Devices (an old link)",
   "(app)/(main,sheet)/handoff/[id].tsx": "sends on to the conversation of a browser request",
   "(app)/(main,sheet)/link.tsx": "sends on to the screen a web link names",

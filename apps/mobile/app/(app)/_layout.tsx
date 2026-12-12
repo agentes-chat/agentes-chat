@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
+import { useCallRings } from "@/features/calls/entry";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
 import { AfterLaunch } from "@/features/launch/after-launch";
 import { Lightbox } from "@/features/lightbox/Lightbox";
@@ -84,6 +85,8 @@ function AppWork() {
   // The Vault's screens follow changes made anywhere (ADR 0144).
   useVaultEvents();
   useVoiceOutbox();
+  // A call ringing for me while the app is open comes up over whatever is on screen (ADR 0297).
+  useCallRings();
   useAppIconBadge();
   // The app's sounds (ADR 0070): the player and its audio session.
   useSounds();
@@ -193,6 +196,8 @@ function AppSheets() {
       <Sheet.Screen name="file-share" options={o.fileShare} />
       <Sheet.Screen name="code" options={full} />
       <Sheet.Screen name="chart" options={full} />
+      {/* A call (ADR 0297): the whole screen; pulled down, it goes on in the line over the tabs. */}
+      <Sheet.Screen name="call/[callId]" options={full} />
       {/* A section from the iPhone's toolbar (Drive, Agents, Inbox, Connectors): the app's screens again, inside a
           sheet with a stack of its own, the section's first (`(main,sheet)/_layout`: the `(sheet)` copy). */}
       <Sheet.Screen name="(sheet)" options={full} />
