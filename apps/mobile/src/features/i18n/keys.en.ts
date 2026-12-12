@@ -1368,7 +1368,7 @@ export const featureKeysEn = {
     workspacesSheetFoot: "You stay signed in to all of them. Each one's notices reach you here.",
     addWorkspaceTeamShort: "Sign in to a server",
     addWorkspaceTeamSubShort: "Address or the computer's QR code",
-    addWorkspaceFoot: "You don't leave any workspace.",
+    addWorkspaceFoot: "You stay signed in to every workspace.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183): another person's sign-in. */
     addAccount: "Add another account",
     addAccountSub: "Someone else's sign-in on {{host}}, next to yours",

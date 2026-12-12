@@ -1314,7 +1314,7 @@ export const featureKeysPtBR = {
     workspacesSheetFoot: "Você fica conectado em todos. Os avisos de cada um chegam aqui.",
     addWorkspaceTeamShort: "Entrar em um servidor",
     addWorkspaceTeamSubShort: "Endereço ou QR code do computador",
-    addWorkspaceFoot: "Você não sai de nenhum workspace.",
+    addWorkspaceFoot: "Você continua conectado a todos os workspaces.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183). */
     addAccount: "Adicionar outra conta",
     addAccountSub: "O login de outra pessoa em {{host}}, junto com o seu",
