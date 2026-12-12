@@ -131,7 +131,7 @@ def back(name):
     if IOS:click(name,'^(Close|Back|Chats|Done|Cancel)$','Button')
     else:sh("input keyevent 4");time.sleep(.72)
 def text(s):
-    if IOS and s in ['xxq','zzq']:
+    if IOS and s=='zzqfern':
         # On the miss path use the actual soft keys, and read the field after typing.
         field=tree('soft-keyboard-'+str(stamp()))
         keys=[n for n in field if n.kind=='Button' and n.y>530]
@@ -376,31 +376,6 @@ def walk_drivequery():
     screen("90-files","^Reports|^Archive")
     items=tree('90-files')
     check(not any(n.name in ('Clear filters','zzqfern') for n in items),'drive-query-cleared')
-def walk_key(mode):
-    label='tap'+mode
-    section('Drive')
-    click('field-'+mode,'^Search the Drive','TextField')
-    time.sleep(1)
-    text(mode)
-    screen('none-'+mode,'^Clear filters')
-    try:
-        node=wait(label,'^Clear filters','Button')
-        x,y=round(node.x+node.w/2),round(node.y+node.h/2)
-        hit=axe("describe-ui","--point",f"{x},{y}")
-        (OUT/(label+'-hit.json')).write_text(json.dumps(hit))
-        node.tap()
-        time.sleep(1.3)
-        snap('first-'+mode)
-        data=tree('first-'+mode)
-        if any(n.name=='Clear filters' for n in data):
-            note('1st tap did not clear',mode)
-            find(data,'^Clear filters$','Button').tap()
-            time.sleep(1.8)
-            snap('second-'+mode)
-        screen('done-'+mode,"^Reports|^Archive")
-    finally:
-        p=Path(sim('get_app_container',PKG,'data'))/'Library/Caches/keyboard-drive.json'
-        if p.exists():(OUT/(label+'-touch.json')).write_text(p.read_text())
 def walk_agents():
     section("Agents")
     screen("15-agents","^In progress")
@@ -672,7 +647,6 @@ SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin),('account',walk_account)
 if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace),('backtrack',walk_backtrack)])
 SCENARIOS.append(('drivequery',walk_drivequery))
 SCENARIOS.extend([('vault',walk_vault),('skills',walk_skills),('connectors',walk_connectors)])
-SCENARIOS.extend([('always', lambda:walk_key('xxq')),('handled',lambda:walk_key('zzq'))])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return
@@ -700,7 +674,12 @@ def main():
         OUT.mkdir(exist_ok=True)
         note("starting",version)
         if compare:install(version)
-        if not IOS:adb("logcat","-c")
+        if not IOS:
+            sh("wm size 720x1520")
+            sh("wm density 320")
+            sh("cmd overlay enable --user current com.android.internal.systemui.navbar.threebutton",check=False)
+            time.sleep(5)
+            adb("logcat","-c")
         report[version]={}
         for name,fn in SCENARIOS:
             only=os.getenv('SCENARIOS','')
@@ -719,6 +698,22 @@ def main():
         if not IOS:
             log=adb("logcat","-d","-v","raw","-s","ReactNativeJS:I","AndroidRuntime:E")
             (OUT/'device.log').write_text(log)
+    if not IOS:
+        for i in range(4):
+            sh("am force-stop",PKG)
+            sh("am start -W -a android.intent.action.VIEW -d 'agenteschat:///chat/00000000-0000-4000-8000-0000000000c2?pictures=team/phone-chat-conversation--channel-with-messages'",PKG)
+            key="cold"+str(i)
+            report['after'][key]=[]
+            try:
+                screen(key,"^Message #eng")
+                items=tree(key)
+                controls=[find(items,'^'+t+'$','Button') for t in ['Approve','Decline','More options']]
+                composer=find(items,'^Message #eng','EditText')
+                find(items,'^Navigate up','ImageButton')
+                note(key,'approval bottom',max(n.y+n.h for n in controls),'composer',composer.y)
+                assert max(n.y+n.h for n in controls)<composer.y
+            except Exception as e:report['after'][key].append('cold geometry '+str(e)[:175])
+            (root/'report.json').write_text(json.dumps(report,indent=2))
     if IOS:broker.stdin.close()
     if any(report['after'].values()):sys.exit(1)
 

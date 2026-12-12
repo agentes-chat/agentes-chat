@@ -39,6 +39,25 @@ export function followAtEnd(
   return placingEnd ? INSTANT : motion;
 }
 
+/**
+ * Android can clamp a short list back to zero when a measured row shrinks. The messages fit
+ * the viewport on their own, but part of the last one is now behind the floating composer.
+ * Only restore the initial end position, before a drag, a jump or a hold on the reader's place.
+ */
+export function clampedOpeningEnd(
+  list: { scroll: number; distanceFromEnd: number; isFollowingEnd: boolean },
+  dockHeight: number,
+  aimed: number,
+) {
+  return (
+    aimed === 0 &&
+    list.isFollowingEnd &&
+    list.scroll === 0 &&
+    list.distanceFromEnd >= 1 &&
+    list.distanceFromEnd <= dockHeight + 1
+  );
+}
+
 /** A layout correction queued before a drag or a new destination must never take the list back from the reader. */
 export function afterLayout(
   aimed: { current: number },

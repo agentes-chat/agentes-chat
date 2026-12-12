@@ -257,7 +257,7 @@ function SystemTitleScreen({
           onMomentumScrollEnd={still.onMomentumScrollEnd}
           refreshControl={pull ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} /> : undefined}
           keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps={globalThis.__activeTaps?"always":"handled"}
+          keyboardShouldPersistTaps="handled"
           // The search's way back takes the list to where the root was, past what the search's content holds then
           // (React Native measures a scroll against the content it has; the root's own comes back in the same frame).
           scrollToOverflowEnabled={slot !== null}
@@ -411,7 +411,7 @@ function DrawnTitleScreen({
               }
             : {})}
           keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps={globalThis.__activeTaps?"always":"handled"}
+          keyboardShouldPersistTaps="handled"
           // The search's way back takes the list to where the root was, past what the search's content holds then
           // (React Native measures a scroll against the content it has; the root's own comes back in the same frame).
           scrollToOverflowEnabled={slot !== null}
