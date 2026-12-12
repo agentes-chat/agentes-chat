@@ -128,8 +128,11 @@ def keyboard(label,expected):
     return shown
 def launch():
     if IOS:
-        sim("terminate",PKG,timeout=45,check=False)
-        sim('launch',PKG,'-pictureWorld','team',timeout=220)
+        try:
+            sim("terminate",PKG,timeout=70,check=False)
+        except sp.TimeoutExpired:
+            note("simctl slow to stop the last run")
+        sim('launch',PKG,'-pictureWorld','team',timeout=280)
     else:
         sh("am force-stop",PKG)
         sh("am start -W -a android.intent.action.VIEW -d 'agenteschat:///?pictures=team/phone-chat-chats--team-workspace'",PKG)
@@ -172,10 +175,31 @@ def walk_profile():
     snap('00-chats')
     toolbar(start,'^New$','^Show chats')
     find(start,'^You($|,)',"Button").tap()
-    screen('00a-profile','^Settings($|,|\.)','Button')
-    click('00a-profile','^Settings($|,|\.)','Button')
-    screen('00b-settings','^Settings|^General')
+    screen('00a-profile','^Settings($|,|[.])','Button')
+    click('00a-profile','^Settings($|,|[.])','Button')
+    screen('00b-settings','^AI and usage')
     tree("00b-settings")
+def walk_usage():
+    click('00c-profile','^You($|,)','Button')
+    click('00d-you','^Settings($|,|[.])','Button')
+    usage=wait('00e-settings','^AI and usage','Button')
+    if IOS and usage.y+usage.h>=860:
+        axe("swipe","--start-x","215","--start-y","730","--end-x","215","--end-y","374","--duration","0.4")
+        time.sleep(1)
+        usage=wait('00e-settings','^AI and usage','Button')
+    usage.tap()
+    screen('00f-summary','^Summary$')
+    summary=tree('00f-summary')
+    person=find(summary,'^People$')
+    total=find(summary,'^Summary$')
+    check(abs(person.h-total.h)<=1 and abs(person.y-total.y)<=1,'aligned-usage-controls')
+    person.tap()
+    screen('00g-people','.*Usage by person')
+    now=tree('00g-people')
+    people=find(now,'^People$')
+    check(abs(people.x-person.x)<=1 and abs(people.w-person.w)<=1, 'stable-usage-switch',person,people)
+    find(now,'^Summary$').tap()
+    screen('00h-summary','.*How much was used|.*All good')
 def walk_new():
     click("chats-new",'^New$','Button')
     screen('01-new','^Agent($|,)')
@@ -190,8 +214,8 @@ def walk_recipient():
     time.sleep(.65)
     if not IOS:check(keyboard('recipient',True),'recipient-keyboard')
     text('ada')
-    screen('01c-suggest','^Ada($|,|\.)','Button')
-    click('01c-suggest','^Ada($|,|\.)','Button')
+    screen('01c-suggest','^Ada($|,|[.])','Button')
+    click('01c-suggest','^Ada($|,|[.])','Button')
     screen('01d-message','.*weekly report|.*Message Ada|.*Merge PR|.*type a message')
     tree('01d-message')
 def walk_search():
@@ -220,7 +244,7 @@ def walk_search():
         click('06-clear','^Clear text|^Clear search')
         snap('07-cleared')
     text('ada')
-    screen('08-ada','^Ada($|,|\.)','Button')
+    screen('08-ada','^Ada($|,|[.])','Button')
     if not IOS:
         back('hide-keyboard')
         click('09-reset','^Cancel$')
@@ -281,11 +305,20 @@ def walk_inbox():
     menu_item('19-filter','^Unread$',3)
     screen('19a-unread','.*Login 401|.*replied in the thread')
     after=tree('19a-unread')
-    check(not any('fix is ready and reviewed' in n.name for n in after),'inbox-shows-unread-only')
+    # All three fixture notices have readAt=null, including both waiting requests.
+    check(any(n.name=='Unread' for n in after),'inbox-unread-selected')
+    check(not any(n.name in ('Mark as read','Done') for n in after),'inbox-hides-swipe-actions')
+    click('19b-choose','^Filter notifications')
+    time.sleep(.92)
+    menu_item('19b-choose','^Waiting on you$',1)
+    screen('19c-waiting','^Atlas wants|.*The fix is ready and reviewed')
+    waiting=tree('19c-waiting')
+    check(not any('Login 401' in n.name for n in waiting),'inbox-waiting-excludes-thread')
+    check(any('Atlas' in n.name for n in waiting) and any('Ada' in n.name for n in waiting),'inbox-waiting-has-both')
 def walk_chat():
     start=tree('20-chats')
     check(not any(n.name in ("Add to favorites","Mute") for n in start),'hidden-swipe-actions')
-    try:target=find(start,'^eng($|,|\.)','Button')
+    try:target=find(start,'^eng($|,|[.])','Button')
     except AssertionError:
         if not IOS:raise
         check(False,'conversation-a11y')
@@ -331,7 +364,7 @@ def entry(label,fn):
     note('FAIL' if problems else 'PASS',label,*problems)
     return list(problems)
 
-SCENARIOS=[('profile',walk_profile),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
+SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return
@@ -361,13 +394,15 @@ def main():
         if not IOS:adb("logcat","-c")
         report[version]={}
         for name,fn in SCENARIOS:
-            for attempt in range(2):
+            for attempt in range(3):
                 try:
                     launch()
                     wait('restart','^Recent')
                     break
-                except Exception:
-                    if attempt==1:raise
+                except Exception as err:
+                    note("retry launch",str(err)[:180])
+                    if attempt==2:raise
+                    if IOS:sim("bootstatus","-b",timeout=360,check=False)
             report[version][name]=entry(name,fn)
             (root/'report.json').write_text(json.dumps(report,indent=2))
         if not IOS:
