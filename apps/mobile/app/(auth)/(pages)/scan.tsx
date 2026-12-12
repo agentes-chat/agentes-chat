@@ -89,7 +89,9 @@ export default function Scan() {
     };
   }, [read]);
 
-  if (!permission) return null;
+  // iOS can still be reading the permission when the push ends. Show the same sky and
+  // loading state as the other sign-in steps until we know which action is available.
+  if (!permission) return <AuthScaffold />;
   if (!permission.granted)
     return (
       <AuthScaffold title={t("mobile.auth.scan.cameraTitle")} subtitle={t("mobile.auth.scan.cameraText")}>
