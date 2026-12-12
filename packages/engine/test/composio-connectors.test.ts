@@ -92,6 +92,28 @@ async function world(options: { cap?: number } = {}) {
     },
     tool("GOOGLEDRIVE_CREATE_FOLDER"),
     tool("GOOGLEDRIVE_MOVE_FILE"),
+    tool("GOOGLEDRIVE_UPDATE_FILE_PUT", ["updateHint"]),
+    {
+      slug: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE",
+      description: "GOOGLEDRIVE_UPLOAD_UPDATE_FILE (fake)",
+      inputSchema: {
+        type: "object",
+        properties: {
+          fileId: { type: "string" },
+          file_to_upload: {
+            type: "object",
+            file_uploadable: true,
+            properties: { name: { type: "string" }, mimetype: { type: "string" }, s3key: { type: "string" } },
+            required: ["name", "mimetype", "s3key"],
+          },
+        },
+        required: ["fileId", "file_to_upload"],
+      },
+      tags: ["updateHint"],
+    },
+    tool("GOOGLEDRIVE_TRASH_FILE", ["updateHint", "idempotentHint"]),
+    tool("GOOGLEDRIVE_UNTRASH_FILE", ["updateHint"]),
+    tool("GOOGLEDRIVE_GOOGLE_DRIVE_DELETE_FOLDER_OR_FILE_ACTION", ["destructiveHint", "idempotentHint"]),
     tool("GOOGLEDRIVE_CREATE_COMMENT"),
     // It shares: it asks whatever Composio says (the entry's `ask`).
     tool("GOOGLEDRIVE_CREATE_PERMISSION", ["readOnlyHint"]),
@@ -440,6 +462,12 @@ describe("connecting through Composio", () => {
     expect(level.create_folder).toEqual(["write", false]);
     // Composio said it only reads; it shares, so it asks.
     expect(level.create_permission).toEqual(["approval", true]);
+    // A rename and a new version are writes; anything about the trash, and a delete for good, asks.
+    expect(level.update_file_put).toEqual(["write", false]);
+    expect(level.upload_update_file).toEqual(["write", false]);
+    expect(level.trash_file?.[0]).toBe("approval");
+    expect(level.untrash_file?.[0]).toBe("approval");
+    expect(level.google_drive_delete_folder_or_file_action?.[0]).toBe("approval");
     // Tools are listed once per pinned version, whatever the accounts.
     expect(w.fake.state.toolLists).toEqual([`googledrive@${VERSION}`]);
   });
