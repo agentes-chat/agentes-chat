@@ -115,7 +115,6 @@ export function readSnapshot(raw: string | null, now = Date.now()): SavedSnapsho
  */
 const ORG_LISTS = new Set([
   "channels",
-  "channel-categories",
   "dms",
   "agents",
   "members",
