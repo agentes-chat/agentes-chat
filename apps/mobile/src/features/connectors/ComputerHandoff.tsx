@@ -68,7 +68,7 @@ export function ComputerHandoffScreen({
   const announce = useAnnounceConnected();
   const { devices, done } = useRelayWatch(pendingId);
   const open = useRelayOpen(orgId);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<{ device: string; deviceId: string } | null>(null);
   const [expired, setExpired] = useState(false);
   const [gone, setGone] = useState(false);
   const waiting = pending.get(pendingId);
@@ -80,6 +80,11 @@ export function ComputerHandoffScreen({
     const expiry = setTimeout(() => setExpired(true), STATE_MS);
     return () => clearTimeout(expiry);
   }, []);
+  // The app it was sent to found its port taken: it opened nothing there.
+  const sentBusy = sentTo !== null && busy.some((d) => d.deviceId === sentTo.deviceId);
+  useEffect(() => {
+    if (sentBusy) setSentTo(null);
+  }, [sentBusy]);
   const over = expired || gone || Boolean(done?.error);
   const startAgain = async () => {
     pending.delete(pendingId);
@@ -102,7 +107,7 @@ export function ComputerHandoffScreen({
     : expired || gone
       ? t("connectFlow.computer.expired")
       : sentTo
-        ? t("connectFlow.computer.openedOn", { device: sentTo })
+        ? t("connectFlow.computer.openedOn", { device: sentTo.device })
         : [
             ...busy.map((d) => t("connectFlow.computer.busy", { device: d.device, name })),
             ...(ready.length > 0
@@ -133,7 +138,7 @@ export function ComputerHandoffScreen({
                   open.mutate(
                     { pendingId, authorizeUrl, deviceId: d.deviceId },
                     {
-                      onSuccess: () => setSentTo(d.device),
+                      onSuccess: () => setSentTo({ device: d.device, deviceId: d.deviceId }),
                       onError: (error) =>
                         errorCode(error) === "connector.relay_gone" || errorCode(error) === "connector.relay_url"
                           ? setGone(true)

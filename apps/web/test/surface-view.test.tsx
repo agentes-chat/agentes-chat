@@ -927,6 +927,42 @@ test("a connect page's sign-in through the computer (ADR 0298): said before leav
   expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
 });
 
+test("a connect page's sign-in through the computer finishes in the vendor's tab when the desktop app caught its return", async () => {
+  const connect = { ...CONNECT_LINEAR, personal: true };
+  const view = viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect });
+  view.connectVia = "computer";
+  await open(view);
+  await click(screen().getByRole("button", { name: "Sign in to Linear" }));
+  // What a browser copies into a tab opened with an opener: this tab's storage as the tab is made.
+  let copied: [string, string][] = [];
+  let features: string | undefined;
+  const tab = { opener: window as unknown };
+  const before = window.open;
+  window.open = ((_url: string, _target: string, f?: string) => {
+    features = f;
+    copied = Object.entries(window.sessionStorage);
+    return tab;
+  }) as typeof window.open;
+  try {
+    await click(screen().getByRole("button", { name: "Continue to Linear" }));
+  } finally {
+    window.open = before;
+  }
+  expect(features ?? "").not.toContain("noopener");
+  expect(tab.opener).toBeNull();
+  cleanup();
+  // The vendor's tab, a session of its own holding only that copy, lands on the connect page with the code.
+  window.sessionStorage.clear();
+  for (const [key, value] of copied) window.sessionStorage.setItem(key, value);
+  const { state } = await open(view, {
+    token: null,
+    path: "/v/connect",
+    hash: `#oauth_state=state-${"s".repeat(20)}&oauth_code=c1`,
+  });
+  expect(calls(state, "views.completeConnect")).toEqual([["oauth", undefined]]);
+  expect(screen().getByRole("heading", { level: 1, name: "Linear connected" })).toBeTruthy();
+});
+
 test("a sign-in through the computer handed back to the connect page brings its `iss` to be checked again", async () => {
   const connect = { ...CONNECT_LINEAR, personal: true };
   const view = viewState("connect", { view: viewOf("connect", { title: "Connect Linear" }), connect });

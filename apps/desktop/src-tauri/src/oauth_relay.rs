@@ -58,6 +58,15 @@ struct State {
 #[derive(Clone, Default)]
 pub struct Relay(Arc<Mutex<State>>);
 
+/// A connection's place among `MAX_CONNECTIONS`, given back when its thread ends, even by a panic.
+struct Slot(Relay);
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        self.0 .0.lock().unwrap_or_else(|e| e.into_inner()).reading -= 1;
+    }
+}
+
 fn global() -> &'static Relay {
     static RELAY: OnceLock<Relay> = OnceLock::new();
     RELAY.get_or_init(Relay::default)
@@ -221,12 +230,8 @@ impl Relay {
                         }
                         state.reading += 1;
                     }
-                    let relay = self.clone();
-                    std::thread::spawn(move || {
-                        relay.handle(stream);
-                        let mut state = relay.0.lock().unwrap_or_else(|e| e.into_inner());
-                        state.reading -= 1;
-                    });
+                    let slot = Slot(self.clone());
+                    std::thread::spawn(move || slot.0.handle(stream));
                 }
             }
             if !took {
@@ -498,6 +503,19 @@ mod tests {
         let mut out = String::new();
         let _ = stream.read_to_string(&mut out);
         out
+    }
+
+    #[test]
+    fn a_panicking_connection_gives_its_slot_back() {
+        let relay = Relay::default();
+        relay.0.lock().unwrap().reading = 1;
+        let slot = Slot(relay.clone());
+        let _ = std::thread::spawn(move || {
+            let _slot = slot;
+            panic!("handler failed");
+        })
+        .join();
+        assert_eq!(relay.0.lock().unwrap().reading, 0);
     }
 
     #[test]

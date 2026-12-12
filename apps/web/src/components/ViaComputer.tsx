@@ -63,7 +63,8 @@ export function ViaComputer({
   const oldApp = inApp && !desktopRelays();
   // No app for this system (a tablet): the address it ends on is the way, said first.
   const noBuild = useDesktopHere() === null && !inApp;
-  const [opened, setOpened] = useState<string | null>(null);
+  /** Where the vendor's page was opened: this browser (no `deviceId`), or a computer whose app answered. */
+  const [opened, setOpened] = useState<{ device: string; deviceId?: string } | null>(null);
   const [quiet, setQuiet] = useState(false);
   const [asked, setAsked] = useState(0);
   const [expired, setExpired] = useState(false);
@@ -82,6 +83,11 @@ export function ViaComputer({
 
   const ready = devices.filter((d) => !d.busy);
   const busy = devices.filter((d) => d.busy);
+  // The app it was sent to found its port taken: it opened nothing there.
+  const openedBusy = busy.some((d) => d.deviceId === opened?.deviceId);
+  useEffect(() => {
+    if (openedBusy) setOpened(null);
+  }, [openedBusy]);
   const failed = done?.error
     ? done.error === "cancelled"
       ? t("connectFlow.computer.failed", { name })
@@ -124,7 +130,7 @@ export function ViaComputer({
   const continueThere = () => {
     // Opened in the click itself, so no popup blocker stands in the way; the dialog stays.
     window.open(start.authorizeUrl, "_blank", "noopener");
-    setOpened("");
+    setOpened({ device: "" });
   };
   const paste = (e: FormEvent) => {
     e.preventDefault();
@@ -228,8 +234,8 @@ export function ViaComputer({
         {status}
         {opened !== null && !gone && !failed && (
           <p className="small muted" role="status">
-            {opened
-              ? t("connectFlow.computer.openedOn", { device: opened })
+            {opened.device
+              ? t("connectFlow.computer.openedOn", { device: opened.device })
               : t("connectFlow.computer.waiting", { name })}
           </p>
         )}
@@ -267,7 +273,7 @@ export function ViaComputer({
                     openOn.mutate(
                       { pendingId: start.pendingId, authorizeUrl: start.authorizeUrl, deviceId: d.deviceId },
                       {
-                        onSuccess: () => setOpened(d.device),
+                        onSuccess: () => setOpened({ device: d.device, deviceId: d.deviceId }),
                         onError: (error) =>
                           error instanceof ApiError && GONE.has(error.code ?? "")
                             ? setProblem("gone")

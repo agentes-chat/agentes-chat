@@ -921,6 +921,9 @@ describe("a sign-in through the computer on the phone (ADR 0298)", () => {
     const handoff = read("ComputerHandoff.tsx");
     // A computer whose app answered opens it there; else the link to this service (or this address) on the web.
     expect(handoff).toContain('t("connectFlow.computer.openOn", { device: d.device })');
+    // Its port taken there, it opened nothing: never said as opened.
+    expect(handoff).toContain("busy.some((d) => d.deviceId === sentTo.deviceId)");
+    expect(handoff).toContain("if (sentBusy) setSentTo(null);");
     expect(handoff).toContain(
       "connectOnWebLink(server, orgId, { ...(service ? { service } : {}), ...(address ? { address } : {}) })",
     );

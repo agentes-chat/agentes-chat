@@ -169,7 +169,18 @@ function ConnectForm({
         {problem && <p className="sv-secret__note">{problem}</p>}
         {viaComputer && <p className="sv-secret__note">{t("connectFlow.computer.pasteAfter", { name })}</p>}
         {relayUrl ? (
-          <Button variant="primary" size="lg" block onClick={() => window.open(relayUrl, "_blank", "noopener")}>
+          <Button
+            variant="primary"
+            size="lg"
+            block
+            onClick={() => {
+              // Not `noopener`: such a tab gets no copy of this one's storage, where the page's session is kept, and
+              // the vendor's return to /v/connect in it (the desktop app caught it) couldn't finish. The opener goes
+              // at once, while the new tab is still blank.
+              const tab = window.open(relayUrl, "_blank");
+              if (tab) tab.opener = null;
+            }}
+          >
             {t("connectFlow.computer.continue", { name })}
           </Button>
         ) : (

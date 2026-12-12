@@ -98,6 +98,19 @@ describe("connecting through the computer", () => {
     await settle(2);
     expect(logged).toEqual([{ pendingId: w.pendingId, authorizeUrl: AUTHORIZE, deviceId: "d1" }]);
     expect(dialog().textContent).toContain("Aberto em Example Mac. Termine o login por lá.");
+    // Its port taken by then: it opened nothing there, so it's never said as opened.
+    await act(async () =>
+      hearRelay({
+        type: "connector.relay.ready",
+        pendingId: w.pendingId,
+        device: "Example Mac",
+        deviceId: "d1",
+        busy: true,
+      }),
+    );
+    expect(dialog().textContent).not.toContain("Aberto em Example Mac");
+    expect(dialog().textContent).toContain("O app não conseguiu receber o login em Example Mac");
+    expect(within(dialog()).getByLabelText("Endereço dessa página")).toBeTruthy();
   });
 
   test("its port taken on that computer: said, with the address to paste in sight", async () => {
