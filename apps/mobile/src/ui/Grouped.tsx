@@ -725,6 +725,13 @@ function Row({
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
   };
+  // A label with an ⓘ that was once laid out on more than one line takes its line's whole room from then on (it never
+  // goes back: given the room it may fit on one line, and going back would wrap it again, round and round).
+  const [labelFills, setLabelFills] = useState(false);
+  const hintedLabelLaid = (e: TextLayoutEvent) => {
+    linesOf("label")(e);
+    if (e.nativeEvent.lines.length > 1) setLabelFills(true);
+  };
   // Past two lines of text, or with more under them (`below`): the row is tall, its label starting where a one-line
   // row's does, and the tile and what is on the right stay on the label's first line, as the system lists do with three
   // lines. Up to two (a label and its small line, or a label that wraps once) everything is centred on the row, as a
@@ -817,11 +824,11 @@ function Row({
           <Text
             variant="body"
             numberOfLines={labelLines}
-            {...(labelLines !== 1 ? { onTextLayout: linesOf("label") } : {})}
+            {...(labelLines !== 1 ? { onTextLayout: hintedLabelLaid } : {})}
             // A label that wraps takes the line's whole room, measured at it: shrunk from its one-line width, Android
-            // kept the one line's height and hid the second line (Ask before costly work lost "work"), its ⓘ at the
-            // end of the box. One that fits keeps its own width, the ⓘ right after its words.
-            style={[laid.label > 1 ? styles.grow : styles.shrink, { color: tone }]}
+            // drew it a little wider than it measured, wrapped its last word and kept the one line's height (Ask before
+            // costly work lost "work"). One that fits keeps its own width, the ⓘ right after its words.
+            style={[labelFills ? styles.grow : styles.shrink, { color: tone }]}
           >
             {labelParts
               ? labelParts.map((part, i) =>
