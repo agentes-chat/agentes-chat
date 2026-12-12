@@ -77,6 +77,24 @@ export interface TypeMetrics {
 /** The most a dense piece of chrome (tab labels, chips, badges, timestamps) grows with the text size setting. */
 export const CHROME_MAX_SCALE = 1.3;
 
+/** Three labels plus their counts compete for a compact phone's width as the type grows.
+ * Move all counts to the second line together, even if only one of the labels is long. */
+export const stackSegmentCounts = (fontScale: number, items: readonly { count?: number | undefined }[]) =>
+  fontScale >= 1.15 && items.length >= 3 && items.some((item) => item.count !== undefined);
+
+/** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
+export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1, hasSwitch = false) {
+  const expanded = fontScale > CHROME_MAX_SCALE;
+  const lines = (n: number) => (expanded && n > 0 ? Math.max(3, n) : n);
+  return {
+    stacked: os === "android" || expanded,
+    // A switch's label must tell the whole effect of changing the setting, even beside a hint.
+    labelLines: expanded && hasSwitch ? 0 : lines(labelLines),
+    subLines: lines(subLines),
+    summaryLines: lines(1),
+  };
+}
+
 const m = (fontSize: number, lineHeight: number, fontWeight: Weight = weights.regular): TypeMetrics => ({
   fontSize,
   lineHeight,

@@ -35,7 +35,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
-  Button,
   EmptyState,
   Filters,
   GroupedFooter,
@@ -56,7 +55,7 @@ import { Note } from "../ai/parts";
 import { closeAgentPick, openAgentPick } from "../dashboards/agent-pick";
 import { chatHref } from "../links/logic";
 import { Face } from "../shared/Face";
-import { LoadFailed, useEmptyLook } from "../shared/FirstUse";
+import { LoadFailed, NoResults, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useWhen } from "../shared/hooks";
 import { copyText, Tile } from "../shared/parts";
 import { Gap, SettingsPage } from "./parts";
@@ -158,20 +157,14 @@ export function AuditScreen({ agentId: first = null }: { agentId?: string | null
                   subtitle={t("mobile.empty.audit.text")}
                 />
               ) : (
-                <EmptyState
-                  size="inline"
+                <NoResults
+                  icon="filter"
                   title={t("audit.emptyFiltered")}
-                  action={
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label={t("filters.clearAll")}
-                      onPress={() => {
-                        setShow("all");
-                        setAgentId(null);
-                      }}
-                    />
-                  }
+                  label={t("filters.clearAll")}
+                  onPress={() => {
+                    setShow("all");
+                    setAgentId(null);
+                  }}
                 />
               )
             ) : null}

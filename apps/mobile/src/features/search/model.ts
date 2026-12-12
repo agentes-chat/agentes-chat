@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Keyboard } from "react-native";
 import { STORED } from "@/lib/storage";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
+import { useLatest } from "../shared/parts";
 import { useConversations } from "../shared/queries";
 import { useRecentSearches, useSearchDirectory } from "./hooks";
 import { searchQueryRoot, typeSearch } from "./logic";
@@ -78,6 +79,11 @@ export function useSearchModel(words: SearchWords) {
     setQ(`${searchingWords.ops[op]}:`);
     words.focus();
   };
+  // Preserve the memoized result list while a new keystroke is still in the field.
+  const clearWords = useLatest(() => {
+    setQ("");
+    words.focus();
+  });
   const cancel = () => {
     setQ("");
     setChips([]);
@@ -113,6 +119,7 @@ export function useSearchModel(words: SearchWords) {
     pickRecent,
     change,
     startOp,
+    clearWords,
     cancel,
     list,
     places,

@@ -271,6 +271,7 @@ export function WhoCanScreen({ roleId, row, step }: { roleId: string; row: strin
                             : t("mobile.roles.nobody")
                     }
                     media
+                    multi
                     checked={isAdmin || (fixed ? levelOn(r.permissions, row) >= who.keep : who.ticked.has(r.id))}
                     faint={fixed}
                     disabled={fixed}

@@ -263,6 +263,31 @@ def walk_search():
     else: click('09-reset','^Close$')
     wait('09-ended','^New$' if IOS else '^From')
 
+def walk_missing():
+    if IOS:click('30-search','.*','SearchField|TextField')
+    else:
+        section('Search')
+        click('30-search','.*','EditText')
+    time.sleep(1.1)
+    text('zzqfern')
+    title=screen('31-no-match','^Nothing for .*zzqfern')
+    if not IOS:
+        back('31-hide')
+        check(not keyboard('31-hidden',False),'empty-keyboard-hidden')
+    # Only the action below the explanation, not the search bar's own clear affordance.
+    items=tree('31-no-match')
+    title=find(items,'^Nothing for .*zzqfern')
+    actions=[n for n in items if n.name=='Clear search' and n.kind=='Button' and n.y >= title.y+title.h]
+    distinct={(round(n.x),round(n.y)) for n in actions}
+    check(len(distinct)==1,'one-panel-action',len(distinct))
+    if not actions:raise AssertionError('Missing panel action')
+    actions[0].tap()
+    if not IOS:check(keyboard('32-restored',True),'empty-keyboard-restored')
+    screen('32-cleared','^From($|,| )')
+    check(not any('zzqfern' in row.name.lower() for row in tree('32-checked')),'empty-query-removed')
+    text('ada')
+    screen('33-retried','^Ada($|,|[.])','Button')
+
 def menu_item(name,pattern,position):
     # Some native context menus live in their own UIWindow. Query that window at its row centre.
     items=tree(name)
@@ -395,6 +420,16 @@ def walk_swipe():
     screen('25-return', '^Recent')
     wait('25-return','^New$','Button')
 
+def walk_pull():
+    assert not IOS
+    find(tree('34-initial'),'^You($|,)',"Button")
+    snap('34-initial')
+    sh('input swipe 135 1390 579 1390 760')
+    screen('35-you', '^Settings($|,|[.])', 'Button')
+    back('35a-back')
+    screen('36-return', '^Recent')
+    wait('36-return','^New$','Button')
+
 def walk_workspace():
     assert not IOS
     section('Drive')
@@ -419,8 +454,8 @@ def walk_workspace():
     back('29b-back')
     wait('29c-drive','^Make a new file','Button')
 
-SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
-if not IOS:SCENARIOS.extend([('swipe',walk_swipe),('workspace',walk_workspace)])
+SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('missing',walk_missing),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
+if not IOS:SCENARIOS.extend([('swipe',walk_swipe),('pull',walk_pull),('workspace',walk_workspace)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return

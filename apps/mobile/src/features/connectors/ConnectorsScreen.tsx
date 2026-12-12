@@ -62,7 +62,7 @@ import {
 import type { HeaderAction } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { chooseAction, confirmAction } from "../settings/parts";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useSurface } from "../shared/parts";
@@ -309,7 +309,8 @@ function Gallery() {
   // Without Composio here, the services that connect only through it are left out: admins read why.
   const composioOff = admin ? composioOffText(t, list, SUGGESTED) : null;
   // Connecting by an address: the one typed in the search when it is one.
-  const openAddress = () => openAddressScreen({ url: isServerUrl(q.trim()) ? q.trim() : undefined, personal });
+  const address = mayAdd && isServerUrl(q.trim()) ? q.trim() : undefined;
+  const openAddress = () => openAddressScreen({ url: address, personal });
   // A connection opens its own screen (a server connected by an address we don't know included).
   const openItem = (item: ConnectedItem) => openConnection(item.id);
   const mailRow = (a: (typeof mailboxes)[number]) => (
@@ -394,19 +395,15 @@ function Gallery() {
       ) : searching ? (
         <>
           {/* A pasted address connects a server by it, from the search itself. */}
-          {mayAdd && isServerUrl(q.trim()) ? <AddressRow url={q.trim()} onPress={openAddress} /> : null}
+          {address ? <AddressRow url={address} onPress={openAddress} /> : null}
           {results.length === 0 ? (
-            <EmptyState
-              size="inline"
-              title={t("mobile.connectors.noResults")}
-              action={
-                mayAdd ? (
-                  <Button variant="secondary" size="sm" label={t("connectors.otherConnect")} onPress={openAddress} />
-                ) : (
-                  <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-                )
-              }
-            />
+            address ? null : (
+              <NoResults
+                title={t("mobile.connectors.noResults")}
+                label={mayAdd ? t("connectors.otherConnect") : t("filters.clearSearch")}
+                onPress={mayAdd ? openAddress : () => setQ("")}
+              />
+            )
           ) : (
             <Locked when={frozen} readable keepKeyboard style={styles.results}>
               {results.map(({ def: d, connected: isConnected }, i) => (

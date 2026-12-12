@@ -16,7 +16,6 @@ import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-nat
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
-  Button,
   EmptyState,
   Filters,
   Icon,
@@ -41,7 +40,7 @@ import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { useRowDirectory } from "../chat/row-data";
 import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { type BoardColumn, issueBoard, taskListSections, taskTitleText } from "./logic";
@@ -206,16 +205,13 @@ function TaskList({
       </View>
       {sections.length === 0 ? (
         query ? (
-          <EmptyState
-            size="inline"
-            title={t("mobile.issues.noMatch")}
-            action={<Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />}
-          />
+          <NoResults title={t("mobile.issues.noMatch")} label={t("filters.clearSearch")} onPress={() => setQ("")} />
         ) : project ? (
-          <EmptyState
-            size="inline"
+          <NoResults
+            icon="filter"
             title={t("issues.noResults")}
-            action={<Button variant="secondary" size="sm" label={t("filters.clearAll")} onPress={onAllProjects} />}
+            label={t("filters.clearAll")}
+            onPress={onAllProjects}
           />
         ) : (
           <EmptyState size="inline" title={t("mobile.issues.columnEmpty")} />

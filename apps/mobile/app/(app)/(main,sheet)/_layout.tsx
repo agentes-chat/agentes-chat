@@ -188,7 +188,7 @@ function useScreenOptions(stack: "main" | "sheet") {
       // Connecting by an address: a plug's art under a clear bar, as a service's page.
       "connectors/address": cover,
       // Você: a pushed page with a clear bar over its sky; its screens pushed over it on the grouped gray.
-      "me/index": cover,
+      "me/index": Platform.OS === "android" ? { ...cover, presentation: "transparentModal", animation: "default", contentStyle: { backgroundColor: colors.grouped, ...side } } : cover,
       // On the sign-in's ruler, its own sky (the scanner: the camera): a clear bar, the system's back over it.
       "me/team-server": cover,
       "me/scan": cover,

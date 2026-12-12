@@ -17736,6 +17736,12 @@ export const en = {
     needsKey: "This server doesn't support OAuth. Connect with an API key.",
     notApproved:
       "{{name}} only lets apps it approved sign in, and agentes.chat isn't approved yet. If it gives you an API key, you can connect with that.",
+    /**
+     * A self-hosted server whose address the vendor can't reach: the vendor would let it in by its client ID metadata
+     * document, which it fetches from this server's `PUBLIC_URL` (an environment variable, kept as written).
+     */
+    needsPublicUrl:
+      "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
     serverSaid: "The server answered: {{detail}}",
     /** Steps to make a service's key, above the key field of a one-click server (PlanetScale's dashboard is in English). */
     keyGuide: {
@@ -18658,6 +18664,20 @@ export const en = {
         "The MCP server signs in with OAuth, but its sign-in details at {{host}} couldn't be read. Try again in a few minutes.",
       ownClientInUse: "Accounts still sign in with the app saved before. Disconnect them first, then change it.",
       ownClientId: "Check the client ID: one word, as the provider shows it.",
+      /**
+       * `{{name}}`: a service (HeyGen) whose own rules let only the AI apps it lists sign in to its MCP server, not a
+       * service like agentes.chat that connects it for a team. Nothing to try instead, for now.
+       */
+      closedToGateways: "{{name}} doesn't let services like agentes.chat sign in yet, so it can't be connected here.",
+      /** A sign-in came back naming another server than the one it started at (a possible attack): it was stopped. */
+      wrongIssuer:
+        "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again.",
+      /**
+       * A server that says it always names itself on a sign-in's way back (RFC 9207) didn't: stopped, and connecting
+       * again fails the same way until its owner fixes it.
+       */
+      missingIssuer:
+        "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
     },
     wiki: {
       githubNoNotes: "No Markdown notes in this link.",

@@ -12,6 +12,7 @@ import { AfterLaunch } from "@/features/launch/after-launch";
 import { Lightbox } from "@/features/lightbox/Lightbox";
 import { noteWorkspaceOnScreen } from "@/features/links/on-screen";
 import { LiveActivityWork } from "@/features/live-activity/LiveActivityWork";
+import { NEW_SHEET_DETENTS } from "@/features/new/sheet";
 import { PushFacesWork } from "@/features/push-faces/PushFacesWork";
 import { ShareInbox } from "@/features/share/ShareInbox";
 import { useConnection, useRememberAgentLooks } from "@/features/shared/hooks";
@@ -149,12 +150,11 @@ function AppSheets() {
     () => ({
       auto: sheet(["auto"]),
       full: sheet([1]),
-      newMessage: sheet([0.66, 1]),
+      newMessage: sheet(NEW_SHEET_DETENTS),
       shareTo: sheet([0.72, 1]),
       switchComputer: sheet([0.8, 1]),
       computerSetup: sheet([0.7, 1]),
       workspaces: sheet([0.76, 1]),
-      wikiNew: sheet([0.55, 1]),
       newChannel: sheet([0.45, 1]),
       fileShare: sheet([0.7, 1]),
     }),
@@ -187,7 +187,7 @@ function AppSheets() {
       <Sheet.Screen name="arrival-photo" options={auto} />
       <Sheet.Screen name="arrival-permissions" options={auto} />
       <Sheet.Screen name="arrival-tour" options={auto} />
-      <Sheet.Screen name="wiki-new" options={o.wikiNew} />
+      <Sheet.Screen name="wiki-new" options={auto} />
       <Sheet.Screen name="new-channel" options={o.newChannel} />
       <Sheet.Screen name="new-chat" options={full} />
       <Sheet.Screen name="file-share" options={o.fileShare} />

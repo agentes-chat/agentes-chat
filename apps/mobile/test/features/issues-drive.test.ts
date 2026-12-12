@@ -4,7 +4,15 @@ import { join } from "node:path";
 import type { Artifact, Issue, IssueColumn } from "@agenteschat/client";
 import { githubLinkLabel, isGithubLink } from "@agenteschat/client/lib/github-link";
 import { conversationLine, withoutOwnNumber } from "@agenteschat/client/lib/issues";
-import { cardPreview, cardShape, driveSections, gridRows, kindKey, matchesType } from "../../src/features/drive/logic";
+import {
+  cardPreview,
+  cardShape,
+  driveColumns,
+  driveSections,
+  gridRows,
+  kindKey,
+  matchesType,
+} from "../../src/features/drive/logic";
 import {
   columnChoices,
   columnOfIssue,
@@ -457,6 +465,15 @@ describe("drive", () => {
     expect(gridRows([1, 2, 3])).toEqual([[1, 2], [3]]);
   });
 
+  test("a larger file name gets the whole row on a phone but the same order in a wide pane", () => {
+    expect(driveColumns(328, 1)).toBe(2);
+    expect(driveColumns(328, 1.3)).toBe(2);
+    expect(driveColumns(328, 2)).toBe(1);
+    expect(driveColumns(370, 3)).toBe(1);
+    expect(driveColumns(640, 2)).toBe(2);
+    expect(gridRows([1, 2, 3], driveColumns(328, 2))).toEqual([[1], [2], [3]]);
+  });
+
   test("previews: document, table, diff, file", () => {
     expect(
       cardPreview("T", { kind: "document", markdown: "# Resultado\n\nVendas *subiram*.\n- 12%\n```\ncode\n```\nFim" }),
@@ -649,8 +666,8 @@ describe("a task's number and title on one row; its conversation on the card", (
     expect(column).not.toContain("ScrollView");
     expect(column).not.toContain("RefreshControl");
     // A search or a project with nothing says so, with the way to clear it; a failed load offers to try again.
-    expect(list).toContain('label={t("filters.clearSearch")} onPress={() => setQ("")}');
-    expect(list).toContain('label={t("filters.clearAll")} onPress={onAllProjects}');
+    expect(list.replace(/\s+/g, " ")).toContain('label={t("filters.clearSearch")} onPress={() => setQ("")}');
+    expect(list.replace(/\s+/g, " ")).toContain('label={t("filters.clearAll")} onPress={onAllProjects}');
     expect(screen).toContain("<LoadFailed onRetry={() => void issues.refetch()} />");
     // A project just picked loads under the views: the control stays where it is.
     expect(screen.indexOf("{issues.isLoading ? (")).toBeGreaterThan(screen.indexOf("<Segmented"));

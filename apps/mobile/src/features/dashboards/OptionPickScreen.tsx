@@ -78,6 +78,7 @@ export function OptionPickScreen() {
                       labelLines={2}
                       {...(o.sub ? { sub: o.sub, subLines: o.subLines ?? 2 } : {})}
                       {...(o.leading ? { leading: o.leading } : o.icon ? { icon: o.icon } : {})}
+                      multi={many}
                       checked={checked(o.key)}
                       onPress={() => choose(o.key)}
                     />

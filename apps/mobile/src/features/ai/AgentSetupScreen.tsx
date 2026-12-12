@@ -302,6 +302,7 @@ export function AgentSetupScreen({
                         ? t("agentPage.work.brain.copy.none")
                         : t("agentPage.work.brain.copy.allLine", { count: can.length })
                     }
+                    multi
                     checked={can.length > 0 && chosen.length === can.length}
                     disabled={busy || can.length === 0}
                     onPress={() => setPicked(new Set(chosen.length === can.length ? [] : can))}
@@ -318,6 +319,7 @@ export function AgentSetupScreen({
                         leading={<AgentAvatar agent={{ ...agentLook(a), id: a.id }} size={32} live={false} />}
                         label={a.name}
                         sub={setupResultLine(t, r, nowOf(a))}
+                        multi
                         checked={changes(r) && chosenSet.has(a.id)}
                         disabled={busy || !changes(r)}
                         onPress={() => toggle(a.id)}

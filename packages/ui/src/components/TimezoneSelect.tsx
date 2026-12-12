@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { cx } from "../cx";
-import { filterZones, type ZoneOption, type ZoneRegion, zoneOption, zoneOptions } from "../timezones";
+import { filterZones, type ZoneOption, type ZoneRegion, zoneId, zoneOption, zoneOptions } from "../timezones";
 import { SearchSelect } from "./SearchSelect";
 import type { SelectOption } from "./Select";
 
@@ -35,7 +35,7 @@ const zoneRow = (o: ZoneRow) => (
   <>
     <span className="ac-tz__name">{o.zone.name}</span>
     {o.zone.name !== o.zone.zone && <span className="ac-tz__id">{o.zone.zone}</span>}
-    <span className="ac-tz__off tabular">{o.zone.offsetLabel}</span>
+    {o.zone.name !== o.zone.offsetLabel && <span className="ac-tz__off tabular">{o.zone.offsetLabel}</span>}
   </>
 );
 
@@ -63,12 +63,12 @@ export function TimezoneSelect({
     const row = (zone: ZoneOption, group: ZoneRegion): ZoneRow => ({ value: zone.zone, label: zone.name, group, zone });
     return [...all.suggested.map((z) => row(z, "suggested")), ...all.rest.map((z) => row(z, z.region))];
   }, [suggestedKey]);
-  const current = useMemo(() => zoneOption(value || "UTC", nameOf), [value, nameOf]);
+  const current = useMemo(() => zoneOption(zoneId(value || "UTC"), nameOf), [value, nameOf]);
   return (
     <SearchSelect
       {...rest}
       className={cx("ac-tz", className)}
-      value={value}
+      value={zoneId(value)}
       onValueChange={onChange}
       options={options}
       labels={labels}

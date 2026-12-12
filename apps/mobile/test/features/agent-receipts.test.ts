@@ -592,8 +592,8 @@ describe("a receipt never adds a line to its row", () => {
   test("the mark stands in a line the row already keeps: after the time under my turn, at the end of a name line", () => {
     const row = src("features/chat/MessageRow.tsx");
     const marks = src("features/chat/AgentReceipts.tsx");
-    // The time's line holds the tallest mark, and the mark sits in it, after the time.
-    expect(num(marks, /mark: \{[^}]*height: (\d+)/)).toBe(num(row, /meTime: \{[^}]*height: (\d+)/));
+    // The time's line fits the mark even at the smallest type size. Larger captions can grow past it.
+    expect(num(marks, /mark: \{[^}]*height: (\d+)/)).toBe(num(row, /meTime: \{[^}]*minHeight: (\d+)/));
     const line = row.slice(row.indexOf("<View style={[styles.meTime, "));
     expect(line.indexOf("when.time(m.createdAt)")).toBeLessThan(line.indexOf("<ReceiptMark message={m} mine"));
     expect(line).toContain("<ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />");
