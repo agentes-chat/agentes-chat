@@ -264,7 +264,7 @@
       "proposed": "Предложено"
     },
     "sayHi": "Поздоровайтесь с {{name}}.",
-    "channelEmpty": "Сообщений пока нет. Начните разговор.",
+    "channelEmpty": "Сообщений пока нет",
     "closed": "Закрыто",
     "working": "работает…",
     "missionProgress": "{{done}} из {{total}} пунктов",

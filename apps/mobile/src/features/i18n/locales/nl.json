@@ -250,7 +250,7 @@
       "proposed": "Voorgesteld"
     },
     "sayHi": "Zeg hallo tegen {{name}}.",
-    "channelEmpty": "Nog geen berichten. Begin het gesprek.",
+    "channelEmpty": "Nog geen berichten",
     "closed": "Gesloten",
     "working": "aan het werk…",
     "missionProgress": "{{done}} van {{total}} punten",

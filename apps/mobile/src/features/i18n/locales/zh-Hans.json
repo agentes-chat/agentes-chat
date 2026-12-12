@@ -243,7 +243,7 @@
       "proposed": "已提议"
     },
     "sayHi": "和 {{name}} 打个招呼吧。",
-    "channelEmpty": "还没有消息。开始对话吧。",
+    "channelEmpty": "还没有消息",
     "closed": "已关闭",
     "working": "工作中…",
     "missionProgress": "{{done}}/{{total}} 项",

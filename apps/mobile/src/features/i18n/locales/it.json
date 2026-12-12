@@ -257,7 +257,7 @@
       "proposed": "Proposta"
     },
     "sayHi": "Saluta {{name}}.",
-    "channelEmpty": "Ancora nessun messaggio. Inizia la conversazione.",
+    "channelEmpty": "Ancora nessun messaggio",
     "closed": "Chiuso",
     "working": "al lavoro…",
     "missionProgress": "{{done}} di {{total}} punti",

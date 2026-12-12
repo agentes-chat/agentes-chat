@@ -281,7 +281,7 @@ export const featureKeysEn = {
       proposed: "Proposed",
     },
     sayHi: "Say hi to {{name}}.",
-    channelEmpty: "No messages yet. Start the conversation.",
+    channelEmpty: "No messages yet",
     closed: "Closed",
     working: "working…",
     missionProgress: "{{done}} of {{total}} items",

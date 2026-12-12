@@ -243,7 +243,7 @@
       "proposed": "提案中"
     },
     "sayHi": "{{name}}さんに挨拶しましょう。",
-    "channelEmpty": "まだメッセージはありません。会話を始めましょう。",
+    "channelEmpty": "まだメッセージはありません",
     "closed": "終了",
     "working": "作業中…",
     "missionProgress": "{{total}}項目中{{done}}項目",

@@ -250,7 +250,7 @@
       "proposed": "Vorgeschlagen"
     },
     "sayHi": "Sag {{name}} Hallo.",
-    "channelEmpty": "Noch keine Nachrichten. Starte die Unterhaltung.",
+    "channelEmpty": "Noch keine Nachrichten",
     "closed": "Geschlossen",
     "working": "arbeitet…",
     "missionProgress": "{{done}} von {{total}} Punkten",

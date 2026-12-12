@@ -275,7 +275,7 @@ export const featureKeysPtBR = {
     // A DM with no message yet: a word to start (an agent's row says who it is instead).
     sayHi: "Diga oi para {{name}}.",
     // A channel with no message and no topic yet.
-    channelEmpty: "Nenhuma mensagem ainda. Comece a conversa.",
+    channelEmpty: "Nenhuma mensagem ainda",
     closed: "Fechada",
     working: "trabalhando…",
     missionProgress: "{{done}} de {{total}} itens",

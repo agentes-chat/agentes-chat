@@ -243,7 +243,7 @@
       "proposed": "Diusulkan"
     },
     "sayHi": "Sapa {{name}}.",
-    "channelEmpty": "Belum ada pesan. Mulai percakapannya.",
+    "channelEmpty": "Belum ada pesan",
     "closed": "Ditutup",
     "working": "sedang bekerja…",
     "missionProgress": "{{done}} dari {{total}} item",

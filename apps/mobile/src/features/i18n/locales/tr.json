@@ -250,7 +250,7 @@
       "proposed": "Önerildi"
     },
     "sayHi": "{{name}} ile selamlaşın.",
-    "channelEmpty": "Henüz mesaj yok. Sohbeti başlatın.",
+    "channelEmpty": "Henüz mesaj yok",
     "closed": "Kapalı",
     "working": "çalışıyor…",
     "missionProgress": "{{done}} / {{total}} öğe",

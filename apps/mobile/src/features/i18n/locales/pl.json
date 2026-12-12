@@ -264,7 +264,7 @@
       "proposed": "Zaproponowana"
     },
     "sayHi": "Przywitaj się: {{name}}.",
-    "channelEmpty": "Nie ma jeszcze wiadomości. Rozpocznij rozmowę.",
+    "channelEmpty": "Nie ma jeszcze wiadomości",
     "closed": "Zamknięty",
     "working": "pracuje…",
     "missionProgress": "{{done}} z {{total}} punktów",

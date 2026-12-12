@@ -243,7 +243,7 @@
       "proposed": "제안됨"
     },
     "sayHi": "{{name}}에게 인사해 보세요.",
-    "channelEmpty": "아직 메시지가 없어요. 대화를 시작해 보세요.",
+    "channelEmpty": "아직 메시지가 없어요",
     "closed": "닫힘",
     "working": "작업 중…",
     "missionProgress": "{{total}}개 중 {{done}}개 항목",
