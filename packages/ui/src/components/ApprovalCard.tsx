@@ -1,10 +1,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cx } from "../cx";
 import { Icon } from "../icons/Icon";
-import { softTones } from "../sky/tones";
-import type { AgentColor } from "./AgentLook";
 import { Chip } from "./Chip";
-import { PixelSky } from "./PixelSky";
 
 export type ApprovalStatus = "waiting" | "approved" | "refused";
 
@@ -102,29 +99,5 @@ export function ApprovalCard({
         </div>
       )}
     </Tag>
-  );
-}
-
-/**
- * The top of a card where an agent waits on a person (question, approval): a light drift in its color. `seeThrough`:
- * where the field is empty the card's own fill shows (a request card on the bubbles' fill), not the raised face.
- */
-export function CardSky({ color, seeThrough = false }: { color: AgentColor; seeThrough?: boolean }) {
-  return (
-    <span className="ac-approval__sky" aria-hidden="true">
-      <PixelSky
-        options={{
-          pixel: 3,
-          surface: "--raised",
-          seeThrough,
-          palette: (bg) => softTones(color, bg),
-          light: 0,
-          base: (u, v, tt) => {
-            const fade = Math.max(0, 1 - v);
-            return fade * fade * (0.18 + 0.32 * u * u + 0.06 * Math.sin(u * 7 + tt * 0.5));
-          },
-        }}
-      />
-    </span>
   );
 }

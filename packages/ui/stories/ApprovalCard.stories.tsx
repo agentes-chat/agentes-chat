@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import { ApprovalCard, CardSky } from "../src/components/ApprovalCard";
+import { ApprovalCard } from "../src/components/ApprovalCard";
 import { Avatar } from "../src/components/Avatar";
 import { Button } from "../src/components/Button";
 import { MenuItem, MoreMenu } from "../src/components/Menu";
@@ -112,24 +112,5 @@ export const LongText: Story = {
       "Merge pull request #4242 “Rewrite the whole billing pipeline and migrate every customer in one go” into main",
     detail: "https://example.com/acme/web/pull/4242/files?w=1&very=long&query=string&that=cannot&break=anywhere",
     why: "Every check passed, Walter and João approved the review, and the deploy window opens in ten minutes, so this is the last moment to merge before Monday.",
-  },
-};
-
-export const BrowserAction: StoryObj<typeof meta> = {
-  args: {
-    avatar: <Avatar name="Ada" kind="agent" size="sm" state="waiting" />,
-    sky: <CardSky color="sky" />,
-    title: "Click “Add task”",
-    statusLabel: "1:45",
-    detail: "https://example.com",
-    why: undefined,
-    actions: (
-      <>
-        <Button variant="primary" onClick={fn()}>
-          Allow once
-        </Button>
-        <Button onClick={fn()}>Deny</Button>
-      </>
-    ),
   },
 };
