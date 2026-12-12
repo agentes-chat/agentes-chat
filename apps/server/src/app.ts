@@ -1,4 +1,5 @@
 import { StorageError } from "@agenteschat/adapters";
+import { BROWSER_EXTENSION_FILE, BROWSER_EXTENSION_PATH } from "@agenteschat/client/lib/browser-extension";
 import { supportChatOf } from "@agenteschat/config";
 import {
   hostLook,
@@ -508,6 +509,15 @@ export function createApp(options: AppOptions) {
     // Client-side routing: unknown non-API paths render the web app.
     const spa = serveStatic({ root: options.webDir, path: "index.html" });
     const isApi = (path: string) => path.startsWith("/api/");
+    // The link copied on a phone must download this build's ZIP or fail, even when opened outside the app.
+    app.get(BROWSER_EXTENSION_PATH, async (c) => {
+      const res = await assets(c, async () => {});
+      if (!res) return c.text("Not found", 404, { "cache-control": "no-store" });
+      res.headers.set("cache-control", "no-cache");
+      res.headers.set("content-type", "application/zip");
+      res.headers.set("content-disposition", `attachment; filename="${BROWSER_EXTENSION_FILE}"`);
+      return res;
+    });
     // The runner bundle (ADR 0025): always revalidated, JavaScript, and never the SPA when missing.
     app.get("/runner/*", async (c) => {
       const res = await assets(c, async () => {});
