@@ -74,9 +74,7 @@ function RingDialog() {
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button variant="quiet" onClick={calls.decline}>
-          {t("call.ring.decline")}
-        </Button>
+        <Button onClick={calls.decline}>{t("call.ring.decline")}</Button>
         <Button
           icon="comment"
           onClick={() => {

@@ -71,7 +71,9 @@ export function CallTile({
               <Icon name="micOff" size={16} />
             </span>
           )}
-          {name}
+          <span className="ac-call-tile__label" title={name}>
+            {name}
+          </span>
         </span>
         {chip && <span className="ac-call-tile__chip">{chip}</span>}
       </div>

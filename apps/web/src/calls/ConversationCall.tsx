@@ -71,7 +71,7 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
   if (!calls) return null;
   return (
     <section className="call-strip" aria-label={title} data-channel={channelId}>
-      <span className="call-strip__who ac-iconline">
+      <span className="call-strip__who">
         <b>{title}</b>
         {status === "connected" ? (
           <CallClock since={startedAt} />
@@ -139,7 +139,7 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
   if (!live && !voice) return null;
   return (
     <section className="call-strip" aria-label={title}>
-      <span className="call-strip__who ac-iconline">
+      <span className="call-strip__who">
         <b>{live ? t("call.inProgress") : title}</b>
         {live && <CallClock since={live.startedAt} />}
         <span className="call-strip__faces">
