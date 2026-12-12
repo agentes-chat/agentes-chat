@@ -34,6 +34,7 @@ import type { TFunction } from "i18next";
 import { type CSSProperties, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccountSwitchLine } from "@/chat/AccountRef";
+import { JudgeFallbackLine } from "@/chat/JudgeFallbackLine";
 import { usd } from "@/components/AgentFields";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -353,6 +354,11 @@ export function ActivityTab() {
                           {r.accountSwitch && (
                             <span className="small muted">
                               <AccountSwitchLine move={r.accountSwitch} />
+                            </span>
+                          )}
+                          {r.judgeFallback && (
+                            <span className="small muted">
+                              <JudgeFallbackLine fallback={r.judgeFallback} />
                             </span>
                           )}
                           {r.status === "failed" && (

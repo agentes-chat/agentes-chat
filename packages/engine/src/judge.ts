@@ -117,7 +117,15 @@ export const judgeCallOf = (error: unknown): Partial<JudgeCallTags> =>
  * leaves: every caller already does without an answer.
  */
 function refuseConfidential(request: Pick<JudgeRequest, "runId" | "kind">) {
-  if (isConfidentialRun(request.runId)) throw new Error(`judge: ${request.kind} is not asked in a confidential thread`);
+  if (isConfidentialRun(request.runId)) throw new ConfidentialJudgeError(request.kind);
+}
+
+/** A judgment not asked because its run is in a confidential thread (`refuseConfidential`): by design, no failure. */
+export class ConfidentialJudgeError extends Error {
+  constructor(kind: string) {
+    super(`judge: ${kind} is not asked in a confidential thread`);
+    this.name = "ConfidentialJudgeError";
+  }
 }
 
 const clamp = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);

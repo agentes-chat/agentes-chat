@@ -5927,6 +5927,13 @@ export const en = {
     busy: "Went on with the <to/> account because the <from/> account was already answering as many conversations as it can at once",
     signed_out: "Went on with the <to/> account because the <from/> account is signed out",
   },
+  /** A run whose model judge couldn't choose went to the top tier: said in its details (`{{effort}}` is lowercase). */
+  runJudgeFallback: {
+    timeout: "The model judge timed out, so it ran on {{model}} at {{effort}} effort",
+    error: "The model judge failed, so it ran on {{model}} at {{effort}} effort",
+    none: "No model judge was available, so it ran on {{model}} at {{effort}} effort",
+    topTier: "the top model",
+  },
   channelRefs: {
     list: "Channels",
     label: "Channel #{{name}}",

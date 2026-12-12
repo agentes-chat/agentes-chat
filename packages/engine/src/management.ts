@@ -6,7 +6,7 @@ import { getAgent } from "./agents";
 import { decidableBySql } from "./approvals";
 import { listsAgentSql, managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
-import type { AutoModels } from "./auto-model";
+import type { AutoModels, JudgeFallback } from "./auto-model";
 import { resolveDefaultBudgetPaused } from "./budget-paused-rows";
 import { caches } from "./cache";
 import { noteJoined, writeLeftLine } from "./channel-joins";
@@ -815,6 +815,8 @@ export interface RunSummary {
   deniedRepo: string | null;
   /** It went on with another account than its agent's own (`Transcript.accountSwitch`), if it did. */
   accountSwitch: AccountSwitch | null;
+  /** Its judge couldn't pick a model, and the top tier it took instead (`Transcript.judgeFallback`), if so. */
+  judgeFallback: JudgeFallback | null;
 }
 
 /** Run history, newest first, with tokens and cost from the usage records of each run. */
@@ -847,6 +849,7 @@ export async function listRuns(
         string | null
       >`case when jsonb_typeof(${t}->'deniedRepo') = 'string' then ${t}->>'deniedRepo' end`,
       accountSwitch: sql<AccountSwitch | null>`${t}->'accountSwitch'`,
+      judgeFallback: sql<JudgeFallback | null>`${t}->'judgeFallback'`,
     })
     .from(agentRuns)
     .where(
@@ -924,6 +927,7 @@ export async function listRuns(
       repo: r.repo,
       deniedRepo: r.deniedRepo,
       accountSwitch: r.accountSwitch ?? null,
+      judgeFallback: r.judgeFallback ?? null,
     };
   });
 }
