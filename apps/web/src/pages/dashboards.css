@@ -210,10 +210,10 @@ html:not([data-pointer]) .db-card:focus-visible {
   cursor: pointer;
 }
 .db-opt:hover {
-  background: color-mix(in srgb, var(--sunken) 45%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 45%, transparent);
 }
 .db-opt[data-state="checked"] {
-  background: color-mix(in srgb, var(--sunken) 70%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 70%, transparent);
 }
 .db-opt[data-disabled] {
   cursor: default;
@@ -238,7 +238,7 @@ html:not([data-pointer]) .db-card:focus-visible {
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px 14px 14px;
-  background: color-mix(in srgb, var(--sunken) 70%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 70%, transparent);
 }
 .db-opts > .db-roles {
   border-top: 0;
@@ -916,10 +916,10 @@ html:not([data-pointer]) .nw-picks > .nw-pick:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
 .nw-pick:hover {
-  background: color-mix(in srgb, var(--sunken) 45%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 45%, transparent);
 }
 .nw-pick[aria-checked="true"] {
-  background: color-mix(in srgb, var(--sunken) 80%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 80%, transparent);
 }
 .nw-pick__glyph {
   width: 44px;

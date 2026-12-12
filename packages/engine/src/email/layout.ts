@@ -215,7 +215,8 @@ const DARK = [
   `.tx{color:${D.text}!important}`,
   `.mu{color:${D.muted}!important}`,
   `.fa{color:${D.faint}!important}`,
-  `.well{background:${D.well}!important}`,
+  // A well keeps its shape by a hairline in dark, where its tone is a shade off the card (the app's notice too).
+  `.well{background:${D.well}!important;border:1px solid ${D.wellHair}!important}`,
   `.wh{border-color:${D.wellHair}!important}`,
   `.num{background:${D.card}!important;border-color:${D.border}!important;color:${D.muted}!important}`,
   `.btn{background:${D.action}!important;color:${D.onAction}!important;border-color:${D.action}!important}`,

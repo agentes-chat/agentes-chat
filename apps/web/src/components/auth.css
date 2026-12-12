@@ -161,7 +161,7 @@
   min-height: 32px;
   padding: var(--space-1) 6px var(--space-1) 12px;
   border-radius: 10px;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13.5px;
   line-height: 24px;
@@ -197,7 +197,7 @@
   height: var(--control-h-sm);
   padding: 0 10px;
   border-radius: var(--control-r-sm);
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
   font-weight: 500;

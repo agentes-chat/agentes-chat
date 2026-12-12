@@ -232,10 +232,10 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
   }
 }
 .drive-row:hover {
-  background: color-mix(in srgb, var(--sunken) 55%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 55%, transparent);
 }
 .drive-row--selected {
-  background: color-mix(in srgb, var(--sunken) 85%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 85%, transparent);
 }
 /* On the row's first line, as its checkbox: a taller column beside it (who sees it, wrapped) never moves it down. */
 .drive-row__name {
@@ -476,7 +476,7 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--muted);
 }
 .drive-trash__title {

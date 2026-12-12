@@ -4,6 +4,7 @@ import { schema } from "@agenteschat/db";
 import {
   attachFeedbackFiles,
   dropFeedbackFile,
+  EMAIL_DARK_HEAD,
   FEEDBACK_FILES,
   FEEDBACK_MAX,
   FEEDBACK_SENT_MS,
@@ -103,9 +104,11 @@ test("a feedback email: what was reported is quoted, the app's facts listed, the
   expect(mail.html).toContain('<img src="cid:feedback-1"');
   // Plain, yet never a mail app's blue link or bullets; anything else reported goes by its name.
   expect(mail.html).toContain(
-    '<a href="https://chat.example.com/api/feedback-files/tok" style="color:#151514;text-decoration:underline;text-underline-offset:3px">screen.png</a>',
+    '<a href="https://chat.example.com/api/feedback-files/tok" class="ln" style="color:#151514;text-decoration:underline;text-underline-offset:3px">screen.png</a>',
   );
   expect(mail.html).not.toContain("<li>");
+  // A dark mail app gets the emails' dark ink, not a white page.
+  expect(mail.html).toContain(EMAIL_DARK_HEAD);
   expect(renderFeedback({ ...feedback, about: { kind: "card", label: "Deploy" } }).text).toContain(
     "About card “Deploy”",
   );

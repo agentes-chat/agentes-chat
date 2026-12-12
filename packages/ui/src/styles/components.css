@@ -6612,6 +6612,9 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
      sunken tone, and light leaves it so (`var(--tray, var(--sunken))`). Dark's sunken is darker than its page, where
      such a fill reads as a hole: there it is the chip's tint. */
   --tray: var(--chip-fill);
+  /* A box of words left on the sunken tone (a note, a banner, a quote) keeps its shape here by a hairline, as a notice
+     does; light's needs none (`box-shadow: var(--sunken-edge, none)`). */
+  --sunken-edge: inset 0 0 0 1px var(--line);
   --person-a: #3a3a37;
   --person-b: #2a2a28;
   --person-ink: #efefec;
@@ -6649,8 +6652,9 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
   --card-key-bottom: var(--surface-raised);
   --card-key: none;
   --card-well: #121211;
+  /* Its rim is the hairline: the dark press alone leaves a well's edge a shade off the card. */
   --card-well-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 0 0 1px var(--line), 0 1px 0 rgba(255, 255, 255, 0.05);
   /* Darker than the row and than its hover plate as it is. */
   --msg-well: var(--sunken);
 }
