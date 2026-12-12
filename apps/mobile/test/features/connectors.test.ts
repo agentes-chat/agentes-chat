@@ -228,6 +228,13 @@ describe("connectors gallery", () => {
     expect(oauthReturnText(en, "connector.wrong_issuer")).toBe(
       "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again.",
     );
+    expect(oauthReturnText(en, "connector.missing_issuer")).toBe(
+      "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
+    );
+    // A vendor that would let this server in by its CIMD document, out of reach of a private or http PUBLIC_URL.
+    expect(needsKeyText(en, { status: "needs_key", reason: "not_approved", cimdUnreachable: true }, "Example")).toBe(
+      "Example lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set PUBLIC_URL to a public https address.",
+    );
   });
 
   test("a server whose OAuth only lets in apps it approved says so; one with no sign-in just asks for a key", async () => {

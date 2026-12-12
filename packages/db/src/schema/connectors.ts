@@ -161,10 +161,12 @@ export const oauthStates = pgTable(
      */
     redirectUri: text(),
     /**
-     * The `iss` its answer must carry (RFC 9207): the authorization server's issuer, set when its metadata says it
-     * sends one. A return without it, or naming another, is refused before the code goes anywhere.
+     * An MCP sign-in's authorization server (RFC 9207): a return whose `iss` names another is refused before the code
+     * goes anywhere, whatever that server's metadata says (in a mix-up, the attacker's server doesn't say).
      */
     issuer: text(),
+    /** Its metadata says it always sends `iss` (RFC 9207 §3): a return without one is refused too. */
+    issuerRequired: boolean().notNull().default(false),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     usedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

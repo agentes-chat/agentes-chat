@@ -886,10 +886,10 @@ internet instead, and need it public:
   `/mcp` from the internet. Claude Code, Cursor and VS Code on a computer that reaches the server don't need it.
 - MCP servers that sign in a client by its metadata document instead of registering it (CIMD, ADR 0297): the vendor
   fetches `PUBLIC_URL` + `/oauth/connector-client`, so this way needs an https `PUBLIC_URL` at a public address. On a
-  private network or plain http such a server says it hasn't approved this server, as before. The document's URL
-  is your server's own client ID: a vendor that lets in only clients it listed knows the Cloud's
-  (`https://app.agentes.chat/oauth/connector-client`), not yours. Behind Cloudflare, never challenge that path. If
-  `PUBLIC_URL` changes, accounts signed in this way stop renewing: disconnect them and connect them again.
+  private network or plain http the app says so when such a server is connected, and the server logs why it skipped
+  this way. The document's URL is your server's own client ID: a vendor that lets in only clients it listed knows the
+  Cloud's (`https://app.agentes.chat/oauth/connector-client`), not yours. Behind Cloudflare, never challenge that
+  path. If `PUBLIC_URL` changes, accounts signed in this way stop renewing: disconnect them and connect them again.
 
 **Tailscale Funnel** opens the same address to the internet, still with no domain and no open port.
 The whole instance becomes public, as on a domain: sign-up stays closed (the default), and the owner

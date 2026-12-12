@@ -230,6 +230,7 @@ export interface ConnectorDeps {
   /** DNS for the SSRF guard (tests: fake). */
   resolveHost?: ResolveHost;
   now?: () => Date;
+  log?: { warn(message: string, data?: Record<string, unknown>): void };
   /** How to open MCP sessions (tests: in-process servers): the account a sign-in reached is asked with it. */
   connect?: McpConnect;
   /** Services through Composio (ADR 0107): null without `COMPOSIO_API_KEY`. */
@@ -1134,7 +1135,14 @@ export async function noteRefusedSignIn(db: Database, connection: ConnectorConne
 export async function peekOAuthState(
   deps: Pick<ConnectorDeps, "db" | "now">,
   state: string,
-): Promise<{ orgId: string; userId: string; connector: string; returnTo: string; issuer: string | null } | null> {
+): Promise<{
+  orgId: string;
+  userId: string;
+  connector: string;
+  returnTo: string;
+  issuer: string | null;
+  issuerRequired: boolean;
+} | null> {
   const at = deps.now?.() ?? new Date();
   const [row] = await deps.db
     .select({
@@ -1143,21 +1151,30 @@ export async function peekOAuthState(
       connector: oauthStates.connector,
       returnTo: oauthStates.returnTo,
       issuer: oauthStates.issuer,
+      issuerRequired: oauthStates.issuerRequired,
       usedAt: oauthStates.usedAt,
       expiresAt: oauthStates.expiresAt,
     })
     .from(oauthStates)
     .where(eq(oauthStates.stateHash, sha256(state)));
   if (!row || row.usedAt || row.expiresAt <= at) return null;
-  return { orgId: row.orgId, userId: row.userId, connector: row.connector, returnTo: row.returnTo, issuer: row.issuer };
+  const { usedAt: _, expiresAt: __, ...started } = row;
+  return started;
 }
 
 /**
- * A return whose `iss` isn't the issuer its sign-in expects (RFC 9207 §2.4): missing or another, from an authorization
- * server that said it sends one. Simple string comparison, as the RFC asks.
+ * Why a return carrying a code is refused before it is traded (RFC 9207 §2.4), for an MCP sign-in (`issuer` set):
+ * `iss` names another issuer (whether or not that server said it sends one: in a mix-up, the attacker's server
+ * doesn't), or it's missing from a server that said it always sends it. Simple string comparison, as the RFC asks.
  */
-export const wrongIssuer = (started: { issuer: string | null } | null, iss: string | undefined) =>
-  started?.issuer != null && iss !== started.issuer;
+export function issuerRefusal(
+  started: { issuer: string | null; issuerRequired: boolean } | null,
+  iss: string | undefined,
+): "connector.wrong_issuer" | "connector.missing_issuer" | null {
+  if (started?.issuer == null) return null;
+  if (iss === undefined) return started.issuerRequired ? "connector.missing_issuer" : null;
+  return iss === started.issuer ? null : "connector.wrong_issuer";
+}
 
 /**
  * OAuth callback: checks state (exists, unused, not expired, same person),

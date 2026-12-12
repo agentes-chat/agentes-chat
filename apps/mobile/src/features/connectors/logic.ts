@@ -181,7 +181,14 @@ export function needsKeyText(
   if (start.reason !== "not_approved") {
     return t(sentHeaders ? "connectFlow.headers.refused" : "mobile.connectors.needsKey");
   }
-  const text = t(ownClient ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name });
+  const text = t(
+    start.cimdUnreachable
+      ? "connectFlow.needsPublicUrl"
+      : ownClient
+        ? "connectFlow.ownClient.notApproved"
+        : "connectFlow.notApproved",
+    { name },
+  );
   return start.detail ? `${text}\n${t("connectFlow.serverSaid", { detail: start.detail })}` : text;
 }
 

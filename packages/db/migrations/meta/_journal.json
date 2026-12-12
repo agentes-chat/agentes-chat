@@ -2962,6 +2962,13 @@
       "when": 1797079526174,
       "tag": "0427_oauth_state_issuer",
       "breakpoints": true
+    },
+    {
+      "idx": 428,
+      "version": "7",
+      "when": 1797080539316,
+      "tag": "0428_oauth_state_issuer_required",
+      "breakpoints": true
     }
   ]
 }

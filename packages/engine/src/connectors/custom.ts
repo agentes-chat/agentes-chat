@@ -53,6 +53,7 @@ import {
   authServerMetadata,
   discoveryFailed,
   ensureOAuthClient,
+  expectedIssuer,
   type McpOAuthDeps,
   oauthScope,
   probeMcpServer,
@@ -244,9 +245,10 @@ export type CustomConnectStart =
   | { status: "oauth"; authorizeUrl: string }
   /**
    * `not_approved`: it has OAuth but only lets in apps it approved, and agentes.chat isn't one yet. `detail`: how it
-   * refused our registration, in its own words (`error: error_description`, short).
+   * refused our registration, in its own words (`error: error_description`, short). `cimdUnreachable`: it would let in
+   * our client ID metadata document, but this server's `PUBLIC_URL` isn't a public https address it can fetch.
    */
-  | { status: "needs_key"; reason?: "not_approved"; detail?: string };
+  | { status: "needs_key"; reason?: "not_approved"; detail?: string; cimdUnreachable?: true };
 
 export interface CustomDeps extends McpOAuthDeps {
   /** Suggests a level for tools whose name doesn't say (none: they suggest approval). */
@@ -1088,7 +1090,12 @@ export async function beginMcpOAuth(
     preferCimd: presetForServer(input.serverUrl)?.prefersCimd === true,
   });
   if (client && "notApproved" in client) {
-    return { status: "needs_key", reason: "not_approved", ...(client.detail ? { detail: client.detail } : {}) };
+    return {
+      status: "needs_key",
+      reason: "not_approved",
+      ...(client.detail ? { detail: client.detail } : {}),
+      ...(client.cimdUnreachable ? { cimdUnreachable: true } : {}),
+    };
   }
   if (!client) return { status: "needs_key" };
   // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
@@ -1122,7 +1129,8 @@ export async function beginMcpOAuth(
     connectionId: input.connectionId ?? null,
     personal: input.personal === true,
     redirectUri: redirectUri === loopback ? loopback : null,
-    issuer: meta.authorization_response_iss_parameter_supported === true ? meta.issuer : null,
+    issuer: expectedIssuer(input.issuer, meta),
+    issuerRequired: meta.authorization_response_iss_parameter_supported === true,
     expiresAt: new Date((deps.now?.() ?? new Date()).getTime() + OAUTH_STATE_TTL_MS),
   });
   const url = new URL(client.authorizationEndpoint);

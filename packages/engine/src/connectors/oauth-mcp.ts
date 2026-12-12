@@ -52,17 +52,37 @@ export const CONNECTOR_CLIENT_PATH = "/oauth/connector-client";
 export const connectorClientUrl = (publicUrl: string) => `${new URL(publicUrl).origin}${CONNECTOR_CLIENT_PATH}`;
 
 /**
+ * The `iss` a sign-in's answer must carry (RFC 9207): the issuer its metadata was fetched for, or the one that metadata
+ * names when it is at the same origin (the RFC 8414 §3.3 mismatches servers make: a trailing slash, the origin's own
+ * metadata for an issuer with a path). Never an issuer the metadata names elsewhere: in a mix-up, that is the
+ * attacker's own choice.
+ */
+export function expectedIssuer(issuer: string, meta: Pick<AuthServerMetadata, "issuer">) {
+  const named = typeof meta.issuer === "string" && URL.canParse(meta.issuer) ? new URL(meta.issuer) : null;
+  return named && named.origin === new URL(issuer).origin ? meta.issuer : issuer;
+}
+
+/** The authorization server takes CIMD, but this server's document URL isn't one it could fetch. */
+const CIMD_UNREACHABLE = "unreachable";
+
+/**
  * Our document's URL when an authorization server can sign us in with it: it says it takes one, and the URL is https
- * at a public address the server can fetch. A self-host on a private network or plain http is no CIMD client.
+ * at a public address the server can fetch. A self-host on a private network or plain http is no CIMD client
+ * (`CIMD_UNREACHABLE`, logged with why: the address is resolved here, so a split-horizon DNS shows up too).
  */
 async function cimdClientId(deps: McpOAuthDeps, meta: AuthServerMetadata) {
   if (meta.client_id_metadata_document_supported !== true) return null;
   const url = connectorClientUrl(deps.publicUrl);
-  const fetchable = await assertPublicHttpsUrl(url, deps.resolveHost).then(
-    () => true,
-    () => false,
+  return assertPublicHttpsUrl(url, deps.resolveHost).then(
+    () => url,
+    (error: unknown) => {
+      deps.log?.warn("CIMD skipped: PUBLIC_URL isn't a public https address", {
+        url,
+        reason: error instanceof Error ? error.message : String(error),
+      });
+      return CIMD_UNREACHABLE;
+    },
   );
-  return fetchable ? url : null;
 }
 
 const AUTH_METHODS: readonly string[] = ["none", "client_secret_post", "client_secret_basic"];
@@ -234,10 +254,14 @@ export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Pr
 
 export const clientAad = (orgId: string, id: string) => `oauth-client|${orgId}|${id}`;
 
-/** It has OAuth but only takes clients it approved; `detail`: how it refused our registration, in its words. */
+/**
+ * It has OAuth but only takes clients it approved; `detail`: how it refused our registration, in its words;
+ * `cimdUnreachable`: it would take our CIMD document, but this server's `PUBLIC_URL` isn't public https.
+ */
 export interface NotApproved {
   notApproved: true;
   detail?: string;
+  cimdUnreachable?: true;
 }
 
 /**
@@ -354,14 +378,15 @@ export async function ensureOAuthClient(
   };
   // CIMD: a public client with PKCE whose only return is the https callback, the one its document lists.
   let cimdId: Promise<string | null> | undefined;
-  const cimd = async () => {
+  const cimd = async (): Promise<OAuthClientRow | NotApproved | null> => {
     cimdId ??= cimdClientId(deps, meta);
     const clientId = await cimdId;
+    if (clientId === CIMD_UNREACHABLE) return { notApproved: true, cimdUnreachable: true };
     return clientId ? store({ clientId, tokenAuthMethod: "none", redirectUris: input.redirectUris.slice(0, 1) }) : null;
   };
   if (input.preferCimd) {
     const row = await cimd();
-    if (row) return row;
+    if (row && !("notApproved" in row)) return row;
   }
   const endpoint = meta.registration_endpoint;
   if (!endpoint) return (await cimd()) ?? { notApproved: true };
@@ -407,7 +432,10 @@ export async function ensureOAuthClient(
   }
   // RFC 7591: 400 for a redirect URI or metadata it won't take, 401 or 403 for a registration closed to us.
   if (res && [400, 401, 403].includes(res.status)) {
-    return (await cimd()) ?? { notApproved: true, ...refusalDetail(refusal) };
+    const viaCimd = await cimd();
+    return viaCimd && !("notApproved" in viaCimd)
+      ? viaCimd
+      : { ...viaCimd, notApproved: true, ...refusalDetail(refusal) };
   }
   if (!res?.ok) return null;
   const body = (await res.json().catch(() => ({}))) as {

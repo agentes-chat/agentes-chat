@@ -6,10 +6,11 @@ import {
   type CustomDeps,
   connectorClientUrl,
   ensureOAuthClient,
+  expectedIssuer,
+  issuerRefusal,
   oauthRedirectUri,
   peekOAuthState,
   ValidationError,
-  wrongIssuer,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 
@@ -50,12 +51,14 @@ function authServer(options: { cimd?: boolean; iss?: boolean; register?: () => R
   return { meta, http, seen };
 }
 
+const warned: { message: string; data?: Record<string, unknown> }[] = [];
 const depsOf = (http: typeof fetch, publicUrl = PUBLIC): CustomDeps => ({
   db: f.db,
   keyWrappers: [f.keyWrapper],
   publicUrl,
   resolveHost: dns,
   http,
+  log: { warn: (message, data) => warned.push({ message, ...(data ? { data } : {}) }) },
 });
 
 const begin = (deps: CustomDeps, serverUrl = SERVER, issuer = ISSUER) =>
@@ -68,6 +71,15 @@ const begin = (deps: CustomDeps, serverUrl = SERVER, issuer = ISSUER) =>
   });
 
 const registered = () => Response.json({ client_id: "fake-dcr-client" }, { status: 201 });
+
+test("the expected issuer is the one the metadata was fetched for, or the metadata's own at that origin, never elsewhere", () => {
+  expect(expectedIssuer(ISSUER, { issuer: ISSUER })).toBe(ISSUER);
+  expect(expectedIssuer(ISSUER, { issuer: `${ISSUER}/` })).toBe(`${ISSUER}/`);
+  expect(expectedIssuer(`${ISSUER}/tenant`, { issuer: ISSUER })).toBe(ISSUER);
+  expect(expectedIssuer(ISSUER, { issuer: "https://other.example.com" })).toBe(ISSUER);
+  expect(expectedIssuer(ISSUER, { issuer: "" })).toBe(ISSUER);
+  expect(expectedIssuer(ISSUER, {} as { issuer: string })).toBe(ISSUER);
+});
 
 test("no registration endpoint, CIMD offered, a public https PUBLIC_URL: our document's URL is the client", async () => {
   f = await setup();
@@ -85,12 +97,32 @@ test("no registration endpoint, CIMD offered, a public https PUBLIC_URL: our doc
   expect(oauthRedirectUri(PUBLIC)).toBe(CALLBACK);
 });
 
-test("CIMD needs an https PUBLIC_URL the vendor can fetch: plain http or a private address stays not approved", async () => {
+test("CIMD needs an https PUBLIC_URL the vendor can fetch: plain http or a private address stays not approved, saying why", async () => {
   f = await setup();
+  warned.length = 0;
   for (const publicUrl of ["http://chat.example.com", "https://private.example.com"]) {
     const as = authServer({ cimd: true });
-    expect(await begin(depsOf(as.http, publicUrl))).toEqual({ status: "needs_key", reason: "not_approved" });
+    expect(await begin(depsOf(as.http, publicUrl))).toEqual({
+      status: "needs_key",
+      reason: "not_approved",
+      cimdUnreachable: true,
+    });
   }
+  expect(warned.map((w) => w.data?.url)).toEqual([
+    "http://chat.example.com/oauth/connector-client",
+    "https://private.example.com/oauth/connector-client",
+  ]);
+  // A refused registration keeps its own words beside it.
+  const refused = authServer({
+    cimd: true,
+    register: () => Response.json({ error: "invalid_client_metadata", error_description: "nope" }, { status: 400 }),
+  });
+  expect(await begin(depsOf(refused.http, "http://chat.example.com"))).toEqual({
+    status: "needs_key",
+    reason: "not_approved",
+    detail: "invalid_client_metadata: nope",
+    cimdUnreachable: true,
+  });
   // A server that doesn't take CIMD: as before.
   expect(await begin(depsOf(authServer().http))).toEqual({ status: "needs_key", reason: "not_approved" });
   expect(await f.db.select().from(schema.oauthClients)).toHaveLength(0);
@@ -141,23 +173,27 @@ test("a client an active connection uses is never replaced, not even for a vendo
   expect(works.seen.registrations).toBe(1);
 });
 
-test("RFC 9207: a server that names itself in `iss` must, and must name its own issuer", async () => {
+test("RFC 9207: every MCP sign-in keeps its issuer; another `iss` is refused, a missing one only where promised", async () => {
   f = await setup();
-  const started = await begin(depsOf(authServer({ cimd: true, iss: true }).http));
-  if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
-  const state = new URL(started.authorizeUrl).searchParams.get("state") ?? "";
-  const peeked = await peekOAuthState({ db: f.db }, state);
-  expect(peeked?.issuer).toBe(ISSUER);
-  expect(wrongIssuer(peeked, ISSUER)).toBe(false);
-  expect(wrongIssuer(peeked, "https://other.example.com")).toBe(true);
-  expect(wrongIssuer(peeked, undefined)).toBe(true);
+  const stateOf = async (iss: boolean) => {
+    const started = await begin(depsOf(authServer({ cimd: true, iss }).http));
+    if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
+    return peekOAuthState({ db: f.db }, new URL(started.authorizeUrl).searchParams.get("state") ?? "");
+  };
+  const promised = await stateOf(true);
+  expect(promised).toMatchObject({ issuer: ISSUER, issuerRequired: true });
+  expect(issuerRefusal(promised, ISSUER)).toBeNull();
+  expect(issuerRefusal(promised, "https://other.example.com")).toBe("connector.wrong_issuer");
+  expect(issuerRefusal(promised, undefined)).toBe("connector.missing_issuer");
 
-  // One that doesn't say it sends `iss`: nothing to check.
-  const quiet = await begin(depsOf(authServer({ cimd: true }).http));
-  if (quiet.status !== "oauth") throw new Error(`expected oauth, got ${quiet.status}`);
-  const plain = await peekOAuthState({ db: f.db }, new URL(quiet.authorizeUrl).searchParams.get("state") ?? "");
-  expect(plain?.issuer).toBeNull();
-  expect(wrongIssuer(plain, undefined)).toBe(false);
+  // One that doesn't say it sends `iss` (an attacker's, in a mix-up): another issuer is still refused.
+  const quiet = await stateOf(false);
+  expect(quiet).toMatchObject({ issuer: ISSUER, issuerRequired: false });
+  expect(issuerRefusal(quiet, undefined)).toBeNull();
+  expect(issuerRefusal(quiet, ISSUER)).toBeNull();
+  expect(issuerRefusal(quiet, "https://other.example.com")).toBe("connector.wrong_issuer");
+  // A sign-in that isn't an MCP one has nothing to check.
+  expect(issuerRefusal({ issuer: null, issuerRequired: false }, "https://other.example.com")).toBeNull();
 });
 
 test("a vendor that keeps gateways out is refused in our words before anything is asked of it, by server or issuer host", async () => {

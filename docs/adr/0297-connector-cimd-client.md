@@ -4,9 +4,10 @@
 - Date: 2026-12-12
 - Amends: 0016 (MCP-native OAuth: how a client is made for an authorization server)
 - Code: `packages/engine/src/connectors/oauth-mcp.ts` (`ensureOAuthClient`, `connectorClientUrl`, `cimdClientId`),
-  `connections.ts` (`connectorClientDocument`, `wrongIssuer`), `custom.ts` (`beginMcpOAuth`), `presets.ts`
+  `connections.ts` (`connectorClientDocument`, `issuerRefusal`), `custom.ts` (`beginMcpOAuth`), `presets.ts`
   (`prefersCimd`, `CLOSED_TO_GATEWAYS`); route `GET /oauth/connector-client` (`apps/server/src/routes/oauth.ts`);
-  callback `iss` check (`apps/server/src/routes/app/connectors.ts`); migration 0427 (`oauth_states.issuer`)
+  callback `iss` check (`apps/server/src/routes/app/connectors.ts`); migrations 0427 and 0428 (`oauth_states.issuer`,
+  `issuer_required`)
 
 ## Context
 
@@ -38,18 +39,28 @@ with no word from us.
    the https callback. The row is unique per (org, issuer); one an active connection uses is never replaced, so
    refresh tokens keep their client.
 3. **Not approved** now means a refusal CIMD can't stand in for: no CIMD offered, or a `PUBLIC_URL` the vendor can't
-   fetch (plain http, a private network). The honest message and the server's own words stay for those.
+   fetch (plain http, a private network). The honest message and the server's own words stay for those. The second
+   comes back marked (`cimdUnreachable`), so the apps name its real cause and fix (a public https `PUBLIC_URL`), and
+   the server logs why it skipped CIMD: the check resolves `PUBLIC_URL`'s host from this server, so a split-horizon
+   DNS that answers with a private address shows up there rather than as a silent "not approved".
 4. **`prefersCimd`** is set on a preset only after a real sign-in proves the vendor lets our document in. None has it
    yet.
 5. **Known refusals.** `CLOSED_TO_GATEWAYS` names vendors whose own docs exclude gateways, with their words, by the
    host of the server or its sign-in. `beginMcpOAuth` refuses them first (`connector.closed_to_gateways`, with the
    name), before anything is asked of the vendor, from every entry point (by address, a preset, a connect card, the
    phone). The apps say it plainly: not available yet. No API key or own app is offered there: HeyGen's MCP takes
-   only OAuth.
-6. **RFC 9207.** When the authorization server says `authorization_response_iss_parameter_supported`, the sign-in's
-   state keeps its `issuer` (`oauth_states.issuer`). The callback refuses a return whose `iss` is missing or differs
-   (`connector_error=connector.wrong_issuer`) before the code is traded, whichever app finishes it. Anyone may add a
-   server by address, so a mix-up between two authorization servers is worth this one comparison.
+   only OAuth. This also covers a run-here install (ADR 0265 §5), which signs in with a loopback return and might
+   have got through a vendor that lets loopback clients in: it is refused too, since the vendor's rule is about
+   gateways, not return addresses.
+6. **RFC 9207.** Every MCP sign-in's state keeps the issuer it started with (`oauth_states.issuer`): the one its
+   metadata was fetched for, or the one that metadata names at the same origin (`expectedIssuer`), never one it names
+   elsewhere. The callback refuses a code whose `iss` names another issuer (`connector.wrong_issuer`), whether or not
+   the server said it sends `iss`: in a mix-up the attacker's server is the one that doesn't say, and the honest one
+   it forwards to (which, with CIMD, knows our public `client_id` with no registration) does send it. A code with no
+   `iss` is refused only from a server that says it always sends one (`issuer_required`, `connector.missing_issuer`,
+   whose message points to the server's owner, since connecting again fails the same way). A return with no code (a
+   cancel or an error) trades nothing and isn't checked. Both refusals come before the code is traded, whichever app
+   finishes it.
 
 ## Consequences
 

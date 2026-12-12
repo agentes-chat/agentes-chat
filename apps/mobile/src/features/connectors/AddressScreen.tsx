@@ -1,6 +1,7 @@
 import { useMembers } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
+import { errorCode } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   BLANK_HEADER,
@@ -88,6 +89,8 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
   const [headersOpen, setHeadersOpen] = useState(false);
   const [refused, setRefused] = useState<HeaderRefused | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Its vendor keeps services like agentes.chat out (`connector.closed_to_gateways`): no way to sign in to offer. */
+  const [closed, setClosed] = useState(false);
   const address = url.trim();
   const host = hostOf(address);
   // Only who may add the team's has a choice: anyone else's is their own.
@@ -118,6 +121,11 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
       if (sendsHeaders) setHeadersOpen(true);
       if (end.needs.reason === "not_approved") oops(needsKeyText(t, end.needs, host, sendsHeaders, ownWay));
       return;
+    }
+    if (errorCode(end.error) === "connector.closed_to_gateways") {
+      setClosed(true);
+      setAdvanced(false);
+      return oops(end.text);
     }
     const refusal = headerRefused(headerRows, headers, end.error);
     if (!refusal) return oops(end.text);
@@ -211,6 +219,7 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
                     setError(null);
                     // Another address is another server: what the last one answered no longer holds.
                     setNeeds(null);
+                    setClosed(false);
                     if (way === "key" && !advanced) setWay("auto");
                   }}
                   placeholder="https://"
@@ -232,14 +241,16 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
             {/* Asked for a key (or refused its page to whoever can't bring the workspace's own app), the key is in
                 sight at once, under the address. */}
             {needs && way === "key" && !advanced ? keyRows : null}
-            <View style={styles.more}>
-              <Button
-                variant="text"
-                size="sm"
-                label={advanced ? t("connectorUse.advancedHide") : t("connectorUse.advanced")}
-                onPress={() => setAdvanced(!advanced)}
-              />
-            </View>
+            {closed ? null : (
+              <View style={styles.more}>
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={advanced ? t("connectorUse.advancedHide") : t("connectorUse.advanced")}
+                  onPress={() => setAdvanced(!advanced)}
+                />
+              </View>
+            )}
             {advanced ? (
               <>
                 <GroupedHeader>{t("connectFlow.name")}</GroupedHeader>
@@ -311,7 +322,7 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
             ) : null}
           </Locked>
         </Animated.ScrollView>
-        {way === "own" ? null : (
+        {way === "own" || closed ? null : (
           <BottomBar bottom={insets.bottom} ridesKeyboard>
             <Button
               variant="primary"
