@@ -5,7 +5,7 @@ import { resolve, sep } from "node:path";
 import { chromium } from "playwright-core";
 import { readZip } from "../../../packages/engine/src/zip";
 import { fixture } from "./fixture";
-import { allowHost, picture, sidePanel, toolbar, until } from "./panel";
+import { allowHost, dismissDownload, picture, sidePanel, toolbar, until } from "./panel";
 
 // Chromium loads unpacked folders at startup. Use the ZIP a person receives and compare the download to these bytes.
 const archive = await Bun.file(resolve(import.meta.dir, "../.data/agentes-chat-chromium.zip")).bytes();
@@ -68,6 +68,7 @@ try {
     const bytes = await Bun.file(await file.path()).bytes();
     assert(Buffer.from(bytes).equals(archive), "Rebuild the web app after the extension");
     await page.getByText(/Ative o Modo do desenvolvedor/).waitFor();
+    dismissDownload();
     await picture("00-instalar");
     await button("Já instalei").click();
     console.log("Downloaded the exact local build from Devices");

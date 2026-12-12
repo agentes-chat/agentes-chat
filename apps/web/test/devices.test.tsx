@@ -99,6 +99,7 @@ describe("Settings › Devices", () => {
     const pairing = () =>
       dialog.querySelector("[data-agentes-browser-pairing]")?.getAttribute("data-agentes-browser-pairing");
     const text = pairing();
+    if (!text) throw new Error("Missing pairing data on the Devices dialog");
     expect(text).toContain("https://example.com acbp_");
     expect(dialog.textContent).not.toContain("acbp_");
     await click(screen().getByRole("button", { name: "Use a code" }));
