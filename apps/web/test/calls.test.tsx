@@ -25,8 +25,16 @@ const open = async (state: State) => {
   await settle(6);
 };
 
+/** #eng as a voice channel: its page shows the whole call. */
+const voiceChannel = (state: State) => {
+  const eng = state.channels.find((c) => c.id === ENG_ID);
+  if (eng) eng.voice = true;
+  return state;
+};
+
 /** #eng with a call going on: Ada in it, dressed by `room`. */
 const withCall = (state: State, room: FakeRoom = {}, agents = [ADA_ID]) => {
+  voiceChannel(state);
   state.voiceCalls = fakeVoiceCalls({
     room,
     live: [
@@ -90,10 +98,10 @@ describe("calls in a conversation", () => {
   });
 
   test("the header button starts the call; invite an agent asks the server", async () => {
-    const state = seedState();
+    const state = voiceChannel(seedState());
     state.voiceCalls = fakeVoiceCalls();
     await open(state);
-    await click(screen().getByRole("button", { name: "Iniciar chamada" }));
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
     expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === ENG_ID)).toBe(true);
     await click(within(stage()).getByRole("button", { name: "Convidar um agente" }));
     const dialog = screen().getByRole("dialog", { name: "Convidar um agente" });
@@ -173,5 +181,28 @@ describe("the call's recap", () => {
     const card = screen().getByRole("region", { name: "Abrir o resumo" });
     expect((within(card).getByRole("button", { name: "Tarefas criadas" }) as HTMLButtonElement).disabled).toBe(true);
     expect(card.textContent).toContain("#42");
+  });
+});
+
+describe("a call ringing me", () => {
+  test("the ring names who calls; Answer joins that conversation's call, Decline tells the server", async () => {
+    const state = withCall(seedState());
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const ring = { type: "call.ringing", callId: "call-eng", channelId: ENG_ID, from: { kind: "agent", id: ATLAS_ID } };
+    const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
+    await click(within(dialog).getByRole("button", { name: "Recusar" }));
+    expect(state.calls.some((c) => c.method === "calls.decline" && c.args[0] === "call-eng")).toBe(true);
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    await click(
+      within(screen().getByRole("dialog", { name: "Atlas está ligando" })).getByRole("button", { name: "Atender" }),
+    );
+    expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === ENG_ID)).toBe(true);
+    expect(screen().queryByRole("dialog", { name: "Atlas está ligando" })).toBeNull();
   });
 });
