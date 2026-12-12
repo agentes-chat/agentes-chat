@@ -196,7 +196,6 @@ function AgentRow({
   const line = agentUseLine(t, level, agent.role);
   return (
     <GroupedRow
-      multi
       leading={<AgentFace agentId={agent.id} size={FACE} live={false} />}
       label={agent.name}
       {...(line ? { sub: line } : {})}

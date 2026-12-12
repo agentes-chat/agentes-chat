@@ -3,7 +3,6 @@ import { type AccessibilityActionEvent, Pressable, Text as RNText, StyleSheet, V
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Icon } from "./Icon";
 import { withAlpha } from "./palette";
-import { controlRadius } from "./radius";
 import { TOUCH } from "./rhythm";
 import { systemText } from "./Text";
 import { motion, useTheme } from "./theme";
@@ -168,7 +167,7 @@ const styles = StyleSheet.create({
     gap: TOKEN_GAP,
     minHeight: TOKEN_H,
     paddingHorizontal: 12,
-    borderRadius: controlRadius(TOKEN_H),
+    borderRadius: TOKEN_H / 2,
     alignSelf: "flex-start",
     maxWidth: "100%",
   },

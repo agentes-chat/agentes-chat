@@ -83,7 +83,6 @@ export function WhoSeesRows({ draft }: { draft: ReturnType<typeof useWhoSeesDraf
               key={m.userId}
               label={m.name}
               leading={<Face who={{ type: "person", id: m.userId }} size={26} live={false} />}
-              multi
               checked={draft.picked.has(m.userId) || (stays && m.userId === meId)}
               onPress={stays && m.userId === meId ? undefined : () => draft.toggle(m.userId)}
             />

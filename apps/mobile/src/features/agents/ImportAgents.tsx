@@ -543,7 +543,6 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
               label={a.name}
               {...(sub ? { sub, subLines: 2 } : {})}
               {...(note ? { belowText: note } : {})}
-              multi
               checked={a.free && a.on}
               faint={!a.free}
               disabled={!a.free || applying}

@@ -16,6 +16,8 @@ import { readValueSync, STORED, writeValue } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
+  FAB_ROOM,
+  Fab,
   type HeaderAction,
   LargeTitleScreen,
   LIST_AVATAR,
@@ -46,7 +48,7 @@ import { pickOne } from "../shared/PickerSheet";
 import { ChannelTile } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
-import { useTabHeader } from "../shared/tabHeader";
+import { FAB_HERE, openNew, useTabHeader } from "../shared/tabHeader";
 import { alongInAccessory } from "../work-along/logic";
 import { useHasWorkAlong } from "../work-along/WorkAlong";
 import { useSwipeToYouFrame } from "../you-sky/SwipeToYou";
@@ -149,7 +151,8 @@ export function useHidesQuietGeneral(): boolean {
 }
 
 /**
- * Conversas, the home: the large title with Você and "+" (Novo) in the bar, over a light sky, and the right hand's own field under it (no greeting: the home stays
+ * Conversas, the home: the large title with Você and "+" (Novo) in the bar (on Android "Novo" is the extended FAB
+ * over the list instead), over a light sky, and the right hand's own field under it (no greeting: the home stays
  * clean). Under the field, the workspace's own computer while it is being prepared, and a notice per computer that went
  * offline with agents waiting for it. Then Início's widgets (the way to
  * Dashboards, ADR 0135 §15), what is pinned on a strip that scrolls sideways (`PinnedStrip`), and Recentes: every
@@ -252,7 +255,7 @@ function Home() {
   const swipeToYou = useSwipeToYouFrame();
   const dir = useDirectory();
   // A team's Conversas lists its conversations by latest activity or by the person's sections: the choice is a glass button beside
-  // "+" that opens the system's menu (Android: the app's picker). Its icon stays
+  // "+" that opens the system's menu (Android: the app's picker, beside the mark, "+" being the FAB). Its icon stays
   // the same whichever view is on (one that changed with the choice read as a different button each time); the menu's
   // check says which.
   const personal = isPersonal(org);
@@ -597,7 +600,19 @@ function Home() {
       below={empty || failed ? undefined : <Greeting after={ask} />}
       pull={pull}
       frame={swipeToYou}
-      {...(peekers ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> } : {})}
+      // Android: "Novo" is the extended FAB over the list's foot (no "+" in the bar), in the screen's fixed layer over
+      // its foot, which hands it the list: it folds to its glyph once the large title has scrolled away. The list keeps
+      // its room at its end.
+      {...(FAB_HERE
+        ? {
+            bottomInset: FAB_ROOM,
+            pastEnd: (scroll) => (
+              <Fab icon="plus" label={t("mobile.new.title")} extended scroll={scroll} onPress={openNew} />
+            ),
+          }
+        : peekers
+          ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> }
+          : {})}
     >
       <HomeFocus
         onFresh={setFresh}

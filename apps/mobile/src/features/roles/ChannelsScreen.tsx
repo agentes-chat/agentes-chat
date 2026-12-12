@@ -180,7 +180,6 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
                       sub={channelAudienceLine(t, c, data.roles)}
                       subLines={2}
                       media
-                      multi
                       checked={channelTicked(role, c)}
                       faint={fixed}
                       disabled={locked || (save.isPending && save.variables?.channelId === c.id)}
@@ -303,7 +302,6 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
                   labelLines={0}
                   sub={count ? t("rolesPage.people", { count }) : t("mobile.roles.nobody")}
                   media
-                  multi
                   checked={who.roleIds.has(r.id)}
                   onPress={() => {
                     tapHaptic();

@@ -1,16 +1,15 @@
 import { writesDm } from "@agenteschat/client/lib/audience";
 import { markTerms } from "@agenteschat/client/lib/search-filters";
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, EmptyState, GROUPED_ROW, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
 import { router } from "@/ui/navigation";
-import type { ConversationRow } from "../chats/logic";
 import { AgentFace, Face } from "../shared/Face";
 import { FirstUse } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
-import { askTargets, chatDirectory, mayCreate, recipientPage } from "./logic";
+import { chatMatches, mayCreate } from "./logic";
 
 /**
  * Who a conversation can start with, for the words typed: "Agents" and "People", each a grouped list under its
@@ -20,18 +19,11 @@ import { askTargets, chatDirectory, mayCreate, recipientPage } from "./logic";
  */
 export function ChatTargets({
   q,
-  recent,
-  busy,
-  invite = false,
   onAgent,
   onPerson,
   onClear,
 }: {
   q: string;
-  /** In New, show recent agents first and leave the create actions in charge of the empty state. */
-  recent?: readonly ConversationRow[];
-  busy?: ReadonlySet<string>;
-  invite?: boolean;
   onAgent: (agentId: string) => void;
   onPerson: (userId: string) => void;
   /** Empties the search (a search that found nobody offers it). */
@@ -43,115 +35,71 @@ export function ChatTargets({
   const { org } = useOrg();
   const typed = q.trim();
   // Only the agents my roles write to in DMs (ADR 0085 addendum of 2026-12-02).
-  const dmAgents = useMemo(() => dir.agents.filter((a) => writesDm(org, a)), [dir.agents, org]);
-  const find = useMemo(() => chatDirectory(dmAgents, dir.memberById.values(), meId), [dmAgents, dir.memberById, meId]);
-  const found = useMemo(() => find(typed), [find, typed]);
-  const byRecency = useMemo(() => recent && askTargets(dmAgents, recent), [dmAgents, recent]);
-  const agents = !typed && byRecency ? byRecency : found.agents;
-  if (!agents.length && !found.people.length && !invite && !dir.loading) {
-    if (typed)
-      return (
-        <EmptyState
-          size="inline"
-          title={t("mobile.find.nothing", { q: typed })}
-          action={<Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={onClear} />}
-        />
-      );
-    if (recent) return null;
-    return (
-      <FirstUse
-        place="people"
-        size="panel"
-        acts={mayCreate(org, "invite")}
-        label={t("members.inviteTitle")}
-        onPress={() => router.push("/invite-people")}
-      />
-    );
-  }
+  const found = useMemo(
+    () =>
+      chatMatches(
+        q,
+        dir.agents.filter((a) => writesDm(org, a)),
+        dir.memberById.values(),
+        meId,
+      ),
+    [q, dir.agents, dir.memberById, meId, org],
+  );
   return (
     <>
-      <Recipients
-        key={`agents:${typed}`}
-        title={t("mobile.find.agents")}
-        rows={agents}
-        renderRow={(a) => {
-          const working = busy?.has(a.id);
-          return (
-            <GroupedRow
-              key={a.id}
-              leading={
-                <AgentFace agentId={a.id} size={GROUPED_ROW.lead} mode={working ? "run" : "idle"} live={false} />
-              }
-              label={a.name}
-              {...(typed ? { labelParts: markTerms(a.name, [typed]) } : {})}
-              {...(a.role?.trim() ? { sub: a.role.trim() } : {})}
-              {...(working ? { value: t("taskManager.state.working") } : {})}
-              chevron
-              onPress={() => onAgent(a.id)}
-            />
-          );
-        }}
-      />
-      <Recipients
-        key={`people:${typed}`}
-        title={t("mobile.new.people")}
-        rows={found.people}
-        renderRow={(p) => (
-          <GroupedRow
-            key={p.userId}
-            leading={<Face who={{ type: "person", id: p.userId }} size={GROUPED_ROW.lead} />}
-            label={p.name}
-            {...(typed ? { labelParts: markTerms(p.name, [typed]) } : {})}
-            chevron
-            onPress={() => onPerson(p.userId)}
+      {/* Each header with its list in one block: the sheet's gap goes between groups, not under a header. */}
+      {found.agents.length > 0 ? (
+        <View>
+          <GroupedHeader>{t("mobile.find.agents")}</GroupedHeader>
+          <GroupedList>
+            {found.agents.map((a) => (
+              <GroupedRow
+                key={a.id}
+                leading={<AgentFace agentId={a.id} size={GROUPED_ROW.lead} live={false} />}
+                label={a.name}
+                {...(typed ? { labelParts: markTerms(a.name, [typed]) } : {})}
+                {...(a.role?.trim() ? { sub: a.role.trim() } : {})}
+                chevron
+                onPress={() => onAgent(a.id)}
+              />
+            ))}
+          </GroupedList>
+        </View>
+      ) : null}
+      {found.people.length > 0 ? (
+        <View>
+          <GroupedHeader>{t("mobile.new.people")}</GroupedHeader>
+          <GroupedList>
+            {found.people.map((p) => (
+              <GroupedRow
+                key={p.userId}
+                leading={<Face who={{ type: "person", id: p.userId }} size={GROUPED_ROW.lead} />}
+                label={p.name}
+                {...(typed ? { labelParts: markTerms(p.name, [typed]) } : {})}
+                chevron
+                onPress={() => onPerson(p.userId)}
+              />
+            ))}
+          </GroupedList>
+        </View>
+      ) : null}
+      {found.agents.length + found.people.length === 0 && !dir.loading ? (
+        typed ? (
+          <EmptyState
+            size="inline"
+            title={t("mobile.find.nothing", { q: typed })}
+            action={<Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={onClear} />}
           />
-        )}
-      >
-        {invite ? (
-          <GroupedRow
-            icon="members"
+        ) : (
+          <FirstUse
+            place="people"
+            size="panel"
+            acts={mayCreate(org, "invite")}
             label={t("members.inviteTitle")}
-            sub={t("mobile.new.inviteHint")}
-            chevron
             onPress={() => router.push("/invite-people")}
           />
-        ) : null}
-      </Recipients>
+        )
+      ) : null}
     </>
-  );
-}
-
-/** Independent limits let a person reach the other group without paging through the whole workspace. */
-function Recipients<T>({
-  title,
-  rows,
-  renderRow,
-  children,
-}: {
-  title: string;
-  rows: readonly T[];
-  renderRow: (row: T) => ReactNode;
-  children?: ReactNode;
-}) {
-  const { t } = useTranslation();
-  const [pages, setPages] = useState(1);
-  if (!rows.length && !children) return null;
-  const { shown, remaining } = recipientPage(rows, pages);
-  return (
-    <View>
-      <GroupedHeader>{title}</GroupedHeader>
-      <GroupedList>
-        {shown.map(renderRow)}
-        {remaining > 0 ? (
-          <GroupedRow
-            label={t("mobile.activity.more")}
-            value={String(remaining)}
-            accent
-            onPress={() => setPages((n) => n + 1)}
-          />
-        ) : null}
-        {children}
-      </GroupedList>
-    </View>
   );
 }

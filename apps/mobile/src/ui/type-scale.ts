@@ -77,18 +77,6 @@ export interface TypeMetrics {
 /** The most a dense piece of chrome (tab labels, chips, badges, timestamps) grows with the text size setting. */
 export const CHROME_MAX_SCALE = 1.3;
 
-/** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
-export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLines = 1) {
-  const expanded = fontScale > CHROME_MAX_SCALE;
-  const lines = (n: number) => (expanded && n > 0 ? Math.max(3, n) : n);
-  return {
-    stacked: os === "android" || expanded,
-    labelLines: lines(labelLines),
-    subLines: lines(subLines),
-    summaryLines: lines(1),
-  };
-}
-
 const m = (fontSize: number, lineHeight: number, fontWeight: Weight = weights.regular): TypeMetrics => ({
   fontSize,
   lineHeight,

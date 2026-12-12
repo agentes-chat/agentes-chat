@@ -51,6 +51,11 @@ export interface LargeTitleScreenProps {
   actions?: HeaderAction[];
   /** The bar's leading item (the workspace's mark, which opens Você; the X that ends a choice). */
   left?: ReactNode;
+  /**
+   * The bar's last item, after its buttons (Android): the tab roots' workspace mark, where Material 3 puts a bar's
+   * avatar. iOS has no such place and ignores it (`useHeaderActionOptions`).
+   */
+  trail?: ReactNode;
   /** Native buttons on the bar's leading side (iOS). */
   leftActions?: HeaderAction[];
   /** Under the large title, scrolling with it (Conversas: the greeting and what changed). */
@@ -79,7 +84,9 @@ export interface LargeTitleScreenProps {
   /**
    * Drawn fixed over the screen's foot, under the bar's band and the tab foot, never scrolling: what shows as the list
    * is pulled past its end (Conversas: the team peeking up from behind the tab bar), handed the list's scroll view to
-   * read the pull from on the UI thread. Used with `drawnTitle`.
+   * read the pull from on the UI thread. With `drawnTitle`, and on Android, which always draws the title: there it
+   * holds the tab roots' floating action button (`Fab`). Only an `extended` one (the chat list's) reads the same
+   * scroll, to fold its label away; the others draw their glyph alone and leave it.
    */
   pastEnd?: (scroll: AnimatedRef<Animated.ScrollView>) => ReactNode;
   /**
@@ -192,6 +199,7 @@ function SystemTitleScreen({
   subtitle,
   actions,
   left,
+  trail,
   leftActions,
   below,
   children,
@@ -212,7 +220,7 @@ function SystemTitleScreen({
   // The large title folds away while the search's content is in view, as for a field under it: the bar keeps one
   // height while the search's results scroll, and never grows back over them.
   const collapsed = folded || searching;
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
+  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions, trail });
   const still = useStillList({ onScrollBeginDrag, onScrollEnd });
   const headerHeight = useHeaderHeight();
   const list = useAnimatedRef<Animated.ScrollView>();
@@ -291,6 +299,7 @@ function DrawnTitleScreen({
   subtitle,
   actions,
   left,
+  trail,
   leftActions,
   below,
   backdrop,
@@ -327,7 +336,7 @@ function DrawnTitleScreen({
   });
   const scroll = { ...titled, ...still };
   const { y } = scroll;
-  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions });
+  const actionOptions = useHeaderActionOptions(searchItems(search) ?? { right: actions, left, leftActions, trail });
   // The bar's plain title: the search's while it is on; the screen's, folded or under the search's content.
   const plainTitle = search?.title ?? (collapsed || searching ? title : null);
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.

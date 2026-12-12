@@ -30,17 +30,16 @@ import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
-import { CheckboxMark, CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
+import { CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
 import { ROW_MENU_ROOM, RowMenu, type RowMenuProps } from "./RowMenu";
 import { RowPressable } from "./RowPressable";
 import { GROUPED_ROW, TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";
-import { rowChoice } from "./row-choice";
 import { Text, textLineOf } from "./Text";
 import { ToggleSwitch } from "./Toggle";
 import { useFontScale } from "./text-scale";
 import { motion, useTheme } from "./theme";
-import { leadBox, listTextLayout, weights } from "./type-scale";
+import { leadBox, weights } from "./type-scale";
 
 const ANDROID = Platform.OS === "android";
 
@@ -528,10 +527,8 @@ interface RowProps {
    * row's buttons stay in one column (a row without the dots had its buttons pushed out to where the dots stand).
    */
   moreRoom?: boolean;
-  /** Whether this option is chosen. Android shows the kind of choice at the start of the row. */
+  /** A checkmark: the chosen option (on Android a radio at the row's start, chosen or not). */
   checked?: boolean;
-  /** Several options can stay on together, or this one can be toggled independently. */
-  multi?: boolean;
   /** A switch on the right (the whole row toggles). */
   toggle?: boolean;
   danger?: boolean;
@@ -607,9 +604,9 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
 function Row({
   label,
   labelParts,
-  labelLines: requestedLabelLines,
+  labelLines = 1,
   sub,
-  subLines: requestedSubLines,
+  subLines = 1,
   subTone = "faint",
   below,
   belowText,
@@ -629,7 +626,6 @@ function Row({
   moreRoom = false,
   actions,
   checked,
-  multi = false,
   toggle,
   danger = false,
   centered = false,
@@ -650,12 +646,6 @@ function Row({
 }: RowProps & { said?: string; labelAfter?: ReactNode }) {
   const { colors: c } = useTheme();
   const fontScale = useFontScale();
-  const { stacked, labelLines, subLines, summaryLines } = listTextLayout(
-    ANDROID ? "android" : "ios",
-    fontScale,
-    requestedLabelLines,
-    requestedSubLines,
-  );
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.
   const menuOver = !ANDROID && Boolean(actions?.items.length);
@@ -700,11 +690,11 @@ function Row({
           : valueTone === "ink"
             ? c.ink2
             : quiet;
-  // On Android and at accessibility sizes, stack a setting and its note under the label. A picture or a figure
-  // belongs with its value at the end of the row.
-  const summary = stacked && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";
-  const choice = rowChoice(ANDROID ? "android" : "ios", checked, multi);
-  const leadingChoice = choice?.role === "checkbox" || choice?.role === "radio";
+  // Android: what the row is set to is its summary under the label (Material's supporting text, as a setting's), its
+  // note after it on that line; a value drawn with a picture (`valueLeading`: a face, a count) stays with it at the end.
+  const summary = ANDROID && !valueLeading && !figure ? [value, valueNote].filter(Boolean).join(" · ") : "";
+  // A choice on Android: a radio at the row's start, chosen or not, where iOS checks the chosen one at the end.
+  const radio = ANDROID && checked !== undefined;
   // Android: a lone action leads with its icon (the trash for a destructive one), and a row on a sheet with the list's
   // plain 24 icon rather than a tile.
   const plainIcon = ANDROID
@@ -741,7 +731,7 @@ function Row({
   // two-line row is on both systems: on the label's first line the tile stood above the words and the small line read
   // as hanging under it. Android's list puts everything at the top past two lines of text (the lead, the words and the
   // end alike), and a tree's rows there too, so its lines meet the portraits.
-  const wraps = laid.label + (sub ? laid.sub : 0) + (summary ? 1 : 0) > 2;
+  const wraps = laid.label + (sub ? laid.sub : 0) > 2;
   const tall =
     !flat &&
     (ANDROID
@@ -786,16 +776,16 @@ function Row({
   // A pressed row button: the sunken fill on iOS; Android's press is its ripple.
   const pressedFill = ANDROID ? null : { backgroundColor: c.sunken };
   const plainColor = centered ? tone : danger ? c.danger : c.muted;
-  // A level's guide runs down the middle of its row's lead: on Android after the choice mark, in the lead's own column (the
+  // A level's guide runs down the middle of its row's lead: on Android after the radio, in the lead's own column (the
   // plain icon's 24 on a sheet, the avatar's 40 elsewhere).
   const guideX = ANDROID
-    ? M3_ROW.padX + (leadingChoice ? M3_ROW.icon + M3_ROW.gap : 0) + (plainIcon ? M3_ROW.icon : LEAD_COLUMN) / 2
+    ? M3_ROW.padX + (radio ? M3_ROW.icon + M3_ROW.gap : 0) + (plainIcon ? M3_ROW.icon : LEAD_COLUMN) / 2
     : TREE_X;
   const lead = (
     <>
-      {leadingChoice ? (
+      {radio ? (
         <View style={m3.icon}>
-          {choice.role === "checkbox" ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
+          <RadioMark on={Boolean(checked)} />
         </View>
       ) : null}
       {/* One column for whatever leads (an icon's tile, a 24 to 36 face, a mark): the text, and the hairline above,
@@ -871,7 +861,7 @@ function Row({
   const under = (
     <>
       {summary ? (
-        <Text variant={SMALL_TEXT.variant} numberOfLines={summaryLines} style={{ color: valueColor }}>
+        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: valueColor }}>
           {summary}
         </Text>
       ) : null}
@@ -952,7 +942,7 @@ function Row({
           <Button variant="secondary" size="sm" label={action.label} onPress={action.onPress} disabled={disabled} />
         </View>
       ) : null}
-      {/* iOS's marks at the end. Android's list has none: the value is the summary, a choice its leading mark, and a row that
+      {/* iOS's marks at the end. Android's list has none: the value is the summary, a choice its radio, and a row that
           opens a screen says so by opening it. */}
       {menu && !ANDROID ? (
         <View style={onLine(ROW_MARK.menu)}>
@@ -1055,7 +1045,7 @@ function Row({
       light={ANDROID || (toggle === undefined && press !== undefined)}
       // A row of buttons stays enabled with nothing to press itself: VoiceOver still offers its actions.
       disabled={disabled || (!onPress && !a11y.length)}
-      accessibilityRole={toggle !== undefined ? "switch" : (choice?.role ?? "button")}
+      accessibilityRole={toggle !== undefined ? "switch" : radio ? "radio" : "button"}
       // The row is one element to VoiceOver: its own label stands for every word inside, its small line too.
       accessibilityLabel={[leadingSaid, label, sub, belowText, said, value, valueNote].filter(Boolean).join(", ")}
       {...(a11y.length
@@ -1067,8 +1057,15 @@ function Row({
         : {})}
       accessibilityState={{
         disabled,
-        ...(choice?.state ?? (selected !== undefined ? { selected } : {})),
         ...(toggle !== undefined ? { checked: toggle } : {}),
+        // A choice: a radio button to TalkBack (checked or not), the chosen option to VoiceOver.
+        ...(radio
+          ? { checked: Boolean(checked) }
+          : checked !== undefined
+            ? { selected: checked }
+            : selected !== undefined
+              ? { selected }
+              : {}),
       }}
       style={[
         styles.row,
@@ -1103,7 +1100,7 @@ function Row({
             <View style={styles.grow}>{labelText}</View>
             {end}
           </View>
-          {hasUnder ? <View style={leadingChoice ? m3.afterChoice : null}>{under}</View> : null}
+          {hasUnder ? <View>{under}</View> : null}
         </>
       ) : (
         <>
@@ -1170,8 +1167,7 @@ interface GroupedFieldProps {
  * over its value, as Material's text fields have it.
  */
 export function GroupedField({ label, hint, children, onPress, stacked = false }: GroupedFieldProps) {
-  const layout = listTextLayout(ANDROID ? "android" : "ios", useFontScale());
-  if (stacked || layout.stacked)
+  if (stacked || ANDROID)
     return (
       <StackedField label={label} {...(hint ? { hint } : {})} {...(onPress ? { onPress } : {})}>
         {children}
@@ -1404,7 +1400,6 @@ const m3 = StyleSheet.create({
   tall: { alignItems: "flex-start", paddingVertical: M3_ROW.padY },
   mediaHead: { gap: M3_ROW.gap },
   // An icon or a radio's column (the list's 24dp leading icon).
-  afterChoice: { paddingLeft: M3_ROW.icon + M3_ROW.gap },
   icon: { width: M3_ROW.icon, alignItems: "center", justifyContent: "center" },
   selected: { borderRadius: SELECTED_CORNER },
   // A row's icon buttons side by side, each a finger's target, pulled in by as much as each overhangs its 24 glyph: the

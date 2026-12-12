@@ -167,7 +167,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
     () => searchWiki(folder ? pages.filter((p) => inFolder(p, folder)) : pages, search),
     [pages, folder, search],
   );
-  const map = useMemo(() => (home && graph.data && !folder ? pagesMap(graph.data) : null), [home, graph.data, folder]);
+  const map = useMemo(() => (graph.data ? pagesMap(graph.data) : null), [graph.data]);
   // The home's sky keeps the most linked pages (the whole graph is one tap away); it opens on the most linked of
   // all, the heart of the wiki, where its lines start drawing from.
   const sky = useMemo(() => (map ? strongest(map, HOME_STARS) : null), [map]);
@@ -223,7 +223,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
   }, [home, folder, pages, recents, orgId]);
   const choosable = search ? found : (home?.pages ?? []);
   // Only with links: a sky of lone dots says nothing.
-  const hasMap = Boolean(sky && star && sky.links.length > 0);
+  const hasMap = Boolean(sky && star && !folder && sky.links.length > 0);
   // "…": what the home no longer shows, each a line of the app's sheet with its icon.
   const menu = [
     ...(choosesAudience
@@ -348,16 +348,15 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
             ],
           })}
     >
-      {home ? (
-        <View style={styles.search}>
-          <SearchField
-            value={q}
-            onChangeText={setQ}
-            placeholder={folder ? t("filters.search") : t("wiki.searchPlaceholder")}
-            returnKeyType="search"
-          />
-        </View>
-      ) : null}
+      <View style={styles.search}>
+        <SearchField
+          value={q}
+          onChangeText={setQ}
+          placeholder={t("wiki.searchPlaceholder")}
+          accessibilityLabel={t("wiki.searchPlaceholder")}
+          returnKeyType="search"
+        />
+      </View>
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {tree.isLoading ? <SkeletonList rows={5} /> : null}
       {tree.isError && !tree.data ? <LoadFailed onRetry={() => void tree.refetch()} /> : null}

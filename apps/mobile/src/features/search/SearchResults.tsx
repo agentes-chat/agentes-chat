@@ -1,4 +1,4 @@
-import { useChannels, useDms } from "@agenteschat/client";
+import { useChannels, useDms, useSearch } from "@agenteschat/client";
 import { startsDm } from "@agenteschat/client/lib/audience";
 import { hitText } from "@agenteschat/client/lib/media";
 import { previewBody } from "@agenteschat/client/lib/message-body";
@@ -8,7 +8,7 @@ import { memo, type ReactNode, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { EmptyState, Refreshing, SCREEN_X, SectionHeader, SkeletonList } from "@/ui";
+import { EmptyState, SCREEN_X, SectionHeader, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useOpenFile } from "../files/open";
 import { chatHref } from "../links/logic";
@@ -20,8 +20,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
 import { type ActionItem, ActionList, ChannelTile, Tile } from "../shared/parts";
-import { useSearchHits } from "./hooks";
-import { hitHref, hitResults, isEmpty, localResults, localSearchIndex, SEARCH_KINDS, type SearchAction } from "./logic";
+import { hitHref, hitResults, isEmpty, localResults, SEARCH_KINDS, type SearchAction } from "./logic";
 import { RESULT_LEAD } from "./SearchFilters";
 
 const ACTION_ICON = { newConversation: "compose", newTask: "target", newAgent: "agent" } as const;
@@ -47,12 +46,7 @@ const nameIn = (names: ReadonlyMap<string, string>, id: string | undefined) => (
  */
 export function SearchResults({ q }: { q: string }) {
   const settled = useDeferredValue(q);
-  const stale = q !== settled;
-  return (
-    <View pointerEvents={stale ? "none" : "auto"} aria-hidden={stale}>
-      <Results q={settled} />
-    </View>
-  );
+  return <Results q={settled} />;
 }
 
 /** The results for `q`, drawn again only when the words or what they found change; each group's rows kept apart. */
@@ -67,7 +61,7 @@ const Results = memo(function Results({ q }: { q: string }) {
   const openDm = useOpenDm();
   const channels = useChannels(orgId);
   const dms = useDms(orgId);
-  const hits = useSearchHits(orgId, q, SEARCH_KINDS);
+  const hits = useSearch(orgId, q, SEARCH_KINDS);
   const labels = useMemo<Record<SearchAction, string>>(
     () => ({
       newConversation: t("mobile.find.action.newConversation"),
@@ -77,9 +71,9 @@ const Results = memo(function Results({ q }: { q: string }) {
     [t],
   );
   // What the phone finds and what the server's hits fill, apart: hits coming in leave the conversations' rows alone.
-  const index = useMemo(
+  const local = useMemo(
     () =>
-      localSearchIndex({
+      localResults(q, {
         actionLabels: labels,
         people: dir.memberById.values(),
         meId,
@@ -88,9 +82,8 @@ const Results = memo(function Results({ q }: { q: string }) {
         channels: (channels.data ?? []).filter((x) => x.isMember),
         dms: dms.data ?? [],
       }),
-    [labels, dir.memberById, meId, dir.agents, org, channels.data, dms.data],
+    [q, labels, dir.memberById, meId, dir.agents, org, channels.data, dms.data],
   );
-  const local = useMemo(() => localResults(q, index), [q, index]);
   const found = useMemo(() => hitResults(q, hits.data ?? []), [q, hits.data]);
   // "Novo agente" only for who may create one (ADR 0085).
   const actions = useMemo(
@@ -307,25 +300,21 @@ const Results = memo(function Results({ q }: { q: string }) {
             <ActionList items={chatItems} />
           </Group>
         ) : null}
-        <Refreshing busy={hits.isPlaceholderData} label={t("common.loading")}>
-          <View pointerEvents={hits.isPlaceholderData ? "none" : "auto"} aria-hidden={hits.isPlaceholderData}>
-            {r.team.length > 0 ? (
-              <Group title={t("searchPage.kinds.action")} count={r.team.length}>
-                <ActionList items={teamItems} />
-              </Group>
-            ) : null}
-            {r.messages.length > 0 ? (
-              <Group title={t("mobile.find.messages")} count={r.messages.length}>
-                <ActionList items={messageItems} />
-              </Group>
-            ) : null}
-            {r.files.length > 0 ? (
-              <Group title={t("mobile.find.files")} count={r.files.length}>
-                <ActionList items={fileItems} />
-              </Group>
-            ) : null}
-          </View>
-        </Refreshing>
+        {r.team.length > 0 ? (
+          <Group title={t("searchPage.kinds.action")} count={r.team.length}>
+            <ActionList items={teamItems} />
+          </Group>
+        ) : null}
+        {r.messages.length > 0 ? (
+          <Group title={t("mobile.find.messages")} count={r.messages.length}>
+            <ActionList items={messageItems} />
+          </Group>
+        ) : null}
+        {r.files.length > 0 ? (
+          <Group title={t("mobile.find.files")} count={r.files.length}>
+            <ActionList items={fileItems} />
+          </Group>
+        ) : null}
         {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
         {failed ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
         {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (

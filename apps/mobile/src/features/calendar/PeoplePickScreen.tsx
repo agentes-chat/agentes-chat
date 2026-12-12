@@ -49,7 +49,6 @@ export function PeoplePickScreen() {
       leading={<Face who={who} size={FACE} live={false} />}
       label={label}
       {...(sub ? { sub } : {})}
-      multi
       checked={picked.some((p) => sameActor(p, who))}
       onPress={() => toggle(who)}
     />
