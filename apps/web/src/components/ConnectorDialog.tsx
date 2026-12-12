@@ -329,7 +329,7 @@ export function ConnectorDialog({
                 onOpen={() => setPage("tools")}
               />
               {routine && acts.change && <RoutineRow app={item.def?.id ?? null} />}
-              <OutsideRow item={item} editable={acts.change} />
+              <OutsideRow item={item} editable={acts.change && can(org, "configure")} />
             </SettingRows>
             {item.toolsError && <Alert>{t("toolReview.unreadable", { reason: item.toolsError })}</Alert>}
           </DialogBody>
@@ -955,7 +955,7 @@ export function ServerInstructions({ server }: { server: CustomServer }) {
 
 /**
  * "Conversas de fora podem ler" (ADR 0294), for an app that keeps other people's records: whether agents answering
- * customers, emails and webhooks read it unasked, saved at once by who may change the connection. A server that limits
+ * customers, emails and webhooks read it unasked, saved at once by an admin who may change the connection. A server that limits
  * such reads itself says so instead of the switch.
  */
 function OutsideRow({ item, editable }: { item: ConnectedItem; editable: boolean }) {

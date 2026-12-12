@@ -221,13 +221,13 @@ export interface ToolDefinition {
   /**
    * A connected app's tool whose app keeps other people's records (a CRM, a desk, payments, a mailbox, a database,
    * a server by address nobody described) and whose connection isn't open to outside conversations: in a run outside
-   * text started, its reads wait for a person's yes for that one call, and are refused at "never" (`outsideRead`,
+   * text started, each of its calls, a write or a read, waits for a person's yes for that one call, and are refused at "never" (`outsideRead`,
    * ADR 0294).
    */
   people?: true;
   /**
    * A `vouched` server said in `initialize`, in this same listing, that it scopes fed calls itself
-   * (ADR 0181 addendum of 2026-12-11): its reads run unasked in outside runs.
+   * (ADR 0181 addendum of 2026-12-11): its calls run as anywhere else in outside runs (no `people` hold).
    */
   scopesOutside?: true;
   /**

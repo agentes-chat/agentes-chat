@@ -26,6 +26,7 @@ import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
   fedByRoutine,
   fedByWebhook,
+  fromApp,
   MAX_AUTHORITY_CHAIN,
   type RunAuthority,
   runAuthorityById,
@@ -256,9 +257,9 @@ export function cardOffers(
     : tool.scope.startsWith("mail:")
       ? "whether a mailbox's sends ask is that mailbox's own setting, which its owner changes"
       : outsideRead(authority, tool)
-        ? `a message from outside the team (an email, a Telegram message, a webhook's call, an app's message) started this run, and runs like it ask before reading apps that hold other people's data, as ${tool.connectorLabel ?? "this app"} does, so only a person's yes for this one read lets it run. An admin can let this connection be read in those runs on its connection page`
+        ? `a message from outside the team (an email, a Telegram message, a webhook's call, an app's message) started this run, and runs like it ask before using apps that hold other people's data, as ${tool.connectorLabel ?? "this app"} does, so only a person's yes for this one call lets it run. An admin can let this connection be read in those runs on its connection page`
         : outsideOnce(authority, tool)
-          ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : "an app's message"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
+          ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : fromApp(authority) ? "an app's message" : "an email or another app's event"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
           : level === "always"
             ? `your approvals level is "Sempre perguntar", which keeps nothing for good. To stop asking, a person who decides your approvals moves you to "Só o arriscado" ("Mudar quando perguntar" in the card's ⋯ menu, or request_settings_change)`
             : null;
@@ -1800,7 +1801,8 @@ export function createToolGateway(deps: {
       // came back to (`onOwnJob`, ADR 0053, addenda 2026-11-13 and 2026-12-10): anything else that woke or joined it
       // (another routine's report, another agent's message, words relayed from outside) is not the job the person set up, and would
       // choose an allowed action's arguments.
-      // A read outside text asked for is never the job's: whose records it reads is what that text chose (ADR 0294).
+      // A call of an app that keeps other people's records is never the job's on a run outside text started: whose
+      // records it reaches is what that text chose (ADR 0294).
       const ownJobBrief =
         !approves || level === "always" || outsideRead(authority, tool)
           ? null

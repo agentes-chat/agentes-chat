@@ -630,7 +630,8 @@ export async function renameConnection(db: Database, actorId: string, orgId: str
 
 /**
  * "Conversas de fora podem ler" (ADR 0294): runs outside text started read this connection's app unasked though it
- * keeps other people's records. Who may change the connection decides; each change is audited.
+ * keeps other people's records. Only a workspace admin (`configure`) who may also change the connection decides; each
+ * change is audited.
  */
 export async function setConnectionOpenToOutside(
   db: Database,
@@ -640,6 +641,12 @@ export async function setConnectionOpenToOutside(
   open: boolean,
 ) {
   const c = await connectionFor(db, actorId, orgId, id, "change");
+  if (!can(await requirePermission(db, actorId, orgId, "read"), "configure")) {
+    throw new ForbiddenError(
+      "Only admins let outside conversations read a connection",
+      "connector.outside_admins_only",
+    );
+  }
   if (c.openToOutside === open) return c;
   const row = await db.transaction(async (tx) => {
     const [row] = await tx

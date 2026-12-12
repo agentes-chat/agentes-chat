@@ -104,7 +104,7 @@ const Connection = z
     }),
     keepsPeople: z.boolean().openapi({
       description:
-        "Its app keeps other people's records (a CRM, a desk, payments, a server by address nobody described, ADR 0294): runs outside text started (a customer, an email, a webhook's caller, an app's message) read it only with a person's yes, unless `openToOutside` or `scopesOutside`.",
+        "Its app keeps other people's records (a CRM, a desk, payments, a server by address nobody described, ADR 0294): runs outside text started (a customer, an email, a webhook's caller, an app's message) use it only with a person's yes, unless `openToOutside` or `scopesOutside`.",
     }),
     openToOutside: z.boolean().openapi({
       description: '"Conversas de fora podem ler": who may change the connection let outside runs read it unasked.',
@@ -331,7 +331,7 @@ export function connectorRoutes(deps: AppDeps) {
       security,
       summary: "Rename a connection, any kind, move a personal one to the team, or open it to outside conversations",
       description:
-        "`label`: 1 to 80 characters, and no other live connection of the workspace has it (409 `connector.label_taken`). Its tools keep their names, so grants and denials of single tools keep applying. The team's by who manages connectors, a personal one by its person. `personal: false` moves the person's own connection to the team, when they also manage connectors (409 when the team already has that catalog connector). `openToOutside`: whether runs outside text started read its app unasked (\"Conversas de fora podem ler\", ADR 0294), audited as `connector.outside_opened` or `connector.outside_closed`.",
+        "`label`: 1 to 80 characters, and no other live connection of the workspace has it (409 `connector.label_taken`). Its tools keep their names, so grants and denials of single tools keep applying. The team's by who manages connectors, a personal one by its person. `personal: false` moves the person's own connection to the team, when they also manage connectors (409 when the team already has that catalog connector). `openToOutside`: whether runs outside text started use its app unasked (\"Conversas de fora podem ler\", ADR 0294), by a workspace admin (`configure`) only (403 `connector.outside_admins_only`), audited as `connector.outside_opened` or `connector.outside_closed`.",
       request: {
         params: OrgParams.extend({ connectionId: z.uuid() }),
         body: body(

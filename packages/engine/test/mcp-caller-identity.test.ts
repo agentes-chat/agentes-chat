@@ -7,6 +7,7 @@ import {
   connectCustomServer,
   createApiKeyConnection,
   createConnectorToolSource,
+  createRole,
   createToolGateway,
   decideApproval,
   drainOutbox,
@@ -14,11 +15,12 @@ import {
   postPersonMessage,
   saveCustomTools,
   setConnectionOpenToOutside,
+  setMemberRoles,
 } from "../src";
 import { closeWorlds } from "./autonomy/harness";
 import { vaultWorld } from "./confidential-fixtures";
 import { fakeGithubMcp } from "./fake-mcp";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -355,6 +357,13 @@ test("a server by address keeps other people's records unless it scopes outside 
   const mcp = fakeGithubMcp();
   const deps = depsOf(f, mcp);
   const id = await connectTools(f, deps);
+  // Only an admin opens it: managing connectors isn't enough.
+  const manager = await addMember(f.db, f.org.id, "member", "rui");
+  const role = await createRole(f.db, f.owner.id, f.org.id, { name: "Connectors", permissions: ["manage_connectors"] });
+  await setMemberRoles(f.db, f.owner.id, f.org.id, manager.id, [role.id]);
+  await expect(setConnectionOpenToOutside(f.db, manager.id, f.org.id, id, true)).rejects.toMatchObject({
+    code: "connector.outside_admins_only",
+  });
   await setConnectionOpenToOutside(f.db, f.owner.id, f.org.id, id, true);
   const open = (await createConnectorToolSource(deps).tools(await runContext(f))).find((t) =>
     t.name.endsWith("pull_request_read"),

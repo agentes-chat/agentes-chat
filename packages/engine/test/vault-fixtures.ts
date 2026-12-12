@@ -197,8 +197,16 @@ export async function runAskedBy(v: VaultFixture, agentId: string, userId: strin
   return { orgId: v.f.org.id, agentId, runId: run.id };
 }
 
-/** A routine's background run of `agentId`, set up by `creatorUserId`: nobody behind it, its creator's reach. */
-export async function routineRun(v: VaultFixture, agentId: string, creatorUserId: string | null): Promise<VaultRun> {
+/**
+ * A routine's background run of `agentId`, set up by `creatorUserId`: nobody behind it, its creator's reach. `fed`: a
+ * plain webhook's call or an email (`inbound`) started it.
+ */
+export async function routineRun(
+  v: VaultFixture,
+  agentId: string,
+  creatorUserId: string | null,
+  fed?: "webhook" | "inbound",
+): Promise<VaultRun> {
   const brief: RoutineBrief = {
     routineId: crypto.randomUUID(),
     routineRunId: crypto.randomUUID(),
@@ -207,7 +215,8 @@ export async function routineRun(v: VaultFixture, agentId: string, creatorUserId
     deliverTo: { channelId: v.f.general.id, threadId: null },
     access: "act",
     report: "when_new",
-    trigger: "schedule",
+    trigger: fed ? "event" : "schedule",
+    ...(fed ? { [fed]: true as const } : {}),
     dueAt: new Date().toISOString(),
   };
   const message = await insertMessage(v.f.db, {

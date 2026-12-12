@@ -61,6 +61,14 @@ const byAddress = (openToOutside: boolean) =>
   outsideFlags({ connector: "custom:x", serverUrl: "https://apps.example.com/mcp", openToOutside }, false);
 /** A CRM's read: other people's records. */
 const CONTACT = readTool(CRM, "crm_get_contact", byAddress(false));
+/** The CRM's export, a read an admin set to ask ("Pede aprovação"). */
+const EXPORT = readTool(CRM, "crm_export_contacts", {
+  ...byAddress(false),
+  scope: `custom:${CRM}:approval`,
+  sensitive: true,
+});
+/** A tool that runs any of the CRM's actions, as Composio's proxy does. */
+const PROXY = readTool(CRM, "crm_COMPOSIO_PROXY_EXECUTE", { ...byAddress(false), scope: `custom:${CRM}:write` });
 /** A support desk an admin opened to outside conversations ("Conversas de fora podem ler"). */
 const TICKET = readTool(DESK, "desk_get_ticket", byAddress(true));
 /** The team's docs: its own work. */
@@ -87,7 +95,10 @@ const SEARCH: ToolDefinition = {
   },
 };
 
-const source: ToolSource = { name: "apps", tools: async () => [CONTACT, TICKET, PAGE, WORKSPACE, MAIL, SEARCH] };
+const source: ToolSource = {
+  name: "apps",
+  tools: async () => [CONTACT, TICKET, PAGE, WORKSPACE, MAIL, SEARCH, EXPORT, PROXY],
+};
 
 /** The email that started an email's run, and its sender. */
 const STARTED = "msg-00017";
@@ -109,8 +120,8 @@ async function world(level: ApprovalsLevel) {
       triggerType: "event",
       access: "act",
       createdByUserId: f.owner.id,
-      // A read listed as the routine's own action is still no job outside text may steer.
-      ownActions: [CONTACT.name],
+      // A call listed as the routine's own action is still no job outside text may steer.
+      ownActions: [CONTACT.name, EXPORT.name, PROXY.name],
     })
     .returning();
   if (!routine) throw new Error("no routine");
@@ -329,5 +340,42 @@ describe("an email's run, an app's run, and the team's own", () => {
     expect(ran.filter((name) => name === CONTACT.name)).toHaveLength(2);
     const [kept] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
     expect(kept?.approvalsLevel).toBe("never");
+  });
+});
+
+describe("every call of such an app, whatever its kind", () => {
+  test("never: a read set to ask and a tool that runs any action are refused in an email's run, as in a webhook's", async () => {
+    const routineId = await world("never");
+    for (const fed of ["inbound", "webhook"] as const) {
+      const run = await routineRun(routineId, fed);
+      expect({ fed, export: await outcome(run, EXPORT), proxy: await outcome(run, PROXY) }).toEqual({
+        fed,
+        export: outsideReadRefusal("crm"),
+        proxy: outsideReadRefusal("crm"),
+      });
+    }
+    expect(ran).toEqual([]);
+    expect(await f.db.select().from(schema.approvals)).toEqual([]);
+  });
+
+  test("risky: they wait for a person, though the routine lists them as its own actions", async () => {
+    const routineId = await world("risky");
+    for (const fed of ["inbound", "webhook"] as const) {
+      const run = await routineRun(routineId, fed);
+      expect({ fed, export: await outcome(run, EXPORT), proxy: await outcome(run, PROXY) }).toEqual({
+        fed,
+        export: "asked",
+        proxy: "asked",
+      });
+    }
+    expect(ran).toEqual([]);
+  });
+
+  test("the team's own runs use them as before", async () => {
+    const routineId = await world("never");
+    for (const run of [await ownerRun(), await routineRun(routineId, "trusted")]) {
+      expect(await outcome(run, EXPORT)).toBe("ran");
+      expect(await outcome(run, PROXY)).toBe("ran");
+    }
   });
 });

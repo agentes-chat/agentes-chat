@@ -372,7 +372,7 @@ export type TurnLock = "chat" | "files" | null;
 
 /**
  * Whether a computer turn is locked to our tools (`RIGHT_HAND_TURN`): the right hand's; one of a run text from outside
- * the team feeds (`outsideFed`: an integration app's message, ADR 0252, or a plain webhook's calls, with every run it
+ * the team feeds (`outsideFed`: an integration app's message, ADR 0252, a plain webhook's calls, an email or an event, with every run it
  * asks or mentions), where the CLI's own shell and files would act on the computer, unasked, for someone outside; and a computer-brain agent's whose "Run code" (`sandbox:run`) is off, or on a computer whose Commands switch
  * is off (ADR 0252 addendum), so either switch means no shell for every brain. A computer-brain agent at "Files only"
  * (`sandbox:files` without `sandbox:run`) is locked to `files`: no shell, its CLI's file tools kept where the brain

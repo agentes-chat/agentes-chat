@@ -2,7 +2,14 @@ import { and, type Database, eq, inArray, isNull, like, ne, not, schema } from "
 import { getAgent } from "./agents";
 import { namesLabel, namesOf } from "./approvals";
 import { canTalkTo, speakerFor } from "./audience";
-import { accountablePerson, fedByWebhook, type RunAuthority, runChain, steeredByOthers } from "./authority";
+import {
+  accountablePerson,
+  fedByInbound,
+  fedByWebhook,
+  type RunAuthority,
+  runChain,
+  steeredByOthers,
+} from "./authority";
 import { auditLabel } from "./connectors/personal";
 import { getMembership } from "./organizations";
 import { routineCreatorOf } from "./requester";
@@ -45,10 +52,12 @@ export async function ownerApprovers(
 
 /**
  * The person a run answers for: who asked, else a routine's creator (as the gateway asks them), except where a webhook's
- * calls feed it (`fedByWebhook`).
+ * calls, an email or a connector's event feed it (`fedByWebhook`, `fedByInbound`).
  */
 const personOfRun = (authority: RunAuthority | null) =>
-  authority && !fedByWebhook(authority) ? (accountablePerson(authority) ?? routineCreatorOf(authority)) : null;
+  authority && !fedByWebhook(authority) && !fedByInbound(authority)
+    ? (accountablePerson(authority) ?? routineCreatorOf(authority))
+    : null;
 
 type RunRef = Pick<ToolContext, "db" | "orgId" | "agentId" | "runId">;
 

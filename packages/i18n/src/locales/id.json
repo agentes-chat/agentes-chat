@@ -20206,7 +20206,7 @@
         "rules": "Di luar yang boleh dilakukan agen sendiri",
         "noAccess": "Agen tidak punya akses ke ini",
         "policy": "Tidak diizinkan dalam jenis pekerjaan ini",
-        "outsideFed": "Dimulai oleh webhook atau pesan aplikasi, jadi tidak bisa melakukan ini",
+        "outsideFed": "Dimulai oleh pesan dari luar tim, jadi tidak bisa melakukan ini",
         "credential": "Mengirim sesuatu yang tampak seperti kunci",
         "repo": "Repositori itu tidak ada di daftar agen"
       },
@@ -20222,6 +20222,7 @@
         "why": {
           "app": "pesan dari aplikasi integrasi memulai proses ini",
           "webhook": "panggilan webhook memulai proses ini",
+          "outside": "pesan dari luar tim Anda memulai proses ini",
           "notLent": "rutinitas tidak meminjamkan {{keys}}",
           "computer": "komputer tidak bisa menerima kunci Vault-nya",
           "vaultOff": "Melihat Vault mati untuk agen ini",

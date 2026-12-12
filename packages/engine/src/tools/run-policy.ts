@@ -29,7 +29,7 @@ import type { ToolDefinition } from "./types";
  *   works as the agent (ADR 0109: one permission model, the agent's own): reads, the web and the browser,
  *   internal changes people can undo (issues, memory, wiki, Drive, Vault contacts, its own branches and pull
  *   requests, its computer). At `risky`, while its creator still decides the agent's approvals (`creatorDecides`) and no
- *   outside text feeds it (`outsideFed`: a plain webhook's calls), it
+ *   outside text feeds it (`outsideFed`: a plain webhook's calls, an email, a connector's event), it
  *   writes to connected apps as a person's run does: what the tool marks as asking (a send, a delete, a payment, an
  *   invite, a tool an admin set to ask, merge, deploy and rollback) asks. Otherwise every write to a connected app
  *   asks a person, except the actions its creator allowed for its job (`routines.own_actions`: the gateway lets those
@@ -47,8 +47,8 @@ import type { ToolDefinition } from "./types";
  * At `never` nothing asks: this table still answers `approve` for a routine's write to a connected app, and the
  * gateway lifts every card there (`unaskedAtNever`), so a refusal here is never lifted with it. A connected app's write
  * or code run on the computer, on a run outside text feeds (`outsideWrite`) is no card to lift: refused unless it is
- * the routine's own action. So is a read of an app that keeps other people's records on a run outside text started,
- * an email or a connector's event included (`outsideRead`, ADR 0294).
+ * the routine's own action. So is any call of an app that keeps other people's records on such a run, its own action
+ * included (`outsideRead`, ADR 0294).
  *
  * Tool names are written here as plain strings (not imported) so the table loads before the tool
  * modules, which import the gateway.
@@ -446,16 +446,12 @@ const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
   share_artifact: REFUSALS.routineShare,
 };
 
-/** Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`) or an app's message (`fromApp`). */
-export const outsideFed = (authority: RunAuthority | null): boolean => fedByWebhook(authority) || fromApp(authority);
-
 /**
- * Whether text from outside the team feeds the run, for what it reads and what a server is told (`fed`): `outsideFed`,
- * an email its routine's mailbox received or a connector's event (`fedByInbound`). What governs writes and code stays
- * `outsideFed`.
+ * Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`), an app's message
+ * (`fromApp`), or an email its routine's mailbox received or a connector's event (`fedByInbound`).
  */
-export const outsideText = (authority: RunAuthority | null): boolean =>
-  outsideFed(authority) || fedByInbound(authority);
+export const outsideFed = (authority: RunAuthority | null): boolean =>
+  fedByWebhook(authority) || fromApp(authority) || fedByInbound(authority);
 
 /**
  * Our tools that run whatever their input says on the agent's computer, by name and scope: code, a command, a CLI task,
@@ -481,14 +477,15 @@ export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): 
   outsideFed(authority) && (toolKind(tool).kind === "external" || runsCode(tool));
 
 /**
- * A read of an app that keeps other people's records (`people`) on a run outside text started (`outsideText`): whose
- * records it reads is what that text could choose, so only a person's yes for this call lets it run, as for
- * `outsideWrite` (no "Aprovar sempre", no routine's own action, refused at "never"). Free only when its server scopes
- * such calls itself (`scopesOutside`) or an admin opened its connection to outside conversations (no `people`): never
- * by what the call's arguments name, which that same text chooses (ADR 0294).
+ * Any call of an app that keeps other people's records (`people`) on a run outside text started (`outsideFed`),
+ * whatever its kind: a plain read, a read an admin set to ask, a write (its answer carries the record), a tool that
+ * runs any action. Whose records it reaches is what that text could choose, so only a person's yes for this call lets
+ * it run, as for `outsideWrite`, but no routine's own action either (no "Aprovar sempre", refused at "never"). Free
+ * only when its server scopes such calls itself (`scopesOutside`) or an admin opened its connection to outside
+ * conversations (no `people`): never by what the call's arguments name, which that same text chooses (ADR 0294).
  */
 export const outsideRead = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
-  outsideText(authority) && tool.people === true && !tool.scopesOutside && toolKind(tool).kind === "read";
+  outsideFed(authority) && tool.people === true && !tool.scopesOutside;
 
 /** A call outside text asked for that only a person's yes lets run, call by call (`outsideWrite`, `outsideRead`). */
 export const outsideOnce = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
@@ -499,7 +496,7 @@ export const OUTSIDE_REFUSAL = "outsideFed";
 
 /** Why an `outsideRead` call is refused at "never", naming the app (`connectorLabel`). */
 export const outsideReadRefusal = (app: string) =>
-  `A message from outside your team (an email, a Telegram message, a webhook's call, an app's message) started this run. Runs like it ask before reading apps that hold other people's data, and ${app} does. Your approvals never ask, so the read was refused. Answer from what the person shared, or say in your report what you'd look up: a person on the team does it. An admin can let this connection be read in those runs on its connection page.`;
+  `A message from outside your team (an email, a Telegram message, a webhook's call, an app's message) started this run. Runs like it ask before using apps that hold other people's data, and ${app} does. Your approvals never ask, so the call was refused. Answer from what the person shared, or say in your report what you'd look up: a person on the team does it. An admin can let this connection be read in those runs on its connection page.`;
 
 /** Why an `outsideOnce` call is refused at "never", in words the agent can pass on. */
 export const outsideRefusal = (
@@ -561,12 +558,12 @@ export function toolPolicy(
     if (what.kind === "read" && !APP_READS.has(tool.name)) return APPROVE;
     if (what.kind === "internal" || (what.kind === "elsewhere" && ROUTINE_REACH.has(tool.name))) return APPROVE;
   }
+  // Whose records an app that keeps other people's is used on is what outside text could choose (ADR 0294).
+  if (outsideRead(authority, tool)) return APPROVE;
   // What a routine read feeds a run its report or work woke (`fedByRoutine`): that run keeps the routine's
   // bounds, replies where it is, and asks a person before writing to a connected app.
   switch (what.kind) {
     case "read":
-      // Whose records an app that keeps other people's is read for is what outside text could choose (ADR 0294).
-      if (outsideRead(authority, tool)) return APPROVE;
       // Anyone holding a webhook's address writes what feeds the run: a page it opens could carry what it read out.
       return fedByWebhook(authority) && PUBLIC_READS.has(tool.name) ? APPROVE : ALLOW;
     case "hand_off":
@@ -582,7 +579,7 @@ export function toolPolicy(
       // Code a webhook's text could have written runs on the computer only with a person's yes (`outsideWrite`).
       return asks || (outsideFed(authority) && runsCode(tool)) ? APPROVE : ALLOW;
     case "external":
-      // Text from outside the team (a webhook's caller, an app's message) never moves a connected app on its own say:
+      // Text from outside the team (a webhook's caller, an app's message, an email) never moves a connected app on its own say:
       // a person approves it, or it is the routine's own action (`ownJobCovers`); at `never`, refused (`outsideWrite`).
       return !fed && !outsideFed(authority) && creatorDecides && level === "risky" ? ALLOW : APPROVE;
     case "mission":

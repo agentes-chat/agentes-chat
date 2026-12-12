@@ -646,7 +646,7 @@ export function ApprovalWhy({
 
 /**
  * A read someone outside the team asked for of an app that keeps other people's records (ADR 0294): why it asks, and
- * for who may change connections "Liberar … para conversas de fora", as on the web (`OutsideReadLine`).
+ * for an admin "Liberar … para conversas de fora", as on the web (`OutsideReadLine`).
  */
 export function ApprovalOutsideLine({ approval: a }: { approval: Pick<Approval, "outsideRead" | "status"> }) {
   const { t } = useTranslation();
@@ -663,7 +663,7 @@ export function ApprovalOutsideLine({ approval: a }: { approval: Pick<Approval, 
       <Text variant="small" tone="ink">
         {t("approval.outsideRead.line", { app: read.app })}
       </Text>
-      {connectionId && org && can(org, "manage_connectors") ? (
+      {connectionId && org && can(org, "configure") ? (
         <Button
           variant="text"
           size="sm"

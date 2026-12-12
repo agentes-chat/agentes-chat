@@ -21880,8 +21880,8 @@ export const ptBR = {
         rules: "Fora do que agentes podem fazer sozinhos",
         noAccess: "O agente não tem acesso a isso",
         policy: "Não é permitido neste tipo de trabalho",
-        /** A write or code in a run a webhook's call or an app's message started, at "Nunca perguntar". */
-        outsideFed: "Iniciado por um webhook ou pela mensagem de um app, então não pode fazer isso",
+        /** A call only a person's yes runs, in a run a webhook's call, an app's message, an email or an event started, at "Nunca perguntar". */
+        outsideFed: "Iniciado por uma mensagem de fora da equipe, então não pode fazer isso",
         credential: "Envia o que parece uma chave",
         repo: "Esse repositório não está na lista do agente",
       },
@@ -21902,6 +21902,7 @@ export const ptBR = {
         why: {
           app: "uma mensagem de um app integrado iniciou esta execução",
           webhook: "uma chamada de webhook iniciou esta execução",
+          outside: "uma mensagem de fora da sua equipe iniciou esta execução",
           notLent: "a rotina não empresta {{keys}}",
           computer: "o computador não recebeu as chaves do Cofre",
           vaultOff: "Ver o Cofre está desligado para este agente",

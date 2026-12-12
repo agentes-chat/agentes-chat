@@ -186,7 +186,7 @@ export function AheadLine({ approval, className }: { approval: Approval; classNa
 
 /**
  * A read someone outside the team asked for of an app that keeps other people's records (ADR 0294): why it asks, and
- * for who may change connections its "Liberar … para conversas de fora", which turns the connection's switch on.
+ * for an admin its "Liberar … para conversas de fora", which turns the connection's switch on.
  */
 export function OutsideReadLine({ approval, className }: { approval: Approval; className: string }) {
   const { t, i18n } = useTranslation();
@@ -195,7 +195,7 @@ export function OutsideReadLine({ approval, className }: { approval: Approval; c
   const open = useOpenToOutside(org.id);
   const read = approval.outsideRead;
   if (!read || approval.status !== "pending") return null;
-  const mayOpen = read.connectionId !== null && can(org, "manage_connectors");
+  const mayOpen = read.connectionId !== null && can(org, "configure");
   return (
     <p className={cx(className, "ac-iconline")}>
       <Icon name="shield" size={16} />

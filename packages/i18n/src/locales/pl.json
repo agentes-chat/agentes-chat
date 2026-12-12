@@ -22192,7 +22192,7 @@
         "rules": "Poza tym, co agenci mogą robić samodzielnie",
         "noAccess": "Agent nie ma do tego dostępu",
         "policy": "Niedozwolone przy takiej pracy",
-        "outsideFed": "Uruchomione przez webhook lub wiadomość z aplikacji, więc nie może tego zrobić",
+        "outsideFed": "Uruchomione przez wiadomość spoza zespołu, więc nie może tego zrobić",
         "credential": "Wysyła coś, co wygląda na klucz",
         "repo": "Tego repozytorium nie ma na liście agenta"
       },
@@ -22208,6 +22208,7 @@
         "why": {
           "app": "to uruchomienie rozpoczęła wiadomość z aplikacji integracji",
           "webhook": "to uruchomienie rozpoczęło wywołanie webhooka",
+          "outside": "to uruchomienie rozpoczęła wiadomość spoza Twojego zespołu",
           "notLent": "rutyna nie użycza {{keys}}",
           "computer": "komputer nie mógł przyjąć kluczy z Vault",
           "vaultOff": "Wgląd w Vault jest wyłączony dla tego agenta",

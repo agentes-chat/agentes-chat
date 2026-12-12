@@ -6,7 +6,7 @@ import { useErrorToast, useOrgId } from "../shared/hooks";
 
 /**
  * "Conversas de fora podem ler" (ADR 0294), for an app that keeps other people's records: whether agents answering
- * customers, emails and webhooks read it unasked, saved at once by who may change the connection. A server that limits
+ * customers, emails and webhooks read it unasked, saved at once by an admin who may change the connection. A server that limits
  * such reads itself says so instead of the switch. The web's `OutsideRow` in ConnectorDialog.
  */
 export function OutsideRow({ item, editable }: { item: ConnectedItem; editable: boolean }) {

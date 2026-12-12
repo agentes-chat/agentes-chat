@@ -115,6 +115,7 @@ export interface LeftOutServer {
 const LEFT_OUT = {
   app: "app",
   webhook: "webhook",
+  outside: "outside",
   not_lent: "notLent",
   computer: "computer",
   vault_off: "vaultOff",
@@ -145,7 +146,7 @@ export function leftOutLine(t: TFunction, l: LeftOutServer): string {
   const reason = LEFT_OUT[l.reason];
   const name = l.every ? t("chat.work.leftOut.every") : l.name;
   const why = t(`chat.work.leftOut.why.${reason}`, { keys: l.keys.join(", ") });
-  return reason === "app" || reason === "webhook"
+  return reason === "app" || reason === "webhook" || reason === "outside"
     ? t("chat.work.leftOut.line", { name, why })
     : t("chat.work.leftOut.lineFix", { name, why, fix: t(`chat.work.leftOut.fix.${reason}`) });
 }

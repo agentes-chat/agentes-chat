@@ -5,12 +5,13 @@
 - Builds on: ADR 0053 (who is behind a run, the run policy table), ADR 0173 (approvals levels), ADR 0181 (the caller
   statement, and its addendum of 2026-12-11), ADR 0252 (a run an outside person feeds reads nothing unasked)
 - Code: engine `authority.ts` (`fedByInbound`), `routine-brief.ts` (`inbound`),
-  `routine-inbound.ts` (`ROUTINE_EVENT_TEXT`, `inboundOfRun`), `tools/run-policy.ts` (`outsideText`, `outsideRead`, `outsideOnce`, `outsideReadRefusal`), `tools/gateway.ts`, `approvals.ts`
+  `routine-inbound.ts` (`ROUTINE_EVENT_TEXT`, `inboundOfRun`), `tools/run-policy.ts` (`outsideFed`, `outsideRead`, `outsideOnce`, `outsideReadRefusal`), `tools/gateway.ts`, `approvals.ts`
   (`outsideRead` on the view, the level-change sweep), `connectors/catalog.ts` (`TEAM_DATA_CATEGORIES`,
   `keepsPeople`), `connectors/custom.ts` (`connectionKeepsPeople`), `connectors/mcp.ts` (`outsideFlags`,
   `scopesFed`), `connectors/connections.ts` (`setConnectionOpenToOutside`); web `ConnectorDialog.tsx` and
   `ApprovalItem.tsx` (`OutsideReadLine`); phone `connectors/OutsideRow.tsx`, `approvals/parts.tsx`
-  (`ApprovalOutsideLine`); migration 0423
+  (`ApprovalOutsideLine`); `personal-use.ts` (`personOfRun`), `vault/access.ts` (`vaultPersonOfRun`), `local-mcp.ts`;
+  migration 0423
 
 ## Context
 
@@ -25,7 +26,7 @@ apps keep other people's records.
 
 ## Decision
 
-1. **Outside text.** A run is fed by outside text (`outsideText`) when a plain webhook's call, an app's message, or a
+1. **Outside text.** A run is fed by outside text (`outsideFed`) when a plain webhook's call, an app's message, or a
    routine event anyone outside could have written started it (`fedByInbound`): an email a routine's mailbox received,
    a message to the workspace's Telegram bot, a connector's event, a Sentry error, a pull request event unless people
    with write access wrote it from no fork. Every routine event takes a side in `ROUTINE_EVENT_TEXT` (the type and a
@@ -39,13 +40,18 @@ apps keep other people's records.
    Granola), calendars, error monitoring and logs (Sentry, Datadog, Grafana, Cloudflare's Workers logs, Jam),
    Atlassian (Jira Service Management's customer tickets) and spreadsheets (Google Sheets, Airtable). A test fixes the
    list, so a new connector is a deliberate choice.
-3. **The hold.** In an outside run, a read of such an app (`outsideRead`) is a call only a person's yes runs, as
-   `outsideWrite` is: a one-time card at "Sempre perguntar" and "Só o arriscado", no "Aprovar sempre", never a
+3. **The hold.** In an outside run, every call of such an app (`outsideRead`), whatever its kind, is a call only a
+   person's yes runs, as `outsideWrite` is: a plain read, a read an admin set to ask or a tool marked destructive (both
+   `sensitive`), a write (its answer carries a record), and a tool that runs any action (Composio's
+   `COMPOSIO_PROXY_EXECUTE`, `COMPOSIO_REMOTE_WORKBENCH`, `COMPOSIO_REMOTE_BASH_TOOL`). It is a one-time card at "Sempre perguntar" and "Só o arriscado", no "Aprovar sempre", never a
    routine's own action, and refused with a reason at "Nunca perguntar" (`data.refusal` `outsideFed`). Its card stores
-   `origin.outsideOnce`, so the sweep that frees cards when an agent moves to "never" keeps it.
+   `origin.outsideOnce`, so the sweep that frees cards when an agent moves to "never" keeps it. A routine's own
+   action on such an app is held too: the routine's creator listed the tool, but outside text chose whose record it
+   reaches.
 4. **What reads unasked.** Built-in reads, the team's own apps, and exactly two exceptions among apps that keep other
    people's records: a connection an admin opened ("Conversas de fora podem ler", `connector_connections.open_to_outside`,
-   audited as `connector.outside_opened` and `connector.outside_closed`), and a server that scopes such calls itself
+   audited as `connector.outside_opened` and `connector.outside_closed`; only a workspace admin, holding `configure`,
+   who may also change that connection, sets it), and a server that scopes such calls itself
    (point 5). Nothing a call's arguments name frees it ("Considered and rejected").
 5. **Server self-scoping.** A server on `MCP_CALLER_IDENTITY` that declares
    `capabilities.experimental["chat.agentes/caller"] = { "fed": "scoped" }` in `initialize` gets the caller statement
@@ -58,8 +64,15 @@ apps keep other people's records.
    to answer from what the person shared or to report what it would look up.
 7. **Plain words.** The connection's switch help and the card both say: "Runs started by a message from outside your
    team (email, Telegram, webhook…) ask before reading apps that hold other people's data. An admin can let this
-   connection be read in those runs." The card names the app, and for who may change connections it carries the link
-   that turns the switch on. The agent's refusal at "Nunca perguntar" says the same and tells it what to do instead.
+   connection be read in those runs." The card names the app, and for an admin it carries the link that turns the
+   switch on. The agent's refusal at "Nunca perguntar" says the same and tells it what to do instead.
+
+8. **The rest of an outside run.** An email's or an event's run (`fedByInbound`) is bound as a plain webhook's is
+   (`outsideFed`): a write to any connected app and code on the computer (`runsCode`, the computer brain's turn locked
+   to our tools by `turnLock`, the computer's own MCP servers withheld) only with a person's yes or as the routine's
+   own action; it answers for nobody, so the routine creator's personal connections and Vault items are out of reach
+   (`personOfRun`, `vaultPersonOfRun`). A mailbox stays usable as its grants say, since it is how such a run reads its
+   email, and each of its calls is held (point 3).
 
 No workspace toggle and no new environment variable. Everything is in core, for self-hosters too.
 
@@ -71,6 +84,10 @@ No workspace toggle and no new environment variable. Everything is in core, for 
 - Inbound-email routines ask before reading the mailbox, even the email that started them, and before looking its
   sender up in a CRM, payments or a desk, until an admin opens that connection. The email's sender, subject and
   opening lines reach the run in its trigger without a read.
+- Email- and event-fed routines now ask before a write to a connected app or code on the computer, as a webhook-fed
+  routine does, unless it is the routine's own action on an app that keeps no one else's records; a computer-brain
+  agent's turn in such a run is held to our tools. Their creator's personal connections and Vault items are out of
+  reach.
 - Existing automations that read such apps from an outside run get a card per read, and at "Nunca perguntar" those
   reads are refused until an admin opens the connection. Shipping needs the owner's sign-off, a changelog line and a
   notice to existing workspaces.
@@ -83,12 +100,9 @@ No workspace toggle and no new environment variable. Everything is in core, for 
   conversation).
 - Built-in workspace reads (`search`, `read_channel`) in outside runs still reach other conversations of the
   workspace. Next.
-- Writes in email- and event-fed runs keep a routine's bounds (`outsideFed` unchanged). Widening it changes existing
-  routines and needs its own decision.
-- The agent's computer is the ceiling of this decision: code, commands, the signed-in browser, CLIs and the
-  computer's own MCP servers (`local-mcp.ts`) still go by `outsideFed`, so an email- or event-fed run can read a CRM
-  through the browser or `curl` at the agent's own level. Next: hold a computer's reads of signed-in apps in
-  `outsideText` runs the same way, or keep such runs off a signed-in computer.
+- The agent's browser on a model-brain agent: it is an internal tool, not code (`runsCode`), so an outside run still
+  drives a signed-in browser at the agent's own level. Next: hold a browser's reads of signed-in apps in outside runs
+  the same way, or keep such runs off a signed-in browser.
 - A widget's refresh returns before the run policy's outside checks (`widgetRunPolicy`); widgets are scheduled, so no
   outside text feeds them today.
 

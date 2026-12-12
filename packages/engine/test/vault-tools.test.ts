@@ -1881,7 +1881,7 @@ test("a local MCP server's Vault key goes sealed to that server and variable, fo
   expect(await ownMcpFields(deps, turnOf(bruno), agent, false)).toEqual({ localMcp: { servers: [{ name: "acme" }] } });
 });
 
-test("a routine's run loads the agent's own MCP servers with their Vault keys; a webhook's call or an app's message gets none and says so", async () => {
+test("a routine's run loads the agent's own MCP servers with their Vault keys; a webhook's call, an outside event or an app's message gets none and says so", async () => {
   const v = await vaultSetup();
   v.computer.s.protocol = LOCAL_MCP_PROTOCOL;
   await f.db
@@ -1951,16 +1951,26 @@ test("a routine's run loads the agent's own MCP servers with their Vault keys; a
   expect(hooked?.localMcp).toBeUndefined();
   expect(hooked?.withheld).toEqual([{ name: "acme", why: expect.stringContaining("webhook"), reason: "webhook" }]);
 
-  // A pull request's comment, and a schedule: the servers load with their key.
+  // A pull request's comment: one the team wrote loads the servers with their key; anyone else's loads none.
   const github = await channelRoutine(f, { name: "PR comments" });
   await f.db
     .update(schema.routines)
     .set({ triggerType: "event", event: "github.pr_comment" })
     .where(eq(schema.routines.id, github.id));
-  expect(await fireRoutineEvent({ db: f.db }, f.org.id, "github.pr_comment", { summary: "A comment on #7" })).toBe(1);
-  const [commented] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, github.id));
-  await executeRoutineRun(routineDeps(f), commented?.id ?? "");
-  expect(await loaded(await agentRunOf(commented?.id ?? ""))).toEqual([["acme", ["ACME_API_KEY"]]]);
+  const comment = async (trust: Record<string, unknown>) => {
+    await f.db.delete(schema.routineRuns).where(eq(schema.routineRuns.routineId, github.id));
+    expect(
+      await fireRoutineEvent({ db: f.db }, f.org.id, "github.pr_comment", { summary: "A comment on #7", trust }),
+    ).toBe(1);
+    const [commented] = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, github.id));
+    await executeRoutineRun(routineDeps(f), commented?.id ?? "");
+    return agentRunOf(commented?.id ?? "");
+  };
+  const team = { prAuthorAssociation: "MEMBER", commentAuthorAssociation: "MEMBER" };
+  expect(await loaded(await comment(team))).toEqual([["acme", ["ACME_API_KEY"]]]);
+  const stranger = await fields(await comment({ ...team, commentAuthorAssociation: "NONE" }));
+  expect(stranger?.localMcp).toBeUndefined();
+  expect(stranger?.withheld).toEqual([{ name: "acme", why: expect.stringContaining("outside"), reason: "outside" }]);
   const scheduled = await fire(f, (await channelRoutine(f, { name: "Daily" })).id, new Date());
   expect(await loaded(await agentRunOf(scheduled.id))).toEqual([["acme", ["ACME_API_KEY"]]]);
 

@@ -21428,7 +21428,7 @@
         "rules": "Fuera de lo que los agentes pueden hacer por su cuenta",
         "noAccess": "El agente no tiene acceso a esto",
         "policy": "No está permitido en este tipo de trabajo",
-        "outsideFed": "Lo inició un webhook o el mensaje de una app, así que no puede hacerlo",
+        "outsideFed": "Lo inició un mensaje de fuera del equipo, así que no puede hacerlo",
         "credential": "Envía algo que parece una clave",
         "repo": "Ese repositorio no está en la lista del agente"
       },
@@ -21444,6 +21444,7 @@
         "why": {
           "app": "un mensaje de una app integrada inició esta ejecución",
           "webhook": "una llamada de webhook inició esta ejecución",
+          "outside": "un mensaje de fuera de tu equipo inició esta ejecución",
           "notLent": "la rutina no presta {{keys}}",
           "computer": "la computadora no pudo recibir sus claves del Vault",
           "vaultOff": "Ver el Vault está desactivado para este agente",

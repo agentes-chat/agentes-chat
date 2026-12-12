@@ -474,8 +474,8 @@ export const fedByWebhook = (authority: RunAuthority | null): boolean =>
 
 /**
  * Whether text from outside the team that isn't a plain webhook's feeds this run (`RoutineBrief.inbound`): an email its
- * routine's mailbox received, or a connector's event; the routine's own run, or one its report or work woke. Its reads
- * of other people's records ask (`outsideText`), and a person writing into it never puts them behind it.
+ * routine's mailbox received, or a connector's event; the routine's own run, or one its report or work woke. It is bound
+ * as a plain webhook's run is (`outsideFed`), and a person writing into it never puts them behind it.
  */
 export const fedByInbound = (authority: RunAuthority | null): boolean =>
   !!authority && authority.kind !== "person" && fedByRoutine(authority) && authority.brief?.inbound === true;

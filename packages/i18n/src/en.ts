@@ -22310,8 +22310,8 @@ export const en = {
         /** Calls the Tool Gateway refused (`data.refusal`): the agent lacks access, the kind of work, a key, a repository. */
         noAccess: "The agent doesn't have access to this",
         policy: "Not allowed in this kind of work",
-        /** A write or code in a run a webhook's call or an app's message started, at "Nunca perguntar". */
-        outsideFed: "Started by a webhook or an app's message, so it can't do this",
+        /** A call only a person's yes runs, in a run a webhook's call, an app's message, an email or an event started, at "Nunca perguntar". */
+        outsideFed: "Started by a message from outside the team, so it can't do this",
         credential: "It sends what looks like a key",
         repo: "That repository isn't on the agent's list",
       },
@@ -22332,6 +22332,7 @@ export const en = {
         why: {
           app: "an integration app's message started this run",
           webhook: "a webhook's call started this run",
+          outside: "a message from outside your team started this run",
           notLent: "the routine doesn't lend {{keys}}",
           computer: "the computer couldn't take its Vault keys",
           vaultOff: "See the Vault is off for this agent",
