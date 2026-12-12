@@ -8,7 +8,6 @@ import {
   planModelUsage,
 } from "@agenteschat/client/lib/plan-usage";
 import { planName } from "@agenteschat/client/lib/plans";
-import { mixHex } from "@agenteschat/ui/agent/engine";
 import {
   PLAN_ALMOST,
   PLAN_TONE,
@@ -20,18 +19,42 @@ import {
   renewals,
   windowAmount,
 } from "@agenteschat/ui/plan-state";
-import { Canvas, createPicture, Picture, Skia } from "@shopify/react-native-skia";
-import { type ReactNode, useMemo, useState } from "react";
+import { useNavigation } from "expo-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { type IconName, InfoHint, LineIcon, ProviderLogo, Text, useTheme } from "@/ui";
+import { type HeaderAction, type IconName, InfoHint, LineIcon, ProviderLogo, Text, useFontScale, useTheme } from "@/ui";
+import { router } from "@/ui/navigation";
+import { useContentWidth } from "@/ui/pane";
 import { useColors } from "../shared/hooks";
 
 /*
- * The usage views' pieces (ADR 0063), as the web draws them (`PlanMeter`, `UsageDays`, `PlanUsage.tsx`): a plan's
- * windows as bars, an account's head, a month day by day. The words come from the shared
+ * The usage views' pieces (ADR 0063), as the web draws them (`PlanMeter`, `PlanUsage.tsx`): a plan's
+ * windows as bars and an account's head. The words come from the shared
  * `@agenteschat/client/lib/plan-usage`.
  */
+
+export const openAgentUsage = (id: string) => router.push({ pathname: "/agent-usage/[id]", params: { id } });
+
+/** The other half of AI and usage. Leave room for the native title when the bar is narrow or text is large. */
+export function useUsageLink(to: "/usage" | "/ai-accounts") {
+  const { t } = useTranslation();
+  const navigation = useNavigation();
+  const compact = useContentWidth() < 340 * useFontScale();
+  const usage = to === "/usage";
+  const label = t(usage ? "aiHub.usageTab" : "aiHub.accounts");
+  const onPress = () => {
+    // A round trip through Accounts keeps the chosen period, cursor and scroll position.
+    const previous = navigation.getState()?.routes.at(-2);
+    if (previous?.name === to.slice(1) && router.canGoBack()) router.back();
+    else router.push(to);
+  };
+  if (!compact) return { action: { label, onPress, opens: true } };
+  const actions: HeaderAction[] = [
+    { label, onPress, icon: usage ? "chart" : "brain", sf: usage ? "chart.bar" : "brain" },
+  ];
+  return { actions };
+}
 
 type MeterUsage = {
   windows: readonly MeterWindow[];
@@ -359,149 +382,6 @@ export function UsageCard({
   );
 }
 
-/** One source's piece of a day: `value` is 0–100 of the column's height, in its tone. */
-export interface DayPart {
-  key: string;
-  value: number;
-  color: string;
-}
-
-const DAYS_HEIGHT = 150;
-const DAY_GAP = 3;
-
-/**
- * A month day by day (the web's `UsageDays`), drawn on one Skia canvas: a column per day, stacked by source with a
- * 1 pt gap, each piece in rows of 2 pt of its tone and 1 pt of it mixed into the card (the web's stripes); days still
- * to come a dotted stub, or dots up to `value` (0–100) where the pace so far takes them (Uso, ADR 0296). The day numbers
- * under it (`marks`), or a label per day (`labels`, "" for none); `line`: a dashed line across at `value` (0–100) with
- * its words at its end (a weekday's average). Decorative: `label` says it.
- */
-export function UsageDays({
-  days,
-  label,
-  marks = [],
-  labels,
-  line,
-}: {
-  days: { key: string; parts: DayPart[]; ahead?: boolean; value?: number }[];
-  label: string;
-  marks?: number[];
-  labels?: readonly string[];
-  line?: { value: number; label: string };
-}) {
-  const c = useColors();
-  const [width, setWidth] = useState(0);
-  const n = days.length;
-  const col = n > 0 ? (width - DAY_GAP * (n - 1)) / n : 0;
-  const picture = useMemo(() => {
-    if (!width || n === 0) return null;
-    const dot = mixHex(c.lineStrong, c.raised, 0.55);
-    return createPicture(
-      (canvas) => {
-        const paint = Skia.Paint();
-        paint.setAntiAlias(false);
-        days.forEach((d, i) => {
-          const x = i * (col + DAY_GAP);
-          if (d.ahead) {
-            // Dots every 3 pt over the bottom 14 pt (or up to its value), as the web's radial pattern.
-            const reach = d.value === undefined ? 14 : Math.max(2, (Math.min(100, d.value) / 100) * DAYS_HEIGHT);
-            paint.setColor(Skia.Color(dot));
-            for (let y = DAYS_HEIGHT - 2; y > DAYS_HEIGHT - reach; y -= 3)
-              for (let dx = 1; dx < col; dx += 3) canvas.drawRect(Skia.XYWHRect(x + dx, y, 1, 1), paint);
-            return;
-          }
-          let base = DAYS_HEIGHT;
-          for (const p of d.parts) {
-            if (p.value <= 0) continue;
-            const h = Math.max(2, (Math.min(100, p.value) / 100) * DAYS_HEIGHT);
-            const top = base - h;
-            const light = mixHex(p.color, c.raised, 0.4);
-            for (let y = top; y < base; y += 3) {
-              paint.setColor(Skia.Color(p.color));
-              canvas.drawRect(Skia.XYWHRect(x, y, col, Math.min(2, base - y)), paint);
-              if (y + 2 < base) {
-                paint.setColor(Skia.Color(light));
-                canvas.drawRect(Skia.XYWHRect(x, y + 2, col, Math.min(1, base - y - 2)), paint);
-              }
-            }
-            base = top - 1;
-          }
-        });
-        if (line && line.value > 0) {
-          // Dashes of 3 pt every 6, over the columns.
-          const y = Math.round(DAYS_HEIGHT - (Math.min(100, line.value) / 100) * DAYS_HEIGHT);
-          paint.setColor(Skia.Color(c.muted));
-          for (let x = 0; x < width; x += 6) canvas.drawRect(Skia.XYWHRect(x, y, 3, 1), paint);
-        }
-      },
-      { width, height: DAYS_HEIGHT },
-    );
-  }, [days, width, n, col, line, c.lineStrong, c.raised, c.muted]);
-  return (
-    <View>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={label}
-        onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
-        style={[styles.days, { borderBottomColor: c.line }]}
-      >
-        {picture ? (
-          <Canvas style={{ width, height: DAYS_HEIGHT }}>
-            <Picture picture={picture} />
-          </Canvas>
-        ) : null}
-        {line && line.value > 0 ? (
-          <Text
-            variant="caption"
-            tone="ink2"
-            style={[
-              styles.lineLabel,
-              { bottom: (Math.min(100, line.value) / 100) * DAYS_HEIGHT + 4, backgroundColor: c.raised },
-            ]}
-          >
-            {line.label}
-          </Text>
-        ) : null}
-      </View>
-      {/* The marked days' numbers, centered under their columns (never wrapped into a narrow column). */}
-      <View style={styles.axis} importantForAccessibility="no-hide-descendants">
-        {width && labels
-          ? labels.map((text, i) =>
-              text ? (
-                <Text
-                  // biome-ignore lint/suspicious/noArrayIndexKey: the days, in order
-                  key={i}
-                  variant="caption"
-                  tone="faint"
-                  numberOfLines={1}
-                  style={[
-                    styles.axisLabel,
-                    i === 0 ? { left: 0, textAlign: "left" } : { left: i * (col + DAY_GAP) + col / 2 - 24 },
-                  ]}
-                >
-                  {text}
-                </Text>
-              ) : null,
-            )
-          : null}
-        {width && !labels
-          ? marks.map((m) => (
-              <Text
-                key={m}
-                variant="caption"
-                tone="faint"
-                style={[styles.axisDay, { left: (m - 1) * (col + DAY_GAP) + col / 2 - 15 }]}
-              >
-                {String(m)}
-              </Text>
-            ))
-          : null}
-      </View>
-    </View>
-  );
-}
-
 /** A legend swatch in a source's tone. */
 export function Swatch({ color }: { color: string }) {
   return <View style={[styles.swatch, { backgroundColor: color }]} />;
@@ -525,13 +405,8 @@ const styles = StyleSheet.create({
   acct: { flexDirection: "row", alignItems: "center", gap: 12 },
   // The name wraps instead of losing its end, the plan's tag after it, on the next line when there's no room.
   acctName: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 7, rowGap: 4 },
-  card: { borderRadius: 20, padding: 16, gap: 14 },
-  cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  card: { borderRadius: 20, padding: 16, gap: 16 },
+  cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   cardFoot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
-  days: { height: DAYS_HEIGHT + 4, paddingBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth },
-  axis: { height: 18, marginTop: 4 },
-  axisDay: { position: "absolute", width: 30, textAlign: "center" },
-  axisLabel: { position: "absolute", width: 48, textAlign: "center" },
-  lineLabel: { position: "absolute", right: 0, paddingLeft: 4 },
   swatch: { width: 10, height: 10, borderRadius: 2 },
 });

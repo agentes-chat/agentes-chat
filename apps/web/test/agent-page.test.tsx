@@ -288,7 +288,8 @@ describe("agent page: its usage (ADR 0063)", () => {
     const month = screen().getByRole("region", { name: "Uso da Ada" });
     // The MacBook's own sign-in, the viewer's: the account their agents share, as the Connect cards name it.
     expect(month.textContent).toContain("97% na conta que os seus agentes dividem e 2,6% pela API.");
-    expect(month.textContent).toContain("Pelo preço da API, seria ≈ US$\u00a077,00.");
+    // Of Ada's $62 in the overview, $0.80 was paid separately by API key.
+    expect(month.textContent).toContain("Pelo preço da API, seria ≈ US$\u00a061,20.");
     expect(within(month).getByRole("img", { name: /^Tokens por dia em / })).toBeTruthy();
     const now = screen().getByRole("region", { name: "Agora" });
     expect(now.textContent).toContain("A conta que os seus agentes dividem");
@@ -304,7 +305,7 @@ describe("agent page: its usage (ADR 0063)", () => {
     // It informs: changing the account is "Quem pensa"'s. Its one button is the ⓘ.
     expect(within(now).getAllByRole("button")).toEqual([hintOf("Agora", now).button]);
     const sources = screen().getByRole("region", { name: "Por conta, este mês" });
-    expect(sources.textContent).toContain("≈ US$\u00a076,00 pelo preço da API");
+    expect(sources.textContent).toContain("≈ US$\u00a061,20 pelo preço da API");
     expect(sources.textContent).toContain("US$\u00a00,80 pagos");
   });
 
