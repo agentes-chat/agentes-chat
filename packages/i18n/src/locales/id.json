@@ -8842,6 +8842,14 @@
       "label": "Alat tulis",
       "description": "Pakai alat tulis. Yang ditandai sensitif selalu minta persetujuan."
     },
+    "slack_app_messages_read": {
+      "label": "Baca pesan",
+      "description": "Daftar kanal bot dan baca apa yang ditulis orang kepadanya."
+    },
+    "slack_app_messages_write": {
+      "label": "Kirim pesan",
+      "description": "Kirim pesan sebagai bot ke kanal dan percakapan tempat bot berada."
+    },
     "telegram_messages_read": {
       "label": "Baca pesan",
       "description": "Daftar obrolan bot dan baca apa yang orang tulis kepadanya atau di tempat ia berada."
@@ -9793,6 +9801,9 @@
       },
       "telegram": {
         "message": "Pesan ke bot Telegram"
+      },
+      "slack": {
+        "message": "Pesan ke aplikasi Slack"
       }
     },
     "when": {
@@ -14947,6 +14958,10 @@
         "2": "Menjalankan query ke data untuk menjawab",
         "3": "Tidak pernah mengubah apa pun"
       },
+      "slack_app": {
+        "1": "Baca apa yang ditulis orang kepada bot",
+        "2": "Kirim pesan sebagai bot"
+      },
       "telegram": {
         "1": "Baca apa yang orang tulis ke bot",
         "2": "Kirim pesan dan file sebagai bot",
@@ -15114,6 +15129,7 @@
       "pinterest": "Pin, papan, dan analitik Pinterest.",
       "reddit": "Postingan, komentar, dan komunitas Reddit.",
       "whatsapp": "Pesan dan template WhatsApp Business.",
+      "slack_app": "Aplikasi Slack milik Anda: orang menulis ke botnya dan agen menjawab di Slack.",
       "telegram": "Bot Telegram milik Anda: obrolan, grup, dan kanalnya.",
       "x": "Postingan di akun X Anda: menulis, membaca sebutan, dan mencari.",
       "threads": "Postingan dan balasan di akun Threads Anda.",
@@ -16288,6 +16304,13 @@
         "bitbucket": "Token akses workspace atau repositori dengan izin tulis repositori dan pull request. Dengan token API Anda sendiri, ketik email Atlassian Anda, titik dua, lalu tokennya: you@company.com:TOKEN.",
         "git": "Token yang diterima server sebagai kata sandi git. Jika server meminta nama pengguna, ketik username:token."
       }
+    },
+    "slackApp": {
+      "token": "Token bot",
+      "signingSecret": "Rahasia penandatanganan (signing secret)",
+      "copyManifest": "Salin manifest aplikasi",
+      "manifestCopied": "Manifest disalin",
+      "steps": "1. Salin manifest aplikasi di sini. 2. Di api.slack.com/apps pilih Create New App, From a manifest, lalu tempel: ini mengatur bot, izinnya, dan alamat peristiwa. 3. Pasang aplikasi lalu tempel Bot User OAuth Token (xoxb-…) di sini, beserta signing secret dari Basic Information. Server harus bisa dijangkau dari internet."
     },
     "telegram": {
       "token": "Token bot",
