@@ -2559,7 +2559,7 @@
         "you": "Ty"
       },
       "haveAccount": "Mam konto",
-      "notePlaceholder": "Coś dla osoby, która zatwierdza? Opcjonalnie"
+      "notePlaceholder": "Wiadomość dla osoby, która zatwierdza (opcjonalnie)"
     },
     "join": {
       "skip": "Pomiń",
@@ -2595,6 +2595,7 @@
     "save": "Zapisz i zaloguj się",
     "done": "Hasło zmienione.",
     "expired": "Ten link wygasł",
+    "expiredLead": "Aby dostać nowy, zaloguj się i wybierz {{forgot}}.",
     "toSignIn": "Przejdź do logowania"
   },
   "entering": {
@@ -2622,7 +2623,7 @@
     "enter": "Wejdź do przestrzeni roboczej",
     "shareMessage": "Dołącz do {{org}} w agentes.chat: {{url}}",
     "failed": "Nie udało się zapisać. Spróbuj ponownie.",
-    "purposeLead": "Cześć, {{first}}. Możesz to później zmienić i nic nie stracisz.",
+    "purposeLead": "Cześć, {{first}}. Możesz to później zmienić.",
     "nameFrom": "Nazwa pochodzi z twojego adresu e-mail, {{domain}}.",
     "nameSeen": "Nazwę i logo widzi cały zespół.",
     "logoFailed": "Nie udało się wgrać logo. Możesz je zmienić w Ustawieniach.",

@@ -2447,7 +2447,7 @@
         "you": "Vous"
       },
       "haveAccount": "J'ai déjà un compte",
-      "notePlaceholder": "Un mot pour la personne qui approuve ? Facultatif"
+      "notePlaceholder": "Un mot pour la personne qui approuve (facultatif)"
     },
     "join": {
       "skip": "Passer",
@@ -2482,6 +2482,7 @@
     "save": "Enregistrer et se connecter",
     "done": "Mot de passe modifié.",
     "expired": "Ce lien a expiré",
+    "expiredLead": "Pour en recevoir un autre, connectez-vous et choisissez {{forgot}}.",
     "toSignIn": "Aller à la connexion"
   },
   "entering": {
@@ -2509,7 +2510,7 @@
     "enter": "Entrer dans l'espace de travail",
     "shareMessage": "Rejoignez {{org}} sur agentes.chat : {{url}}",
     "failed": "Impossible d'enregistrer. Réessayez.",
-    "purposeLead": "Bonjour {{first}}. Vous pourrez le changer plus tard sans rien perdre.",
+    "purposeLead": "Bonjour {{first}}. Vous pourrez le changer plus tard.",
     "nameFrom": "Le nom vient de votre e-mail, {{domain}}.",
     "nameSeen": "Toute l'équipe voit le nom et le logo.",
     "logoFailed": "Le logo n'a pas pu être envoyé. Vous pourrez le changer dans Paramètres.",
