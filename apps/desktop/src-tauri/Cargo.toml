@@ -19,7 +19,8 @@ devtools = ["tauri/devtools"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api", "unstable"] }
+# At least 2.12, the version the main window's `on_permission_request` (main_window.rs `media_permission`) is built on.
+tauri = { version = "2.12", features = ["tray-icon", "image-png", "macos-private-api", "unstable"] }
 tauri-plugin-shell = "2"
 tauri-plugin-autostart = "2"
 # A second launch (a link on Windows and Linux arrives as one) reaches the running app.

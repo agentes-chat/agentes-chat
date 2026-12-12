@@ -12,7 +12,7 @@ We want a phone app with the same identity and behavior as the web. Today all cl
 
 **1. Expo + React Native in `apps/mobile`. Logic is shared, UI is not.**
 - Screens and components are native (Expo Router, `View`/`Text`) and follow the same design system. No react-native-web or universal UI kit.
-- Verification runs in CI (lint, typecheck, unit tests on pure logic). Builds and device installs go through EAS (`.github/workflows/mobile.yml`, needs the `EXPO_TOKEN` secret).
+- Verification runs in CI (lint, typecheck, unit tests on pure logic). Builds and device installs go through the Android and iOS build workflows (`.github/workflows/android.yml`, `ios.yml`).
 
 **2. Shared packages.** The web imports them too and must not change behavior.
 - `@agenteschat/client` (`packages/client`): API types, `ApiError`, the HTTP client, query keys, query options and the React Query hooks, realtime (`RealtimeConnection`, frames, streams, consultations), and the DOM-free helpers from `apps/web/src/lib`. React is allowed (hooks run on both platforms). DOM, `react-dom`, `window`, `document`, `localStorage` and `@agenteschat/ui` are not, and a guard test enforces this. Platform effects come in as options (for example `onAgentReaction` instead of calling `playAgentReaction`).
@@ -55,7 +55,7 @@ We want a phone app with the same identity and behavior as the web. Today all cl
 - One place for API contracts, translations and tokens, so web and app cannot drift.
 - The CSRF change widens `/api/app` to non-browser clients carrying a valid session. Sessions from the app show up in the session list and can be revoked.
 - The app has two drawing paths for the sky (Canvas on the web, a shader in the app), held together by a test.
-- `apps/mobile` brings React Native into the workspace install. CI installs it but tests only its pure logic. Builds run on EAS.
+- `apps/mobile` brings React Native into the workspace install. CI installs it but tests only its pure logic. Builds run in the Android and iOS build workflows.
 
 ## Addendum (2026-11-11): a browser sign-in is tied to the app that started it
 
