@@ -180,7 +180,7 @@
     "startFrom": "Başlangıç",
     "templates": {
       "blank": "Boş",
-      "blankDesc": "Yalnızca Herkes'in yapabildikleri. Gerisini siz seçersiniz.",
+      "blankDesc": "Henüz kendi izni yok. İzinleri siz eklersiniz.",
       "mod": "Konuşmaları düzenli tutar",
       "modDesc": "Kanal ve kategori oluşturur ve düzenler.",
       "agents": "Ajanlarla ilgilenir",
@@ -5706,9 +5706,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "1Password'de yalnızca ajanlarınız için bir kasa oluşturun ve kullanabilecekleri giriş bilgilerini oraya taşıyın",
-          "2": "Yalnızca o kasaya erişimi olan bir hizmet hesabı oluşturun (ajanlarınız oraya yeni giriş bilgileri kaydedecekse okuma ve yazma)",
-          "3": "Hizmet hesabının token'ını buraya yapıştırın"
+          "1": "1Password'de ajanlarınız için, kullanabilecekleri giriş bilgileriyle bir kasa oluşturun",
+          "2": "Yalnızca o kasa için bir hizmet hesabı oluşturun (ajanlar giriş bilgisi kaydedecekse okuma ve yazma)",
+          "3": "Token'ını buraya yapıştırın"
         },
         "field": {
           "token": "Hizmet hesabı token'ı"
@@ -6968,7 +6968,7 @@
           "only": "Yalnızca {{name}} için.",
           "more": "Diğer seçenekler",
           "limitHelp": "Bu arada {{name}}, zaten bağlı olan başka bir hesapla düşünebilir.",
-          "fullWait": "Bu hesapta {{name}}, plan yenilenene kadar bekler.",
+          "fullWait": "Sınırına gelince {{name}}, plan yenilenene kadar bekler.",
           "switchTo": "{{label}} hesabına geç",
           "seeUsage": "Kullanımı gör",
           "moreTitle": "{{name}} için diğer seçenekler",
@@ -8654,16 +8654,16 @@
       "roleSaved": "{{email}} şu rolle katılacak: {{roles}}."
     },
     "suggest": {
-      "lead_one": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alır ve tek tıkla onaylar.",
-      "lead_other": "Buraya kişileri {{names}} davet ediyor. Birini önerin: öneriyi alırlar ve tek tıkla onaylarlar.",
-      "leadNoNames": "Birini önerin: burada davet eden kişi öneriyi alır ve tek tıkla onaylar.",
+      "lead_one": "Buraya kişileri {{names}} davet eder ve önerilerinizi onaylar.",
+      "lead_other": "Buraya kişileri {{names}} davet eder ve önerilerinizi onaylar.",
+      "leadNoNames": "Buraya kişi davet eden, önerilerinizi onaylar.",
       "button": "Birini öner",
       "dialogTitle": "{{org}} için birini önerin",
-      "dialogText": "Davet eden kişi öneriyi alır ve tek tıkla onaylar. Önerilen kişiye davet e-postayla gider.",
-      "dialogTextNoEmail": "Davet eden kişi öneriyi alır ve tek tıkla onaylar.",
+      "dialogText": "Davet eden kişi onaylar ve önerilen kişiye davet e-postayla gider.",
+      "dialogTextNoEmail": "Davet eden kişi tek tıkla onaylar.",
       "email": "E-posta",
       "who": "Kim olduğu",
-      "whoPlaceholder": "Tasarım serbest çalışanı, yeni sitede yardım ediyor.",
+      "whoPlaceholder": "Yeni site için serbest tasarımcı.",
       "send": "Yöneticilere gönder",
       "sent_one": "Öneri gönderildi. {{names}} bunu Davetler bölümünde görecek.",
       "sent_other": "Öneri gönderildi. {{names}} bunu Davetler bölümünde görecek.",
@@ -8756,7 +8756,7 @@
     "role": "Rol",
     "roleHint": "Kişinin neler yapabileceği. Roller, Herkes'in yapabildiklerine eklenir. Yalnızca kişiler için geçerlidir.",
     "rolePersonal": "Yapabilir",
-    "rolesFoot": "Roller, Herkes'in yapabildiklerine eklenir. Rolün kanalları ve ajanları işaretli gelir.",
+    "rolesFoot": "Rolün kanalları ve ajanları işaretli gelir.",
     "channels": "Kanallar",
     "channelsPersonal": "Sohbetler",
     "channelsHint": "Kişinin hemen gireceği yerler. Rolün kanalları zaten işaretli.",
@@ -11586,7 +11586,7 @@
     "refreshed": "{{name}} bağlantısından güncellendi.",
     "upToDate": "{{name}} zaten bağlantısındakiyle aynı.",
     "waitingToast": "{{name}} güncellemesi çalışan dosyaları değiştiriyor, bu yüzden inceleme bekliyor.",
-    "autoUpdate": "Kendi kendine güncelle",
+    "autoUpdate": "Bağlantısından güncelle",
     "autoUpdateHelp": "Bağlantısını her gün okur. Yeni metin Geri al ile gelir. Betik değişiklikleri becerileri yöneten birini bekler.",
     "autoChip": "Kendi kendine güncellenir",
     "waitingChip": "Güncelleme bekliyor",
@@ -12110,7 +12110,7 @@
       }
     },
     "done": {
-      "name": "Ona ne ad vermek istersiniz? Diğerleri bu adı görür.",
+      "name": "Çalışma alanındaki herkes bu adı görür.",
       "savedAgent": "{{agent}} artık {{label}} ile düşünüyor."
     },
     "page": {
@@ -14524,7 +14524,7 @@
     },
     "usage": {
       "files": "{{size}} dosya",
-      "none": "Dosya yok",
+      "none": "Henüz dosya yok",
       "free": "{{files}} · diskte {{size}} boş alan"
     },
     "endpoint": "Uç nokta",
@@ -19715,7 +19715,7 @@
       "vault": "Ajanlarınızın parolaları, anahtarları ve kişileri. Parolaları asla görmezler.",
       "access": "Her ajanın neleri kullanabileceği: bağlayıcı başına bir düzey.",
       "connectors": "Ekip için ya da yalnızca senin için bağlanan hizmetler ve MCP sunucuları.",
-      "skills": "Ajanların ihtiyaç duyduklarında açtıkları Markdown talimatları.",
+      "skills": "Ajanların ihtiyaç duyduklarında açtıkları talimatlar.",
       "storage": "Çalışma alanının dosyalarının durduğu yer.",
       "usage": "Çalışma alanının yapay zeka hesapları ve her kişinin ve her ajanın ne kadar kullandığı.",
       "audit": "Ajanların konuşma dışında yaptıkları ve kişilerin değiştirdikleri.",
@@ -19933,7 +19933,7 @@
     "removeDefaultBlocked": "Bunu silmeden önce başka bir varsayılan anahtar seçin.",
     "provider": "Sağlayıcı",
     "keysTitle": "Sağlayıcı anahtarları",
-    "keysSubtitle": "Sunucuda şifrelenir ve tarayıcıda asla gösterilmez. Ajanlar seçtiğiniz anahtarı kullanır.",
+    "keysSubtitle": "Sunucuda şifrelenir ve bir daha gösterilmez. Ajanlar seçtiğiniz anahtarı kullanır.",
     "keyEndsIn": "Sonu {{hint}}",
     "keyAdded": "{{when}} eklendi",
     "makeDefault": "Varsayılan yap",
@@ -20167,7 +20167,7 @@
     "cost": {
       "mixed": "API fiyatlarıyla {{total}}: {{billed}} anahtar üzerinden ödendi, gerisi zaten planlara dahil.",
       "billed": "API anahtarı üzerinden {{billed}} ücretlendirildi.",
-      "plans": "API fiyatlarıyla {{total}}. Bunu planlar zaten karşılıyor."
+      "plans": "API fiyatlarıyla {{total}}, planlar karşılıyor."
     },
     "days": {
       "label": "Güne ve modele göre token",

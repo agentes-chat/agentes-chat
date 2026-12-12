@@ -184,7 +184,7 @@
     "startFrom": "Empezar desde",
     "templates": {
       "blank": "Nada",
-      "blankDesc": "Solo lo que pueden Todos. Tú eliges el resto.",
+      "blankDesc": "Aún sin permisos propios. Tú los añades.",
       "mod": "Mantiene ordenadas las conversaciones",
       "modDesc": "Crea y organiza canales y categorías.",
       "agents": "Se encarga de los agentes",
@@ -5907,9 +5907,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Crea en 1Password una bóveda solo para tus agentes y mueve a ella los inicios de sesión que pueden usar",
-          "2": "Crea una cuenta de servicio con acceso solo a esa bóveda (lectura y escritura, si tus agentes van a guardar allí nuevos inicios de sesión)",
-          "3": "Pega aquí el token de la cuenta de servicio"
+          "1": "Crea en 1Password una bóveda para tus agentes, con los inicios de sesión que pueden usar",
+          "2": "Crea una cuenta de servicio solo para esa bóveda (lectura y escritura si los agentes van a guardar inicios de sesión)",
+          "3": "Pega aquí su token"
         },
         "field": {
           "token": "Token de la cuenta de servicio"
@@ -7224,7 +7224,7 @@
           "only": "Solo para {{name}}.",
           "more": "Más opciones",
           "limitHelp": "Mientras tanto, {{name}} puede pensar con otra cuenta que ya está conectada.",
-          "fullWait": "En esta cuenta, {{name}} espera hasta que el plan se renueve.",
+          "fullWait": "En su límite, {{name}} espera a que el plan se renueve.",
           "switchTo": "Cambiar a {{label}}",
           "seeUsage": "Ver uso",
           "moreTitle": "Más opciones de {{name}}",
@@ -8963,17 +8963,17 @@
       "roleSaved": "{{email}} entra como {{roles}}."
     },
     "suggest": {
-      "lead_one": "{{names}} invita a las personas aquí. Sugiere a alguien: la sugerencia le llega y la aprueba con un clic.",
-      "lead_many": "{{names}} invitan a las personas aquí. Sugiere a alguien: la sugerencia les llega y la aprueban con un clic.",
-      "lead_other": "{{names}} invitan a las personas aquí. Sugiere a alguien: la sugerencia les llega y la aprueban con un clic.",
-      "leadNoNames": "Sugiere a alguien: quien invita aquí lo recibe y lo aprueba con un clic.",
+      "lead_one": "{{names}} invita a las personas aquí y aprueba tus sugerencias.",
+      "lead_many": "{{names}} invitan a las personas aquí y aprueban tus sugerencias.",
+      "lead_other": "{{names}} invitan a las personas aquí y aprueban tus sugerencias.",
+      "leadNoNames": "Quien invita a personas aquí aprueba tus sugerencias.",
       "button": "Sugerir a alguien",
       "dialogTitle": "Sugerir a alguien para {{org}}",
-      "dialogText": "Quien invita recibe la sugerencia y la aprueba con un clic. La persona recibe la invitación por correo.",
-      "dialogTextNoEmail": "Quien invita recibe la sugerencia y la aprueba con un clic.",
+      "dialogText": "Quien invita la aprueba, y la persona recibe la invitación por correo.",
+      "dialogTextNoEmail": "Quien invita la aprueba con un clic.",
       "email": "Correo",
       "who": "Quién es",
-      "whoPlaceholder": "Freelance de diseño, ayuda con el nuevo sitio.",
+      "whoPlaceholder": "Freelance de diseño para el nuevo sitio.",
       "send": "Enviar a los admins",
       "sent_one": "Sugerencia enviada. {{names}} la ve en Invitaciones.",
       "sent_many": "Sugerencia enviada. {{names}} la ven en Invitaciones.",
@@ -9068,7 +9068,7 @@
     "role": "Rol",
     "roleHint": "Lo que la persona puede hacer. Los roles suman a lo que Todos pueden. Vale solo para personas.",
     "rolePersonal": "Puede",
-    "rolesFoot": "Los roles suman a lo que Todos pueden. Los canales y los agentes del rol vienen marcados.",
+    "rolesFoot": "Los canales y los agentes del rol vienen marcados.",
     "channels": "Canales",
     "channelsPersonal": "Conversaciones",
     "channelsHint": "Donde la persona ya entra. Los canales del rol vienen marcados.",
@@ -9091,7 +9091,7 @@
     "groupRole_other": "De los roles {{roles}}",
     "agent": {
       "byRole": "Por el rol {{role}}",
-      "opens": "Restringido · tú lo habilitas",
+      "opens": "Restringido · puedes habilitarlo",
       "locked": "Restringido · solo {{name}} lo habilita",
       "lockedNoOwner": "Restringido · solo los admins lo habilitan",
       "mailbox": "Lee el correo de {{names}}",
@@ -12030,7 +12030,7 @@
     "refreshed": "{{name}} actualizada desde su enlace.",
     "upToDate": "{{name}} ya tiene lo que tiene su enlace.",
     "waitingToast": "La actualización de {{name}} cambia archivos que se ejecutan, así que espera una revisión.",
-    "autoUpdate": "Actualizar sola",
+    "autoUpdate": "Actualizar desde su enlace",
     "autoUpdateHelp": "Lee su enlace todos los días. El texto nuevo entra con Deshacer. Los cambios en scripts esperan a alguien que gestione habilidades.",
     "autoChip": "Se actualiza sola",
     "waitingChip": "Actualización en espera",
@@ -12568,7 +12568,7 @@
       }
     },
     "done": {
-      "name": "¿Cómo quieres llamarlo? Los demás ven este nombre.",
+      "name": "Todos en el espacio de trabajo ven este nombre.",
       "savedAgent": "{{agent}} ahora piensa con {{label}}."
     },
     "page": {
@@ -15066,7 +15066,7 @@
     },
     "usage": {
       "files": "{{size}} de archivos",
-      "none": "Sin archivos",
+      "none": "Aún sin archivos",
       "free": "{{files}} · {{size}} libres en disco"
     },
     "endpoint": "Endpoint",
@@ -20339,7 +20339,7 @@
       "vault": "Contraseñas, claves y contactos de tus agentes. Nunca ven una contraseña.",
       "access": "Lo que puede usar cada agente: un nivel por conector.",
       "connectors": "Servicios y servidores MCP, conectados para el equipo o solo para ti.",
-      "skills": "Instrucciones en Markdown que los agentes abren cuando las necesitan.",
+      "skills": "Instrucciones que los agentes abren cuando las necesitan.",
       "storage": "Dónde viven los archivos del espacio de trabajo.",
       "usage": "Las cuentas de IA del espacio de trabajo, y cuánto usa cada persona y cada agente.",
       "audit": "Lo que los agentes hicieron fuera de la conversación y lo que cambió la gente.",
@@ -20559,7 +20559,7 @@
     "removeDefaultBlocked": "Elige otra clave predeterminada antes de borrar esta.",
     "provider": "Proveedor",
     "keysTitle": "Claves de proveedores",
-    "keysSubtitle": "Cifradas en el servidor y nunca se muestran en el navegador. Los agentes usan la clave que elijas.",
+    "keysSubtitle": "Cifradas en el servidor y no se vuelven a mostrar. Los agentes usan la clave que elijas.",
     "keyEndsIn": "Termina en {{hint}}",
     "keyAdded": "Agregada {{when}}",
     "makeDefault": "Hacer predeterminada",
@@ -20801,7 +20801,7 @@
     "cost": {
       "mixed": "{{total}} a precios de API: {{billed}} pagados con la clave, el resto ya lo cubren los planes.",
       "billed": "{{billed}} cobrados con la clave de API.",
-      "plans": "{{total}} a precios de API, que los planes ya cubren."
+      "plans": "{{total}} a precios de API, cubiertos por los planes."
     },
     "days": {
       "label": "Tokens por día y por modelo",

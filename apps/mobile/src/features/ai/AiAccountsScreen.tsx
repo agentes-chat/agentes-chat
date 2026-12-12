@@ -189,7 +189,7 @@ function AiAccounts() {
               {n ?? ""}
             </Text>
           ) : (
-            <ProviderLogo id={a.provider ?? a.kind} size="sm" off={off} />
+            <ProviderLogo id={a.provider ?? a.kind} size="row" off={off} />
           )
         }
         leadingSaid={n?.toString()}
@@ -229,7 +229,7 @@ function AiAccounts() {
   const ownRows = own.map((o) => (
     <GroupedRow
       key={o.key}
-      leading={<ProviderLogo id={o.kind} size="sm" />}
+      leading={<ProviderLogo id={o.kind} size="row" />}
       label={ownSignInTitle(t, o)}
       sub={t("aiAccounts.page.ownOn", { computer: o.computer })}
       below={
@@ -685,7 +685,7 @@ function KeysSection({ locale }: { locale: string }) {
           return (
             <GroupedRow
               key={k.id}
-              leading={<ProviderLogo id={k.provider} size="sm" />}
+              leading={<ProviderLogo id={k.provider} size="row" />}
               label={k.label}
               sub={[
                 keyNamedAfterProvider(k) ? null : keySource(k),

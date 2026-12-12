@@ -2235,6 +2235,7 @@
   },
   "connectors": {
     "title": "Bağlayıcılar",
+    "nonePicked": "Henüz seçilen yok",
     "search": "Arayın veya bir adres yapıştırın",
     "mcps": "MCP'ler",
     "mcpsNone": "Adresiyle bağladığınız MCP sunucuları burada görünür.",
@@ -2288,7 +2289,7 @@
       "toolsAsk_one": "{{count}} onay gerektiriyor",
       "toolsAsk_other": "{{count}} onay gerektiriyor",
       "toolsAskNone": "hiçbiri onay gerektirmiyor",
-      "toolsLater": "bağlandıktan sonra",
+      "toolsLater": "Bağlandıktan sonra görünür",
       "who": "Kim bağlar",
       "whoAdmins": "{{org}} yöneticileri",
       "whoRuns": "Workspace'i yöneten kişi",
@@ -2453,8 +2454,8 @@
     "keyRow": "Bir anahtar",
     "keyRowSub": "Kullandıkça doğrudan sağlayıcıya ödersiniz",
     "stepOf": "{{step}} / {{total}}",
-    "forAgent": "{{name}} bununla düşünecek. Hesap {{computer}} üzerinde kalır.",
-    "forAgent_female": "{{name}} bununla düşünecek. Hesap {{computer}} üzerinde kalır.",
+    "forAgent": "{{name}} için. Hesap {{computer}} üzerinde kalır.",
+    "forAgent_female": "{{name}} için. Hesap {{computer}} üzerinde kalır.",
     "forAgentKey": "{{name}} bununla düşünecek. Kullandıkça doğrudan sağlayıcıya ödersiniz.",
     "forAgentKey_female": "{{name}} bununla düşünecek. Kullandıkça doğrudan sağlayıcıya ödersiniz.",
     "useOn": "{{name}} için kullan",
@@ -2482,7 +2483,9 @@
       "access": "Ajanların erişimi",
       "connectors": "Bağlayıcılar"
     },
-    "ofOnline": "{{online}} / {{count}}",
+    "mediaAgents": "Gönderen ajanlar",
+    "ofOnline": "{{online}} / {{count}} çevrimiçi",
+    "usedShare": "{{share}} kullanıldı",
     "deleteName": "{{name}} çalışma alanını sil",
     "deleteFoot": "Fikrinizi değiştirmek için 7 gününüz var.",
     "deleteAlert": "Herkes artık yalnızca okuyabilir. 7 gün boyunca geri yüklenebilir.",
@@ -2655,7 +2658,7 @@
       "whoSees": "Kim görür",
       "allSub": "Çalışma alanındaki herkes görür ve katılabilir.",
       "invited": "Yalnızca eklenenler",
-      "invitedSub": "Yeni kimse görmez. İçeride olan kalır.",
+      "invitedSub": "Yalnızca eklediğiniz kişiler görür. İçeride olan kalır.",
       "unsee": "İçeride olan kalır. Artık göremeyenler: {{names}}."
     },
     "agents": {
@@ -2724,7 +2727,7 @@
     },
     "import": {
       "title": "Bir bilgisayardan içe aktar",
-      "text": "Bir tarayıcıdan ya da şifre yöneticisinden şifre getirmek için web'den içe aktarın."
+      "text": "Bir tarayıcıdan ya da şifre yöneticisinden, web'de."
     },
     "connections": {
       "text": "Bir şifre yöneticisi bağlayın, ajanlarınız orada saklanan giriş bilgilerini kullansın. Hiçbir şey kopyalanmaz: şifre yalnızca kullanıldığı anda okunur.",
@@ -2775,7 +2778,7 @@
       "unreadable": "Bu kişinin bilgileri burada okunamıyor. Onu yöneten kişi bilgileri yeniden girip kaydedebilir.",
       "externalText": "{{name}} kaynağından geliyor. Adını, adresini, kullanıcı adını ya da şifresini orada değiştirin.",
       "noValue": "Henüz kayıtlı bir değer yok.",
-      "sealedHelp": "Güvenlik için burada kaydedilenler bir daha gösterilmez. Değiştirmek için yeniden yazın.",
+      "sealedHelp": "Güvenlik için burada kaydedilenler bir daha gösterilmez.",
       "changePassword": "Şifreyi değiştir",
       "changeValue": "Değeri değiştir",
       "changeHelp": "Kaydettikten sonra ajanlar yenisini kullanır.",
