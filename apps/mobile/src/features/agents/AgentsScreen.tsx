@@ -407,7 +407,7 @@ function AgentsList() {
         </SkeletonOver>
       ) : null}
       {dir.loading ? null : directory.isError && !directory.data ? (
-        <LoadFailed onRetry={() => void directory.refetch()} />
+        <LoadFailed page onRetry={() => void directory.refetch()} />
       ) : dir.agents.length === 0 ? (
         <FirstUse
           place="agents"
@@ -498,6 +498,7 @@ function AgentsList() {
                         divider={i > 0}
                         leading={<AgentFace agentId={a.id} size={LIST_AVATAR} mode="rest" live={false} />}
                         title={a.name}
+                        titleLines={2}
                         sub={
                           <Text variant="small" tone="faint" numberOfLines={1} style={LIST_PREVIEW}>
                             {t("mobile.agents.state.archived")}
@@ -809,7 +810,8 @@ const AgentRow = memo(function AgentRow({
       {/* Its status in words, as the web's lists say it, then what follows (its time, what it asks). What it asks
           alone under "Waiting on you", whose heading already says it waits (every such row is under it). */}
       {state === "asks" ? (
-        <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+        // What it asks, whole: up to two lines rather than cut mid-request.
+        <Text variant="small" tone="ink2" numberOfLines={2} style={[LIST_PREVIEW, styles.shrink]}>
           {asks}
         </Text>
       ) : state === "works" ? (
@@ -920,6 +922,8 @@ const AgentRow = memo(function AgentRow({
           )
         }
         title={a.name}
+        // A long name wraps onto a second line rather than being cut.
+        titleLines={2}
         time={time}
         // An agent with no role and nothing on has no second line, never an empty one.
         sub={(state === "free" || (state === "out" && statusText === null)) && !role && !seesFactsOnly(a) ? null : sub}

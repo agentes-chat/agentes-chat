@@ -293,7 +293,7 @@ describe("by how each stands (direction A)", () => {
 
   test("a list that didn't load says so and offers to try again; a task's screen loads in its rows' shape", () => {
     expect(read("TaskManagerScreen.tsx")).toContain("<LoadFailed onRetry={() => void tasks.refetch()} />");
-    expect(read("AgentTasksScreen.tsx")).toContain("<LoadFailed onRetry={() => void query.refetch()} />");
+    expect(read("AgentTasksScreen.tsx")).toContain("<LoadFailed page onRetry={() => void query.refetch()} />");
     const page = read("TaskScreen.tsx");
     expect(page).toContain("<SkeletonList rows={3} />");
     expect(page).not.toContain("ActivityIndicator");

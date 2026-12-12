@@ -1636,7 +1636,6 @@ export const featureKeysEn = {
   },
   memory: {
     title: "Memory",
-    subtitle: "What the agents learned from the team.",
     search: "Search memories",
     all: "All",
     sky: "Constellation",
@@ -1654,7 +1653,7 @@ export const featureKeysEn = {
     confirmed: "Confirmed by a person",
     details: "Technical details",
     before: "It used to say: {{text}}",
-    fix: "Fix",
+    fix: "Correct it",
     forgetTitle: "Forget this memory?",
     forgetText: "{{name}} stops using this in future conversations.",
   },
@@ -1665,7 +1664,7 @@ export const featureKeysEn = {
   proposals: {
     title: "Agent improvements",
     emptyTitle: "Nothing changed yet",
-    empty: "When an agent improves its instructions or a teammate's, the change shows here, with Undo.",
+    empty: "What agents change in their instructions shows here, with Undo.",
     /** Adds more of the history under it. */
     more: "Show more",
     /** A change the agent's review hasn't weighed yet (a few seconds). */
@@ -1826,6 +1825,8 @@ export const featureKeysEn = {
   taskManager: {
     loadFailed: "Couldn't load the tasks.",
     gone: "This task is no longer here.",
+    /** Under `gone`: why it went. */
+    goneWhy: "The task manager keeps today's tasks.",
     /** The task manager's title, and the Agentes row that opens it. */
     title: "In progress",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */
@@ -2186,6 +2187,9 @@ export const featureKeysEn = {
     /** The capsule's word on an agent's screen with no computer: the system's list of computers opens. */
     pick: "Choose a computer",
     pickHelp: "Pick one of the computers that are on.",
+    /** An agent with no screen, for who manages it: where its screen or browser is allowed, and the way there. */
+    noScreenHelp: "Allow its screen or browser in Access.",
+    openAccess: "Open Access",
   },
   // Bring your own devices: computers people connect and the phones those reach, as agents' targets.
   devices: {

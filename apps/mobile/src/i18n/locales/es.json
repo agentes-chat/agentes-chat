@@ -6,7 +6,10 @@
     "continue": "Continuar",
     "done": "Listo",
     "retry": "Reintentar",
+    "loadFailed": "No se pudo cargar. Revisa tu conexión.",
     "openSettings": "Abrir Ajustes",
+    "loadFailedTitle": "No se pudo cargar",
+    "loadFailedHint": "Revisa tu conexión.",
     "loading": "Cargando",
     "or": "o"
   },

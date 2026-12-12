@@ -181,3 +181,17 @@ describe("a list that didn't load is not an empty one", () => {
     before("team/TeamScreen.tsx", "!groups.data ? null", "title={t(noSectors.title)}");
   });
 });
+
+describe("a load that failed", () => {
+  test("on its own line by default (a sheet, a section), one centred block only as a page's whole body", () => {
+    const failed = source("shared/FirstUse.tsx");
+    expect(failed).toContain("export function LoadFailed({ onRetry, page = false }");
+    expect(failed).toMatch(
+      /if \(page\)\s*return \(\s*<EmptyState\s+icon="cloud"\s+title=\{t\("mobile\.common\.loadFailedTitle"\)\}/,
+    );
+    expect(failed).toMatch(/<EmptyState\s+size="inline"\s+title=\{t\("mobile\.common\.loadFailed"\)\}/);
+    // A section of a page keeps the line: the agent's memory under its header, the team's departments.
+    expect(source("agents/AgentProfileScreen.tsx")).toContain("<LoadFailed onRetry={() => void knows.refetch()} />");
+    expect(source("team/TeamScreen.tsx")).toContain("<LoadFailed onRetry={() => void groups.refetch()} />");
+  });
+});

@@ -37,7 +37,13 @@ export interface Point {
 export const MAP_MEMORIES = 60;
 const DAY = 86_400_000;
 const LABEL_WIDTH = 112;
-const LABEL_HEIGHT = 38;
+/** A name's two lines and their plate (`nameText`: 15 a line, 1 above and under). */
+const LABEL_HEIGHT = 34;
+/** An agent's body on its star (`StarSpot`): drawn whatever is named, so no name ever lies over one. */
+export const AGENT_BODY = 34;
+
+/** How far under its star a name starts: under an agent's body, or just under a memory's or a page's pixels. */
+export const nameOffset = (kind: StarKind) => (kind === "agent" ? AGENT_BODY / 2 + 3 : 9);
 
 const short = (text: string, max = 34) => {
   const one = text.replace(/\s+/g, " ").trim();
@@ -168,8 +174,11 @@ export function strongest(map: StarMap, count: number): StarMap {
   };
 }
 
-/** Room a still sky keeps at its edges: a name's half width at the sides, a name's height under the lowest star. */
-const FIT = { side: 60, top: 28, bottom: 40 };
+/**
+ * Room a still sky keeps at its edges: a name's half width at the sides, a name (its offset and two lines) and a little
+ * air under the lowest star, so its name never meets the window's edge.
+ */
+const FIT = { side: 60, top: 28, bottom: 48 };
 
 /**
  * The stars spread over a window of its own shape (a still sky inside a page): no zoom, so every star and name keeps
@@ -219,18 +228,40 @@ export function placeStars(map: StarMap): Map<string, Point> {
   );
 }
 
-/** Names that fit without covering each other: the selected, the agents, its neighbors, then the most used. */
-export function namedStars(map: StarMap, at: Map<string, Point>, selected: string | null): Set<string> {
+export interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+const meets = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+const holds = (out: Box, b: Box) => b.x0 >= out.x0 && b.x1 <= out.x1 && b.y0 >= out.y0 && b.y1 <= out.y1;
+
+/**
+ * Names that fit without covering each other or an agent's body: the selected, the agents, its neighbors, then the
+ * most used. Each name is the box it is drawn in, under its star (`nameOffset`). `view`, the part of the world the
+ * window shows: a star out of it, or a name it would cut, goes unnamed.
+ */
+export function namedStars(map: StarMap, at: Map<string, Point>, selected: string | null, view?: Box): Set<string> {
   const near = new Set(map.links.flatMap((l) => (l.from === selected ? [l.to] : l.to === selected ? [l.from] : [])));
   const rank = (s: Star) => (s.id === selected ? 0 : s.kind === "agent" ? 1 : near.has(s.id) ? 2 : 3);
   const order = [...map.stars].sort((a, b) => rank(a) - rank(b) || b.weight - a.weight);
-  const taken: Point[] = [];
+  const bodies = map.stars.flatMap((s) => {
+    const p = s.kind === "agent" ? at.get(s.id) : undefined;
+    const half = AGENT_BODY / 2;
+    return p ? [{ id: s.id, box: { x0: p.x - half, x1: p.x + half, y0: p.y - half, y1: p.y + half } }] : [];
+  });
+  const taken: Box[] = [];
   const named = new Set<string>();
   for (const s of order) {
     const p = at.get(s.id);
     if (!p) continue;
-    if (taken.some((o) => Math.abs(o.x - p.x) < LABEL_WIDTH && Math.abs(o.y - p.y) < LABEL_HEIGHT)) continue;
-    taken.push(p);
+    const top = p.y + nameOffset(s.kind);
+    const box = { x0: p.x - LABEL_WIDTH / 2, x1: p.x + LABEL_WIDTH / 2, y0: top, y1: top + LABEL_HEIGHT };
+    if (view && s.id !== selected && !holds(view, { ...box, y0: p.y })) continue;
+    if (taken.some((o) => meets(o, box)) || bodies.some((b) => b.id !== s.id && meets(b.box, box))) continue;
+    taken.push(box);
     named.add(s.id);
   }
   return named;

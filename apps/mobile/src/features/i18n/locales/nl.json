@@ -1491,7 +1491,6 @@
   },
   "memory": {
     "title": "Geheugen",
-    "subtitle": "Wat de agents van het team hebben geleerd.",
     "search": "Herinneringen doorzoeken",
     "all": "Alles",
     "sky": "Sterrenbeeld",
@@ -1516,7 +1515,7 @@
   "proposals": {
     "title": "Verbeteringen van agents",
     "emptyTitle": "Nog niets veranderd",
-    "empty": "Als een agent zijn instructies of die van een collega verbetert, verschijnt de wijziging hier, met Ongedaan maken.",
+    "empty": "Wat agents aan hun instructies veranderen, verschijnt hier, met Ongedaan maken.",
     "more": "Meer tonen",
     "reviewing": "Wordt beoordeeld…",
     "appliedBy": "Toegepast door {{name}}",
@@ -1628,6 +1627,7 @@
   "taskManager": {
     "loadFailed": "Kon de taken niet laden.",
     "gone": "Deze taak is er niet meer.",
+    "goneWhy": "Taakbeheer bewaart de taken van vandaag.",
     "title": "Bezig",
     "sections": {
       "you": "Wacht op jou",
@@ -1969,7 +1969,9 @@
   },
   "computer": {
     "pick": "Computer kiezen",
-    "pickHelp": "Kies een van de computers die aan staan."
+    "pickHelp": "Kies een van de computers die aan staan.",
+    "noScreenHelp": "Sta het scherm of de browser toe bij Toegang.",
+    "openAccess": "Toegang openen"
   },
   "devices": {
     "title": "Apparaten",

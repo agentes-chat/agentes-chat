@@ -1406,7 +1406,6 @@
   },
   "memory": {
     "title": "Memori",
-    "subtitle": "Yang dipelajari agen dari tim.",
     "search": "Cari memori",
     "all": "Semua",
     "sky": "Konstelasi",
@@ -1428,7 +1427,7 @@
   "proposals": {
     "title": "Perbaikan agen",
     "emptyTitle": "Belum ada yang berubah",
-    "empty": "Saat agen memperbaiki instruksinya sendiri atau instruksi rekannya, perubahannya muncul di sini, dengan Urungkan.",
+    "empty": "Yang diubah agen pada instruksinya muncul di sini, dengan Urungkan.",
     "more": "Tampilkan lainnya",
     "reviewing": "Sedang ditinjau…",
     "appliedBy": "Diterapkan oleh {{name}}",
@@ -1537,6 +1536,7 @@
   "taskManager": {
     "loadFailed": "Tidak bisa memuat tugas.",
     "gone": "Tugas ini sudah tidak ada di sini.",
+    "goneWhy": "Pengelola tugas menyimpan tugas hari ini.",
     "title": "Sedang berjalan",
     "sections": {
       "you": "Menunggu kamu",
@@ -1864,7 +1864,9 @@
   },
   "computer": {
     "pick": "Pilih komputer",
-    "pickHelp": "Pilih salah satu komputer yang menyala."
+    "pickHelp": "Pilih salah satu komputer yang menyala.",
+    "noScreenHelp": "Izinkan layar atau browsernya di Akses.",
+    "openAccess": "Buka Akses"
   },
   "devices": {
     "title": "Perangkat",

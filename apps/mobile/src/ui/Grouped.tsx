@@ -106,6 +106,16 @@ const ICON_RIPPLE = { borderless: true, radius: 20 } as const;
 const LEAD_COLUMN = ANDROID ? M3_ROW.lead : LEAD;
 
 /**
+ * A label sized to its words, before its ⓘ: Android measures it a pixel or two narrower than it draws it, so a label
+ * that just fit wrapped its last word out of its one-line box (Ask before costly work lost "work"). A hair space after
+ * the words widens the box by about 2 (it hangs past the line's end where the label wraps), and the gap to the ⓘ is that
+ * much shorter, so the ⓘ stays 6 after the words. Never the line's whole room: the ⓘ then went under the switch at the
+ * row's end.
+ */
+const LABEL_SLACK = ANDROID ? "\u200A" : "";
+const LABEL_GAP = ANDROID ? 4 : 6;
+
+/**
  * A group's header and the lines under a row's label: the faint footnote on iOS; on Android 14/20 in the secondary ink,
  * which keeps 4.5:1 (Material's title small for a header, its supporting text under a label).
  */
@@ -718,10 +728,11 @@ function Row({
   // What goes under the label goes under the lead too: the lead, the label and the end share one centred line.
   const flat = media && Boolean(icon || leading);
   const hasUnder = Boolean(summary || sub || below || belowText);
-  // How many lines the label and the small line took as laid out: one each until their text says otherwise.
-  const [laid, setLaid] = useState({ label: 1, sub: 1 });
+  // How many lines the label, the value under it and the small line took as laid out: one each until their text says
+  // otherwise.
+  const [laid, setLaid] = useState({ label: 1, summary: 1, sub: 1 });
   const [belowLines, setBelowLines] = useState(1);
-  const linesOf = (part: "label" | "sub") => (e: TextLayoutEvent) => {
+  const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
   };
@@ -736,7 +747,12 @@ function Row({
     !flat &&
     (ANDROID
       ? Boolean(tree) ||
-        laid.label + (summary ? 1 : 0) + (sub ? laid.sub : 0) + (below ? belowLines : 0) + (belowText ? 1 : 0) > 2
+        laid.label +
+          (summary ? laid.summary : 0) +
+          (sub ? laid.sub : 0) +
+          (below ? belowLines : 0) +
+          (belowText ? 1 : 0) >
+          2
       : Boolean(below) || Boolean(belowText) || ((labelLines !== 1 || subLines !== 1) && wraps));
   // A media row's head (its lead, its label and its end) with a label that wraps: on the label's first line on iOS,
   // at the top past two lines on Android (Material's three-line item).
@@ -744,7 +760,7 @@ function Row({
   const line = (tall || headFirst) && !ANDROID ? textLineOf("body", fontScale) : null;
   const onLine = (size: number) => (line ? [leadBox(line, size), styles.onLine] : null);
   // Android: Material's heights, by the lines under the label (none, one, two or more).
-  const underLines = (summary ? 1 : 0) + (sub ? 1 : 0) + (below ? 1 : 0) + (belowText ? 1 : 0);
+  const underLines = (summary ? laid.summary : 0) + (sub ? 1 : 0) + (below ? 1 : 0) + (belowText ? 1 : 0);
   const m3Height = underLines === 0 ? M3_ROW.oneLine : underLines === 1 ? M3_ROW.twoLine : M3_ROW.threeLine;
   // The switch is taller than the label's line: its middle on the line's, overhanging it into the row's padding, so it
   // sits level with a one-line label and the row stays a one-line row's height (from the line's top it hung 3 points
@@ -832,6 +848,7 @@ function Row({
                   ),
                 )
               : label}
+            {LABEL_SLACK}
           </Text>
           {labelAfter}
         </View>
@@ -861,7 +878,13 @@ function Row({
   const under = (
     <>
       {summary ? (
-        <Text variant={SMALL_TEXT.variant} numberOfLines={1} style={{ color: valueColor }}>
+        // A long value (a person's whole name) wraps onto a second line rather than being cut.
+        <Text
+          variant={SMALL_TEXT.variant}
+          numberOfLines={2}
+          onTextLayout={linesOf("summary")}
+          style={{ color: valueColor }}
+        >
           {summary}
         </Text>
       ) : null}
@@ -1344,7 +1367,7 @@ const styles = StyleSheet.create({
   onLine: { justifyContent: "center" },
   lead: { width: LEAD_COLUMN, alignItems: "center", justifyContent: "center" },
   grow: { flex: 1, minWidth: 0 },
-  labelLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  labelLine: { flexDirection: "row", alignItems: "flex-start", gap: LABEL_GAP },
   value: { flexShrink: 1, maxWidth: "50%" },
   valued: { flexDirection: "row", alignItems: "center", gap: 6 },
   // A note that doesn't fit beside its value goes under it, so the value isn't cut for it.

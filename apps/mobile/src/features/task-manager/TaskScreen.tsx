@@ -90,7 +90,12 @@ function Task({ runId }: { runId: string }) {
             <LoadFailed onRetry={() => void tasks.refetch()} />
           ) : (
             // Ended before today, or out of reach: said in the page's middle, as an empty place is.
-            <EmptyState size="page" icon="clock" title={t("mobile.taskManager.gone")} />
+            <EmptyState
+              size="page"
+              icon="clock"
+              title={t("mobile.taskManager.gone")}
+              subtitle={t("mobile.taskManager.goneWhy")}
+            />
           )}
         </ScrollView>
       </View>
@@ -607,8 +612,9 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0, gap: 2 },
   screen: { flex: 1 },
   scroll: { paddingTop: 4, paddingHorizontal: SCREEN_X },
-  // The title over the page's groups, on their words' side.
-  title: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 16 },
+  // The title over the page's groups, on their left edge, where every large title starts (4 in, it lined up with
+  // nothing).
+  title: { paddingTop: 4, paddingBottom: 16 },
   row: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   num: { fontVariant: ["tabular-nums"] },
   // A group with no header of its own: 20 under the one before.

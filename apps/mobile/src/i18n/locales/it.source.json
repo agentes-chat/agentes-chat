@@ -17,8 +17,17 @@
   "common.retry": {
     "value": "Try again"
   },
+  "common.loadFailed": {
+    "value": "Couldn't load this. Check your connection."
+  },
   "common.openSettings": {
     "value": "Open Settings"
+  },
+  "common.loadFailedTitle": {
+    "value": "Couldn't load this"
+  },
+  "common.loadFailedHint": {
+    "value": "Check your connection."
   },
   "common.loading": {
     "value": "Loading"

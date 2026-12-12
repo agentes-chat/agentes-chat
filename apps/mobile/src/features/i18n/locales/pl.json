@@ -1661,7 +1661,6 @@
   },
   "memory": {
     "title": "Pamięć",
-    "subtitle": "Czego agenci nauczyli się od zespołu.",
     "search": "Szukaj wspomnień",
     "all": "Wszystko",
     "sky": "Konstelacja",
@@ -1692,7 +1691,7 @@
   "proposals": {
     "title": "Ulepszenia agentów",
     "emptyTitle": "Jeszcze nic się nie zmieniło",
-    "empty": "Gdy agent ulepszy swoje instrukcje albo instrukcje kolegi, zmiana pojawi się tutaj, z opcją Cofnij.",
+    "empty": "To, co agenci zmieniają w instrukcjach, pojawia się tutaj, z opcją Cofnij.",
     "more": "Pokaż więcej",
     "reviewing": "Trwa ocena…",
     "appliedBy": "Zastosował {{name}}",
@@ -1810,6 +1809,7 @@
   "taskManager": {
     "loadFailed": "Nie udało się wczytać zadań.",
     "gone": "Tego zadania już tu nie ma.",
+    "goneWhy": "Menedżer zadań przechowuje dzisiejsze zadania.",
     "title": "W toku",
     "sections": {
       "you": "Czeka na ciebie",
@@ -2179,7 +2179,9 @@
   },
   "computer": {
     "pick": "Wybierz komputer",
-    "pickHelp": "Wybierz jeden z włączonych komputerów."
+    "pickHelp": "Wybierz jeden z włączonych komputerów.",
+    "noScreenHelp": "Zezwól na ekran lub przeglądarkę w Dostępie.",
+    "openAccess": "Otwórz Dostęp"
   },
   "devices": {
     "title": "Urządzenia",
