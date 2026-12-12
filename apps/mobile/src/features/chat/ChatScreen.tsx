@@ -23,6 +23,7 @@ import { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { markChatOpening, markChatOpeningAfter, noteChatScreen, PERF_BENCH } from "@/lib/perf-bench";
 import { holdOpenConversation } from "@/lib/push";
+import { hydrateSavedChat } from "@/lib/snapshot";
 import { usePush } from "@/providers/push";
 import { useToast } from "@/ui";
 import { COMPOSER_FIELD, createComposerFloat } from "@/ui/Composer";
@@ -134,6 +135,9 @@ export function ChatScreen({
   // Measuring builds only: the screen's first render starts the opening's moments, and its first commit is one of them,
   // as are the end of the task that made it (its views handed to the system: the push can start) and the next frame.
   useState(() => noteChatScreen(channelId));
+  // Synchronously hydrate this chat's tier-2 snapshot before children read queries (covers deep links & notifications).
+  const orgId = useOrgId();
+  useMemo(() => hydrateSavedChat(orgId, channelId), [orgId, channelId]);
   useLayoutEffect(() => {
     if (!PERF_BENCH) return;
     markChatOpening("screenCommit");

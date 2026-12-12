@@ -2362,37 +2362,39 @@ export async function listMessages(
 async function withReplies(db: Database, orgId: string, roots: MessageView[]): Promise<MessageView[]> {
   const ids = roots.map((r) => r.id);
   if (ids.length === 0) return roots;
-  const counts = await db
-    .select({
-      threadId: messages.threadId,
-      n: repliesCountSql(sql`${messages.meta}`),
-      last: sql<string>`max(${messages.createdAt})`,
-    })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, orgId),
-        inArray(messages.threadId, ids),
-        isNull(messages.deletedAt),
-        // An agent's sticker or GIF after its own reply (ADR 0091) is part of that reply: not one more.
-        sql`${messages.meta}->>'mediaAfter' is null`,
-        sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
-      ),
-    )
-    .groupBy(messages.threadId);
-  const recent = await db
-    .select()
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, orgId),
-        inArray(messages.threadId, ids),
-        isNull(messages.deletedAt),
-        sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
-      ),
-    )
-    .orderBy(desc(messages.createdAt), desc(messages.id))
-    .limit(Math.min(600, ids.length * 20));
+  const [counts, recent] = await Promise.all([
+    db
+      .select({
+        threadId: messages.threadId,
+        n: repliesCountSql(sql`${messages.meta}`),
+        last: sql<string>`max(${messages.createdAt})`,
+      })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          inArray(messages.threadId, ids),
+          isNull(messages.deletedAt),
+          // An agent's sticker or GIF after its own reply (ADR 0091) is part of that reply: not one more.
+          sql`${messages.meta}->>'mediaAfter' is null`,
+          sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+        ),
+      )
+      .groupBy(messages.threadId),
+    db
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          inArray(messages.threadId, ids),
+          isNull(messages.deletedAt),
+          sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+        ),
+      )
+      .orderBy(desc(messages.createdAt), desc(messages.id))
+      .limit(Math.min(600, ids.length * 20)),
+  ]);
   const latestByThread = new Map<string, Message[]>();
   for (const m of recent) {
     const list = latestByThread.get(m.threadId ?? "") ?? [];
@@ -2538,35 +2540,56 @@ async function handedWorksOf(
 export const withMessageDetails = (db: Database, orgId: string, list: Message[]) => withReceipts(db, orgId, list);
 
 async function withReceipts(db: Database, orgId: string, list: Message[], root?: Message): Promise<MessageView[]> {
+  if (list.length === 0) return [];
   const agentMessageIds = list.flatMap((m) => (m.authorType === "agent" ? [m.id] : []));
   const workIds = list.flatMap((m) => {
     const id = (m.meta.longWork as { id?: unknown } | undefined)?.id;
     return typeof id === "string" ? [id] : [];
   });
-  const [receipts, usage, reactions, memories, pinned, actions, works, handed] = await Promise.all([
-    // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
-    receiptsFor(
-      db,
-      orgId,
-      list.filter((m) => m.authorType === "person" || m.mentionedAgentIds.length > 0),
-    ),
-    usageFor(db, orgId, list),
-    reactionsFor(
-      db,
-      orgId,
-      list.map((m) => m.id),
-    ),
-    memoriesFor(db, orgId, list),
-    pinnedOf(db, orgId, list),
-    actionsFor(db, orgId, agentMessageIds),
-    workIds.length ? workViews(db, orgId, workIds) : Promise.resolve(new Map<string, WorkView>()),
-    handedWorksOf(db, orgId, list, root),
-  ]);
-  const views = list.map((m) => {
+  const [receipts, usage, reactions, memories, pinned, actions, works, handed, wikiLinked, deletedArts, aliveQuotes] =
+    await Promise.all([
+      // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
+      receiptsFor(
+        db,
+        orgId,
+        list.filter((m) => m.authorType === "person" || m.mentionedAgentIds.length > 0),
+      ),
+      usageFor(db, orgId, list),
+      reactionsFor(
+        db,
+        orgId,
+        list.map((m) => m.id),
+      ),
+      memoriesFor(db, orgId, list),
+      pinnedOf(db, orgId, list),
+      actionsFor(db, orgId, agentMessageIds),
+      workIds.length ? workViews(db, orgId, workIds) : Promise.resolve(new Map<string, WorkView>()),
+      handedWorksOf(db, orgId, list, root),
+      withWikiLinks(db, orgId, list),
+      withDeletedArtifacts(db, orgId, list),
+      aliveQuotedIds(db, orgId, list),
+    ]);
+  return list.map((m, i) => {
+    const view = messageView(m);
+    const wikiItem = wikiLinked[i];
+    const artItem = deletedArts[i];
+    const quote = view.meta.replyTo as ReplyRef | undefined;
+    const goneQuote = quote && aliveQuotes !== null && !aliveQuotes.has(quote.messageId);
+    let meta = view.meta;
+    if ((wikiItem && wikiItem !== m) || (artItem && artItem !== m) || goneQuote) {
+      meta = { ...meta };
+      if (wikiItem && wikiItem !== m) meta.wikiLinks = wikiItem.meta.wikiLinks;
+      if (artItem && artItem !== m) meta.artifacts = artItem.meta.artifacts;
+      if (goneQuote && quote) {
+        const { mediaKind: _gone, ...kept } = quote;
+        meta.replyTo = { ...kept, authorName: "", excerpt: "", deleted: true };
+      }
+    }
     const runUsage = m.agentRunId ? usage.get(m.agentRunId) : undefined;
     const reacted = reactions.get(m.id);
     return {
-      ...messageView(m),
+      ...view,
+      ...(meta !== view.meta ? { meta } : {}),
       ...(receipts.has(m.id) ? { receipts: receipts.get(m.id) } : {}),
       ...(runUsage ? { usage: runUsage } : {}),
       ...(reacted ? { reactions: reacted } : {}),
@@ -2577,23 +2600,15 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
       ...(handed.has(m.id) ? { handedWorks: handed.get(m.id) } : {}),
     };
   });
-  return withGoneQuotes(db, orgId, await withDeletedArtifacts(db, orgId, await withWikiLinks(db, orgId, views)));
 }
 
-/** A quote of a message deleted since keeps only that: the words saved with it go when the original does. */
-async function withGoneQuotes(db: Database, orgId: string, views: MessageView[]): Promise<MessageView[]> {
-  const quoteOf = (v: MessageView) => v.meta.replyTo as ReplyRef | undefined;
-  const ids = [...new Set(views.flatMap((v) => quoteOf(v)?.messageId ?? []))];
-  if (ids.length === 0) return views;
+/** Ids of quoted messages that still exist (not deleted); null when none of `list` quotes a message. */
+async function aliveQuotedIds(db: Database, orgId: string, list: Message[]): Promise<Set<string> | null> {
+  const ids = [...new Set(list.flatMap((m) => (m.meta.replyTo as ReplyRef | undefined)?.messageId ?? []))];
+  if (ids.length === 0) return null;
   const live = await db
     .select({ id: messages.id })
     .from(messages)
     .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids), isNull(messages.deletedAt)));
-  const alive = new Set(live.map((m) => m.id));
-  return views.map((v) => {
-    const quote = quoteOf(v);
-    if (!quote || alive.has(quote.messageId)) return v;
-    const { mediaKind: _gone, ...kept } = quote;
-    return { ...v, meta: { ...v.meta, replyTo: { ...kept, authorName: "", excerpt: "", deleted: true } } };
-  });
+  return new Set(live.map((m) => m.id));
 }

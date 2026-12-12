@@ -127,6 +127,24 @@ export function textLineOf(
 /** Material 3 has no semibold: a semibold a text sets on its own style is medium on Android (`weightOn`). */
 const MEDIUM: TextStyle = { fontWeight: weights.medium };
 
+/** Cached `{ color }` style objects so every `<Text>` render reuses a stable reference instead of allocating one. */
+const COLOR_STYLES = new Map<string, TextStyle>();
+function colorStyleOf(color: string): TextStyle {
+  let style = COLOR_STYLES.get(color);
+  if (!style) {
+    style = { color };
+    if (COLOR_STYLES.size < 256) COLOR_STYLES.set(color, style);
+  }
+  return style;
+}
+
+/** Avoids `StyleSheet.flatten`'s array traversal when `style` is absent or already a single plain style object. */
+function readOwnStyle(style: RNTextProps["style"]): TextStyle | null {
+  if (!style) return null;
+  if (typeof style === "object" && !Array.isArray(style)) return style as TextStyle;
+  return StyleSheet.flatten(style) ?? null;
+}
+
 /**
  * Android's line breaking, iOS's: each line holds as many words as fit (`simple`). Android's own (`highQuality`)
  * evens out a paragraph's lines, so a message's lines ended a word or two short of its bubble, and a box as wide as its
@@ -153,7 +171,7 @@ export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...
   const color = colors[tone ?? DEFAULT_TONE[variant]];
   const cap = maxFontSizeMultiplier ?? MAX_SCALE[variant];
   // Android reads the style's own weight and font too; iOS reads the style only to grow it.
-  const own = appScale === 1 && os === "ios" ? null : StyleSheet.flatten(style);
+  const own = appScale === 1 && os === "ios" ? null : readOwnStyle(style);
   const fixed = own?.fontSize != null || (cap != null && cap > 0 && cap <= 1);
   const k = appScale === 1 || fixed ? 1 : cap != null && cap > 0 ? Math.min(appScale, cap) : appScale;
   const weight = os === "android" ? weightOf(own?.fontWeight) : undefined;
@@ -162,12 +180,19 @@ export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...
   const sized = k === 1 ? base : { ...base, ...scaleMetrics(base.fontSize, base.lineHeight, k) };
   // A line set over the variant (and no size of its own) grows with the size, or the letters clip.
   const line = k !== 1 && own?.lineHeight != null ? { lineHeight: Math.round(own.lineHeight * k) } : null;
+  const colorStyle = colorStyleOf(color);
   return (
     <RNText
       {...BREAKS}
       {...rest}
       maxFontSizeMultiplier={k !== 1 && cap != null && cap > 0 ? Math.max(1, cap / k) : cap}
-      style={[LINE_BOX, sized, { color }, style, line, weight === weights.semibold ? MEDIUM : null]}
+      style={
+        LINE_BOX === null && line === null && weight !== weights.semibold
+          ? style
+            ? [sized, colorStyle, style]
+            : [sized, colorStyle]
+          : [LINE_BOX, sized, colorStyle, style, line, weight === weights.semibold ? MEDIUM : null]
+      }
     />
   );
 }

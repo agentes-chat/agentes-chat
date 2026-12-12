@@ -12,6 +12,7 @@ import { Platform, View } from "react-native";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
+import { hydrateSavedChat } from "@/lib/snapshot";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
@@ -215,14 +216,26 @@ function HomeFocus({ onFresh, recent }: { onFresh: (keys: ReadonlySet<string>) =
   // first visible words while idle, without mounting a screen, starting requests or marking anything read.
   useEffect(() => {
     if (!focused || !recent) return;
+    const ids = recent.split(" ");
     const idle = betweenGestures(frameClock, whenIdle);
     let cancelCode: (() => void) | undefined;
+    let cancelHydrate: (() => void) | undefined;
     let cancel = afterLaunch(() => {
       cancelCode = prepareScreen(idle);
-      cancel = prepareRecent(qc, orgId, recent.split(" "), { t, language, myHandle, names }, idle);
+      // Hydrate top recent tier-2 snapshots lazily during idle turns so their markdown is also pre-parsed before tap.
+      let idx = 0;
+      const hydrateNext = () => {
+        if (idx >= ids.length) return;
+        const id = ids[idx++];
+        if (id) hydrateSavedChat(orgId, id);
+        if (idx < ids.length) cancelHydrate = idle(hydrateNext);
+      };
+      cancelHydrate = idle(hydrateNext);
+      cancel = prepareRecent(qc, orgId, ids, { t, language, myHandle, names }, idle);
     });
     return () => {
       cancelCode?.();
+      cancelHydrate?.();
       cancel();
     };
   }, [focused, recent, orgId, qc, t, language, myHandle, names]);
@@ -617,7 +630,7 @@ function Home() {
       <HomeFocus
         onFresh={setFresh}
         recent={
-          Platform.OS === "ios" && !opener
+          !opener
             ? recent
                 .slice(0, RECENT_PREFETCH)
                 .filter((r) => r.kind === "dm" || r.kind === "channel")

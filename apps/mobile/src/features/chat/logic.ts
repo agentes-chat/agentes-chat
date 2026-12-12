@@ -872,14 +872,22 @@ export function bubbleFill(color: AgentColorName, tone: "light" | "strong", page
   return tone === "strong" ? mixHex(deep, "#000000", 0.18) : mixHex(page, deep, dark ? 0.3 : 0.2);
 }
 
+const BUBBLE_FACE_CACHE = new Map<string, string>();
+const NAME_INK_CACHE = new Map<string, string>();
+
 /**
  * A bubble's face over its fill (ADR 0259): the same color a step lighter at the top left and a step darker at the
  * bottom right, a light falling on it. Never as far as white, which read as a white bubble; a solid bubble (light
  * words on it) and the dark page move less, so the words keep their contrast. As a `backgroundImage` over the fill.
  */
 export function bubbleFace(fill: string, dark: boolean, solid = false): string {
+  const key = `${fill}|${dark ? 1 : 0}|${solid ? 1 : 0}`;
+  const hit = BUBBLE_FACE_CACHE.get(key);
+  if (hit !== undefined) return hit;
   const [up, down] = solid ? [0.08, 0.06] : dark ? [0.05, 0.08] : [0.35, 0.025];
-  return `linear-gradient(135deg, ${mixHex(fill, "#ffffff", up)}, ${mixHex(fill, "#000000", down)})`;
+  const value = `linear-gradient(135deg, ${mixHex(fill, "#ffffff", up)}, ${mixHex(fill, "#000000", down)})`;
+  if (BUBBLE_FACE_CACHE.size < 128) BUBBLE_FACE_CACHE.set(key, value);
+  return value;
 }
 
 /**
@@ -887,8 +895,13 @@ export function bubbleFace(fill: string, dark: boolean, solid = false): string {
  * ink because amber, teal and an agent's own lighter colors are under AA on the bubble.
  */
 export const nameInk = (color: AgentColorName, dark: boolean) => {
+  const key = `${color}|${dark ? 1 : 0}`;
+  const hit = NAME_INK_CACHE.get(key);
+  if (hit !== undefined) return hit;
   const [top, deep] = gradientOf(color);
-  return dark ? mixHex(top, "#ffffff", 0.15) : mixHex(deep, "#000000", 0.35);
+  const value = dark ? mixHex(top, "#ffffff", 0.15) : mixHex(deep, "#000000", 0.35);
+  NAME_INK_CACHE.set(key, value);
+  return value;
 };
 
 /** What my row shows under its bubble (`MessageRow`'s foot, files and cards): it ends a run's look (`runAround`). */
@@ -1192,11 +1205,31 @@ export function agentsByHandleIn<A extends MentionAgent>(agentById: ReadonlyMap<
   return made;
 }
 
+/** Fast pre-check regexes hoisted out of hot markdown loops. */
+const HAS_QUOTE = /["“]/;
+const HAS_DIGIT = /\d/;
+const TRIM_URL_PUNCT = /[.,;:!?'"]/;
+const MARKED_URL_SPLIT = /(\bhttps?:\/\/[^\s<>`]+)/;
+const INLINE_RE =
+  /(`[^`\n]+`)|(!?\[([^\]]*)\]\(([^)\s]*)\))|(\bhttps?:\/\/[^\s<>`]+)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(\b_[^_\n]+_\b)/g;
+const INLINE_TRIGGER = /[`[*_]|https?:\/\//;
+const LINE_FENCE_RE = /^\s*```/;
+const FENCE_SPLIT_RE = /```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g;
+const OPEN_FENCE_RE = /```([a-zA-Z0-9_+-]*)\n([\s\S]*)$/;
+const OPENING_FENCE_RE = /```[a-zA-Z0-9_+-]*$/;
+const HEADING_RE = /^#{1,6}\s+(.*)$/;
+const BULLET_RE = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/;
+const QUOTE_RE = /^>\s?(.*)$/;
+
 /**
  * Quotes first (`splitQuoted`: in italics between typographic marks), then internal ids, `#channel` references and
  * @mentions in the words between them.
  */
 function mentions(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
+  if (!HAS_QUOTE.test(text)) {
+    refs(text, out, kind);
+    return;
+  }
   for (const part of splitQuoted(text)) {
     if (!part.quoted) {
       refs(part.text, out, kind);
@@ -1210,19 +1243,36 @@ function mentions(text: string, out: Inline[], kind: "text" | "bold" | "italic")
 
 /** Internal ids, then `#channel` references, then @mentions in the words between them. */
 function refs(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
+  // Internal UUIDs are always 36+ chars with hyphens; skip scanning short/hyphenless spans.
+  if (text.length < 36 || !text.includes("-")) {
+    channelRefs(text, out, kind);
+    return;
+  }
   for (const piece of splitIdRefs(text)) {
     if (piece.id !== undefined) {
       out.push({ kind: "id", text: piece.text, id: piece.id });
       continue;
     }
-    for (const part of splitChannelRefs(piece.text)) {
-      if (part.name === undefined) atMentions(part.text, out, kind);
-      else out.push({ kind: "channel", text: part.text, name: part.name });
-    }
+    channelRefs(piece.text, out, kind);
+  }
+}
+
+function channelRefs(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
+  if (!text.includes("#")) {
+    atMentions(text, out, kind);
+    return;
+  }
+  for (const part of splitChannelRefs(text)) {
+    if (part.name === undefined) atMentions(part.text, out, kind);
+    else out.push({ kind: "channel", text: part.text, name: part.name });
   }
 }
 
 function atMentions(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
+  if (!text.includes("@")) {
+    phones(text, out, kind);
+    return;
+  }
   let last = 0;
   for (const match of text.matchAll(MENTION)) {
     const prefix = match[1] ?? "";
@@ -1236,6 +1286,10 @@ function atMentions(text: string, out: Inline[], kind: "text" | "bold" | "italic
 
 /** Plain words, their phone numbers apart (`splitPhones`). */
 function phones(text: string, out: Inline[], kind: "text" | "bold" | "italic") {
+  if (text.length < 8 || !HAS_DIGIT.test(text)) {
+    if (text) out.push({ kind, text });
+    return;
+  }
   for (const part of splitPhones(text))
     out.push(part.tel ? { kind: "phone", text: part.text, tel: part.tel } : { kind, text: part.text });
 }
@@ -1248,7 +1302,7 @@ function trimUrl(url: string) {
   const count = (ch: string) => url.slice(0, end).split(ch).length - 1;
   while (end > 0) {
     const ch = url[end - 1] ?? "";
-    if (/[.,;:!?'"]/.test(ch) || (ch === ")" && count("(") < count(")"))) end--;
+    if (TRIM_URL_PUNCT.test(ch) || (ch === ")" && count("(") < count(")"))) end--;
     else break;
   }
   return url.slice(0, end);
@@ -1256,8 +1310,13 @@ function trimUrl(url: string) {
 
 /** Words under a mark, with their bare addresses still links (`**https://…**`), as on the web. */
 function marked(text: string, out: Inline[], kind: "bold" | "italic") {
-  const parts = text.split(/(\bhttps?:\/\/[^\s<>`]+)/);
-  for (const [i, part] of parts.entries()) {
+  if (!text.includes("://")) {
+    mentions(text, out, kind);
+    return;
+  }
+  const parts = text.split(MARKED_URL_SPLIT);
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i] ?? "";
     const url = i % 2 ? trimUrl(part) : "";
     if (url) out.push({ kind: "link", text: url, href: url });
     mentions(part.slice(url.length), out, kind);
@@ -1266,37 +1325,44 @@ function marked(text: string, out: Inline[], kind: "bold" | "italic") {
 
 /** Inline marks: `code`, [links](https://…) and bare https:// addresses, **bold**, *italic* / _italic_, @mentions. */
 export function parseInline(text: string): Inline[] {
+  if (!text) return [];
   const out: Inline[] = [];
-  const re =
-    /(`[^`\n]+`)|(!?\[([^\]]*)\]\(([^)\s]*)\))|(\bhttps?:\/\/[^\s<>`]+)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(\b_[^_\n]+_\b)/g;
-  let last = 0;
-  for (const m of text.matchAll(re)) {
-    const at = m.index ?? 0;
-    let tok = m[0];
-    if (m[5]) tok = trimUrl(tok);
-    if (at > last) mentions(text.slice(last, at), out, "text");
-    if (m[1]) {
-      const id = loneIdRef(tok.slice(1, -1));
-      out.push(id ? { kind: "id", text: tok.slice(1, -1), id, code: true } : { kind: "code", text: tok.slice(1, -1) });
-    } else if (m[2]) {
-      // An image shows its words; a link to anything but the web or e-mail is just its words.
-      const label = m[3] ?? "";
-      const href = m[4] ?? "";
-      if (!tok.startsWith("!") && SAFE_HREF.test(href)) out.push({ kind: "link", text: label || href, href });
-      else mentions(label, out, "text");
-    } else if (m[5]) out.push({ kind: "link", text: tok, href: tok });
-    else if (m[6]) marked(tok.slice(2, -2), out, "bold");
-    else marked(tok.slice(1, -1), out, "italic");
-    last = at + tok.length;
+  if (INLINE_TRIGGER.test(text)) {
+    INLINE_RE.lastIndex = 0;
+    let last = 0;
+    for (const m of text.matchAll(INLINE_RE)) {
+      const at = m.index ?? 0;
+      let tok = m[0];
+      if (m[5]) tok = trimUrl(tok);
+      if (at > last) mentions(text.slice(last, at), out, "text");
+      if (m[1]) {
+        const inner = tok.slice(1, -1);
+        const id = inner.length >= 36 && inner.includes("-") ? loneIdRef(inner) : null;
+        out.push(id ? { kind: "id", text: inner, id, code: true } : { kind: "code", text: inner });
+      } else if (m[2]) {
+        // An image shows its words; a link to anything but the web or e-mail is just its words.
+        const label = m[3] ?? "";
+        const href = m[4] ?? "";
+        if (!tok.startsWith("!") && SAFE_HREF.test(href)) out.push({ kind: "link", text: label || href, href });
+        else mentions(label, out, "text");
+      } else if (m[5]) out.push({ kind: "link", text: tok, href: tok });
+      else if (m[6]) marked(tok.slice(2, -2), out, "bold");
+      else marked(tok.slice(1, -1), out, "italic");
+      last = at + tok.length;
+    }
+    if (last < text.length) mentions(text.slice(last), out, "text");
+  } else {
+    mentions(text, out, "text");
   }
-  if (last < text.length) mentions(text.slice(last), out, "text");
-  return out.reduce<Inline[]>((acc, tok) => {
+  if (out.length <= 1) return out.length === 1 && out[0]?.text ? out : [];
+  const acc: Inline[] = [];
+  for (const tok of out) {
     const prev = acc[acc.length - 1];
     if (prev && prev.kind === tok.kind && (tok.kind === "text" || tok.kind === "bold" || tok.kind === "italic"))
       prev.text += tok.text;
-    else if (tok.text) acc.push({ ...tok });
-    return acc;
-  }, []);
+    else if (tok.text) acc.push(tok);
+  }
+  return acc;
 }
 
 /**
@@ -1305,12 +1371,14 @@ export function parseInline(text: string): Inline[] {
  * headings, lists, quotes and paragraphs (lines of a paragraph keep their breaks).
  */
 export function parseBlocks(body: string): Block[] {
+  // Fast path: 99% of messages have no `<details>` block — skip the full line split and fence scan.
+  if (!body.includes("<details") && !body.includes("<DETAILS")) return plainBlocks(body);
   const lines = body.split("\n");
   const out: Block[] = [];
   let from = 0;
   let fence = false;
   for (let n = 0; n < lines.length; n++) {
-    if (/^\s*```/.test(lines[n] ?? "")) fence = !fence;
+    if (LINE_FENCE_RE.test(lines[n] ?? "")) fence = !fence;
     const found = fence ? null : detailsAt(lines, n);
     if (!found) continue;
     out.push(...plainBlocks(lines.slice(from, n).join("\n")));
@@ -1352,17 +1420,22 @@ export function blocksOf(body: string): Block[] {
 
 function plainBlocks(body: string): Block[] {
   const out: Block[] = [];
-  const parts = body.split(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g);
+  if (!body.includes("```")) {
+    textBlocks(body, out);
+    return out;
+  }
+  FENCE_SPLIT_RE.lastIndex = 0;
+  const parts = body.split(FENCE_SPLIT_RE);
   for (let i = 0; i < parts.length; i += 3) {
     const text = parts[i] ?? "";
     // The last part may hold a block without its closing fence: it runs to the end of the text, as code.
     const last = i + 3 >= parts.length;
-    const open = last ? /```([a-zA-Z0-9_+-]*)\n([\s\S]*)$/.exec(text) : null;
+    const open = last ? OPEN_FENCE_RE.exec(text) : null;
     if (open) {
       textBlocks(text.slice(0, open.index), out);
       const code = (open[2] ?? "").replace(/`{1,2}$/, "").replace(/\n$/, "");
       out.push({ kind: "code", lang: open[1] ?? "", text: code });
-    } else textBlocks(last ? text.replace(/```[a-zA-Z0-9_+-]*$/, "") : text, out); // a fence still opening
+    } else textBlocks(last ? text.replace(OPENING_FENCE_RE, "") : text, out); // a fence still opening
     if (i + 2 < parts.length)
       out.push({ kind: "code", lang: parts[i + 1] ?? "", text: (parts[i + 2] ?? "").replace(/\n$/, "") });
   }
@@ -1370,56 +1443,67 @@ function plainBlocks(body: string): Block[] {
 }
 
 function textBlocks(chunk: string, out: Block[]) {
+  if (!chunk) return;
   let para: string[] = [];
   // Consecutive "> " lines are one quote, as Markdown reads them: a bare ">" is a paragraph break inside it.
   let quote: string[] = [];
   const flush = () => {
-    const quoteText = quote.join("\n").trim();
-    if (quoteText) out.push({ kind: "quote", inline: parseInline(quoteText) });
-    quote = [];
-    const text = para.join("\n");
-    // A paragraph that is one quotation (a message the agent sent, a caption) reads as a quote, its marks left out.
-    const quoted = para.length ? wholeQuote(text) : null;
-    if (quoted) out.push({ kind: "quote", inline: parseInline(quoted) });
-    else if (para.length) out.push({ kind: "paragraph", inline: parseInline(text) });
-    para = [];
+    if (quote.length) {
+      const quoteText = quote.join("\n").trim();
+      if (quoteText) out.push({ kind: "quote", inline: parseInline(quoteText) });
+      quote = [];
+    }
+    if (para.length) {
+      const text = para.join("\n");
+      // A paragraph that is one quotation (a message the agent sent, a caption) reads as a quote, its marks left out.
+      const quoted = HAS_QUOTE.test(text) ? wholeQuote(text) : null;
+      if (quoted) out.push({ kind: "quote", inline: parseInline(quoted) });
+      else out.push({ kind: "paragraph", inline: parseInline(text) });
+      para = [];
+    }
   };
+  const hasPipe = chunk.includes("|");
   const lines = chunk.split("\n");
   for (let n = 0; n < lines.length; n++) {
-    const table = tableAt(lines, n);
-    if (table) {
-      flush();
-      const cells = (row: string[]) => row.map((c) => parseInline(c));
-      out.push({
-        kind: "table",
-        header: cells(table.table.header),
-        rows: table.table.rows.map(cells),
-        align: table.table.align,
-      });
-      n = table.next - 1;
-      continue;
+    const rawLine = lines[n] ?? "";
+    if (hasPipe && rawLine.includes("|")) {
+      const table = tableAt(lines, n);
+      if (table) {
+        flush();
+        const cells = (row: string[]) => row.map((c) => parseInline(c));
+        out.push({
+          kind: "table",
+          header: cells(table.table.header),
+          rows: table.table.rows.map(cells),
+          align: table.table.align,
+        });
+        n = table.next - 1;
+        continue;
+      }
     }
-    const line = (lines[n] ?? "").trimEnd();
+    const line = rawLine.trimEnd();
     if (!line.trim()) {
       flush();
       continue;
     }
-    const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    const bullet = /^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
-    const quoted = /^>\s?(.*)$/.exec(line);
+    const quoted = line.startsWith(">") ? QUOTE_RE.exec(line) : null;
     if (quoted) {
       if (para.length) flush();
       quote.push(quoted[1] ?? "");
       continue;
     }
     if (quote.length) flush();
+    const heading = line.startsWith("#") ? HEADING_RE.exec(line) : null;
     if (heading) {
       flush();
       out.push({ kind: "heading", inline: parseInline(heading[1] ?? "") });
-    } else if (bullet) {
-      flush();
-      out.push({ kind: "bullet", inline: parseInline(bullet[2] ?? ""), ordinal: bullet[1] ?? null });
-    } else para.push(line);
+    } else {
+      const bullet = BULLET_RE.exec(line);
+      if (bullet) {
+        flush();
+        out.push({ kind: "bullet", inline: parseInline(bullet[2] ?? ""), ordinal: bullet[1] ?? null });
+      } else para.push(line);
+    }
   }
   flush();
 }

@@ -5,6 +5,7 @@ import { memo, type ReactNode, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { TAB_BADGE } from "@/lib/nav";
+import { hydrateSavedChat } from "@/lib/snapshot";
 import { Count, haptics, LIST_AVATAR, LIST_PREVIEW, LineIcon, ListRow, Tag, Text } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { router } from "@/ui/navigation";
@@ -319,6 +320,7 @@ export function OpensConversation({
     ? chatHref(r.channelId, r.kind === "thread" || r.kind === "mission" ? r.threadId : null)
     : null;
   const open = () => {
+    if (r.channelId) hydrateSavedChat(orgId, r.channelId);
     onOpen?.();
     if (onStart && r.kind === "dm") onStart(r.with.id);
     else if (opener && r.channelId) {
@@ -331,7 +333,9 @@ export function OpensConversation({
   };
   const prefetch = usePrefetchConversation(orgId);
   const warm = () => {
-    if (r.channelId) prefetch(r.channelId, r.kind === "thread" || r.kind === "mission" ? r.threadId : null);
+    if (!r.channelId) return;
+    hydrateSavedChat(orgId, r.channelId);
+    prefetch(r.channelId, r.kind === "thread" || r.kind === "mission" ? r.threadId : null);
   };
   const peekHref = starts && r.kind === "dm" ? (`/agent/${r.with.id}` as const) : href;
   // Beside the list (ADR 0212) the conversation opens next to it: no preview to peek at, the long press is the menu.
@@ -365,6 +369,7 @@ export function OpensConversation({
           row={item}
           onOpen={onOpen}
           own={starts ? open : undefined}
+          orgId={orgId}
           channelId={r.channelId}
           direct={r.kind === "dm" || r.kind === "channel"}
         />
@@ -394,6 +399,7 @@ export function OpensConversation({
  */
 function RowTrigger({
   row,
+  orgId,
   channelId,
   direct,
   onOpen,
@@ -401,6 +407,7 @@ function RowTrigger({
   onPress,
 }: {
   row: (press: () => void) => ReactNode;
+  orgId: string;
   channelId: string;
   direct: boolean;
   onOpen?: (() => void) | undefined;
@@ -410,6 +417,7 @@ function RowTrigger({
   return row(
     own ??
       (() => {
+        hydrateSavedChat(orgId, channelId);
         onOpen?.();
         if (!onPress) return;
         if (direct) return openChatRow(channelId, onPress);
