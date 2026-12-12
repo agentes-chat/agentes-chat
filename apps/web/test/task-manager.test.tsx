@@ -587,7 +587,7 @@ describe("the task manager page", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/agent/${ADA_ID}`);
   });
 
-  test("the panel's Parar tarefa: the stopped state, then Add a reason; Esc closes it", async () => {
+  test("the panel's Parar tarefa: the stopped state, with no reason to add after it; Esc closes it", async () => {
     const state = seedState({ taskManager: busy() });
     await open(state, "task-manager");
     // Each row opens its own panel too.
@@ -599,16 +599,10 @@ describe("the task manager page", () => {
     await click(within(panel()).getByRole("button", { name: "Parar tarefa" }));
     await settle(4);
     expect(stopCalls(state)).toEqual([["r-api"]]);
-    // Still open once it stopped: who stopped it, the agent told, and the reason's field for me.
+    // Still open once it stopped: who stopped it, and no field to add a reason afterwards.
     expect(panel().textContent).toContain("Parada");
     expect(panel().textContent).toContain("Você parou o Atlas");
     expect(within(panel()).queryByRole("button", { name: "Parar tarefa" })).toBeNull();
-    const why = "Mudou a prioridade";
-    await type(within(panel()).getByRole("textbox", { name: "Quer dizer por quê? (opcional)" }), why);
-    await click(within(panel()).getByRole("button", { name: "Mandar" }));
-    await settle(4);
-    expect(state.calls.find((c) => c.method === "agents.stopReason")?.args).toEqual([ORG_ID, "r-api", why]);
-    expect(panel().textContent).toContain(`Motivo: «${why}»`);
     expect(within(panel()).queryByRole("textbox")).toBeNull();
 
     await act(async () => fireEvent.keyDown(window, { key: "Escape" }));
@@ -748,8 +742,8 @@ describe("the task manager page", () => {
     await settle(4);
     const panel = screen().getByRole("complementary", { name: "Fechar o mês" });
     expect(panel.textContent).toContain("Lodi parou o Atlas");
-    // Stopped at my word: I still say why.
-    expect(within(panel).getByPlaceholderText("Quer dizer por quê? (opcional)")).toBeTruthy();
+    // Stopped at my word: no reason to add after the stop.
+    expect(within(panel).queryByRole("textbox")).toBeNull();
   });
 
   test("a finished row opens its panel like one still on: how it ended, how long as people say it, its message", async () => {
@@ -1867,36 +1861,23 @@ describe("the stopped notice in the conversation", () => {
     createdAt: ago(2),
   });
 
-  test("one calm line; who stopped it can still say why, and Ada reads it", async () => {
+  test("one calm line, with no reason to add after the stop", async () => {
     const state = withDm();
     state.messages.push(notice({ byUserId: "u-walter", byName: "Walter" }));
     await open(state, `dm/agent/${ADA_ID}`);
     const line = document.querySelector(".cn-stopped") as HTMLElement;
     expect(line.textContent).toContain("Você parou a Ada");
     expect(line.textContent).not.toContain("Motivo");
-    await click(within(line).getByRole("button", { name: "Dizer o motivo" }));
-    const field = within(line).getByRole("textbox", { name: "Quer dizer por quê? (opcional)" });
-    expect((within(line).getByRole("button", { name: "Mandar" }) as HTMLButtonElement).disabled).toBe(true);
-    await type(field, "Já resolvi por outro caminho");
-    await click(within(line).getByRole("button", { name: "Mandar" }));
-    await settle(4);
-    expect(state.calls.find((c) => c.method === "agents.stopReason")?.args).toEqual([
-      ORG_ID,
-      "r-old",
-      "Já resolvi por outro caminho",
-    ]);
-    const after = document.querySelector(".cn-stopped") as HTMLElement;
-    expect(after.textContent).toContain("Motivo: «Já resolvi por outro caminho»");
-    expect(within(after).queryByRole("button", { name: "Dizer o motivo" })).toBeNull();
+    expect(within(line).queryByRole("button")).toBeNull();
+    expect(within(line).queryByRole("textbox")).toBeNull();
   });
 
-  test("someone else stopped it: their name, the reason they gave, and no Add a reason for me", async () => {
+  test("someone else stopped it: their name and the reason they gave with the stop", async () => {
     const state = withDm();
     state.messages.push(notice({ byUserId: "u-joao", byName: "João", reason: "Mudou o plano" }));
     await open(state, `dm/agent/${ADA_ID}`);
     const line = document.querySelector(".cn-stopped") as HTMLElement;
     expect(line.textContent).toContain("João parou a Ada");
     expect(line.textContent).toContain("Motivo: «Mudou o plano»");
-    expect(within(line).queryByRole("button", { name: "Dizer o motivo" })).toBeNull();
   });
 });

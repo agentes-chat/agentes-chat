@@ -1231,7 +1231,6 @@
     "noteLabel": "Que s'est-il passé ? (facultatif)",
     "notePlaceholder": "Ce que vous faisiez quand ça s'est arrêté",
     "emailLabel": "E-mail pour la réponse (facultatif)",
-    "emailHelp": "Seulement si vous voulez une réponse.",
     "showAll": "Voir tout ce qui est envoyé",
     "copy": "Copier le rapport",
     "copied": "Copié",
@@ -1247,8 +1246,8 @@
     "errorUnreachable": "agentes.chat n'a pas répondu. Réessayez ou copiez le rapport.",
     "errorRefused": "agentes.chat n'a pas accepté ce rapport (il vient peut-être d'une ancienne version). Copiez plutôt le rapport.",
     "emailInvalid": "Cet e-mail ne semble pas correct. Corrigez-le ou laissez le champ vide.",
-    "coverLead": "L'équipe agentes.chat reçoit la version de cette app, les étapes de préparation du serveur et les dernières lignes de son journal. Aucun nom, adresse ni clé.",
-    "computerLead": "L'équipe agentes.chat reçoit la version de l'app de cet ordinateur, son état et les dernières lignes de son journal. Aucun nom, adresse ni clé.",
+    "coverLead": "Nous recevons la version de cette app, les étapes de préparation du serveur et les dernières lignes du journal. Jamais de noms, d'adresses ni de clés.",
+    "computerLead": "Nous recevons la version de l'app de cet ordinateur, son état et les dernières lignes du journal. Jamais de noms, d'adresses ni de clés.",
     "oldApp": "L'app agentes.chat de cet ordinateur est trop ancienne pour ajouter ses détails. Mettez-la à jour, puis réessayez.",
     "offApp": "L'envoi est désactivé dans cette app (PROBLEM_REPORT_URL=off). Copiez le rapport pour le partager."
   },

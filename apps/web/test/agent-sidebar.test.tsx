@@ -384,7 +384,7 @@ describe("what the viewer sees", () => {
     expect(within(head).queryByRole("button", { name: "Computador" })).toBeTruthy();
   });
 
-  test("its right hand: its computer as any agent's, and the viewer's own plan for it", async () => {
+  test("Lodi keeps its computer in Details and its personal model picker in the DM header", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const state = withRightHand(seedState());
     const lodi = state.agents.find((a) => a.builtin === "right_hand");
@@ -392,12 +392,15 @@ describe("what the viewer sees", () => {
     const computer = section("Computador") as HTMLElement;
     expect(computer).toBeTruthy();
     expect(within(computer).getByRole("button", { name: "Assistir" })).toBeTruthy();
-    // Each person's AI for it (ADR 0137 §11): its header names no model, so its column keeps Como pensa.
-    expect(section("Como pensa")?.textContent).toContain("Sua IA");
+    const picker = screen().getByRole("button", { name: "Mudar o modelo de Lodi" });
+    expect(picker.closest(".channel__header")).toBeTruthy();
+    expect(section("Como pensa")).toBeNull();
+    expect(within(side() as HTMLElement).queryByRole("button", { name: /^Sua IA/ })).toBeNull();
     expect(section("Uso no mês")).toBeNull();
     expect(side()?.textContent).not.toContain("Assistente do workspace");
     // The sidebar closed, its header keeps the way in, as for any agent.
     await act(async () => fireEvent.click(toggle() as HTMLElement));
+    expect(screen().getByRole("button", { name: "Mudar o modelo de Lodi" })).toBeTruthy();
     expect(screen().getByRole("button", { name: "Computador" })).toBeTruthy();
   });
 

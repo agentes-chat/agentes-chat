@@ -298,13 +298,17 @@ export function UsageCard({
   icon,
   title,
   hint,
+  aside,
   footer,
   footerHint,
   children,
 }: {
-  icon: IconName;
-  title: string;
+  /** With `title`: the card's head. Neither: no head, its body first (Uso's answer, ADR 0296). */
+  icon?: IconName;
+  title?: string;
   hint?: { name: string; text: string };
+  /** At the head's end, on its line (Uso's period). */
+  aside?: ReactNode;
   footer?: string;
   /** An ⓘ after the footer's words, with the rest of the explanation. */
   footerHint?: { name: string; text: string };
@@ -319,19 +323,22 @@ export function UsageCard({
   return (
     // The kit's card surface (e1 and the lit top edge), as the other cards on these screens.
     <View style={[styles.card, { backgroundColor: c.raised, boxShadow: `${shadows.e1}, ${shadows.top}` }]}>
-      <View style={styles.cardHead}>
-        {/* On the title's line: a 16-point icon at the top of a 21-point line sat above its letters. */}
-        <LineIcon variant="callout" name={icon} size={16} color={c.muted} />
-        {hint ? (
-          <View style={styles.grow}>
-            <InfoHint {...hint} variant="callout">
-              {heading}
-            </InfoHint>
-          </View>
-        ) : (
-          heading
-        )}
-      </View>
+      {title ? (
+        <View style={styles.cardHead}>
+          {/* On the title's line: a 16-point icon at the top of a 21-point line sat above its letters. */}
+          {icon ? <LineIcon variant="callout" name={icon} size={16} color={c.muted} /> : null}
+          {hint ? (
+            <View style={styles.grow}>
+              <InfoHint {...hint} variant="callout">
+                {heading}
+              </InfoHint>
+            </View>
+          ) : (
+            heading
+          )}
+          {aside}
+        </View>
+      ) : null}
       {children}
       {footer ? (
         <View style={[styles.cardFoot, { borderTopColor: c.line }]}>
@@ -365,16 +372,22 @@ const DAY_GAP = 3;
 /**
  * A month day by day (the web's `UsageDays`), drawn on one Skia canvas: a column per day, stacked by source with a
  * 1 pt gap, each piece in rows of 2 pt of its tone and 1 pt of it mixed into the card (the web's stripes); days still
- * to come a dotted stub. The day numbers under it. Decorative: `label` says it.
+ * to come a dotted stub, or dots up to `value` (0–100) where the pace so far takes them (Uso, ADR 0296). The day numbers
+ * under it (`marks`), or a label per day (`labels`, "" for none); `line`: a dashed line across at `value` (0–100) with
+ * its words at its end (a weekday's average). Decorative: `label` says it.
  */
 export function UsageDays({
   days,
   label,
-  marks,
+  marks = [],
+  labels,
+  line,
 }: {
-  days: { key: string; parts: DayPart[]; ahead?: boolean }[];
+  days: { key: string; parts: DayPart[]; ahead?: boolean; value?: number }[];
   label: string;
-  marks: number[];
+  marks?: number[];
+  labels?: readonly string[];
+  line?: { value: number; label: string };
 }) {
   const c = useColors();
   const [width, setWidth] = useState(0);
@@ -390,9 +403,10 @@ export function UsageDays({
         days.forEach((d, i) => {
           const x = i * (col + DAY_GAP);
           if (d.ahead) {
-            // Dots every 3 pt over the bottom 14 pt, as the web's radial pattern.
+            // Dots every 3 pt over the bottom 14 pt (or up to its value), as the web's radial pattern.
+            const reach = d.value === undefined ? 14 : Math.max(2, (Math.min(100, d.value) / 100) * DAYS_HEIGHT);
             paint.setColor(Skia.Color(dot));
-            for (let y = DAYS_HEIGHT - 2; y > DAYS_HEIGHT - 14; y -= 3)
+            for (let y = DAYS_HEIGHT - 2; y > DAYS_HEIGHT - reach; y -= 3)
               for (let dx = 1; dx < col; dx += 3) canvas.drawRect(Skia.XYWHRect(x + dx, y, 1, 1), paint);
             return;
           }
@@ -413,10 +427,16 @@ export function UsageDays({
             base = top - 1;
           }
         });
+        if (line && line.value > 0) {
+          // Dashes of 3 pt every 6, over the columns.
+          const y = Math.round(DAYS_HEIGHT - (Math.min(100, line.value) / 100) * DAYS_HEIGHT);
+          paint.setColor(Skia.Color(c.muted));
+          for (let x = 0; x < width; x += 6) canvas.drawRect(Skia.XYWHRect(x, y, 3, 1), paint);
+        }
       },
       { width, height: DAYS_HEIGHT },
     );
-  }, [days, width, n, col, c.lineStrong, c.raised]);
+  }, [days, width, n, col, line, c.lineStrong, c.raised, c.muted]);
   return (
     <View>
       <View
@@ -431,10 +451,41 @@ export function UsageDays({
             <Picture picture={picture} />
           </Canvas>
         ) : null}
+        {line && line.value > 0 ? (
+          <Text
+            variant="caption"
+            tone="ink2"
+            style={[
+              styles.lineLabel,
+              { bottom: (Math.min(100, line.value) / 100) * DAYS_HEIGHT + 4, backgroundColor: c.raised },
+            ]}
+          >
+            {line.label}
+          </Text>
+        ) : null}
       </View>
       {/* The marked days' numbers, centered under their columns (never wrapped into a narrow column). */}
       <View style={styles.axis} importantForAccessibility="no-hide-descendants">
-        {width
+        {width && labels
+          ? labels.map((text, i) =>
+              text ? (
+                <Text
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the days, in order
+                  key={i}
+                  variant="caption"
+                  tone="faint"
+                  numberOfLines={1}
+                  style={[
+                    styles.axisLabel,
+                    i === 0 ? { left: 0, textAlign: "left" } : { left: i * (col + DAY_GAP) + col / 2 - 24 },
+                  ]}
+                >
+                  {text}
+                </Text>
+              ) : null,
+            )
+          : null}
+        {width && !labels
           ? marks.map((m) => (
               <Text
                 key={m}
@@ -480,5 +531,7 @@ const styles = StyleSheet.create({
   days: { height: DAYS_HEIGHT + 4, paddingBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   axis: { height: 18, marginTop: 4 },
   axisDay: { position: "absolute", width: 30, textAlign: "center" },
+  axisLabel: { position: "absolute", width: 48, textAlign: "center" },
+  lineLabel: { position: "absolute", right: 0, paddingLeft: 4 },
   swatch: { width: 10, height: 10, borderRadius: 2 },
 });

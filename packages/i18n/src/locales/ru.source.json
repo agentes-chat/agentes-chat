@@ -849,7 +849,7 @@
     "value": "Same as"
   },
   "rolesPage.deleteLeave": {
-    "value": "Leaving channels they saw only through {{name}}:"
+    "value": "Losing access to channels they had only through {{name}}:"
   },
   "rolesPage.deleteReading": {
     "value": "Checking who leaves channels…"
@@ -20868,9 +20868,6 @@
   "members.passwordLink.item": {
     "value": "Make a new-password link"
   },
-  "members.passwordLink.hint": {
-    "value": "For when they forgot their password"
-  },
   "members.passwordLink.title": {
     "value": "New-password link for {{name}}"
   },
@@ -20885,9 +20882,6 @@
   },
   "members.passwordLink.copy": {
     "value": "Copy link"
-  },
-  "members.everyoneNote": {
-    "value": "Everyone applies to every person in the workspace."
   },
   "members.everyoneNotePersonal": {
     "value": "Without a role, they use the agents. With {{role}}, they help you run it."
@@ -21288,9 +21282,6 @@
   "members.invitations.roleSaved": {
     "value": "{{email}} joins as {{roles}}."
   },
-  "members.suggest.title": {
-    "value": "Want to bring someone to {{org}}?"
-  },
   "members.suggest.lead": {
     "value": {
       "one": "{{names}} invites people here. Suggest someone: they get it and approve with one click.",
@@ -21525,9 +21516,6 @@
   },
   "members.link.renewed": {
     "value": "The link works until {{date}}. It's still the same."
-  },
-  "members.link.none": {
-    "value": "No active link."
   },
   "members.ownerLine": {
     "value": "Owner: {{name}}"
@@ -29226,9 +29214,6 @@
   "aiHub.accounts": {
     "value": "Accounts"
   },
-  "aiHub.accountsHint": {
-    "value": "Every plan and API key the agents can think with, whoever connected it."
-  },
   "aiHub.apiKey": {
     "value": "API key"
   },
@@ -30676,7 +30661,7 @@
     "value": "Nothing turns voice into text on this server yet. Choose it below."
   },
   "voiceSetup.switch.unavailableAsk": {
-    "value": "Nothing turns voice into text on this server yet. Whoever runs it chooses what does, on this same page."
+    "value": "This server can't turn voice into text yet. Whoever runs it can set that up here."
   },
   "voiceSetup.here.title": {
     "value": "Your own server"
@@ -34533,7 +34518,7 @@
     "value": "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the connector."
   },
   "access.matrixHow": {
-    "value": "Click a cell to change it:"
+    "value": "Click a cell to change its level."
   },
   "access.openConnectors": {
     "value": "Open Connectors"
@@ -35963,12 +35948,6 @@
   "storage.connect.regionOption": {
     "value": "{{name}} · {{code}}"
   },
-  "storage.connect.theirName.r2Key": {
-    "value": "In Cloudflare: Access Key ID"
-  },
-  "storage.connect.theirName.r2Secret": {
-    "value": "In Cloudflare: Secret Access Key"
-  },
   "storage.connect.theirName.r2Endpoint": {
     "value": "In Cloudflare: the endpoint, ending in r2.cloudflarestorage.com."
   },
@@ -36758,9 +36737,6 @@
       "one": "{{count}} service to connect",
       "other": "{{count}} services to connect"
     }
-  },
-  "connectors.store.bandText": {
-    "value": "{{names}} and more."
   },
   "connectors.store.appMissing": {
     "value": "Not created yet"
@@ -43746,9 +43722,6 @@
   "errors.run.answerForbidden": {
     "value": "Only who asked, the agent's owner or an admin can do this."
   },
-  "errors.run.stopReasonForbidden": {
-    "value": "Only who stopped it can say why."
-  },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}} MB, the limit per file."
   },
@@ -47958,13 +47931,13 @@
     "value": "All"
   },
   "audit.filter.problems": {
-    "value": "Refused and failed"
+    "value": "Problems"
   },
   "audit.filter.waiting": {
     "value": "Waiting"
   },
   "audit.filter.people": {
-    "value": "Changes by people"
+    "value": "By people"
   },
   "audit.agent": {
     "value": "Agent"
@@ -49599,7 +49572,7 @@
     "value": "Switch to a team workspace"
   },
   "personalMode.toTeam.lead": {
-    "value": "For working with other people. Channels and people come into sight."
+    "value": "For working with other people."
   },
   "personalMode.toTeam.channels": {
     "value": "Channels and people in the sidebar"
@@ -49675,6 +49648,216 @@
   },
   "personalMode.invite.workLocked": {
     "value": "Only whoever manages this workspace can switch it to a team's."
+  },
+  "usageOverview.title": {
+    "value": "How much was used"
+  },
+  "usageOverview.situation": {
+    "value": "Where things stand"
+  },
+  "usageOverview.state.short": {
+    "value": "Will run out"
+  },
+  "usageOverview.state.ok": {
+    "value": "All good"
+  },
+  "usageOverview.verdict.planShort": {
+    "value": "{{name}} reaches its limit {{day}}, around {{time}}."
+  },
+  "usageOverview.verdict.planAt": {
+    "value": "{{name}} is at its limit until it renews, {{renew}}."
+  },
+  "usageOverview.verdict.planOk": {
+    "value": "{{name}} lasts until it renews."
+  },
+  "usageOverview.verdict.plansOk": {
+    "value": "The plans last until they renew."
+  },
+  "usageOverview.verdict.apiShort": {
+    "value": "The agents on the API go over budget {{day}}."
+  },
+  "usageOverview.verdict.apiOk": {
+    "value": "At today's pace, {{month}} ends at about {{percent}} of the budget."
+  },
+  "usageOverview.verdict.apiOkMoney": {
+    "value": "At today's pace, {{month}} ends at about {{amount}}."
+  },
+  "usageOverview.why.planShort": {
+    "value": "{{left}} before it renews, {{renew}}."
+  },
+  "usageOverview.why.planOk": {
+    "value": "At this pace it reaches about {{percent}} when it renews, {{renew}}."
+  },
+  "usageOverview.why.agents": {
+    "value": {
+      "one": "{{names}} thinks with this account.",
+      "other": "{{names}} think with this account."
+    }
+  },
+  "usageOverview.why.apiSpent": {
+    "value": "{{spent}} of the {{budget}} budget used so far."
+  },
+  "usageOverview.why.apiPercent": {
+    "value": "{{percent}} of the budget used so far."
+  },
+  "usageOverview.why.apiBudget": {
+    "value": "The budgets of the agents on the API add up to {{budget}} a month."
+  },
+  "usageOverview.day.today": {
+    "value": "today"
+  },
+  "usageOverview.day.tomorrow": {
+    "value": "tomorrow"
+  },
+  "usageOverview.day.weekday": {
+    "value": "on {{day}}"
+  },
+  "usageOverview.day.date": {
+    "value": "on {{date}}"
+  },
+  "usageOverview.daysHours": {
+    "value": "{{days}} and {{hours}}"
+  },
+  "usageOverview.connect": {
+    "value": "Connect another account"
+  },
+  "usageOverview.chart.label": {
+    "value": "{{name}} so far and at today's pace"
+  },
+  "usageOverview.chart.apiLabel": {
+    "value": "The month's spend on the API so far and at today's pace"
+  },
+  "usageOverview.chart.limit": {
+    "value": "limit"
+  },
+  "usageOverview.chart.budget": {
+    "value": "budget"
+  },
+  "usageOverview.chart.budgetMoney": {
+    "value": "budget · {{amount}}"
+  },
+  "usageOverview.chart.now": {
+    "value": "now · {{value}}"
+  },
+  "usageOverview.others": {
+    "value": "Other accounts"
+  },
+  "usageOverview.usedBy": {
+    "value": "used by {{names}}"
+  },
+  "usageOverview.api": {
+    "value": "API key"
+  },
+  "usageOverview.apiShare": {
+    "value": "{{percent}} of the budget"
+  },
+  "usageOverview.apiSpent": {
+    "value": "{{spent}} of {{budget}}"
+  },
+  "usageOverview.total.month": {
+    "value": "tokens in {{month}}"
+  },
+  "usageOverview.total.last7": {
+    "value": "tokens in the last 7 days"
+  },
+  "usageOverview.total.last30": {
+    "value": "tokens in the last 30 days"
+  },
+  "usageOverview.total.lastMonth": {
+    "value": "tokens in {{month}}"
+  },
+  "usageOverview.responses": {
+    "value": {
+      "one": "{{n}} response",
+      "other": "{{n}} responses"
+    }
+  },
+  "usageOverview.change.more": {
+    "value": "{{percent}} more {{than}}"
+  },
+  "usageOverview.change.less": {
+    "value": "{{percent}} less {{than}}"
+  },
+  "usageOverview.change.same": {
+    "value": "about the same as the period before"
+  },
+  "usageOverview.than.month": {
+    "value": "than the same days of {{month}}"
+  },
+  "usageOverview.than.last7": {
+    "value": "than the 7 days before"
+  },
+  "usageOverview.than.last30": {
+    "value": "than the 30 days before"
+  },
+  "usageOverview.than.lastMonth": {
+    "value": "than {{month}}"
+  },
+  "usageOverview.cost.mixed": {
+    "value": "{{total}} at API prices: {{billed}} paid through the key, the plans cover the rest."
+  },
+  "usageOverview.cost.billed": {
+    "value": "{{billed}} charged through the API key."
+  },
+  "usageOverview.cost.plans": {
+    "value": "{{total}} at API prices, which the plans already cover."
+  },
+  "usageOverview.days.label": {
+    "value": "Tokens by day and model"
+  },
+  "usageOverview.days.average": {
+    "value": "weekday average · {{value}}"
+  },
+  "usageOverview.days.ahead": {
+    "value": "the days left, at today's pace"
+  },
+  "usageOverview.days.today": {
+    "value": "today"
+  },
+  "usageOverview.days.soFar": {
+    "value": "so far"
+  },
+  "usageOverview.byModel": {
+    "value": "By model"
+  },
+  "usageOverview.byAgent": {
+    "value": "By agent"
+  },
+  "usageOverview.otherModels": {
+    "value": {
+      "one": "Another model",
+      "other": "{{count}} other models"
+    }
+  },
+  "usageOverview.kinds.label": {
+    "value": "Tokens by kind"
+  },
+  "usageOverview.kinds.input": {
+    "value": "Input"
+  },
+  "usageOverview.kinds.inputHint": {
+    "value": "what the models read fresh"
+  },
+  "usageOverview.kinds.cacheRead": {
+    "value": "Read from cache"
+  },
+  "usageOverview.kinds.cacheReadHint": {
+    "value": "{{percent}} of everything they read"
+  },
+  "usageOverview.kinds.cacheWrite": {
+    "value": "Written to cache"
+  },
+  "usageOverview.kinds.cacheWriteHint": {
+    "value": "to reuse later"
+  },
+  "usageOverview.kinds.output": {
+    "value": "Output"
+  },
+  "usageOverview.kinds.outputHint": {
+    "value": "what the models wrote"
+  },
+  "usageOverview.empty": {
+    "value": "No AI use in this period."
   },
   "peopleUsage.tabs.summary": {
     "value": "Summary"
@@ -50261,6 +50444,9 @@
   "format.usd": {
     "value": "US$ {{value}}"
   },
+  "format.tokensBillions": {
+    "value": "{{value}}B"
+  },
   "format.tokensMillions": {
     "value": "{{value}}M"
   },
@@ -50567,23 +50753,38 @@
   "chat.speedFallback.action": {
     "value": "Open agent"
   },
-  "chat.standIn.needsComputer": {
-    "value": "Answered with {{via}}: {{plan}} needs a computer."
+  "chat.standIn.key.needsComputer": {
+    "value": "The {{plan}} account needs a computer, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.away": {
-    "value": "Answered with {{via}}: the computer {{plan}} is on is away."
+  "chat.standIn.key.away": {
+    "value": "The computer the {{plan}} account is on is away, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.notShared": {
-    "value": "Answered with {{via}}: {{plan}} serves only its owner."
+  "chat.standIn.key.notShared": {
+    "value": "The {{plan}} account serves only whoever connected it, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.limit": {
-    "value": "Answered with {{via}}: {{plan}} reached its limit."
+  "chat.standIn.key.limit": {
+    "value": "The {{plan}} account reached its limit, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.cant": {
-    "value": "Answered with {{via}}: {{plan}} can't think right now."
+  "chat.standIn.key.cant": {
+    "value": "The {{plan}} account can't think right now, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.change": {
-    "value": "Change"
+  "chat.standIn.plan.needsComputer": {
+    "value": "The {{plan}} account needs a computer, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.away": {
+    "value": "The computer the {{plan}} account is on is away, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.notShared": {
+    "value": "The {{plan}} account serves only whoever connected it, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.limit": {
+    "value": "The {{plan}} account reached its limit, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.cant": {
+    "value": "The {{plan}} account can't think right now, so I answered with the {{via}} account."
+  },
+  "chat.standIn.accounts": {
+    "value": "See accounts"
   },
   "chat.noInternet.back": {
     "value": "Back online · {{time}}"
@@ -50599,12 +50800,6 @@
   },
   "chat.noInternet.undo": {
     "value": "Undo"
-  },
-  "chat.automatic": {
-    "value": "Automatic"
-  },
-  "chat.automaticTip": {
-    "value": "Written by agentes.chat, not by the agent's AI"
   },
   "chat.spilled.full": {
     "value": "Thought on {{to}}: {{from}} was full."
@@ -56235,15 +56430,6 @@
   "taskManager.stopped.reason": {
     "value": "Reason: “{{reason}}”"
   },
-  "taskManager.stopped.sayWhy": {
-    "value": "Add a reason"
-  },
-  "taskManager.stopped.whyPlaceholder": {
-    "value": "Want to say why? (optional)"
-  },
-  "taskManager.stopped.send": {
-    "value": "Send"
-  },
   "taskManager.activity": {
     "value": "Last 30 min"
   },
@@ -59021,7 +59207,7 @@
     "value": "Send a report to agentes.chat"
   },
   "problemReport.lead": {
-    "value": "The agentes.chat team gets: versions, which settings are set (never their values), what failed, and the last lines of the logs. No messages, pages, names or keys."
+    "value": "We get versions, which settings are set, what failed and the last log lines. Never messages, pages, names, keys or setting values."
   },
   "problemReport.noteLabel": {
     "value": "What happened? (optional)"
@@ -59031,9 +59217,6 @@
   },
   "problemReport.emailLabel": {
     "value": "Email for a reply (optional)"
-  },
-  "problemReport.emailHelp": {
-    "value": "Only if you want an answer."
   },
   "problemReport.showAll": {
     "value": "See everything that's sent"

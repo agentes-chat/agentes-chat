@@ -73,7 +73,7 @@ import {
   rolesToSend,
   useInviteChoices,
 } from "./InviteFields";
-import { LocalOnlyInvites } from "./InviteLinkPanel";
+import { LocalOnlyInvites } from "./LocalOnlyInvites";
 import "./invite.css";
 
 /**

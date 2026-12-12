@@ -360,7 +360,17 @@ export function AudiencePeoplePicker({
   const searchLabel = t(peopleOnly ? "audience.searchPeople" : "audience.search");
   const roleGroup = (
     <>
-      <PickerHeading label={t("audience.roles")} description={rolesHint ?? t("audience.rolesHint")} />
+      {/* What a role grants here, behind the ⓘ: a line of its own over the roles added a third block to the card. */}
+      <PickerHeading
+        label={
+          <span className="ac-hintline">
+            {t("audience.roles")}
+            <InfoHint name={t("common.about", { label: t("audience.roles") })}>
+              {rolesHint ?? t("audience.rolesHint")}
+            </InfoHint>
+          </span>
+        }
+      />
       <RoleChecklist
         roles={roleRows}
         picked={pickedRoles}

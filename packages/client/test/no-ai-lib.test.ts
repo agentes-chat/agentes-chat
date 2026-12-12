@@ -67,6 +67,7 @@ import {
   signInAgainPlan,
   signsInOnce,
   signsInPerAgent,
+  standInKey,
 } from "../src/lib/no-ai";
 import { LOGIN_PER_AGENT, OPENCODE_KEY_PLAN, providerFitsChoice, SHARED_SIGN_INS, signInKey } from "../src/lib/plans";
 
@@ -1210,12 +1211,12 @@ describe("a notification of a body the server wrote", () => {
 describe("the right hand's stand-in line (ADR 0137 §7, amended 2026-11-15)", () => {
   const line = {
     bodyCode: "right_hand_stand_in",
-    bodyParams: { via: "Acme OpenAI", plan: "Claude Max", why: "needsComputer" },
+    bodyParams: { via: "Acme OpenAI", plan: "Claude Max", why: "needsComputer", viaKind: "key" },
     noAi: {
       agentId: "lodi",
       forUserId: "walter",
       reason: "no_computer",
-      standIn: { via: "Acme OpenAI", plan: "Claude Max", why: "needsComputer" },
+      standIn: { via: "Acme OpenAI", plan: "Claude Max", why: "needsComputer", viaKind: "key" },
       runId: "r",
     },
   };
@@ -1225,19 +1226,21 @@ describe("the right hand's stand-in line (ADR 0137 §7, amended 2026-11-15)", ()
       agentId: "lodi",
       forUserId: null,
       intent: "task",
-      standIn: { via: "Acme OpenAI", plan: "Claude Max", why: "needsComputer" },
+      standIn: { via: "Acme OpenAI", plan: "Claude Max", why: "needsComputer", viaKind: "key" },
     });
     expect(noAiCardShown(line)).toBeNull();
     const card = { bodyCode: "no_ai", noAi: { agentId: "lodi", reason: "no_key" } };
     expect(isStandInLine(card)).toBe(false);
     expect(noAiCardShown(card)).not.toBeNull();
-    // An unknown reason still reads as a line.
-    expect(noAiCardOf({ noAi: { agentId: "lodi", standIn: { via: "K", plan: "P", why: "??" } } })?.standIn?.why).toBe(
-      "cant",
-    );
+    // An unknown reason still reads as a line, and one from before `viaKind` reads as another plan.
+    const old = noAiCardOf({ noAi: { agentId: "lodi", standIn: { via: "K", plan: "P", why: "??" } } })?.standIn;
+    expect(old).toMatchObject({ why: "cant", viaKind: "plan" });
+    expect(old && standInKey(old)).toBe("chat.standIn.plan.cant");
   });
   test("its words in the reader's language, in previews too", () => {
-    expect(serverBody(enT, "Answered…", line, "en")).toBe("Answered with Acme OpenAI: Claude Max needs a computer.");
+    expect(serverBody(enT, "Answered…", line, "en")).toBe(
+      "The Claude Max account needs a computer, so I answered with the workspace's API key (billed by use).",
+    );
   });
   test("the plans it can't think with: a computer's own sign-in, and an account on a computer that is away", () => {
     const mac = { machineId: "mac", name: "MacBook", online: true, own: { claude_code: { plan: "max" } } };

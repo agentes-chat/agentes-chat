@@ -297,7 +297,7 @@ describe("Configurações › Apps de IA (ADR 0119)", () => {
     const cards = dialog()
       .getAllByRole("button")
       .filter((b) => b.classList.contains("apps-client"));
-    expect(cards.at(-1)?.textContent).toBe("Outro appQualquer app com MCP");
+    expect(cards.at(-1)?.textContent).toBe("Outro app Qualquer app com MCP");
 
     await click(dialog().getByRole("button", { name: /^Claude Code/ }));
     expect(dialog().getByRole("heading", { name: "Claude Code" })).toBeTruthy();

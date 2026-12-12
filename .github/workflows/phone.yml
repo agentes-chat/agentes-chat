@@ -1,4 +1,4 @@
-name: Phone pictures
+name: Phone screenshots
 
 # Pictures of the phone app's screens on an Android emulator, on a made-up workspace and no server (apps/mobile/pictures,
 # switched in by EXPO_PUBLIC_PICTURES when the JavaScript is bundled), compared with main's by hash. Advisory, like the
@@ -60,7 +60,7 @@ defaults:
 
 jobs:
   pictures:
-    name: Phone pictures (Android)
+    name: Phone screenshots (Android)
     runs-on: ubuntu-latest
     # A pull request may wait for main's run still picturing (20 minutes at most), and any run for GitHub's limit (10).
     timeout-minutes: 75

@@ -207,7 +207,11 @@ export function AccountSection() {
                 title={p.name}
                 status={<PlanMeter compact usage={p.usage} text={planMeterText(t, i18n.language)} />}
                 onOpen={() =>
-                  void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "usage" } })
+                  void navigate({
+                    to: "/org/$orgId/settings/$section",
+                    params: { orgId: org.id, section: "usage" },
+                    search: { tab: "accounts" },
+                  })
                 }
               />
             ))}

@@ -357,7 +357,7 @@
     },
     "previewWhere": "na czacie",
     "sameAs": "Jak",
-    "deleteLeave": "Opuszczają kanały, które widzieli tylko dzięki {{name}}:",
+    "deleteLeave": "Tracą dostęp do kanałów, które mieli tylko dzięki {{name}}:",
     "deleteReading": "Sprawdzam, kto opuszcza kanały…",
     "ownerAdd": "Dodaj właścicieli"
   },
@@ -9132,14 +9132,12 @@
     },
     "passwordLink": {
       "item": "Utwórz link do nowego hasła",
-      "hint": "Gdy ktoś zapomniał hasła",
       "title": "Link do nowego hasła dla: {{name}}",
       "lead": "Działa raz, przez 1 godzinę. Wyślij go tam, gdzie rozmawiacie.",
       "label": "Link",
       "making": "Tworzenie linku…",
       "copy": "Kopiuj link"
     },
-    "everyoneNote": "Wszyscy obejmuje każdą osobę w przestrzeni roboczej.",
     "everyoneNotePersonal": "Bez roli osoba korzysta z agentów. Z rolą {{role}} pomaga ci zarządzać.",
     "noRolesToGive": "Brak ról niższych niż twoja do nadania.",
     "rolesAbove": "Role wyżej niż twoja się nie pokazują.",
@@ -9322,7 +9320,6 @@
       "roleSaved": "{{email}} dołączy jako: {{roles}}."
     },
     "suggest": {
-      "title": "Chcesz kogoś przyprowadzić do {{org}}?",
       "lead_one": "{{names}} zaprasza tu osoby. Zaproponuj kogoś: dostanie propozycję i zatwierdzi ją jednym kliknięciem.",
       "lead_few": "{{names}} zapraszają tu osoby. Zaproponuj kogoś: dostaną propozycję i zatwierdzą ją jednym kliknięciem.",
       "lead_many": "{{names}} zapraszają tu osoby. Zaproponuj kogoś: dostaną propozycję i zatwierdzą ją jednym kliknięciem.",
@@ -9416,8 +9413,7 @@
       "earlierNoName": "Wcześniejszy link, utworzony {{when}}. Działa do {{date}}.",
       "until": "Działa do {{date}}",
       "renew": "Odnów",
-      "renewed": "Link działa do {{date}}. To wciąż ten sam link.",
-      "none": "Brak aktywnego linku."
+      "renewed": "Link działa do {{date}}. To wciąż ten sam link."
     },
     "ownerLine": "Właściciel: {{name}}",
     "noOwner": "Właściciel: administratorzy",
@@ -12889,7 +12885,6 @@
     "tab": "Konta AI",
     "usageTab": "Użycie",
     "accounts": "Konta",
-    "accountsHint": "Każdy plan i klucz API, którym agenci mogą myśleć, bez względu na to, kto go połączył.",
     "apiKey": "Klucz API",
     "of": "należy do: {{name}}",
     "moreSpeed": "Szybkość i okno kontekstu",
@@ -13537,7 +13532,7 @@
       "onNoEngineAsk": "Tutaj można wysyłać audio. Agenci go nie usłyszą, dopóki osoba prowadząca ten serwer nie wybierze, co zamienia głos na tekst.",
       "off": "Nikt tutaj nie może wysyłać audio.",
       "unavailable": "Na tym serwerze nic jeszcze nie zamienia głosu na tekst. Wybierz to poniżej.",
-      "unavailableAsk": "Na tym serwerze nic jeszcze nie zamienia głosu na tekst. Osoba, która go prowadzi, wybiera to na tej samej stronie."
+      "unavailableAsk": "Ten serwer nie zamienia jeszcze głosu na tekst. Osoba, która go prowadzi, może to tutaj ustawić."
     },
     "here": {
       "title": "Twój własny serwer",
@@ -15227,7 +15222,7 @@
   "access": {
     "matrixTitle": "Dostęp agentów",
     "matrixHint": "Domyślnie wrażliwe akcje (merge, deploy, udostępnianie, płatności) proszą o zatwierdzenie. Aby ustawić to narzędzie po narzędziu, otwórz konektor.",
-    "matrixHow": "Kliknij komórkę, żeby ją zmienić:",
+    "matrixHow": "Kliknij komórkę, aby zmienić poziom.",
     "openConnectors": "Otwórz Konektory",
     "kindLabel": "Pokaż",
     "kind": {
@@ -15832,8 +15827,6 @@
       "regionPick": "Wybierz region",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "W Cloudflare: Access Key ID",
-        "r2Secret": "W Cloudflare: Secret Access Key",
         "r2Endpoint": "W Cloudflare: endpoint kończący się na r2.cloudflarestorage.com.",
         "s3Key": "W AWS: Access key",
         "s3Secret": "W AWS: Secret access key",
@@ -16159,7 +16152,6 @@
       "bandTitle_few": "{{count}} usługi do połączenia",
       "bandTitle_many": "{{count}} usług do połączenia",
       "bandTitle_other": "{{count}} usługi do połączenia",
-      "bandText": "{{names}} i inne.",
       "appMissing": "Jeszcze nie utworzona",
       "appEvents": "Aplikacji brakuje zdarzeń",
       "appLine": "Aplikacja tego serwera",
@@ -19061,8 +19053,7 @@
       "notRestartable": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Wyślij swoją wiadomość ponownie.",
       "notRestartableVoice": "Ta odpowiedź już się zaczęła, więc nie może zacząć się od nowa. Nagraj swoją wiadomość ponownie.",
       "cancelForbidden": "Zatrzymać może tylko osoba, która prosiła, właściciel agenta albo administrator.",
-      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator.",
-      "stopReasonForbidden": "Tylko osoba, która zatrzymała, może podać powód."
+      "answerForbidden": "Może to zrobić tylko osoba, która prosiła, właściciel agenta albo administrator."
     },
     "artifact": {
       "fileTooLarge": "Plik przekracza {{max}} MB, czyli limit na plik.",
@@ -20780,9 +20771,9 @@
     "filters": "Pokaż",
     "filter": {
       "all": "Wszystko",
-      "problems": "Odrzucone i nieudane",
+      "problems": "Problemy",
       "waiting": "Oczekujące",
-      "people": "Zmiany wprowadzone przez osoby"
+      "people": "Przez osoby"
     },
     "agent": "Agent",
     "anyAgent": "Wszyscy agenci",
@@ -21455,7 +21446,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Przełącz na przestrzeń zespołu",
-      "lead": "Do pracy z innymi. Pojawiają się kanały i osoby.",
+      "lead": "Do pracy z innymi.",
       "channels": "Kanały i osoby na pasku bocznym",
       "roles": "Zapraszanie osób, z rolami określającymi, co każda może robić",
       "admin": "Zatwierdzanie za innych i dziennik audytu, z powrotem w Ustawieniach",
@@ -21488,6 +21479,106 @@
       "workText": "Najpierw przełącz na przestrzeń zespołu: pojawią się kanały, osoby i role.",
       "workLocked": "Tylko zarządzający tą przestrzenią mogą przełączyć ją na zespół."
     }
+  },
+  "usageOverview": {
+    "title": "Ile zużyto",
+    "situation": "Sytuacja",
+    "state": {
+      "short": "Zabraknie",
+      "ok": "Wszystko w porządku"
+    },
+    "verdict": {
+      "planShort": "{{name}} osiągnie limit: {{day}}, około {{time}}.",
+      "planAt": "{{name}} ma wyczerpany limit do odnowienia ({{renew}}).",
+      "planOk": "{{name}} wystarczy do odnowienia.",
+      "plansOk": "Plany wystarczą do odnowienia.",
+      "apiShort": "Agenci na API przekroczą budżet: {{day}}.",
+      "apiOk": "W dzisiejszym tempie wydatki za {{month}} wyniosą około {{percent}} budżetu.",
+      "apiOkMoney": "W dzisiejszym tempie wydatki za {{month}} wyniosą około {{amount}}."
+    },
+    "why": {
+      "planShort": "{{left}} przed odnowieniem ({{renew}}).",
+      "planOk": "W tym tempie przy odnowieniu ({{renew}}) zużycie wyniesie około {{percent}}.",
+      "agents_one": "{{names}} myśli z tym kontem.",
+      "agents_few": "{{names}} myślą z tym kontem.",
+      "agents_many": "{{names}} myślą z tym kontem.",
+      "agents_other": "{{names}} myślą z tym kontem.",
+      "apiSpent": "Wykorzystano już {{spent}} z budżetu {{budget}}.",
+      "apiPercent": "Wykorzystano już {{percent}} budżetu.",
+      "apiBudget": "Budżety agentów na API wynoszą łącznie {{budget}} miesięcznie."
+    },
+    "day": {
+      "today": "dziś",
+      "tomorrow": "jutro",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}} i {{hours}}",
+    "connect": "Połącz inne konto",
+    "chart": {
+      "label": "{{name}}: do tej pory i w dzisiejszym tempie",
+      "apiLabel": "Wydatki na API w tym miesiącu: do tej pory i w dzisiejszym tempie",
+      "limit": "limit",
+      "budget": "budżet",
+      "budgetMoney": "budżet · {{amount}}",
+      "now": "teraz · {{value}}"
+    },
+    "others": "Inne konta",
+    "usedBy": "korzysta: {{names}}",
+    "api": "Klucz API",
+    "apiShare": "{{percent}} budżetu",
+    "apiSpent": "{{spent}} z {{budget}}",
+    "total": {
+      "month": "tokenów za {{month}}",
+      "last7": "tokenów w ostatnich 7 dniach",
+      "last30": "tokenów w ostatnich 30 dniach",
+      "lastMonth": "tokenów za {{month}}"
+    },
+    "responses_one": "{{n}} odpowiedź",
+    "responses_few": "{{n}} odpowiedzi",
+    "responses_many": "{{n}} odpowiedzi",
+    "responses_other": "{{n}} odpowiedzi",
+    "change": {
+      "more": "o {{percent}} więcej {{than}}",
+      "less": "o {{percent}} mniej {{than}}",
+      "same": "mniej więcej tyle samo co w poprzednim okresie"
+    },
+    "than": {
+      "month": "niż za {{month}} do tego samego dnia",
+      "last7": "niż w 7 poprzednich dniach",
+      "last30": "niż w 30 poprzednich dniach",
+      "lastMonth": "niż za {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} w cenach API: {{billed}} opłacono kluczem, resztę pokrywają plany.",
+      "billed": "Przez klucz API pobrano {{billed}}.",
+      "plans": "{{total}} w cenach API, co już pokrywają plany."
+    },
+    "days": {
+      "label": "Tokeny według dnia i modelu",
+      "average": "średnio w dzień roboczy · {{value}}",
+      "ahead": "pozostałe dni, w dzisiejszym tempie",
+      "today": "dziś",
+      "soFar": "do tej pory"
+    },
+    "byModel": "Według modelu",
+    "byAgent": "Według agenta",
+    "otherModels_one": "Inny model",
+    "otherModels_few": "{{count}} inne modele",
+    "otherModels_many": "{{count}} innych modeli",
+    "otherModels_other": "{{count}} innych modeli",
+    "kinds": {
+      "label": "Tokeny według rodzaju",
+      "input": "Wejście",
+      "inputHint": "to, co modele przeczytały od nowa",
+      "cacheRead": "Odczytane z cache",
+      "cacheReadHint": "{{percent}} wszystkiego, co przeczytały",
+      "cacheWrite": "Zapisane w cache",
+      "cacheWriteHint": "do ponownego użycia później",
+      "output": "Wyjście",
+      "outputHint": "to, co modele napisały"
+    },
+    "empty": "Brak użycia AI w tym okresie."
   },
   "peopleUsage": {
     "tabs": {
@@ -21749,6 +21840,7 @@
     "list": "{{names, list}}",
     "andMore": "i {{count}} więcej",
     "usd": "{{value}} USD",
+    "tokensBillions": "{{value}} mld",
     "tokensMillions": "{{value}} mln",
     "tokensThousands": "{{value}} tys.",
     "minutesAgo": "{{count}} min temu",
@@ -21886,12 +21978,21 @@
       "action": "Otwórz agenta"
     },
     "standIn": {
-      "needsComputer": "Odpowiedziałem przez {{via}}: {{plan}} potrzebuje komputera.",
-      "away": "Odpowiedziałem przez {{via}}: komputer z {{plan}} jest nieobecny.",
-      "notShared": "Odpowiedziałem przez {{via}}: {{plan}} służy tylko osobie, która go połączyła.",
-      "limit": "Odpowiedziałem przez {{via}}: {{plan}} osiągnął limit.",
-      "cant": "Odpowiedziałem przez {{via}}: {{plan}} nie może teraz myśleć.",
-      "change": "Zmień"
+      "key": {
+        "needsComputer": "Konto {{plan}} potrzebuje komputera, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "away": "Komputer konta {{plan}} jest nieobecny, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "notShared": "Konto {{plan}} służy tylko osobie, która je połączyła, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "limit": "Konto {{plan}} osiągnęło limit, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie).",
+        "cant": "Konto {{plan}} nie może teraz myśleć, więc odpowiedziałem kluczem API workspace'u (płatnym za użycie)."
+      },
+      "plan": {
+        "needsComputer": "Konto {{plan}} potrzebuje komputera, więc odpowiedziałem przez konto {{via}}.",
+        "away": "Komputer konta {{plan}} jest nieobecny, więc odpowiedziałem przez konto {{via}}.",
+        "notShared": "Konto {{plan}} służy tylko osobie, która je połączyła, więc odpowiedziałem przez konto {{via}}.",
+        "limit": "Konto {{plan}} osiągnęło limit, więc odpowiedziałem przez konto {{via}}.",
+        "cant": "Konto {{plan}} nie może teraz myśleć, więc odpowiedziałem przez konto {{via}}."
+      },
+      "accounts": "Zobacz konta"
     },
     "noInternet": {
       "back": "Znów online · {{time}}",
@@ -21900,8 +22001,6 @@
       "ownerTurnsOn": "{{owner}} może to ponownie włączyć na stronie {{computer}}.",
       "undo": "Cofnij"
     },
-    "automatic": "Automatyczna",
-    "automaticTip": "Napisane przez agentes.chat, nie przez AI agenta",
     "spilled": {
       "full": "Myślał na {{to}}: {{from}} był pełny.",
       "away": "Myślał na {{to}}: {{from}} był niedostępny.",
@@ -24448,10 +24547,7 @@
     "stopped": {
       "line": "Zatrzymałeś(-aś) agenta {{agent}}",
       "lineBy": "{{name}} zatrzymał(a) agenta {{agent}}",
-      "reason": "Powód: „{{reason}}”",
-      "sayWhy": "Podaj powód",
-      "whyPlaceholder": "Chcesz podać powód? (opcjonalnie)",
-      "send": "Wyślij"
+      "reason": "Powód: „{{reason}}”"
     },
     "activity": "Ostatnie 30 min",
     "failed": "Nie udało się zatrzymać. Spróbuj ponownie.",
@@ -25715,11 +25811,10 @@
   "problemReport": {
     "button": "Wyślij raport",
     "title": "Wyślij raport do agentes.chat",
-    "lead": "Zespół agentes.chat dostaje: wersje, które ustawienia są ustawione (nigdy ich wartości), co się nie udało i ostatnie wiersze logów. Bez wiadomości, stron, nazw i kluczy.",
+    "lead": "Dostajemy wersje, informację, które ustawienia są ustawione, co się nie udało i ostatnie wiersze logów. Nigdy wiadomości, strony, nazwy, klucze ani wartości ustawień.",
     "noteLabel": "Co się stało? (opcjonalnie)",
     "notePlaceholder": "Co robiłeś, gdy przestało działać",
     "emailLabel": "E-mail do odpowiedzi (opcjonalnie)",
-    "emailHelp": "Tylko jeśli chcesz odpowiedź.",
     "showAll": "Zobacz wszystko, co jest wysyłane",
     "copy": "Kopiuj raport",
     "copied": "Skopiowano",

@@ -1287,7 +1287,6 @@ export const desktopPtBR = {
     noteLabel: "O que aconteceu? (opcional)",
     notePlaceholder: "O que você estava fazendo quando parou",
     emailLabel: "E-mail para resposta (opcional)",
-    emailHelp: "Só se você quiser uma resposta.",
     showAll: "Ver tudo o que é enviado",
     copy: "Copiar relatório",
     copied: "Copiado",
@@ -1304,9 +1303,9 @@ export const desktopPtBR = {
     errorRefused: "O agentes.chat não aceitou este relatório (pode ser de uma versão antiga). Copie o relatório.",
     emailInvalid: "Esse e-mail não parece certo. Corrija ou deixe vazio.",
     coverLead:
-      "A equipe do agentes.chat recebe a versão deste app, as etapas de preparação do servidor e as últimas linhas do log dele. Sem nomes, endereços ou chaves.",
+      "Recebemos a versão deste app, as etapas de preparação do servidor e as últimas linhas do log. Nunca nomes, endereços ou chaves.",
     computerLead:
-      "A equipe do agentes.chat recebe a versão do app deste computador, o estado dele e as últimas linhas do log. Sem nomes, endereços ou chaves.",
+      "Recebemos a versão do app deste computador, o estado dele e as últimas linhas do log. Nunca nomes, endereços ou chaves.",
     oldApp: "O app agentes.chat deste computador é antigo demais para incluir os detalhes. Atualize-o e tente de novo.",
     offApp: "O envio está desligado neste app (PROBLEM_REPORT_URL=off). Copie o relatório para compartilhar.",
   },
