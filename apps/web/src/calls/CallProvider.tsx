@@ -34,7 +34,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { holdReload } from "@/lib/app-version";
 import { useRealtimeConnection } from "@/realtime/context";
-import { type CallMedia, CallMediaError, type ConnectCallMedia, connectRoomMedia } from "./media";
+import { type CallMedia, CallMediaContext, CallMediaError } from "./media";
 import "./calls.css";
 
 /** How often an unanswered call rings again (ms). */
@@ -100,15 +100,8 @@ const tabId = () =>
  * idle auto-end, and calls ringing me. Screens read `store` and call the actions; the media code loads only when a
  * call starts (`connect`, which tests and stories replace).
  */
-export function CallProvider({
-  orgId,
-  children,
-  connect = connectRoomMedia,
-}: {
-  orgId: string;
-  children: ReactNode;
-  connect?: ConnectCallMedia;
-}) {
+export function CallProvider({ orgId, children }: { orgId: string; children: ReactNode }) {
+  const connect = useContext(CallMediaContext);
   const api = useApi();
   const qc = useQueryClient();
   const connection = useRealtimeConnection();

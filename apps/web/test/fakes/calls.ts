@@ -5,6 +5,7 @@
  * media itself is the test's (`CallProvider`'s `connect`). Writes are logged (`record`); reads are not.
  */
 import type {
+  ApiClient,
   CallJoin,
   CallRecapCard,
   CallsApi,
@@ -13,9 +14,25 @@ import type {
   CallVoiceOption,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
+import { callIdentity } from "@agenteschat/client/lib/call-card";
+import type { Caption } from "@agenteschat/client/lib/call-faces";
+import type { CallAgentActivity, CallMember } from "@agenteschat/client/lib/call-store";
+import type { ConnectCallMedia } from "@/calls/media";
+
+/** How the fake media room looks: who speaks, what each agent does, its captions. */
+export interface FakeRoom {
+  speaking?: string[];
+  activity?: Record<string, CallAgentActivity>;
+  /** The workspace's voice time is used up: agents show the muted mark. */
+  capped?: boolean;
+  captions?: Caption[];
+  /** People who show their camera (no picture in the fake). */
+  camera?: string[];
+}
 
 export interface FakeVoiceCalls {
   available: boolean;
+  room?: FakeRoom;
   live: CallView[];
   voices: CallVoiceOption[];
   transcripts: Record<string, CallTranscriptItem[]>;
@@ -44,9 +61,9 @@ export function createFakeCalls(
   record: (method: string, ...args: unknown[]) => void,
 ): CallsApi {
   const calls = () => (state.voiceCalls ??= fakeVoiceCalls({ available: false }));
-  const join = (): CallJoin => ({
+  const join = (callId: string): CallJoin => ({
     url: FAKE_MEDIA_URL,
-    token: "fake-join-token",
+    token: `fake:${callId}`,
     expiresAt: new Date(Date.now() + 600_000).toISOString(),
   });
   const find = (callId: string) => {
@@ -60,7 +77,7 @@ export function createFakeCalls(
     calls().live = calls().live.map((c) => (c.id === call.id ? next : c));
     return next;
   };
-  return {
+  const client: CallsApi = {
     available: async () => ({ available: calls().available }),
     live: async () => calls().live.filter((c) => c.state === "live"),
     get: async (_orgId, callId) => find(callId),
@@ -83,11 +100,11 @@ export function createFakeCalls(
       }
       const people = call.participants.filter((p) => !(p.kind === "person" && p.id === me()));
       call = set(call, { participants: [...people, { kind: "person", id: me(), state: "in", voice: null }] });
-      return { call, join: join() };
+      return { call, join: join(call.id) };
     },
     token: async (_orgId, callId) => {
       find(callId);
-      return join();
+      return join(callId);
     },
     leave: async (_orgId, callId) => {
       record("calls.leave", callId);
@@ -124,5 +141,51 @@ export function createFakeCalls(
     },
     voices: async () => calls().voices,
     voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,
+  };
+  fakeRooms.set(client, calls);
+  return client;
+}
+
+const fakeRooms = new WeakMap<CallsApi, () => FakeVoiceCalls>();
+
+/**
+ * The media side of calls in tests and stories: the room is the fake server's call (its people and agents "in"),
+ * dressed by `voiceCalls.room`; nothing is sent anywhere.
+ */
+export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
+  return async (join, { on }) => {
+    const calls = fakeRooms.get(api.calls)?.();
+    const call = await api.calls.get("", join.token.replace(/^fake:/, ""));
+    const room = calls?.room ?? {};
+    const members = (): CallMember[] =>
+      call.participants
+        .filter((p) => p.state === "in")
+        .map((p) => {
+          const identity = callIdentity(p.kind, p.id);
+          return {
+            identity,
+            kind: p.kind,
+            id: p.id,
+            speaking: room.speaking?.includes(identity) ?? false,
+            micOn: true,
+            cameraOn: room.camera?.includes(identity) ?? false,
+            screenOn: false,
+            activity: p.kind === "agent" ? (room.activity?.[identity] ?? "listening") : null,
+            voice: p.kind === "agent" ? (room.capped ? "capped" : "on") : null,
+          };
+        });
+    queueMicrotask(() => {
+      on.members(members());
+      for (const caption of room.captions ?? []) on.caption(caption);
+    });
+    const level = { current: 0 };
+    return {
+      setMic: async () => {},
+      setCamera: async () => {},
+      setScreen: async () => {},
+      attachVideo: () => () => {},
+      level: () => level,
+      disconnect: () => {},
+    };
   };
 }

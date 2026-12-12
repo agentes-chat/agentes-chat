@@ -2,15 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 import { applyCallEvent, callKeys, callRingEndedOf, callRingingOf } from "../src/calls";
 import { callIdentity, callRecapOf, parseCallIdentity, recapCanMakeTasks, transcriptTurns } from "../src/lib/call-card";
-import {
-  applyFaceEvent,
-  FACE_IDLE,
-  followLevel,
-  gazeToward,
-  parseCaption,
-  parseFaceEvent,
-  rmsOfBytes,
-} from "../src/lib/call-faces";
+import { applyFaceEvent, FACE_IDLE, gazeToward, parseCaption, parseFaceEvent, rmsOfBytes } from "../src/lib/call-faces";
 import {
   CALL_IDLE_LEAVE_MS,
   CALL_IDLE_PROMPT_MS,
@@ -88,10 +80,7 @@ describe("call faces", () => {
     expect(gazeToward(from, null)).toBeNull();
   });
 
-  test("the level opens fast and closes slower", () => {
-    const up = followLevel(0, 1, 20);
-    const down = 1 - followLevel(1, 0, 20);
-    expect(up).toBeGreaterThan(down);
+  test("the level of 8-bit samples", () => {
     expect(rmsOfBytes(new Uint8Array([128, 128]))).toBe(0);
     expect(rmsOfBytes(new Uint8Array([255, 0]))).toBeGreaterThan(0.9);
   });

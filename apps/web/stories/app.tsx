@@ -14,6 +14,7 @@ import { routeTree } from "@/routeTree.gen";
 import { createFakeApi, type FakeState, fakeLiveOf, NOW, seedState } from "../test/fake-api";
 import { createFakeAuth } from "../test/fake-auth";
 import { FakeSocket, fakeSockets } from "../test/fake-socket";
+import { fakeCallMedia } from "../test/fakes/calls";
 import { withAgentScreen } from "./agent-screen";
 import { type DesktopApp, openInDesktopApp } from "./desktop";
 import { englishAnswers, inEnglish } from "./english";
@@ -124,6 +125,7 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
     i18n,
     toasts,
     createSocket: options.agentScreen ? withAgentScreen(opened) : opened,
+    connectCall: fakeCallMedia(api),
   };
   const router = createRouter({
     routeTree,

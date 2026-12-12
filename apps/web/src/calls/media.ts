@@ -1,6 +1,7 @@
 import type { CallJoin } from "@agenteschat/client";
 import type { Caption, FaceEvent } from "@agenteschat/client/lib/call-faces";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
+import { createContext } from "react";
 
 /**
  * The media side of a call on this device (ADR 0297): one room on the media server, joined with the address and
@@ -54,3 +55,6 @@ export const connectRoomMedia: ConnectCallMedia = async (join, options) => {
   const { connectRoom } = await import("./media-room");
   return connectRoom(join, options);
 };
+
+/** How calls reach the media server: the real room, or a test's and a story's stand-in (`AppServices.connectCall`). */
+export const CallMediaContext = createContext<ConnectCallMedia>(connectRoomMedia);

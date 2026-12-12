@@ -114,18 +114,6 @@ export function gazeToward(from: Box, to: Box | "me" | null): [number, number] |
   return [Number((dx / len).toFixed(3)), Number((dy / len).toFixed(3))];
 }
 
-/** Attack and release of the speaking level (ms): quick to open, slower to close, so words don't flicker. */
-export const LEVEL_ATTACK_MS = 30;
-export const LEVEL_RELEASE_MS = 120;
-
-/** One step of an envelope follower over an audio level (0..1), every `dtMs`. */
-export function followLevel(prev: number, input: number, dtMs: number): number {
-  const target = clamp(input, 0, 1);
-  const tau = target > prev ? LEVEL_ATTACK_MS : LEVEL_RELEASE_MS;
-  const k = 1 - Math.exp(-Math.max(0, dtMs) / tau);
-  return prev + (target - prev) * k;
-}
-
 /** Root mean square of 8-bit time-domain samples (an `AnalyserNode`'s bytes), 0..1. */
 export function rmsOfBytes(samples: Uint8Array): number {
   if (samples.length === 0) return 0;

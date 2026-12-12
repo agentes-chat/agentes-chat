@@ -3,13 +3,13 @@ import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import {
   CAPTIONS_TOPIC,
   FACE_TOPIC,
-  followLevel,
   packetJson,
   parseCaption,
   parseFaceEvent,
   rmsOfBytes,
 } from "@agenteschat/client/lib/call-faces";
 import type { CallAgentActivity, CallMember } from "@agenteschat/client/lib/call-store";
+import { followLevel } from "@agenteschat/ui/agent/engine";
 import { type Participant, type RemoteParticipant, type RemoteTrack, Room, RoomEvent, Track } from "livekit-client";
 import { type CallMedia, CallMediaError, type CallMediaHandlers, isMicBlocked } from "./media";
 
