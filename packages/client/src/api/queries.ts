@@ -1717,15 +1717,11 @@ export function useWidenAudience(orgId: string, agentId: string) {
       ask: (m: ForeignMailbox[]) => Promise<boolean>;
     }) => {
       for (let tries = 1; ; tries++) {
-        const mailboxes = await api.agents.mailLoss(orgId, agentId, audience).catch((e: unknown) => {
-          // An older server without the check: nothing to ask, as before it.
-          if (e instanceof ApiError && e.status === 404) return null;
-          throw e;
-        });
-        if (!(await ask(mailboxes ?? []))) return null;
-        const mailLossSeen = mailboxes?.map((m) => m.accountId);
+        const mailboxes = await api.agents.mailLoss(orgId, agentId, audience);
+        if (!(await ask(mailboxes))) return null;
+        const mailLossSeen = mailboxes.map((m) => m.accountId);
         try {
-          return await api.agents.update(orgId, agentId, { audience, ...(mailLossSeen ? { mailLossSeen } : {}) });
+          return await api.agents.update(orgId, agentId, { audience, mailLossSeen });
         } catch (e) {
           if (!(e instanceof ApiError && e.code === "agent.mail_loss_changed") || tries >= 3) throw e;
         }

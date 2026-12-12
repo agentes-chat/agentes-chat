@@ -248,10 +248,8 @@ export function DrivePage({
   const sections = driveSections(rows, group);
   const shown = sections.flatMap((s) => s.items);
   const counts = new Map(Object.entries(list.counts ?? {}) as [ArtifactKind, number][]);
-  // All the files these filters find, beyond the pages loaded (an older server sends no counts).
-  const total = list.counts
-    ? [...counts].reduce((n, [k, c]) => (kinds.length === 0 || kinds.includes(k) ? n + c : n), 0)
-    : rows.length;
+  // All the files these filters find, beyond the pages loaded.
+  const total = [...counts].reduce((n, [k, c]) => (kinds.length === 0 || kinds.includes(k) ? n + c : n), 0);
 
   const clearFilters = () => {
     setKinds([]);

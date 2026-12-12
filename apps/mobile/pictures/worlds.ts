@@ -453,7 +453,6 @@ function work(state: FakeState) {
       email: "bento@example.com",
       note: "I run support at Acme.",
       verified: true,
-      confirmed: true,
       createdAt: ago(90),
     } as NonNullable<FakeState["joinRequests"]>[number],
   ];

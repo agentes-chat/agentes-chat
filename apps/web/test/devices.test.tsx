@@ -1340,7 +1340,12 @@ describe("A device's page", () => {
       const list = acmeDevices();
       const imac = list.devices.find((d) => d.id === IMAC);
       if (!imac) throw new Error("fixture");
-      imac.status = { kind: "moving", since: new Date(Date.now() - 5 * 60_000).toISOString() };
+      const since = new Date(Date.now() - 5 * 60_000).toISOString();
+      imac.status = {
+        kind: "moving",
+        since,
+        maintenance: { kind: "moving", since, eta: null, detail: null, away: true },
+      };
       devices.set(list);
     });
     const line = document.querySelector(".dv-statusline__text");

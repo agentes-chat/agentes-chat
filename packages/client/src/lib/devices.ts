@@ -20,7 +20,7 @@ import { DESKTOP_CLOSE, type DesktopMode, type DesktopRetry } from "../desktop";
 import { type SocketBase, socketUrl } from "../realtime/connection";
 import { selfHosted } from "./about";
 import { computerNameOf } from "./computer";
-import { LEGACY_MOVE, maintenanceLine, maintenanceOf, maintenanceShort, maintenanceWhen } from "./computer-maintenance";
+import { maintenanceLine, maintenanceShort, maintenanceWhen } from "./computer-maintenance";
 import { clockAt, firstName, joinNames } from "./format";
 import { computerKind, osName } from "./machines";
 import { norm as fold } from "./tool-review";
@@ -72,7 +72,7 @@ export function statusPill(t: TFunction, s: DeviceStatus): string {
     case "paused":
       return t("devices.status.paused");
     case "moving":
-      return maintenanceShort(t, maintenanceOf(s) ?? LEGACY_MOVE);
+      return maintenanceShort(t, s.maintenance);
     case "offline":
       return t("devices.status.offline");
     case "unsupported":
@@ -196,7 +196,7 @@ export function statusDetail(
         ? t("devices.reason.iosTooOld", { version: tooOldVersion(t, options.ios) })
         : reasonText(t, s.reason);
     case "moving":
-      return maintenanceWhen(t, maintenanceOf(s) ?? LEGACY_MOVE, now);
+      return maintenanceWhen(t, s.maintenance, now);
     // The row's column is narrow: the word alone, its line behind the row's ⓘ.
     default:
       return options.maintenance && !options.maintenance.away ? maintenanceShort(t, options.maintenance) : null;
@@ -218,7 +218,7 @@ export function statusSentence(
     case "needs_you":
       return reasonText(t, s.reason, options.hostOs);
     case "moving":
-      return maintenanceLine(t, maintenanceOf(s) ?? LEGACY_MOVE, now);
+      return maintenanceLine(t, s.maintenance, now);
     case "offline":
       if (s.withHost && options.host) return t("devices.line.offlineWithHost", { host: options.host });
       if (s.elsewhere) return t("devices.line.offlineElsewhere");

@@ -1031,7 +1031,6 @@ export function reconcileRuns(
     s = upsert(s, a, {
       status: "thinking",
       startedAt: startedAt ?? now,
-      // A server from before `workingMs` only knows the run's first start.
       workingSince: served ?? startedAt ?? now,
       lastEventAt: now,
       ...(a.triggerMessageId ? { triggerMessageId: a.triggerMessageId } : {}),

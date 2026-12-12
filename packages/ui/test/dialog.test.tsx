@@ -21,7 +21,7 @@ function Harness() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Ajustar orçamento</Button>
-      <Dialog open={open} onOpenChange={setOpen} title="Orçamento mensal" closeLabel="Fechar" width={440}>
+      <Dialog open={open} onOpenChange={setOpen} title="Orçamento mensal" closeLabel="Fechar" size="sm">
         <Input aria-label="Limite mensal (US$)" defaultValue="40" />
         <DialogFooter>
           <Button onClick={() => setOpen(false)}>Cancelar</Button>
@@ -198,7 +198,7 @@ describe("Dialog", () => {
       return (
         <Dialog open onOpenChange={() => {}} title="Adicionar conector" closeLabel="Fechar">
           <Button onClick={() => setInner(true)}>GitHub</Button>
-          <Dialog open={inner} onOpenChange={setInner} title="GitHub" closeLabel="Fechar" width={440}>
+          <Dialog open={inner} onOpenChange={setInner} title="GitHub" closeLabel="Fechar" size="sm">
             <p>Código, PRs, issues e Actions.</p>
           </Dialog>
         </Dialog>
@@ -384,7 +384,7 @@ describe("Dialog", () => {
 describe("Dialog without a footer", () => {
   test("its body is the last thing in it, and then keeps the dialog's own edge under its last item", async () => {
     render(
-      <Dialog open onOpenChange={() => {}} title="Conectar uma IA" closeLabel="Fechar" width={480}>
+      <Dialog open onOpenChange={() => {}} title="Conectar uma IA" closeLabel="Fechar">
         <DialogBody>
           <Button>Chave de API</Button>
         </DialogBody>

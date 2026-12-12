@@ -68,7 +68,8 @@ describe("a device's state, as its chip and the words after it", async () => {
       "with Ana's iMac",
     );
     expect(statusView(t, { kind: "busy", running: 1, max: 1 }, when).label).toBe("Busy 1/1");
-    const moving = statusView(t, { kind: "moving", since: AT }, when);
+    const move = { kind: "moving", since: AT, eta: null, detail: null, away: true };
+    const moving = statusView(t, { kind: "moving", since: AT, maintenance: move }, when);
     expect([moving.label, moving.line]).toEqual(["Moving servers", "Moving to a new server… back in a few minutes"]);
     const dropped = statusView(t, { kind: "offline", lastSeenAt: AT, cause: "dropped" }, when);
     expect(dropped.label).toBe("Offline");

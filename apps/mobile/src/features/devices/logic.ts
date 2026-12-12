@@ -7,12 +7,7 @@ import type {
   MachineTool,
   PhoneDevice,
 } from "@agenteschat/client";
-import {
-  LEGACY_MOVE,
-  maintenanceLine,
-  maintenanceOf,
-  maintenanceShort,
-} from "@agenteschat/client/lib/computer-maintenance";
+import { maintenanceLine, maintenanceShort } from "@agenteschat/client/lib/computer-maintenance";
 import { offlineCauseText } from "@agenteschat/client/lib/devices";
 import { clockAt, firstName, namesText } from "@agenteschat/client/lib/format";
 import { computerKind, toolWords } from "@agenteschat/client/lib/machines";
@@ -90,8 +85,7 @@ export function statusView(
         s.until ? t("mobile.devices.status.until", { time: when.time(s.until) }) : null,
       );
     case "moving": {
-      const m = maintenanceOf(s) ?? LEGACY_MOVE;
-      return view(maintenanceShort(t, m), "spin", maintenanceLine(t, m));
+      return view(maintenanceShort(t, s.maintenance), "spin", maintenanceLine(t, s.maintenance));
     }
     case "offline":
       return view(

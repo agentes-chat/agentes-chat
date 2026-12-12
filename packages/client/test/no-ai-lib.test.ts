@@ -393,7 +393,8 @@ describe("the Cloud's plan gate tells the truth", () => {
   });
 
   test("a computer away moving to another server says so, never to use an API key for now", () => {
-    const moving = { lastSeenAt: new Date(NOW - CLOUD_AWAY_MS - 60_000).toISOString(), moving: true };
+    const maintenance = { kind: "moving", since: "", eta: null, detail: null, away: true };
+    const moving = { lastSeenAt: new Date(NOW - CLOUD_AWAY_MS - 60_000).toISOString(), moving: true, maintenance };
     const line = cloudLine({ state: "offline" }, "claude_code", moving);
     expect(line?.text).toBe("Acme: Moving to a new server… back in a few minutes");
   });

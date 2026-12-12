@@ -687,7 +687,7 @@ export interface FakeState {
   inviteLinks?: InviteLink[];
   /** Requests to join waiting (`joinRequests.list`). */
   joinRequests?: JoinRequest[];
-  /** What `joinRequests.approve` answers; unset: in at once when confirmed, else an emailed invitation. */
+  /** What `joinRequests.approve` answers; unset: in at once when verified, else an emailed invitation. */
   approval?: JoinApproval;
   /** Make `joinRequests.approve` and `deny` fail with this error (`join.answered`…). */
   answerError?: ApiError;
@@ -5563,7 +5563,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         if (state.answerError) throw state.answerError;
         const request = state.joinRequests?.find((r) => r.id === requestId);
         state.joinRequests = state.joinRequests?.filter((r) => r.id !== requestId);
-        if (request?.confirmed && !state.approval)
+        if (request?.verified && !state.approval)
           state.members.push({
             userId: `u-${requestId}`,
             name: request.name,
@@ -5577,7 +5577,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           });
         return (
           state.approval ??
-          (request?.confirmed
+          (request?.verified
             ? { outcome: "joined" }
             : { outcome: "invited", url: `http://localhost:3000/invite/tok-${requestId}`, emailed: true })
         );

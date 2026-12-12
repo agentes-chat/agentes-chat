@@ -74,8 +74,6 @@ export interface DialogProps {
    * editor, a dialog with `DialogSections`), `full` the window less a margin.
    */
   size?: DialogSize;
-  /** @deprecated A width of its own: use `size`. */
-  width?: number;
   children: ReactNode;
   className?: string;
   /** A class for the scrim behind it, for a dialog whose backdrop is its own (the welcome tour's sky). */
@@ -270,7 +268,6 @@ export function Dialog({
   closeLabel,
   closable = true,
   size = "md",
-  width,
   children,
   className,
   scrimClassName,
@@ -287,8 +284,7 @@ export function Dialog({
     <DialogShell
       open={open}
       onOpenChange={onOpenChange}
-      className={cx("ac-dialog", width === undefined && size !== "md" && `ac-dialog--${size}`, className)}
-      style={width === undefined ? undefined : ({ "--ac-dialog-width": `${width}px` } as CSSProperties)}
+      className={cx("ac-dialog", size !== "md" && `ac-dialog--${size}`, className)}
       scrimClassName={scrimClassName}
       unsaved={unsaved}
       onEscapeKeyDown={onEscapeKeyDown}

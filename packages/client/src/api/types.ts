@@ -983,8 +983,6 @@ export interface JoinRequest {
    * email, or for a request typed before codes: approving can't add anyone at once then.
    */
   verified: boolean;
-  /** @deprecated Read `verified`. Kept for phone builds from before it: approving lets an account in at once. */
-  confirmed: boolean;
   /** The member who suggested this person (their name, ADR 0090): it came through no link. */
   suggestedBy?: string | null;
   /**
@@ -10047,10 +10045,10 @@ export type DeviceStatus =
   | { kind: "preparing"; reason: string }
   | { kind: "paused"; until: string | null }
   /**
-   * Away for what we do to the workspace's own computer, or any computer reconnecting (`maintenance` says which; a
-   * move without it), since `since`.
+   * Away for what we do to the workspace's own computer, or any computer reconnecting (`maintenance` says which),
+   * since `since`.
    */
-  | { kind: "moving"; since: string; maintenance?: ComputerMaintenance }
+  | { kind: "moving"; since: string; maintenance: ComputerMaintenance }
   /** `cause`: a computer's, as `Machine.offlineCause`; absent: unknown. `elsewhere`: as `Machine.movedAway`. */
   | { kind: "offline"; lastSeenAt: string | null; withHost?: boolean; cause?: MachineOfflineCause; elsewhere?: true }
   | { kind: "unsupported"; reason: string };

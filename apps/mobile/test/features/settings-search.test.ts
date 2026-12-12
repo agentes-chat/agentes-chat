@@ -68,11 +68,10 @@ describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
     expect(member).toEqual(
       expect.arrayContaining(["usage", "connectors", "vault", "aiAccounts", "language", "account"]),
     );
-    // Rows Você leaves out on a server from before them, and the ones this phone or server doesn't offer.
-    expect(member).not.toContain("start");
+    // Rows this phone or server doesn't offer.
+    expect(member).toContain("start");
     expect(member).not.toContain("appIcon");
     expect(member).not.toContain("about");
-    expect(ids(["read"], { start: "home" })).toContain("start");
     // An admin's include the workspace itself.
     expect(ids([...ALL, "manage_roles"])).toEqual(expect.arrayContaining(["general", "roles", "audit", "members"]));
   });
