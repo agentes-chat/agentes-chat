@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, type ScrollEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import { KeyboardEvents, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type SharedValue,
@@ -58,7 +58,15 @@ import { peekAgentOf } from "../peek";
 import { useRowMyHandle, useRowNamesComputers } from "../row-data";
 import { useRowEnv } from "../row-env";
 import { prepareRows } from "../row-text";
-import { afterLayout, appendedKeys, followAtEnd, listRevealMs, readFromTop, STICK_TO_END_THRESHOLD } from "../scroll";
+import {
+  afterLayout,
+  appendedKeys,
+  clampedOpeningEnd,
+  followAtEnd,
+  listRevealMs,
+  readFromTop,
+  STICK_TO_END_THRESHOLD,
+} from "../scroll";
 import { SelectingContext, type SelectingStore } from "../selecting";
 import { StoppedRunsContext, StopsMovedOnContext } from "../stopped-runs";
 import { SwipeTimeFrame } from "../swipe-time";
@@ -246,20 +254,38 @@ export function useListPlacement({
     const state = listRef.current?.getState();
     if (state) far.set(screenAboveEnd(state.distanceFromEnd, state.scrollLength));
   }, [far, listRef]);
+  const restoreOpeningEnd = useLatest(() => {
+    if (dragging.current || readHold || focusId || openFrom !== null) return;
+    const list = listRef.current;
+    if (list && clampedOpeningEnd(list.getState(), dock.get(), aimed.current))
+      void list.scrollToEnd({ animated: false });
+  });
   // How far up the person reads, at most every `FAR_CHECK_MS` while the list moves, and where it stops (the last
   // event's look waits for its turn).
-  const onListScroll = useCallback(() => {
-    watchList();
-    const wait = farAt.current + FAR_CHECK_MS - Date.now();
-    if (wait <= 0) {
-      checkFar();
-      return;
-    }
-    farTimer.current ??= setTimeout(() => {
-      farTimer.current = null;
-      checkFar();
-    }, wait);
-  }, [watchList, checkFar]);
+  const onListScroll = useCallback(
+    ({ nativeEvent }: ScrollEvent) => {
+      // The native content size excludes the composer's inset. Check the list's own end after
+      // it has consumed this scroll event. A drag or a new destination cancels the correction.
+      if (
+        Platform.OS === "android" &&
+        aimed.current === 0 &&
+        nativeEvent.contentOffset.y === 0 &&
+        nativeEvent.contentSize.height <= nativeEvent.layoutMeasurement.height
+      )
+        afterLayout(aimed, restoreOpeningEnd);
+      watchList();
+      const wait = farAt.current + FAR_CHECK_MS - Date.now();
+      if (wait <= 0) {
+        checkFar();
+        return;
+      }
+      farTimer.current ??= setTimeout(() => {
+        farTimer.current = null;
+        checkFar();
+      }, wait);
+    },
+    [watchList, checkFar, aimed, restoreOpeningEnd],
+  );
   useEffect(
     () => () => {
       if (farTimer.current !== null) clearTimeout(farTimer.current);
