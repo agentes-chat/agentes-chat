@@ -91,7 +91,9 @@ const problemOf = (error: unknown): CallProblem =>
     ? error.problem
     : error instanceof ApiError && error.code === "call.unavailable"
       ? "unavailable"
-      : "connect";
+      : error instanceof ApiError && error.code === "call.service_down"
+        ? "service"
+        : "connect";
 
 const ZERO = { current: 0 };
 const tabId = () =>

@@ -26839,6 +26839,7 @@
       "openBrowser": "Abrir en el navegador",
       "connect": "La llamada no se conectó. Revisa tu conexión a internet y vuelve a intentarlo.",
       "off": "Las llamadas están desactivadas en este espacio de trabajo por ahora.",
+      "service": "Las llamadas no responden ahora mismo. Inténtalo de nuevo en un minuto.",
       "tryAgain": "Intentar de nuevo"
     },
     "members": "En la llamada",

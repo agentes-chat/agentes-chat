@@ -27011,6 +27011,7 @@
       "openBrowser": "Apri nel browser",
       "connect": "La chiamata non si è connessa. Controlla la connessione a internet e riprova.",
       "off": "Le chiamate sono disattivate in questo spazio di lavoro al momento.",
+      "service": "Le chiamate non rispondono in questo momento. Riprova tra un minuto.",
       "tryAgain": "Riprova"
     },
     "members": "Nella chiamata",

@@ -25465,6 +25465,7 @@
       "openBrowser": "Buka di browser",
       "connect": "Panggilan tidak tersambung. Periksa koneksi internet kamu lalu coba lagi.",
       "off": "Panggilan sedang dimatikan di ruang kerja ini.",
+      "service": "Panggilan sedang tidak merespons. Coba lagi dalam satu menit.",
       "tryAgain": "Coba lagi"
     },
     "members": "Dalam panggilan",

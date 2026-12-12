@@ -26992,6 +26992,7 @@
       "openBrowser": "Ouvrir dans le navigateur",
       "connect": "L'appel n'a pas pu se connecter. Vérifiez votre connexion internet et réessayez.",
       "off": "Les appels sont désactivés dans cet espace de travail pour le moment.",
+      "service": "Les appels ne répondent pas pour le moment. Réessayez dans une minute.",
       "tryAgain": "Réessayer"
     },
     "members": "Dans l'appel",

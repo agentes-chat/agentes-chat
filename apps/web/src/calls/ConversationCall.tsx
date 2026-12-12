@@ -16,6 +16,7 @@ const PROBLEM_KEY = {
   no_webrtc: "call.problem.noWebrtc",
   connect: "call.problem.connect",
   unavailable: "call.problem.off",
+  service: "call.problem.service",
 } as const satisfies Record<CallProblem, string>;
 
 /** "Call with Ada" in a DM, the channel's name elsewhere. */

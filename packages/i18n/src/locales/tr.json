@@ -26066,6 +26066,7 @@
       "openBrowser": "Tarayıcıda aç",
       "connect": "Arama bağlanmadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
       "off": "Aramalar şu anda bu çalışma alanında kapalı.",
+      "service": "Aramalar şu anda yanıt vermiyor. Bir dakika sonra tekrar deneyin.",
       "tryAgain": "Tekrar dene"
     },
     "members": "Aramada",

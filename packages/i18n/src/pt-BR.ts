@@ -27531,6 +27531,7 @@ export const ptBR = {
       openBrowser: "Abrir no navegador",
       connect: "A chamada não conectou. Confira sua conexão com a internet e tente de novo.",
       off: "As chamadas estão desligadas neste workspace agora.",
+      service: "As chamadas não estão respondendo agora. Tente de novo em um minuto.",
       tryAgain: "Tentar de novo",
     },
     members: "Na chamada",

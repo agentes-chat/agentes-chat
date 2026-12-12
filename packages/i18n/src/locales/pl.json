@@ -27725,6 +27725,7 @@
       "openBrowser": "Otwórz w przeglądarce",
       "connect": "Nie udało się połączyć rozmowy. Sprawdź połączenie z internetem i spróbuj ponownie.",
       "off": "Rozmowy są teraz wyłączone w tej przestrzeni roboczej.",
+      "service": "Połączenia teraz nie odpowiadają. Spróbuj ponownie za minutę.",
       "tryAgain": "Spróbuj ponownie"
     },
     "members": "W rozmowie",

@@ -28126,6 +28126,8 @@ export const en = {
       openBrowser: "Open in your browser",
       connect: "The call didn't connect. Check your internet connection and try again.",
       off: "Calls are switched off in this workspace right now.",
+      /** Our calls service didn't answer (not the person's connection). */
+      service: "Calls aren't answering right now. Try again in a minute.",
       tryAgain: "Try again",
     },
     members: "In the call",

@@ -26152,6 +26152,7 @@
       "openBrowser": "Im Browser öffnen",
       "connect": "Der Anruf wurde nicht verbunden. Prüfe deine Internetverbindung und versuche es erneut.",
       "off": "Anrufe sind in diesem Workspace gerade ausgeschaltet.",
+      "service": "Anrufe antworten gerade nicht. Versuch es in einer Minute noch einmal.",
       "tryAgain": "Erneut versuchen"
     },
     "members": "Im Anruf",

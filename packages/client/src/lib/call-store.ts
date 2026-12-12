@@ -28,7 +28,7 @@ export interface CallMember {
 
 export type CallStatus = "idle" | "connecting" | "connected" | "reconnecting" | "ended";
 /** Why this device couldn't join or stay: each has one way out on screen. */
-export type CallProblem = "mic_blocked" | "no_webrtc" | "connect" | "unavailable";
+export type CallProblem = "mic_blocked" | "no_webrtc" | "connect" | "unavailable" | "service";
 
 export interface CallSnapshot {
   status: CallStatus;
