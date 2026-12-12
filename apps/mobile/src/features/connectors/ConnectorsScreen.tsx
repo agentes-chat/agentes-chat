@@ -344,6 +344,7 @@ function Gallery() {
     else openAddressScreen({ url: mcp || undefined, personal: theirs });
   });
   const shelfTitle = (shelf: Shelf<StoreDef>) => t(`connectors.category.${shelf.key}`);
+  const catalogFailed = catalog.isError && !catalog.data;
   // As a section sheet's first screen (the iPhone's toolbar) the sheet's close leads the bar (`SheetClose`).
   const bar: HeaderAction[] = mayAdd
     ? [{ icon: "plus", sf: "plus", label: t("connectors.otherConnect"), onPress: openAddress }]
@@ -364,7 +365,8 @@ function Gallery() {
           {composioUsageText(t, i18n.language, composio.data)}
         </Text>
       ) : null}
-      {tabs.shown && connections.isSuccess && servers.isSuccess ? (
+      {/* A catalog that didn't load leaves nothing to switch between or search: only what happened and its retry. */}
+      {tabs.shown && connections.isSuccess && servers.isSuccess && !catalogFailed ? (
         <View style={styles.tabs}>
           <Segmented
             wide
@@ -378,15 +380,17 @@ function Gallery() {
           />
         </View>
       ) : null}
-      <View style={styles.search}>
-        <SearchField
-          value={q}
-          onChangeText={setQ}
-          placeholder={t("mobile.connectors.search")}
-          accessibilityLabel={t("mobile.connectors.search")}
-          returnKeyType="search"
-        />
-      </View>
+      {catalogFailed ? null : (
+        <View style={styles.search}>
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            placeholder={t("mobile.connectors.search")}
+            accessibilityLabel={t("mobile.connectors.search")}
+            returnKeyType="search"
+          />
+        </View>
+      )}
       {catalog.isLoading || connections.isLoading || servers.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />

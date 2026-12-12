@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, SearchField } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, rowFace, SearchField } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { listedAgents } from "../roles/logic";
@@ -124,12 +124,12 @@ function CargoPick({ draft, change }: PickProps) {
               return (
                 <GroupedRow
                   key={p.id ?? "member"}
-                  {...(role && !personal ? { leading: <CargoMark role={role} size={30} /> } : {})}
+                  {...(role && !personal ? { leading: <CargoMark role={role} size={rowFace(30)} /> } : {})}
                   label={p.label}
                   labelLines={2}
                   sub={p.sub}
-                  multi
                   checked={p.on}
+                  many
                   disabled={p.disabled}
                   onPress={() => flip(p.id)}
                 />
@@ -181,8 +181,8 @@ function ChannelsPick({ draft, change }: PickProps) {
                 label={p.channel.name}
                 labelLines={0}
                 {...(p.sub ? { sub: p.sub } : {})}
-                multi
                 checked={p.on}
+                many
                 disabled={p.fixed}
                 onPress={() => flip(p.channel.id)}
               />
@@ -243,13 +243,12 @@ function AgentsPick({ draft, change }: PickProps) {
   const row = (p: (typeof others)[number]) => (
     <GroupedRow
       key={p.agent.id}
-      leading={<AgentFace agentId={p.agent.id} size={30} live={false} />}
+      leading={<AgentFace agentId={p.agent.id} size={rowFace(30)} live={false} />}
       label={p.agent.name}
       labelLines={2}
       {...(p.sub ? { sub: p.sub, subLines: 2 } : {})}
-      multi
       checked={p.on}
-      faint={p.disabled}
+      many
       disabled={p.disabled}
       chevron={Boolean(p.opens)}
       onPress={() =>
@@ -274,17 +273,17 @@ function AgentsPick({ draft, change }: PickProps) {
       ) : null}
       {rightShown || others.length > 0 ? (
         <>
-          <GroupedHeader>{t("members.agents")}</GroupedHeader>
+          {/* "Agents" over the list only beside a role's group: the title says it already. */}
+          {fromCargo.length > 0 ? <GroupedHeader>{t("members.agents")}</GroupedHeader> : <Gap />}
           <GroupedList>
             {rightShown ? (
               <GroupedRow
                 key={rightShown.id}
-                leading={<AgentFace agentId={rightShown.id} size={30} live={false} />}
+                leading={<AgentFace agentId={rightShown.id} size={rowFace(30)} live={false} />}
                 label={rightShown.name}
                 sub={t("invites.agent.rightHand", agentGrammar(rightShown.name))}
-                multi
                 checked
-                faint
+                many
                 disabled
               />
             ) : null}

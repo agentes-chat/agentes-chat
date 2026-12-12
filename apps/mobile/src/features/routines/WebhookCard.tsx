@@ -210,8 +210,8 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
           <GroupedRow
             key={m}
             label={m}
-            multi
             checked={data.methods.includes(m)}
+            many
             disabled={save.isPending || (data.methods.length === 1 && data.methods.includes(m))}
             onPress={() => toggleMethod(m)}
           />

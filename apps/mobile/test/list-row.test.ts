@@ -191,10 +191,8 @@ describe("the app's other rows keep what leads them on the first line of words t
     // A media row's head with a label that wraps (an invitation's address): on its first line too.
     expect(grouped).toContain("const headFirst = flat && laid.label > (ANDROID ? 2 : 1);");
     // The tile's middle on the label's line, what ends the row there too, whichever made `line`.
-    expect(grouped).toContain("<View style={[styles.lead, tileOnLine, inactive]}>");
-    expect(grouped).toMatch(
-      /\{chevron && !ANDROID \? \(\s*<View style=\{\[onLine\(ROW_MARK\.disclosure\), inactive\]\}>/,
-    );
+    expect(grouped).toContain("<View style={[styles.lead, tileOnLine, dim]}>");
+    expect(grouped).toMatch(/\{chevron && !ANDROID \? \(\s*<View style=\{\[onLine\(ROW_MARK\.disclosure\), dim\]\}>/);
   });
 
   test("a card's row: a subtitle that wraps tops the lead and keeps the meta and the chevron on the title's line", () => {
@@ -261,7 +259,7 @@ describe("the app's other rows keep what leads them on the first line of words t
     expect(grouped).toContain(
       "? { marginTop: line.middle - TOUCH / 2, marginBottom: line.height - line.middle - TOUCH / 2 }",
     );
-    expect(grouped).toContain("[styles.button, styles.remove, buttonOnLine, inactive, pressed ? pressedFill : null]");
+    expect(grouped).toContain("[styles.button, styles.remove, buttonOnLine, pressed ? pressedFill : null]");
     expect(grouped).toContain("<View style={[styles.buttons, ANDROID ? m3.buttons : null, buttonOnLine]}>");
     // A list's handle beside the row (`ReorderList`) is told where the label reads while the row tops its marks.
     expect(grouped).toContain("const tellLine = useContext(RowFirstLine);");

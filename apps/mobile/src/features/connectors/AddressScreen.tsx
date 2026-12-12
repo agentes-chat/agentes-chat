@@ -160,6 +160,7 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
           value={key}
           onChange={setKey}
           label={t("mobile.connectors.keyLabel", { name: host })}
+          placeholder={t("mobile.connectors.keyLabel", { name: host })}
           onSubmit={() => void submit()}
         />
       </GroupedList>
@@ -324,6 +325,7 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
         </Animated.ScrollView>
         {way === "own" || closed ? null : (
           <BottomBar bottom={insets.bottom} ridesKeyboard>
+            {/* Off until there is an address to connect to, as every form's main action with nothing typed. */}
             <Button
               variant="primary"
               wide
@@ -352,5 +354,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   // What isn't a grouped list (what went wrong, the headers, the own app's fields) keeps the lists' rhythm.
   problem: { paddingTop: 16 },
-  more: { alignItems: "flex-start", paddingTop: 8 },
+  // Its words where the groups' headers and footers start, 16 in from the cards.
+  more: { alignItems: "flex-start", paddingTop: 8, paddingHorizontal: 16 },
 });

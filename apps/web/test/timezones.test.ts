@@ -43,6 +43,9 @@ describe("time zones", () => {
     expect(suggested.map((o) => o.zone)).toEqual(["Europe/Lisbon", "UTC"]);
     expect(rest.map((o) => o.region)).toEqual(["America", "America", "Asia", "Asia"]);
     expect(rest.map((o) => o.zone)).not.toContain("Europe/Lisbon");
+    // A zone that reads the same as one already suggested (UTC under another id) is suggested once.
+    const twice = zoneOptions(["Europe/Lisbon", "Etc/UTC", "UTC"], ptName, at, ZONES).suggested;
+    expect(twice.map((o) => o.name)).toEqual([ptName("Europe/Lisbon") ?? "Lisbon", "UTC"]);
   });
 
   test("search by city, country words, IANA id or offset", () => {

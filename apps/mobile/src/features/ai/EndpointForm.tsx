@@ -292,8 +292,8 @@ export function EndpointForm({
                   <GroupedRow
                     key={m.id}
                     label={m.id}
-                    multi
                     checked={m.on}
+                    many
                     onPress={() => setModel(m.id, { on: !m.on })}
                     remove={{
                       label: t("common.removeName", { name: m.id }),

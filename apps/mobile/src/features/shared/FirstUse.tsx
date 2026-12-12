@@ -21,7 +21,7 @@ export function LoadFailed({ onRetry, size = "inline" }: { onRetry: () => void; 
     <EmptyState
       size={size}
       icon="cloud"
-      title={t("common.loadFailed")}
+      title={t("mobile.common.loadFailed")}
       action={
         <Button
           variant={size === "inline" ? "secondary" : "primary"}
