@@ -1,11 +1,11 @@
-import { DEFAULT_DESKTOP } from "@agenteschat/client/lib/screen-view";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { Image } from "expo-image";
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CARD_PAD, ComputerSky, Glass, type IconName, LineIcon, PixelOrbit, Text, useTheme } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { DOCK_HANG, EdgeDock } from "./EdgeDock";
+import { coverFrame } from "./logic";
 
 /** The agent's screen switched off: a device's dark glass, whatever the app's theme. */
 const SCREEN_OFF = "#101010";
@@ -66,6 +66,7 @@ export function Cover({
 }) {
   const { colors: c, shadows } = useTheme();
   const last = useContext(LastPictureContext);
+  const [stageWidth, setStageWidth] = useState(0);
   // On the words' first line, however many a long name makes them.
   const lead = spinner ? (
     <LineIcon variant="subhead" size={16} mark>
@@ -102,9 +103,10 @@ export function Cover({
 
   const screen = (
     <View
+      onLayout={fill ? undefined : (e) => setStageWidth(e.nativeEvent.layout.width)}
       style={[
         styles.cover,
-        fill ? StyleSheet.absoluteFill : styles.stage,
+        fill ? StyleSheet.absoluteFill : [styles.stage, coverFrame(stageWidth), Boolean(action) && styles.aboveDock],
         { backgroundColor: sky ? c.sunken : SCREEN_OFF },
       ]}
     >
@@ -148,7 +150,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: CARD_PAD,
   },
-  stage: { aspectRatio: DEFAULT_DESKTOP.width / DEFAULT_DESKTOP.height, borderRadius: 20 },
+  stage: { borderRadius: 20 },
+  aboveDock: { paddingBottom: CARD_PAD + DOCK_HANG },
   // The capsule's hang and a little air, as the live screen's.
   docked: { marginBottom: DOCK_HANG + 12 },
   say: { alignItems: "center", gap: 8, maxWidth: 300 },
