@@ -25,6 +25,9 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { type IconName, InfoHint, LineIcon, ProviderLogo, Text, useTheme } from "@/ui";
+import { textLineOf } from "@/ui/Text";
+import { useFontScale } from "@/ui/text-scale";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { useColors } from "../shared/hooks";
 
 /*
@@ -307,7 +310,7 @@ export function UsageCard({
   icon?: IconName;
   title?: string;
   hint?: { name: string; text: string };
-  /** At the head's end, on its line (Uso's period). */
+  /** At the head's end, below the heading at accessibility sizes (Uso's period). */
   aside?: ReactNode;
   footer?: string;
   /** An ⓘ after the footer's words, with the rest of the explanation. */
@@ -315,6 +318,7 @@ export function UsageCard({
   children: ReactNode;
 }) {
   const { colors: c, shadows } = useTheme();
+  const stacked = useFontScale() > CHROME_MAX_SCALE;
   const heading = (
     <Text variant="callout" tone="ink" accessibilityRole="header" style={[styles.grow, styles.heavy]}>
       {title}
@@ -336,9 +340,10 @@ export function UsageCard({
           ) : (
             heading
           )}
-          {aside}
+          {stacked ? null : aside}
         </View>
       ) : null}
+      {title && stacked ? aside : null}
       {children}
       {footer ? (
         <View style={[styles.cardFoot, { borderTopColor: c.line }]}>
@@ -507,6 +512,9 @@ export function Swatch({ color }: { color: string }) {
   return <View style={[styles.swatch, { backgroundColor: color }]} />;
 }
 
+/** Axis labels are absolutely positioned. Leave a full caption line even at the largest size. */
+export const AXIS_CAPTION_HEIGHT = Math.ceil(textLineOf("caption", CHROME_MAX_SCALE).height);
+
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   bold: { fontWeight: "600" },
@@ -529,7 +537,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   cardFoot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
   days: { height: DAYS_HEIGHT + 4, paddingBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth },
-  axis: { height: 18, marginTop: 4 },
+  axis: { height: AXIS_CAPTION_HEIGHT, marginTop: 4 },
   axisDay: { position: "absolute", width: 30, textAlign: "center" },
   axisLabel: { position: "absolute", width: 48, textAlign: "center" },
   lineLabel: { position: "absolute", right: 0, paddingLeft: 4 },
