@@ -12,10 +12,10 @@ const OUT_OF_REACH = 1e6;
  * Android acts on release. A side without an action must let the screen take that pull, even if one
  * fast event crosses both thresholds (e.g. Chats to You). On iOS a reverse drag closes an open pane.
  */
-export function swipeOffsets(hasLeft: boolean, hasRight: boolean, openSide: -1 | 0 | 1) {
+export function swipeOffsets(android: boolean, hasLeft: boolean, hasRight: boolean) {
   return {
-    dragOffsetFromLeft: openSide === 0 && !hasLeft ? OUT_OF_REACH : SIDEWAYS,
-    dragOffsetFromRight: openSide === 0 && !hasRight ? -OUT_OF_REACH : -SIDEWAYS,
+    dragOffsetFromLeft: android && !hasLeft ? OUT_OF_REACH : SIDEWAYS,
+    dragOffsetFromRight: android && !hasRight ? -OUT_OF_REACH : -SIDEWAYS,
   };
 }
 

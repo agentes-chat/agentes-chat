@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { androidTabLabels } from "../src/features/tabs/logic";
 import {
   AGAIN_MS,
+  androidStackProps,
   androidTabBadge,
   contrastRatio,
   needsHeaderBlur,
@@ -235,5 +236,37 @@ describe("a quick double tap opens a screen once", () => {
     );
     expect(direct).toEqual([]);
     expect(readFileSync(own, "utf8")).toContain("export const router: typeof expoRouter = new Proxy(expoRouter");
+  });
+});
+
+describe("Android pushes from the native tabs", () => {
+  const tabs = { name: "(tabs)", key: "root" };
+  const chat = { name: "chat/[channelId]", key: "chat" };
+  const next = { name: "chat/[channelId]", key: "next" };
+  const held = { stackPresentation: "transparentModal" };
+
+  test("the tab stays in view even when the first frame sees the previous state", () => {
+    expect(androidStackProps([tabs], chat)).toEqual(held);
+    expect(androidStackProps([tabs, chat], chat)).toEqual(held);
+    expect(androidStackProps([tabs, chat, next], chat)).toEqual(held);
+    expect(androidStackProps([tabs, chat, next], next)).toEqual({});
+    expect(androidStackProps([tabs, chat], next)).toEqual({});
+  });
+
+  test("painting the header preserves the native presentation and clears only the tint at the top", () => {
+    const page = { name: "me/index", key: "me" };
+    const headerConfig = { backgroundColor: "gray" };
+    expect(androidStackProps([tabs, page], page, "gray")).toEqual({ ...held, headerConfig });
+    expect(androidStackProps([tabs, page], page)).toEqual(held);
+    expect(androidStackProps([page, chat], chat, "gray")).toEqual({ headerConfig });
+  });
+
+  test("the root, restored pages, viewer and other navigators don't keep a backdrop", () => {
+    expect(androidStackProps(undefined, chat)).toEqual({});
+    expect(androidStackProps([tabs], { name: chat.name })).toEqual({});
+    expect(androidStackProps([tabs], tabs)).toEqual({});
+    expect(androidStackProps([chat, next], next)).toEqual({});
+    expect(androidStackProps([tabs], { ...chat, params: { still: "1" } })).toEqual({});
+    expect(androidStackProps([tabs], { name: "images", key: "viewer" })).toEqual({});
   });
 });

@@ -147,7 +147,7 @@ export function SwipeRow({ left, right, children }: { left?: Side; right?: Side;
   return (
     <ReanimatedSwipeable
       ref={ref}
-      {...swipeOffsets(!!renderLeft, !!renderRight, openSide)}
+      {...swipeOffsets(ANDROID, !!renderLeft, !!renderRight)}
       hitSlop={PAN_INSETS}
       animationOptions={SETTLE}
       enableTrackpadTwoFingerGesture={!ANDROID}

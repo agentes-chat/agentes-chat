@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type AnyHref, withPath } from "@/features/dock/logic";
 import { afterSheets, leaveSectionSheet, openSectionLink, placeNow, type SheetOpen } from "@/features/dock/sheets";
 import { isStill, landsOnRoot, STILL_PARAM, withConversationUnder } from "@/features/links/landing";
-import { needsHeaderBlur, pushOnce } from "@/lib/nav";
+import { androidStackProps, needsHeaderBlur, pushOnce } from "@/lib/nav";
 import { withAlpha } from "./palette";
 import { useTheme } from "./theme";
 
@@ -411,18 +411,21 @@ export const chatBarOptions: NativeStackNavigationOptions =
  */
 export function useScrolledBar(on = true): ((e: ScrollEvent) => void) | undefined {
   const navigation = useNavigation();
+  const route = useRoute();
   const { colors } = useTheme();
   const scrolled = useRef(false);
   const tone = colors.chrome;
   const paint = useCallback(
     (now: boolean) => {
-      if (navigation.getState()?.type !== "stack") return;
+      const state = navigation.getState();
+      if (state?.type !== "stack") return;
       const options: NativeStackNavigationOptions = {
-        unstable_nativeProps: now ? { headerConfig: { backgroundColor: tone } } : {},
+        // setOptions replaces the whole native props object, including the layer below the page.
+        unstable_nativeProps: androidStackProps(state.routes, route, now ? tone : undefined),
       };
       navigation.setOptions(options);
     },
-    [navigation, tone],
+    [navigation, route, tone],
   );
   // The theme changing while the page is scrolled: the bar takes the new theme's tone.
   useEffect(() => {

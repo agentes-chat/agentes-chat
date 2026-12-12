@@ -26,6 +26,7 @@ import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { IconTile, ROW_TILE } from "./IconTile";
 import { InfoHint, useInfoHint } from "./InfoHint";
+import { alignToLabel } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
@@ -36,7 +37,7 @@ import { RowPressable } from "./RowPressable";
 import { GROUPED_ROW, TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";
 import { rowChoice } from "./row-choice";
-import { Text, textLineOf } from "./Text";
+import { os, Text, textLineOf } from "./Text";
 import { ToggleSwitch } from "./Toggle";
 import { useFontScale, useRowType } from "./text-scale";
 import { motion, useTheme } from "./theme";
@@ -766,7 +767,7 @@ function Row({
   // A media row's head (its lead, its label and its end) with a label that wraps: on the label's first line on iOS,
   // at the top past two lines on Android (Material's three-line item).
   const headFirst = flat && laid.label > (ANDROID ? 2 : 1);
-  const line = (tall || headFirst) && !ANDROID && !separate ? textLineOf("body", fontScale) : null;
+  const line = alignToLabel(os, tall || headFirst, separate) ? textLineOf("body", fontScale) : null;
   const onLine = (size: number) => (line ? [leadBox(line, size), styles.onLine] : null);
   // Android: Material's heights, by the lines under the label (none, one, two or more).
   const underLines = (summary ? 1 : 0) + (sub ? 1 : 0) + (below ? 1 : 0) + (belowText ? 1 : 0);
