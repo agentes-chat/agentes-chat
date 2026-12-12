@@ -45138,7 +45138,7 @@
     "value": "Use a code"
   },
   "devices.browser.private": {
-    "value": "You choose the tabs and approve changes."
+    "value": "You choose which tabs the agent can work in."
   },
   "devices.browser.generate": {
     "value": "Generate code"
@@ -45159,7 +45159,7 @@
     "value": "Allowed agents"
   },
   "devices.browser.access": {
-    "value": "Ask the agent in your direct conversation. Choose tabs and approve actions in the extension."
+    "value": "Share a tab in the extension and ask the agent in a direct message. You can take over at any time."
   },
   "devices.browser.none": {
     "value": "No agents allowed"
