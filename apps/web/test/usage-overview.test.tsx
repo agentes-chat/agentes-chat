@@ -5,7 +5,8 @@ setupDom();
 
 import type { UsageOverviewPeriod } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, fakeUsageOverview, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, fakeUsageOverview, meWithRole, ORG_ID, seedState } from "./fake-api";
+import { manyUsageRows } from "./fakes/usage-overview";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -41,7 +42,100 @@ test("Uso comes first: the answer, the window's chart, how much was used by mode
     ["Ada", "Atlas"],
   ]);
   expect(within(used).getByRole("img", { name: "Tokens por dia e por modelo" })).toBeTruthy();
+  expect(within(used).queryByRole("button", { name: /Ver mais/ })).toBeNull();
   expect(text(used)).toContain("Lido do cache");
+});
+
+test("each summary stops at five rows and opens its own list, with the chart's other models separated", async () => {
+  await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(manyUsageRows(seedState())) });
+  await settle(6);
+  const models = within(screen().getByRole("region", { name: "Por modelo" }));
+  const agents = within(screen().getByRole("region", { name: "Por agente" }));
+  expect(models.getAllByRole("listitem")).toHaveLength(5);
+  expect(models.getByText("Outros 2 modelos")).toBeTruthy();
+  expect(agents.getAllByRole("listitem")).toHaveLength(5);
+  expect(agents.getByText("Dara")).toBeTruthy();
+  expect(agents.queryByText("Eli")).toBeNull();
+
+  const byModel = models.getByRole("button", { name: /Ver mais.*Por modelo/ });
+  byModel.focus();
+  await act(async () => fireEvent.click(byModel));
+  await settle();
+  const everyModel = screen().getByRole("dialog", { name: "Por modelo" });
+  expect(within(everyModel).getAllByRole("listitem")).toHaveLength(6);
+  expect(within(everyModel).queryByRole("searchbox")).toBeNull();
+  expect(text(everyModel)).not.toContain("Outros");
+  expect(text(everyModel)).toContain("Gemini 3 Pro");
+  expect(text(within(everyModel).getByText("MiniMax M3").closest("li"))).toContain("1% · ≈ US$ 0,77");
+  await act(async () => fireEvent.keyDown(everyModel, { key: "Escape" }));
+  await settle();
+  expect(screen().queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(byModel);
+
+  const byAgent = agents.getByRole("button", { name: /Ver mais.*Por agente/ });
+  await act(async () => fireEvent.click(byAgent));
+  await settle();
+  const everyAgent = within(screen().getByRole("dialog", { name: "Por agente" }));
+  expect(everyAgent.getAllByRole("listitem")).toHaveLength(11);
+  expect(everyAgent.getByRole("region", { name: "Por agente" }).tabIndex).toBe(0);
+  const search = everyAgent.getByRole("searchbox", { name: "Buscar agente" });
+  await act(async () => fireEvent.change(search, { target: { value: "JADE" } }));
+  expect(everyAgent.getAllByRole("listitem")).toHaveLength(1);
+  expect(text(everyAgent.getByText("Jade").closest("li"))).toContain("1% · ≈ US$ 0,77");
+  await act(async () => fireEvent.change(search, { target: { value: "zzzz" } }));
+  expect(everyAgent.getByText("Nada com esse nome.")).toBeTruthy();
+  await act(async () => fireEvent.click(everyAgent.getByRole("button", { name: "Fechar" })));
+  await settle();
+  expect(screen().queryByRole("dialog")).toBeNull();
+  await act(async () => fireEvent.click(byAgent));
+  await settle();
+  expect(within(screen().getByRole("dialog")).getAllByRole("listitem")).toHaveLength(11);
+});
+
+test("only the longer list offers more, and a member still sees shares without amounts", async () => {
+  const state = manyUsageRows(seedState());
+  meWithRole(state, []);
+  const usage = state.usageOverview;
+  state.usageOverview = (money, period) => {
+    const view = (usage ?? fakeUsageOverview)(money, period);
+    return { ...view, models: view.models.slice(0, 5) };
+  };
+  await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(state) });
+  await settle(6);
+  const more = screen().getByRole("button", { name: /Ver mais/ });
+  expect(within(screen().getByRole("region", { name: "Por agente" })).getByRole("button")).toBe(more);
+  await act(async () => fireEvent.click(more));
+  await settle();
+  const dialog = screen().getByRole("dialog", { name: "Por agente" });
+  expect(text(dialog)).toContain("43%");
+  expect(text(dialog)).not.toContain("$");
+});
+
+test("a member with no visible agents can still search a long model list, including uncatalogued ids", async () => {
+  const state = seedState();
+  meWithRole(state, []);
+  const long = `custom-${"ab".repeat(30)}`;
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
+    const models = Array.from({ length: 40 }, (_, i) => ({
+      key: i === 0 ? long : `model-${i}`,
+      label: null,
+      provider: "openai",
+      tokens: view.tokens / 40,
+    }));
+    return { ...view, models, agents: [] };
+  };
+  await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(state) });
+  await settle(6);
+  expect(screen().queryByRole("region", { name: "Por agente" })).toBeNull();
+  expect(screen().getByText(long)).toBeTruthy();
+  await act(async () => fireEvent.click(screen().getByRole("button", { name: /Ver mais.*Por modelo/ })));
+  await settle();
+  const dialog = within(screen().getByRole("dialog", { name: "Por modelo" }));
+  expect(dialog.getAllByRole("listitem")).toHaveLength(40);
+  const search = dialog.getByRole("searchbox", { name: "Buscar modelos" });
+  await act(async () => fireEvent.change(search, { target: { value: "model-39" } }));
+  expect(text(dialog.getByRole("listitem"))).toContain("2,5%");
 });
 
 test("a plan that runs out says when, and offers another account", async () => {
@@ -70,7 +164,7 @@ test("a plan that runs out says when, and offers another account", async () => {
 });
 
 test("the period is the one choice: another one asks for its own numbers", async () => {
-  const state = seedState();
+  const state = manyUsageRows(seedState());
   const asked: UsageOverviewPeriod[] = [];
   const api = createFakeApi(state);
   const overview = api.orgs.usageOverview;
@@ -88,9 +182,12 @@ test("the period is the one choice: another one asks for its own numbers", async
   await act(async () => fireEvent.keyDown(period, { key: "Enter" }));
   await act(async () => fireEvent.click(screen().getByRole("option", { name: "Últimos 7 dias" })));
   await settle(6);
-  expect(asked).toEqual(["month", "last7"]);
   const week = screen().getByRole("region", { name: "Quanto foi usado" });
   expect(text(week)).toContain("tokens nos últimos 7 dias");
   expect(week.querySelectorAll(".uso-days__col")).toHaveLength(7);
   expect(week.querySelector(".uso-days__ghost")).toBeNull();
+  await act(async () => fireEvent.click(screen().getByRole("button", { name: /Ver mais.*Por modelo/ })));
+  await settle();
+  expect(text(screen().getByRole("dialog", { name: "Por modelo" }))).toContain("tokens nos últimos 7 dias");
+  expect(asked).toEqual(["month", "last7"]);
 });

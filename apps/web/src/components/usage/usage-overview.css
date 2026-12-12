@@ -424,10 +424,31 @@
 .uso-lists {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Each card as long as its list: two lists of different lengths, no empty room at one's end. */
-  align-items: start;
   gap: var(--form-gap);
   margin-top: var(--space-6);
+}
+.uso-list:only-child {
+  grid-column: 1 / -1;
+}
+/* Keep the search field still as results change. On a wide screen the dialog is at most as tall as it is wide. */
+.uso-searchable {
+  height: min(80dvh, var(--dialog-md));
+}
+/* Share row heights across the two cards, even when a name wraps on just one side. */
+@media (min-width: 761px) {
+  .uso-lists {
+    grid-template-rows: auto repeat(var(--uso-rows), auto);
+  }
+  .uso-lists > .uso-list {
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  .uso-list > .uso-parts {
+    grid-row: 2 / -1;
+    grid-template-rows: subgrid;
+  }
 }
 /* One grid for the whole list (rows on its columns): every bar starts and ends where the others do. */
 .uso-parts {
@@ -448,8 +469,9 @@
   display: grid;
   grid-template-columns: subgrid;
   grid-template-areas:
-    "lead name tokens"
+    "lead head head"
     ". meter share";
+  align-content: start;
   align-items: start;
   row-gap: var(--space-1);
   transition: opacity 0.15s;
@@ -469,15 +491,22 @@
   height: 10px;
   border-radius: 2px;
 }
+/* The name can use all the room up to the token count, however wide the cost on the next line. */
+.uso-parts__head {
+  grid-area: head;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
 .uso-parts__name {
-  grid-area: name;
   min-width: 0;
   font-size: var(--text-md);
   line-height: 20px;
   overflow-wrap: anywhere;
 }
 .uso-parts b {
-  grid-area: tokens;
+  flex: none;
   font-size: var(--text-base);
   line-height: 20px;
   font-weight: 600;

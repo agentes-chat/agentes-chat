@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { OTHER_MODELS, overviewDays, overviewModels } from "@agenteschat/client/lib/usage-overview";
+import { OTHER_MODELS, overviewDays, overviewLists, overviewMatches } from "@agenteschat/client/lib/usage-overview";
 import {
   agentTones,
   axisOffsets,
@@ -36,17 +36,19 @@ describe("reading a usage chart on the phone", () => {
 
   test("today's reading includes all tokens and the three largest displayed series, grouping the smaller models", async () => {
     const t = await translator("pt-BR");
-    const models = overviewModels(
-      t,
-      ["a", "b", "c", "d", "e", "f"].map((key) => ({
+    const { models } = overviewLists(t, {
+      agents: [],
+      models: ["a", "b", "c", "d", "e", "f", "g"].map((key) => ({
         key,
         label: key.toUpperCase(),
         provider: "",
         tokens: 20,
       })),
-    );
-    const series = models.map((m) => ({ ...m, color: m.key }));
-    const keys = models.map((m) => m.key).filter((k) => k !== OTHER_MODELS);
+    });
+    // F is searchable on its own, but its daily tokens still count towards Other in the chart.
+    expect(overviewMatches(models, "f").rows.map((m) => m.name)).toEqual(["F"]);
+    const series = models.rows.map((m) => ({ ...m, color: m.key }));
+    const keys = series.map((m) => m.key).filter((k) => k !== OTHER_MODELS);
     const { days } = overviewDays(
       {
         period: "month",

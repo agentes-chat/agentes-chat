@@ -11,9 +11,12 @@ import {
   cacheShare,
   costLine,
   OTHER_MODELS,
+  type OverviewList,
+  type OverviewPart,
   outlookWords,
   overviewDays,
-  overviewModels,
+  overviewLists,
+  overviewMatches,
   partLine,
   totalLine,
   totalUnit,
@@ -30,7 +33,7 @@ import {
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
 import { Canvas, DashPathEffect, Group, Path, Rect, Skia } from "@shopify/react-native-skia";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
@@ -44,6 +47,10 @@ import {
   ProviderLogo,
   Refreshing,
   RowPressable,
+  SearchField,
+  SHEET_X,
+  Sheet,
+  SheetBar,
   Text,
   TOUCH,
   useFontScale,
@@ -359,18 +366,11 @@ function PartRow({
   share: number;
   line: string;
   color: string;
-  onPress: () => void;
-  selected?: boolean;
+  onPress?: (() => void) | undefined;
+  selected?: boolean | undefined;
 }) {
-  return (
-    <RowPressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={`${name}: ${tokens}, ${line}`}
-      hold={selected === undefined}
-      onPress={onPress}
-      style={styles.part}
-    >
+  const content = (
+    <>
       <View style={styles.partHead}>
         {lead}
         <Text variant="subhead" tone="ink" style={styles.grow}>
@@ -379,7 +379,7 @@ function PartRow({
         <Text variant="subhead" tone="ink" style={[styles.bold, styles.tabular]}>
           {tokens}
         </Text>
-        {selected === undefined ? <Disclosure /> : null}
+        {onPress && selected === undefined ? <Disclosure /> : null}
       </View>
       <View style={styles.partFoot}>
         <View style={styles.grow}>
@@ -389,7 +389,140 @@ function PartRow({
           {line}
         </Text>
       </View>
+    </>
+  );
+  if (!onPress) return <View style={styles.part}>{content}</View>;
+  return (
+    <RowPressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${name}: ${tokens}, ${line}`}
+      hold={selected === undefined}
+      onPress={onPress}
+      style={styles.part}
+    >
+      {content}
     </RowPressable>
+  );
+}
+
+/** The full list lives only while its sheet is on screen, including while it slides away. */
+function Breakdown({
+  list,
+  view,
+  tones,
+  focus,
+  onFocus,
+}: {
+  list: OverviewList;
+  view: UsageOverview;
+  tones: Map<string, string>;
+  focus?: string | null;
+  onFocus?: (key: string | null) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const pendingAgent = useRef<string | null>(null);
+  const more = list.all.length > list.rows.length;
+  const { searchable, rows } = overviewMatches(list, query ?? "");
+  const tokens = (n: number) => formatTokensShort(t, i18n.language, n);
+  const close = () => setOpen(false);
+  const pickAgent = (id: string, inSheet: boolean) => {
+    if (!inSheet) return openAgentUsage(id);
+    // Wait for the sheet to dismiss before pushing the agent's month.
+    pendingAgent.current = id;
+    close();
+  };
+  const row = (part: OverviewPart, inSheet: boolean) => {
+    const model = "key" in part;
+    const key = model ? part.key : part.agentId;
+    const tone = tones.get(key) ?? tones.get(OTHER_MODELS) ?? colors.ink;
+    // Only the legend maps one-to-one to chart series. The sheet names every model within "Other".
+    const select = model && !inSheet ? onFocus : undefined;
+    return (
+      <PartRow
+        key={key}
+        selected={select ? focus === key : undefined}
+        onPress={select ? () => select(focus === key ? null : key) : model ? undefined : () => pickAgent(key, inSheet)}
+        lead={
+          model ? (
+            <View style={styles.lead}>
+              <Swatch color={tone} />
+              {part.provider ? <ProviderLogo id={part.provider} size="xs" /> : null}
+            </View>
+          ) : (
+            <AgentFace agentId={key} size={24} live={false} />
+          )
+        }
+        name={part.name || t("channel.unknownAgent")}
+        tokens={tokens(part.tokens)}
+        share={(part.tokens / view.tokens) * 100}
+        line={partLine(i18n.language, part, view.tokens)}
+        color={select && focus && focus !== key ? colors.lineStrong : tone}
+      />
+    );
+  };
+  return (
+    <View style={styles.list}>
+      <View style={styles.partHead}>
+        <Text variant="footnote" tone="muted" style={[styles.bold, styles.grow]} accessibilityRole="header">
+          {list.title}
+        </Text>
+        {more ? (
+          <Button
+            variant="text"
+            size="sm"
+            label={t("channel.long.more")}
+            hint={list.title}
+            onPress={() => {
+              setQuery("");
+              setOpen(true);
+            }}
+          />
+        ) : null}
+      </View>
+      {list.rows.map((part) => row(part, false))}
+      {query !== null ? (
+        <Sheet
+          open={open}
+          onClose={close}
+          onGone={() => {
+            setQuery(null);
+            const id = pendingAgent.current;
+            pendingAgent.current = null;
+            if (id) openAgentUsage(id);
+          }}
+          {...(searchable ? { detents: [0.8, 1] } : {})}
+          header={
+            <View>
+              <SheetBar title={list.title} onClose={close} />
+              <View style={styles.sheetIntro}>
+                <Text variant="footnote" tone="muted">
+                  {`${tokens(view.tokens)} ${totalUnit(t, i18n.language, view)}`}
+                </Text>
+                {searchable ? (
+                  <SearchField
+                    value={query}
+                    onChangeText={setQuery}
+                    placeholder={list.search}
+                    accessibilityLabel={list.search}
+                    returnKeyType="search"
+                  />
+                ) : null}
+              </View>
+            </View>
+          }
+        >
+          {rows.length ? (
+            <View style={styles.list}>{rows.map((part) => row(part, true))}</View>
+          ) : (
+            <EmptyState size="inline" title={t("filters.noResults")} />
+          )}
+        </Sheet>
+      ) : null}
+    </View>
   );
 }
 
@@ -409,26 +542,28 @@ function UsedCard({
   const compact = useContentWidth() < 360 * useFontScale();
   const locale = i18n.language;
   const tokens = (n: number) => formatTokensShort(t, locale, n);
-  const share = (n: number) => (view.tokens > 0 ? (n / view.tokens) * 100 : 0);
-  const models = useMemo(() => overviewModels(t, view.models), [t, view.models]);
+  const { models, agents } = useMemo(() => overviewLists(t, view), [t, view]);
   const [focus, setFocus] = useState<string | null>(null);
   const series = useMemo(() => {
     const slices = chartSlices("sky", scheme === "dark");
-    return models.map((m, i) => ({ ...m, color: slices[i % slices.length] ?? c.ink }));
+    return models.rows.map((m, i) => ({ ...m, color: slices[i % slices.length] ?? c.ink }));
   }, [models, scheme, c.ink]);
   const { days, average } = useMemo(
     () =>
       overviewDays(
         view,
-        models.map((m) => m.key).filter((k) => k !== OTHER_MODELS),
+        models.rows.map((m) => m.key).filter((k) => k !== OTHER_MODELS),
       ),
     [view, models],
   );
-  const agentColors = agentTones(
-    view.agents.map((a) => agentLook(dir.anyAgent(a.agentId)).color),
+  const modelColors = new Map(series.map((s) => [s.key, s.color]));
+  const active = focus && modelColors.has(focus) ? focus : null;
+  // Assign shades before searching, so each agent keeps the same bar in the summary and the full list.
+  const shades = agentTones(
+    agents.all.map((a) => agentLook(dir.anyAgent(a.agentId)).color),
     scheme === "dark",
   );
-  const active = models.some((m) => m.key === focus) ? focus : null;
+  const agentColors = new Map(agents.all.map((a, i) => [a.agentId, shades[i] ?? c.ink]));
   const cost = costLine(t, locale, view);
   const cache = cacheShare(view.kinds);
   const pick = () =>
@@ -505,48 +640,8 @@ function UsedCard({
               </Text>
             ) : null}
           </View>
-          <View style={styles.list}>
-            <Text variant="footnote" tone="muted" style={styles.bold} accessibilityRole="header">
-              {t("usageOverview.byModel")}
-            </Text>
-            {series.map((m) => (
-              <PartRow
-                key={m.key}
-                selected={active === m.key}
-                onPress={() => setFocus(active === m.key ? null : m.key)}
-                lead={
-                  <View style={styles.lead}>
-                    <Swatch color={m.color} />
-                    {m.provider ? <ProviderLogo id={m.provider} size="xs" /> : null}
-                  </View>
-                }
-                name={m.name}
-                tokens={tokens(m.tokens)}
-                share={share(m.tokens)}
-                line={partLine(locale, m, view.tokens)}
-                color={active && active !== m.key ? c.lineStrong : m.color}
-              />
-            ))}
-          </View>
-          {view.agents.length > 0 ? (
-            <View style={styles.list}>
-              <Text variant="footnote" tone="muted" style={styles.bold} accessibilityRole="header">
-                {t("usageOverview.byAgent")}
-              </Text>
-              {view.agents.map((a, i) => (
-                <PartRow
-                  key={a.agentId}
-                  onPress={() => openAgentUsage(a.agentId)}
-                  lead={<AgentFace agentId={a.agentId} size={24} live={false} />}
-                  name={a.name || t("channel.unknownAgent")}
-                  tokens={tokens(a.tokens)}
-                  share={share(a.tokens)}
-                  line={partLine(locale, a, view.tokens)}
-                  color={agentColors[i] ?? c.ink}
-                />
-              ))}
-            </View>
-          ) : null}
+          <Breakdown list={models} view={view} tones={modelColors} focus={active} onFocus={setFocus} />
+          {agents.rows.length > 0 ? <Breakdown list={agents} view={view} tones={agentColors} /> : null}
           <View style={styles.kinds} accessibilityLabel={t("usageOverview.kinds.label")}>
             {kinds.map((k) => (
               <View key={k.key} style={[styles.kind, compact && styles.full]}>
@@ -599,6 +694,7 @@ const styles = StyleSheet.create({
   chart: { gap: 8 },
   note: { alignSelf: "flex-end" },
   list: { gap: 16 },
+  sheetIntro: { paddingHorizontal: SHEET_X, gap: 12, paddingBottom: 8 },
   part: { gap: 4, minHeight: TOUCH, justifyContent: "center" },
   partHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   partFoot: { flexDirection: "row", alignItems: "center", gap: 12 },

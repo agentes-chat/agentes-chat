@@ -13,6 +13,8 @@ import {
   OTHER_MODELS,
   outlookWords,
   overviewDays,
+  overviewLists,
+  overviewMatches,
   overviewModels,
   partLine,
   totalLine,
@@ -76,7 +78,7 @@ test("a model by its catalog name without its maker's, else as the program wrote
   expect(modelName({ key: "opencode", label: null })).toBe("OpenCode");
 });
 
-test("past four models the rest are one, priced together", () => {
+test("past five models the four largest keep their own series and the rest are priced together", () => {
   const models = ["a", "b", "c", "d", "e", "f"].map((key, i) => ({
     key,
     label: null,
@@ -95,6 +97,32 @@ test("past four models the rest are one, priced together", () => {
   ]);
   expect(shown.at(-1)).toMatchObject({ usd: 2, estimate: true });
   expect(overviewModels(pt, models.slice(0, 5)).map((m) => m.key)).toEqual(["a", "b", "c", "d", "e"]);
+});
+
+test("both summaries stop at five, but search covers each original model and visible agent in order", () => {
+  const data = view({
+    models: Array.from({ length: 7 }, (_, i) => ({
+      key: `id-${i}`,
+      label: `Claude Model ${i}`,
+      provider: "anthropic",
+      tokens: 100 - i,
+    })),
+    agents: ["Ada", "Atlas", "Bea", "Caio", "Dara", "Eli", "Júlia"].map((name, i) => ({
+      agentId: `agent-${i}`,
+      name,
+      tokens: 100 - i,
+    })),
+  });
+  const { models, agents } = overviewLists(pt, data);
+  expect(models.rows.at(-1)?.name).toBe("Outros 3 modelos");
+  expect(agents.rows).toEqual(data.agents.slice(0, 5));
+  expect(overviewMatches(agents, "julia").rows).toEqual(data.agents.slice(-1));
+  expect(overviewMatches(models, "claude 4").rows.map((m) => m.name)).toEqual(["Model 4"]);
+  expect(overviewMatches(models, "anthropic 5").rows.map((m) => m.name)).toEqual(["Model 5"]);
+  expect(overviewMatches(models, "  5  CLAUDE  anthropic ").rows.map((m) => m.name)).toEqual(["Model 5"]);
+  expect(overviewMatches(models, "id-6").rows[0]).toMatchObject({ name: "Model 6", tokens: 94 });
+  expect(overviewMatches(models, " ").rows.map((m) => m.tokens)).toEqual(data.models.map((m) => m.tokens));
+  expect(overviewMatches(agents, "absent").rows).toEqual([]);
 });
 
 test("the chart's days: the models past the shown ones as one, this month's days to come at the usual of their kind", () => {
