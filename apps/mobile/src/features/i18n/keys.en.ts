@@ -1653,7 +1653,7 @@ export const featureKeysEn = {
     confirmed: "Confirmed by a person",
     details: "Technical details",
     before: "It used to say: {{text}}",
-    fix: "Correct",
+    fix: "Correct it",
     forgetTitle: "Forget this memory?",
     forgetText: "{{name}} stops using this in future conversations.",
   },

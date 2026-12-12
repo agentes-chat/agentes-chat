@@ -475,11 +475,11 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
 
   const memoryRow = (m: Memory) => {
     const row = (
-      // What it knows, whole and at the row's full width: the same brain beside every row said nothing and squeezed
-      // the words into three lines and a cut.
+      // What it knows at the row's full width, up to four lines (the memory's own page holds it whole): the same brain
+      // beside every row said nothing and squeezed the words into three lines and a cut.
       <GroupedRow
         label={m.summary ?? memoryLine(t, m)}
-        labelLines={0}
+        labelLines={4}
         sub={originText(m)}
         // The same screen Memória opens for it (one place to read, fix or forget a memory).
         chevron
