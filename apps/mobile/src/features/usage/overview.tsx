@@ -54,6 +54,7 @@ import {
 import { openConnectAi } from "../ai/NoAiCard";
 import { CellImage } from "../dashboards/cell-image";
 import { AgentFace } from "../shared/Face";
+import { NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
@@ -469,6 +470,8 @@ function Breakdown({ list, view, tones }: { list: OverviewList; view: UsageOverv
         >
           {rows.length ? (
             <View style={styles.list}>{rows.map(row)}</View>
+          ) : searchable && query.trim() ? (
+            <NoResults title={t("filters.noResults")} label={t("filters.clearSearch")} onPress={() => setQuery("")} />
           ) : (
             <EmptyState size="inline" title={t("filters.noResults")} />
           )}
