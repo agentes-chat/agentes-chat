@@ -1,7 +1,6 @@
 import type { WorkspaceMode } from "@agenteschat/client";
 import { FIRST_AREAS, type FirstArea } from "@agenteschat/client/lib/first-areas";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import type { PhoneStep } from "@agenteschat/client/lib/onboarding";
 import type { TFunction } from "i18next";
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -318,16 +317,4 @@ export function PlanScreen({
       {children}
     </StepScaffold>
   );
-}
-
-/**
- * "Passo 3 de 5", what the workspace is for first. One form for every step and the invitation's: the title under it
- * names the step.
- */
-export function stepProgress(t: TFunction, steps: readonly PhoneStep[], step: PhoneStep) {
-  const counted: ("purpose" | PhoneStep)[] = ["purpose", ...steps];
-  const at = counted.indexOf(step);
-  // A step a payment took off the rail meanwhile counts last.
-  const n = at >= 0 ? at + 1 : counted.length + 1;
-  return t("onboarding.flow.stepOf", { n, total: Math.max(counted.length, n) });
 }

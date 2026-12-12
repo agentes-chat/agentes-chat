@@ -80,6 +80,36 @@ describe("the screens before the app never leave anyone without a way on", () =>
     expect(you.match(/sky="low"/g)?.length).toBe(2);
   });
 
+  test("the camera refused for good says so, with Settings and the address as the ways on", () => {
+    const scan = readFileSync(join(import.meta.dir, "../../app/(auth)/(pages)/scan.tsx"), "utf8").replace(/\s+/g, " ");
+    const denied = scan.slice(scan.indexOf("if (!permission.granted && !permission.canAskAgain)"));
+    expect(denied).toContain(
+      '<AuthScaffold title={t("mobile.auth.scan.deniedTitle")} subtitle={t("mobile.auth.scan.deniedText")}>',
+    );
+    expect(denied).toContain('label={t("mobile.auth.scan.settings")} onPress={() => void Linking.openSettings()}');
+    expect(denied).toContain('<Quiet label={t("mobile.auth.scan.typeAddress")} onPress={typeAddress} />');
+    // "Type the address" reaches the address's screen: back to it when it is under the scanner, in the scanner's
+    // place when the sign-in's own menu opened it over the cover.
+    expect(scan).toContain(
+      'const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());',
+    );
+    expect(scan.match(/onPress=\{typeAddress\}/g)?.length).toBe(2);
+    expect(flat("features/auth/ServerMenu.tsx")).toContain(
+      'router.push({ pathname: "/scan", params: { under: "cover" } })',
+    );
+  });
+
+  test("asking to join counts its steps as the first run does, the title naming the step", () => {
+    expect(flat("features/auth/InviteSteps.tsx")).toContain('return t("invite.ask.stepOf", askProgress(step));');
+    expect(flat("features/auth/LinkSteps.tsx")).toContain('const progress = t("invite.ask.stepOf", { n, total });');
+  });
+
+  test("an invitation's workspace line shows only with its people: the title names the workspace already", () => {
+    const steps = flat("features/auth/EmailSteps.tsx");
+    expect(steps).toContain("{crew ? ( <OrgLine");
+    expect(steps).toContain("text={crew}");
+  });
+
   test("busy buttons keep their words and spin", () => {
     const down = flat("features/server/ServerDown.tsx");
     expect(down).toContain('label={t("mobile.auth.server.down.tryNow")} loading={down.checking}');
@@ -100,6 +130,10 @@ describe("signing in with Apple, Google or GitHub", () => {
     expect(social).toContain('{pending === "apple" ? ( <View style={styles.appleSpinner}');
     expect(social).toContain("loading={pending === p}");
     expect(social).toContain('loading={pending === "apple"}');
+  });
+
+  test("a lone provider on the first screen is a worded button, never its mark alone", () => {
+    expect(social).toContain("if (tiles && providers.length > 1)");
   });
 
   test('"Last used" is written only once a sign-in worked', () => {
@@ -131,6 +165,18 @@ describe("the first run", () => {
     const scaffold = src("ui/auth/AuthScaffold.tsx");
     expect(scaffold).toContain("{title === undefined ? (");
     expect(scaffold).toContain("<QuestionBones />");
+  });
+
+  test("an agent still without a name shows its apps whole, only their Connect off", () => {
+    const steps = flat("features/onboarding/steps.tsx");
+    expect(steps).toContain(
+      'action: { label: t("onboarding.meet.connect"), onPress: () => onConnect(app), disabled: waiting, },',
+    );
+    // The row's own `disabled` faded it whole; its action's turns off the button alone.
+    expect(steps).not.toContain("disabled: waiting, })}");
+    const row = flat("ui/Grouped.tsx");
+    expect(row).toContain("disabled={disabled || Boolean(action.disabled)}");
+    expect(row).toContain("...(action && !disabled && !action.disabled");
   });
 
   test("the time zone comes in the app's sheet, its list drawn only while the sheet is up", () => {

@@ -5,7 +5,14 @@ import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { planHoldPhoneLine } from "@agenteschat/client/lib/no-ai";
 import { phoneRail } from "@agenteschat/client/lib/onboarding";
 import { isInviteToken } from "../../src/features/auth/links";
-import { PURPOSES, stepFailedText, workspaceAnswer, zoneCity, zoneLabel } from "../../src/features/onboarding/logic";
+import {
+  PURPOSES,
+  stepFailedText,
+  stepProgress,
+  workspaceAnswer,
+  zoneCity,
+  zoneLabel,
+} from "../../src/features/onboarding/logic";
 import { translator } from "./fixtures";
 
 test("the time zone reads as its city; invitation tokens only url-safe", () => {
@@ -71,6 +78,21 @@ test("a step that failed says why the server refused it, else that it didn't sav
   expect(stepFailedText(await translator("en"), inviteOnly)).toBe("New workspaces need an invitation for now.");
   expect(stepFailedText(pt, new ApiError(500, "internal", "x"))).toBe(pt("mobile.onb.failed"));
   expect(stepFailedText(pt, new TypeError("Network request failed"))).toBe(pt("mobile.onb.failed"));
+});
+
+test("each step says where it stands in one form, the title under it naming the step", async () => {
+  const en = await translator("en");
+  const rail = ["name", "area", "agent", "plan"] as const;
+  // What the workspace is for counts first.
+  expect(rail.map((step) => stepProgress(en, rail, step))).toEqual([
+    "Step 2 of 5",
+    "Step 3 of 5",
+    "Step 4 of 5",
+    "Step 5 of 5",
+  ]);
+  // A step a payment took off the rail meanwhile counts last.
+  expect(stepProgress(en, ["name", "area", "agent"], "plan")).toBe("Step 5 of 5");
+  expect(stepProgress(await translator("pt-BR"), rail, "agent")).toBe("Passo 4 de 5");
 });
 
 const src = (f: string) => readFileSync(new URL(`../../src/features/${f}`, import.meta.url), "utf8");
