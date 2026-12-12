@@ -1,4 +1,4 @@
-import { connectorSubject, type InboundItem, inboundSource } from "./connector-triggers";
+import { inboundSource } from "./connector-triggers";
 import { WRITERS } from "./git/github-routines";
 import type { RoutineEvent } from "./routines";
 
@@ -40,64 +40,13 @@ export const ROUTINE_EVENT_TEXT: Record<RoutineEvent, "outside" | "team" | "hook
   "telegram.message": "outside",
 };
 
-/** What an email run's messages are about: each one, its thread, and its sender when the provider verified it. */
-const mailItems = (event: Payload): InboundItem[] =>
-  (Array.isArray(event.messages) ? event.messages : []).map((m) => {
-    const mail = record(m) ?? {};
-    return {
-      ids: [mail.id, mail.threadId].filter((v): v is string => typeof v === "string" && v !== ""),
-      sender: typeof mail.verifiedFrom === "string" ? mail.verifiedFrom : null,
-    };
-  });
-
-/** Telegram's own id of who wrote each message (a private chat's id is that same id). */
-const telegramItems = (event: Payload): InboundItem[] =>
-  eventsOf(event).map((e) => ({ ids: [], sender: typeof e.from_id === "string" && e.from_id ? e.from_id : null }));
-
-/** The Sentry issue each error is (its id and address, as Sentry's signed call says). */
-const sentryItems = (event: Payload): InboundItem[] =>
-  eventsOf(event).map((e) => ({
-    ids: [e.issueId, e.url].filter((v): v is string => typeof v === "string" && v !== ""),
-    sender: null,
-  }));
-
-/** A connector's calls, as its provider verified them (`EventDef.subject`). */
-const hookItems = (event: Payload, source: unknown): InboundItem[] =>
-  (Array.isArray(event.calls) ? event.calls : []).map(
-    (c) => connectorSubject(source, String(record(c)?.body ?? "")) ?? { ids: [], sender: null },
-  );
-
-/** At most this many identifiers on a brief. */
-const MAX_ABOUT = 50;
-
-/**
- * Whether outside text fed a routine's run (`inbound`), and what it is about (`RoutineBrief.about`, `within`): the ids
- * of the items that started it, and the one sender's verified address or id when every item has it and it is the
- * same; several senders, or one unverified, and no sender is named.
- */
-export function inboundOfRun(
-  event: Payload | null,
-  hook: { source: unknown; trusted: boolean } | null,
-): { inbound: boolean; about: string[]; within: string[] } {
-  const none = { inbound: false, about: [], within: [] };
+/** Whether outside text fed a routine's run (`RoutineBrief.inbound`). */
+export function inboundOfRun(event: Payload | null, hook: { source: unknown; trusted: boolean } | null): boolean {
   const type = event?.type as RoutineEvent | undefined;
   const side = type && ROUTINE_EVENT_TEXT[type];
-  if (!event || !side || side === "team") return none;
-  let items: InboundItem[];
-  if (side === "hook") {
-    // A plain webhook is `webhook`; a hook the team marked as its own is no outside text.
-    if (!hook?.source || hook.trusted || !inboundSource(hook.source)) return none;
-    items = hookItems(event, hook.source);
-  } else if (typeof side === "function") {
-    if (!eventsOf(event).some(side)) return none;
-    items = [];
-  } else {
-    const of = { "email.received": mailItems, "telegram.message": telegramItems, "sentry.issue_created": sentryItems };
-    items = (of[type as keyof typeof of] ?? (() => []))(event);
-  }
-  const senders = new Set(items.map((i) => i.sender ?? ""));
-  const [sender] = senders;
-  const about = [...new Set([...items.flatMap((i) => i.ids), ...(senders.size === 1 && sender ? [sender] : [])])];
-  const within = [...new Set(items.flatMap((i) => i.within ?? []))];
-  return { inbound: true, about: about.slice(0, MAX_ABOUT), within: within.slice(0, MAX_ABOUT) };
+  if (!event || !side || side === "team") return false;
+  // A plain webhook is `webhook`; a hook the team marked as its own is no outside text.
+  if (side === "hook") return !!hook?.source && !hook.trusted && inboundSource(hook.source);
+  if (typeof side === "function") return eventsOf(event).some(side);
+  return true;
 }

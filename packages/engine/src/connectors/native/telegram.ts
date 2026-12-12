@@ -177,8 +177,6 @@ export async function ingestTelegramUpdates(
     chatId: string;
     chatTitle: string | null;
     sender: string | null;
-    /** Telegram's id of who wrote it: what Telegram itself says, never what the text claims. */
-    senderId: string | null;
     text: string;
     messageId: number | null;
   }[]
@@ -238,7 +236,6 @@ export async function ingestTelegramUpdates(
       chatId: r.chatId,
       chatTitle: r.chatTitle ?? null,
       sender: r.senderName ?? null,
-      senderId: r.senderId ?? null,
       text: r.text ?? "",
       messageId: r.messageId ?? null,
     }));

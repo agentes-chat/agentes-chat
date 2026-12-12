@@ -540,17 +540,6 @@ function gmailHeaders(payload: GmailPart | undefined): Record<string, string> {
   return headers;
 }
 
-/**
- * Whether Gmail's own verdict (the topmost `Authentication-Results`, which Gmail adds above any the sender wrote) says
- * DMARC passed for the From address's domain.
- */
-export function gmailDmarcPass(results: string | undefined, fromAddress: string): boolean {
-  if (!results || !/^\s*mx\.google\.com\s*;/i.test(results)) return false;
-  const domain = fromAddress.split("@")[1]?.toLowerCase();
-  const dmarc = results.match(/\bdmarc=(\w+)[^;]*?header\.from=([^\s;]+)/i);
-  return !!domain && dmarc?.[1]?.toLowerCase() === "pass" && dmarc[2]?.toLowerCase() === domain;
-}
-
 /** Every `Delivered-To` and `X-Original-To` of a Gmail message (they repeat), lowercase. */
 function gmailDeliveredTo(payload: GmailPart | undefined): string[] {
   const out = new Set<string>();
@@ -617,13 +606,11 @@ export function gmailMessage(raw: Obj): MailMessage {
   const attachments = gmailAttachments(raw, payload);
   const folder = labels.find((label) => label in GMAIL_ROLES);
   const deliveredTo = gmailDeliveredTo(payload);
-  const from = parseAddressList(headers.from ?? raw.sender ?? raw.from)[0] ?? null;
   return {
     id: str(raw.messageId ?? raw.id ?? raw.message_id) ?? "",
     threadId: str(raw.threadId ?? raw.thread_id),
     ...(folder ? { folder } : {}),
-    from,
-    ...(from && gmailDmarcPass(headers["authentication-results"], from.address) ? { fromVerified: true as const } : {}),
+    from: parseAddressList(headers.from ?? raw.sender ?? raw.from)[0] ?? null,
     to: parseAddressList(headers.to ?? raw.to),
     cc: parseAddressList(headers.cc ?? raw.cc),
     subject: decodeEntities(headers.subject ?? str(raw.subject) ?? str(preview.subject) ?? ""),

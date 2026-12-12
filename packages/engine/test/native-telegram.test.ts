@@ -131,9 +131,6 @@ test("the webhook keeps what the bot heard, a message to it fires its routines o
   expect(asked).toEqual([f.org.id]);
   expect(await handleTelegramWebhook(deps(tg.http), row.id, secret, raw)).toEqual({ fired: 1 });
   expect(await handleTelegramWebhook(deps(tg.http), row.id, secret, raw)).toEqual({ fired: 0 });
-  // Telegram's own id of who wrote it: what the run is about (`inboundOfRun`).
-  const [fired] = await f.db.select({ event: schema.routineRuns.event }).from(schema.routineRuns);
-  expect(fired?.event).toMatchObject({ type: "telegram.message", chat_id: "5150", from_id: "5150" });
   // In a group, only what mentions or answers the bot is for it.
   const group = (id: number, text: string, entities: unknown[] = []) =>
     JSON.stringify({

@@ -143,27 +143,6 @@ test("a Gmail message says where it was delivered (every Delivered-To and X-Orig
   expect(gmailMessage(gmailFull).deliveredTo).toBeUndefined();
 });
 
-test("a Gmail sender is verified only by Gmail's own topmost DMARC pass for the From domain", () => {
-  const withResults = (...values: string[]) =>
-    gmailMessage({
-      ...gmailFull,
-      payload: {
-        ...gmailFull.payload,
-        headers: [...values.map((value) => ({ name: "Authentication-Results", value })), ...gmailFull.payload.headers],
-      },
-    });
-  const from = gmailMessage(gmailFull).from?.address ?? "";
-  const domain = from.split("@")[1];
-  const pass = `mx.google.com; dkim=pass header.i=@${domain}; spf=pass; dmarc=pass (p=REJECT) header.from=${domain}`;
-  expect(withResults(pass).fromVerified).toBe(true);
-  expect(gmailMessage(gmailFull).fromVerified).toBeUndefined();
-  // A failed or missing verdict, another domain's, or one the sender wrote below Gmail's own.
-  expect(withResults(pass.replace("dmarc=pass", "dmarc=fail")).fromVerified).toBeUndefined();
-  expect(withResults(pass.replace(`header.from=${domain}`, "header.from=other.example")).fromVerified).toBeUndefined();
-  expect(withResults(`mx.google.com; spf=softfail`, pass).fromVerified).toBeUndefined();
-  expect(withResults(pass.replace("mx.google.com", "mx.attacker.example")).fromVerified).toBeUndefined();
-});
-
 describe("gmail queries", () => {
   test("gmailQueryFromFilter: senders, subject and text; quotes dropped; null when empty", () => {
     expect(gmailQueryFromFilter({ from: ["A@x.com", "@b.com"], subject: 'Fatura "maio"', text: "pagar" })).toBe(
