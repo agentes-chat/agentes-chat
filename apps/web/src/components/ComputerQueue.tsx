@@ -383,18 +383,12 @@ function BiggerTurnLink({ runId, since, full }: { runId: string; since: string |
     writeBiggerSeen(me.user.id, org.id, { runId, at: Date.now(), hiddenUntil: Date.now() + BIGGER_NOT_NOW_MS });
   return (
     <>
-      <button
-        type="button"
-        className="cq-link"
-        aria-busy={open.isPending || undefined}
-        disabled={open.isPending}
-        onClick={() => open.mutate()}
-      >
+      <Button variant="link" wrap loading={open.isPending} onClick={() => open.mutate()}>
         {t("queue.bigger.turn")}
-      </button>
-      <button type="button" className="cq-link cq-link--quiet" onClick={notNow}>
+      </Button>
+      <Button variant="link" className="cq-link--quiet" onClick={notNow}>
         {t("queue.bigger.notNow")}
-      </button>
+      </Button>
     </>
   );
 }
