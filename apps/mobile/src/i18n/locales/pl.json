@@ -29,7 +29,7 @@
       "emailLead": "Aby się zalogować albo utworzyć konto.",
       "emailUp": "Załóż konto",
       "emailUpLead": "Zacznij od adresu e-mail.",
-      "signUp": "Miło mi. Jak mówi do ciebie zespół?"
+      "signUp": "Jak mówi do ciebie zespół?"
     },
     "cover": {
       "title": "Pracuj z agentami",
@@ -99,7 +99,9 @@
       "cameraTitle": "Użyj aparatu",
       "cameraText": "Służy tylko do odczytania kodu QR.",
       "allow": "Zezwól na aparat",
-      "settings": "Otwórz Ustawienia"
+      "settings": "Otwórz Ustawienia",
+      "deniedTitle": "Aparat jest wyłączony dla tej aplikacji.",
+      "deniedText": "Włącz go w Ustawieniach, aby zeskanować kod."
     }
   },
   "org": {

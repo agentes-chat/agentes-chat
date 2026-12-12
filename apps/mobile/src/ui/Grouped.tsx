@@ -558,8 +558,9 @@ interface RowProps {
   /**
    * A word button at the row's end, before its marks (an agent's "View screen" on a computer's page): the kit's small
    * secondary button, on the label's line. `said` names it for VoiceOver, which has it as one of the row's actions.
+   * `disabled`: the button alone is off, the row stays whole (an app an agent will connect once it is named).
    */
-  action?: { label: string; said?: string; onPress: () => void };
+  action?: { label: string; said?: string; onPress: () => void; disabled?: boolean };
   disabled?: boolean;
   onPress?: () => void;
   /** An × at the row's end that takes it off the list; VoiceOver merges it into the row, so it is the row's action too. */
@@ -986,7 +987,13 @@ function Row({
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
         >
-          <Button variant="secondary" size="sm" label={action.label} onPress={action.onPress} disabled={disabled} />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={action.label}
+            onPress={action.onPress}
+            disabled={disabled || Boolean(action.disabled)}
+          />
         </View>
       ) : null}
       {/* iOS's marks at the end. Android's list has none: the value is the summary, a choice its radio, and a row that
@@ -1085,7 +1092,9 @@ function Row({
     ? []
     : [
         ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
-        ...(action ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }] : []),
+        ...(action && !action.disabled
+          ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }]
+          : []),
         ...(buttons ?? []).filter((b) => !b.disabled).map((b) => ({ name: b.label, label: b.label, run: b.onPress })),
         ...(actions?.items ?? []).map((a) => ({ name: a.label, label: a.label, run: a.onPress })),
       ];

@@ -29,7 +29,7 @@
       "emailLead": "Para iniciar sesión o crear tu cuenta.",
       "emailUp": "Crea tu cuenta",
       "emailUpLead": "Empieza con tu correo.",
-      "signUp": "Mucho gusto. ¿Cómo te llama el equipo?"
+      "signUp": "¿Cómo te llama el equipo?"
     },
     "cover": {
       "title": "Trabaja con agentes",
@@ -97,7 +97,9 @@
       "cameraTitle": "Usar la cámara",
       "cameraText": "Solo se usa para leer el código QR.",
       "allow": "Permitir la cámara",
-      "settings": "Abrir Configuración"
+      "settings": "Abrir Configuración",
+      "deniedTitle": "La cámara está desactivada para esta app.",
+      "deniedText": "Actívala en Configuración para leer el código."
     }
   },
   "org": {

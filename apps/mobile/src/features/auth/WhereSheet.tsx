@@ -75,7 +75,8 @@ function Option({ hosting, on, onPress }: { hosting: Hosting; on: boolean; onPre
       accessibilityState={{ selected: on }}
       style={({ pressed }) => [
         styles.option,
-        { backgroundColor: colors.raised, borderColor: on ? colors.ink : colors.line },
+        // The other option's edge at 3:1 too: in light the faint hairline left a white card on the sheet's gray.
+        { backgroundColor: colors.raised, borderColor: on ? colors.ink : colors.outline },
         on ? styles.optionOn : null,
         pressed && !on ? styles.pressed : null,
       ]}

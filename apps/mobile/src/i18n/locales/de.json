@@ -29,7 +29,7 @@
       "emailLead": "Um dich anzumelden oder dein Konto zu erstellen.",
       "emailUp": "Erstelle dein Konto",
       "emailUpLead": "Beginne mit deiner E-Mail.",
-      "signUp": "Freut mich. Wie nennt dich das Team?"
+      "signUp": "Wie nennt dich das Team?"
     },
     "cover": {
       "title": "Arbeite mit Agenten",
@@ -97,7 +97,9 @@
       "cameraTitle": "Kamera nutzen",
       "cameraText": "Sie wird nur zum Lesen des QR-Codes verwendet.",
       "allow": "Kamera erlauben",
-      "settings": "Einstellungen öffnen"
+      "settings": "Einstellungen öffnen",
+      "deniedTitle": "Die Kamera ist für diese App aus.",
+      "deniedText": "Schalte sie in den Einstellungen ein, um den Code zu scannen."
     }
   },
   "org": {

@@ -2230,12 +2230,6 @@
       "approves": "{{org}}の誰かがあなたの参加を承認します。",
       "youTitle": "あとはあなただけです。",
       "emailConfirmed": "メールアドレスを確認しました",
-      "stepOf": "{{n}}/{{total}} · {{name}}",
-      "step": {
-        "email": "メールアドレス",
-        "code": "コード",
-        "you": "あなた"
-      },
       "haveAccount": "アカウントがあります",
       "notePlaceholder": "承認する人へのひとこと（任意）"
     },
@@ -2269,7 +2263,7 @@
     "title": "新しいパスワードを設定",
     "save": "保存してログイン",
     "done": "パスワードを変更しました。",
-    "expired": "このリンクは期限切れです",
+    "expiredLead": "新しいリンクは、サインインして「{{forgot}}」から受け取れます。",
     "toSignIn": "ログインへ"
   },
   "entering": {
@@ -2297,7 +2291,7 @@
     "enter": "ワークスペースへ",
     "shareMessage": "agentes.chatで{{org}}に参加しましょう: {{url}}",
     "failed": "保存できませんでした。もう一度お試しください。",
-    "purposeLead": "{{first}}さん、こんにちは。あとから変更しても、何も失われません。",
+    "purposeLead": "{{first}}さん、こんにちは。あとから変更できます。",
     "nameFrom": "名前はメールアドレスのドメイン {{domain}} から付けました。",
     "nameSeen": "名前とロゴはチーム全員に表示されます。",
     "logoFailed": "ロゴをアップロードできませんでした。設定で変更できます。",

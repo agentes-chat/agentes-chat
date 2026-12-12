@@ -2230,14 +2230,8 @@
       "approves": "{{org}} 会有人批准你加入。",
       "youTitle": "就差你了。",
       "emailConfirmed": "邮箱已确认",
-      "stepOf": "{{n}}/{{total}} · {{name}}",
-      "step": {
-        "email": "你的邮箱",
-        "code": "验证码",
-        "you": "你"
-      },
       "haveAccount": "我已有账号",
-      "notePlaceholder": "有话要对审批人说吗？可选"
+      "notePlaceholder": "给审批人的留言（可选）"
     },
     "join": {
       "skip": "跳过",
@@ -2269,7 +2263,7 @@
     "title": "设置新密码",
     "save": "保存并登录",
     "done": "密码已更改。",
-    "expired": "此链接已过期",
+    "expiredLead": "要获取新链接，请登录后选择“{{forgot}}”。",
     "toSignIn": "前往登录"
   },
   "entering": {
@@ -2297,7 +2291,7 @@
     "enter": "进入工作区",
     "shareMessage": "在 agentes.chat 上加入 {{org}}：{{url}}",
     "failed": "无法保存，请重试。",
-    "purposeLead": "你好，{{first}}。之后可以更改，不会丢失任何内容。",
+    "purposeLead": "你好，{{first}}。之后可以更改。",
     "nameFrom": "名称来自你的邮箱域名 {{domain}}。",
     "nameSeen": "整个团队都能看到名称和标志。",
     "logoFailed": "标志没有上传成功。可以在设置中更改。",

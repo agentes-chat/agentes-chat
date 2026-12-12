@@ -66,7 +66,7 @@
     "value": "Start with your email."
   },
   "auth.flow.signUp": {
-    "value": "Nice to meet you. What does the team call you?"
+    "value": "What does the team call you?"
   },
   "auth.cover.title": {
     "value": "Work with agents"
@@ -241,6 +241,12 @@
   },
   "auth.scan.settings": {
     "value": "Open Settings"
+  },
+  "auth.scan.deniedTitle": {
+    "value": "The camera is off for this app."
+  },
+  "auth.scan.deniedText": {
+    "value": "Turn it on in Settings to scan the code."
   },
   "org.noneTitle": {
     "value": "You're not in a workspace yet"

@@ -44,7 +44,7 @@ export const mobilePtBR = {
       emailUp: "Crie sua conta",
       emailUpLead: "Comece pelo seu e-mail.",
       /** Novo por aqui: o nome e a senha numa tela. */
-      signUp: "Prazer. Como o time te chama?",
+      signUp: "Como o time te chama?",
     },
     /** A primeira tela antes de entrar: o time no céu, e os jeitos de entrar embaixo (criar conta, ou entrar). */
     cover: {
@@ -123,6 +123,9 @@ export const mobilePtBR = {
       cameraText: "Ela só serve para ler o QR code.",
       allow: "Permitir câmera",
       settings: "Abrir Ajustes",
+      /** Recusada de vez: o sistema não pergunta mais, o caminho de volta é nos Ajustes dele (ou digitar o endereço). */
+      deniedTitle: "A câmera está desligada para este app.",
+      deniedText: "Ligue em Ajustes para ler o código.",
     },
   },
   org: {

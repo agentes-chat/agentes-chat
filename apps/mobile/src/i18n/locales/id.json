@@ -29,7 +29,7 @@
       "emailLead": "Untuk masuk atau membuat akunmu.",
       "emailUp": "Buat akunmu",
       "emailUpLead": "Mulai dengan emailmu.",
-      "signUp": "Senang bertemu denganmu. Tim memanggilmu apa?"
+      "signUp": "Tim memanggilmu apa?"
     },
     "cover": {
       "title": "Bekerja dengan agen",
@@ -96,7 +96,9 @@
       "cameraTitle": "Pakai kamera",
       "cameraText": "Kamera hanya dipakai untuk membaca kode QR.",
       "allow": "Izinkan kamera",
-      "settings": "Buka Pengaturan"
+      "settings": "Buka Pengaturan",
+      "deniedTitle": "Kamera dimatikan untuk aplikasi ini.",
+      "deniedText": "Nyalakan di Pengaturan untuk memindai kodenya."
     }
   },
   "org": {

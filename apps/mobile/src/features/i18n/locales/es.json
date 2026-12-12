@@ -2442,14 +2442,8 @@
       "approves": "Alguien de {{org}} aprueba tu ingreso.",
       "youTitle": "Solo faltas tú.",
       "emailConfirmed": "Correo confirmado",
-      "stepOf": "{{n}} de {{total}} · {{name}}",
-      "step": {
-        "email": "Tu correo",
-        "code": "Código",
-        "you": "Tú"
-      },
       "haveAccount": "Ya tengo cuenta",
-      "notePlaceholder": "¿Algo para quien aprueba? Opcional"
+      "notePlaceholder": "Una nota para quien aprueba (opcional)"
     },
     "join": {
       "skip": "Omitir",
@@ -2483,7 +2477,7 @@
     "title": "Elige una contraseña nueva",
     "save": "Guardar e iniciar sesión",
     "done": "Contraseña cambiada.",
-    "expired": "Este enlace venció",
+    "expiredLead": "Para pedir otro, inicia sesión y elige {{forgot}}.",
     "toSignIn": "Ir a iniciar sesión"
   },
   "entering": {
@@ -2511,7 +2505,7 @@
     "enter": "Entrar al espacio de trabajo",
     "shareMessage": "Únete a {{org}} en agentes.chat: {{url}}",
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
-    "purposeLead": "Hola, {{first}}. Puedes cambiarlo después sin perder nada.",
+    "purposeLead": "Hola, {{first}}. Puedes cambiarlo después.",
     "nameFrom": "El nombre viene de tu correo, {{domain}}.",
     "nameSeen": "Todo el equipo ve el nombre y el logo.",
     "logoFailed": "El logo no se pudo subir. Puedes cambiarlo en Configuración.",

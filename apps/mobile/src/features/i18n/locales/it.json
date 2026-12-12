@@ -2442,14 +2442,8 @@
       "approves": "Qualcuno di {{org}} approva il tuo ingresso.",
       "youTitle": "Manchi solo tu.",
       "emailConfirmed": "Email confermata",
-      "stepOf": "{{n}} di {{total}} · {{name}}",
-      "step": {
-        "email": "La tua email",
-        "code": "Codice",
-        "you": "Tu"
-      },
       "haveAccount": "Ho già un account",
-      "notePlaceholder": "Qualcosa per chi approva? Facoltativo"
+      "notePlaceholder": "Una nota per chi approva (facoltativa)"
     },
     "join": {
       "skip": "Salta",
@@ -2483,7 +2477,7 @@
     "title": "Scegli una nuova password",
     "save": "Salva e accedi",
     "done": "Password cambiata.",
-    "expired": "Questo link è scaduto",
+    "expiredLead": "Per averne un altro, accedi e scegli {{forgot}}.",
     "toSignIn": "Vai all'accesso"
   },
   "entering": {
@@ -2511,7 +2505,7 @@
     "enter": "Entra nello spazio di lavoro",
     "shareMessage": "Entra in {{org}} su agentes.chat: {{url}}",
     "failed": "Non è stato possibile salvare. Riprova.",
-    "purposeLead": "Ciao {{first}}. Puoi cambiarlo dopo senza perdere nulla.",
+    "purposeLead": "Ciao {{first}}. Puoi cambiarlo dopo.",
     "nameFrom": "Il nome viene dalla tua email, {{domain}}.",
     "nameSeen": "Tutto il team vede il nome e il logo.",
     "logoFailed": "Il logo non è stato caricato. Puoi cambiarlo nelle Impostazioni.",

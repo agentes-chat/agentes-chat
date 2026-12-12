@@ -29,7 +29,7 @@
       "emailLead": "用于登录或创建账号。",
       "emailUp": "创建你的账号",
       "emailUpLead": "先填写你的邮箱。",
-      "signUp": "很高兴认识你。团队怎么称呼你？"
+      "signUp": "团队怎么称呼你？"
     },
     "cover": {
       "title": "与智能体一起工作",
@@ -96,7 +96,9 @@
       "cameraTitle": "使用相机",
       "cameraText": "仅用于读取二维码。",
       "allow": "允许使用相机",
-      "settings": "打开设置"
+      "settings": "打开设置",
+      "deniedTitle": "此应用的相机已关闭。",
+      "deniedText": "请在设置中开启，以便读取二维码。"
     }
   },
   "org": {

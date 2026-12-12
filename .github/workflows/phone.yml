@@ -29,6 +29,7 @@ on:
       - "apps/web/stories/english.ts"
       - "apps/web/src/lib/recurrence.ts"
       - "scripts/catalog/**"
+      - "patches/**"
       - ".github/workflows/phone.yml"
       - ".github/actions/ios-simulator/**"
       # phone.test.ts checks that no store build names the flag.
@@ -267,7 +268,10 @@ jobs:
             require(at).createFingerprintAsync(process.cwd(), { platforms: ['android'] }).then((f) => console.log(f.hash));
           ")
           test -n "$fingerprint"
-          echo "APK_KEY=phone-apk-$APK_BUILD-$fingerprint-$images" >> "$GITHUB_ENV"
+          # The patches of native modules (bun's, in the repository's patches/) lie outside the app's folder, so the
+          # fingerprint misses them: a changed patch builds the app again too.
+          patches=$(cat "$GITHUB_WORKSPACE"/patches/*.patch | sha256sum | cut -c1-16)
+          echo "APK_KEY=phone-apk-$APK_BUILD-$fingerprint-$images-$patches" >> "$GITHUB_ENV"
 
       - name: The native app, as last built
         id: apk

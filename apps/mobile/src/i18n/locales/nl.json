@@ -29,7 +29,7 @@
       "emailLead": "Om in te loggen of je account aan te maken.",
       "emailUp": "Maak je account aan",
       "emailUpLead": "Begin met je e-mail.",
-      "signUp": "Leuk je te ontmoeten. Hoe noemt het team je?"
+      "signUp": "Hoe noemt het team je?"
     },
     "cover": {
       "title": "Werk met agents",
@@ -97,7 +97,9 @@
       "cameraTitle": "De camera gebruiken",
       "cameraText": "Hij wordt alleen gebruikt om de QR-code te lezen.",
       "allow": "Camera toestaan",
-      "settings": "Instellingen openen"
+      "settings": "Instellingen openen",
+      "deniedTitle": "De camera staat uit voor deze app.",
+      "deniedText": "Zet hem aan in Instellingen om de code te scannen."
     }
   },
   "org": {

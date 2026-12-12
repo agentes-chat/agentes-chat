@@ -2338,14 +2338,8 @@
       "approves": "Jemand bei {{org}} stimmt deinem Beitritt zu.",
       "youTitle": "Nur du fehlst noch.",
       "emailConfirmed": "E-Mail bestätigt",
-      "stepOf": "{{n}} von {{total}} · {{name}}",
-      "step": {
-        "email": "Deine E-Mail",
-        "code": "Code",
-        "you": "Du"
-      },
       "haveAccount": "Ich habe ein Konto",
-      "notePlaceholder": "Eine Nachricht für die Person, die zustimmt? Optional"
+      "notePlaceholder": "Eine Nachricht für die Person, die zustimmt (optional)"
     },
     "join": {
       "skip": "Überspringen",
@@ -2378,7 +2372,7 @@
     "title": "Wähle ein neues Passwort",
     "save": "Speichern und anmelden",
     "done": "Passwort geändert.",
-    "expired": "Dieser Link ist abgelaufen",
+    "expiredLead": "Für einen neuen Link melde dich an und wähle {{forgot}}.",
     "toSignIn": "Zur Anmeldung"
   },
   "entering": {
@@ -2406,7 +2400,7 @@
     "enter": "Zum Workspace",
     "shareMessage": "Tritt {{org}} auf agentes.chat bei: {{url}}",
     "failed": "Speichern hat nicht geklappt. Versuch es noch einmal.",
-    "purposeLead": "Hallo {{first}}. Du kannst das später ändern, ohne etwas zu verlieren.",
+    "purposeLead": "Hallo {{first}}. Du kannst das später ändern.",
     "nameFrom": "Der Name kommt von deiner E-Mail-Domain, {{domain}}.",
     "nameSeen": "Das ganze Team sieht den Namen und das Logo.",
     "logoFailed": "Das Logo ließ sich nicht hochladen. Du kannst es in den Einstellungen ändern.",

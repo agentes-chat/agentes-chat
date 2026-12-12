@@ -2230,14 +2230,8 @@
       "approves": "Seseorang di {{org}} menyetujui permintaan bergabungmu.",
       "youTitle": "Tinggal kamu saja.",
       "emailConfirmed": "Email terkonfirmasi",
-      "stepOf": "{{n}} dari {{total}} · {{name}}",
-      "step": {
-        "email": "Emailmu",
-        "code": "Kode",
-        "you": "Kamu"
-      },
       "haveAccount": "Aku sudah punya akun",
-      "notePlaceholder": "Ada pesan untuk yang menyetujui? Opsional"
+      "notePlaceholder": "Pesan untuk yang menyetujui (opsional)"
     },
     "join": {
       "skip": "Lewati",
@@ -2269,7 +2263,7 @@
     "title": "Pilih kata sandi baru",
     "save": "Simpan dan masuk",
     "done": "Kata sandi diubah.",
-    "expired": "Tautan ini sudah kedaluwarsa",
+    "expiredLead": "Untuk link baru, masuk lalu pilih {{forgot}}.",
     "toSignIn": "Ke halaman masuk"
   },
   "entering": {
@@ -2297,7 +2291,7 @@
     "enter": "Masuk ke ruang kerja",
     "shareMessage": "Gabung ke {{org}} di agentes.chat: {{url}}",
     "failed": "Tidak bisa menyimpan. Coba lagi.",
-    "purposeLead": "Hai, {{first}}. Kamu bisa menggantinya nanti tanpa kehilangan apa pun.",
+    "purposeLead": "Hai, {{first}}. Kamu bisa menggantinya nanti.",
     "nameFrom": "Namanya diambil dari emailmu, {{domain}}.",
     "nameSeen": "Seluruh tim melihat nama dan logonya.",
     "logoFailed": "Logonya gagal diunggah. Kamu bisa menggantinya di Pengaturan.",

@@ -39,7 +39,7 @@ export const mobileEn = {
       emailUp: "Create your account",
       emailUpLead: "Start with your email.",
       /** New here: the name and the password on one screen. */
-      signUp: "Nice to meet you. What does the team call you?",
+      signUp: "What does the team call you?",
     },
     /** The first screen before signing in: the team on the sky, the ways in under it (create an account, or sign in). */
     cover: {
@@ -118,6 +118,9 @@ export const mobileEn = {
       cameraText: "It's only used to read the QR code.",
       allow: "Allow camera",
       settings: "Open Settings",
+      /** Refused for good: the system won't ask again, the way back is its Settings (or typing the address). */
+      deniedTitle: "The camera is off for this app.",
+      deniedText: "Turn it on in Settings to scan the code.",
     },
   },
   org: {

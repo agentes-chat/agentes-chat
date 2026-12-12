@@ -5786,23 +5786,11 @@
   "invite.ask.emailConfirmed": {
     "value": "Email confirmed"
   },
-  "invite.ask.stepOf": {
-    "value": "{{n}} of {{total}} · {{name}}"
-  },
-  "invite.ask.step.email": {
-    "value": "Your email"
-  },
-  "invite.ask.step.code": {
-    "value": "Code"
-  },
-  "invite.ask.step.you": {
-    "value": "You"
-  },
   "invite.ask.haveAccount": {
     "value": "I have an account"
   },
   "invite.ask.notePlaceholder": {
-    "value": "Anything for whoever approves? Optional"
+    "value": "A note for whoever approves (optional)"
   },
   "invite.join.skip": {
     "value": "Skip"
@@ -5861,8 +5849,8 @@
   "reset.done": {
     "value": "Password changed."
   },
-  "reset.expired": {
-    "value": "This link expired"
+  "reset.expiredLead": {
+    "value": "For a new one, sign in and choose {{forgot}}."
   },
   "reset.toSignIn": {
     "value": "Go to sign in"
@@ -5928,10 +5916,10 @@
     "value": "Couldn't save. Try again."
   },
   "onb.purposeLead": {
-    "value": "Hi, {{first}}. You can change it later without losing anything."
+    "value": "Hi, {{first}}. You can change it later."
   },
   "onb.nameFrom": {
-    "value": "The name came from your e-mail, {{domain}}."
+    "value": "The name came from your email, {{domain}}."
   },
   "onb.nameSeen": {
     "value": "The whole team sees the name and the logo."

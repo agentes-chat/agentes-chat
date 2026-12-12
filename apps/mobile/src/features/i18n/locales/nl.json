@@ -2338,14 +2338,8 @@
       "approves": "Iemand van {{org}} keurt je aanvraag goed.",
       "youTitle": "Alleen jij ontbreekt nog.",
       "emailConfirmed": "E-mail bevestigd",
-      "stepOf": "{{n}} van {{total}} · {{name}}",
-      "step": {
-        "email": "Je e-mail",
-        "code": "Code",
-        "you": "Jij"
-      },
       "haveAccount": "Ik heb een account",
-      "notePlaceholder": "Iets voor wie goedkeurt? Optioneel"
+      "notePlaceholder": "Een bericht voor wie goedkeurt (optioneel)"
     },
     "join": {
       "skip": "Overslaan",
@@ -2378,7 +2372,7 @@
     "title": "Kies een nieuw wachtwoord",
     "save": "Opslaan en inloggen",
     "done": "Wachtwoord gewijzigd.",
-    "expired": "Deze link is verlopen",
+    "expiredLead": "Voor een nieuwe log je in en kies je {{forgot}}.",
     "toSignIn": "Naar inloggen"
   },
   "entering": {
@@ -2406,7 +2400,7 @@
     "enter": "Naar de werkruimte",
     "shareMessage": "Kom bij {{org}} op agentes.chat: {{url}}",
     "failed": "Opslaan lukte niet. Probeer het opnieuw.",
-    "purposeLead": "Hoi {{first}}. Je kunt het later wijzigen zonder iets kwijt te raken.",
+    "purposeLead": "Hoi {{first}}. Je kunt het later wijzigen.",
     "nameFrom": "De naam komt van je e-mail, {{domain}}.",
     "nameSeen": "Het hele team ziet de naam en het logo.",
     "logoFailed": "Het logo kon niet worden geüpload. Je kunt het wijzigen in Instellingen.",
