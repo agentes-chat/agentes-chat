@@ -4325,6 +4325,9 @@
   "onboarding.ask.prompt.json.cron": {
     "value": "Also give each routine's day and time as a 5-field cron, in my time zone."
   },
+  "onboarding.ask.prompt.json.limits": {
+    "value": "Keep it short: name up to {{name}} characters, role up to {{role}}, why up to {{why}}, up to {{tasks}} responsibilities of up to {{task}} characters each, and up to {{today}} first-day deliveries."
+  },
   "onboarding.ask.prompt.json.send": {
     "value": "4. Answer only with a JSON in this format, with no text before or after it:"
   },
@@ -5772,7 +5775,7 @@
     "value": "Routines and missions"
   },
   "noticePrefs.category.routines.help": {
-    "value": "When they stop, fail or wait for their computer"
+    "value": "When they stop, fail or wait for their computer, and widget alerts"
   },
   "noticePrefs.category.computers.title": {
     "value": "Computers"
@@ -6889,6 +6892,9 @@
   },
   "surface.link.onlyIfAsked": {
     "value": "Link it only if this is you and you asked for it on {{surface}} just now."
+  },
+  "surface.link.askExpired": {
+    "value": "This request has expired (it lasts 10 minutes). Ask again on {{surface}}, or link here:"
   },
   "surface.link.shared": {
     "value": "This sender is already linked to another account. Both stay linked, and on {{surface}} you choose which one you talk to."
@@ -8302,6 +8308,9 @@
   },
   "receipts.why.account_missing": {
     "value": "the chosen account isn't on the computer anymore"
+  },
+  "receipts.why.plan_not_shared": {
+    "value": "its AI account doesn't answer the person who asked"
   },
   "receipts.why.provider_no_credit": {
     "value": "no credit left at {{provider}}"
@@ -12870,6 +12879,9 @@
   },
   "accountSwitch.signed_out": {
     "value": "Went on with the <to/> account because the <from/> account is signed out"
+  },
+  "accountSwitch.not_shared": {
+    "value": "Went on with the <to/> account because the <from/> account doesn't answer the person who asked"
   },
   "channelRefs.list": {
     "value": "Channels"
@@ -18250,6 +18262,9 @@
   },
   "agentPage.activity.errors.account_missing": {
     "value": "The account chosen for this agent isn't on its computer anymore. Choose another one in the agent's settings, or add it again."
+  },
+  "agentPage.activity.errors.plan_not_shared": {
+    "value": "The agent's AI account doesn't answer the person who asked. Choose another account in the agent's settings, or let this one answer them."
   },
   "agentPage.activity.errors.windows_sandbox": {
     "value": "Codex couldn't start any isolation for its commands on this Windows computer. Choose Claude or an API key for this agent, or update the computer to Windows 11 24H2 or newer, with its latest updates."
@@ -43857,6 +43872,15 @@
   "errors.device.notHome": {
     "value": "Agents live on the workspace computer and use this one when they name it."
   },
+  "errors.brain.invalidModel": {
+    "value": "This AI can't use that model. Choose another one from the list."
+  },
+  "errors.brain.invalidEffort": {
+    "value": "This model doesn't take that effort level. Choose another one."
+  },
+  "errors.brain.invalid": {
+    "value": "That AI choice isn't available. Choose again from the list."
+  },
   "errors.machine.forbidden": {
     "value": "Only an admin, or whoever connected the computer, can do that."
   },
@@ -52600,6 +52624,9 @@
   "chat.body.usage_wait_archived": {
     "value": "It won't run: the agent was archived."
   },
+  "chat.body.usage_wait_failed": {
+    "value": "It stopped on an error and won't run when the limit is back."
+  },
   "chat.body.usage_wait_closed_solved": {
     "value": "I didn't answer: {{name}} already took care of it."
   },
@@ -55035,10 +55062,37 @@
     "value": "This workspace has {{members}} of {{limit}} people."
   },
   "limits.members.fullOne": {
-    "value": "This workspace's agentes.chat plan fits 1 person."
+    "value": "This workspace has room for 1 person."
   },
   "limits.members.fullAdmin": {
-    "value": "To bring more people in, see the agentes.chat plan's options."
+    "value": "Upgrade the plan to bring more people in."
+  },
+  "limits.members.fullTeam": {
+    "value": "This workspace's plan was set up by the agentes.chat team. To bring more people in, chat with us."
+  },
+  "limits.members.upgrade": {
+    "value": "Upgrade plan"
+  },
+  "limits.members.approveUpgrade": {
+    "value": "To approve, upgrade the plan."
+  },
+  "limits.members.approveTeam": {
+    "value": "To approve, ask us for more room."
+  },
+  "limits.members.approveAskPayer": {
+    "value": "To approve, ask {{payer}}, who pays for this workspace."
+  },
+  "limits.members.approveAsk": {
+    "value": "To approve, ask whoever pays for this workspace."
+  },
+  "limits.members.approveMember": {
+    "value": "To approve, ask whoever runs the workspace to make room."
+  },
+  "limits.members.approvePhone": {
+    "value": "There's no room left on the plan, so this request can't be approved yet."
+  },
+  "limits.members.approvePhoneTeam": {
+    "value": "To approve, ask the agentes.chat team for more room."
   },
   "limits.members.fullMember": {
     "value": "Ask whoever runs the workspace to make room."
@@ -55069,6 +55123,9 @@
   },
   "limits.members.fullPhonePayer": {
     "value": "Every paid seat is taken."
+  },
+  "limits.members.fullPhoneTeam": {
+    "value": "This workspace's plan was set up by the agentes.chat team. To bring more people in, ask the team."
   },
   "limits.storage.meter": {
     "value": "You've used {{used}} of {{limit}}."

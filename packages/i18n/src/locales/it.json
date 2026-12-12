@@ -1839,6 +1839,7 @@
           "member": "Ho appena iniziato a far parte dello spazio di lavoro di {{org}} su agentes.chat e voglio iniziare con un agente IA che mi tolga dalla giornata un lavoro ripetitivo del mio ruolo nel team.",
           "personal": "Voglio iniziare a usare agentes.chat con un agente IA che mi tolga dalla giornata un lavoro ripetitivo, al lavoro o fuori.",
           "cron": "Indica anche il giorno e l'ora di ogni routine come cron a 5 campi, nel mio fuso orario.",
+          "limits": "Sii breve: nome fino a {{name}} caratteri, ruolo fino a {{role}}, il perché fino a {{why}}, fino a {{tasks}} responsabilità di massimo {{task}} caratteri ciascuna e fino a {{today}} consegne del primo giorno.",
           "send": "4. Rispondi solo con un JSON in questo formato, senza testo prima o dopo:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"ogni lunedì alle 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2414,7 +2415,7 @@
       },
       "routines": {
         "title": "Routine e missioni",
-        "help": "Quando si fermano, non riescono o aspettano il loro computer"
+        "help": "Quando si fermano, non riescono o aspettano il loro computer, e gli avvisi dei widget"
       },
       "computers": {
         "title": "Computer",
@@ -2898,6 +2899,7 @@
       "onlyYou": "Collegalo solo se sei tu.",
       "askedBy": "Questo mittente ha chiesto di collegare il tuo account",
       "onlyIfAsked": "Collegalo solo se sei tu e l'hai appena chiesto su {{surface}}.",
+      "askExpired": "Questa richiesta è scaduta (vale 10 minuti). Chiedi di nuovo su {{surface}}, oppure collega da qui:",
       "shared": "Questo mittente è già collegato a un altro account. Restano collegati entrambi, e su {{surface}} scegli con quale parlare.",
       "digits": "Le due cifre della chat",
       "digitsHint": "Scrivi le due cifre che {{surface}} ti mostra. Hai un solo tentativo.",
@@ -3496,6 +3498,7 @@
       "empty_reply": "l'IA ha finito senza scrivere una risposta",
       "empty_reply_limit": "l'IA ha raggiunto il limite di output prima di rispondere",
       "account_missing": "l'account scelto non è più sul computer",
+      "plan_not_shared": "il suo account IA non risponde a chi ha chiesto",
       "provider_no_credit": "credito esaurito su {{provider}}",
       "provider_invalid_key": "chiave rifiutata da {{provider}}",
       "credential_unreadable": "la chiave salvata non si apre"
@@ -5422,7 +5425,8 @@
     "line": "Ha continuato con l’account <to/> perché l’account <from/> è vicino al limite",
     "extra": "Ha continuato con l’account <to/> perché l’account <from/> passerebbe all’uso extra a pagamento",
     "busy": "Ha continuato con l'account <to/> perché l'account <from/> stava già rispondendo a tutte le conversazioni che può gestire insieme",
-    "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso"
+    "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso",
+    "not_shared": "Ha continuato con l’account <to/> perché l’account <from/> non risponde a chi ha chiesto"
   },
   "channelRefs": {
     "list": "Canali",
@@ -7672,6 +7676,7 @@
         "cli_sandbox": "Il programma {{brain}} non riesce ad avviare la sua sandbox su questo computer. Scegli un'altra IA nelle impostazioni dell'agente.",
         "cli_system": "Il programma {{brain}} non funziona ancora sul sistema di questo computer. Scegli un'altra IA nelle impostazioni dell'agente.",
         "account_missing": "L'account scelto per questo agente non è più sul suo computer. Scegline un altro nelle impostazioni dell'agente o aggiungilo di nuovo.",
+        "plan_not_shared": "L'account IA dell'agente non risponde a chi ha chiesto. Scegli un altro account nelle impostazioni dell'agente o lascia che questo risponda a quella persona.",
         "windows_sandbox": "Codex non è riuscito ad avviare alcun isolamento per i suoi comandi su questo computer Windows. Scegli Claude o una chiave API per questo agente, oppure aggiorna il computer a Windows 11 24H2 o successivo, con gli ultimi aggiornamenti.",
         "our_error": "Qualcosa è andato storto da parte nostra e l'attività si è fermata. Richiedilo tra poco.",
         "unknown": "Non riuscita."
@@ -18513,6 +18518,11 @@
       "tasksCloud": "Il Cloud dimensiona da solo lo spazio di questo computer per le attività.",
       "notHome": "Gli agenti vivono sul computer del workspace e usano questo quando lo nominano."
     },
+    "brain": {
+      "invalidModel": "Questa IA non può usare quel modello. Scegline un altro dall'elenco.",
+      "invalidEffort": "Questo modello non accetta quel livello di impegno. Scegline un altro.",
+      "invalid": "Quella scelta di IA non è disponibile. Scegli di nuovo dall'elenco."
+    },
     "machine": {
       "forbidden": "Solo un admin, o chi ha collegato il computer, può farlo.",
       "notFound": "Questo computer non è più collegato.",
@@ -22027,6 +22037,7 @@
       "usage_credits_ended": "Anche i crediti di {{plan}} sono finiti.",
       "usage_wait_canceled": "Annullato. Non partirà quando il limite si rinnova.",
       "usage_wait_archived": "Non partirà: l'agente è stato archiviato.",
+      "usage_wait_failed": "Si è fermato per un errore e non partirà quando il limite si rinnova.",
       "usage_wait_closed_solved": "Non ho risposto: {{name}} se n'è già occupato.",
       "usage_wait_closed_withdrawn": "Non ho risposto: {{name}} ha detto che non serve più.",
       "usage_wait_closed_task_canceled": "Non ho risposto: {{name}} ha annullato l'attività.",
@@ -23211,8 +23222,17 @@
   "limits": {
     "members": {
       "full": "Questo spazio di lavoro ha {{members}} persone su {{limit}}.",
-      "fullOne": "Il piano agentes.chat di questo spazio di lavoro prevede 1 persona.",
-      "fullAdmin": "Per far entrare altre persone, guarda le opzioni del piano agentes.chat.",
+      "fullOne": "In questo spazio di lavoro c'è posto per 1 persona.",
+      "fullAdmin": "Passa a un piano superiore per far entrare altre persone.",
+      "fullTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chatta con noi.",
+      "upgrade": "Passa a un piano superiore",
+      "approveUpgrade": "Per approvare, passa a un piano superiore.",
+      "approveTeam": "Per approvare, chiedici più posti.",
+      "approveAskPayer": "Per approvare, chiedi a {{payer}}, che paga questo spazio di lavoro.",
+      "approveAsk": "Per approvare, chiedi a chi paga questo spazio di lavoro.",
+      "approveMember": "Per approvare, chiedi a chi gestisce lo spazio di lavoro di fare spazio.",
+      "approvePhone": "Nel piano non c'è più posto, quindi questa richiesta non si può ancora approvare.",
+      "approvePhoneTeam": "Per approvare, chiedi più posti al team di agentes.chat.",
       "fullMember": "Chiedi a chi gestisce lo spazio di lavoro di fare spazio.",
       "fullAddSeat": "Tutti i posti pagati sono occupati. Aggiungi un posto in Piano e fatturazione.",
       "fullTop": "Questo piano non accoglie altre persone. Cambia piano in Piano e fatturazione.",
@@ -23222,7 +23242,8 @@
       "fullAskPayerTop": "Chiedi a {{payer}}, che paga questo spazio di lavoro, di cambiare piano.",
       "fullAskTop": "Chiedi a chi paga questo spazio di lavoro di cambiare piano.",
       "fullPhone": "Tutti i posti pagati sono occupati. Rivolgiti a chi paga questo spazio di lavoro.",
-      "fullPhonePayer": "Tutti i posti pagati sono occupati."
+      "fullPhonePayer": "Tutti i posti pagati sono occupati.",
+      "fullPhoneTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chiedi al team."
     },
     "storage": {
       "meter": "Hai usato {{used}} su {{limit}}.",

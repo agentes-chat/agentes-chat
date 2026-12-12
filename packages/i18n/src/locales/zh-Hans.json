@@ -1694,6 +1694,7 @@
           "member": "我刚加入 agentes.chat 上 {{org}} 的工作区，我想先用一个 AI 智能体，帮我分担我在团队角色里一项重复性的工作。",
           "personal": "我想开始使用 agentes.chat，先用一个 AI 智能体帮我分担一项重复性的事情，工作内外都算。",
           "cron": "另外，请把每个例行工作的日期和时间写成 5 个字段的 cron，用我的时区。",
+          "limits": "请保持简短：名字不超过 {{name}} 个字符，角色不超过 {{role}} 个，理由不超过 {{why}} 个，职责最多 {{tasks}} 条、每条不超过 {{task}} 个字符，第一天的成果最多 {{today}} 项。",
           "send": "4. 只用下面这种格式的 JSON 回答，前后不要有任何文字：",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"每周一 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2262,7 +2263,7 @@
       },
       "routines": {
         "title": "例行工作和专项任务",
-        "help": "它们停止、失败或等待电脑时"
+        "help": "它们停止、失败或等待电脑时，以及小组件提醒"
       },
       "computers": {
         "title": "电脑",
@@ -2714,6 +2715,7 @@
       "onlyYou": "只有这是你本人时才关联。",
       "askedBy": "这个发送者请求关联你的账号",
       "onlyIfAsked": "只有这是你本人，并且你刚刚在{{surface}}上发起了请求时才关联。",
+      "askExpired": "这个请求已过期（有效期 10 分钟）。请在 {{surface}} 中重新请求，或在这里关联：",
       "shared": "这个发送者已关联到另一个账号。两个账号都会保持关联，你可以在 {{surface}} 中选择和哪个账号对话。",
       "digits": "聊天中显示的两位数字",
       "digitsHint": "输入{{surface}}显示给你的两位数字。你只有一次机会。",
@@ -3221,6 +3223,7 @@
       "empty_reply": "AI 没有写回复就结束了",
       "empty_reply_limit": "AI 在回复前达到了输出上限",
       "account_missing": "所选账号已不在电脑上",
+      "plan_not_shared": "它的 AI 账号不回复提问的人",
       "provider_no_credit": "{{provider}} 的余额已用完",
       "provider_invalid_key": "密钥被 {{provider}} 拒绝",
       "credential_unreadable": "保存的密钥无法打开"
@@ -5046,7 +5049,8 @@
     "line": "因 <from/> 账号接近上限，改用 <to/> 账号继续",
     "extra": "因 <from/> 账号将进入付费额外用量，改用 <to/> 账号继续",
     "busy": "<from/> 账号已在同时回复它能承担的最多对话，因此改用 <to/> 账号继续",
-    "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续"
+    "signed_out": "因 <from/> 账号已退出登录，改用 <to/> 账号继续",
+    "not_shared": "因 <from/> 账号不回复提问的人，改用 <to/> 账号继续"
   },
   "channelRefs": {
     "list": "频道",
@@ -7117,6 +7121,7 @@
         "cli_sandbox": "程序 {{brain}} 无法在这台电脑上启动它的沙盒。请在智能体设置中选择其他 AI。",
         "cli_system": "程序 {{brain}} 暂时还不能在这台电脑的系统上运行。请在智能体设置中选择其他 AI。",
         "account_missing": "为这个智能体选择的账号已不在它的电脑上。请在智能体设置中选择另一个账号，或重新添加。",
+        "plan_not_shared": "智能体的 AI 账号不回复提问的人。请在智能体设置中选择另一个账号，或允许这个账号回复此人。",
         "windows_sandbox": "Codex 在这台 Windows 电脑上无法为它的命令启动任何隔离。请为这个智能体选择 Claude 或 API 密钥，或把电脑更新到 Windows 11 24H2 或更高版本，并装好最新更新。",
         "our_error": "我们这边出了点问题，任务已停止。请稍后再提一次。",
         "unknown": "失败。"
@@ -17304,6 +17309,11 @@
       "tasksCloud": "这台电脑用于任务的余量由 Cloud 自己决定。",
       "notHome": "智能体住在工作区的电脑上，点名时才使用这台电脑。"
     },
+    "brain": {
+      "invalidModel": "这个 AI 不能使用该模型。请从列表中选择其他模型。",
+      "invalidEffort": "该模型不支持这个思考强度。请选择其他强度。",
+      "invalid": "这个 AI 选择不可用。请从列表中重新选择。"
+    },
     "machine": {
       "forbidden": "只有管理员或连接这台电脑的人可以执行此操作。",
       "notFound": "这台电脑已不再连接。",
@@ -20706,6 +20716,7 @@
       "usage_credits_ended": "{{plan}} 的积分也用完了。",
       "usage_wait_canceled": "已取消。限额重置后不会运行。",
       "usage_wait_archived": "不会运行：该智能体已归档。",
+      "usage_wait_failed": "因错误停止，限额重置后不会运行。",
       "usage_wait_closed_solved": "我没有回复：{{name}} 已经处理好了。",
       "usage_wait_closed_withdrawn": "我没有回复：{{name}} 说已经不需要了。",
       "usage_wait_closed_task_canceled": "我没有回复：{{name}} 取消了任务。",
@@ -21867,8 +21878,17 @@
   "limits": {
     "members": {
       "full": "此工作区已有 {{members}} 人，上限 {{limit}} 人。",
-      "fullOne": "此工作区的 agentes.chat 套餐只容纳 1 人。",
-      "fullAdmin": "要邀请更多人加入，请查看 agentes.chat 套餐的选项。",
+      "fullOne": "此工作区只容纳 1 人。",
+      "fullAdmin": "要邀请更多人加入，请升级套餐。",
+      "fullTeam": "此工作区的套餐由 agentes.chat 团队开通。要邀请更多人加入，请在线联系我们。",
+      "upgrade": "升级套餐",
+      "approveUpgrade": "要批准，请升级套餐。",
+      "approveTeam": "要批准，请向我们申请更多名额。",
+      "approveAskPayer": "要批准，请联系为此工作区付费的{{payer}}。",
+      "approveAsk": "要批准，请联系为此工作区付费的人。",
+      "approveMember": "要批准，请联系工作区的负责人腾出名额。",
+      "approvePhone": "套餐已没有空余名额，因此暂时无法批准此请求。",
+      "approvePhoneTeam": "要批准，请向 agentes.chat 团队申请更多名额。",
       "fullMember": "请联系工作区的负责人腾出名额。",
       "fullAddSeat": "已付费的席位都已占满。请在“套餐和账单”中添加席位。",
       "fullTop": "当前套餐无法再容纳更多成员。请在“套餐和账单”中更换套餐。",
@@ -21878,7 +21898,8 @@
       "fullAskPayerTop": "请联系为此工作区付费的{{payer}}更换套餐。",
       "fullAskTop": "请联系为此工作区付费的人更换套餐。",
       "fullPhone": "已付费的席位都已占满。请联系为此工作区付费的人。",
-      "fullPhonePayer": "已付费的席位都已占满。"
+      "fullPhonePayer": "已付费的席位都已占满。",
+      "fullPhoneTeam": "此工作区的套餐由 agentes.chat 团队开通。要邀请更多人加入，请联系该团队。"
     },
     "storage": {
       "meter": "已使用 {{used}}，共 {{limit}}。",

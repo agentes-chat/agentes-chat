@@ -351,7 +351,7 @@ import {
 } from "./notification-producers";
 import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-requests";
 import { forgetRunReads, holdsRunReads } from "./outbound";
-import { enqueue, PermanentJobError } from "./outbox";
+import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
@@ -438,6 +438,7 @@ import {
   noAiDetail,
   OUR_ERROR,
   PERSON_LIMIT,
+  PLAN_NOT_SHARED,
   personStopOf,
   providerFailureOf,
   providerFailureText,
@@ -1854,7 +1855,17 @@ async function executeRunInner(
     await queueLiveActivityRun(db, run).catch(() => {});
     // Back from its plan or budget and over: the turns its note took in still wait, so the note speaks on for them.
     if (waitedOn && USAGE_WAIT_CODES.has(waitedOn) && status !== "waiting_input" && status !== "waiting_approval") {
-      await usageNoteHandOn(deps, run).catch(() => {});
+      // Failed or stopped before the reset its note promised (that reset's wake still pending: another wake brought
+      // it back), it won't answer then: the wake goes and the note says so. Woken by the reset itself, it already ran.
+      const over = status === "failed" || status === "canceled";
+      const dropped = over
+        ? await db
+            .delete(outbox)
+            .where(and(jobsOfRun(run.id), eq(outbox.status, "pending"), sql`${outbox.payload} ? 'wait'`))
+            .returning({ id: outbox.id })
+            .catch(() => [])
+        : [];
+      await usageNoteHandOn(deps, run, dropped.length > 0 ? { reason: status } : undefined).catch(() => {});
       // It may have headed its line with no reset known and left without a turn through (failed, ended early, moved
       // to another sign-in): the next one re-checks the plan now instead of sleeping on its safety timer.
       if (waitedKey) await lineHeadLooks(db, run.orgId, waitedKey).catch(() => {});
@@ -4754,9 +4765,24 @@ async function executeRunInner(
       standInUsed = rightHandKey;
       return "fallback";
     }
-    // "Atender todos" keeps the person who asked out of the plan: nothing they wait for would change it.
+    // "Atender todos" keeps the person who asked out of the plan: nothing they wait for would change it. Back from its
+    // plan's limit (its agent switched to this account meanwhile), the order's accounts that answer them take it, and
+    // with all of those at their limit it waits for the first to reset again.
     if (u.code === "plan_not_shared" && !isRightHand(agent)) {
-      await fail(`brain_unavailable: ${u.message}`, { code: u.code, detail: u.message });
+      if (waitedOn === "plan_limit") {
+        const other = await moveToNextAccount("not_shared");
+        if (other?.plan) return "moved";
+        if (other && other.chain > 0) {
+          await waitForUsage({
+            code: "plan_limit",
+            message: u.message,
+            ...(other.resetsAt ? { resetsAt: other.resetsAt } : {}),
+            ...(other.chain > 1 ? { chain: other.chain } : {}),
+          });
+          return "waited";
+        }
+      }
+      await fail(PLAN_NOT_SHARED, { code: u.code, detail: u.message });
       return "failed";
     }
     // Signed out, the command-line tool missing, no computer: nothing signals that it's fixed (only the
@@ -5687,9 +5713,10 @@ async function executeRunInner(
     if (handled === "canceled") return stopCanceled("");
     if (handled === "waited" || handled === "failed") return;
     if (handled === "no") {
-      return fail(`brain_unavailable: ${plan.unavailable.message}`, {
-        code: plan.unavailable.code,
-        detail: plan.unavailable.message,
+      const { code, message } = plan.unavailable;
+      return fail(code === "plan_not_shared" ? PLAN_NOT_SHARED : `brain_unavailable: ${message}`, {
+        code,
+        detail: message,
       });
     }
   }
@@ -6827,7 +6854,10 @@ async function executeRunInner(
           // Nothing to wait for either: the run ends on why its own plan couldn't answer, never on the key's error.
           if (back) {
             const { code, message } = back.was;
-            return fail(`brain_unavailable: ${message}`, { code, detail: message });
+            return fail(code === "plan_not_shared" ? PLAN_NOT_SHARED : `brain_unavailable: ${message}`, {
+              code,
+              detail: message,
+            });
           }
         }
         // A CLI's failure says who failed it and what it said; the computer only ran it. One that refused to start

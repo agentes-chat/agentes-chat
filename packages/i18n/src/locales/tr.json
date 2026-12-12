@@ -1767,6 +1767,7 @@
           "member": "agentes.chat'te {{org}} çalışma alanına az önce katıldım ve ekipteki rolümden tekrar eden bir işi günümden alacak bir yapay zeka ajanıyla başlamak istiyorum.",
           "personal": "agentes.chat'i, iş ya da iş dışı fark etmeden günümden tekrar eden bir işi alacak bir yapay zeka ajanıyla kullanmaya başlamak istiyorum.",
           "cron": "Her rutinin gününü ve saatini de benim saat dilimimde 5 alanlı bir cron olarak ver.",
+          "limits": "Kısa tut: ad en fazla {{name}} karakter, rol en fazla {{role}}, neden en fazla {{why}}, her biri en fazla {{task}} karakter olan en fazla {{tasks}} sorumluluk ve en fazla {{today}} ilk gün teslimatı.",
           "send": "4. Yalnızca bu biçimde bir JSON ile yanıt ver, öncesinde ya da sonrasında metin olmasın:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"her pazartesi 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2337,7 +2338,7 @@
       },
       "routines": {
         "title": "Rutinler ve misyonlar",
-        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde"
+        "help": "Durduklarında, başarısız olduklarında veya bilgisayarlarını beklediklerinde ve widget uyarıları"
       },
       "computers": {
         "title": "Bilgisayarlar",
@@ -2805,6 +2806,7 @@
       "onlyYou": "Yalnızca bu sizseniz bağlayın.",
       "askedBy": "Bu gönderen hesabınızı bağlamak istedi",
       "onlyIfAsked": "Yalnızca bu sizseniz ve bunu az önce {{surface}} üzerinden siz istediyseniz bağlayın.",
+      "askExpired": "Bu isteğin süresi doldu (10 dakika geçerlidir). {{surface}} üzerinden yeniden iste veya buradan bağla:",
       "shared": "Bu gönderen zaten başka bir hesaba bağlı. İkisi de bağlı kalır ve {{surface}} üzerinde hangisiyle konuşacağınızı siz seçersiniz.",
       "digits": "Sohbetteki iki rakam",
       "digitsHint": "{{surface}} uygulamasının size gösterdiği iki rakamı yazın. Tek deneme hakkınız var.",
@@ -3356,6 +3358,7 @@
       "empty_reply": "yapay zekâ yanıt yazmadan bitirdi",
       "empty_reply_limit": "yapay zekâ yanıt vermeden çıktı sınırına ulaştı",
       "account_missing": "seçilen hesap artık bilgisayarda değil",
+      "plan_not_shared": "yapay zekâ hesabı soran kişiye yanıt vermiyor",
       "provider_no_credit": "{{provider}} hesabında kredi kalmadı",
       "provider_invalid_key": "anahtar {{provider}} tarafından reddedildi",
       "credential_unreadable": "kayıtlı anahtar açılamıyor"
@@ -5220,7 +5223,8 @@
     "line": "<from/> hesabı sınırına yaklaştığı için <to/> hesabıyla devam etti",
     "extra": "<from/> hesabı ücretli ek kullanıma geçeceği için <to/> hesabıyla devam etti",
     "busy": "<from/> hesabı aynı anda yanıtlayabileceği kadar sohbeti zaten yanıtladığı için <to/> hesabıyla devam etti",
-    "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti"
+    "signed_out": "<from/> hesabının oturumu kapandığı için <to/> hesabıyla devam etti",
+    "not_shared": "<from/> hesabı soran kişiye yanıt vermediği için <to/> hesabıyla devam etti"
   },
   "channelRefs": {
     "list": "Kanallar",
@@ -7354,6 +7358,7 @@
         "cli_sandbox": "{{brain}} programı bu bilgisayarda sandbox'ını başlatamıyor. Ajanın ayarlarından başka bir yapay zekâ seçin.",
         "cli_system": "{{brain}} programı henüz bu bilgisayarın sisteminde çalışmıyor. Ajanın ayarlarından başka bir yapay zekâ seçin.",
         "account_missing": "Bu ajan için seçilen hesap artık bilgisayarında değil. Ajanın ayarlarından başka bir hesap seçin ya da yeniden ekleyin.",
+        "plan_not_shared": "Ajanın yapay zekâ hesabı soran kişiye yanıt vermiyor. Ajanın ayarlarından başka bir hesap seçin ya da bu hesabın o kişiye yanıt vermesine izin verin.",
         "windows_sandbox": "Codex bu Windows bilgisayarda komutları için hiçbir yalıtım başlatamadı. Bu ajan için Claude'u ya da bir API anahtarını seçin veya bilgisayarı en son güncellemeleriyle Windows 11 24H2 ya da daha yeni bir sürüme güncelleyin.",
         "our_error": "Bizim tarafımızda bir şeyler ters gitti ve görev durdu. Birazdan yeniden isteyin.",
         "unknown": "Başarısız oldu."
@@ -17815,6 +17820,11 @@
       "tasksCloud": "Bu bilgisayarın görevler için yerini Cloud kendisi belirler.",
       "notHome": "Ajanlar workspace bilgisayarında yaşar ve adını söylediklerinde bunu kullanır."
     },
+    "brain": {
+      "invalidModel": "Bu yapay zekâ o modeli kullanamaz. Listeden başka bir model seç.",
+      "invalidEffort": "Bu model o efor seviyesini desteklemiyor. Başka birini seç.",
+      "invalid": "O yapay zekâ seçimi kullanılamıyor. Listeden yeniden seç."
+    },
     "machine": {
       "forbidden": "Bunu yalnızca bir yönetici veya bilgisayarı bağlayan kişi yapabilir.",
       "notFound": "Bu bilgisayar artık bağlı değil.",
@@ -21259,6 +21269,7 @@
       "usage_credits_ended": "{{plan}} kredileri de bitti.",
       "usage_wait_canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
       "usage_wait_archived": "Çalışmayacak: ajan arşivlendi.",
+      "usage_wait_failed": "Bir hatayla durdu ve sınır sıfırlanınca çalışmayacak.",
       "usage_wait_closed_solved": "Yanıt vermedim: {{name}} bununla zaten ilgilendi.",
       "usage_wait_closed_withdrawn": "Yanıt vermedim: {{name}} artık gerek olmadığını söyledi.",
       "usage_wait_closed_task_canceled": "Yanıt vermedim: {{name}} görevi iptal etti.",
@@ -22385,8 +22396,17 @@
   "limits": {
     "members": {
       "full": "Bu çalışma alanında {{limit}} kişiden {{members}} kişi var.",
-      "fullOne": "Bu çalışma alanının agentes.chat planı 1 kişiliktir.",
-      "fullAdmin": "Daha fazla kişi eklemek için agentes.chat planının seçeneklerine bakın.",
+      "fullOne": "Bu çalışma alanında 1 kişilik yer var.",
+      "fullAdmin": "Daha fazla kişi eklemek için planı yükseltin.",
+      "fullTeam": "Bu çalışma alanının planını agentes.chat ekibi ayarladı. Daha fazla kişi eklemek için bizimle sohbet edin.",
+      "upgrade": "Planı yükselt",
+      "approveUpgrade": "Onaylamak için planı yükseltin.",
+      "approveTeam": "Onaylamak için bizden daha fazla yer isteyin.",
+      "approveAskPayer": "Onaylamak için bu çalışma alanının ödemesini yapan kişiye ({{payer}}) başvurun.",
+      "approveAsk": "Onaylamak için bu çalışma alanının ödemesini yapan kişiye başvurun.",
+      "approveMember": "Onaylamak için çalışma alanını yöneten kişiden yer açmasını isteyin.",
+      "approvePhone": "Planda yer kalmadı, bu yüzden bu istek henüz onaylanamaz.",
+      "approvePhoneTeam": "Onaylamak için agentes.chat ekibinden daha fazla yer isteyin.",
       "fullMember": "Yer açması için çalışma alanını yöneten kişiye sorun.",
       "fullAddSeat": "Ücreti ödenmiş tüm yerler dolu. Plan ve faturalandırma bölümünden bir yer ekleyin.",
       "fullTop": "Bu plan daha fazla kişi alamıyor. Plan ve faturalandırma bölümünden planı değiştirin.",
@@ -22396,7 +22416,8 @@
       "fullAskPayerTop": "Bu çalışma alanının ödemesini yapan kişiden ({{payer}}) planı değiştirmesini isteyin.",
       "fullAskTop": "Bu çalışma alanının ödemesini yapan kişiden planı değiştirmesini isteyin.",
       "fullPhone": "Ücreti ödenmiş tüm yerler dolu. Bu çalışma alanının ödemesini yapan kişiyle görüşün.",
-      "fullPhonePayer": "Ücreti ödenmiş tüm yerler dolu."
+      "fullPhonePayer": "Ücreti ödenmiş tüm yerler dolu.",
+      "fullPhoneTeam": "Bu çalışma alanının planını agentes.chat ekibi ayarladı. Daha fazla kişi eklemek için ekibe başvurun."
     },
     "storage": {
       "meter": "{{limit}} alanın {{used}} kadarını kullandınız.",

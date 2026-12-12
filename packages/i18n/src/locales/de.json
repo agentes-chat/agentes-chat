@@ -1767,6 +1767,7 @@
           "member": "Ich bin gerade dem Workspace von {{org}} auf agentes.chat beigetreten und möchte mit einem KI-Agenten anfangen, der mir eine wiederkehrende Arbeit aus meiner Rolle im Team abnimmt.",
           "personal": "Ich möchte mit agentes.chat anfangen, und zwar mit einem KI-Agenten, der mir eine wiederkehrende Arbeit abnimmt, bei der Arbeit oder außerhalb.",
           "cron": "Gib außerdem Tag und Uhrzeit jeder Routine als Cron mit 5 Feldern an, in meiner Zeitzone.",
+          "limits": "Halte es kurz: Name bis zu {{name}} Zeichen, Rolle bis zu {{role}}, Begründung bis zu {{why}}, bis zu {{tasks}} Aufgaben mit je bis zu {{task}} Zeichen und bis zu {{today}} Ergebnisse für den ersten Tag.",
           "send": "4. Antworte nur mit einem JSON in diesem Format, ohne Text davor oder danach:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"jeden Montag um 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2343,7 +2344,7 @@
       },
       "routines": {
         "title": "Routinen und Missionen",
-        "help": "Wenn sie anhalten, fehlschlagen oder auf ihren Computer warten"
+        "help": "Wenn sie anhalten, fehlschlagen oder auf ihren Computer warten, und Widget-Alarme"
       },
       "computers": {
         "title": "Computer",
@@ -2811,6 +2812,7 @@
       "onlyYou": "Verknüpfe ihn nur, wenn du das bist.",
       "askedBy": "Dieser Absender möchte dein Konto verknüpfen",
       "onlyIfAsked": "Verknüpfe ihn nur, wenn du das bist und gerade selbst auf {{surface}} darum gebeten hast.",
+      "askExpired": "Diese Anfrage ist abgelaufen (sie gilt 10 Minuten). Frag noch einmal in {{surface}} oder verknüpfe es hier:",
       "shared": "Dieser Absender ist bereits mit einem anderen Konto verknüpft. Beide bleiben verknüpft, und in {{surface}} wählst du, mit welchem du sprichst.",
       "digits": "Die zwei Ziffern aus dem Chat",
       "digitsHint": "Gib die zwei Ziffern ein, die {{surface}} dir zeigt. Du hast einen Versuch.",
@@ -3362,6 +3364,7 @@
       "empty_reply": "die KI hat ohne Antwort aufgehört",
       "empty_reply_limit": "die KI hat ihr Ausgabelimit vor der Antwort erreicht",
       "account_missing": "das gewählte Konto ist nicht mehr auf dem Computer",
+      "plan_not_shared": "sein KI-Konto antwortet der Person nicht, die gefragt hat",
       "provider_no_credit": "kein Guthaben mehr bei {{provider}}",
       "provider_invalid_key": "Schlüssel von {{provider}} abgelehnt",
       "credential_unreadable": "der gespeicherte Schlüssel lässt sich nicht öffnen"
@@ -5249,7 +5252,8 @@
     "line": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> fast am Limit ist",
     "extra": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> in die kostenpflichtige Zusatznutzung gehen würde",
     "busy": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> schon so viele Gespräche gleichzeitig beantwortet hat, wie es kann",
-    "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist"
+    "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist",
+    "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat"
   },
   "channelRefs": {
     "list": "Kanäle",
@@ -7386,6 +7390,7 @@
         "cli_sandbox": "Das Programm {{brain}} kann seine Sandbox auf diesem Computer nicht starten. Wähle in den Einstellungen des Agenten eine andere KI.",
         "cli_system": "Das Programm {{brain}} läuft noch nicht auf dem System dieses Computers. Wähle in den Einstellungen des Agenten eine andere KI.",
         "account_missing": "Das für diesen Agenten gewählte Konto ist nicht mehr auf seinem Computer. Wähl in den Einstellungen des Agenten ein anderes oder füg es erneut hinzu.",
+        "plan_not_shared": "Das KI-Konto des Agenten antwortet der Person nicht, die gefragt hat. Wähl in den Einstellungen des Agenten ein anderes Konto oder lass dieses ihr antworten.",
         "windows_sandbox": "Codex konnte auf diesem Windows-Computer keine Isolierung für seine Befehle starten. Wähle Claude oder einen API-Schlüssel für diesen Agenten oder aktualisiere den Computer auf Windows 11 24H2 oder neuer, mit den neuesten Updates.",
         "our_error": "Bei uns ist etwas schiefgelaufen, und die Aufgabe wurde angehalten. Frag gleich noch einmal.",
         "unknown": "Fehlgeschlagen."
@@ -17893,6 +17898,11 @@
       "tasksCloud": "Die Cloud bemisst den Platz dieses Computers für Aufgaben selbst.",
       "notHome": "Agenten leben auf dem Computer des Workspace und nutzen diesen, wenn sie ihn beim Namen nennen."
     },
+    "brain": {
+      "invalidModel": "Diese KI kann dieses Modell nicht nutzen. Wähle ein anderes aus der Liste.",
+      "invalidEffort": "Dieses Modell unterstützt diese Denkstufe nicht. Wähle eine andere.",
+      "invalid": "Diese KI-Auswahl ist nicht verfügbar. Wähle erneut aus der Liste."
+    },
     "machine": {
       "forbidden": "Das kann nur ein Admin oder die Person, die den Computer verbunden hat.",
       "notFound": "Dieser Computer ist nicht mehr verbunden.",
@@ -21343,6 +21353,7 @@
       "usage_credits_ended": "Das {{plan}}-Guthaben ist auch aufgebraucht.",
       "usage_wait_canceled": "Abgebrochen. Es läuft nicht, wenn das Limit zurückgesetzt ist.",
       "usage_wait_archived": "Es läuft nicht: Der Agent wurde archiviert.",
+      "usage_wait_failed": "Es ist mit einem Fehler angehalten und läuft nicht, wenn das Limit zurückgesetzt ist.",
       "usage_wait_closed_solved": "Ich habe nicht geantwortet: {{name}} hat sich schon darum gekümmert.",
       "usage_wait_closed_withdrawn": "Ich habe nicht geantwortet: {{name}} sagte, dass es nicht mehr nötig ist.",
       "usage_wait_closed_task_canceled": "Ich habe nicht geantwortet: {{name}} hat die Aufgabe abgebrochen.",
@@ -22469,8 +22480,17 @@
   "limits": {
     "members": {
       "full": "Dieser Workspace hat {{members}} von {{limit}} Personen.",
-      "fullOne": "Der agentes.chat-Tarif dieses Workspace reicht für 1 Person.",
-      "fullAdmin": "Um mehr Personen dazuzuholen, sieh dir die Optionen des agentes.chat-Tarifs an.",
+      "fullOne": "In diesen Workspace passt 1 Person.",
+      "fullAdmin": "Erweitere den Tarif, um mehr Personen dazuzuholen.",
+      "fullTeam": "Der Tarif dieses Workspace wurde vom agentes.chat-Team eingerichtet. Wenn du mehr Personen dazuholen willst, chatte mit uns.",
+      "upgrade": "Tarif erweitern",
+      "approveUpgrade": "Zum Freigeben erweitere den Tarif.",
+      "approveTeam": "Zum Freigeben bitte uns um mehr Plätze.",
+      "approveAskPayer": "Zum Freigeben frag {{payer}}, die Person, die diesen Workspace bezahlt.",
+      "approveAsk": "Zum Freigeben frag die Person, die diesen Workspace bezahlt.",
+      "approveMember": "Zum Freigeben bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
+      "approvePhone": "Im Tarif ist kein Platz mehr frei, daher kann diese Anfrage noch nicht freigegeben werden.",
+      "approvePhoneTeam": "Zum Freigeben bitte das agentes.chat-Team um mehr Plätze.",
       "fullMember": "Bitte die Person, die den Workspace verwaltet, Platz zu schaffen.",
       "fullAddSeat": "Alle bezahlten Plätze sind belegt. Füge unter Tarif und Abrechnung einen Platz hinzu.",
       "fullTop": "Dieser Tarif fasst keine weiteren Personen. Wechsle den Tarif unter Tarif und Abrechnung.",
@@ -22480,7 +22500,8 @@
       "fullAskPayerTop": "Bitte {{payer}}, die Person, die diesen Workspace bezahlt, den Tarif zu wechseln.",
       "fullAskTop": "Bitte die Person, die diesen Workspace bezahlt, den Tarif zu wechseln.",
       "fullPhone": "Alle bezahlten Plätze sind belegt. Wende dich an die Person, die diesen Workspace bezahlt.",
-      "fullPhonePayer": "Alle bezahlten Plätze sind belegt."
+      "fullPhonePayer": "Alle bezahlten Plätze sind belegt.",
+      "fullPhoneTeam": "Der Tarif dieses Workspace wurde vom agentes.chat-Team eingerichtet. Wenn du mehr Personen dazuholen willst, frag das Team."
     },
     "storage": {
       "meter": "Du hast {{used}} von {{limit}} genutzt.",

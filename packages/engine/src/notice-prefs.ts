@@ -36,6 +36,7 @@ export const NOTICE_KINDS: Record<NoticeCategory, readonly NotificationKind[]> =
     "routine_stalled",
     "agent_unreached",
     "routine_waiting_plan",
+    "widget_alert",
   ],
   computers: [
     "machine_connected",

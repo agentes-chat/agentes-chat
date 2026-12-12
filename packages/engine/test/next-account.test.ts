@@ -12,6 +12,7 @@ import {
   createJobHandlers,
   createRoutine,
   drainOutbox,
+  enqueue,
   executeToolForRun,
   insertMessage,
   listMessages,
@@ -21,6 +22,7 @@ import {
   pauseContinuesPastPlan,
   postPersonMessage,
   RESUME_AFTER_MS,
+  runErrorDetail,
   runRoutineNow,
   STAND_IN_LINE,
   setAccountServes,
@@ -28,6 +30,7 @@ import {
   setPlanKeyFallback,
   thinkingAgent,
   usageQueue,
+  wakeAgentUsageWaits,
 } from "../src";
 import { agentAiState } from "../src/ai-status";
 import { type AccountSwitch, movedAccountPlan, nextAccountPlan } from "../src/spill";
@@ -1808,4 +1811,113 @@ test("the next account never answered a turn and its CLI fails there: the run en
   // Nothing answered for its plan, and it never waits for its own account's reset.
   expect(fx.provider.calls).toHaveLength(0);
   expect((run?.transcript as { waitingForBrain?: unknown } | undefined)?.waitingForBrain).toBeUndefined();
+});
+
+/** Walter's message to the agent (its owner's), and the run it starts, outside the router. */
+async function walterAsks(fx: Fixture, walterId: string) {
+  const msg = await insertMessage(fx.db, {
+    orgId: fx.org.id,
+    channelId: fx.general.id,
+    author: { type: "person", userId: walterId },
+    body: "@dev os números de ontem?",
+  });
+  const [run] = await fx.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: fx.org.id,
+      agentId: fx.agent.id,
+      channelId: fx.general.id,
+      threadRootId: msg.id,
+      triggerMessageId: msg.id,
+      trigger: "mention",
+      hop: 1,
+    })
+    .returning();
+  if (!run) throw new Error("no run");
+  await enqueue(fx.db, {
+    orgId: fx.org.id,
+    kind: "agent_run.execute",
+    payload: { runId: run.id },
+    dedupeKey: `agent_run.execute:${run.id}`,
+  });
+  return run.id;
+}
+
+const runById = async (fx: Fixture, id: string) =>
+  (await fx.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, id)))[0];
+
+/** The agent switched to an account of its owner's that answers only them (`OWN3`), and its usage waits woken. */
+async function switchToOwnerOnly(fx: Fixture, account: (id: string, by: string) => Promise<void>) {
+  await account(OWN3, fx.owner.id);
+  await fx.db.update(schema.agents).set({ brainAccountId: OWN3 }).where(eq(schema.agents.id, fx.agent.id));
+  return wakeAgentUsageWaits(fx.db, fx.org.id, fx.agent.id);
+}
+
+test("a run for someone its account doesn't answer fails on that cause, the fix another account", async () => {
+  const { fx, walter } = await world();
+  const { brain, seen } = scripted(() => answers);
+  const id = await walterAsks(fx, walter.id);
+  await drainOutbox(fx.db, handlersWith(fx, brain));
+  expect(seen).toHaveLength(0);
+  const run = await runById(fx, id);
+  expect(run).toMatchObject({ status: "failed", error: "plan_not_shared" });
+  expect(runErrorDetail(run?.error)).toEqual({ errorCode: "run.plan_not_shared" });
+});
+
+test("woken from its plan's limit onto an account that doesn't answer the asker: it waits again, then goes on with one that does", async () => {
+  const { fx, walter, account, usage } = await world();
+  await fx.db.update(schema.machineAccounts).set({ replyMode: "everyone" }).where(eq(schema.machineAccounts.id, OWN1));
+  await account(OWN2, fx.owner.id, { replyMode: "everyone" });
+  const first = iso(2 * 3600_000);
+  await usage(OWN1, 100, iso(3 * 3600_000));
+  await usage(OWN2, 100, first);
+  const { brain, seen } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  const id = await walterAsks(fx, walter.id);
+  await drainOutbox(fx.db, handlers);
+  expect((await runById(fx, id))?.status).toBe("waiting_input");
+
+  expect(await switchToOwnerOnly(fx, account)).toEqual([id]);
+  await drainOutbox(fx.db, handlers);
+  const parked = await runById(fx, id);
+  expect(parked?.status).toBe("waiting_input");
+  expect(parked?.transcript).toMatchObject({ waitingForBrain: { code: "plan_limit", resetsAt: first } });
+  expect(seen).toHaveLength(0);
+  const [note] = await notes(fx, "plan_limit_all_wait");
+  expect(note?.meta.usageWait).not.toHaveProperty("canceled");
+
+  await usage(OWN2, 10);
+  expect(await wakeAgentUsageWaits(fx.db, fx.org.id, fx.agent.id)).toEqual([id]);
+  await drainOutbox(fx.db, handlers);
+  const done = await runById(fx, id);
+  expect(done?.status).toBe("done");
+  expect(seen).toHaveLength(1);
+  expect(moveOf(done)?.to).toBe(OWN2);
+  expect(switchOf(done)?.cause).toBe("not_shared");
+});
+
+test("a waiting run that fails ends its note's promise and drops the wake its plan's reset would have sent", async () => {
+  const { fx, walter, account, usage } = await world();
+  await fx.db.update(schema.machineAccounts).set({ replyMode: "everyone" }).where(eq(schema.machineAccounts.id, OWN1));
+  await usage(OWN1, 100, iso(3 * 3600_000));
+  const { brain } = scripted(() => answers);
+  const handlers = handlersWith(fx, brain);
+  const id = await walterAsks(fx, walter.id);
+  await drainOutbox(fx.db, handlers);
+  expect((await runById(fx, id))?.status).toBe("waiting_input");
+  const pending = () =>
+    fx.db
+      .select()
+      .from(schema.outbox)
+      .where(and(eq(schema.outbox.status, "pending"), eq(schema.outbox.kind, "agent_run.execute")));
+  expect(await pending()).toHaveLength(1);
+
+  // Nothing of the order answers Walter anymore.
+  await fx.db.update(schema.machineAccounts).set({ replyMode: "owner" }).where(eq(schema.machineAccounts.id, OWN1));
+  await switchToOwnerOnly(fx, account);
+  await drainOutbox(fx.db, handlers);
+  expect(await runById(fx, id)).toMatchObject({ status: "failed", error: "plan_not_shared" });
+  const [note] = await notes(fx, "plan_limit_wait");
+  expect(note?.meta.usageWait).toMatchObject({ canceled: true, reason: "failed" });
+  expect(await pending()).toEqual([]);
 });
