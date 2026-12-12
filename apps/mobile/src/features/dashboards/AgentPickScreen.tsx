@@ -9,6 +9,7 @@ import { GroupedFooter, GroupedList, GroupedRow, SearchField, Text, useTheme } f
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { useConnectedById } from "../settings/hooks";
 import { AgentFace } from "../shared/Face";
+import { NoResults } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { goBack, PushedHeader } from "../shared/parts";
 import { chooseAgent, useAgentPick } from "./agent-pick";
@@ -74,11 +75,19 @@ export function AgentPickScreen() {
           </GroupedList>
         ) : null}
         {pick && shown.length === 0 && !dir.loading ? (
-          <Text variant="footnote" tone="faint" style={styles.empty}>
-            {agents.length === 0 ? t("dashboards.newWidget.noAgents") : t("mobile.dashboards.agentPick.noMatch")}
-          </Text>
+          agents.length === 0 ? (
+            <Text variant="footnote" tone="faint" style={styles.empty}>
+              {t("dashboards.newWidget.noAgents")}
+            </Text>
+          ) : (
+            <NoResults
+              title={t("mobile.dashboards.agentPick.noMatch")}
+              label={t("filters.clearSearch")}
+              onPress={() => setQuery("")}
+            />
+          )
         ) : null}
-        {pick && agents.length > 0 && note ? <GroupedFooter>{note}</GroupedFooter> : null}
+        {pick && shown.length > 0 && note ? <GroupedFooter>{note}</GroupedFooter> : null}
       </ScrollView>
     </View>
   );

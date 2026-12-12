@@ -8,7 +8,7 @@ import { memo, type ReactNode, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { EmptyState, Refreshing, SCREEN_X, SectionHeader, SkeletonList } from "@/ui";
+import { Refreshing, SCREEN_X, SectionHeader, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useOpenFile } from "../files/open";
 import { chatHref } from "../links/logic";
@@ -16,13 +16,15 @@ import { useWarm } from "../links/warm";
 import { useOpenDm } from "../new/useOpenDm";
 import { PATH_SEPARATOR, useFoundSettings, useOpenSetting } from "../settings/SettingsSearchScreen";
 import { AgentFace, Face } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
+import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
 import { type ActionItem, ActionList, ChannelTile, Tile } from "../shared/parts";
 import { useSearchHits } from "./hooks";
 import { hitHref, hitResults, isEmpty, localResults, localSearchIndex, SEARCH_KINDS, type SearchAction } from "./logic";
 import { RESULT_LEAD } from "./SearchFilters";
+
+type ResultProps = { q: string; onClear: () => void };
 
 const ACTION_ICON = { newConversation: "compose", newTask: "target", newAgent: "agent" } as const;
 
@@ -45,18 +47,18 @@ const nameIn = (names: ReadonlyMap<string, string>, id: string | undefined) => (
  * follow the field a beat behind: a keystroke draws the field first, and words typed quickly are asked of the server
  * once they settle.
  */
-export function SearchResults({ q }: { q: string }) {
+export function SearchResults({ q, onClear }: ResultProps) {
   const settled = useDeferredValue(q);
   const stale = q !== settled;
   return (
     <View pointerEvents={stale ? "none" : "auto"} aria-hidden={stale}>
-      <Results q={settled} />
+      <Results q={settled} onClear={onClear} />
     </View>
   );
 }
 
 /** The results for `q`, drawn again only when the words or what they found change; each group's rows kept apart. */
-const Results = memo(function Results({ q }: { q: string }) {
+const Results = memo(function Results({ q, onClear }: ResultProps) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
@@ -329,7 +331,11 @@ const Results = memo(function Results({ q }: { q: string }) {
         {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
         {failed ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
         {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (
-          <EmptyState size="inline" title={t("mobile.find.nothing", { q: q.trim() })} />
+          <NoResults
+            title={t("mobile.find.nothing", { q: q.trim() })}
+            label={t("filters.clearSearch")}
+            onPress={onClear}
+          />
         ) : null}
       </View>
     </View>

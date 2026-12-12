@@ -4,18 +4,18 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, GROUPED_ROW, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
+import { GROUPED_ROW, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
 import { router } from "@/ui/navigation";
 import type { ConversationRow } from "../chats/logic";
 import { AgentFace, Face } from "../shared/Face";
-import { FirstUse } from "../shared/FirstUse";
+import { FirstUse, NoResults } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { askTargets, chatDirectory, mayCreate, recipientPage } from "./logic";
 
 /**
  * Who a conversation can start with, for the words typed: "Agents" and "People", each a grouped list under its
  * header in New's own rows (the face in the rows' 36 column, the name with the words found in it, the role, a
- * chevron), or a line when nobody matches with the way to clear the words. Used by "Chat with…"; the parent lays it
+ * chevron), or a way to clear the search when nobody matches. Used by "Chat with…"; the parent lays it
  * out in a column with a gap.
  */
 export function ChatTargets({
@@ -51,11 +51,7 @@ export function ChatTargets({
   if (!agents.length && !found.people.length && !invite && !dir.loading) {
     if (typed)
       return (
-        <EmptyState
-          size="inline"
-          title={t("mobile.find.nothing", { q: typed })}
-          action={<Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={onClear} />}
-        />
+        <NoResults title={t("mobile.find.nothing", { q: typed })} label={t("filters.clearSearch")} onPress={onClear} />
       );
     if (recent) return null;
     return (

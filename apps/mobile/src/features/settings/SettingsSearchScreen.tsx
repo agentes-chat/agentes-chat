@@ -6,10 +6,11 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedHeader, GroupedList, GroupedRow, SearchField, useTheme } from "@/ui";
+import { GroupedHeader, GroupedList, GroupedRow, SearchField, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useAppIcon } from "../me/app-icon";
 import { useMePickers } from "../me/pickers";
+import { NoResults } from "../shared/FirstUse";
 import { PushedHeader } from "../shared/parts";
 import { usePersonalView } from "./hooks";
 import { type FoundSetting, findSettings, prepareSettings, type SettingEntry, settingsIndex } from "./settings-search";
@@ -113,7 +114,11 @@ export function SettingsSearchScreen() {
           ) : null,
         )}
         {q.trim() && found.length === 0 ? (
-          <EmptyState size="inline" title={t("mobile.find.nothing", { q: q.trim() })} />
+          <NoResults
+            title={t("mobile.find.nothing", { q: q.trim() })}
+            label={t("filters.clearSearch")}
+            onPress={() => setQ("")}
+          />
         ) : null}
       </ScrollView>
     </View>
