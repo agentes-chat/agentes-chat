@@ -329,7 +329,7 @@
     },
     "previewWhere": "in de chat",
     "sameAs": "Zoals",
-    "deleteLeave": "Verlaten kanalen die ze alleen via {{name}} zagen:",
+    "deleteLeave": "Verliezen toegang tot kanalen die ze alleen via {{name}} hadden:",
     "deleteReading": "Kijken wie kanalen verlaat…",
     "ownerAdd": "Eigenaren toevoegen"
   },
@@ -8578,14 +8578,12 @@
     },
     "passwordLink": {
       "item": "Link voor nieuw wachtwoord maken",
-      "hint": "Voor als iemand het wachtwoord vergat",
       "title": "Link voor een nieuw wachtwoord voor {{name}}",
       "lead": "Hij werkt één keer, 1 uur lang. Stuur hem waar jullie praten.",
       "label": "Link",
       "making": "Link maken…",
       "copy": "Link kopiëren"
     },
-    "everyoneNote": "Iedereen geldt voor elke persoon in de werkruimte.",
     "everyoneNotePersonal": "Zonder rol gebruikt iemand de agents. Met {{role}} helpt iemand je het te beheren.",
     "noRolesToGive": "Geen rollen onder de jouwe om toe te kennen.",
     "rolesAbove": "Rollen boven de jouwe zie je niet.",
@@ -8740,7 +8738,6 @@
       "roleSaved": "{{email}} doet mee als {{roles}}."
     },
     "suggest": {
-      "title": "Wil je iemand naar {{org}} halen?",
       "lead_one": "{{names}} nodigt hier mensen uit. Stel iemand voor: hij of zij krijgt het en keurt het met één klik goed.",
       "lead_other": "{{names}} nodigen hier mensen uit. Stel iemand voor: zij krijgen het en keuren het met één klik goed.",
       "leadNoNames": "Stel iemand voor: wie hier uitnodigt krijgt het en keurt het met één klik goed.",
@@ -8829,8 +8826,7 @@
       "earlierNoName": "Eerdere link, gemaakt {{when}}. Werkt tot {{date}}.",
       "until": "Werkt tot {{date}}",
       "renew": "Vernieuwen",
-      "renewed": "De link werkt tot {{date}}. Het is nog steeds dezelfde.",
-      "none": "Geen actieve link."
+      "renewed": "De link werkt tot {{date}}. Het is nog steeds dezelfde."
     },
     "ownerLine": "Eigenaar: {{name}}",
     "noOwner": "Eigenaar: beheerders",
@@ -12053,7 +12049,6 @@
     "tab": "AI-accounts",
     "usageTab": "Gebruik",
     "accounts": "Accounts",
-    "accountsHint": "Elk abonnement en elke API-sleutel waarmee de agents kunnen denken, wie het ook heeft gekoppeld.",
     "apiKey": "API-sleutel",
     "of": "van {{name}}",
     "moreSpeed": "Snelheid en contextvenster",
@@ -12671,7 +12666,7 @@
       "onNoEngineAsk": "Hier kan iedereen audio sturen. Agents horen het pas als wie deze server beheert kiest wat spraak omzet in tekst.",
       "off": "Niemand kan hier audio sturen.",
       "unavailable": "Op deze server zet nog niets spraak om in tekst. Kies het hieronder.",
-      "unavailableAsk": "Op deze server zet nog niets spraak om in tekst. Wie hem beheert kiest wat dat doet, op deze zelfde pagina."
+      "unavailableAsk": "Deze server zet spraak nog niet om in tekst. Wie hem beheert, kan dat hier instellen."
     },
     "here": {
       "title": "Je eigen server",
@@ -14225,7 +14220,7 @@
   "access": {
     "matrixTitle": "Toegang van agents",
     "matrixHint": "Standaard vragen gevoelige acties (merge, deploy, delen, betalen) om goedkeuring. Wil je het per tool instellen? Open dan de connector.",
-    "matrixHow": "Klik op een cel om het te wijzigen:",
+    "matrixHow": "Klik op een cel om het niveau te wijzigen.",
     "openConnectors": "Connectors openen",
     "kindLabel": "Toon",
     "kind": {
@@ -14782,8 +14777,6 @@
       "regionPick": "Kies de regio",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "In Cloudflare: Access Key ID",
-        "r2Secret": "In Cloudflare: Secret Access Key",
         "r2Endpoint": "In Cloudflare: het endpoint dat eindigt op r2.cloudflarestorage.com.",
         "s3Key": "In AWS: Access key",
         "s3Secret": "In AWS: Secret access key",
@@ -15093,7 +15086,6 @@
       "addressesText": "Met wie agents via deze mailbox kunnen praten.",
       "bandTitle_one": "{{count}} dienst om te koppelen",
       "bandTitle_other": "{{count}} diensten om te koppelen",
-      "bandText": "{{names}} en meer.",
       "appMissing": "Nog niet gemaakt",
       "appEvents": "De app mist gebeurtenissen",
       "appLine": "App van deze server",
@@ -19577,9 +19569,9 @@
     "filters": "Toon",
     "filter": {
       "all": "Alle",
-      "problems": "Geweigerd en mislukt",
+      "problems": "Problemen",
       "waiting": "Wachtend",
-      "people": "Wijzigingen door mensen"
+      "people": "Door mensen"
     },
     "agent": "Agent",
     "anyAgent": "Alle agents",
@@ -20230,7 +20222,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Naar een teamwerkruimte wisselen",
-      "lead": "Om met anderen te werken. Kanalen en mensen worden zichtbaar.",
+      "lead": "Om met anderen te werken.",
       "channels": "Kanalen en mensen in de zijbalk",
       "roles": "Mensen uitnodigen, met rollen voor wat ieder mag doen",
       "admin": "Goedkeuren voor anderen en het auditlog, terug in Instellingen",
@@ -20261,6 +20253,100 @@
       "workText": "Wissel eerst naar een teamwerkruimte: kanalen, mensen en rollen worden zichtbaar.",
       "workLocked": "Alleen wie deze werkruimte beheert, kan er een teamwerkruimte van maken."
     }
+  },
+  "usageOverview": {
+    "title": "Hoeveel er is gebruikt",
+    "situation": "Stand van zaken",
+    "state": {
+      "short": "Komt tekort",
+      "ok": "Alles in orde"
+    },
+    "verdict": {
+      "planShort": "{{name}} bereikt de limiet {{day}}, rond {{time}}.",
+      "planAt": "{{name}} zit aan de limiet tot de vernieuwing, {{renew}}.",
+      "planOk": "{{name}} houdt het vol tot de vernieuwing.",
+      "plansOk": "De abonnementen houden het vol tot ze worden vernieuwd.",
+      "apiShort": "De agents via de API gaan {{day}} over het budget heen.",
+      "apiOk": "In het tempo van vandaag eindigt {{month}} op ongeveer {{percent}} van het budget.",
+      "apiOkMoney": "In het tempo van vandaag eindigt {{month}} op ongeveer {{amount}}."
+    },
+    "why": {
+      "planShort": "{{left}} voor de vernieuwing, {{renew}}.",
+      "planOk": "In dit tempo komt het gebruik op ongeveer {{percent}} bij de vernieuwing, {{renew}}.",
+      "agents_one": "{{names}} denkt met dit account.",
+      "agents_other": "{{names}} denken met dit account.",
+      "apiSpent": "{{spent}} van het budget van {{budget}} is al gebruikt.",
+      "apiPercent": "{{percent}} van het budget is al gebruikt.",
+      "apiBudget": "De budgetten van de agents via de API zijn samen {{budget}} per maand."
+    },
+    "day": {
+      "today": "vandaag",
+      "tomorrow": "morgen",
+      "weekday": "op {{day}}",
+      "date": "op {{date}}"
+    },
+    "daysHours": "{{days}} en {{hours}}",
+    "connect": "Ander account koppelen",
+    "chart": {
+      "label": "{{name}} tot nu toe en in het tempo van vandaag",
+      "apiLabel": "De uitgaven van deze maand via de API tot nu toe en in het tempo van vandaag",
+      "limit": "limiet",
+      "budget": "budget",
+      "budgetMoney": "budget · {{amount}}",
+      "now": "nu · {{value}}"
+    },
+    "others": "Andere accounts",
+    "usedBy": "gebruikt door {{names}}",
+    "api": "API-sleutel",
+    "apiShare": "{{percent}} van het budget",
+    "apiSpent": "{{spent}} van {{budget}}",
+    "total": {
+      "month": "tokens in {{month}}",
+      "last7": "tokens in de afgelopen 7 dagen",
+      "last30": "tokens in de afgelopen 30 dagen",
+      "lastMonth": "tokens in {{month}}"
+    },
+    "responses_one": "{{n}} antwoord",
+    "responses_other": "{{n}} antwoorden",
+    "change": {
+      "more": "{{percent}} meer {{than}}",
+      "less": "{{percent}} minder {{than}}",
+      "same": "ongeveer evenveel als de periode ervoor"
+    },
+    "than": {
+      "month": "dan op dezelfde dagen in {{month}}",
+      "last7": "dan de 7 dagen ervoor",
+      "last30": "dan de 30 dagen ervoor",
+      "lastMonth": "dan in {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
+      "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
+      "plans": "{{total}} tegen API-prijzen, al gedekt door de abonnementen."
+    },
+    "days": {
+      "label": "Tokens per dag en per model",
+      "average": "gemiddelde per werkdag · {{value}}",
+      "ahead": "de resterende dagen, in het tempo van vandaag",
+      "today": "vandaag",
+      "soFar": "tot nu toe"
+    },
+    "byModel": "Per model",
+    "byAgent": "Per agent",
+    "otherModels_one": "Een ander model",
+    "otherModels_other": "{{count}} andere modellen",
+    "kinds": {
+      "label": "Tokens per soort",
+      "input": "Invoer",
+      "inputHint": "wat de modellen vers lazen",
+      "cacheRead": "Uit de cache gelezen",
+      "cacheReadHint": "{{percent}} van alles wat ze lazen",
+      "cacheWrite": "In de cache geschreven",
+      "cacheWriteHint": "om later opnieuw te gebruiken",
+      "output": "Uitvoer",
+      "outputHint": "wat de modellen schreven"
+    },
+    "empty": "Geen AI-gebruik in deze periode."
   },
   "peopleUsage": {
     "tabs": {
@@ -20512,6 +20598,7 @@
     "list": "{{names, list}}",
     "andMore": "en nog {{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}} mld.",
     "tokensMillions": "{{value}} mln.",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}} min geleden",
@@ -24373,11 +24460,10 @@
   "problemReport": {
     "button": "Rapport versturen",
     "title": "Rapport naar agentes.chat versturen",
-    "lead": "Het agentes.chat-team krijgt: versies, welke instellingen zijn ingesteld (nooit hun waarden), wat misging en de laatste regels van de logs. Geen berichten, pagina's, namen of sleutels.",
+    "lead": "We krijgen versies, welke instellingen zijn ingesteld, wat misging en de laatste logregels. Nooit berichten, pagina's, namen, sleutels of waarden van instellingen.",
     "noteLabel": "Wat gebeurde er? (optioneel)",
     "notePlaceholder": "Wat je deed toen het stopte",
     "emailLabel": "E-mail voor een antwoord (optioneel)",
-    "emailHelp": "Alleen als je een antwoord wilt.",
     "showAll": "Alles bekijken wat wordt verstuurd",
     "copy": "Rapport kopiëren",
     "copied": "Gekopieerd",

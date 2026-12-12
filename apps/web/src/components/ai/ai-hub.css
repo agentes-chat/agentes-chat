@@ -53,38 +53,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The list's groups (the account picker's): the viewer's accounts, the team's, the API keys. */
-.aa-group + .aa-group,
-.aa-group + .aa-keys {
-  margin-top: var(--space-4);
-}
-.aa-group__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-.aa-group__head > .aa-group__label {
-  margin: 0;
-}
-.aa-group__label {
-  margin: 0 0 var(--space-2);
-  color: var(--ink-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-.aa-acts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-/* Two buttons in the card's head: on a narrow card they wrap under each other rather than past its edge. */
-.ac-card__action:has(> .aa-acts) {
-  flex-shrink: 1;
-  min-width: 0;
-}
 
 /* What the detail says before its sections: a signed-out account's way back in first, then who it is. */
 .aa-notes {
@@ -157,12 +125,12 @@
   .plan-rows.aa-list .plan-row__head > .ac-brand {
     grid-area: 1 / 1;
   }
+  /* The name wraps rather than lose its end to an ellipsis ("Das Konto, das deine Agenten t…"). */
   .plan-rows.aa-list .plan-row__title {
     grid-area: 1 / 2;
     align-self: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
   .plan-rows.aa-list .plan-row__head > .plan-row__chevron {
     grid-area: 1 / 3;

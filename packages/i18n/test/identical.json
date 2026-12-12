@@ -1267,7 +1267,9 @@
       "plugins.agentLabel",
       "plugins.settings.versionLabel",
       "codeSessions.tabs.conversationN",
-      "codeSessions.tabs.newConversation"
+      "codeSessions.tabs.newConversation",
+      "usageOverview.chart.budget",
+      "usageOverview.chart.budgetMoney"
     ],
     "de": [
       "artifacts.versionShort",
@@ -1756,8 +1758,6 @@
       "storage.connect.provider.s3",
       "storage.connect.provider.b2",
       "storage.connect.region",
-      "storage.connect.theirName.r2Key",
-      "storage.connect.theirName.r2Secret",
       "storage.connect.theirName.s3Key",
       "storage.connect.theirName.s3Secret",
       "storage.connect.theirName.b2Key",
@@ -2266,7 +2266,9 @@
       "plugins.kind.plugin",
       "plugins.settings.computerLabel",
       "codeSessions.summary.offline",
-      "codeSessions.tabs.screenshot"
+      "codeSessions.tabs.screenshot",
+      "usageOverview.chart.budget",
+      "usageOverview.chart.budgetMoney"
     ],
     "nl": [
       "aiHub.detail.agents",
@@ -2889,8 +2891,6 @@
       "storage.connect.provider.r2",
       "storage.connect.provider.s3",
       "storage.connect.provider.b2",
-      "storage.connect.theirName.r2Key",
-      "storage.connect.theirName.r2Secret",
       "storage.connect.theirName.s3Key",
       "storage.connect.theirName.s3Secret",
       "storage.connect.theirName.b2Key",
@@ -2995,7 +2995,11 @@
       "plugins.settings.computerLabel",
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
-      "live.conversation.what.element"
+      "live.conversation.what.element",
+      "usageOverview.chart.budget",
+      "usageOverview.chart.budgetMoney",
+      "usageOverview.total.month",
+      "usageOverview.total.lastMonth"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3196,7 +3200,8 @@
       "plugins.xApi.name",
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
-      "plugins.googlePlay.name"
+      "plugins.googlePlay.name",
+      "format.tokensBillions"
     ],
     "ko": [
       "artifacts.versionShort",
@@ -3391,7 +3396,8 @@
       "plugins.xApi.name",
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
-      "plugins.googlePlay.name"
+      "plugins.googlePlay.name",
+      "format.tokensBillions"
     ],
     "zh-Hans": [
       "artifacts.versionShort",
@@ -3575,7 +3581,8 @@
       "plugins.xApi.name",
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
-      "plugins.googlePlay.name"
+      "plugins.googlePlay.name",
+      "format.tokensBillions"
     ],
     "id": [
       "artifacts.versionShort",
@@ -4555,7 +4562,8 @@
       "plugins.googlePlay.name",
       "plugins.agentLabel",
       "codeSessions.summary.offline",
-      "live.conversation.what.element"
+      "live.conversation.what.element",
+      "usageOverview.chart.limit"
     ],
     "ru": [
       "artifacts.versionShort",

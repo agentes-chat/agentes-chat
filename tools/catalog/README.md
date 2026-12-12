@@ -122,8 +122,8 @@ where the app changed there too, the picture before is no longer main's own.
 
 Sample data is what only stories and tests read: the stories themselves, the fake workspace and its server, the emails'
 made-up values. `SAMPLE_DATA` in `scripts/catalog/sample-data.ts` lists the files. A file the app reads, itself or
-through another file, is the app's: `scripts/catalog/sample-data.test.ts`, run by the Catalog workflow, fails when one
-is on the list.
+through another file, is the app's: `scripts/catalog/sample-data.test.ts`, run by the Screenshots workflow, fails when
+one is on the list.
 
 When a pull request changes sample data, leaves that list alone and pictures changed, the picture jobs take the changed
 stories again with the sample data swapped: main's app with the pull request's sample data, then the pull request's
@@ -279,12 +279,12 @@ colour (or white) instead of what is drawn there; no picture has see-through pix
 what changed. A run that could not compare says so ("Not compared", at the end of this file). Nothing is written to the
 pull request: the run's summary is the whole result.
 
-Nothing here blocks a merge: no branch rule requires the Catalog check, and nobody needs to look at the pictures. The
+Nothing here blocks a merge: no branch rule requires a Screenshots check, and nobody needs to look at the pictures. A
 check fails when an install does not match its lockfile, the catalog does not build or type-check, a story file is
 missing from its index, a story's `covers` names a route or a file that does not exist, a picture script crashes or its
 tests fail, a quarter of the stories could not be pictured, main's pictures to compare with could not be fetched, or
 the pull request has a broken story: in a story file it touched, or a story that main pictures whole (the pull request
-broke it, often by renaming a word its `play` looks for). A changed picture never fails it, nor do unstable pictures:
+broke it, often by renaming a word its `play` looks for). A changed picture never fails one, nor do unstable pictures:
 more than 1% of the run's pictures, and more than 5, unstable in its own takes is a warning (the run then compared too
 few: the log names them). When a part's props or a screen's words change, fix their stories in the same pull request:
 the check's log names the story and the error.
@@ -364,7 +364,7 @@ pairs a shared name cannot find). A pull request that changes one side of a twin
 A pull request's pictures mean something only next to main's. When a run has none of main's to compare with, it says
 "Not compared" and never "No picture changed":
 
-- **GitHub did not answer.** The job "Main's pictures to compare with" asks GitHub's API for main's runs. That
+- **GitHub did not answer.** The job "Screenshots of main to compare with" asks GitHub's API for main's runs. That
   allowance (1,000 calls an hour) is shared by every workflow run of this repository. When GitHub refuses (its limit,
   a 5xx, the network), the job asks again: it waits for the limit's reset when that is ten minutes away or less, and
   asks three more times after an error, ten minutes in all at most. A refusal that asking again can't change (a 401,
@@ -398,7 +398,7 @@ skipped and said ("1 more no longer have their list"); one whose list GitHub doe
 The phone app's screens are pictured on an Android emulator by `.github/workflows/phone.yml`, a suite of its own: its
 own manifest (`phone-picture-manifest`) and sealed pictures (`phone-pictures-sealed`); phone stories are titled
 `Phone/<Area>/<Screen>`. As for the web, nothing is written to the pull request and no branch rule requires the check
-`Phone pictures (Android)`: what changed is in the run's summary.
+`Phone screenshots (Android)`: what changed is in the run's summary.
 
 How a run goes: this commit's JavaScript is bundled with `EXPO_PUBLIC_PICTURES=1`, which makes Metro swap the app's
 api, auth and socket modules for the made-up workspace in `apps/mobile/pictures` (the web tests' fake server, inside

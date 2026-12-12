@@ -315,7 +315,7 @@
     },
     "previewWhere": "채팅에서",
     "sameAs": "같게",
-    "deleteLeave": "{{name}}을(를) 통해서만 보던 채널에서 나가는 사람:",
+    "deleteLeave": "{{name}}을(를) 통해서만 보던 채널을 더는 볼 수 없는 사람:",
     "deleteReading": "채널에서 나가는 사람을 확인하는 중…",
     "ownerAdd": "소유자 추가"
   },
@@ -8210,14 +8210,12 @@
     },
     "passwordLink": {
       "item": "새 비밀번호 링크 만들기",
-      "hint": "비밀번호를 잊었을 때",
       "title": "{{name}}의 새 비밀번호 링크",
       "lead": "한 번, 1시간 동안 쓸 수 있어요. 평소 대화하는 곳으로 보내세요.",
       "label": "링크",
       "making": "링크 만드는 중…",
       "copy": "링크 복사"
     },
-    "everyoneNote": "모두는 워크스페이스의 모든 사람에게 적용돼요.",
     "everyoneNotePersonal": "역할이 없으면 에이전트를 사용해요. {{role}} 역할이 있으면 관리를 도와줘요.",
     "noRolesToGive": "부여할 수 있는 하위 역할이 없어요.",
     "rolesAbove": "내 역할보다 위의 역할은 보이지 않아요.",
@@ -8358,7 +8356,6 @@
       "roleSaved": "{{email}}은(는) {{roles}}(으)로 참여해요."
     },
     "suggest": {
-      "title": "{{org}}에 누군가를 데려오고 싶나요?",
       "lead_other": "이곳에서는 {{names}} 님이 사람을 초대해요. 누군가를 제안하면 받아서 클릭 한 번으로 승인해요.",
       "leadNoNames": "누군가를 제안하세요. 초대 담당자가 받아서 클릭 한 번으로 승인해요.",
       "button": "누군가 제안하기",
@@ -8443,8 +8440,7 @@
       "earlierNoName": "{{when}} 만든 이전 링크예요. {{date}}까지 유효해요.",
       "until": "{{date}}까지 유효",
       "renew": "갱신",
-      "renewed": "링크는 {{date}}까지 유효해요. 링크는 그대로예요.",
-      "none": "활성 링크가 없어요."
+      "renewed": "링크는 {{date}}까지 유효해요. 링크는 그대로예요."
     },
     "ownerLine": "소유자: {{name}}",
     "noOwner": "소유자: 관리자",
@@ -11512,7 +11508,6 @@
     "tab": "AI 계정",
     "usageTab": "사용량",
     "accounts": "계정",
-    "accountsHint": "누가 연결했든 에이전트가 생각하는 데 쓸 수 있는 모든 플랜과 API 키.",
     "apiKey": "API 키",
     "of": "{{name}} 님의",
     "moreSpeed": "속도와 컨텍스트 창",
@@ -12085,7 +12080,7 @@
       "onNoEngineAsk": "여기서 음성을 보낼 수 있어요. 이 서버 관리자가 음성을 텍스트로 바꿀 방법을 고를 때까지 에이전트는 들을 수 없어요.",
       "off": "여기서는 아무도 음성을 보낼 수 없어요.",
       "unavailable": "이 서버에는 아직 음성을 텍스트로 바꾸는 것이 없어요. 아래에서 고르세요.",
-      "unavailableAsk": "이 서버에는 아직 음성을 텍스트로 바꾸는 것이 없어요. 관리자가 이 페이지에서 고를 수 있어요."
+      "unavailableAsk": "이 서버는 아직 음성을 텍스트로 바꿀 수 없어요. 관리자가 여기에서 설정할 수 있어요."
     },
     "here": {
       "title": "내 서버",
@@ -13568,7 +13563,7 @@
   "access": {
     "matrixTitle": "에이전트 접근 권한",
     "matrixHint": "기본적으로 민감한 작업(머지, 배포, 공유, 결제)은 승인을 요청해요. 도구별로 설정하려면 커넥터를 여세요.",
-    "matrixHow": "셀을 클릭해 변경하세요:",
+    "matrixHow": "셀을 클릭하면 수준을 바꿀 수 있어요.",
     "openConnectors": "커넥터 열기",
     "kindLabel": "표시",
     "kind": {
@@ -14101,8 +14096,6 @@
       "regionPick": "리전 선택",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Cloudflare에서의 이름: Access Key ID",
-        "r2Secret": "Cloudflare에서의 이름: Secret Access Key",
         "r2Endpoint": "Cloudflare에서는 r2.cloudflarestorage.com으로 끝나는 엔드포인트예요.",
         "s3Key": "AWS에서의 이름: Access key",
         "s3Secret": "AWS에서의 이름: Secret access key",
@@ -14408,7 +14401,6 @@
       "toolsText": "에이전트가 이걸로 할 수 있는 일과 확인을 요청하는 일이에요.",
       "addressesText": "에이전트가 이 메일함으로 연락할 수 있는 상대예요.",
       "bandTitle_other": "연결할 수 있는 서비스 {{count}}개",
-      "bandText": "{{names}} 등.",
       "appMissing": "아직 만들어지지 않음",
       "appEvents": "앱에 이벤트가 빠져 있어요",
       "appLine": "이 서버의 앱",
@@ -18822,9 +18814,9 @@
     "filters": "표시",
     "filter": {
       "all": "전체",
-      "problems": "거절 및 실패",
+      "problems": "문제",
       "waiting": "대기 중",
-      "people": "사람이 한 변경"
+      "people": "사람의 변경"
     },
     "agent": "에이전트",
     "anyAgent": "모든 에이전트",
@@ -19464,7 +19456,7 @@
   "personalMode": {
     "toTeam": {
       "title": "팀 워크스페이스로 바꾸기",
-      "lead": "다른 사람과 함께 일하는 모드예요. 채널과 사람이 보여요.",
+      "lead": "다른 사람과 함께 일하는 모드예요.",
       "channels": "사이드바의 채널과 사람",
       "roles": "사람 초대와, 각자 할 수 있는 일을 정하는 역할",
       "admin": "다른 사람 대신 하는 승인과 감사 로그가 설정에 다시 생겨요",
@@ -19494,6 +19486,97 @@
       "workText": "먼저 팀 워크스페이스로 바꿔요. 채널, 사람, 역할이 보여요.",
       "workLocked": "이 워크스페이스를 관리하는 사람만 팀으로 바꿀 수 있어요."
     }
+  },
+  "usageOverview": {
+    "title": "얼마나 썼는지",
+    "situation": "지금 상황",
+    "state": {
+      "short": "부족해질 거예요",
+      "ok": "괜찮아요"
+    },
+    "verdict": {
+      "planShort": "{{name}}의 한도가 {{day}} {{time}}쯤 다 차요.",
+      "planAt": "{{name}}의 한도가 다 찼어요. {{renew}}에 갱신돼요.",
+      "planOk": "{{name}}의 한도는 갱신될 때까지 충분해요.",
+      "plansOk": "플랜 모두 갱신될 때까지 충분해요.",
+      "apiShort": "API를 쓰는 에이전트는 {{day}} 중에 예산을 넘어요.",
+      "apiOk": "오늘 같은 속도라면 {{month}}에는 예산의 {{percent}} 정도를 쓰게 돼요.",
+      "apiOkMoney": "오늘 같은 속도라면 {{month}} 지출은 {{amount}} 정도가 돼요."
+    },
+    "why": {
+      "planShort": "갱신({{renew}})까지 아직 {{left}} 남았어요.",
+      "planOk": "지금 속도라면 갱신({{renew}}) 때 {{percent}} 정도가 돼요.",
+      "agents_other": "이 계정으로 생각하는 에이전트: {{names}}",
+      "apiSpent": "지금까지 예산 {{budget}} 중 {{spent}} 썼어요.",
+      "apiPercent": "지금까지 예산의 {{percent}}를 썼어요.",
+      "apiBudget": "API를 쓰는 에이전트들은 예산을 합쳐 한 달에 {{budget}}까지 쓸 수 있어요."
+    },
+    "day": {
+      "today": "오늘",
+      "tomorrow": "내일",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}} {{hours}}",
+    "connect": "다른 계정 연결",
+    "chart": {
+      "label": "{{name}}: 지금까지와 오늘 속도로 본 예상",
+      "apiLabel": "이번 달 API 지출: 지금까지와 오늘 속도로 본 예상",
+      "limit": "한도",
+      "budget": "예산",
+      "budgetMoney": "예산 · {{amount}}",
+      "now": "지금 · {{value}}"
+    },
+    "others": "다른 계정",
+    "usedBy": "{{names}} 사용 중",
+    "api": "API 키",
+    "apiShare": "예산의 {{percent}}",
+    "apiSpent": "{{budget}} 중 {{spent}}",
+    "total": {
+      "month": "토큰 ({{month}})",
+      "last7": "토큰 (최근 7일)",
+      "last30": "토큰 (최근 30일)",
+      "lastMonth": "토큰 ({{month}})"
+    },
+    "responses_other": "답변 {{n}}개",
+    "change": {
+      "more": "{{than}} {{percent}} 많아요",
+      "less": "{{than}} {{percent}} 적어요",
+      "same": "이전 기간과 거의 같아요"
+    },
+    "than": {
+      "month": "{{month}}의 같은 기간보다",
+      "last7": "이전 7일보다",
+      "last30": "이전 30일보다",
+      "lastMonth": "{{month}}보다"
+    },
+    "cost": {
+      "mixed": "API 가격으로는 {{total}}. 키로 {{billed}} 결제했고, 나머지는 플랜에 포함돼요.",
+      "billed": "API 키로 {{billed}} 청구됐어요.",
+      "plans": "API 가격으로는 {{total}}. 플랜에 이미 포함돼 있어요."
+    },
+    "days": {
+      "label": "일별·모델별 토큰",
+      "average": "평일 평균 · {{value}}",
+      "ahead": "남은 날 (오늘 속도 기준)",
+      "today": "오늘",
+      "soFar": "지금까지"
+    },
+    "byModel": "모델별",
+    "byAgent": "에이전트별",
+    "otherModels_other": "기타 모델 {{count}}개",
+    "kinds": {
+      "label": "종류별 토큰",
+      "input": "입력",
+      "inputHint": "모델이 새로 읽은 것",
+      "cacheRead": "캐시에서 읽음",
+      "cacheReadHint": "읽은 것 전체의 {{percent}}",
+      "cacheWrite": "캐시에 저장",
+      "cacheWriteHint": "나중에 다시 쓰기 위해",
+      "output": "출력",
+      "outputHint": "모델이 쓴 것"
+    },
+    "empty": "이 기간에는 AI를 쓰지 않았어요."
   },
   "peopleUsage": {
     "tabs": {
@@ -19746,6 +19829,7 @@
     "list": "{{names, list}}",
     "andMore": "외 {{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}}B",
     "tokensMillions": "{{value}}M",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}}분 전",
@@ -23419,11 +23503,10 @@
   "problemReport": {
     "button": "보고서 보내기",
     "title": "agentes.chat에 보고서 보내기",
-    "lead": "agentes.chat 팀이 받는 내용: 버전, 설정된 항목(값은 제외), 실패한 내용, 로그의 마지막 줄. 메시지, 페이지, 이름, 키는 포함되지 않아요.",
+    "lead": "버전, 설정된 항목, 실패한 내용, 로그의 마지막 줄을 받아요. 메시지, 페이지, 이름, 키, 설정 값은 받지 않아요.",
     "noteLabel": "무슨 일이 있었나요? (선택)",
     "notePlaceholder": "멈췄을 때 하고 있던 일",
     "emailLabel": "답장받을 이메일 (선택)",
-    "emailHelp": "답장을 원할 때만 입력하세요.",
     "showAll": "보내는 내용 모두 보기",
     "copy": "보고서 복사",
     "copied": "복사했어요",

@@ -6,7 +6,6 @@ import {
   useBrowserHandoffMutations,
   useComputerSetup,
   useDesktopPicture,
-  useModels,
   useRoutines,
   useUsage,
 } from "@agenteschat/client";
@@ -40,7 +39,7 @@ import { useOpenComputer } from "@/components/computer/open";
 import { OpensAgent } from "@/components/OpensAgent";
 import { useOrg } from "@/components/org-context";
 import { StatusLine } from "@/components/Presence";
-import { RightHandMineRow, useRightHandMineHint, useRightHandNoComputer } from "@/components/RightHandSettings";
+import { useRightHandNoComputer } from "@/components/RightHandSettings";
 import { RecentFiles, SideSection as Section, SideHead, useRecentFiles } from "@/components/SideColumn";
 import { SidePanel } from "@/components/SidePanel";
 import { AgentCover, ComputerSky, colorOf } from "@/components/Sky";
@@ -62,9 +61,8 @@ const ROWS = 3;
 /**
  * The right side of a DM with an agent, where a channel's members sit: who it is (its face and name on its sky, as its
  * page opens), then its computer, its routines, the conversation's recent files and its month's usage, in one scroll.
- * Whose it is and how it thinks are in the header above, so they aren't said again here (the right hand's AI is each
- * person's own, so its Como pensa stays). What the viewer may not see isn't drawn: without the details
- * (`seesDetails`), only who it is and the files. `floating`: it floats over the chat, as the app's panels do.
+ * The DM header holds the model picker, including the right hand's personal choice. Without access to details
+ * (`seesDetails`), the viewer sees only who it is and the files. `floating`: it floats over the chat.
  * `onClose`: its header's ×. `channelId`: the DM's conversation, whose files it lists.
  */
 export function AgentSidebar({
@@ -77,7 +75,6 @@ export function AgentSidebar({
   | { floating: true; onClose: () => void }
 )) {
   const { t } = useTranslation();
-  const mineHint = useRightHandMineHint(agent);
   const details = seesDetails(agent);
   const files = useRecentFiles(channelId);
   const body = (
@@ -90,13 +87,7 @@ export function AgentSidebar({
             <RoutinesSection agent={agent} />
           </>
         )}
-        {isRightHand(agent) && (
-          // Each person's DM with the right hand thinks with their own AI (ADR 0137 §11): the header has no model.
-          <Section id="thinks" title={t("agentSide.thinks")} hint={mineHint}>
-            <RightHandMineRow agent={agent} />
-          </Section>
-        )}
-        <RecentFiles channelId={channelId} files={files} alone={!details && !isRightHand(agent)} />
+        <RecentFiles channelId={channelId} files={files} alone={!details} />
         {details && !isRightHand(agent) && <UsageSection agent={agent} />}
       </Sections>
     </ErrorBoundary>
@@ -176,7 +167,7 @@ function Sections({
   const { org } = useOrg();
   const computer = useAgentComputer(agent);
   const setup = useComputerSetup(org.id);
-  const reads = [useRoutines(org.id), useAgentDetail(org.id, agent.id), useUsage(org.id), useModels()];
+  const reads = [useRoutines(org.id), useAgentDetail(org.id, agent.id), useUsage(org.id)];
   const computerKnown = computer.ready || computer.desktopQ.isError || setup.isError;
   const pending = filesPending || (seesDetails(agent) && (!computerKnown || reads.some((q) => q.isPending)));
   return (
