@@ -199,6 +199,9 @@ export const RESET_ERASES = [
   "drive_folders",
   "first_agent_proposals",
   "first_deliveries",
+  // "Call me on the Charm" and what a Charm already saw (ADR 0295): about agents' asks the reset erases.
+  "gadget_reach",
+  "gadget_seen",
   "github_items",
   "github_poll_cursors",
   "import_items",

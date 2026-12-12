@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { agents } from "./agents";
 import { users } from "./auth";
 import { organizations } from "./tenancy";
 
@@ -103,4 +104,49 @@ export const gadgetPairCodes = pgTable(
     uniqueIndex("gadget_pair_codes_pending_user_code").on(t.userCode).where(sql`${t.status} = 'pending'`),
     index().on(t.requesterIp, t.createdAt),
   ],
+);
+
+/**
+ * "Call me on the Charm" (ADR 0295): a person told an agent, in their own words, that they are away and it should reach
+ * them on their Charm. From `since`, what that agent asks of them (its approvals, questions and choices, its work in
+ * the background, its threads and missions included) goes to their Charm too, and stays in the app. It ends when they
+ * talk to that agent again anywhere but a Charm (a message after `since` without a Charm's `meta.via`), or when they
+ * ask the agent to stop ("voltei") and it turns it off.
+ */
+export const gadgetReach = pgTable(
+  "gadget_reach",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    since: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.userId, t.agentId] })],
+);
+
+/**
+ * What a Charm's person said "Entendi" to (ADR 0295): a request that only the app finishes (`open_app`), acknowledged on
+ * the Charm and still open in the app. Kept here, not in the server's memory, so a restart or a reconnection never
+ * shows it on that Charm again. The newest few hundred per Charm; it grants and decides nothing.
+ */
+export const gadgetSeen = pgTable(
+  "gadget_seen",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    gadgetId: uuid()
+      .notNull()
+      .references(() => gadgets.id, { onDelete: "cascade" }),
+    /** The decision's id as the Charm had it (a message, an approval, a question). */
+    decisionId: text().notNull(),
+    seenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.gadgetId, t.decisionId] })],
 );
