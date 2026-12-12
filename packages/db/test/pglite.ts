@@ -19,15 +19,59 @@ import { tracingLogger, trackTransactions } from "../src/trace";
  * - With `TEST_DATABASE_URL` set: a throw-away database on a real PostgreSQL
  *   server, created per call and dropped on close (docs/adr/0003-testing-with-pglite.md).
  *
- * `pglite` is exposed for tests that exercise LISTEN/NOTIFY directly.
+ * `pglite` is exposed for tests that exercise LISTEN/NOTIFY directly. `close` may be called more than once.
  */
 export async function createTestDatabase(): Promise<{ db: Database; close: () => Promise<void>; pglite?: PGlite }> {
   const serverUrl = process.env.TEST_DATABASE_URL;
   if (serverUrl) return createOnServer(serverUrl);
 
-  const client = new PGlite({ extensions: PGLITE_EXTENSIONS, loadDataDir: await migratedTemplate() });
+  const opened = trackOpenTestDatabase();
+  let client: PGlite;
+  try {
+    client = new PGlite({ extensions: PGLITE_EXTENSIONS, loadDataDir: await migratedTemplate() });
+  } catch (error) {
+    openDatabases.delete(opened);
+    throw error;
+  }
   const db = trackTransactions(drizzlePglite(client, { schema, casing: "snake_case", logger: tracingLogger }));
-  return { db: db as unknown as Database, close: () => client.close(), pglite: client };
+  let closing: Promise<void> | undefined;
+  return {
+    db: db as unknown as Database,
+    close: () => (closing ??= client.close().finally(() => openDatabases.delete(opened))),
+    pglite: client,
+  };
+}
+
+/**
+ * The in-memory databases this process holds open, each named by the test lines that opened it. A PGlite holds a few
+ * hundred MB while open, so a test that never closes its databases can run a shared host out of memory before any
+ * test fails. Past `TEST_MAX_OPEN_DBS` (default 12; `0` for no cap) the next one is refused at once, naming where the
+ * oldest open ones were opened.
+ */
+const openDatabases = new Map<symbol, string>();
+
+/** How many test databases this process holds open, and where the oldest of them were opened. */
+export function openTestDatabases(): { count: number; where: string[] } {
+  return { count: openDatabases.size, where: [...openDatabases.values()].slice(0, 5) };
+}
+
+/** Counts one more open database, or refuses it past the cap. Exported for its test. */
+export function trackOpenTestDatabase(limit = Number(process.env.TEST_MAX_OPEN_DBS ?? 12)): symbol {
+  if (limit > 0 && openDatabases.size >= limit) {
+    throw new Error(
+      `${openDatabases.size} test databases are open in this process (limit ${limit}, TEST_MAX_OPEN_DBS): a test ` +
+        `opens them without closing them. Opened at:\n  ${openTestDatabases().where.join("\n  ")}`,
+    );
+  }
+  const where = (new Error().stack ?? "")
+    .split("\n")
+    .filter((line) => line.includes("/test/") && !line.includes("pglite.ts"))
+    .slice(0, 3)
+    .map((line) => line.trim())
+    .join(" < ");
+  const id = Symbol("test database");
+  openDatabases.set(id, where || "unknown");
+  return id;
 }
 
 /**
