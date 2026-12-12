@@ -20906,6 +20906,9 @@
       "noReply": "gestopt zonder antwoord",
       "someAnswered": "{{done}} van {{total}} gaven antwoord",
       "labelMany": "Gesprekken van {{from}} met {{to}}",
+      "exchangeQuestion": "Vraag {{time}}",
+      "exchangeNote": "Taak {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "vroeg",
       "forYou": "voor je",
       "askedIn": "in {{channel}}"

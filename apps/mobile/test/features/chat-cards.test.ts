@@ -164,8 +164,8 @@ describe("a question between two agents", () => {
     );
     expect(source("MessageRow.tsx")).toContain("const helping = useRowConsultsPart(m.channelId, (list) =>");
     expect(source("ConsultGroup.tsx")).not.toContain("useRowConsults(");
-    expect(source("ConsultGroup.tsx")).toContain("consultPair(items, now, several ? undefined : askerId,");
-    // A second question to the same agent is a card of its own.
+    expect(source("ConsultGroup.tsx")).toContain("consultPair(shown, now, several ? undefined : askerId,");
+    // A second question to the same agent is a card of its own while the first is out, else it folds into it.
     expect(source("ConsultGroup.tsx")).toContain("consultRows(items).map(");
     expect(source("ConsultationScreen.tsx")).toContain("useExchangeConversation(");
     expect(source("ConsultationScreen.tsx")).toContain('label={t("chat.consultPanel.whole")}');

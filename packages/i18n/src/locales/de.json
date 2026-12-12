@@ -20836,6 +20836,9 @@
       "noReply": "ohne Antwort aufgehört",
       "someAnswered": "{{done}} von {{total}} haben geantwortet",
       "labelMany": "Gespräche von {{from}} mit {{to}}",
+      "exchangeQuestion": "Frage {{time}}",
+      "exchangeNote": "Aufgabe {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "bat",
       "forYou": "für dich",
       "askedIn": "in {{channel}}"

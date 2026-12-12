@@ -21493,6 +21493,9 @@
       "noReply": "a terminé sans répondre",
       "someAnswered": "{{done}} sur {{total}} ont répondu",
       "labelMany": "Échanges de {{from}} avec {{to}}",
+      "exchangeQuestion": "Question {{time}}",
+      "exchangeNote": "Tâche {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "a demandé à",
       "forYou": "pour vous",
       "askedIn": "dans {{channel}}"

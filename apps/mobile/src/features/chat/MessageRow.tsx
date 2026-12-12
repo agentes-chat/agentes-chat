@@ -32,6 +32,7 @@ import { channelRefsOf } from "@agenteschat/client/lib/channel-refs";
 import { type RunPosition, runAround } from "@agenteschat/client/lib/chat";
 import { mineOnRight } from "@agenteschat/client/lib/chat-look";
 import { choiceReplyLine, choiceReplyRows } from "@agenteschat/client/lib/choices";
+import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { spilledText } from "@agenteschat/client/lib/devices";
 import {
   CONTINUE_ERRORS,
@@ -288,6 +289,8 @@ interface RowProps {
   /** The works its run handed over whose cards it draws, and its run's questions drawn elsewhere (`placeConsults`). */
   works?: readonly WorkView[] | undefined;
   elsewhere?: string | undefined;
+  /** The exchanges right above that its first hand-off card stands for. */
+  before?: readonly ConsultPairItem[] | undefined;
 }
 
 function RowBody({
@@ -310,6 +313,7 @@ function RowBody({
   aboveThread = false,
   works,
   elsewhere,
+  before,
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
   const { t, language, when } = useRowEnv();
@@ -1235,7 +1239,9 @@ function RowBody({
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
                   {isAgent && m.longWork ? <MessageWorkLine message={m} threaded={Boolean(thread)} /> : null}
                   {isAgent && !m.local && routineRunsOf(meta).length > 0 ? <RoutineRunLines message={m} /> : null}
-                  {isAgent && !m.local && works?.length ? <HandedWorkLines message={m} works={works} /> : null}
+                  {isAgent && !m.local && works?.length ? (
+                    <HandedWorkLines message={m} works={works} before={before} />
+                  ) : null}
                   {files.length > 0 ? <MessageFiles files={files} /> : null}
                   {localFiles.length > 0 ? <LocalFiles files={localFiles} sending={m.local === "pending"} /> : null}
                   {trails && m.author.id && trails.browser.length > 0 ? (

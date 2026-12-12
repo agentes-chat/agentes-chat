@@ -280,6 +280,8 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
 .consult-dialog__choice {
   flex: none;
   margin: 0 var(--dialog-pad) var(--space-1);
+  /* The kit's `max-width: 100%` leaves no room for the side margins, so a long row ran past the dialog's edge. */
+  max-width: calc(100% - 2 * var(--dialog-pad));
 }
 /* Over one exchange, the way to the rest of what the two agents said. */
 .consult-dialog__whole {

@@ -225,6 +225,13 @@ export function useChatRows({
     ],
     [browsing, held, making, waits],
   );
+  // The exchanges a hand-off card stands for, the same lists while they are the same: the rows aren't drawn again.
+  const earlierNow = relaysNow.earlier;
+  const earlierKey = [...earlierNow]
+    .map(([id, items]) => `${id}:${items.map((c) => `${c.id}.${c.status}`).join(",")}`)
+    .join(" ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `earlierKey` stands for the lists
+  const earlier = useMemo(() => earlierNow, [earlierKey]);
   // Each message with the works whose cards it draws and the questions its pair card leaves out.
   const placedRows = useMemo<Row[]>(() => {
     const { works, elsewhere } = relaysNow;
@@ -239,14 +246,16 @@ export function useChatRows({
         ...consultationsOf(meta).map((c) => c.consultationId),
       ].filter((c) => elsewhere.has(c));
       if (!mine && own.length === 0) return row;
+      const before = mine?.[0] ? earlier.get(mine[0].id) : undefined;
       return {
         ...row,
         // The message's own list while it is the same: the row isn't drawn again.
         ...(mine ? { works: sameItems(handedWorks ?? [], mine) } : {}),
+        ...(before ? { before } : {}),
         ...(own.length > 0 ? { elsewhere: own.join(" ") } : {}),
       };
     });
-  }, [messageRows, relaysNow, consultList]);
+  }, [messageRows, relaysNow, consultList, earlier]);
   const rows = useMemo(() => withLiveRows(placedRows, liveRows), [placedRows, liveRows]);
   // From the messages' rows alone (the live rows hold none): what is built on them keeps through run events.
   const shownMessages = useMemo(

@@ -16,6 +16,7 @@ import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import type { ChatStyle, ChatTextSize } from "@agenteschat/client/lib/chat-look";
+import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { issueWorkOf } from "@agenteschat/client/lib/issues";
@@ -373,7 +374,9 @@ export type ChatRow =
       works?: readonly WorkView[];
       /** Its run's questions drawn elsewhere here, space-joined: its pair row leaves them out. */
       elsewhere?: string;
-      /** Talk rows right after it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
+      /** The exchanges right above that its first hand-off card stands for (`ConsultPlaces.earlier`). */
+      before?: readonly ConsultPairItem[];
+      /** Talk rows right before it folded into its one line ("Theo and Iris ⇄ Atlas"): every one it stands for. */
       talk?: TalkNotice[];
     };
 
@@ -1466,4 +1469,12 @@ export function arrivalOf(args: {
     host: order[0]?.id ?? null,
     alsoIn: args.channels.filter((c) => c.isMember && c.name !== "general").map((c) => `#${c.name}`),
   };
+}
+
+/** Each exchange as the line that last opened its screen had it: the screen offers it while the list lacks it. */
+// ponytail: kept for the app's life, one small entry per exchange opened; drop when a line's items travel with its route.
+const lineOwn = new Map<string, ConsultPairItem>();
+export const lineOwnItem = (id: string) => lineOwn.get(id);
+export function keepLineItems(items: readonly ConsultPairItem[]) {
+  for (const x of items) lineOwn.set(x.id, x);
 }
