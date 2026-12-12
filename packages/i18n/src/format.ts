@@ -35,6 +35,7 @@ const LIST_WORDS: Record<AppLocale, readonly [string, string, string, string, st
   tr: [", ", " ve ", " ve ", " veya ", " veya "],
   pl: [", ", " i ", " i ", " lub ", " lub "],
   ru: [", ", " и ", " и ", " или ", " или "],
+  vi: [", ", " và ", " và ", " hoặc ", " hoặc "],
 };
 
 /** A list in pieces, as Intl.ListFormat's `formatToParts` gives it: each item an element, the words between literals. */
