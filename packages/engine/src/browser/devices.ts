@@ -60,11 +60,28 @@ const owner = (orgId: string, userId: string) =>
 
 export const browserDeviceTopic = (id: string) => `browser-device:${id}`;
 
-export async function notifyBrowser(deps: BrowserDeviceDeps, device: BrowserDeviceRow) {
+export async function notifyBrowser(
+  deps: BrowserDeviceDeps,
+  device: Pick<BrowserDeviceRow, "id" | "orgId" | "ownerUserId">,
+) {
   await Promise.all([
     deps.pubsub.publish(browserDeviceTopic(device.id), { type: "changed" }),
     publishUserEvent(deps.pubsub, device.orgId, device.ownerUserId, { type: "devices.changed", orgId: device.orgId }),
   ]).catch(() => {});
+}
+
+/** An agent's tombstone keeps its id. Delete its grants to cancel pending calls and return the browsers to wake after commit. */
+export async function revokeAgentBrowsers(db: Executor, orgId: string, agentId: string) {
+  const removed = await db
+    .delete(grants)
+    .where(and(eq(grants.orgId, orgId), eq(grants.agentId, agentId)))
+    .returning({ id: grants.deviceId });
+  const ids = removed.map((d) => d.id);
+  if (!ids.length) return [];
+  return db
+    .select({ id: devices.id, orgId: devices.orgId, ownerUserId: devices.ownerUserId })
+    .from(devices)
+    .where(and(eq(devices.orgId, orgId), inArray(devices.id, ids)));
 }
 
 /** Only agents the person can talk to and that have browser access. A device grant never adds a tool scope. */

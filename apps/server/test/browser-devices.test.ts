@@ -1,7 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import type { BrowserOffer, PairedBrowser } from "@agenteschat/adapters/browser-device";
 import { and, eq, schema } from "@agenteschat/db";
-import { type BrowserDeviceView, grantScopes, sweepBrowserDevices, type ToolContext } from "@agenteschat/engine";
+import {
+  authenticateBrowser,
+  type BrowserDeviceView,
+  browserDeviceTopic,
+  grantScopes,
+  requestReset,
+  sweepBrowserDevices,
+  type ToolContext,
+} from "@agenteschat/engine";
 import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
@@ -140,6 +148,36 @@ async function chatting() {
   const poll = async (wait = false) =>
     (await read<{ offer: BrowserOffer | null }>(await extension("poll", { wait }))).offer;
   return { ...fixture, ...device, ctx, invoke, poll };
+}
+
+for (const action of ["resetting the workspace", "deleting the agent"]) {
+  test(`${action} keeps the browser paired but removes the grant and pending action`, async () => {
+    const { orgId, owner, agentId, browser, token, extension, list, invoke, poll } = await chatting();
+    const waiting = poll(true);
+    const result = invoke({ action: "read", tab: "order" });
+    const offer = await waiting;
+    if (!offer) throw new Error("Missing offer");
+    let notified = false;
+    const off = t.adapters.pubsub.subscribe(browserDeviceTopic(browser.id), (event) => {
+      if (event.type === "changed") notified = true;
+    });
+
+    if (action === "resetting the workspace") {
+      const { ownerUserId } = await authenticateBrowser(t.db, token);
+      await requestReset(t.db, ownerUserId, orgId);
+      await t.drain();
+    } else {
+      const path = `/api/app/organizations/${orgId}/agents/${agentId}?purge=true`;
+      expect((await owner(path, { method: "DELETE" })).status).toBe(204);
+    }
+
+    off();
+    expect(notified).toBe(true);
+    expect((await list()).browsers).toMatchObject([{ id: browser.id, agentIds: [] }]);
+    expect(await read<PairedBrowser>(await extension("status"))).toMatchObject({ id: browser.id, agents: [] });
+    expect((await extension("begin", { id: offer.id })).status).toBe(409);
+    expect((await result).isError).toBe(true);
+  }, 15_000);
 }
 
 test("the gateway passes a critical consequence through the sealed command to the owner’s extension", async () => {

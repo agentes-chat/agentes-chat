@@ -76,6 +76,8 @@ export const RESET_KEEPS = [
   "machine_connect_links",
   "machine_device_codes",
   "machine_rpc",
+  // A personal browser stays paired to its owner. Access and pending actions go with the agents.
+  "browser_devices",
   "connector_connections",
   "connector_tool_pins",
   // Kept connectors' tool names in a language: words, never anything made in the workspace.
@@ -167,6 +169,8 @@ export const RESET_ERASES = [
   "ask_kinds",
   "autonomy_signals",
   "block_states",
+  "browser_device_calls",
+  "browser_device_grants",
   "browser_handoffs",
   "browser_profile_grants",
   "browser_profiles",

@@ -16,6 +16,8 @@ for a runner. The person may have several browser profiles or use a different de
    five-minute single-use code in Settings › Devices. The browser exchanges it for its own bearer credential.
    Both secrets are random and only their hashes are stored by the server. A new browser has no agent grants.
    Only its owner can see it, give it agents or disconnect it. Leaving the workspace deletes the browser.
+   Deleting an agent revokes its grants and cancels its pending browser actions. A workspace reset
+   ([ADR 0201](0201-resetting-a-workspace.md)) keeps the owner's pairing and clears all agent grants and calls.
 2. The person asks an authorized agent in their direct conversation in the app. The browser credential gives
    no access to messages, account settings, files, terminals, runners or the model API. The extension handles
    tab sharing, approvals and taking control back. The agent uses `personal_browser` through the Tool Gateway
