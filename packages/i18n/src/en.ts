@@ -5619,6 +5619,9 @@ export const en = {
     open: "Open in Agent improvements",
   },
   newChannel: {
+    /** A voice channel: people and agents talk in it, its chat beside the call. */
+    voice: "Voice channel",
+    voiceDesc: "People and agents talk in it. Its chat stays beside the call.",
     open: "Create channel",
     title: "Create channel",
     /** `<key>Personal`: a personal workspace calls a channel a group conversation (ADR 0159). */
@@ -7498,6 +7501,21 @@ export const en = {
     notFoundTeam: "See the team",
   },
   agentPage: {
+    /** Settings › Voice and calls: how the agent sounds and moves in calls. */
+    voice: {
+      title: "Voice and calls",
+      sub: "How {{name}} sounds and reacts in calls.",
+      voice: "Voice",
+      play: "Play a sample of {{word}}",
+      stop: "Stop the sample",
+      look: "Reacts on camera",
+      looks: {
+        calm: "Calm",
+        natural: "Natural",
+        expressive: "Expressive",
+      },
+      loading: "Loading voices",
+    },
     work: {
       cell: {
         label: "How he works",
@@ -22697,6 +22715,11 @@ export const en = {
       chipLabel: "Open the conversation of task #{{number}}, {{title}}",
     },
     body: {
+      /** A call's recap card (ADR 0297), posted by the right hand; `name` is the call's title. */
+      call_recap: "Here is the recap of {{name}}.",
+      /** Once per call, when the workspace's voice time for the month is used up. `date`: when voice comes back. */
+      call_voice_capped:
+        "Voice time for this month is used up. Agents in this call keep listening and answer here in the chat. Voice comes back on {{date}}.",
       /** The autonomy brakes (ADR 0131): an agent asks before costly work nobody asked for, the noise digest, a loop stop. */
       autonomy_proposal: {
         pr: "Nobody asked for this directly. May I open a pull request?",
@@ -28036,6 +28059,123 @@ export const en = {
       signed_out: "The account signed out: sign in again.",
       failed: "Something went wrong with the install.",
     },
+  },
+  /** Calls with agents (ADR 0297): voice channels, DM calls, the call stage and its controls. */
+  call: {
+    /** The header button in a DM. */
+    callName: "Call {{name}}",
+    start: "Start a call",
+    join: "Join",
+    joinCall: "Join the call",
+    expand: "Open the call",
+    back: "Back to the call",
+    leave: "Leave",
+    leaveCall: "Leave the call",
+    mute: "Mute",
+    unmute: "Unmute",
+    cameraOn: "Turn on camera",
+    cameraOff: "Turn off camera",
+    shareOn: "Share your screen",
+    shareOff: "Stop sharing",
+    captionsOn: "Show captions",
+    captionsOff: "Hide captions",
+    invite: "Invite an agent",
+    inviteSearch: "Search agents",
+    inviteNone: "Every agent you can call is already here.",
+    remove: "Remove {{name}} from the call",
+    inProgress: "Call in progress",
+    withName: "Call with {{name}}",
+    people_one: "{{count}} in the call",
+    people_other: "{{count}} in the call",
+    you: "You",
+    stage: "The call",
+    connecting: "Connecting",
+    reconnecting: "Reconnecting",
+    /** An agent's state on its tile. */
+    chip: {
+      listening: "Listening",
+      thinking: "Thinking",
+      speaking: "Speaking",
+    },
+    /** An agent waiting for its voice to start: never "full" or "unavailable". */
+    joiningSoon: "{{name}} will join in a moment",
+    /** The muted mark's tooltip, when the workspace's voice time for the month is used up. */
+    capped: "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}.",
+    cappedLabel: "Voice paused for this month",
+    micOff: "Microphone off",
+    sharing: "{{name}} is sharing the screen",
+    captions: "Captions",
+    ring: {
+      title: "{{name}} is calling",
+      place: "Voice call in {{place}}",
+      placeDm: "Voice call",
+      decline: "Decline",
+      reply: "Reply",
+      answer: "Answer",
+    },
+    stillHere: {
+      title: "Still here?",
+      body: "The call ends in a minute unless someone speaks.",
+      stay: "Stay",
+    },
+    ended: {
+      idle: "The call ended after 5 quiet minutes.",
+      ended: "The call ended.",
+      left: "You left the call.",
+      again: "Call again",
+    },
+    problem: {
+      micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",
+      noWebrtc: "Calls don't work in this window. Open the workspace in your browser to join.",
+      openBrowser: "Open in your browser",
+      connect: "The call didn't connect. Check your internet connection and try again.",
+      off: "Calls are switched off in this workspace right now.",
+      tryAgain: "Try again",
+    },
+    sidebar: {
+      title: "Voice",
+      empty: "Nobody yet",
+    },
+    members: "In the call",
+    /** The words voices are named by. */
+    voiceWords: {
+      clear: "Clear",
+      warm: "Warm",
+      bright: "Bright",
+      soft: "Soft",
+      steady: "Steady",
+      calm: "Calm",
+      crisp: "Crisp",
+      deep: "Deep",
+      light: "Light",
+      lively: "Lively",
+      gentle: "Gentle",
+      bold: "Bold",
+    },
+    /** Two voices with the same word: "Warm 2". */
+    voiceNumbered: "{{word}} {{n}}",
+  },
+  /** The recap card posted when a call with an agent ends, and its panel. */
+  callRecap: {
+    title: "{{title}} ended",
+    titleDm: "Call ended",
+    minutes_one: "{{count}} minute",
+    minutes_other: "{{count}} minutes",
+    joined_one: "{{count}} joined",
+    joined_other: "{{count}} joined",
+    who: "Who joined",
+    actionItems: "Action items",
+    decisions: "Decisions",
+    summary: "Summary",
+    makeTasks: "Make tasks",
+    tasksMade: "Tasks made",
+    open: "Open the recap",
+    recap: "Recap",
+    transcript: "Transcript",
+    words_one: "{{count}} word",
+    words_other: "{{count}} words",
+    noTranscript: "This call has no transcript.",
+    due: "Due {{date}}",
   },
 };
 
