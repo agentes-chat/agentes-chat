@@ -192,7 +192,7 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
   font-weight: 650;
   color: var(--ink);
 }
-/* The four ways to appear: one card of rows, the badge first on the title's line (`.ac-iconline`), the radio last. */
+/* The four ways to appear: one card of rows, the badge first on the title's line, the radio last. */
 .status-avail__opt.ac-list__row {
   flex-wrap: nowrap;
   align-items: flex-start;
@@ -200,6 +200,16 @@ html:not([data-pointer]) .status-field__emoji:focus-visible {
   cursor: pointer;
   /* The title's size: the badge reads its line and its capitals as the title's. */
   font-size: 14.5px;
+}
+/* The badge's middle on the title's capitals, as `.ac-iconline` places a lead (centred on the title and its help as one
+   block it sat 11px under them). Browsers without the lh unit: the page's 22px line. */
+.status-avail__opt > :first-child {
+  translate: 0 calc(11px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .status-avail__opt > :first-child {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
 }
 .status-avail__opt:hover {
   /* The kit's row hover: in the dialog the page's color was a near-black plate in dark. */
