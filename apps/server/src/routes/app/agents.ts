@@ -218,6 +218,12 @@ const AgentFields = z.object({
     description:
       "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows; off: never. Like the other fields, editing it needs `manage_agents`. Default on.",
   }),
+  voiceId: z.string().min(1).max(64).nullable().optional().openapi({
+    description: "Its voice in calls (ADR 0297): an id of `GET /voices`. Who edits its instructions may change it.",
+  }),
+  callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
+    description: "How lively its face is in calls (ADR 0297). Who edits its instructions may change it.",
+  }),
   brakes: AgentBrakes.partial().optional().openapi({
     description: "Its autonomy brakes (ADR 0131); the fields given change, the rest stay. Needs `manage_agents`.",
   }),
