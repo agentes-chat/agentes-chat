@@ -21100,6 +21100,10 @@
       "label": "入力欄に入力",
       "description": "ページ上の入力欄にテキストを書き込みます。"
     },
+    "browser_type": {
+      "label": "テキストを入力",
+      "description": "フォーカスされている欄やエディターにテキストを挿入します。"
+    },
     "browser_select": {
       "label": "選択肢を選ぶ",
       "description": "ページ上のリストから選択肢を選びます。"
@@ -21143,6 +21147,10 @@
     "browser_close": {
       "label": "ブラウザを閉じる",
       "description": "エージェントのブラウザを閉じます。ログイン情報は保存されたままです。"
+    },
+    "browser_evaluate": {
+      "label": "ページ上でスクリプトを実行",
+      "description": "現在のページで JavaScript の式を実行し、その結果を返します(エディターの API、ページの状態)。"
     },
     "browser_profile": {
       "label": "ブラウザのプロファイルを切り替え",
@@ -21498,6 +21506,8 @@
         "browser_read": "ページを読みました",
         "browser_click": "クリックしました",
         "browser_fill": "欄に入力しました",
+        "browser_focus": "入力欄にフォーカスしました",
+        "browser_type": "テキストを入力しました",
         "browser_select": "選択肢を選びました",
         "browser_check": "項目にチェックしました",
         "browser_press": "キーを押しました",

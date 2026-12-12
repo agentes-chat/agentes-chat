@@ -22501,6 +22501,10 @@
       "label": "Compila un campo",
       "description": "Scrive del testo in un campo della pagina."
     },
+    "browser_type": {
+      "label": "Digitare testo",
+      "description": "Inserisce testo nel campo o nell’editor attivo."
+    },
     "browser_select": {
       "label": "Scegli un'opzione",
       "description": "Sceglie un'opzione in un elenco della pagina."
@@ -22544,6 +22548,10 @@
     "browser_close": {
       "label": "Chiudi il browser",
       "description": "Chiude il browser dell'agente. Gli accessi restano salvati."
+    },
+    "browser_evaluate": {
+      "label": "Esegui uno script nella pagina",
+      "description": "Esegue un'espressione JavaScript nella pagina attuale e restituisce il risultato (API degli editor, stato della pagina)."
     },
     "browser_profile": {
       "label": "Cambia profilo del browser",
@@ -22954,6 +22962,8 @@
         "browser_read": "Ha letto la pagina",
         "browser_click": "Ha fatto clic",
         "browser_fill": "Ha compilato un campo",
+        "browser_focus": "Ha attivato un campo",
+        "browser_type": "Ha digitato del testo",
         "browser_select": "Ha scelto un'opzione",
         "browser_check": "Ha selezionato un'opzione",
         "browser_press": "Ha premuto un tasto",

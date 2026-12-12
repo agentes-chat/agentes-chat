@@ -143,6 +143,7 @@ export type ScreenAction =
   | { kind: "fill"; at: ActTarget; text: string }
   | { kind: "type"; text: string }
   | { kind: "type"; text: string; at: ActTarget }
+  | { kind: "focus_selector"; selector: string; text?: string }
   | { kind: "select"; at: ActTarget; value: string }
   /** A named secret; `more`: the other boxes of a code split in one box per character, in order (ADR 0144). */
   | { kind: "type_secret"; at: { ref: string }; secret: string; more?: { ref: string }[] }
@@ -220,7 +221,7 @@ export interface StepReport {
   /** The element acted on (for a drag, the one dragged). */
   element?: Pick<ScreenElement, "ref" | "role" | "name"> | null;
   /** How the target was found. */
-  via?: "ref" | "exact" | "cache" | "judge" | "image";
+  via?: "ref" | "exact" | "cache" | "judge" | "image" | "selector";
   /** Another element closed first (a banner in the way). */
   dismissed?: string;
   /** The step's `expect`, as checked. */
@@ -418,9 +419,23 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
         if (!step.key?.trim()) throw new Stop("say which key");
         await settleOn({ kind: "press", key: step.key.trim() });
         return;
+      case "focus":
+      case "type": {
+        const target = step.target?.trim();
+        if (kind === "browser" && target?.startsWith("css:")) {
+          const selector = target.slice(4).trim();
+          if (!selector) throw new Stop("give a CSS selector after css:");
+          if (step.do === "type" && !step.text) throw new Stop("say what to type (`text`)");
+          report.note = `CSS selector ${JSON.stringify(selector)}`;
+          report.via = "selector";
+          await settleOn({ kind: "focus_selector", selector, text: step.do === "type" ? step.text : undefined });
+          return;
+        }
+        if (target || step.do === "focus") await targeted(step, report);
+        else await settleOn(untargeted(step));
+        return;
+      }
       case "scroll":
-      case "type":
-        // Over or into an element when one is named; else wherever the screen is.
         if (step.target?.trim()) await targeted(step, report);
         else await settleOn(untargeted(step));
         return;

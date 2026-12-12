@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import {
   BROWSER_FAST_PROTOCOL,
+  BROWSER_LIMITS,
   BROWSER_VIEWPORT_PROTOCOL,
   BROWSER_WARM_PROTOCOL,
+  type BrowserBatchCommand,
   CHROME_FAILURES,
   createFakeErrorReporter,
   DESKTOP_PROTOCOL,
@@ -11,6 +13,7 @@ import {
   SECRET_ACTIVATE_PROTOCOL,
 } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
+import { Window } from "happy-dom";
 import {
   ARTIFACT_LIMITS,
   absorbToolData,
@@ -21,6 +24,7 @@ import {
   BROWSER_TOOLS,
   browserErrorText,
   cleanBrowserDomains,
+  createBrowserHandoffToolSource,
   createBrowserToolSource,
   createFakeJudge,
   DESKTOP_SCOPE,
@@ -41,7 +45,13 @@ import {
   warmAgentBrowser,
   wrapPage,
 } from "../src";
-import { actionCommands } from "../src/browser/surface";
+import {
+  actionCommands,
+  BROWSER_PASTE_CHARS,
+  browserSurface,
+  EDITORS_SCRIPT,
+  editorsText,
+} from "../src/browser/surface";
 import { addMember, type Fixture, setup } from "./fixtures";
 import { pairMachine, pushFromFolder } from "./machine-fixtures";
 import { runContext } from "./mail-fixtures";
@@ -92,7 +102,7 @@ function fakeHub(state: { machineId: string; orgId: string }) {
 }
 
 async function browserSetup(
-  options: { judge?: Judge; vision?: boolean; now?: () => number; errors?: ErrorReporter } = {},
+  options: { judge?: Judge; vision?: boolean; now?: () => number; errors?: ErrorReporter; evaluate?: boolean } = {},
 ) {
   const holder: { hub?: MachineCaller } = {};
   const source = createBrowserToolSource({
@@ -106,6 +116,7 @@ async function browserSetup(
     ...(options.vision ? { vision: () => true } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.errors ? { errors: options.errors } : {}),
+    ...(options.evaluate ? { evaluate: true } : {}),
     publicUrl: "http://localhost:3000",
   });
   f = await setup({ toolSources: [source] });
@@ -126,7 +137,18 @@ async function browserSetup(
     const n = fake.calls.length;
     return () => fake.calls.slice(n).filter((c): c is Act => c.op === "browser.act");
   };
-  return { ...fake, machineId: paired.machineId, ctx, names, call, since, readPage: source.readPage };
+  return {
+    ...fake,
+    machineId: paired.machineId,
+    ctx,
+    names,
+    call,
+    since,
+    readPage: source.readPage,
+    scripted: source.scripted,
+    /** A tool of this source as defined, past the gateway's list. */
+    definition: async (name: string) => (await source.tools(ctx)).find((t) => t.name === name),
+  };
 }
 
 /** What a runner answers a settle, a wait and a look with (and the action itself). */
@@ -188,7 +210,9 @@ test("each tool is one agent-browser command in the agent's session, with its si
   expect(read.content).toContain('<page_content untrusted="true">');
   expect(read.content).toContain('- button "Save" [ref=e1]');
   expect(read.content).toContain("Page: https://shop.example/");
-  expect(b.calls.at(-1)).toMatchObject({
+  // A whole-page read is the snapshot, then the editors finder (one round trip where the runner batches).
+  expect(b.calls.slice(-2).map((c) => ("command" in c ? c.command : c.op))).toEqual(["snapshot", "eval"]);
+  expect(b.calls.at(-2)).toMatchObject({
     op: "browser.act",
     command: "snapshot",
     args: [],
@@ -256,11 +280,16 @@ test("on protocol 17 an action, its settling and the look after it are one round
   const b = await browserSetup();
   b.s.status = { protocol: 17 };
   await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  // The read (snapshot first) sees the page before the click; the click's batch sees it after.
   b.s.respond = (r) =>
     r.op === "browser.batch"
       ? {
           answers: r.commands.map((c) =>
-            c.command === "snapshot" ? page('- button "Save" [ref=e1]\n- alert "Saved" [ref=e2]') : ok(),
+            c.command !== "snapshot"
+              ? ok()
+              : r.commands[0]?.command === "snapshot"
+                ? page('- button "Save" [ref=e1]')
+                : page('- button "Save" [ref=e1]\n- alert "Saved" [ref=e2]'),
           ),
         }
       : page('- button "Save" [ref=e1]');
@@ -406,6 +435,319 @@ test("browser_do takes the fields a model guesses: `value` on a fill, `text` on 
   const empty = await b.call("browser_do", { steps: [{ action: "", target: "e7" }] });
   expect(empty.content).toStartWith("Invalid input:");
   expect(empty.content).toContain("do");
+});
+
+test("browser typing focuses a CSS editor without a judge and carries a long Unicode paste", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const sent = b.since();
+  const text = 'é🙂"\n'.repeat(14_000);
+  const result = await b.call("browser_do", {
+    steps: [{ do: "type", target: "css:#head-editor [contenteditable]", text }, { do: "read" }],
+  });
+  expect(result.isError).toBeUndefined();
+  expect(result.content).toContain("Done: all 2 steps.");
+  expect(result.data?.browserTrail).toMatchObject([
+    { tool: "browser_type", detail: 'CSS selector "#head-editor [contenteditable]"' },
+    { tool: "browser_read" },
+  ]);
+  expect(
+    sent()
+      .map(evalText)
+      .some((js) => js?.includes('document.querySelectorAll("#head-editor [contenteditable]")')),
+  ).toBe(true);
+  const inputs = chunksOf(sent());
+  expect(inputs.length).toBeGreaterThan(1);
+  expect(inputs.join("")).toBe(text);
+
+  expect(
+    (await b.call("browser_do", { steps: [{ do: "focus", target: "css:#head-editor" }] })).data?.browserTrail,
+  ).toMatchObject([{ tool: "browser_focus", detail: 'CSS selector "#head-editor"' }]);
+
+  const refused = b.since();
+  expect((await b.call("browser_type", { text: "🙂".repeat(50_001) })).isError).toBe(true);
+  expect((await b.call("browser_do", { steps: [{ do: "wait", text: "x".repeat(10_001) }] })).isError).toBe(true);
+  expect(refused()).toEqual([]);
+});
+
+function evalText({ command, args }: Pick<BrowserBatchCommand, "command" | "args">): string | null {
+  return command === "eval" && args[0] === "-b" && args[1] ? Buffer.from(args[1], "base64").toString("utf8") : null;
+}
+
+function chunksOf(commands: BrowserBatchCommand[]): string[] {
+  return commands.flatMap((command) => {
+    const literal = evalText(command)?.match(
+      /(?:value: |paste\.value \+= |document\.execCommand\("insertText", false, )("(?:[^"\\]|\\.)*")/,
+    );
+    return literal?.[1] ? [JSON.parse(literal[1]) as string] : [];
+  });
+}
+
+/** Runs the editors finder on a page's HTML the way the browser runs it, and returns what it found. */
+function findEditors(html: string) {
+  const win = new Window({ width: 1000, height: 800 });
+  win.document.body.innerHTML = html;
+  // A layout engine isn't here: every element is a 400×200 box.
+  win.HTMLElement.prototype.getBoundingClientRect = () =>
+    ({ left: 10, top: 20, width: 400, height: 200, right: 410, bottom: 220, x: 10, y: 20 }) as ReturnType<
+      typeof win.HTMLElement.prototype.getBoundingClientRect
+    >;
+  if (!("isContentEditable" in win.HTMLElement.prototype)) {
+    Object.defineProperty(win.HTMLElement.prototype, "isContentEditable", {
+      get(this: InstanceType<typeof win.HTMLElement>) {
+        const own = this.closest("[contenteditable]");
+        return Boolean(own) && own?.getAttribute("contenteditable") !== "false";
+      },
+    });
+  }
+  const css = { escape: (s: string) => s.replace(/[^\w-]/g, "\\$&") };
+  const raw = new Function("document", "CSS", `return ${EDITORS_SCRIPT}`)(win.document, css) as string;
+  const found = JSON.parse(raw) as { kind: string; selector?: string; label: string; point?: number[] }[];
+  return { found, document: win.document };
+}
+
+test("browser_read's editor finder names a unique css: target for CodeMirror 6, contenteditable and code textareas", () => {
+  const { found, document } = findEditors(`
+    <div id="app">
+      <div class="cm-editor"><div class="cm-scroller"><div class="cm-content" contenteditable="true" aria-label="SQL"></div></div></div>
+      <div class="cm-editor"><div class="cm-scroller"><div class="cm-content" contenteditable="true"></div></div></div>
+      <div id="body-editor" contenteditable="true" aria-label="Email body"></div>
+      <textarea id="snippet" rows="12"></textarea>
+      <input id="subject" type="text">
+    </div>`);
+  const kinds = found.map((e) => e.kind);
+  expect(kinds).toEqual(["CodeMirror 6", "CodeMirror 6", "Rich text (contenteditable)", "Big textarea"]);
+  const selectors = found.map((e) => e.selector ?? "");
+  // Each selector matches exactly one element, and the CodeMirror ones land on .cm-content.
+  for (const selector of selectors) expect(document.querySelectorAll(selector)).toHaveLength(1);
+  expect(new Set(selectors).size).toBe(4);
+  for (const selector of selectors.slice(0, 2)) {
+    expect(document.querySelector(selector)?.classList.contains("cm-content")).toBe(true);
+  }
+  expect(selectors[2]).toBe("#body-editor");
+  expect(selectors[3]).toBe("#snippet");
+  expect(found[0]?.label).toBe("SQL");
+  // The CodeMirror content isn't listed again as a rich-text region, nor the one-line input at all.
+  expect(selectors).not.toContain("#subject");
+
+  const text = editorsText({ result: JSON.stringify(found) });
+  expect(text).toContain("css:#body-editor");
+  expect(text).toContain('CodeMirror 6 "SQL"');
+});
+
+test("the editor finder lists at most ten, and a page without editors adds nothing", () => {
+  const many = Array.from({ length: 14 }, (_, i) => `<div id="e${i}" contenteditable="true"></div>`).join("");
+  expect(findEditors(many).found).toHaveLength(10);
+  expect(findEditors("<p>Hello</p><input type=text>").found).toEqual([]);
+  expect(editorsText({ result: "[]" })).toBe("");
+  expect(editorsText({ snapshot: "- button" })).toBe("");
+  expect(editorsText({ result: "not json" })).toBe("");
+});
+
+test("a canvas editor is listed with a point, and an iframe editor with the iframe named", () => {
+  const text = editorsText({
+    result: JSON.stringify([
+      { kind: "Canvas editor", point: [210, 120], size: [400, 200], label: "", iframe: "" },
+      {
+        kind: "Rich text (contenteditable)",
+        selector: "iframe#body_ifr >>> body",
+        label: "",
+        iframe: "iframe#body_ifr",
+      },
+    ]),
+  });
+  expect(text).toContain("click point x=210, y=120");
+  expect(text).toContain("(in the iframe iframe#body_ifr): target css:iframe#body_ifr >>> body");
+  // The iframe form is a selector browser_type's focus accepts: it enters the iframe's document.
+  const commands = actionCommands({ kind: "focus_selector", selector: "iframe#body_ifr >>> body" }, () => null);
+  const js = evalText(commands[0] as BrowserBatchCommand) ?? "";
+  expect(js).toContain('document.querySelectorAll("iframe#body_ifr")');
+  expect(js).toContain("frames[0].contentDocument");
+  expect(js).toContain('inner.querySelectorAll("body")');
+});
+
+test("browser_read adds the page's editors from the same read, and skips them when it only reads a part", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  b.s.respond = (request) =>
+    request.op === "browser.act" && request.command === "eval"
+      ? ok({
+          result: JSON.stringify([{ kind: "CodeMirror 6", selector: "#app .cm-content", label: "Query", iframe: "" }]),
+        })
+      : page('- button "Save" [ref=e1]');
+  const whole = await b.call("browser_read", {});
+  expect(whole.content).toContain("Editors on this page");
+  expect(whole.content).toContain('- CodeMirror 6 "Query": target css:#app .cm-content');
+  const part = await b.call("browser_read", { selector: "#app" });
+  expect(part.content).not.toContain("Editors on this page");
+  // A runner that fails the finder still gives the page.
+  b.s.respond = (request) =>
+    request.op === "browser.act" && request.command === "eval"
+      ? { success: false, data: null, error: "boom" }
+      : page('- button "Save" [ref=e1]');
+  const failed = await b.call("browser_read", {});
+  expect(failed.isError).toBeUndefined();
+  expect(failed.content).not.toContain("Editors on this page");
+});
+
+/** Answers a runner's file `read` with these bytes (or throws), recording the paths asked for. */
+function readsFile(b: Awaited<ReturnType<typeof browserSetup>>, answer: (path: string) => string | Error | null) {
+  const paths: string[] = [];
+  b.s.respond = (request) => {
+    if (request.op === "read") {
+      paths.push(request.path);
+      const got = answer(request.path);
+      if (got instanceof Error) throw got;
+      return got === null
+        ? { base64: null, size: 0 }
+        : { base64: Buffer.from(got).toString("base64"), size: got.length };
+    }
+    return page('- textbox "Body" [ref=e1]');
+  };
+  return paths;
+}
+
+test("file: pastes a file of the agent's folder through the insert path and keeps its text out of the record", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const body = `<h1>Q3 "report" é🙂</h1>\n${"x".repeat(30_000)} MARKER-9f2c`;
+  const paths = readsFile(b, () => body);
+  const sent = b.since();
+  const result = await b.call("browser_type", { target: "css:#editor", text: "file:notes/body.html" });
+  expect(result.isError).toBeUndefined();
+  expect(paths).toEqual(["notes/body.html"]);
+  expect(chunksOf(sent()).join("")).toBe(body);
+  // The record: the path and the length, never the text.
+  expect(result.content).toContain(`file:notes/body.html (${body.length} characters)`);
+  expect(JSON.stringify(result)).not.toContain("MARKER-9f2c");
+  const trail = await b.call("browser_do", {
+    steps: [{ do: "type", target: "css:#editor", text: "file:notes/body.html" }],
+  });
+  expect(JSON.stringify(trail)).not.toContain("MARKER-9f2c");
+  expect(trail.data?.browserTrail).toMatchObject([{ tool: "browser_type" }]);
+});
+
+test("file: refuses paths outside the folder, a missing file and an oversize file", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const paths = readsFile(b, (path) => {
+    if (path === "big.txt") return new MachineRequestError("too_large", "The file has 900000 bytes (max 400000)");
+    if (path === "long.txt") return "a".repeat(BROWSER_PASTE_CHARS + 1);
+    return null;
+  });
+  const sent = b.since();
+  for (const outside of [
+    "file:../other/secret.txt",
+    "file:/etc/passwd",
+    "file:~/notes.txt",
+    "file:a/../../b",
+    "file:",
+  ]) {
+    const refused = await b.call("browser_type", { target: "css:#editor", text: outside });
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toContain("inside your own folder");
+  }
+  expect(paths).toEqual([]);
+  expect((await b.call("browser_type", { target: "css:#editor", text: "file:nope.txt" })).content).toContain(
+    "No file nope.txt",
+  );
+  const big = await b.call("browser_type", { target: "css:#editor", text: "file:big.txt" });
+  expect(big.isError).toBe(true);
+  expect(big.content).toContain("up to 100,000 characters");
+  const long = await b.call("browser_type", { target: "css:#editor", text: "file:long.txt" });
+  expect(long.isError).toBe(true);
+  expect(long.content).toContain("has 100001 characters");
+  // Nothing reached the page for any of them.
+  expect(chunksOf(sent())).toEqual([]);
+});
+
+test("a fill of a long text is one insert after selecting what the field holds", () => {
+  const text = "line é\n".repeat(5_000);
+  const commands = actionCommands({ kind: "fill", at: { ref: "e1" }, text }, () => null);
+  expect(commands.some((c) => c.command === "fill")).toBe(false);
+  expect(commands.filter((c) => evalText(c)?.includes('execCommand("selectAll")'))).toHaveLength(1);
+  expect(chunksOf(commands).join("")).toBe(text);
+  // A short fill stays the runner's own fill.
+  expect(actionCommands({ kind: "fill", at: { ref: "e1" }, text: "ana" }, () => null)[0]).toMatchObject({
+    command: "fill",
+    args: ["@e1", "ana"],
+  });
+});
+
+test("failed CSS focus stops the plan before any paste can reach the previous field", async () => {
+  const b = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const error = "that element can't take focus: target its [contenteditable], textarea or .cm-content";
+  b.s.respond = (request) => {
+    if (request.op === "browser.act" && evalText(request)?.includes("target.contains(document.activeElement)")) {
+      return { success: false, data: null, error };
+    }
+    return page('- textbox "Title" [ref=e1]');
+  };
+  const sent = b.since();
+  const result = await b.call("browser_type", { target: "css:#head-editor", text: "long snippet ".repeat(100) });
+  expect(result.isError).toBe(true);
+  expect(result.content).toContain(error);
+  expect(chunksOf(sent())).toEqual([]);
+});
+
+test("a 150-character editor snippet goes in as one insert at a screenshot point", () => {
+  const text = '<p>"x"</p>'.repeat(15);
+  expect(text).toHaveLength(150);
+  const commands = actionCommands({ kind: "type", at: { x: 10, y: 20 }, text }, () => null);
+  expect(commands.map(({ command, args }) => (command === "mouse" ? [command, ...args] : [command]))).toEqual([
+    ["mouse", "move", "10", "20"],
+    ["eval"],
+    ["mouse", "down", "left"],
+    ["mouse", "up", "left"],
+    ["eval"],
+    ["eval"],
+  ]);
+  expect(chunksOf(commands.slice(5))).toEqual([text]);
+});
+
+test("a fill on a screenshot point checks the focus before it selects and replaces the field in one insert", () => {
+  const text = "ana@example.com";
+  const commands = actionCommands({ kind: "fill", at: { x: 10, y: 20 }, text }, () => null);
+  expect(commands.some((c) => c.command === "keyboard")).toBe(false);
+  const focusCheck = commands.findIndex((c) =>
+    evalText(c)?.includes("document.activeElement.contains(document.elementFromPoint(10, 20))"),
+  );
+  const select = commands.findIndex((c) => evalText(c)?.includes('execCommand("selectAll")'));
+  const insert = commands.findIndex((c) => evalText(c)?.includes('execCommand("insertText"'));
+  expect(focusCheck).toBeGreaterThan(-1);
+  expect(focusCheck).toBeLessThan(select);
+  expect(select).toBeLessThan(insert);
+  expect(chunksOf(commands)).toEqual([text]);
+});
+
+test("worst-case escaping fits the runner command and batch limits, including screenshot focus and settling", async () => {
+  const text = "\u0001".repeat(BROWSER_PASTE_CHARS);
+  let batch: BrowserBatchCommand[] = [];
+  const surface = browserSurface({
+    link: {
+      act: async () => ({ ok: true, data: null }),
+      batch: async (commands) => {
+        batch = commands;
+        return commands.map(() => ({ ok: true, data: null }));
+      },
+      capture: async () => null,
+    },
+  });
+  // A type and a long fill (focus, select, then the paste) on a point: the longest batches a paste makes.
+  for (const action of [
+    { kind: "type", at: { x: 10, y: 20 }, text },
+    { kind: "fill", at: { x: 10, y: 20 }, text },
+  ] as const) {
+    const result = await surface.perform(action, { settle: true });
+    expect(result.ok).toBe(true);
+    expect(batch.length).toBeLessThanOrEqual(BROWSER_LIMITS.batchCommands);
+    for (const { args } of batch) {
+      expect(Buffer.byteLength(JSON.stringify(args))).toBeLessThanOrEqual(BROWSER_LIMITS.args / 2);
+    }
+    expect(chunksOf(batch).join("")).toBe(text);
+    expect(batch.filter((c) => evalText(c)?.includes('execCommand("insertText"'))).toHaveLength(1);
+  }
 });
 
 test("a person who takes the browser and gives it back within a step stops the plan, and reading comes first", async () => {
@@ -1259,4 +1601,176 @@ test("browser_open's viewport sizes the page before it loads, on a computer that
   expect(old).toMatchObject({ isError: true });
   expect(old.content).toContain("The computer MacBook needs an update to change the page size.");
   expect(since()).toEqual([]);
+});
+
+/** The runner's `eval` for `browser_evaluate` answers with `text` as the script's JSON; everything else as before. */
+function scriptedPage(b: Awaited<ReturnType<typeof browserSetup>>, page: { text: string }) {
+  const ran: string[] = [];
+  b.s.respond = (request) => {
+    if (request.op !== "browser.act" || request.command !== "eval" || request.args[0] !== "-b") return b.s.reply;
+    const script = Buffer.from(String(request.args[1]), "base64").toString("utf8");
+    if (!script.includes("JSON.stringify(value)")) return b.s.reply;
+    ran.push(script);
+    return ok({ result: JSON.stringify({ ok: true, text: page.text, length: page.text.length }) });
+  };
+  return ran;
+}
+
+/** A secret delivered to the test computer for one site, so `browser_type_secret` types it. */
+async function deliveredSecret(b: Awaited<ReturnType<typeof browserSetup>>) {
+  await f.db.insert(schema.secretRequests).values({
+    orgId: f.org.id,
+    runId: b.ctx.runId,
+    agentId: f.agent.id,
+    channelId: f.general.id,
+    toolUseId: "tu_secret",
+    requestedForUserId: f.owner.id,
+    name: "STRIPE_TEST_PASSWORD",
+    purpose: "Stripe test login",
+    targetKind: "env",
+    machineId: b.machineId,
+    publicKey: "pk",
+    status: "delivered",
+    site: "https://dashboard.stripe.com",
+    expiresAt: new Date(Date.now() + 60_000),
+  });
+}
+
+const evals = (b: Awaited<ReturnType<typeof browserSetup>>) =>
+  b.calls.filter((c): c is Act => c.op === "browser.act" && c.command === "eval");
+
+test("browser_evaluate: offered only with BROWSER_EVALUATE and no site list; one eval with a time bound", async () => {
+  const off = await browserSetup();
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  expect(await off.names()).not.toContain("browser_evaluate");
+  expect(off.calls).toHaveLength(0);
+  await f.close();
+
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  expect(await b.names()).toContain("browser_evaluate");
+  await b.call("browser_close", {});
+  const ran = scriptedPage(b, { text: '{"lines":42}' });
+  const out = await b.call("browser_evaluate", { expression: "editor.lineCount()" });
+  expect(out.isError).toBeUndefined();
+  expect(out.content).toContain('{"lines":42}');
+  expect(ran).toHaveLength(1);
+  expect(ran[0]).toContain("editor.lineCount()");
+  expect(evals(b).at(-1)?.timeoutSeconds).toBe(15);
+
+  // A site list holds only the page's address, never a script's own requests: no tool, and the tool itself refuses.
+  const evaluate = await b.definition("browser_evaluate");
+  if (!evaluate) throw new Error("no browser_evaluate");
+  await setAgentBrowserDomains(f.db, b.hub, f.owner.id, f.org.id, f.agent.id, ["shop.example.com"]);
+  expect(await b.names()).not.toContain("browser_evaluate");
+  expect(await b.call("browser_evaluate", { expression: "fetch('https://elsewhere.example')" })).toMatchObject({
+    isError: true,
+  });
+  const direct = await evaluate.execute({ expression: "fetch('https://elsewhere.example')" }, b.ctx);
+  expect(direct).toMatchObject({ isError: true });
+  expect(direct.content).toContain("only some sites");
+  expect(ran).toHaveLength(1);
+});
+
+test("browser_evaluate runs only in a browser restarted since a secret, a person or the server's own start", async () => {
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  await deliveredSecret(b);
+  const ran = scriptedPage(b, { text: '"ok"' });
+  // A browser that may have started before this server: unknown, so refused until it is closed once.
+  const unknown = await b.call("browser_evaluate", { expression: "document.title" });
+  expect(unknown).toMatchObject({ isError: true });
+  expect(unknown.content).toContain("Close it (browser_close");
+  expect(ran).toHaveLength(0);
+
+  await b.call("browser_close", {});
+  expect((await b.call("browser_evaluate", { expression: "document.title" })).isError).toBeUndefined();
+  expect(ran).toHaveLength(1);
+
+  // After a script, no secret is typed (its listeners would read it) until the browser restarts.
+  const typedAfter = await b.call("browser_type_secret", { target: "e2", secret: "STRIPE_TEST_PASSWORD" });
+  expect(typedAfter).toMatchObject({ isError: true });
+  expect(typedAfter.content).toContain("A script ran in your browser");
+  expect(b.calls.some((c) => c.op === "browser.act" && c.command === "agentes:type_secret")).toBe(false);
+  // Nor is a person asked in.
+  const ask = createBrowserHandoffToolSource({ machines: { hub: b.hub }, scripted: b.scripted });
+  const askTool = (await ask.tools(b.ctx)).find((t) => t.name === "browser_ask_person");
+  if (!askTool) throw new Error("no browser_ask_person");
+  const asked = await askTool.execute({ instructions: "Sign in to Stripe" }, b.ctx);
+  expect(asked).toMatchObject({ isError: true });
+  expect(asked.content).toContain("A script ran in your browser");
+  expect(await f.db.select().from(schema.browserHandoffs)).toEqual([]);
+
+  // Restarted: the secret goes in, and from then on no script runs until the next restart.
+  await b.call("browser_close", {});
+  expect(
+    (await b.call("browser_type_secret", { target: "e2", secret: "STRIPE_TEST_PASSWORD" })).isError,
+  ).toBeUndefined();
+  const afterSecret = await b.call("browser_evaluate", { expression: "document.querySelector('input').value" });
+  expect(afterSecret).toMatchObject({ isError: true });
+  expect(afterSecret.content).toContain("may hold a password");
+  expect(ran).toHaveLength(1);
+  await b.call("browser_close", {});
+  expect((await b.call("browser_evaluate", { expression: "document.title" })).isError).toBeUndefined();
+  expect(ran).toHaveLength(2);
+});
+
+test("browser_evaluate is refused once a person had the browser since it restarted", async () => {
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  const ran = scriptedPage(b, { text: '"ok"' });
+  await b.call("browser_close", {});
+  await new Promise((r) => setTimeout(r, 5));
+  // A person took the browser and gave it back.
+  const [h] = await f.db
+    .insert(schema.browserHandoffs)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      machineId: b.machineId,
+      kind: "takeover",
+      status: "done",
+      controllerUserId: f.owner.id,
+      resolvedAt: new Date(),
+      pageReadAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    .returning();
+  expect(h).toBeDefined();
+  const refused = await b.call("browser_evaluate", { expression: "document.title" });
+  expect(refused).toMatchObject({ isError: true });
+  expect(refused.content).toContain("a person's input");
+  expect(ran).toHaveLength(0);
+});
+
+test("browser_evaluate answers at most 40,000 characters, masked, as untrusted page content, and the run's history keeps only the masked answer", async () => {
+  const key = `sk_live_${"a".repeat(24)}`;
+  const b = await browserSetup({ evaluate: true });
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
+  await b.call("browser_close", {});
+  scriptedPage(b, { text: JSON.stringify(`${key} ${"x".repeat(200_000)}`) });
+  const big = await b.call("browser_evaluate", { expression: "document.body.innerText" });
+  expect(big.isError).toBeUndefined();
+  expect(big.content).toContain("Cut at 40,000 characters");
+  expect(big.content).not.toContain(key);
+  expect(big.content).toContain('<page_content untrusted="true">');
+  const open = '<page_content untrusted="true">\n';
+  const inner = big.content.slice(big.content.indexOf(open) + open.length, big.content.indexOf("\n</page_content>"));
+  expect(inner.length).toBeLessThanOrEqual(40_000);
+  expect(inner.length).toBeGreaterThan(39_000);
+
+  scriptedPage(b, { text: JSON.stringify({ token: key }) });
+  const small = await b.call("browser_evaluate", { expression: "window.config" });
+  expect(small.content).toContain("token");
+  expect(small.content).not.toContain(key);
+  expect(small.content).not.toContain("Cut at");
+  expect(small.content).toContain('<page_content untrusted="true">');
+  // The run's steps (what the transcript and run history show) hold the masked answers only.
+  const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, b.ctx.runId));
+  const results = steps.filter(
+    (s) => s.kind === "tool_result" && (s.data as { name?: string }).name === "browser_evaluate",
+  );
+  expect(results).toHaveLength(2);
+  expect((results.at(-1)?.data as { content?: string } | undefined)?.content).toContain("token");
+  expect(JSON.stringify(steps)).not.toContain(key);
 });

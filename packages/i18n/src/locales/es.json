@@ -22392,6 +22392,10 @@
       "label": "Completar un campo",
       "description": "Escribe texto en un campo de la página."
     },
+    "browser_type": {
+      "label": "Escribir texto",
+      "description": "Inserta texto en el campo o editor que tiene el foco."
+    },
     "browser_select": {
       "label": "Elegir una opción",
       "description": "Elige una opción de una lista de la página."
@@ -22435,6 +22439,10 @@
     "browser_close": {
       "label": "Cerrar el navegador",
       "description": "Cierra el navegador del agente. Las sesiones quedan guardadas."
+    },
+    "browser_evaluate": {
+      "label": "Ejecutar un script en la página",
+      "description": "Ejecuta una expresión de JavaScript en la página actual y devuelve su resultado (API de editores, estado de la página)."
     },
     "browser_profile": {
       "label": "Cambiar perfil del navegador",
@@ -22798,6 +22806,8 @@
         "browser_read": "Leyó la página",
         "browser_click": "Hizo clic",
         "browser_fill": "Completó un campo",
+        "browser_focus": "Puso el foco en un campo",
+        "browser_type": "Escribió texto",
         "browser_select": "Eligió una opción",
         "browser_check": "Marcó una opción",
         "browser_press": "Presionó una tecla",

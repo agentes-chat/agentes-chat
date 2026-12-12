@@ -21160,6 +21160,10 @@
       "label": "Isi kolom",
       "description": "Menulis teks ke sebuah kolom di halaman."
     },
+    "browser_type": {
+      "label": "Ketik teks",
+      "description": "Menyisipkan teks ke kolom atau editor yang sedang aktif."
+    },
     "browser_select": {
       "label": "Pilih opsi",
       "description": "Memilih opsi dari daftar di halaman."
@@ -21203,6 +21207,10 @@
     "browser_close": {
       "label": "Tutup browser",
       "description": "Menutup browser agen. Login tetap tersimpan."
+    },
+    "browser_evaluate": {
+      "label": "Jalankan skrip di halaman",
+      "description": "Menjalankan ekspresi JavaScript di halaman saat ini dan mengembalikan hasilnya (API editor, status halaman)."
     },
     "browser_profile": {
       "label": "Ganti profil browser",
@@ -21558,6 +21566,8 @@
         "browser_read": "Membaca halaman",
         "browser_click": "Mengklik",
         "browser_fill": "Mengisi kolom",
+        "browser_focus": "Memfokuskan kolom",
+        "browser_type": "Mengetik teks",
         "browser_select": "Memilih opsi",
         "browser_check": "Mencentang opsi",
         "browser_press": "Menekan tombol",

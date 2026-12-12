@@ -21890,6 +21890,10 @@
       "label": "Veld invullen",
       "description": "Schrijft tekst in een veld op de pagina."
     },
+    "browser_type": {
+      "label": "Tekst typen",
+      "description": "Voegt tekst in het actieve veld of de actieve editor in."
+    },
     "browser_select": {
       "label": "Optie kiezen",
       "description": "Kiest een optie uit een lijst op de pagina."
@@ -21933,6 +21937,10 @@
     "browser_close": {
       "label": "Browser sluiten",
       "description": "Sluit de browser van de agent. Logins blijven bewaard."
+    },
+    "browser_evaluate": {
+      "label": "Script op de pagina uitvoeren",
+      "description": "Voert een JavaScript-expressie uit op de huidige pagina en geeft het resultaat terug (editor-API's, paginastatus)."
     },
     "browser_profile": {
       "label": "Browserprofiel wisselen",
@@ -22338,6 +22346,8 @@
         "browser_read": "De pagina gelezen",
         "browser_click": "Geklikt",
         "browser_fill": "Een veld ingevuld",
+        "browser_focus": "Heeft een veld gefocust",
+        "browser_type": "Heeft tekst getypt",
         "browser_select": "Een optie gekozen",
         "browser_check": "Een optie aangevinkt",
         "browser_press": "Een toets ingedrukt",

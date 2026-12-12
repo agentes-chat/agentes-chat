@@ -21732,6 +21732,10 @@
       "label": "Alan doldur",
       "description": "Sayfadaki bir alana metin yazar."
     },
+    "browser_type": {
+      "label": "Metin yaz",
+      "description": "Odaktaki alana veya düzenleyiciye metin ekler."
+    },
     "browser_select": {
       "label": "Seçenek seç",
       "description": "Sayfadaki bir listeden bir seçenek seçer."
@@ -21775,6 +21779,10 @@
     "browser_close": {
       "label": "Tarayıcıyı kapat",
       "description": "Ajanın tarayıcısını kapatır. Oturumlar kayıtlı kalır."
+    },
+    "browser_evaluate": {
+      "label": "Sayfada betik çalıştır",
+      "description": "Geçerli sayfada bir JavaScript ifadesi çalıştırır ve sonucunu döndürür (düzenleyici API'leri, sayfa durumu)."
     },
     "browser_profile": {
       "label": "Tarayıcı profili değiştir",
@@ -22134,6 +22142,8 @@
         "browser_read": "Sayfayı okudu",
         "browser_click": "Tıkladı",
         "browser_fill": "Bir alanı doldurdu",
+        "browser_focus": "Bir alana odaklandı",
+        "browser_type": "Metin yazdı",
         "browser_select": "Bir seçenek seçti",
         "browser_check": "Bir seçeneği işaretledi",
         "browser_press": "Bir tuşa bastı",
