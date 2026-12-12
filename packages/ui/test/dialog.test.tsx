@@ -152,12 +152,13 @@ describe("Dialog", () => {
 
   test("after the head's own actions, the close is a whole plate 8 from the one before it", async () => {
     const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
-    // A plated last action ends on the line's edge, a ghost's plate one `--ghost-plate` past it.
+    // A ghost's plate reaches one `--ghost-plate` past the line's edge; a plated last action ends on it, inside a
+    // `display: contents` row of actions too (a portal's, as the computer's head has).
     expect(css).toContain(
-      ".ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close {\n  margin-inline-start: calc(var(--space-2) + var(--ghost-plate) - var(--space-3));\n}",
+      ".ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close {\n  margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-3));\n}",
     );
     expect(css).toContain(
-      ".ac-actline:has(> .ac-dialog__acts > .ac-btn--ghost:last-child) + .ac-dialog__close {\n  margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-3));\n}",
+      ".ac-actline:has(\n    > .ac-dialog__acts > .ac-btn:not(.ac-btn--ghost):last-child,\n    > .ac-dialog__acts > .ac-acts:last-child > .ac-btn:not(.ac-btn--ghost):last-child\n  )\n  + .ac-dialog__close {\n  margin-inline-start: calc(var(--space-2) + var(--ghost-plate) - var(--space-3));\n}",
     );
     expect(css).toContain(
       ".ac-actline:has(> .ac-dialog__acts) + .ac-dialog__close > .ac-btn--glyph {\n  --glyph-air: 0px;\n}",

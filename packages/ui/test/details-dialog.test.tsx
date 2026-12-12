@@ -152,14 +152,17 @@ describe("DetailsDialog", () => {
     expect(rule(".ac-details__lead")).toContain("flex: 1 1 0%");
     expect(rule(".ac-details__close")).toContain("height: 28px");
     // After the head's own actions the close is one more whole plate, 8 from the one before it, as in a dialog's head:
-    // a plated last action ends on the line's edge, a ghost's plate one `--ghost-plate` past it. An empty slot (an
-    // action its viewer may not take) leaves the × on the padding line.
+    // a ghost's plate reaches one `--ghost-plate` past the line's edge, a plated last action ends on it (inside a
+    // `display: contents` row of actions too). An empty slot (an action its viewer may not take) leaves the × on the
+    // padding line.
     expect(rule(".ac-details__lead:has(> .ac-details__actions:not(:empty)) + .ac-details__close")).toContain(
-      "margin-inline-start: calc(var(--space-2) + var(--ghost-plate) - var(--space-4))",
+      "margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-4))",
     );
     expect(
-      rule(".ac-details__lead:has(> .ac-details__actions > .ac-btn--ghost:last-child) + .ac-details__close"),
-    ).toContain("margin-inline-start: calc(var(--space-2) + 2 * var(--ghost-plate) - var(--space-4))");
+      rule(
+        ".ac-details__lead:has(\n    > .ac-details__actions > .ac-btn:not(.ac-btn--ghost):last-child,\n    > .ac-details__actions > .ac-acts:last-child > .ac-btn:not(.ac-btn--ghost):last-child\n  )\n  + .ac-details__close",
+      ),
+    ).toContain("margin-inline-start: calc(var(--space-2) + var(--ghost-plate) - var(--space-4))");
     expect(
       rule(".ac-details__lead:has(> .ac-details__actions:not(:empty)) + .ac-details__close > .ac-btn--glyph"),
     ).toContain("--glyph-air: 0px");
