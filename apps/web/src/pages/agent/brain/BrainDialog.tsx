@@ -673,7 +673,11 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
   /** "Gerenciar contas": every account in Settings (Contas de IA). */
   const manage = () => {
     onClose();
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "usage" } });
+    void navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: org.id, section: "usage" },
+      search: { tab: "accounts" },
+    });
   };
 
   // What a chosen model needs from its plan's account, with where to give it.

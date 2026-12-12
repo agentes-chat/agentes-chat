@@ -187,6 +187,8 @@ export const settingsSearch = (
   agent?: string;
   /** Uso › Pessoas: the person whose month opens (ADR 0141). */
   person?: string;
+  /** IA e uso, on Contas de IA: a link about the accounts themselves (Uso opens first, ADR 0296). */
+  tab?: "accounts";
   /** Cargos, with Criar cargo open (⌘K). */
   create?: 1;
   /** Notificações, with the outside chat app's link dialog open (ADR 0187); `asked` from the request's email. */
@@ -206,6 +208,7 @@ export const settingsSearch = (
   skill: typeof search.skill === "string" ? search.skill : undefined,
   agent: typeof search.agent === "string" ? search.agent : undefined,
   person: typeof search.person === "string" ? search.person : undefined,
+  tab: search.tab === "accounts" ? "accounts" : undefined,
   create: search.create === undefined ? undefined : 1,
   link: search.link === "asked" ? "asked" : search.link === undefined ? undefined : 1,
   service: typeof search.service === "string" ? search.service : undefined,

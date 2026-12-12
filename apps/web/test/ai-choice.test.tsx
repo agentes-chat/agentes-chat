@@ -304,7 +304,7 @@ describe("Contas de IA: an account's permissions and the order's switch", () => 
     const state = seedState();
     const api = createFakeApi(state);
     fakeMachinesOf.get(api)?.setAiAccounts({ accounts, computers: [MAC] });
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api });
+    await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api });
     await settle(6);
     return { state, api };
   }

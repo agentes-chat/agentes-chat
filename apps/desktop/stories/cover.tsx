@@ -1,7 +1,7 @@
 import { seededRandom } from "@agenteschat/ui";
+import { SKY_FILL_MS } from "@agenteschat/ui/sky/engine";
 import type { StoryContext, StoryObj } from "@storybook/react-vite";
 import page from "../cover.html?raw";
-import { SKY_FILL_MS } from "../src/cover/stuck";
 import {
   freshStorage,
   holdStill,

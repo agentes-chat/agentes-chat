@@ -18,9 +18,15 @@ export function openDetails(within: Element) {
   details.dispatchEvent(new Event("toggle"));
 }
 
-/** IA e uso opens on Contas de IA: the usage views are the Uso tab's. */
+/** IA e uso opens on Uso (ADR 0296): its tab, clicked again. */
 export async function usageTab() {
   await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name: "Uso" }), { button: 0 }));
+  await settle(4);
+}
+
+/** IA e uso's Contas de IA: the accounts, their permissions and order. */
+export async function accountsTab() {
+  await act(async () => fireEvent.mouseDown(screen().getByRole("tab", { name: "Contas de IA" }), { button: 0 }));
   await settle(4);
 }
 

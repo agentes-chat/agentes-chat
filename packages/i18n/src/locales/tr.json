@@ -20126,6 +20126,100 @@
       "workLocked": "Bu çalışma alanını yalnızca onu yönetenler ekibe geçirebilir."
     }
   },
+  "usageOverview": {
+    "title": "Ne kadar kullanıldı",
+    "situation": "Durum",
+    "state": {
+      "short": "Yetmeyecek",
+      "ok": "Her şey yolunda"
+    },
+    "verdict": {
+      "planShort": "{{name}} {{day}} saat {{time}} civarında sınırına ulaşacak.",
+      "planAt": "{{name}} yenilenene kadar sınırda ({{renew}}).",
+      "planOk": "{{name}} yenilenene kadar yetecek.",
+      "plansOk": "Planlar yenilenene kadar yetecek.",
+      "apiShort": "API'deki ajanlar {{day}} bütçeyi aşacak.",
+      "apiOk": "Bugünkü hızla {{month}} ayı sonunda bütçenin yaklaşık {{percent}} kadarı kullanılmış olacak.",
+      "apiOkMoney": "Bugünkü hızla {{month}} ayı sonunda harcama yaklaşık {{amount}} olacak."
+    },
+    "why": {
+      "planShort": "Yenilenmesine {{left}} kala ({{renew}}).",
+      "planOk": "Bu hızla yenilendiğinde ({{renew}}) yaklaşık {{percent}} seviyesinde olacak.",
+      "agents_one": "{{names}} bu hesapla düşünüyor.",
+      "agents_other": "{{names}} bu hesapla düşünüyorlar.",
+      "apiSpent": "{{budget}} bütçeden şimdiye kadar {{spent}} kullanıldı.",
+      "apiPercent": "Bütçenin şimdiye kadar {{percent}} kadarı kullanıldı.",
+      "apiBudget": "API'deki ajanların bütçeleri toplamda ayda {{budget}}."
+    },
+    "day": {
+      "today": "bugün",
+      "tomorrow": "yarın",
+      "weekday": "{{day}} günü",
+      "date": "{{date}} tarihinde"
+    },
+    "daysHours": "{{days}} {{hours}}",
+    "connect": "Başka bir hesap bağla",
+    "chart": {
+      "label": "{{name}}: şimdiye kadar ve bugünkü hızla",
+      "apiLabel": "Bu ay API'de yapılan harcama: şimdiye kadar ve bugünkü hızla",
+      "limit": "sınır",
+      "budget": "bütçe",
+      "budgetMoney": "bütçe · {{amount}}",
+      "now": "şimdi · {{value}}"
+    },
+    "others": "Diğer hesaplar",
+    "usedBy": "{{names}} tarafından kullanılıyor",
+    "api": "API anahtarı",
+    "apiShare": "bütçenin {{percent}} kadarı",
+    "apiSpent": "{{spent}} / {{budget}}",
+    "total": {
+      "month": "token, {{month}} ayında",
+      "last7": "token, son 7 günde",
+      "last30": "token, son 30 günde",
+      "lastMonth": "token, {{month}} ayında"
+    },
+    "responses_one": "{{n}} yanıt",
+    "responses_other": "{{n}} yanıt",
+    "change": {
+      "more": "{{than}} {{percent}} daha fazla",
+      "less": "{{than}} {{percent}} daha az",
+      "same": "önceki dönemle hemen hemen aynı"
+    },
+    "than": {
+      "month": "{{month}} ayının aynı günlerine göre",
+      "last7": "önceki 7 güne göre",
+      "last30": "önceki 30 güne göre",
+      "lastMonth": "{{month}} ayına göre"
+    },
+    "cost": {
+      "mixed": "API fiyatlarıyla {{total}}: {{billed}} anahtar üzerinden ödendi, gerisi zaten planlara dahil.",
+      "billed": "API anahtarı üzerinden {{billed}} ücretlendirildi.",
+      "plans": "API fiyatlarıyla {{total}}. Bunu planlar zaten karşılıyor."
+    },
+    "days": {
+      "label": "Güne ve modele göre token",
+      "average": "hafta içi ortalaması · {{value}}",
+      "ahead": "kalan günler, bugünkü hızla",
+      "today": "bugün",
+      "soFar": "şimdiye kadar"
+    },
+    "byModel": "Modele göre",
+    "byAgent": "Ajana göre",
+    "otherModels_one": "Başka bir model",
+    "otherModels_other": "{{count}} model daha",
+    "kinds": {
+      "label": "Türe göre token",
+      "input": "Giriş",
+      "inputHint": "modellerin baştan okuduğu",
+      "cacheRead": "Önbellekten okunan",
+      "cacheReadHint": "okudukları her şeyin {{percent}} kadarı",
+      "cacheWrite": "Önbelleğe yazılan",
+      "cacheWriteHint": "sonra yeniden kullanmak için",
+      "output": "Çıkış",
+      "outputHint": "modellerin yazdığı"
+    },
+    "empty": "Bu dönemde yapay zeka kullanımı yok."
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "Özet",
@@ -20376,6 +20470,7 @@
     "list": "{{names, list}}",
     "andMore": "ve {{count}} daha",
     "usd": "{{value}} ABD$",
+    "tokensBillions": "{{value}} Mr",
     "tokensMillions": "{{value}} Mn",
     "tokensThousands": "{{value}} B",
     "minutesAgo": "{{count}} dk önce",

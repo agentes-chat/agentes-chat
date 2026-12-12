@@ -152,6 +152,7 @@ function Settings({
   connect,
   agent,
   person,
+  usageTab,
   role,
   tab,
   create,
@@ -174,6 +175,8 @@ function Settings({
   agent?: string;
   /** Orçamento e uso › Pessoas: the person whose month opens (a limit's notice). */
   person?: string;
+  /** IA e uso: Contas de IA opens in place of Uso (a link about the accounts, ADR 0296). */
+  usageTab?: "accounts";
   /** Cargos › one cargo (its id, `everyone` or `owner`) and its tab (`/settings/roles/{role}?tab=`). */
   role?: string;
   tab?: RoleTab;
@@ -287,7 +290,7 @@ function Settings({
       {current === "devices" && (device ? <DevicePage path={device} /> : <DevicesSection start={connect} />)}
       {page === "usage" && (
         <>
-          <UsageTabsSection person={person} />
+          <UsageTabsSection person={person} opens={usageTab} />
           {opens("billing") && (
             <SettingsPart id="billing" here={current === "billing"}>
               <BillingSection />
@@ -1144,10 +1147,10 @@ export function KeyDialog({
 }
 
 /**
- * IA e uso: the AI accounts (each one's limits and who used it are in its detail), then Uso only where it has
- * something of its own to show: what bills per use, or Composio's calls.
+ * IA e uso: Uso first (ADR 0296: whether the AI lasts until it renews, how much was used), with what bills per use and
+ * Composio's calls under it where there are any; then the AI accounts (each one's limits and who used it in its detail).
  */
-function UsageTabsSection({ person }: { person?: string }) {
+function UsageTabsSection({ person, opens }: { person?: string; opens?: "accounts" }) {
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
   const composio = useComposioUsage(org.id);
@@ -1155,6 +1158,7 @@ function UsageTabsSection({ person }: { person?: string }) {
   return (
     <UsageTabs
       {...(person ? { person } : {})}
+      {...(opens ? { opens } : {})}
       accounts={
         <>
           <AiAccountsTab keys={<KeysGroup />} />

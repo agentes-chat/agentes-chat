@@ -1956,7 +1956,7 @@ export async function queueAccountOpenedEmail(
       right,
       was: names(from),
       now: names(to),
-      url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/settings/usage`,
+      url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/settings/usage?tab=accounts`,
       ...(await modeStamp(db, orgId)),
     },
   });

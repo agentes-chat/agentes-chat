@@ -19502,6 +19502,97 @@
       "workLocked": "이 워크스페이스를 관리하는 사람만 팀으로 바꿀 수 있어요."
     }
   },
+  "usageOverview": {
+    "title": "얼마나 썼는지",
+    "situation": "지금 상황",
+    "state": {
+      "short": "부족해질 거예요",
+      "ok": "괜찮아요"
+    },
+    "verdict": {
+      "planShort": "{{name}}의 한도가 {{day}} {{time}}쯤 다 차요.",
+      "planAt": "{{name}}의 한도가 다 찼어요. {{renew}}에 갱신돼요.",
+      "planOk": "{{name}}의 한도는 갱신될 때까지 충분해요.",
+      "plansOk": "플랜 모두 갱신될 때까지 충분해요.",
+      "apiShort": "API를 쓰는 에이전트는 {{day}} 중에 예산을 넘어요.",
+      "apiOk": "오늘 같은 속도라면 {{month}}에는 예산의 {{percent}} 정도를 쓰게 돼요.",
+      "apiOkMoney": "오늘 같은 속도라면 {{month}} 지출은 {{amount}} 정도가 돼요."
+    },
+    "why": {
+      "planShort": "갱신({{renew}})까지 아직 {{left}} 남았어요.",
+      "planOk": "지금 속도라면 갱신({{renew}}) 때 {{percent}} 정도가 돼요.",
+      "agents_other": "이 계정으로 생각하는 에이전트: {{names}}",
+      "apiSpent": "지금까지 예산 {{budget}} 중 {{spent}} 썼어요.",
+      "apiPercent": "지금까지 예산의 {{percent}}를 썼어요.",
+      "apiBudget": "API를 쓰는 에이전트들은 예산을 합쳐 한 달에 {{budget}}까지 쓸 수 있어요."
+    },
+    "day": {
+      "today": "오늘",
+      "tomorrow": "내일",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}} {{hours}}",
+    "connect": "다른 계정 연결",
+    "chart": {
+      "label": "{{name}}: 지금까지와 오늘 속도로 본 예상",
+      "apiLabel": "이번 달 API 지출: 지금까지와 오늘 속도로 본 예상",
+      "limit": "한도",
+      "budget": "예산",
+      "budgetMoney": "예산 · {{amount}}",
+      "now": "지금 · {{value}}"
+    },
+    "others": "다른 계정",
+    "usedBy": "{{names}} 사용 중",
+    "api": "API 키",
+    "apiShare": "예산의 {{percent}}",
+    "apiSpent": "{{budget}} 중 {{spent}}",
+    "total": {
+      "month": "토큰 ({{month}})",
+      "last7": "토큰 (최근 7일)",
+      "last30": "토큰 (최근 30일)",
+      "lastMonth": "토큰 ({{month}})"
+    },
+    "responses_other": "답변 {{n}}개",
+    "change": {
+      "more": "{{than}} {{percent}} 많아요",
+      "less": "{{than}} {{percent}} 적어요",
+      "same": "이전 기간과 거의 같아요"
+    },
+    "than": {
+      "month": "{{month}}의 같은 기간보다",
+      "last7": "이전 7일보다",
+      "last30": "이전 30일보다",
+      "lastMonth": "{{month}}보다"
+    },
+    "cost": {
+      "mixed": "API 가격으로는 {{total}}. 키로 {{billed}} 결제했고, 나머지는 플랜에 포함돼요.",
+      "billed": "API 키로 {{billed}} 청구됐어요.",
+      "plans": "API 가격으로는 {{total}}. 플랜에 이미 포함돼 있어요."
+    },
+    "days": {
+      "label": "일별·모델별 토큰",
+      "average": "평일 평균 · {{value}}",
+      "ahead": "남은 날 (오늘 속도 기준)",
+      "today": "오늘",
+      "soFar": "지금까지"
+    },
+    "byModel": "모델별",
+    "byAgent": "에이전트별",
+    "otherModels_other": "기타 모델 {{count}}개",
+    "kinds": {
+      "label": "종류별 토큰",
+      "input": "입력",
+      "inputHint": "모델이 새로 읽은 것",
+      "cacheRead": "캐시에서 읽음",
+      "cacheReadHint": "읽은 것 전체의 {{percent}}",
+      "cacheWrite": "캐시에 저장",
+      "cacheWriteHint": "나중에 다시 쓰기 위해",
+      "output": "출력",
+      "outputHint": "모델이 쓴 것"
+    },
+    "empty": "이 기간에는 AI를 쓰지 않았어요."
+  },
   "peopleUsage": {
     "tabs": {
       "summary": "요약",
@@ -19753,6 +19844,7 @@
     "list": "{{names, list}}",
     "andMore": "외 {{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}}B",
     "tokensMillions": "{{value}}M",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}}분 전",
