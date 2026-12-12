@@ -193,6 +193,7 @@ export function SkillsScreen() {
         <View style={styles.tabs}>
           <Segmented
             wide
+            size="page"
             items={[
               { key: "team", label: t(modeKey(org, "vault.tab.team")), count: team.length },
               { key: "personal", label: t("vault.tab.personal"), count: mine.length },
@@ -1713,7 +1714,7 @@ const styles = StyleSheet.create({
   search: { paddingTop: 4, paddingBottom: 8 },
   page: { paddingHorizontal: 16, paddingVertical: 14 },
   diff: { gap: 8, paddingTop: 10, paddingHorizontal: 4 },
-  tabs: { paddingTop: 10 },
+  tabs: { paddingTop: 8 },
   // Under the page's 16 at its sides: the chips' own row runs from edge to edge.
   bleed: { paddingTop: 10, marginHorizontal: -SCREEN_X },
   error: { paddingTop: 8, paddingHorizontal: 16 },

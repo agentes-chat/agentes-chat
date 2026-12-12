@@ -368,6 +368,7 @@ function Gallery() {
         <View style={styles.tabs}>
           <Segmented
             wide
+            size="page"
             items={[
               { key: "team", label: t(modeKey(org, "vault.tab.team")), count: tabs.team },
               { key: "personal", label: t("vault.tab.personal"), count: tabs.mine },

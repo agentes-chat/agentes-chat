@@ -127,6 +127,7 @@ export function IssuesScreen() {
           <View style={styles.views}>
             <Segmented
               wide
+              size="page"
               items={[
                 { key: "list", label: t("mobile.issues.viewList") },
                 { key: "board", label: t("mobile.issues.viewBoard") },

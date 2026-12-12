@@ -107,6 +107,7 @@ export function AccessScreen() {
       <View style={styles.switch}>
         <Segmented
           wide
+          size="page"
           items={[
             { key: "connector", label: t("access.kind.connectors") },
             { key: "builtin", label: t("access.kind.builtin") },
@@ -185,5 +186,5 @@ export function AccessScreen() {
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
   // The switch on the groups' edge, a header's room above it.
-  switch: { paddingTop: 20, paddingBottom: 4 },
+  switch: { paddingTop: 16, paddingBottom: 4 },
 });
