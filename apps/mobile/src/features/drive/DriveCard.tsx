@@ -40,6 +40,13 @@ import { type CardPreview, cardPreview, cardShape, driveColumns, GRID_GAP, kindK
 
 const CROP = cropLine();
 
+// Android already outlines the preview. Drawing a second edge with two rounded shadows
+// on every tile stalls the first frame of the grid, including while a file uploads.
+function usePreviewSurface() {
+  const surface = useSurface();
+  return Platform.OS === "android" ? { backgroundColor: surface.backgroundColor } : surface;
+}
+
 export function useDriveGrid() {
   const screen = useContentWidth();
   const width = screen - 2 * (readableSide(screen) + SCREEN_X);
@@ -93,7 +100,7 @@ export const DriveCard = memo(function DriveCard({
 }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
-  const surface = useSurface();
+  const surface = usePreviewSurface();
   const dir = useRowDirectory();
   const when = useWhen();
   const kind = kindKey(a);
@@ -240,7 +247,7 @@ export function UploadingCard({ name }: { name: string }) {
   const wide = useDriveGrid().columns === 1;
   const { t } = useTranslation();
   const { colors: c } = useTheme();
-  const surface = useSurface();
+  const surface = usePreviewSurface();
   return (
     <View
       style={styles.card}
