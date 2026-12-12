@@ -452,6 +452,9 @@ describe("who is working", () => {
 describe("Busca", () => {
   test("accents and case don't matter", () => {
     expect(fold("Ação")).toBe("acao");
+    expect(fold("  ACAO  ")).toBe("acao");
+    expect(fold(" Ac\u0327a\u0303o ")).toBe("acao");
+    expect(fold("東京")).toBe("東京");
     expect(matches("acao", "Nova Ação")).toBe(true);
     expect(matches("", "x")).toBe(true);
   });
@@ -490,6 +493,30 @@ describe("Busca", () => {
     expect(localResults("M11", index).people).toEqual([people[11]]);
     expect(localResults("m0", index).people).toEqual([]);
     expect(localResults("íris", index)).toEqual(rows);
+  });
+
+  test("a miss scans past the first page, and changing the words searches every field again", () => {
+    const tail = agent({ id: "last", name: "Aurora", handle: "revisao", role: "Operações" });
+    const channel = {
+      id: "c",
+      name: "team",
+      topic: "Ações",
+      visibility: "public" as const,
+      isMember: true,
+      createdAt: "",
+    };
+    const directory = localSearchIndex({
+      actionLabels: { newConversation: "Conversa", newTask: "Tarefa", newAgent: "Agente" },
+      agents: [...Array.from({ length: 12 }, (_, i) => agent({ id: String(i), name: "Other" })), tail],
+      channels: [channel],
+      dms: [],
+    });
+    expect(localResults("other", directory).agents).toHaveLength(8);
+    expect(localResults("xyzq", directory).channels).toEqual([]);
+    expect(localResults("OPERACOES", directory).agents).toEqual([tail]);
+    expect(localResults("revisão", directory).agents).toEqual([tail]);
+    expect(localResults("acoes", directory).channels).toEqual([channel]);
+    expect(localResults("aurora revisao", directory).agents).toEqual([]);
   });
 
   test("actions, agents, conversations and only message hits", () => {

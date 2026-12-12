@@ -35,7 +35,11 @@ export type SearchFilter = "all" | "chats" | "team" | "messages" | "files";
 export const SEARCH_FILTERS: SearchFilter[] = ["all", "chats", "team", "messages", "files"];
 
 /** Lowercase, no accents: "Ação" matches "acao". */
-export const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+export function fold(s: string) {
+  // Most handles and channel names need no Unicode decomposition on the JS thread.
+  const letters = /^[ -~]*$/.test(s) ? s : s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return letters.toLowerCase().trim();
+}
 
 export const matches = (q: string, ...fields: (string | null | undefined)[]) => {
   const n = fold(q);
@@ -90,7 +94,18 @@ export function localSearchIndex(input: LocalInput) {
     name: fold(member.name),
     handle: member.handle ? fold(member.handle) : "",
   }));
-  return { ...input, people };
+  // A popular prefix may visit just eight rows of each other list. A miss visits all of them.
+  // Only prepare fields we actually read, shared across matching names, roles and DM handles.
+  const fields = new Map<string, string>();
+  const lookup = (text: string) => {
+    let value = fields.get(text);
+    if (value === undefined) {
+      value = fold(text);
+      fields.set(text, value);
+    }
+    return value;
+  };
+  return { ...input, people, lookup };
 }
 
 /** The other lists already have their display order, so don't scan past the last visible match. */
@@ -111,7 +126,7 @@ function firstMatches<T>(rows: T[], include: (row: T) => boolean): T[] {
  */
 export function localResults(q: string, input: ReturnType<typeof localSearchIndex>): LocalResults {
   const term = fold(q);
-  const includes = (field?: string | null) => !term || (!!field && fold(field).includes(term));
+  const includes = (field?: string | null) => !term || (!!field && input.lookup(field).includes(term));
   // Keep only the first page in name order. Equal names stay in directory order.
   const people: Member[] = [];
   for (const { member, name, handle } of input.people) {
