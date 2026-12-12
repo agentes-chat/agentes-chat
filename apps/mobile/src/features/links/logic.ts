@@ -388,3 +388,32 @@ export function notificationWebPath(
   const target = openTarget(n as AppNotification);
   return target ? targetPath(orgId, target) : null;
 }
+
+/** The ways a link of another site can open, first to last: the app installed for it, the in-app sheet, the system. */
+export interface LinkWays {
+  /** The installed app that claims the address (iOS universal links, Android app links); false when none does. */
+  inApp: ((href: string) => Promise<boolean>) | null;
+  sheet: (href: string) => Promise<unknown>;
+  system: (href: string) => Promise<unknown>;
+}
+
+/**
+ * A link of another site opens in the app installed for it (a GitHub pull request in GitHub), else in the in-app
+ * browser's sheet, else the system's browser. A page of this server never goes to an app: ours would take it back,
+ * in a loop, and its screens are opened before this.
+ */
+export async function openLinkIn(href: string, server: string, ways: LinkWays): Promise<void> {
+  if (ways.inApp && !isServerPage(href, server)) {
+    const opened = await ways.inApp(href).catch(() => false);
+    if (opened) return;
+  }
+  await ways.sheet(href).catch(() => ways.system(href).catch(() => undefined));
+}
+
+function isServerPage(href: string, server: string): boolean {
+  try {
+    return new URL(href).host === new URL(server).host;
+  } catch {
+    return false;
+  }
+}
