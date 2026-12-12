@@ -139,16 +139,16 @@ def keyboard(label,expected):
     note('keyboard',label,flags[:7],shown)
     (OUT/('keyboard-'+label+'.log')).write_text(dump)
     return shown
-def launch():
+def launch(world='team'):
     if IOS:
         try:
             sim("terminate",PKG,timeout=70,check=False)
         except sp.TimeoutExpired:
             note("simctl slow to stop the last run")
-        sim('launch',PKG,'-pictureWorld','team',timeout=280)
+        sim('launch',PKG,'-pictureWorld',world,timeout=280)
     else:
         sh("am force-stop",PKG)
-        sh("am start -W -a android.intent.action.VIEW -d 'agenteschat:///?pictures=team/phone-chat-chats--team-workspace'",PKG)
+        sh(f"am start -W -a android.intent.action.VIEW -d 'agenteschat:///?pictures={world}/phone-chat-chats--team-workspace'",PKG)
     time.sleep(4.1)
 def section(place):
     if IOS:
@@ -634,7 +634,7 @@ def main():
             if only and name not in only.split(','):continue
             for attempt in range(3):
                 try:
-                    launch()
+                    launch('work' if name in ('vault','connectors') else 'team')
                     wait('restart','^Recent')
                     break
                 except Exception as err:
