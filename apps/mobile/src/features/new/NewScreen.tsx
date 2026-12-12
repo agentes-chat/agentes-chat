@@ -1,9 +1,8 @@
-import { createsRoutinesFor, writesDm } from "@agenteschat/client/lib/audience";
-import { markTerms } from "@agenteschat/client/lib/search-filters";
+import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useTrueSheetNavigation } from "@lodev09/react-native-true-sheet/navigation/expo-router";
 import { useIsFocused } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BackHandler,
@@ -17,8 +16,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
-  Button,
-  EmptyState,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -33,12 +30,12 @@ import { SheetLists } from "@/ui/Grouped";
 import { router } from "@/ui/navigation";
 import { busyAgents } from "../agents/logic";
 import { useCreateLive } from "../live-files/shared/useCreateLive";
-import { AgentFace, Face } from "../shared/Face";
-import { useDirectory, useMeId } from "../shared/hooks";
+import { useDirectory } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 import { useConversations, useWorkingNow } from "../shared/queries";
 import { newWikiPage } from "../wiki/WikiScreen";
-import { askTargets, type CreateItem, chatMatches, createItems } from "./logic";
+import { ChatTargets } from "./ChatTargets";
+import { type CreateItem, createItems } from "./logic";
 import { NEW_SHEET_DETENTS as DETENTS_REST } from "./sheet";
 import { useOpenDm } from "./useOpenDm";
 
@@ -61,7 +58,6 @@ export function NewScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useTrueSheetNavigation();
   const { org } = useOrg();
-  const meId = useMeId();
   const dir = useDirectory();
   const list = useConversations();
   const busy = busyAgents(useWorkingNow());
@@ -70,22 +66,11 @@ export function NewScreen() {
   const [q, setQ] = useState("");
   const [typing, setTyping] = useState(false);
   const typed = q.trim();
-  // Only the agents my roles write to in DMs (ADR 0085 addendum of 2026-12-02).
-  const dmAgents = useMemo(() => dir.agents.filter((a) => writesDm(org, a)), [dir.agents, org]);
-  const recent = useMemo(() => askTargets(dmAgents, list.rows), [dmAgents, list.rows]);
-  const found = useMemo(
-    () => chatMatches(typed, dmAgents, dir.memberById.values(), meId),
-    [typed, dmAgents, dir.memberById, meId],
-  );
-  // No words: the agents in the order you talk to them; words: the matches.
-  const agents = typed ? found.agents : recent;
-  const people = found.people;
   // Some agent this person may make a routine for (`createsRoutinesFor`: they set up its routines and it answers them).
   const createsRoutines = dir.agents.some((a) => createsRoutinesFor(a));
   const items = createItems(org, { createsRoutines });
   const invite = !typed && items.includes("invite");
 
-  const talkTo = (agentId: string) => void openDm({ agentId }, { replace: true });
   const cancel = () => {
     Keyboard.dismiss();
     goBack();
@@ -145,67 +130,15 @@ export function NewScreen() {
           <View style={styles.lists}>
             <SheetLists inset={SHEET_X}>
               {!typed ? <CreateList items={items.filter((i) => i !== "invite")} /> : null}
-              {agents.length > 0 ? (
-                <View>
-                  <GroupedHeader>{t("mobile.find.agents")}</GroupedHeader>
-                  <GroupedList>
-                    {agents.map((a) => {
-                      const working = busy.has(a.id);
-                      // Who works wears its aura and has the word in the value's place; nobody gets a tag.
-                      return (
-                        <GroupedRow
-                          key={a.id}
-                          leading={
-                            <AgentFace agentId={a.id} size={FACE} mode={working ? "run" : "idle"} live={false} />
-                          }
-                          label={a.name}
-                          {...(typed ? { labelParts: markTerms(a.name, [typed]) } : {})}
-                          {...(a.role?.trim() ? { sub: a.role.trim() } : {})}
-                          {...(working ? { value: t("taskManager.state.working") } : {})}
-                          chevron
-                          onPress={() => talkTo(a.id)}
-                        />
-                      );
-                    })}
-                  </GroupedList>
-                </View>
-              ) : null}
-              {people.length > 0 || invite ? (
-                <View>
-                  <GroupedHeader>{t("mobile.new.people")}</GroupedHeader>
-                  <GroupedList>
-                    {people.map((p) => (
-                      <GroupedRow
-                        key={p.userId}
-                        leading={<Face who={{ type: "person", id: p.userId }} size={FACE} />}
-                        label={p.name}
-                        {...(typed ? { labelParts: markTerms(p.name, [typed]) } : {})}
-                        chevron
-                        // As an agent's: the conversation opens in the sheet's place.
-                        onPress={() => void openDm({ userId: p.userId }, { replace: true })}
-                      />
-                    ))}
-                    {invite ? (
-                      <GroupedRow
-                        icon="members"
-                        label={t("members.inviteTitle")}
-                        sub={t("mobile.new.inviteHint")}
-                        chevron
-                        onPress={() => router.push("/invite-people")}
-                      />
-                    ) : null}
-                  </GroupedList>
-                </View>
-              ) : null}
-              {typed && agents.length + people.length === 0 && !dir.loading ? (
-                <EmptyState
-                  size="inline"
-                  title={t("mobile.find.nothing", { q: typed })}
-                  action={
-                    <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-                  }
-                />
-              ) : null}
+              <ChatTargets
+                q={typed}
+                recent={list.rows}
+                busy={busy}
+                invite={invite}
+                onAgent={(agentId) => void openDm({ agentId }, { replace: true })}
+                onPerson={(userId) => void openDm({ userId }, { replace: true })}
+                onClear={() => setQ("")}
+              />
             </SheetLists>
           </View>
         </View>
@@ -294,9 +227,6 @@ function CreateList({ items }: { items: CreateItem[] }) {
     </>
   );
 }
-
-/** The faces in the rows: framed in their skies at 36 (the list's small size), the tiles' column. */
-const FACE = 36;
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

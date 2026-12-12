@@ -1,3 +1,5 @@
+import {chatDirectory} from "../src/features/new/logic";
+import {chatMatches as beforeRecipients} from "./baseline-new";
 import {localResults,localSearchIndex} from "../src/features/search/logic";
 import {settingsIndex,prepareSettings,findSettings} from "../src/features/settings/settings-search";
 import {localResults as beforeLocal} from "./baseline-search";
@@ -37,7 +39,7 @@ async function profile(name:string,words:string[],before:any,after:any){
         timings.push(performance.now()-key);
       }
       const end=performance.now();
-      const keys=JSON.stringify(values.map(name==="settings"?(list:any)=>list.map((h:any)=>h.entry.id):sig));
+      const keys=JSON.stringify(values.map(name==="settings"?(list:any)=>list.map((h:any)=>h.entry.id):name.startsWith("recipients-")?(r:any)=>[r.agents.map(x=>x.id),r.people.map(x=>x.userId)]:sig));
       if (!checksum) checksum=keys;
       if (keys!==checksum) throw new Error("Results diverged: "+name);
       if (i>=0)report({name,version,sample:i,build:run-at,ms:end-at,first:run-at+timings[0],times:timings,calls});
@@ -56,6 +58,10 @@ export async function measure(){
      if(n===5000)await profile("no-match",letters("xyzq"),()=>q=>beforeLocal(q,data),()=>{const index=localSearchIndex(data);return q=>localResults(q,index)});
    }
    await profile("settings",letters("notificacoes"),t=>q=>beforeSettings(q,entries,t),t=>{const index=prepareSettings(entries,t);return q=>findSettings(q,index)});
+   for(const n of [500,2500]){
+     const data=input(n);
+     await profile("recipients-"+n,["",...letters("Violeta")],()=>q=>beforeRecipients(q,data.agents,data.people,data.meId),()=>chatDirectory(data.agents,data.people,data.meId));
+   }
    report({event:"done",ok:true});
  }catch(err){ report({event:"done",ok:false,error:String(err)}); }
 }

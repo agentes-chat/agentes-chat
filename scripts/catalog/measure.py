@@ -15,17 +15,12 @@ if osname=='ios':
  sim('launch',bundle,'-pictureWorld','team')
  cache=Path(sim('get_app_container',bundle,'data'))/'Library/Caches'
  file=cache/'measures.json'
- # Exercise the native accessibility driver for subsequent walks.
- try:
-  xml=run('axe','describe-ui','--udid',device,timeout=65).strip()
-  (root/'axe.json').write_text(xml)
-  print("Accessibility tree characters",len(xml))
- except Exception as err:print(err)
+
 else:
  def adb(*args,**kwargs):return run("adb",*args,**kwargs)
  adb('logcat','-c')
  adb('shell','am','start','-W','-a','android.intent.action.VIEW','-d','agenteschat:///?pictures=team/phone-chat-chats--team-workspace','chat.agentes.app.preview')
-until=time.time()+520
+until=time.time()+950
 rows=[]
 while time.time()<until:
  time.sleep(3)
