@@ -3067,7 +3067,7 @@
       "editingShapes_other": "{{count}}個の項目を編集中",
       "followingName": "{{name}}をフォロー中",
       "stop": "やめる",
-      "aloneHint": "このファイルを開いた人は、何をしているかと一緒にここに表示されます。"
+      "aloneHint": "このファイルを開いた人がここに表示されます。"
     },
     "card": {
       "sheets_other": "{{count}}枚のシート",

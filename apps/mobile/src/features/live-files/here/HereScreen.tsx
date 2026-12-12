@@ -1,4 +1,5 @@
 import { useArtifact, useLivePeers } from "@agenteschat/client";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import type { Peer } from "@agenteschat/live/awareness";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
@@ -103,14 +104,15 @@ function HereRow({
   onFollow: () => void;
   onStop: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors: c } = useTheme();
   const look = usePeerLook()(peer.user);
   const whereText = useWhereText();
   const agent = peer.user.kind === "agent";
   const editing = peer.state.mode === "editing";
   const name = peer.self ? t("live.shell.presence.you") : look.name;
-  const said = whereText(where);
+  // On a line of its own under the name, a sentence's start ("Viewing", "Editing B4:C10").
+  const said = upperFirst(whereText(where), i18n.language);
   // What wraps under the name (where they are, two lines) never floats the face or "Seguir": both sit on the name's
   // line, centred on its middle.
   const nameLine = textLineOf("body", useFontScale());

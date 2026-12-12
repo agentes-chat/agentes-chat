@@ -3317,7 +3317,7 @@
       "editingShapes_other": "modifie {{count}} éléments",
       "followingName": "Vous suivez {{name}}",
       "stop": "Arrêter",
-      "aloneHint": "Toute personne qui ouvre ce fichier apparaît ici, avec ce qu'elle fait."
+      "aloneHint": "Toute personne qui ouvre ce fichier apparaît ici."
     },
     "card": {
       "sheets_one": "{{count}} feuille",

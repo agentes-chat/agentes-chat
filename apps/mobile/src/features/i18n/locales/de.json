@@ -3197,7 +3197,7 @@
       "editingShapes_other": "bearbeitet {{count}} Elemente",
       "followingName": "Du folgst {{name}}",
       "stop": "Stopp",
-      "aloneHint": "Alle, die diese Datei öffnen, erscheinen hier mit dem, was sie gerade tun."
+      "aloneHint": "Alle, die diese Datei öffnen, erscheinen hier."
     },
     "card": {
       "sheets_one": "{{count}} Blatt",

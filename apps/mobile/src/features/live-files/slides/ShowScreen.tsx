@@ -178,6 +178,9 @@ function Show({
   const fit = fitSlide(box, deck);
   // The buttons keep inside the slide's sides, never astride its edge (sideways, the slide stands between black bands).
   const slideSide = Math.max(0, (width - fit.width) / 2);
+  // Above and under it likewise, unless the band there holds a row of buttons whole (a phone held upright).
+  const slideTop = Math.max(0, (height - fit.height) / 2);
+  const offEdge = (inset: number) => (slideTop - inset >= ROUND + 16 ? inset : Math.max(inset, slideTop));
 
   if (shown.length === 0)
     return (
@@ -250,7 +253,7 @@ function Show({
           style={[
             styles.top,
             {
-              paddingTop: insets.top + 8,
+              paddingTop: offEdge(insets.top) + 8,
               paddingLeft: Math.max(insets.left, slideSide) + 12,
               paddingRight: Math.max(insets.right, slideSide) + 12,
             },
@@ -279,7 +282,7 @@ function Show({
           style={[
             styles.bottom,
             {
-              paddingBottom: insets.bottom + 8,
+              paddingBottom: offEdge(insets.bottom) + 8,
               paddingLeft: Math.max(bottomSides.left, slideSide) + 12,
               paddingRight: Math.max(bottomSides.right, slideSide) + 12,
             },

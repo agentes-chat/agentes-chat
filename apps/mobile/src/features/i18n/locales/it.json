@@ -3317,7 +3317,7 @@
       "editingShapes_other": "modifica {{count}} elementi",
       "followingName": "Stai seguendo {{name}}",
       "stop": "Interrompi",
-      "aloneHint": "Chi apre questo file compare qui, con quello che sta facendo."
+      "aloneHint": "Chi apre questo file compare qui."
     },
     "card": {
       "sheets_one": "{{count}} foglio",

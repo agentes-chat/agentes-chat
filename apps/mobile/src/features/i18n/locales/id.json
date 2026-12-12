@@ -3067,7 +3067,7 @@
       "editingShapes_other": "mengedit {{count}} item",
       "followingName": "Mengikuti {{name}}",
       "stop": "Hentikan",
-      "aloneHint": "Siapa pun yang membuka file ini akan muncul di sini, beserta apa yang sedang dilakukannya."
+      "aloneHint": "Siapa pun yang membuka file ini akan muncul di sini."
     },
     "card": {
       "sheets_other": "{{count}} lembar",

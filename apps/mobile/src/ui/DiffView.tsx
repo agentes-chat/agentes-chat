@@ -55,9 +55,10 @@ export function DiffView({
       {lines.map((l, i) => {
         const look = [prose ? words : styles.line, { color: l.kind === "del" ? colors.muted : colors.ink2 }];
         return (
-          // The sign in a column of its own: a line that wraps goes on under its words, not under the sign.
+          // The sign in a column of its own: a line that wraps goes on under its words, not under the sign. A screen
+          // reader stops once on the line.
           // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
-          <View key={i} style={[styles.edge, styles.row, band(l.kind)]}>
+          <View key={i} style={[styles.edge, styles.row, band(l.kind)]} accessible>
             <RNText style={look}>{l.kind === "add" ? "+ " : l.kind === "del" ? "− " : "  "}</RNText>
             <RNText style={[look, styles.grow, l.kind === "del" && styles.removed]}>{l.text || " "}</RNText>
           </View>

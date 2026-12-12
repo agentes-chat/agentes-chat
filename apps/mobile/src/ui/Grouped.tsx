@@ -1,4 +1,4 @@
-import { upperFirst } from "@agenteschat/client/lib/format";
+import { headerCase } from "@agenteschat/client/lib/format";
 import {
   Children,
   type ComponentRef,
@@ -344,21 +344,6 @@ interface GroupedHeaderProps {
   hint?: { name: string; text: string };
 }
 
-/** Whether a word has a capital after its first letter, as a name like "iPhone" or "macOS" does. */
-const mixedCase = (word: string) => [...word.slice(1)].some((ch) => ch !== ch.toLocaleLowerCase());
-
-/** Whether a word is a path or a file's name ("src/auth", "acme/shop", "refresh.ts"): written as it is, never retold. */
-const pathLike = (word: string) => word.includes("/") || /\.\w+$/.test(word);
-
-/**
- * A header's words as a title: a first letter in lower case becomes a capital (a long date over its day's rows, which
- * some languages write in lower case), unless the first word already mixes cases or is a path.
- */
-const headerWords = (words: string) => {
-  const first = words.split(/\s/, 1)[0] ?? "";
-  return mixedCase(first) || pathLike(first) ? words : upperFirst(words);
-};
-
 /**
  * The small header of a group, semibold in its own case, with `aside` at the end of its line: a small text action. On
  * Android Material's title small (14/20 medium) in the secondary ink, 24 over the group.
@@ -381,7 +366,7 @@ export function GroupedHeader({ children, aside, hint }: GroupedHeaderProps) {
         accessibilityRole="header"
         style={[styles.header, ANDROID ? m3.header : null, plain ? styles.plainHeader : null, styles.shrink]}
       >
-        {headerWords(children)}
+        {headerCase(children)}
       </Text>
       {aside ? <View style={styles.headerAside}>{aside}</View> : null}
     </View>
@@ -402,7 +387,7 @@ function HintedHeader({ children, aside, hint }: GroupedHeaderProps & { hint: { 
             accessibilityRole="header"
             style={[styles.headerText, ANDROID ? m3.headerText : null, styles.shrink]}
           >
-            {headerWords(children)}
+            {headerCase(children)}
           </Text>
           {info.button}
         </View>

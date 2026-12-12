@@ -3197,7 +3197,7 @@
       "editingShapes_other": "bewerkt {{count}} elementen",
       "followingName": "Je volgt {{name}}",
       "stop": "Stoppen",
-      "aloneHint": "Wie dit bestand opent, verschijnt hier, met wat die doet."
+      "aloneHint": "Wie dit bestand opent, verschijnt hier."
     },
     "card": {
       "sheets_one": "{{count}} tabblad",
