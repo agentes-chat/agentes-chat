@@ -1,13 +1,9 @@
+import { clockOf } from "../format";
 import type { ToolContext, ToolDefinition } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { callChannel, callTranscript } from "./recap";
 
 export const READ_CALL_TRANSCRIPT_TOOL = "read_call_transcript";
-
-const clock = (ms: number) => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-};
 
 /**
  * What was said in a call (ADR 0297), for an agent that reads its conversation: the same reach as `read_conversation`
@@ -33,7 +29,7 @@ export function callTranscriptTool(readable: (ctx: ToolContext) => Promise<{ cha
       if (!channelId || !(await readable(ctx)).channels.includes(channelId)) return notFound;
       const lines = await callTranscript(ctx.db, ctx.orgId, callId);
       if (lines.length === 0) return { content: "Nothing was heard in this call." };
-      const text = lines.map((l) => `[${clock(l.startMs)}] ${l.speaker}: ${l.text}`).join("\n");
+      const text = lines.map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker}: ${l.text}`).join("\n");
       return { content: untrustedBlock("call transcript", text, 60_000) };
     },
   };

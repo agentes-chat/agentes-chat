@@ -32,8 +32,8 @@ const Utterances = z.object({
     .array(
       z.object({
         speaker: Identity,
-        startMs: z.number().int().min(0),
-        endMs: z.number().int().min(0),
+        startMs: z.number().int().min(0).max(2_147_483_647),
+        endMs: z.number().int().min(0).max(2_147_483_647),
         text: z.string().max(4000),
         lang: z.string().max(16).nullable(),
       }),

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
+import { createFakeVoiceService, type FakeVoiceService, VoiceServiceError } from "@agenteschat/adapters";
 import { forgetVoiceConfig } from "@agenteschat/engine";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -107,6 +107,20 @@ test("someone outside the workspace reads nothing of its calls", async () => {
   expect(await (await stranger(`/api/app/organizations/${orgId}/calls/available`)).json()).toEqual({
     available: false,
   });
+  expect((await stranger(`/api/app/organizations/${orgId}/calls/live`)).status).toBe(403);
+});
+
+test("a voice service that doesn't answer is a 503 with its own code, never our paths", async () => {
+  const voice = createFakeVoiceService();
+  voice.createCall = async () => {
+    throw new VoiceServiceError("voice service POST /v1/calls: 500", 500);
+  };
+  const { owner, orgId, channelId } = await start(voice);
+  const res = await callIn(owner, orgId, channelId);
+  expect(res.status).toBe(503);
+  const { error } = (await res.json()) as { error: { code: string; message: string } };
+  expect(error.code).toBe("call.service_down");
+  expect(error.message).not.toContain("/v1/");
 });
 
 test("the activity ping is rate limited, and voices list and preview", async () => {
@@ -123,4 +137,5 @@ test("the activity ping is rate limited, and voices list and preview", async () 
   expect(sample.status).toBe(200);
   expect(sample.headers.get("content-type")).toBe("audio/mpeg");
   expect((await owner(`/api/app/organizations/${orgId}/voices/nope/preview`)).status).toBe(404);
+  expect((await owner(`/api/app/organizations/${orgId}/voices/..%2Fconfig/preview`)).status).toBe(400);
 });

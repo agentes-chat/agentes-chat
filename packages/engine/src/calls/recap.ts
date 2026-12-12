@@ -4,6 +4,7 @@ import { serverText } from "@agenteschat/i18n";
 import { requireChannelAccess } from "../channels";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
+import { clockOf } from "../format";
 import type { ModelGateway } from "../gateway";
 import { createIssue } from "../issues";
 import { insertMessage, messageView } from "../messages";
@@ -28,7 +29,7 @@ export interface RecapDeps {
 }
 
 const RECAP_SYSTEM = `You write the recap of a call between people and AI agents, from its transcript.
-Each line of the transcript is "[mm:ss] <speaker id> <name>: <words>".
+Each line of the transcript is "[m:ss] <speaker id> <name>: <words>".
 Answer in the language most of the call was spoken in.
 - actionItems: what someone agreed to do, at most 15, each one short and concrete. owner is the speaker id ("u:..." or "a:...") of who will do it, or null when nobody took it. due is a date (YYYY-MM-DD) only when one was said, else null.
 - decisions: what was decided, at most 10, one line each.
@@ -64,11 +65,6 @@ const RECAP_SCHEMA = {
   },
   required: ["actionItems", "decisions", "sections"],
   additionalProperties: false,
-};
-
-const clock = (ms: number) => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -124,7 +120,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
   const names = new Map(roster.map((r) => [r.speaker, r.name]));
   const firstAgent = roster.find((r) => r.kind === "agent")?.id ?? null;
   const transcript = lines
-    .map((l) => `[${clock(l.startMs)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${l.text}`)
+    .map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${l.text}`)
     .join("\n")
     .slice(0, TRANSCRIPT_CHARS);
   const model = await deps.resolveModel(call.orgId);

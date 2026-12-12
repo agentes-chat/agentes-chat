@@ -28,6 +28,8 @@ export const RECAP_DELAY_MS = 20_000;
 export const IDLE_END_MS = 5 * 60_000;
 /** No word heard this long and the voice service has no room for it any more: the call is over. */
 export const STALE_END_MS = 30 * 60_000;
+/** The sweep leaves a call with nobody in it this long: its starter is still being added (leaving ends it at once). */
+const EMPTY_GRACE_MS = 30_000;
 const CONFIG_TTL_MS = 60_000;
 
 export interface CallsDeps {
@@ -269,7 +271,8 @@ export async function startOrJoinCall(
     for (const other of dmPeople(channel.dmKey).filter((id) => id !== userId)) {
       await ring(deps, call, channel, other, userId);
     }
-    if (dmAgentId) await bringAgent(deps, call, channel, membership, userId, dmAgentId);
+    // Checked above: what fails now is the voice service, and the person is in the call to try again.
+    if (dmAgentId) await bringAgent(deps, call, channel, membership, userId, dmAgentId).catch(() => {});
   }
   const [fresh] = await db.select().from(calls).where(eq(calls.id, call.id));
   const current = fresh ?? call;
@@ -522,15 +525,21 @@ async function bringAgent(
     .from(agents)
     .where(and(eq(agents.orgId, call.orgId), sql`${agents.voiceId} is not null`, sql`${agents.id} <> ${agentId}`));
   const locale = await personLocale(db, userId);
-  const answer = await deps.voice.addAgent(call.orgId, call.id, {
-    agentId,
-    name: agent.name,
-    role: agent.role,
-    voiceId: agent.voiceId,
-    takenVoiceIds: taken.flatMap((t) => (t.voiceId ? [t.voiceId] : [])),
-    look: agent.callLook,
-    locale,
-  });
+  const answer = await deps.voice
+    .addAgent(call.orgId, call.id, {
+      agentId,
+      name: agent.name,
+      role: agent.role,
+      voiceId: agent.voiceId,
+      takenVoiceIds: taken.flatMap((t) => (t.voiceId ? [t.voiceId] : [])),
+      look: agent.callLook,
+      locale,
+    })
+    .catch(async (error) => {
+      // Never a tile stuck on "joining" for an agent the service never took.
+      await agentLeft(db, call.id, agentId, nowOf(deps));
+      throw error;
+    });
   if (!agent.voiceId && answer.voiceId) {
     await db
       .update(agents)
@@ -678,7 +687,7 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
     const people = Number(row.people);
     const quietMs = now - row.lastActivityAt.getTime();
     let reason: CallEndReason | null = null;
-    if (people === 0) reason = "empty";
+    if (people === 0 && quietMs > EMPTY_GRACE_MS) reason = "empty";
     else if (people === 1 && quietMs > IDLE_END_MS) reason = "idle";
     else if (quietMs > STALE_END_MS && !(await deps.voice.hasCall(row.orgId, row.id).catch(() => true))) {
       reason = "stale";

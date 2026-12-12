@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { plainLine } from "@agenteschat/ui/markdown";
+import { isConfidential, stubOf } from "../confidential";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishMessageCreated } from "../events";
 import type { ModelGateway } from "../gateway";
@@ -8,6 +9,7 @@ import { readableBody } from "../message-preview";
 import { insertMessage, messageView, postPersonMessage } from "../messages";
 import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
+import { assertCanWork } from "../standing";
 import {
   agentLeft,
   CALL_RECAP_JOB,
@@ -277,9 +279,11 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
       name: (p.person ?? p.agent ?? "").slice(0, 200),
       kind: p.kind,
     })),
-    recentChat: recent.reverse().flatMap((m) => {
+    recentChat: recent.reverse().flatMap((row) => {
+      // A confidential message is read whole only in its own thread (ADR 0190): a call hears its stub.
+      const m = stubOf({ ...row, meta: (row.meta ?? {}) as Record<string, unknown> });
       const identity = m.authorUserId ? `u:${m.authorUserId}` : m.authorAgentId ? `a:${m.authorAgentId}` : null;
-      const text = plainLine(readableBody(m.body, m.meta as Record<string, unknown>), 4000);
+      const text = plainLine(readableBody(m.body, m.meta), 4000);
       return identity && text ? [{ identity, text, at: m.createdAt.toISOString() }] : [];
     }),
   };
@@ -297,10 +301,13 @@ export async function voiceReply(
     system: string;
     messages: { role: "user" | "assistant"; content: string }[];
     maxTokens: number;
+    signal?: AbortSignal;
   },
   onDelta: (text: string) => void,
 ) {
   const { call } = await liveCallWith(deps, input.callId, input.agentId);
+  // The workspace's standing is checked by the gateway; an agent on hold is checked here.
+  await assertCanWork(deps.db, call.orgId, input.agentId);
   const model = await deps.replyModel(call.orgId);
   if (!model) throw new ConflictError("This workspace has no model to answer with", "call.no_model");
   const result = await deps.gateway.complete({
@@ -312,6 +319,7 @@ export async function voiceReply(
     messages: input.messages,
     maxTokens: input.maxTokens,
     onDelta,
+    ...(input.signal ? { signal: input.signal } : {}),
   });
   return { costNanoUsd: result.costNanoUsd };
 }
@@ -397,6 +405,8 @@ export async function sayRunAnswer(deps: CallsDeps, input: { callId: string; age
     .where(and(eq(messages.agentRunId, input.runId), isNull(messages.deletedAt)))
     .orderBy(desc(messages.createdAt))
     .limit(1);
-  const text = answer ? plainLine(readableBody(answer.body, answer.meta as Record<string, unknown>), SAY_CHARS) : "";
+  const meta = (answer?.meta ?? {}) as Record<string, unknown>;
+  // Never said out loud: a confidential answer (ADR 0190) is read only in its own thread.
+  const text = answer && !isConfidential(meta) ? plainLine(readableBody(answer.body, meta), SAY_CHARS) : "";
   if (text) await deps.voice.say(call.orgId, call.id, input.agentId, text);
 }
