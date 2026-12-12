@@ -48,6 +48,7 @@ import {
   GroupedList,
   GroupedRow,
   type IconName,
+  OPTION_ROW,
   Text,
   useToast,
 } from "@/ui";
@@ -642,8 +643,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
       <GroupedList>
         <GroupedRow
           label={agent?.name ?? ""}
-          // The rows' lead column, as the tiles of the rows under it (a 24 face sat small and in from them).
-          leading={agent ? <AgentFace agentId={agent.id} size={GROUPED_ROW.lead} live={false} /> : undefined}
+          leading={agent ? <AgentFace agentId={agent.id} size={OPTION_ROW.face} live={false} /> : undefined}
           icon={agent ? undefined : "agent"}
           value={agent?.role || undefined}
           chevron={agents.length > 0}

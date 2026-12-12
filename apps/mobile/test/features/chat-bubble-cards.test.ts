@@ -48,11 +48,12 @@ test("one frame for every card in a message: the bubble's fill with no outline i
   expect(look).toContain(
     "{ backgroundColor: part.fill, ...(part.face ? { backgroundImage: part.face } : null), borderWidth: 0 },",
   );
-  // In a message of the other looks, raised with a hairline; outside a message, the app's raised card.
+  // In a message of the other looks, raised with a hairline; outside a message, the app's raised card (a block that
+  // draws its own hairline draws it in the edge's color there too, never black).
   expect(look).toContain(
     "? { backgroundColor: colors.raised, borderColor: colors.line2, borderWidth: StyleSheet.hairlineWidth }",
   );
-  expect(look).toContain(": { backgroundColor: colors.raised, boxShadow: ");
+  expect(look).toContain("{ backgroundColor: colors.raised, borderColor: colors.line2, boxShadow: ");
   const framed = [
     "features/chat/Receipts.tsx",
     "features/chat/ToolCalls.tsx",
