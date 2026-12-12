@@ -3,7 +3,7 @@ import { callIdentity, parseCallIdentity, voiceBackDate } from "@agenteschat/cli
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { dateFormat } from "@agenteschat/client/lib/format";
-import { Button, Dialog, CallControls as KitCallControls, Locked } from "@agenteschat/ui";
+import { Button, Dialog, DialogBody, CallControls as KitCallControls, Locked } from "@agenteschat/ui";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
