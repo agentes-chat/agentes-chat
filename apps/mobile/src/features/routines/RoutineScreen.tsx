@@ -363,7 +363,8 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                 </Text>
               ) : null}
               <View style={styles.strip}>
-                <RoutineRunBars routine={r} running={running} />
+                {/* With no run this week its runs were older ones: the line beside it says the last. */}
+                {health || running ? <RoutineRunBars routine={r} running={running} /> : null}
                 <Text variant="caption" tone="faint" style={styles.shrink}>
                   {words.caption(r, at)}
                 </Text>

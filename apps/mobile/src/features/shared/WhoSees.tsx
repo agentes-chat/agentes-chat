@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedList, GroupedRow, Locked } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedList, GroupedRow, Locked } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
 import { Face } from "./Face";
@@ -82,7 +82,7 @@ export function WhoSeesRows({ draft }: { draft: ReturnType<typeof useWhoSeesDraf
             <GroupedRow
               key={m.userId}
               label={m.name}
-              leading={<Face who={{ type: "person", id: m.userId }} size={26} live={false} />}
+              leading={<Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />}
               checked={draft.picked.has(m.userId) || (stays && m.userId === meId)}
               multi
               onPress={stays && m.userId === meId ? undefined : () => draft.toggle(m.userId)}

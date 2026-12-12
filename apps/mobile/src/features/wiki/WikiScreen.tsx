@@ -357,8 +357,9 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
           <SearchField
             value={q}
             onChangeText={setQ}
-            placeholder={t("wiki.searchPlaceholder")}
-            accessibilityLabel={t("wiki.searchPlaceholder")}
+            // In a folder it searches the folder's pages, which the title names.
+            placeholder={folder ? t("filters.search") : t("wiki.searchPlaceholder")}
+            accessibilityLabel={folder ? t("filters.search") : t("wiki.searchPlaceholder")}
             returnKeyType="search"
           />
         </View>
@@ -1290,7 +1291,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   page: { paddingHorizontal: SCREEN_X, paddingTop: 16 },
-  note: { paddingTop: 8 },
+  // The note's own 4 at its sides cancelled: its mark on the title's and byline's edge.
+  note: { paddingTop: 8, marginHorizontal: -4 },
   body: { paddingTop: 24 },
   diffWrap: { paddingHorizontal: SCREEN_X, paddingBottom: 12, gap: 8 },
   // A page's skeleton: the title's 28-point line, the byline's, then the text's lines on the body's rhythm.

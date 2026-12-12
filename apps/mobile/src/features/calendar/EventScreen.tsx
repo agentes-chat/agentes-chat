@@ -13,7 +13,17 @@ import { formatTime, toYmd } from "@agenteschat/client/lib/format";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
-import { EmptyState, GroupedHeader, GroupedList, GroupedRow, Segmented, SkeletonList, Text, useToast } from "@/ui";
+import {
+  EmptyState,
+  GROUPED_ROW,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Segmented,
+  SkeletonList,
+  Text,
+  useToast,
+} from "@/ui";
 import { goBack, router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { fromApiRule, presetOf } from "../routines/rule";
@@ -33,8 +43,8 @@ import {
   shortDate,
 } from "./logic";
 
-/** A participant's face, in the grouped row's leading column. */
-const FACE = 32;
+/** A participant's face, filling the grouped row's leading column. */
+const FACE = GROUPED_ROW.lead;
 const BACK = "/calendar";
 /** A bar's word that opens a screen ("Editar") is Material's edit icon button on Android. */
 const EDIT_ICON = Platform.OS === "android";
