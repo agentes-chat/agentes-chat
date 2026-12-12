@@ -205,8 +205,12 @@ describe("the server's address and the QR scanner", () => {
     expect(scan).not.toContain("IconButton");
     expect(scan).not.toContain("onBack=");
     expect(scan).toContain("<Stack.Screen options={OVER_CAMERA} />");
-    // Type the address: the address's screen is the one under the scanner.
-    expect(scan).not.toContain('router.replace("/server")');
+    // Type the address: back to the address's screen under the scanner. The sign-in's own menu opens the scanner over
+    // the cover, so from there the address's screen takes the scanner's place.
+    expect(flat(`${PAGES}/scan.tsx`)).toContain(
+      'const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());',
+    );
+    expect(flat(`${AUTH}/ServerMenu.tsx`)).toContain('router.push({ pathname: "/scan", params: { under: "cover" } })');
     const main = read("app/(app)/(main,sheet)/_layout.tsx");
     expect(main).toContain('"me/team-server": cover,');
     expect(main).toContain('"me/scan": cover,');

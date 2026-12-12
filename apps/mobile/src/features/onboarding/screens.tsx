@@ -1,7 +1,6 @@
 import type { WorkspaceMode } from "@agenteschat/client";
 import { FIRST_AREAS, type FirstArea } from "@agenteschat/client/lib/first-areas";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import type { PhoneStep } from "@agenteschat/client/lib/onboarding";
 import type { TFunction } from "i18next";
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -157,8 +156,8 @@ export function AreaScreen({
 }: Frame & ComponentProps<typeof AreaView> & { working: FirstArea | null }) {
   const { t } = useTranslation();
   return (
+    // The usual sky: the crew stands the screen's width, and on the low one its first face met the bar's back.
     <StepScaffold
-      sky="low"
       progress={progress}
       title={t("onboarding.areas.title")}
       subtitle={t("onboarding.areas.lead")}
@@ -318,18 +317,4 @@ export function PlanScreen({
       {children}
     </StepScaffold>
   );
-}
-
-/** "Passo 3 de 5", what the workspace is for first; the agent's and the plan's step name themselves too. */
-export function stepProgress(t: TFunction, steps: readonly PhoneStep[], step: PhoneStep) {
-  const counted: ("purpose" | PhoneStep)[] = ["purpose", ...steps];
-  const at = counted.indexOf(step);
-  // A step a payment took off the rail meanwhile counts last.
-  const n = at >= 0 ? at + 1 : counted.length + 1;
-  const line = t("onboarding.flow.stepOf", { n, total: Math.max(counted.length, n) });
-  return step === "agent"
-    ? `${line} · ${t("onboarding.meet.eyebrowAlone")}`
-    : step === "plan"
-      ? `${line} · ${t("onboarding.flow.steps.plan")}`
-      : line;
 }

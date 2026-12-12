@@ -466,8 +466,8 @@ const styles = StyleSheet.create({
   team: { transformOrigin: "bottom" },
   body: { paddingHorizontal: 16, paddingTop: OVERLAP + 16 },
   ways: { marginTop: 32, gap: 8 },
-  answer: { marginTop: 24, gap: 8 },
-  fields: { gap: 8 },
+  answer: { marginTop: 24, gap: 16 },
+  fields: { gap: 16 },
   terms: { marginTop: 16, gap: 12 },
   shrink: { flexShrink: 1 },
 });
