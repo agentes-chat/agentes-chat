@@ -21548,7 +21548,7 @@
     "agentPaused": "Agen ini sedang dijeda.",
     "onHold": "Ruang kerja ini ditangguhkan sementara: {{reason}}",
     "suspendedFor": "Ruang kerja ini dibekukan: {{reason}}",
-    "bannerSub": "Kamu tetap bisa membaca dan menulis di sini. Agen tidak menjawab atau bekerja selama ditangguhkan.",
+    "bannerSub": "Kamu tetap bisa membaca dan menulis di sini. Agen sedang dijeda.",
     "bannerSubPaused": "Kamu tetap bisa membaca dan menulis di sini.",
     "label": "Status ruang kerja",
     "row": "Tidak tersedia",

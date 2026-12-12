@@ -2214,6 +2214,11 @@ function ChannelView({
     dmAgent ? colorOf(dmAgent) : undefined,
   );
   const namedLook = useMemo(() => ({ ...look, names: true, faces: true }), [look]);
+  // A search hit is a card of its own, never a bubble inside one: "Ir para" ends its name's line.
+  const searchLook = useMemo(
+    () => (namedLook.style === "bubbles" ? { ...namedLook, style: "left" as const } : namedLook),
+    [namedLook],
+  );
   // The background behind the column (none in the side panel): "auto" takes the color of the agent a DM is with,
   // in a thread of that DM too.
   const dmWithAgent = dmAgent ?? (dmRead?.with.type === "agent" ? dir.agentById.get(dmRead.with.id) : undefined);
@@ -3728,7 +3733,7 @@ function ChannelView({
                       }}
                     >
                       {searchOpen && (
-                        <MessageLookContext.Provider value={namedLook}>
+                        <MessageLookContext.Provider value={searchLook}>
                           <SearchResultsPanel
                             channelId={channel.id}
                             hidden={Boolean(panel)}

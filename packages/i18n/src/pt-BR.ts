@@ -23370,8 +23370,7 @@ export const ptBR = {
     agentPaused: "Este agente está pausado por enquanto.",
     onHold: "Este workspace está em espera: {{reason}}",
     suspendedFor: "Este workspace está suspenso: {{reason}}",
-    bannerSub:
-      "Dá para ler e escrever normalmente. Os agentes não respondem nem trabalham enquanto ele estiver em espera.",
+    bannerSub: "Dá para ler e escrever normalmente. Os agentes estão pausados.",
     bannerSubPaused: "Dá para ler e escrever normalmente.",
     label: "Status do workspace",
     /** Beside a suspended workspace's name in a list of workspaces. */

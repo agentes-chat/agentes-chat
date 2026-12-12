@@ -471,7 +471,9 @@ describe("the header search (Discord's)", () => {
     expect(box().value).toBe("zebra");
     await enter();
     const panel = results() as HTMLElement;
-    expect(within(panel).getByRole("region", { name: "DM com Ada" })).toBeTruthy();
+    const hit = within(within(panel).getByRole("region", { name: "DM com Ada" }));
+    // The DM draws bubbles; a hit stays a card, its Ir para at the end of the name's line, not by the bubble's time.
+    expect(hit.getByRole("button", { name: "Ir para a mensagem de Ada" }).closest(".ac-msg__head")).toBeTruthy();
     await act(async () => fireEvent.click(within(panel).getByRole("button", { name: "Fechar" })));
     await settle(4);
     expect(results()).toBeNull();

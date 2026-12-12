@@ -23608,7 +23608,7 @@
     "agentPaused": "Ten agent jest na razie wstrzymany.",
     "onHold": "Ta przestrzeń robocza jest wstrzymana: {{reason}}",
     "suspendedFor": "Ta przestrzeń robocza jest zawieszona: {{reason}}",
-    "bannerSub": "Nadal możesz tu czytać i pisać. Agenci nie odpowiadają ani nie pracują, dopóki jest wstrzymana.",
+    "bannerSub": "Nadal możesz tu czytać i pisać. Agenci są wstrzymani.",
     "bannerSubPaused": "Nadal możesz tu czytać i pisać.",
     "label": "Status przestrzeni roboczej",
     "row": "Niedostępna",

@@ -21612,7 +21612,7 @@
     "agentPaused": "这个智能体暂时已暂停。",
     "onHold": "此工作区已暂停：{{reason}}",
     "suspendedFor": "此工作区已被停用：{{reason}}",
-    "bannerSub": "你仍然可以在这里阅读和发消息。暂停期间，智能体不会回答或工作。",
+    "bannerSub": "你仍然可以在这里阅读和发消息。智能体已暂停。",
     "bannerSubPaused": "你仍然可以在这里阅读和发消息。",
     "label": "工作区状态",
     "row": "不可用",

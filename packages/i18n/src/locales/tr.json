@@ -22124,7 +22124,7 @@
     "agentPaused": "Bu ajan şimdilik duraklatıldı.",
     "onHold": "Bu çalışma alanı beklemede: {{reason}}",
     "suspendedFor": "Bu çalışma alanı askıya alındı: {{reason}}",
-    "bannerSub": "Burada yine okuyup yazabilirsiniz. Beklemedeyken ajanlar yanıt vermez ve çalışmaz.",
+    "bannerSub": "Burada yine okuyup yazabilirsiniz. Ajanlar duraklatıldı.",
     "bannerSubPaused": "Burada yine okuyup yazabilirsiniz.",
     "label": "Çalışma alanı durumu",
     "row": "Kullanılamıyor",

@@ -127,10 +127,10 @@ export const ArchivedChannels: StoryObj = {
           archivedAt: ago(60 * 24 * 9),
         },
         { id: "ch-arch-2", name: "hiring", topic: "", visibility: "private", archivedAt: ago(60 * 24 * 40) },
-        // The worst case a row lays out: a name as long as a channel's may be.
+        // The worst case a row lays out: a name as long as a channel's may be (80), with no hyphen to break at.
         {
           id: "ch-arch-3",
-          name: "customer-support-operations-enterprise-latin-america-and-europe-2026",
+          name: "customersupportoperationsforenterpriseaccountsacrosslatinamericaeuropeasia2026q4",
           topic: "",
           visibility: "public",
           archivedAt: ago(60 * 24 * 70),

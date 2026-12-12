@@ -321,10 +321,14 @@ p {
   gap: 4px;
   margin-inline: calc(-1 * var(--space-2));
 }
+/* The check, the face and the name keep one line, and what waits ends it: short of room, what waits goes under them at
+   the row's whole width, never over the name. */
 .outage-dialog__agent {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -332,9 +336,15 @@ p {
 .outage-dialog__agent:hover {
   background: var(--surface-sunken);
 }
-.outage-dialog__name {
-  flex: 1;
+.outage-dialog__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
+}
+.outage-dialog__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .outage-dialog__agent small {
   font-size: 12.5px;
@@ -3804,6 +3814,13 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 .profile-menu {
   width: 280px;
   max-height: var(--radix-dropdown-menu-content-available-height);
+}
+/* In a phone's drawer it stays inside the drawer: from the drawer's content (20 from the window's edge) to 8 inside its
+   far edge, which ends 48 from the window's (responsive.css). */
+@media (max-width: 760px) {
+  .profile-menu {
+    width: min(280px, calc(100vw - 76px));
+  }
 }
 /* Your name and @ start beside your face, the name's capitals at its top, and what the face's height can't hold goes on
    under it at the menu's width: a face never owns a column, and a long name or @ wraps whole, never past the edge. */
