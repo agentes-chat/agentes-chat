@@ -973,6 +973,23 @@ export async function createCodeSession(
   return getCodeSession(deps.db, userId, orgId, row.id);
 }
 
+/**
+ * Why the computer's answer to `git.sync` leaves no checkout to make a worktree in, in its own words; null when
+ * there is one (cloned, still cloning, or updated: an update that failed over a checkout that is there reports a
+ * `head`). Without this a clone that failed (the proxy refused, git couldn't run) went on to `mission.worktree`,
+ * which only found the folder missing, and the session said "The folder … doesn't exist" while the reason was lost.
+ */
+export function cloneFailure(
+  sync: Pick<GitSyncRepo, "repo" | "status" | "head" | "branch" | "message">,
+): string | null {
+  if (sync.status === "missing") return `${sync.repo} isn't on the computer: it wasn't cloned.`;
+  if (sync.status !== "failed" || sync.head || sync.branch) return null;
+  const why = sync.message?.trim();
+  return why
+    ? `${sync.repo} couldn't be cloned on the computer: ${why}`
+    : `${sync.repo} couldn't be cloned on the computer.`;
+}
+
 /** Sessions being prepared in this process (a second call while one runs does nothing). */
 const preparing = new Set<string>();
 
@@ -1028,6 +1045,8 @@ async function prepare(deps: CodeSessionDeps, sessionId: string): Promise<CodeSe
         );
         repoDir = sync.dir || row.repoDir;
         synced = sync.status;
+        const refused = cloneFailure(sync);
+        if (refused) return failSession(deps, row, refused);
         if (sync.status !== "cloning") break;
       } catch (error) {
         if (error instanceof MachineOfflineError || error instanceof MachinePausedError) return row;

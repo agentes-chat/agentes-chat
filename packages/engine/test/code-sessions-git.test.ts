@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { codeFilePathOk, parseLog, parseNumstatZ, parseStatus } from "../src/code-sessions";
+import { cloneFailure, codeFilePathOk, parseLog, parseNumstatZ, parseStatus } from "../src/code-sessions";
 
 // The Git and Files tabs of a code session (ADR 0215): git's own output read as the panel shows it.
 
@@ -94,5 +94,26 @@ describe("codeFilePathOk", () => {
       "a\0b",
     ])
       expect(codeFilePathOk(bad)).toBe(false);
+  });
+});
+
+describe("cloneFailure", () => {
+  const repo = "acme/app";
+  test("a clone that failed says why, in the computer's words, instead of going on to a worktree", () => {
+    expect(cloneFailure({ repo, status: "failed", message: "git clone failed: Authentication failed" })).toBe(
+      "acme/app couldn't be cloned on the computer: git clone failed: Authentication failed",
+    );
+    expect(cloneFailure({ repo, status: "failed" })).toBe("acme/app couldn't be cloned on the computer.");
+  });
+  test("a repository that isn't there", () => {
+    expect(cloneFailure({ repo, status: "missing" })).toBe("acme/app isn't on the computer: it wasn't cloned.");
+  });
+  test("a checkout that is there carries on, even when its update failed (it reports a head)", () => {
+    expect(cloneFailure({ repo, status: "cloned", head: "abc1234", branch: "main" })).toBeNull();
+    expect(cloneFailure({ repo, status: "updated", head: "abc1234", branch: "main" })).toBeNull();
+    expect(cloneFailure({ repo, status: "failed", head: "abc1234", branch: "main", message: "offline" })).toBeNull();
+  });
+  test("a clone still going is asked again, not failed", () => {
+    expect(cloneFailure({ repo, status: "cloning", message: "still downloading in the background" })).toBeNull();
   });
 });
