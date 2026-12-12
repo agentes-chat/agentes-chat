@@ -2505,6 +2505,8 @@ export interface ApiClient {
   /** Unread marks: muting a conversation, reading a thread, the threads with unread replies. */
   reads?: {
     mute(orgId: string, channelId: string, muted: boolean): Promise<void>;
+    /** "Marcar como não lida": unread again from its newest message someone else wrote (nothing such: no change). */
+    markUnread?(orgId: string, channelId: string): Promise<void>;
     markThreadRead(orgId: string, threadId: string): Promise<void>;
     /** How many threads I follow have a reply I haven't read, and how many wait on me (at most 100 each). */
     unreadThreads(orgId: string): Promise<UnreadThreads>;

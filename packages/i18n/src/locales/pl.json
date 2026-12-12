@@ -2232,6 +2232,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Systemowe",
     "markRead": "Oznacz jako przeczytane",
+    "markUnread": "Oznacz jako nieprzeczytane",
     "muteChannel": "Wycisz kanał",
     "unmuteChannel": "Wyłącz wyciszenie kanału",
     "mention": "Wspomnij",
@@ -2584,7 +2585,6 @@
       "moveSection": "Przeciągnij, aby przenieść sekcję {{name}}, lub kliknij, aby zobaczyć opcje",
       "moveTool": "Przeciągnij, aby przenieść: {{name}}"
     },
-    "inviteHint": "Przez e-mail lub link",
     "profileHint": "Imię, zdjęcie i @",
     "email": {
       "label": "E-mail",
@@ -2618,9 +2618,7 @@
     "createdOn": "Utworzona {{date}}",
     "newWorkspace": "Nowa przestrzeń robocza",
     "addWorkspace": "Dodaj przestrzeń roboczą",
-    "addWorkspaceHint": "Dołącz do innej przestrzeni roboczej, utwórz nową lub zaloguj się do serwera po jego adresie",
     "addAccount": "Dodaj kolejne konto",
-    "addAccountHint": "Logowanie innej osoby na {{host}}, obok twojego",
     "yourServer": "Twój serwer",
     "serverHere": "agentes.chat na tym urządzeniu ({{device}})",
     "serverStopped": "zatrzymany",
@@ -2799,9 +2797,7 @@
     },
     "invite": "Zaproś osoby",
     "invited": "Zaproszenie wysłane",
-    "invitedTip": "{{email}} jeszcze nie przyjął zaproszenia",
     "agentTag": "AI",
-    "agentTip": "Agent AI",
     "noMessages": "Nie ma jeszcze wiadomości"
   },
   "sidebarColumn": {
@@ -5881,7 +5877,7 @@
       "newPassword": "Nowe hasło",
       "newValue": "Nowa wartość",
       "newValueHelp": "Zastąpi zapisaną wartość, gdy zapiszesz.",
-      "sealedHelp": "Ze względów bezpieczeństwa to, co tu zapisano, nie jest już pokazywane. Aby to zmienić, wpisz ponownie.",
+      "sealedHelp": "Ze względów bezpieczeństwa to, co tu zapisano, nie jest już pokazywane.",
       "keepValue": "Zachowaj obecną",
       "saved": "Zapisano",
       "delete": "Usuń",
@@ -5963,7 +5959,7 @@
     "new": {
       "open": "Nowy element",
       "title": "Nowy element",
-      "text": "Zapisz raz. Twoi agenci używają tego, nie widząc hasła ani klucza.",
+      "text": "Agenci używają tego, nie widząc haseł ani kluczy.",
       "what": "Co chcesz zapisać?",
       "who": "Kto może tego używać",
       "teamLocked": "Elementy zespołu mogą zapisywać tylko zarządzający Vault. Ten zostaje twój.",
@@ -5974,7 +5970,6 @@
     "import": {
       "open": "Importuj",
       "title": "Importuj hasła",
-      "text": "Z pliku eksportowanego przez przeglądarkę lub menedżer haseł (.csv).",
       "dropTitle": "Upuść plik tutaj",
       "dropText": "albo kliknij, aby wybrać go na komputerze",
       "reading": "Odczytywanie pliku…",
@@ -6036,7 +6031,7 @@
     "env": {
       "open": "Importuj .env",
       "title": "Importuj klucze",
-      "text": "Przyjmuje plik .env z jednym wierszem NAZWA=wartość na klucz albo JSON z nazwami i wartościami.",
+      "text": "Plik .env z jednym NAZWA=wartość na wiersz albo JSON z nazwami i wartościami.",
       "paste": "Albo wklej tutaj zawartość",
       "review": "Sprawdź",
       "none": "Nie znaleziono żadnego wiersza NAZWA=wartość. Sprawdź plik i spróbuj ponownie.",
@@ -7432,7 +7427,7 @@
           "keyLine": "Płatność za użycie",
           "titlePlan": "Dodaj {{plan}}",
           "againTitle": "Zaloguj się ponownie do {{brand}}",
-          "haveNote": "Masz tu już {{accounts}}. Aby zalogować się na inne konto, najpierw wyloguj się z {{brand}} w przeglądarce albo skopiuj link i otwórz go w oknie prywatnym.",
+          "haveNote": "Masz tu już {{accounts}}. Aby użyć innego konta, skopiuj link i otwórz go w oknie prywatnym.",
           "againNote": "Zaloguj się ponownie jako {{account}}. {{name}} znów będzie myśleć z tym kontem, gdy tylko skończysz.",
           "footSignIn": "Hasło wpisujesz na stronie {{brand}}.",
           "footKey": "Klucz trafia zaszyfrowany prosto do: {{computer}}.",
@@ -12833,7 +12828,6 @@
       "no_credit": "Brak środków"
     },
     "line": {
-      "invalid": "TypeSafe nie przyjął tego klucza. Utwórz nowy.",
       "no_credit": "Doładuj środki w TypeSafe. Jev wznowi pracę sam.",
       "env": "Ustawiony w ustawieniach tego serwera (`TYPESAFE_API_KEY`).",
       "envInvalid": "TypeSafe nie przyjął tego klucza. Zmień go w ustawieniach tego serwera (`TYPESAFE_API_KEY`)."
@@ -12842,9 +12836,9 @@
     "via": {
       "label": "Gdzie płacisz za Jeva",
       "typesafe": "TypeSafe",
-      "typesafeText": "Konto bezpośrednio w TypeSafe, z przedpłaconymi środkami.",
+      "typesafeText": "Przedpłacone środki.",
       "openrouter": "OpenRouter",
-      "openrouterText": "Z kluczem OpenRouter, w tej samej cenie.",
+      "openrouterText": "Ta sama cena.",
       "connected": "Klucz już połączony"
     },
     "openRouter": {
@@ -12860,7 +12854,6 @@
       "turnOn": "Włącz Jeva",
       "otherKey": "Użyj innego klucza",
       "line": {
-        "invalid": "OpenRouter nie przyjął tego klucza. Utwórz nowy.",
         "no_credit": "Doładuj środki w OpenRouter. Jev wznowi pracę sam.",
         "envInvalid": "OpenRouter nie przyjął tego klucza. Zmień go w ustawieniach tego serwera (`TYPESAFE_API_KEY`)."
       }
@@ -12898,7 +12891,7 @@
       "manage": "Zarządzaj kontami",
       "groups": {
         "yours": "Twoje konta",
-        "others": "Zespołu",
+        "others": "Konta zespołu",
         "keys": "Klucze API"
       }
     },
@@ -13116,22 +13109,22 @@
       "copiesRemoved_other": "Usunięto {{count}} nieużywanego logowania.",
       "removeAllGrok": "Usuń wszystkie logowania Grok",
       "removeAllTitle": "Usunąć wszystkie {{n}} logowań Grok?",
-      "removeAllText": "Przestaną myśleć za swoje agenty na {{computers}}. Logowania innych osób zostają.",
+      "removeAllText": "Ich agenci na {{computers}} przestaną używać Groka. Logowania innych osób zostają.",
       "removeAllDone": "Usunięto {{n}} logowań Grok.",
       "disconnect": "Rozłącz",
       "renameTitle": "Zmień nazwę: {{label}}",
       "nameLabel": "Nazwa",
       "disconnectTitle": "Rozłączyć {{label}}?",
-      "disconnectAgent": "{{agent}} przestanie z tym myśleć. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectAgents_one": "{{agents}} przestanie z tym myśleć. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectAgents_few": "{{agents}} przestaną z tym myśleć. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectAgents_many": "{{agents}} przestaną z tym myśleć. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectAgents_other": "{{agents}} przestaną z tym myśleć. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectNone": "{{computer}} wyloguje się i usunie to, co z niego przechowywał.",
-      "disconnectMoves_one": "{{agents}} przejdzie na {{next}}. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectMoves_few": "{{agents}} przejdą na {{next}}. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectMoves_many": "{{agents}} przejdą na {{next}}. {{computer}} wyloguje się i usunie to, co przechowywał.",
-      "disconnectMoves_other": "{{agents}} przejdą na {{next}}. {{computer}} wyloguje się i usunie to, co przechowywał.",
+      "disconnectAgent": "{{agent}} przestanie z tym myśleć. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectAgents_one": "{{agents}} przestanie z tym myśleć. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectAgents_few": "{{agents}} przestaną z tym myśleć. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectAgents_many": "{{agents}} przestaną z tym myśleć. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectAgents_other": "{{agents}} przestaną z tym myśleć. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectNone": "{{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectMoves_one": "{{agents}} przejdzie na {{next}}. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectMoves_few": "{{agents}} przejdą na {{next}}. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectMoves_many": "{{agents}} przejdą na {{next}}. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
+      "disconnectMoves_other": "{{agents}} przejdą na {{next}}. {{computer}} wyloguje się z tego konta i usunie zapisane logowanie.",
       "disconnected": "Rozłączono {{label}}.",
       "useFor": "Użyj też dla agenta {{name}}",
       "useFor_female": "Użyj też dla agentki {{name}}",
@@ -16103,7 +16096,6 @@
   "connectors": {
     "store": {
       "featured": "Wyróżnione",
-      "suggested": "Sugerowane",
       "seeAll": "Zobacz wszystkie",
       "more": "Zobacz więcej",
       "moreName": "Zobacz więcej: {{name}}",
@@ -16114,7 +16106,6 @@
       "whoAll": "Wszyscy agenci",
       "whoChoose": "Wybierzesz później",
       "asksLabel": "Zatwierdzanie",
-      "asksSensitive": "Wrażliwe działania pytają ciebie",
       "afterTitle": "Po połączeniu",
       "agents_one": "{{count}} agent",
       "agents_few": "{{count}} agentów",
@@ -16231,13 +16222,6 @@
       "accountsText": "Każde konto ma własnych agentów i poziomy.",
       "reconnect": "Połącz ponownie",
       "replaceText": "Zastępuje obecne logowanie. Kto z niego korzysta, pozostaje bez zmian."
-    },
-    "how": {
-      "oneClick": "Jedno kliknięcie: autoryzujesz na stronie usługi",
-      "oauthOrKey": "Autoryzujesz na stronie usługi albo używasz klucza API",
-      "key": "Wymaga klucza API",
-      "appPassword": "Wymaga hasła do aplikacji",
-      "addressPassword": "Wymaga adresu bazy danych i hasła"
     },
     "can": {
       "github": {
@@ -16705,16 +16689,16 @@
       "github": "Kod, PR-y, issues i Actions.",
       "sentry": "Błędy, zdarzenia i wydania.",
       "linear": "Zgłoszenia, projekty i cykle.",
-      "drive": "Pliki i foldery na Google Drive: wyszukiwanie, czytanie, tworzenie i udostępnianie.",
-      "google_docs": "Dokumenty Google Docs, czytane i zapisywane jako tekst.",
-      "google_sheets": "Arkusze Google Sheets: czytanie, dodawanie wierszy i aktualizacja komórek.",
-      "google_calendar": "Wydarzenia, harmonogramy i wolny czas w Google Calendar.",
-      "onedrive": "Pliki i foldery w OneDrive (Microsoft 365).",
-      "slack": "Kanały, wiadomości i wątki w Slack.",
-      "microsoft_teams": "Zespoły, kanały, czaty i spotkania w Microsoft Teams.",
-      "zendesk": "Zgłoszenia, komentarze, użytkownicy i organizacje w Zendesk.",
-      "hubspot": "Kontakty, firmy, transakcje, notatki i zadania w HubSpot.",
-      "salesforce": "Konta, kontakty, leady i szanse sprzedaży w Salesforce.",
+      "drive": "Pliki i foldery.",
+      "google_docs": "Dokumenty, czytane i zapisywane jako tekst.",
+      "google_sheets": "Arkusze, wiersze i komórki.",
+      "google_calendar": "Wydarzenia, harmonogramy i wolny czas.",
+      "onedrive": "Pliki i foldery w Microsoft 365.",
+      "slack": "Kanały, wiadomości i wątki.",
+      "microsoft_teams": "Zespoły, kanały, czaty i spotkania.",
+      "zendesk": "Zgłoszenia, komentarze, użytkownicy i organizacje.",
+      "hubspot": "Kontakty, firmy, transakcje, notatki i zadania.",
+      "salesforce": "Konta, kontakty, leady i szanse sprzedaży.",
       "notion": "Strony i bazy danych.",
       "atlassian": "Zgłoszenia w Jira i strony w Confluence.",
       "asana": "Zadania, projekty i zespoły.",
@@ -17950,7 +17934,7 @@
       "undo": "Cofnij",
       "refused": "Serwer nie przyjął tych nagłówków. Sprawdź ich wartości albo połącz go kluczem API."
     },
-    "nothingYet": "Do kroku 3 nic nie jest dostępne dla agentów.",
+    "nothingYet": "Agenci nic nie dostaną, dopóki nie wybierzesz, kto z tego korzysta.",
     "allCanUse": "Każdy agent będzie mógł z niego korzystać.",
     "replace": "Zastępuje obecne logowanie. Kto z niego korzysta, pozostaje bez zmian.",
     "replaceUnchecked": "Zaloguj się na to samo konto co wcześniej. Nie możemy sprawdzić, które to konto, a kto z niego korzysta, pozostaje bez zmian.",
@@ -18041,7 +18025,7 @@
     "name": "Baza danych",
     "cardText": "Postgres, tylko do odczytu: agenci odpytują twoje dane.",
     "auth": "Adres i hasło",
-    "connectText": "Agenci czytają twoją bazę Postgres, żeby odpowiadać na pytania o twoje dane. Tylko czytają: nic nie jest zmieniane.",
+    "connectText": "Agenci czytają twoją bazę Postgres, żeby odpowiadać na pytania o twoje dane. Nigdy jej nie zmieniają.",
     "providerLabel": "Gdzie jest baza danych",
     "provider": {
       "supabase": "Supabase",
@@ -18054,12 +18038,12 @@
     "nameHelp": "Jak baza danych będzie się wyświetlać tobie i agentom.",
     "namePlaceholder": "Np. Produkcja",
     "url": "Adres bazy danych",
-    "urlHelp": "Zaczyna się od postgres://. Nazwa bazy na końcu jest opcjonalna. Zapisany w postaci zaszyfrowanej na serwerze. Nikt go już nie zobaczy, nawet agenci.",
+    "urlHelp": "Zaczyna się od postgres://. Zapisany w postaci zaszyfrowanej. Nikt go już nie zobaczy, nawet agenci.",
     "urlPlaceholder": "postgres://user:haslo@host/db",
     "urlInvalid": "Wklej adres zaczynający się od postgres:// albo wypełnij pola w sekcji Zaawansowane.",
     "scope": "Które bazy",
     "scopeOne": "Tylko ta baza",
-    "scopeAll": "Wszystkie bazy na tym serwerze",
+    "scopeAll": "Wszystkie na serwerze",
     "scopeAllHelp": "Gdy każdy klient ma własną bazę. Agenci widzą listę i wybierają bazę przy każdym zapytaniu.",
     "prefix": "Tylko nazwy zaczynające się od",
     "prefixPlaceholder": "Np. klient_",
@@ -18273,7 +18257,6 @@
       "3": "Skopiuj hasło i wklej je tutaj."
     },
     "openPage": "Otwórz stronę {{name}}",
-    "dedicated": "Wskazówka: najlepiej użyć adresu tylko dla agentów.",
     "advanced": "Zaawansowane",
     "username": "Nazwa użytkownika",
     "usernameHelp": "Tylko jeśli twój dostawca wymaga czegoś innego niż adres e-mail.",

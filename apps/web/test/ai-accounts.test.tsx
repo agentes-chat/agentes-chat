@@ -335,7 +335,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     await click(await action(await opened(rows()[0]), "Desconectar"));
     const confirm = screen().getAllByRole("dialog", { name: "Desconectar Trabalho?" }).at(-1) as HTMLElement;
     expect(confirm.textContent).toContain(
-      "Ada passa a pensar com Pessoal. O MacBook sai da conta e apaga o que guardava.",
+      "Ada passa a pensar com Pessoal. O MacBook sai da conta e apaga o login salvo.",
     );
   });
 
@@ -343,9 +343,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     const { state } = await page([WORK, MINIMAX]);
     await click(await action(await opened(rows()[0]), "Desconectar"));
     const confirm = screen().getAllByRole("dialog", { name: "Desconectar Trabalho?" }).at(-1) as HTMLElement;
-    expect(confirm.textContent).toContain(
-      "Ada deixa de pensar com ela. O MacBook sai da conta e apaga o que guardava.",
-    );
+    expect(confirm.textContent).toContain("Ada deixa de pensar com ela. O MacBook sai da conta e apaga o login salvo.");
     await click(within(confirm).getByRole("button", { name: "Desconectar" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "machines.removeAccount")?.args).toEqual([
@@ -502,7 +500,7 @@ describe("IA e uso: a plan with a login per agent", () => {
     await click(await action(await opened(rows()[0]), "Desconectar"));
     const confirm = screen().getAllByRole("dialog", { name: "Desconectar GLM Coding?" }).at(-1) as HTMLElement;
     expect(confirm.textContent).toContain(
-      "Ada, Theo e Lia deixam de pensar com ela. O MacBook sai da conta e apaga o que guardava.",
+      "Ada, Theo e Lia deixam de pensar com ela. O MacBook sai da conta e apaga o login salvo.",
     );
     await click(within(confirm).getByRole("button", { name: "Desconectar" }));
     await settle(4);
@@ -633,8 +631,8 @@ describe("Remover todos os logins do Grok (issue #319)", () => {
     const confirm = screen()
       .getAllByRole("dialog", { name: "Remover todos os 2 logins do Grok?" })
       .at(-1) as HTMLElement;
-    expect(confirm.textContent).toContain("Eles deixam de pensar nos agentes deles em MacBook.");
-    await click(within(confirm).getByRole("button", { name: "Remover todos os logins do Grok" }));
+    expect(confirm.textContent).toContain("Os agentes deles em MacBook param de usar o Grok.");
+    await click(within(confirm).getByRole("button", { name: "Remover" }));
     await settle(4);
     expect(state.calls.filter((c) => c.method === "machines.removeAccount").map((c) => c.args[2])).toEqual([
       "acct_g1",

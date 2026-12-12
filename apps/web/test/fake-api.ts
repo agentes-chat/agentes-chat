@@ -4863,6 +4863,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const c = state.channels.find((x) => x.id === channelId);
         if (c) c.muted = muted;
       },
+      // Unread again from its newest message: one, as the server counts it.
+      markUnread: async (orgId, channelId) => {
+        log("reads.markUnread", orgId, channelId);
+        const c = state.channels.find((x) => x.id === channelId);
+        if (c) c.unreadCount = Math.max(1, c.unreadCount ?? 0);
+        const dm = state.dms.find((d) => d.channelId === channelId);
+        if (dm) dm.unread = Math.max(1, dm.unread ?? 0);
+      },
       markThreadRead: async (orgId, threadId) => log("reads.markThreadRead", orgId, threadId),
       unreadThreads: async () => ({ count: state.unreadThreads ?? 0, waiting: state.waitingThreads ?? 0 }),
       markAllThreadsRead: async (orgId) => {

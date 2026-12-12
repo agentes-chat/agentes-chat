@@ -2158,6 +2158,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Système",
     "markRead": "Marquer comme lu",
+    "markUnread": "Marquer comme non lu",
     "muteChannel": "Mettre le salon en sourdine",
     "unmuteChannel": "Réactiver le salon",
     "mention": "Mentionner",
@@ -2510,7 +2511,6 @@
       "moveSection": "Faites glisser pour déplacer la section {{name}} ou cliquez pour voir les options",
       "moveTool": "Faites glisser pour déplacer {{name}}"
     },
-    "inviteHint": "Par e-mail ou lien",
     "profileHint": "Nom, photo et @",
     "email": {
       "label": "E-mail",
@@ -2544,9 +2544,7 @@
     "createdOn": "Créé le {{date}}",
     "newWorkspace": "Nouvel espace de travail",
     "addWorkspace": "Ajouter un espace de travail",
-    "addWorkspaceHint": "Rejoindre un autre espace de travail, en créer un ou se connecter à un serveur par son adresse",
     "addAccount": "Ajouter un autre compte",
-    "addAccountHint": "La connexion d'une autre personne sur {{host}}, à côté de la vôtre",
     "yourServer": "Votre serveur",
     "serverHere": "L’agentes.chat de ce {{device}}",
     "serverStopped": "arrêté",
@@ -2714,9 +2712,7 @@
     },
     "invite": "Inviter des personnes",
     "invited": "Invitation envoyée",
-    "invitedTip": "{{email}} n'a pas encore accepté l'invitation",
     "agentTag": "IA",
-    "agentTip": "Agent IA",
     "noMessages": "Aucun message pour l'instant"
   },
   "sidebarColumn": {
@@ -5692,7 +5688,7 @@
       "newPassword": "Nouveau mot de passe",
       "newValue": "Nouvelle valeur",
       "newValueHelp": "Elle remplace celle enregistrée quand vous enregistrez.",
-      "sealedHelp": "Par sécurité, ce qui est enregistré ici ne s'affiche plus. Pour le modifier, saisissez-le à nouveau.",
+      "sealedHelp": "Par sécurité, ce qui est enregistré ici ne s'affiche plus.",
       "keepValue": "Garder l'actuelle",
       "saved": "Enregistré",
       "delete": "Supprimer",
@@ -5766,7 +5762,7 @@
     "new": {
       "open": "Nouvel élément",
       "title": "Nouvel élément",
-      "text": "Enregistrez-le une fois. Vos agents l'utilisent sans voir de mot de passe ni de clé.",
+      "text": "Les agents l'utilisent sans voir de mots de passe ni de clés.",
       "what": "Que voulez-vous enregistrer ?",
       "who": "Qui peut l'utiliser",
       "teamLocked": "Seules les personnes qui gèrent le Vault peuvent enregistrer des éléments de l'équipe. Celui-ci reste à vous.",
@@ -5777,7 +5773,6 @@
     "import": {
       "open": "Importer",
       "title": "Importer des mots de passe",
-      "text": "Depuis un fichier exporté par votre navigateur ou votre gestionnaire de mots de passe (.csv).",
       "dropTitle": "Déposez le fichier ici",
       "dropText": "ou cliquez pour le choisir sur votre ordinateur",
       "reading": "Lecture du fichier…",
@@ -5821,7 +5816,7 @@
     "env": {
       "open": "Importer un .env",
       "title": "Importer des clés",
-      "text": "Accepte un fichier .env, avec une ligne NOM=valeur par clé, ou un JSON de noms et de valeurs.",
+      "text": "Un fichier .env avec un NOM=valeur par ligne, ou un JSON de noms et de valeurs.",
       "paste": "Ou collez son contenu ici",
       "review": "Vérifier",
       "none": "Aucune ligne NOM=valeur trouvée. Vérifiez le fichier et réessayez.",
@@ -7160,7 +7155,7 @@
           "keyLine": "Paiement à l'usage",
           "titlePlan": "Ajouter {{plan}}",
           "againTitle": "Se reconnecter à {{brand}}",
-          "haveNote": "Vous avez déjà {{accounts}} ici. Pour vous connecter avec un autre compte, déconnectez-vous d'abord de {{brand}} dans votre navigateur, ou copiez le lien et ouvrez-le dans une fenêtre privée.",
+          "haveNote": "Vous avez déjà {{accounts}} ici. Pour un autre compte, copiez le lien et ouvrez-le dans une fenêtre privée.",
           "againNote": "Reconnectez-vous en tant que {{account}}. {{name}} réfléchit de nouveau avec ce compte dès que vous avez terminé.",
           "footSignIn": "Vous saisissez votre mot de passe sur la page de {{brand}}.",
           "footKey": "La clé part chiffrée directement vers {{computer}}.",
@@ -12396,7 +12391,6 @@
       "no_credit": "Plus de crédit"
     },
     "line": {
-      "invalid": "TypeSafe n'a pas accepté cette clé. Créez-en une nouvelle.",
       "no_credit": "Ajoutez du crédit chez TypeSafe. Jev reprend tout seul.",
       "env": "Défini dans les paramètres de ce serveur (`TYPESAFE_API_KEY`).",
       "envInvalid": "TypeSafe n'a pas accepté cette clé. Changez-la dans les paramètres de ce serveur (`TYPESAFE_API_KEY`)."
@@ -12405,9 +12399,9 @@
     "via": {
       "label": "Où vous payez Jev",
       "typesafe": "TypeSafe",
-      "typesafeText": "Un compte directement chez TypeSafe, avec du crédit prépayé.",
+      "typesafeText": "Crédit prépayé.",
       "openrouter": "OpenRouter",
-      "openrouterText": "Avec une clé OpenRouter, au même prix.",
+      "openrouterText": "Même prix.",
       "connected": "Clé déjà connectée"
     },
     "openRouter": {
@@ -12423,7 +12417,6 @@
       "turnOn": "Activer Jev",
       "otherKey": "Utiliser une autre clé",
       "line": {
-        "invalid": "OpenRouter n'a pas accepté cette clé. Créez-en une nouvelle.",
         "no_credit": "Ajoutez du crédit chez OpenRouter. Jev reprend tout seul.",
         "envInvalid": "OpenRouter n'a pas accepté cette clé. Changez-la dans les paramètres de ce serveur (`TYPESAFE_API_KEY`)."
       }
@@ -12460,7 +12453,7 @@
       "manage": "Gérer les comptes",
       "groups": {
         "yours": "Vos comptes",
-        "others": "De l'équipe",
+        "others": "Comptes de l'équipe",
         "keys": "Clés d'API"
       }
     },
@@ -12671,20 +12664,20 @@
       "copiesRemoved_other": "{{count}} connexions inutilisées supprimées.",
       "removeAllGrok": "Supprimer toutes les connexions Grok",
       "removeAllTitle": "Supprimer les {{n}} connexions Grok ?",
-      "removeAllText": "Elles cessent de réfléchir pour leurs agents sur {{computers}}. Les connexions des autres personnes ne sont pas touchées.",
+      "removeAllText": "Leurs agents sur {{computers}} cessent d'utiliser Grok. Les connexions des autres personnes restent.",
       "removeAllDone": "{{n}} connexions Grok supprimées.",
       "disconnect": "Déconnecter",
       "renameTitle": "Renommer {{label}}",
       "nameLabel": "Nom",
       "disconnectTitle": "Déconnecter {{label}} ?",
-      "disconnectAgent": "{{agent}} cesse de l'utiliser pour réfléchir. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
-      "disconnectAgents_one": "{{agents}} cesse de l'utiliser pour réfléchir. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
-      "disconnectAgents_many": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
-      "disconnectAgents_other": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
-      "disconnectNone": "{{computer}} se déconnecte et supprime ce qu'il en avait gardé.",
-      "disconnectMoves_one": "{{agents}} passe à {{next}}. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
-      "disconnectMoves_many": "{{agents}} passent à {{next}}. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
-      "disconnectMoves_other": "{{agents}} passent à {{next}}. {{computer}} se déconnecte et supprime ce qu'il avait gardé.",
+      "disconnectAgent": "{{agent}} cesse de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectAgents_one": "{{agents}} cesse de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectAgents_many": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectAgents_other": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectNone": "{{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectMoves_one": "{{agents}} passe à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectMoves_many": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectMoves_other": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
       "disconnected": "{{label}} déconnecté.",
       "useFor": "Utiliser aussi pour {{name}}",
       "useFor_female": "Utiliser aussi pour {{name}}",
@@ -15533,7 +15526,6 @@
   "connectors": {
     "store": {
       "featured": "À la une",
-      "suggested": "Suggéré",
       "seeAll": "Tout voir",
       "more": "Voir plus",
       "moreName": "En savoir plus sur {{name}}",
@@ -15544,7 +15536,6 @@
       "whoAll": "Tous les agents",
       "whoChoose": "Vous choisirez ensuite",
       "asksLabel": "Approbation",
-      "asksSensitive": "Le sensible vous demande",
       "afterTitle": "Après la connexion",
       "agents_one": "{{count}} agent",
       "agents_many": "{{count}} agents",
@@ -15657,13 +15648,6 @@
       "accountsText": "Chaque compte a ses propres agents et niveaux.",
       "reconnect": "Reconnecter",
       "replaceText": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes."
-    },
-    "how": {
-      "oneClick": "Un clic : vous autorisez l'accès sur la page du service",
-      "oauthOrKey": "Vous autorisez l'accès sur la page du service, ou utilisez une clé API",
-      "key": "Nécessite une clé API",
-      "appPassword": "Nécessite un mot de passe d'application",
-      "addressPassword": "Nécessite l'adresse de la base de données et un mot de passe"
     },
     "can": {
       "github": {
@@ -16127,16 +16111,16 @@
       "github": "Code, PR, issues et Actions.",
       "sentry": "Erreurs, événements et releases.",
       "linear": "Issues, projets et cycles.",
-      "drive": "Fichiers et dossiers Google Drive : rechercher, lire, créer et partager.",
-      "google_docs": "Documents Google Docs, lus et écrits en texte.",
-      "google_sheets": "Feuilles de calcul Google Sheets : lire, ajouter des lignes et mettre à jour des cellules.",
-      "google_calendar": "Événements, agendas et créneaux libres Google Calendar.",
-      "onedrive": "Fichiers et dossiers OneDrive (Microsoft 365).",
-      "slack": "Canaux, messages et fils Slack.",
-      "microsoft_teams": "Équipes, canaux, conversations et réunions Microsoft Teams.",
-      "zendesk": "Tickets, commentaires, utilisateurs et organisations Zendesk.",
-      "hubspot": "Contacts, entreprises, affaires, notes et tâches HubSpot.",
-      "salesforce": "Comptes, contacts, leads et opportunités Salesforce.",
+      "drive": "Fichiers et dossiers.",
+      "google_docs": "Documents, lus et écrits en texte.",
+      "google_sheets": "Feuilles de calcul, lignes et cellules.",
+      "google_calendar": "Événements, agendas et créneaux libres.",
+      "onedrive": "Fichiers et dossiers Microsoft 365.",
+      "slack": "Canaux, messages et fils.",
+      "microsoft_teams": "Équipes, canaux, conversations et réunions.",
+      "zendesk": "Tickets, commentaires, utilisateurs et organisations.",
+      "hubspot": "Contacts, entreprises, affaires, notes et tâches.",
+      "salesforce": "Comptes, contacts, leads et opportunités.",
       "notion": "Pages et bases de données.",
       "atlassian": "Tickets Jira et pages Confluence.",
       "asana": "Tâches, projets et équipes.",
@@ -17352,7 +17336,7 @@
       "undo": "Annuler",
       "refused": "Le serveur n'a pas accepté ces en-têtes. Vérifiez leurs valeurs, ou connectez-le avec une clé API."
     },
-    "nothingYet": "Rien n'est disponible pour les agents avant l'étape 3.",
+    "nothingYet": "Les agents n'ont rien tant que vous n'avez pas choisi qui l'utilise.",
     "allCanUse": "Tous les agents pourront l'utiliser.",
     "replace": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes.",
     "replaceUnchecked": "Connectez-vous au même compte qu'avant. Nous ne pouvons pas vérifier lequel c'est, et ceux qui l'utilisent restent les mêmes.",
@@ -17439,7 +17423,7 @@
     "name": "Base de données",
     "cardText": "Postgres, en lecture seule : les agents interrogent vos données.",
     "auth": "Adresse et mot de passe",
-    "connectText": "Les agents lisent votre base de données Postgres pour répondre aux questions sur vos données. Ils ne font que lire : rien n'est modifié.",
+    "connectText": "Les agents lisent votre base de données Postgres pour répondre aux questions sur vos données. Ils ne la modifient jamais.",
     "providerLabel": "Où se trouve la base de données",
     "provider": {
       "supabase": "Supabase",
@@ -17452,15 +17436,15 @@
     "nameHelp": "Comment la base de données apparaît pour vous et pour les agents.",
     "namePlaceholder": "Ex. : Production",
     "url": "Adresse de la base de données",
-    "urlHelp": "Commence par postgres://. Le nom de la base à la fin est facultatif. Stockée chiffrée sur le serveur. Personne ne la revoit, pas même les agents.",
+    "urlHelp": "Commence par postgres://. Stockée chiffrée. Personne ne la revoit, pas même les agents.",
     "urlPlaceholder": "postgres://utilisateur:mdp@hôte/base",
     "urlInvalid": "Collez une adresse qui commence par postgres://, ou remplissez les champs sous Avancé.",
     "scope": "Quelles bases",
     "scopeOne": "Seulement cette base",
-    "scopeAll": "Toutes les bases de ce serveur",
+    "scopeAll": "Toutes celles du serveur",
     "scopeAllHelp": "Pour une base par client. Les agents voient la liste et choisissent la base à chaque requête.",
     "prefix": "Seulement les noms qui commencent par",
-    "prefixPlaceholder": "Ex. : client_",
+    "prefixPlaceholder": "Ex. : client_",
     "prefixHelp": "Laissez vide pour toutes. Les nouvelles bases qui commencent ainsi apparaissent d'elles-mêmes.",
     "howTitle": "Comment créer un utilisateur en lecture seule ?",
     "howText": "Les agents ne font que des requêtes, mais un utilisateur qui ne peut que lire le garantit dans la base de données elle-même.",
@@ -17665,7 +17649,6 @@
       "3": "Copiez le mot de passe et collez-le ici."
     },
     "openPage": "Ouvrir la page {{name}}",
-    "dedicated": "Astuce : préférez une adresse e-mail réservée aux agents.",
     "advanced": "Avancé",
     "username": "Nom d'utilisateur",
     "usernameHelp": "Seulement si votre fournisseur demande autre chose que l'e-mail.",

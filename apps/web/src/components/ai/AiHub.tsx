@@ -1158,8 +1158,10 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
   const rows = [...blocks.filter((_, i) => places[i] !== null), ...blocks.filter((_, i) => places[i] === null)].map(
     (b) => b[0] as (typeof b)[number],
   );
-  // Alone in its order, an account has nothing to move past: its number, no grip.
+  // Alone in its order, an account has nothing to move past: its number, no grip. With nothing placed (every account
+  // skipped), no place at all: no empty column before the names.
   const alone = places.filter((n) => n !== null).length < 2;
+  const unplaced = places.every((n) => n === null);
   const maker = t(`aiAccounts.connect.${group.kind}`);
   const name = computer
     ? t("aiHub.order.group", {
@@ -1202,7 +1204,7 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
           .join(" · ");
         return (
           <div key={a.id} className="plan-row plan-row--placed" data-skipped={skipped || undefined} {...drop(a.id)}>
-            {alone ? (
+            {unplaced ? null : alone ? (
               <span className="plan-row__place" aria-hidden={skipped || undefined}>
                 {skipped ? "" : 1}
               </span>

@@ -2304,6 +2304,7 @@ export const en = {
     lookOurs: "agentes.chat",
     lookSystem: "System",
     markRead: "Mark as read",
+    markUnread: "Mark as unread",
     muteChannel: "Mute channel",
     unmuteChannel: "Unmute channel",
     mention: "Mention",
@@ -2661,7 +2662,6 @@ export const en = {
       moveSection: "Drag to move the {{name}} section, or click for options",
       moveTool: "Drag to move {{name}}",
     },
-    inviteHint: "By email or link",
     profileHint: "Name, photo and @",
     email: {
       label: "Email",
@@ -2699,14 +2699,11 @@ export const en = {
     newWorkspace: "New workspace",
     /** The desktop app's window to add one (ADR 0154): in place of New workspace on agentes.chat, after it elsewhere. */
     addWorkspace: "Add workspace",
-    /** Another workspace: one that exists, a new one, or one on a server someone runs themselves, by its address. */
-    addWorkspaceHint: "Join another workspace, create one, or sign in to a server by its address",
     /**
      * Another account on this server, signed in beside the one open (ADR 0183): another person's sign-in to the same
-     * place, never another workspace. `host`: this server's address (app.agentes.chat, agentes.example.com).
+     * place, never another workspace.
      */
     addAccount: "Add another account",
-    addAccountHint: "Someone else's sign-in on {{host}}, next to yours",
     /** Beside a server's name above its workspaces, when it isn't agentes.chat. */
     yourServer: "Your server",
     /** A server's line in "Your workspaces" in the desktop app: the one on this computer, and its state (ADR 0158). */
@@ -2891,10 +2888,8 @@ export const en = {
     invite: "Invite people",
     /** After an invited address that hasn't joined yet. */
     invited: "Invite sent",
-    invitedTip: "{{email}} hasn't accepted the invitation yet",
     /** The quiet tag after an agent's name: it is an AI, not a person. */
     agentTag: "AI",
-    agentTip: "AI agent",
     /** Under a name in the detailed list, for a conversation with nothing in it yet. */
     noMessages: "No messages yet",
   },
@@ -6214,7 +6209,7 @@ export const en = {
       newPassword: "New password",
       newValue: "New value",
       newValueHelp: "It replaces the saved one when you save.",
-      sealedHelp: "For safety, what's saved here never shows again. To change it, type it again.",
+      sealedHelp: "For safety, what's saved here never shows again.",
       keepValue: "Keep the current one",
       /** Under a saved value, for who may show or copy it. */
       saved: "Saved",
@@ -6292,7 +6287,7 @@ export const en = {
     new: {
       open: "New item",
       title: "New item",
-      text: "Save it once. Your agents use it without seeing a password or a key.",
+      text: "Agents use it without seeing passwords or keys.",
       what: "What do you want to save?",
       who: "Who can use it",
       teamLocked: "Only people who manage the Vault can save team items. This one stays yours.",
@@ -6303,7 +6298,6 @@ export const en = {
     import: {
       open: "Import",
       title: "Import passwords",
-      text: "From a file your browser or password manager exports (.csv).",
       dropTitle: "Drop the file here",
       dropText: "or click to choose it on your computer",
       reading: "Reading the file…",
@@ -6348,7 +6342,7 @@ export const en = {
     env: {
       open: "Import .env",
       title: "Import keys",
-      text: "Takes a .env file, with one NAME=value line per key, or a JSON object of names and values.",
+      text: "A .env file with one NAME=value per line, or a JSON object of names and values.",
       paste: "Or paste its contents here",
       review: "Review",
       none: "No NAME=value line found. Check the file and try again.",
@@ -7714,7 +7708,7 @@ export const en = {
           againTitle: "Sign in to {{brand}} again",
           /** Before a new sign-in where the person has accounts of that AI there: the browser would bring one of those back. */
           haveNote:
-            "You already have {{accounts}} here. To sign in with another account, sign out of {{brand}} in your browser first, or copy the link and open it in a private window.",
+            "You already have {{accounts}} here. For another account, copy the link and open it in a private window.",
           againNote: "Sign in again as {{account}}. {{name}} thinks with it again as soon as you're done.",
           footSignIn: "You type your password on {{brand}}'s page.",
           footKey: "The key goes encrypted straight to {{computer}}.",
@@ -12836,7 +12830,6 @@ export const en = {
       no_credit: "Out of credit",
     },
     line: {
-      invalid: "TypeSafe didn't accept this key. Create a new one.",
       no_credit: "Add credit at TypeSafe. Jev resumes by itself.",
       env: "Set in this server's settings (`TYPESAFE_API_KEY`).",
       envInvalid: "TypeSafe didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`).",
@@ -12846,9 +12839,9 @@ export const en = {
     via: {
       label: "Where you pay for Jev",
       typesafe: "TypeSafe",
-      typesafeText: "An account at TypeSafe itself, with prepaid credit.",
+      typesafeText: "Prepaid credit.",
       openrouter: "OpenRouter",
-      openrouterText: "With an OpenRouter key, at the same price.",
+      openrouterText: "Same price.",
       connected: "Key already connected",
     },
     /** Jev through OpenRouter: its steps, the workspace's own key, and the key's lines once saved. */
@@ -12866,7 +12859,6 @@ export const en = {
       turnOn: "Turn on Jev",
       otherKey: "Use another key",
       line: {
-        invalid: "OpenRouter didn't accept this key. Create a new one.",
         no_credit: "Add credit at OpenRouter. Jev resumes by itself.",
         envInvalid: "OpenRouter didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`).",
       },
@@ -12905,7 +12897,7 @@ export const en = {
       manage: "Manage accounts",
       groups: {
         yours: "Your accounts",
-        others: "The team's",
+        others: "The team's accounts",
         keys: "API keys",
       },
     },
@@ -13141,19 +13133,19 @@ export const en = {
       /** Every Grok login the viewer owns at once (issue #319): one sign-in per agent, removed together. */
       removeAllGrok: "Remove all Grok logins",
       removeAllTitle: "Remove all {{n}} Grok logins?",
-      removeAllText: "They stop thinking for their agents on {{computers}}. Nobody else's logins are touched.",
+      removeAllText: "Their agents on {{computers}} stop using Grok. Other people's logins stay.",
       removeAllDone: "{{n}} Grok logins removed.",
       disconnect: "Disconnect",
       renameTitle: "Rename {{label}}",
       nameLabel: "Name",
       disconnectTitle: "Disconnect {{label}}?",
-      disconnectAgent: "{{agent}} stops thinking with it. {{computer}} signs out and deletes what it kept.",
-      disconnectAgents_one: "{{agents}} stops thinking with it. {{computer}} signs out and deletes what it kept.",
-      disconnectAgents_other: "{{agents}} stop thinking with it. {{computer}} signs out and deletes what it kept.",
-      disconnectNone: "{{computer}} signs out and deletes what it kept of it.",
+      disconnectAgent: "{{agent}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectAgents_one: "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectAgents_other: "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectNone: "{{computer}} signs out of it and deletes its sign-in.",
       /** Another account of its owner's of the same kind there takes its agents (`next`: that account's name). */
-      disconnectMoves_one: "{{agents}} moves to {{next}}. {{computer}} signs out and deletes what it kept.",
-      disconnectMoves_other: "{{agents}} move to {{next}}. {{computer}} signs out and deletes what it kept.",
+      disconnectMoves_one: "{{agents}} moves to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
+      disconnectMoves_other: "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
       disconnected: "{{label}} disconnected.",
       useFor: "Use for {{name}} too",
       useForMenu: "Use for",
@@ -16167,7 +16159,6 @@ export const en = {
     /** The connectors as a store: featured services, a line per service with one button, and each one's page. */
     store: {
       featured: "Featured",
-      suggested: "Suggested",
       seeAll: "See all",
       more: "See more",
       moreName: "See more about {{name}}",
@@ -16178,7 +16169,6 @@ export const en = {
       whoAll: "Every agent",
       whoChoose: "You choose later",
       asksLabel: "Approval",
-      asksSensitive: "Sensitive actions ask you",
       afterTitle: "After connecting",
       agents_one: "{{count}} agent",
       agents_other: "{{count}} agents",
@@ -16295,13 +16285,6 @@ export const en = {
       accountsText: "Each account has its own agents and levels.",
       reconnect: "Reconnect",
       replaceText: "Replaces the current sign-in. Who uses it stays the same.",
-    },
-    how: {
-      oneClick: "One click: you authorize on the service's page",
-      oauthOrKey: "You authorize on the service's page, or use an API key",
-      key: "Needs an API key",
-      appPassword: "Needs an app password",
-      addressPassword: "Needs the database address and a password",
     },
     can: {
       github: {
@@ -16567,16 +16550,16 @@ export const en = {
       github: "Code, PRs, issues and Actions.",
       sentry: "Errors, events and releases.",
       linear: "Issues, projects and cycles.",
-      drive: "Google Drive files and folders: search, read, create and share.",
-      google_docs: "Google Docs documents, read and written as text.",
-      google_sheets: "Google Sheets spreadsheets: read, add rows and update cells.",
-      google_calendar: "Google Calendar events, schedules and free time.",
-      onedrive: "OneDrive files and folders (Microsoft 365).",
-      slack: "Slack channels, messages and threads.",
-      microsoft_teams: "Microsoft Teams teams, channels, chats and meetings.",
-      zendesk: "Zendesk tickets, comments, users and organizations.",
-      hubspot: "HubSpot contacts, companies, deals, notes and tasks.",
-      salesforce: "Salesforce accounts, contacts, leads and opportunities.",
+      drive: "Files and folders.",
+      google_docs: "Documents, read and written as text.",
+      google_sheets: "Spreadsheets, rows and cells.",
+      google_calendar: "Events, schedules and free time.",
+      onedrive: "Files and folders in Microsoft 365.",
+      slack: "Channels, messages and threads.",
+      microsoft_teams: "Teams, channels, chats and meetings.",
+      zendesk: "Tickets, comments, users and organizations.",
+      hubspot: "Contacts, companies, deals, notes and tasks.",
+      salesforce: "Accounts, contacts, leads and opportunities.",
       notion: "Pages and databases.",
       atlassian: "Jira issues and Confluence pages.",
       asana: "Tasks, projects and teams.",
@@ -17818,7 +17801,7 @@ export const en = {
       /** The server said no to a connection that sent headers and no API key. */
       refused: "The server didn't accept these headers. Check their values, or connect with an API key.",
     },
-    nothingYet: "Nothing is available to agents until step 3.",
+    nothingYet: "Agents get nothing until you choose who uses it.",
     allCanUse: "Every agent will be able to use it.",
     replace: "Replaces the current sign-in. Who uses it stays the same.",
     replaceUnchecked:
@@ -17913,8 +17896,7 @@ export const en = {
     name: "Database",
     cardText: "Postgres, read-only: agents query your data.",
     auth: "Address and password",
-    connectText:
-      "Agents read your Postgres database to answer questions about your data. They only read: nothing is changed.",
+    connectText: "Agents read your Postgres database to answer questions about your data. They never change it.",
     providerLabel: "Where the database is",
     provider: {
       supabase: "Supabase",
@@ -17927,16 +17909,15 @@ export const en = {
     nameHelp: "How the database shows for you and for the agents.",
     namePlaceholder: "E.g.: Production",
     url: "Database address",
-    urlHelp:
-      "Starts with postgres://. The database name at the end is optional. Stored encrypted on the server. Nobody sees it again, not even the agents.",
+    urlHelp: "Starts with postgres://. Stored encrypted. Nobody sees it again, not even the agents.",
     urlPlaceholder: "postgres://user:password@host/db",
     urlInvalid: "Paste an address that starts with postgres://, or fill in the fields under Advanced.",
     scope: "Which databases",
     scopeOne: "Just this database",
-    scopeAll: "Every database on this server",
+    scopeAll: "All on the server",
     scopeAllHelp: "For one database per customer. Agents see the list and pick the database in each query.",
     prefix: "Only names starting with",
-    prefixPlaceholder: "E.g. customer_",
+    prefixPlaceholder: "E.g.: customer_",
     prefixHelp: "Leave empty for all. New databases starting this way show up on their own.",
     howTitle: "How do I create a read-only user?",
     howText: "Agents only run queries, but a user that can only read makes sure of it in the database itself.",
@@ -18120,7 +18101,6 @@ export const en = {
       "3": "Copy the password and paste it here.",
     },
     openPage: "Open the {{name}} page",
-    dedicated: "Tip: prefer an email just for the agents.",
     advanced: "Advanced",
     username: "Username",
     usernameHelp: "Only if your provider asks for something other than the email.",
