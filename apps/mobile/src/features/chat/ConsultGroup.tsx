@@ -29,16 +29,12 @@ import { consultationHref } from "../links/logic";
 import { useNow, useOrgId } from "../shared/hooks";
 import { usePresenceOf } from "../status/hooks";
 import { AgentTalkCard } from "./AgentTalkCard";
+import { keepLineItems } from "./logic";
 import { sameItems, useRowConsultsPart, useRowDirectory } from "./row-data";
-
-/** Each exchange as the line that last opened its screen had it: the screen offers it while the list lacks it. */
-// ponytail: kept for the app's life, one small entry per exchange opened; drop when a line's items travel with its route.
-const lineOwn = new Map<string, ConsultPairItem>();
-export const lineOwnItem = (id: string) => lineOwn.get(id);
 
 /** Opens an exchange's screen from a line that stands for `items` (one choice each when two or more). */
 export function openConsultLine(id: string, channelId: string, items: readonly ConsultPairItem[]) {
-  for (const x of items) lineOwn.set(x.id, x);
+  keepLineItems(items);
   router.push(
     consultationHref(
       id,
