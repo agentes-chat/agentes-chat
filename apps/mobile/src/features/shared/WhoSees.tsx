@@ -13,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Locked } from "@/ui";
+import { GroupedFooter, GroupedList, GroupedRow, Locked } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
 import { Face } from "./Face";
@@ -216,8 +216,8 @@ function Form({
       />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.in}>
         <Locked when={saving} style={styles.fields}>
+          {/* No "Who sees it" over the rows: the bar's title asks it already ("Who sees this task"). */}
           <View>
-            <GroupedHeader>{t("whoSees.label")}</GroupedHeader>
             <WhoSeesRows draft={draft} />
             <GroupedFooter>{note ? `${note} ${t("whoSees.admins")}` : t("whoSees.admins")}</GroupedFooter>
           </View>

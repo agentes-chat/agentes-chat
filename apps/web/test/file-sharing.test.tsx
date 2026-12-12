@@ -159,7 +159,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
       ],
     ]);
     expect(screen().getByText("Acesso salvo.")).toBeTruthy();
-    expect(screen().queryByRole("dialog", { name: "Compartilhar Relatório de visitas" })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Compartilhar “Relatório de visitas”" })).toBeNull();
   });
 
   test("Tirar takes a row out, and Cancelar keeps nothing", async () => {

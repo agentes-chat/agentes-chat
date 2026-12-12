@@ -171,7 +171,8 @@ export function EventScreen() {
         {others.length > 0 ? (
           <View>
             <GroupedHeader>
-              {t("mobile.calendar.participantsCount", { count: event.participants.length })}
+              {/* The rows under it (one's own answer is "Are you going?" above): a count of three over two read wrong. */}
+              {t("mobile.calendar.participantsCount", { count: others.length })}
             </GroupedHeader>
             <GroupedList>
               {others.map((p) => (
@@ -281,6 +282,7 @@ function ChannelRow({ channelId }: { channelId: string }) {
 const styles = StyleSheet.create({
   // Under the page's own 4 pt top: the blocks 12 apart, as a form's.
   page: { paddingTop: 4, gap: 12 },
-  title: { paddingHorizontal: 4, paddingBottom: 4 },
+  // On the page's edge, where the cards start (4 more set it off them).
+  title: { paddingBottom: 4 },
   description: { paddingHorizontal: 16, paddingVertical: 12 },
 });

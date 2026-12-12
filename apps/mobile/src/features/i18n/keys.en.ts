@@ -1765,9 +1765,9 @@ export const featureKeysEn = {
     /** An event over several days, on its page. */
     dayRange: "{{from}} to {{to}}",
     /** An invited person who hasn't answered yet. */
-    noAnswer: "no answer yet",
+    noAnswer: "No answer yet",
     /** An agent among an event's participants: what it does with it. */
-    agentPrepares: "Prepares a summary before",
+    agentPrepares: "Prepares a summary before it starts",
     /** The task an event belongs to. */
     task: "Task",
     /** The conversation an event was made in. */

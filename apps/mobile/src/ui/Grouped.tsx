@@ -793,7 +793,8 @@ function Row({
   const lead = (
     <>
       {radio ? (
-        <View style={m3.icon}>
+        // At the top of a three-line row, on its tile's middle: on the label's line it stood over the tile's.
+        <View style={[m3.icon, tall && icon && !centered && !plainIcon ? m3.onTile : null]}>
           {multi ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
         </View>
       ) : null}
@@ -1410,6 +1411,7 @@ const m3 = StyleSheet.create({
   mediaHead: { gap: M3_ROW.gap },
   // An icon or a radio's column (the list's 24dp leading icon).
   icon: { width: M3_ROW.icon, alignItems: "center", justifyContent: "center" },
+  onTile: { height: M3_ROW.lead },
   selected: { borderRadius: SELECTED_CORNER },
   // A row's icon buttons side by side, each a finger's target, pulled in by as much as each overhangs its 24 glyph: the
   // glyphs sit where a list's trailing icons do (the row's 12 after the words, 16 from the row's end) and the row keeps

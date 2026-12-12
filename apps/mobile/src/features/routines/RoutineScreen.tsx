@@ -240,11 +240,10 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
               <Text variant="title" accessibilityRole="header">
                 {title}
               </Text>
-              <Text variant="subhead" tone="muted" numberOfLines={1}>
+              {/* The agent and its state on one line ("Ada · Active"): a face beside three lines stood alone. */}
+              <Text variant="subhead" tone="muted" accessibilityLiveRegion="polite">
                 {agentName}
-              </Text>
-              <Text variant="footnote" style={{ color: stateColor }} accessibilityLiveRegion="polite">
-                {stateLine}
+                {stateLine ? <Text variant="subhead" style={{ color: stateColor }}>{` · ${stateLine}`}</Text> : null}
               </Text>
             </View>
           </View>

@@ -94,15 +94,7 @@ export const DriveCard = memo(function DriveCard({
         .join(", ")}
       style={styles.card}
     >
-      <View
-        style={[
-          styles.preview,
-          surface,
-          // Its edge in sight on the white page too (a shadow alone left it there only in dark).
-          { borderColor: c.line2 },
-          highlighted && { borderWidth: 2, borderColor: c.ink },
-        ]}
-      >
+      <View style={[styles.preview, surface, highlighted && { borderWidth: 2, borderColor: c.ink }]}>
         <Preview artifact={a} />
         {/* A plain file's preview is its type's tile ("HTML", "PDF"): a chip saying "File" over it said nothing more. */}
         {kind === "file" ? null : (
@@ -350,7 +342,7 @@ function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: 
 
 const styles = StyleSheet.create({
   card: { flex: 1, minWidth: 0 },
-  preview: { aspectRatio: 4 / 3, borderRadius: 14, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
+  preview: { aspectRatio: 4 / 3, borderRadius: 14, overflow: "hidden" },
   pad: { padding: 12, gap: 4 },
   // Over the card down to the kind's chip (8 from the foot, 20 tall) and 4 of air.
   above: { position: "absolute", top: 0, left: 0, right: 0, bottom: KIND_ROOM, overflow: "hidden" },
