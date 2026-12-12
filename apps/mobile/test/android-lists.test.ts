@@ -124,7 +124,7 @@ describe("Android's grouped lists are Material 3's lists", () => {
   test("what a row is set to is its summary under the label, in the secondary ink, as a setting's", () => {
     // A figure (a count, a share used) stays at the row's end, Material's trailing supporting text.
     expect(grouped).toMatch(
-      /\{summary \? \(\s*<Text variant=\{SMALL_TEXT\.variant\} numberOfLines=\{summaryLines\} style=\{\{ color: valueColor \}\}>/,
+      /\{summary \? \(\s*<Text\s+variant=\{SMALL_TEXT\.variant\}\s+numberOfLines=\{summaryLines\}\s+style=\{\{ color: disabled \? c\.faint : valueColor \}\}\s*>/,
     );
     expect(grouped).toContain("{summary ? null : valueLeading || valueNote ? (");
     expect(grouped).toMatch(
@@ -134,8 +134,11 @@ describe("Android's grouped lists are Material 3's lists", () => {
     // subhead's on a plain sheet (iOS) too.
     expect(grouped).toContain("return useContext(PlainSheet) ? PLAIN_SMALL : SMALL_TEXT;");
     expect(
-      grouped.match(/variant=\{(?:SMALL_TEXT|small)\.variant\}\s+tone=\{(?:SMALL_TEXT|small)\.tone\}/g)?.length,
+      grouped.match(/variant=\{(?:SMALL_TEXT|small)\.variant\}\s+tone=\{(?:(?:SMALL_TEXT|small)\.tone|underTone)\}/g)
+        ?.length,
     ).toBeGreaterThanOrEqual(4);
+    // An off row's lines go faint with its label, never darker than it.
+    expect(grouped).toContain('const underTone = disabled ? "faint" : small.tone;');
   });
 
   test("no chevron, up-down mark or trailing check on Android", () => {

@@ -68,7 +68,7 @@ import { diffLines } from "@agenteschat/ui/diff";
 import { useQueryClient } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -81,6 +81,7 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  rowFace,
   SCREEN_X,
   SearchField,
   Segmented,
@@ -153,6 +154,7 @@ export function SkillsScreen() {
   const dir = useDirectory();
   const [q, setQ] = useState("");
   const unavailable = skills.isError && (skills.error as { status?: number }).status === 404;
+  const failedToLoad = skills.isError && !skills.data;
   const shown = searchSkills(list, q);
   const none = skills.isSuccess && list.length === 0;
   const mayInstall = admin || scope === "personal";
@@ -174,8 +176,8 @@ export function SkillsScreen() {
       // The search's results make room for the keyboard; a pull reads the library again.
       keyboard={searchable}
       onRefresh={() => Promise.allSettled([skills.refetch(), settings.refetch()])}
-      // Installing lives in the bar, as every list's "+".
-      {...(mayInstall && !unavailable && skills.isSuccess
+      // Installing lives in the bar, as every list's "+"; an empty list's own button says it there.
+      {...(mayInstall && !unavailable && skills.isSuccess && !none
         ? { actions: [{ icon: "plus", sf: "plus", label: t("skills.install"), onPress: install }] }
         : {})}
     >
@@ -203,7 +205,8 @@ export function SkillsScreen() {
           />
         </View>
       ) : null}
-      <GroupedFooter>{t("settings.sectionText.skills")}</GroupedFooter>
+      {/* An empty list's own words say what a skill is; a list that failed shows only why. */}
+      {none || failedToLoad ? null : <GroupedFooter>{t("settings.sectionText.skills")}</GroupedFooter>}
       {/* Why there is nothing to do here, in the footer's column under it (an icon's note started elsewhere). */}
       {!mayInstall && none ? (
         <GroupedFooter>{t("settings.readOnly")}</GroupedFooter>
@@ -211,7 +214,7 @@ export function SkillsScreen() {
         <GroupedFooter>{t("skills.unavailable")}</GroupedFooter>
       ) : (
         <>
-          {scope === "team" && settings.data ? (
+          {scope === "team" && settings.data && !failedToLoad ? (
             <>
               <Gap />
               <GroupedList>
@@ -232,13 +235,15 @@ export function SkillsScreen() {
           ) : null}
           <Gap />
           {skills.isLoading ? <SkeletonList rows={4} /> : null}
-          {skills.isError && !skills.data ? <LoadFailed onRetry={() => void skills.refetch()} /> : null}
+          {failedToLoad ? <LoadFailed onRetry={() => void skills.refetch()} /> : null}
           {none && scope === "personal" ? (
-            <EmptyState
+            <FirstUse
+              place="skills"
               size="panel"
-              title={t("skills.personal.emptyTitle")}
-              subtitle={t("skills.personal.emptyText")}
-              action={<Button variant="primary" label={t("skills.install")} onPress={install} />}
+              acts
+              label={t("skills.install")}
+              onPress={install}
+              copy={{ title: "skills.personal.emptyTitle", text: "skills.personal.emptyText" }}
             />
           ) : none ? (
             <FirstUse place="skills" size="panel" acts label={t("skills.install")} onPress={install} />
@@ -389,12 +394,18 @@ export function SkillScreen({ id }: { id: string }) {
     );
   };
   const via = s ? skillSourceViaText(t, s) : null;
+  // What it is for, then where it came from, its version and when it changed: one block under the title.
   const subtitle = s
     ? [
-        t(`skills.source.${skillSourceKey(s)}`),
-        t("skills.version", { version: s.version }),
-        t("skills.updated", { when: relativeTime(t, i18n.language, s.updatedAt) }),
-      ].join(" · ")
+        s.description,
+        [
+          t(`skills.source.${skillSourceKey(s)}`),
+          t("skills.version", { version: s.version }),
+          t("skills.updated", { when: relativeTime(t, i18n.language, s.updatedAt) }),
+        ].join(" · "),
+      ]
+        .filter(Boolean)
+        .join("\n")
     : undefined;
   const failed = useErrorToast();
 
@@ -461,7 +472,6 @@ export function SkillScreen({ id }: { id: string }) {
       {skill.isError && !s ? <LoadFailed onRetry={() => void skill.refetch()} /> : null}
       {s ? (
         <>
-          {s.description ? <GroupedFooter>{s.description}</GroupedFooter> : null}
           {via ? (
             <View style={styles.note}>
               <Note icon={<SocialMark provider="github" color={c.muted} size={15} />}>{via}</Note>
@@ -745,7 +755,7 @@ function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string
               <GroupedRow
                 key={a.id}
                 label={a.name}
-                leading={<AgentFace agentId={a.id} size={36} live={false} />}
+                leading={<AgentFace agentId={a.id} size={rowFace(36)} live={false} />}
                 toggle={checked}
                 disabled={action.isPending}
                 onPress={() =>
@@ -759,8 +769,17 @@ function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string
           })}
         </GroupedList>
       )}
-      <GroupedFooter>{t("skills.agents.dialogText")}</GroupedFooter>
     </>
+  );
+}
+
+/** A diff on the page: one code block on the cards' surface, its hairline alone being lost on the grouped gray. */
+function SurfaceDiff(props: ComponentProps<typeof DiffView>) {
+  const c = useColors();
+  return (
+    <View style={[styles.surface, { backgroundColor: c.raised }]}>
+      <DiffView {...props} />
+    </View>
   );
 }
 
@@ -775,10 +794,10 @@ function TextDiff({ before, after }: { before: SkillText; after: SkillText }) {
   return (
     <View style={styles.diff}>
       {before.description !== after.description ? (
-        <DiffView prose lines={diffLines([before.description], [after.description])} />
+        <SurfaceDiff prose lines={diffLines([before.description], [after.description])} />
       ) : null}
       {before.body !== after.body ? (
-        <DiffView lines={diffLines(before.body.split("\n"), after.body.split("\n"))} />
+        <SurfaceDiff lines={diffLines(before.body.split("\n"), after.body.split("\n"))} />
       ) : null}
     </View>
   );
@@ -816,7 +835,7 @@ function PendingDiff({ skill: s }: { skill: SkillDetail }) {
                   {t("skills.diff.large")}
                 </Text>
               ) : (
-                <DiffView lines={diffLines(f.before?.split("\n") ?? [], f.after.split("\n"))} />
+                <SurfaceDiff lines={diffLines(f.before?.split("\n") ?? [], f.after.split("\n"))} />
               )}
             </View>
           ))}
@@ -1008,14 +1027,9 @@ export function SkillChangeScreen({ id, changeId }: { id: string; changeId: stri
   return (
     <SettingsPage title={skill.data?.name ?? t("skills.history.title")} subtitle={line}>
       {change ? (
-        <>
-          <Gap />
-          <GroupedList>
-            <View style={styles.page}>
-              <DiffView lines={diffLines(change.before.split("\n"), change.after.split("\n"))} />
-            </View>
-          </GroupedList>
-        </>
+        <View style={styles.diff}>
+          <SurfaceDiff lines={diffLines(change.before.split("\n"), change.after.split("\n"))} />
+        </View>
       ) : skill.isLoading ? (
         <SkeletonList rows={3} />
       ) : skill.isError ? (
@@ -1301,8 +1315,8 @@ function InstallSkill({
     <GroupedList>
       <GroupedRow
         label={t("skills.pickAll")}
-        multi
         checked={picked.size === choices.length}
+        many
         onPress={() =>
           togglePick(
             choices.map((c) => c.path),
@@ -1320,8 +1334,8 @@ function InstallSkill({
               : c.description
           }
           subLines={c.replaces ? 3 : 2}
-          multi
           checked={picked.has(c.path)}
+          many
           onPress={() => togglePick([c.path], !picked.has(c.path))}
         />
       ))}
@@ -1464,7 +1478,8 @@ function InstallSkill({
           ? { label: t("common.cancel"), onPress: () => stop.current?.abort() }
           : {
               label: t("skills.installSubmit"),
-              disabled: busy || (tab === "zip" && tooBig),
+              // Off with no link to read, as the zip's is with a file too big.
+              disabled: busy || (tab === "zip" && tooBig) || (tab === "github" && !url.trim()),
               onPress: () => void submit(),
             }
       }
@@ -1597,8 +1612,8 @@ function InstallSkill({
             <GroupedList>
               <GroupedRow
                 label={t("skills.forAgent", { agent: forName, count: Math.max(picked.size, 1) })}
-                multi
                 checked={turnOn}
+                many
                 onPress={() => setTurnOn((on) => !on)}
               />
             </GroupedList>
@@ -1632,8 +1647,8 @@ function InstallSkill({
             <GroupedList>
               <GroupedRow
                 label={t("skills.forAgent", { agent: forName, count: Math.max(picked.size, 1) })}
-                multi
                 checked={turnOn}
+                many
                 onPress={() => setTurnOn((on) => !on)}
               />
             </GroupedList>
@@ -1714,6 +1729,8 @@ const styles = StyleSheet.create({
   search: { paddingTop: 4, paddingBottom: 8 },
   page: { paddingHorizontal: 16, paddingVertical: 14 },
   diff: { gap: 8, paddingTop: 10, paddingHorizontal: 4 },
+  // The diff's own corner, so the surface ends where its hairline does.
+  surface: { borderRadius: 14 },
   tabs: { paddingTop: 8 },
   // Under the page's 16 at its sides: the chips' own row runs from edge to edge.
   bleed: { paddingTop: 10, marginHorizontal: -SCREEN_X },

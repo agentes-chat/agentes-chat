@@ -357,7 +357,7 @@ describe("Configurações do workspace", () => {
     const keys = screen().getByRole("region", { name: "Chaves de API" });
     // Where the keys are kept is the title's ⓘ, not a line under it.
     expect(hintOf("Chaves de API", keys).text).toBe(
-      "Ficam cifradas no servidor e nunca aparecem no navegador. Os agentes usam a chave que você escolher.",
+      "Ficam cifradas no servidor e nunca aparecem de novo. Os agentes usam a chave que você escolher.",
     );
     expect(
       within(keys)

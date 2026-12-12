@@ -52,7 +52,7 @@ export function AiAskView({
         {AI_CHOICES.map((choice) => (
           <GroupedRow
             key={choice}
-            leading={<ProviderLogo id={planMark(choice)} size="sm" />}
+            leading={<ProviderLogo id={planMark(choice)} size="row" />}
             label={planLabel(t, choice)}
             sub={t(`connectAi.plan.${choice}.tiers`)}
             subLines={2}

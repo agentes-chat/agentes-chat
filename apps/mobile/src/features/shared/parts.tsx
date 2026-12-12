@@ -761,7 +761,10 @@ export function BottomBar({
       onLayout={IOS ? undefined : (e) => setHeight(Math.round(e.nativeEvent.layout.height))}
       style={[
         styles.bar,
-        IOS ? { backgroundColor: c.grouped, borderTopColor: c.line2 } : { backgroundColor: c.chrome },
+        // The page's own gray in both themes: the bars' tone (Android) stood out as a band in dark only, being the
+        // page's own in light.
+        { backgroundColor: c.grouped },
+        IOS ? { borderTopColor: c.line2 } : null,
         { paddingHorizontal: 16 + side, paddingBottom: bottom + BAR_ROOM },
       ]}
     >

@@ -163,8 +163,8 @@ function EditorsForm({ agent }: { agent: Agent }) {
               key={r.id}
               leading={<RoleMark color={r.color} icon={r.icon} size={22} />}
               label={r.name}
-              multi
               checked={draft.roleIds.includes(r.id)}
+              many
               onPress={() => flip("roleIds", r.id)}
             />
           ))}
@@ -181,8 +181,8 @@ function EditorsForm({ agent }: { agent: Agent }) {
               key={m.userId}
               leading={<Face who={{ type: "person", id: m.userId }} size={26} live={false} />}
               label={m.name}
-              multi
               checked={draft.userIds.includes(m.userId)}
+              many
               onPress={() => flip("userIds", m.userId)}
             />
           ))}

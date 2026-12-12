@@ -523,9 +523,83 @@ def walk_account():
     click('54-account','^OK$','Button')
     screen('55-you','^Settings($|,|[.])','Button')
 
+def open_setting(prefix, label):
+    click(prefix+'-home','^You($|,)','Button')
+    click(prefix+'-you','^Settings($|,|[.])','Button')
+    wait(prefix+'-top','^AI and usage','Button')
+    edge=(802 if IOS else 1520)
+    for step in range(4):
+        choices=tree(prefix+'-options-'+str(step))
+        current=next((n for n in choices if n.kind=='Button' and re.match('^'+label+'($|,)',n.name,re.I)),None)
+        if current and current.y>(118 if IOS else 275) and current.y+current.h<edge:
+            snap(prefix+'-before')
+            current.tap()
+            return
+        if IOS:axe('swipe','--start-x','205','--start-y','700','--end-x','205','--end-y','438','--duration','0.66')
+        else:sh('input swipe 406 1290 406 828 680')
+        time.sleep(1.3)
+    raise AssertionError('Did not see '+label)
+
+def split_tabs(prefix, labels):
+    ui=tree(prefix)
+    nodes=[find(ui,'^'+name+'($|,| )') for name in labels]
+    for i,node in enumerate(nodes):
+        check(node.y>=(115 if IOS else 226) and node.y+node.h < (700 if IOS else 1300),prefix+'-visible-'+labels[i],node)
+        if i:
+            check(abs(node.y-nodes[0].y)<2 and abs(node.h-nodes[0].h)<2,prefix+'-aligned-'+labels[i])
+            check(node.x + 1 >= nodes[i-1].x+nodes[i-1].w,prefix+'-distinct-'+labels[i])
+    return nodes
+
+def walk_vault():
+    open_setting('60','Vault')
+    screen('61-team','^Payments')
+    slots=split_tabs('61-team',['Team','Personal','Connections'])
+    slots[1].tap()
+    screen('62-personal','^Billing details')
+    another=split_tabs('62-personal',['Team','Personal','Connections'])
+    check(abs(slots[1].x-another[1].x)<2 and abs(slots[1].w-another[1].w)<2,'vault-personal-position')
+    another[2].tap()
+    screen('63-connections','^1Password')
+    split_tabs('63-connections',['Team','Personal','Connections'])[0].tap()
+    screen('64-team','^Shop admin')
+    back('64-return')
+    wait('65-settings','^Vault','Button')
+def walk_skills():
+    open_setting('70','Skills')
+    screen('71-team','^Weekly report')
+    sides=split_tabs('71-team',['Team','Personal'])
+    sides[1].tap()
+    time.sleep(1.6)
+    snap('72-personal')
+    switched=split_tabs('72-personal',['Team','Personal'])
+    check(not any(n.name.startswith("Weekly report") for n in tree("72-personal")),"personal-hides-team-skills")
+    switched[0].tap()
+    screen('73-team','^Weekly report')
+    back('73-return')
+    wait('74-settings','^Skills','Button')
+def walk_connectors():
+    open_setting('80','Connectors')
+    screen('81-team','^Helpdesk')
+    tabs=split_tabs('81-team',['Team','Personal'])
+    search=wait('81-field','.*','TextField|EditText|SearchField')
+    check(search.y>=tabs[0].y+tabs[0].h-2,'connectors-field-clear-of-tabs',tabs[0],search)
+    tabs[1].tap()
+    time.sleep(1.7)
+    snap('82-personal')
+    split_tabs('82-personal',['Team','Personal'])[0].tap()
+    screen('83-return','^Helpdesk')
+    click('84-search','.*','TextField|EditText|SearchField')
+    time.sleep(1.3)
+    text('zzqfern')
+    screen('85-none','.*[Nn]o (results|service|connector)|.*[Nn]othing|.*[Cc]onnect by address')
+    tap=wait('86-clear','^Clear search|^Clear text|^Clear$','')
+    tap.tap()
+    screen('87-helpdesk','^Helpdesk')
+
 SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('missing',walk_missing),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
 SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin),('account',walk_account)])
 if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace),('backtrack',walk_backtrack)])
+SCENARIOS.extend([('vault',walk_vault),('skills',walk_skills),('connectors',walk_connectors)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return

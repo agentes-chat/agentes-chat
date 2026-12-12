@@ -180,7 +180,7 @@
     "startFrom": "Ausgehend von",
     "templates": {
       "blank": "Nichts",
-      "blankDesc": "Nur, was Alle dürfen. Den Rest wählst du.",
+      "blankDesc": "Noch keine eigenen Berechtigungen. Du fügst sie hinzu.",
       "mod": "Hält Unterhaltungen ordentlich",
       "modDesc": "Erstellt und ordnet Kanäle und Kategorien.",
       "agents": "Kümmert sich um die Agenten",
@@ -5735,9 +5735,9 @@
     "source": {
       "onepassword": {
         "step": {
-          "1": "Leg in 1Password einen Tresor nur für deine Agenten an und verschiebe die Logins hinein, die sie verwenden dürfen",
-          "2": "Leg ein Dienstkonto an, das nur auf diesen Tresor Zugriff hat (Lesen und Schreiben, wenn deine Agenten dort neue Logins speichern sollen)",
-          "3": "Füge hier das Token des Dienstkontos ein"
+          "1": "Leg in 1Password einen Tresor für deine Agenten an, mit den Logins, die sie nutzen dürfen",
+          "2": "Leg ein Dienstkonto nur für diesen Tresor an (Lesen und Schreiben, wenn Agenten Logins speichern sollen)",
+          "3": "Füge hier sein Token ein"
         },
         "field": {
           "token": "Token des Dienstkontos"
@@ -7000,7 +7000,7 @@
           "only": "Gilt nur für {{name}}.",
           "more": "Weitere Optionen",
           "limitHelp": "Bis dahin kann {{name}} mit einem anderen Konto denken, das schon verbunden ist.",
-          "fullWait": "Mit diesem Konto wartet {{name}}, bis sich der Plan erneuert.",
+          "fullWait": "Am Limit wartet {{name}}, bis sich der Plan erneuert.",
           "switchTo": "Zu {{label}} wechseln",
           "seeUsage": "Nutzung ansehen",
           "moreTitle": "Weitere Optionen für {{name}}",
@@ -8707,16 +8707,16 @@
       "roleSaved": "{{email}} tritt als {{roles}} bei."
     },
     "suggest": {
-      "lead_one": "{{names}} lädt hier Personen ein. Schlag jemanden vor: Der Vorschlag kommt direkt an und ist mit einem Klick bestätigt.",
-      "lead_other": "{{names}} laden hier Personen ein. Schlag jemanden vor: Sie bekommen den Vorschlag und bestätigen mit einem Klick.",
-      "leadNoNames": "Schlag jemanden vor: Wer hier einlädt, bekommt den Vorschlag und bestätigt mit einem Klick.",
+      "lead_one": "{{names}} lädt hier Personen ein und bestätigt deine Vorschläge.",
+      "lead_other": "{{names}} laden hier Personen ein und bestätigen deine Vorschläge.",
+      "leadNoNames": "Wer hier Personen einlädt, bestätigt deine Vorschläge.",
       "button": "Jemanden vorschlagen",
       "dialogTitle": "Jemanden für {{org}} vorschlagen",
-      "dialogText": "Wer einlädt, bekommt den Vorschlag und bestätigt mit einem Klick. Die Person bekommt die Einladung per E-Mail.",
-      "dialogTextNoEmail": "Wer einlädt, bekommt den Vorschlag und bestätigt mit einem Klick.",
+      "dialogText": "Wer einlädt, bestätigt ihn, und die Person bekommt die Einladung per E-Mail.",
+      "dialogTextNoEmail": "Wer einlädt, bestätigt ihn mit einem Klick.",
       "email": "E-Mail",
       "who": "Wer die Person ist",
-      "whoPlaceholder": "Freiberufliche Designerin, hilft bei der neuen Website.",
+      "whoPlaceholder": "Freiberufliche Designerin für die neue Website.",
       "send": "An die Admins senden",
       "sent_one": "Vorschlag gesendet. {{names}} sieht ihn unter Einladungen.",
       "sent_other": "Vorschlag gesendet. {{names}} sehen ihn unter Einladungen.",
@@ -8810,7 +8810,7 @@
     "role": "Rolle",
     "roleHint": "Was die Person tun kann. Rollen kommen zu dem hinzu, was Alle können. Gilt nur für Personen.",
     "rolePersonal": "Darf",
-    "rolesFoot": "Rollen kommen zu dem hinzu, was Alle können. Die Kanäle und Agenten der Rolle sind schon markiert.",
+    "rolesFoot": "Die Kanäle und Agenten der Rolle sind schon markiert.",
     "channels": "Kanäle",
     "channelsPersonal": "Gespräche",
     "channelsHint": "Wo die Person gleich dabei ist. Die Kanäle der Rolle sind schon angehakt.",
@@ -8832,7 +8832,7 @@
     "groupRole_other": "Von den Rollen {{roles}}",
     "agent": {
       "byRole": "Über die Rolle {{role}}",
-      "opens": "Eingeschränkt · du gibst frei",
+      "opens": "Eingeschränkt · du kannst freigeben",
       "locked": "Eingeschränkt · nur {{name}} gibt frei",
       "lockedNoOwner": "Eingeschränkt · nur Admins geben frei",
       "mailbox": "Liest die E-Mails von {{names}}",
@@ -8866,7 +8866,7 @@
     "untilDate": "Bis {{date}}",
     "validFor": "Gilt {{ttl}} ab dem Erstellen.",
     "expiresIn": "Gültigkeit",
-    "maxUses": "Höchstens Personen",
+    "maxUses": "Höchstzahl Personen",
     "onJoin": "Beim Beitritt",
     "theLink": "Der Link",
     "ttl": {
@@ -11655,7 +11655,7 @@
     "refreshed": "{{name}} über seinen Link aktualisiert.",
     "upToDate": "{{name}} hat schon, was sein Link enthält.",
     "waitingToast": "Das Update von {{name}} ändert Dateien, die ausgeführt werden, und wartet deshalb auf eine Prüfung.",
-    "autoUpdate": "Selbst aktualisieren",
+    "autoUpdate": "Über seinen Link aktualisieren",
     "autoUpdateHelp": "Liest seinen Link jeden Tag. Neuer Text kommt mit Rückgängig. Änderungen an Skripten warten auf jemanden, der Skills verwaltet.",
     "autoChip": "Aktualisiert sich selbst",
     "waitingChip": "Update wartet",
@@ -12180,7 +12180,7 @@
       }
     },
     "done": {
-      "name": "Wie soll es heißen? Andere sehen diesen Namen.",
+      "name": "Alle im Workspace sehen diesen Namen.",
       "savedAgent": "{{agent}} denkt jetzt mit {{label}}."
     },
     "page": {
@@ -14598,7 +14598,7 @@
     },
     "usage": {
       "files": "{{size}} an Dateien",
-      "none": "Keine Dateien",
+      "none": "Noch keine Dateien",
       "free": "{{files}} · {{size}} frei auf der Festplatte"
     },
     "endpoint": "Endpunkt",
@@ -19786,7 +19786,7 @@
       "vault": "Passwörter, Schlüssel und Kontakte deiner Agenten. Passwörter sehen sie nie.",
       "access": "Was jeder Agent nutzen kann: eine Stufe pro Konnektor.",
       "connectors": "Dienste und MCP-Server, verbunden für das Team oder nur für dich.",
-      "skills": "Markdown-Anweisungen, die Agenten öffnen, wenn sie sie brauchen.",
+      "skills": "Anweisungen, die Agenten öffnen, wenn sie sie brauchen.",
       "storage": "Wo die Dateien des Workspace liegen.",
       "usage": "Die KI-Konten des Workspace und wie viel jede Person und jeder Agent nutzt.",
       "audit": "Was Agenten außerhalb der Unterhaltung taten und was Personen änderten.",
@@ -20004,7 +20004,7 @@
     "removeDefaultBlocked": "Wähle einen anderen Standardschlüssel, bevor du diesen löschst.",
     "provider": "Anbieter",
     "keysTitle": "Anbieterschlüssel",
-    "keysSubtitle": "Verschlüsselt auf dem Server und nie im Browser angezeigt. Agenten nutzen den Schlüssel, den du wählst.",
+    "keysSubtitle": "Verschlüsselt auf dem Server und nie wieder angezeigt. Agenten nutzen den Schlüssel, den du wählst.",
     "keyEndsIn": "Endet auf {{hint}}",
     "keyAdded": "Hinzugefügt {{when}}",
     "makeDefault": "Als Standard festlegen",
@@ -20237,7 +20237,7 @@
     "cost": {
       "mixed": "{{total}} zu API-Preisen: {{billed}} über den Schlüssel bezahlt, den Rest decken die Abos ab.",
       "billed": "{{billed}} über den API-Schlüssel abgerechnet.",
-      "plans": "{{total}} zu API-Preisen, schon durch die Abos abgedeckt."
+      "plans": "{{total}} zu API-Preisen, durch die Abos abgedeckt."
     },
     "days": {
       "label": "Tokens nach Tag und Modell",
