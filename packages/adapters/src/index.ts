@@ -109,6 +109,6 @@ export interface Adapters {
    * `product_analytics.track` outbox job; null/absent = none.
    */
   productAnalytics?: ProductAnalyticsSender | null;
-  /** The voice service for calls (`VOICE_SERVICE_URL`, ADR 0297); null/absent = no calls. */
+  /** The voice service for calls (`VOICE_SERVICE_URL`, ADR 0298); null/absent = no calls. */
   voice?: VoiceService | null;
 }

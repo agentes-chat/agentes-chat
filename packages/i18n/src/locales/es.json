@@ -17211,6 +17211,7 @@
     "withKey": "Conectar con una clave de API",
     "needsKey": "Este servidor no admite OAuth. Conéctalo con una clave de API.",
     "notApproved": "{{name}} solo deja iniciar sesión a las apps que aprobó, y agentes.chat todavía no está aprobado. Si te da una clave de API, puedes conectarlo con ella.",
+    "needsPublicUrl": "{{name}} deja entrar a las apps que puede consultar en internet, pero la dirección de este servidor no es https pública. Quien administra este servidor puede poner en `PUBLIC_URL` una dirección https pública.",
     "serverSaid": "El servidor respondió: {{detail}}",
     "keyGuide": {
       "title": "Cómo obtener la clave de API",
@@ -18139,7 +18140,10 @@
       "noOAuth": "El servidor MCP no inicia sesión con OAuth, así que no acepta una app tuya. Conéctalo con una clave de API.",
       "oauthDiscovery": "El servidor MCP inicia sesión con OAuth, pero no se pudieron leer sus datos de inicio de sesión en {{host}}. Vuelve a intentarlo en unos minutos.",
       "ownClientInUse": "Todavía hay cuentas que inician sesión con la app guardada antes. Desconéctalas primero y luego cámbiala.",
-      "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor."
+      "ownClientId": "Revisa el ID de cliente: una sola palabra, tal como lo muestra el proveedor.",
+      "closedToGateways": "{{name}} todavía no deja que servicios como agentes.chat inicien sesión, así que no se puede conectar aquí.",
+      "wrongIssuer": "Ese inicio de sesión volvió de un servidor distinto al que lo empezó, así que se detuvo. Conecta de nuevo.",
+      "missingIssuer": "El inicio de sesión volvió sin el nombre del servidor, que ese servidor dice enviar siempre, así que se detuvo. Pide a quien administra el servidor que corrija su inicio de sesión."
     },
     "wiki": {
       "githubNoNotes": "No hay notas en Markdown en este enlace.",

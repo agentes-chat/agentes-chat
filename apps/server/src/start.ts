@@ -371,7 +371,7 @@ async function boot(
     ),
     // Product analytics' collector (ADR 0274): the apps' events and the workspaces' own, only with `ANALYTICS_API_URL`.
     productAnalytics: createProductAnalyticsSender(productAnalyticsOf(config)),
-    // Calls with agents (ADR 0297), only with `VOICE_SERVICE_URL` and its token.
+    // Calls with agents (ADR 0298), only with `VOICE_SERVICE_URL` and its token.
     voice: createVoiceService({ url: config.VOICE_SERVICE_URL, token: config.VOICE_SERVICE_TOKEN }),
   };
   log.info("platform file storage", { kind: defaults.platformBlobs.kind });

@@ -788,7 +788,7 @@ export type ChannelEvent =
       delegate: Record<string, unknown> | null;
     }
   /**
-   * A call in the channel (ADR 0297) started, changed (someone came, went, was asked in, an agent's voice ran out) or
+   * A call in the channel (ADR 0298) started, changed (someone came, went, was asked in, an agent's voice ran out) or
    * ended: the whole call now. Its roster goes only here, where every subscriber passed the channel's access check.
    */
   | { type: "call.started" | "call.updated" | "call.ended"; channelId: string; call: CallView }
@@ -1018,7 +1018,7 @@ export const publishChannelsChanged = (pubsub: PubSub | undefined, orgId: string
 
 /**
  * A list any member may have open changed: the Drive's files (saved, changed, moved, deleted, restored), the calendar,
- * the routines, agents' memories learned in the background, or the live calls (ADR 0297: one started, ended, or
+ * the routines, agents' memories learned in the background, or the live calls (ADR 0298: one started, ended, or
  * someone came or went). Same contract as the agents': no ids, each app reads
  * again what its person may see.
  */
@@ -1056,7 +1056,7 @@ export const publishPlaceVisited = (
   });
 
 /**
- * Someone is calling me (ADR 0297): on my own topic only, so a DM's call rings nowhere else. `from` is who started it.
+ * Someone is calling me (ADR 0298): on my own topic only, so a DM's call rings nowhere else. `from` is who started it.
  */
 export type CallRingingEvent = {
   type: "call.ringing";

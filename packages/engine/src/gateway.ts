@@ -185,7 +185,7 @@ export interface GatewayCall {
  */
 export interface OrgCall {
   orgId: string;
-  /** `voice`: an agent's spoken answer in a call (ADR 0297), recorded with the agent and never held to its budget. */
+  /** `voice`: an agent's spoken answer in a call (ADR 0298), recorded with the agent and never held to its budget. */
   kind: "router" | "summary" | "voice";
   model: string;
   system: SystemPrompt;

@@ -16143,6 +16143,7 @@
     "withKey": "Hubungkan dengan kunci API",
     "needsKey": "Server ini tidak mendukung OAuth. Hubungkan dengan kunci API.",
     "notApproved": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya untuk masuk, dan agentes.chat belum disetujui. Kalau {{name}} memberimu kunci API, kamu bisa menghubungkan dengan kunci itu.",
+    "needsPublicUrl": "{{name}} mengizinkan aplikasi yang bisa dicek secara online, tetapi alamat server ini bukan https publik. Pengelola server ini bisa mengatur `PUBLIC_URL` ke alamat https publik.",
     "serverSaid": "Jawaban server: {{detail}}",
     "keyGuide": {
       "title": "Cara mendapatkan kunci API",
@@ -17025,7 +17026,10 @@
       "noOAuth": "Server MCP tersebut tidak masuk dengan OAuth, jadi tidak menerima aplikasi Anda. Hubungkan dengan kunci API.",
       "oauthDiscovery": "Server MCP tersebut masuk dengan OAuth, tetapi detail masuknya di {{host}} tidak dapat dibaca. Coba lagi dalam beberapa menit.",
       "ownClientInUse": "Masih ada akun yang masuk dengan aplikasi yang disimpan sebelumnya. Putuskan dulu, lalu ganti.",
-      "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia."
+      "ownClientId": "Periksa client ID: satu kata, seperti yang ditampilkan penyedia.",
+      "closedToGateways": "{{name}} belum mengizinkan layanan seperti agentes.chat untuk masuk, jadi tidak bisa dihubungkan di sini.",
+      "wrongIssuer": "Proses masuk itu kembali dari server yang berbeda dari tempat dimulainya, jadi dihentikan. Hubungkan lagi.",
+      "missingIssuer": "Proses masuk kembali tanpa nama server, padahal server itu bilang selalu mengirimkannya, jadi dihentikan. Minta pengelola server itu memperbaiki proses masuknya."
     },
     "wiki": {
       "githubNoNotes": "Tidak ada catatan Markdown di tautan ini.",

@@ -123,7 +123,7 @@ function domainError(error: unknown): [ContentfulStatusCode, string, string, Rec
   }
   // Not a 502: behind Cloudflare an origin's 502 never reaches the app (Cloudflare shows its own page instead).
   if (error instanceof MachineRequestError) return [503, `machine.${error.code}`, error.message];
-  // The calls' voice service (ADR 0297) didn't answer: its message names our own paths, never shown.
+  // The calls' voice service (ADR 0298) didn't answer: its message names our own paths, never shown.
   if (error instanceof VoiceServiceError) {
     return [503, "call.service_down", "Calls aren't answering right now, try again in a minute"];
   }

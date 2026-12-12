@@ -1,4 +1,4 @@
-# 0297. Calls with agents: the call domain, and a separate voice service
+# 0298. Calls with agents: the call domain, and a separate voice service
 
 - Status: Proposed
 - Date: 2026-12-12

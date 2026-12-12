@@ -21,6 +21,7 @@ import {
   isAgentesCloud,
   isAppReturn,
   isDesktopReturn,
+  issuerRefusal,
   isViewReturn,
   listConnections,
   listGitHubAppInstallations,
@@ -71,6 +72,8 @@ const ACCOUNT_REFUSALS = [
   "connector.unfinished",
   "connector.unavailable",
 ];
+/** Errors of our own the callback sets before anything is traded, handed back as they are (not as a cancel). */
+const OWN_RETURN_ERRORS = new Set(["connector.unfinished", "connector.wrong_issuer", "connector.missing_issuer"]);
 
 const Connection = z
   .object({
@@ -212,6 +215,7 @@ export function connectorRoutes(deps: AppDeps) {
     loopbackUrl: trustedLoopbackOrigin(config),
     http: deps.extras?.http,
     resolveHost: deps.extras?.resolveHost,
+    log: deps.log,
     // A sign-in's account is asked of the server before it's stored (two accounts are told apart by it).
     connect: withComposio(deps.extras?.mcpConnect ?? connectOverHttp, composio),
     composio,
@@ -420,7 +424,7 @@ export function connectorRoutes(deps: AppDeps) {
       security,
       summary: "OAuth redirect target (browser navigation)",
       description:
-        "Validates state and PKCE, stores the tokens encrypted, then redirects to the web app with `connected` and `outcome` (`connected`, `reconnected`, `same_account`). It lands back on the page that started it; a Reconectar that signed in to another account comes back with `connector_error=connector.other_account`, one whose account couldn't be checked with `connector.account_unknown` (try again), one for an account disconnected meanwhile with `connector.gone`. When the provider refuses this server's own OAuth app (its client id or secret is wrong, which is logged as an error), it comes back with `connector_error=misconfigured` and `connector`, the connector's id. Composio's return (ADR 0107) adds `status` and `connected_account_id`, which stands for the code: it must be the account the link made, and `status=failed` comes back as `connector.unfinished`. Started in the desktop app's window: to the browser page `/desktop/back`, whose fragment carries the app's link `agenteschat://desktop/connectors/oauth` with `org` and `state` and `code` (or `error`).",
+        "Validates state and PKCE, stores the tokens encrypted, then redirects to the web app with `connected` and `outcome` (`connected`, `reconnected`, `same_account`). It lands back on the page that started it; a Reconectar that signed in to another account comes back with `connector_error=connector.other_account`, one whose account couldn't be checked with `connector.account_unknown` (try again), one for an account disconnected meanwhile with `connector.gone`. An MCP sign-in's code whose `iss` (RFC 9207) names another authorization server comes back with `connector_error=connector.wrong_issuer`, and one with no `iss` from a server that says it always sends it with `connector.missing_issuer`; nothing is traded. When the provider refuses this server's own OAuth app (its client id or secret is wrong, which is logged as an error), it comes back with `connector_error=misconfigured` and `connector`, the connector's id. Composio's return (ADR 0107) adds `status` and `connected_account_id`, which stands for the code: it must be the account the link made, and `status=failed` comes back as `connector.unfinished`. Started in the desktop app's window: to the browser page `/desktop/back`, whose fragment carries the app's link `agenteschat://desktop/connectors/oauth` with `org` and `state` and `code` (or `error`).",
       request: {
         query: z.object({
           state: z.string().optional(),
@@ -428,24 +432,28 @@ export function connectorRoutes(deps: AppDeps) {
           error: z.string().optional(),
           status: z.string().optional(),
           connected_account_id: z.string().max(200).optional(),
+          iss: z.string().max(2000).optional(),
         }),
       },
       responses: { 302: { description: "Back to the web app" }, ...errors },
     }),
     async (c) => {
       const query = c.req.valid("query");
-      // Composio's return: its account stands for the code, and a sign-in that failed there is an error.
+      const started = query.state ? await peekOAuthState(connectorDeps, query.state) : null;
+      // Composio's return: its account stands for the code, and a sign-in that failed there is an error. A code whose
+      // `iss` isn't its sign-in's issuer (RFC 9207, a mix-up) goes no further, whichever app finishes it; a return
+      // with no code (a cancel) trades nothing, so its `iss` isn't checked.
+      const issuerError = query.code ? issuerRefusal(started, query.iss) : null;
       const q = {
         ...query,
         code: query.code ?? query.connected_account_id,
-        error: query.error ?? (query.status === "failed" ? "connector.unfinished" : undefined),
+        error: issuerError ?? query.error ?? (query.status === "failed" ? "connector.unfinished" : undefined),
       };
       // Back to the origin the provider returned to: `PUBLIC_URL`, or the server's loopback origin for a sign-in
       // started there (ADR 0265 §5).
       const base = (requestLoopback(config, c.req.raw.headers) ?? config.PUBLIC_URL).replace(/\/$/, "");
       // Started by the phone app: the system browser has no session of ours. Hand what the provider sent back
       // to the app, which finishes with its own session (the state stays bound to the person who started it).
-      const started = q.state ? await peekOAuthState(connectorDeps, q.state) : null;
       if (query.status === "failed" && q.state) {
         await abandonComposioOAuth(connectorDeps, q.state);
       }
@@ -475,8 +483,8 @@ export function connectorRoutes(deps: AppDeps) {
         const connector = reason === "misconfigured" ? started?.connector : undefined;
         return c.redirect(connector ? `${url}&connector=${encodeURIComponent(connector)}` : url, 302);
       };
-      // Composio's failed sign-in says so; any other refusal at the provider is a cancel.
-      if (q.error) return fail(q.error === "connector.unfinished" ? q.error : "cancelled");
+      // Composio's failed sign-in and a refused issuer say so; any other refusal at the provider is a cancel.
+      if (q.error) return fail(OWN_RETURN_ERRORS.has(q.error) ? q.error : "cancelled");
       if (!q.state || !q.code) return fail("failed");
       const user = c.get("user") ?? (await sessionUser(deps.auth, c.req.raw.headers));
       // No session in this browser: the sign-in page first, and the return finishes once signed in.

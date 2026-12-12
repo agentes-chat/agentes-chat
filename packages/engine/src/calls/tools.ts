@@ -6,7 +6,7 @@ import { callChannel, callTranscript } from "./recap";
 export const READ_CALL_TRANSCRIPT_TOOL = "read_call_transcript";
 
 /**
- * What was said in a call (ADR 0297), for an agent that reads its conversation: the same reach as `read_conversation`
+ * What was said in a call (ADR 0298), for an agent that reads its conversation: the same reach as `read_conversation`
  * (`readable`), never more. The call's id is on its recap card.
  */
 export function callTranscriptTool(readable: (ctx: ToolContext) => Promise<{ channels: string[] }>): ToolDefinition {

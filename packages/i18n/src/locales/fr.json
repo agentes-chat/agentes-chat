@@ -17288,6 +17288,7 @@
     "withKey": "Connecter avec une clé API",
     "needsKey": "Ce serveur ne prend pas en charge OAuth. Connectez-le avec une clé API.",
     "notApproved": "{{name}} n'autorise la connexion qu'aux applications qu'il a approuvées, et agentes.chat ne l'est pas encore. S'il vous fournit une clé API, vous pouvez vous connecter avec.",
+    "needsPublicUrl": "{{name}} accepte les applications qu'il peut consulter en ligne, mais l'adresse de ce serveur n'est pas en https public. La personne qui gère ce serveur peut régler `PUBLIC_URL` sur une adresse https publique.",
     "serverSaid": "Le serveur a répondu : {{detail}}",
     "keyGuide": {
       "title": "Comment obtenir la clé d'API",
@@ -18216,7 +18217,10 @@
       "noOAuth": "Le serveur MCP ne se connecte pas par OAuth, il n'accepte donc pas d'app de votre part. Connectez-le avec une clé d'API.",
       "oauthDiscovery": "Le serveur MCP se connecte par OAuth, mais ses informations de connexion sur {{host}} n'ont pas pu être lues. Réessayez dans quelques minutes.",
       "ownClientInUse": "Des comptes se connectent encore avec l'app enregistrée avant. Déconnectez-les d'abord, puis changez-la.",
-      "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche."
+      "ownClientId": "Vérifiez l'ID client : un seul mot, tel que le fournisseur l'affiche.",
+      "closedToGateways": "{{name}} ne laisse pas encore des services comme agentes.chat se connecter, donc il ne peut pas être connecté ici.",
+      "wrongIssuer": "Cette connexion est revenue d'un autre serveur que celui où elle a commencé, elle a donc été arrêtée. Connecte-toi à nouveau.",
+      "missingIssuer": "La connexion est revenue sans le nom du serveur, alors que ce serveur dit toujours l'envoyer, elle a donc été arrêtée. Demande à la personne qui gère ce serveur de corriger sa connexion."
     },
     "wiki": {
       "githubNoNotes": "Aucune note Markdown dans ce lien.",

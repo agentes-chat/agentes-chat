@@ -152,7 +152,7 @@ export const LONG_JOB_KINDS = [
   "right_hand.instruction_conflicts",
   // Pictures for a canvas (ADR 0197): up to four provider calls of a minute or so each.
   "live.image",
-  // A call's recap (ADR 0297): one model call over the whole transcript.
+  // A call's recap (ADR 0298): one model call over the whole transcript.
   "call.recap",
 ];
 
@@ -933,7 +933,7 @@ export const UNREPEATABLE_JOB_KINDS = [
   "team_watch.check",
   // A first delivery's look (ADR 0264 addendum): the sweep's keys name a window of time.
   "first_delivery.check",
-  // Calls (ADR 0297): a recap is posted once per call, the sweep's keys name a minute.
+  // Calls (ADR 0298): a recap is posted once per call, the sweep's keys name a minute.
   "call.recap",
   "call.sweep",
 ];

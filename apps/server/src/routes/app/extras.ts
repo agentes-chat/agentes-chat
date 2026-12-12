@@ -79,7 +79,7 @@ export interface AppExtras {
   /** The helper on this computer its owner may set up (`speech-local.ts`); absent: not offered here. */
   speechLocal?: LocalSpeech | null;
   voice?: VoiceDeps;
-  /** Calls with agents (ADR 0297), when the voice service is set; absent: every call route answers `call.unavailable`. */
+  /** Calls with agents (ADR 0298), when the voice service is set; absent: every call route answers `call.unavailable`. */
   calls?: CallsEngine;
   /** Live files (ADR 0196): the documents this process hosts; absent: their routes answer 500. */
   live?: LiveDocs;

@@ -64,7 +64,7 @@ export interface OperatorDeps {
   sessions?: Pick<SessionScreening, "segment"> | null;
   /** What the chat surface bridge (ADR 0187) posts and reads with; served only with `SURFACE_BRIDGE_TOKEN`. */
   surface?: AppDeps;
-  /** Calls (ADR 0297): what the voice bridge works with; served only with `VOICE_BRIDGE_TOKEN`. */
+  /** Calls (ADR 0298): what the voice bridge works with; served only with `VOICE_BRIDGE_TOKEN`. */
   calls?: CallsEngine;
 }
 

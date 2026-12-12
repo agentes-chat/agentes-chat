@@ -12,7 +12,7 @@ export interface PushStrings {
   questionBody: string;
   mentionTitle: (actor: string) => string;
   replyTitle: (actor: string) => string;
-  /** Someone started a call with the person (ADR 0297); the in-app ring is the main way it reaches them. */
+  /** Someone started a call with the person (ADR 0298); the in-app ring is the main way it reaches them. */
   callIncomingTitle: (actor: string) => string;
   callIncomingBody: string;
   callMissedTitle: (actor: string) => string;
