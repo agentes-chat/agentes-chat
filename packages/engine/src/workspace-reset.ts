@@ -76,6 +76,10 @@ export const RESET_KEEPS = [
   "machine_connect_links",
   "machine_device_codes",
   "machine_rpc",
+  // A person's Charms (ADR 0295) and how they pair, as their computers.
+  "gadgets",
+  "gadget_pair_codes",
+  "gadget_invites",
   "connector_connections",
   "connector_tool_pins",
   // Kept connectors' tool names in a language: words, never anything made in the workspace.
