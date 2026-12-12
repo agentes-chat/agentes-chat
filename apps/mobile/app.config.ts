@@ -94,8 +94,8 @@ export const APP_LINK_PATTERNS = [
 const ICONS = "./assets/app-icons";
 // Our EAS project on expo.dev (not a secret: it only names the project).
 const projectId = process.env.EAS_PROJECT_ID ?? "8514d5b3-87e0-4980-89a0-4c692f6f4702";
-// expo-image-picker and expo-camera both set iOS's camera text: one text for both uses.
-const CAMERA_USE = "To take pictures for your conversations and scan QR codes.";
+// expo-image-picker and expo-camera both set iOS's camera text: one text for every use (pictures, QR codes, calls).
+const CAMERA_USE = "To take pictures for your conversations, scan QR codes and show you on camera in calls.";
 
 /**
  * Paths the app no longer has, sent where they live now so a stale link, notification or restored URL never lands on
@@ -268,7 +268,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // media-playback service behind the media notification), with the system's controls (`voice/playback.ts`).
       "expo-audio",
       {
-        microphonePermission: "To record voice messages in your conversations.",
+        // Calls too (ADR 0297): one text for both uses.
+        microphonePermission: "To record voice messages and to talk in calls.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: true,
       },
@@ -289,6 +290,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // A video in the viewer goes on with the app away, in the system's controls (Now Playing, the media notification);
     // no picture in picture.
     ["expo-video", { supportsBackgroundPlayback: true, supportsPictureInPicture: false }],
+    // Calls (ADR 0297): the call library's native parts (its WebRTC build comes from its own pod source). The call's
+    // microphone and camera go on in the background through iOS's audio mode (expo-audio's) and, on Android, the
+    // call's foreground service (modules/call-service, which declares its permissions).
+    "@livekit/react-native-expo-plugin",
     // The agents at work in the Dynamic Island and on the Lock Screen (ADR 0210): a widget extension
     // (`<bundle id>.ExpoWidgetsTarget`, in the app group `group.<bundle id>`) for the Live Activity the server starts,
     // updates and ends by push; `frequentUpdates` lets those pushes come as often as an agent moves on.

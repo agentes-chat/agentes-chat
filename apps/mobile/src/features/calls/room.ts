@@ -47,7 +47,10 @@ const decoder = new TextDecoder();
 
 export async function connectRoom(url: string, token: string, h: RoomHandlers): Promise<RoomControl> {
   await AudioSession.configureAudio({
-    android: { preferredOutputList: ["bluetooth", "headset", "speaker", "earpiece"], audioTypeOptions: AndroidAudioTypePresets.communication },
+    android: {
+      preferredOutputList: ["bluetooth", "headset", "speaker", "earpiece"],
+      audioTypeOptions: AndroidAudioTypePresets.communication,
+    },
     ios: { defaultOutput: "speaker" },
   });
   await AudioSession.startAudioSession();
@@ -70,10 +73,13 @@ export async function connectRoom(url: string, token: string, h: RoomHandlers): 
   room.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
     if (speakers.some((s) => s.identity === room.localParticipant.identity)) h.onLocalSpeech();
   });
-  room.on(RoomEvent.DataReceived, (payload: Uint8Array, participant?: RemoteParticipant, _kind?: unknown, topic?: string) => {
-    if (!participant || !topic) return;
-    h.onData(topic, participant.identity, decoder.decode(payload));
-  });
+  room.on(
+    RoomEvent.DataReceived,
+    (payload: Uint8Array, participant?: RemoteParticipant, _kind?: unknown, topic?: string) => {
+      if (!participant || !topic) return;
+      h.onData(topic, participant.identity, decoder.decode(payload));
+    },
+  );
   room.on(RoomEvent.Reconnecting, () => h.onStatus("reconnecting"));
   room.on(RoomEvent.Reconnected, () => {
     h.onStatus("connected");

@@ -1,8 +1,8 @@
 import type {
-  Caption,
   CallParticipant,
   CallRecapCard,
   CallView,
+  Caption,
   FaceEvent,
   RecapOwner,
   TranscriptItem,
@@ -109,8 +109,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       kind,
       id,
       me,
-      chip:
-        kind === "agent" ? agentChip(p, member) : p?.state === "ringing" && !member && !me ? "ringing" : null,
+      chip: kind === "agent" ? agentChip(p, member) : p?.state === "ringing" && !member && !me ? "ringing" : null,
       speaking: Boolean(member?.speaking),
       muted: kind === "person" && Boolean(member) && !member?.mic,
       camera: kind === "person" && Boolean(member?.camera),
@@ -136,7 +135,7 @@ export const columnsFor = (count: number) => (count <= 2 ? 1 : 2);
 
 /** This call rings on this device: it is live and the server still has this person ringing. */
 export function ringsHere(call: CallView | undefined, meId: string): boolean {
-  if (!call || call.state !== "live") return false;
+  if (call?.state !== "live") return false;
   return call.participants.some((p) => p.kind === "person" && p.id === meId && p.state === "ringing");
 }
 
@@ -161,7 +160,9 @@ export const liveCallIn = (calls: readonly CallView[] | undefined, channelId: st
  * A ring or its end on the person's own events (`call.ringing`, `call.ring_ended`): the call and where it is. Read from
  * untrusted data, so anything else is null.
  */
-export function ringEventOf(event: unknown): { type: "ringing" | "ended"; callId: string; channelId: string | null } | null {
+export function ringEventOf(
+  event: unknown,
+): { type: "ringing" | "ended"; callId: string; channelId: string | null } | null {
   if (!event || typeof event !== "object") return null;
   const e = event as Record<string, unknown>;
   const type = e.type === "call.ringing" ? "ringing" : e.type === "call.ring_ended" ? "ended" : null;

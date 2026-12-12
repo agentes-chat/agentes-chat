@@ -120,6 +120,7 @@ import { BRAIN_LIST, opensAgentBrain } from "../ai/brain-flow";
 import { openAgentBrain, openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
 import { SignedOutRows } from "../ai/SignedOutRows";
+import { VoiceSection } from "../calls/VoiceSection";
 import { AgentPlanOwnerOnly } from "../chat/PlanOwnerOnly";
 import { AgentNoDm, LetMeTalkButton } from "../chat/ReachLines";
 import { LandRow } from "../chats/HomeSection";
@@ -870,6 +871,8 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
           <ApprovalsLevelRow agent={agent} />
         </View>
       ) : null}
+      {/* Its voice and how it reacts on camera, where the workspace has calls (ADR 0297). */}
+      {agent ? <VoiceSection agent={agent} /> : null}
       {personal ? (
         // A personal workspace keeps its rules, repositories and the rest in Advanced (ADR 0159 §3).
         rightHand ? null : (

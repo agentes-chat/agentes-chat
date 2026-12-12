@@ -21,6 +21,7 @@ import { useOrg } from "@/providers/org";
 import type { HeaderAction, HeaderMenuItem } from "@/ui";
 import { router } from "@/ui/navigation";
 import { usePane } from "@/ui/pane";
+import { useCallEntry } from "../../calls/entry";
 import { threadTitle } from "../../chats/logic";
 import { sessionBranch, sessionCodeHref, sessionStateKey } from "../../coding/logic";
 import { useSessionMenu } from "../../coding/menu";
@@ -572,7 +573,14 @@ export function ChatHeader({
   // Outside a pane what has no room on the bar leads "…"'s menu, each saying under its name only what stays until
   // someone acts (`workRows`: iOS's rows show it; Material's menu rows are one line): what waits on the reader, how the
   // computer stands for people, its line.
-  const work =
+  // A DM's or a voice channel's call (ADR 0297), first in "…" where calls are on; in a pane, a button of the bar.
+  const callEntry = useCallEntry({
+    channelId,
+    thread: isThread,
+    dm: Boolean(dm),
+    voice: Boolean((channel as { voice?: boolean } | undefined)?.voice),
+  });
+  const work0 =
     menuBar && hasBar
       ? workRows(
           t,
@@ -596,6 +604,7 @@ export function ChatHeader({
           },
         )
       : [];
+  const work = callEntry && menuBar && hasBar ? [callEntry, ...work0] : work0;
   // The bar's buttons, Android's and a pane's: one group, whatever shows. First our own counted views, which have no
   // system button (the agent's tasks, the computer's line; `lead`), then the system's own buttons (the computer, search,
   // "…"; on Android all of them icon buttons in one row, the counts in Material 3's badges, "…" last). Never two ways of
@@ -624,6 +633,9 @@ export function ChatHeader({
     ) : undefined;
   const barActions: HeaderAction[] | undefined = hasBar
     ? [
+        ...(callEntry
+          ? [{ icon: "call" as const, sf: "phone" as const, label: callEntry.label, onPress: callEntry.onPress }]
+          : []),
         // Its AI and model are changed on its profile ("Pensa com"), not from the bar. The computer's line, while it
         // shows, is the way to the computer.
         ...(dmComputer && computerWords && !queueButton

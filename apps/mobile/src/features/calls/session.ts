@@ -1,8 +1,8 @@
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { Camera } from "expo-camera";
 import * as Notifications from "expo-notifications";
-import { AppState } from "react-native";
 import { useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 import { callAudio, endCallAudio } from "@/lib/audio-mode";
 import { i18n } from "@/providers/i18n";
 import { stopPlayback } from "../voice/playback";
