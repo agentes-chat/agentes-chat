@@ -15756,16 +15756,6 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-.ac-call-tile__name {
-  max-width: 100%;
-}
-/* One line: a long name wrapped in a narrow tile breaks inside its words and climbs over the face. */
-.ac-call-tile__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .ac-call-tile__chip {
   color: var(--on-dark-soft);
   font-weight: 500;
