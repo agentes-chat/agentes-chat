@@ -99,6 +99,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   text: { sf: "text.alignleft" },
   eye: { sf: "eye", fill: "eye.fill" },
   down: { sf: "arrow.down" },
+  download: { sf: "arrow.down.to.line" },
   wifi: { sf: "wifi" },
   members: { sf: "person.2", fill: "person.2.fill" },
   person: { sf: "person", fill: "person.fill" },

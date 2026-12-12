@@ -3,14 +3,16 @@
  * app still for its pictures, and `PicturesHost` says in the log when the screen a shot's link opened has settled.
  */
 import { randomUUID } from "expo-crypto";
+import { File, Paths } from "expo-file-system";
 import * as Linking from "expo-linking";
 import { usePathname, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, Platform, Settings } from "react-native";
 import { useLaunched } from "@/features/launch/launched";
 import { STORED, writeValueSync } from "@/lib/storage";
 import { NOW } from "../../web/test/fake-api";
 import { openForms } from "./forms";
+import { timingReport } from "./timing";
 import { busy, current, shotOf, showing } from "./world";
 import { NOT_FOUND_PATH } from "./worlds";
 
@@ -28,7 +30,27 @@ class FixedDate extends RealDate {
     return fixed;
   }
 }
-globalThis.Date = FixedDate as DateConstructor;
+// The Simulator's timing walk uses the same team. Its scroll and transition timers need a running clock.
+if (process.env.EXPO_PUBLIC_PERF_LOG !== "1") globalThis.Date = FixedDate as DateConstructor;
+
+// Only the automated iOS picture build asks for a report. Keep the device log as a fallback and for
+// the native slide samples. A manual launch never saves a trace, even in a build made to measure.
+if (process.env.EXPO_PUBLIC_PERF_LOG === "1" && Platform.OS === "ios") {
+  const log = console.log.bind(console);
+  const record = timingReport(Settings.get("perfReport"), (report) => {
+    console.log = log;
+    try {
+      new File(Paths.cache, "chat-timing.log").writeSync(report);
+    } catch {
+      console.warn("Could not save Simulator timings. Using the device log.");
+    }
+  });
+  if (record)
+    console.log = (...args: unknown[]) => {
+      log(...args);
+      record(args[0]);
+    };
+}
 
 const world = current();
 if (world.world.forms) openForms();

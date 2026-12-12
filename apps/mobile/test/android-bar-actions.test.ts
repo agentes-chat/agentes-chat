@@ -240,12 +240,8 @@ describe("the conversation's and a computer's title on Android is Material 3's a
     const pills = src("features/chat/screen/pills.tsx");
     const channel = body(pills, "export const ChannelPill = memo(", "\n});\n");
     expect(channel).toContain('const tile = Platform.OS === "android" ? c.tonal : undefined;');
-    // A pair's second face is ringed in the bar's own tone (the glass's on iOS).
-    expect(channel).toContain('const ring = Platform.OS === "android" ? c.chrome : c.glassSolid;');
-    expect(channel).toContain(
-      "<GroupFace agentIds={group.agentIds} count={group.count} size={32} tile={tile} ring={ring} />",
-    );
-    expect(channel).toContain("[c.muted, group, tile, ring, locked],");
+    expect(channel).toContain("<GroupFace agentIds={group.agentIds} count={group.count} size={32} tile={tile} />");
+    expect(channel).toContain("[c.muted, group, tile, locked],");
     const face = src("features/shared/GroupFace.tsx");
     // Wherever it stands on Android (the bar, a sheet, a list), the tiles take the tonal step; iOS keeps the sunken tone.
     expect(face).toContain('const fill = tile ?? (Platform.OS === "android" ? c.tonal : c.sunken);');
