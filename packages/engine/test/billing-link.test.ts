@@ -201,6 +201,7 @@ describe("mintBillingLink", () => {
       storage: `${org}/settings/storage`,
       // The plan view opened from the outside chat: back to that page.
       surface: "/v",
+      computer_full: org,
     });
     const claims = claimsOf((await mint(admin.id, "hold", "https://billing.example.com/")).url);
     expect(claims).toMatchObject({ role: "admin", locale: "en", usage: { members: 2 } });

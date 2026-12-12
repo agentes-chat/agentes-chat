@@ -15174,6 +15174,20 @@ export const en = {
       /** The viewer's own sign-in there, "Claude Max". */
       plan: "your {{plan}} plan",
     },
+    /**
+     * The bigger computer another plan gives, while agents wait for room on this one (web only). {{cpus}} and
+     * {{memory}} are numbers ("16", "32"). {{payer}} is a person's name.
+     */
+    bigger: {
+      title: "A bigger computer",
+      text: "Another plan comes with {{cpus}} CPUs and {{memory}} GB of memory, so more agents work at once.",
+      open: "See the plan",
+      askPayer: "Ask {{payer}}, who pays for the plan.",
+      ask: "Ask whoever pays for the plan.",
+      /** On a waiting agent's turn, beside "See queue". */
+      turn: "Wait less with a bigger computer",
+      notNow: "Not now",
+    },
     youFirst: "You go first",
     startsIn: "starts ~{{n}} min",
     /** {{after}} is `queue.who`: the agent's name, with an article where the language needs one. */

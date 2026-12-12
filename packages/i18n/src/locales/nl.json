@@ -14140,6 +14140,15 @@
       },
       "plan": "je {{plan}}-abonnement"
     },
+    "bigger": {
+      "title": "Een grotere computer",
+      "text": "Een ander abonnement heeft {{cpus}} CPU's en {{memory}} GB geheugen, zodat meer agents tegelijk werken.",
+      "open": "Abonnement bekijken",
+      "askPayer": "Vraag het {{payer}}, die het abonnement betaalt.",
+      "ask": "Vraag het wie het abonnement betaalt.",
+      "turn": "Minder wachten met een grotere computer",
+      "notNow": "Niet nu"
+    },
     "youFirst": "Jij bent eerst",
     "startsIn": "start over ~{{n}} min",
     "startsAfter": "start zodra {{after}} klaar is",

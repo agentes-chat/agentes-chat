@@ -590,9 +590,14 @@ const ComputerQueue = z
           description:
             "Who it waits for: for the head, the running turn expected to end first; behind it, the agents ahead in line.",
         }),
+        since: z.string().nullable().openapi({ description: "When it started waiting for room; null: not known." }),
         ...QueueAccess,
       }),
     ),
+    full: z.boolean().openapi({
+      description:
+        "A provider's computer, not away, where a run waits for room itself (its memory, or the line ahead of it), not only for a sign-in or the spacing between agents' asks: a bigger computer would shorten the wait.",
+    }),
   })
   .openapi("ComputerQueue");
 

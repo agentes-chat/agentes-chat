@@ -374,6 +374,8 @@ export interface WorkspaceLimits {
   uploads: { usedBytes24h: number; limitBytesPerDay: number | null };
   /** What vendors that bill per call (X) charged this month, against the month's limit, in US$. Absent from older servers. */
   connectors?: { usedUsd: number; limitUsd: number | null };
+  /** The computer another plan gives, offered while agents wait for room (`queue.full`); null or absent: none. */
+  biggerComputer?: { cpus: number; memoryGb: number } | null;
 }
 
 /** Where in the app a billing link is opened from: the billing service opens on what it came for (ADR 0079). */
@@ -384,7 +386,9 @@ export type BillingFrom =
   | "new_workspace"
   | "invite_full"
   | "upload_full"
-  | "storage";
+  | "storage"
+  | "surface"
+  | "computer_full";
 
 export type SignInProvider = "google" | "github" | "apple";
 
@@ -6511,6 +6515,8 @@ export interface QueueWaiting extends QueueAccess {
   estimatedStartAt: string | null;
   /** Who it waits for: for the head, the running turn expected to end first; behind it, the agents ahead in line. */
   after: string[];
+  /** When it started waiting for room; null or absent (an older server): not known. */
+  since?: string | null;
 }
 
 /** `GET …/machines/{machineId}/queue`: a computer's line; `computer.queue` org events say it changed. */
@@ -6595,6 +6601,8 @@ export interface ComputerQueue {
   maintenance?: ComputerMaintenance | null;
   working: QueueWorking[];
   waiting: QueueWaiting[];
+  /** A provider's computer where a run waits for room itself (not a sign-in): a bigger one would help. Absent: no. */
+  full?: boolean;
 }
 
 /** `GET …/machines/outages`. */

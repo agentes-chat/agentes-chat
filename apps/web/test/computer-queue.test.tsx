@@ -441,6 +441,80 @@ describe("a computer's line", () => {
   });
 });
 
+describe("a bigger computer while agents wait for room", () => {
+  /** A provider's computer, full, in a workspace its billing service offers a bigger one to. */
+  function bigger(payer: { you: boolean; name: string | null }, waitedMin = 2) {
+    const ctx = setup();
+    ctx.state.authConfig = { ...ctx.state.authConfig, billingUrl: "https://billing.example.com" };
+    ctx.state.limits = {
+      members: { used: 2, limit: 5, payer },
+      storage: { usedBytes: 0, limitBytes: null, ownStorage: false },
+      uploads: { usedBytes24h: 0, limitBytesPerDay: null },
+      biggerComputer: { cpus: 16, memoryGb: 32 },
+    };
+    ctx.machines?.setQueue({
+      ...ctx.queue,
+      full: true,
+      waiting: ctx.queue.waiting.map((w) => ({ ...w, since: in_(-waitedMin) })),
+    });
+    ctx.state.messages.push(
+      said({
+        author: { type: "person", id: ctx.me },
+        receipts: {
+          seenBy: [ATLAS_ID],
+          pickedBy: [ATLAS_ID],
+          handled: [{ agentId: ATLAS_ID, runId: "r-atlas", status: "waiting_input", computer: "queued" }],
+          blocked: [],
+        },
+      }),
+    );
+    return ctx;
+  }
+  const openLine = async () => {
+    await click(screen().getByRole("button", { name: "Computador · 2 aguardando" }));
+    await settle(4);
+    return screen().getByRole("dialog", { name: "Fila de Studio" });
+  };
+
+  test("the payer reads it in the line and on the wait, and Not now hides the wait's link", async () => {
+    const { api, me } = bigger({ you: true, name: null });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    const [turn] = turns();
+    expect(
+      within(turn as HTMLElement).getByRole("button", { name: "Espere menos com um computador maior" }),
+    ).toBeTruthy();
+    await click(within(turn as HTMLElement).getByRole("button", { name: "Agora não" }));
+    expect(within(turn as HTMLElement).queryByRole("button", { name: "Agora não" })).toBeNull();
+    const seen = JSON.parse(localStorage.getItem(`${STORAGE_KEYS.biggerSeen}.${me}.${ORG_ID}`) ?? "{}");
+    expect(seen.hiddenUntil).toBeGreaterThan(Date.now() + 13 * 86_400_000);
+    const dialog = await openLine();
+    expect(dialog.textContent).toContain("16 CPUs e 32 GB de memória");
+    expect(within(dialog).getByRole("button", { name: "Ver o plano" })).toBeTruthy();
+  });
+
+  test("anyone else who manages billing asks the payer; a short wait shows no link", async () => {
+    const { api } = bigger({ you: false, name: "Bia" }, 0.2);
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    const [turn] = turns();
+    expect(turn?.textContent).not.toContain("computador maior");
+    const dialog = await openLine();
+    expect(dialog.textContent).toContain("Peça a Bia, que paga o plano.");
+    expect(within(dialog).queryByRole("button", { name: "Ver o plano" })).toBeNull();
+  });
+
+  test("nothing without a bigger computer to offer, or while the line waits on sign-ins alone", async () => {
+    const { api, state, machines, queue } = bigger({ you: true, name: null });
+    machines?.setQueue({ ...queue, full: false, waiting: queue.waiting.map((w) => ({ ...w, since: in_(-5) })) });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(10);
+    expect(turns()[0]?.textContent).not.toContain("computador maior");
+    expect((await openLine()).textContent).not.toContain("Um computador maior");
+    expect(state.limits?.biggerComputer).toBeTruthy();
+  });
+});
+
 describe("a wait in the conversation holds still", () => {
   const waitingReceipt = {
     seenBy: [ATLAS_ID],

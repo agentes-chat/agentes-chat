@@ -14615,6 +14615,15 @@
       },
       "plan": "il tuo piano {{plan}}"
     },
+    "bigger": {
+      "title": "Un computer più grande",
+      "text": "Un altro piano ha {{cpus}} CPU e {{memory}} GB di memoria, così più agenti lavorano insieme.",
+      "open": "Vedi il piano",
+      "askPayer": "Chiedi a {{payer}}, che paga il piano.",
+      "ask": "Chiedi a chi paga il piano.",
+      "turn": "Aspetta meno con un computer più grande",
+      "notNow": "Non ora"
+    },
     "youFirst": "Tu passi per primo",
     "startsIn": "inizia tra ~{{n}} min",
     "startsAfter": "inizia quando {{after}} finisce",

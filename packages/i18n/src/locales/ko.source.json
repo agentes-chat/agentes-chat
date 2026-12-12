@@ -34319,6 +34319,27 @@
   "queue.spill.plan": {
     "value": "your {{plan}} plan"
   },
+  "queue.bigger.title": {
+    "value": "A bigger computer"
+  },
+  "queue.bigger.text": {
+    "value": "Another plan comes with {{cpus}} CPUs and {{memory}} GB of memory, so more agents work at once."
+  },
+  "queue.bigger.open": {
+    "value": "See the plan"
+  },
+  "queue.bigger.askPayer": {
+    "value": "Ask {{payer}}, who pays for the plan."
+  },
+  "queue.bigger.ask": {
+    "value": "Ask whoever pays for the plan."
+  },
+  "queue.bigger.turn": {
+    "value": "Wait less with a bigger computer"
+  },
+  "queue.bigger.notNow": {
+    "value": "Not now"
+  },
   "queue.youFirst": {
     "value": "You go first"
   },

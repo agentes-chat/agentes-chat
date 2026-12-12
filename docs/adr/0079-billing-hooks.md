@@ -220,3 +220,18 @@ Deploy order: either. Until the billing service answers the address, the step sh
   else. The app's own `returnTo` can't name it (`linkReturnPath` still takes `/org/{orgId}/…` alone).
 - The billing service accepts `/v` as a `return` besides the workspace's paths, and sends the person back there with
   `?paid=1` as it does elsewhere. Deploy order: the billing service first, then this server.
+
+## Amendment (2026-12-12): a bigger computer while agents wait for room (§3, §4)
+
+- `PUT /orgs/{orgId}/limits` takes `biggerComputer` (`{ cpus, memoryGb }`, null or left out: none): not a limit, the
+  computer another plan gives. The billing service sets it for a paying workspace whose plan has a smaller one. This
+  server still names no plan or price, only the computer's numbers.
+- A computer's line says `full` when it is a provider's computer, not away, and a run waits for room itself (its
+  memory, or the line ahead of it), not only for a sign-in or the spacing between agents' asks. Each waiting row says
+  `since`, when it started waiting for room.
+- While `full` and `biggerComputer` is set, the web app's line dialog says it: whoever pays gets the way there (`from`
+  `computer_full`), other owners and admins read whom to ask, anyone else reads the fact. On a waiting agent's turn,
+  past 60 seconds of waiting, whoever pays gets a link on one wait a day, hidden for 14 days by "Not now", kept in
+  that browser. The phone says nothing of it (App Store 3.1.1), and a self-hosted server never has it.
+- Deploy order: the billing service first (it accepts `computer_full` and sends `biggerComputer`, which an older
+  server drops), then this server.
