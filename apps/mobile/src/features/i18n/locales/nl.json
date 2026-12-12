@@ -1587,8 +1587,8 @@
     "participantsCount": "Deelnemers · {{count}}",
     "timeRange": "{{from}} tot {{to}}",
     "dayRange": "{{from}} t/m {{to}}",
-    "noAnswer": "nog geen antwoord",
-    "agentPrepares": "Maakt vooraf een samenvatting",
+    "noAnswer": "Nog geen antwoord",
+    "agentPrepares": "Maakt een samenvatting voordat het begint",
     "task": "Taak",
     "conversation": "Gesprek",
     "deleteEvent": "Afspraak verwijderen",
@@ -1599,6 +1599,8 @@
     "addPeople": "Persoon of agent toevoegen"
   },
   "coding": {
+    "noAgentTitle": "Nog geen agent programmeert",
+    "noAgentText": "Geef een agent in de instellingen een computer en een codeerapp, of laat hem daar code uitvoeren.",
     "removeTitle": "{{name}} uit de sessie halen?",
     "removeText": "Die persoon ziet de sessie en het gesprek niet meer. Om diegene terug te halen, typ je @ en de naam in het gesprek.",
     "removeConfirm": "Uit de sessie halen",
@@ -2930,7 +2932,7 @@
       "which": "Welke grafiek"
     },
     "organize": {
-      "hint": "Houd een widget vast en sleep hem naar zijn nieuwe plek, of gebruik de pijltjes, en kies voor elk de grootte. Klaar bewaart de volgorde.",
+      "hint": "Houd een widget vast om hem te slepen, of gebruik de pijltjes. Klaar bewaart de volgorde.",
       "holdHint": "Vasthouden en slepen om hem te verplaatsen.",
       "up": "Omhoog",
       "down": "Omlaag",

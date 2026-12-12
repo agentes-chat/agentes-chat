@@ -1496,8 +1496,8 @@
     "participantsCount": "Peserta · {{count}}",
     "timeRange": "{{from}} sampai {{to}}",
     "dayRange": "{{from}} sampai {{to}}",
-    "noAnswer": "belum menjawab",
-    "agentPrepares": "Menyiapkan ringkasan sebelumnya",
+    "noAnswer": "Belum menjawab",
+    "agentPrepares": "Menyiapkan ringkasan sebelum dimulai",
     "task": "Tugas",
     "conversation": "Percakapan",
     "deleteEvent": "Hapus acara",
@@ -1508,6 +1508,8 @@
     "addPeople": "Tambah orang atau agen"
   },
   "coding": {
+    "noAgentTitle": "Belum ada agen yang memprogram",
+    "noAgentText": "Di pengaturan agen, beri dia komputer dan aplikasi coding, atau izinkan dia menjalankan kode di sana.",
     "removeTitle": "Keluarkan {{name}} dari sesi?",
     "removeText": "Dia tidak lagi melihat sesi dan percakapannya. Untuk memanggilnya lagi, ketik @ dan namanya di percakapan.",
     "removeConfirm": "Keluarkan dari sesi",
@@ -2805,7 +2807,7 @@
       "which": "Grafik yang mana"
     },
     "organize": {
-      "hint": "Tahan widget lalu seret ke tempat barunya, atau pakai tanda panah, dan pilih ukuran masing-masing. Selesai menyimpan urutannya.",
+      "hint": "Tahan widget untuk menyeretnya, atau pakai tanda panah. Selesai menyimpan urutannya.",
       "holdHint": "Tahan dan seret untuk memindahkannya.",
       "up": "Pindah ke atas",
       "down": "Pindah ke bawah",
