@@ -1573,7 +1573,6 @@
   },
   "memory": {
     "title": "Mémoire",
-    "subtitle": "Ce que les agents ont appris de l'équipe.",
     "search": "Rechercher dans les souvenirs",
     "all": "Tout",
     "sky": "Constellation",
@@ -2070,7 +2069,9 @@
   },
   "computer": {
     "pick": "Choisir un ordinateur",
-    "pickHelp": "Choisissez un des ordinateurs allumés."
+    "pickHelp": "Choisissez un des ordinateurs allumés.",
+    "noScreenHelp": "Autorisez son écran ou son navigateur dans Accès.",
+    "openAccess": "Ouvrir Accès"
   },
   "devices": {
     "title": "Appareils",

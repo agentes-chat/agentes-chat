@@ -128,6 +128,20 @@ describe("drawing it", () => {
     expect(named.has("m1")).toBe(true);
   });
 
+  test("a name never lies over an agent's body", () => {
+    // m0 sits 30 over Ada: its name, hanging under it, would cover Ada's face.
+    const at = new Map([
+      ["ada", { x: 100, y: 100 }],
+      ["m0", { x: 100, y: 70 }],
+      ["m1", { x: 260, y: 70 }],
+    ]);
+    const small = { stars: map.stars.filter((s) => at.has(s.id)), links: [] };
+    const named = namedStars(small, at, null);
+    expect(named.has("ada")).toBe(true);
+    expect(named.has("m0")).toBe(false);
+    expect(named.has("m1")).toBe(true);
+  });
+
   test("a sky only to look at frames every star", () => {
     const at = new Map([
       ["a", { x: 56, y: 56 }],
@@ -233,7 +247,7 @@ describe("the wiki's graph, as the web draws it", () => {
       220,
     );
     expect(at.get("a")).toEqual({ x: 60, y: 28 });
-    expect(at.get("b")).toEqual({ x: 300, y: 180 });
-    expect(fitStars(new Map([["a", { x: 7, y: 7 }]]), 360, 220).get("a")).toEqual({ x: 180, y: 104 });
+    expect(at.get("b")).toEqual({ x: 300, y: 172 });
+    expect(fitStars(new Map([["a", { x: 7, y: 7 }]]), 360, 220).get("a")).toEqual({ x: 180, y: 100 });
   });
 });

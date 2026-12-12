@@ -1573,7 +1573,6 @@
   },
   "memory": {
     "title": "Memoria",
-    "subtitle": "Cosa hanno imparato gli agenti dal team.",
     "search": "Cerca nei ricordi",
     "all": "Tutti",
     "sky": "Costellazione",
@@ -2070,7 +2069,9 @@
   },
   "computer": {
     "pick": "Scegli un computer",
-    "pickHelp": "Scegli uno dei computer accesi."
+    "pickHelp": "Scegli uno dei computer accesi.",
+    "noScreenHelp": "Consenti schermo o browser in Accesso.",
+    "openAccess": "Apri Accesso"
   },
   "devices": {
     "title": "Dispositivi",

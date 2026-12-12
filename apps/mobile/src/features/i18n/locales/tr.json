@@ -1491,7 +1491,6 @@
   },
   "memory": {
     "title": "Bellek",
-    "subtitle": "Ajanların ekipten öğrendikleri.",
     "search": "Bellekte ara",
     "all": "Tümü",
     "sky": "Takımyıldız",
@@ -1969,7 +1968,9 @@
   },
   "computer": {
     "pick": "Bilgisayar seç",
-    "pickHelp": "Açık bilgisayarlardan birini seçin."
+    "pickHelp": "Açık bilgisayarlardan birini seçin.",
+    "noScreenHelp": "Ekranına veya tarayıcısına Erişim'den izin verin.",
+    "openAccess": "Erişim'i aç"
   },
   "devices": {
     "title": "Cihazlar",

@@ -3683,9 +3683,6 @@
   "memory.title": {
     "value": "Memory"
   },
-  "memory.subtitle": {
-    "value": "What the agents learned from the team."
-  },
   "memory.search": {
     "value": "Search memories"
   },
@@ -3738,7 +3735,7 @@
     "value": "It used to say: {{text}}"
   },
   "memory.fix": {
-    "value": "Fix"
+    "value": "Correct"
   },
   "memory.forgetTitle": {
     "value": "Forget this memory?"
@@ -4845,6 +4842,12 @@
   },
   "computer.pickHelp": {
     "value": "Pick one of the computers that are on."
+  },
+  "computer.noScreenHelp": {
+    "value": "Allow its screen or browser in Access."
+  },
+  "computer.openAccess": {
+    "value": "Open Access"
   },
   "devices.title": {
     "value": "Devices"

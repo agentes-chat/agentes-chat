@@ -1661,7 +1661,6 @@
   },
   "memory": {
     "title": "Pamięć",
-    "subtitle": "Czego agenci nauczyli się od zespołu.",
     "search": "Szukaj wspomnień",
     "all": "Wszystko",
     "sky": "Konstelacja",
@@ -2179,7 +2178,9 @@
   },
   "computer": {
     "pick": "Wybierz komputer",
-    "pickHelp": "Wybierz jeden z włączonych komputerów."
+    "pickHelp": "Wybierz jeden z włączonych komputerów.",
+    "noScreenHelp": "Zezwól na ekran lub przeglądarkę w Dostępie.",
+    "openAccess": "Otwórz Dostęp"
   },
   "devices": {
     "title": "Urządzenia",

@@ -1491,7 +1491,6 @@
   },
   "memory": {
     "title": "Geheugen",
-    "subtitle": "Wat de agents van het team hebben geleerd.",
     "search": "Herinneringen doorzoeken",
     "all": "Alles",
     "sky": "Sterrenbeeld",
@@ -1969,7 +1968,9 @@
   },
   "computer": {
     "pick": "Computer kiezen",
-    "pickHelp": "Kies een van de computers die aan staan."
+    "pickHelp": "Kies een van de computers die aan staan.",
+    "noScreenHelp": "Sta het scherm of de browser toe bij Toegang.",
+    "openAccess": "Toegang openen"
   },
   "devices": {
     "title": "Apparaten",

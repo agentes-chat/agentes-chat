@@ -1406,7 +1406,6 @@
   },
   "memory": {
     "title": "记忆",
-    "subtitle": "智能体从团队学到的东西。",
     "search": "搜索记忆",
     "all": "全部",
     "sky": "星座",
@@ -1864,7 +1863,9 @@
   },
   "computer": {
     "pick": "选择电脑",
-    "pickHelp": "从开机的电脑中选择一台。"
+    "pickHelp": "从开机的电脑中选择一台。",
+    "noScreenHelp": "请在“权限”中允许屏幕或浏览器。",
+    "openAccess": "打开权限"
   },
   "devices": {
     "title": "设备",
