@@ -397,12 +397,9 @@ export const coverBarOptions: NativeStackNavigationOptions = {
   headerStyle: { backgroundColor: "transparent" },
 };
 
-/**
- * Match the conversation's floating header from the first native frame. On a cold Android link changing an opaque
- * bar to an overlay at layout can leave the toolbar behind the conversation's solid top band.
- */
+/** A conversation draws its soft edge past the name. Start with that clear bar instead of changing it at layout. */
 export const chatBarOptions: NativeStackNavigationOptions =
-  Platform.OS === "ios" ? { ...coverBarOptions, scrollEdgeEffects: { top: "hidden" } } : coverBarOptions;
+  Platform.OS === "ios" ? { ...coverBarOptions, scrollEdgeEffects: { top: "hidden" } } : {};
 
 /**
  * A pushed screen's opaque bar on Android once its page scrolls under it: the bars' tone (`colors.chrome`, Material 3's

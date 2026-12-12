@@ -36,7 +36,13 @@ def axe(*cmd):
     import select
     broker.stdin.write(shlex.join(cmd)+'\n')
     broker.stdin.flush()
-    if not select.select([broker.stdout],[],[],125)[0]:raise TimeoutError("AXe timeout "+cmd[0])
+    if not select.select([broker.stdout],[],[],135)[0]:
+        # The broker will otherwise send a late result to the next command. Reconnect and read the app afresh.
+        broker.terminate()
+        try:broker.wait(timeout=15)
+        except sp.TimeoutExpired:broker.kill();broker.wait()
+        start_axe()
+        raise TimeoutError("AXe timeout "+cmd[0])
     ans=json.loads(broker.stdout.readline())
     if ans.get("didError"): raise RuntimeError(str(ans.get("error"))[:300])
     return ans.get("data",{}).get("result",ans)
@@ -88,6 +94,10 @@ def nodes(raw):
 def tree(name):
     if IOS:
         raw=axe("describe-ui","--minimal-keys")
+        if not any(nodes(raw)):
+            note("empty iOS tree, re-reading",str(raw)[:60])
+            time.sleep(.7)
+            raw=axe("describe-ui","--minimal-keys")
         (OUT/(name+'.json')).write_text(json.dumps(raw))
         items=list(nodes(raw))
     else:
