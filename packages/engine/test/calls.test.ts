@@ -369,3 +369,11 @@ test("a run for work asked out loud speaks its answer when it ends", async () =>
   expect(job?.kind).toBe("call.say");
   expect(await spokenRunEnded(f.db, { ...run, agentId: crypto.randomUUID() })).toBe(false);
 });
+
+test("a call in a DM with an agent brings the agent in", async () => {
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
+  expect(call.participants.find((p) => p.kind === "agent")).toMatchObject({ id: f.agent.id, state: "in" });
+  expect(voice.agentsIn.get(call.id)?.has(f.agent.id)).toBe(true);
+  await endCall(calls, call.id, "empty");
+});

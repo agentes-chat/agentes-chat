@@ -225,6 +225,15 @@ export async function startOrJoinCall(
   const { channel, membership } = await requireCaller(db, userId, orgId, channelId);
   const kind = callableKind(channel);
   await requireAvailable(deps, orgId);
+  const dmAgentId =
+    kind === "dm"
+      ? (channel.dmKey ?? "")
+          .split("|")
+          .find((p) => p.startsWith("a:"))
+          ?.slice(2)
+      : undefined;
+  // Refused before anything starts: a call nobody may have with this agent never rings.
+  if (dmAgentId) await requireAgentCaller(deps, channel, membership, userId, dmAgentId);
   const now = nowOf(deps);
   let [call] = await db
     .select()
@@ -260,11 +269,7 @@ export async function startOrJoinCall(
     for (const other of dmPeople(channel.dmKey).filter((id) => id !== userId)) {
       await ring(deps, call, channel, other, userId);
     }
-    const agentId = (channel.dmKey ?? "")
-      .split("|")
-      .find((p) => p.startsWith("a:"))
-      ?.slice(2);
-    if (agentId) await bringAgent(deps, call, channel, membership, userId, agentId);
+    if (dmAgentId) await bringAgent(deps, call, channel, membership, userId, dmAgentId);
   }
   const [fresh] = await db.select().from(calls).where(eq(calls.id, call.id));
   const current = fresh ?? call;
