@@ -447,23 +447,6 @@ export const words: EmailWords = {
       why: () => "你收到这封邮件，是因为你的一个智能体使用你的套餐思考，而其他人修改了谁可以和它对话。",
     },
   },
-  planLent: {
-    subject: (plan) => `你的 ${plan} 套餐现在在为另一个智能体思考`,
-    preheader: (plan) => `它的对话会使用你的 ${plan} 套餐及其额度。你可以收回。`,
-    headline: "有人把你的套餐连接到了一个智能体",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` 把你的 ${plan} 套餐连接到了智能体 `,
-      { b: agent },
-      "。它的对话会使用你的套餐及其额度。",
-    ],
-    note: "在通知里点一下就能收回。",
-    button: "打开通知",
-    why: (org) => `你收到这封邮件，是因为 ${org} 里有人把你的套餐连接到了一个智能体。`,
-    personal: {
-      why: () => "你收到这封邮件，是因为你的工作区里有人把你的套餐连接到了一个智能体。",
-    },
-  },
   planWaiting: {
     subject: "你的团队正在等待",
     preheader: "你的工作区已就绪。还需要一个 agentes.chat 套餐才能开始。",

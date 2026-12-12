@@ -209,7 +209,7 @@ export function connectorRoutes(deps: AppDeps) {
   const composio = composioConnectorsOf(adapters.mail);
   const connectorDeps: ConnectorDeps = {
     db,
-    keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
+    keyWrappers: [adapters.keyWrapper],
     oauthApps,
     publicUrl: config.PUBLIC_URL,
     loopbackUrl: trustedLoopbackOrigin(config),

@@ -559,23 +559,6 @@ export const words: EmailWords = {
         "Otrzymujesz tę wiadomość, ponieważ twój agent myśli w ramach twojego planu, a ktoś inny zmienił, kto może z nim rozmawiać.",
     },
   },
-  planLent: {
-    subject: (plan) => `Twój plan ${plan} myśli teraz dla innego agenta`,
-    preheader: (plan) => `Jego rozmowy korzystają z twojego planu ${plan} i jego limitów. Możesz go odebrać.`,
-    headline: "Ktoś połączył twój plan z agentem",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` połączył(a) twój plan ${plan} z agentem `,
-      { b: agent },
-      ". Jego rozmowy korzystają z twojego planu i jego limitów.",
-    ],
-    note: "Odbierz go jednym kliknięciem w powiadomieniach.",
-    button: "Otwórz powiadomienia",
-    why: (org) => `Dostajesz ten e-mail, bo ktoś w ${org} połączył twój plan z agentem.`,
-    personal: {
-      why: () => "Dostajesz ten e-mail, bo w twojej przestrzeni roboczej połączono twój plan z agentem.",
-    },
-  },
   planWaiting: {
     subject: "Twój zespół czeka",
     preheader: "Twoja przestrzeń robocza jest gotowa. Do startu potrzebny jest plan agentes.chat.",

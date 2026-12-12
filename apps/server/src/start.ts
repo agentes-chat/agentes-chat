@@ -104,7 +104,6 @@ import {
   setMessageLinkBase,
   setPlacesUrl,
   setRestrictionNotices,
-  setScreenJudgments,
   setServerLending,
   setServerStartedAt,
   setSurface,
@@ -177,7 +176,7 @@ export interface StartOptions {
  * The engine's process-wide switches this config sets, every one of them here: `startServer` sets them at boot, and a
  * test that boots like a given setup (the Cloud) sets them the same way.
  */
-export function applyBootSwitches(config: Config, log?: Logger) {
+export function applyBootSwitches(config: Config) {
   // On agentes.chat Cloud a restriction names its kind and how to contest it, elsewhere it reads as before.
   setRestrictionNotices(config.PUBLIC_URL);
   setPlacesUrl(config.PUBLIC_URL, isAgentesCloud(config.PUBLIC_URL));
@@ -191,7 +190,6 @@ export function applyBootSwitches(config: Config, log?: Logger) {
   // Where each workspace gets its own computer, the computers people bring are targets, never agents' homes.
   setWorkspaceComputers(config.MACHINE_PROVISIONING === "external");
   setWakeAtRunStart(config.WAKE_AT_RUN_START);
-  setScreenJudgments(config.SCREEN_JUDGMENTS, config.SCREEN_JUDGMENTS_ORGS, log);
 }
 
 /**
@@ -289,7 +287,7 @@ async function boot(
   const localKeyWrapper = createLocalKeyWrapper(config.AGENTES_SECRET);
   let resolved: Adapters | null = null;
   // The push relay's credentials are sealed the same way (ADR 0152).
-  const keyWrappers = () => [resolved?.keyWrapper ?? localKeyWrapper, ...(resolved?.legacyKeyWrappers ?? [])];
+  const keyWrappers = () => [resolved?.keyWrapper ?? localKeyWrapper];
   // Pushes straight to Firebase and to Apple, and the push relay this server may run, share one sender each: one
   // access token, one connection to APNs (ADR 0152, ADR 0178).
   const direct = directPushSenders(config);
@@ -334,7 +332,6 @@ async function boot(
     presence: database.client ? createPostgresPresence(database.db) : createMemoryPresence(),
     rateLimiter: database.client ? createPostgresRateLimiter(database.db) : createMemoryRateLimiter(),
     keyWrapper: localKeyWrapper,
-    legacyKeyWrappers: [],
     email: emailSender(config, log),
     platformCredentials: envPlatformCredentials({
       anthropic: { apiKey: config.PLATFORM_ANTHROPIC_API_KEY, workspaceId: config.PLATFORM_ANTHROPIC_WORKSPACE_ID },
@@ -435,7 +432,7 @@ async function boot(
     gifKey = createGifKey({
       db: database.db,
       keyWrapper: adapters.keyWrapper,
-      keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
+      keyWrappers: [adapters.keyWrapper],
       envKey: config.GIPHY_API_KEY,
     });
     await gifKey.ready();
@@ -472,8 +469,8 @@ async function boot(
   // OpenRouter's public model list (ADR 0087): read only while a workspace has an OpenRouter key.
   enableOpenRouterModels(fetch);
   // Each workspace key's own model list (openai, anthropic, gemini, deepseek, moonshot), read at most hourly per key.
-  enableModelListing({ keyWrappers: () => [adapters.keyWrapper, ...adapters.legacyKeyWrappers], fetch });
-  applyBootSwitches(config, log);
+  enableModelListing({ keyWrappers: () => [adapters.keyWrapper], fetch });
+  applyBootSwitches(config);
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.
   enableProductEvents(Boolean(adapters.productAnalytics));
@@ -534,7 +531,7 @@ async function boot(
   }
   // Off the boot path, in the process that does the database's sweeps (`BootTask`).
   const bootTasks: BootTask[] = [
-    // MillionSend is called once per mailbox left from the withdrawn path (ADR 0102); a delete that failed goes again.
+    // MillionSend is called once per mailbox left from the withdrawn MillionSend-inbox path; a delete that failed goes again.
     {
       name: "millionsend-mailboxes",
       run: async () => {

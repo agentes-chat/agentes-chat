@@ -71,8 +71,6 @@ export interface Adapters {
   presence: Presence;
   rateLimiter: RateLimiter;
   keyWrapper: KeyWrapper;
-  /** Extra wrappers that can only unwrap (old keys during rotation). */
-  legacyKeyWrappers: KeyWrapper[];
   platformCredentials: PlatformCredentials;
   /** Transactional email (sent from the `email.send` outbox job). */
   email: EmailSender;

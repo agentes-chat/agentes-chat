@@ -413,7 +413,7 @@ const TeamProposalCard = z
 /** Provider credentials, agents, usage and the model catalog. */
 export function agentRoutes(deps: AppDeps) {
   const { db, adapters } = deps;
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   app.use("/models", requireSession(deps.auth));
@@ -1586,7 +1586,7 @@ export function agentRoutes(deps: AppDeps) {
             }),
             coordinator: z.boolean().optional().openapi({
               deprecated: true,
-              description: "Ignored. Older apps send it: the team's coordinator (ADR 0093) is retired (ADR 0137).",
+              description: "Ignored. Older apps send it: the team's coordinator is retired (ADR 0137).",
             }),
             acceptPlanTerms: z.boolean().optional().openapi({
               deprecated: true,

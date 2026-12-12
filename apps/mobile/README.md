@@ -4,8 +4,7 @@ Expo + React Native app for agentes.chat (ADR 0035).
 
 Code is checked in CI (`.github/workflows/ci.yml`: lint, typecheck,
 unit tests of the pure logic in `apps/mobile/test`). Android builds on the **Android build** workflow
-(`.github/workflows/android.yml`) and iOS on **iOS build** (`.github/workflows/ios.yml`); EAS
-(`.github/workflows/mobile.yml`) still works for either platform.
+(`.github/workflows/android.yml`) and iOS on **iOS build** (`.github/workflows/ios.yml`).
 The native projects (`ios/`, `android/`) are made from `app.config.ts` and `plugins/` by `expo prebuild` and never
 committed. **Credentials never go in the repo** (it is public): the upload key, Firebase's files and store accounts
 live in GitHub's secrets or the stores.
@@ -25,7 +24,7 @@ first build of each new version goes through Apple's beta review before the publ
 Run **Android build** (Actions → Run workflow) with `preview` (an arm64 APK to install directly, kept as the run's
 artifact) or `production` (an app bundle for arm64 and 32-bit ARM phones; with `PLAY_SERVICE_ACCOUNT_JSON` set it also
 goes to the Play Store's internal track as a draft). It runs `expo prebuild --platform android --clean` and Gradle on
-GitHub's standard runner (or `CI_RUNNER_XLARGE`), with extra swap and two Gradle workers so it fits in 16 GB;
+GitHub's standard runner, with extra swap and two Gradle workers so it fits in 16 GB;
 `plugins/with-android-release-signing.js` signs the release with the upload key from the environment. Nothing goes
 through EAS.
 
@@ -123,17 +122,14 @@ Exclude the `clip-*.log` files from comparisons because recording adds work on t
 
 ## Get a build on a phone with EAS
 
-1. One time, on expo.dev: create an access token (Account settings → Access tokens). The EAS project
-   already exists; its ID is in `app.config.ts` (`EAS_PROJECT_ID` overrides it).
-2. In GitHub → Settings → Secrets and variables → Actions: secret `EXPO_TOKEN` = the access token.
-3. Run the workflow **Mobile build (EAS)** (Actions → Run workflow), profile `preview`, platform `all`.
-   Builds run only by hand, so the EAS quota is spent on purpose. The button appears once this workflow is on `main`.
-4. Open the build on expo.dev from the phone:
+1. Sign in to EAS (`bunx eas login`). The EAS project's ID is in `app.config.ts` (`EAS_PROJECT_ID` overrides it).
+2. From `apps/mobile`, run `bun run build:preview` (profile `preview`, both platforms).
+3. Open the build on expo.dev from the phone:
    - Android: the `preview` profile makes an APK; install it from the link.
    - iOS: `preview` is an internal (ad hoc) build. Register the iPhone once on expo.dev
      (Devices → Register, a link to open on the phone), then build again. iOS builds need an Apple
      Developer account connected to EAS (credentials are managed by EAS on the first build).
-5. `development` builds include the dev client; `production` builds go to the stores (`eas submit`).
+4. `development` builds include the dev client; `production` builds go to the stores (`eas submit`).
 
 ## Environment
 
