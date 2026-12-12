@@ -189,6 +189,8 @@ export function sheetColors(colors: AppColors, scheme: Scheme): AppColors {
     raised: DARK_SHEET_CARD,
     raised2: DARK_SHEET_CARD,
     surfaceRaised: DARK_SHEET_CARD,
+    // Someone else's bubble is the page's raised gray: on the lifted sheet it was the sheet's own color.
+    bubble: DARK_SHEET_CARD,
     // Android's "glass" plates (round buttons) are opaque: a card's tone, so they don't vanish into the sheet.
     glassSolid: DARK_SHEET_CARD,
   };
