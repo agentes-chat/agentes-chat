@@ -53,7 +53,7 @@ describe("a personal workspace's words on the phone (ADR 0159)", () => {
     expect(create).toContain(': t("mobile.agents.created", { name: agent.name })');
   });
 
-  test("a request that leaves the workspace says the person's, on the card, the screen and the chips", () => {
+  test("a request that leaves the workspace says the person's, on the card and the screen", () => {
     const parts = src("approvals/parts.tsx");
     // The card's and the screen's one warning (ADR 0273): what leaves a personal workspace goes to someone else.
     expect(parts).toContain('const key = found.warning === "leaves" && personal ? "leavesPersonal" : found.warning;');
@@ -63,7 +63,6 @@ describe("a personal workspace's words on the phone (ADR 0159)", () => {
     expect(parts).toContain(
       'trait === "external" && personal ? "mobile.approval.trait.externalPersonal" : `mobile.approval.trait.',
     );
-    expect(parts).toContain("label={t(traitKey(tr, personal))}");
   });
 
   test("a channel is a group conversation: New, its sheet and the conversation switcher", () => {

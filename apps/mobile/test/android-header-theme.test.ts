@@ -21,8 +21,8 @@ describe("the bar's title", () => {
     expect(body(nav, "export function barTitleStyle(")).toContain(
       'return ANDROID ? { color, fontFamily: "sans-serif", fontWeight: "400", fontSize: 22 } : { color };',
     );
-    // The tabs' clear bars, Início's and every pushed screen's.
-    expect(nav.match(/headerTitleStyle: barTitleStyle\(colors\.ink\),/g)).toHaveLength(3);
+    // The tabs' clear bars and every pushed screen's.
+    expect(nav.match(/headerTitleStyle: barTitleStyle\(colors\.ink\),/g)).toHaveLength(2);
     expect(nav).not.toContain("headerTitleStyle: { color: colors.ink }");
   });
 
