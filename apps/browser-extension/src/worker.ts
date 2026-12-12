@@ -275,6 +275,12 @@ class Session {
         await this.sync();
         void this.listen();
         break;
+      case "reveal": {
+        const pending = () => this.question?.prompt.id === message.id;
+        if (!pending() || !this.job?.handle) throw new Problem("expired");
+        await this.tabs.reveal(this.job.handle, pending);
+        break;
+      }
       case "decide":
         if (this.question?.prompt.id !== message.id) throw new Problem("expired");
         this.question.answer(message.allow === true);
@@ -381,6 +387,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   );
   return true;
 });
+chrome.runtime.onStartup.addListener(() => void ready.then(() => current?.listen()));
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "reconnect") void ready.then(() => current?.listen());
 });
@@ -416,5 +423,8 @@ chrome.action.onClicked.addListener((tab) => {
   // open() needs the original click. Several Chromium browsers do not expose a side panel.
   if (chrome.sidePanel?.open) void chrome.sidePanel.open({ windowId: tab.windowId }).catch(detached);
   else void detached();
-  publish();
+  void ready.then(() => {
+    publish();
+    if (!current) void chrome.runtime.sendMessage({ type: "pairing-gesture" }).catch(() => {});
+  });
 });

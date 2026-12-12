@@ -1,21 +1,29 @@
 import type { BrowserCommand } from "@agenteschat/adapters/browser-device";
 
+import { pageCursor } from "./cursor";
+
 type OnTab = Extract<BrowserCommand, { tab: string }>;
 export type PageTask = {
   origin: string;
   handle: string;
 } & (
-  | { kind: "show"; name: string; takeOver: string; face: number[] }
-  | { kind: "hide" | "check" }
+  | { kind: "show"; name: string; takeOver: string; face: number[]; color: string }
+  | { kind: "hide" | "check" | "dismiss" }
   | { kind: "inspect" | "act"; command: OnTab }
 );
-type PageResult = { ok: true; text: string } | { ok: false; text: string };
+type PageResult = { ok: true; text: string; link?: string } | { ok: false; text: string };
 type Entry = { element: HTMLElement; fingerprint: string };
-type PageState = { handle: string; chip: HTMLElement; refs: Map<string, Entry> };
+type PageState = {
+  handle: string;
+  chip: HTMLElement;
+  refs: Map<string, Entry>;
+  cursor: ReturnType<typeof pageCursor>;
+  dispose: () => void;
+};
 
 /**
- * Chrome serializes this one function into the top frame's isolated world. It has no closure, no page-to-worker
- * bridge, and no script from the agent. References point to actual nodes in this document, never a CSS selector.
+ * Runs only in the top frame’s isolated world. There is no page-to-worker bridge or script from the agent.
+ * References point to actual nodes in this document, never a CSS selector.
  */
 export function onPage(task: PageTask): PageResult {
   const world = globalThis as typeof globalThis & { agentesTab?: PageState };
@@ -25,7 +33,7 @@ export function onPage(task: PageTask): PageResult {
   if (window !== window.top || location.origin !== task.origin || !/^https?:$/.test(location.protocol)) return stale();
   const state = world.agentesTab;
   if (task.kind === "show") {
-    state?.chip.remove();
+    state?.dispose();
     const chip = document.createElement("div");
     chip.style.cssText =
       "all:initial!important; position:fixed!important; bottom:16px!important; right:16px!important; z-index:2147483647!important; display:block!important; color-scheme:light dark!important";
@@ -45,30 +53,32 @@ export function onPage(task: PageTask): PageResult {
     const take = document.createElement("strong");
     take.textContent = task.takeOver;
     button.append(face, name, take);
+    const cursor = pageCursor(shadow, task.name, face, task.color);
+    const dispose = () => {
+      if (world.agentesTab?.chip === chip) delete world.agentesTab;
+      window.removeEventListener("pagehide", dispose);
+      cursor.clear();
+      chip.remove();
+    };
     button.addEventListener("click", (event) => {
       if (!event.isTrusted || world.agentesTab?.handle !== task.handle) return;
-      delete world.agentesTab;
-      chip.remove();
+      dispose();
       void chrome.runtime.sendMessage({ type: "takeOver", handle: task.handle }).catch(() => {});
     });
     shadow.append(button);
     document.documentElement.append(chip);
-    world.agentesTab = { handle: task.handle, chip, refs: new Map() };
+    world.agentesTab = { handle: task.handle, chip, refs: new Map(), cursor, dispose };
     // A document restored from the back/forward cache must not retain its previous indicator or controls.
-    window.addEventListener(
-      "pagehide",
-      () => {
-        if (world.agentesTab?.chip === chip) delete world.agentesTab;
-        chip.remove();
-      },
-      { once: true },
-    );
+    window.addEventListener("pagehide", dispose, { once: true });
     return success(document.title.slice(0, 160));
   }
   if (!state || state.handle !== task.handle) return stale();
   if (task.kind === "hide") {
-    state.chip.remove();
-    delete world.agentesTab;
+    state.dispose();
+    return success("");
+  }
+  if (task.kind === "dismiss") {
+    state.cursor.clear();
     return success("");
   }
   if (!state.chip.isConnected) return reject("The sharing indicator disappeared. Stop and share again.");
@@ -157,6 +167,20 @@ export function onPage(task: PageTask): PageResult {
       ].includes(el.type)
     );
   }
+  function linkFor(el: HTMLElement) {
+    if (
+      command.action !== "click" &&
+      !(command.action === "press" && (command.key === "Enter" || command.key === "Space"))
+    )
+      return;
+    const anchor = el.closest<HTMLAnchorElement>("a[href]");
+    if (anchor) return anchor.href;
+    const form = formFor(el);
+    if (form && (el instanceof HTMLButtonElement || el instanceof HTMLInputElement)) {
+      if (el.type === "submit") return el.hasAttribute("formaction") ? el.formAction : form.action;
+      if (command.action === "press" && command.key === "Enter" && el instanceof HTMLInputElement) return form.action;
+    }
+  }
   function fingerprint(el: HTMLElement) {
     const form = formFor(el);
     return JSON.stringify([
@@ -167,7 +191,7 @@ export function onPage(task: PageTask): PageResult {
       el.getAttribute("role"),
       el.getAttribute("type"),
       label(el),
-      el instanceof HTMLAnchorElement ? el.href : el.getAttribute("href"),
+      el.closest<HTMLAnchorElement>("a[href]")?.href,
       el instanceof HTMLButtonElement || el instanceof HTMLInputElement ? el.formAction : null,
       form?.action,
       form?.method,
@@ -179,12 +203,14 @@ export function onPage(task: PageTask): PageResult {
     ]);
   }
   if (command.action === "screenshot") {
+    state.cursor.clear();
     const blocked = Array.from(
       document.querySelectorAll<HTMLElement>(`${secret},iframe,object,embed,input,textarea`),
     ).some((el) => visible(el) && (!el.matches("input,textarea") || sensitive(el)));
     return blocked ? reject("This page has private or embedded fields. Ask the person to take over.") : success("");
   }
   if (command.action === "read") {
+    state.cursor.point(null, "read", false);
     state.refs.clear();
     const prefix = crypto.getRandomValues(new Uint32Array(1))[0]?.toString(16);
     const out: { ref: string; kind: string; label: string; options?: string[] }[] = [];
@@ -220,6 +246,7 @@ export function onPage(task: PageTask): PageResult {
     return success(JSON.stringify(page));
   }
   if (command.action === "scroll") {
+    state.cursor.point(null, command.pixels < 0 ? "up" : "down", false);
     window.scrollBy({ top: command.pixels, behavior: "instant" });
     return success(`Scrolled to ${window.scrollY}.`);
   }
@@ -228,10 +255,17 @@ export function onPage(task: PageTask): PageResult {
   if (!entry) return stale();
   const el = entry.element;
   if (!usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
-  if (task.kind === "inspect") return success(label(el));
+  const gesture = command.action === "fill" || command.action === "press" ? "type" : "click";
+  if (task.kind === "inspect") {
+    el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    if (!usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
+    state.cursor.point(el, gesture, true);
+    return { ok: true, text: label(el), link: linkFor(el) };
+  }
   state.refs.clear();
-  el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   if (!usable(el) || fingerprint(el) !== entry.fingerprint) return stale();
+  state.cursor.point(el, gesture, false);
   if (command.action === "click") {
     el.click();
     return success("Clicked.");

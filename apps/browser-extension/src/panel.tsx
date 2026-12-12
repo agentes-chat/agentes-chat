@@ -3,7 +3,6 @@ import {
   Alert,
   Avatar,
   Button,
-  CardHorizon,
   CloseButton,
   Field,
   GroupHeading,
@@ -23,17 +22,21 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserSky } from "./BrowserSky";
 import {
   ask,
+  currentTab,
   type Issue,
   type Message,
   Problem,
   type Profile,
+  pairingPage,
   parsePairing,
   permissionPattern,
+  suggestedPairing,
   type View,
 } from "./protocol";
-import { Approval, Sharing } from "./Sharing";
+import { Approval, Sharing, useCandidate } from "./Sharing";
 import { t } from "./words";
 import "./panel.css";
 
@@ -45,9 +48,77 @@ trackInput();
 
 export type Controls = { run: (message: Message, permission?: string) => Promise<void>; busy: boolean };
 
+async function onDevicesPage() {
+  const tab = await currentTab();
+  if (!tab || tab.id === undefined || tab.pendingUrl || tab.incognito || !pairingPage(tab.url)) return;
+  const [top] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    func: () => {
+      const el = document.querySelector<HTMLElement>("[data-agentes-browser-pairing]");
+      return el
+        ? { url: location.href, text: el.dataset.agentesBrowserPairing ?? "", workspace: el.dataset.workspace ?? "" }
+        : null;
+    },
+  });
+  const result = top?.result;
+  if (!result || top?.frameId !== 0 || tab.url !== result.url || !suggestedPairing(result.url, result.text)) return;
+  return { pairing: result.text, workspace: result.workspace.slice(0, 100) };
+}
+
 function Pair({ run, busy }: Controls) {
   const [pairing, setPairing] = useState("");
+  const [suggestion, setSuggestion] = useState<Awaited<ReturnType<typeof onDevicesPage>>>();
+  const [manual, setManual] = useState(false);
+  useEffect(() => {
+    let n = 0;
+    const read = () => {
+      const turn = ++n;
+      void onDevicesPage()
+        .catch(() => undefined)
+        .then((next) => {
+          if (turn === n) {
+            setSuggestion(next);
+            if (next) setManual(false);
+          }
+        });
+    };
+    const again = (message: { type: string }) => {
+      if (message.type === "pairing-gesture") read();
+    };
+    chrome.runtime.onMessage.addListener(again);
+    read();
+    return () => {
+      n++;
+      chrome.runtime.onMessage.removeListener(again);
+    };
+  }, []);
   const pair = parsePairing(pairing);
+  const auto = suggestion && !manual ? parsePairing(suggestion.pairing) : null;
+  if (auto && suggestion)
+    return (
+      <div className="automatic step">
+        <h1>{t("pair")}</h1>
+        <p>
+          <strong>
+            <bdi>{suggestion.workspace}</bdi>
+          </strong>
+          <br />
+          <bdi className="site">{auto.server}</bdi>
+        </p>
+        <div className="actions">
+          <Button
+            variant="primary"
+            loading={busy}
+            onClick={() => void run({ type: "pair", pairing: suggestion.pairing, name: t("browser") }, auto.server)}
+          >
+            {t("connect")}
+          </Button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => setManual(true)}>
+            {t("manualCode")}
+          </Button>
+        </div>
+      </div>
+    );
   return (
     <>
       <h1>{t("pair")}</h1>
@@ -78,6 +149,11 @@ function Pair({ run, busy }: Controls) {
         <Button type="submit" variant="primary" block disabled={!pair} loading={busy}>
           {t("connect")}
         </Button>
+        {suggestion && (
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => setManual(false)}>
+            {t("back")}
+          </Button>
+        )}
       </form>
     </>
   );
@@ -224,21 +300,28 @@ function Scene({
   stage: string;
   children: ReactNode;
 }) {
-  const content = useRef<HTMLElement>(null);
+  const copy = useRef<HTMLDivElement>(null);
   const look = normalizeAppearance(agent?.appearance);
   const working = view.recent.some((a) => a.agentId === agent?.id && a.state === "working");
   const state = view.profile?.paused ? "sleeping" : view.prompt ? "waiting" : working ? "thinking" : "idle";
   return (
     <>
-      <section className="scene" ref={content}>
+      <BrowserSky copy={copy} color={look.color ?? "sky"} paused={state === "sleeping"} stage={stage} />
+      <section className="scene">
         <div className="portrait" data-gaze="">
-          <Avatar kind="agent" name={agent?.name ?? "agentes.chat"} size="xl" state={state} appearance={look} />
+          <Avatar
+            className="face"
+            kind="agent"
+            name={agent?.name ?? "agentes.chat"}
+            size="xl"
+            state={state}
+            appearance={look}
+          />
         </div>
-        <div className="step" key={stage}>
+        <div className="step" key={stage} ref={copy}>
           {children}
         </div>
       </section>
-      <CardHorizon content={content} color={look.color} />
     </>
   );
 }
@@ -260,9 +343,15 @@ function Home({
 }) {
   const [selected, setSelected] = useState("");
   const { prompt, tabs } = view;
-  const id = prompt?.agentId ?? (selected || tabs[0]?.agentId);
+  const tab = useCandidate(server);
+  const current = tabs.find((g) => g.tabId === tab?.tabId);
+  const id = prompt?.agentId ?? current?.agentId ?? (selected || tabs[0]?.agentId);
   const agent = profile.agents.find((a) => a.id === id) ?? profile.agents[0];
-  const stage = !agent ? "choose" : profile.paused ? "paused" : (prompt?.id ?? agent.id);
+  const stage = !agent
+    ? "choose"
+    : profile.paused
+      ? "paused"
+      : (prompt?.id ?? `${agent.id}-${tab?.tabId}-${tabs.length}`);
   return (
     <>
       <header>
@@ -311,9 +400,11 @@ function Home({
             </div>
           </>
         ) : prompt && agent.id === prompt.agentId ? (
-          <Approval prompt={prompt} agent={agent} run={run} busy={busy} />
+          <Approval activeId={tab?.tabId} prompt={prompt} agent={agent} run={run} busy={busy} />
         ) : (
           <Sharing
+            tab={tab}
+            current={current}
             view={view}
             profile={profile}
             agent={agent}

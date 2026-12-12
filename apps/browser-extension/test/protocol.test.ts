@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 import type { BrowserCommand, BrowserOffer } from "@agenteschat/adapters/browser-device";
-import { allowedSite, needsApproval, type Profile, parsePairing, permissionPattern, validOffer } from "../src/protocol";
+import {
+  allowedSite,
+  needsApproval,
+  type Profile,
+  parsePairing,
+  permissionPattern,
+  suggestedPairing,
+  validOffer,
+} from "../src/protocol";
 
 const server = "https://app.example.com";
 const code = `acbp_${"A".repeat(32)}`;
@@ -38,6 +46,23 @@ test("only the app's two-part pairing text can select the server", () => {
     `${server} acbd_${"x".repeat(43)}`,
   ])
     expect(parsePairing(input)).toBeNull();
+});
+
+test("the in-page suggestion can only connect back to the Devices page's own origin", () => {
+  const app = `${server}/org/example/settings/devices`;
+  expect(suggestedPairing(app, `${server} ${code}`)).toEqual({ server, code });
+  for (const url of [
+    undefined,
+    server,
+    `${app}/other`,
+    app.replace("app.", "other."),
+    app.replace("example", "example/more"),
+  ]) {
+    expect(suggestedPairing(url, `${server} ${code}`)).toBeNull();
+  }
+  expect(suggestedPairing(app, `${server}:8080 ${code}`)).toBeNull();
+  expect(suggestedPairing(app, `https://example.com ${code}`)).toBeNull();
+  expect(suggestedPairing(app, "not a pairing code")).toBeNull();
 });
 
 test("native patterns never ask for a wildcard host and the document check includes the port", () => {

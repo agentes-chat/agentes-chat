@@ -15,6 +15,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
+        "@agenteschat/client": "workspace:*",
         "@agenteschat/ui": "workspace:*",
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
         "@fontsource-variable/source-sans-3": "^5.3.1",

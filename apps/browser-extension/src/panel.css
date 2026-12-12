@@ -35,13 +35,20 @@ header {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: var(--control-md);
+  min-height: var(--control-h-md);
 }
 header [aria-label] {
   margin-inline-start: auto;
 }
 main > .ac-pixel-spinner {
   margin: auto;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: var(--z-under);
+  pointer-events: none;
 }
 .scene,
 .settings {
@@ -59,7 +66,7 @@ main > .ac-pixel-spinner {
 .portrait {
   display: flex;
   justify-content: center;
-  margin-block: var(--space-4) var(--space-6);
+  margin-block: var(--space-4) var(--space-8);
 }
 .step,
 .request,
@@ -70,6 +77,9 @@ main > .ac-pixel-spinner {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+.step {
+  min-height: clamp(0px, calc(100dvh - 496px), 212px);
 }
 .step > *,
 .request > *,
@@ -86,6 +96,7 @@ main > .ac-pixel-spinner {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  text-align: center;
   max-width: 100%;
   line-height: 1.2;
   white-space: normal;
@@ -94,19 +105,25 @@ main > .ac-pixel-spinner {
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.scene p {
+  width: min(100%, 30ch);
+}
 .scene p,
 .details {
-  width: min(100%, 31ch);
   text-wrap: balance;
   margin: 0;
   color: var(--muted);
 }
-.scene .who,
+.scene .who {
+  font-size: var(--text-base);
+  color: var(--muted);
+  font-weight: 600;
+}
 .scene strong {
   font-weight: 600;
   color: var(--ink);
 }
-.scene .ac-logo__mark {
+.toolbar-mark {
   display: inline;
   vertical-align: -0.19em;
 }
@@ -115,9 +132,20 @@ main > .ac-pixel-spinner {
   font-size: var(--text-sm);
   color: var(--muted);
 }
+.review-site {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
 .scene .site {
-  color: var(--ink2);
+  color: var(--muted);
   font-size: var(--text-base);
+}
+.scene p:has(.toolbar-mark) {
+  width: min(100%, 34ch);
+  text-wrap: pretty;
 }
 .scene form,
 .actions,
@@ -134,11 +162,14 @@ main > .ac-pixel-spinner {
 }
 .request h1 {
   font-size: var(--text-h2);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.25;
   width: min(100%, 26ch);
 }
 .request time {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -157,12 +188,19 @@ main > .ac-pixel-spinner {
   overflow-wrap: anywhere;
 }
 .value {
+  font-weight: var(--font-display-weight);
   color: var(--ink);
   font-size: var(--text-lg);
   user-select: text;
 }
-.details:has(.capture) {
+.details {
   width: 100%;
+}
+.scene .review-site .site {
+  max-width: 100%;
+}
+.scene .details p {
+  width: min(100%, 33ch);
 }
 .capture {
   display: block;
@@ -177,6 +215,10 @@ main > .ac-pixel-spinner {
   width: 100%;
   height: auto;
 }
+.capture[aria-pressed="false"] .preview {
+  max-height: max(30dvh, 160px);
+  object-fit: contain;
+}
 .capture[aria-pressed="true"] {
   cursor: zoom-out;
 }
@@ -188,7 +230,7 @@ main > .ac-pixel-spinner {
   .portrait {
     margin-block: var(--space-2) var(--space-4);
   }
-  .portrait .ac-avatar {
+  .portrait .face {
     width: 72px;
     height: 72px;
   }

@@ -2,13 +2,13 @@ import type { BrowserAgent } from "@agenteschat/adapters/browser-device";
 import { Avatar, Button, Icon, LogoMark, Menu, MenuItem, normalizeAppearance, useNow } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import type { Controls } from "./panel";
-import { allowedSite, currentTab, type Profile, type Prompt, type View } from "./protocol";
+import { allowedSite, currentTab, type Profile, type Prompt, type SharedTab, type View } from "./protocol";
 import { question, t } from "./words";
 
 type Candidate = { tabId: number; origin: string };
 
 /** activeTab is granted on the toolbar gesture. Re-read it when the person invokes the action on another page. */
-function useCandidate(server: string) {
+export function useCandidate(server: string) {
   const [tab, setTab] = useState<Candidate>();
   useEffect(() => {
     let request = 0;
@@ -86,30 +86,34 @@ export function Sharing({
   run,
   openApp,
   settings,
+  tab,
+  current,
 }: {
   view: View;
   profile: Profile;
   agent: BrowserAgent;
+  tab?: Candidate;
+  current?: SharedTab;
   select: (id: string) => void;
   openApp: () => void;
   settings: () => void;
 } & Controls) {
-  const tab = useCandidate(view.server ?? "");
-  const candidate = tab && !view.tabs.some((g) => g.tabId === tab.tabId) ? tab : undefined;
+  const candidate = current ? undefined : tab;
   const mine = view.tabs.filter((g) => g.agentId === agent.id);
-  const only = mine.length === 1 ? mine[0] : undefined;
+  const only = current ?? (mine.length === 1 ? mine[0] : undefined);
+  const name = <AgentName agents={current ? [agent] : profile.agents} agent={agent} select={select} />;
   return (
     <>
-      <h1>
-        <AgentName agents={profile.agents} agent={agent} select={select} />
-      </h1>
+      {!candidate && mine.length ? <p className="who">{name}</p> : <h1>{name}</h1>}
       {candidate ? (
         <>
           <p className="site">
             <bdi>{new URL(candidate.origin).host}</bdi>
           </p>
           <p>
-            {t("canRead")} {t("canChange")}
+            {t("canRead")}
+            <br />
+            {t("canChange")}
           </p>
           <div className="actions">
             <Button
@@ -124,28 +128,13 @@ export function Sharing({
         </>
       ) : mine.length ? (
         <>
-          <p aria-live="polite">
-            {t("shared")}{" "}
-            {only ? (
-              <>
-                <strong>
-                  <bdi>{new URL(only.origin).host}</bdi>
-                </strong>{" "}
-                {t("together")}
-              </>
-            ) : (
-              <>
-                {mine.length} {t("tabsShared")}
-              </>
-            )}
-            <br />
-            {t("askInApp")}
-          </p>
+          <h1 aria-live="polite">{only ? t("shared") : `${mine.length} ${t("tabsShared")}`}</h1>
+          {only && <bdi className="site">{new URL(only.origin).host}</bdi>}
           <div className="actions">
             <Button variant="primary" onClick={openApp}>
-              {t("openApp")} <Icon name="external" size={16} />
+              {t("chat")} <Icon name="external" size={16} />
             </Button>
-            {only && view.tabs.length === 1 ? (
+            {only ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -164,7 +153,9 @@ export function Sharing({
       ) : (
         <>
           <p>
-            {t("noTab")} <LogoMark size={18} label="agentes.chat" /> {t("toolbar")}
+            {t("noTab")}
+            <br />
+            {t("toolbar")} <LogoMark className="toolbar-mark" size={18} label="agentes.chat" />
           </p>
           <div className="actions">
             <Button size="sm" icon="external" variant="ghost" onClick={openApp}>
@@ -182,7 +173,13 @@ function quote(value: string) {
   return JSON.stringify(value).replace(/[\u202a-\u202e\u2066-\u2069]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
 }
 
-export function Approval({ prompt, agent, busy, run }: { prompt: Prompt; agent: BrowserAgent } & Controls) {
+export function Approval({
+  prompt,
+  agent,
+  busy,
+  run,
+  activeId,
+}: { prompt: Prompt; agent: BrowserAgent; activeId?: number } & Controls) {
   const now = useNow(1000);
   const remaining = Math.max(0, Math.ceil((prompt.expiresAt - now) / 1000));
   const request = useRef<HTMLElement>(null);
@@ -196,6 +193,9 @@ export function Approval({ prompt, agent, busy, run }: { prompt: Prompt; agent: 
   const { action, target, destination, origin } = prompt;
   if (action === "tabs" || action === "read" || action === "scroll") return null;
   const host = new URL(origin).host;
+  const away = prompt.tabId !== undefined && prompt.tabId !== activeId && action !== "focus";
+  const mustView = away && action === "screenshot";
+  const reveal = () => void run({ type: "reveal", id: prompt.id });
   return (
     <section ref={request} tabIndex={-1} className="request" aria-labelledby="question" aria-describedby="details">
       <p className="who">
@@ -212,7 +212,21 @@ export function Approval({ prompt, agent, busy, run }: { prompt: Prompt; agent: 
             {quote(prompt.value)}
           </div>
         ) : null}
-        {action !== "open" && <bdi className="site">{host}</bdi>}
+        {action !== "open" && (
+          <div className="review-site">
+            <bdi className="site">{host}</bdi>
+            {away && !mustView && (
+              <Button variant="ghost" size="sm" disabled={busy} onClick={reveal}>
+                {t("reveal")} <Icon name="external" size={14} />
+              </Button>
+            )}
+          </div>
+        )}
+        {prompt.link && (
+          <bdi className="destination" dir="ltr">
+            {prompt.link}
+          </bdi>
+        )}
         {destination && (
           <bdi className="destination" dir="ltr">
             {destination}
@@ -229,9 +243,15 @@ export function Approval({ prompt, agent, busy, run }: { prompt: Prompt; agent: 
         <Button disabled={busy} onClick={() => decision(false)}>
           {t("deny")}
         </Button>
-        <Button variant="primary" loading={busy} disabled={!remaining} onClick={() => decision(true)}>
-          {t(prompt.preview ? "sendImage" : "approve")}
-        </Button>
+        {mustView ? (
+          <Button variant="primary" loading={busy} disabled={!remaining} onClick={reveal}>
+            {t("reveal")}
+          </Button>
+        ) : (
+          <Button variant="primary" loading={busy} disabled={!remaining} onClick={() => decision(true)}>
+            {t(prompt.preview ? "sendImage" : "approve")}
+          </Button>
+        )}
       </div>
       {remaining <= 30 && (
         <time aria-live="off" title={t("remaining")}>

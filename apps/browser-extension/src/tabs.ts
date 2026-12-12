@@ -7,7 +7,8 @@ import {
 } from "@agenteschat/adapters/browser-device";
 import { drawAccessory, drawAgent } from "@agenteschat/ui/agent/engine";
 import { normalizeAppearance } from "@agenteschat/ui/agent/look";
-import { onPage, type PageTask } from "./page";
+import type { PageTask } from "./page";
+
 import {
   allowedSite,
   currentTab,
@@ -17,6 +18,8 @@ import {
   permissionPattern,
   type SharedTab,
 } from "./protocol";
+
+declare const agentesPage: typeof import("./page");
 
 interface Grant extends SharedTab {
   documentId: string;
@@ -55,6 +58,7 @@ function indicator(agent: BrowserAgent) {
   }
   return {
     name: agent.name,
+    color: color ?? "sky",
     face: ctx ? Array.from(ctx.getImageData(0, 0, 48, 48).data) : [],
     takeOver: chrome.i18n.getMessage("takeOver"),
   };
@@ -72,14 +76,19 @@ const publicTab = ({ handle, agentId, title, origin, tabId }: Grant): SharedTab 
 });
 const address = ({ handle, origin }: Pick<Grant, "handle" | "origin">) => ({ handle, origin });
 async function inject(tabId: number, task: PageTask, documentId?: string) {
+  if (task.kind === "show") {
+    const [installed] = await chrome.scripting.executeScript({ target: { tabId }, files: ["page.js"] });
+    if (installed?.frameId !== 0 || !installed.documentId) throw stopped();
+    documentId = installed.documentId;
+  }
   const [top] = await chrome.scripting.executeScript({
     target: documentId ? { tabId, documentIds: [documentId] } : { tabId },
-    func: onPage,
+    func: (input: PageTask) => agentesPage.onPage(input),
     args: [task],
   });
   if (top?.frameId !== 0 || !top.documentId || !top.result) throw stopped();
   if (!top.result.ok) throw new Refusal(top.result.text);
-  return { documentId: top.documentId, text: top.result.text };
+  return { documentId: top.documentId, text: top.result.text, link: top.result.link };
 }
 export async function hide(grant: Pick<Grant, "handle" | "origin" | "tabId" | "documentId">) {
   await inject(grant.tabId, { kind: "hide", ...address(grant) }, grant.documentId).catch(() => {});
@@ -207,10 +216,26 @@ export class Tabs {
     return tab;
   }
 
+  /** Only the person reviewing this specific request can bring its tab forward without approving anything. */
+  async reveal(handle: string, pending: () => boolean) {
+    const grant = this.grants.get(handle);
+    if (!grant) throw new Problem("tab");
+    const tab = await this.checked(grant, grant.documentId, pending).catch(() => {
+      throw new Problem("tab");
+    });
+    if (!pending()) throw new Problem("expired");
+    await chrome.tabs.update(grant.tabId, { active: true });
+    if (pending()) await chrome.windows.update(tab.windowId, { focused: true });
+  }
+
   async run(context: Context): Promise<Outcome> {
     try {
       return { answer: await this.perform(context), state: "done" };
     } catch (error) {
+      const { command } = context.offer;
+      const grant = "tab" in command && this.grants.get(command.tab);
+      if (grant && grant.agentId === context.agent.id && "ref" in command)
+        await inject(grant.tabId, { kind: "dismiss", ...address(grant) }, grant.documentId).catch(() => {});
       const capture = error instanceof Problem && error.issue === "capture";
       const text =
         error instanceof Refusal
@@ -234,22 +259,28 @@ export class Tabs {
     if ((destination && !site) || (grant && !allowed(grant.origin, offer.domains))) throw stopped();
     const origin = grant?.origin ?? site?.origin ?? "";
     let target: string | undefined;
+    let link: string | undefined;
     if (grant && "tab" in command) {
       await this.checked(grant, documentId, active);
       const task: PageTask =
         "ref" in command || command.action === "screenshot"
           ? { kind: "inspect", command, ...address(grant) }
           : { kind: "check", ...address(grant) };
-      target = (await inject(grant.tabId, task, documentId)).text;
+      const outcome = await inject(grant.tabId, task, documentId);
+      target = outcome.text;
+      link = outcome.link;
+      if (link && !allowed(link, offer.domains)) throw stopped();
     }
     const question: Prompt = {
       id: offer.id,
+      tabId: grant?.tabId,
       agentId,
       expiresAt,
       action: command.action,
       origin,
       destination: site?.href,
       target,
+      link: link && new URL(link).origin !== origin ? link : undefined,
       value: "text" in command ? command.text : "key" in command ? command.key : undefined,
     };
     if (!active()) throw stopped();
@@ -258,7 +289,12 @@ export class Tabs {
     if (!active()) throw stopped();
     // Recheck the server's grant, DM, run and domain policy after the human and native prompts.
     const { domains } = await begin();
-    if (!active() || (destination && !allowed(destination, domains)) || (grant && !allowed(grant.origin, domains)))
+    if (
+      !active() ||
+      (destination && !allowed(destination, domains)) ||
+      (link && !allowed(link, domains)) ||
+      (grant && !allowed(grant.origin, domains))
+    )
       throw stopped();
     if (command.action === "tabs") {
       const tabs = this.shared

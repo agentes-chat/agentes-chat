@@ -22,11 +22,13 @@ export interface SharedTab {
 
 export interface Prompt {
   id: string;
+  tabId?: number;
   agentId: string;
   expiresAt: number;
   action: BrowserAction;
   origin: string;
   destination?: string;
+  link?: string;
   target?: string;
   value?: string;
   preview?: string;
@@ -73,6 +75,7 @@ export type Message =
   | { type: "pair"; pairing: string; name: string }
   | { type: "share"; agentId: string; tabId: number; origin: string }
   | { type: "unshare"; handle: string }
+  | { type: "reveal"; id: string }
   | { type: "decide"; id: string; allow: boolean }
   | { type: "pause"; paused: boolean };
 
@@ -89,6 +92,19 @@ export function parsePairing(input: string) {
   if (!url || server.replace(/\/$/, "") !== url.origin) return null;
   if (url.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(url.hostname)) return null;
   return { server: url.origin, code };
+}
+
+/** Only a user invocation on the web app's Devices page can suggest a one-time code.
+ * The actual origin is always shown before the person grants access. */
+export function pairingPage(value: string | undefined) {
+  const url = value && browserSite(value);
+  return url && /^\/org\/[^/]+\/settings\/devices\/?$/.test(url.pathname) ? url : null;
+}
+
+export function suggestedPairing(pageUrl: string | undefined, text: string) {
+  const page = pairingPage(pageUrl);
+  const pair = parsePairing(text);
+  return page && pair && page.origin === pair.server ? pair : null;
 }
 
 /** Chromium site grants cover every port. Our document checks still compare the complete origin. */
