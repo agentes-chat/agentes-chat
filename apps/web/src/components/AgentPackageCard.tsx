@@ -1,5 +1,6 @@
 import { type Message, type PackageCard, useDecidePackage, usePackageReview } from "@agenteschat/client";
 import { packageFan, packageSections, packageWords } from "@agenteschat/client/lib/action-cards";
+import { MCP_ICON } from "@agenteschat/client/lib/connector-use";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { type PackageMcpRow, usePackageMcps } from "@agenteschat/client/lib/package-mcps";
 import { Button, Dialog, DialogBody, Icon, PixelSky } from "@agenteschat/ui";
@@ -8,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
+import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { RequestCard } from "@/components/RequestCard";
@@ -129,14 +131,16 @@ function PackageApps({ card }: { card: PackageCard }) {
         <>
           {(all ? rows : rows.slice(0, 3)).map((row) => (
             <div className="agent-package__app" key={row.url}>
-              <ConnectorIcon def={row.def} label={row.label} />
+              <ConnectorIcon def={row.def ?? MCP_ICON} label={row.label} />
               <div className="agent-package__app-info">
-                <strong>
-                  <bdi>{row.label}</bdi>
-                </strong>
+                <div className="agent-package__app-name">
+                  <strong>
+                    <bdi>{row.label}</bdi>
+                  </strong>
+                  <bdi className="agent-package__note">{row.handles}</bdi>
+                </div>
                 <div>{row.request.why}</div>
-                <div className="agent-package__note">{row.handles}</div>
-                {!row.def && <bdi className="agent-package__note">{row.url}</bdi>}
+                {!row.request.connector && <bdi className="agent-package__note">{row.url}</bdi>}
               </div>
               {installed &&
                 (row.action ? (
@@ -213,6 +217,7 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
             ))}
             {!!card.mcps?.length && (open || (mine && card.state === "installed")) && <PackageApps card={card} />}
             {open && mine && <p className="agent-package__note">{notes.join(" ")}</p>}
+            {mine && card.state === "invalid" && <HelpLink slug="agent-packages">{t("agentPackage.how")}</HelpLink>}
             {open && decide.isError && (
               <p role="alert" className="rq__error">
                 {errorText(t, decide.error, i18n.language)}
@@ -271,6 +276,9 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
                     {section.text && <p>{section.text}</p>}
                   </section>
                 ))}
+                <HelpLink slug="agent-packages" section="skill">
+                  {t("agentPackage.how")}
+                </HelpLink>
               </div>
             )}
           </DialogBody>

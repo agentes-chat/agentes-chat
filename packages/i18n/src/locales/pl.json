@@ -25214,6 +25214,7 @@
     "rolesToo": "Role, które są już na tej stronie, nadal ją widzą."
   },
   "agentPackage": {
+    "how": "Tworzenie pliku .agentes",
     "apps": "Połączenia MCP",
     "later": "Po instalacji wybierasz aplikacje do połączenia.",
     "guide": "Wybierz aplikację i zaloguj się. Jeśli potrzebny jest klucz, wpisz go w formularzu połączenia. Nigdy nie wysyłaj go na czacie.",

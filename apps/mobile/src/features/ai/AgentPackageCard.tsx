@@ -1,7 +1,9 @@
 import { type PackageCard, useDecidePackage, usePackageReview } from "@agenteschat/client";
 import { packageFan, packageSections, packageWords } from "@agenteschat/client/lib/action-cards";
+import { MCP_ICON } from "@agenteschat/client/lib/connector-use";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { type PackageMcpRow, usePackageMcps } from "@agenteschat/client/lib/package-mcps";
+import { helpUrl } from "@agenteschat/client/lib/server";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -26,6 +28,7 @@ import { openConnectForm, openConnection, openWho } from "../connectors/connect"
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { useSheet } from "../shared/SheetHost";
+import { openPage } from "./parts";
 
 function Portrait({
   agent,
@@ -141,6 +144,18 @@ function PackagePortraits({ agents }: Pick<PackageCard, "agents">) {
   );
 }
 
+function PackageGuide() {
+  const { t, i18n } = useTranslation();
+  return (
+    <Button
+      variant="text"
+      wide
+      label={t("agentPackage.how")}
+      onPress={() => openPage(helpUrl("agent-packages", i18n.language, "skill"))}
+    />
+  );
+}
+
 function ReviewSheet({ messageId, name }: { messageId: string; name: string }) {
   const { t, i18n } = useTranslation();
   const sheet = useSheet();
@@ -161,6 +176,7 @@ function ReviewSheet({ messageId, name }: { messageId: string; name: string }) {
               {row.text ? <Text selectable>{row.text}</Text> : null}
             </View>
           ))}
+          <PackageGuide />
         </View>
       )}
     </SheetScreen>
@@ -205,16 +221,18 @@ function PackageApps({ card }: { card: PackageCard }) {
           {(all ? rows : rows.slice(0, 3)).map((row) => (
             <View key={row.url} style={[styles.app, { backgroundColor: colors.grouped }]}>
               <View style={styles.appTop}>
-                <ConnectorIcon def={row.def} label={row.label} size={36} check={row.ready} />
+                <ConnectorIcon def={row.def ?? MCP_ICON} label={row.label} size={36} check={row.ready} />
                 <View style={styles.label}>
-                  <Text variant="cardTitle">{row.label}</Text>
-                  <Text variant="footnote" tone="muted">
-                    {row.handles}
-                  </Text>
+                  <View style={styles.appName}>
+                    <Text variant="cardTitle">{row.label}</Text>
+                    <Text variant="footnote" tone="muted">
+                      {row.handles}
+                    </Text>
+                  </View>
+                  <Text variant="footnote">{row.request.why}</Text>
                 </View>
               </View>
-              <Text variant="footnote">{row.request.why}</Text>
-              {!row.def && (
+              {!row.request.connector && (
                 <Text selectable variant="footnote" tone="muted">
                   {row.url}
                 </Text>
@@ -269,6 +287,7 @@ export function AgentPackageCard({ messageId, card }: { messageId: string; card:
           }
         />
         {mine && card.state === "installed" && !!card.mcps?.length && <PackageApps card={card} />}
+        {mine && card.state === "invalid" && <PackageGuide />}
       </View>
     );
   return (
@@ -335,6 +354,7 @@ export function AgentPackageCard({ messageId, card }: { messageId: string; card:
 const styles = StyleSheet.create({
   fields: { gap: 12 },
   appHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" },
+  appName: { flexDirection: "row", alignItems: "baseline", columnGap: 8, flexWrap: "wrap" },
   appTop: { flexDirection: "row", gap: 12, alignItems: "center" },
   app: { padding: 12, gap: 8, borderRadius: 16 },
   counts: { flexDirection: "row", flexWrap: "wrap", rowGap: 8, columnGap: 4, padding: 8, borderRadius: 14 },

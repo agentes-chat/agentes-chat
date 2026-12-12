@@ -5679,6 +5679,12 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
   });
 };
 
+/** A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads. */
+export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
+  void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
+  void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
+}
+
 export function useCustomServerAction(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

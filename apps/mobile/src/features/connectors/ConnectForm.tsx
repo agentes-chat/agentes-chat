@@ -6,7 +6,10 @@ import {
   useGitHubApp,
   useMembers,
 } from "@agenteschat/client";
+import { brandLook } from "@agenteschat/client/lib/brand-look";
+import { composioConnectText } from "@agenteschat/client/lib/composio";
 import { connectedItems, itemName, personalAllowed } from "@agenteschat/client/lib/connected";
+import { MCP_ICON } from "@agenteschat/client/lib/connector-use";
 import { KEY_GUIDES, type KeyGuideId, keyGuideOf, sameServer } from "@agenteschat/client/lib/custom-tools";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
@@ -18,7 +21,7 @@ import {
   headersToSend,
   savedHeadersUnreadable,
 } from "@agenteschat/client/lib/request-headers";
-import { connectorName } from "@agenteschat/client/lib/scopes";
+import { connectorBrand, connectorName } from "@agenteschat/client/lib/scopes";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
@@ -28,6 +31,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  CARD_PAD,
   CodeWords,
   EmptyState,
   fieldText,
@@ -40,12 +44,16 @@ import {
   Segmented,
   SkeletonList,
   Text,
+  useTheme,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { NEXT_FIELD, SettingsPage } from "../settings/parts";
+import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack } from "../shared/parts";
+import { BrandArt } from "./BrandArt";
+import { ConnectorIcon } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
 import {
   type ConnectTarget,
@@ -60,6 +68,7 @@ import { connectorsHref } from "./nav";
 import { OwnClient } from "./OwnClient";
 import { Problem } from "./Problem";
 import { RequestHeaders } from "./RequestHeaders";
+import { MARK_SHADOW } from "./ServicePage";
 
 /** The route's params: what to connect (`def`, or the account `id` with its `mode`) and what to say first. */
 export interface ConnectFormParams {
@@ -176,6 +185,7 @@ function Form({
   const orgId = useOrgId();
   const actions = useConnectActions();
   const { def, item, mode, initialAgentIds } = target;
+  const { scheme } = useTheme();
   const directory = useDirectory();
   const admin = can(org, "manage_connectors");
   const members = useMembers(orgId).data?.length ?? 0;
@@ -388,9 +398,18 @@ function Form({
     </View>
   ) : null;
 
+  const mark = def ?? MCP_ICON;
+  const guidance =
+    !initialAgentIds || lead || way !== "auto"
+      ? null
+      : !def
+        ? t("connectorUse.byAddress.text")
+        : composio
+          ? composioConnectText(t, def)
+          : t("connectFlow.oauthHelp", { name: connectorBrand(def) });
   return (
     <SettingsPage
-      title={title}
+      title={initialAgentIds ? t("agentPackage.apps") : title}
       {...(lead ? { subtitle: lead } : {})}
       locked={busy}
       {...(way === "own" && !viaApp
@@ -408,17 +427,42 @@ function Form({
           })}
     >
       {initialAgentIds ? (
-        <View style={styles.block}>
-          {!composio && (
-            <Text selectable variant="footnote" tone="muted">
-              {serverUrl}
+        <View style={styles.access}>
+          <View style={[styles.cover, { backgroundColor: c.raised }]}>
+            <View style={styles.pattern}>
+              <BrandArt
+                look={brandLook(mark.iconUrl, mark.brandColor)}
+                template="pattern"
+                surface={c.raised}
+                dark={scheme === "dark"}
+                words="down"
+              />
+            </View>
+            <View style={styles.mark}>
+              <ConnectorIcon def={mark} label={name} size={72} />
+            </View>
+            <Text variant="title2" style={styles.center}>
+              {t("connectFlow.connectTitle", { name })}
             </Text>
-          )}
-          <Text>
-            {t("agentPackage.grant", {
-              agents: initialAgentIds.map((id) => `@${directory.agentById.get(id)?.handle}`).join(" · "),
-            })}
-          </Text>
+            {!composio && (
+              <Text selectable variant="footnote" tone="muted" style={styles.center}>
+                {serverUrl}
+              </Text>
+            )}
+            {guidance && <Text style={styles.center}>{guidance}</Text>}
+          </View>
+          <View style={styles.recipients}>
+            <View style={styles.faces}>
+              {initialAgentIds.slice(0, 3).map((id) => (
+                <AgentFace key={id} agentId={id} size={28} live={false} />
+              ))}
+            </View>
+            <Text variant="subhead">
+              {t("agentPackage.grant", {
+                agents: initialAgentIds.map((id) => `@${directory.agentById.get(id)?.handle}`).join(" · "),
+              })}
+            </Text>
+          </View>
         </View>
       ) : null}
       {error ? (
@@ -582,6 +626,20 @@ function KeyGuide({ id, name }: { id: KeyGuideId; name: string }) {
 }
 
 const styles = StyleSheet.create({
+  access: { gap: 16, paddingTop: 16 },
+  cover: {
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: CARD_PAD,
+    paddingVertical: 24,
+    borderRadius: 20,
+    overflow: "hidden",
+  },
+  pattern: { position: "absolute", top: 0, left: 0, right: 0, height: 152 },
+  mark: { borderRadius: 22, marginBottom: 4, boxShadow: MARK_SHADOW },
+  center: { textAlign: "center" },
+  recipients: { gap: 8, paddingHorizontal: 4 },
+  faces: { flexDirection: "row", gap: 4 },
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   // A row of the list on its own: a grouped row's height and sides (`GROUPED_ROW`), "Colar" at its end.
   keyRow: {

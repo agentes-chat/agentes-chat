@@ -6,6 +6,7 @@ setupDom();
 import type { PackageCard } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { installedStudio, packageStory, studioApps } from "../stories/chat/agent-package";
+import { whoCheck } from "./catalog";
 import { createFakeApi, LODI_ID, ORG_ID, seedDm, seedState, withRightHand } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -101,6 +102,9 @@ test("the Lodi package shows its avatars, reviews the contents as plain text, an
   await click(group().getByRole("button", { name: "Conferir conteúdo" }));
   const review = within(screen().getByRole("dialog", { name: "Estúdio Maré" }));
   expect(review.getByText("<b>conteúdo</b>")).toBeTruthy();
+  expect(review.getByRole("link", { name: "Como criar um arquivo .agentes" }).getAttribute("href")).toBe(
+    "https://agentes.chat/pt/docs/agent-packages#skill",
+  );
   expect(decisions).toHaveLength(0);
   await click(review.getByRole("button", { name: "Fechar" }));
   await click(group().getByRole("button", { name: "Instalar pacote" }));
@@ -115,6 +119,16 @@ const show = async (card: PackageCard) => {
   await settle(12);
   return { api, calls: () => state.calls.filter((call) => call.method === "customConnectors.connect") };
 };
+
+test("a broken archive offers the guide without offering installation or sign-in", async () => {
+  const { calls } = await show({ ...studioApps, state: "invalid", agents: [], problem: "manifest" });
+  const card = within(screen().getByRole("group", { name: "Pacote de agentes" }));
+  const link = card.getByRole("link", { name: "Como criar um arquivo .agentes" });
+  expect(link.getAttribute("href")).toBe("https://agentes.chat/pt/docs/agent-packages");
+  expect(link.getAttribute("rel")).toContain("noreferrer");
+  expect(card.queryByRole("button", { name: /Instalar|Conectar/ })).toBeNull();
+  expect(calls()).toHaveLength(0);
+});
 
 test("the preview names each MCP, purpose and agent but exposes no sign-in before approval", async () => {
   const { calls } = await show(studioApps);
@@ -154,6 +168,15 @@ test("the personal sign-in starts only from the confirmation dialog and grants t
   expect(custom.getByText(/leitura e escrita para @luma · @cadu/)).toBeTruthy();
   expect(custom.getByText("https://studio.example.com/mcp")).toBeTruthy();
   await click(custom.getByRole("button", { name: "Fechar" }));
+  // The receipt stays mounted behind the account dialogs. It must follow revocations without a page reload.
+  await click(screen().getByRole("button", { name: "Conectado · Notion" }));
+  await click(screen().getByRole("button", { name: "Escolher agentes" }));
+  expect(whoCheck("a-luma").getAttribute("aria-checked")).toBe("true");
+  await click(whoCheck("a-luma"));
+  expect(screen().getByText("0 de 2")).toBeTruthy();
+  expect(screen().getByText("Revisar acesso")).toBeTruthy();
+  await click(whoCheck("a-luma"));
+  expect(screen().getByText("1 de 2")).toBeTruthy();
   expect(calls()).toHaveLength(2);
 });
 

@@ -28,23 +28,24 @@ export function packageMcpRows(
     });
     const handles = request.agents.map((handle, i) => `@${recipients[i]?.handle ?? handle}`).join(" · ");
     const ids = recipients.flatMap((agent) => (agent ? [agent.id] : []));
-    const available = ids.length === request.agents.length && (!request.connector || def?.available);
+    const owned = ids.length === request.agents.length;
     const accounts = items.filter((item) => item.ownerUserId === userId && sameServer(item.server?.serverUrl, url));
-    const covers = (i: ConnectedItem) =>
-      !i.needsReconnect && !i.toolsError && ids.every((id) => i.agentIds.includes(id));
-    const item = accounts.find(covers) ?? accounts.find((i) => !i.needsReconnect) ?? accounts[0];
-    const ready = installed && ids.length === request.agents.length && !!item && covers(item);
-    const action = !installed
-      ? null
-      : ready
-        ? t("actionCard.connected")
-        : item?.needsReconnect
-          ? t("connectors.detail.reconnect")
-          : item
-            ? t("agentPackage.access")
-            : available
-              ? t("actionCard.connect")
-              : null;
+    const usable = (i: ConnectedItem) => !i.needsReconnect && !i.toolsError;
+    const covers = (i: ConnectedItem) => usable(i) && ids.every((id) => i.agentIds.includes(id));
+    const item = accounts.find(covers) ?? accounts.find(usable) ?? accounts[0];
+    const ready = installed && owned && !!item && covers(item);
+    const action =
+      !installed || !owned
+        ? null
+        : ready
+          ? t("actionCard.connected")
+          : item?.needsReconnect
+            ? t("connectors.detail.reconnect")
+            : item
+              ? t("agentPackage.access")
+              : !request.connector || def?.available
+                ? t("actionCard.connect")
+                : null;
     return { request, def, remote, label, url, handles, ids, item, action, ready };
   });
 }

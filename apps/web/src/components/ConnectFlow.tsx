@@ -27,7 +27,7 @@ import {
   outcomeText,
   personalAllowed,
 } from "@agenteschat/client/lib/connected";
-import { MCP_MARK } from "@agenteschat/client/lib/connector-use";
+import { MCP_ICON, MCP_MARK } from "@agenteschat/client/lib/connector-use";
 import {
   isHttpsUrl,
   isServerUrl,
@@ -641,7 +641,12 @@ function ConnectStep({
   const wayInAdvanced = hasAdvanced && advanced && ways.length > 1 && !asked;
   const brandName = def ? connectorName(t, def) : item ? itemName(t, item) : null;
   const tile = (
-    <ConnectorIcon def={def ?? item?.def ?? null} image={item?.image ?? null} label={brandName ?? host} size="lg" />
+    <ConnectorIcon
+      def={def ?? item?.def ?? (initialAgentIds ? MCP_ICON : null)}
+      image={item?.image ?? null}
+      label={brandName ?? host}
+      size="lg"
+    />
   );
   const title = asked ? (
     <FlowTitle tile={tile}>{name ?? brandName ?? host}</FlowTitle>

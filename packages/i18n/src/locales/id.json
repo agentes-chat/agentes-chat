@@ -23058,6 +23058,7 @@
     "rolesToo": "Peran yang sudah ada di halaman ini tetap melihatnya."
   },
   "agentPackage": {
+    "how": "Membuat file .agentes",
     "apps": "Koneksi MCP",
     "later": "Setelah instalasi, pilih aplikasi yang ingin dihubungkan.",
     "guide": "Pilih aplikasi dan masuk. Jika diminta kunci, masukkan di formulir koneksi. Jangan pernah mengirimnya di chat.",

@@ -25056,6 +25056,7 @@ export const ptBR = {
   },
   /** Compartilhar (ADR 0157): quem vê um arquivo além da conversa em que ele está, e o link dele. */
   agentPackage: {
+    how: "Como criar um arquivo .agentes",
     apps: "Conexões MCP",
     later: "Depois da instalação, você escolhe quais apps conectar.",
     guide:

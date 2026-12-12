@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { HELP } from "@agenteschat/i18n/help";
 import { PackageProblem, readAgentPackage } from "../src/agent-package-format";
+import { importSkillZip, parseSkillMarkdown } from "../src/skills";
 import { zip } from "../src/zip";
+import { setup } from "./fixtures";
 
 const agent = { name: "Rita", handle: "rita", instructions: "Revise as pautas." };
 const manifest = { version: 1, name: "Produção", agents: [agent] };
@@ -24,6 +28,46 @@ const fails = (bytes: Uint8Array, reason: PackageProblem["problem"]) => {
 };
 
 describe("the .agentes archive", () => {
+  test("the published skill installs, and the examples in every language build valid packages", async () => {
+    const source = await Bun.file(join(import.meta.dir, "../../../docs/skills/create-agent-package/SKILL.md")).text();
+    for (const [locale, pages] of Object.entries(HELP)) {
+      const code = (id: string) => {
+        const block = pages["agent-packages"]?.sections
+          .find((s) => s.id === id)
+          ?.blocks.find((b) => typeof b === "object" && "code" in b);
+        if (!block || typeof block === "string" || !("code" in block))
+          throw new Error(`No ${locale} example for ${id}`);
+        return block.code;
+      };
+      const skill = code("skill");
+      if (locale === "pt-BR") expect(skill).toBe(source.trim());
+      const parsed = parseSkillMarkdown(skill);
+      expect(parsed.name).toBe("create-agent-package");
+      const minimal = JSON.parse(code("manifest"));
+      expect(readAgentPackage(archive(minimal)).summary.agents[0]?.handle).toBe("luma");
+      expect(readAgentPackage(archive({ ...minimal, ...JSON.parse(code("mcps")) })).summary.mcps?.[0]?.label).toBe(
+        "Notion",
+      );
+      const example = parsed.body.match(/```json\n([\s\S]*?)\n```[\s\S]*?```markdown\n([\s\S]*?)\n```/);
+      if (!example?.[1] || !example[2]) throw new Error(`Missing ${locale} skill example`);
+      const full = readAgentPackage(
+        zip([
+          ["manifest.json", example[1]],
+          ["skills/brief/SKILL.md", example[2]],
+          ["wiki/studio.md", "Studio"],
+        ]),
+      );
+      expect(full.summary.totals).toMatchObject({ pages: 1, columns: 1, tasks: 1, routines: 1, skills: 1 });
+      expect(full.details.mcps?.[0]?.agents).toEqual(["luma"]);
+    }
+    const f = await setup();
+    try {
+      const uploaded = await importSkillZip(f.artifactDeps, f.owner.id, f.org.id, zip([["SKILL.md", source]]));
+      expect(uploaded).toMatchObject({ name: "create-agent-package", source: "upload", version: 1 });
+    } finally {
+      await f.close();
+    }
+  });
   test("a minimal package gets an appearance and a reproducible receipt, without the agents' instructions", () => {
     const data = archive();
     const parsed = readAgentPackage(data);

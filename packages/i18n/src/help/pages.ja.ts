@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in ja: a page not here shows in English. */
@@ -279,6 +280,42 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: ".agentes ファイルを作成する",
+    summary:
+      "1 つのファイルでチームを用意できます。Lodi がワークスペースへの追加内容と許可が必要なアプリを表示します。",
+    skill: "エージェントにパッケージの作り方を教える",
+    install:
+      "次の内容を `SKILL.md` にコピーし、そのファイルだけを `create-agent-package.zip` に圧縮します。ウェブでは **スキル › 新しいことを教える › .zipファイル**、スマートフォンでは **スキル › スキルをインストール › .zipをアップロード** で ZIP を選び、スキルをインストールして使用するエージェントを選択します。",
+    ask: "例えば「動画担当の 2 人用に .agentes を作成して。編集ボードと Wiki ガイドを追加し、脚本担当だけが Notion を使えるようにして」と頼みます。",
+    description:
+      "Lodi 用にエージェント、スキル、Wiki、ボード、ルーチン、MCP リクエストを含む .agentes を作成、確認、修正するときに使う。",
+    plan: "各エージェントの役割と成果物、タイムゾーン、各アプリの利用者を確認する。このチーム用のファイルだけを使う。",
+    optional:
+      "スキルの例には任意項目もある。依頼のないものは省く。上限はスキル 40 件、ページ 100 件、列 40 件、タスク 100 件、ルーチン 20 件。stage は todo、in_progress、in_review、done、canceled のいずれか。時刻は HH:mm、タイムゾーンは IANA 形式。毎日実行する場合は weekdays を省く。",
+    files:
+      "各スキルを skills と利用するエージェントの両方に指定する。skills/brief/SKILL.md の name は brief。添付ファイルも同じフォルダーに入れる。wiki/studio.md に本文を書き、folder で Wiki 内の場所を指定する。",
+    validate:
+      "名前の重複、タスクの列、エージェント、パスを確認する。隠しファイル、シンボリックリンク、未申告のファイルを除く。圧縮前後とも 3,000 ファイル、256 MiB 以内にする。",
+    deliver:
+      "run_code などで manifest.json が直下にある ZIP を作り、拡張子を .agentes にする。再度開いて ZIP と JSON を検証し、upload_file などで添付する。ツールがなければ内容と圧縮手順を渡す。Lodi での確認とアプリごとの承認を案内する。",
+    manifest: "manifest.json から始める",
+    minimal:
+      "空の team フォルダーを作り、manifest.json を UTF-8 で保存します。version 1、name、1〜20 人分の name、handle、instructions を指定します。handle は小文字の英字、数字、ハイフン、下線を使い、英字か数字で始まる 2〜32 文字の一意な値にします。",
+    instructions: "企画書を読み、動画のシーン一覧を作成する。",
+    resources: "スキル、Wiki、ボード、ルーチンを追加する",
+    connections: "MCP 接続をリクエストする",
+    purpose: "脚本を書く前に承認済みの企画書を確認する。",
+    safety:
+      "mcps で最大 10 件の接続を依頼する。agents に対象のハンドル、why に理由を書く。connector にカタログ ID、または url にパラメーターのない公開 HTTPS アドレスを指定する。キー、トークン、パスワード、ヘッダー、コマンドを含めない。",
+    signIn:
+      "インストール後、Lodi のカードで **接続** を選びログインします。キーは必要な場合に接続フォームだけに入力します。新しい個人アカウントでは指定したエージェントに読み書きの権限が付与されます。既存のアカウントでは **アクセスを確認** を選びます。後でカードに戻ることもできます。",
+    send: "圧縮して Lodi に送信する",
+    archive:
+      "team の中身を manifest.json が直下に来るように圧縮し、`team.agentes` として保存します。team の親フォルダーで次のコードを Python 3 で実行する方法もあります。",
+    review:
+      "Lodi へのメッセージごとに 1 ファイルを添付するか、チャンネルで @lodi にメンションします。**内容を確認** で指示、スクリプト、接続、予定を確認します。**パッケージをインストール** を選べるのは送信者だけです。ルーチンは有効になります。名前が重複すると何もインストールされません。修正して再送してください。",
+  }),
   import: {
     title: "エージェントを連れてくる",
     summary:
@@ -306,6 +343,7 @@ export const helpJa: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "キー、パスワード、ログイン情報、チャット履歴は移りません。エージェントはワークスペースの AI で考えます。まだここに対応するものがない項目や、ファイルで持ち運ぶべきでない項目もあります。それらはあとから作り直せます。",
           "ファイルやフォルダはブラウザ内で読み込まれます。GitHub のリンクはワークスペースのサーバーを経由します。キーやログイン情報のファイルが開かれることはなく、確定するまで何も変わりません。",
+          "[スキルを使って .agentes を作成する方法](/help/agent-packages#skill)をご覧ください。",
         ],
       },
       {

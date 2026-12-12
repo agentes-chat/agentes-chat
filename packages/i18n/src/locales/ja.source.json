@@ -57975,6 +57975,9 @@
   "whoSees.rolesToo": {
     "value": "The roles already on this page keep seeing it."
   },
+  "agentPackage.how": {
+    "value": "Create an .agentes file"
+  },
   "agentPackage.apps": {
     "value": "MCP connections"
   },

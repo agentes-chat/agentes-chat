@@ -5,6 +5,17 @@ to Lodi, or mention Lodi in the same channel message. Lodi shows the agents and 
 and schedules. Use **Review contents** to inspect the instructions, skill files, wiki, board, routines and MCP requests.
 The sender can choose **Install package** once or dismiss the card. Only install packages from sources you trust.
 
+## Teach an agent to build a package
+
+The [create-agent-package skill](skills/create-agent-package/SKILL.md) is a standalone skill. Save just its
+`SKILL.md` in a ZIP. On the web, open **Skills › Teach something new › .zip file**. On a phone, use
+**Skills › Install skill › Upload .zip**. Select the archive, install the skill and choose the agent
+that will prepare the team. The help page **Create an .agentes file** includes a copy in each app language.
+
+Try asking the agent to create an `.agentes` for two video editors with a storyboard, a weekly review in your
+time zone and a Notion connection for one editor. An agent with file tools can attach the finished archive.
+Otherwise it can provide the files and packing steps. Review the archive before sending it to Lodi.
+
 ## Try the example
 
 [Estúdio Maré](examples/estudio/manifest.json) builds an editing team. From the repository root, run the following

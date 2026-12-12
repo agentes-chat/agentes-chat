@@ -23892,6 +23892,7 @@
     "rolesToo": "De rollen die al op deze pagina staan, blijven haar zien."
   },
   "agentPackage": {
+    "how": "Een .agentes-bestand maken",
     "apps": "MCP-verbindingen",
     "later": "Na de installatie kies je welke apps je verbindt.",
     "guide": "Kies een app en meld je aan. Vul een gevraagde sleutel in op het verbindingsformulier. Stuur de sleutel nooit in de chat.",

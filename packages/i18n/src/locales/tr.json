@@ -23628,6 +23628,7 @@
     "rolesToo": "Bu sayfada zaten olan roller onu görmeye devam eder."
   },
   "agentPackage": {
+    "how": "Bir .agentes dosyası oluşturun",
     "apps": "MCP bağlantıları",
     "later": "Kurulumdan sonra hangi uygulamaları bağlayacağınızı seçin.",
     "guide": "Bir uygulama seçip oturum açın. Anahtar istenirse bağlantı formuna girin. Anahtarı asla sohbette göndermeyin.",

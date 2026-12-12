@@ -23712,6 +23712,7 @@
     "rolesToo": "Die Rollen, die schon auf dieser Seite sind, sehen sie weiterhin."
   },
   "agentPackage": {
+    "how": "Eine .agentes-Datei erstellen",
     "apps": "MCP-Verbindungen",
     "later": "Nach der Installation wählst du aus, welche Apps du verbindest.",
     "guide": "Wähle eine App und melde dich an. Gib einen benötigten Schlüssel nur im Verbindungsformular ein. Sende ihn nie im Chat.",

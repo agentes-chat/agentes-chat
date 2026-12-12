@@ -25527,6 +25527,7 @@ export const en = {
   },
   /** Compartilhar (ADR 0157): who sees a file on top of the conversation it lives in, and its link. */
   agentPackage: {
+    how: "Create an .agentes file",
     apps: "MCP connections",
     later: "After installation, you choose which apps to connect.",
     guide: "Choose an app and sign in. If it asks for a key, enter it in the connection form. Never send it in chat.",
