@@ -17,6 +17,7 @@ import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { isFromSky, YOU_SKY_PARAM, YOU_SKY_PUSH } from "@/features/you-sky/logic";
+import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
 import { chatBarOptions, LandOn } from "@/ui/navigation";
@@ -113,7 +114,21 @@ export default function AppScreens({ segment }: { segment?: string }) {
  * and slide for when it is pushed inside a sheet (`useSectionOptions`).
  */
 function MainStack() {
-  const screenOptions = useScreenOptions("main");
+  const defaults = useScreenOptions("main");
+  const screenOptions = useMemo(() => {
+    if (Platform.OS !== "android") return defaults;
+    return ({
+      route,
+      navigation,
+    }: {
+      route: NativeStackRoute;
+      navigation: { getState(): { routes: readonly NativeStackRoute[] } | undefined };
+    }): NativeStackNavigationOptions => {
+      const options = defaults({ route });
+      if (route.name === "(tabs)" || options.animation === "none") return options;
+      return { ...options, unstable_nativeProps: androidStackProps(navigation.getState()?.routes, route) };
+    };
+  }, [defaults]);
   return (
     <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
       <Stack.Screen name="(tabs)" />
