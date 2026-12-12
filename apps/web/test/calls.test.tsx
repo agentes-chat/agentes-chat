@@ -206,3 +206,52 @@ describe("a call ringing me", () => {
     expect(screen().queryByRole("dialog", { name: "Atlas está ligando" })).toBeNull();
   });
 });
+
+describe("worst-case data", () => {
+  test("long names, a long recap and many in the call keep every control reachable", async () => {
+    const state = withCall(seedState(), {
+      capped: true,
+      captions: [
+        {
+          id: "k1",
+          speaker: `a:${ADA_ID}`,
+          text: "bartholomew.fitzgerald@northwind-industries-holdings.example.com asked for the quarterly reconciliation",
+          final: true,
+          lang: "en",
+        },
+      ],
+    });
+    for (const a of state.agents) if (a.id === ADA_ID) a.name = "Aleksandra Wiśniewska-Kowalczyk";
+    const call = state.voiceCalls?.live[0];
+    call?.participants.push(
+      { kind: "agent", id: ATLAS_ID, state: "joining", voice: "on" },
+      ...Array.from({ length: 12 }, (_, i) => ({
+        kind: "person" as const,
+        id: `u-guest-${i}`,
+        state: "in" as const,
+        voice: null,
+      })),
+    );
+    state.messages.push(
+      recapMessage(
+        recap({
+          title: "Quarterly reconciliation with Northwind Industries Holdings and the finance team",
+          actionItems: Array.from({ length: 8 }, (_, i) => ({
+            id: `i${i}`,
+            text: `Send bartholomew.fitzgerald@northwind-industries-holdings.example.com the reconciled ledger ${i + 1}`,
+            owner: { kind: "agent" as const, id: ADA_ID },
+            due: "2027-01-15",
+            taskNumber: null,
+          })),
+        }),
+      ),
+    );
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const room = stage();
+    expect(room.textContent).toContain("Aleksandra Wiśniewska-Kowalczyk");
+    expect(room.textContent).toContain("Atlas entra em instantes");
+    expect(within(room).getByRole("button", { name: "Sair" })).toBeTruthy();
+    expect(screen().getByRole("region", { name: "Abrir o resumo" }).textContent).toContain("ledger 8");
+  });
+});

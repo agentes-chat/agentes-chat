@@ -11,10 +11,11 @@ import { useCallState, useCalls } from "./CallProvider";
 
 /** A participant's name as the workspace knows it. */
 export function useCallName() {
+  const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   return (kind: "person" | "agent", id: string) =>
-    (kind === "agent" ? dir.anyAgent(id)?.name : dir.memberById.get(id)?.name) ?? "";
+    (kind === "agent" ? dir.anyAgent(id)?.name : dir.memberById.get(id)?.name) ?? t("channel.unknownPerson");
 }
 
 const FACE_STATE: Record<NonNullable<CallMember["activity"]>, AgentState> = {

@@ -70,6 +70,7 @@
 
 .call-strip__who {
   display: flex;
+  overflow-wrap: anywhere;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
@@ -150,6 +151,7 @@
 
 .voice-roster__face {
   display: inline-flex;
+  flex-shrink: 0;
   border-radius: var(--radius-full);
 }
 
@@ -224,6 +226,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .call-recap__part p,
@@ -239,8 +243,9 @@
 
 .call-recap__line {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr);
   gap: var(--space-2);
+  overflow-wrap: anywhere;
 }
 
 .call-recap__line time,
