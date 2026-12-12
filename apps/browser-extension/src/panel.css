@@ -40,6 +40,11 @@ header {
 header [aria-label] {
   margin-inline-start: auto;
 }
+/* These controls sit on the dithered sky, outside the clear area around the question. */
+header button,
+.request time {
+  color: color-mix(in srgb, var(--ink) 50%, var(--muted));
+}
 main > .ac-pixel-spinner {
   margin: auto;
 }
@@ -170,7 +175,6 @@ main > .ac-pixel-spinner {
   position: absolute;
   top: var(--space-4);
   right: var(--space-4);
-  color: var(--muted);
   font-size: var(--text-sm);
 }
 .decisions {

@@ -78,9 +78,15 @@ try {
   let code = "";
   if (manual) {
     await button("Usar código").click();
-    code = await page.locator("dialog pre, [role=dialog] pre").innerText();
-    assert(code.startsWith(`${origin} acbp_`), "Expected the pairing address of the local fixture");
+    const shown = await page.locator("dialog pre, [role=dialog] pre").innerText();
+    assert(shown.startsWith(`${origin} acbp_`), "Expected the pairing address of the local fixture");
     await button("Copiar").click();
+    await button("Copiado").waitFor();
+    // Let the real copy gesture finish first. Only the loopback test page reads back the isolated X11 clipboard.
+    await ctx.grantPermissions(["clipboard-read"], { origin });
+    code = await page.evaluate<string>("navigator.clipboard.readText()");
+    await ctx.clearPermissions();
+    assert(code === shown, "Copy must preserve the exact pairing text");
   }
   panel = await sidePanel(ctx, page);
   const { has, click, enter, sw } = panel;
