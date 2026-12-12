@@ -13000,6 +13000,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "El proveedor de voz no habló con estos datos. Revisa la clave, la dirección y la voz.",
+        "keyInvalid": "El proveedor rechazó la clave. Comprueba que se copió completa, o crea otra.",
+        "keyPermissions": "A la clave le faltan permisos. En ElevenLabs, crea una con Text to Speech y con lectura de Voices y de Models.",
+        "noCredit": "La cuenta del proveedor de voz se quedó sin créditos. Espera a la renovación mensual o cambia de plan.",
+        "voicePaid": "Esta voz solo funciona en el plan de pago del proveedor. Elige otra voz o cambia de plan.",
+        "voiceMissing": "Esta voz ya no existe en el proveedor. Elige otra.",
+        "busy": "El proveedor de voz está ocupado ahora. Inténtalo de nuevo en unos segundos.",
+        "blocked": "El proveedor bloqueó la cuenta gratuita por actividad inusual, algo que suele pasar con llamadas desde servidores. Un plan de pago lo resuelve."
+      }
+    },
     "title": "Qué convierte la voz en texto",
     "switch": {
       "title": "Mensajes de voz",
@@ -19024,6 +19036,18 @@
     },
     "helpUseHint": "Solo como reserva: tus agentes vienen aquí cuando la computadora del equipo esté llena o fuera. Primero para mis agentes: sus pedidos, rutinas y trabajos largos empiezan aquí siempre que esté libre, y las respuestas a personas solo cuando la del equipo esté llena o fuera. Las dos opciones usan las cuentas de IA conectadas en esta computadora.",
     "helpUseTeamHint": "Solo como reserva: los agentes de cualquier persona vienen aquí cuando su computadora esté llena o fuera, usando la cuenta de IA que su dueño conectó en esta computadora. Primero para mis agentes: los pedidos, rutinas y trabajos largos de tus agentes empiezan aquí siempre que esté libre.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Este Charm ya no existe. Recarga la página.",
+        "offline": "El Charm está desconectado. Enciéndelo y revisa su Wi-Fi.",
+        "screenTimeout": "El Charm no envió su pantalla a tiempo. Comprueba que esté encendido e inténtalo de nuevo.",
+        "codeNotFound": "Este código no existe o caducó. Empieza de nuevo en el Charm.",
+        "noRightHand": "El asistente de este espacio de trabajo no puede hablar contigo ahora.",
+        "agentUnavailable": "Este agente no puede hablar contigo desde el Charm.",
+        "invitedElsewhere": "Este Charm se lo pidió a otra persona, o para otro espacio de trabajo. Solo esa persona puede aceptarlo.",
+        "findUnsupported": "El firmware de este Charm es demasiado antiguo para encontrarlo por sonido. Actualízalo desde el menú ⋯ e inténtalo de nuevo."
+      }
+    },
     "helpWorkspace": "Las computadoras ayudan cuando la computadora del equipo está llena o fuera",
     "helpWorkspaceHint": "Cada computadora ayuda solo si su dueño lo permite. Desactivado: ninguna ayuda, elija lo que elija su dueño.",
     "shareInternet": "Los agentes usan el internet de esta computadora",

@@ -12595,6 +12595,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "Der Sprachanbieter hat mit diesen Angaben nicht gesprochen. Prüfe Schlüssel, Adresse und Stimme.",
+        "keyInvalid": "Der Anbieter hat den Schlüssel abgelehnt. Prüfe, ob er vollständig kopiert wurde, oder erstelle einen neuen.",
+        "keyPermissions": "Dem Schlüssel fehlen Berechtigungen. Erstelle bei ElevenLabs einen mit Text to Speech und Lesezugriff auf Voices und Models.",
+        "noCredit": "Das Konto beim Sprachanbieter hat keine Credits mehr. Warte auf die monatliche Erneuerung oder wechsle den Tarif.",
+        "voicePaid": "Diese Stimme funktioniert nur im bezahlten Tarif des Anbieters. Wähle eine andere Stimme oder wechsle den Tarif.",
+        "voiceMissing": "Diese Stimme gibt es beim Anbieter nicht mehr. Wähle eine andere.",
+        "busy": "Der Sprachanbieter ist gerade ausgelastet. Versuche es in ein paar Sekunden noch einmal.",
+        "blocked": "Der Anbieter hat das kostenlose Konto wegen ungewöhnlicher Aktivität gesperrt, was bei Aufrufen von Servern oft passiert. Ein bezahlter Tarif löst das."
+      }
+    },
     "title": "Was Sprache in Text umwandelt",
     "switch": {
       "title": "Sprachnachrichten",
@@ -18498,6 +18510,18 @@
     },
     "helpUseHint": "Nur als Reserve: Deine Agenten kommen hierher, wenn der Computer des Teams voll oder weg ist. Zuerst für meine Agenten: Ihre Anfragen, Routinen und langen Arbeiten starten hier, sobald er frei ist, und Antworten an Personen nur, wenn der des Teams voll oder weg ist. Beide nutzen die KI-Konten, die auf diesem Computer angemeldet sind.",
     "helpUseTeamHint": "Nur als Reserve: Die Agenten aller Personen kommen hierher, wenn ihr Computer voll oder weg ist, mit dem KI-Konto, das ihr Besitzer auf diesem Computer angemeldet hat. Zuerst für meine Agenten: Die Anfragen, Routinen und langen Arbeiten deiner Agenten starten hier, sobald er frei ist.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Diesen Charm gibt es nicht mehr. Lade die Seite neu.",
+        "offline": "Der Charm ist nicht verbunden. Schalte ihn ein und prüfe sein WLAN.",
+        "screenTimeout": "Der Charm hat seinen Bildschirm nicht rechtzeitig gesendet. Prüfe, ob er eingeschaltet ist, und versuche es erneut.",
+        "codeNotFound": "Dieser Code ist unbekannt oder abgelaufen. Beginne auf dem Charm von vorn.",
+        "noRightHand": "Der Assistent dieses Workspaces kann gerade nicht mit dir sprechen.",
+        "agentUnavailable": "Dieser Agent kann über den Charm nicht mit dir sprechen.",
+        "invitedElsewhere": "Dieser Charm hat jemand anderen gefragt, oder für einen anderen Workspace. Nur diese Person kann ihn annehmen.",
+        "findUnsupported": "Die Firmware dieses Charm ist zu alt, um per Ton gefunden zu werden. Aktualisiere ihn über das ⋯-Menü und versuche es noch einmal."
+      }
+    },
     "helpWorkspace": "Computer helfen, wenn der Computer des Teams voll oder weg ist",
     "helpWorkspaceHint": "Jeder Computer hilft nur, wenn sein Besitzer es erlaubt. Aus: Keiner hilft, egal was sein Besitzer gewählt hat.",
     "shareInternet": "Agenten nutzen die Internetverbindung dieses Computers",

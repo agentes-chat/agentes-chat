@@ -12141,6 +12141,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "Penyedia suara tidak berbicara dengan data ini. Periksa kunci, alamat, dan suaranya.",
+        "keyInvalid": "Penyedia menolak kunci. Pastikan kunci tersalin utuh, atau buat yang baru.",
+        "keyPermissions": "Kunci kurang izin. Di ElevenLabs, buat kunci dengan Text to Speech serta akses baca ke Voices dan Models.",
+        "noCredit": "Kredit akun penyedia suara sudah habis. Tunggu pembaruan bulanan atau ganti paket.",
+        "voicePaid": "Suara ini hanya bisa dipakai di paket berbayar penyedia. Pilih suara lain atau ganti paket.",
+        "voiceMissing": "Suara ini sudah tidak ada di penyedia. Pilih yang lain.",
+        "busy": "Penyedia suara sedang sibuk. Coba lagi beberapa detik lagi.",
+        "blocked": "Penyedia memblokir akun gratis karena aktivitas tidak biasa, yang sering terjadi pada panggilan dari server. Paket berbayar menyelesaikannya."
+      }
+    },
     "title": "Yang mengubah suara menjadi teks",
     "switch": {
       "title": "Pesan suara",
@@ -17894,6 +17906,18 @@
     },
     "helpUseHint": "Hanya sebagai cadangan: agenmu datang ke sini saat komputer tim penuh atau tidak ada. Utamakan untuk agen saya: permintaan, rutinitas, dan pekerjaan panjang mereka dimulai di sini setiap kali komputer ini kosong, dan balasan untuk orang hanya saat komputer tim penuh atau tidak ada. Keduanya memakai akun AI yang login di komputer ini.",
     "helpUseTeamHint": "Hanya sebagai cadangan: agen siapa pun datang ke sini saat komputernya penuh atau tidak ada, memakai akun AI yang login oleh pemiliknya di komputer ini. Utamakan untuk agen saya: permintaan, rutinitas, dan pekerjaan panjang agenmu dimulai di sini setiap kali komputer ini kosong.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Charm ini sudah tidak ada. Muat ulang halaman.",
+        "offline": "Charm tidak terhubung. Nyalakan dan periksa Wi-Fi-nya.",
+        "screenTimeout": "Charm tidak mengirim layarnya tepat waktu. Pastikan menyala lalu coba lagi.",
+        "codeNotFound": "Kode ini tidak dikenal atau sudah kedaluwarsa. Mulai lagi di Charm.",
+        "noRightHand": "Asisten ruang kerja ini tidak bisa berbicara denganmu sekarang.",
+        "agentUnavailable": "Agen ini tidak bisa berbicara denganmu dari Charm.",
+        "invitedElsewhere": "Charm ini meminta ke orang lain, atau untuk workspace lain. Hanya orang itu yang bisa menerimanya.",
+        "findUnsupported": "Firmware Charm ini terlalu lama untuk dicari lewat bunyi. Perbarui lewat menu ⋯ lalu coba lagi."
+      }
+    },
     "helpWorkspace": "Komputer membantu saat komputer tim penuh atau tidak ada",
     "helpWorkspaceHint": "Setiap komputer hanya membantu jika pemiliknya mengizinkan. Mati: tidak ada yang membantu, apa pun pilihan pemiliknya.",
     "shareInternet": "Agen memakai internet komputer ini",

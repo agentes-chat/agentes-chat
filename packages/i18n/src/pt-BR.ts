@@ -13388,6 +13388,20 @@ export const ptBR = {
     },
   },
   voiceSetup: {
+    gadget: {
+      errors: {
+        failed: "O provedor de voz não falou com esses dados. Confira a chave, o endereço e a voz.",
+        keyInvalid: "O provedor recusou a chave. Confira se ela foi copiada inteira, ou crie outra.",
+        keyPermissions:
+          "A chave não tem todas as permissões. Na ElevenLabs, crie uma com Text to Speech, e com leitura de Voices e de Models.",
+        noCredit: "A conta no provedor de voz ficou sem créditos. Espere renovar no mês ou mude de plano.",
+        voicePaid: "Essa voz só funciona no plano pago do provedor. Escolha outra voz ou mude de plano.",
+        voiceMissing: "Essa voz não existe mais no provedor. Escolha outra.",
+        busy: "O provedor de voz está ocupado agora. Tente de novo em alguns segundos.",
+        blocked:
+          "O provedor bloqueou a conta gratuita por atividade incomum, o que costuma acontecer com chamadas de servidores. Um plano pago resolve.",
+      },
+    },
     title: "O que transforma a voz em texto",
     switch: {
       title: "Mensagens de voz",
@@ -19320,6 +19334,19 @@ export const ptBR = {
       "Só como reserva: seus agentes vêm para cá quando o computador da equipe estiver cheio ou fora. Primeiro para os meus agentes: os pedidos, as rotinas e os trabalhos longos deles começam aqui sempre que este estiver livre, e as respostas para pessoas só quando o da equipe estiver cheio ou fora. Os dois usam as contas de IA conectadas neste computador.",
     helpUseTeamHint:
       "Só como reserva: os agentes de qualquer pessoa vêm para cá quando o computador deles estiver cheio ou fora, usando a conta de IA que o dono de cada um conectou neste computador. Primeiro para os meus agentes: os pedidos, as rotinas e os trabalhos longos dos seus agentes começam aqui sempre que este estiver livre.",
+    gadgets: {
+      errors: {
+        notFound: "Esse Charm não existe mais. Atualize a página.",
+        offline: "O Charm está desconectado. Ligue o Charm e confira o Wi-Fi dele.",
+        screenTimeout: "O Charm não mandou a tela a tempo. Confira se ele está ligado e tente de novo.",
+        codeNotFound: "Esse código não existe ou expirou. Comece de novo no Charm.",
+        noRightHand: "O assistente deste workspace não pode falar com você agora.",
+        agentUnavailable: "Esse agente não pode falar com você pelo Charm.",
+        invitedElsewhere: "Este Charm pediu para outra pessoa, ou para outro workspace. Só essa pessoa pode aceitar.",
+        findUnsupported:
+          "O firmware deste Charm é antigo demais para ser encontrado pelo som. Atualize pelo menu ⋯ e tente de novo.",
+      },
+    },
     helpWorkspace: "Computadores ajudam quando o da equipe estiver cheio ou fora",
     helpWorkspaceHint:
       "Cada computador só ajuda se o dono permitir. Com isto desativado, nenhum ajuda, seja qual for a escolha do dono.",

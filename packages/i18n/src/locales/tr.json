@@ -12524,6 +12524,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "Ses sağlayıcısı bu bilgilerle konuşmadı. Anahtarı, adresi ve sesi kontrol edin.",
+        "keyInvalid": "Sağlayıcı anahtarı reddetti. Anahtarın eksiksiz kopyalandığını kontrol edin veya yeni bir tane oluşturun.",
+        "keyPermissions": "Anahtarın bazı izinleri eksik. ElevenLabs'te Text to Speech ile Voices ve Models okuma izni olan bir anahtar oluşturun.",
+        "noCredit": "Ses sağlayıcısındaki hesabın kredisi bitti. Aylık yenilemeyi bekleyin veya planı değiştirin.",
+        "voicePaid": "Bu ses yalnızca sağlayıcının ücretli planında çalışır. Başka bir ses seçin veya planı değiştirin.",
+        "voiceMissing": "Bu ses artık sağlayıcıda yok. Başka bir tane seçin.",
+        "busy": "Ses sağlayıcısı şu anda meşgul. Birkaç saniye sonra yeniden deneyin.",
+        "blocked": "Sağlayıcı, olağan dışı etkinlik nedeniyle ücretsiz hesabı engelledi. Bu, sunuculardan yapılan çağrılarda sık olur. Ücretli bir plan sorunu çözer."
+      }
+    },
     "title": "Sesi metne dönüştüren",
     "switch": {
       "title": "Sesli mesajlar",
@@ -18420,6 +18432,18 @@
     },
     "helpUseHint": "Yalnızca yedek olarak: ekibin bilgisayarı dolu ya da uzaktayken ajanlarınız buraya gelir. Önce ajanlarım için: ajanlarınızın istekleri, rutinleri ve uzun işleri bu bilgisayar boş olduğunda hep burada başlar, kişilere yanıtlar ise yalnızca ekibin bilgisayarı dolu ya da uzaktayken. İkisi de bu bilgisayarda oturum açmış yapay zekâ hesaplarını kullanır.",
     "helpUseTeamHint": "Yalnızca yedek olarak: herkesin ajanları kendi bilgisayarı dolu ya da uzaktayken buraya gelir ve sahibinin bu bilgisayarda oturum açtığı yapay zekâ hesabını kullanır. Önce ajanlarım için: ajanlarınızın istekleri, rutinleri ve uzun işleri bu bilgisayar boş olduğunda hep burada başlar.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Bu Charm artık yok. Sayfayı yenileyin.",
+        "offline": "Charm bağlı değil. Açın ve Wi-Fi bağlantısını kontrol edin.",
+        "screenTimeout": "Charm ekranını zamanında göndermedi. Açık olduğunu kontrol edip yeniden deneyin.",
+        "codeNotFound": "Bu kod bilinmiyor veya süresi doldu. Charm'da baştan başlayın.",
+        "noRightHand": "Bu çalışma alanının asistanı şu anda sizinle konuşamıyor.",
+        "agentUnavailable": "Bu ajan Charm üzerinden sizinle konuşamıyor.",
+        "invitedElsewhere": "Bu Charm başka birine ya da başka bir çalışma alanı için istekte bulundu. Yalnızca o kişi kabul edebilir.",
+        "findUnsupported": "Bu Charm'ın yazılımı sesle bulunamayacak kadar eski. ⋯ menüsünden güncelleyip tekrar deneyin."
+      }
+    },
     "helpWorkspace": "Ekibin bilgisayarı dolu ya da uzaktayken bilgisayarlar yardım eder",
     "helpWorkspaceHint": "Her bilgisayar yalnızca sahibi izin verirse yardım eder. Kapalı: sahibi ne seçerse seçsin hiçbiri yardım etmez.",
     "shareInternet": "Ajanlar bu bilgisayarın internetini kullanır",

@@ -12663,6 +12663,18 @@
     }
   },
   "voiceSetup": {
+    "gadget": {
+      "errors": {
+        "failed": "De spraakaanbieder sprak niet met deze gegevens. Controleer de sleutel, het adres en de stem.",
+        "keyInvalid": "De aanbieder heeft de sleutel geweigerd. Controleer of hij volledig is gekopieerd, of maak een nieuwe.",
+        "keyPermissions": "De sleutel mist rechten. Maak bij ElevenLabs een sleutel met Text to Speech en leesrechten op Voices en Models.",
+        "noCredit": "Het account bij de spraakaanbieder heeft geen tegoed meer. Wacht op de maandelijkse verlenging of kies een ander abonnement.",
+        "voicePaid": "Deze stem werkt alleen met het betaalde abonnement van de aanbieder. Kies een andere stem of een ander abonnement.",
+        "voiceMissing": "Deze stem bestaat niet meer bij de aanbieder. Kies een andere.",
+        "busy": "De spraakaanbieder is nu bezet. Probeer het over een paar seconden opnieuw.",
+        "blocked": "De aanbieder heeft het gratis account geblokkeerd wegens ongebruikelijke activiteit, wat vaak gebeurt bij aanroepen vanaf servers. Een betaald abonnement lost het op."
+      }
+    },
     "title": "Wat spraak omzet in tekst",
     "switch": {
       "title": "Spraakberichten",
@@ -18563,6 +18575,18 @@
     },
     "helpUseHint": "Alleen als reserve: je agents komen hierheen als de computer van het team vol of weg is. Eerst voor mijn agents: hun vragen, routines en lange taken beginnen hier zodra hij vrij is, en antwoorden aan mensen alleen als die van het team vol of weg is. Beide gebruiken de AI-accounts die op deze computer zijn aangemeld.",
     "helpUseTeamHint": "Alleen als reserve: de agents van iedereen komen hierheen als hun computer vol of weg is, met het AI-account dat hun eigenaar op deze computer heeft aangemeld. Eerst voor mijn agents: de vragen, routines en lange taken van je agents beginnen hier zodra hij vrij is.",
+    "gadgets": {
+      "errors": {
+        "notFound": "Deze Charm bestaat niet meer. Laad de pagina opnieuw.",
+        "offline": "De Charm is niet verbonden. Zet hem aan en controleer zijn wifi.",
+        "screenTimeout": "De Charm heeft zijn scherm niet op tijd gestuurd. Controleer of hij aan staat en probeer het opnieuw.",
+        "codeNotFound": "Deze code is onbekend of verlopen. Begin opnieuw op de Charm.",
+        "noRightHand": "De assistent van deze werkruimte kan nu niet met je praten.",
+        "agentUnavailable": "Deze agent kan niet met je praten via de Charm.",
+        "invitedElsewhere": "Deze Charm vroeg het aan iemand anders, of voor een andere workspace. Alleen die persoon kan hem accepteren.",
+        "findUnsupported": "De firmware van deze Charm is te oud om met geluid te vinden. Werk hem bij via het ⋯-menu en probeer het opnieuw."
+      }
+    },
     "helpWorkspace": "Computers helpen als de computer van het team vol of weg is",
     "helpWorkspaceHint": "Elke computer helpt alleen als zijn eigenaar het toestaat. Uit: geen enkele helpt, wat de eigenaar ook koos.",
     "shareInternet": "Agents gebruiken het internet van deze computer",
