@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { domWindow, setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -138,6 +138,26 @@ describe("finding the settings", () => {
     expect(head.closest("nav")?.getAttribute("aria-label")).toBe("Seções das configurações");
     expect(head.querySelector("h1.ac-pagehead__title")?.textContent).toBe("Configurações");
     expect(org.parentElement?.className).toBe("ac-pagehead__meta");
+  });
+
+  test("on a phone the top bar names the workspace: the settings' header doesn't say it again", async () => {
+    const media = spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === "(max-width: 760px)",
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      await go("settings/general");
+      expect(document.querySelector(".shell__bar-name")?.textContent).toBe("Acme");
+      expect(document.querySelector(".settings__org")).toBeNull();
+      expect(document.querySelector(".settings__head h1")?.textContent).toBe("Configurações");
+    } finally {
+      media.mockRestore();
+    }
   });
 
   test("Sobre o agentes.chat: for a member too, with the license's attribution, the version and the source", async () => {

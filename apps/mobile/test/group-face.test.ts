@@ -1,58 +1,44 @@
 import { expect, test } from "bun:test";
-import { cellPlace, groupCells, PAIR } from "../src/features/shared/group-face";
+import { groupCells } from "../src/features/shared/group-face";
 
-test("two faces overlap, each two thirds of the box, the second at its bottom-right corner, ringed", () => {
-  // A list's 40: two 26 faces, the second from 14; they share a 12 square, so no corner of the box stands empty.
-  const pair = groupCells(2, 40);
-  expect(pair.cell).toBe(Math.round(40 * PAIR));
-  expect(pair.cell).toBe(26);
-  expect(pair.at).toEqual([
-    [0, 0],
-    [14, 14],
-  ]);
-  expect(pair.at[1]?.[0]).toBeLessThan(pair.cell);
-  expect(pair.ring).toBe(2);
-  // The second face ends on the box's own corner, so the pair stands where one face of the box does.
-  expect((pair.at[1]?.[0] ?? 0) + pair.cell).toBe(40);
-});
-
-test("one fills the box; three and four keep the two-by-two grid with no ring", () => {
-  expect(groupCells(1, 40)).toEqual({ cell: 40, at: [[0, 0]], ring: 0 });
-  const three = groupCells(3, 40);
-  expect(three.cell).toBe(19);
-  expect(three.at).toEqual([
-    [0, 0],
-    [21, 0],
-    [10.5, 21],
-  ]);
-  expect(three.ring).toBe(0);
-  const four = groupCells(4, 36);
-  expect(four.cell).toBe(17);
-  expect(four.at).toEqual([
-    [0, 0],
-    [19, 0],
-    [0, 19],
-    [19, 19],
-  ]);
-});
-
-test("a small pill's pair keeps a ring of at least a point", () => {
-  expect(groupCells(2, 18).ring).toBe(1);
-  expect(groupCells(2, 32)).toEqual({
-    cell: 21,
+test("one fills the box and a pair meets at the rounded corners, with equally sized faces", () => {
+  expect(groupCells(1, 40)).toEqual({ cell: 40, at: [{ left: 0, top: 0 }], badge: null });
+  expect(groupCells(2, 40)).toEqual({
+    cell: 22,
     at: [
-      [0, 0],
-      [11, 11],
+      { left: 0, top: 0 },
+      { left: 18, top: 18 },
     ],
-    ring: 2,
+    badge: null,
   });
 });
 
-test('a pair\'s second cell, a face or the "+N" after one face, is ringed in what its row stands on', () => {
-  const pair = groupCells(2, 40);
-  expect(cellPlace(pair, 0)).toEqual({ left: 0, top: 0 });
-  // The ring's room around the second cell: 2 out from its place, its corner the face's plus the ring.
-  expect(cellPlace(pair, 1)).toEqual({ left: 12, top: 12, padding: 2, borderRadius: 26 * 0.3 + 2 });
-  // Three and four sit side by side: no ring.
-  expect(cellPlace(groupCells(3, 40), 1)).toEqual({ left: 21, top: 0 });
+test("the group's extra members get their own corner, clear of both portraits at every size", () => {
+  expect(groupCells(2, 40, 2)).toEqual({
+    cell: 21,
+    at: [
+      { left: 0, top: 0 },
+      { left: 19, top: 19 },
+    ],
+    badge: { label: "+2", font: 10, width: 18, height: 16, top: 1 },
+  });
+  for (const size of [18, 24, 28, 32, 36, 40, 44, 48, 88]) {
+    for (const more of [1, 2, 9, 10, 99, 100, 10000]) {
+      const { at, cell, badge } = groupCells(2, size, more);
+      if (!badge || !at[0] || !at[1]) throw new Error("missing face or count");
+      expect(at[0].left + cell).toBeLessThan(size - badge.width);
+      expect(badge.top + badge.height).toBeLessThan(at[1].top);
+      expect(at[1].top + cell).toBe(size);
+      expect(at[1].left + cell).toBe(size);
+      expect(badge.label).toBe(more > 99 ? "99+" : `+${more}`);
+      expect(badge.font).toBeLessThanOrEqual(badge.height);
+    }
+  }
+});
+
+test("a partial roster still leaves the visible member clear of the count", () => {
+  const { at, cell, badge } = groupCells(1, 40, 6);
+  expect(at).toHaveLength(1);
+  expect(badge?.label).toBe("+6");
+  expect(cell + (badge?.width ?? 0)).toBeLessThan(40);
 });

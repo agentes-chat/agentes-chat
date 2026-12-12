@@ -1,7 +1,7 @@
 import type { Artifact } from "@agenteschat/client";
 import { isLiveFileKind, useArtifacts } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
-import { Button, CloseButton, cx, Icon, InfoHint } from "@agenteschat/ui";
+import { Button, CloseButton, cx, Icon } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -35,19 +35,16 @@ export function SideHead({ onClose }: { onClose?: (() => void) | undefined }) {
 
 /**
  * A section of a conversation's right column (a DM's details, a channel's files), headed as the sidebar's own parts
- * are (layout.css `.sidebar__section--part`): a quiet title, its count and the chevron right after them, an ⓘ after the
- * title; its action ("See all") alone at the row's end, on the margin. The toggle's hit area is the whole row, under
- * the ⓘ and the action; hovering it brightens the words, never a plate. It stays on top while its body scrolls by, a
- * hairline on the margins parts it from the one before (side-column.css). Folded, its body goes (a picture asks for
- * nothing), and the person's choice is kept for every conversation (`sideColumnFolded`). Without children the header
- * is the whole section and folds nothing.
+ * are (layout.css `.sidebar__section--part`). The chevron follows the title and count, with the action ("See all")
+ * at the row's end. The toggle spans the whole row under the action. Hovering it brightens the words.
+ * The header stays on top while the body scrolls. Folding unmounts the body so pictures stop polling.
+ * The person's choice applies across conversations (`sideColumnFolded`). A header without children cannot fold.
  */
 export function SideSection({
   id,
   title,
   count,
   action,
-  hint,
   children,
   className,
 }: {
@@ -57,8 +54,6 @@ export function SideSection({
   /** How many: a number, or a word for more than the list holds ("50+"). */
   count?: number | string;
   action?: ReactNode;
-  /** What the section is for, behind an ⓘ after its title. */
-  hint?: { name: string; text: ReactNode };
   children?: ReactNode;
   className?: string;
 }) {
@@ -88,7 +83,6 @@ export function SideSection({
         ) : (
           <span className="side-sec__toggle side-sec__toggle--still">{words}</span>
         )}
-        {hint && <InfoHint name={hint.name}>{hint.text}</InfoHint>}
         {/* A press on it lands on the toggle's hit area under it. */}
         {folds && <Icon name="chevronDown" size={14} className="side-sec__chev" />}
         {action && <span className="side-sec__action">{action}</span>}

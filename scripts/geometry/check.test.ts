@@ -164,7 +164,13 @@ describe("geometry check", () => {
     expect(fixture).toContain("good-menuitem--glyph");
     // A select's option with no description, among ones with it, takes their height.
     for (const twin of ["bad-menuitem--even", "good-menuitem--even"]) expect(fixture).toContain(twin);
-    expect(fixture).toContain("good-menuitem--search");
+    // So does a search list's option, in a search select's `.ac-tz__list` with its search field over it or without,
+    // or in a plain list, its options straight in the list or in a run of their own.
+    for (const twin of ["good-menuitem--search", "good-menuitem--searchfield"]) expect(fixture).toContain(twin);
+    expect(fixture).toContain("good-menuitem--tz");
+    for (const twin of ["bad-menuitem--ungrouped", "good-menuitem--ungrouped"]) expect(fixture).toContain(twin);
+    // A search select's footer stands outside its list: a bare row there keeps a line's height beside a described one.
+    expect(fixture).toContain("good-menuitem--foot");
     // A chip field grown to a second line of tokens is still the stack's height on its first.
     expect(fixture).toContain("good-fieldwidth--grown");
     for (const rule of SELF_TESTED) {
@@ -234,13 +240,15 @@ describe("geometry check", () => {
     expect(check).toContain(
       "const here = (r: string) => (width >= 640 ? !PHONE_ONLY.includes(r) : !DESKTOP_ONLY.includes(r));",
     );
-    expect(DESKTOP_ONLY).toEqual(["floating", "toolorder"]);
+    expect(DESKTOP_ONLY).toEqual(["floating", "toolorder", "ghostedge"]);
     expect(PHONE_ONLY).toEqual(["loneprimary", "noticeact"]);
     for (const rule of [...DESKTOP_ONLY, ...PHONE_ONLY]) expect(SELF_TESTED).toContain(rule);
     // The rules themselves say nothing at a desktop's width, so a screen never fails them there.
     const rules = readFileSync(join(import.meta.dir, "rules.js"), "utf8");
     for (const rule of PHONE_ONLY)
       expect(rules).toMatch(new RegExp(`${rule}\\(out\\) \\{\\s*if \\(innerWidth >= 640\\) return;`));
+    // A ghost's plate shows only under a pointer: its rule says nothing at a phone's width.
+    expect(rules).toMatch(/ghostedge\(out\) \{[\s\S]*?if \(innerWidth < 640\) return;/);
   });
 
   test("the self-test opens a card, a popover, a dialog and a list over each other: each must be the topmost", () => {

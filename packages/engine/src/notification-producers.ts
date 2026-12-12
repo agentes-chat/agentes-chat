@@ -1306,7 +1306,8 @@ export const dashboardProposalGroup = (dashboardId: string, at?: string) =>
 
 /**
  * A widget's alert condition was met (ADR 0135 §6): `userIds` (whoever set the alert, while they see the board) hear
- * the agent's words in "Waiting on you", one row per widget merging while open. Never in the chat.
+ * the agent's words as an unread notice (pushed with routines), one row per widget merging while unread. Nothing is
+ * asked of them, so never in "Waiting on you", and never in the chat.
  */
 export async function notifyWidgetAlert(
   deps: NotificationDeps,
@@ -1325,7 +1326,6 @@ export async function notifyWidgetAlert(
     userIds: input.userIds,
     kind: "widget_alert",
     groupKey: widgetAlertGroup(input.widgetId),
-    waiting: true,
     actor: agent(input.agentId),
     source: { dashboardId: input.dashboardId, widgetId: input.widgetId, agentId: input.agentId, label: input.title },
     latest: { title: input.title, text: notificationSnippet(input.text) },

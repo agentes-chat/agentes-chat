@@ -2069,6 +2069,8 @@ describe("All agents: one plan for the team, a login per agent", () => {
     expect(within(panel).queryByLabelText("Chave do GLM Coding")).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Enviar ao MacBook" })).toBeNull();
     expect(shownText(panel)).toContain("Chave enviada. O MacBook está terminando de entrar.");
+    // Opening the key's page is no next step while it lands: the link takes no main button's look back.
+    expect(within(panel).getByRole("link", { name: "Abrir z.ai" }).className).not.toContain("ac-btn--primary");
     for (const n of [2, 3]) {
       land(n);
       const poll = keys.accountLogin(ORG_ID, "machine_1", `login_${n}`);

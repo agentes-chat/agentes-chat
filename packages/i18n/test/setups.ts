@@ -279,11 +279,11 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "desktop.prefs.updates.",
     "desktop.server.reveal",
     // The install guide: the Mac's steps and its Finder scenes show only in the Mac guide, and the download page's
-    // "why it asks" names the Mac with Windows beside it.
+    // "why it asks" for the Mac only when the Mac is picked.
     "install.mac.",
     "install.scene.finder",
     "install.scene.applications",
-    "install.page.whyText",
+    "install.page.whyMac",
     // An iPhone works only through a Mac, so its states and steps name the Mac; "This Mac" shows only on a Mac.
     "devices.iphone.",
     "devices.reason.untrusted",

@@ -849,7 +849,7 @@
     "value": "Same as"
   },
   "rolesPage.deleteLeave": {
-    "value": "Leaving channels they saw only through {{name}}:"
+    "value": "Losing access to channels they had only through {{name}}:"
   },
   "rolesPage.deleteReading": {
     "value": "Checking who leaves channels…"
@@ -1797,19 +1797,19 @@
     "value": "Continue on this {{device}}"
   },
   "auth.desktopOwner.text": {
-    "value": "You set up agentes.chat on this {{device}}: no password needed."
+    "value": "You set up agentes.chat on this {{device}}, so no password is needed."
   },
   "auth.desktopOwner.gone": {
     "value": "This server's owner deleted their account, so Continue on this {{device}} can't sign anyone in. Sign in with your own email instead."
   },
   "auth.desktopOwner.none": {
-    "value": "No account is left on the agentes.chat on this {{device}}. Make its new owner in the window that opened."
+    "value": "No account is left on agentes.chat on this {{device}}. Make its new owner in the window that opened."
   },
   "auth.server.into": {
     "value": "Signing in to <b>{{server}}</b>"
   },
   "auth.server.intoHere": {
-    "value": "Signing in to the agentes.chat <b>on this {{device}}</b>"
+    "value": "Signing in to agentes.chat <b>on this {{device}}</b>"
   },
   "auth.server.intoCloud": {
     "value": "Signing in to <b>agentes.chat Cloud</b>"
@@ -1869,7 +1869,7 @@
     "value": "Open this server's owner link"
   },
   "auth.owner.noLinkLead": {
-    "value": "This page needs this server's owner link (it ends in #claim=…)."
+    "value": "It was shown when this server was set up."
   },
   "auth.owner.wrongLink": {
     "value": "This link isn't this server's."
@@ -4325,6 +4325,9 @@
   "onboarding.ask.prompt.json.cron": {
     "value": "Also give each routine's day and time as a 5-field cron, in my time zone."
   },
+  "onboarding.ask.prompt.json.limits": {
+    "value": "Keep it short: name up to {{name}} characters, role up to {{role}}, why up to {{why}}, up to {{tasks}} responsibilities of up to {{task}} characters each, and up to {{today}} first-day deliveries."
+  },
   "onboarding.ask.prompt.json.send": {
     "value": "4. Answer only with a JSON in this format, with no text before or after it:"
   },
@@ -5123,6 +5126,9 @@
   "contextMenu.markRead": {
     "value": "Mark as read"
   },
+  "contextMenu.markUnread": {
+    "value": "Mark as unread"
+  },
   "contextMenu.muteChannel": {
     "value": "Mute channel"
   },
@@ -5306,8 +5312,11 @@
   "install.page.whyTitle": {
     "value": "Why does my computer ask to confirm?"
   },
-  "install.page.whyText": {
-    "value": "agentes.chat is in beta: the Mac version isn't notarized by Apple yet, and the Windows installer doesn't carry a Microsoft certificate yet. Without them, your computer asks once before it opens an app downloaded from the internet. After that, it opens straight away and updates itself. Before the beta ends, this step goes away."
+  "install.page.whyMac": {
+    "value": "The Mac version isn't notarized by Apple yet, so macOS asks once before it opens. After that it opens straight away and updates itself."
+  },
+  "install.page.whyWindows": {
+    "value": "The Windows installer doesn't carry a Microsoft certificate yet, so Windows asks once before it runs. After that it opens straight away and updates itself."
   },
   "install.page.openSource": {
     "value": "Open source"
@@ -5772,7 +5781,7 @@
     "value": "Routines and missions"
   },
   "noticePrefs.category.routines.help": {
-    "value": "When they stop, fail or wait for their computer"
+    "value": "When they stop, fail or wait for their computer, and widget alerts"
   },
   "noticePrefs.category.computers.title": {
     "value": "Computers"
@@ -5978,9 +5987,6 @@
   "shell.sidebarSetup.moveTool": {
     "value": "Drag to move {{name}}"
   },
-  "shell.inviteHint": {
-    "value": "By email or link"
-  },
   "shell.profileHint": {
     "value": "Name, photo and @"
   },
@@ -6074,14 +6080,8 @@
   "shell.addWorkspace": {
     "value": "Add workspace"
   },
-  "shell.addWorkspaceHint": {
-    "value": "Join another workspace, create one, or sign in to a server by its address"
-  },
   "shell.addAccount": {
     "value": "Add another account"
-  },
-  "shell.addAccountHint": {
-    "value": "Someone else's sign-in on {{host}}, next to yours"
   },
   "shell.yourServer": {
     "value": "Your server"
@@ -6503,14 +6503,8 @@
   "sidebarDms.invited": {
     "value": "Invite sent"
   },
-  "sidebarDms.invitedTip": {
-    "value": "{{email}} hasn't accepted the invitation yet"
-  },
   "sidebarDms.agentTag": {
     "value": "AI"
-  },
-  "sidebarDms.agentTip": {
-    "value": "AI agent"
   },
   "sidebarDms.noMessages": {
     "value": "No messages yet"
@@ -6725,6 +6719,9 @@
   "surface.view.gone.title": {
     "value": "This link ran out"
   },
+  "surface.view.gone.lead": {
+    "value": "Ask for a new link in the chat."
+  },
   "surface.view.done.title": {
     "value": "This was already done here"
   },
@@ -6741,7 +6738,7 @@
     "value": "All tasks"
   },
   "surface.view.plan.lead": {
-    "value": "Choose a plan for {{org}}. You pay on our billing page and come back here."
+    "value": "You pay on our billing page, then come back here."
   },
   "surface.view.plan.choose": {
     "value": "Choose a plan"
@@ -6813,7 +6810,10 @@
     "value": "Sign in with your AI plan, or add an API key."
   },
   "surface.view.connectAi.forAgents": {
-    "value": "{{agents}} will think with it. Sign in with your AI plan, or add an API key."
+    "value": {
+      "one": "{{agents}} will think with it.",
+      "other": "{{agents}} will think with it."
+    }
   },
   "surface.view.connect.lead.personal": {
     "value": "Your own connection. Your agents use it when you ask them."
@@ -6889,6 +6889,9 @@
   },
   "surface.link.onlyIfAsked": {
     "value": "Link it only if this is you and you asked for it on {{surface}} just now."
+  },
+  "surface.link.askExpired": {
+    "value": "This request has expired (it lasts 10 minutes). Ask again on {{surface}}, or link here:"
   },
   "surface.link.shared": {
     "value": "This sender is already linked to another account. Both stay linked, and on {{surface}} you choose which one you talk to."
@@ -7002,7 +7005,7 @@
     "value": "Already unlinked"
   },
   "surface.undo.endedLead": {
-    "value": "{{display}} on {{surface}} was unlinked before. Nothing else to do."
+    "value": "{{display}} on {{surface}} can't reach your account."
   },
   "surface.undo.gone": {
     "value": "This undo link no longer works"
@@ -7555,9 +7558,6 @@
       "one": "{{count}} agent working",
       "other": "{{count}} agents working"
     }
-  },
-  "channel.teamStalled": {
-    "value": "Team stalled"
   },
   "channel.settingsNav.permissions": {
     "value": "Permissions"
@@ -8302,6 +8302,9 @@
   },
   "receipts.why.account_missing": {
     "value": "the chosen account isn't on the computer anymore"
+  },
+  "receipts.why.plan_not_shared": {
+    "value": "its AI account doesn't answer the person who asked"
   },
   "receipts.why.provider_no_credit": {
     "value": "no credit left at {{provider}}"
@@ -11912,6 +11915,9 @@
   "agentActions.workspace.changed_drive_file_restore": {
     "value": "Restored the file <b>{{title}}</b>"
   },
+  "agentActions.workspace.changed_drive_file_share": {
+    "value": "Shared the file <b>{{title}}</b> here"
+  },
   "agentActions.workspace.changed_skill_admin_delete": {
     "value": "Deleted the skill <b>{{name}}</b>"
   },
@@ -12871,6 +12877,9 @@
   "accountSwitch.signed_out": {
     "value": "Went on with the <to/> account because the <from/> account is signed out"
   },
+  "accountSwitch.not_shared": {
+    "value": "Went on with the <to/> account because the <from/> account doesn't answer the person who asked"
+  },
   "channelRefs.list": {
     "value": "Channels"
   },
@@ -13517,7 +13526,7 @@
     "value": "It replaces the saved one when you save."
   },
   "vault.item.sealedHelp": {
-    "value": "For safety, what's saved here never shows again. To change it, type it again."
+    "value": "For safety, what's saved here never shows again."
   },
   "vault.item.keepValue": {
     "value": "Keep the current one"
@@ -13703,7 +13712,7 @@
     "value": "New item"
   },
   "vault.new.text": {
-    "value": "Save it once. Your agents use it without seeing a password or a key."
+    "value": "Agents use it without seeing passwords or keys."
   },
   "vault.new.what": {
     "value": "What do you want to save?"
@@ -13728,9 +13737,6 @@
   },
   "vault.import.title": {
     "value": "Import passwords"
-  },
-  "vault.import.text": {
-    "value": "From a file your browser or password manager exports (.csv)."
   },
   "vault.import.dropTitle": {
     "value": "Drop the file here"
@@ -13844,7 +13850,7 @@
     "value": "Import keys"
   },
   "vault.env.text": {
-    "value": "Takes a .env file, with one NAME=value line per key, or a JSON object of names and values."
+    "value": "A .env file with one NAME=value per line, or a JSON object of names and values."
   },
   "vault.env.paste": {
     "value": "Or paste its contents here"
@@ -16994,7 +17000,7 @@
     "value": "Sign in to {{brand}} again"
   },
   "agentPage.work.brain.add.haveNote": {
-    "value": "You already have {{accounts}} here. To sign in with another account, sign out of {{brand}} in your browser first, or copy the link and open it in a private window."
+    "value": "You already have {{accounts}} here. For another account, copy the link and open it in a private window."
   },
   "agentPage.work.brain.add.againNote": {
     "value": "Sign in again as {{account}}. {{name}} thinks with it again as soon as you're done."
@@ -18250,6 +18256,9 @@
   },
   "agentPage.activity.errors.account_missing": {
     "value": "The account chosen for this agent isn't on its computer anymore. Choose another one in the agent's settings, or add it again."
+  },
+  "agentPage.activity.errors.plan_not_shared": {
+    "value": "The agent's AI account doesn't answer the person who asked. Choose another account in the agent's settings, or let this one answer them."
   },
   "agentPage.activity.errors.windows_sandbox": {
     "value": "Codex couldn't start any isolation for its commands on this Windows computer. Choose Claude or an API key for this agent, or update the computer to Windows 11 24H2 or newer, with its latest updates."
@@ -20069,6 +20078,9 @@
   "newAgent.modelDesc.other": {
     "value": "US$ {{input}} / US$ {{output}} per million tokens"
   },
+  "newAgent.modelDesc.estimated": {
+    "value": "Price estimated: up to US$ {{input}} / US$ {{output}} per million tokens"
+  },
   "newAgent.modelDesc.free": {
     "value": "Free, with a daily limit"
   },
@@ -20868,9 +20880,6 @@
   "members.passwordLink.item": {
     "value": "Make a new-password link"
   },
-  "members.passwordLink.hint": {
-    "value": "For when they forgot their password"
-  },
   "members.passwordLink.title": {
     "value": "New-password link for {{name}}"
   },
@@ -20885,9 +20894,6 @@
   },
   "members.passwordLink.copy": {
     "value": "Copy link"
-  },
-  "members.everyoneNote": {
-    "value": "Everyone applies to every person in the workspace."
   },
   "members.everyoneNotePersonal": {
     "value": "Without a role, they use the agents. With {{role}}, they help you run it."
@@ -21288,9 +21294,6 @@
   "members.invitations.roleSaved": {
     "value": "{{email}} joins as {{roles}}."
   },
-  "members.suggest.title": {
-    "value": "Want to bring someone to {{org}}?"
-  },
   "members.suggest.lead": {
     "value": {
       "one": "{{names}} invites people here. Suggest someone: they get it and approve with one click.",
@@ -21525,9 +21528,6 @@
   },
   "members.link.renewed": {
     "value": "The link works until {{date}}. It's still the same."
-  },
-  "members.link.none": {
-    "value": "No active link."
   },
   "members.ownerLine": {
     "value": "Owner: {{name}}"
@@ -22329,7 +22329,7 @@
     "value": "Delete task #{{number}}?"
   },
   "issues.delete.body": {
-    "value": "It goes for everyone, with its conversation and the conversation's files."
+    "value": "Deletes it for everyone, with its conversation and its files."
   },
   "issues.delete.steps": {
     "value": {
@@ -22338,7 +22338,7 @@
     }
   },
   "issues.delete.working": {
-    "value": "{{name}} stops what it's doing on it."
+    "value": "{{name}} stops working on it."
   },
   "issues.delete.confirm": {
     "value": "Delete"
@@ -22468,9 +22468,6 @@
   },
   "issues.display.fields": {
     "value": "On the cards"
-  },
-  "issues.display.saved": {
-    "value": "Saved for you in this workspace"
   },
   "issues.display.reset": {
     "value": "Back to default"
@@ -22780,48 +22777,21 @@
   },
   "issues.now.stalledCount": {
     "value": {
-      "one": "{{count}} stalled task",
-      "other": "{{count}} stalled tasks"
+      "one": "{{count}} stalled",
+      "other": "{{count}} stalled"
     }
-  },
-  "issues.now.viewStalled": {
-    "value": "See stalled"
   },
   "issues.now.continue": {
     "value": "Continue"
   },
-  "issues.now.continueAll": {
-    "value": "Continue all"
-  },
   "issues.now.continueAllCount": {
     "value": "Continue all ({{count}})"
-  },
-  "issues.now.sent": {
-    "value": {
-      "one": "Asked. {{names}} picks up where they left off.",
-      "other": "Asked. {{names}} pick up where they left off."
-    }
   },
   "issues.now.rowSent": {
     "value": "Asked: picks up where it left off."
   },
   "issues.now.stalledTitle": {
     "value": "Stalled tasks"
-  },
-  "issues.now.stalledSub": {
-    "value": "{{tasks}} · {{agents}}"
-  },
-  "issues.now.tasks": {
-    "value": {
-      "one": "{{count}} task",
-      "other": "{{count}} tasks"
-    }
-  },
-  "issues.now.agents": {
-    "value": {
-      "one": "{{count}} agent",
-      "other": "{{count}} agents"
-    }
   },
   "issues.now.stalledText": {
     "value": "The agents stopped before finishing. Continue asks them to pick up where they left off."
@@ -23076,6 +23046,9 @@
   "issues.back": {
     "value": "Tasks"
   },
+  "issues.notFoundTitle": {
+    "value": "Task not found"
+  },
   "issues.notFound": {
     "value": "This task doesn't exist or you don't have access."
   },
@@ -23158,8 +23131,8 @@
     "value": "Start now"
   },
   "issues.askText": {
-    "value": "{{name}} reads what he needs, comments the plan here and does it. Anything sensitive, like publishing, asks for your approval.",
-    "female": "{{name}} reads what she needs, comments the plan here and does it. Anything sensitive, like publishing, asks for your approval."
+    "value": "{{name}} reads what he needs, comments the plan here and does it.",
+    "female": "{{name}} reads what she needs, comments the plan here and does it."
   },
   "issues.askFirst": {
     "value": "Help me create the team's first tasks."
@@ -23976,14 +23949,14 @@
   },
   "routines.horizon.lanes": {
     "value": {
-      "one": "{{count}} routine on the clock",
-      "other": "{{count}} routines on the clock"
+      "one": "{{count}} scheduled routine",
+      "other": "{{count}} scheduled routines"
     }
   },
   "routines.horizon.later": {
     "value": {
-      "one": "{{count}} runs later",
-      "other": "{{count}} run later"
+      "one": "{{count}} after that",
+      "other": "{{count}} after that"
     }
   },
   "routines.horizon.now": {
@@ -25879,7 +25852,7 @@
     }
   },
   "missions.command.blockedText": {
-    "value": "The session couldn't run these commands because nobody was there to approve them. Allow the ones that make sense and it goes on."
+    "value": "Nobody was there to approve these commands. Allow the ones you trust and the session continues."
   },
   "missions.command.release": {
     "value": "Allow selected and continue"
@@ -26386,9 +26359,6 @@
   "missions.new.offline": {
     "value": "{{name}} is offline. The plan starts when it's back."
   },
-  "missions.new.commandHint": {
-    "value": "You can also start one by typing in any conversation's composer:"
-  },
   "missions.new.approvals": {
     "value": "By default, merge, deploy and rollback ask for approval"
   },
@@ -26434,14 +26404,8 @@
   "missions.menu.pause": {
     "value": "Pause"
   },
-  "missions.menu.pauseHint": {
-    "value": "Nothing new starts. What's running finishes."
-  },
   "missions.menu.resume": {
     "value": "Resume"
-  },
-  "missions.menu.resumeHint": {
-    "value": "The queued tasks move again."
   },
   "missions.menu.stop": {
     "value": "Stop now"
@@ -26452,14 +26416,8 @@
   "missions.menu.share": {
     "value": "Share"
   },
-  "missions.menu.shareHint": {
-    "value": "Bring someone in to see or decide."
-  },
   "missions.menu.close": {
     "value": "Close mission"
-  },
-  "missions.menu.closeHint": {
-    "value": "Ends the mission. Nothing else runs."
   },
   "missions.menu.settings": {
     "value": "Mission settings"
@@ -26783,9 +26741,6 @@
   "missions.share.lendText": {
     "value": "{{name}} decides everything from now on. The work continues on the agent's computer."
   },
-  "missions.share.handNote": {
-    "value": "You stay in the mission and can still decide."
-  },
   "missions.share.handConfirm": {
     "value": "Hand to {{name}}"
   },
@@ -26953,9 +26908,6 @@
   },
   "threads.actions.close": {
     "value": "Close"
-  },
-  "threads.actions.closeHint": {
-    "value": "resolved"
   },
   "threads.actions.reopen": {
     "value": "Reopen"
@@ -29136,9 +29088,6 @@
   "jev.state.no_credit": {
     "value": "Out of credit"
   },
-  "jev.line.invalid": {
-    "value": "TypeSafe didn't accept this key. Create a new one."
-  },
   "jev.line.no_credit": {
     "value": "Add credit at TypeSafe. Jev resumes by itself."
   },
@@ -29158,13 +29107,13 @@
     "value": "TypeSafe"
   },
   "jev.via.typesafeText": {
-    "value": "An account at TypeSafe itself, with prepaid credit."
+    "value": "Prepaid credit."
   },
   "jev.via.openrouter": {
     "value": "OpenRouter"
   },
   "jev.via.openrouterText": {
-    "value": "With an OpenRouter key, at the same price."
+    "value": "Same price."
   },
   "jev.via.connected": {
     "value": "Key already connected"
@@ -29202,9 +29151,6 @@
   "jev.openRouter.otherKey": {
     "value": "Use another key"
   },
-  "jev.openRouter.line.invalid": {
-    "value": "OpenRouter didn't accept this key. Create a new one."
-  },
   "jev.openRouter.line.no_credit": {
     "value": "Add credit at OpenRouter. Jev resumes by itself."
   },
@@ -29225,9 +29171,6 @@
   },
   "aiHub.accounts": {
     "value": "Accounts"
-  },
-  "aiHub.accountsHint": {
-    "value": "Every plan and API key the agents can think with, whoever connected it."
   },
   "aiHub.apiKey": {
     "value": "API key"
@@ -29284,7 +29227,7 @@
     "value": "Your accounts"
   },
   "aiHub.choice.groups.others": {
-    "value": "The team's"
+    "value": "The team's accounts"
   },
   "aiHub.choice.groups.keys": {
     "value": "API keys"
@@ -29754,7 +29697,7 @@
     "value": "Remove all {{n}} Grok logins?"
   },
   "aiAccounts.page.removeAllText": {
-    "value": "They stop thinking for their agents on {{computers}}. Nobody else's logins are touched."
+    "value": "Their agents on {{computers}} stop using Grok. Other people's logins stay."
   },
   "aiAccounts.page.removeAllDone": {
     "value": "{{n}} Grok logins removed."
@@ -29772,21 +29715,21 @@
     "value": "Disconnect {{label}}?"
   },
   "aiAccounts.page.disconnectAgent": {
-    "value": "{{agent}} stops thinking with it. {{computer}} signs out and deletes what it kept."
+    "value": "{{agent}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in."
   },
   "aiAccounts.page.disconnectAgents": {
     "value": {
-      "one": "{{agents}} stops thinking with it. {{computer}} signs out and deletes what it kept.",
-      "other": "{{agents}} stop thinking with it. {{computer}} signs out and deletes what it kept."
+      "one": "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      "other": "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in."
     }
   },
   "aiAccounts.page.disconnectNone": {
-    "value": "{{computer}} signs out and deletes what it kept of it."
+    "value": "{{computer}} signs out of it and deletes its sign-in."
   },
   "aiAccounts.page.disconnectMoves": {
     "value": {
-      "one": "{{agents}} moves to {{next}}. {{computer}} signs out and deletes what it kept.",
-      "other": "{{agents}} move to {{next}}. {{computer}} signs out and deletes what it kept."
+      "one": "{{agents}} moves to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
+      "other": "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in."
     }
   },
   "aiAccounts.page.disconnected": {
@@ -30252,20 +30195,8 @@
   "composer.add.tipCommand": {
     "value": "command"
   },
-  "composer.add.attachText": {
-    "value": "From your computer, or drag it here"
-  },
-  "composer.add.emojiText": {
-    "value": "Or type : and the name"
-  },
   "composer.add.mention": {
     "value": "Call an agent"
-  },
-  "composer.add.mentionText": {
-    "value": "Or type @ and the name"
-  },
-  "composer.add.commandsText": {
-    "value": "Or type / at the start"
   },
   "composer.format.toolbar": {
     "value": "Formatting"
@@ -30676,7 +30607,7 @@
     "value": "Nothing turns voice into text on this server yet. Choose it below."
   },
   "voiceSetup.switch.unavailableAsk": {
-    "value": "Nothing turns voice into text on this server yet. Whoever runs it chooses what does, on this same page."
+    "value": "This server can't turn voice into text yet. Whoever runs it can set that up here."
   },
   "voiceSetup.here.title": {
     "value": "Your own server"
@@ -34533,7 +34464,7 @@
     "value": "By default, sensitive actions (merge, deploy, share, pay) ask for approval. To set it tool by tool, open the connector."
   },
   "access.matrixHow": {
-    "value": "Click a cell to change it:"
+    "value": "Click a cell to change its level."
   },
   "access.openConnectors": {
     "value": "Open Connectors"
@@ -35963,12 +35894,6 @@
   "storage.connect.regionOption": {
     "value": "{{name}} · {{code}}"
   },
-  "storage.connect.theirName.r2Key": {
-    "value": "In Cloudflare: Access Key ID"
-  },
-  "storage.connect.theirName.r2Secret": {
-    "value": "In Cloudflare: Secret Access Key"
-  },
   "storage.connect.theirName.r2Endpoint": {
     "value": "In Cloudflare: the endpoint, ending in r2.cloudflarestorage.com."
   },
@@ -36390,7 +36315,7 @@
     "value": "Unlink the GitHub account?"
   },
   "githubApp.undo.lead": {
-    "value": "A GitHub account was just linked to your account. If that wasn't you, unlink it here. Every session of your account is signed out too."
+    "value": "A GitHub account was just linked to yours. If that wasn't you, unlink it. Every session is signed out too."
   },
   "githubApp.undo.button": {
     "value": "Unlink it"
@@ -36399,13 +36324,13 @@
     "value": "@{{login}} unlinked"
   },
   "githubApp.undo.doneLead": {
-    "value": "Its comments on GitHub no longer wake agents as you. Every session of your account was signed out, in case someone else had one. Sign in again."
+    "value": "It can no longer act as you on GitHub. Every session was signed out."
   },
   "githubApp.undo.ended": {
     "value": "Already unlinked"
   },
   "githubApp.undo.endedLead": {
-    "value": "@{{login}} was unlinked before. Every session of your account was signed out, in case someone else had one. Sign in again."
+    "value": "@{{login}} can't act as you on GitHub. Every session was signed out."
   },
   "githubApp.undo.gone": {
     "value": "This link no longer works"
@@ -36681,9 +36606,6 @@
   "connectors.store.featured": {
     "value": "Featured"
   },
-  "connectors.store.suggested": {
-    "value": "Suggested"
-  },
   "connectors.store.seeAll": {
     "value": "See all"
   },
@@ -36713,9 +36635,6 @@
   },
   "connectors.store.asksLabel": {
     "value": "Approval"
-  },
-  "connectors.store.asksSensitive": {
-    "value": "Sensitive actions ask you"
   },
   "connectors.store.afterTitle": {
     "value": "After connecting"
@@ -36758,9 +36677,6 @@
       "one": "{{count}} service to connect",
       "other": "{{count}} services to connect"
     }
-  },
-  "connectors.store.bandText": {
-    "value": "{{names}} and more."
   },
   "connectors.store.appMissing": {
     "value": "Not created yet"
@@ -37013,21 +36929,6 @@
   },
   "connectors.detail.replaceText": {
     "value": "Replaces the current sign-in. Who uses it stays the same."
-  },
-  "connectors.how.oneClick": {
-    "value": "One click: you authorize on the service's page"
-  },
-  "connectors.how.oauthOrKey": {
-    "value": "You authorize on the service's page, or use an API key"
-  },
-  "connectors.how.key": {
-    "value": "Needs an API key"
-  },
-  "connectors.how.appPassword": {
-    "value": "Needs an app password"
-  },
-  "connectors.how.addressPassword": {
-    "value": "Needs the database address and a password"
   },
   "connectors.can.github.1": {
     "value": "Read code, issues and pull requests"
@@ -37801,34 +37702,34 @@
     "value": "Issues, projects and cycles."
   },
   "connectors.descriptions.drive": {
-    "value": "Google Drive files and folders: search, read, create and share."
+    "value": "Files and folders."
   },
   "connectors.descriptions.google_docs": {
-    "value": "Google Docs documents, read and written as text."
+    "value": "Documents, read and written as text."
   },
   "connectors.descriptions.google_sheets": {
-    "value": "Google Sheets spreadsheets: read, add rows and update cells."
+    "value": "Spreadsheets, rows and cells."
   },
   "connectors.descriptions.google_calendar": {
-    "value": "Google Calendar events, schedules and free time."
+    "value": "Events, schedules and free time."
   },
   "connectors.descriptions.onedrive": {
-    "value": "OneDrive files and folders (Microsoft 365)."
+    "value": "Files and folders in Microsoft 365."
   },
   "connectors.descriptions.slack": {
-    "value": "Slack channels, messages and threads."
+    "value": "Channels, messages and threads."
   },
   "connectors.descriptions.microsoft_teams": {
-    "value": "Microsoft Teams teams, channels, chats and meetings."
+    "value": "Teams, channels, chats and meetings."
   },
   "connectors.descriptions.zendesk": {
-    "value": "Zendesk tickets, comments, users and organizations."
+    "value": "Tickets, comments, users and organizations."
   },
   "connectors.descriptions.hubspot": {
-    "value": "HubSpot contacts, companies, deals, notes and tasks."
+    "value": "Contacts, companies, deals, notes and tasks."
   },
   "connectors.descriptions.salesforce": {
-    "value": "Salesforce accounts, contacts, leads and opportunities."
+    "value": "Accounts, contacts, leads and opportunities."
   },
   "connectors.descriptions.notion": {
     "value": "Pages and databases."
@@ -41260,7 +41161,7 @@
     "value": "The server didn't accept these headers. Check their values, or connect with an API key."
   },
   "connectFlow.nothingYet": {
-    "value": "Nothing is available to agents until step 3."
+    "value": "Agents get nothing until you choose who uses it."
   },
   "connectFlow.allCanUse": {
     "value": "Every agent will be able to use it."
@@ -41461,7 +41362,7 @@
     "value": "Address and password"
   },
   "database.connectText": {
-    "value": "Agents read your Postgres database to answer questions about your data. They only read: nothing is changed."
+    "value": "Agents read your Postgres database to answer questions about your data. They never change it."
   },
   "database.providerLabel": {
     "value": "Where the database is"
@@ -41494,7 +41395,7 @@
     "value": "Database address"
   },
   "database.urlHelp": {
-    "value": "Starts with postgres://. The database name at the end is optional. Stored encrypted on the server. Nobody sees it again, not even the agents."
+    "value": "Starts with postgres://. Stored encrypted. Nobody sees it again, not even the agents."
   },
   "database.urlPlaceholder": {
     "value": "postgres://user:password@host/db"
@@ -41509,7 +41410,7 @@
     "value": "Just this database"
   },
   "database.scopeAll": {
-    "value": "Every database on this server"
+    "value": "All on the server"
   },
   "database.scopeAllHelp": {
     "value": "For one database per customer. Agents see the list and pick the database in each query."
@@ -41518,7 +41419,7 @@
     "value": "Only names starting with"
   },
   "database.prefixPlaceholder": {
-    "value": "E.g. customer_"
+    "value": "E.g.: customer_"
   },
   "database.prefixHelp": {
     "value": "Leave empty for all. New databases starting this way show up on their own."
@@ -41957,9 +41858,6 @@
   },
   "mail.openPage": {
     "value": "Open the {{name}} page"
-  },
-  "mail.dedicated": {
-    "value": "Tip: prefer an email just for the agents."
   },
   "mail.advanced": {
     "value": "Advanced"
@@ -43749,9 +43647,6 @@
   "errors.run.answerForbidden": {
     "value": "Only who asked, the agent's owner or an admin can do this."
   },
-  "errors.run.stopReasonForbidden": {
-    "value": "Only who stopped it can say why."
-  },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}} MB, the limit per file."
   },
@@ -43883,6 +43778,15 @@
   },
   "errors.device.notHome": {
     "value": "Agents live on the workspace computer and use this one when they name it."
+  },
+  "errors.brain.invalidModel": {
+    "value": "This AI can't use that model. Choose another one from the list."
+  },
+  "errors.brain.invalidEffort": {
+    "value": "This model doesn't take that effort level. Choose another one."
+  },
+  "errors.brain.invalid": {
+    "value": "That AI choice isn't available. Choose again from the list."
   },
   "errors.machine.forbidden": {
     "value": "Only an admin, or whoever connected the computer, can do that."
@@ -44752,7 +44656,7 @@
     "value": "This {{device}} lost its connection {{ago}}"
   },
   "machines.thisMac.toolsOff": {
-    "value": "Off on this {{device}}. Turn it on in This {{device}} settings, under Folders and tools."
+    "value": "Turned off on this {{device}}."
   },
   "machines.thisMac.noReport": {
     "value": "This {{device}} hasn't reported what it allows yet. Update the app."
@@ -47174,8 +47078,11 @@
   "connect.orgHelp": {
     "value": "Its agents will be able to use this computer, once someone picks it."
   },
-  "connect.noOrgs": {
-    "value": "You can't connect computers in any workspace. Ask an admin."
+  "connect.noOrgsTitle": {
+    "value": "You can't connect computers"
+  },
+  "connect.noOrgsAsk": {
+    "value": "Ask a workspace admin to connect it, or to let you."
   },
   "connect.confirm": {
     "value": "Connect"
@@ -47192,17 +47099,17 @@
   "connect.expired": {
     "value": "This code expired. Start again on the computer."
   },
-  "connect.missing": {
-    "value": "The code is missing. Open the link shown on the computer."
+  "connect.missingTitle": {
+    "value": "The code is missing"
+  },
+  "connect.missingText": {
+    "value": "Open the link shown on the computer."
   },
   "connect.doneTitle": {
     "value": "Computer connected"
   },
-  "connect.done": {
-    "value": "Done. You can go back to the computer."
-  },
-  "connect.doneText": {
-    "value": "{{name}} joined {{org}}. No agent uses it yet: pick it on an agent's page."
+  "connect.doneLine": {
+    "value": "{{name}} joined {{org}}. To use it, pick it on an agent's page."
   },
   "connect.openComputer": {
     "value": "See the computer"
@@ -47211,10 +47118,7 @@
     "value": "Reconnect {{name}}?"
   },
   "connect.reconnectLead": {
-    "value": "The agents that used this computer will use it again."
-  },
-  "connect.reconnectIn": {
-    "value": "In {{org}}, with the same name and permissions."
+    "value": "It goes back to {{org}} with the same name and permissions, and its agents use it again."
   },
   "connect.reconnectConfirm": {
     "value": "Reconnect"
@@ -47229,7 +47133,7 @@
     "value": "Not connected"
   },
   "connect.denied": {
-    "value": "The computer wasn't connected. If it wasn't you who opened it, nobody got access."
+    "value": "If it wasn't you who opened it, nobody got access."
   },
   "connect.home": {
     "value": "Go to agentes"
@@ -48033,13 +47937,13 @@
     "value": "All"
   },
   "audit.filter.problems": {
-    "value": "Refused and failed"
+    "value": "Problems"
   },
   "audit.filter.waiting": {
     "value": "Waiting"
   },
   "audit.filter.people": {
-    "value": "Changes by people"
+    "value": "By people"
   },
   "audit.agent": {
     "value": "Agent"
@@ -49674,7 +49578,7 @@
     "value": "Switch to a team workspace"
   },
   "personalMode.toTeam.lead": {
-    "value": "For working with other people. Channels and people come into sight."
+    "value": "For working with other people."
   },
   "personalMode.toTeam.channels": {
     "value": "Channels and people in the sidebar"
@@ -50855,23 +50759,38 @@
   "chat.speedFallback.action": {
     "value": "Open agent"
   },
-  "chat.standIn.needsComputer": {
-    "value": "Answered with {{via}}: {{plan}} needs a computer."
+  "chat.standIn.key.needsComputer": {
+    "value": "The {{plan}} account needs a computer, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.away": {
-    "value": "Answered with {{via}}: the computer {{plan}} is on is away."
+  "chat.standIn.key.away": {
+    "value": "The computer the {{plan}} account is on is away, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.notShared": {
-    "value": "Answered with {{via}}: {{plan}} serves only its owner."
+  "chat.standIn.key.notShared": {
+    "value": "The {{plan}} account serves only whoever connected it, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.limit": {
-    "value": "Answered with {{via}}: {{plan}} reached its limit."
+  "chat.standIn.key.limit": {
+    "value": "The {{plan}} account reached its limit, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.cant": {
-    "value": "Answered with {{via}}: {{plan}} can't think right now."
+  "chat.standIn.key.cant": {
+    "value": "The {{plan}} account can't think right now, so I answered with the workspace's API key (billed by use)."
   },
-  "chat.standIn.change": {
-    "value": "Change"
+  "chat.standIn.plan.needsComputer": {
+    "value": "The {{plan}} account needs a computer, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.away": {
+    "value": "The computer the {{plan}} account is on is away, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.notShared": {
+    "value": "The {{plan}} account serves only whoever connected it, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.limit": {
+    "value": "The {{plan}} account reached its limit, so I answered with the {{via}} account."
+  },
+  "chat.standIn.plan.cant": {
+    "value": "The {{plan}} account can't think right now, so I answered with the {{via}} account."
+  },
+  "chat.standIn.accounts": {
+    "value": "See accounts"
   },
   "chat.noInternet.back": {
     "value": "Back online · {{time}}"
@@ -50887,12 +50806,6 @@
   },
   "chat.noInternet.undo": {
     "value": "Undo"
-  },
-  "chat.automatic": {
-    "value": "Automatic"
-  },
-  "chat.automaticTip": {
-    "value": "Written by agentes.chat, not by the agent's AI"
   },
   "chat.spilled.full": {
     "value": "Thought on {{to}}: {{from}} was full."
@@ -51143,9 +51056,6 @@
   "chat.consultReason.again": {
     "value": "{{why}} To try again, talk to {{name}}."
   },
-  "chat.consultGroup.progress": {
-    "value": "{{done}} of {{total}}"
-  },
   "chat.consultGroup.working": {
     "value": "{{name}} is working"
   },
@@ -51238,6 +51148,15 @@
   },
   "chat.consultPair.labelMany": {
     "value": "{{from}}'s talks with {{to}}"
+  },
+  "chat.consultPair.exchangeQuestion": {
+    "value": "Question {{time}}"
+  },
+  "chat.consultPair.exchangeNote": {
+    "value": "Task {{time}}"
+  },
+  "chat.consultPair.exchangeOf": {
+    "value": "{{name}} · {{exchange}}"
   },
   "chat.consultPair.askedHere": {
     "value": "asked"
@@ -52689,6 +52608,9 @@
   },
   "chat.body.usage_wait_archived": {
     "value": "It won't run: the agent was archived."
+  },
+  "chat.body.usage_wait_failed": {
+    "value": "It stopped on an error and won't run when the limit is back."
   },
   "chat.body.usage_wait_closed_solved": {
     "value": "I didn't answer: {{name}} already took care of it."
@@ -54846,13 +54768,19 @@
     "value": "Delete workspace"
   },
   "emailUndo.title": {
-    "value": "Bring your email back"
+    "value": "Bring your email back?"
   },
   "emailUndo.lead": {
-    "value": "The address this link went to becomes your account's email again. This signs out every session, disconnects AI apps, and removes the password and any way to sign in added since the change."
+    "value": "Every session is signed out and the password is cleared."
+  },
+  "emailUndo.moreAbout": {
+    "value": "What else changes"
+  },
+  "emailUndo.more": {
+    "value": "The address this link went to becomes your account's email again. AI apps are disconnected, and ways to sign in added since the change stop working."
   },
   "emailUndo.button": {
-    "value": "This wasn't me"
+    "value": "Bring it back"
   },
   "emailUndo.done": {
     "value": "Your email is back"
@@ -55131,10 +55059,37 @@
     "value": "This workspace has {{members}} of {{limit}} people."
   },
   "limits.members.fullOne": {
-    "value": "This workspace's agentes.chat plan fits 1 person."
+    "value": "This workspace has room for 1 person."
   },
   "limits.members.fullAdmin": {
-    "value": "To bring more people in, see the agentes.chat plan's options."
+    "value": "Upgrade the plan to bring more people in."
+  },
+  "limits.members.fullTeam": {
+    "value": "This workspace's plan was set up by the agentes.chat team. To bring more people in, chat with us."
+  },
+  "limits.members.upgrade": {
+    "value": "Upgrade plan"
+  },
+  "limits.members.approveUpgrade": {
+    "value": "To approve, upgrade the plan."
+  },
+  "limits.members.approveTeam": {
+    "value": "To approve, ask us for more room."
+  },
+  "limits.members.approveAskPayer": {
+    "value": "To approve, ask {{payer}}, who pays for this workspace."
+  },
+  "limits.members.approveAsk": {
+    "value": "To approve, ask whoever pays for this workspace."
+  },
+  "limits.members.approveMember": {
+    "value": "To approve, ask whoever runs the workspace to make room."
+  },
+  "limits.members.approvePhone": {
+    "value": "There's no room left on the plan, so this request can't be approved yet."
+  },
+  "limits.members.approvePhoneTeam": {
+    "value": "To approve, ask the agentes.chat team for more room."
   },
   "limits.members.fullMember": {
     "value": "Ask whoever runs the workspace to make room."
@@ -55165,6 +55120,9 @@
   },
   "limits.members.fullPhonePayer": {
     "value": "Every paid seat is taken."
+  },
+  "limits.members.fullPhoneTeam": {
+    "value": "This workspace's plan was set up by the agentes.chat team. To bring more people in, ask the team."
   },
   "limits.storage.meter": {
     "value": "You've used {{used}} of {{limit}}."
@@ -56164,7 +56122,7 @@
     "value": "Now"
   },
   "taskManager.agentTasks": {
-    "value": "Tasks of {{name}}"
+    "value": "{{name}}'s tasks"
   },
   "taskManager.tasks": {
     "value": {
@@ -56395,7 +56353,7 @@
     "value": "Stop all"
   },
   "taskManager.actions.stopAllOf": {
-    "value": "Stop everything of {{name}}"
+    "value": "Stop all of {{name}}'s tasks"
   },
   "taskManager.actions.open": {
     "value": "Open in the conversation"
@@ -56417,15 +56375,15 @@
   },
   "taskManager.confirm.title": {
     "value": {
-      "one": "Stop the task of {{name}}?",
-      "other": "Stop the {{count}} tasks of {{name}}?"
+      "one": "Stop {{name}}'s task?",
+      "other": "Stop {{name}}'s {{count}} tasks?"
     }
   },
   "taskManager.confirm.body": {
-    "value": "What was already done stays, and {{name}} is told that you stopped it."
+    "value": "What's done stays, and {{name}} is told."
   },
   "taskManager.confirm.short": {
-    "value": "{{name}} is told that you stopped it."
+    "value": "{{name}} is told."
   },
   "taskManager.confirm.reason": {
     "value": "Why? (optional)"
@@ -56498,15 +56456,6 @@
   },
   "taskManager.stopped.reason": {
     "value": "Reason: “{{reason}}”"
-  },
-  "taskManager.stopped.sayWhy": {
-    "value": "Add a reason"
-  },
-  "taskManager.stopped.whyPlaceholder": {
-    "value": "Want to say why? (optional)"
-  },
-  "taskManager.stopped.send": {
-    "value": "Send"
   },
   "taskManager.activity": {
     "value": "Last 30 min"
@@ -59285,7 +59234,7 @@
     "value": "Send a report to agentes.chat"
   },
   "problemReport.lead": {
-    "value": "The agentes.chat team gets: versions, which settings are set (never their values), what failed, and the last lines of the logs. No messages, pages, names or keys."
+    "value": "We get versions, which settings are set, what failed and the last log lines. Never messages, pages, names, keys or setting values."
   },
   "problemReport.noteLabel": {
     "value": "What happened? (optional)"
@@ -59295,9 +59244,6 @@
   },
   "problemReport.emailLabel": {
     "value": "Email for a reply (optional)"
-  },
-  "problemReport.emailHelp": {
-    "value": "Only if you want an answer."
   },
   "problemReport.showAll": {
     "value": "See everything that's sent"

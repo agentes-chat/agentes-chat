@@ -19,6 +19,7 @@ import { ChannelTile, PickMark } from "../shared/parts";
 import { StatusWord } from "../shared/StatusBadge";
 import type { ConversationRow } from "./logic";
 import type { AgentRowState } from "./now";
+import { chatPress, openChatRow, startChatPush } from "./push";
 import type { RowFacts } from "./rowFacts";
 import { chatOfRow, useChatOpener, useIsChosen } from "./split";
 import { useRowFacts } from "./useRows";
@@ -208,6 +209,7 @@ export const ConversationItem = memo(function ConversationItem({
         <ListRow
           onPress={press}
           onTouchStart={warm}
+          {...chatPress}
           {...hold}
           accessibilityRole="button"
           accessibilityLabel={a11y}
@@ -322,7 +324,10 @@ export function OpensConversation({
     else if (opener && r.channelId) {
       const chat = chatOfRow(r);
       if (chat) opener.open(chat);
-    } else if (href) router.push(href);
+    } else if (href) {
+      startChatPush(r.channelId);
+      router.push(href);
+    }
   };
   const prefetch = usePrefetchConversation(orgId);
   const warm = () => {
@@ -356,7 +361,13 @@ export function OpensConversation({
     <Link href={peekHref} asChild>
       <Link.Trigger>
         {/* A conversation that starts keeps its own press; the link only serves its preview. */}
-        <RowTrigger row={item} onOpen={onOpen} own={starts ? open : undefined} />
+        <RowTrigger
+          row={item}
+          onOpen={onOpen}
+          own={starts ? open : undefined}
+          channelId={r.channelId}
+          direct={r.kind === "dm" || r.kind === "channel"}
+        />
       </Link.Trigger>
       <Link.Preview />
       {starts || actions.length > 0 ? (
@@ -383,11 +394,15 @@ export function OpensConversation({
  */
 function RowTrigger({
   row,
+  channelId,
+  direct,
   onOpen,
   own,
   onPress,
 }: {
   row: (press: () => void) => ReactNode;
+  channelId: string;
+  direct: boolean;
   onOpen?: (() => void) | undefined;
   own?: (() => void) | undefined;
   onPress?: () => void;
@@ -396,7 +411,10 @@ function RowTrigger({
     own ??
       (() => {
         onOpen?.();
-        onPress?.();
+        if (!onPress) return;
+        if (direct) return openChatRow(channelId, onPress);
+        startChatPush(channelId);
+        onPress();
       }),
   );
 }

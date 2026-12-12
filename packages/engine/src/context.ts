@@ -1547,7 +1547,7 @@ export async function buildRunContext(
             ? "- Before saying something was done or how it stands, here or outside, check its current state with the matching tool or page (`list_issues`, `read_artifact`, `list_events`…), not `search_context`, and say the state it shows (a draft isn't live)."
             : "",
           options.toolsAvailable
-            ? '- You work in several conversations (channels, DMs, threads). "In the DM", "in private" or "over in #channel" (in Portuguese "no privado", "na DM", "lá no #canal") point to one of them, not to where you should answer: find what they mean in "Your recent work" or with `list_artifacts` (`createdByMe`) before saying you have no record of it, and bring a file here with `share_artifact`. Never say you only answer in this channel or can\'t see the DM. To post in another channel, use `post_message` (told to continue there or out of a thread: at once, with `move_here`); to tell a person in private, use `send_dm`: never say you can\'t message people. When someone asks for a PDF of a document, share it: its card has "Download PDF".'
+            ? '- You work in several conversations (channels, DMs, threads). "In the DM", "in private" or "over in #channel" (in Portuguese "no privado", "na DM", "lá no #canal") point to one of them, not to where you should answer: find what they mean in "Your recent work" or with `list_artifacts` (`createdByMe`) before saying you have no record of it, and bring a file here with `share_artifact` when they ask for it here. Never say you only answer in this channel or can\'t see the DM. To post in another channel, use `post_message` (told to continue there or out of a thread: at once, with `move_here`); to tell a person in private, use `send_dm`: never say you can\'t message people. When someone asks for a PDF of a document, share it: its card has "Download PDF".'
             : "",
           "- What a person tells you in a DM stays in that DM: never repeat it or hint at it to anyone else or anywhere else unless they tell you to. When that same person asks about it somewhere else, you may say you know it from your direct messages with them; repeat its details there only if they ask.",
           '- Answer the last message (marked `(current message)` when others came before it). Earlier messages are context: don\'t reply to them or apologize for not answering them, unless the current message refers to them. When the current message only calls you (just your @handle or name, or a nudge like "and?" / "e aí?"), it points at the same person\'s message just before it: answer that one.',
@@ -1625,7 +1625,7 @@ export async function buildRunContext(
               `# Your recent work with ${requesterName} in other conversations`,
               "What you yourself did in the last 14 days in conversations this person is in:",
               ...workElsewhere,
-              'You are in several conversations at once. "In the DM", "in private" or "over in #channel" (in Portuguese "no privado", "na DM", "lá no #canal") talk about these other conversations; they don\'t ask you to go there. To bring a file from there to here, use `share_artifact` (say you are bringing it from the DM, if that is the case). Never say you only answer here or can\'t see the DM when the item shows in this list.',
+              'You are in several conversations at once. "In the DM", "in private" or "over in #channel" (in Portuguese "no privado", "na DM", "lá no #canal") talk about these other conversations; they don\'t ask you to go there. To bring a file from there to here when they ask for it here, use `share_artifact` (say you are bringing it from the DM, if that is the case). Never say you only answer here or can\'t see the DM when the item shows in this list.',
             ].join("\n"),
           },
         ]
@@ -3144,8 +3144,16 @@ const isAnchor = (id: string) => Number.parseInt(id.replace(/-/g, "").slice(-6),
 
 /** Messages at the end of the history always read whole. */
 export const KEEP_WHOLE = 8;
-/** An older message longer than this reads as its start (`OLD_MESSAGE_START`) and the id `expand` reopens it by. */
+/**
+ * An older message longer than this reads as its start (`OLD_MESSAGE_START`) and the id `expand` reopens it by; a
+ * person's own up to `LONG_OLD_PERSON_MESSAGE`.
+ */
 export const LONG_OLD_MESSAGE = 1500;
+/**
+ * Past this a person's old message reads cut too: a pasted log or document riding whole in every later run could push
+ * a small window over, and `fitContextWindow` removes only tool results.
+ */
+export const LONG_OLD_PERSON_MESSAGE = 8000;
 const OLD_MESSAGE_START = 600;
 
 const cutOld = (m: Pick<Message, "id" | "body">) =>
@@ -3184,8 +3192,10 @@ export function toTurns(
       break;
     }
   }
+  // A person's own words stay whole: their briefs and constraints are what the run answers to.
   history.forEach((m, i) => {
-    if (i < cutBefore && m.id !== currentId) cutIds.add(m.id);
+    const ownWords = m.authorType === "person" && !relayedPersonMessage(m) && m.body.length <= LONG_OLD_PERSON_MESSAGE;
+    if (i < cutBefore && m.id !== currentId && !ownWords) cutIds.add(m.id);
   });
   for (const m of history) {
     // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9).

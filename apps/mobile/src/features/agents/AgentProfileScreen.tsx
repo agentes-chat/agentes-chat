@@ -115,8 +115,6 @@ import {
 import { CoverBarBackdrop, CoverParallax, useCoverScroll, useScrollFade } from "@/ui/cover";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
-import { rippleOf } from "@/ui/ripple";
-import { ToastAnchorInView } from "@/ui/Toast";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { BRAIN_LIST, opensAgentBrain } from "../ai/brain-flow";
 import { openAgentBrain, openConnectAi } from "../ai/NoAiCard";
@@ -969,19 +967,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
     );
   }
 
-  // Whom it answers or who manages it starts a conversation; one already there opens for anyone (the server's `openDm`).
-  // Editing it alone talks to nobody (ADR 0085 addendum of 2026-11-17).
-  const talkable =
-    canTalk(agent) ||
-    managesAgent(agent) ||
-    Boolean(dms.data?.some((d) => d.with.type === "agent" && d.with.id === id));
-  // The message field at the foot (the web card's), where the conversation opens; asking for access stays a button.
+  // The page has no message field at its foot: a conversation with it opens from the conversations and its face in
+  // them. Asking for access stays a button.
   const talksHere = details || !ownerId;
   // My roles don't write to agents in DMs (ADR 0085 addendum of 2026-12-02): the way to its channel instead of the field.
   const noDm = Boolean(agent) && canTalk(agent) && !writesDm(org, agent);
   // Its audience takes me, but its plan answers only its owner: said in place of the field, with the way out.
   const planOnly = Boolean(planKeepsOut(agent));
-  const docked = talksHere && talkable && !noDm && !planOnly;
   // Its person changes its look; who edits it, its role and instructions; who manages it, everything ("Editar", as the
   // web's Configurações). The right hand's settings open for everyone: each person has their own there.
   const edit = rightHand
@@ -998,7 +990,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
         // The browser card's own text field: its buttons and the page take a tap with the keyboard up.
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingBottom: insets.bottom + (docked ? DOCK_ROOM : 40) }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
       >
         <View style={styles.cover}>
           <LivePause paused={!arrived}>
@@ -1156,15 +1148,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
           <View style={[styles.page, sides]}>{nowBlock}</View>
         )}
       </Animated.ScrollView>
-      {docked ? (
-        <MessageDock
-          side={side}
-          label={t("home.ask.label", agentGrammar(name))}
-          busy={opening}
-          bottom={insets.bottom}
-          onPress={() => openDm()}
-        />
-      ) : null}
       {/* What the clear bar becomes behind the name once the cover is under it (the system draws it on iOS 26). */}
       <CoverBarBackdrop y={y} from={underBar - 30} to={underBar + 70} height={barBottom} />
       <PushedHeader
@@ -1738,70 +1721,9 @@ function AudienceGroup({ agent }: { agent: Agent }) {
   );
 }
 
-/**
- * The web card's message field at the screen's foot: a tap opens the conversation, where it is written and sent. On
- * Android the snackbar keeps over it while the profile is in view.
- */
-function MessageDock({
-  side,
-  label,
-  busy,
-  bottom,
-  onPress,
-}: {
-  /** The readable column's margin on a large screen, as the page's. */
-  side: number;
-  label: string;
-  busy: boolean;
-  bottom: number;
-  onPress: () => void;
-}) {
-  const c = useColors();
-  // Android: the bar's height as last laid out, which the snackbar keeps over.
-  const [height, setHeight] = useState(0);
-  return (
-    <View
-      onLayout={ANDROID ? (e) => setHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
-      style={[
-        styles.dock,
-        // Android: Material 3's docked bar, 12 over and under its field, in the bars' tone with no line over it.
-        ANDROID
-          ? { paddingTop: DOCK_PAD, paddingBottom: bottom + DOCK_PAD, backgroundColor: c.chrome }
-          : { paddingBottom: bottom + 8, backgroundColor: c.grouped },
-        side > 0 ? { paddingHorizontal: SCREEN_X + side } : null,
-      ]}
-    >
-      <Pressable
-        onPress={onPress}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ busy }}
-        // Android presses with Material's ripple, kept to the field's round ends.
-        android_ripple={rippleOf(c.ripple)}
-        style={({ pressed }) => [
-          styles.dockField,
-          { backgroundColor: c.raised, borderColor: c.line2 },
-          ANDROID ? styles.clip : pressed && styles.pressed,
-        ]}
-      >
-        <Text variant="body" tone="faint" numberOfLines={1} style={styles.grow}>
-          {label}
-        </Text>
-        <Icon name="chat" size={18} color={c.faint} />
-      </Pressable>
-      {ANDROID ? <ToastAnchorInView height={height} /> : null}
-    </View>
-  );
-}
-
-/** Room under the page for the message field at its foot (its 48, 8 above it and 8 over the home indicator's room). */
-const DOCK_ROOM = 96;
 const ANDROID = Platform.OS === "android";
 /** A bar's word that opens a screen ("Editar", "Configurar") is Material's edit icon button on Android. */
 const EDIT_ICON = ANDROID;
-/** Android's docked bar (Material 3's bottom app bar): 12 over and under what it holds. */
-const DOCK_PAD = 12;
 
 /** How long the face holds its smile when the profile opens, and after a touch. */
 const HELLO_MS = 900;
@@ -1844,23 +1766,11 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   bold: { fontWeight: "600" },
   pressed: { opacity: 0.6 },
-  clip: { overflow: "hidden" },
   // The head, the computer, the views and the lists 24 apart: the same step between each block of the page.
   computer: { marginTop: 24 },
   page: { paddingHorizontal: SCREEN_X },
   // One part on its own screen: its first block a step under the large title.
   viewPage: { paddingTop: 8 },
-  dock: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: SCREEN_X, paddingTop: 8 },
-  dockField: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: 48,
-    // Its words where a row's start.
-    paddingHorizontal: GROUPED_ROW.padX,
-    borderRadius: 24,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
   block: { marginTop: 16 },
   pixels: { marginBottom: 12 },
   apart: { marginTop: 24 },

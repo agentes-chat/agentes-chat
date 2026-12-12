@@ -2,14 +2,17 @@ import type { OrgRole, Person } from "@agenteschat/client";
 import { useChangeRole, useSetMemberRoles } from "@agenteschat/client";
 import { firstName } from "@agenteschat/client/lib/format";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
+import { personalHelperRole } from "@agenteschat/client/lib/personal-view";
 import {
   giveRole,
   isBelow,
+  isEveryone,
   ownerCandidates,
   PEOPLE_SEARCH_FROM,
   peopleWith,
   roleName,
 } from "@agenteschat/client/lib/roles";
+import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { matchesWords } from "@agenteschat/ui/search";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -252,18 +255,28 @@ export function AddToRoleScreen({ roleId }: { roleId: string }) {
 
 /**
  * Cargos de Carla, from Membros: a switch per cargo the viewer may give, each saving on its own (the mailbox
- * question first when it would take one), every switch off while one saves. Todos is everyone's: said under them.
+ * question first when it would take one), every switch off while one saves. Under them, only what the list leaves out
+ * (none to give, a personal workspace's helper role, cargos above the viewer's), as the web's menu: never Todos, which
+ * it never lists.
  */
 export function PersonRolesScreen({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const fail = useFail();
-  const { data, people, failed, error, retry, viewer } = useRolesData();
+  const { org, data, people, failed, error, retry, viewer } = useRolesData();
   const cargo = useSetCargo();
   const person = people?.find((p) => p.userId === userId);
   const title = person ? t("members.rolesOf", { name: firstName(person.name) }) : t("rolesPage.rolesCta");
   if (!data || !people) return <Waiting title={title} failed={failed} error={error} retry={retry} />;
   if (!person) return <Gone title={title} />;
   const roles = givableRoles(data.roles);
+  const helper = isPersonal(org) ? personalHelperRole(data.roles) : null;
+  const note = !roles.length
+    ? t("members.noRolesToGive")
+    : helper
+      ? t("members.everyoneNotePersonal", { role: helper.name })
+      : data.roles.some((r) => !isEveryone(r) && !r.givable)
+        ? t("members.rolesAbove")
+        : null;
   const flip = async (role: OrgRole, on: boolean) => {
     if (!on && person.userId === viewer.userId) {
       const name = roleName(t, role);
@@ -301,7 +314,7 @@ export function PersonRolesScreen({ userId }: { userId: string }) {
           );
         })}
       </GroupedList>
-      <GroupedFooter>{roles.length ? t("members.everyoneNote") : t("members.noRolesToGive")}</GroupedFooter>
+      {note && <GroupedFooter>{note}</GroupedFooter>}
     </SettingsPage>
   );
 }

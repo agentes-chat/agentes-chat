@@ -555,7 +555,7 @@ export function buildEngine(o: EngineOptions) {
       createWebhookCallToolSource(),
       // Runs nobody called by name may stay quiet (reply-policy.ts): listed only for them.
       createPassToolSource(),
-      createArtifactToolSource(artifacts),
+      createArtifactToolSource(artifacts, live),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
       // Spreadsheets, presentations and canvases agents edit with people, and images onto a canvas (ADR 0196, 0197);
@@ -653,6 +653,7 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         // Saved keys for one command (`run_code` with `keys`, ADR 0144).
         vault,
+        live,
       }),
       // Phones through connected computers and waiting for a device (bring your own devices).
       createDeviceToolSource({

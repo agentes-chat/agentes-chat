@@ -65,6 +65,11 @@ export interface DialogProps {
   /** Accessible name of the close button; "Close" in the person's language by default (`KitWords`). */
   closeLabel?: string;
   /**
+   * False: no × in the head, and its actions end on the head's edge (a dialog with nothing under it to go back to).
+   * Esc and a press outside still call `onOpenChange`, which decides.
+   */
+  closable?: boolean;
+  /**
    * One width per kind: `sm` 440 (a confirm, a short form), `md` 600 (a form or a list, the default), `lg` 960 (an
    * editor, a dialog with `DialogSections`), `full` the window less a margin.
    */
@@ -263,6 +268,7 @@ export function Dialog({
   description,
   descriptionAside,
   closeLabel,
+  closable = true,
   size = "md",
   width,
   children,
@@ -309,11 +315,13 @@ export function Dialog({
             )}
             {actions && <span className="ac-dialog__acts ac-acts">{actions}</span>}
           </div>
-          <span className="ac-dialog__close ac-acts">
-            <RDialog.Close asChild>
-              <CloseButton label={closeLabel} />
-            </RDialog.Close>
-          </span>
+          {closable && (
+            <span className="ac-dialog__close ac-acts">
+              <RDialog.Close asChild>
+                <CloseButton label={closeLabel} />
+              </RDialog.Close>
+            </span>
+          )}
         </div>
       )}
       {description &&

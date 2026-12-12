@@ -43,7 +43,7 @@ export const TileWithActions: Story = {
 };
 const viewerBox: Story["decorators"] = [
   (Story) => (
-    <div style={{ width: 640, height: 360 }}>
+    <div style={{ width: 640, maxWidth: "100%", aspectRatio: "16 / 9" }}>
       <Story />
     </div>
   ),

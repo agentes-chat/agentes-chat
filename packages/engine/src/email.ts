@@ -43,6 +43,7 @@ import {
   type Text,
 } from "./email/layout";
 import { type Words, wordsFor } from "./email/words";
+import { sentences } from "./email/words/en";
 import type { FirstAgentOption } from "./first-agents";
 import { dayAndTime } from "./format";
 import { adminIds } from "./gateway";
@@ -311,8 +312,6 @@ export type EmailTemplate =
       /** `agentName` empty: "an agent" in the email's language. */
       items: { agentName: string; agentColor?: string; title: string; ageHours: number }[];
       url: string;
-      /** `APPROVAL_REMINDER_HOURS` when it was queued: the footer says how often it comes. */
-      afterHours?: number;
       personal?: true;
     }
   /**
@@ -666,7 +665,8 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
     headline,
     scene,
     blocks,
-    footer: [why, w.sentBy(sender)],
+    // The logo says who sent it; a self-hosted server also names itself.
+    footer: sender ? [why, w.sentBy(sender)] : [why],
   });
   const fallback = (url: string): Block => ({ fallback: w.fallback, url });
   switch (t.kind) {
@@ -686,7 +686,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.subject,
         c.preheader,
         c.headline,
-        [{ p: c.body }, { button: c.button, url: t.url }, { note: c.note }, { small: c.small }, fallback(t.url)],
+        [{ p: c.body }, { button: c.button, url: t.url }, { small: c.small }, fallback(t.url)],
         c.why,
       );
     }
@@ -735,7 +735,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           ...(t.note?.trim()
             ? [{ note: c.noteFrom(inertText(t.inviterName), inertText(t.note, INVITE_NOTE_SHOWN)) }]
             : []),
-          { p: c.what },
           // A team's invitation only: a personal one says only whose space it is (ADR 0159).
           ...(t.personal ? [] : [{ p: c.arrive }]),
           { button: c.button, url: t.url },
@@ -786,7 +785,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.headline,
         [
           { p: c.body(t.email ? inertText(t.email) : null) },
-          { p: c.approve },
           { button: c.button, url: t.url },
           { small: c.small },
           fallback(t.url),
@@ -802,7 +800,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.headline,
         [
           { p: c.body(inertText(t.email)) },
-          { p: c.what },
           { button: c.button, url: t.url },
           { small: c.small(t.days) },
           fallback(t.url),
@@ -835,11 +832,17 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
               {
                 name: inertText(t.agentName) || w.anAgent,
                 agent: t.agentColor ?? "sky",
-                detail: c.used(`${Math.round(t.percent)}%`, org),
+                // "82%", "82 %": the sign as the language writes it, never alone on a line.
+                detail: c.used(
+                  new Intl.NumberFormat(localeInfo(lang).intl, { style: "percent" }).format(
+                    Math.round(t.percent) / 100,
+                  ),
+                  org,
+                ),
               },
             ],
           },
-          t.level === "warning" ? { p: c.warning } : { note: c.exhausted, tone: "warn" },
+          { p: t.level === "warning" ? c.warning : c.exhausted },
           { button: c.button, url: t.url },
         ],
         c.why(org),
@@ -860,13 +863,14 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
             people: shown.map((i) => ({
               name: inertText(i.agentName) || w.anAgent,
               agent: i.agentColor ?? "sky",
-              detail: [inertText(i.title, 120), c.age(Math.max(1, Math.round(i.ageHours)))].filter(Boolean).join(" · "),
+              detail: inertText(i.title, 120),
+              time: c.age(Math.max(1, Math.round(i.ageHours))),
             })),
           },
           ...(n > shown.length ? [{ small: c.more(n - shown.length) }] : []),
           { button: c.button(n), url: t.url },
         ],
-        c.why(org, t.afterHours),
+        c.why(org),
       );
     }
     case "computer_ready": {
@@ -900,8 +904,8 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
                 },
               ]
             : []),
-          { h2: c.next },
-          { steps: order.map((s) => c.steps[s]) },
+          // One step is the button's own: it needs no list.
+          ...(order.length > 1 ? [{ h2: c.next }, { steps: order.map((s) => c.steps[s]) }] : []),
           { button: c.button[first], url },
         ],
         c.why(org),
@@ -922,9 +926,8 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         [
           { people: [{ name: inertText(t.name, JOIN_NAME_SHOWN), detail: address }] },
           { p: t.outsideOf ? c.outside(inertText(t.outsideOf, OUTSIDE_OF_SHOWN)) : c.body(org) },
-          { note: c.note },
-          { button: c.approve, url: t.url, also: { label: c.deny, url: t.denyUrl, danger: true } },
-          { small: c.more },
+          { button: c.approve, url: t.url, also: { label: c.deny, url: t.denyUrl } },
+          { small: c.note },
         ],
         c.why(org),
       );
@@ -983,24 +986,21 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
     }
     case "deletion_code": {
       const c = inMode(w.deletionCode, t.personal);
+      const help = t.support ? w.signInCode.support(t.support) : w.signInCode.noSupport;
       const org = t.orgName === undefined ? null : inertText(t.orgName);
       if (org !== null && t.reset)
         return doc(
           c.subjectReset(t.code),
           c.preheader,
           c.headline,
-          [{ p: c.reset(org) }, { code: t.code }, { small: t.support ? c.support(t.support) : c.noSupport }],
+          [{ p: c.reset(org) }, { code: t.code }, { small: help }],
           c.whyReset(org),
         );
       return doc(
         org === null ? c.subjectAccount(t.code) : c.subjectWorkspace(t.code),
         c.preheader,
         c.headline,
-        [
-          { p: org === null ? c.account(inertText(t.email)) : c.workspace(org) },
-          { code: t.code },
-          { small: t.support ? c.support(t.support) : c.noSupport },
-        ],
+        [{ p: org === null ? c.account(inertText(t.email)) : c.workspace(org) }, { code: t.code }, { small: help }],
         org === null ? c.whyAccount : c.whyWorkspace(org),
       );
     }
@@ -1013,7 +1013,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         [
           { p: c.body(inertText(t.email), inertText(t.newEmail)) },
           { code: t.code },
-          { small: t.support ? c.support(t.support) : c.noSupport },
+          { small: t.support ? w.signInCode.support(t.support) : w.signInCode.noSupport },
         ],
         c.why,
       );
@@ -1052,7 +1052,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { p: c.body(inertText(t.email), inertText(t.newEmail)) },
           { note: c.notYou },
           { button: c.button, url: t.url },
-          { small: c.small },
           fallback(t.url),
         ],
         c.why,
@@ -1069,7 +1068,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { p: c.body(inertText(t.login), day, time) },
           { note: c.notYou },
           { button: c.button, url: t.url },
-          { small: c.small },
           fallback(t.url),
         ],
         c.why,
@@ -1085,7 +1083,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { p: c.body(t.surface, inertSender(t.display), inertText(t.orgName)) },
           { note: c.notYou },
           { button: c.button, url: t.url },
-          { small: c.small },
           fallback(t.url),
         ],
         c.why(t.surface),
@@ -1119,7 +1116,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { p: c.body(t.surface, inertSender(t.display)) },
           { note: c.notYou },
           { button: c.button, url: t.url },
-          { small: c.small },
           fallback(t.url),
         ],
         c.why(t.surface),
@@ -1171,22 +1167,28 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
       // An average keeps a decimal, except a count of tokens.
       const shown = (metric: string, v: number, average = false) =>
         metric === "noiseCostNanoUsd" ? money(v) : num(v, average && metric !== "noiseTokens" ? 1 : 0);
+      // The day's count on the right, alone; its 7-day average under the measure, quieter.
       const counts = (list: { metric: string; today: number; average: number }[]): Block => ({
         facts: list.map((m) => [
           c.metric[m.metric] ?? m.metric,
-          c.value(shown(m.metric, m.today), shown(m.metric, m.average, true)),
+          shown(m.metric, m.today),
+          c.average(shown(m.metric, m.average, true)),
         ]),
       });
-      // A workspace's name is typed text: a fact's value, which wraps, never its label.
-      const top = (list: { name: string; count: number; costNanoUsd?: number }[]): Block =>
+      // A workspace beside its count, its cost under its name. A day with none leaves the list out.
+      const top = (title: string, list: { name: string; count: number; costNanoUsd?: number }[]): Block[] =>
         list.length > 0
-          ? {
-              facts: list.map((x) => [
-                num(x.count),
-                x.costNanoUsd === undefined ? inertText(x.name) : `${inertText(x.name)} · ${money(x.costNanoUsd)}`,
-              ]),
-            }
-          : { small: c.none };
+          ? [
+              { h2: title },
+              {
+                facts: list.map((x) => [
+                  inertText(x.name),
+                  num(x.count),
+                  ...(x.costNanoUsd === undefined ? [] : [money(x.costNanoUsd)]),
+                ]) as [string, string, string?][],
+              },
+            ]
+          : [];
       const noise = t.noise.find((m) => m.metric === "noiseRuns")?.today ?? 0;
       return doc(
         c.subject(t.day, num(t.totalStalls), num(noise)),
@@ -1198,11 +1200,10 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           counts(t.stalls),
           { h2: c.noise },
           counts(t.noise),
-          { h2: c.topStalls },
-          top(t.topStalls),
-          { h2: c.topNoise },
-          top(t.topNoise),
-          { small: c.table(t.day) },
+          ...top(c.topStalls, t.topStalls),
+          ...top(c.topNoise, t.topNoise),
+          // The command moves down whole: a line would split its flag from it.
+          { small: c.table({ nobr: `bun run report:autonomy --day ${t.day}` }) },
         ],
         c.why,
       );
@@ -1217,7 +1218,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.headline,
         [
           { p: c.body(inertText(t.byName) || w.someone, org, day, time) },
-          ...(t.owner ? [{ p: c.owner }, { button: c.button, url: t.url }] : [{ small: c.member }]),
+          ...(t.owner ? [{ button: c.button, url: t.url }] : [{ p: c.member }]),
         ],
         c.why(org),
       );
@@ -1260,13 +1261,10 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { p: c.body(inertText(t.byName) || w.someone, inertText(t.agentName), t.plan) },
           {
             facts: [
-              [c.agent, inertText(t.agentName)],
-              [c.by, inertText(t.byName) || w.someone],
               [c.was, who(t.was)],
               [c.now, who(t.now)],
             ],
           },
-          { small: c.note },
           { button: c.button, url: t.url },
         ],
         c.why(inertText(t.orgName)),
@@ -1293,14 +1291,11 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { p: c.body(by, inertText(t.account), t.plan) },
           {
             facts: [
-              [c.account, inertText(t.account)],
-              [c.by, by],
               [c.setting, t.right === "use" ? c.use : c.reply],
               [c.was, who(t.was)],
               [c.now, who(t.now)],
             ],
           },
-          { small: c.note },
           { button: c.button, url: t.url },
         ],
         c.why(inertText(t.orgName)),
@@ -1313,18 +1308,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.subject(t.plan),
         c.preheader(t.plan),
         c.headline,
-        [
-          { p: c.body(by, inertText(t.agentName), t.plan) },
-          {
-            facts: [
-              [c.agent, inertText(t.agentName)],
-              [c.by, by],
-              [c.plan, t.plan],
-            ],
-          },
-          { small: c.note },
-          { button: c.button, url: t.url },
-        ],
+        [{ p: c.body(by, inertText(t.agentName), t.plan) }, { small: c.note }, { button: c.button, url: t.url }],
         c.why(inertText(t.orgName)),
       );
     }
@@ -1350,7 +1334,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
             [
               { p: l.body(agent, feminine, today.length, org) },
               ...(today.length > 0 ? [{ steps: today.map((item): [string, string] => [item, ""]) }] : []),
-              { p: l.start(agent, feminine) },
               { button: l.button, url: t.url },
             ],
             c.why(org),
@@ -1431,9 +1414,14 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.headline,
         [
           ...answer.map((p): Block => ({ p })),
-          { small: c.from(sender) },
-          ...(t.assistedByAi ? [{ small: c.ai }] : []),
-          ...(t.support ? [{ small: c.reply(t.support) }] : []),
+          // Who answered and how, then how to answer back, in one quiet line under the answer.
+          {
+            small: sentences(
+              ...[c.from(sender, t.assistedByAi), ...(t.support ? [c.reply(t.support)] : [])].map((part): Inline[] =>
+                Array.isArray(part) ? part : [part],
+              ),
+            ),
+          },
         ],
         c.why,
       );
@@ -2105,7 +2093,6 @@ export async function queueApprovalDigests(db: Database, publicUrl: string, afte
             })),
             // One request: the button opens it.
             url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/approvals${items.length === 1 ? `?open=${items[0]?.id}` : ""}`,
-            afterHours,
             ...mode,
           },
         });

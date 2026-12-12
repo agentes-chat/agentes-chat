@@ -138,7 +138,7 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     expect(page().querySelector(".consent__app .ac-brand__initial")?.textContent).toBe("C");
   });
 
-  test("a hostile name is text, never markup; a long one is cut with the whole of it on hover", async () => {
+  test("a hostile name is text, never markup, and shown whole", async () => {
     const hostile = "**Claude**<b>oi</b><img src=x onerror=alert(1)>";
     await open((apps) =>
       apps.addConsent(REQ, {
@@ -151,8 +151,8 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     );
     expect(page().querySelector("img[src='x']")).toBeNull();
     const second = [...page().querySelectorAll(".consent__app .small")].map((e) => e as HTMLElement);
-    expect(second[0]?.textContent).toContain("**Claude**<b>oi</b><img src=x onerror=al…");
-    expect(second[0]?.getAttribute("title")).toBe(hostile);
+    expect(second[0]?.textContent).toContain(hostile);
+    expect(second[0]?.textContent).not.toContain("…");
     expect(title().querySelectorAll("b")).toHaveLength(1);
   });
 
@@ -200,7 +200,7 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     expect(page().textContent).not.toContain("neste computador.");
   });
 
-  test("a program with a long name and no space in it, in German: the title cuts it, every line wraps it", async () => {
+  test("a program with a long name and no space in it, in German: every line shows it whole and wraps it", async () => {
     const long = "northwind_industries_holdings_internal_mcp_bridge_client_v2";
     await open((apps) =>
       apps.addConsent(REQ, {
@@ -214,9 +214,9 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     );
     await pick(within(page()).getByRole("combobox", { name: "Idioma" }), "Deutsch");
     await settle(6);
-    expect(title().textContent).toBe(`${long.slice(0, 40)}… möchte auf dein Konto zugreifen`);
+    expect(title().textContent).toBe(`${long} möchte auf dein Konto zugreifen`);
     expect(page().querySelector(".consent__note")?.firstElementChild?.textContent).toBe(
-      `Mach nur weiter, wenn du das gerade eben in ${long.slice(0, 40)}… gestartet hast.`,
+      `Mach nur weiter, wenn du das gerade eben in ${long} gestartet hast.`,
     );
     const can = page().querySelector(".consent__list--can") as HTMLElement;
     expect(can.textContent).toContain(`markiert mit „via ${long}“`);
@@ -262,12 +262,11 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
         },
       ),
     );
-    expect(within(page()).queryByRole("radio", { name: /Ler e mandar/ })).toBeNull();
-    expect(
-      within(page())
-        .getByRole("radio", { name: /Só ler/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    // One access is no choice: said as the workspace is, with no card to pick.
+    expect(within(page()).queryByRole("radio")).toBeNull();
+    expect(page().textContent).toContain("Só ler");
+    const can = page().querySelector(".consent__list--can") as HTMLElement;
+    expect(can.textContent).not.toContain("Mandar mensagens como você");
   });
 
   test("an app that asks to manage: creating agents, routines and skills is offered but not picked, said plainly, and goes once", async () => {
@@ -350,16 +349,21 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     expect(page().textContent).not.toContain("Acme (pausado)");
   });
 
-  test("the only workspace paused: says so and links to it; Permitir stays off", async () => {
-    await open((apps) =>
+  test("the only workspace paused: said once, with the way to it; nothing to allow, so only Cancelar", async () => {
+    const { state } = await open((apps) =>
       apps.addConsent(REQ, {}, { workspaces: [{ id: ORG_ID, name: "Acme", logo: null, paused: true, current: true }] }),
     );
-    expect(page().textContent).toContain("Acme (pausado)");
+    expect(page().textContent).not.toContain("Acme (pausado)");
     expect(within(page()).getByRole("alert").textContent).toContain(
       "Este workspace está pausado. Ative-o para conectar apps.",
     );
     expect(within(page()).getByRole("link", { name: "Abrir o workspace" }).getAttribute("href")).toBe(`/org/${ORG_ID}`);
-    expect(within(page()).getByRole("button", { name: "Permitir" }).hasAttribute("disabled")).toBe(true);
+    // What it would allow is moot: no access to pick, no lists, no Permitir.
+    expect(within(page()).queryByRole("radio")).toBeNull();
+    expect(page().querySelector(".consent__lists")).toBeNull();
+    expect(within(page()).queryByRole("button", { name: "Permitir" })).toBeNull();
+    await click(within(page()).getByRole("button", { name: "Cancelar" }));
+    expect(calls(state, "apps.decide")).toEqual([[REQ, { decision: "deny" }]]);
   });
 
   test("every workspace paused: says so above the picker", async () => {

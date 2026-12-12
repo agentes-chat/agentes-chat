@@ -342,10 +342,10 @@ export function createMockPlanning(
         labels: ["produto", "agendamento"],
         dueDate: day(4),
         description:
-          "31 reviews da semana pedem confirmação por WhatsApp; 12 citam faltas de pacientes. Enviar uma mensagem 24 h antes da consulta com botões para confirmar ou remarcar.",
+          "31 reviews da semana pedem confirmação por WhatsApp e 12 citam faltas de pacientes. Enviar uma mensagem 24 h antes da consulta com botões para confirmar ou remarcar.",
         criteria: [
           "Mensagem enviada 24 h antes da consulta, no fuso da clínica",
-          "Botões “Confirmar” e “Remarcar”; a resposta atualiza a agenda",
+          "Botões “Confirmar” e “Remarcar”, e a resposta atualiza a agenda",
           "Paciente sem WhatsApp recebe SMS",
           "Relatório semanal de faltas no Drive",
         ].map((text) => ({ id: mockId("crit"), text, done: false })),

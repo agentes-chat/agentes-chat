@@ -359,15 +359,17 @@ p {
   padding-top: var(--msg-part-gap);
 }
 
-/* A line each, quiet: what a proposed agent gets, the skills a pill updates, a team's week, a waiting update. */
+/* A line each, quiet: what a proposed agent gets, the skills a pill updates, a team's week, a waiting update. Every
+   lead (an icon, a service's bare mark, a face) is 14 on its words' capitals, 8 from them (`.ac-iconline`). */
 .waitcard__lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
+  line-height: 18px;
   color: var(--ink2);
 }
 .waitcard__lines > li[data-given="true"] > .ac-icon {
@@ -376,10 +378,12 @@ p {
 .waitcard__needs {
   color: var(--attention);
 }
-/* What each run of its routine is told, folded under its line. */
-.waitcard__prompt p {
-  margin: 0;
+/* What each run of its routine is told, quiet under its line. */
+.waitcard__prompt {
+  display: block;
+  color: var(--muted);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 /* Under the request card's well, on its 4px grid. */
 .rq > .ac-locked > .waitcard__lines {
@@ -1029,6 +1033,10 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 .channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"]) {
   --msg-block: calc(var(--msg-turn-gap) / 2);
 }
+/* Grouped, or with a grouped row under it, a part gap is all there is between them: half a turn would reach into it. */
+.channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"]):is(.ac-msg--grouped, :has(+ .ac-msg--grouped)) {
+  --msg-block: calc(var(--msg-part-gap) / 2);
+}
 /* My own rows (`.ac-msg--own`): files and the thread line hang under the bubble on its right edge. */
 .ac-msg--own .artifact-cards {
   justify-content: flex-end;
@@ -1443,6 +1451,11 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 /* Newest at the bottom: short channels sit right above the composer */
 .channel__spacer {
   flex: 1 0 auto;
+}
+/* Nothing said yet: the empty state stands in the conversation's middle (its own auto margins), not pushed down. One
+   with first-message suggestions stays by the composer: they are quick replies, within the thumb's reach. */
+.channel__messages:has(> .channel__empty:not(:has(.channel__suggestions))) > .channel__spacer {
+  flex-grow: 0;
 }
 .channel__pill {
   position: relative;
@@ -2108,6 +2121,23 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   background: #fff;
 }
 
+/* What an old table is, and its live copy ("Editar como planilha"), on one line over the table. */
+.artifact-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.artifact-table__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
 .artifact-table {
   max-height: 70vh;
   overflow: auto;
@@ -2280,8 +2310,10 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 /* In a message every table is one width, the message's (as a code block is), whatever its columns: a small one
-   spreads its columns across, a wide one scrolls inside, so tables one under another line up. */
-.md--message .md__table {
+   spreads its columns across, a wide one scrolls inside, so tables one under another line up. A chart's table full
+   screen takes the dialog's width the same way. */
+.md--message .md__table,
+.chart-viewer .md__table {
   width: 100%;
 }
 /* The table scrolls inside the box (`TableBox`), so the hairline and the corners stay put; the side with more
@@ -2534,10 +2566,12 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   }
 }
 /* Full screen, grown out of the card as the code's is: the whole table scrolling both ways under its header and its
-   standing columns, edge to edge in the dialog, the first and last columns on the dialog's own edges. */
+   standing columns, edge to edge in the dialog, the first and last columns on the dialog's own edges. As tall as its
+   rows, up to 720 (a short table leaves no empty sheet under it). */
 .table-viewer {
   --table-card-bg: var(--surface-raised);
-  height: min(720px, calc(100dvh - 48px));
+  height: auto;
+  max-height: min(720px, calc(100dvh - 48px));
 }
 .table-viewer .ac-dialog__head {
   border-bottom: 1px solid var(--line);
@@ -2569,10 +2603,10 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   z-index: 3;
 }
 .table-viewer .table-card__body :is(th, td):first-child {
-  padding-left: 20px;
+  padding-left: var(--dialog-pad);
 }
 .table-viewer .table-card__body :is(th, td):last-child {
-  padding-right: 20px;
+  padding-right: var(--dialog-pad);
 }
 
 /* Fenced code: the language, copy and full screen on top; colors from
@@ -2688,8 +2722,9 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   margin-left: 6px;
   opacity: 1;
 }
+/* As tall as its lines, up to 720: a short block leaves no empty dialog under it. */
 .code-viewer {
-  height: min(720px, calc(100dvh - 48px));
+  max-height: min(720px, calc(100dvh - 48px));
 }
 .code-viewer .ac-dialog__head {
   border-bottom: 1px solid var(--line);
@@ -2787,23 +2822,34 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   display: block;
   image-rendering: pixelated;
 }
-/* Bars: label · rounded bar on a light rail · value. */
+/* Bars: label · rounded bar on a light rail · value. The rows share the plot's columns (`subgrid`): the labels' as wide
+   as the longest label, up to 36%, so every bar starts right after the labels, on one edge, and the values end on one. */
 .chart-bars {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+}
+.chart-bars,
+.chart-series[data-vertical="false"] .chart-series__plot {
+  display: grid;
+  grid-template-columns: fit-content(36%) 1fr auto;
+  gap: var(--space-2) var(--space-3);
+}
+.chart-bars[data-big="true"],
+.chart-series[data-vertical="false"][data-big="true"] .chart-series__plot {
+  column-gap: var(--space-4);
+}
+.chart-bar,
+.chart-series[data-vertical="false"] .chart-col {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  font-size: 12.5px;
 }
 .chart-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 36%) 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
   transition: opacity 0.15s;
 }
-.chart-bars[data-big="true"] .chart-bar {
-  gap: 14px;
+.chart-bars[data-big="true"] .chart-bar,
+.chart-series[data-vertical="false"][data-big="true"] .chart-col {
   font-size: 14px;
 }
 .chart-bar[data-dim="true"] {
@@ -2836,22 +2882,6 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 /* Bars of several series, or columns: plain fills per series, in lanes side by side or stacked on one track. */
 .chart-series {
   position: relative;
-}
-.chart-series__plot {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.chart-series[data-vertical="false"] .chart-col {
-  display: grid;
-  grid-template-columns: minmax(0, 36%) 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-}
-.chart-series[data-vertical="false"][data-big="true"] .chart-col {
-  gap: 14px;
-  font-size: 14px;
 }
 .chart-col {
   transition: opacity 0.15s;
@@ -2886,7 +2916,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 }
 /* Columns: each label a column, its bars going up from a shared floor, the label under it. */
 .chart-series[data-vertical="true"] .chart-series__plot {
-  flex-direction: row;
+  display: flex;
   align-items: stretch;
   gap: 6px;
   border-bottom: 1px solid var(--line);
@@ -3529,10 +3559,12 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   flex-direction: column;
   gap: var(--space-2);
 }
-/* It scrolls, so it clips: its ticks keep their rings' room at its sides, its margins giving it back. Its hairline
-   keeps its place: the border stays, clear, with the line drawn on it only as wide as the list was. */
+/* The list scrolls under its search past a few rows: a quarter of the window, up to 320px, so in a dialog of an 800px
+   window the choices under it still show, and on a taller one more of it does. It scrolls, so it clips: its ticks
+   keep their rings' room at its sides, its margins giving it back. Its hairline keeps its place: the border stays,
+   clear, with the line drawn on it only as wide as the list was. */
 .people-picker__results {
-  max-height: 200px;
+  max-height: min(320px, 25dvh);
   overflow-y: auto;
   margin-inline: calc(-1 * var(--ring-room));
   padding-inline: var(--ring-room);
@@ -3797,11 +3829,6 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 }
 .profile-menu__line {
   margin: 0 4px 6px;
-}
-/* A plan near its limit: a long name gives way to its state. */
-.profile-menu__plan {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* #channel links in messages: the mention's chip, as a link; archived ones muted and struck through */
@@ -4234,29 +4261,28 @@ html:not([data-pointer]) .link-preview:focus-visible {
   align-items: center;
   gap: 8px;
 }
-.level-legend__asks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-.level-legend__asks .ac-icon {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
+/* The levels scroll sideways inside the box (`LevelMatrix`) when they don't fit; the agents' column stays put, and the
+   side with more levels past it fades. */
 .level-matrix {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
+.level-matrix:is([data-more="end"], [data-more="both"]) > .md__table-scroll {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent), var(--scroll-strip-x);
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent), var(--scroll-strip-x);
+}
 .level-matrix table {
   width: 100%;
-  min-width: 560px;
   border-collapse: collapse;
   font-size: 14px;
+}
+.level-matrix tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: var(--z-raised);
+  background: var(--surface-raised);
 }
 .level-matrix th,
 .level-matrix td {
@@ -4285,17 +4311,21 @@ html:not([data-pointer]) .link-preview:focus-visible {
   white-space: normal;
   overflow-wrap: break-word;
 }
-/* Sideways on a phone: the name column stops short of the screen's edge, so a level shows beside it. There an agent's
-   face goes over its name and role: beside them, in that column, it owned a column of three lines. */
+/* The agents' column keeps room for a name and its role on the face's line: with more levels than the box holds, the
+   table gave it only its longest word ("Ada ·" over "Dev"), and the levels scroll under it anyway. */
+.level-matrix__agent {
+  min-width: 8.5rem;
+}
+/* On a phone a long name and role wrap under the face, which leads their first line: beside them it owned a column of
+   three lines. */
 @media (max-width: 760px) {
-  .level-matrix th:first-child {
-    width: 45%;
-  }
   .level-matrix__agent {
-    flex-direction: column;
-    gap: 4px;
+    display: block;
   }
   .level-matrix__agent > :first-child {
+    display: inline-flex;
+    margin-inline-end: var(--space-2);
+    vertical-align: middle;
     translate: none;
   }
 }
@@ -4304,7 +4334,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
   height: 24px;
   font-size: 11px;
 }
-/* A level you press to change: a compact control of the ruler; the legend's copies stay labels (pills). */
+/* A level you press to change: a compact control of the ruler. */
 .level-pill {
   display: inline-flex;
   align-items: center;
@@ -4333,11 +4363,6 @@ html:not([data-pointer]) .level-pill:focus-visible {
   cursor: progress;
   opacity: 0.6;
 }
-.level-pill--static {
-  height: 24px;
-  border-radius: var(--radius-full);
-  cursor: default;
-}
 .level-pill[data-level="none"] {
   background: transparent;
   color: var(--faint);
@@ -4354,12 +4379,6 @@ html:not([data-pointer]) .level-pill:focus-visible {
 .level-pill[data-level="write"] {
   background: var(--ink);
   color: var(--bg);
-}
-.level-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
 }
 
 /* Skills: pills, picks, diffs, the file viewer, the picker */
@@ -4700,6 +4719,11 @@ html:not([data-pointer]) .settings__link:focus-visible {
   flex-direction: column;
   gap: var(--space-4);
 }
+/* A part standing on another section's page (Plan and billing under AI and usage) is as far from that section as its
+   groups are from each other: on its last list's edge it read as one of that list's. */
+.settings__part {
+  margin-top: var(--space-2);
+}
 /* A workspace being deleted: the section's controls greyed out at once (ADR 0088 §7), laid out as without it. */
 .settings__frozen {
   display: flex;
@@ -4952,6 +4976,18 @@ html:not([data-pointer]) .settings__link:focus-visible {
   width: 58%;
   height: 58%;
   object-fit: contain;
+}
+/* In a line of words (`size="line"`): the bare mark at the line's icon size, never a tile that crowds the lines. */
+.connector-icon--line {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.connector-icon--line > :is(.connector-icon__mark, .connector-icon__img) {
+  width: 100%;
+  height: 100%;
 }
 /* A service in a chip: its bare mark in the box of the chip's icons, a little smaller since it fills its square. */
 .ac-chip > .connector-icon {
@@ -5358,13 +5394,10 @@ html:not([data-pointer]) .settings__link:focus-visible {
   gap: 6px;
   width: fit-content;
 }
-.mail-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-.mail-hint .ac-icon {
+/* Google's mark in the button that signs in with Google, an icon's size. */
+.mail-continue > .auth-social__mark {
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 .mail-host {
@@ -8374,7 +8407,8 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   display: grid;
   place-items: center;
 }
-.phone-code .machine-pair__steps {
+/* The steps and the line under them start on the dialog's edge, as its tabs do; the code and its timer stay centred. */
+.phone-code :is(.machine-pair__steps, .phone-code__note) {
   align-self: stretch;
 }
 /* Another computer's sign-in code, read off this screen and typed there. */
@@ -12675,6 +12709,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__row-acts {
   position: absolute;
   top: 50%;
+  /* Their icons (16 in a plate-less 24) on the row's own padding line, 8 in, as its face on the other side. */
   right: 4px;
   translate: 0 -50%;
   display: flex;
@@ -12702,8 +12737,9 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
   > .sidebar__item {
   padding-right: var(--acts-room, 32px);
 }
+/* The words 8 from the first icon, each icon 16 from the next (the 8 between their boxes and their 4 of air). */
 .sidebar__row[data-acts="2"] {
-  --acts-room: 56px;
+  --acts-room: 64px;
 }
 /*
  * Over one of those buttons the row keeps its hover plate (the pointer is still on the row), and the button shows
@@ -13441,6 +13477,15 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel > .ac-setnote {
   margin: 0;
 }
+/* In a dialog the chosen option's panel is part of the dialog's body, under its picker: no card round it (a card in
+   the dialog's card), so its words and fields start on the picker's edge. */
+.ac-dialog .ai-panel {
+  --card-pad: 0px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
 /* Under the key's steps a note's icon sits centred in the numbers' 20px, its words the kit's gap after it. */
 .ai-panel > .agp-addacct__step ~ .ac-setnote > :first-child {
   margin-inline-start: calc((20px - 14px) / 2);
@@ -13726,6 +13771,10 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .key-row {
   padding: var(--row-py) var(--space-4);
 }
+/* The logo as far from the name as an account's in the list above, so both lists' names start on one edge. */
+.key-list .key-row {
+  column-gap: var(--space-3);
+}
 /* Their actions are small ghost buttons, 32px boxes: the name's line takes their axis, as the kit's MediaRow gives a
    plated one's, so they keep the row's padding above as the words under them keep it below. */
 .key-row:has(> .ac-mediarow__end .ac-btn--sm) {
@@ -13733,6 +13782,14 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 .key-row__tail {
   gap: var(--space-3);
+}
+/* Under the words in a narrow list, the key's state starts the line and its ⋯ ends it, on the row's right edge as on a
+   wide row. */
+@container (max-width: 479px) {
+  .key-row > .key-row__tail {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
 }
 .ai-accounts__name {
   font-weight: 600;
@@ -13788,7 +13845,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     align-self: stretch;
   }
 }
-/* Why Jev helps: an icon, the reason in bold and its few words, a line each. */
+/* Why Jev helps: an icon, the reason in bold and its few words under it. */
 .jev-why {
   display: flex;
   flex-direction: column;
@@ -13805,9 +13862,30 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev-why b {
   font-weight: 600;
 }
+.jev-why .muted {
+  display: block;
+}
 /* Under the key's field: where it is kept, or why it wasn't saved. */
 .jev-steps__below {
   margin: 0;
+}
+/* On a phone, inside the card's own cards, a step's number stays on its title's line and what follows (its button,
+   the field and its buttons) takes the step's whole width from its edge, not the title's column. */
+@media (max-width: 640px) {
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text {
+    display: contents;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text > :first-child {
+    flex: 1 1 calc(100% - 32px);
+    min-width: 0;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text > :not(:first-child) {
+    flex-basis: 100%;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > :not(i, .agp-addacct__text) {
+    margin-left: 0;
+    max-width: 100%;
+  }
 }
 /* The workspace's OpenRouter key on offer for Jev: the key's name and line, then the button that turns Jev on. */
 .jev-ready {
@@ -14462,13 +14540,6 @@ html:not([data-pointer]) .store-cats button:focus-visible {
   height: 52px;
   border-radius: 14px 14px 14px 4px;
 }
-.store-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink2);
-}
 .store-open {
   all: unset;
   cursor: pointer;
@@ -14622,10 +14693,15 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
-  /* One line, as the line under it: a long name ends in an ellipsis and reads whole on its page. */
+  /* A store's service: one line beside its tag (a long one ends in an ellipsis and reads whole on its page). */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A connection's name wraps whole, as the line under it does: its end is what tells two connections apart. */
+.store-item--link .store-item__text > b {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 /* The state under a name wraps rather than losing its end (an account, a count) to an ellipsis. */
 .store-item__text small {
@@ -14964,18 +15040,13 @@ html:not([data-pointer]) .store-back:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  flex: 1 1 220px;
+  flex: 1 1 160px;
 }
 .store-band__text b {
   font-size: 15.5px;
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
-}
-.store-band__text small {
-  font-size: 13.5px;
-  line-height: 19px;
-  color: var(--muted);
 }
 .store-band > .ac-btn {
   flex: none;

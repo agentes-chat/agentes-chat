@@ -18,7 +18,16 @@ import { useReducedMotion, useTheme } from "@/ui/theme";
 import { frameClock } from "./clock";
 import { useFacesAwake, useLivePaused } from "./live";
 import type { AgentLookInput } from "./looks";
-import { type AgentMode, agentLayout, framedByDefault, framedLayout, poseFor, STILL_T, seedOf } from "./poses";
+import {
+  type AgentMode,
+  agentLayout,
+  framedByDefault,
+  framedLayout,
+  memberLayout,
+  poseFor,
+  STILL_T,
+  seedOf,
+} from "./poses";
 import { asCtx, compile, RecordingContext } from "./recorder";
 import { replay } from "./skia-ctx";
 
@@ -36,6 +45,8 @@ export interface AgentAvatarProps {
    * framed from 20 to 63pt; the tiny faces and the big hero stand on their own.
    */
   framed?: boolean;
+  /** A member's still portrait beside photos. The full silhouette fits on a transparent canvas. */
+  portrait?: boolean;
   /** Holds one face (the sign-in screens: eyes shut while a password is typed); writing still wins. */
   expression?: Expression;
   /**
@@ -55,13 +66,18 @@ export interface AgentAvatarProps {
   ground?: "light" | "dark";
 }
 
-/** Up or down the screen. */
-export type Gaze = "up" | "down";
+/**
+ * Up or down the screen; `aside`, turned a little so one side shows (a DM's header, where it stands on its
+ * own over its name); `you`, straight at whoever holds the phone (a tap on it).
+ */
+export type Gaze = "up" | "down" | "aside" | "you";
 
 /** The eyes and the head turned toward `gaze` (fractions of the body, as the engine's `look` and `turn`). */
 const GAZE: Record<Gaze, { look: [number, number]; turn: [number, number] }> = {
   up: { look: [0, -0.14], turn: [0, -0.35] },
   down: { look: [0, 0.14], turn: [0, 0.35] },
+  aside: { look: [-0.06, 0.02], turn: [-0.42, 0.16] },
+  you: { look: [0, 0], turn: [0, 0] },
 };
 
 /**
@@ -77,18 +93,23 @@ export function agentFrame(
   t: number,
   seed: number,
   reduced: boolean,
-  frame?: { dark: boolean },
+  frame?: { dark: boolean; member?: boolean },
   expression?: Expression,
   dark = frame?.dark ?? false,
   extra?: { gaze?: Gaze | undefined; bodyless?: boolean | undefined; sky?: boolean | undefined; px?: number },
 ) {
   const accessory = agent.accessory && agent.accessory !== "none" ? agent.accessory : undefined;
-  const box = frame ? framedLayout(size, Boolean(accessory)) : agentLayout(size, Boolean(accessory));
+  const box = frame?.member
+    ? memberLayout(size, accessory)
+    : frame
+      ? framedLayout(size, Boolean(accessory))
+      : agentLayout(size, Boolean(accessory));
   const rec = new RecordingContext();
-  if (frame && extra?.sky !== false) drawSky(rec, agent.color, size, frame.dark);
+  if (frame && !frame.member && extra?.sky !== false) drawSky(rec, agent.color, size, frame.dark);
   // Away on a routine: the frame keeps its sky and waits for it.
   if (frame && extra?.bodyless) return compile(rec.commands);
-  const base = poseFor(mode, t, seed, reduced);
+  // Member portraits face forward so even a wide accessory fits on the canvas.
+  const base = frame?.member ? {} : poseFor(mode, t, seed, reduced);
   const looked = extra?.gaze ? { ...base, ...GAZE[extra.gaze] } : base;
   const px = extra?.px ?? 1;
   rec.save();
@@ -168,6 +189,7 @@ function AgentAvatarView({
   live = true,
   name,
   framed,
+  portrait = false,
   expression,
   gaze,
   bodyless = false,
@@ -176,7 +198,7 @@ function AgentAvatarView({
 }: AgentAvatarProps) {
   const reduced = useReducedMotion();
   const { scheme, colors: c } = useTheme();
-  const tile = framed ?? framedByDefault(size);
+  const tile = !portrait && (framed ?? framedByDefault(size));
   const dark = scheme === "dark";
   // The ink beside the body: in a tile, its sky's (the theme's), standing on its own, its ground's if it has one.
   const onDark = !tile && ground ? ground === "dark" : dark;
@@ -213,14 +235,14 @@ function AgentAvatarView({
         t,
         seed,
         reduced,
-        tile ? { dark } : undefined,
+        tile || portrait ? { dark, member: portrait } : undefined,
         expression,
         onDark,
         { gaze, bodyless, sky: false, px },
       );
       return createPicture((canvas) => replay(canvas, frame), { width: size, height: size });
     },
-    [color, eyes, accessory, size, mode, seed, reduced, tile, dark, expression, onDark, gaze, bodyless, px],
+    [color, eyes, accessory, size, mode, seed, reduced, tile, portrait, dark, expression, onDark, gaze, bodyless, px],
   );
   // What shapes the face but the moment: its still frame, and each living frame with the moment.
   const faceKey = [
@@ -232,6 +254,7 @@ function AgentAvatarView({
     seed,
     reduced,
     tile,
+    portrait,
     dark,
     onDark,
     expression ?? "",
@@ -244,9 +267,10 @@ function AgentAvatarView({
   // A living face's frame, put on its canvas by the clock with no render of its own (25 a second, several faces on
   // a screen): the frame is recorded, or taken from another face of the same agent at the same moment, and handed to
   // Skia as a value.
-  // Mounted living, it starts on the clock's moment, never on its still frame for the frame before the clock's next.
+  // A face mounting during a push already has its still picture. Recording a second one while the clock
+  // is held delayed the first frame of the chat. Its subscription draws the next frame when the slide ends.
   const [first] = useState(() => {
-    if (!running) return { at: null, picture: still };
+    if (!running || frameClock.still) return { at: null, picture: still };
     const at = frameClock.time();
     return { at, picture: kept(frames, `${faceKey}|${at}`, () => draw(at), FRAMES_KEPT) };
   });
@@ -257,7 +281,7 @@ function AgentAvatarView({
     const show = (t: number) => {
       moving.value = kept(frames, `${faceKey}|${t}`, () => draw(t), FRAMES_KEPT);
     };
-    show(firstAt.current ?? frameClock.time());
+    if (!frameClock.still) show(firstAt.current ?? frameClock.time());
     firstAt.current = null;
     return frameClock.subscribe(show, atWork);
   }, [running, atWork, faceKey, draw, moving]);
@@ -300,6 +324,7 @@ export const AgentAvatar = memo(
     a.live === b.live &&
     a.name === b.name &&
     a.framed === b.framed &&
+    a.portrait === b.portrait &&
     a.expression === b.expression &&
     a.gaze === b.gaze &&
     a.bodyless === b.bodyless &&

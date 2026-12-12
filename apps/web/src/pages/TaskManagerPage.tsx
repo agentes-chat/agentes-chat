@@ -259,13 +259,13 @@ export function TaskManagerPage({
     selTask?.canStop && !stopping.has(selTask.runId) && selTask.helpers ? (
       stopChain(
         selTask,
-        <Button size="sm" variant="ghost" className="tm-tool-stop">
+        <Button size="sm" variant="ghost">
           <PixelStop size={12} />
           {t("taskManager.actions.stopAll")}
         </Button>,
       )
     ) : selTask?.canStop && !stopping.has(selTask.runId) ? (
-      <Button size="sm" variant="ghost" className="tm-tool-stop" onClick={() => stopOne(selTask)}>
+      <Button size="sm" variant="ghost" onClick={() => stopOne(selTask)}>
         <PixelStop size={12} />
         {t("taskManager.actions.stopTask")}
       </Button>
@@ -278,7 +278,7 @@ export function TaskManagerPage({
         onOpenChange={(open) => setConfirm(open ? "bar" : null)}
         onStop={(runIds, reason) => stop(runIds, reason, barHelpers > 0)}
         trigger={
-          <Button size="sm" variant="ghost" className="tm-tool-stop">
+          <Button size="sm" variant="ghost" wrap>
             <PixelStop size={12} />
             {t("taskManager.actions.stopAllOf", { name: nameOf(card) })}
           </Button>

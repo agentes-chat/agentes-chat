@@ -95,6 +95,9 @@ describe("web addresses → the app's screens", () => {
     expect(to("/settings/devices/iphone-setup")).toBe("/settings/devices/iphone-setup");
     expect(to("/settings/devices/iphone-setup?computer=k1")).toBe("/settings/devices/iphone-setup?machine=k1");
     expect(to("/settings/account")).toBe("/me/account");
+    expect(to("/settings/notifications")).toBe("/me/notifications");
+    expect(to("/settings/notifications?link=asked")).toBe("/me/notifications?link=asked");
+    expect(to("/settings/notifications?link=1")).toBe("/me/notifications?link=1");
     expect(to("/settings/approvals")).toBe("/me/approvals");
     expect(to("/settings/right_hand")).toBe("/settings/right-hand");
     expect(to("/settings/roles")).toBe("/settings/roles");

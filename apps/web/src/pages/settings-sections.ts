@@ -191,8 +191,8 @@ export const settingsSearch = (
   tab?: "accounts";
   /** Cargos, with Criar cargo open (⌘K). */
   create?: 1;
-  /** Notificações, with the outside chat app's link dialog open (ADR 0187). */
-  link?: 1;
+  /** Notificações, with the outside chat app's link dialog open (ADR 0187); `asked` from the request's email. */
+  link?: 1 | "asked";
   /** Conectores: the service whose page is open (a store entry's key, or a connection's). */
   service?: string;
 } => ({
@@ -210,6 +210,6 @@ export const settingsSearch = (
   person: typeof search.person === "string" ? search.person : undefined,
   tab: search.tab === "accounts" ? "accounts" : undefined,
   create: search.create === undefined ? undefined : 1,
-  link: search.link === undefined ? undefined : 1,
+  link: search.link === "asked" ? "asked" : search.link === undefined ? undefined : 1,
   service: typeof search.service === "string" ? search.service : undefined,
 });

@@ -38,6 +38,7 @@ export {
   EventPillAction,
   type EventPillActionProps,
   type EventPillProps,
+  EventPillStart,
   EventPillText,
 } from "./EventPill";
 export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";

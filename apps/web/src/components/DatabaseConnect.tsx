@@ -148,7 +148,10 @@ export function DatabaseConnectFlow({
   );
 }
 
-/** "Como criar um usuário só de leitura?": where the address is, three steps, the SQL to paste and the provider's page. */
+/**
+ * "Como criar um usuário só de leitura?", folded under its question: why, three steps, the SQL to paste, the provider's
+ * page and a replica's tip. Open, it fills the form's width; closed, the form reads in one screen.
+ */
 export function ReadOnlyUserHelp({
   provider,
   database,
@@ -161,23 +164,25 @@ export function ReadOnlyUserHelp({
   const { t } = useTranslation();
   const url = DATABASE_PROVIDER_URLS[provider];
   return (
-    <div className="mail-howto">
-      <b>{t("database.howTitle")}</b>
-      <span className="small muted">{t("database.howText")}</span>
-      <ol className="mail-howto__steps small">
-        {(["1", "2", "3"] as const).map((n) => (
-          <li key={n}>{codeAndBold(t(`database.how.${provider}.${n}`))}</li>
-        ))}
-      </ol>
-      <CommandBlock command={readOnlyRoleSql(database || "postgres", { wholeServer })} />
-      {wholeServer && <span className="small muted">{t("database.howAll")}</span>}
-      {url && (
-        <a className="ac-link small mail-howto__link" href={url} target="_blank" rel="noreferrer noopener">
-          <Icon name="external" size={14} />
-          {t("database.openPage", { name: t(`database.provider.${provider}`) })}
-        </a>
-      )}
-    </div>
+    <Disclosure summary={t("database.howTitle")} className="cflow__more">
+      <div className="mail-howto">
+        <span className="small muted">{t("database.howText")}</span>
+        <ol className="mail-howto__steps small">
+          {(["1", "2", "3"] as const).map((n) => (
+            <li key={n}>{codeAndBold(t(`database.how.${provider}.${n}`))}</li>
+          ))}
+        </ol>
+        <CommandBlock command={readOnlyRoleSql(database || "postgres", { wholeServer })} />
+        {wholeServer && <span className="small muted">{t("database.howAll")}</span>}
+        {url && (
+          <a className="ac-link small mail-howto__link" href={url} target="_blank" rel="noreferrer noopener">
+            <Icon name="external" size={14} />
+            {t("database.openPage", { name: t(`database.provider.${provider}`) })}
+          </a>
+        )}
+        <span className="small muted">{t("database.dedicated")}</span>
+      </div>
+    </Disclosure>
   );
 }
 
@@ -309,10 +314,6 @@ function ConnectStep({
             onPrefix={setPrefix}
           />
           <ReadOnlyUserHelp provider={provider} database={dbName} wholeServer={whole} />
-          <p className="small muted mail-hint">
-            <Icon name="info" size={14} />
-            <span>{t("database.dedicated")}</span>
-          </p>
           <Disclosure summary={t("mail.advanced")} className="cflow__more" open={advanced} onOpenChange={setAdvanced}>
             <div className="cflow__key">
               <p className="small muted">{t("database.advancedText")}</p>

@@ -343,7 +343,7 @@
     },
     "previewWhere": "nella chat",
     "sameAs": "Uguale a",
-    "deleteLeave": "Escono dai canali che vedevano solo tramite {{name}}:",
+    "deleteLeave": "Perdono l'accesso ai canali che avevano solo tramite {{name}}:",
     "deleteReading": "Controllo chi esce dai canali…",
     "ownerAdd": "Aggiungi proprietari"
   },
@@ -755,13 +755,13 @@
     },
     "desktopOwner": {
       "continue": "Continua su questo {{device}}",
-      "text": "Hai configurato agentes.chat su questo {{device}}: non serve una password.",
+      "text": "Hai configurato agentes.chat su questo {{device}}, quindi non serve una password.",
       "gone": "Il proprietario di questo server ha eliminato il suo account, quindi «Continua su questo {{device}}» non può far accedere nessuno. Accedi invece con la tua email.",
-      "none": "Nell’agentes.chat di questo {{device}} non è rimasto nessun account. Crea il nuovo proprietario nella finestra che si è aperta."
+      "none": "In agentes.chat di questo {{device}} non è rimasto nessun account. Crea il nuovo proprietario nella finestra che si è aperta."
     },
     "server": {
       "into": "Accesso a <b>{{server}}</b>",
-      "intoHere": "Accesso all’agentes.chat <b>di questo {{device}}</b>",
+      "intoHere": "Accesso ad agentes.chat <b>di questo {{device}}</b>",
       "intoCloud": "Accesso a <b>agentes.chat Cloud</b>",
       "change": "Cambia server"
     },
@@ -787,7 +787,7 @@
       "lead": "Crea l'account del proprietario. Inviterai il tuo team dopo.",
       "create": "Crea l'account del proprietario",
       "noLink": "Apri il link del proprietario di questo server",
-      "noLinkLead": "Questa pagina richiede il link del proprietario di questo server (finisce con #claim=…).",
+      "noLinkLead": "È stato mostrato durante la configurazione di questo server.",
       "wrongLink": "Questo link non è di questo server.",
       "wrongLinkLead": "Apri il link del proprietario più recente creato per questo server.",
       "taken": "Questo server ha già il suo proprietario.",
@@ -1839,6 +1839,7 @@
           "member": "Ho appena iniziato a far parte dello spazio di lavoro di {{org}} su agentes.chat e voglio iniziare con un agente IA che mi tolga dalla giornata un lavoro ripetitivo del mio ruolo nel team.",
           "personal": "Voglio iniziare a usare agentes.chat con un agente IA che mi tolga dalla giornata un lavoro ripetitivo, al lavoro o fuori.",
           "cron": "Indica anche il giorno e l'ora di ogni routine come cron a 5 campi, nel mio fuso orario.",
+          "limits": "Sii breve: nome fino a {{name}} caratteri, ruolo fino a {{role}}, il perché fino a {{why}}, fino a {{tasks}} responsabilità di massimo {{task}} caratteri ciascuna e fino a {{today}} consegne del primo giorno.",
           "send": "4. Rispondi solo con un JSON in questo formato, senza testo prima o dopo:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"ogni lunedì alle 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2154,6 +2155,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Sistema",
     "markRead": "Segna come letto",
+    "markUnread": "Segna come non letto",
     "muteChannel": "Silenzia canale",
     "unmuteChannel": "Riattiva canale",
     "mention": "Menziona",
@@ -2224,7 +2226,8 @@
       "installOn": "Installa su {{system}}",
       "system": "Sistema",
       "whyTitle": "Perché il mio computer chiede di confermare?",
-      "whyText": "agentes.chat è in beta: la versione per Mac non è ancora autenticata da Apple, e il programma di installazione per Windows non ha ancora un certificato Microsoft. Senza di essi, il computer chiede una volta prima di aprire un'app scaricata da internet. Dopo, si apre subito e si aggiorna da sola. Prima della fine della beta, questo passaggio sparirà.",
+      "whyMac": "La versione per Mac non è ancora autenticata da Apple, quindi macOS chiede una volta prima di aprirla. Dopo, si apre subito e si aggiorna da sola.",
+      "whyWindows": "Il programma di installazione per Windows non ha ancora un certificato Microsoft, quindi Windows chiede una volta prima di avviarlo. Dopo, l'app si apre subito e si aggiorna da sola.",
       "openSource": "Codice aperto",
       "onlyHere": "Pubblicata solo qui e nelle release del progetto",
       "signedUpdates": "Aggiornamenti firmati"
@@ -2414,7 +2417,7 @@
       },
       "routines": {
         "title": "Routine e missioni",
-        "help": "Quando si fermano, non riescono o aspettano il loro computer"
+        "help": "Quando si fermano, non riescono o aspettano il loro computer, e gli avvisi dei widget"
       },
       "computers": {
         "title": "Computer",
@@ -2505,7 +2508,6 @@
       "moveSection": "Trascina per spostare la sezione {{name}} o fai clic per le opzioni",
       "moveTool": "Trascina per spostare {{name}}"
     },
-    "inviteHint": "Per email o link",
     "profileHint": "Nome, foto e @",
     "email": {
       "label": "Email",
@@ -2539,9 +2541,7 @@
     "createdOn": "Creato il {{date}}",
     "newWorkspace": "Nuovo spazio di lavoro",
     "addWorkspace": "Aggiungi spazio di lavoro",
-    "addWorkspaceHint": "Unisciti a un altro spazio di lavoro, creane uno o accedi a un server dal suo indirizzo",
     "addAccount": "Aggiungi un altro account",
-    "addAccountHint": "L'accesso di un'altra persona su {{host}}, accanto al tuo",
     "yourServer": "Il tuo server",
     "serverHere": "L’agentes.chat di questo {{device}}",
     "serverStopped": "fermo",
@@ -2709,9 +2709,7 @@
     },
     "invite": "Invita persone",
     "invited": "Invito inviato",
-    "invitedTip": "{{email}} non ha ancora accettato l'invito",
     "agentTag": "IA",
-    "agentTip": "Agente IA",
     "noMessages": "Ancora nessun messaggio"
   },
   "sidebarColumn": {
@@ -2803,7 +2801,8 @@
       "closes": "Funziona fino a {{when}}",
       "opening": "Apertura della pagina",
       "gone": {
-        "title": "Questo link è scaduto"
+        "title": "Questo link è scaduto",
+        "lead": "Chiedi un nuovo link nella chat."
       },
       "done": {
         "title": "È già stato fatto qui"
@@ -2821,7 +2820,7 @@
         "all": "Tutte le attività"
       },
       "plan": {
-        "lead": "Scegli un piano per {{org}}. Paghi sulla nostra pagina di fatturazione e torni qui.",
+        "lead": "Paghi sulla nostra pagina di fatturazione, poi torni qui.",
         "choose": "Scegli un piano",
         "paid": {
           "title": "Pagamento ricevuto",
@@ -2859,7 +2858,9 @@
       },
       "connectAi": {
         "lead": "Accedi con il tuo piano IA o aggiungi una chiave API.",
-        "forAgents": "{{agents}} ci penserà. Accedi con il tuo piano IA o aggiungi una chiave API."
+        "forAgents_one": "{{agents}} ci penserà.",
+        "forAgents_many": "{{agents}} ci penseranno.",
+        "forAgents_other": "{{agents}} ci penseranno."
       },
       "connect": {
         "lead": {
@@ -2898,6 +2899,7 @@
       "onlyYou": "Collegalo solo se sei tu.",
       "askedBy": "Questo mittente ha chiesto di collegare il tuo account",
       "onlyIfAsked": "Collegalo solo se sei tu e l'hai appena chiesto su {{surface}}.",
+      "askExpired": "Questa richiesta è scaduta (vale 10 minuti). Chiedi di nuovo su {{surface}}, oppure collega da qui:",
       "shared": "Questo mittente è già collegato a un altro account. Restano collegati entrambi, e su {{surface}} scegli con quale parlare.",
       "digits": "Le due cifre della chat",
       "digitsHint": "Scrivi le due cifre che {{surface}} ti mostra. Hai un solo tentativo.",
@@ -2943,7 +2945,7 @@
       "done": "{{surface}} scollegato",
       "doneLead": "{{display}} non può più raggiungere il tuo account.",
       "ended": "Già scollegato",
-      "endedLead": "{{display}} su {{surface}} era già stato scollegato. Non c'è altro da fare.",
+      "endedLead": "{{display}} su {{surface}} non può più raggiungere il tuo account.",
       "gone": "Questo link per annullare non funziona più",
       "sender": "Quel mittente"
     },
@@ -3190,7 +3192,6 @@
     "working_other": "{{count}} agenti al lavoro"
   },
   "channel": {
-    "teamStalled": "Team fermo",
     "settingsNav": {
       "permissions": "Permessi",
       "members": "Membri"
@@ -3496,6 +3497,7 @@
       "empty_reply": "l'IA ha finito senza scrivere una risposta",
       "empty_reply_limit": "l'IA ha raggiunto il limite di output prima di rispondere",
       "account_missing": "l'account scelto non è più sul computer",
+      "plan_not_shared": "il suo account IA non risponde a chi ha chiesto",
       "provider_no_credit": "credito esaurito su {{provider}}",
       "provider_invalid_key": "chiave rifiutata da {{provider}}",
       "credential_unreadable": "la chiave salvata non si apre"
@@ -5027,6 +5029,7 @@
       "changed_drive_file_rename": "Ho rinominato il file <b>{{title}}</b>",
       "changed_drive_file_delete": "Ho eliminato il file <b>{{title}}</b>",
       "changed_drive_file_restore": "Ho ripristinato il file <b>{{title}}</b>",
+      "changed_drive_file_share": "Ho condiviso il file <b>{{title}}</b> qui",
       "changed_skill_admin_delete": "Ho eliminato la skill <b>{{name}}</b>",
       "changed_skill_admin_restore": "Ho ripristinato la skill <b>{{name}}</b>",
       "changed_skill_admin_lock": "Ho bloccato la skill <b>{{name}}</b>",
@@ -5422,7 +5425,8 @@
     "line": "Ha continuato con l’account <to/> perché l’account <from/> è vicino al limite",
     "extra": "Ha continuato con l’account <to/> perché l’account <from/> passerebbe all’uso extra a pagamento",
     "busy": "Ha continuato con l'account <to/> perché l'account <from/> stava già rispondendo a tutte le conversazioni che può gestire insieme",
-    "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso"
+    "signed_out": "Ha continuato con l’account <to/> perché l’account <from/> è disconnesso",
+    "not_shared": "Ha continuato con l’account <to/> perché l’account <from/> non risponde a chi ha chiesto"
   },
   "channelRefs": {
     "list": "Canali",
@@ -5690,7 +5694,7 @@
       "newPassword": "Nuova password",
       "newValue": "Nuovo valore",
       "newValueHelp": "Sostituisce quello salvato quando salvi.",
-      "sealedHelp": "Per sicurezza, ciò che è salvato qui non si vede più. Per cambiarlo, scrivilo di nuovo.",
+      "sealedHelp": "Per sicurezza, ciò che è salvato qui non si vede più.",
       "keepValue": "Mantieni quello attuale",
       "saved": "Salvato",
       "delete": "Elimina",
@@ -5764,7 +5768,7 @@
     "new": {
       "open": "Nuovo elemento",
       "title": "Nuovo elemento",
-      "text": "Salvalo una volta. I tuoi agenti lo usano senza vedere password o chiavi.",
+      "text": "Gli agenti lo usano senza vedere password o chiavi.",
       "what": "Cosa vuoi salvare?",
       "who": "Chi può usarlo",
       "teamLocked": "Solo chi gestisce il Vault può salvare elementi del team. Questo resta tuo.",
@@ -5775,7 +5779,6 @@
     "import": {
       "open": "Importa",
       "title": "Importa password",
-      "text": "Da un file che esporta il tuo browser o gestore di password (.csv).",
       "dropTitle": "Trascina qui il file",
       "dropText": "oppure fai clic per sceglierlo sul tuo computer",
       "reading": "Lettura del file…",
@@ -5819,7 +5822,7 @@
     "env": {
       "open": "Importa .env",
       "title": "Importa chiavi",
-      "text": "Accetta un file .env, con una riga NOME=valore per chiave, o un JSON di nomi e valori.",
+      "text": "Un file .env con un NOME=valore per riga, o un JSON di nomi e valori.",
       "paste": "Oppure incolla qui il contenuto",
       "review": "Controlla",
       "none": "Nessuna riga NOME=valore trovata. Controlla il file e riprova.",
@@ -7159,7 +7162,7 @@
           "keyLine": "A consumo",
           "titlePlan": "Aggiungi {{plan}}",
           "againTitle": "Accedi di nuovo a {{brand}}",
-          "haveNote": "Hai già {{accounts}} qui. Per accedere con un altro account, esci prima da {{brand}} nel browser, oppure copia il link e aprilo in una finestra privata.",
+          "haveNote": "Hai già {{accounts}} qui. Per un altro account, copia il link e aprilo in una finestra privata.",
           "againNote": "Accedi di nuovo come {{account}}. {{name}} torna a pensare con questo account appena hai finito.",
           "footSignIn": "Inserisci la password sulla pagina di {{brand}}.",
           "footKey": "La chiave va cifrata direttamente a {{computer}}.",
@@ -7672,6 +7675,7 @@
         "cli_sandbox": "Il programma {{brain}} non riesce ad avviare la sua sandbox su questo computer. Scegli un'altra IA nelle impostazioni dell'agente.",
         "cli_system": "Il programma {{brain}} non funziona ancora sul sistema di questo computer. Scegli un'altra IA nelle impostazioni dell'agente.",
         "account_missing": "L'account scelto per questo agente non è più sul suo computer. Scegline un altro nelle impostazioni dell'agente o aggiungilo di nuovo.",
+        "plan_not_shared": "L'account IA dell'agente non risponde a chi ha chiesto. Scegli un altro account nelle impostazioni dell'agente o lascia che questo risponda a quella persona.",
         "windows_sandbox": "Codex non è riuscito ad avviare alcun isolamento per i suoi comandi su questo computer Windows. Scegli Claude o una chiave API per questo agente, oppure aggiorna il computer a Windows 11 24H2 o successivo, con gli ultimi aggiornamenti.",
         "our_error": "Qualcosa è andato storto da parte nostra e l'attività si è fermata. Richiedilo tra poco.",
         "unknown": "Non riuscita."
@@ -8500,6 +8504,7 @@
       "opus": "Attività lunghe e difficili",
       "haiku": "Veloce ed economico",
       "other": "US$ {{input}} / US$ {{output}} per milione di token",
+      "estimated": "Prezzo stimato: fino a US$ {{input}} / US$ {{output}} per milione di token",
       "free": "Gratis, con un limite giornaliero"
     },
     "price": "US$ {{input}} / {{output}} per milione di token",
@@ -8853,14 +8858,12 @@
     },
     "passwordLink": {
       "item": "Crea link per nuova password",
-      "hint": "Per quando ha dimenticato la password",
       "title": "Link per una nuova password per {{name}}",
       "lead": "Funziona una volta, per 1 ora. Mandalo dove vi scrivete.",
       "label": "Link",
       "making": "Creazione del link…",
       "copy": "Copia link"
     },
-    "everyoneNote": "Tutti vale per ogni persona dello spazio di lavoro.",
     "everyoneNotePersonal": "Senza ruolo, usa gli agenti. Con {{role}}, ti aiuta a gestirlo.",
     "noRolesToGive": "Nessun ruolo sotto il tuo da assegnare.",
     "rolesAbove": "I ruoli sopra il tuo non compaiono.",
@@ -9029,7 +9032,6 @@
       "roleSaved": "{{email}} entra come {{roles}}."
     },
     "suggest": {
-      "title": "Vuoi portare qualcuno in {{org}}?",
       "lead_one": "{{names}} invita le persone qui. Suggerisci qualcuno: riceve il suggerimento e lo approva con un clic.",
       "lead_many": "{{names}} invitano le persone qui. Suggerisci qualcuno: lo ricevono e approvano con un clic.",
       "lead_other": "{{names}} invitano le persone qui. Suggerisci qualcuno: lo ricevono e approvano con un clic.",
@@ -9120,8 +9122,7 @@
       "earlierNoName": "Link precedente, creato {{when}}. Vale fino al {{date}}.",
       "until": "Vale fino al {{date}}",
       "renew": "Rinnova",
-      "renewed": "Il link vale fino al {{date}}. È sempre lo stesso.",
-      "none": "Nessun link attivo."
+      "renewed": "Il link vale fino al {{date}}. È sempre lo stesso."
     },
     "ownerLine": "Proprietario: {{name}}",
     "noOwner": "Proprietario: amministratori",
@@ -9600,7 +9601,6 @@
       "group": "Raggruppa per",
       "sort": "Ordina per",
       "fields": "Sulle schede",
-      "saved": "Salvato per te in questo spazio di lavoro",
       "reset": "Torna all'impostazione predefinita",
       "by": {
         "stage": "Fase",
@@ -9730,25 +9730,13 @@
     "auto": "automatico",
     "autoHint": "Ha cambiato colonna da sola, in base al lavoro dell'agente.",
     "now": {
-      "stalledCount_one": "{{count}} attività bloccata",
-      "stalledCount_many": "{{count}} attività bloccate",
-      "stalledCount_other": "{{count}} attività bloccate",
-      "viewStalled": "Vedi bloccate",
+      "stalledCount_one": "{{count}} bloccata",
+      "stalledCount_many": "{{count}} bloccate",
+      "stalledCount_other": "{{count}} bloccate",
       "continue": "Continua",
-      "continueAll": "Continua tutte",
       "continueAllCount": "Continua tutte ({{count}})",
-      "sent_one": "Richiesta inviata. {{names}} riprende da dove si era fermato.",
-      "sent_many": "Richiesta inviata. {{names}} riprendono da dove si erano fermati.",
-      "sent_other": "Richiesta inviata. {{names}} riprendono da dove si erano fermati.",
       "rowSent": "Richiesta inviata: riprende da dove si era fermato.",
       "stalledTitle": "Attività bloccate",
-      "stalledSub": "{{tasks}} · {{agents}}",
-      "tasks_one": "{{count}} attività",
-      "tasks_many": "{{count}} attività",
-      "tasks_other": "{{count}} attività",
-      "agents_one": "{{count}} agente",
-      "agents_many": "{{count}} agenti",
-      "agents_other": "{{count}} agenti",
       "stalledText": "Gli agenti si sono fermati prima di finire. Continua chiede di riprendere da dove si erano fermati.",
       "stoppedNow": "Si è fermata ora",
       "stoppedAgo": "Si è fermata {{ago}}",
@@ -9858,6 +9846,7 @@
       "createHint": "{{keys}} crea l'attività"
     },
     "back": "Attività",
+    "notFoundTitle": "Attività non trovata",
     "notFound": "Questa attività non esiste o non hai accesso.",
     "createdBy": "#{{number}} · creata da {{name}}",
     "createdByShort": "Creata da {{name}}",
@@ -9891,8 +9880,8 @@
       "waits": "{{name}} inizia quando #{{number}} è fatta",
       "startNow": "Inizia ora"
     },
-    "askText": "{{name}} legge ciò che gli serve, commenta qui il piano e lo esegue. Tutto ciò che è sensibile, come pubblicare, chiede la tua approvazione.",
-    "askText_female": "{{name}} legge ciò che le serve, commenta qui il piano e lo esegue. Tutto ciò che è sensibile, come pubblicare, chiede la tua approvazione.",
+    "askText": "{{name}} legge ciò che gli serve, commenta qui il piano e lo esegue.",
+    "askText_female": "{{name}} legge ciò che le serve, commenta qui il piano e lo esegue.",
     "askFirst": "Aiutami a creare le prime attività del team.",
     "askButton": "Chiedi a {{name}}",
     "askButton_female": "Chiedi a {{name}}",
@@ -10208,12 +10197,12 @@
     "horizon": {
       "label": "Prossime ore",
       "title": "Prossime {{count}} ore",
-      "lanes_one": "{{count}} routine a orario",
-      "lanes_many": "{{count}} routine a orario",
-      "lanes_other": "{{count}} routine a orario",
-      "later_one": "{{count}} parte più tardi",
-      "later_many": "{{count}} partono più tardi",
-      "later_other": "{{count}} partono più tardi",
+      "lanes_one": "{{count}} routine programmata",
+      "lanes_many": "{{count}} routine programmate",
+      "lanes_other": "{{count}} routine programmate",
+      "later_one": "{{count}} dopo",
+      "later_many": "{{count}} dopo",
+      "later_other": "{{count}} dopo",
       "now": "ora",
       "lane": "{{name}}: prossima {{when}}",
       "laneNone": "{{name}}: niente nelle prossime ore",
@@ -11274,7 +11263,6 @@
       "homeHint": "La missione ha un thread: è lì che {{name}} parla, chiede decisioni e mostra il suo lavoro.",
       "homeHint_female": "La missione ha un thread: è lì che {{name}} parla, chiede decisioni e mostra il suo lavoro.",
       "offline": "{{name}} è offline. Il piano parte quando torna.",
-      "commandHint": "Puoi anche avviarne una scrivendo nel campo di testo di qualsiasi conversazione:",
       "approvals": "Di norma merge, deploy e rollback chiedono l'approvazione",
       "start": "Avvia missione",
       "created": "Missione creata: {{name}} sta preparando il piano.",
@@ -11294,15 +11282,11 @@
     "menu": {
       "label": "Azioni della missione",
       "pause": "Metti in pausa",
-      "pauseHint": "Non parte niente di nuovo. Ciò che è in esecuzione finisce.",
       "resume": "Riprendi",
-      "resumeHint": "Le attività in coda ripartono.",
       "stop": "Ferma ora",
       "stopHint": "Interrompe le attività in esecuzione e mette in pausa la missione.",
       "share": "Condividi",
-      "shareHint": "Fai entrare qualcuno per vedere o decidere.",
       "close": "Chiudi missione",
-      "closeHint": "Termina la missione. Non viene eseguito più niente.",
       "settings": "Impostazioni della missione"
     },
     "settings": {
@@ -11443,7 +11427,6 @@
       "handText_female": "Il computer non cambia proprietario. Se presti il tuo, {{executor}} continua a lavorarci. Altrimenti {{name}} sceglie un suo computer.",
       "lend": "Continua a usare {{computer}}",
       "lendText": "Da ora in poi decide tutto {{name}}. Il lavoro continua sul computer dell'agente.",
-      "handNote": "Resti nella missione e puoi ancora decidere.",
       "handConfirm": "Passa a {{name}}",
       "handed": "Ora la missione è di {{name}}.",
       "handedNeedsComputer": "Ora la missione è di {{name}} ed è in pausa finché non sceglie un computer."
@@ -11512,7 +11495,6 @@
     },
     "actions": {
       "close": "Chiudi",
-      "closeHint": "risolto",
       "reopen": "Riapri",
       "archive": "Archivia",
       "unarchive": "Ripristina",
@@ -12436,7 +12418,6 @@
       "no_credit": "Credito esaurito"
     },
     "line": {
-      "invalid": "TypeSafe non ha accettato questa chiave. Creane una nuova.",
       "no_credit": "Aggiungi credito su TypeSafe. Jev riparte da solo.",
       "env": "Impostata nelle impostazioni di questo server (`TYPESAFE_API_KEY`).",
       "envInvalid": "TypeSafe non ha accettato questa chiave. Cambiala nelle impostazioni di questo server (`TYPESAFE_API_KEY`)."
@@ -12445,9 +12426,9 @@
     "via": {
       "label": "Dove paghi Jev",
       "typesafe": "TypeSafe",
-      "typesafeText": "Un account direttamente su TypeSafe, con credito prepagato.",
+      "typesafeText": "Credito prepagato.",
       "openrouter": "OpenRouter",
-      "openrouterText": "Con una chiave OpenRouter, allo stesso prezzo.",
+      "openrouterText": "Stesso prezzo.",
       "connected": "Chiave già collegata"
     },
     "openRouter": {
@@ -12463,7 +12444,6 @@
       "turnOn": "Attiva Jev",
       "otherKey": "Usa un'altra chiave",
       "line": {
-        "invalid": "OpenRouter non ha accettato questa chiave. Creane una nuova.",
         "no_credit": "Aggiungi credito su OpenRouter. Jev riparte da solo.",
         "envInvalid": "OpenRouter non ha accettato questa chiave. Cambiala nelle impostazioni di questo server (`TYPESAFE_API_KEY`)."
       }
@@ -12477,7 +12457,6 @@
     "tab": "Account IA",
     "usageTab": "Utilizzo",
     "accounts": "Account",
-    "accountsHint": "Ogni piano e chiave API con cui gli agenti possono pensare, chiunque l'abbia collegato.",
     "apiKey": "Chiave API",
     "of": "di {{name}}",
     "moreSpeed": "Velocità e finestra di contesto",
@@ -12501,7 +12480,7 @@
       "manage": "Gestisci account",
       "groups": {
         "yours": "I tuoi account",
-        "others": "Del team",
+        "others": "Account del team",
         "keys": "Chiavi API"
       }
     },
@@ -12713,20 +12692,20 @@
       "copiesRemoved_other": "{{count}} accessi inutilizzati rimossi.",
       "removeAllGrok": "Rimuovi tutti gli accessi a Grok",
       "removeAllTitle": "Rimuovere tutti i {{n}} accessi a Grok?",
-      "removeAllText": "Smettono di pensare per i loro agenti su {{computers}}. Gli accessi di altre persone non vengono toccati.",
+      "removeAllText": "I loro agenti su {{computers}} smettono di usare Grok. Gli accessi di altre persone restano.",
       "removeAllDone": "{{n}} accessi a Grok rimossi.",
       "disconnect": "Scollega",
       "renameTitle": "Rinomina {{label}}",
       "nameLabel": "Nome",
       "disconnectTitle": "Scollegare {{label}}?",
-      "disconnectAgent": "{{agent}} smette di pensare con questo. {{computer}} esce ed elimina ciò che aveva conservato.",
-      "disconnectAgents_one": "{{agents}} smette di pensare con questo. {{computer}} esce ed elimina ciò che aveva conservato.",
-      "disconnectAgents_many": "{{agents}} smettono di pensare con questo. {{computer}} esce ed elimina ciò che aveva conservato.",
-      "disconnectAgents_other": "{{agents}} smettono di pensare con questo. {{computer}} esce ed elimina ciò che aveva conservato.",
-      "disconnectNone": "{{computer}} esce ed elimina ciò che ne aveva conservato.",
-      "disconnectMoves_one": "{{agents}} passa a {{next}}. {{computer}} esce ed elimina ciò che aveva conservato.",
-      "disconnectMoves_many": "{{agents}} passano a {{next}}. {{computer}} esce ed elimina ciò che aveva conservato.",
-      "disconnectMoves_other": "{{agents}} passano a {{next}}. {{computer}} esce ed elimina ciò che aveva conservato.",
+      "disconnectAgent": "{{agent}} smette di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectAgents_one": "{{agents}} smette di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectAgents_many": "{{agents}} smettono di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectAgents_other": "{{agents}} smettono di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectNone": "{{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectMoves_one": "{{agents}} passa a {{next}}. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectMoves_many": "{{agents}} passano a {{next}}. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectMoves_other": "{{agents}} passano a {{next}}. {{computer}} ne esce ed elimina l'accesso salvato.",
       "disconnected": "{{label}} scollegato.",
       "useFor": "Usa anche per {{name}}",
       "useFor_female": "Usa anche per {{name}}",
@@ -12950,11 +12929,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "attachText": "Dal computer, o trascinalo qui",
-      "emojiText": "Oppure scrivi : e il nome",
-      "mention": "Chiama un agente",
-      "mentionText": "Oppure scrivi @ e il nome",
-      "commandsText": "Oppure scrivi / all'inizio"
+      "mention": "Chiama un agente"
     },
     "format": {
       "toolbar": "Formattazione",
@@ -13111,7 +13086,7 @@
       "onNoEngineAsk": "Qui si possono inviare audio. Gli agenti non li sentiranno finché chi gestisce questo server non sceglie cosa trasforma la voce in testo.",
       "off": "Qui nessuno può inviare audio.",
       "unavailable": "Su questo server niente trasforma ancora la voce in testo. Sceglilo qui sotto.",
-      "unavailableAsk": "Su questo server niente trasforma ancora la voce in testo. Chi lo gestisce sceglie cosa usare, in questa stessa pagina."
+      "unavailableAsk": "Questo server non trasforma ancora la voce in testo. Chi lo gestisce può configurarlo qui."
     },
     "here": {
       "title": "Il tuo server",
@@ -14706,7 +14681,7 @@
   "access": {
     "matrixTitle": "Accesso degli agenti",
     "matrixHint": "Di norma le azioni sensibili (merge, deploy, condivisione, pagamento) chiedono l'approvazione. Per impostarlo strumento per strumento, apri il connettore.",
-    "matrixHow": "Fai clic su una cella per cambiarla:",
+    "matrixHow": "Fai clic su una cella per cambiare il livello.",
     "openConnectors": "Apri Connettori",
     "kindLabel": "Mostra",
     "kind": {
@@ -15287,8 +15262,6 @@
       "regionPick": "Scegli la regione",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Su Cloudflare: Access Key ID",
-        "r2Secret": "Su Cloudflare: Secret Access Key",
         "r2Endpoint": "Su Cloudflare: l'endpoint, che termina con r2.cloudflarestorage.com.",
         "s3Key": "Su AWS: Access key",
         "s3Secret": "Su AWS: Secret access key",
@@ -15454,12 +15427,12 @@
     },
     "undo": {
       "title": "Scollegare l’account GitHub?",
-      "lead": "Un account GitHub è appena stato collegato al tuo account. Se non sei stato tu, scollegalo qui. Vengono chiuse anche tutte le sessioni del tuo account.",
+      "lead": "Un account GitHub è appena stato collegato al tuo. Se non sei stato tu, scollegalo. Vengono chiuse anche tutte le sessioni.",
       "button": "Scollega",
       "done": "@{{login}} scollegato",
-      "doneLead": "I suoi commenti su GitHub non svegliano più gli agenti a tuo nome. Tutte le sessioni del tuo account sono state chiuse, nel caso qualcun altro ne avesse una. Accedi di nuovo.",
+      "doneLead": "Non può più agire a tuo nome su GitHub. Tutte le sessioni sono state chiuse.",
       "ended": "Già scollegato",
-      "endedLead": "@{{login}} era già stato scollegato. Tutte le sessioni del tuo account sono state chiuse, nel caso qualcun altro ne avesse una. Accedi di nuovo.",
+      "endedLead": "@{{login}} non può agire a tuo nome su GitHub. Tutte le sessioni sono state chiuse.",
       "gone": "Questo link non funziona più",
       "goneLead": "È già stato usato o è scaduto. Scollega GitHub dai metodi di accesso del tuo account."
     },
@@ -15576,7 +15549,6 @@
   "connectors": {
     "store": {
       "featured": "In evidenza",
-      "suggested": "Suggerito",
       "seeAll": "Vedi tutti",
       "more": "Scopri di più",
       "moreName": "Scopri di più su {{name}}",
@@ -15587,7 +15559,6 @@
       "whoAll": "Tutti gli agenti",
       "whoChoose": "Lo scegli dopo",
       "asksLabel": "Approvazione",
-      "asksSensitive": "Le azioni delicate chiedono a te",
       "afterTitle": "Dopo il collegamento",
       "agents_one": "{{count}} agente",
       "agents_many": "{{count}} agenti",
@@ -15606,7 +15577,6 @@
       "bandTitle_one": "{{count}} servizio da collegare",
       "bandTitle_many": "{{count}} servizi da collegare",
       "bandTitle_other": "{{count}} servizi da collegare",
-      "bandText": "{{names}} e altri.",
       "appMissing": "Non ancora creata",
       "appEvents": "All'app mancano degli eventi",
       "appLine": "App di questo server",
@@ -15701,13 +15671,6 @@
       "accountsText": "Ogni account ha i suoi agenti e livelli.",
       "reconnect": "Ricollega",
       "replaceText": "Sostituisce l'accesso attuale. Chi lo usa resta invariato."
-    },
-    "how": {
-      "oneClick": "Un clic: autorizzi nella pagina del servizio",
-      "oauthOrKey": "Autorizzi nella pagina del servizio, oppure usi una chiave API",
-      "key": "Richiede una chiave API",
-      "appPassword": "Richiede una password per app",
-      "addressPassword": "Richiede l'indirizzo del database e una password"
     },
     "can": {
       "github": {
@@ -16171,16 +16134,16 @@
       "github": "Codice, PR, issue e Actions.",
       "sentry": "Errori, eventi e release.",
       "linear": "Issue, progetti e cicli.",
-      "drive": "File e cartelle di Google Drive: cerca, leggi, crea e condividi.",
-      "google_docs": "Documenti di Google Docs, letti e scritti come testo.",
-      "google_sheets": "Fogli di Google Sheets: leggi, aggiungi righe e aggiorna celle.",
-      "google_calendar": "Eventi, agende e tempo libero di Google Calendar.",
-      "onedrive": "File e cartelle di OneDrive (Microsoft 365).",
-      "slack": "Canali, messaggi e thread di Slack.",
-      "microsoft_teams": "Team, canali, chat e riunioni di Microsoft Teams.",
-      "zendesk": "Ticket, commenti, utenti e organizzazioni di Zendesk.",
-      "hubspot": "Contatti, aziende, trattative, note e attività di HubSpot.",
-      "salesforce": "Account, contatti, lead e opportunità di Salesforce.",
+      "drive": "File e cartelle.",
+      "google_docs": "Documenti, letti e scritti come testo.",
+      "google_sheets": "Fogli, righe e celle.",
+      "google_calendar": "Eventi, agende e tempo libero.",
+      "onedrive": "File e cartelle di Microsoft 365.",
+      "slack": "Canali, messaggi e thread.",
+      "microsoft_teams": "Team, canali, chat e riunioni.",
+      "zendesk": "Ticket, commenti, utenti e organizzazioni.",
+      "hubspot": "Contatti, aziende, trattative, note e attività.",
+      "salesforce": "Account, contatti, lead e opportunità.",
       "notion": "Pagine e database.",
       "atlassian": "Issue di Jira e pagine di Confluence.",
       "asana": "Attività, progetti e team.",
@@ -17397,7 +17360,7 @@
       "undo": "Annulla",
       "refused": "Il server non ha accettato queste intestazioni. Controlla i valori, oppure collegalo con una chiave API."
     },
-    "nothingYet": "Niente è disponibile per gli agenti fino al passaggio 3.",
+    "nothingYet": "Gli agenti non ricevono nulla finché non scegli chi lo usa.",
     "allCanUse": "Ogni agente potrà usarlo.",
     "replace": "Sostituisce l'accesso attuale. Chi lo usa resta invariato.",
     "replaceUnchecked": "Accedi allo stesso account di prima. Non possiamo verificare quale sia, e chi lo usa resta invariato.",
@@ -17484,7 +17447,7 @@
     "name": "Database",
     "cardText": "Postgres, in sola lettura: gli agenti interrogano i tuoi dati.",
     "auth": "Indirizzo e password",
-    "connectText": "Gli agenti leggono il tuo database Postgres per rispondere a domande sui tuoi dati. Leggono soltanto: non viene modificato nulla.",
+    "connectText": "Gli agenti leggono il tuo database Postgres per rispondere a domande sui tuoi dati. Non lo modificano mai.",
     "providerLabel": "Dove si trova il database",
     "provider": {
       "supabase": "Supabase",
@@ -17497,15 +17460,15 @@
     "nameHelp": "Come appare il database a te e agli agenti.",
     "namePlaceholder": "Es.: Produzione",
     "url": "Indirizzo del database",
-    "urlHelp": "Inizia con postgres://. Il nome del database alla fine è facoltativo. Salvato cifrato sul server. Nessuno lo rivede, nemmeno gli agenti.",
+    "urlHelp": "Inizia con postgres://. Salvato cifrato. Nessuno lo rivede, nemmeno gli agenti.",
     "urlPlaceholder": "postgres://utente:password@host/db",
     "urlInvalid": "Incolla un indirizzo che inizi con postgres://, oppure compila i campi in Avanzate.",
     "scope": "Quali database",
     "scopeOne": "Solo questo database",
-    "scopeAll": "Tutti i database di questo server",
+    "scopeAll": "Tutti quelli del server",
     "scopeAllHelp": "Per chi ha un database per cliente. Gli agenti vedono l'elenco e scelgono il database a ogni query.",
     "prefix": "Solo i nomi che iniziano con",
-    "prefixPlaceholder": "Es. cliente_",
+    "prefixPlaceholder": "Es.: cliente_",
     "prefixHelp": "Lascia vuoto per tutti. I nuovi database con questo inizio compaiono da soli.",
     "howTitle": "Come creo un utente in sola lettura?",
     "howText": "Gli agenti eseguono solo query, ma un utente che può solo leggere lo garantisce nel database stesso.",
@@ -17710,7 +17673,6 @@
       "3": "Copia la password e incollala qui."
     },
     "openPage": "Apri la pagina di {{name}}",
-    "dedicated": "Consiglio: meglio un'email solo per gli agenti.",
     "advanced": "Avanzate",
     "username": "Nome utente",
     "usernameHelp": "Solo se il tuo provider chiede qualcosa di diverso dall'email.",
@@ -18463,8 +18425,7 @@
       "notRestartable": "Questa risposta era già iniziata, quindi non può ripartire da capo. Invia di nuovo il tuo messaggio.",
       "notRestartableVoice": "Questa risposta era già iniziata, quindi non può ripartire da capo. Registra di nuovo il tuo messaggio.",
       "cancelForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può fermarlo.",
-      "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo.",
-      "stopReasonForbidden": "Solo chi l'ha fermato può dire perché."
+      "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo."
     },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}} MB, il limite per file.",
@@ -18521,6 +18482,11 @@
       "tasksOwnerOnly": "Solo chi ha collegato questo computer può cambiare quante attività esegue in contemporanea.",
       "tasksCloud": "Il Cloud dimensiona da solo lo spazio di questo computer per le attività.",
       "notHome": "Gli agenti vivono sul computer del workspace e usano questo quando lo nominano."
+    },
+    "brain": {
+      "invalidModel": "Questa IA non può usare quel modello. Scegline un altro dall'elenco.",
+      "invalidEffort": "Questo modello non accetta quel livello di impegno. Scegline un altro.",
+      "invalid": "Quella scelta di IA non è disponibile. Scegli di nuovo dall'elenco."
     },
     "machine": {
       "forbidden": "Solo un admin, o chi ha collegato il computer, può farlo.",
@@ -18871,7 +18837,7 @@
       "seeRequest": "Vedi nell'app",
       "offline": "Questo {{device}} è offline in questo momento.",
       "outageTitle": "Questo {{device}} ha perso la connessione {{ago}}",
-      "toolsOff": "Disattivato su questo {{device}}. Attivalo in Impostazioni di questo {{device}}, in Cartelle e strumenti.",
+      "toolsOff": "Disattivato su questo {{device}}.",
       "noReport": "Questo {{device}} non ha ancora comunicato cosa consente. Aggiorna l'app.",
       "update": "Aggiorna l'app"
     },
@@ -19836,25 +19802,25 @@
     "near": "Vicino a {{place}}",
     "org": "Spazio di lavoro",
     "orgHelp": "I suoi agenti potranno usare questo computer, appena qualcuno lo sceglie.",
-    "noOrgs": "Non puoi collegare computer in nessuno spazio di lavoro. Chiedi a un admin.",
+    "noOrgsTitle": "Non puoi collegare computer",
+    "noOrgsAsk": "Chiedi a un admin dello spazio di lavoro di collegarlo, o di permetterti di farlo.",
     "confirm": "Collega",
     "deny": "Non sono stato io",
     "loading": "Ricerca del computer…",
     "expiredTitle": "Codice scaduto",
     "expired": "Questo codice è scaduto. Ricomincia dal computer.",
-    "missing": "Manca il codice. Apri il link mostrato sul computer.",
+    "missingTitle": "Manca il codice",
+    "missingText": "Apri il link mostrato sul computer.",
     "doneTitle": "Computer collegato",
-    "done": "Fatto. Puoi tornare al computer.",
-    "doneText": "{{name}} è entrato in {{org}}. Nessun agente lo usa ancora: sceglilo nella pagina di un agente.",
+    "doneLine": "{{name}} è entrato in {{org}}. Per usarlo, sceglilo nella pagina di un agente.",
     "openComputer": "Vedi il computer",
     "reconnectTitle": "Ricollegare {{name}}?",
-    "reconnectLead": "Gli agenti che usavano questo computer lo useranno di nuovo.",
-    "reconnectIn": "In {{org}}, con lo stesso nome e gli stessi permessi.",
+    "reconnectLead": "Torna in {{org}} con lo stesso nome e gli stessi permessi, e i suoi agenti lo usano di nuovo.",
     "reconnectConfirm": "Ricollega",
     "reconnectDoneTitle": "Computer ricollegato",
     "reconnectDoneText": "{{name}} è di nuovo in {{org}}.",
     "deniedTitle": "Non collegato",
-    "denied": "Il computer non è stato collegato. Se non l'hai aperto tu, nessuno ha avuto accesso.",
+    "denied": "Se non l'hai aperto tu, nessuno ha avuto accesso.",
     "home": "Vai ad agentes"
   },
   "integrations": {
@@ -20183,9 +20149,9 @@
     "filters": "Mostra",
     "filter": {
       "all": "Tutto",
-      "problems": "Rifiutate e non riuscite",
+      "problems": "Problemi",
       "waiting": "In attesa",
-      "people": "Modifiche delle persone"
+      "people": "Da persone"
     },
     "agent": "Agente",
     "anyAgent": "Tutti gli agenti",
@@ -20847,7 +20813,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Passa a uno spazio di lavoro di team",
-      "lead": "Per lavorare con altre persone. Compaiono i canali e le persone.",
+      "lead": "Per lavorare con altre persone.",
       "channels": "Canali e persone nella barra laterale",
       "roles": "Invitare persone, con ruoli per ciò che ognuna può fare",
       "admin": "Approvare per gli altri e il registro attività, di nuovo nelle Impostazioni",
@@ -21362,12 +21328,21 @@
       "action": "Apri agente"
     },
     "standIn": {
-      "needsComputer": "Ho risposto con {{via}}: {{plan}} ha bisogno di un computer.",
-      "away": "Ho risposto con {{via}}: il computer di {{plan}} è assente.",
-      "notShared": "Ho risposto con {{via}}: {{plan}} serve solo chi l'ha connesso.",
-      "limit": "Ho risposto con {{via}}: {{plan}} ha raggiunto il limite.",
-      "cant": "Ho risposto con {{via}}: {{plan}} non può pensare ora.",
-      "change": "Cambia"
+      "key": {
+        "needsComputer": "L'account {{plan}} ha bisogno di un computer, quindi ho risposto con la chiave API del workspace (addebitata a consumo).",
+        "away": "Il computer dell'account {{plan}} è assente, quindi ho risposto con la chiave API del workspace (addebitata a consumo).",
+        "notShared": "L'account {{plan}} serve solo chi l'ha connesso, quindi ho risposto con la chiave API del workspace (addebitata a consumo).",
+        "limit": "L'account {{plan}} ha raggiunto il limite, quindi ho risposto con la chiave API del workspace (addebitata a consumo).",
+        "cant": "L'account {{plan}} non può pensare ora, quindi ho risposto con la chiave API del workspace (addebitata a consumo)."
+      },
+      "plan": {
+        "needsComputer": "L'account {{plan}} ha bisogno di un computer, quindi ho risposto con l'account {{via}}.",
+        "away": "Il computer dell'account {{plan}} è assente, quindi ho risposto con l'account {{via}}.",
+        "notShared": "L'account {{plan}} serve solo chi l'ha connesso, quindi ho risposto con l'account {{via}}.",
+        "limit": "L'account {{plan}} ha raggiunto il limite, quindi ho risposto con l'account {{via}}.",
+        "cant": "L'account {{plan}} non può pensare ora, quindi ho risposto con l'account {{via}}."
+      },
+      "accounts": "Vedi account"
     },
     "noInternet": {
       "back": "Di nuovo online · {{time}}",
@@ -21376,8 +21351,6 @@
       "ownerTurnsOn": "{{owner}} può riattivarlo dalla pagina di {{computer}}.",
       "undo": "Annulla"
     },
-    "automatic": "Automatico",
-    "automaticTip": "Scritto da agentes.chat, non dall’IA dell’agente",
     "spilled": {
       "full": "Ha pensato su {{to}}: {{from}} era pieno.",
       "away": "Ha pensato su {{to}}: {{from}} era assente.",
@@ -21488,7 +21461,6 @@
       "again": "{{why}} Per riprovare, parla con {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} su {{total}}",
       "working": "{{name}} sta lavorando",
       "waitingApproval": "{{name}} aspetta un'approvazione",
       "waitingApproval_female": "{{name}} aspetta un'approvazione",
@@ -21528,6 +21500,9 @@
       "noReply": "ha finito senza rispondere",
       "someAnswered": "{{done}} su {{total}} hanno risposto",
       "labelMany": "Conversazioni di {{from}} con {{to}}",
+      "exchangeQuestion": "Domanda {{time}}",
+      "exchangeNote": "Attività {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "ha chiesto a",
       "forYou": "per te",
       "askedIn": "in {{channel}}"
@@ -22055,6 +22030,7 @@
       "usage_credits_ended": "Anche i crediti di {{plan}} sono finiti.",
       "usage_wait_canceled": "Annullato. Non partirà quando il limite si rinnova.",
       "usage_wait_archived": "Non partirà: l'agente è stato archiviato.",
+      "usage_wait_failed": "Si è fermato per un errore e non partirà quando il limite si rinnova.",
       "usage_wait_closed_solved": "Non ho risposto: {{name}} se n'è già occupato.",
       "usage_wait_closed_withdrawn": "Non ho risposto: {{name}} ha detto che non serve più.",
       "usage_wait_closed_task_canceled": "Non ho risposto: {{name}} ha annullato l'attività.",
@@ -23125,9 +23101,11 @@
     "submit": "Elimina spazio di lavoro"
   },
   "emailUndo": {
-    "title": "Riprendi la tua email",
-    "lead": "L’indirizzo che ha ricevuto questo link torna a essere l’email del tuo account. Questo chiude tutte le sessioni, scollega le app di IA e cancella la password e i modi di accesso aggiunti dopo la modifica.",
-    "button": "Non ero io",
+    "title": "Riprendere la tua email?",
+    "lead": "Tutte le sessioni vengono chiuse e la password viene cancellata.",
+    "moreAbout": "Cos’altro cambia",
+    "more": "L’indirizzo che ha ricevuto questo link torna a essere l’email del tuo account. Le app di IA vengono scollegate, e i modi di accesso aggiunti dopo la modifica smettono di funzionare.",
+    "button": "Riprendila",
     "done": "La tua email è tornata",
     "doneLead": "{{email}} è di nuovo l’email del tuo account. Per accedere, imposta una nuova password con “Ho dimenticato la password”.",
     "gone": "Questo link non vale più",
@@ -23243,8 +23221,17 @@
   "limits": {
     "members": {
       "full": "Questo spazio di lavoro ha {{members}} persone su {{limit}}.",
-      "fullOne": "Il piano agentes.chat di questo spazio di lavoro prevede 1 persona.",
-      "fullAdmin": "Per far entrare altre persone, guarda le opzioni del piano agentes.chat.",
+      "fullOne": "In questo spazio di lavoro c'è posto per 1 persona.",
+      "fullAdmin": "Passa a un piano superiore per far entrare altre persone.",
+      "fullTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chatta con noi.",
+      "upgrade": "Passa a un piano superiore",
+      "approveUpgrade": "Per approvare, passa a un piano superiore.",
+      "approveTeam": "Per approvare, chiedici più posti.",
+      "approveAskPayer": "Per approvare, chiedi a {{payer}}, che paga questo spazio di lavoro.",
+      "approveAsk": "Per approvare, chiedi a chi paga questo spazio di lavoro.",
+      "approveMember": "Per approvare, chiedi a chi gestisce lo spazio di lavoro di fare spazio.",
+      "approvePhone": "Nel piano non c'è più posto, quindi questa richiesta non si può ancora approvare.",
+      "approvePhoneTeam": "Per approvare, chiedi più posti al team di agentes.chat.",
       "fullMember": "Chiedi a chi gestisce lo spazio di lavoro di fare spazio.",
       "fullAddSeat": "Tutti i posti pagati sono occupati. Aggiungi un posto in Piano e fatturazione.",
       "fullTop": "Questo piano non accoglie altre persone. Cambia piano in Piano e fatturazione.",
@@ -23254,7 +23241,8 @@
       "fullAskPayerTop": "Chiedi a {{payer}}, che paga questo spazio di lavoro, di cambiare piano.",
       "fullAskTop": "Chiedi a chi paga questo spazio di lavoro di cambiare piano.",
       "fullPhone": "Tutti i posti pagati sono occupati. Rivolgiti a chi paga questo spazio di lavoro.",
-      "fullPhonePayer": "Tutti i posti pagati sono occupati."
+      "fullPhonePayer": "Tutti i posti pagati sono occupati.",
+      "fullPhoneTeam": "Il piano di questo spazio di lavoro è stato attivato dal team di agentes.chat. Per far entrare altre persone, chiedi al team."
     },
     "storage": {
       "meter": "Hai usato {{used}} su {{limit}}.",
@@ -23916,10 +23904,7 @@
     "stopped": {
       "line": "Hai fermato {{agent}}",
       "lineBy": "{{name}} ha fermato {{agent}}",
-      "reason": "Motivo: «{{reason}}»",
-      "sayWhy": "Spiega perché",
-      "whyPlaceholder": "Vuoi dire perché? (facoltativo)",
-      "send": "Invia"
+      "reason": "Motivo: «{{reason}}»"
     },
     "activity": "Ultimi 30 min",
     "failed": "Arresto non riuscito. Riprova.",
@@ -25154,11 +25139,10 @@
   "problemReport": {
     "button": "Invia una segnalazione",
     "title": "Invia una segnalazione ad agentes.chat",
-    "lead": "Il team di agentes.chat riceve: versioni, quali impostazioni sono definite (mai i loro valori), cosa non ha funzionato e le ultime righe dei log. Niente messaggi, pagine, nomi o chiavi.",
+    "lead": "Riceviamo le versioni, quali impostazioni sono definite, cosa non ha funzionato e le ultime righe dei log. Mai messaggi, pagine, nomi, chiavi o valori delle impostazioni.",
     "noteLabel": "Cos'è successo? (facoltativo)",
     "notePlaceholder": "Cosa stavi facendo quando si è fermato",
     "emailLabel": "Email per la risposta (facoltativa)",
-    "emailHelp": "Solo se vuoi una risposta.",
     "showAll": "Vedi tutto ciò che viene inviato",
     "copy": "Copia segnalazione",
     "copied": "Copiato",

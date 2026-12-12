@@ -24,7 +24,7 @@ import { centredRoom, materialBarTitleRoom, materialPanePill, panePillRoom, pill
 /** iOS 26's bar, whose buttons are the system's glass ones; before it our own 44-point buttons side by side. */
 const LIQUID = Platform.OS === "ios" && !needsHeaderBlur(Platform.OS, Platform.Version);
 /** The face's box: the pill's lead, and on Android Material 3's app bar avatar (AppBarTokens.AvatarSize). */
-const LEAD = 32;
+export const LEAD = 32;
 const HEIGHT = 44;
 const BORDER = StyleSheet.hairlineWidth;
 /**
@@ -37,6 +37,8 @@ const GAP = 9;
 const TRAILING_GAP = 2;
 /** Android's title: from the face to the words, a list item's 16. */
 const BAR_GAP = 16;
+/** Android's title: the room a mark before the name takes ("#" in Title Large and the space after it). */
+const MARK_ROOM = 18;
 const MIN_WIDTH = 120;
 /**
  * The lead's corner: a circle, as the notice island's closed pill has at its end, so the face's tile and its aura
@@ -90,6 +92,12 @@ const rollOut: EntryExitAnimationFunction = () => {
 
 export interface HeaderPillProps {
   lead?: ReactNode;
+  /** Android: the lead's side when it is not the 32-point face (a DM's face, as tall as the name and its line). */
+  leadSize?: number;
+  /** Android: from the lead to the words, when not a list item's 16 (a bigger face sits closer). */
+  leadGap?: number;
+  /** Android: drawn before the name, in its line (a channel's "#"). */
+  mark?: ReactNode;
   title: string;
   subtitle?: string | undefined;
   working?: boolean;
@@ -287,8 +295,9 @@ function GlassPill({
 
 /**
  * The title on Android: Material 3's small app bar title, with no container (AppBarSmallTokens, AppBarTokens). From the
- * bar's start past the back arrow: the face (`LEAD`, the avatar's 32), 16 of room (a list item's, from its avatar to
- * its words), then the name in Title Large (22/28, regular) over its line in Label Medium (12/16, medium, +0.5,
+ * bar's start past the back arrow: the face (`LEAD`, the avatar's 32, or `leadSize`: a DM's face, as tall as the name
+ * and its line, 12 off them), 16 of room (a list item's, from its avatar to its words), then the name in Title Large
+ * (22/28, regular; a channel's "#" before it, `mark`) over its line in Label Medium (12/16, medium, +0.5,
  * muted), each on one line, the name cut after its last whole word (`WordCutText`), before the bar's buttons
  * (`materialBarTitleRoom`: the native bar laid a long title, a thread's first words, out under "⋮"); in a pane it
  * stands in the pane's middle (`materialPanePill`). One ripple
@@ -298,6 +307,9 @@ function GlassPill({
  */
 function BarTitle({
   lead,
+  leadSize = LEAD,
+  leadGap = BAR_GAP,
+  mark,
   title,
   subtitle,
   onPress,
@@ -315,7 +327,7 @@ function BarTitle({
   const inset = useSafeAreaInsets();
   const box = pane ? materialPanePill(pane.width, extraActions, leadRoom) : null;
   const room = pane ? null : materialBarTitleRoom(screen - inset.left - inset.right, extraActions, leadRoom);
-  const words = (box ? box.room : (room ?? 0)) - (lead ? LEAD + BAR_GAP : 0);
+  const words = (box ? box.room : (room ?? 0)) - (lead ? leadSize + leadGap : 0) - (mark ? MARK_ROOM : 0);
   return (
     <View
       style={box ? [styles.centred, { width: box.room, marginLeft: box.shift }] : { maxWidth: room ?? undefined }}
@@ -337,13 +349,16 @@ function BarTitle({
         accessibilityRole={onPress ? "button" : "header"}
         accessibilityLabel={label}
         accessibilityHint={holdHint}
-        style={styles.bar}
+        style={[styles.bar, leadGap !== BAR_GAP && { gap: leadGap }]}
       >
-        {lead ? <View style={styles.lead}>{lead}</View> : null}
+        {lead ? <View style={[styles.lead, { width: leadSize }]}>{lead}</View> : null}
         <View style={styles.barWords} importantForAccessibility="no-hide-descendants">
-          <WordCutText room={words} variant="title2" maxFontSizeMultiplier={PILL_MAX} style={styles.barName}>
-            {title}
-          </WordCutText>
+          <View style={styles.barNameRow}>
+            {mark}
+            <WordCutText room={words} variant="title2" maxFontSizeMultiplier={PILL_MAX} style={styles.barName}>
+              {title}
+            </WordCutText>
+          </View>
           {subtitle ? (
             <Text
               variant="caption"
@@ -461,6 +476,7 @@ const styles = StyleSheet.create({
   // Their own width, cut at the bar's end (a growing basis of zero would squeeze them to nothing in a row as wide as
   // its content).
   barWords: { flexShrink: 1, minWidth: 0 },
+  barNameRow: { flexDirection: "row", alignItems: "center", minWidth: 0 },
   barName: { fontWeight: "400", letterSpacing: 0 },
   barLine: { fontWeight: "500", letterSpacing: 0.5 },
 });

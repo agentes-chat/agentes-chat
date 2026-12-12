@@ -1154,8 +1154,6 @@ export interface ApiClient {
      * when given (ADR 0128). `chain`: what it asked of other agents stops with it, all the way down.
      */
     cancelRun(orgId: string, runId: string, reason?: string, chain?: boolean): Promise<void>;
-    /** "Dizer por quê" after stopping a task (only who stopped it, once): the agent reads it. */
-    stopReason?(orgId: string, runId: string, reason: string): Promise<void>;
     /**
      * "Continuar" under a reply a person stopped (same people as `cancelRun`): a new run picks up
      * where it stopped. 409 `run.not_continuable` (already continued, not stopped by a person) or
@@ -2511,6 +2509,8 @@ export interface ApiClient {
   /** Unread marks: muting a conversation, reading a thread, the threads with unread replies. */
   reads?: {
     mute(orgId: string, channelId: string, muted: boolean): Promise<void>;
+    /** "Marcar como não lida": unread again from its newest message someone else wrote (nothing such: no change). */
+    markUnread?(orgId: string, channelId: string): Promise<void>;
     markThreadRead(orgId: string, threadId: string): Promise<void>;
     /** How many threads I follow have a reply I haven't read, and how many wait on me (at most 100 each). */
     unreadThreads(orgId: string): Promise<UnreadThreads>;

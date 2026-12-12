@@ -1895,12 +1895,17 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   margin-block-start: var(--space-2);
   margin-inline-start: calc(16px + 6px);
 }
+/* A name too long for its line breaks inside the pill, each line's piece a whole pill, instead of running out of the
+   message. */
 .ac-mention {
   color: var(--ink);
   background: var(--surface-sunken);
   font-weight: 600;
   padding: 0 4px;
   border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 /* A face before a name in a line of text: text-sized by default (`--who-face` sets another size, `--who-gap` the room after it), centred on the
    capitals. `font-size: inherit` keeps `em` on the line's size, not the avatar's own 9px. A word's space plus 0.2em
@@ -2259,6 +2264,15 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
+}
+/* Inside a message (a stopped reply, a stand-in, a request), it starts where the message's words start, its actions
+   under it from the same edge: only a line standing alone in the conversation is centred. */
+.ac-msg__body > .ac-eventpill {
+  align-items: flex-start;
+}
+.ac-msg__body > .ac-eventpill > .ac-eventpill__frame,
+.ac-msg__body > .ac-eventpill .ac-eventpill__actions {
+  justify-content: flex-start;
 }
 /* The sentence and its actions on one line while they fit, the actions under it when they don't. */
 .ac-eventpill__frame {
@@ -3100,7 +3114,10 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   > .ac-icon:first-child {
   margin-top: 2px;
 }
+/* Its items set the menu's width, never its heading: a long name over them (a channel's, 80 characters) wraps there. */
 .ac-menu__heading {
+  contain: inline-size;
+  overflow-wrap: anywhere;
   padding: 6px var(--menu-item-px) 2px;
   font-size: 12px;
   line-height: 16px;
@@ -5498,6 +5515,20 @@ html:not([data-pointer]) .ac-receipt__check:focus-visible {
 .ac-msg__foot:empty {
   display: none;
 }
+/* The line under the words (a receipt with words, "Edited") is a caption, whatever it holds: never the words' type. */
+.ac-msg__foot {
+  font-size: var(--text-xs);
+  line-height: 16px;
+  color: var(--ink-muted);
+}
+/* A reply's quote above the row is the caption of what it answers, quieter than the answer under it. */
+.ac-msg__reply {
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+.ac-msg > .ac-msg__reply {
+  color: var(--ink-muted);
+}
 
 /* Date picker (our month grid in a popover; never the native input) */
 .ac-date__trigger .ac-icon {
@@ -6883,6 +6914,8 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   padding: var(--space-1) var(--control-px-md);
   border-radius: 15px;
   font-size: var(--control-fs-md);
+  /* Keep the same line box when a label uses a taller fallback font, including Japanese. */
+  line-height: 1.5;
   white-space: normal;
   background: var(--btn-tint);
   color: var(--on-dark);
@@ -8378,14 +8411,23 @@ html:not([data-pointer]) .ac-work__head:focus-visible {
   border-radius: 14px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
+/* The mark, the words and the time on one row however long the words: the words wrap in their own column, the mark
+   on their first line, the time at the row's end; what it ran opens under the words, on their edge. */
 .ac-work__step {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 0 10px;
   padding: 7px 14px 7px 16px;
   font-size: 13px;
+  /* The mark's height: it sits on the first line exactly. */
+  line-height: 18px;
   color: var(--ink2);
+}
+.ac-work__label {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .ac-work__step--note {
   color: var(--muted);
@@ -8622,6 +8664,8 @@ html:not([data-pointer]) .ac-react:focus-visible {
   /* One line of text, and the send circle: the row's buttons centre on it. */
   --composer-row: var(--composer-btn);
   --composer-r: calc(var(--composer-btn) / 2 + var(--space-2));
+  /* Where words start in the card: the "+"'s glyph, `--space-2` in and centred in its circle. */
+  --composer-words: calc(var(--space-2) + (var(--composer-btn) - var(--composer-icon)) / 2);
   /* Its files' tiles, `--space-2` in from the corner, and their icons 6 in from theirs. */
   --composer-file-r: calc(var(--composer-r) - var(--space-2));
   --composer-file-icon-r: calc(var(--composer-file-r) - 6px);
@@ -8946,9 +8990,11 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   max-width: calc(100vw - 32px);
 }
 
-/* Composer: header (reply), files, formatting toolbar, drop target */
+/* Composer: header (reply), files, formatting toolbar, drop target. The header's and the notice's words start where the
+   "+"'s glyph does and the text does once it takes the card's width (`data-wide`): one left edge down the card. */
 .ac-composer__header {
-  padding: 10px 12px 0;
+  padding: 10px var(--composer-words) 0;
+  text-wrap: pretty;
 }
 .ac-composer__attachments {
   display: flex;
@@ -8962,9 +9008,10 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-3) 0;
+  padding: var(--space-3) var(--composer-words) 0;
   font-size: var(--text-sm);
   color: var(--danger);
+  text-wrap: pretty;
 }
 .ac-composer__text {
   position: relative;
@@ -9771,8 +9818,11 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
   align-items: center;
   gap: 8px;
   height: 52px;
-  width: 200px;
+  /* As wide as its name, from 200 up to the card's width: a name is cut only where the card runs out. */
+  width: max-content;
+  min-width: min(200px, 100%);
   max-width: 100%;
+  box-sizing: border-box;
   padding: 0 4px 0 6px;
   /* In a composer, concentric with the card's corner; elsewhere (a task's files) the kit's. */
   border-radius: var(--composer-file-r, var(--radius-md));
@@ -9822,6 +9872,7 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
 }
 .ac-composer__file--image {
   width: 52px;
+  min-width: 0;
   padding: 0;
   overflow: hidden;
   background: var(--sunken);
@@ -10489,13 +10540,14 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   box-shadow: var(--card-shadow);
   overflow: hidden;
 }
+/* Its logos, mark and chevron in the lines' columns: 12 in from the card's edges (a line's 4 and 8), 10 apart. */
 .ac-tools__head {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
   min-height: 40px;
-  padding: 0 10px 0 12px;
+  padding: 0 var(--space-3);
   border: 0;
   background: transparent;
   font: inherit;
@@ -10508,10 +10560,17 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
 .ac-tools__head:hover {
   background: var(--plate-soft);
 }
-/* Inside the card's clip: the ring goes inward. */
+/* Inside the card's clip: the ring goes inward, along the card's corners (its foot square while the lines show). */
 html:not([data-pointer]) .ac-tools__head:focus-visible {
   outline: 2px solid var(--focus-color);
   outline-offset: -2px;
+}
+.ac-tools__head {
+  border-radius: inherit;
+}
+.ac-tools__head[aria-expanded="true"] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 .ac-tools__logos {
   display: inline-flex;
@@ -10557,6 +10616,8 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
   width: 16px;
   height: 16px;
   flex: none;
+  /* The stop square's grey, the same in the head and in a line. */
+  color: var(--muted);
 }
 .ac-tools__chev,
 .ac-tools__linechev {
@@ -10641,21 +10702,33 @@ html:not([data-pointer]) button.ac-tools__row:focus-visible {
 html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
+/* One column for the logo on every line, with a logo or without: the words, the why and the open view start on one
+   edge (`.ac-tools__why`, `.ac-tools__detail` and `.ac-tools__note` sit 38 in: the row's 8, this 20 and the gap). */
 .ac-tools__logo {
   display: inline-grid;
   place-items: center;
   flex: none;
+  min-width: 20px;
   min-height: 20px;
   line-height: 0;
 }
+/* A line's words wrap as text around what the call came to and its time, which end the first line as on the phone
+   (every time on the edge before the mark): under them the words take the whole width, never a column beside them. */
 .ac-tools__label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 7px;
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  /* Its own spaces, between the words and what they name: a space never starts a line, as a margin would. */
+  word-spacing: var(--space-1);
+}
+.ac-tools__label > * {
+  word-spacing: normal;
+}
+.ac-tools__meta {
+  float: right;
+  display: flex;
+  gap: var(--space-2);
+  margin-left: var(--space-2);
 }
 .ac-tools__label b {
   font-weight: 500;
@@ -10663,8 +10736,9 @@ html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
 /* What a computer's CLI worked on (a file, a pattern, a command): mono, one line, cut at its end; the whole of it on
    hover. */
 .ac-tools__target {
-  min-width: 0;
+  display: inline-block;
   max-width: 100%;
+  vertical-align: top;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -10675,10 +10749,12 @@ html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
 /* The grey words after it (a tool's name, the start of another agent's answer) never grow the line: two lines at
    most, as on the phone; the whole answer reads where the line opens. */
 .ac-tools__label small {
-  display: -webkit-box;
+  display: -webkit-inline-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+  max-width: 100%;
+  vertical-align: top;
   overflow: hidden;
   font-size: 12px;
   color: var(--faint);
@@ -10689,7 +10765,8 @@ html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
 .ac-tools__why {
   margin: -4px 0 0;
   padding: 0 8px 8px 38px;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  line-height: 16px;
   color: var(--danger);
 }
 .ac-tools__detail {
@@ -10725,6 +10802,7 @@ html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
 .ac-tools__note {
   margin: 2px 8px 4px 38px;
   font-size: 12.5px;
+  line-height: 18px;
   color: var(--muted);
   /* A server's or a Vault key's name is one long word ("Left out: …"). */
   overflow-wrap: anywhere;
@@ -10790,8 +10868,14 @@ html:not([data-pointer]) .ac-tools--one button.ac-tools__row:focus-visible {
 }
 .ac-work__detail {
   flex: 1 0 100%;
-  padding: 6px 0 4px 28px;
+  padding: 4px 0 4px 28px;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Output with no spaces (a long command, a hash) wraps in its box instead of running past the card. */
+.ac-work__detail :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /*

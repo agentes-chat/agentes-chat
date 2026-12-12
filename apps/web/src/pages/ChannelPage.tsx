@@ -153,7 +153,7 @@ import { handedReportsShown, workAnchorBody, workContinuable, workIsOver } from 
 import { messageToolOff, supersededBrainNotices } from "@agenteschat/client/lib/machine-outages";
 import { hasWideBlock } from "@agenteschat/client/lib/markdown";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf, quoteText } from "@agenteschat/client/lib/media";
-import { isServerLine, serverBody } from "@agenteschat/client/lib/message-body";
+import { serverBody } from "@agenteschat/client/lib/message-body";
 import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
 import {
   isOpenMission,
@@ -344,6 +344,7 @@ import {
   ConsultHelpingTag,
   ConsultPairRow,
   useConsultGroups,
+  useEarlierTalks,
   useHandedWorks,
   useReplyConsults,
 } from "@/components/ConsultGroup";
@@ -3607,11 +3608,7 @@ function ChannelView({
                                 add={{
                                   button: t("composer.add.button"),
                                   tip: addTip,
-                                  attachText: t("composer.add.attachText"),
-                                  emojiText: t("composer.add.emojiText"),
                                   mention: t("composer.add.mention"),
-                                  mentionText: t("composer.add.mentionText"),
-                                  commandsText: t("composer.add.commandsText"),
                                 }}
                                 pills={composerPills}
                                 links={{
@@ -4604,7 +4601,6 @@ function StoppedLine({
       who={{ notice: stop?.notice, at: stop?.at, byUserId, byAgentId }}
       fallback={fallback}
       cont={go}
-      channelId={owner?.channelId ?? message?.channelId ?? ""}
       className="run-canceled"
     />
   );
@@ -5291,6 +5287,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   );
   // Work it handed over that reports here: its line under this reply says what the pair row would.
   const handedWorks = useHandedWorks(m.id);
+  const earlierTalks = useEarlierTalks(handedWorks[0]?.id);
   const pair =
     m.author.type === "agent" && m.author.id && consults.length > 0 ? (
       <ConsultPairRow askerId={m.author.id} items={consults} />
@@ -5545,14 +5542,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         }
         gutterTime={live ? undefined : <time dateTime={m.createdAt}>{formatClock(i18n.language, m.createdAt)}</time>}
         meta={m.local || live ? undefined : details}
-        note={
-          joinedTip
-            ? { label: t("chat.joined.label"), tip: joinedTip }
-            : m.author.type === "agent" && isServerLine(meta)
-              ? // Written by us, not the agent's AI (which may be the very thing that can't be reached).
-                { label: t("chat.automatic"), tip: t("chat.automaticTip") }
-              : undefined
-        }
+        note={joinedTip ? { label: t("chat.joined.label"), tip: joinedTip } : undefined}
         mark={viaSurface ? <SurfaceViaMark via={viaSurface} person={name} /> : undefined}
         // Its words arriving: its time and its stop after the time it started (the bar no longer says them).
         status={
@@ -5869,7 +5859,9 @@ export const TimelineMessage = memo(function TimelineMessage({
       </Message>
       {/* Work this run handed over, reporting here: its talk lines right under the reply that handed it, across the
           conversation as the line before a reply is (a message's own column is only as wide as what it holds). */}
-      {handedWorks.length > 0 && m.author.id && <HandedWorkLines works={handedWorks} askerId={m.author.id} />}
+      {handedWorks.length > 0 && m.author.id && (
+        <HandedWorkLines works={handedWorks} askerId={m.author.id} before={earlierTalks} />
+      )}
     </>
   );
   return helpingLook ? <MessageLookContext.Provider value={helpingLook}>{row}</MessageLookContext.Provider> : row;
@@ -6379,11 +6371,11 @@ function ChannelDetails({
               </Field>
               {/* The rows after the fields, from edge to edge of the dialog, the last on its bottom edge. */}
               <SettingRows dialog>
-                {/* Both choices on screen, and what the second does under the title. */}
+                {/* Both choices on screen, what the second does behind the title's ⓘ. */}
                 <SettingRow
                   className="channel-settings__row"
                   title={t("channel.agentsReply")}
-                  sub={t("channel.agentsReplySub")}
+                  hint={t("channel.agentsReplySub")}
                 >
                   <Segmented
                     size="sm"

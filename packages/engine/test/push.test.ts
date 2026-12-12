@@ -232,7 +232,7 @@ describe("push text", () => {
   test("widgets and dashboards: the alert in the agent's words, why a widget didn't update, a board to publish", () => {
     const alert = renderPush("pt-BR", {
       kind: "widget_alert",
-      waiting: true,
+      waiting: false,
       actorName: "Theo",
       actorType: "agent",
       label: "Vendas hoje",

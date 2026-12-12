@@ -88,6 +88,7 @@ const COVERED: Record<string, string> = {
   "POST /artifacts/:artifactId/keep": "chat_actions.keep_block",
   "POST /channels/:channelId/leave": "chat_actions.leave",
   "POST /channels/:channelId/read": "chat_actions.mark_read",
+  "DELETE /channels/:channelId/read": "chat_actions.mark_unread",
   "PUT /channels/:channelId/mute": "chat_actions.mute",
   "POST /channels/:channelId/pins/:messageId": "chat_actions.pin",
   "POST /messages/:messageId/reactions": "chat_actions.react",
@@ -581,7 +582,6 @@ const APP_ONLY: Record<string, string> = {
   "POST /agent-proposals/:messageId/routine": GAP_AGENT_STEPS,
   "POST /memories/:memoryId/revert": GAP_AGENT_STEPS,
   "POST /memories/:memoryId/team": GAP_AGENT_STEPS,
-  "POST /runs/:runId/stop-reason": GAP_AGENT_STEPS,
   "PATCH /team-proposals/:messageId/agents/:handle": GAP_AGENT_STEPS,
   "POST /team-proposals/:messageId/deny": GAP_AGENT_STEPS,
   // GAP_BROWSER

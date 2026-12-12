@@ -1738,6 +1738,10 @@ export interface Model {
   endpoint?: { credentialId: string; name: string };
   /** No prices known: its calls cost 0, so a budget can't count money for it. */
   unpriced?: boolean;
+  /** Listed by the workspace's own key before agentes.chat has its prices: priced at its family's dearest rates. */
+  estimated?: boolean;
+  /** With `estimated`, on the list of every workspace: the keys (credential ids) that list it. */
+  listedBy?: string[];
 }
 
 export interface AgentUsage {
@@ -3632,9 +3636,9 @@ export interface RunAccountSwitch {
   to: RunAccount;
   /**
    * Its plan's limit, the pause line (99%) of long work, the paid extra usage `from` would go into, `from` busy with all
-   * the runs it takes at once, or `from` signed out.
+   * the runs it takes at once, `from` signed out, or `from` not answering the person who asked.
    */
-  cause: "limit" | "line" | "extra" | "busy" | "signed_out";
+  cause: "limit" | "line" | "extra" | "busy" | "signed_out" | "not_shared";
 }
 
 export interface RunStep {

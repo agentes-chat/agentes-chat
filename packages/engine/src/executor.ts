@@ -351,7 +351,7 @@ import {
 } from "./notification-producers";
 import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-requests";
 import { forgetRunReads, holdsRunReads } from "./outbound";
-import { enqueue, PermanentJobError } from "./outbox";
+import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
@@ -438,6 +438,7 @@ import {
   noAiDetail,
   OUR_ERROR,
   PERSON_LIMIT,
+  PLAN_NOT_SHARED,
   personStopOf,
   providerFailureOf,
   providerFailureText,
@@ -471,7 +472,15 @@ import {
 } from "./spill";
 import { billingHold, standingErrorDetail, standingRefusal } from "./standing";
 import { personAskedLately, rerootRun, runStretchOf } from "./stretch";
-import { isStuck, noteStep, STUCK_END_NOTE, STUCK_END_REPLY_NOTE, STUCK_NOTE, type StuckState } from "./stuck";
+import {
+  isStuck,
+  noteStep,
+  progressing,
+  STUCK_END_NOTE,
+  STUCK_END_REPLY_NOTE,
+  STUCK_NOTE,
+  type StuckState,
+} from "./stuck";
 import { type SurfaceViewRef, VIEWS_PER_REPLY } from "./surfaces/views";
 import { archivedAgentsPrompt, FIND_AGENT_TOOL, renamedAgentsPrompt, teammateMeans } from "./team";
 import { linkRunChecks, runChecksForReply } from "./team-actions";
@@ -841,6 +850,8 @@ export interface Transcript {
    * reply offers Continuar (`meta.stepLimit`).
    */
   wrapUpNoted?: boolean;
+  /** How many times it reached its cap still getting somewhere and went on by itself (`AUTO_CONTINUES`). */
+  autoContinued?: number;
   /** Whether it goes in circles (`stuck.ts`): its latest steps and what was found. */
   stuck?: StuckState;
   /**
@@ -1194,6 +1205,9 @@ export function interruptedTurnPrompt(
 
 /** How many model calls before the cap a run is told to wrap up (ADR 0053 §10). */
 export const WRAP_UP_TURNS = 2;
+
+/** How many times a run at its cap goes on by itself while it still gets somewhere, each with a fresh count. */
+export const AUTO_CONTINUES = 2;
 
 /** What a background run near its tool-call cap reads once: hand off what it has instead of failing. */
 export const WRAP_UP_NOTE =
@@ -1854,7 +1868,17 @@ async function executeRunInner(
     await queueLiveActivityRun(db, run).catch(() => {});
     // Back from its plan or budget and over: the turns its note took in still wait, so the note speaks on for them.
     if (waitedOn && USAGE_WAIT_CODES.has(waitedOn) && status !== "waiting_input" && status !== "waiting_approval") {
-      await usageNoteHandOn(deps, run).catch(() => {});
+      // Failed or stopped before the reset its note promised (that reset's wake still pending: another wake brought
+      // it back), it won't answer then: the wake goes and the note says so. Woken by the reset itself, it already ran.
+      const over = status === "failed" || status === "canceled";
+      const dropped = over
+        ? await db
+            .delete(outbox)
+            .where(and(jobsOfRun(run.id), eq(outbox.status, "pending"), sql`${outbox.payload} ? 'wait'`))
+            .returning({ id: outbox.id })
+            .catch(() => [])
+        : [];
+      await usageNoteHandOn(deps, run, dropped.length > 0 ? { reason: status } : undefined).catch(() => {});
       // It may have headed its line with no reset known and left without a turn through (failed, ended early, moved
       // to another sign-in): the next one re-checks the plan now instead of sleeping on its safety timer.
       if (waitedKey) await lineHeadLooks(db, run.orgId, waitedKey).catch(() => {});
@@ -2379,8 +2403,12 @@ async function executeRunInner(
   /** The routine whose prompt the run works on: the same work every firing, so Automático's choice is kept for it. */
   const routineCalled = (trigger?.meta?.routine as { id?: unknown } | undefined)?.id;
   // "Automático": the judge picks the run's model tier and effort while the context is built; the
-  // choice is applied once the brain is known, before the first model call. Never blocks: no answer in time
-  // is medium/medium.
+  // choice is applied once the brain is known, before the first model call. Never blocks: the judge has until the
+  // context is built, and at least `AUTO_MODEL_TIMEOUT_MS`; no answer by then is medium/medium.
+  let contextBuilt = () => {};
+  const built = new Promise<void>((resolve) => {
+    contextBuilt = resolve;
+  });
   const askAuto = (): Promise<AutoChoice> => {
     if (!judge) return Promise.resolve(fallbackChoice("none"));
     const message = trigger?.body ?? topTrigger?.body ?? "";
@@ -2403,6 +2431,7 @@ async function executeRunInner(
           computer,
           tools: hasTools,
           group: startGroup,
+          until: built,
           ...(typeof routineCalled === "string"
             ? {
                 cacheKey: `${run.orgId}:${agent.id}:${routineCalled}:${sha256(JSON.stringify([who, message, mission, computer, hasTools]))}`,
@@ -3093,6 +3122,7 @@ async function executeRunInner(
       rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
     prof.part("build");
+    contextBuilt();
     if (judging) {
       await judging;
       prof.part(toolChoice?.source === "timeout" ? "judging_timeout" : "judging");
@@ -4748,9 +4778,24 @@ async function executeRunInner(
       standInUsed = rightHandKey;
       return "fallback";
     }
-    // "Atender todos" keeps the person who asked out of the plan: nothing they wait for would change it.
+    // "Atender todos" keeps the person who asked out of the plan: nothing they wait for would change it. Back from its
+    // plan's limit (its agent switched to this account meanwhile), the order's accounts that answer them take it, and
+    // with all of those at their limit it waits for the first to reset again.
     if (u.code === "plan_not_shared" && !isRightHand(agent)) {
-      await fail(`brain_unavailable: ${u.message}`, { code: u.code, detail: u.message });
+      if (waitedOn === "plan_limit") {
+        const other = await moveToNextAccount("not_shared");
+        if (other?.plan) return "moved";
+        if (other && other.chain > 0) {
+          await waitForUsage({
+            code: "plan_limit",
+            message: u.message,
+            ...(other.resetsAt ? { resetsAt: other.resetsAt } : {}),
+            ...(other.chain > 1 ? { chain: other.chain } : {}),
+          });
+          return "waited";
+        }
+      }
+      await fail(PLAN_NOT_SHARED, { code: u.code, detail: u.message });
       return "failed";
     }
     // Signed out, the command-line tool missing, no computer: nothing signals that it's fixed (only the
@@ -5681,9 +5726,10 @@ async function executeRunInner(
     if (handled === "canceled") return stopCanceled("");
     if (handled === "waited" || handled === "failed") return;
     if (handled === "no") {
-      return fail(`brain_unavailable: ${plan.unavailable.message}`, {
-        code: plan.unavailable.code,
-        detail: plan.unavailable.message,
+      const { code, message } = plan.unavailable;
+      return fail(code === "plan_not_shared" ? PLAN_NOT_SHARED : `brain_unavailable: ${message}`, {
+        code,
+        detail: message,
       });
     }
   }
@@ -5759,16 +5805,17 @@ async function executeRunInner(
   let intoExtra = false;
   /**
    * Long work at the pause line, unless it may use the plan's extra usage or Continuar agora let it go on: then up
-   * to the plan's own allowance, past it only into extra usage (`continuesPastPlan`).
+   * to the plan's own allowance, past it only into extra usage (`continuesPastPlan`). `long`: read as long work
+   * whatever its size in this claim.
    */
-  const longWorkPause = async () => {
+  const longWorkPause = async (long = false) => {
     const t = transcript as Transcript;
     intoExtra = false;
     if (overrideHolds(t.usagePause?.override)) {
       const now = await usageReading();
       return now && continuesPastPlan(now) ? now : null;
     }
-    if (!(await longNow())) {
+    if (!long && !(await longNow())) {
       // A reply or a widget's refresh looks once, as its claim starts.
       const reading =
         computerTurns === 0 && plan.kind !== "model" ? await usageReading(plan.usage ?? null, false) : null;
@@ -5800,9 +5847,26 @@ async function executeRunInner(
     }
   }
 
-  // A backstop for a run that runs away: one that goes in circles is stopped long before (`stuck.ts`).
+  // A backstop for a run that runs away: one that goes in circles is stopped long before (`stuck.ts`). Each time it went
+  // on by itself at the cap gave it a fresh count.
   const backstop = deps.maxToolTurns ?? 200;
-  let maxTurns = Math.min(backstop, transcript.stuck?.endAt ?? backstop);
+  const allowed = backstop * (1 + (transcript.autoContinued ?? 0));
+  let maxTurns = Math.min(allowed, transcript.stuck?.endAt ?? allowed);
+  /**
+   * A run near its cap goes on by itself (`AUTO_CONTINUES` times) while its last steps still bring something new. Never
+   * a routine's, never into a usage pause or a spent budget (past its cap it is long work, whatever this claim's size),
+   * nor while an approval, a question or a secret waits on a person. A person's stop ends it at the loop's top first.
+   */
+  const goesOnByItself = async () => {
+    const t = transcript as Transcript;
+    return (
+      !run.background &&
+      (t.autoContinued ?? 0) < AUTO_CONTINUES &&
+      progressing(t.stuck) &&
+      !(await longWorkPause(true)) &&
+      !(await pauseOpen(db, run.id, t))
+    );
+  };
   let firstTurn = true;
   // Live steering (`live-steer.ts`): while a computer turn is in flight, a person's message goes to it
   // (read at its next tool boundary) instead of waiting for the turn's end; any other time, it waits.
@@ -6012,17 +6076,28 @@ async function executeRunInner(
         await usageCardResumed({ db, pubsub: deps.pubsub }, run.orgId, card).catch(() => {});
       }
       // Near the cap it is told once to wrap up: a routine's run hands off what it has (ADR 0053 §10), any other
-      // replies with where it stands.
+      // replies with where it stands. Still getting somewhere, any but a routine's goes on instead, with nothing posted.
       if (
         plan.kind === "model" &&
         !transcript.wrapUpNoted &&
         transcript.stuck?.endAt === undefined &&
         run.turns >= Math.max(0, maxTurns - WRAP_UP_TURNS)
       ) {
-        transcript.wrapUpNoted = true;
-        appendUserText(transcript, run.background ? WRAP_UP_NOTE : run.workId ? WRAP_UP_WORK_NOTE : WRAP_UP_REPLY_NOTE);
-        await saveTranscript(db, transcript);
-        later(() => addRunStep(db, run, "context", { wrapUp: true }));
+        if (await goesOnByItself()) {
+          const step = { count: (transcript.autoContinued ?? 0) + 1, turns: run.turns };
+          transcript.autoContinued = step.count;
+          maxTurns += backstop;
+          await saveTranscript(db, transcript);
+          later(() => addRunStep(db, run, "context", { autoContinued: step }));
+        } else {
+          transcript.wrapUpNoted = true;
+          appendUserText(
+            transcript,
+            run.background ? WRAP_UP_NOTE : run.workId ? WRAP_UP_WORK_NOTE : WRAP_UP_REPLY_NOTE,
+          );
+          await saveTranscript(db, transcript);
+          later(() => addRunStep(db, run, "context", { wrapUp: true }));
+        }
       }
       const turnTools = firstTurn ? tools : await listRunTools(deps, ctx);
       firstTurn = false;
@@ -6296,7 +6371,7 @@ async function executeRunInner(
           transcript.messages = pictured;
           await saveTranscript(db, transcript);
         }
-        const view = sentToolSteps(transcript.messages, turnTools, thinker.model);
+        const view = sentToolSteps(transcript.messages, turnTools, thinker.model, thinker.contextTokens);
         const fitted = await fitContextWindow(judge, {
           orgId: run.orgId,
           agentId: agent.id,
@@ -6494,6 +6569,7 @@ async function executeRunInner(
               transcript.speedFallback = true;
               later(() => addRunStep(db, run, "context", { speedFallback: message }));
             },
+            onSessionFresh: () => later(() => addRunStep(db, run, "context", { sessionFresh: true })),
             // The end of a wait for room, for the operator's analytics (`work-analytics.ts`): the turn's own first
             // step can come minutes later.
             onTaken: async () => {
@@ -6820,7 +6896,10 @@ async function executeRunInner(
           // Nothing to wait for either: the run ends on why its own plan couldn't answer, never on the key's error.
           if (back) {
             const { code, message } = back.was;
-            return fail(`brain_unavailable: ${message}`, { code, detail: message });
+            return fail(code === "plan_not_shared" ? PLAN_NOT_SHARED : `brain_unavailable: ${message}`, {
+              code,
+              detail: message,
+            });
           }
         }
         // A CLI's failure says who failed it and what it said; the computer only ran it. One that refused to start
@@ -7989,7 +8068,7 @@ function createBrain(
  * still ask for one, and the rules on checking a state before claiming it stand.
  */
 export const QUICK_TURN_NOTE =
-  "# A quick turn\nThis message reads as a quick one (a greeting, thanks, a short question or answer). Answer it in this reply from what you already have here: don't search, look up tools or check anything first just in case. When the message asks you to do something or whether something is done, use the tools for it as usual.";
+  "# A quick turn\nThis message reads as a quick one (a greeting, thanks, a short question or answer). Answer it in this reply from what you already have here: don't search, look up tools or check anything first just in case. When the message asks you to do something or whether something is done, use the tools for it as usual; when it questions an earlier answer, check before you reply.";
 
 /** For computer brains: a reaction through the bridge is the whole answer. */
 export const COMPUTER_REACT_NOTE =
@@ -8217,6 +8296,8 @@ async function thinkOnce(
     onTaken?(): void | Promise<void>;
     /** Fast failed and the turn answered at standard speed. */
     onSpeedFallback?(message: string): void;
+    /** Resume was asked, but the computer started a new session with the whole conversation (`session_fresh`). */
+    onSessionFresh?(): void;
     /** The computer stopped the brain's CLI for its silence (`stalled`): resumed there, or the turn ends. */
     onStalled?(stall: Extract<BrainEvent, { type: "stalled" }>): void;
     /** A failed turn that is the plan's refusal, though the CLI didn't call it a limit. */
@@ -8317,6 +8398,7 @@ async function thinkOnce(
       if (!(await hooks.onAnswer?.(event.text).catch(() => false))) kept.push(event.text);
     } else if (event.type === "file") hooks.onFile?.(event.path);
     else if (event.type === "speed_fallback") hooks.onSpeedFallback?.(event.message);
+    else if (event.type === "session_fresh") hooks.onSessionFresh?.();
     // `event.session`: computer brains keep a stable session per conversation (`brainSessionId`); nothing to store.
     else if (event.type === "done") {
       text = kept.length > 0 ? [...kept, event.text].filter(Boolean).join("\n\n") : event.text;

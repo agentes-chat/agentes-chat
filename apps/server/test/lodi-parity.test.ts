@@ -210,6 +210,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /channels/:channelId/wallpaper": SCREEN_STATE,
   "PATCH /onboarding": SCREEN_STATE,
   "POST /channels/:channelId/read": SCREEN_STATE,
+  "DELETE /channels/:channelId/read": SCREEN_STATE,
   "POST /threads/:threadId/read": SCREEN_STATE,
   "POST /unread-threads/read": SCREEN_STATE,
   "POST /notifications/:notificationId/done": SCREEN_STATE,
@@ -501,7 +502,6 @@ const LODI_GAPS: Record<string, string> = {
   "POST /team-templates/:templateId/use": OTHERS,
   "POST /team/channel-move": OTHERS,
   "PATCH /channels/:channelId/members/agents/:agentId": OTHERS,
-  "POST /runs/:runId/stop-reason": OTHERS,
 };
 
 // ── What Lodi does ───────────────────────────────────────────────────────────

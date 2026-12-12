@@ -2419,8 +2419,10 @@ pgvector for its Postgres version (15 or newer).
 **`refusing to migrate: the database's migrations don't match this build`, then the app exits.** The
 `reason` in that log line says which case. "It was migrated by a newer version": the image is older
 than the database, after a rollback; run that version or a newer one, or restore the dump taken
-before the upgrade. "Migration … was changed after it was applied": the image was built from edited
-migrations, and committed migrations never change.
+before the upgrade. "Migration … does not match the database's applied migration": the reason names
+the migration, the field that differs (hash or date) and both values. Either the image was built from
+edited migrations (committed migrations never change), or the database once ran a build that was never
+released. Nothing was migrated; open an issue with that line.
 
 **`Invalid configuration`, then restarts.** A required value is missing or malformed in `.env`; the
 log lists each one.

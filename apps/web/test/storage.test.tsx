@@ -349,8 +349,9 @@ describe("Configurações → Armazenamento", () => {
       "Chave de acesso secreta",
       "Endereço do R2",
     ]);
-    // Under each field, what Cloudflare calls it; its page opens in a new tab.
-    expect(dialog().textContent).toContain("No Cloudflare: Access Key ID");
+    // Cloudflare names the keys as the labels do: no line under them says it again. Its page opens in a new tab.
+    expect(dialog().textContent).not.toContain("No Cloudflare: Access Key ID");
+    expect(dialog().textContent).toContain("No Cloudflare: o endpoint, que termina em r2.cloudflarestorage.com.");
     const r2 = within(dialog()).getByRole("link", { name: "Abrir o R2" });
     expect(r2.getAttribute("target")).toBe("_blank");
     expect(r2.getAttribute("href")).toStartWith("https://dash.cloudflare.com/");

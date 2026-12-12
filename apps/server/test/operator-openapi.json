@@ -5987,6 +5987,32 @@
                     "type": "string"
                   },
                   "description": "A `context` step's: the names of what it noted (`autoModel`, `brainFallback`, `passed`, `steeredMessageIds`…), never the notes."
+                },
+                "autoModel": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": ["judge", "timeout", "error", "none", "kept", "conversation"],
+                      "description": "`judge`: the judge chose; `conversation`: kept from the agent's earlier run in the conversation; `timeout`, `error`, `none` (no judge), `kept` (resumed without one): medium tier, medium effort."
+                    },
+                    "tier": {
+                      "type": ["string", "null"],
+                      "enum": ["small", "medium", "large", null]
+                    },
+                    "effort": {
+                      "type": ["string", "null"],
+                      "enum": ["low", "medium", "high", null],
+                      "description": "Null when the brain takes no effort setting."
+                    }
+                  },
+                  "required": ["source", "tier", "effort"],
+                  "description": "A `context` step with `autoModel`: the model tier and effort Automático chose."
+                },
+                "toolGroupsSource": {
+                  "type": ["string", "null"],
+                  "enum": ["judge", "timeout", "error", "none", null],
+                  "description": "A `context` step with `toolGroups`: `judge`, or why the run loaded its tools without the judge's answer (`timeout`, `error`, `none`)."
                 }
               },
               "required": [
@@ -6010,7 +6036,9 @@
                 "inputDigest",
                 "durationMs",
                 "messageId",
-                "records"
+                "records",
+                "autoModel",
+                "toolGroupsSource"
               ]
             },
             "description": "In order. Never a tool's input or result, a model's words or a prompt."

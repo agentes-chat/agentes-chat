@@ -203,12 +203,19 @@ html:not([data-pointer]) .cal-week__daybtn:focus-visible {
   border-radius: 50%;
   background: var(--danger);
 }
+/* In the middle of the 10 AM hour, on the surface's own plate, so no hour or day line runs through its words. */
 .cal-week__empty {
   position: absolute;
   left: var(--gutter, 48px);
   right: 0;
-  top: calc(var(--hour-px) * 10);
-  margin: 0;
+  top: calc(var(--hour-px) * 10.5);
+  width: fit-content;
+  max-width: calc(100% - var(--gutter, 48px) - 2 * var(--space-4));
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  translate: 0 -50%;
   text-align: center;
   font-size: 13px;
   color: var(--muted);
@@ -414,6 +421,11 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   .cal-chip__end {
     display: none;
   }
+}
+/* A month's day is a narrow column too: an event says when it starts ("10:00 Standup"), as Google's month does, so its
+   face, time and name share a line. The agenda and the day's "+N" list say the whole range. */
+.cal-month__cell > .cal-chip .cal-chip__end {
+  display: none;
 }
 /*
  * A reminder: a moment, one line at its time across the column. A narrow column keeps the face and the whole name,

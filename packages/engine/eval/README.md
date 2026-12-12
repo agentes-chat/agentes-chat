@@ -23,7 +23,7 @@ bun run eval:behavior                                  # all cases
 bun run eval:behavior --only dev-read-full-file,pm-feedback-theo
 bun run eval:behavior --model claude-opus-5-5          # every agent on this model (or EVAL_AGENT_MODEL)
 bun run eval:behavior --judge-model claude-sonnet-5-5  # default claude-haiku-5-5 (or EVAL_JUDGE_MODEL)
-bun run eval:behavior --no-judge --max-turns 8         # deterministic checks only; tool-loop cap (default 12)
+bun run eval:behavior --no-judge --max-turns 8         # deterministic checks only; tool-loop cap (default 12; a case still finding something new goes on past it twice, as in production)
 bun run eval:behavior --judge llm                      # grade with the LLM judge instead of Jev (default jev; `both` compares)
 bun run eval:behavior --concurrency 3                  # cases at a time (default 5, or EVAL_CONCURRENCY)
 bun run eval:behavior --tools-on-demand                # tools on demand as in production (ADR 0043; Jev picks the groups)

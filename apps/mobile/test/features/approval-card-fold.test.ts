@@ -173,7 +173,7 @@ describe("the approval card in a conversation", () => {
       between(card, "<View style={[styles.head, face && !headless ? null : styles.onBaseline]}>", "{lead ? ("),
     ).not.toContain(".time");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
-    expect(fn(src("chat/asks.tsx"), "AskResult")).toContain("`${answer.words} · ${answer.time}`");
+    expect(fn(src("chat/asks.tsx"), "AskResult")).toContain("`${answer.words} ${when}`");
     // A decision's own time, or an expired one's deadline (expiring records no decision), as the web dates it.
     const answer = fn(src("chat/cards.tsx"), "useApprovalAnswer");
     expect(answer).toContain("const endedAt = approvalEndedAt(a);");
@@ -338,7 +338,11 @@ describe("the approval card in a conversation", () => {
     expect(style(asks, "head")).toContain('flexWrap: "wrap"');
     expect(style(asks, "who")).toContain("flexShrink: 1");
     // The words are never cut (they wrap at a large text size).
-    const words = between(card, '<Text variant="cardKind" tone="ink2" style={styles.shrink}>', "</Text>");
+    const words = between(
+      card,
+      '<Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>',
+      "</Text>",
+    );
     expect(words).not.toContain("numberOfLines");
     for (const gone of ["headRest", "headEnd"]) expect([gone, asks.includes(gone)]).toEqual([gone, false]);
   });

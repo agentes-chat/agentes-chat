@@ -156,7 +156,7 @@ export function NoAiCard({ message }: { message: Message }) {
   const card = noAiCardOf(message.meta);
   useAnswerOnceConnected(message.id, card?.agentId);
   if (!card) return null;
-  if (card.standIn) return <StandInLine agentId={card.agentId} standIn={card.standIn} />;
+  if (card.standIn) return <StandInLine standIn={card.standIn} />;
   // Any card on a billing hold is the wall: a Connect or a key from before it leads nowhere until the plan.
   if (card.held || hold) return <KeptCard message={message} card={card} hold={hold} />;
   if (card.planLine)
@@ -374,11 +374,10 @@ function KeptCard({ message, card, hold }: { message: Message; card: NoAiCardMet
 }
 
 /**
- * The right hand answered with another AI than its plan (ADR 0137 §7, amended 2026-11-15): a quiet pill under its
- * reply saying with what and why, and "Change", which opens its page where each person sets their own AI and admins
- * the workspace's.
+ * The right hand answered with another maker's plan or the workspace's key (ADR 0137 §7, amended 2026-11-15): a quiet
+ * pill under its reply saying which and why, and "See accounts", the workspace's AI accounts with their meters.
  */
-function StandInLine({ agentId, standIn }: { agentId: string; standIn: StandIn }) {
+function StandInLine({ standIn }: { standIn: StandIn }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
@@ -389,18 +388,14 @@ function StandInLine({ agentId, standIn }: { agentId: string; standIn: StandIn }
       actions={
         <EventPillAction
           onClick={() =>
-            void navigate({
-              to: "/org/$orgId/agents/$agentId",
-              params: { orgId: org.id, agentId },
-              search: { tab: "settings" },
-            })
+            void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "usage" } })
           }
         >
-          {t("chat.standIn.change")}
+          {t("chat.standIn.accounts")}
         </EventPillAction>
       }
     >
-      {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
+      {t(standInKey(standIn), { via: standIn.via, plan: standIn.plan })}
     </EventPill>
   );
 }

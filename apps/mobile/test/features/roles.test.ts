@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import "../app-state";
 import type { Channel, OrgRole, OrgRoles, Person } from "@agenteschat/client";
 import { audiencePatch } from "@agenteschat/client/lib/audience";
 import { COMPUTERS_ROW, giveRole, newRoleInput, roleLock } from "@agenteschat/client/lib/roles";
@@ -44,10 +45,12 @@ import {
 } from "../../src/features/roles/logic";
 import { SETTINGS_SECTIONS, visibleSections } from "../../src/features/settings/logic";
 import { ICON_NAMES } from "../../src/ui/icons.data";
-import { GROUPED_ROW, TOUCH } from "../../src/ui/rhythm";
 import { ditherPaths, roleMarkFit, roleMarkIcon } from "../../src/ui/role-mark";
 import { pushedByDefault } from "../main-stack";
 import { agent, translator } from "./fixtures";
+
+// Load the platform-dependent sizes after the shared React Native mock.
+const { GROUPED_ROW, TOUCH } = await import("../../src/ui/rhythm");
 
 const APP = join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)");
 const SRC = join(import.meta.dir, "..", "..", "src");

@@ -51,7 +51,9 @@ interface Span {
  * to come), and the span just before it to compare with (this month: the same days of the last one).
  */
 export function overviewSpan(period: UsageOverviewPeriod, now: Date): { span: Span; last: string; before: Span } {
-  const t = now.getTime();
+  // A span that runs to now takes in now's own millisecond (`until` is exclusive): a Date is cut to milliseconds, and
+  // so is PGlite's `now()` (tests, native mode), so a row recorded in that millisecond carries now itself.
+  const t = now.getTime() + 1;
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth();
   const today = Date.UTC(y, m, now.getUTCDate());
@@ -443,13 +445,16 @@ export async function orgUsageOverview(
   const usages = [...inUse.keys()].map((k) => usageAccountOf(ctx, k, userId)?.usage ?? null);
   const hourly = await hourlyPlanRows(db, orgId, usages, now);
   const plans = planOutlooks(ctx, inUse, userId, hourly, now.getTime());
-  const monthStart = monthStartUtc(now).getTime();
+  const month = overviewSpan("month", now).span;
   const api = await apiOutlook(
     db,
     orgId,
     ctx,
     money,
-    async () => (period === "month" ? rows : await readUsageRows(db, orgId, new Date(monthStart), { until: now })),
+    async () =>
+      period === "month"
+        ? rows
+        : await readUsageRows(db, orgId, new Date(month.from), { until: new Date(month.until) }),
     now,
   );
   const outlook = answerOf(

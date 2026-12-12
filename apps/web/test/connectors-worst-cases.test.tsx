@@ -139,10 +139,13 @@ describe("Conectores, worst case", () => {
     const who = page.querySelector(".store-list--lines > .store-item") as HTMLElement;
     expect(who.querySelector("small")?.textContent).toBe("Todos os 40 agentes usam.");
     expect(who.querySelectorAll(".ac-avatar").length).toBe(3);
-    expect(page.textContent).toContain(`Conectado como ${LONG_ADDRESS}`);
-    // The head says what's wrong; the fix is the Account line's own button (no second one in the head); Disconnect
-    // ends the page.
+    // The account whole, by its address alone: "Conectado como" beside "Precisa reconectar" said both.
+    expect(page.textContent).toContain(`Conta${LONG_ADDRESS} · `);
+    expect(page.textContent).not.toContain("Conectado como");
+    // The head says what's wrong; the fix is the Account line's own button, the page's main one (no second one in the
+    // head); Disconnect ends the page.
     expect(page.querySelectorAll(".store-page__head > .ac-btn")).toHaveLength(0);
+    expect(within(page).getByRole("button", { name: /^Reconectar / }).className).toContain("ac-btn--primary");
     expect([...page.querySelectorAll(".store-list--lines .ac-btn")].map((b) => b.textContent)).toEqual([
       "Alterar",
       "Ver",

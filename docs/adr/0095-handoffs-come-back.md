@@ -202,3 +202,70 @@ woke the next day to answer a question nobody needed anymore. A handed report sh
   pause near the limit (`usage_pause`), one click from going on, up to a day.
 - **A handed report once.** The report and its copy home (`meta.handedReport`) carry the same run, so the talk's list
   (`exchangeMessages`) drops the copy when the report itself is in it. The web dialog and the phone screen share it.
+
+## Addendum (2026-12-11): one subject, one thread, one coordinator
+
+A small request to the right hand became seven hand-offs: it handed steps straight to the helpers of an agent that
+leads a team while that lead coordinated the same helpers, and the person's conversation showed one line per pair,
+the deeper ones (lead to helper) nowhere, each opening only its own exchange.
+
+- **A turn that hands work on goes on in a thread** (`moveHandOffTurnToThread`, `works.ts`). A run asked at the top
+  of a person's channel or DM (not an agents' DM, not long work, not a routine's background run) that calls
+  `tell_agent` (not a heads-up) or `ask_agent` sets its own `reply_in_thread`, so the rest of its turn lands under the
+  message that asked, its live row moves there (`agent.idle` where it was, `agent.thinking` in the thread, `run.moved`
+  read by `adoptWork`), and `consultationOrigin` returns that message as the chain's thread: every delegate's
+  updates, questions, cards and report, at any depth, land in it, and so do the later turns woken by what comes back
+  (`placeAfter`, ADR 0214). It moves once the note or question went out: a hand-off refused (the same note again,
+  held by the brakes, unreachable) leaves the turn where it was asked, as does a reply that hands nothing on. Words
+  posted before the hand-off stay where they were. An agent's @mention handed on as a note (`settleReach`) doesn't
+  move it: that message is already posted.
+- **Two requests, two subjects.** Two separate requests at the top of a channel that each hand work on are two
+  threads, and what comes back to each wakes a turn of the agent in its own thread: they no longer join one turn in
+  the main timeline, since a joined turn would answer both subjects in one place. Reports that come back to the same
+  thread still join one turn. On a computer the second turn waits in the computer's line, as two threads' mentions
+  always did.
+- **The thread shows the whole chain.** Listing a thread (`listMessages` with `threadId`) puts every work handed into
+  it (`agent_works.handed_thread_id`), at any depth, on its root in start order, each with its real asker ("CTO ⇄
+  Developer"); the main timeline draws a work's line only under a message in the thread it reports to or that
+  thread's root. A line down the chain opens its exchange from the person's conversation
+  (`consultationConversation` accepts a consultation whose work reports there). The web and the phone draw the root's
+  lines as any message's. The thread's works are read by `agent_works.handed_thread_id` on their own index.
+- **One coordinator per job** (`leadAlreadyOn`). `tell_agent` starts nothing for an agent that another agent of the
+  job already handed open work to: one of the caller's own delegates, at any depth, from any run of the caller's agent
+  in the same conversation and thread, or an agent above the caller in the chain its run answers (a right hand that
+  handed the helper work next to the lead). The caller is told who coordinates it and that nothing was sent, with no
+  promise of a result: what the helper needs goes through that agent, or, when that agent is above the caller, in the
+  caller's reply to it. Questions (`ask_agent`) are not held to it: helpers of one lead may ask each other, since a
+  question makes no double work. An agent's @mention handed on as a note (`settleReach`) counts that open hand-off as
+  its delivery. Once the hand-off closes, the agent may be given work again.
+- **The lead finishes first.** A lead that finishes while what it handed on is still out keeps its row open
+  (`settleOwed`), so the agent above hears once, when the lead's result is whole. A lead that failed or was stopped
+  closes its row at once, and the judge decides as for any failure whether the agent above has a step of its own.
+- **The right hand's prompt** says to hand work for an agent that leads others to that agent once and let it bring in
+  its team, never to hand work to its helpers itself.
+
+## Addendum (2026-12-11): with no step, a talk goes on and the room still gets one agent
+
+With no step to read a message (no Jev, no small model, the plan step off, as on a new self-host signed in to AI plans
+only), a channel with two or more agents answered only a reply, the one agent, a follow-up of the person's own message
+and, since 2026-12-05, a lead someone had set. Anything else read "No agent will answer without an @", also right after
+the person had been talking with one of the agents.
+
+- **A talk goes on** (`routeMessage`, `rule:follow_up`): with no step set up, a person's message with words that names
+  no person, comes while people aren't talking among themselves and isn't for someone else goes to the agent they are
+  talking with, else, in a thread they started, to the last agent that spoke there (not in another person's thread).
+  "The agent that just spoke" is read in the message's own conversation only (a reply inside some thread doesn't take
+  a new room message), and only when it wasn't answering another person, as R3 trusts the author's own talk. A step
+  that tried and failed keeps R5's default pick.
+- **Past the month's platform AI nothing changes**: a workspace with Jev and no small model past its cap keeps the
+  2026-12-05 rules exactly (the talk goes on as before, only a set lead takes the room, else `platform_cap`).
+- **The room gets one agent**: what a person says to the room with no step goes to the channel's responsible agent,
+  else to its oldest agent, as a default pick it may pass on, under the hour's default cap. Not an ok, nor what names a
+  person or another agent, comes while people talk among themselves, or replies in another person's thread. An
+  integration app's post (ADR 0251) goes only to a lead set for the channel, never to the oldest agent, so an alerts
+  channel doesn't wake an agent on every post. This replaces the 2026-12-05 line "Without a lead, rules alone still
+  wake nobody".
+- **No lead is set for it.** The oldest agent is chosen when routing, only while no step can read the message, so a
+  workspace with Jev or a small model routes as before, and nothing a lead carries (its turn on the room's picks,
+  `channel.lead_turn` after other agents' work, team-watch's notices of unanswered room messages) reaches a channel
+  nobody gave a lead. To keep an agent from answering the room, set it to answer only when mentioned.

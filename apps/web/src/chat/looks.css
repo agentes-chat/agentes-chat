@@ -10,7 +10,7 @@
  */
 [data-look="bubbles"] {
   --msg-part-gap: 8px;
-  --msg-turn-gap: 16px;
+  --msg-turn-gap: 20px;
   --msg-block: 1px;
   --msg-lead: 40px;
   --msg-line: var(--msg-line-tight);

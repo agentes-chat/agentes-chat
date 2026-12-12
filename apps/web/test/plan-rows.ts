@@ -30,10 +30,10 @@ export async function accountsTab() {
   await settle(4);
 }
 
-/** "Ordem de uso" from Contas de IA's card: its dialog. */
+/** "Ordem de uso" from the header of Contas de IA's page: its dialog. */
 export async function openOrder() {
-  const card = screen().getByRole("region", { name: "Contas" });
-  await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ordem de uso" })));
+  const head = document.querySelector(".settings__head-acts") as HTMLElement;
+  await act(async () => fireEvent.click(within(head).getByRole("button", { name: "Ordem de uso" })));
   await settle(4);
   return screen().getByRole("dialog", { name: "Ordem de uso" });
 }

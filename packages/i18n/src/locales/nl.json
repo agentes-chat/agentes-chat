@@ -329,7 +329,7 @@
     },
     "previewWhere": "in de chat",
     "sameAs": "Zoals",
-    "deleteLeave": "Verlaten kanalen die ze alleen via {{name}} zagen:",
+    "deleteLeave": "Verliezen toegang tot kanalen die ze alleen via {{name}} hadden:",
     "deleteReading": "Kijken wie kanalen verlaat…",
     "ownerAdd": "Eigenaren toevoegen"
   },
@@ -738,7 +738,7 @@
     },
     "desktopOwner": {
       "continue": "Doorgaan op deze {{device}}",
-      "text": "Je hebt agentes.chat op deze {{device}} ingericht: geen wachtwoord nodig.",
+      "text": "Je hebt agentes.chat op deze {{device}} ingericht, dus je hebt geen wachtwoord nodig.",
       "gone": "De eigenaar van deze server heeft zijn account verwijderd, dus ‘Doorgaan op deze {{device}}’ kan niemand aanmelden. Meld je in plaats daarvan aan met je eigen e-mail.",
       "none": "Op agentes.chat op deze {{device}} is geen account meer over. Maak de nieuwe eigenaar aan in het venster dat openging."
     },
@@ -770,7 +770,7 @@
       "lead": "Maak het eigenaarsaccount. Daarna nodig je je team uit.",
       "create": "Eigenaarsaccount maken",
       "noLink": "Open de eigenaarslink van deze server",
-      "noLinkLead": "Deze pagina heeft de eigenaarslink van deze server nodig (die eindigt op #claim=…).",
+      "noLinkLead": "Die werd getoond toen deze server werd ingesteld.",
       "wrongLink": "Deze link hoort niet bij deze server.",
       "wrongLinkLead": "Open de nieuwste eigenaarslink die voor deze server is gemaakt.",
       "taken": "Deze server heeft al een eigenaar.",
@@ -1767,6 +1767,7 @@
           "member": "Ik ben net lid geworden van de werkruimte van {{org}} op agentes.chat en ik wil beginnen met een AI-agent die me terugkerend werk uit mijn rol in het team uit handen neemt.",
           "personal": "Ik wil beginnen met agentes.chat, met een AI-agent die me terugkerend werk uit handen neemt, op het werk of daarbuiten.",
           "cron": "Geef ook de dag en tijd van elke routine als cron met 5 velden, in mijn tijdzone.",
+          "limits": "Houd het kort: een naam van maximaal {{name}} tekens, een rol van maximaal {{role}}, het waarom in maximaal {{why}}, maximaal {{tasks}} verantwoordelijkheden van elk maximaal {{task}} tekens en maximaal {{today}} opleveringen op de eerste dag.",
           "send": "4. Antwoord alleen met een JSON in dit formaat, zonder tekst ervoor of erna:",
           "example": "{\"about\":\"…\",\"options\":[{\"name\":\"…\",\"role\":\"…\",\"why\":\"…\",\"tasks\":[\"…\",\"…\",\"…\"],\"apps\":[\"…\"],\"routine\":{\"title\":\"…\",\"schedule\":\"elke maandag om 8:00\",\"cron\":\"0 8 * * 1\",\"prompt\":\"…\"},\"today\":[\"…\",\"…\"],\"instructions\":\"…\"}]}"
         }
@@ -2080,6 +2081,7 @@
     "lookOurs": "agentes.chat",
     "lookSystem": "Systeem",
     "markRead": "Markeren als gelezen",
+    "markUnread": "Markeren als ongelezen",
     "muteChannel": "Kanaal dempen",
     "unmuteChannel": "Kanaal niet meer dempen",
     "mention": "Vermelden",
@@ -2150,7 +2152,8 @@
       "installOn": "Installeren op {{system}}",
       "system": "Systeem",
       "whyTitle": "Waarom vraagt mijn computer om een bevestiging?",
-      "whyText": "agentes.chat is in beta: de Mac-versie is nog niet door Apple genotariseerd, en het Windows-installatieprogramma heeft nog geen Microsoft-certificaat. Zonder die twee vraagt je computer één keer om bevestiging voordat hij een app van internet opent. Daarna opent hij meteen en werkt hij zichzelf bij. Voordat de beta afloopt, verdwijnt deze stap.",
+      "whyMac": "De Mac-versie is nog niet door Apple genotariseerd, dus macOS vraagt één keer om bevestiging voordat hij opent. Daarna opent hij meteen en werkt hij zichzelf bij.",
+      "whyWindows": "Het Windows-installatieprogramma heeft nog geen Microsoft-certificaat, dus Windows vraagt één keer om bevestiging voordat het start. Daarna opent de app meteen en werkt hij zichzelf bij.",
       "openSource": "Opensource",
       "onlyHere": "Alleen hier en in de releases van het project gepubliceerd",
       "signedUpdates": "Ondertekende updates"
@@ -2340,7 +2343,7 @@
       },
       "routines": {
         "title": "Routines en missies",
-        "help": "Als ze stoppen, mislukken of op hun computer wachten"
+        "help": "Als ze stoppen, mislukken of op hun computer wachten, en widgetmeldingen"
       },
       "computers": {
         "title": "Computers",
@@ -2431,7 +2434,6 @@
       "moveSection": "Sleep om de sectie {{name}} te verplaatsen of klik voor opties",
       "moveTool": "Sleep om {{name}} te verplaatsen"
     },
-    "inviteHint": "Via e-mail of link",
     "profileHint": "Naam, foto en @",
     "email": {
       "label": "E-mail",
@@ -2465,9 +2467,7 @@
     "createdOn": "Gemaakt op {{date}}",
     "newWorkspace": "Nieuwe werkruimte",
     "addWorkspace": "Werkruimte toevoegen",
-    "addWorkspaceHint": "Bij een andere werkruimte aansluiten, er een maken of via het adres inloggen bij een server",
     "addAccount": "Nog een account toevoegen",
-    "addAccountHint": "De login van iemand anders op {{host}}, naast die van jou",
     "yourServer": "Je server",
     "serverHere": "agentes.chat op deze {{device}}",
     "serverStopped": "gestopt",
@@ -2624,9 +2624,7 @@
     },
     "invite": "Mensen uitnodigen",
     "invited": "Uitnodiging verstuurd",
-    "invitedTip": "{{email}} heeft de uitnodiging nog niet geaccepteerd",
     "agentTag": "AI",
-    "agentTip": "AI-agent",
     "noMessages": "Nog geen berichten"
   },
   "sidebarColumn": {
@@ -2713,7 +2711,8 @@
       "closes": "Werkt tot {{when}}",
       "opening": "Pagina wordt geopend",
       "gone": {
-        "title": "Deze link is verlopen"
+        "title": "Deze link is verlopen",
+        "lead": "Vraag in de chat om een nieuwe link."
       },
       "done": {
         "title": "Dit is hier al gedaan"
@@ -2731,7 +2730,7 @@
         "all": "Alle taken"
       },
       "plan": {
-        "lead": "Kies een abonnement voor {{org}}. Je betaalt op onze factuurpagina en komt daarna hier terug.",
+        "lead": "Je betaalt op onze factuurpagina en komt daarna hier terug.",
         "choose": "Kies een abonnement",
         "paid": {
           "title": "Betaling ontvangen",
@@ -2769,7 +2768,8 @@
       },
       "connectAi": {
         "lead": "Log in met je AI-abonnement of voeg een API-sleutel toe.",
-        "forAgents": "{{agents}} denkt ermee. Log in met je AI-abonnement of voeg een API-sleutel toe."
+        "forAgents_one": "{{agents}} denkt ermee.",
+        "forAgents_other": "{{agents}} denken ermee."
       },
       "connect": {
         "lead": {
@@ -2808,6 +2808,7 @@
       "onlyYou": "Koppel het alleen als jij dit bent.",
       "askedBy": "Deze afzender vroeg om je account te koppelen",
       "onlyIfAsked": "Koppel het alleen als jij dit bent en je er zojuist zelf om vroeg op {{surface}}.",
+      "askExpired": "Dit verzoek is verlopen (het geldt 10 minuten). Vraag het opnieuw in {{surface}}, of koppel het hier:",
       "shared": "Deze afzender is al aan een ander account gekoppeld. Beide blijven gekoppeld, en in {{surface}} kies je met welk account je praat.",
       "digits": "De twee cijfers uit de chat",
       "digitsHint": "Typ de twee cijfers die {{surface}} je toont. Je hebt één poging.",
@@ -2853,7 +2854,7 @@
       "done": "{{surface}} ontkoppeld",
       "doneLead": "{{display}} kan je account niet meer bereiken.",
       "ended": "Al ontkoppeld",
-      "endedLead": "{{display}} op {{surface}} was al ontkoppeld. Je hoeft niets meer te doen.",
+      "endedLead": "{{display}} op {{surface}} kan je account niet meer bereiken.",
       "gone": "Deze link om ongedaan te maken werkt niet meer",
       "sender": "Die afzender"
     },
@@ -3075,7 +3076,6 @@
     "working_other": "{{count}} agents aan het werk"
   },
   "channel": {
-    "teamStalled": "Team staat stil",
     "settingsNav": {
       "permissions": "Rechten",
       "members": "Leden"
@@ -3362,6 +3362,7 @@
       "empty_reply": "de AI stopte zonder een antwoord te schrijven",
       "empty_reply_limit": "de AI bereikte zijn uitvoerlimiet vóór het antwoord",
       "account_missing": "het gekozen account staat niet meer op de computer",
+      "plan_not_shared": "zijn AI-account beantwoordt de persoon die het vroeg niet",
       "provider_no_credit": "geen tegoed meer bij {{provider}}",
       "provider_invalid_key": "sleutel geweigerd door {{provider}}",
       "credential_unreadable": "de opgeslagen sleutel gaat niet open"
@@ -4854,6 +4855,7 @@
       "changed_drive_file_rename": "Bestand <b>{{title}}</b> hernoemd",
       "changed_drive_file_delete": "Bestand <b>{{title}}</b> verwijderd",
       "changed_drive_file_restore": "Bestand <b>{{title}}</b> teruggezet",
+      "changed_drive_file_share": "Bestand <b>{{title}}</b> hier gedeeld",
       "changed_skill_admin_delete": "Skill <b>{{name}}</b> verwijderd",
       "changed_skill_admin_restore": "Skill <b>{{name}}</b> teruggezet",
       "changed_skill_admin_lock": "Skill <b>{{name}}</b> vergrendeld",
@@ -5246,7 +5248,8 @@
     "line": "Ging verder met het account <to/> omdat het account <from/> bijna aan zijn limiet zit",
     "extra": "Ging verder met het account <to/> omdat het account <from/> in betaald extra gebruik zou gaan",
     "busy": "Ging verder met het account <to/> omdat het account <from/> al zoveel gesprekken tegelijk beantwoordde als het kan",
-    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd"
+    "signed_out": "Ging verder met het account <to/> omdat het account <from/> is uitgelogd",
+    "not_shared": "Ging verder met het account <to/> omdat het account <from/> de persoon die het vroeg niet beantwoordt"
   },
   "channelRefs": {
     "list": "Kanalen",
@@ -5503,7 +5506,7 @@
       "newPassword": "Nieuw wachtwoord",
       "newValue": "Nieuwe waarde",
       "newValueHelp": "Vervangt de opgeslagen waarde zodra je opslaat.",
-      "sealedHelp": "Voor de veiligheid wordt wat hier is opgeslagen niet meer getoond. Typ het opnieuw om het te wijzigen.",
+      "sealedHelp": "Voor de veiligheid wordt wat hier is opgeslagen niet meer getoond.",
       "keepValue": "De huidige houden",
       "saved": "Opgeslagen",
       "delete": "Verwijderen",
@@ -5577,7 +5580,7 @@
     "new": {
       "open": "Nieuw item",
       "title": "Nieuw item",
-      "text": "Sla het één keer op. Je agenten gebruiken het zonder een wachtwoord of sleutel te zien.",
+      "text": "Agenten gebruiken het zonder wachtwoorden of sleutels te zien.",
       "what": "Wat wil je opslaan?",
       "who": "Wie het mag gebruiken",
       "teamLocked": "Alleen wie de Vault beheert, kan items van het team opslaan. Dit item blijft van jou.",
@@ -5588,7 +5591,6 @@
     "import": {
       "open": "Importeren",
       "title": "Wachtwoorden importeren",
-      "text": "Uit een bestand dat je browser of wachtwoordmanager exporteert (.csv).",
       "dropTitle": "Zet het bestand hier neer",
       "dropText": "of klik om het op je computer te kiezen",
       "reading": "Bestand lezen…",
@@ -5632,7 +5634,7 @@
     "env": {
       "open": ".env importeren",
       "title": "Sleutels importeren",
-      "text": "Neemt een .env-bestand, met één regel NAAM=waarde per sleutel, of een JSON met namen en waarden.",
+      "text": "Een .env-bestand met één NAAM=waarde per regel, of een JSON met namen en waarden.",
       "paste": "Of plak de inhoud hier",
       "review": "Controleren",
       "none": "Geen regel NAAM=waarde gevonden. Controleer het bestand en probeer het opnieuw.",
@@ -6920,7 +6922,7 @@
           "keyLine": "Betalen per gebruik",
           "titlePlan": "{{plan}} toevoegen",
           "againTitle": "Opnieuw inloggen bij {{brand}}",
-          "haveNote": "Je hebt hier al {{accounts}}. Om met een ander account in te loggen, log je eerst uit bij {{brand}} in je browser, of kopieer je de link en open je die in een privévenster.",
+          "haveNote": "Je hebt hier al {{accounts}}. Voor een ander account kopieer je de link en open je die in een privévenster.",
           "againNote": "Log opnieuw in als {{account}}. {{name}} denkt er weer mee zodra je klaar bent.",
           "footSignIn": "Je typt je wachtwoord op de pagina van {{brand}}.",
           "footKey": "De sleutel gaat versleuteld rechtstreeks naar {{computer}}.",
@@ -7415,6 +7417,7 @@
         "cli_sandbox": "Het programma {{brain}} kan zijn sandbox niet starten op deze computer. Kies een andere AI in de instellingen van de agent.",
         "cli_system": "Het programma {{brain}} werkt nog niet op het systeem van deze computer. Kies een andere AI in de instellingen van de agent.",
         "account_missing": "Het account dat voor deze agent gekozen is staat niet meer op zijn computer. Kies een ander in de instellingen van de agent of voeg het opnieuw toe.",
+        "plan_not_shared": "Het AI-account van de agent beantwoordt de persoon die het vroeg niet. Kies een ander account in de instellingen van de agent of laat dit account die persoon beantwoorden.",
         "windows_sandbox": "Codex kon op deze Windows-computer geen isolatie voor zijn opdrachten starten. Kies Claude of een API-sleutel voor deze agent, of werk de computer bij naar Windows 11 24H2 of nieuwer, met de nieuwste updates.",
         "our_error": "Er ging iets mis aan onze kant en de taak is gestopt. Vraag het over een poosje opnieuw.",
         "unknown": "Mislukt."
@@ -8232,6 +8235,7 @@
       "opus": "Lange, moeilijke taken",
       "haiku": "Snel en goedkoop",
       "other": "US$ {{input}} / US$ {{output}} per miljoen tokens",
+      "estimated": "Prijs geschat: tot US$ {{input}} / US$ {{output}} per miljoen tokens",
       "free": "Gratis, met een daglimiet"
     },
     "price": "US$ {{input}} / {{output}} per miljoen tokens",
@@ -8578,14 +8582,12 @@
     },
     "passwordLink": {
       "item": "Link voor nieuw wachtwoord maken",
-      "hint": "Voor als iemand het wachtwoord vergat",
       "title": "Link voor een nieuw wachtwoord voor {{name}}",
       "lead": "Hij werkt één keer, 1 uur lang. Stuur hem waar jullie praten.",
       "label": "Link",
       "making": "Link maken…",
       "copy": "Link kopiëren"
     },
-    "everyoneNote": "Iedereen geldt voor elke persoon in de werkruimte.",
     "everyoneNotePersonal": "Zonder rol gebruikt iemand de agents. Met {{role}} helpt iemand je het te beheren.",
     "noRolesToGive": "Geen rollen onder de jouwe om toe te kennen.",
     "rolesAbove": "Rollen boven de jouwe zie je niet.",
@@ -8740,7 +8742,6 @@
       "roleSaved": "{{email}} doet mee als {{roles}}."
     },
     "suggest": {
-      "title": "Wil je iemand naar {{org}} halen?",
       "lead_one": "{{names}} nodigt hier mensen uit. Stel iemand voor: hij of zij krijgt het en keurt het met één klik goed.",
       "lead_other": "{{names}} nodigen hier mensen uit. Stel iemand voor: zij krijgen het en keuren het met één klik goed.",
       "leadNoNames": "Stel iemand voor: wie hier uitnodigt krijgt het en keurt het met één klik goed.",
@@ -8829,8 +8830,7 @@
       "earlierNoName": "Eerdere link, gemaakt {{when}}. Werkt tot {{date}}.",
       "until": "Werkt tot {{date}}",
       "renew": "Vernieuwen",
-      "renewed": "De link werkt tot {{date}}. Het is nog steeds dezelfde.",
-      "none": "Geen actieve link."
+      "renewed": "De link werkt tot {{date}}. Het is nog steeds dezelfde."
     },
     "ownerLine": "Eigenaar: {{name}}",
     "noOwner": "Eigenaar: beheerders",
@@ -9299,7 +9299,6 @@
       "group": "Groeperen op",
       "sort": "Sorteren op",
       "fields": "Op de kaarten",
-      "saved": "Voor jou bewaard in deze werkruimte",
       "reset": "Terug naar standaard",
       "by": {
         "stage": "Fase",
@@ -9426,21 +9425,12 @@
     "auto": "automatisch",
     "autoHint": "Is vanzelf van kolom gewisseld, door het werk van de agent.",
     "now": {
-      "stalledCount_one": "{{count}} vastgelopen taak",
-      "stalledCount_other": "{{count}} vastgelopen taken",
-      "viewStalled": "Vastgelopen bekijken",
+      "stalledCount_one": "{{count}} vastgelopen",
+      "stalledCount_other": "{{count}} vastgelopen",
       "continue": "Doorgaan",
-      "continueAll": "Alles doorzetten",
       "continueAllCount": "Alles doorzetten ({{count}})",
-      "sent_one": "Gevraagd. {{names}} gaat verder waar het stopte.",
-      "sent_other": "Gevraagd. {{names}} gaan verder waar ze stopten.",
       "rowSent": "Gevraagd: gaat verder waar het stopte.",
       "stalledTitle": "Vastgelopen taken",
-      "stalledSub": "{{tasks}} · {{agents}}",
-      "tasks_one": "{{count}} taak",
-      "tasks_other": "{{count}} taken",
-      "agents_one": "{{count}} agent",
-      "agents_other": "{{count}} agents",
       "stalledText": "De agents stopten voordat ze klaar waren. Doorgaan vraagt ze verder te gaan waar ze stopten.",
       "stoppedNow": "Net gestopt",
       "stoppedAgo": "{{ago}} gestopt",
@@ -9549,6 +9539,7 @@
       "createHint": "{{keys}} maakt de taak"
     },
     "back": "Taken",
+    "notFoundTitle": "Taak niet gevonden",
     "notFound": "Deze taak bestaat niet of je hebt geen toegang.",
     "createdBy": "#{{number}} · gemaakt door {{name}}",
     "createdByShort": "Gemaakt door {{name}}",
@@ -9581,8 +9572,8 @@
       "waits": "{{name}} begint als #{{number}} klaar is",
       "startNow": "Nu beginnen"
     },
-    "askText": "{{name}} leest wat hij nodig heeft, zet het plan hier in een reactie en voert het uit. Alles wat gevoelig is, zoals publiceren, vraagt om jouw goedkeuring.",
-    "askText_female": "{{name}} leest wat zij nodig heeft, zet het plan hier in een reactie en voert het uit. Alles wat gevoelig is, zoals publiceren, vraagt om jouw goedkeuring.",
+    "askText": "{{name}} leest wat hij nodig heeft, zet het plan hier in een reactie en voert het uit.",
+    "askText_female": "{{name}} leest wat zij nodig heeft, zet het plan hier in een reactie en voert het uit.",
     "askFirst": "Help me de eerste taken van het team te maken.",
     "askButton": "Vraag {{name}}",
     "askButton_female": "Vraag {{name}}",
@@ -9895,10 +9886,10 @@
     "horizon": {
       "label": "Komende uren",
       "title": "Komende {{count}} uur",
-      "lanes_one": "{{count}} routine op de klok",
-      "lanes_other": "{{count}} routines op de klok",
-      "later_one": "{{count}} draait later",
-      "later_other": "{{count}} draaien later",
+      "lanes_one": "{{count}} geplande routine",
+      "lanes_other": "{{count}} geplande routines",
+      "later_one": "{{count}} daarna",
+      "later_other": "{{count}} daarna",
       "now": "nu",
       "lane": "{{name}}: volgende {{when}}",
       "laneNone": "{{name}}: niets in de komende uren",
@@ -10904,7 +10895,6 @@
       "homeHint": "De missie krijgt een thread: daar praat {{name}}, vraagt om besluiten en laat zijn werk zien.",
       "homeHint_female": "De missie krijgt een thread: daar praat {{name}}, vraagt om besluiten en laat haar werk zien.",
       "offline": "{{name}} is offline. Het plan start zodra hij terug is.",
-      "commandHint": "Je kunt er ook een starten door te typen in het invoerveld van elk gesprek:",
       "approvals": "Standaard vragen merge, deploy en rollback om goedkeuring",
       "start": "Missie starten",
       "created": "Missie gemaakt: {{name}} stelt het plan op.",
@@ -10924,15 +10914,11 @@
     "menu": {
       "label": "Acties voor de missie",
       "pause": "Pauzeren",
-      "pauseHint": "Er start niets nieuws. Wat loopt, maakt het af.",
       "resume": "Hervatten",
-      "resumeHint": "De taken in de wachtrij gaan weer verder.",
       "stop": "Nu stoppen",
       "stopHint": "Onderbreekt de lopende taken en pauzeert de missie.",
       "share": "Delen",
-      "shareHint": "Haal iemand erbij om mee te kijken of te beslissen.",
       "close": "Missie sluiten",
-      "closeHint": "Beëindigt de missie. Er draait niets meer.",
       "settings": "Instellingen van de missie"
     },
     "settings": {
@@ -11070,7 +11056,6 @@
       "handText_female": "De computer wisselt niet van eigenaar. Leen je de jouwe uit, dan blijft {{executor}} erop werken. Zo niet, dan kiest {{name}} een eigen computer.",
       "lend": "{{computer}} blijven gebruiken",
       "lendText": "{{name}} beslist voortaan alles. Het werk gaat verder op de computer van de agent.",
-      "handNote": "Je blijft in de missie en kunt nog steeds beslissen.",
       "handConfirm": "Overdragen aan {{name}}",
       "handed": "De missie is nu van {{name}}.",
       "handedNeedsComputer": "De missie is nu van {{name}} en gepauzeerd tot die persoon een computer kiest."
@@ -11135,7 +11120,6 @@
     },
     "actions": {
       "close": "Sluiten",
-      "closeHint": "opgelost",
       "reopen": "Heropenen",
       "archive": "Archiveren",
       "unarchive": "Uit archief halen",
@@ -12012,7 +11996,6 @@
       "no_credit": "Tegoed op"
     },
     "line": {
-      "invalid": "TypeSafe heeft deze sleutel niet geaccepteerd. Maak een nieuwe aan.",
       "no_credit": "Voeg tegoed toe bij TypeSafe. Jev gaat vanzelf weer verder.",
       "env": "Ingesteld in de instellingen van deze server (`TYPESAFE_API_KEY`).",
       "envInvalid": "TypeSafe heeft deze sleutel niet geaccepteerd. Wijzig hem in de instellingen van deze server (`TYPESAFE_API_KEY`)."
@@ -12021,9 +12004,9 @@
     "via": {
       "label": "Waar je voor Jev betaalt",
       "typesafe": "TypeSafe",
-      "typesafeText": "Een account bij TypeSafe zelf, met prepaid tegoed.",
+      "typesafeText": "Prepaid tegoed.",
       "openrouter": "OpenRouter",
-      "openrouterText": "Met een OpenRouter-sleutel, voor dezelfde prijs.",
+      "openrouterText": "Zelfde prijs.",
       "connected": "Sleutel al gekoppeld"
     },
     "openRouter": {
@@ -12039,7 +12022,6 @@
       "turnOn": "Jev aanzetten",
       "otherKey": "Een andere sleutel gebruiken",
       "line": {
-        "invalid": "OpenRouter heeft deze sleutel niet geaccepteerd. Maak een nieuwe aan.",
         "no_credit": "Voeg tegoed toe bij OpenRouter. Jev gaat vanzelf weer verder.",
         "envInvalid": "OpenRouter heeft deze sleutel niet geaccepteerd. Wijzig hem in de instellingen van deze server (`TYPESAFE_API_KEY`)."
       }
@@ -12053,7 +12035,6 @@
     "tab": "AI-accounts",
     "usageTab": "Gebruik",
     "accounts": "Accounts",
-    "accountsHint": "Elk abonnement en elke API-sleutel waarmee de agents kunnen denken, wie het ook heeft gekoppeld.",
     "apiKey": "API-sleutel",
     "of": "van {{name}}",
     "moreSpeed": "Snelheid en contextvenster",
@@ -12076,7 +12057,7 @@
       "manage": "Accounts beheren",
       "groups": {
         "yours": "Jouw accounts",
-        "others": "Van het team",
+        "others": "Accounts van het team",
         "keys": "API-sleutels"
       }
     },
@@ -12282,18 +12263,18 @@
       "copiesRemoved_other": "{{count}} ongebruikte logins verwijderd.",
       "removeAllGrok": "Alle Grok-aanmeldingen verwijderen",
       "removeAllTitle": "Alle {{n}} Grok-aanmeldingen verwijderen?",
-      "removeAllText": "Ze denken niet meer voor hun agenten op {{computers}}. Aanmeldingen van anderen blijven staan.",
+      "removeAllText": "Hun agenten op {{computers}} gebruiken Grok niet meer. Aanmeldingen van anderen blijven.",
       "removeAllDone": "{{n}} Grok-aanmeldingen verwijderd.",
       "disconnect": "Ontkoppelen",
       "renameTitle": "{{label}} hernoemen",
       "nameLabel": "Naam",
       "disconnectTitle": "{{label}} ontkoppelen?",
-      "disconnectAgent": "{{agent}} denkt er niet meer mee. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectAgents_one": "{{agents}} denkt er niet meer mee. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectAgents_other": "{{agents}} denken er niet meer mee. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectNone": "{{computer}} logt uit en wist wat hij ervan bewaarde.",
-      "disconnectMoves_one": "{{agents}} gaat over naar {{next}}. {{computer}} logt uit en wist wat hij bewaarde.",
-      "disconnectMoves_other": "{{agents}} gaan over naar {{next}}. {{computer}} logt uit en wist wat hij bewaarde.",
+      "disconnectAgent": "{{agent}} denkt er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectAgents_one": "{{agents}} denkt er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectAgents_other": "{{agents}} denken er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectNone": "{{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectMoves_one": "{{agents}} gaat over naar {{next}}. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectMoves_other": "{{agents}} gaan over naar {{next}}. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
       "disconnected": "{{label}} ontkoppeld.",
       "useFor": "Ook gebruiken voor {{name}}",
       "useFor_female": "Ook gebruiken voor {{name}}",
@@ -12510,11 +12491,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agent",
       "tipCommand": "opdracht",
-      "attachText": "Van je computer, of sleep het hierheen",
-      "emojiText": "Of typ : en de naam",
-      "mention": "Een agent roepen",
-      "mentionText": "Of typ @ en de naam",
-      "commandsText": "Of typ / aan het begin"
+      "mention": "Een agent roepen"
     },
     "format": {
       "toolbar": "Opmaak",
@@ -12671,7 +12648,7 @@
       "onNoEngineAsk": "Hier kan iedereen audio sturen. Agents horen het pas als wie deze server beheert kiest wat spraak omzet in tekst.",
       "off": "Niemand kan hier audio sturen.",
       "unavailable": "Op deze server zet nog niets spraak om in tekst. Kies het hieronder.",
-      "unavailableAsk": "Op deze server zet nog niets spraak om in tekst. Wie hem beheert kiest wat dat doet, op deze zelfde pagina."
+      "unavailableAsk": "Deze server zet spraak nog niet om in tekst. Wie hem beheert, kan dat hier instellen."
     },
     "here": {
       "title": "Je eigen server",
@@ -14225,7 +14202,7 @@
   "access": {
     "matrixTitle": "Toegang van agents",
     "matrixHint": "Standaard vragen gevoelige acties (merge, deploy, delen, betalen) om goedkeuring. Wil je het per tool instellen? Open dan de connector.",
-    "matrixHow": "Klik op een cel om het te wijzigen:",
+    "matrixHow": "Klik op een cel om het niveau te wijzigen.",
     "openConnectors": "Connectors openen",
     "kindLabel": "Toon",
     "kind": {
@@ -14782,8 +14759,6 @@
       "regionPick": "Kies de regio",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "In Cloudflare: Access Key ID",
-        "r2Secret": "In Cloudflare: Secret Access Key",
         "r2Endpoint": "In Cloudflare: het endpoint dat eindigt op r2.cloudflarestorage.com.",
         "s3Key": "In AWS: Access key",
         "s3Secret": "In AWS: Secret access key",
@@ -14949,12 +14924,12 @@
     },
     "undo": {
       "title": "GitHub-account ontkoppelen?",
-      "lead": "Er is net een GitHub-account aan je account gekoppeld. Was jij het niet, ontkoppel het dan hier. Elke sessie van je account wordt ook afgemeld.",
+      "lead": "Er is net een GitHub-account aan het jouwe gekoppeld. Was jij het niet, ontkoppel het dan. Elke sessie wordt ook afgemeld.",
       "button": "Ontkoppelen",
       "done": "@{{login}} ontkoppeld",
-      "doneLead": "Reacties ervan op GitHub wekken geen agents meer namens jou. Elke sessie van je account is afgemeld, voor het geval iemand anders er een had. Log opnieuw in.",
+      "doneLead": "Het kan op GitHub niet meer namens jou handelen. Elke sessie is afgemeld.",
       "ended": "Al ontkoppeld",
-      "endedLead": "@{{login}} was al ontkoppeld. Elke sessie van je account is afgemeld, voor het geval iemand anders er een had. Log opnieuw in.",
+      "endedLead": "@{{login}} kan op GitHub niet namens jou handelen. Elke sessie is afgemeld.",
       "gone": "Deze link werkt niet meer",
       "goneLead": "Hij is al gebruikt of verlopen. Ontkoppel GitHub bij de inlogmethoden van je account."
     },
@@ -15067,7 +15042,6 @@
   "connectors": {
     "store": {
       "featured": "Uitgelicht",
-      "suggested": "Voorgesteld",
       "seeAll": "Alles bekijken",
       "more": "Meer bekijken",
       "moreName": "Meer over {{name}}",
@@ -15078,7 +15052,6 @@
       "whoAll": "Alle agents",
       "whoChoose": "Kies je later",
       "asksLabel": "Goedkeuring",
-      "asksSensitive": "Gevoelige acties vragen het jou",
       "afterTitle": "Na het koppelen",
       "agents_one": "{{count}} agent",
       "agents_other": "{{count}} agents",
@@ -15093,7 +15066,6 @@
       "addressesText": "Met wie agents via deze mailbox kunnen praten.",
       "bandTitle_one": "{{count}} dienst om te koppelen",
       "bandTitle_other": "{{count}} diensten om te koppelen",
-      "bandText": "{{names}} en meer.",
       "appMissing": "Nog niet gemaakt",
       "appEvents": "De app mist gebeurtenissen",
       "appLine": "App van deze server",
@@ -15188,13 +15160,6 @@
       "accountsText": "Elk account heeft eigen agents en niveaus.",
       "reconnect": "Opnieuw koppelen",
       "replaceText": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde."
-    },
-    "how": {
-      "oneClick": "Eén klik: je geeft toestemming op de pagina van de dienst",
-      "oauthOrKey": "Je geeft toestemming op de pagina van de dienst, of gebruikt een API-sleutel",
-      "key": "Heeft een API-sleutel nodig",
-      "appPassword": "Heeft een app-wachtwoord nodig",
-      "addressPassword": "Heeft het adres van de database en een wachtwoord nodig"
     },
     "can": {
       "github": {
@@ -15654,16 +15619,16 @@
       "github": "Code, PR's, issues en Actions.",
       "sentry": "Fouten, events en releases.",
       "linear": "Issues, projecten en cycli.",
-      "drive": "Bestanden en mappen in Google Drive: zoeken, lezen, maken en delen.",
-      "google_docs": "Documenten in Google Docs, gelezen en geschreven als tekst.",
-      "google_sheets": "Spreadsheets in Google Sheets: lezen, rijen toevoegen en cellen bijwerken.",
-      "google_calendar": "Afspraken, agenda's en vrije tijd in Google Calendar.",
-      "onedrive": "Bestanden en mappen in OneDrive (Microsoft 365).",
-      "slack": "Kanalen, berichten en threads in Slack.",
-      "microsoft_teams": "Teams, kanalen, chats en vergaderingen in Microsoft Teams.",
-      "zendesk": "Tickets, reacties, gebruikers en organisaties in Zendesk.",
-      "hubspot": "Contacten, bedrijven, deals, notities en taken in HubSpot.",
-      "salesforce": "Accounts, contacten, leads en kansen in Salesforce.",
+      "drive": "Bestanden en mappen.",
+      "google_docs": "Documenten, gelezen en geschreven als tekst.",
+      "google_sheets": "Spreadsheets, rijen en cellen.",
+      "google_calendar": "Afspraken, agenda's en vrije tijd.",
+      "onedrive": "Bestanden en mappen in Microsoft 365.",
+      "slack": "Kanalen, berichten en threads.",
+      "microsoft_teams": "Teams, kanalen, chats en vergaderingen.",
+      "zendesk": "Tickets, reacties, gebruikers en organisaties.",
+      "hubspot": "Contacten, bedrijven, deals, notities en taken.",
+      "salesforce": "Accounts, contacten, leads en kansen.",
       "notion": "Pagina's en databases.",
       "atlassian": "Jira-issues en Confluence-pagina's.",
       "asana": "Taken, projecten en teams.",
@@ -16864,7 +16829,7 @@
       "undo": "Ongedaan maken",
       "refused": "De server accepteerde deze headers niet. Controleer de waarden, of koppel met een API-sleutel."
     },
-    "nothingYet": "Tot stap 3 is er niets beschikbaar voor agents.",
+    "nothingYet": "Agents krijgen niets tot je kiest wie het gebruikt.",
     "allCanUse": "Elke agent zal het kunnen gebruiken.",
     "replace": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde.",
     "replaceUnchecked": "Log in met hetzelfde account als eerst. We kunnen niet controleren welk het is, en wie het gebruikt, blijft hetzelfde.",
@@ -16947,7 +16912,7 @@
     "name": "Database",
     "cardText": "Postgres, alleen lezen: agents bevragen je data.",
     "auth": "Adres en wachtwoord",
-    "connectText": "Agents lezen je Postgres-database om vragen over je data te beantwoorden. Ze lezen alleen: er wordt niets gewijzigd.",
+    "connectText": "Agents lezen je Postgres-database om vragen over je data te beantwoorden. Ze wijzigen nooit iets.",
     "providerLabel": "Waar de database staat",
     "provider": {
       "supabase": "Supabase",
@@ -16960,15 +16925,15 @@
     "nameHelp": "Hoe de database er voor jou en de agents uitziet.",
     "namePlaceholder": "Bijv.: Productie",
     "url": "Adres van de database",
-    "urlHelp": "Begint met postgres://. De databasenaam aan het eind is optioneel. Versleuteld op de server opgeslagen. Niemand ziet het nog, ook de agents niet.",
+    "urlHelp": "Begint met postgres://. Versleuteld opgeslagen. Niemand ziet het nog, ook de agents niet.",
     "urlPlaceholder": "postgres://user:wachtwoord@host/db",
     "urlInvalid": "Plak een adres dat begint met postgres://, of vul de velden onder Geavanceerd in.",
     "scope": "Welke databases",
     "scopeOne": "Alleen deze database",
-    "scopeAll": "Alle databases op deze server",
+    "scopeAll": "Alle op de server",
     "scopeAllHelp": "Voor één database per klant. Agents zien de lijst en kiezen bij elke query de database.",
     "prefix": "Alleen namen die beginnen met",
-    "prefixPlaceholder": "Bijv. klant_",
+    "prefixPlaceholder": "Bijv.: klant_",
     "prefixHelp": "Leeg laten voor alle. Nieuwe databases met dit begin verschijnen vanzelf.",
     "howTitle": "Hoe maak ik een gebruiker die alleen kan lezen?",
     "howText": "Agents voeren alleen queries uit, maar een gebruiker die alleen kan lezen, zorgt daar in de database zelf voor.",
@@ -17167,7 +17132,6 @@
       "3": "Kopieer het wachtwoord en plak het hier."
     },
     "openPage": "De pagina van {{name}} openen",
-    "dedicated": "Tip: gebruik liever een mailadres alleen voor de agents.",
     "advanced": "Geavanceerd",
     "username": "Gebruikersnaam",
     "usernameHelp": "Alleen als je provider om iets anders dan het e-mailadres vraagt.",
@@ -17908,8 +17872,7 @@
       "notRestartable": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Stuur je bericht opnieuw.",
       "notRestartableVoice": "Dit antwoord was al begonnen, dus het kan niet opnieuw beginnen. Neem je bericht opnieuw op.",
       "cancelForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan het stoppen.",
-      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen.",
-      "stopReasonForbidden": "Alleen wie het stopte, kan zeggen waarom."
+      "answerForbidden": "Alleen wie het vroeg, de eigenaar van de agent of een beheerder kan dit doen."
     },
     "artifact": {
       "fileTooLarge": "Het bestand is groter dan {{max}} MB, de limiet per bestand.",
@@ -17966,6 +17929,11 @@
       "tasksOwnerOnly": "Alleen wie deze computer heeft gekoppeld, kan wijzigen hoeveel taken hij tegelijk uitvoert.",
       "tasksCloud": "De Cloud bepaalt zelf hoeveel ruimte deze computer heeft voor taken.",
       "notHome": "Agents wonen op de computer van de workspace en gebruiken deze als ze hem bij naam noemen."
+    },
+    "brain": {
+      "invalidModel": "Deze AI kan dat model niet gebruiken. Kies een ander model uit de lijst.",
+      "invalidEffort": "Dit model ondersteunt dat inspanningsniveau niet. Kies een ander.",
+      "invalid": "Die AI-keuze is niet beschikbaar. Kies opnieuw uit de lijst."
     },
     "machine": {
       "forbidden": "Alleen een beheerder, of wie de computer heeft gekoppeld, kan dat doen.",
@@ -18315,7 +18283,7 @@
       "seeRequest": "Bekijken in de app",
       "offline": "Deze {{device}} is nu offline.",
       "outageTitle": "Deze {{device}} heeft {{ago}} de verbinding verloren",
-      "toolsOff": "Uit op deze {{device}}. Zet het aan in Instellingen van deze {{device}}, onder Mappen en tools.",
+      "toolsOff": "Uitgezet op deze {{device}}.",
       "noReport": "Deze {{device}} heeft nog niet doorgegeven wat hij toestaat. Werk de app bij.",
       "update": "App bijwerken"
     },
@@ -19263,25 +19231,25 @@
     "near": "In de buurt van {{place}}",
     "org": "Werkruimte",
     "orgHelp": "De agents ervan kunnen deze computer gebruiken zodra iemand hem kiest.",
-    "noOrgs": "Je kunt in geen enkele werkruimte computers koppelen. Vraag het aan een beheerder.",
+    "noOrgsTitle": "Je kunt geen computers koppelen",
+    "noOrgsAsk": "Vraag een beheerder van de werkruimte om hem te koppelen, of om het jou toe te staan.",
     "confirm": "Koppelen",
     "deny": "Dat was ik niet",
     "loading": "De computer opzoeken…",
     "expiredTitle": "Code verlopen",
     "expired": "Deze code is verlopen. Begin opnieuw op de computer.",
-    "missing": "De code ontbreekt. Open de link die op de computer staat.",
+    "missingTitle": "De code ontbreekt",
+    "missingText": "Open de link die op de computer staat.",
     "doneTitle": "Computer gekoppeld",
-    "done": "Klaar. Je kunt terug naar de computer.",
-    "doneText": "{{name}} hoort nu bij {{org}}. Nog geen agent gebruikt hem: kies hem op de pagina van een agent.",
+    "doneLine": "{{name}} hoort nu bij {{org}}. Kies hem op de pagina van een agent om hem te gebruiken.",
     "openComputer": "Bekijk de computer",
     "reconnectTitle": "{{name}} opnieuw koppelen?",
-    "reconnectLead": "De agents die deze computer gebruikten, gaan hem weer gebruiken.",
-    "reconnectIn": "In {{org}}, met dezelfde naam en rechten.",
+    "reconnectLead": "Hij gaat terug naar {{org}} met dezelfde naam en rechten, en zijn agents gebruiken hem weer.",
     "reconnectConfirm": "Opnieuw koppelen",
     "reconnectDoneTitle": "Computer opnieuw gekoppeld",
     "reconnectDoneText": "{{name}} is terug in {{org}}.",
     "deniedTitle": "Niet gekoppeld",
-    "denied": "De computer is niet gekoppeld. Als jij hem niet hebt geopend, heeft niemand toegang gekregen.",
+    "denied": "Als jij hem niet hebt geopend, heeft niemand toegang gekregen.",
     "home": "Naar agentes"
   },
   "integrations": {
@@ -19604,9 +19572,9 @@
     "filters": "Toon",
     "filter": {
       "all": "Alle",
-      "problems": "Geweigerd en mislukt",
+      "problems": "Problemen",
       "waiting": "Wachtend",
-      "people": "Wijzigingen door mensen"
+      "people": "Door mensen"
     },
     "agent": "Agent",
     "anyAgent": "Alle agents",
@@ -20257,7 +20225,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Naar een teamwerkruimte wisselen",
-      "lead": "Om met anderen te werken. Kanalen en mensen worden zichtbaar.",
+      "lead": "Om met anderen te werken.",
       "channels": "Kanalen en mensen in de zijbalk",
       "roles": "Mensen uitnodigen, met rollen voor wat ieder mag doen",
       "admin": "Goedkeuren voor anderen en het auditlog, terug in Instellingen",
@@ -20759,12 +20727,21 @@
       "action": "Agent openen"
     },
     "standIn": {
-      "needsComputer": "Beantwoord met {{via}}: {{plan}} heeft een computer nodig.",
-      "away": "Beantwoord met {{via}}: de computer van {{plan}} is afwezig.",
-      "notShared": "Beantwoord met {{via}}: {{plan}} is alleen voor wie het koppelde.",
-      "limit": "Beantwoord met {{via}}: {{plan}} heeft zijn limiet bereikt.",
-      "cant": "Beantwoord met {{via}}: {{plan}} kan nu niet denken.",
-      "change": "Wijzigen"
+      "key": {
+        "needsComputer": "Het account {{plan}} heeft een computer nodig, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "away": "De computer van het account {{plan}} is afwezig, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "notShared": "Het account {{plan}} is alleen voor wie het koppelde, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "limit": "Het account {{plan}} heeft zijn limiet bereikt, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik).",
+        "cant": "Het account {{plan}} kan nu niet denken, dus ik antwoordde met de API-sleutel van de workspace (betaald per gebruik)."
+      },
+      "plan": {
+        "needsComputer": "Het account {{plan}} heeft een computer nodig, dus ik antwoordde met het account {{via}}.",
+        "away": "De computer van het account {{plan}} is afwezig, dus ik antwoordde met het account {{via}}.",
+        "notShared": "Het account {{plan}} is alleen voor wie het koppelde, dus ik antwoordde met het account {{via}}.",
+        "limit": "Het account {{plan}} heeft zijn limiet bereikt, dus ik antwoordde met het account {{via}}.",
+        "cant": "Het account {{plan}} kan nu niet denken, dus ik antwoordde met het account {{via}}."
+      },
+      "accounts": "Accounts bekijken"
     },
     "noInternet": {
       "back": "Weer online · {{time}}",
@@ -20773,8 +20750,6 @@
       "ownerTurnsOn": "{{owner}} kan het weer aanzetten op de pagina van {{computer}}.",
       "undo": "Ongedaan maken"
     },
-    "automatic": "Automatisch",
-    "automaticTip": "Geschreven door agentes.chat, niet door de AI van de agent",
     "spilled": {
       "full": "Dacht op {{to}}: {{from}} was vol.",
       "away": "Dacht op {{to}}: {{from}} was weg.",
@@ -20884,7 +20859,6 @@
       "again": "{{why}} Om het opnieuw te proberen, praat met {{name}}."
     },
     "consultGroup": {
-      "progress": "{{done}} van {{total}}",
       "working": "{{name}} is aan het werk",
       "waitingApproval": "{{name}} wacht op een goedkeuring",
       "waitingApproval_female": "{{name}} wacht op een goedkeuring",
@@ -20924,6 +20898,9 @@
       "noReply": "gestopt zonder antwoord",
       "someAnswered": "{{done}} van {{total}} gaven antwoord",
       "labelMany": "Gesprekken van {{from}} met {{to}}",
+      "exchangeQuestion": "Vraag {{time}}",
+      "exchangeNote": "Taak {{time}}",
+      "exchangeOf": "{{name}} · {{exchange}}",
       "askedHere": "vroeg",
       "forYou": "voor je",
       "askedIn": "in {{channel}}"
@@ -21445,6 +21422,7 @@
       "usage_credits_ended": "Het {{plan}}-tegoed is ook op.",
       "usage_wait_canceled": "Geannuleerd. Het draait niet als de limiet opnieuw begint.",
       "usage_wait_archived": "Het draait niet: de agent is gearchiveerd.",
+      "usage_wait_failed": "Het stopte door een fout en draait niet als de limiet opnieuw begint.",
       "usage_wait_closed_solved": "Ik heb niet geantwoord: {{name}} heeft het al geregeld.",
       "usage_wait_closed_withdrawn": "Ik heb niet geantwoord: {{name}} zei dat het niet meer nodig is.",
       "usage_wait_closed_task_canceled": "Ik heb niet geantwoord: {{name}} heeft de taak geannuleerd.",
@@ -22507,9 +22485,11 @@
     "submit": "Werkruimte verwijderen"
   },
   "emailUndo": {
-    "title": "Haal je e-mailadres terug",
-    "lead": "Het adres waar deze link naartoe ging, wordt weer het e-mailadres van je account. Dit logt alle sessies uit, ontkoppelt de AI-apps en wist het wachtwoord en elke inlogmethode die sinds de wijziging is toegevoegd.",
-    "button": "Dit was ik niet",
+    "title": "Je e-mailadres terughalen?",
+    "lead": "Elke sessie wordt uitgelogd en het wachtwoord wordt gewist.",
+    "moreAbout": "Wat er nog verandert",
+    "more": "Het adres waar deze link naartoe ging, wordt weer het e-mailadres van je account. AI-apps worden ontkoppeld, en inlogmethodes die sinds de wijziging zijn toegevoegd, werken niet meer.",
+    "button": "Terughalen",
     "done": "Je e-mailadres is terug",
     "doneLead": "{{email}} is weer het e-mailadres van je account. Stel om in te loggen een nieuw wachtwoord in met “Wachtwoord vergeten”.",
     "gone": "Deze link werkt niet meer",
@@ -22621,8 +22601,17 @@
   "limits": {
     "members": {
       "full": "Deze werkruimte heeft {{members}} van de {{limit}} mensen.",
-      "fullOne": "Het agentes.chat-abonnement van deze werkruimte is voor 1 persoon.",
-      "fullAdmin": "Bekijk de opties van het agentes.chat-abonnement om meer mensen toe te voegen.",
+      "fullOne": "In deze werkruimte past 1 persoon.",
+      "fullAdmin": "Upgrade het abonnement om meer mensen toe te voegen.",
+      "fullTeam": "Het abonnement van deze werkruimte is ingesteld door het agentes.chat-team. Chat met ons om meer mensen toe te voegen.",
+      "upgrade": "Abonnement upgraden",
+      "approveUpgrade": "Upgrade het abonnement om goed te keuren.",
+      "approveTeam": "Vraag ons om meer plekken om goed te keuren.",
+      "approveAskPayer": "Vraag {{payer}}, die voor deze werkruimte betaalt, om goed te keuren.",
+      "approveAsk": "Vraag degene die voor deze werkruimte betaalt, om goed te keuren.",
+      "approveMember": "Vraag degene die de werkruimte beheert om ruimte te maken om goed te keuren.",
+      "approvePhone": "Er is geen plek meer in het abonnement, dus dit verzoek kan nog niet worden goedgekeurd.",
+      "approvePhoneTeam": "Vraag het agentes.chat-team om meer plekken om goed te keuren.",
       "fullMember": "Vraag degene die de werkruimte beheert om ruimte te maken.",
       "fullAddSeat": "Alle betaalde plekken zijn bezet. Voeg een plek toe in Abonnement en facturatie.",
       "fullTop": "Dit abonnement heeft geen ruimte voor meer mensen. Kies een ander abonnement in Abonnement en facturatie.",
@@ -22632,7 +22621,8 @@
       "fullAskPayerTop": "Vraag {{payer}}, die voor deze werkruimte betaalt, om een ander abonnement te kiezen.",
       "fullAskTop": "Vraag degene die voor deze werkruimte betaalt om een ander abonnement te kiezen.",
       "fullPhone": "Alle betaalde plekken zijn bezet. Neem contact op met degene die voor deze werkruimte betaalt.",
-      "fullPhonePayer": "Alle betaalde plekken zijn bezet."
+      "fullPhonePayer": "Alle betaalde plekken zijn bezet.",
+      "fullPhoneTeam": "Het abonnement van deze werkruimte is ingesteld door het agentes.chat-team. Vraag het team om meer mensen toe te voegen."
     },
     "storage": {
       "meter": "Je hebt {{used}} van {{limit}} gebruikt.",
@@ -23237,8 +23227,8 @@
       "chainBody": "Wat al gedaan is blijft bewaard, en iedereen hoort het.",
       "title_one": "De taak van {{name}} stoppen?",
       "title_other": "De {{count}} taken van {{name}} stoppen?",
-      "body": "Wat al gedaan is, blijft bewaard, en {{name}} hoort dat jij het hebt gestopt.",
-      "short": "{{name}} hoort dat jij het hebt gestopt.",
+      "body": "Wat al gedaan is, blijft bewaard, en {{name}} krijgt het te horen.",
+      "short": "{{name}} krijgt het te horen.",
       "reason": "Waarom? (optioneel)",
       "stop_one": "Stoppen",
       "stop_other": "{{count}} stoppen"
@@ -23270,10 +23260,7 @@
     "stopped": {
       "line": "Je hebt {{agent}} gestopt",
       "lineBy": "{{name}} heeft {{agent}} gestopt",
-      "reason": "Reden: “{{reason}}”",
-      "sayWhy": "Zeg waarom",
-      "whyPlaceholder": "Wil je zeggen waarom? (optioneel)",
-      "send": "Versturen"
+      "reason": "Reden: “{{reason}}”"
     },
     "activity": "Afgelopen 30 min",
     "failed": "Stoppen lukte niet. Probeer het opnieuw.",
@@ -24499,11 +24486,10 @@
   "problemReport": {
     "button": "Rapport versturen",
     "title": "Rapport naar agentes.chat versturen",
-    "lead": "Het agentes.chat-team krijgt: versies, welke instellingen zijn ingesteld (nooit hun waarden), wat misging en de laatste regels van de logs. Geen berichten, pagina's, namen of sleutels.",
+    "lead": "We krijgen versies, welke instellingen zijn ingesteld, wat misging en de laatste logregels. Nooit berichten, pagina's, namen, sleutels of waarden van instellingen.",
     "noteLabel": "Wat gebeurde er? (optioneel)",
     "notePlaceholder": "Wat je deed toen het stopte",
     "emailLabel": "E-mail voor een antwoord (optioneel)",
-    "emailHelp": "Alleen als je een antwoord wilt.",
     "showAll": "Alles bekijken wat wordt verstuurd",
     "copy": "Rapport kopiëren",
     "copied": "Gekopieerd",

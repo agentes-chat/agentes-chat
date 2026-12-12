@@ -318,12 +318,6 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
 
       <GroupedHeader>{t("mobile.vault.access.title")}</GroupedHeader>
       <GroupedList>
-        <GroupedRow
-          icon={item.scope === "personal" ? "lock" : "members"}
-          label={scopeName}
-          sub={item.scope === "personal" ? t("mobile.vault.scope.personalText") : t("mobile.vault.scope.teamText")}
-          subLines={3}
-        />
         {item.scope === "team" ? (
           <GroupedRow
             icon="person"

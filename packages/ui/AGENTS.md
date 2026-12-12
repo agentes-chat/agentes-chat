@@ -30,6 +30,9 @@ commit it sits on). [advisory]: nothing fails yet. [judgment]: a reviewer decide
 - One dialog frame (`Dialog`, `DetailsDialog`), one fold (`Disclosure`, closed by default), one settings row
   (`Section`, `SettingRow`), one bulk bar (`BulkBar`), one ⋯ (`MoreMenu`). [`test/kit-frames.test.tsx`]
 - An icon-only × anywhere in the kit is `CloseButton`. [`apps/web/test/dialog-primitive.test.ts`]
+- An icon button shows its plate on hover, held down and while on (`aria-pressed`), in a header too: never only its
+  icon's colour, but for two on purpose, a sidebar row's actions (over the row's own plate) and the toast's × (no plate
+  fits its corner). [geometry `headplate`, in a `header`, the sidebar's top and a dialog's or details' head]
 - Pending: `Locked` turns off every control inside it; `Button loading` keeps its width. Loading: `Skeleton*`. Empty:
   `EmptyState`. [`test/locked-composites.test.tsx`, `test/loading.test.tsx`]
 - Words come from the app (`KitWords`); no literal text in `src/`. [`test/kit-frames.test.tsx`,

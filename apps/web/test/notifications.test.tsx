@@ -43,7 +43,7 @@ const menuOf = async (trigger: HTMLElement) => {
   await settle(2);
   return within(screen().getByRole("menu"));
 };
-/** The menu beside the title: the filters, "Marcar tudo como lido", "Concluir todas" and the keys. */
+/** The menu beside the title: the filters, "Concluir todas" and the keys ("Marcar tudo como lido" is the header's). */
 const filterMenu = () => menuOf(document.querySelector(".ib-filter") as HTMLElement);
 /** The open item's "Ações": Abrir, Feito and Lembrar depois. */
 const moreMenu = () => menuOf(read().querySelector(".ib-read__more") as HTMLElement);
@@ -333,6 +333,8 @@ describe("Notificações", () => {
     const routine = row("n-routine");
     expect(screen().getByRole("region", { name: "Ontem" }).contains(routine)).toBe(true);
     expect(routine.querySelector(".ib-row__sub")?.textContent).toContain("O orçamento do mês acabou");
+    // Its group already says the day: the time alone, never "ontem" again.
+    expect(routine.querySelector(".ib-row__end")?.textContent).toMatch(/^\d{1,2}:\d{2}$/);
     // The list ends with its last day: no note under it.
     expect(document.querySelector(".ib-list .ac-refreshing")?.lastElementChild?.getAttribute("aria-label")).toBe(
       "Ontem",
@@ -843,7 +845,12 @@ describe("Notificações", () => {
 
   test("Marcar tudo como lido, then Desfazer marks the same ones unread", async () => {
     const { state } = await go();
-    await fromFilterMenu("Marcar tudo como lido");
+    // The header's button, not a second one in the filters' menu.
+    const menu = await filterMenu();
+    expect(menu.queryByRole("menuitem", { name: "Marcar tudo como lido" })).toBeNull();
+    await closeMenu();
+    await click(screen().getByRole("button", { name: "Marcar tudo como lido" }));
+    await settle(4);
     expect(state.calls.find((c) => c.method === "notifications.readAll")?.args).toEqual([ORG_ID, "all"]);
     expect(document.body.textContent).toContain("3 marcadas como lidas");
     expect(document.querySelector(".ac-toast__detail")).toBeNull();
@@ -1680,6 +1687,7 @@ describe("one inbox (ADR 0218)", () => {
       title: "Run cleanup workflow",
       detail: "github.run_workflow · cleanup.yml",
       decidedAt: new Date(Date.now() - 60_000).toISOString(),
+      executedAt: new Date(Date.now() - 30_000).toISOString(),
     });
     await go(state);
     await pickFilter(/Pedidos decididos/);
@@ -1687,6 +1695,10 @@ describe("one inbox (ADR 0218)", () => {
     // The approvals' own list, without the ones still waiting; no notification among them.
     expect(requestIds()).toEqual(["ap-later", "ap-old"]);
     expect(rowIds()).toEqual([]);
+    // Under its day's heading a decided row says its time alone, the day said once.
+    expect(requestRow("ap-later").querySelector(".ap-li__when")?.textContent).toMatch(
+      /^Aprovado por João · \d{1,2}:\d{2}$/,
+    );
     // The newest opens by itself.
     expect(requestRow("ap-later").getAttribute("aria-current")).toBe("true");
     const laterEnded = endedWhen();
@@ -1698,7 +1710,8 @@ describe("one inbox (ADR 0218)", () => {
     const card = openRead();
     // The other one opened in its place: it ended at another time.
     expect(endedWhen()).not.toBe(laterEnded);
-    // Decided: who approved it, and nothing left to decide.
+    // Decided: it asked (no longer asks), who approved it, and nothing left to decide.
+    expect(card.querySelector(".ib-read__who")?.textContent).toStartWith("Atlas pediu uma aprovação");
     expect(outcome()).toBe("Aprovado por João");
     expect(card.querySelector("[data-approve]")).toBeNull();
     expect(within(card).queryByRole("button", { name: "Recusar" })).toBeNull();
@@ -1746,6 +1759,8 @@ describe("one inbox (ADR 0218)", () => {
     expect(row("n-q").getAttribute("aria-current")).toBe("true");
     await pickFilter(/Esperando você/);
     expect(rowIds()).toEqual(["n-q"]);
+    // The filter's name says it: no group heading saying it a third time.
+    expect(screen().getByRole("region", { name: "Esperando você" }).querySelector(".ac-grouphead")).toBeNull();
   });
 
   test("what an agent applied itself is one row: who applied how many, the newest change; Abrir opens the history", async () => {
