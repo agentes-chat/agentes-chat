@@ -19446,7 +19446,8 @@
       "embedding": "搜索",
       "summary": "摘要",
       "image": "图片",
-      "video": "视频"
+      "video": "视频",
+      "voice": "语音"
     },
     "usageCalls_other": "{{count}} 次调用",
     "usageHidden": "只有管理员能看到工作区的用量。",

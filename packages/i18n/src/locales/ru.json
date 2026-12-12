@@ -21293,7 +21293,8 @@
       "embedding": "Поиск",
       "summary": "Сводки",
       "image": "Изображения",
-      "video": "Видео"
+      "video": "Видео",
+      "voice": "Голос"
     },
     "usageCalls_one": "{{count}} вызов",
     "usageCalls_few": "{{count}} вызова",

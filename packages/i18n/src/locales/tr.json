@@ -19989,7 +19989,8 @@
       "embedding": "Arama",
       "summary": "Özetler",
       "image": "Görseller",
-      "video": "Videolar"
+      "video": "Videolar",
+      "voice": "Ses"
     },
     "usageCalls_one": "{{count}} çağrı",
     "usageCalls_other": "{{count}} çağrı",

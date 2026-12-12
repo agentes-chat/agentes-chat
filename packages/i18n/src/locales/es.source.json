@@ -49367,6 +49367,9 @@
   "settings.kinds.video": {
     "value": "Videos"
   },
+  "settings.kinds.voice": {
+    "value": "Voice"
+  },
   "settings.usageCalls": {
     "value": {
       "one": "{{count}} call",

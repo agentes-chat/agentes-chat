@@ -20989,6 +20989,7 @@ export const ptBR = {
       summary: "Resumos",
       image: "Imagens",
       video: "Vídeos",
+      voice: "Voz",
     },
     usageCalls_one: "{{count}} chamada",
     usageCalls_other: "{{count}} chamadas",

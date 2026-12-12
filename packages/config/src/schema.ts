@@ -1351,7 +1351,7 @@ export const envVars = {
   OPERATOR_API_PORT: {
     schema: z.coerce.number().int().min(1).max(65535).default(3001),
     description:
-      "Port of the operator API's listener, on the same `HOST`; only with `OPERATOR_API_TOKEN` or `SURFACE_BRIDGE_TOKEN`. The compose file doesn't publish it: containers on the same Docker network reach it as `agentes:3001`.",
+      "Port of the operator API's listener, on the same `HOST`; only with `OPERATOR_API_TOKEN`, `SURFACE_BRIDGE_TOKEN` or `VOICE_BRIDGE_TOKEN`. The compose file doesn't publish it: containers on the same Docker network reach it as `agentes:3001`.",
     section: "Operator",
   },
   SURFACE_BRIDGE_TOKEN: {
@@ -1362,6 +1362,35 @@ export const envVars = {
     description:
       "Turns on the bridge for an outside chat surface (ADR 0187): `/api/surface/v1` on the operator API's listener (`OPERATOR_API_PORT`), called with this value as `Authorization: Bearer` by a separate service of yours that carries people's messages between a chat app and their DM with the workspace's assistant. It can post as any linked person into that DM and read every reply sent to linked people, so never publish that port or put it behind your reverse proxy. It opens nothing under `/api/operator/v1`, and the operator tokens don't open the bridge. Needs `SURFACE_NAME` and `SURFACE_OPEN_URL`, and must differ from every operator token. Unset (default): no bridge, nothing recorded, no row in the apps. Generate with `openssl rand -base64 48`.",
     section: "Chat surfaces",
+    example: "<output of openssl rand -base64 48>",
+    secret: true,
+  },
+  VOICE_SERVICE_URL: {
+    schema: z.url().optional(),
+    description:
+      "Turns on calls with agents (ADR 0297): the address of a voice service that hosts the calls' media and gives agents a voice. The server asks it which workspaces may call, opens a room per call and invites agents. It must speak the voice-service protocol in the ADR. Needs `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN`. Unset (default): no calls, and nothing about them shows in the apps.",
+    section: "Chat",
+    example: "http://voice.internal:7890",
+  },
+  VOICE_SERVICE_TOKEN: {
+    schema: z
+      .string()
+      .min(32, "must be at least 32 characters. Generate one with `openssl rand -base64 48`")
+      .optional(),
+    description:
+      "What the server sends the voice service as `Authorization: Bearer`. Only with `VOICE_SERVICE_URL`. Generate with `openssl rand -base64 48`.",
+    section: "Chat",
+    example: "<output of openssl rand -base64 48>",
+    secret: true,
+  },
+  VOICE_BRIDGE_TOKEN: {
+    schema: z
+      .string()
+      .min(32, "must be at least 32 characters. Generate one with `openssl rand -base64 48`")
+      .optional(),
+    description:
+      "What the voice service sends back as `Authorization: Bearer` to `/api/voice/v1` on the operator API's listener (`OPERATOR_API_PORT`): what was said in a call, who came and went, an agent's spoken answers and the work it hands over. It opens nothing else there, and no other token opens it. Only with `VOICE_SERVICE_URL`, and must differ from every other token. Generate with `openssl rand -base64 48`.",
+    section: "Chat",
     example: "<output of openssl rand -base64 48>",
     secret: true,
   },

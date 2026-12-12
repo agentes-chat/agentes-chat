@@ -19369,7 +19369,8 @@
       "embedding": "검색",
       "summary": "요약",
       "image": "이미지",
-      "video": "동영상"
+      "video": "동영상",
+      "voice": "음성"
     },
     "usageCalls_other": "호출 {{count}}회",
     "usageHidden": "관리자만 워크스페이스 사용량을 볼 수 있어요.",

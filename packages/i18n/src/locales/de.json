@@ -20067,7 +20067,8 @@
       "embedding": "Suche",
       "summary": "Zusammenfassungen",
       "image": "Bilder",
-      "video": "Videos"
+      "video": "Videos",
+      "voice": "Sprache"
     },
     "usageCalls_one": "{{count}} Aufruf",
     "usageCalls_other": "{{count}} Aufrufe",

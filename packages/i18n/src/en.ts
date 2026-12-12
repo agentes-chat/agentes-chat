@@ -21432,6 +21432,7 @@ export const en = {
       summary: "Summaries",
       image: "Images",
       video: "Videos",
+      voice: "Voice",
     },
     usageCalls_one: "{{count}} call",
     usageCalls_other: "{{count}} calls",

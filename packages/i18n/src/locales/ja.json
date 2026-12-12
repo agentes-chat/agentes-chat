@@ -19377,7 +19377,8 @@
       "embedding": "検索",
       "summary": "要約",
       "image": "画像",
-      "video": "動画"
+      "video": "動画",
+      "voice": "音声"
     },
     "usageCalls_other": "{{count}}回の呼び出し",
     "usageHidden": "ワークスペースの使用量は管理者だけが閲覧できます。",

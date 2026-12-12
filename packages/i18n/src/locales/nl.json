@@ -20132,7 +20132,8 @@
       "embedding": "Zoeken",
       "summary": "Samenvattingen",
       "image": "Afbeeldingen",
-      "video": "Video’s"
+      "video": "Video’s",
+      "voice": "Spraak"
     },
     "usageCalls_one": "{{count}} aanroep",
     "usageCalls_other": "{{count}} aanroepen",

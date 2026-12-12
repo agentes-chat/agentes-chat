@@ -20696,7 +20696,8 @@
       "embedding": "Recherche",
       "summary": "Résumés",
       "image": "Images",
-      "video": "Vidéos"
+      "video": "Vidéos",
+      "voice": "Voix"
     },
     "usageCalls_one": "{{count}} appel",
     "usageCalls_many": "{{count}} appels",
