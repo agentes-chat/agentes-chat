@@ -144,6 +144,10 @@ export async function queueSettle(
   });
 }
 
+/** How far back, from the trigger, and how many of the person's own messages `askedWords` reads. */
+const ASKED_WORDS_WINDOW_MS = 6 * 3_600_000;
+const ASKED_WORDS_MESSAGES = 6;
+
 /**
  * The message that started the run, when `userId` typed it in our apps (`ownTyped`, ADR 0250): the person's own words
  * for a change they asked for, with the names of the files it attached. Null for a notice, a colleague's message, anything an agent wrote, and what was posted
@@ -156,7 +160,13 @@ export async function askedWords(
 ): Promise<string | null> {
   if (!userId || !ctx.triggerMessageId) return null;
   const [m] = await db
-    .select({ body: messages.body, meta: messages.meta })
+    .select({
+      body: messages.body,
+      channelId: messages.channelId,
+      // As Postgres stores it: a JS Date drops the microseconds and `<=` would then leave the trigger out.
+      at: sql<string>`${messages.createdAt}::text`,
+      meta: messages.meta,
+    })
     .from(messages)
     .where(
       and(
@@ -166,7 +176,33 @@ export async function askedWords(
         eq(messages.authorUserId, userId),
       ),
     );
-  return m ? saidText(m) : null;
+  if (!m) return null;
+  // The trigger alone is often a bare nudge ("done?") while the real ask sits a message or two before it, in the
+  // same conversation: the review reads the person's last messages there, up to the trigger, oldest first. Only what
+  // they typed in our apps counts, as for the trigger (`ownTypedSql`, ADR 0250): a message under their name that came
+  // through a token, an AI app or a bridge may carry someone else's words.
+  const recent = await db
+    .select({ body: messages.body })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, ctx.orgId),
+        eq(messages.channelId, m.channelId),
+        ownTypedSql(),
+        eq(messages.authorUserId, userId),
+        sql`${messages.createdAt} >= ${m.at}::timestamptz - ${ASKED_WORDS_WINDOW_MS / 1000}::int * interval '1 second'`,
+        sql`${messages.createdAt} <= ${m.at}::timestamptz`,
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(ASKED_WORDS_MESSAGES);
+  const bodies = recent
+    .reverse()
+    .map((r) => r.body?.trim())
+    .filter((b): b is string => !!b);
+  const text = bodies.length > 0 ? bodies.join("\n") : (m.body ?? null);
+  if (!text) return null;
+  return saidText({ body: text, meta: m.meta });
 }
 
 /** A message as a request: what it attached is part of it ("install this skill" with its .zip), its files by name. */
