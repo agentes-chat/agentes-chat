@@ -7821,7 +7821,10 @@ export const en = {
             opencode: "That OpenCode key is already connected as {{account}}.",
           },
           startFailed: "No answer from {{computer}}. Try again in a moment.",
-          /** The computer can't run Claude's sign-in for all agents yet: its self-check hasn't passed, as after a wake. */
+          /**
+           * The computer can't run Claude's sign-in for all agents yet: its self-check hasn't passed, as after a wake, or
+           * it stopped offering it as a new one began (the next try takes a token by itself).
+           */
           notReady:
             "{{computer}} is still getting ready to sign in to Claude for all agents. Try again in a few minutes.",
           /** Signing in again where that sign-in can't run: the computer's switch for it is off, or its self-check fails. */

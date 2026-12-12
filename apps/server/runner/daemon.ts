@@ -1076,6 +1076,7 @@ export class RunnerDaemon implements RequestObserver {
       this.opts.log(`config.json can't be read: ${err instanceof Error ? err.message : String(err)}`);
     }
     this.applyStored(stored, null, true);
+    void this.accounts.recheckSignedOut().catch(() => undefined);
     if (this.accountUsers) {
       this.accountUsers.sweep();
       this.sharedLoginSince = this.now();

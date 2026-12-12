@@ -2619,13 +2619,13 @@ test("signing in again on Claude's own login the computer doesn't offer now: a s
   expect(asked.calls).toHaveLength(0);
 });
 
-test("Claude's own login the computer can't run: still settling says to wait; off, signing in again, says to connect again", async () => {
+test("Claude's own login the computer can't run: still settling, or off for a new sign-in, says to wait; off, signing in again, says to connect again", async () => {
   f = await setup();
   for (const [said, again, code] of [
     [SHARED_LOGIN_STARTING, true, "account.claude_login_starting"],
     [SHARED_LOGIN_STARTING, false, "account.claude_login_starting"],
     [SHARED_LOGIN_OFF, true, "account.claude_login_off"],
-    [SHARED_LOGIN_OFF, false, "machine.unsupported"],
+    [SHARED_LOGIN_OFF, false, "account.claude_login_starting"],
   ] as const) {
     const { machineId } = await systemMachine(CLAUDE_RELOGIN_TOKEN_PROTOCOL, ["setup_token", "cli_login"]);
     const id = again ? crypto.randomUUID() : undefined;
@@ -2640,8 +2640,7 @@ test("Claude's own login the computer can't run: still settling says to wait; of
       { protocol: CLAUDE_RELOGIN_TOKEN_PROTOCOL },
     );
     const begun = beginAccountLogin(runner.deps, f.owner.id, f.org.id, machineId, "claude_code", id);
-    if (code === "machine.unsupported") await expect(begun).rejects.toBeInstanceOf(MachineRequestError);
-    else await expect(begun).rejects.toMatchObject({ code, params: { computer: expect.any(String) } });
+    await expect(begun).rejects.toMatchObject({ code, params: { computer: expect.any(String) } });
   }
 });
 

@@ -2807,11 +2807,12 @@ export class AccountManager {
    * One account's status as it looks now. Refused in a turn since it last signed in
    * (`refused`), it is signed out whatever its CLI says. Otherwise a key account is signed in; a token root keeps,
    * while it has one; a folder an agent's user had, as its turns last said, with the plan Claude Code keeps there
-   * (that user could write it, so it is only ever one of the plans' words); any other, as its CLI says.
+   * (that user could write it, so it is only ever one of the plans' words); any other, as its CLI says. `past`: its CLI
+   * is asked even after a refusal (`recheck`).
    */
-  private async look(kind: AccountKind, id: string, out?: { said?: string }): Promise<RunnerAccountInfo> {
+  private async look(kind: AccountKind, id: string, out?: { said?: string }, past = false): Promise<RunnerAccountInfo> {
     const dir = this.dirOf(kind, id);
-    const refused = existsSync(this.marker(kind, id, "invalid"));
+    const refused = !past && existsSync(this.marker(kind, id, "invalid"));
     const signedOut = refused ? this.signOutOf(kind, id) : undefined;
     const shared = { ...this.sharedFlag(kind, id), ...(signedOut ? { signedOut } : {}) };
     const plan = kind === "claude_code" ? await planKeyOf(dir) : null;
@@ -3198,13 +3199,14 @@ export class AccountManager {
    * refresh rotates the login's refresh token, and another's request that went out with the older one is refused
    * while the folder already holds the new one. The login is signed out only when the check is refused too, or, where
    * it can't answer, when the turn's own words say the sign-in ended. A token or a key never refreshes (refused once
-   * is refused), and the other CLIs say for sure: marked at once, as when the caller gives no `seen`. Claude's own
+   * is refused), and ChatGPT's and Grok Build's logins, whose refresh rotates their refresh token too, are asked once
+   * more (`recheck`); the other CLIs say for sure: marked at once, as when the caller gives no `seen`. Claude's own
    * login for all agents while no CLI may run on it (`later`: the self-check hasn't passed, as right after a wake or
    * an update, when every CLI refreshes at once) stays as it is: a refusal after the check passed asks again. The
    * first reason stays until it signs in again.
    */
   private async markRefused(kind: AccountKind, id: string, seen?: RefusalSeen) {
-    const check = seen && kind === "claude_code" ? await this.recheck(id) : "skip";
+    const check = seen ? await this.recheck(kind, id) : "skip";
     const tag = `account ${id.slice(0, 8)} (${kind})`;
     const turnSaid = `${seen?.httpStatus ?? ""} ${seen?.message ?? ""}`.trim();
     if (check === "later") {
@@ -3216,8 +3218,10 @@ export class AccountManager {
       return;
     }
     const checkSaid = check !== "skip" && check ? check.error : "";
+    // Only Claude's check says why it failed: another's that doesn't pass proves nothing passing.
     const ended =
       check === "skip" ||
+      kind !== "claude_code" ||
       AUTH_TEXT.test(checkSaid) ||
       ENDED_TEXT.test(checkSaid) ||
       ENDED_TEXT.test(seen?.message ?? "");
@@ -3253,13 +3257,35 @@ export class AccountManager {
   }
 
   /**
-   * A Claude login tried once more as its folder holds it now (`checkClaudeSignIn`), after the account's other CLI
-   * work (`cliOps`). `skip` where root can't or needn't: a coding plan's key, a token root keeps, a folder lent to
-   * an agent's user. `later`: Claude's own login for all agents while no CLI may run on it, once a settling
-   * self-check was waited for.
+   * A login that refreshes itself tried once more as its folder holds it now, after the account's other CLI work
+   * (`cliOps`): Claude's (`checkClaudeSignIn`), ChatGPT's (its usage call, `probeOne`), Grok Build's (its status
+   * look, which asks grok.com). `skip` where root can't or needn't: a coding plan's key, a token root keeps, a folder
+   * lent to an agent's user, a ChatGPT sign-in for all agents Codex would refresh now (`codexProbeSafe`), any other
+   * CLI. `later`: Claude's own login for all agents while no CLI may run on it, once a settling self-check was waited
+   * for.
    */
-  private async recheck(id: string) {
-    const kind = "claude_code";
+  private async recheck(
+    kind: AccountKind,
+    id: string,
+  ): Promise<"skip" | "later" | { ok: true } | { ok: false; error: string } | null> {
+    if (kind === "codex" || kind === "grok") {
+      if (this.lentTo(kind, id) !== null) return "skip";
+      const ok = { ok: true as const };
+      const failed = { ok: false as const, error: "" };
+      if (kind === "grok") {
+        const info = await this.look(kind, id, undefined, true);
+        return info.loggedIn && !info.statusUnknown ? ok : failed;
+      }
+      const dir = this.dirOf(kind, id);
+      const now = this.opts.now ?? Date.now;
+      // A turn refreshing it now: its copy comes back first (`keepCodexAuth`), and with it a copy root may read.
+      const held = this.isShared(kind, id) ? this.refreshing.get(id) : undefined;
+      if (held) await Promise.race([held.done, sleep(Math.max(0, CODEX_REFRESH_WAIT_MS - (now() - held.at)))]);
+      if (this.isShared(kind, id) && !codexProbeSafe(dir, now())) return "skip";
+      const found = await this.serial(id, () => this.probeOne(id), this.cliOps).catch(() => null);
+      return found && found !== "backoff" ? ok : failed;
+    }
+    if (kind !== "claude_code") return "skip";
     const dir = this.dirOf(kind, id);
     const cliShared = this.isCliShared(kind, id);
     if (cliShared && !(await this.sharedLoginReady(this.opts.sharedLoginWaitMs ?? SHARED_LOGIN_WAIT_MS))) {
@@ -3384,6 +3410,8 @@ export class AccountManager {
     this.refreshing.delete(id);
     held?.resolve();
     this.log(`account ${id.slice(0, 8)} (codex, for all agents) refreshed`);
+    // ChatGPT just took its refresh token: a refusal another turn's older copy met was passing.
+    void this.signedInAgain("codex", id).catch(() => undefined);
     return true;
   }
 
@@ -3406,6 +3434,8 @@ export class AccountManager {
     store[next.issuer] = next.entry;
     writeJson(path.join(dir, GROK_AUTH_FILE), store);
     this.log(`account ${id.slice(0, 8)} (grok, for all agents) refreshed`);
+    // grok.com just took its refresh token: a refusal another turn's older copy met was passing.
+    void this.signedInAgain("grok", id).catch(() => undefined);
     return true;
   }
 
@@ -3659,23 +3689,26 @@ export class AccountManager {
   }
 
   /**
-   * Claude's own logins for all agents that read as signed out, each tried again with a fresh CLI on its store: one
-   * the provider takes reads as signed in again. Asked after each self-check that passed (the runner's start, every
-   * `SELF_CHECK_EVERY_MS`), so a refusal that was passing (another process's refresh, a sign-out an older runner
-   * marked while it couldn't check) ends by itself, not only when a person looks at its usage.
+   * Logins that refresh themselves and read as signed out, each tried again as its folder holds it now (`recheck`):
+   * one the provider takes reads as signed in again. Asked at the runner's start and after each self-check that passed
+   * (every `SELF_CHECK_EVERY_MS`), so a refusal that was passing (another process's refresh, a sign-out an older runner
+   * marked while it couldn't check) ends by itself, not only when a person looks at its usage. Claude's own login for
+   * all agents only while its self-check passes.
    */
   async recheckSignedOut(): Promise<void> {
-    if (!this.opts.sharedLogin?.ready()) return;
-    const kind = "claude_code";
-    const names = await readdir(path.join(this.opts.root, kind)).catch(() => [] as string[]);
-    for (const name of names) {
-      const id = name.endsWith(".invalid") ? name.slice(0, -".invalid".length) : "";
-      if (this.closed || !this.isCliShared(kind, id) || this.logins.get(id)?.state === "waiting") continue;
-      // One sign-in's user that can't be made must not keep the others from their check.
-      const check = await this.recheck(id).catch(() => "skip" as const);
-      if (check === "skip" || check === "later" || !check?.ok) continue;
-      this.log(`account ${id.slice(0, 8)} (${kind}): signed out, but the login answered again: signed in`);
-      await this.signedInAgain(kind, id);
+    for (const kind of ["claude_code", "codex", "grok"] as const) {
+      if (kind === "claude_code" && !this.opts.sharedLogin?.ready()) continue;
+      const names = await readdir(path.join(this.opts.root, kind)).catch(() => [] as string[]);
+      for (const name of names) {
+        const id = name.endsWith(".invalid") ? name.slice(0, -".invalid".length) : "";
+        if (this.closed || !isAccountId(id) || this.logins.get(id)?.state === "waiting") continue;
+        if (kind === "claude_code" && !this.isCliShared(kind, id)) continue;
+        // One sign-in's user that can't be made must not keep the others from their check.
+        const check = await this.recheck(kind, id).catch(() => "skip" as const);
+        if (check === "skip" || check === "later" || !check?.ok) continue;
+        this.log(`account ${id.slice(0, 8)} (${kind}): signed out, but the login answered again: signed in`);
+        await this.signedInAgain(kind, id);
+      }
     }
   }
 

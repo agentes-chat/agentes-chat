@@ -2472,6 +2472,67 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a ChatGPT login for all agents: a refusal is checked with its usage call; a refreshed copy or a later check signs it in again",
+  async () => {
+    const DAY = 24 * 3600_000;
+    let clock = Date.now();
+    const { m, root } = setup({ lending: { chown: async () => {} }, now: () => clock });
+    const id = LOGIN(310);
+    await m.begin("codex", id, false, undefined, undefined, true);
+    await waitFor(() => m.status(id).state !== "waiting", 5000);
+    const invalid = path.join(root, "codex", `${id}.invalid`);
+    const signedIn = path.join(root, "codex", id, "signed-in");
+    // Another agent's refresh had rotated the token this turn sent: root's copy still answers.
+    await m.refused("codex", id, { by: "turn", httpStatus: 401, message: "refresh_token_reused" });
+    expect(existsSync(invalid)).toBe(false);
+    // Ended for real: the check is refused too.
+    rmSync(signedIn);
+    await m.refused("codex", id, { by: "turn", httpStatus: 401, message: "401 Unauthorized" });
+    expect(JSON.parse(readFileSync(invalid, "utf8"))).toMatchObject({ httpStatus: 401, retried: true });
+    // A check that answers later, at the runner's start or after a self-check, signs it in again.
+    writeFileSync(signedIn, "");
+    await m.recheckSignedOut();
+    expect(existsSync(invalid)).toBe(false);
+    // Due for its refresh, root never reads it (that would rotate every agent's copy): marked as before.
+    clock += 9 * DAY;
+    await m.refused("codex", id, { by: "turn", httpStatus: 401, message: "401 Unauthorized" });
+    expect(JSON.parse(readFileSync(invalid, "utf8"))).toMatchObject({ retried: false });
+    // An agent's refreshed copy coming back proves ChatGPT takes the sign-in.
+    expect(m.keepCodexAuth(id, codexAuth("fake-refresh-2", clock))).toBe(true);
+    await waitFor(() => !existsSync(invalid));
+  },
+  30_000,
+);
+
+test.if(posix)(
+  "a Grok Build login for all agents: a refusal is checked with its status look; a refreshed copy or a later check signs it in again",
+  async () => {
+    let clock = Date.now();
+    const { m, root } = setup({ lending: { chown: async () => {} }, now: () => clock });
+    const id = LOGIN(311);
+    await m.begin("grok", id, false, undefined, undefined, true);
+    await waitFor(() => m.status(id).state !== "waiting", 5000);
+    const invalid = path.join(root, "grok", `${id}.invalid`);
+    const auth = path.join(root, "grok", id, "auth.json");
+    const kept = readFileSync(auth, "utf8");
+    await m.refused("grok", id, { by: "turn", message: "You are not authenticated." });
+    expect(existsSync(invalid)).toBe(false);
+    rmSync(auth);
+    await m.refused("grok", id, { by: "turn", message: "You are not authenticated." });
+    expect(JSON.parse(readFileSync(invalid, "utf8"))).toMatchObject({ retried: true });
+    writeFileSync(auth, kept);
+    await m.recheckSignedOut();
+    expect(existsSync(invalid)).toBe(false);
+    // An agent's refreshed copy coming back proves grok.com takes the sign-in.
+    writeFileSync(invalid, "");
+    clock = Date.parse(JSON.parse(kept)["https://accounts.x.ai/sign-in"].expires_at) + 3600_000;
+    expect(m.keepGrokAuth(id, grokAuth("refreshed", clock))).toBe(true);
+    await waitFor(() => !existsSync(invalid));
+  },
+  30_000,
+);
+
+test.if(posix)(
   "refusals that come together run one check, after the account's usage probe and never beside it",
   async () => {
     process.env.FAKE_ACCOUNT_USAGE = "1";

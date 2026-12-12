@@ -2055,12 +2055,12 @@ export async function beginAccountLogin(
     });
   } catch (error) {
     await fail();
-    // Claude's own login for all agents the computer can't run: its check still settling, or off or failing.
+    // Claude's own login for all agents the computer can't run: its check still settling, or off or failing. A new
+    // sign-in tried again in a while takes a token by itself once the computer stops offering that login.
     if (error instanceof MachineRequestError && sharedLoginRefused(error.code, error.message)) {
-      if (sharedLoginStarting(error.code, error.message)) {
-        throw new ConflictError(error.message, "account.claude_login_starting", { computer: machine.name });
-      }
-      if (again) throw new ConflictError(error.message, "account.claude_login_off", { computer: machine.name });
+      const off = again && !sharedLoginStarting(error.code, error.message);
+      const code = off ? "account.claude_login_off" : "account.claude_login_starting";
+      throw new ConflictError(error.message, code, { computer: machine.name });
     }
     throw error;
   }
