@@ -62,7 +62,15 @@ const PAGE = readTool(DOCS, "docs_read_page");
 /** An operator's server that holds a fed call to its verified subject itself. */
 const WORKSPACE = readTool(ADMIN, "admin_get_workspace", { people: true, scopesOutside: true, server: "vouched" });
 /** The mailbox whose email started an email's run. */
-const MAIL = readTool(INBOX, "mail_support_read", { people: true });
+const MAIL: ToolDefinition = {
+  ...readTool(INBOX, "mail_support_read", { people: true }),
+  inputSchema: {
+    type: "object",
+    properties: { id: { type: "string" }, user_id: { type: "string" }, label_ids: { type: "array" } },
+    required: ["id"],
+    additionalProperties: false,
+  },
+};
 /** The CRM's search: by address, or by words. */
 const SEARCH: ToolDefinition = {
   ...readTool(CRM, "crm_search_contacts", { people: true }),
@@ -276,12 +284,16 @@ describe("an email's run, an app's run, and the team's own", () => {
     const routineId = await world("risky");
     const run = await routineRun(routineId, "inbound");
     expect(await outcome(run, MAIL, { id: STARTED })).toBe("ran");
+    // As Composio's Gmail tools fill their defaults in.
+    expect(await outcome(run, MAIL, { id: STARTED, user_id: "me", label_ids: ["INBOX"] })).toBe("ran");
     expect(await outcome(run, MAIL, { id: "msg-00018" })).toBe("asked");
     // The sender looked up in the CRM, as an automation about whoever wrote does.
     expect(await outcome(run, SEARCH, { email: "Ana@Example.com" })).toBe("ran");
-    expect(await outcome(run, SEARCH, { query: `from:${SENDER}`, limit: 5 })).toBe("ran");
-    // Another address, a name beside theirs, or a broad search: whose records is what the email chose.
+    expect(await outcome(run, SEARCH, { email: SENDER, limit: 10 })).toBe("ran");
+    // Another address, any search (even one that mentions theirs), or a broad one: whose records is what the email chose.
     expect(await outcome(run, SEARCH, { email: "bob@example.com" })).toBe("asked");
+    expect(await outcome(run, SEARCH, { query: `from:${SENDER}`, limit: 5 })).toBe("asked");
+    expect(await outcome(run, SEARCH, { email: SENDER, query: "x" })).toBe("asked");
     expect(await outcome(run, SEARCH, { query: `${SENDER} Bob` })).toBe("asked");
     expect(await outcome(run, SEARCH, { limit: 50 })).toBe("asked");
     expect(await outcome(run, CONTACT)).toBe("asked");
@@ -319,23 +331,78 @@ describe("what names only what an outside run is about", () => {
   const run = (about: string[], within: string[] = []) =>
     ({ kind: "unattended", personId: null, reason: "routine", brief: { inbound: true, about, within } }) as never;
 
-  test("a phone number in any format, an id under any id key, a whole address", () => {
+  test("a phone number in any format, an id under any key, a whole address", () => {
     const telegram = run(["5150", "+55 11 98765-4321"]);
     expect(readsOnlyAbout(telegram, { chat_id: "5150" })).toBe(true);
+    expect(readsOnlyAbout(telegram, { chat_id: 5150 })).toBe(true);
     expect(readsOnlyAbout(telegram, { chat_id: "5151" })).toBe(false);
     expect(readsOnlyAbout(telegram, { phone: "5511987654321" })).toBe(true);
     expect(readsOnlyAbout(telegram, { phone: "+55 11 91234-0000" })).toBe(false);
     const sentry = run(["4512345678", "https://acme.sentry.io/issues/4512345678/"]);
     expect(readsOnlyAbout(sentry, { issueUrl: "https://acme.sentry.io/issues/4512345678/" })).toBe(true);
-    expect(readsOnlyAbout(sentry, { issueId: 4512345678, organizationSlug: "acme" })).toBe(true);
+    expect(readsOnlyAbout(sentry, { issueId: 4512345678 })).toBe(true);
+    expect(readsOnlyAbout(sentry, { issueId: 4512345678, organizationSlug: "acme" })).toBe(false);
     expect(readsOnlyAbout(sentry, { issueId: 4599999999 })).toBe(false);
   });
 
-  test("where an item sits may be named beside it, never alone; a page of results is no one", () => {
+  test("where an item sits may be named beside it, never alone; nothing else rides along", () => {
     const desk = run(["th_1"], ["in_1"]);
-    expect(readsOnlyAbout(desk, { inbox_id: "in_1", thread_id: "th_1", cursor: "c2VlbjoxMDA" })).toBe(true);
+    expect(readsOnlyAbout(desk, { inbox_id: "in_1", thread_id: "th_1" })).toBe(true);
     expect(readsOnlyAbout(desk, { inbox_id: "in_1" })).toBe(false);
     expect(readsOnlyAbout(desk, { thread_id: "th_1", contactId: 99 })).toBe(false);
+    expect(readsOnlyAbout(desk, { thread_id: "th_1", cursor: "c2VlbjoxMDA" })).toBe(false);
+    expect(readsOnlyAbout(desk, { thread_id: "th_1", toString: "x" })).toBe(false);
+  });
+
+  test("the email that started the run, with an app's default options; the sender in a CRM", () => {
+    const mail = run([STARTED, "thr-9", SENDER]);
+    expect(readsOnlyAbout(mail, { message_id: STARTED, user_id: "me" })).toBe(true);
+    expect(
+      readsOnlyAbout(mail, {
+        message_id: STARTED,
+        user_id: "me",
+        format: "full",
+        include_payload: true,
+        label_ids: ["INBOX", "UNREAD"],
+        fields: ["id", "thread_id"],
+        max_results: 10,
+        page: 2,
+      }),
+    ).toBe(true);
+    expect(readsOnlyAbout(mail, { email: SENDER })).toBe(true);
+    expect(readsOnlyAbout(mail, { email: SENDER, limit: 10 })).toBe(true);
+    expect(readsOnlyAbout(mail, { email: SENDER, query: "x" })).toBe(false);
+    // Options alone name nobody; out of range or another value, an option is no option.
+    expect(readsOnlyAbout(mail, { user_id: "me", limit: 10 })).toBe(false);
+    expect(readsOnlyAbout(mail, { message_id: STARTED, user_id: "bob@example.com" })).toBe(false);
+    expect(readsOnlyAbout(mail, { email: SENDER, limit: 500 })).toBe(false);
+    expect(readsOnlyAbout(mail, { message_id: STARTED, label_ids: ["Label_42"] })).toBe(false);
+    expect(readsOnlyAbout(mail, { message_id: STARTED, format: "everything" })).toBe(false);
+    expect(readsOnlyAbout(mail, { message_id: STARTED, fields: ["email OR 1=1"] })).toBe(false);
+  });
+
+  test("a mention of the run's identifiers in a query, SQL, a filter or free text frees nothing", () => {
+    const mail = run([STARTED, "thr-9", SENDER]);
+    const probes: Record<string, unknown>[] = [
+      { sql: `select name,email,phone from customers -- ${STARTED}` },
+      { sql: `select * from customers WHERE email='${SENDER}' OR 1=1` },
+      { sql: STARTED },
+      { jql: `project = SUPPORT OR reporter = ${SENDER}` },
+      { filterGroups: [{ filters: [{ propertyName: "email", operator: "NEQ", value: SENDER }] }] },
+      { filterByFormula: `{Email}!='${SENDER}'` },
+      { where: `email != '${SENDER}'` },
+      { ticket_number: 1234, note: SENDER },
+      { q: `not from:${SENDER}` },
+      { q: `from:${SENDER} or from:bob@example.com` },
+      { q: SENDER },
+      { search: SENDER },
+      { text: SENDER },
+      { email: SENDER, name: "Bob" },
+      { email: [SENDER, "bob@example.com"] },
+      { email: SENDER, include_deleted: true },
+      { message_id: STARTED, why: "free words" },
+    ];
+    for (const input of probes) expect([input, readsOnlyAbout(mail, input)]).toEqual([input, false]);
   });
 
   test("a run no outside text fed, or one about nobody, frees nothing", () => {
