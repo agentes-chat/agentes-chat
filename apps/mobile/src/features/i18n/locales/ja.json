@@ -243,7 +243,7 @@
       "proposed": "提案中"
     },
     "sayHi": "{{name}}さんに挨拶しましょう。",
-    "channelEmpty": "まだメッセージはありません。会話を始めましょう。",
+    "channelEmpty": "まだメッセージはありません",
     "closed": "終了",
     "working": "作業中…",
     "missionProgress": "{{total}}項目中{{done}}項目",
@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "ミッション",
-    "in": "#{{channel}}のミッション",
     "working": "{{name}}が作業中",
     "ofTotal": "/{{total}}",
     "waitingYou_other": "{{count}}件があなたの対応待ち",
@@ -1020,7 +1019,7 @@
   "settingsSearch": {
     "open": "設定を検索",
     "title": "検索",
-    "placeholder": "あなたと設定を検索",
+    "placeholder": "設定を検索",
     "workspace": "ワークスペースの設定",
     "words": {
       "status": "不在, 取り込み中, 在席, オンライン",
@@ -1066,7 +1065,7 @@
     "parts": "表示する項目",
     "widgetsHint": "エージェントのウィジェット",
     "always": "常に表示",
-    "hint": "ハンドルを長押ししてドラッグすると順序を変えられます。チャットの一覧は常に表示されます。この端末にだけ適用されます。",
+    "hint": "ハンドルをドラッグすると順序を変えられます。この端末にだけ適用されます。",
     "reset": "デフォルトに戻す",
     "move": "{{name}}を移動",
     "hide": "チャットで非表示",
@@ -1090,7 +1089,7 @@
     "startHome": "会話",
     "startLast": "前回の続き",
     "startChannels": "チャンネル",
-    "startHint": "このワークスペース用です。こことコンピューターの両方に適用され、ホームはホームページです。",
+    "startHint": "このワークスペース用で、スマホとコンピューターの両方に適用されます。",
     "startFailed": "保存できませんでした。もう一度お試しください。",
     "activity": "エージェントの返信",
     "activityShow": "各返信の下にエージェントの作業内容を表示",
@@ -1154,12 +1153,10 @@
     "addWorkspaceTeamSub": "アドレスか、コンピューターに表示される QR コードで",
     "teamServer": "チームのサーバー",
     "teamServerLead": "チームの agentes.chat のアドレス(ブラウザに表示されるものと同じ)。",
-    "teamServerFoot": "どのワークスペースからも抜けません。チームのサーバーがリストに加わり、そこでのアカウントで使えます。",
     "workspacesHoldHint": "長押しでワークスペースを切り替え",
-    "workspacesSheetFoot": "すべてにログインしたままです。それぞれの通知がここに届きます。",
     "addWorkspaceTeamShort": "サーバーにサインイン",
     "addWorkspaceTeamSubShort": "アドレスかコンピューターのQRコード",
-    "addWorkspaceFoot": "どのワークスペースからも抜けません。",
+    "addWorkspaceFoot": "どのワークスペースにもサインインしたままです。",
     "addAccount": "別のアカウントを追加",
     "addAccountSub": "{{host}} に別の人としてサインイン、今のアカウントはそのまま",
     "accountNoWorkspace": "ワークスペースはまだありません",
@@ -1168,7 +1165,7 @@
     "computerSignIn": {
       "title": "コンピューターでサインイン",
       "stepOpen": "コンピューターで {{server}} を開きます。",
-      "stepCode": "サインインページで {{ask}} を選び、このコードを入力します。",
+      "stepCode": "サインインページで「{{ask}}」を選び、このコードを入力します。",
       "stepLink": "このリンクを自分に送って、コンピューターで開きます。",
       "share": "リンクを共有"
     },

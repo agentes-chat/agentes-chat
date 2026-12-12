@@ -123,7 +123,7 @@
     },
     "ask": {
       "title": "Sachez quand un agent a besoin de vous",
-      "text": "Ils travaillent pendant que vous faites autre chose. On vous prévient quand ils ont besoin de votre accord, terminent ce que vous avez demandé ou vous appellent.",
+      "text": "On vous prévient quand un agent a besoin de votre accord, termine ou vous appelle.",
       "on": "Activer les notifications",
       "later": "Plus tard",
       "done": "Notifications activées",

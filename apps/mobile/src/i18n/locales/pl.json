@@ -125,7 +125,7 @@
     },
     "ask": {
       "title": "Wiedz, kiedy agent cię potrzebuje",
-      "text": "Agenci pracują, gdy ty zajmujesz się czymś innym. Damy ci znać, gdy potrzebują twojej zgody, skończą to, o co prosisz, albo cię zawołają.",
+      "text": "Damy ci znać, gdy agent potrzebuje twojej zgody, skończy albo cię zawoła.",
       "on": "Włącz powiadomienia",
       "later": "Nie teraz",
       "done": "Powiadomienia włączone",

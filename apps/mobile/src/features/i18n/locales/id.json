@@ -243,7 +243,7 @@
       "proposed": "Diusulkan"
     },
     "sayHi": "Sapa {{name}}.",
-    "channelEmpty": "Belum ada pesan. Mulai percakapannya.",
+    "channelEmpty": "Belum ada pesan",
     "closed": "Ditutup",
     "working": "sedang bekerja…",
     "missionProgress": "{{done}} dari {{total}} item",
@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "Misi",
-    "in": "Misi di #{{channel}}",
     "working": "{{name}} sedang bekerja",
     "ofTotal": "dari {{total}}",
     "waitingYou_other": "{{count}} menunggumu",
@@ -1020,7 +1019,7 @@
   "settingsSearch": {
     "open": "Cari pengaturan",
     "title": "Cari",
-    "placeholder": "Cari di Anda dan pengaturan",
+    "placeholder": "Cari di pengaturan",
     "workspace": "Pengaturan workspace",
     "words": {
       "status": "tidak di tempat, sibuk, kehadiran, online",
@@ -1066,7 +1065,7 @@
     "parts": "Yang tampil",
     "widgetsHint": "Widget agen kamu",
     "always": "Selalu",
-    "hint": "Tahan pegangan lalu seret untuk mengubah urutan. Daftar obrolan selalu tampil. Berlaku untuk ponsel ini.",
+    "hint": "Seret pegangan untuk mengubah urutan. Berlaku untuk ponsel ini.",
     "reset": "Kembali ke default",
     "move": "Pindahkan {{name}}",
     "hide": "Sembunyikan dari Obrolan",
@@ -1090,7 +1089,7 @@
     "startHome": "Percakapan",
     "startLast": "Tempat terakhir kamu berhenti",
     "startChannels": "Sebuah kanal",
-    "startHint": "Untuk ruang kerja ini, di sini dan di komputermu, tempat halaman awalnya adalah Beranda.",
+    "startHint": "Untuk ruang kerja ini, di ponsel dan di komputer.",
     "startFailed": "Tidak bisa menyimpannya. Coba lagi.",
     "activity": "Balasan agen",
     "activityShow": "Tampilkan yang dilakukan agen di bawah tiap balasan",
@@ -1154,12 +1153,10 @@
     "addWorkspaceTeamSub": "Lewat alamatnya atau kode QR yang tampil di komputer",
     "teamServer": "Server tim",
     "teamServerLead": "Alamat agentes.chat tim kamu, sama seperti yang tampil di browser.",
-    "teamServerFoot": "Kamu tidak keluar dari workspace mana pun: server tim kamu masuk ke daftar, dengan akun kamu di sana.",
     "workspacesHoldHint": "Tahan untuk ganti ruang kerja",
-    "workspacesSheetFoot": "Kamu tetap masuk di semuanya. Notifikasi dari masing-masing masuk ke sini.",
     "addWorkspaceTeamShort": "Masuk ke server",
     "addWorkspaceTeamSubShort": "Alamat atau kode QR komputer",
-    "addWorkspaceFoot": "Kamu tidak keluar dari ruang kerja mana pun.",
+    "addWorkspaceFoot": "Kamu tetap masuk di setiap ruang kerja.",
     "addAccount": "Tambah akun lain",
     "addAccountSub": "Login orang lain di {{host}}, di samping punyamu",
     "accountNoWorkspace": "Belum ada ruang kerja",
@@ -1168,7 +1165,7 @@
     "computerSignIn": {
       "title": "Masuk di komputer",
       "stepOpen": "Di komputer, buka {{server}}.",
-      "stepCode": "Pilih {{ask}} di halaman masuk lalu ketik kode ini.",
+      "stepCode": "Di halaman masuknya, pilih «{{ask}}» lalu ketik kode ini.",
       "stepLink": "Kirim tautan ini ke dirimu dan buka di komputer.",
       "share": "Bagikan tautan"
     },

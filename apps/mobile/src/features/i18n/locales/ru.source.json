@@ -588,7 +588,7 @@
     "value": "Say hi to {{name}}."
   },
   "chats.channelEmpty": {
-    "value": "No messages yet. Start the conversation."
+    "value": "No messages yet"
   },
   "chats.closed": {
     "value": "Closed"
@@ -1675,9 +1675,6 @@
   "mission.kind": {
     "value": "Mission"
   },
-  "mission.in": {
-    "value": "Mission in #{{channel}}"
-  },
   "mission.working": {
     "value": "{{name}} working"
   },
@@ -2670,7 +2667,7 @@
     "value": "Search"
   },
   "settingsSearch.placeholder": {
-    "value": "Search You and settings"
+    "value": "Search settings"
   },
   "settingsSearch.workspace": {
     "value": "Workspace settings"
@@ -2796,7 +2793,7 @@
     "value": "Always"
   },
   "homeLayout.hint": {
-    "value": "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone."
+    "value": "Drag a handle to change the order. Applies to this phone."
   },
   "homeLayout.reset": {
     "value": "Back to default"
@@ -2856,7 +2853,7 @@
     "value": "A channel"
   },
   "me.startHint": {
-    "value": "For this workspace, here and on your computer, where home is the Home page."
+    "value": "For this workspace, on the phone and the computer."
   },
   "me.startFailed": {
     "value": "Couldn't save that. Try again."
@@ -3062,14 +3059,8 @@
   "me.teamServerLead": {
     "value": "Your team's agentes.chat address, the same one shown in the browser."
   },
-  "me.teamServerFoot": {
-    "value": "You don't leave any workspace: your team's server joins your list, with your account there."
-  },
   "me.workspacesHoldHint": {
     "value": "Hold to switch workspace"
-  },
-  "me.workspacesSheetFoot": {
-    "value": "You stay signed in to all of them. Each one's notices reach you here."
   },
   "me.addWorkspaceTeamShort": {
     "value": "Sign in to a server"
@@ -3078,7 +3069,7 @@
     "value": "Address or the computer's QR code"
   },
   "me.addWorkspaceFoot": {
-    "value": "You don't leave any workspace."
+    "value": "You stay signed in to every workspace."
   },
   "me.addAccount": {
     "value": "Add another account"
@@ -3102,7 +3093,7 @@
     "value": "On the computer, open {{server}}."
   },
   "me.computerSignIn.stepCode": {
-    "value": "Choose {{ask}} on its sign-in page and type this code."
+    "value": "On its sign-in page, choose “{{ask}}” and type this code."
   },
   "me.computerSignIn.stepLink": {
     "value": "Send yourself this link and open it on the computer."

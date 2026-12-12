@@ -5534,10 +5534,10 @@ export const ptBR = {
     clearsOn: "Some {{when}}",
     help: {
       auto: "Online enquanto o agentes.chat estiver aberto.",
-      away: "Fora por um tempo: as pessoas sabem que a resposta pode demorar.",
-      busy: "Todo mundo vê que é melhor não interromper agora.",
-      out: "Longe do trabalho (férias, folga): todo mundo vê até o seu status sumir.",
-      hidden: "Você aparece offline para todo mundo, mas continua usando tudo.",
+      away: "As respostas podem demorar.",
+      busy: "Melhor não interromper.",
+      out: "De férias ou de folga.",
+      hidden: "Você aparece offline e continua usando tudo.",
     },
     suggest: {
       meeting: "Em reunião",
@@ -20797,8 +20797,7 @@ export const ptBR = {
           color: "Cor",
           photos: "Suas fotos",
           choosePhoto: "Escolher uma foto",
-          skyAutoHelp:
-            "O primeiro acompanha a conversa: o céu da cor do agente numa DM e o céu do workspace nos canais.",
+          skyAutoHelp: "O primeiro usa o céu da conversa, o do agente numa DM e o do workspace nos canais.",
           skyAutoHelpDms: "O primeiro é o céu da cor do agente.",
           skyAutoHelpChannels: "O primeiro é o céu do workspace.",
           neutral: { paper: "Papel", mist: "Névoa", sand: "Areia" },

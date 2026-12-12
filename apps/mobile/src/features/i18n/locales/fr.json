@@ -257,7 +257,7 @@
       "proposed": "Proposée"
     },
     "sayHi": "Dites bonjour à {{name}}.",
-    "channelEmpty": "Aucun message pour l'instant. Lancez la conversation.",
+    "channelEmpty": "Aucun message pour l'instant",
     "closed": "Fermé",
     "working": "au travail…",
     "missionProgress": "{{done}} sur {{total}} éléments",
@@ -731,7 +731,6 @@
   },
   "mission": {
     "kind": "Mission",
-    "in": "Mission dans #{{channel}}",
     "working": "{{name}} au travail",
     "ofTotal": "sur {{total}}",
     "waitingYou_one": "{{count}} vous attend",
@@ -1178,7 +1177,7 @@
   "settingsSearch": {
     "open": "Rechercher dans les réglages",
     "title": "Rechercher",
-    "placeholder": "Rechercher dans Vous et les réglages",
+    "placeholder": "Rechercher dans les réglages",
     "workspace": "Réglages du workspace",
     "words": {
       "status": "absent, occupé, présence, en ligne",
@@ -1224,7 +1223,7 @@
     "parts": "Ce qui s’affiche",
     "widgetsHint": "Les widgets de vos agents",
     "always": "Toujours",
-    "hint": "Maintenez la poignée et faites glisser pour changer l’ordre. La liste des discussions s’affiche toujours. S’applique à ce téléphone.",
+    "hint": "Faites glisser une poignée pour changer l’ordre. S’applique à ce téléphone.",
     "reset": "Rétablir par défaut",
     "move": "Déplacer {{name}}",
     "hide": "Masquer de Discussions",
@@ -1248,7 +1247,7 @@
     "startHome": "Conversations",
     "startLast": "Là où vous vous êtes arrêté",
     "startChannels": "Un canal",
-    "startHint": "Pour cet espace de travail, ici et sur votre ordinateur, où l'accueil est la page Accueil.",
+    "startHint": "Pour cet espace de travail, sur le téléphone et sur l’ordinateur.",
     "startFailed": "Impossible d'enregistrer. Réessayez.",
     "activity": "Réponses des agents",
     "activityShow": "Afficher ce que les agents ont fait sous chaque réponse",
@@ -1319,12 +1318,10 @@
     "addWorkspaceTeamSub": "Par son adresse ou le QR code affiché sur l’ordinateur",
     "teamServer": "Serveur de l’équipe",
     "teamServerLead": "L’adresse agentes.chat de votre équipe, la même que dans le navigateur.",
-    "teamServerFoot": "Vous ne quittez aucun workspace : le serveur de votre équipe rejoint votre liste, avec votre compte là-bas.",
     "workspacesHoldHint": "Maintenez pour changer d'espace de travail",
-    "workspacesSheetFoot": "Vous restez connecté à tous. Les notifications de chacun vous arrivent ici.",
     "addWorkspaceTeamShort": "Se connecter à un serveur",
     "addWorkspaceTeamSubShort": "Adresse ou QR code de l'ordinateur",
-    "addWorkspaceFoot": "Vous ne quittez aucun espace de travail.",
+    "addWorkspaceFoot": "Votre session reste ouverte dans tous vos espaces de travail.",
     "addAccount": "Ajouter un autre compte",
     "addAccountSub": "La connexion d'une autre personne sur {{host}}, à côté de la vôtre",
     "accountNoWorkspace": "Pas encore d'espace de travail",
@@ -1333,7 +1330,7 @@
     "computerSignIn": {
       "title": "Se connecter sur un ordinateur",
       "stepOpen": "Sur l'ordinateur, ouvrez {{server}}.",
-      "stepCode": "Choisissez {{ask}} sur la page de connexion et saisissez ce code.",
+      "stepCode": "Sur sa page de connexion, choisissez « {{ask}} » et saisissez ce code.",
       "stepLink": "Envoyez-vous ce lien et ouvrez-le sur l'ordinateur.",
       "share": "Partager le lien"
     },

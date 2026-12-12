@@ -123,7 +123,7 @@
     },
     "ask": {
       "title": "Sappi quando un agente ha bisogno di te",
-      "text": "Lavorano mentre fai altro. Ti avvisiamo quando serve il tuo ok, quando finiscono quello che hai chiesto o quando ti chiamano.",
+      "text": "Ti avvisiamo quando un agente ha bisogno del tuo ok, finisce o ti chiama.",
       "on": "Attiva le notifiche",
       "later": "Non ora",
       "done": "Notifiche attive",

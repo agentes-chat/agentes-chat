@@ -206,7 +206,8 @@ export function DeleteAccountScreen() {
             ) : (
               lines.map((l) => line(`${l.kind}:${l.text}`, LINE_ICON[l.kind], l.text, l.links))
             )}
-            {line("phones", "x", t("mobile.delete.goes.phones"))}
+            {/* The alerts' own mark: the × already says what is gone. */}
+            {line("phones", "bell", t("mobile.delete.goes.phones"))}
           </View>
         </Card>
         {own.length > 0 && blockers.length === 0 && blockedBy.length === 0 ? (
@@ -283,7 +284,13 @@ export function DeleteAccountScreen() {
                 <Text variant="body" tone="ink2">
                   {t("proof.willSend", { email: me?.user.email ?? "" })}
                 </Text>
-                <Button variant="secondary" label={t("proof.send")} loading={sending} onPress={() => void sendCode()} />
+                <Button
+                  variant="secondary"
+                  wide
+                  label={t("proof.send")}
+                  loading={sending}
+                  onPress={() => void sendCode()}
+                />
               </View>
             ) : null}
             {proof === "code" && sent ? (

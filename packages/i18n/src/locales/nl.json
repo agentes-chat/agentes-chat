@@ -5118,10 +5118,10 @@
     "clearsOn": "Wordt gewist {{when}}",
     "help": {
       "auto": "Online zolang agentes.chat open is.",
-      "away": "Even weg: mensen weten dat antwoorden wat langer kunnen duren.",
-      "busy": "Iedereen ziet dat je nu liever niet gestoord wordt.",
-      "out": "Niet aan het werk (vakantie, vrije dag): iedereen ziet het tot je status verdwijnt.",
-      "hidden": "Je bent voor iedereen offline en kunt toch alles gebruiken."
+      "away": "Antwoorden kunnen even duren.",
+      "busy": "Liever niet storen.",
+      "out": "Op vakantie of een vrije dag.",
+      "hidden": "Je bent offline te zien en kunt toch alles gebruiken."
     },
     "suggest": {
       "meeting": "In een vergadering",
@@ -19966,7 +19966,7 @@
           "color": "Kleur",
           "photos": "Je foto's",
           "choosePhoto": "Kies een foto",
-          "skyAutoHelp": "De eerste volgt het gesprek: in een direct bericht een lucht in de kleur van de agent, in kanalen de lucht van de werkruimte.",
+          "skyAutoHelp": "De eerste neemt de lucht van het gesprek, in een direct bericht die van de agent, in kanalen die van de werkruimte.",
           "skyAutoHelpDms": "De eerste is een lucht in de kleur van de agent.",
           "skyAutoHelpChannels": "De eerste is de lucht van de werkruimte.",
           "neutral": {

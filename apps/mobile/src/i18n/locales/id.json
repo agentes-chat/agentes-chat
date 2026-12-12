@@ -122,7 +122,7 @@
     },
     "ask": {
       "title": "Ketahui saat agen membutuhkanmu",
-      "text": "Mereka bekerja selagi kamu mengerjakan hal lain. Kami akan memberi tahu saat mereka butuh persetujuanmu, menyelesaikan permintaanmu, atau memanggilmu.",
+      "text": "Kami akan memberi tahu saat agen butuh persetujuanmu, selesai, atau memanggilmu.",
       "on": "Aktifkan notifikasi",
       "later": "Nanti saja",
       "done": "Notifikasi aktif",

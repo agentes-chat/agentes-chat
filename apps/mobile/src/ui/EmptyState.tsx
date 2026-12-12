@@ -93,7 +93,8 @@ export function EmptyState({
           </View>
         </View>
       ) : icon && !inline ? (
-        <View style={[styles.tile, { backgroundColor: colors.sunken, borderColor: colors.line }]}>
+        // The plate, a step off whatever it stands on: the sunken fill was a hole in a dark sheet and gone on the gray.
+        <View style={[styles.tile, { backgroundColor: colors.plate, borderColor: colors.line2 }]}>
           <Icon name={icon} size={24} color={colors.muted} />
         </View>
       ) : null}

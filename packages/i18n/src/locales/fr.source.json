@@ -12566,16 +12566,16 @@
     "value": "Online while agentes.chat is open."
   },
   "presence.help.away": {
-    "value": "Out for a while: people know answers may take time."
+    "value": "Answers may take a while."
   },
   "presence.help.busy": {
-    "value": "Everyone sees it's better not to interrupt right now."
+    "value": "Better not to interrupt."
   },
   "presence.help.out": {
-    "value": "Away from work (vacation, a day off): everyone sees it until your status clears."
+    "value": "On vacation or a day off."
   },
   "presence.help.hidden": {
-    "value": "You show as offline to everyone, and can still use everything."
+    "value": "You show as offline and can still use everything."
   },
   "presence.suggest.meeting": {
     "value": "In a meeting"
@@ -48927,7 +48927,7 @@
     "value": "Choose a photo"
   },
   "settings.account.chat.wallpaper.skyAutoHelp": {
-    "value": "The first one follows the conversation: a sky of the agent's color in a DM, the workspace's sky in channels."
+    "value": "The first takes the conversation's sky, the agent's in a DM and the workspace's in channels."
   },
   "settings.account.chat.wallpaper.skyAutoHelpDms": {
     "value": "The first one is a sky of the agent's color."

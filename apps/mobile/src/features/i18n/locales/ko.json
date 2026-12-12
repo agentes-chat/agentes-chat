@@ -243,7 +243,7 @@
       "proposed": "제안됨"
     },
     "sayHi": "{{name}}에게 인사해 보세요.",
-    "channelEmpty": "아직 메시지가 없어요. 대화를 시작해 보세요.",
+    "channelEmpty": "아직 메시지가 없어요",
     "closed": "닫힘",
     "working": "작업 중…",
     "missionProgress": "{{total}}개 중 {{done}}개 항목",
@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "미션",
-    "in": "#{{channel}}의 미션",
     "working": "{{name}} 작업 중",
     "ofTotal": "/ {{total}}",
     "waitingYou_other": "{{count}}건이 나를 기다려요",
@@ -1020,7 +1019,7 @@
   "settingsSearch": {
     "open": "설정 검색",
     "title": "검색",
-    "placeholder": "나와 설정에서 검색",
+    "placeholder": "설정에서 검색",
     "workspace": "워크스페이스 설정",
     "words": {
       "status": "자리 비움, 바쁨, 상태, 온라인",
@@ -1066,7 +1065,7 @@
     "parts": "표시할 항목",
     "widgetsHint": "에이전트의 위젯",
     "always": "항상",
-    "hint": "핸들을 길게 누른 채 드래그해 순서를 바꾸세요. 채팅 목록은 항상 표시돼요. 이 휴대폰에만 적용돼요.",
+    "hint": "핸들을 드래그해 순서를 바꾸세요. 이 휴대폰에만 적용돼요.",
     "reset": "기본값으로 되돌리기",
     "move": "{{name}} 이동",
     "hide": "채팅에서 숨기기",
@@ -1090,7 +1089,7 @@
     "startHome": "대화",
     "startLast": "마지막으로 보던 곳",
     "startChannels": "채널",
-    "startHint": "이 워크스페이스에 적용돼요. 여기와 컴퓨터 모두에서요. 컴퓨터에서는 홈이 첫 페이지예요.",
+    "startHint": "이 워크스페이스에 적용돼요. 휴대폰과 컴퓨터 모두에서요.",
     "startFailed": "저장하지 못했어요. 다시 시도해 주세요.",
     "activity": "에이전트 답변",
     "activityShow": "답변마다 에이전트가 한 일 보기",
@@ -1154,12 +1153,10 @@
     "addWorkspaceTeamSub": "주소나 컴퓨터에 표시되는 QR 코드로",
     "teamServer": "팀 서버",
     "teamServerLead": "팀의 agentes.chat 주소예요. 브라우저에 보이는 것과 같아요.",
-    "teamServerFoot": "어떤 워크스페이스에서도 나가지 않아요. 팀 서버가 목록에 추가되고, 그곳의 계정으로 들어가요.",
     "workspacesHoldHint": "길게 눌러 워크스페이스 전환",
-    "workspacesSheetFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요. 각 워크스페이스의 알림이 여기로 와요.",
     "addWorkspaceTeamShort": "서버에 로그인",
     "addWorkspaceTeamSubShort": "주소 또는 컴퓨터의 QR 코드",
-    "addWorkspaceFoot": "어떤 워크스페이스에서도 나가지 않아요.",
+    "addWorkspaceFoot": "모든 워크스페이스에 로그인된 상태가 유지돼요.",
     "addAccount": "다른 계정 추가",
     "addAccountSub": "{{host}}에서 다른 사람의 로그인, 내 로그인과 함께",
     "accountNoWorkspace": "아직 워크스페이스가 없습니다",
@@ -1168,7 +1165,7 @@
     "computerSignIn": {
       "title": "컴퓨터에서 로그인",
       "stepOpen": "컴퓨터에서 {{server}}을(를) 여세요.",
-      "stepCode": "로그인 페이지에서 {{ask}}을(를) 선택하고 이 코드를 입력하세요.",
+      "stepCode": "로그인 페이지에서 «{{ask}}»을(를) 선택하고 이 코드를 입력하세요.",
       "stepLink": "이 링크를 나에게 보내고 컴퓨터에서 여세요.",
       "share": "링크 공유"
     },

@@ -264,7 +264,7 @@
       "proposed": "Zaproponowana"
     },
     "sayHi": "Przywitaj się: {{name}}.",
-    "channelEmpty": "Nie ma jeszcze wiadomości. Rozpocznij rozmowę.",
+    "channelEmpty": "Nie ma jeszcze wiadomości",
     "closed": "Zamknięty",
     "working": "pracuje…",
     "missionProgress": "{{done}} z {{total}} punktów",
@@ -749,7 +749,6 @@
   },
   "mission": {
     "kind": "Misja",
-    "in": "Misja na #{{channel}}",
     "working": "{{name}} pracuje",
     "ofTotal": "z {{total}}",
     "waitingYou_one": "{{count}} czeka na ciebie",
@@ -1257,7 +1256,7 @@
   "settingsSearch": {
     "open": "Szukaj w ustawieniach",
     "title": "Szukaj",
-    "placeholder": "Szukaj w Ty i w ustawieniach",
+    "placeholder": "Szukaj w ustawieniach",
     "workspace": "Ustawienia workspace",
     "words": {
       "status": "nieobecny, zajęty, obecność, online",
@@ -1303,7 +1302,7 @@
     "parts": "Co jest widoczne",
     "widgetsHint": "Widżety twoich agentów",
     "always": "Zawsze",
-    "hint": "Przytrzymaj uchwyt i przeciągnij, aby zmienić kolejność. Lista czatów jest zawsze widoczna. Dotyczy tego telefonu.",
+    "hint": "Przeciągnij uchwyt, aby zmienić kolejność. Dotyczy tego telefonu.",
     "reset": "Przywróć domyślne",
     "move": "Przenieś: {{name}}",
     "hide": "Ukryj w Czatach",
@@ -1327,7 +1326,7 @@
     "startHome": "Rozmowy",
     "startLast": "Ostatnio otwarte miejsce",
     "startChannels": "Kanał",
-    "startHint": "Dotyczy tej przestrzeni roboczej, tutaj i na komputerze, gdzie stroną startową jest Start.",
+    "startHint": "Dotyczy tej przestrzeni roboczej, na telefonie i na komputerze.",
     "startFailed": "Nie udało się zapisać. Spróbuj ponownie.",
     "activity": "Odpowiedzi agentów",
     "activityShow": "Pokazuj pod każdą odpowiedzią, co zrobili agenci",
@@ -1406,12 +1405,10 @@
     "addWorkspaceTeamSub": "Przez jego adres lub kod QR widoczny na komputerze",
     "teamServer": "Serwer zespołu",
     "teamServerLead": "Adres agentes.chat twojego zespołu, ten sam co w przeglądarce.",
-    "teamServerFoot": "Nie opuszczasz żadnego workspace’u: serwer twojego zespołu trafia na twoją listę, z twoim kontem w nim.",
     "workspacesHoldHint": "Przytrzymaj, aby przełączyć przestrzeń roboczą",
-    "workspacesSheetFoot": "Nie wylogowujemy cię z żadnej. Powiadomienia z każdej trafiają tutaj.",
     "addWorkspaceTeamShort": "Zaloguj się do serwera",
     "addWorkspaceTeamSubShort": "Adres lub kod QR z komputera",
-    "addWorkspaceFoot": "Nie opuszczasz żadnej przestrzeni roboczej.",
+    "addWorkspaceFoot": "Nie wylogujesz się z żadnej przestrzeni roboczej.",
     "addAccount": "Dodaj kolejne konto",
     "addAccountSub": "Logowanie innej osoby na {{host}}, obok twojego",
     "accountNoWorkspace": "Nie ma jeszcze przestrzeni roboczej",
@@ -1420,7 +1417,7 @@
     "computerSignIn": {
       "title": "Zaloguj się na komputerze",
       "stepOpen": "Na komputerze otwórz {{server}}.",
-      "stepCode": "Wybierz {{ask}} na stronie logowania i wpisz ten kod.",
+      "stepCode": "Na stronie logowania wybierz «{{ask}}» i wpisz ten kod.",
       "stepLink": "Wyślij sobie ten link i otwórz go na komputerze.",
       "share": "Udostępnij link"
     },

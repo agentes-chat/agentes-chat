@@ -241,22 +241,21 @@ export function Button({
       {...(hint ? { accessibilityHint: hint } : {})}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       hitSlop={slopOf(s.height)}
-      needsOffscreenAlphaCompositing={fades}
       ripple={{ color: textColor === colors.ink ? colors.ripple : withAlpha(textColor, RIPPLE_ALPHA) }}
       style={[
-        {
-          borderRadius: s.radius,
-          alignSelf: wide ? "stretch" : "flex-start",
-          opacity: fades ? 0.5 : 1,
-        },
+        { borderRadius: s.radius, alignSelf: wide ? "stretch" : "flex-start" },
         pullBack ? { marginHorizontal: -TEXT_PAD } : null,
       ]}
     >
+      {/* Faded as one picture: Android otherwise fades the fill and the words each, and the words over the half-faded
+          fill came to about 2:1. */}
       <View
+        needsOffscreenAlphaCompositing={fades}
         style={[
           styles.face,
           { minHeight: s.height, borderRadius: s.radius, paddingHorizontal: sides },
           fill ? { backgroundColor: off ? off.fill : fill } : null,
+          fades ? styles.faded : null,
         ]}
       >
         {leading ? leading(loading ? "transparent" : textColor) : null}
@@ -288,6 +287,7 @@ const styles = StyleSheet.create({
     gap: 8,
     overflow: "hidden",
   },
+  faded: { opacity: 0.5 },
   wrap: { flexShrink: 1, textAlign: "center", paddingVertical: 8 },
   spinner: { alignItems: "center", justifyContent: "center" },
 });

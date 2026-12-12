@@ -29,6 +29,10 @@ describe("time zones", () => {
     // A zone that reads the same as one already suggested (UTC under another id) is suggested once.
     const twice = zoneOptions(["Europe/Lisbon", "Etc/UTC", "UTC"], ptName, at, ZONES).suggested;
     expect(twice.map((o) => o.name)).toEqual([ptName("Europe/Lisbon") ?? "Lisbon", "UTC"]);
+    // A phone's "Etc/UTC" and the workspace's "UTC" are one place: one row, and neither under the rest.
+    const twins = zoneOptions(["Etc/UTC", "Europe/Lisbon", "UTC"], ptName, at, ZONES);
+    expect(twins.suggested.map((o) => o.zone)).toEqual(["Etc/UTC", "Europe/Lisbon"]);
+    expect(twins.rest.map((o) => o.zone)).not.toContain("UTC");
   });
 
   test("search by city, country words, IANA id or offset", () => {

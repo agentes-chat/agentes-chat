@@ -123,7 +123,7 @@
     },
     "ask": {
       "title": "Entérate cuando un agente te necesite",
-      "text": "Trabajan mientras haces otra cosa. Te avisamos cuando necesiten tu aprobación, terminen lo que pediste o te llamen.",
+      "text": "Te avisamos cuando un agente necesite tu aprobación, termine o te llame.",
       "on": "Activar notificaciones",
       "later": "Ahora no",
       "done": "Notificaciones activadas",
