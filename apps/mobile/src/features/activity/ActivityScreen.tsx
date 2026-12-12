@@ -395,6 +395,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
         leading={leading}
         {...(!who && join ? { leadingSize: JOIN_FACE } : {})}
         title={wants?.title || name || title}
+        titleLines={2}
         time={when.short(asked)}
         sub={name ? sub || null : placeOf(n) || null}
       />
@@ -446,6 +447,7 @@ function DecidedRequests() {
           divider={i > 0}
           leading={<AgentFace agentId={a.agentId} size={LIST_AVATAR} live={false} />}
           title={dir.agentById.get(a.agentId)?.name ?? t("channel.unknownAgent")}
+          titleLines={2}
           time={when.short(a.decidedAt ?? a.expiresAt)}
           // How it ended, in one word after what it was.
           sub={[approvalTitle(t, a), t(`approvals.status.${stateOf(a)}`)].join(" · ")}
@@ -740,6 +742,7 @@ export const ActivityRow = memo(function ActivityRow({
             unread={unread}
             leading={leading}
             title={byNames ? names : (wants?.title ?? title)}
+            titleLines={2}
             time={time}
             sub={second || null}
             subLines={restriction ? 0 : undefined}
