@@ -30,7 +30,7 @@ import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
-import { CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
+import { CheckboxMark, CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
 import { ROW_MENU_ROOM, RowMenu, type RowMenuProps } from "./RowMenu";
 import { RowPressable } from "./RowPressable";
 import { GROUPED_ROW, TOUCH } from "./rhythm";
@@ -347,11 +347,17 @@ interface GroupedHeaderProps {
 /** Whether a word has a capital after its first letter, as a name like "iPhone" or "macOS" does. */
 const mixedCase = (word: string) => [...word.slice(1)].some((ch) => ch !== ch.toLocaleLowerCase());
 
+/** Whether a word is a path or a file's name ("src/auth", "acme/shop", "refresh.ts"): written as it is, never retold. */
+const pathLike = (word: string) => word.includes("/") || /\.\w+$/.test(word);
+
 /**
  * A header's words as a title: a first letter in lower case becomes a capital (a long date over its day's rows, which
- * some languages write in lower case), unless the first word already mixes cases.
+ * some languages write in lower case), unless the first word already mixes cases or is a path.
  */
-const headerWords = (words: string) => (mixedCase(words.split(/\s/, 1)[0] ?? "") ? words : upperFirst(words));
+const headerWords = (words: string) => {
+  const first = words.split(/\s/, 1)[0] ?? "";
+  return mixedCase(first) || pathLike(first) ? words : upperFirst(words);
+};
 
 /**
  * The small header of a group, semibold in its own case, with `aside` at the end of its line: a small text action. On
@@ -529,6 +535,8 @@ interface RowProps {
   moreRoom?: boolean;
   /** A checkmark: the chosen option (on Android a radio at the row's start, chosen or not). */
   checked?: boolean;
+  /** `checked` is one of several choices that can all be on: on Android a checkbox, not a radio. */
+  multi?: boolean;
   /** A switch on the right (the whole row toggles). */
   toggle?: boolean;
   danger?: boolean;
@@ -626,6 +634,7 @@ function Row({
   moreRoom = false,
   actions,
   checked,
+  multi = false,
   toggle,
   danger = false,
   centered = false,
@@ -785,7 +794,7 @@ function Row({
     <>
       {radio ? (
         <View style={m3.icon}>
-          <RadioMark on={Boolean(checked)} />
+          {multi ? <CheckboxMark on={Boolean(checked)} /> : <RadioMark on={Boolean(checked)} />}
         </View>
       ) : null}
       {/* One column for whatever leads (an icon's tile, a 24 to 36 face, a mark): the text, and the hairline above,
@@ -1045,7 +1054,7 @@ function Row({
       light={ANDROID || (toggle === undefined && press !== undefined)}
       // A row of buttons stays enabled with nothing to press itself: VoiceOver still offers its actions.
       disabled={disabled || (!onPress && !a11y.length)}
-      accessibilityRole={toggle !== undefined ? "switch" : radio ? "radio" : "button"}
+      accessibilityRole={toggle !== undefined ? "switch" : radio ? (multi ? "checkbox" : "radio") : "button"}
       // The row is one element to VoiceOver: its own label stands for every word inside, its small line too.
       accessibilityLabel={[leadingSaid, label, sub, belowText, said, value, valueNote].filter(Boolean).join(", ")}
       {...(a11y.length

@@ -50,6 +50,7 @@ export function PeoplePickScreen() {
       label={label}
       {...(sub ? { sub } : {})}
       checked={picked.some((p) => sameActor(p, who))}
+      multi
       onPress={() => toggle(who)}
     />
   );
