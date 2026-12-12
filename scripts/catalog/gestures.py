@@ -372,10 +372,22 @@ def walk_drivequery():
     time.sleep(1.1)
     text("zzqfern")
     screen("89-none","^Clear filters")
+    if IOS:find(tree("89-typing"),"^space$|^q$","Button")
     click("89-reset","^Clear filters")
     screen("90-files","^Reports|^Archive")
     items=tree('90-files')
     check(not any(n.name.lower() in ('clear filters','zzqfern') for n in items),'drive-query-cleared')
+    if IOS:
+        # While the keyboard is still up, tap a child of the nested horizontal scroller.
+        find(items,"^space$|^q$","Button")
+        find(items,"^Spreadsheets$").tap()
+        screen("90a-sheets","^Clear filters")
+        keys=tree("90a-selected")
+        find(keys,"^space$|^q$","Button")
+        check(not any(n.name in ('Reports','Archive') for n in keys),'one-tap-filter-with-keyboard')
+        find(keys,"^Clear filters$").tap()
+        screen("90b-restored","^Reports|^Archive")
+        check(not any(n.name=='Clear filters' for n in tree("90b-check")),'reset-after-keyboard-filter')
 def walk_agents():
     section("Agents")
     screen("15-agents","^In progress")
