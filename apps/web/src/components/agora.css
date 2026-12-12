@@ -50,6 +50,12 @@
   gap: 0;
   overflow: hidden;
 }
+/* In a phone's drawer it opens under its tile, from the tile's start: no wider than the drawer holds there. */
+@media (max-width: 760px) {
+  .agora.ac-popover {
+    width: min(360px, calc(100vw - 80px));
+  }
+}
 .agora__list {
   display: flex;
   flex-direction: column;

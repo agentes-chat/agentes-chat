@@ -1382,7 +1382,7 @@ html:not([data-pointer]) :is(.wg__size, .wg__grip):focus-visible {
   align-items: baseline;
   gap: 6px;
 }
-/* Nothing here: one quiet line, its mark (or the team's faces) 24 high, 10 from the words, on the words' middle. */
+/* Nothing here: one quiet line, its mark 24 high, 10 from the words, on the words' middle. */
 .wg__empty {
   display: flex;
   align-items: center;
@@ -1401,9 +1401,6 @@ html:not([data-pointer]) :is(.wg__size, .wg__grip):focus-visible {
   height: 24px;
   border-radius: var(--radius-sm);
   background: var(--plate);
-}
-.wg__empty-faces {
-  flex: none;
 }
 /* Faces stacked on a widget card are cut out of its own face, not the page's. */
 .wg {

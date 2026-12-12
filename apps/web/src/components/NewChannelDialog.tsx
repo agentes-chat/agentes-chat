@@ -92,7 +92,8 @@ export function ChannelAccessChoice({
         id={`${idPrefix}-vis`}
         hint={{
           name: t("common.about", { label: t("newChannel.visibility") }),
-          text: t(desc(value.mode)),
+          // The roles' rule is said here once: who holds one joins, who loses it leaves.
+          text: value.mode === "roles" ? `${t(desc("roles"))} ${t("newChannel.rolesLeave")}` : t(desc(value.mode)),
         }}
         labelAside={
           value.mode === "roles" && (
@@ -130,10 +131,8 @@ export function ChannelAccessChoice({
           ))}
         </TokenList>
       )}
-      {value.mode === "roles" && (
-        <span className={`small ${showError && !accessValid(value) ? "ac-field__error" : "muted"}`}>
-          {showError && !accessValid(value) ? t("newChannel.rolesNeeded") : t("newChannel.rolesLeave")}
-        </span>
+      {value.mode === "roles" && showError && !accessValid(value) && (
+        <span className="small ac-field__error">{t("newChannel.rolesNeeded")}</span>
       )}
       {choosing && (
         <ChannelRolesDialog
@@ -197,7 +196,6 @@ function ChannelRolesDialog({
             />
           )}
         </div>
-        <span className="small muted">{t("newChannel.rolesLeave")}</span>
       </DialogBody>
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>

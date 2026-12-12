@@ -314,16 +314,18 @@ p {
 .outage-dialog__none {
   margin-top: 8px;
 }
+/* The rows' plate reaches past the column by their padding: their checks start on its edge, under "Quem troca". */
 .outage-dialog__who {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-inline: calc(-1 * var(--space-2));
 }
 .outage-dialog__agent {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -336,14 +338,6 @@ p {
 }
 .outage-dialog__agent small {
   font-size: 12.5px;
-  color: var(--ink-muted);
-}
-.outage-dialog__hint {
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -8650,19 +8644,6 @@ a.machine-row__name:hover {
     padding-block: calc(var(--action-clear) + var(--control-h-sm) / 2 - 11px);
   }
 }
-/* An offline computer's faces on the title's line, a hold's way: one line tall to the row, overhanging it evenly.
-   Without the lh unit they start on the line's top, a pixel low. */
-@media (min-width: 641px) {
-  .outage--wraps > .outage__crew {
-    align-self: flex-start;
-    align-items: center;
-  }
-  @supports (top: 1lh) {
-    .outage--wraps > .outage__crew {
-      height: 1lh;
-    }
-  }
-}
 /* Where to write for help: the address reads as part of the sentence. */
 .support-line a {
   color: inherit;
@@ -12236,8 +12217,9 @@ html[data-menu-overlay] .shell {
   filter: blur(22px) saturate(1.15);
   transform: scale(0.96);
 }
-/* A phone: the drawer is fixed inside the shell, and a transformed or filtered shell would carry it along. Only the
-   page and its bar blur, the shell stays put. */
+/* A phone: the drawer is fixed inside the shell, and a transformed or filtered shell would carry it along. The page,
+   its bar and the drawer itself blur, the shell stays put: a sharp drawer under the menu's header read as one mess
+   with it. */
 @media (max-width: 760px) {
   html[data-menu-overlay] .shell {
     filter: none;
@@ -12247,7 +12229,7 @@ html[data-menu-overlay] .shell {
   .shell__bar {
     transition: filter 0.5s var(--out);
   }
-  html[data-menu-overlay] :is(.shell__work, .shell__bar) {
+  html[data-menu-overlay] :is(.shell__work, .shell__bar, .sidebar) {
     filter: blur(22px) saturate(1.15);
   }
 }
@@ -12847,9 +12829,7 @@ html:not([data-pointer]) .sidebar__more:focus-visible {
 .sidebar__more[data-state="open"] {
   background: var(--plate);
 }
-/* Wide enough that each tool's one-line description ends on a line of its own, not a word left alone
-   ("…na hora / marcada"). */
-/* As wide as its longest line, so every description keeps one line. */
+/* As wide as its longest name: every row one line, one height. */
 .sidebar__more-menu {
   width: max-content;
   max-width: min(400px, calc(100vw - 32px));
@@ -12860,7 +12840,7 @@ html:not([data-pointer]) .sidebar__more:focus-visible {
 .sidebar__more-item[data-status="active"] {
   background: var(--surface-sunken);
 }
-/* Its count on the name's 20px line, not the middle of the name and the line under it. */
+/* Its count on the name's 20px line, as the menu's rows start at their top. */
 .sidebar__more-item > :is(.ac-count, .ac-countchip) {
   margin-left: auto;
   align-self: flex-start;

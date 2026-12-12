@@ -80,6 +80,9 @@ describe("on hold: a line on top of the work area", () => {
     await set({ state: "hold", reason: null });
     expect(banner().textContent).toContain("Os agentes deste workspace estão pausados para uma revisão.");
     expect(banner().textContent).not.toContain("pagamento");
+    // Its line already says the agents are paused: under it, only what still works, never the pause again.
+    expect(banner().textContent).toContain("Dá para ler e escrever normalmente.");
+    expect(banner().textContent).not.toContain("não respondem");
 
     await set({ state: "active", reason: null });
     expect(screen().queryByRole("region", { name: STATUS })).toBeNull();

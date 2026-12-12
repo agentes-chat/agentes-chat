@@ -41,7 +41,8 @@ export const UNTIL_CHOICES: readonly UntilChoice[] = ["never", "m30", "h1", "h2"
 /** The suggestions under the field: a line, its emoji, when it clears and how you appear. */
 export const STATUS_SUGGESTIONS = [
   { key: "meeting", emoji: "📅", until: "h1", availability: "busy" },
-  { key: "lunch", emoji: "🍽️", until: "m30", availability: "away" },
+  // A sandwich, not the plate: a white plate disappears on a light chip.
+  { key: "lunch", emoji: "🥪", until: "m30", availability: "away" },
   { key: "focus", emoji: "🎧", until: "h2", availability: "busy" },
   { key: "sick", emoji: "🤒", until: "today", availability: "away" },
   { key: "vacation", emoji: "🏖️", until: "week", availability: "out" },

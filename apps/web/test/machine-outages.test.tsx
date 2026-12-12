@@ -99,7 +99,14 @@ describe("an offline computer: the notice", () => {
     expect(dialog.textContent).toContain(
       "O MacBook Air está desconectado. Escolha onde Ada e Atlas passam a trabalhar.",
     );
-    expect(dialog.textContent).toContain("Dá para voltar ao MacBook Air depois.");
+    // Each thing said once: what happens to what waits is behind "Quem troca"'s ⓘ, no line under the list or in the
+    // footer says it again.
+    const about = within(dialog).getByRole("button", { name: "Sobre Quem troca" });
+    expect(document.getElementById(about.getAttribute("aria-describedby") ?? "")?.textContent).toContain(
+      "O que estava esperando continua no novo computador.",
+    );
+    expect(dialog.querySelector(".outage-dialog__hint")).toBeNull();
+    expect(dialog.textContent).not.toContain("Dá para voltar");
   });
 
   test("the Cloud's computer stopped answering: it is looked after, and there is no other computer to switch to", async () => {
