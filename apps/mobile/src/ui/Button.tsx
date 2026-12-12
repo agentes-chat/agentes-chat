@@ -241,6 +241,7 @@ export function Button({
       {...(hint ? { accessibilityHint: hint } : {})}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       hitSlop={slopOf(s.height)}
+      needsOffscreenAlphaCompositing={fades}
       ripple={{ color: textColor === colors.ink ? colors.ripple : withAlpha(textColor, RIPPLE_ALPHA) }}
       style={[
         {

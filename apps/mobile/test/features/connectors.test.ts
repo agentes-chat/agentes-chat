@@ -848,8 +848,8 @@ describe("strips that scroll sideways say so", () => {
     expect(strip).toContain(
       "const left = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, x.value / FADE)) }));",
     );
+    // A service's facts share the page's width instead (none hidden past its edge).
     for (const file of [
-      "features/connectors/ServicePage.tsx",
       "features/connectors/ConnectorsScreen.tsx",
       "features/connectors/FeaturedCards.tsx",
       "features/chats/PinnedStrip.tsx",

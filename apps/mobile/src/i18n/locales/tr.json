@@ -6,6 +6,7 @@
     "continue": "Devam et",
     "done": "Tamam",
     "retry": "Tekrar deneyin",
+    "loadFailed": "Yüklenemedi. Bağlantınızı kontrol edin.",
     "openSettings": "Ayarları aç",
     "loading": "Yükleniyor",
     "or": "veya"

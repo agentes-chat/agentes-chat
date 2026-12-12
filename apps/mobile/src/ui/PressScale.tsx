@@ -106,6 +106,7 @@ function PressTarget({
   onPress,
   onLongPress,
   disabled,
+  needsOffscreenAlphaCompositing,
   ...rest
 }: PressScaleProps & { animated?: PressScaleProps["style"] }) {
   const { colors } = useTheme();
@@ -114,7 +115,13 @@ function PressTarget({
   // they overflow it), so a `hitSlop` only on the Pressable, which fills the wrapper, was never reached there. Android
   // asks a clipping view's children about a touch only inside its slop, so a clipped wrapper keeps the press's reach.
   return (
-    <Animated.View hitSlop={rest.hitSlop} style={[style, animated, bounded && rounds(style) ? styles.clip : null]}>
+    <Animated.View
+      hitSlop={rest.hitSlop}
+      // A faded control (`opacity` in `style`) fades as one picture: Android otherwise fades its fill and its words
+      // apart, so the words showed the fill through them (a disabled primary's label at about 2:1).
+      needsOffscreenAlphaCompositing={needsOffscreenAlphaCompositing}
+      style={[style, animated, bounded && rounds(style) ? styles.clip : null]}
+    >
       <Pressable
         unstable_pressDelay={PRESS_DELAY}
         android_ripple={rippleOf(ripple?.color ?? colors.ripple, {

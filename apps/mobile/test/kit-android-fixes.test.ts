@@ -43,9 +43,9 @@ describe("the kit on Android and iOS alike", () => {
   });
 
   test("a press reaches as far as its hitSlop on iOS too: the wrapper around the Pressable carries it", () => {
-    expect(src("ui/PressScale.tsx")).toContain(
-      "<Animated.View hitSlop={rest.hitSlop} style={[style, animated, bounded && rounds(style) ? styles.clip : null]}>",
-    );
+    const press = src("ui/PressScale.tsx");
+    expect(press).toContain("<Animated.View\n      hitSlop={rest.hitSlop}");
+    expect(press).toContain("style={[style, animated, bounded && rounds(style) ? styles.clip : null]}");
   });
 
   test("Android presses draw Material's ripple, never a scale or a tap's haptic", () => {

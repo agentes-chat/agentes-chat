@@ -2476,6 +2476,8 @@ export const featureKeysEn = {
   },
   connectors: {
     title: "Connectors",
+    /** "Pick agents" under Specific agents while none is picked. */
+    nonePicked: "None picked yet",
     /** The gallery's search: a pasted address connects that server. */
     search: "Search or paste an address",
     mcps: "MCPs",
@@ -2538,7 +2540,7 @@ export const featureKeysEn = {
       toolsAsk_one: "{{count}} needs approval",
       toolsAsk_other: "{{count}} need approval",
       toolsAskNone: "none needs approval",
-      toolsLater: "once connected",
+      toolsLater: "Shown once connected",
       who: "Who connects",
       whoAdmins: "{{org}} admins",
       whoRuns: "Who runs the workspace",
@@ -2726,8 +2728,8 @@ export const featureKeysEn = {
     keyRowSub: "You pay per use, straight to the maker",
     stepOf: "{{step}} of {{total}}",
     /** Under an agent's own sign-in's title: for whom, and where the account stays. */
-    forAgent: "{{name}} will think with it. The account stays on {{computer}}.",
-    forAgent_female: "{{name}} will think with it. The account stays on {{computer}}.",
+    forAgent: "For {{name}}. The account stays on {{computer}}.",
+    forAgent_female: "For {{name}}. The account stays on {{computer}}.",
     /** Under an agent's API key's title. */
     forAgentKey: "{{name}} will think with it. You pay for use, straight to the provider.",
     forAgentKey_female: "{{name}} will think with it. You pay for use, straight to the provider.",
@@ -2760,8 +2762,12 @@ export const featureKeysEn = {
       access: "Agents' access",
       connectors: "Connectors",
     },
+    /** Over the agents' own switches on GIFs and stickers: each row is the agent. */
+    mediaAgents: "Agents who send them",
     /** The computers row's value: how many are on, of how many. */
-    ofOnline: "{{online}} of {{count}}",
+    ofOnline: "{{online}} of {{count}} online",
+    /** The AI and usage row's value: how much of the month's budget is spent ("26%"). */
+    usedShare: "{{share}} used",
     /** The red row at the page's end (owners). */
     deleteName: "Delete {{name}}",
     deleteFoot: "You have 7 days to change your mind.",
@@ -2970,8 +2976,8 @@ export const featureKeysEn = {
       whoSees: "Who sees",
       allSub: "Anyone in the workspace sees it and can join.",
       invited: "Only who is added",
-      invitedSub: "Nobody new sees it. Who's in stays.",
-      unsee: "Who's in stays. No longer see it: {{names}}.",
+      invitedSub: "Only people you add see it. Those in it stay.",
+      unsee: "Those in it stay. No longer see it: {{names}}.",
     },
     agents: {
       /** Over the agents a role talks to: "People with Support talk to". */
@@ -3042,7 +3048,7 @@ export const featureKeysEn = {
     },
     import: {
       title: "Import from a computer",
-      text: "To bring passwords from a browser or a password manager, import them on the web.",
+      text: "From a browser or a password manager, on\u00a0the\u00a0web.",
     },
     connections: {
       text: "Connect a password manager and your agents use the logins kept there. Nothing is copied: a password is read only when it's used.",
@@ -3095,7 +3101,7 @@ export const featureKeysEn = {
       unreadable: "This contact's details can't be read here. Whoever manages it can type them again and save.",
       externalText: "It comes from {{name}}. Change its name, address, username or password there.",
       noValue: "No value is saved yet.",
-      sealedHelp: "For safety, what's saved here never shows again. To change it, type it again.",
+      sealedHelp: "For safety, what's saved here never shows again.",
       changePassword: "Change password",
       changeValue: "Change value",
       changeHelp: "Agents use the new one after you save.",

@@ -17,7 +17,6 @@ import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
-  GroupedHeader,
   GroupedList,
   GroupedRow,
   type HeaderAction,
@@ -31,6 +30,7 @@ import { DRAG_DISMISS, KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffol
 import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
 import { usePane, useReadableSide } from "@/ui/pane";
 import { ToastKeyboardLift } from "@/ui/Toast";
+import { Note } from "../ai/parts";
 import { useColors, useNow, usePullRefresh } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -308,18 +308,22 @@ export function ResendCode({
   );
 }
 
+/**
+ * What a member reads on a page only admins change: the lock and its line where the groups' footers start (on the
+ * page's edge it stood 12 left of every other line).
+ */
+export function ReadOnlyNote() {
+  const { t } = useTranslation();
+  return (
+    <Note icon="lock" inset>
+      {t("settings.readOnly")}
+    </Note>
+  );
+}
+
 /** Space above a group that has no header. */
 export function Gap() {
   return <View style={styles.gap} />;
-}
-
-/** A header's room with no words: a group among headed ones stands as far from the last as they do (`loneGroup`). */
-export function HeaderRoom() {
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <GroupedHeader> </GroupedHeader>
-    </View>
-  );
 }
 
 export interface ActionChoice {
@@ -510,7 +514,8 @@ const styles = StyleSheet.create({
   gap: { height: 14 },
   // The page's line, in the lists' text column (the footers'); what follows brings its own room above it.
   line: { paddingHorizontal: 16, paddingBottom: 8 },
-  command: { paddingHorizontal: 14, paddingVertical: 12 },
+  // The command's words where the rows' words start (16 in), as the Copy row's under it.
+  command: { paddingHorizontal: 16, paddingVertical: 12 },
   mono: { fontFamily: MONO, fontSize: 13, lineHeight: 19 },
   track: { height: 6, borderRadius: 999, overflow: "hidden" },
   done: { height: 6, borderRadius: 999 },

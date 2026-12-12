@@ -2337,6 +2337,7 @@
   },
   "connectors": {
     "title": "Connecteurs",
+    "nonePicked": "Aucun choisi pour l'instant",
     "search": "Rechercher ou coller une adresse",
     "mcps": "MCP",
     "mcpsNone": "Les serveurs MCP que vous connectez par leur adresse s'affichent ici.",
@@ -2392,7 +2393,7 @@
       "toolsAsk_many": "{{count}} ont besoin d'approbation",
       "toolsAsk_other": "{{count}} ont besoin d'approbation",
       "toolsAskNone": "aucun n'a besoin d'approbation",
-      "toolsLater": "après la connexion",
+      "toolsLater": "Visibles après la connexion",
       "who": "Qui connecte",
       "whoAdmins": "Admins de {{org}}",
       "whoRuns": "Qui gère le workspace",
@@ -2561,8 +2562,8 @@
     "keyRow": "Une clé",
     "keyRowSub": "Vous payez à l'usage, directement au fournisseur",
     "stepOf": "{{step}} sur {{total}}",
-    "forAgent": "{{name}} réfléchira avec. Le compte reste sur {{computer}}.",
-    "forAgent_female": "{{name}} réfléchira avec. Le compte reste sur {{computer}}.",
+    "forAgent": "Pour {{name}}. Le compte reste sur {{computer}}.",
+    "forAgent_female": "Pour {{name}}. Le compte reste sur {{computer}}.",
     "forAgentKey": "{{name}} réfléchira avec. Vous payez à l'usage, directement au fournisseur.",
     "forAgentKey_female": "{{name}} réfléchira avec. Vous payez à l'usage, directement au fournisseur.",
     "useOn": "Utiliser pour {{name}}",
@@ -2590,7 +2591,9 @@
       "access": "Accès des agents",
       "connectors": "Connecteurs"
     },
-    "ofOnline": "{{online}} sur {{count}}",
+    "mediaAgents": "Agents qui en envoient",
+    "ofOnline": "{{online}} sur {{count}} en ligne",
+    "usedShare": "{{share}} utilisé",
     "deleteName": "Supprimer {{name}}",
     "deleteFoot": "Vous avez 7 jours pour changer d'avis.",
     "deleteAlert": "Dès maintenant, tout le monde peut seulement le lire. Vous pouvez le restaurer pendant 7 jours.",
@@ -2769,8 +2772,8 @@
       "whoSees": "Qui voit",
       "allSub": "Toute personne de l'espace de travail le voit et peut le rejoindre.",
       "invited": "Seulement qui est ajouté",
-      "invitedSub": "Personne de nouveau ne le voit. Qui y est reste.",
-      "unsee": "Qui y est reste. Ne le voient plus : {{names}}."
+      "invitedSub": "Seules les personnes ajoutées le voient. Qui y est reste.",
+      "unsee": "Qui y est reste. Ne le voient plus : {{names}}."
     },
     "agents": {
       "header": "Qui a {{name}} parle à",
@@ -2839,7 +2842,7 @@
     },
     "import": {
       "title": "Importer depuis un ordinateur",
-      "text": "Pour importer des mots de passe d'un navigateur ou d'un gestionnaire de mots de passe, passez par le web."
+      "text": "Depuis un navigateur ou un gestionnaire de mots de passe, sur le web."
     },
     "connections": {
       "text": "Connectez un gestionnaire de mots de passe et vos agents utilisent les identifiants qui y sont gardés. Rien n'est copié : un mot de passe n'est lu qu'au moment où il sert.",
@@ -2890,7 +2893,7 @@
       "unreadable": "Les coordonnées de ce contact ne peuvent pas être lues ici. La personne qui le gère peut les saisir à nouveau et enregistrer.",
       "externalText": "Il vient de {{name}}. Modifiez son nom, son adresse, son nom d'utilisateur ou son mot de passe là-bas.",
       "noValue": "Aucune valeur n'est encore enregistrée.",
-      "sealedHelp": "Par sécurité, ce qui est enregistré ici ne s'affiche plus. Pour le modifier, saisissez-le à nouveau.",
+      "sealedHelp": "Par sécurité, ce qui est enregistré ici ne s'affiche plus.",
       "changePassword": "Changer le mot de passe",
       "changeValue": "Changer la valeur",
       "changeHelp": "Les agents utilisent le nouveau dès que vous enregistrez.",

@@ -6,6 +6,7 @@
     "continue": "Doorgaan",
     "done": "Klaar",
     "retry": "Opnieuw proberen",
+    "loadFailed": "Kon dit niet laden. Controleer je verbinding.",
     "openSettings": "Instellingen openen",
     "loading": "Laden",
     "or": "of"
