@@ -100,3 +100,12 @@ describe("the covers' bars over their pages", () => {
     );
   });
 });
+
+describe("a screen's own sheets", () => {
+  test("a screen that opens sheets holds their host: a route has none above it, and it threw as it opened", () => {
+    const screens = ALL.filter((path) => /Screen\.tsx$/.test(path) && read(path).includes("useSheet()"));
+    expect(screens).toContain("src/features/channel-sectors/PickSectorScreen.tsx");
+    for (const path of screens)
+      expect({ path, host: read(path).includes("<SheetHostProvider>") }).toEqual({ path, host: true });
+  });
+});
