@@ -15,11 +15,11 @@ const flat = (text: string) => text.replace(/\s+/g, " ");
 describe("Android's tab roots", () => {
   const header = src("features/shared/tabHeader.tsx");
 
-  test("the bar's plus keeps the action and its name when the button is icon-only", () => {
+  test("the same plain icon as its neighbours, with its name and action", () => {
     const opened: string[] = [];
     for (const label of ["Novo", "Criar agente"]) {
       const action = tabCreateAction({ label, onPress: () => opened.push(label) });
-      expect(action).toMatchObject({ icon: "plus", sf: "plus", prominent: true, label });
+      expect(action).toEqual({ icon: "plus", sf: "plus", label, onPress: expect.any(Function) });
       action.onPress();
     }
     expect(opened).toEqual(["Novo", "Criar agente"]);
@@ -36,7 +36,8 @@ describe("Android's tab roots", () => {
     for (const scheme of ["light", "dark"] as const) {
       for (const accent of [null, "#ffef9a", "#060620", "#bd2367"]) {
         const colors = withAccent(appColors(scheme, "android"), scheme, accent);
-        expect(contrastRatio(colors.agent, colors.onAgent)).toBeGreaterThanOrEqual(4.5);
+        const icon = scheme === "dark" ? colors.ink2 : colors.muted;
+        expect(contrastRatio(icon, colors.bg)).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
