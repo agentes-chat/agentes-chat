@@ -116,6 +116,12 @@ export {
 } from "./components/Brain";
 export { BulkBar, type BulkBarProps, useSelection } from "./components/BulkBar";
 export { Button, type ButtonProps, ButtonTint, type ButtonVariant, SwapLabel } from "./components/Button";
+export {
+  CallControls,
+  type CallControlsProps,
+  type CallControlsWords,
+} from "./components/CallControls";
+export { CallTile, type CallTileProps, type CallTileState } from "./components/CallTile";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
 export { Carousel, type CarouselProps } from "./components/Carousel";
