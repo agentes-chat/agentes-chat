@@ -48,7 +48,7 @@ export const driveRef = (a: Pick<Artifact, "id" | "kind" | "title" | "version">)
 /**
  * A Drive card: the real preview at the item's version (a document's first lines under its title, a table's first
  * rows, a diff's first changed lines, the picture itself, a PDF's first page, a file's type tile, a live file's grid,
- * first slide or canvas map) with the kind on a small chip, then the name, who made it, when, and the faces of who is
+ * first slide or canvas map) with a strip for the kind, then the name, who made it, when, and the faces of who is
  * in a live file now (`present`, asked for the whole grid at once); a private one, who sees it after a lock, on lines of
  * its own so it stays whole, as the web card's. A tap opens it as every file opens
  * (`openFile`): a picture or a video in the picture viewer, among the grid's (`siblings`, in the grid's order), a
@@ -91,13 +91,26 @@ export const DriveCard = memo(function DriveCard({
         .join(", ")}
       style={styles.card}
     >
-      <View style={[styles.preview, surface, highlighted && { borderWidth: 2, borderColor: c.ink }]}>
-        <Preview artifact={a} />
-        {/* A plain file's preview is its type's tile ("HTML", "PDF"): a chip saying "File" over it said nothing more. */}
+      <View
+        style={[
+          styles.preview,
+          surface,
+          { borderColor: c.line2 },
+          highlighted && { borderWidth: 2, borderColor: c.ink },
+        ]}
+      >
+        <View style={styles.crop}>
+          <Preview artifact={a} />
+        </View>
+        {/* Keep the label clear of the last row of code or cells. A plain file already shows its type. */}
         {kind === "file" ? null : (
-          <View style={[styles.kind, { backgroundColor: c.raised }]}>
-            <Icon name={KIND_ICON[kind]} size={11} color={c.ink2} />
-            <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.kindText, { color: c.ink2 }]}>
+          <View style={[styles.kind, { backgroundColor: c.sunken, borderColor: c.line }]}>
+            <Icon name={KIND_ICON[kind]} size={14} color={c.ink2} />
+            <RNText
+              numberOfLines={1}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={[styles.kindText, { color: c.ink2 }]}
+            >
               {t(`mobile.drive.kind.${kind}`)}
             </RNText>
           </View>
@@ -210,7 +223,7 @@ export function UploadingCard({ name }: { name: string }) {
       accessibilityLabel={t("mobile.chat.attach.sending", { name })}
       accessibilityState={{ busy: true }}
     >
-      <View style={[styles.preview, styles.waiting, surface]}>
+      <View style={[styles.preview, styles.waiting, surface, { borderColor: c.line2 }]}>
         <ActivityIndicator color={c.faint} />
       </View>
       <Text variant="subhead" numberOfLines={1} style={styles.name}>
@@ -325,7 +338,13 @@ function ContentPreview({ preview: p }: { preview: Exclude<CardPreview, { kind: 
 
 const styles = StyleSheet.create({
   card: { flex: 1, minWidth: 0 },
-  preview: { aspectRatio: 4 / 3, borderRadius: 14, overflow: "hidden" },
+  preview: {
+    aspectRatio: 4 / 3,
+    borderRadius: 14,
+    borderWidth: Platform.OS === "android" ? 1 : StyleSheet.hairlineWidth,
+    overflow: "hidden",
+  },
+  crop: { flex: 1, overflow: "hidden" },
   pad: { padding: 12, gap: 4 },
   line: { height: 5, borderRadius: 2, marginBottom: 2 },
   // The built-in display font is its Light face already; Android finds a built-in font by its file name, and a weight
@@ -352,18 +371,15 @@ const styles = StyleSheet.create({
   fileTile: { width: 52, height: 62, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   fileExt: { ...systemText("caption", weights.bold) },
   kind: {
-    position: "absolute",
-    left: 8,
-    bottom: 8,
-    height: 20,
+    minHeight: 28,
     paddingHorizontal: 8,
-    borderRadius: 10,
+    paddingVertical: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    opacity: 0.94,
   },
-  kindText: { fontSize: 11, fontWeight: "700" },
+  kindText: { ...systemText("caption", weights.medium), flexShrink: 1 },
   name: { fontWeight: "600", marginTop: 8 },
   by: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   // The lock in the face's column, its words under the maker's: 14 + 8 = the face's 16 + 6.
