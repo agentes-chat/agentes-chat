@@ -735,6 +735,7 @@ export function AddChannelMembersScreen({ channelId }: { channelId: string }) {
                 leading={<Face who={{ type: w.kind, id: w.id }} size={FACE} live={false} />}
                 label={w.name}
                 {...(w.line ? { sub: w.line } : {})}
+                multi
                 checked={selected.has(key)}
                 onPress={() => toggle(key)}
               />

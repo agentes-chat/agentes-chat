@@ -4,7 +4,7 @@ root = Path("results")
 device = os.environ["DEVICE"]
 bundle = os.environ["BUNDLE"]
 mode = os.environ["MODE"]
-def run(*cmd, ok=True, wait=110):
+def run(*cmd, ok=True, wait=210):
     try:
         result = sp.run(cmd, text=True, capture_output=True, timeout=wait)
         if ok and result.returncode:
@@ -19,7 +19,9 @@ def run(*cmd, ok=True, wait=110):
 def sim(command, *args, **kwargs):
     return run("xcrun","simctl",command,device,*args,**kwargs)
 def capture(dest):
-    sim("io","screenshot","--type=png",str(dest)+".png",ok=False,wait=65)
+    for trial in range(2):
+        sim("io","screenshot","--type=png",str(dest)+".png",ok=False,wait=90)
+        if Path(str(dest)+".png").exists():break
 def detail(dest):
     result=run("axe","describe-ui","--udid",device,ok=False,wait=25)
     Path(str(dest)+".json").write_text(result)
@@ -35,7 +37,8 @@ if mode=="size":
     sim('ui','content_size','accessibility-extra-extra-extra-large')
     print("Content size",sim('ui','content_size',ok=False))
 if mode == 'sample':
-    targets=[row for row in targets if any(row['id'].startswith(s) for s in sample)][:18]
+    samples=set(Path('scripts/catalog/specific.txt').read_text().split())
+    targets=[row for row in targets if row['id'] in samples]
 def visit(targets,looks):
     stale=0
     budget=time.time()+141*60
@@ -59,8 +62,15 @@ def visit(targets,looks):
                 if fresh:
                     sim("terminate",bundle,ok=False,wait=24)
                     if world!=row['world']:
-                        sim("uninstall",bundle,ok=False,wait=28)
-                        sim("install",os.environ['APP'])
+                        sim("uninstall",bundle,ok=False,wait=95)
+                        for attempt in range(3):
+                            try:
+                                sim("install",os.environ['APP'],wait=280)
+                                break
+                            except Exception:
+                                if attempt==2:raise
+                                sim("bootstatus","-b",ok=False,wait=195)
+                                time.sleep(2)
                         docs=Path(sim("get_app_container",bundle,"data"))/"Library/Caches"
                         docs.mkdir(exist_ok=True,parents=True)
                     for f in ['next-screen.txt','visit.json']:
@@ -84,13 +94,22 @@ def visit(targets,looks):
                             result=tmp
                             break
                 if result.get('path') not in (path, '/section'+path):
-                    result.update(errors=1,firstError='Wrong destination: '+str(result.get('path')))
+                    result.update(errors=1,firstError=result.get('firstError') or 'Wrong destination: '+str(result.get('path')))
                 time.sleep(.76)
                 capture(dest)
                 if not Path(str(dest)+'.png').exists():
                     result.update(errors=1,firstError='No screenshot')
-                if mode=='sample' or (mode=='size' and key in ['phone-chat-chats--team-workspace','phone-files-drive--loaded','phone-work-search--start','phone-agents-agents--loaded']):
+                errorfile = docs.parent.parent/'Documents/preview-error.txt'
+                if errorfile.exists():
+                    Path(str(dest)+'.err').write_bytes(errorfile.read_bytes())
+                    errorfile.unlink()
+                if result.get('errors') or mode=='sample' or (mode=='size' and key in ['phone-chat-chats--team-workspace','phone-files-drive--loaded','phone-work-search--start','phone-agents-agents--loaded']):
                     detail(dest)
+                    if result.get('errors') and Path(str(dest)+'.json').exists():
+                        run("axe","tap","--label","Details","--udid",device,ok=False,wait=55)
+                        time.sleep(1)
+                        capture(str(dest)+'-details')
+                        detail(str(dest)+'-details')
                 depth+=1
             except Exception as err:
                 result={'errors':1,'firstError':str(err)[:220]}

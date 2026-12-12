@@ -1,0 +1,16 @@
+phone-settings-right-hand--admin
+phone-settings-mode--admin
+phone-settings-advanced--admin
+phone-settings-usage-reports--next-report
+phone-settings-delete-workspace--asked
+phone-settings-reset-workspace--asked
+phone-settings-access--member
+phone-ai-accounts-ai-accounts--loaded
+phone-onboarding-sign-in--github-only
+phone-chat-channel-section--eng
+phone-settings-vault--three-items
+phone-files-new-wiki-page--blank
+phone-agents-new-sector--blank
+phone-agents-memory--loaded
+phone-work-routine--member
+phone-work-approval--open

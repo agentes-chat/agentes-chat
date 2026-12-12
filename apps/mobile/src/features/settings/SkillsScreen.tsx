@@ -1302,6 +1302,7 @@ function InstallSkill({
     <GroupedList>
       <GroupedRow
         label={t("skills.pickAll")}
+        multi
         checked={picked.size === choices.length}
         onPress={() =>
           togglePick(
@@ -1320,6 +1321,7 @@ function InstallSkill({
               : c.description
           }
           subLines={c.replaces ? 3 : 2}
+          multi
           checked={picked.has(c.path)}
           onPress={() => togglePick([c.path], !picked.has(c.path))}
         />
@@ -1596,6 +1598,7 @@ function InstallSkill({
             <GroupedList>
               <GroupedRow
                 label={t("skills.forAgent", { agent: forName, count: Math.max(picked.size, 1) })}
+                multi
                 checked={turnOn}
                 onPress={() => setTurnOn((on) => !on)}
               />
@@ -1630,6 +1633,7 @@ function InstallSkill({
             <GroupedList>
               <GroupedRow
                 label={t("skills.forAgent", { agent: forName, count: Math.max(picked.size, 1) })}
+                multi
                 checked={turnOn}
                 onPress={() => setTurnOn((on) => !on)}
               />

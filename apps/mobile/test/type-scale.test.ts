@@ -9,6 +9,7 @@ import {
   countStyle,
   initialText,
   leadBox,
+  listTextLayout,
   ownTracking,
   readingMiddle,
   scaleMetrics,
@@ -420,5 +421,22 @@ describe("the person's text size, for the whole app", () => {
     expect(text).toContain("const fixed = own?.fontSize != null || (cap != null && cap > 0 && cap <= 1);");
     expect(text).toContain("Math.max(1, cap / k)");
     expect(src("providers/AppProviders.tsx")).toContain("<TextScaleProvider size={textSizeOf(org?.chatPrefs)}>");
+  });
+});
+
+describe("grouped text at accessibility sizes", () => {
+  test("keeps fields inline on iOS until labels would be squeezed, Android always stacks", () => {
+    expect(listTextLayout("ios", 1).stacked).toBe(false);
+    expect(listTextLayout("ios", CHROME_MAX_SCALE).stacked).toBe(false);
+    expect(listTextLayout("ios", 1.4).stacked).toBe(true);
+    expect(listTextLayout("android", 1).stacked).toBe(true);
+  });
+
+  test("allows room for names and summaries, preserving unlimited lines and longer requested limits", () => {
+    expect(listTextLayout("android", 1)).toMatchObject({ labelLines: 1, subLines: 1 });
+    for (const system of ["android", "ios"] as const) {
+      expect(listTextLayout(system, 2)).toMatchObject({ labelLines: 3, subLines: 3, stacked: true });
+      expect(listTextLayout(system, 3, 0, 5)).toMatchObject({ labelLines: 0, subLines: 5 });
+    }
   });
 });
