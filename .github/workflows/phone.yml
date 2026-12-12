@@ -34,7 +34,6 @@ on:
       # phone.test.ts checks that no store build names the flag.
       - ".github/workflows/android.yml"
       - ".github/workflows/ios.yml"
-      - ".github/workflows/mobile.yml"
       - "bun.lock"
       - "package.json"
   push:

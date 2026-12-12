@@ -97,6 +97,26 @@ test("no registration endpoint, CIMD offered, a public https PUBLIC_URL: our doc
   expect(oauthRedirectUri(PUBLIC)).toBe(CALLBACK);
 });
 
+test("ElevenLabs' server (no registration, CIMD offered, `iss` sent) signs in with our document and every scope it lists", async () => {
+  f = await setup();
+  const as = authServer({ cimd: true, iss: true });
+  const serverUrl = "https://api.elevenlabs.io/v1/mcp";
+  const scopes = ["convai_read", "convai_write", "text_to_speech"];
+  const started = await beginMcpOAuth(depsOf(as.http), f.owner.id, f.org.id, {
+    connector: "custom",
+    serverUrl,
+    resource: serverUrl,
+    issuer: ISSUER,
+    scopes,
+  });
+  if (started.status !== "oauth") throw new Error(`expected oauth, got ${started.status}`);
+  const url = new URL(started.authorizeUrl);
+  expect(url.searchParams.get("client_id")).toBe(DOCUMENT);
+  expect(url.searchParams.get("scope")).toBe(scopes.join(" "));
+  expect(url.searchParams.get("resource")).toBe(serverUrl);
+  expect(as.seen.registrations).toBe(0);
+});
+
 test("CIMD needs an https PUBLIC_URL the vendor can fetch: plain http or a private address stays not approved, saying why", async () => {
   f = await setup();
   warned.length = 0;

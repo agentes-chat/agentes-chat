@@ -7,6 +7,7 @@ import {
   levelOfUse,
   NAMES_SAID,
   namesAndMore,
+  signInUnreachable,
   TOOL_GROUPS,
   TOOL_USES,
   toolGroups,
@@ -116,6 +117,17 @@ describe("names in a sentence", () => {
     expect(namesAndMore(agents(6))).toEqual({ names: agents(4), more: 2 });
     expect(namesAndMore(agents(40))).toEqual({ names: agents(4), more: 36 });
     expect(namesAndMore(agents(3), 1)).toEqual({ names: ["Agente 1"], more: 2 });
+  });
+});
+
+describe("a sign-in this server can't reach", () => {
+  test("only a server listed without a key that would take our document at a public address", () => {
+    const unreachable = { cimdUnreachable: true as const };
+    expect(signInUnreachable(unreachable, def({ auth: ["oauth"] }))).toBe(true);
+    expect(signInUnreachable(unreachable, def({}))).toBe(false);
+    expect(signInUnreachable(unreachable, null)).toBe(false);
+    expect(signInUnreachable({}, def({ auth: ["oauth"] }))).toBe(false);
+    expect(signInUnreachable(null, def({ auth: ["oauth"] }))).toBe(false);
   });
 });
 
