@@ -23162,6 +23162,10 @@
       "label": "Wypełnij pole",
       "description": "Wpisuje tekst w pole na stronie."
     },
+    "browser_type": {
+      "label": "Wpisz tekst",
+      "description": "Wstawia tekst w aktywnym polu lub edytorze."
+    },
     "browser_select": {
       "label": "Wybierz opcję",
       "description": "Wybiera opcję z listy na stronie."
@@ -23618,6 +23622,8 @@
         "browser_read": "Przeczytano stronę",
         "browser_click": "Kliknięto",
         "browser_fill": "Wypełniono pole",
+        "browser_focus": "Ustawiono fokus na polu",
+        "browser_type": "Wpisano tekst",
         "browser_select": "Wybrano opcję",
         "browser_check": "Zaznaczono opcję",
         "browser_press": "Naciśnięto klawisz",

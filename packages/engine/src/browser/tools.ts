@@ -123,10 +123,13 @@ import {
 } from "./profiles";
 import { type AgentBrowserStatus, agentBrowserStatus, browserUnavailableText } from "./status";
 import {
+  BROWSER_PASTE_CHARS,
   type BrowserLink,
   type BrowserReply,
   browserSurface,
   COMMAND_SECONDS,
+  EDITORS_LOOK,
+  editorsText,
   LOOK,
   OPEN_SECONDS,
   observationOf,
@@ -416,6 +419,9 @@ export function normalizeRef(ref: string) {
   return r ? `@${r}` : ref.trim();
 }
 
+/** A `type` or `fill` text that names a file in the agent's folder (`file:notes/body.html`) instead of holding the text. */
+const FILE_PASTE_PREFIX = "file:";
+
 /** A path inside the agent's own folder (relative, no `..`), or null. */
 export function agentFolderPath(path: string) {
   const p = path.trim().replace(/^\.\//, "");
@@ -621,7 +627,7 @@ function judgeImage(shot: MachineReplies["browser.capture"]): ScreenImage | null
 }
 
 /** The chat's trail of where it browsed (`meta.browser.steps`): each step as the tool it stands for. */
-const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
+const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName | "browser_focus"> = {
   open: "browser_open",
   click: "browser_click",
   hover: "browser_click",
@@ -635,12 +641,12 @@ const TRAIL_TOOL: Record<ScreenVerb, BrowserToolName> = {
   wait: "browser_wait",
   back: "browser_back",
   read: "browser_read",
+  focus: "browser_focus",
   // Desktop verbs: `browser_do` takes none of them (`VERBS`).
-  focus: "browser_click",
   double_click: "browser_click",
   right_click: "browser_click",
   drag: "browser_click",
-  type: "browser_fill",
+  type: "browser_type",
 };
 
 function trailOf(report: PlanReport) {
@@ -652,9 +658,11 @@ function trailOf(report: PlanReport) {
       const detail =
         tool === "browser_open"
           ? toolDetail(tool, { url: s.step.url ?? s.step.target })
-          : s.typed
-            ? s.typed.slice(0, 120)
-            : undefined;
+          : s.via === "selector"
+            ? s.note?.slice(0, 120)
+            : s.typed
+              ? s.typed.slice(0, 120)
+              : undefined;
       return {
         tool,
         ...(detail ? { detail } : {}),
@@ -678,10 +686,18 @@ const targetProp = {
   maxLength: 500,
 } as const;
 
+const TYPE_TARGET = {
+  ...targetProp,
+  description:
+    "Optional field or editor to focus: its element number, exact name, or a CSS selector prefixed with css: that must match one element (browser_read lists the page's editors with theirs; `css:iframe#a >>> body` reaches an editor inside a same-origin iframe). Omit it to type at the current focus.",
+} as const;
+
 const VERBS: readonly ScreenVerb[] = [
   "open",
   "click",
   "fill",
+  "focus",
+  "type",
   "select",
   "check",
   "uncheck",
@@ -699,15 +715,23 @@ const STEP_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
     do: { type: "string", enum: [...VERBS] },
-    target: targetProp,
+    target: {
+      ...targetProp,
+      description: `${targetProp.description} For a \`focus\` or \`type\` step, you can also focus a field or editor with a selector prefixed with css: that must match one element.`,
+    },
     url: { type: "string", description: "`open`: the full address (https://…).", maxLength: 2048 },
     text: {
       type: "string",
-      description: "`fill`: what to write. `wait`: wait until this text shows.",
-      maxLength: 10_000,
+      description:
+        "`fill`: field text (up to 10,000 characters). `type`: editor text (up to 100,000 characters). `fill` and `type` also take `file:<path>`, a text file in your folder, pasted whole (up to 100,000 characters). `wait`: look for this text (up to 10,000 characters).",
+      maxLength: BROWSER_PASTE_CHARS,
     },
     value: { type: "string", description: "`select`: the option's value or visible text.", maxLength: 1000 },
-    key: { type: "string", description: "`press`: `Enter`, `Tab`, `Escape`, `Control+a`…", maxLength: 64 },
+    key: {
+      type: "string",
+      description: "`press`: `Enter`, `Tab`, `Escape`, `Control+a` (`Meta+a` on a Mac runner)…",
+      maxLength: 64,
+    },
     secret: {
       type: "string",
       description: "`type_secret`: the secret's name, asked with request_secret for this site.",
@@ -1203,6 +1227,43 @@ export function createBrowserToolSource(
   }
 
   /**
+   * The text a `file:<path>` paste stands for: the file in the agent's own folder on its computer, read by the
+   * runner's `read` op (which refuses a path outside the folder and a file that holds a secret). The text goes to the
+   * page and nowhere else: the call's record keeps `file:<path>` and its length.
+   */
+  async function pasteFileText(
+    ctx: ToolContext,
+    machineId: string,
+    given: string,
+  ): Promise<{ text: string } | { error: string }> {
+    const path = agentFolderPath(given.slice(FILE_PASTE_PREFIX.length));
+    if (!path) return { error: "Give `file:` a path inside your own folder (relative, without `..`)." };
+    if (!hub) return { error: "This server can't read files from your computer." };
+    try {
+      const agent = await machineScope(hub, ctx, machineId);
+      const read = await hub.call(machineId, { agent, op: "read", path, maxBytes: BROWSER_PASTE_CHARS * 4 });
+      if (read.base64 === null) return { error: `No file ${path} in your folder.` };
+      let text: string;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(read.base64, "base64"));
+      } catch {
+        return { error: `${path} isn't a text file: only text can be pasted.` };
+      }
+      if (!text) return { error: `${path} is empty.` };
+      if (text.length > BROWSER_PASTE_CHARS) {
+        return { error: `${path} has ${text.length} characters: a paste takes up to 100,000. Paste it in parts.` };
+      }
+      return { text };
+    } catch (error) {
+      if (error instanceof MachineRequestError && error.code === "too_large") {
+        return { error: `${path} is too large: a paste takes up to 100,000 characters. Paste it in parts.` };
+      }
+      if (error instanceof SandboxUnavailableError) return { error: error.message };
+      return { error: error instanceof Error ? neutralizeUntrusted(error.message) : `Couldn't read ${path}.` };
+    }
+  }
+
+  /**
    * Runs steps on the agent's browser (`runPlan`) and answers with the report:
    * what was done, where it stopped, and the page at the end. `trail`: the
    * steps go to the chat's trail from here (a `browser_do`; single tools are
@@ -1214,11 +1275,32 @@ export function createBrowserToolSource(
     options: { trail?: boolean; made?: boolean; onReport?: (report: PlanReport) => void } = {},
   ): Promise<ToolOutput> {
     for (const s of steps) {
+      if (s.do === "type" && s.text) {
+        if (s.text.length > BROWSER_PASTE_CHARS) {
+          return { content: "A paste takes up to 100,000 characters.", isError: true };
+        }
+        if (s.text.includes("\0")) return { content: "A paste cannot contain NUL characters.", isError: true };
+      }
+      if ((s.do === "fill" || s.do === "wait") && (s.text?.length ?? 0) > 10_000) {
+        return { content: `Text in a ${s.do} step takes up to 10,000 characters.`, isError: true };
+      }
       const refused = s.do === "open" && s.url ? await outboundRefusal(ctx, s.url) : null;
       if (refused) return refused;
     }
     const linked = await linkFor(ctx);
     if (!linked.ok) return { content: linked.text, isError: true };
+    // A `file:<path>` text is read from the agent's folder now; the report keeps the path, never the text.
+    const pasted = new Map<ScreenStep, { given: string; length: number }>();
+    steps = steps.slice();
+    for (const [i, s] of steps.entries()) {
+      const given = s.text ?? "";
+      if ((s.do !== "type" && s.do !== "fill") || !given.startsWith(FILE_PASTE_PREFIX)) continue;
+      const file = await pasteFileText(ctx, linked.status.machineId, given);
+      if ("error" in file) return { content: file.error, isError: true };
+      const resolved = { ...s, text: file.text };
+      steps[i] = resolved;
+      pasted.set(resolved, { given, length: file.text.length });
+    }
     // A secret is typed only on the site the person gave it for: found before anything runs.
     const sites = new Map<string, string>();
     const logins = new Set<string>();
@@ -1291,6 +1373,12 @@ export function createBrowserToolSource(
       },
       steps,
     );
+    for (const r of report.steps) {
+      const file = pasted.get(r.step);
+      if (!file) continue;
+      r.step = { ...r.step, text: file.given };
+      r.typed = `${file.given} (${file.length} characters)`;
+    }
     options.onReport?.(report);
     // The agent has seen the page (the report shows it), or opened one of its own; not when a person
     // changed it meanwhile (the read-first guard stays for the next call).
@@ -1665,7 +1753,7 @@ export function createBrowserToolSource(
     ),
     tool(
       "browser_read",
-      `${BROWSER_TOOL_INFO.browser_read.description} Act on an element by its number (\`e7\`) or name it in words. To get one thing from a long page (a total, a status, an error), say it in \`find\`: you get just the lines that answer it.`,
+      `${BROWSER_TOOL_INFO.browser_read.description} Act on an element by its number (\`e7\`) or name it in words. To get one thing from a long page (a total, a status, an error), say it in \`find\`: you get just the lines that answer it. A whole-page read ends with an "Editors" list (code editors, rich-text areas, iframes, canvases), each with the \`css:\` target for browser_type.`,
       {
         type: "object",
         properties: {
@@ -1691,8 +1779,13 @@ export function createBrowserToolSource(
         if (str(input.selector)) args.push("-s", str(input.selector));
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
-        const r = await linked.link.act({ command: "snapshot", args, timeoutSeconds: COMMAND_SECONDS });
+        const snapshot: BrowserBatchCommand = { command: "snapshot", args, timeoutSeconds: COMMAND_SECONDS };
+        // A whole-page read also lists the page's editors, found in the same round trip (a failure there is no error).
+        const [r = { ok: false as const, text: "the browser gave no answer" }, editors] = whole
+          ? await linked.link.batch([snapshot, EDITORS_LOOK])
+          : [await linked.link.act(snapshot)];
         if (!r.ok) return { content: neutralizeUntrusted(r.text), isError: true };
+        const editorLines = editors?.ok ? editorsText(editors.data) : "";
         const url = urlOf(r.data);
         const page = whole ? observationOf(r.data) : null;
         if (page) seen.remember(await seenKey(ctx), page);
@@ -1728,7 +1821,7 @@ export function createBrowserToolSource(
         }
         const text = dataText(r.data).trim();
         return {
-          content: `${head}${wrapPage(text || "(the page is empty)")}`,
+          content: `${head}${wrapPage(`${text || "(the page is empty)"}${editorLines ? `\n\n${editorLines}` : ""}`)}`,
           data: { ...(url ? { url } : {}), ...profileData(linked.profile) },
         };
       },
@@ -1742,9 +1835,23 @@ export function createBrowserToolSource(
     ),
     step(
       "browser_fill",
-      `${BROWSER_TOOL_INFO.browser_fill.description} It clears the field first. Never put passwords or codes here: use browser_type_secret. ${changes}`,
+      `${BROWSER_TOOL_INFO.browser_fill.description} It clears the field first. For a long text give \`file:<path>\` (a text file in your folder, up to 100,000 characters) as the text: it is pasted whole and never passes through you. Never put passwords or codes here: use browser_type_secret. ${changes}`,
       targetSchema({ text: { type: "string", maxLength: 10_000 } }, ["text"]),
       (input) => ({ do: "fill", target: str(input.target), text: str(input.text) }),
+    ),
+    step(
+      "browser_type",
+      `${BROWSER_TOOL_INFO.browser_type.description} Give a target to focus it first. It inserts at the current selection. For a big paste give \`file:<path>\` (a text file in your folder, up to 100,000 characters) as the text: it is read on your computer and never passes through you. Never put passwords or codes here: use browser_type_secret. ${changes}`,
+      {
+        type: "object",
+        properties: {
+          target: TYPE_TARGET,
+          text: { type: "string", minLength: 1, maxLength: BROWSER_PASTE_CHARS },
+        },
+        required: ["text"],
+        additionalProperties: false,
+      },
+      (input) => ({ do: "type", target: str(input.target), text: str(input.text) }),
     ),
     step(
       "browser_select",
@@ -1766,7 +1873,11 @@ export function createBrowserToolSource(
       {
         type: "object",
         properties: {
-          key: { type: "string", description: "`Enter`, `Tab`, `Escape`, `Control+a`…", maxLength: 64 },
+          key: {
+            type: "string",
+            description: "`Enter`, `Tab`, `Escape`, `Control+a` (`Meta+a` on a Mac runner)…",
+            maxLength: 64,
+          },
         },
         required: ["key"],
         additionalProperties: false,
