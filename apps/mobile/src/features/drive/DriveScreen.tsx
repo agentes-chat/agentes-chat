@@ -33,7 +33,7 @@ import { useLatest } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useTabHeader } from "../shared/tabHeader";
 import { tabCreateAction } from "../tabs/logic";
-import { DriveCard, driveRef, UploadingCard } from "./DriveCard";
+import { DriveCard, driveRef, UploadingCard, useDriveGrid } from "./DriveCard";
 import { FolderPath, FolderRows, useFolderActions } from "./folders";
 import {
   DRIVE_TYPES,
@@ -43,6 +43,7 @@ import {
   driveListFilters,
   driveSections,
   driveView,
+  GRID_GAP,
   gridRows,
   keepsLooking,
   matchesType,
@@ -66,7 +67,7 @@ const monthFormat = (locale: string, withYear: boolean) => {
 
 /**
  * Drive: the search, the type chips (Tudo, Documentos, Planilhas, Apresentações, Quadros, Imagens, Tabelas, Diffs), and
- * everything the person can see grouped by day (Hoje, Esta semana, then by month) in a two-column grid of real
+ * everything the person can see grouped by day (Hoje, Esta semana, then by month) in a responsive grid of real
  * previews, with the faces of who is in each live file now, and a file sent from the phone. "+" makes a spreadsheet, a
  * presentation or a canvas (ADR 0196 §9), a folder, or sends a file. A card opens the file as every file opens.
  * `highlightId`: the item "Ver no Drive" came from, outlined.
@@ -96,6 +97,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
   const { t } = useTranslation();
   const orgId = useOrgId();
   const when = useWhen();
+  const { columns } = useDriveGrid();
   const [q, setQ] = useState("");
   const [type, setType] = useState<DriveType>("all");
   const [shown, setShown] = useState(PAGE);
@@ -261,26 +263,27 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
               {uploader.uploading !== null ? (
                 <Animated.View {...fade} style={[styles.row, styles.uploading]}>
                   <UploadingCard name={uploader.uploading} />
-                  <View style={styles.spacer} />
+                  {columns === 2 ? <View style={styles.spacer} /> : null}
                 </Animated.View>
               ) : null}
               {sections.map((s) => (
                 <Animated.View key={s.key} {...fade}>
                   <SectionHeader title={label(s)} count={s.items.length} />
                   <View style={styles.grid}>
-                    {gridRows(s.items).map((row) => (
+                    {gridRows(s.items, columns).map((row) => (
                       <View key={row.map((a) => a.id).join(":")} style={styles.row}>
                         {row.map((a) => (
                           <DriveCard
                             key={a.id}
                             artifact={a}
+                            wide={columns === 1}
                             highlighted={a.id === highlightId}
                             siblings={shownRefs}
                             onLongPress={fileMenu}
                             present={presence.data?.[a.id]}
                           />
                         ))}
-                        {row.length === 1 ? <View style={styles.spacer} /> : null}
+                        {row.length < columns ? <View style={styles.spacer} /> : null}
                       </View>
                     ))}
                   </View>
@@ -337,7 +340,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
 const styles = StyleSheet.create({
   search: { paddingHorizontal: SCREEN_X, paddingBottom: 10 },
   grid: { paddingHorizontal: SCREEN_X, gap: 16 },
-  row: { flexDirection: "row", gap: 12 },
+  row: { flexDirection: "row", gap: GRID_GAP },
   uploading: { paddingHorizontal: SCREEN_X, paddingTop: 8, paddingBottom: 4 },
   spacer: { flex: 1 },
   more: { flexDirection: "row", justifyContent: "center", paddingHorizontal: SCREEN_X, paddingTop: 20 },
