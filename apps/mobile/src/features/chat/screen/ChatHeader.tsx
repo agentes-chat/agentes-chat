@@ -559,7 +559,9 @@ export function ChatHeader({
       />
     ) : null;
   const membersLead = barMembers ? (
-    <View style={styles.barMembers}>
+    // The portraits and title open the same list and have the same spoken name. Keep the title,
+    // which also offers the long press, as the single TalkBack stop once it is on the bar.
+    <View style={styles.barMembers} importantForAccessibility={pill ? "no-hide-descendants" : "auto"}>
       <MembersRow
         roster={barMembers}
         working={NO_WORKING}

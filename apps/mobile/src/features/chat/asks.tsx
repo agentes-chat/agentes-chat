@@ -729,6 +729,7 @@ export function AskCard({
               <Pressable
                 onPress={see.onPress}
                 accessibilityRole="button"
+                accessibilityLabel={see.label}
                 // An 18-point line: the slop gives it the 44 a finger needs.
                 hitSlop={SEE_SLOP}
                 style={({ pressed }) => [styles.seeLine, pressed && styles.pressed]}

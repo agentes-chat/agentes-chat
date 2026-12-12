@@ -338,6 +338,16 @@ def walk_drive():
     menu_item("14-drive-menu",'.*New folder',4)
     screen("14a-folder-form",'^New folder|Folder name|^Name$')
     wait('14a-folder-form','.*','TextField|TextArea|EditText')
+def walk_drivequery():
+    section("Drive")
+    click("88-field","^Search the Drive","TextField|EditText")
+    time.sleep(1.1)
+    text("zzqfern")
+    screen("89-none","^Clear filters")
+    click("89-reset","^Clear filters")
+    screen("90-files","^Reports|^Archive")
+    items=tree('90-files')
+    check(not any(n.name in ('Clear filters','zzqfern') for n in items),'drive-query-cleared')
 def walk_agents():
     section("Agents")
     screen("15-agents","^In progress")
@@ -378,6 +388,13 @@ def walk_chat():
         target=Item('eng via its row centre','Button',0,recent.y+recent.h+144,402,72)
     target.tap()
     screen("21-conversation",'.*Message #?eng|.*Login 401|.*has been answering 401|.*3 replies')
+    buttons=[n for n in tree('21-confirm') if n.kind=='Button']
+    check(sum('See who is here' in n.name for n in buttons)==1,'single-members-action')
+    for label in ['3 replies','See the whole request','Approve','Decline','More options']:
+        check(sum(n.name==label for n in buttons)==1,'focus-'+label)
+    decline=find(buttons,'^Decline$')
+    more=find(buttons,'^More options$')
+    check(abs(decline.y+decline.h/2-more.y-more.h/2)<=2,'menu-aligned',decline.y+decline.h/2,more.y+more.h/2)
     back('chat-back')
     wait('22-chats','^New$','Button')
 
@@ -599,6 +616,7 @@ def walk_connectors():
 SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('missing',walk_missing),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
 SCENARIOS.extend([('swipe',walk_swipe),('pin',walk_pin),('account',walk_account)])
 if not IOS:SCENARIOS.extend([('pull',walk_pull),('workspace',walk_workspace),('backtrack',walk_backtrack)])
+SCENARIOS.append(('drivequery',walk_drivequery))
 SCENARIOS.extend([('vault',walk_vault),('skills',walk_skills),('connectors',walk_connectors)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))

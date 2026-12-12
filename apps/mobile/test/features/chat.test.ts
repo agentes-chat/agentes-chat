@@ -50,6 +50,7 @@ import {
   reactionName,
   reactionPills,
   readMark,
+  readMessageAsOne,
   standsAlone,
   stoppableInLine,
   TABLE_COL_MAX,
@@ -170,6 +171,15 @@ describe("timeline", () => {
       hangsUnder(plain, false, [{ reaction: "+1", count: 1, userIds: ["joao"] }] as Message["reactions"], "me"),
     ]).toEqual([false, true, true, true]);
     expect(runAround("mid", true, true)).toBe("solo");
+  });
+
+  test("VoiceOver groups plain words and leaves a row's actions individually reachable", () => {
+    const plain = message({ id: "m", meta: {} });
+    expect(readMessageAsOne(plain, false, false)).toBe(true);
+    expect(readMessageAsOne(plain, true, false)).toBe(false);
+    expect(readMessageAsOne(plain, false, true)).toBe(false);
+    expect(readMessageAsOne({ ...plain, meta: { approvalId: "a" } }, false, false)).toBe(false);
+    expect(readMessageAsOne({ ...plain, body: "See https://example.com" }, false, false)).toBe(false);
   });
 
   test("my row takes its place in the run: one bubble shape, the time under the run's last", async () => {
