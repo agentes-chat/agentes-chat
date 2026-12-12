@@ -281,6 +281,27 @@ describe("connectors gallery", () => {
     expect(connectHow(def("linear", { kind: "remote_mcp" }))).toBe("signIn");
   });
 
+  test("ElevenLabs on the phone: found by what it does in the phone's language, its plain lines, signing in only", async () => {
+    const pt = await translator("pt-BR");
+    const elevenlabs = def("elevenlabs", {
+      label: "ElevenLabs",
+      kind: "remote_mcp",
+      category: "marketing",
+      description: "ElevenLabs voices, speech and voice agents.",
+      auth: ["oauth"],
+    });
+    const list = [def("github"), elevenlabs];
+    const found = searchConnectors(list, "agentes de voz", (d) => connectorDescription(pt, d));
+    expect(found.map((d) => d.id)).toEqual(["elevenlabs"]);
+    const tr = pt as unknown as (k: string) => string;
+    const exists = (k: string) => tr(k) !== k;
+    expect(capabilityLines(tr, exists, elevenlabs, () => "").map((l) => l.text)).toEqual([
+      "Ver agentes de voz e suas conversas",
+      "Gerar fala e criar agentes de voz",
+    ]);
+    expect(connectHow(elevenlabs)).toBe("signIn");
+  });
+
   test("what agents could do: our plain lines when we have them (ask last), else the scopes", () => {
     const words: Record<string, string> = {
       "connectors.can.github.1": "Ler código",

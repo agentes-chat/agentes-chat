@@ -1233,7 +1233,7 @@ export const featureKeysEn = {
       members: "people, team",
       invites: "invite, link",
       roles: "permissions",
-      usage: "costs, spend, plan, tokens, budget",
+      usage: "costs, spend, plan, tokens, budget, AI usage charts, consumption, models",
       connectors: "integrations, MCP, services",
       skills: "abilities",
       vault: "passwords, keys, logins, secrets, vault, cofre, senha",

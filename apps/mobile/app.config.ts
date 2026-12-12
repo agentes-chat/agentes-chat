@@ -2,11 +2,11 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 import versions from "./versions.json";
 
 /**
- * The app's Expo config. Builds: the "Android build" and "iOS build" workflows on GitHub Actions, or EAS (see
- * README.md). The native projects are made from this file by `expo prebuild` and never committed.
+ * The app's Expo config. Builds: the "Android build" and "iOS build" workflows on GitHub Actions (see README.md).
+ * The native projects are made from this file by `expo prebuild` and never committed.
  * - `EXPO_PUBLIC_API_URL`: the server the app talks to by default (production); people can pick their own.
  * - `EAS_PROJECT_ID`: overrides the EAS project, for those who build with EAS; defaults to ours on expo.dev.
- * - `APP_VARIANT`: "development" | "preview" | "production" (from eas.json or the workflow), so the three install
+ * - `APP_VARIANT`: "development" | "preview" | "production" (from the workflow), so the three install
  *   side by side.
  * - `GOOGLE_SERVICES_JSON`: path to Firebase's google-services.json, for push on Android (FCM).
  * - `ANDROID_VERSION_CODE`: the build's version code, set by the Android workflow (EAS numbers its own builds).
@@ -237,6 +237,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Play), release builds without unused resources.
     "./plugins/with-android-baseline-profile",
     "./plugins/with-android-shrink-resources",
+    // Native early DNS/TCP/TLS preconnect at process launch (modules/app-perf), before JS evaluates.
+    "./plugins/with-native-preconnect",
     // What Android draws itself (a field's cursor and handles, a system dialog) in the app's ink, and no translucent
     // strip over the tab bar with three-button navigation.
     "./plugins/with-android-theme",

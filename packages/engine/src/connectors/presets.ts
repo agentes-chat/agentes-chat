@@ -6,7 +6,8 @@ import { canonicalResource } from "./oauth-mcp";
  * OAuth with Dynamic Client Registration (no app of ours to register). Each
  * was checked (2026-10-15, and 2026-10-28 from GitLab on): the server
  * answers 401 with OAuth, its authorization server publishes a
- * `registration_endpoint` and PKCE S256.
+ * `registration_endpoint` and PKCE S256, or, with no registration, takes our
+ * client ID metadata document (CIMD, ADR 0297: ElevenLabs).
  * They connect like any custom MCP server; after the OAuth, our suggested
  * classification (read tools free, writes approved, destructive ones need
  * approval) is applied at once, and admins can change it.
@@ -50,9 +51,10 @@ export interface McpPreset {
   readTools?: readonly string[];
   /**
    * Tools that ask for approval whatever their name or the server's hints say: they spend credits or money, reach
-   * people, or run any call they are given. Suggested, not locked: admins may let one run.
+   * people, change the account at once, or run any call they are given. A name asks with `preset_ask`; a pattern with
+   * its own `reason`, the one the tools' screen shows. Suggested, not locked: admins may let one run.
    */
-  askTools?: readonly string[];
+  askTools?: readonly (string | { match: RegExp; reason: "spends_money" | "verb_write" })[];
   /** The scopes its sign-in asks for, instead of all the server lists: a narrower grant than the vendor offers. */
   scopes?: readonly string[];
   /** The vendor hasn't approved agentes.chat yet: listed greyed out ("Em breve"), not connectable in one click. */
@@ -68,6 +70,8 @@ export interface McpPreset {
    * workspace connects its own data, which is what those tokens are for, so the key stays.
    */
   cloudOAuthOnly?: true;
+  /** Its server takes only a sign-in, here and self-hosted: a key would be kept and refused at every call. */
+  oauthOnly?: true;
   /**
    * Signs in with our client ID metadata document (CIMD, ADR 0297) even where its registration (DCR) answers: a vendor
    * that lets in a dynamically registered client only to refuse it later, and lists clients by their document's URL.
@@ -625,6 +629,29 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         "CANVA_POST_DESIGNS_DESIGNID_COMMENTS_THREADID_REPLIES",
       ],
     },
+  },
+  {
+    id: "elevenlabs",
+    category: "marketing",
+    label: "ElevenLabs",
+    description: "ElevenLabs voices, speech and voice agents.",
+    icon: "elevenlabs",
+    // No registration: its authorization server takes our CIMD document (checked 2026-12-12). Its hosted server
+    // answers any API key with "OAuth bearer token required for the hosted MCP."
+    serverUrl: "https://api.elevenlabs.io/v1/mcp",
+    oauthOnly: true,
+    // Its docs describe the tools but don't name them: matched by word. Generating speech, sound, music, images or
+    // video spends the account's credits; an agent's update publishes at once, with no draft.
+    askTools: [
+      {
+        match: /^(?!(?:list|get|search|read|fetch)_).*(speech|tts|sound|music|image|video|dub|clone|compose|generate)/i,
+        reason: "spends_money",
+      },
+      {
+        match: /(^|_)(create|update|delete|duplicate|add|remove|edit|publish|deploy|merge|run)(_|$)/i,
+        reason: "verb_write",
+      },
+    ],
   },
   {
     // `gitlab` is the git host (ADR 0227): repositories and merge requests through our proxy.

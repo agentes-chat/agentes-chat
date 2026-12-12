@@ -9,6 +9,7 @@ import {
   type EndedTask,
   type MachineOutages,
   type ManagedTask,
+  type PersonUsage,
   type PluginInstall,
   type PluginRecipe,
   type VaultItem,
@@ -30,6 +31,7 @@ import {
   fakeDashboardsOf,
   fakeLiveOf,
   fakeMachinesOf,
+  fakeUsageOverview,
   GENERAL_ID,
   LODI_ID,
   meWithRole,
@@ -387,6 +389,40 @@ export const NOT_FOUND_PATH = "/not-a-screen";
 function work(state: FakeState) {
   team(state);
   withRightHand(state);
+  const person = usageMonth(true);
+  state.personUsage = { [person.userId]: person };
+  state.peopleUsage = {
+    month: person.since.slice(0, 7),
+    since: person.since,
+    until: person.until,
+    totalUsd: person.total,
+    plansOnly: true,
+    limitsOn: true,
+    live: [],
+    people: [
+      {
+        userId: person.userId,
+        name: person.name,
+        image: null,
+        owner: false,
+        roleIds: [],
+        runs: 24,
+        costUsd: person.total,
+        monthUsd: person.total,
+        estimated: true,
+        agents: person.agents.map((a) => ({ agentId: a.agentId, share: (a.amount / person.total) * 100 })),
+        limitUsd: 50,
+        limitFrom: "default",
+        limitRoleId: null,
+        raiseToUsd: null,
+        ...person.limit,
+        caresFor: [],
+        created: 0,
+        lastActiveAt: ago(12),
+        now: null,
+      },
+    ],
+  };
   // Atlas is new: its setup checklist waits, the apps step done.
   const atlas = state.agents.find((a) => a.id === ATLAS_ID);
   if (atlas) atlas.setup = { role: null, done: ["apps"], apps: { github: "read" } };
@@ -1199,10 +1235,53 @@ async function liveMade(api: ApiClient): Promise<Record<string, string | undefin
   return { [LIVE.document]: doc.id, [LIVE.spreadsheet]: sheet.id, [LIVE.slides]: slides.id, [LIVE.canvas]: canvas.id };
 }
 
+/** The same sparse month against a $50 limit, as dollars for a viewer and percentages for a member. */
+function usageMonth(money: boolean): PersonUsage {
+  const month = NOW.toISOString().slice(0, 7);
+  const amount = (usd: number) => (money ? usd : usd * 2);
+  const days = [
+    [1, 3, 1],
+    [2, 2, 0],
+    [5, 1, 1],
+    [6, 4, 2],
+    [8, 2, 1],
+    [9, 1, 0],
+    [12, 2, 1],
+    [14, 1, 2],
+  ] as const;
+  return {
+    userId: money ? "u-joao" : "u-walter",
+    name: money ? "João" : "Walter",
+    image: null,
+    roleIds: [],
+    owner: false,
+    money,
+    estimated: true,
+    since: `${month}-01T00:00:00.000Z`,
+    until: NOW.toISOString(),
+    renewsAt: new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() + 1, 1)).toISOString(),
+    limit: { percent: 48, state: "ok", requested: false, reachedAt: null },
+    total: amount(24),
+    days: days.map(([day, ada, atlas]) => ({
+      date: `${month}-${String(day).padStart(2, "0")}`,
+      agents: { [ADA_ID]: amount(ada), [ATLAS_ID]: amount(atlas) },
+    })),
+    agents: [
+      { agentId: ADA_ID, runs: 16, amount: amount(16) },
+      { agentId: ATLAS_ID, runs: 8, amount: amount(8) },
+    ],
+    recent: [],
+    created: [],
+  };
+}
+
 /** Walter as a member of the work world: no role that administers, so the admins' screens say what he may do. */
 function member(state: FakeState) {
   work(state);
   meWithRole(state, []);
+  const mine = usageMonth(false);
+  state.personUsage = { [mine.userId]: mine };
+  delete state.peopleUsage;
   return state;
 }
 
@@ -1246,6 +1325,20 @@ function worst(state: FakeState) {
   };
   for (const agent of state.agents) agent.name = agent.id === ADA_ID ? long.ada : long.atlas;
   const joao = state.members.find((m) => m.userId === "u-joao");
+  if (state.personUsage?.["u-joao"]) state.personUsage["u-joao"].name = long.joao;
+  state.usageOverview = (money, period) => {
+    const view = fakeUsageOverview(money, period);
+    if (view.models[0]) view.models[0].label = "Claude Opus 5.5 (extended context and thinking)";
+    if (view.agents[0]) view.agents[0].name = long.ada;
+    if (view.outlook) {
+      view.outlook.short = true;
+      view.outlook.used = 82;
+      view.outlook.ends = 144;
+      view.outlook.full = ago(-24 * 60);
+      for (const point of view.outlook.points) point.percent *= 2;
+    }
+    return view;
+  };
   if (joao) {
     joao.name = long.joao;
     joao.email = "joao.pedro.de.albuquerque.cavalcanti.ferreira@example.com";
@@ -1421,6 +1514,7 @@ export const WORLDS: Record<string, World> = {
       api.orgs.planUsage = refused;
       // Usage's Summary reads the overview: without it the "Could not load" shot was the loaded Summary.
       api.orgs.usageOverview = refused;
+      api.orgs.personUsage = refused;
       api.notifications.list = refused;
       api.artifacts.page = refused;
       api.code.list = refused;
@@ -1442,6 +1536,17 @@ export const WORLDS: Record<string, World> = {
     samples: false,
     state: (state) => {
       noAgents(state);
+      state.usageOverview = (money, period) => ({
+        ...fakeUsageOverview(money, period),
+        outlook: null,
+        tokens: 0,
+        kinds: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        ...(money ? { usd: 0, billedUsd: 0 } : {}),
+        responses: 0,
+        days: [],
+        agents: [],
+        models: [],
+      });
       state.messages = [];
       state.approvals = [];
       state.runs = [];
