@@ -14,6 +14,7 @@ import { frameClock } from "@/agent/clock";
 import { LivePause, useStillWhileScrolling } from "@/agent/live";
 import { CoverBarBackdrop, CoverParallax, FadingHeaderTitle } from "./cover";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
+import { InSectionSheet } from "./inSectionSheet";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 import { useScrollUnderPushedOptions } from "./navigation";
 import { PULL_TINT, PullOrbit } from "./PullOrbit";
@@ -205,6 +206,7 @@ function SystemTitleScreen({
 }: ScreenProps) {
   const { colors } = useTheme();
   const focused = useIsFocused();
+  const inSheet = useContext(InSectionSheet);
   const foot = useContext(TabFoot);
   const bar = useScrollUnderPushedOptions();
   const searching = slot?.active ?? false;
@@ -257,7 +259,10 @@ function SystemTitleScreen({
           onMomentumScrollEnd={still.onMomentumScrollEnd}
           refreshControl={pull ? <RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} /> : undefined}
           keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
+          // Inside a section sheet the stack and sheet both deliver the touch. With "handled" the
+          // scroll view can take it back from the button just to blur the field. A drag still dismisses.
+          keyboardShouldPersistTaps={inSheet ? "always" : "handled"}
+          automaticallyAdjustKeyboardInsets={inSheet}
           // The search's way back takes the list to where the root was, past what the search's content holds then
           // (React Native measures a scroll against the content it has; the root's own comes back in the same frame).
           scrollToOverflowEnabled={slot !== null}

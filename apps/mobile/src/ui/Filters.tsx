@@ -1,10 +1,11 @@
-import { type ReactNode, useCallback, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useRef } from "react";
 import { Platform, Pressable, Text as RNText, ScrollView, type ScrollViewInstance, View } from "react-native";
 import { Count } from "./Count";
 import { FILTER_CHIP as CHIP, revealFilter } from "./filter-layout";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons.data";
+import { InSectionSheet } from "./inSectionSheet";
 import { controlRadius } from "./radius";
 import { SCREEN_X, TOOL_H, TOUCH } from "./rhythm";
 import { rippleOf } from "./ripple";
@@ -42,6 +43,7 @@ export interface FiltersProps {
  */
 export function Filters({ items, value, onChange }: FiltersProps) {
   const { colors, reducedMotion } = useTheme();
+  const inSheet = useContext(InSectionSheet);
   const row = useRef<ScrollViewInstance>(null);
   const boxes = useRef(new Map<string, { x: number; width: number }>());
   const offset = useRef(0);
@@ -77,7 +79,8 @@ export function Filters({ items, value, onChange }: FiltersProps) {
         offset.current = e.nativeEvent.contentOffset.x;
       }}
       showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
+      // The horizontal list must pass the first tap on a filter through too (LargeTitleScreen).
+      keyboardShouldPersistTaps={inSheet ? "always" : "handled"}
       // A ScrollView grows and shrinks by default: in a screen's column beside another one, the chips took half the
       // height, and under a list that fills the rest (the tasks board) they were squeezed and cut at the bottom.
       // A touch never reaches past its scroll view, so the row takes in the pills' whole target above and below

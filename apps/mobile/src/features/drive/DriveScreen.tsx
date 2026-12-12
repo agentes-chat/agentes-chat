@@ -317,6 +317,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
     return (
       <PushedLargeTitle
         title={here?.name ?? t("mobile.drive.title")}
+        keyboard
         {...(add ? { actions: [add] } : {})}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
         onScrollEnd={noteCardsScrolled}
