@@ -21537,7 +21537,10 @@
       "talker": "en travaillant",
       "talkerTip": "A répondu sans interrompre la tâche en cours.",
       "talkerWaiting": "en attendant",
-      "talkerWaitingTip": "A répondu pendant que la tâche attend."
+      "talkerWaitingTip": "A répondu pendant que la tâche attend.",
+      "askedBy": "au nom de {{person}}",
+      "askedByYou": "en votre nom",
+      "askedByTip": "{{agent}} a envoyé ceci au nom de {{person}}"
     },
     "joined": {
       "label": "s'est joint",

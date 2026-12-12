@@ -20158,7 +20158,10 @@
       "talker": "작업하면서",
       "talkerTip": "진행 중인 작업을 멈추지 않고 답했어요.",
       "talkerWaiting": "기다리면서",
-      "talkerWaitingTip": "작업이 기다리는 동안 답했어요."
+      "talkerWaitingTip": "작업이 기다리는 동안 답했어요.",
+      "askedBy": "{{person}} 님을 대신해",
+      "askedByYou": "나를 대신해",
+      "askedByTip": "{{agent}}이(가) {{person}} 님을 대신해 보냈어요"
     },
     "joined": {
       "label": "참여함",

@@ -66,6 +66,8 @@ export interface PushStrings {
   sentGif: string;
   sentSticker: string;
   sentVoice: string;
+  /** Leads a DM's body an agent sent for someone else: whom for. */
+  onBehalfOf: (person: string) => string;
   usageWarningTitle: (percent: number) => string;
   usageReachedMineTitle: string;
   usageMineBody: string;
@@ -216,6 +218,7 @@ export const en: PushStrings = {
   sentGif: "Sent a GIF",
   sentSticker: "Sent a sticker",
   sentVoice: "Sent a voice message",
+  onBehalfOf: (p) => `On behalf of ${p}`,
   usageWarningTitle: (p) => `You've used ${p}% of your limit this month`,
   usageReachedMineTitle: "You've reached your usage limit this month",
   usageMineBody: "Tap to see your usage.",

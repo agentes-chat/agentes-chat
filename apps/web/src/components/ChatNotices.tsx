@@ -535,6 +535,20 @@ export function AppViaTag({ via, person }: { via: AppVia; person: string }) {
 }
 
 /**
+ * An agent's message sent here for a person from another conversation: "on behalf of Ana", so the reader never takes
+ * it for the agent's own words to them.
+ */
+export function AskedByTag({ person, agent, mine }: { person: string; agent: string; mine: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <span className="msg-reminder msg-via" title={t("chat.notice.askedByTip", { person, agent })}>
+      <Icon name="person" size={14} />
+      {mine ? t("chat.notice.askedByYou") : t("chat.notice.askedBy", { person })}
+    </span>
+  );
+}
+
+/**
  * A person's message written on the outside chat surface (ADR 0187): a glyph before the message's time (`Message`'s
  * `mark`), named "via <surface>", or "forwarded via" for someone else's words they passed on.
  */

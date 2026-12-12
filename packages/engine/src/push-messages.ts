@@ -39,6 +39,8 @@ export interface PushTextInput {
   suggestedBy?: string | null;
   /** Snippet of what was said. */
   text?: string | null;
+  /** `dm`: the person an agent's message was sent for (`latest.onBehalfOf`), leading its body. */
+  onBehalfOf?: string | null;
   /** No words of its own (`pushStandIn`): a reply cut before it wrote any (`cut`), work moved on its own (`moved`). */
   standIn?: "cut" | "moved" | null;
   /** A body the server wrote, in English: the snippet on an English device, where `text` is null. */
@@ -109,8 +111,11 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(s.questionTitle(actor), text || s.questionBody);
     case "mention":
       return out(s.mentionTitle(actor), text || s.openBody);
-    case "dm":
-      return out(actor, text || s.openBody);
+    case "dm": {
+      const body = text || s.openBody;
+      const by = input.onBehalfOf?.trim();
+      return out(actor, by ? `${s.onBehalfOf(by)}: ${body}` : body);
+    }
     case "agent_reply":
       // What it answered, from its first words: the person asked and closed the tab.
       return out(s.replyTitle(actor), text || s.openBody);

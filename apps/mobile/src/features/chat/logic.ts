@@ -41,6 +41,7 @@ import { secretRequestOf } from "@agenteschat/client/lib/secret-requests";
 import type { TableColumnKind } from "@agenteschat/client/lib/table";
 import type { TalkNotice } from "@agenteschat/client/lib/talk-line";
 import { usagePauseCardOf } from "@agenteschat/client/lib/usage-pause";
+import { askedBy } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import type { TFunction } from "i18next";
@@ -342,13 +343,20 @@ export const latestOnly = (older: Older): Older => ({ ...NO_OLDER, epoch: older.
 export const GROUP_WINDOW_MS = 5 * 60_000;
 
 /** Same author again within 5 minutes, nothing special in between: the row drops its name and avatar. */
-export function groupsWith(prev: Pick<Message, "author" | "createdAt"> | null | undefined, m: Message) {
+export function groupsWith(prev: Pick<Message, "author" | "createdAt" | "meta"> | null | undefined, m: Message) {
   if (!prev) return false;
   return groupsAcross(prev, m, Date.parse(m.createdAt) - Date.parse(prev.createdAt));
 }
 
-function groupsAcross(prev: Pick<Message, "author">, m: Message, gap: number) {
-  return prev.author.type === m.author.type && prev.author.id === m.author.id && gap >= 0 && gap < GROUP_WINDOW_MS;
+/** A message sent for someone else ("on behalf of") keeps its header, where that lives, as do the agent's own words after one. */
+function groupsAcross(prev: Pick<Message, "author" | "meta">, m: Message, gap: number) {
+  return (
+    prev.author.type === m.author.type &&
+    prev.author.id === m.author.id &&
+    gap >= 0 &&
+    gap < GROUP_WINDOW_MS &&
+    askedBy(prev.meta) === askedBy(m.meta)
+  );
 }
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

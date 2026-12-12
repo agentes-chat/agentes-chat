@@ -21446,7 +21446,10 @@
       "talker": "mientras trabajaba",
       "talkerTip": "Respondió sin detener la tarea en curso.",
       "talkerWaiting": "mientras espera",
-      "talkerWaitingTip": "Respondió mientras la tarea espera."
+      "talkerWaitingTip": "Respondió mientras la tarea espera.",
+      "askedBy": "en nombre de {{person}}",
+      "askedByYou": "en tu nombre",
+      "askedByTip": "{{agent}} envió esto en nombre de {{person}}"
     },
     "joined": {
       "label": "se sumó",

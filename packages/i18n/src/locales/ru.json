@@ -22136,7 +22136,10 @@
       "talker": "по ходу работы",
       "talkerTip": "Ответил, не прерывая текущую задачу.",
       "talkerWaiting": "пока ждёт",
-      "talkerWaitingTip": "Ответил, пока задача ждёт."
+      "talkerWaitingTip": "Ответил, пока задача ждёт.",
+      "askedBy": "от имени: {{person}}",
+      "askedByYou": "от вашего имени",
+      "askedByTip": "{{agent}} отправляет это от имени: {{person}}"
     },
     "joined": {
       "label": "подключился",

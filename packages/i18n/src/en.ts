@@ -22342,6 +22342,10 @@ export const en = {
       /** Beside the name of a reply given while its task waits (its computer, a person), not while it works. */
       talkerWaiting: "while waiting",
       talkerWaitingTip: "Answered while its task waits.",
+      /** Beside the name on an agent's message sent here for a person (the one its run works for) from another conversation. */
+      askedBy: "on behalf of {{person}}",
+      askedByYou: "on your behalf",
+      askedByTip: "{{agent}} sent this on behalf of {{person}}",
     },
     /** Next to the time on a reply of an agent nobody called. */
     joined: {

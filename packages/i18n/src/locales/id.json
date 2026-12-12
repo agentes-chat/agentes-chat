@@ -20226,7 +20226,10 @@
       "talker": "sambil bekerja",
       "talkerTip": "Menjawab tanpa menghentikan tugas yang sedang berjalan.",
       "talkerWaiting": "sambil menunggu",
-      "talkerWaitingTip": "Menjawab sementara tugasnya menunggu."
+      "talkerWaitingTip": "Menjawab sementara tugasnya menunggu.",
+      "askedBy": "atas nama {{person}}",
+      "askedByYou": "atas namamu",
+      "askedByTip": "{{agent}} mengirim ini atas nama {{person}}"
     },
     "joined": {
       "label": "ikut bergabung",

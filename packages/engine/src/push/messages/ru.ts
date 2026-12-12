@@ -74,6 +74,7 @@ export const strings: Partial<PushStrings> = {
   sentGif: "Отправлен GIF",
   sentSticker: "Отправлен стикер",
   sentVoice: "Отправлено голосовое сообщение",
+  onBehalfOf: (p) => `От имени: ${p}`,
   usageWarningTitle: (p) => `Использовано ${p}% вашего лимита в этом месяце`,
   usageReachedMineTitle: "Вы достигли лимита использования в этом месяце",
   usageMineBody: "Нажмите, чтобы посмотреть использование.",

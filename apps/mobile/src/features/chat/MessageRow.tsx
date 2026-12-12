@@ -70,7 +70,7 @@ import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { teamWeekCardOf } from "@agenteschat/client/lib/team-week";
 import { usagePauseCardOf, usageWaitOf } from "@agenteschat/client/lib/usage-pause";
-import { appAuthor, appVia } from "@agenteschat/client/lib/via";
+import { appAuthor, appVia, askedBy } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
@@ -379,6 +379,9 @@ function RowBody({
   // A person's message sent through a connected AI app (ADR 0119): "via Claude".
   const via = m.author.type === "person" ? appVia(meta) : null;
   const viaMark = via?.brand ? APP_BRANDS[via.brand] : undefined;
+  // An agent's message a person asked it to send here from another conversation: "on behalf of Ana".
+  const askerId = isAgent ? askedBy(meta) : null;
+  const asker = askerId ? dir.nameOf({ type: "person", id: askerId }) : "";
   // Written on the outside chat surface (ADR 0187): "via <surface>", or that it was forwarded there.
   const surfaceTag =
     m.author.type === "person"
@@ -876,6 +879,13 @@ function RowBody({
           hint={t("apps.viaTip", { person: name, name: via.name })}
         />
       ) : null}
+      {asker ? (
+        <Tag
+          icon="person"
+          label={askerId === meId ? t("chat.notice.askedByYou") : t("chat.notice.askedBy", { person: asker })}
+          hint={t("chat.notice.askedByTip", { person: asker, agent: name })}
+        />
+      ) : null}
       {surfaceTag ? (
         <Tag
           icon="chat"
@@ -1020,7 +1030,7 @@ function RowBody({
   // a bubble or not; on compact's one line, and on a card alone, it stays a tag on the name line.
   const headed = Boolean(routine || reminding) && !compact && Boolean(inBubble || words);
   const tagged = Boolean(
-    app || via || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
+    app || via || asker || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
   );
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with).
   const remindsMe = reminding?.forUserId ? reminding.forUserId === meId : mentionsMe;

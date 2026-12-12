@@ -20792,7 +20792,10 @@
       "talker": "çalışırken",
       "talkerTip": "Süren görevi durdurmadan yanıt verdi.",
       "talkerWaiting": "beklerken",
-      "talkerWaitingTip": "Görev beklerken yanıt verdi."
+      "talkerWaitingTip": "Görev beklerken yanıt verdi.",
+      "askedBy": "{{person}} adına",
+      "askedByYou": "senin adına",
+      "askedByTip": "{{agent}} bunu {{person}} adına gönderdi"
     },
     "joined": {
       "label": "katıldı",

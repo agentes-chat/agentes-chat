@@ -20949,7 +20949,10 @@
       "talker": "tijdens het werk",
       "talkerTip": "Antwoordde zonder de lopende taak te stoppen.",
       "talkerWaiting": "tijdens het wachten",
-      "talkerWaitingTip": "Antwoordde terwijl de taak wacht."
+      "talkerWaitingTip": "Antwoordde terwijl de taak wacht.",
+      "askedBy": "namens {{person}}",
+      "askedByYou": "namens jou",
+      "askedByTip": "{{agent}} stuurde dit namens {{person}}"
     },
     "joined": {
       "label": "deed mee",

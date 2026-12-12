@@ -20166,7 +20166,10 @@
       "talker": "作業中に",
       "talkerTip": "進行中のタスクを止めずに返信しました。",
       "talkerWaiting": "待機中に",
-      "talkerWaitingTip": "タスクが待っている間に返信しました。"
+      "talkerWaitingTip": "タスクが待っている間に返信しました。",
+      "askedBy": "{{person}}さんの代理",
+      "askedByYou": "あなたの代理",
+      "askedByTip": "{{agent}}が{{person}}さんの代理で送信しました"
     },
     "joined": {
       "label": "自ら参加",

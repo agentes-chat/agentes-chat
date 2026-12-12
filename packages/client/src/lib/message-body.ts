@@ -309,6 +309,11 @@ export function previewBody(t: TFunction, text: string, meta: Meta | null, media
   return previewOf(meta ? serverBody(t, text, meta) : text);
 }
 
-/** A message notification's snippet: a body the server wrote in the reader's language, else its text as it came. */
-export const latestText = (t: TFunction, l: { text?: string; meta?: Meta | null }) =>
-  l.text && l.meta ? previewBody(t, l.text, l.meta) : l.text;
+/**
+ * A message notification's snippet: a body the server wrote in the reader's language, else its text as it came; led by
+ * whom an agent sent it for ("on behalf of Ana: …"), as the chat names them.
+ */
+export function latestText(t: TFunction, l: { text?: string; meta?: Meta | null; onBehalfOf?: string }) {
+  const said = l.text && l.meta ? previewBody(t, l.text, l.meta) : l.text;
+  return said && l.onBehalfOf ? `${t("chat.notice.askedBy", { person: l.onBehalfOf })}: ${said}` : said;
+}

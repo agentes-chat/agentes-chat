@@ -51278,6 +51278,15 @@
   "chat.notice.talkerWaitingTip": {
     "value": "Answered while its task waits."
   },
+  "chat.notice.askedBy": {
+    "value": "on behalf of {{person}}"
+  },
+  "chat.notice.askedByYou": {
+    "value": "on your behalf"
+  },
+  "chat.notice.askedByTip": {
+    "value": "{{agent}} sent this on behalf of {{person}}"
+  },
   "chat.joined.label": {
     "value": "joined in"
   },

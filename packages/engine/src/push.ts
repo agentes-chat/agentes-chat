@@ -613,6 +613,7 @@ export async function deliverPush(
     label: source.label,
     title: latest.title,
     text: pushQuote(latest),
+    onBehalfOf: latest.onBehalfOf ?? null,
     standIn: pushStandIn(latest),
     // The English of a body the server wrote: an English device reads it as the apps would.
     serverText: latest.meta?.bodyCode ? (latest.text ?? null) : null,
