@@ -12,6 +12,7 @@ import {
 } from "@agenteschat/client/lib/connected";
 import { checkedLevel, namesAndMore, whoMode } from "@agenteschat/client/lib/connector-use";
 import { heldWhole, joinNames } from "@agenteschat/client/lib/format";
+import { plainInline } from "@agenteschat/client/lib/markdown";
 import { mixHex } from "@agenteschat/ui/agent/engine";
 import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
@@ -181,14 +182,10 @@ export function needsKeyText(
   if (start.reason !== "not_approved") {
     return t(sentHeaders ? "connectFlow.headers.refused" : "mobile.connectors.needsKey");
   }
-  const text = t(
-    start.cimdUnreachable
-      ? "connectFlow.needsPublicUrl"
-      : ownClient
-        ? "connectFlow.ownClient.notApproved"
-        : "connectFlow.notApproved",
-    { name },
-  );
+  // The phone draws this line as plain text: the shared copy's `PUBLIC_URL` loses its code marks.
+  const text = start.cimdUnreachable
+    ? plainInline(t("connectFlow.needsPublicUrl", { name }))
+    : t(ownClient ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name });
   return start.detail ? `${text}\n${t("connectFlow.serverSaid", { detail: start.detail })}` : text;
 }
 

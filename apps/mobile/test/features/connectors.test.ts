@@ -235,6 +235,10 @@ describe("connectors gallery", () => {
     expect(needsKeyText(en, { status: "needs_key", reason: "not_approved", cimdUnreachable: true }, "Example")).toBe(
       "Example lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set PUBLIC_URL to a public https address.",
     );
+    // The shared copy marks PUBLIC_URL as code for the web; the phone's plain line shows it without the backticks.
+    expect(needsKeyText(pt, { status: "needs_key", reason: "not_approved", cimdUnreachable: true }, "Example")).toBe(
+      "Example deixa entrar apps que consegue consultar na internet, mas o endereço deste servidor não é https público. Quem cuida deste servidor pode definir o PUBLIC_URL com um endereço https público.",
+    );
   });
 
   test("a server whose OAuth only lets in apps it approved says so; one with no sign-in just asks for a key", async () => {
