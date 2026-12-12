@@ -185,7 +185,7 @@
 .dk-sh__by > .dk-sh__code {
   padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
 }
 /* "How to allow it": the steps in System Settings, closed until asked, in the body's text size. */

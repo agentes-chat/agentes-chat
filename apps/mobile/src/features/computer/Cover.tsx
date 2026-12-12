@@ -9,7 +9,7 @@ import { DOCK_HANG, EdgeDock } from "./EdgeDock";
 
 /** The agent's screen switched off: a device's dark glass, whatever the app's theme. */
 const SCREEN_OFF = "#101010";
-const ON_SCREEN = { ink: "#efefec", muted: "#a3a39e" };
+const ON_SCREEN = { ink: "#efefec", muted: "#aaaaa5" };
 
 /** The last picture of the agent's computer (base64 JPEG) while its full screen is open: what its covers stand on. */
 export const LastPictureContext = createContext<string | null>(null);

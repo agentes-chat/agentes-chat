@@ -378,7 +378,7 @@ html:not([data-pointer]) .cq__open:focus-visible {
   line-height: 20px;
 }
 .uq__row:has(.uq__open:hover) {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .uq__open {
   display: grid;

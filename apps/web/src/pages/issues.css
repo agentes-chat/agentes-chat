@@ -1075,6 +1075,7 @@ body.issues-dragging
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .issue-critprev ul {
   list-style: none;
@@ -1118,6 +1119,7 @@ body.issues-dragging
   padding: 10px 12px;
   border-radius: var(--control-r-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink2);
@@ -1350,7 +1352,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   }
 }
 .issue-criterion--edit {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 /*
  * The task's fields as one strip at its top (`.ac-props`): Coluna, Responsável, Prioridade, Prazo and Quem vê, each its
@@ -1431,7 +1433,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   text-decoration: none;
 }
 .issue-github__chip:hover {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 /* "GitHub": pasting the link, a field and its button in the popover. The menu's room, the field further in, Salvar on
    the room in its corner: the room also holds Salvar's grown touch target, so nothing scrolls by a sliver. */
@@ -1460,6 +1462,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   padding: 12px;
   border-radius: 16px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   overflow: hidden;
 }
 .issue-work.is-stalled {
@@ -1871,7 +1874,7 @@ html:not([data-pointer]) .issue-ask__other:focus-visible {
 }
 .issue-new__criterion:hover,
 .issue-new__criterion:focus-within {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .issue-new__criterion input {
   flex: 1;

@@ -87,7 +87,7 @@
 .mcard .profile-card__status {
   border-radius: var(--radius-md);
   background: var(--sunken);
-  box-shadow: none;
+  box-shadow: var(--sunken-edge, none);
 }
 .mcard .profile-card__status small {
   color: var(--muted);
