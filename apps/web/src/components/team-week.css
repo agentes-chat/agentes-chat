@@ -59,14 +59,11 @@
   letter-spacing: 0.02em;
 }
 /* A recap is already in effect. Keep its history and each Undo apart from the checkboxes below. */
-.tw__recap-head,
-.tw__recap-name {
+.tw__recap-head {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
-}
-.tw__recap-head {
   justify-content: space-between;
   margin-block-end: var(--space-2);
 }
@@ -75,7 +72,6 @@
 }
 .tw__undo {
   align-self: flex-start;
-  margin-block-start: var(--space-1);
 }
 .tw__worked {
   gap: var(--space-2);

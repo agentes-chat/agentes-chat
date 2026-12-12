@@ -713,19 +713,19 @@ export function ImprovementRecap({ ids, lead }: { ids: string[]; lead?: string }
             const { what, why, examples } = teamWeekImprovementText(t, p);
             const undone = p.status === "undone";
             return (
-              <div key={p.id} className="tw__head" data-ended={undone || undefined}>
-                {p.target.type === "org_context" ? (
-                  <span className="tw__kind">
+              <div key={p.id} className="ac-mediarow ac-mediarow--row" data-ended={undone || undefined}>
+                <span className="ac-mediarow__face">
+                  {p.target.type === "org_context" ? (
                     <Icon name="bulb" size={16} />
-                  </span>
-                ) : (
-                  <AgentAvatar agentId={p.agentId} name={name} size="sm" />
-                )}
-                <div className="tw__text">
-                  <div className="tw__recap-name">
-                    <span className="tw__head-t">{name}</span>
-                    {examples && <span className="tw__line">{examples}</span>}
-                  </div>
+                  ) : (
+                    <AgentAvatar agentId={p.agentId} name={name} size="sm" />
+                  )}
+                </span>
+                <div className="ac-mediarow__head">
+                  <b>{name}</b>
+                  {examples && <span className="ac-mediarow__meta">{examples}</span>}
+                </div>
+                <div className="ac-mediarow__body">
                   <span className="tw__title">{what}</span>
                   {why && !undone && <span className="tw__line">{why}</span>}
                   {undone || !p.undoable ? (
