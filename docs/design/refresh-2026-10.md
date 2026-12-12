@@ -16,13 +16,13 @@ As regras não mudam: cards neutros (estado em chip com ícone, nunca card tingi
 | `sunken` | `#ebebe7` | `#0a0a09` | Trilhos, segmentado, pílulas, esqueletos |
 | `glass` | `rgba(255,255,255,.72)` | `rgba(30,30,28,.66)` | Menus, popovers, select, toasts, ⌘K |
 | `glass-solid` | `#fbfbf9` | `#1e1e1c` | Vidro sem `backdrop-filter` |
-| `line` | `rgba(23,23,22,.08)` | `rgba(255,255,255,.10)` | Hairline |
-| `line2` | `rgba(23,23,22,.14)` | `rgba(255,255,255,.15)` | Separadores fortes, borda de e3 |
-| `line-strong` | `#82827d` | `#71716c` | Borda de controle (3:1) |
+| `line` | `rgba(23,23,22,.08)` | `rgba(255,255,255,.14)` | Hairline |
+| `line2` | `rgba(23,23,22,.14)` | `rgba(255,255,255,.22)` | Separadores fortes, borda de e3 |
+| `line-strong` | `#82827d` | `#7a7a74` | Borda de controle (3:1) |
 | `ink` | `#151514` | `#efefec` | Texto e ação primária |
 | `ink2` | `#2a2a28` | `#d6d6d2` | Corpo de mensagem |
-| `muted` | `#5c5c58` | `#a3a39e` | Texto secundário |
-| `faint` | `#6f6f6a` | `#8f8f89` | Metadados |
+| `muted` | `#5c5c58` | `#aaaaa5` | Texto secundário |
+| `faint` | `#6f6f6a` | `#999993` | Metadados |
 | `agent` / `agent2` | `#0063d1` / `#3d8bff` | `#5aa8ff` / `#8cc3ff` | Identidade de agente (degradê do avatar, halo) |
 | `agent-soft` | `#e3eefd` | `#11253f` | Pílula do agente alvo no composer |
 | `ok` | `#1f7a45` | `#5fc48a` | Check de passo concluído, presença |
