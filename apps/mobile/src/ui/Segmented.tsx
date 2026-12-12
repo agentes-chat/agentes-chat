@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { Platform, Pressable, Text as RNText, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, Text as RNText, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Count } from "./Count";
 import type { FiltersProps } from "./Filters";
@@ -48,21 +48,9 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
   const height = segment + 2 * inset;
   const radius = controlRadius(height);
   const insetRadius = radius - inset;
-  const { colors, shadows, motion, reducedMotion } = useTheme();
-  const [boxes, setBoxes] = useState<Record<string, { x: number; width: number }>>({});
+  const { colors, shadows } = useTheme();
+  const [boxes, setBoxes] = useState<Record<string, SegmentBox>>({});
   const at = boxes[value];
-  const x = useSharedValue(0);
-  const width = useSharedValue(0);
-  // The first place is taken at once; only a change of choice slides.
-  const placed = useRef(false);
-  useEffect(() => {
-    if (!at) return;
-    const timing = { duration: reducedMotion || !placed.current ? 0 : motion.base, easing: motion.easeOut };
-    x.value = withTiming(at.x, timing);
-    width.value = withTiming(at.width, timing);
-    placed.current = true;
-  }, [at, x, width, reducedMotion, motion]);
-  const plate = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: width.value }));
   const selection = ANDROID
     ? { bottom: 0, height: 2, backgroundColor: colors.ink }
     : {
@@ -88,7 +76,7 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
           style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line }}
         />
       ) : null}
-      {at ? <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0 }, selection, plate]} /> : null}
+      {at ? <SlidingMark at={at} style={selection} /> : null}
       {items.map((item) => {
         const on = item.key === value;
         const off = item.disabled === true && !on;
@@ -136,7 +124,10 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
               ]}
             >
               {on && !at ? (
-                <View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0 }, selection]} />
+                <View
+                  pointerEvents="none"
+                  style={[{ position: "absolute", left: 0, right: 0 }, selection, !ANDROID && { top: 0, bottom: 0 }]}
+                />
               ) : null}
               {item.icon ? <Icon name={item.icon} size={13} color={on ? colors.ink : colors.muted} /> : null}
               <RNText
@@ -155,6 +146,23 @@ function SlidingSegments({ items, value, onChange, wide = false, size }: Segment
       })}
     </View>
   );
+}
+
+type SegmentBox = { x: number; width: number };
+
+/** The first measured frame has the same size as the selection already inside the pressed segment.
+ * Start at that box so there is no frame with a zero-width mark while JS catches up. */
+function SlidingMark({ at, style }: { at: SegmentBox; style: ViewStyle }) {
+  const { motion, reducedMotion } = useTheme();
+  const x = useSharedValue(at.x);
+  const width = useSharedValue(at.width);
+  useEffect(() => {
+    const timing = { duration: motion.base, easing: motion.easeOut };
+    x.value = reducedMotion ? at.x : withTiming(at.x, timing);
+    width.value = reducedMotion ? at.width : withTiming(at.width, timing);
+  }, [at, x, width, reducedMotion, motion]);
+  const plate = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: width.value }));
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0 }, style, plate]} />;
 }
 
 /** Fit to the labels first, but keep long translations inside the control and let them wrap. */

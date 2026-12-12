@@ -129,7 +129,7 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
       </View>
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {memories.isLoading ? <SkeletonList rows={4} /> : null}
-      {memories.isError && !memories.data ? <LoadFailed onRetry={() => void memories.refetch()} /> : null}
+      {memories.isError && !memories.data ? <LoadFailed onRetry={() => void memories.refetch()} size="panel" /> : null}
       {memories.isSuccess && (memories.data ?? []).length === 0 ? (
         <FirstUse
           place="memory"

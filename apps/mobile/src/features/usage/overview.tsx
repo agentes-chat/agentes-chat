@@ -58,7 +58,7 @@ import { NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
-import { Meter, PlanMeter, Swatch, UsageCard, UsageDays } from "./parts";
+import { AXIS_CAPTION_HEIGHT, Meter, PlanMeter, Swatch, UsageCard, UsageDays } from "./parts";
 
 /*
  * Uso's overview on the phone (ADR 0296), as the web's `UsageOverview`: whether the agents' AI lasts until it renews,
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   start: { alignSelf: "flex-start", marginTop: 8 },
   tag: { position: "absolute", left: 4 },
   mark: { position: "absolute" },
-  axis: { height: 18, marginTop: 4 },
+  axis: { height: AXIS_CAPTION_HEIGHT, marginTop: 4 },
   axisLabel: { position: "absolute", width: 48, textAlign: "center" },
   rows: { gap: 16 },
   account: { gap: 8 },

@@ -224,7 +224,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
         // Loading, or still looking for files of the type: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : view === "failed" ? (
-        <LoadFailed onRetry={() => void (list.isFetchNextPageError ? fetchNextPage() : list.refetch())} />
+        <LoadFailed onRetry={() => void (list.isFetchNextPageError ? fetchNextPage() : list.refetch())} size="panel" />
       ) : view === "noMatch" ? (
         <NoResults
           size={search ? "panel" : "page"}

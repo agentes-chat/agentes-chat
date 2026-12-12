@@ -156,6 +156,7 @@ function SessionPanes({ session, pane, onPane }: { session: CodeSession; pane: P
       <View style={styles.views}>
         <Segmented
           wide
+          size="page"
           items={[
             { key: "git", label: t("codeSessions.gitTab.label") },
             { key: "files", label: t("codeSessions.files.label") },

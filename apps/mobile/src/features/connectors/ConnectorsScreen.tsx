@@ -368,6 +368,7 @@ function Gallery() {
         <View style={styles.tabs}>
           <Segmented
             wide
+            size="page"
             items={[
               { key: "team", label: t(modeKey(org, "vault.tab.team")), count: tabs.team },
               { key: "personal", label: t("vault.tab.personal"), count: tabs.mine },
@@ -391,7 +392,7 @@ function Gallery() {
         <SkeletonList rows={4} />
       ) : catalog.isError && !catalog.data ? (
         // A catalog that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void catalog.refetch()} />
+        <LoadFailed onRetry={() => void catalog.refetch()} size="panel" />
       ) : searching ? (
         <>
           {/* A pasted address connects a server by it, from the search itself. */}

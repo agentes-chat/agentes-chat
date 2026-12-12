@@ -72,7 +72,7 @@ export function VaultScreen() {
   if (!data) {
     return (
       <SettingsPage title={title}>
-        {vault.isError ? <LoadFailed onRetry={() => void vault.refetch()} /> : <SkeletonList rows={4} />}
+        {vault.isError ? <LoadFailed onRetry={() => void vault.refetch()} size="page" /> : <SkeletonList rows={4} />}
       </SettingsPage>
     );
   }
@@ -181,6 +181,8 @@ export function VaultScreen() {
         <GroupedFooter>{t("settings.sectionText.vault")}</GroupedFooter>
         <View style={styles.tabs}>
           <Segmented
+            wide="fit"
+            size="page"
             items={[
               { key: "team", label: t("mobile.vault.tab.team"), count: counts.team },
               { key: "personal", label: t("mobile.vault.tab.personal"), count: counts.personal },
@@ -491,7 +493,7 @@ function ConnectionRow({ icon, conn, now }: { icon: IconName; conn: VaultConnect
 const styles = StyleSheet.create({
   bulk: { flexDirection: "row", gap: 10 },
   grow: { flex: 1, minWidth: 0 },
-  tabs: { paddingTop: 20, paddingBottom: 4, paddingHorizontal: 4 },
+  tabs: { paddingTop: 16, paddingBottom: 4 },
   search: { paddingTop: 12, paddingBottom: 4 },
   // The pills scroll to the screen's edges; their row has its own inset.
   filters: { marginHorizontal: -16, paddingTop: 10, paddingBottom: 10 },

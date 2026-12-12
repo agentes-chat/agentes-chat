@@ -100,7 +100,7 @@ def visit(targets,looks):
                             break
                 if result.get('path') not in (path, '/section'+path):
                     result.update(errors=1,firstError=result.get('firstError') or 'Wrong destination: '+str(result.get('path')))
-                time.sleep(.76)
+                time.sleep(2.8 if key.startswith("phone-onboarding-") else .9)
                 capture(dest)
                 if not Path(str(dest)+'.png').exists():
                     result.update(errors=1,firstError='No screenshot')
@@ -140,4 +140,4 @@ def visit(targets,looks):
                 sim('ui','appearance',theme)
                 stale=0
     sim("terminate",bundle,ok=False)
-visit(targets, ['light','dark'] if mode=='routes' else ['light'])
+visit(targets, ['light','dark'] if mode in ('routes','sample') else ['light'])

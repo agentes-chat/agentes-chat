@@ -328,6 +328,7 @@ export function AddressScreen({ initialUrl, personal }: { initialUrl: string; pe
               variant="primary"
               wide
               label={t("mobile.connectors.connect")}
+              disabled={!address}
               loading={busy}
               onPress={() => void submit()}
             />
