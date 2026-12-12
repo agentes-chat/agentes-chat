@@ -185,7 +185,8 @@ function Mission({ id }: { id: string }) {
               agent ? t("mobile.mission.owner", { name: agent.name }) : null,
               m.startedAt ? t("mobile.mission.since", { when: when.short(m.startedAt) }) : null,
               hours !== null && hours > 0 ? t("mobile.mission.hours", { count: hours }) : null,
-              m.status !== "active" ? t(`mobile.mission.status.${m.status}`) : null,
+              // A proposed mission's state is its card's chip alone.
+              m.status !== "active" && !proposed ? t(`mobile.mission.status.${m.status}`) : null,
             ]
               .filter(Boolean)
               .join(" · ")}
