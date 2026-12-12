@@ -19437,7 +19437,8 @@
       "embedding": "Pencarian",
       "summary": "Ringkasan",
       "image": "Gambar",
-      "video": "Video"
+      "video": "Video",
+      "voice": "Suara"
     },
     "usageCalls_other": "{{count}} panggilan",
     "usageHidden": "Hanya admin yang melihat pemakaian ruang kerja.",

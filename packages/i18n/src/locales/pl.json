@@ -21351,7 +21351,8 @@
       "embedding": "Wyszukiwanie",
       "summary": "Podsumowania",
       "image": "Obrazy",
-      "video": "Wideo"
+      "video": "Wideo",
+      "voice": "Głos"
     },
     "usageCalls_one": "{{count}} wywołanie",
     "usageCalls_few": "{{count}} wywołania",

@@ -20619,7 +20619,8 @@
       "embedding": "Búsqueda",
       "summary": "Resúmenes",
       "image": "Imágenes",
-      "video": "Videos"
+      "video": "Videos",
+      "voice": "Voz"
     },
     "usageCalls_one": "{{count}} llamada",
     "usageCalls_many": "{{count}} llamadas",

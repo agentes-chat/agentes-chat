@@ -2063,7 +2063,7 @@ export function managementRoutes(deps: AppDeps) {
               .openapi({ description: "Calls the server pays for (Jev), not in the total." }),
             byKind: z.array(
               z.object({
-                kind: z.enum(["agent", "router", "embedding", "summary", "image", "video"]),
+                kind: z.enum(["agent", "router", "embedding", "summary", "image", "video", "voice"]),
                 calls: z.number(),
                 partialCalls: z.number(),
                 inputTokens: z.number(),

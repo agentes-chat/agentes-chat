@@ -20719,7 +20719,8 @@
       "embedding": "Ricerca",
       "summary": "Riepiloghi",
       "image": "Immagini",
-      "video": "Video"
+      "video": "Video",
+      "voice": "Voce"
     },
     "usageCalls_one": "{{count}} chiamata",
     "usageCalls_many": "{{count}} chiamate",

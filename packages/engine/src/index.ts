@@ -59,6 +59,7 @@ export * from "./browser/tools";
 export * from "./browser/types";
 export * from "./cache";
 export * from "./calendar";
+export * from "./calls/types";
 export * from "./calendar-tools";
 export * from "./cancel";
 export * from "./capabilities";
