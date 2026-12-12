@@ -20,6 +20,8 @@ import {
   useReducedMotion,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useFontScale } from "@/ui/text-scale";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { useRowDirectory, useRowNamesComputers } from "../chat/row-data";
 import { CollapsibleSection } from "../chats/HomeSection";
 import { routineHref, widgetHref } from "../links/logic";
@@ -268,6 +270,9 @@ const RoutineRow = memo(function RoutineRow({
   // when it runs.
   const needsLook = !done && state.tone === "waiting";
   const next = nextText(r, new Date(now));
+  // The chart has a fixed width. Give it its own line before a larger title starts wrapping mid-word.
+  const stacked = useFontScale() > CHROME_MAX_SCALE;
+  const runs = <RoutineRunBars routine={r} running={isRunning(r)} toRoutine />;
   return (
     <GroupedRow
       icon={needsLook ? "wait" : whenIcon(r)}
@@ -278,7 +283,7 @@ const RoutineRow = memo(function RoutineRow({
       subLines={2}
       {...(needsLook ? { subTone: "amber" as const } : {})}
       {...(next && !needsLook ? { belowText: next } : {})}
-      valueLeading={<RoutineRunBars routine={r} running={isRunning(r)} toRoutine />}
+      {...(stacked ? { below: <View style={styles.runs}>{runs}</View> } : { valueLeading: runs })}
       chevron
       onPress={() => openRoutine(r)}
     />
@@ -286,6 +291,7 @@ const RoutineRow = memo(function RoutineRow({
 });
 
 const styles = StyleSheet.create({
+  runs: { alignSelf: "flex-start", paddingVertical: 12 },
   search: { paddingHorizontal: SCREEN_X, paddingTop: 8, paddingBottom: 10 },
   // The horizon, the agents' cards and the fold sit in the grouped list's column.
   in: { paddingHorizontal: SCREEN_X, paddingTop: 8 },

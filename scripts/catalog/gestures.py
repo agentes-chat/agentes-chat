@@ -384,7 +384,43 @@ def entry(label,fn):
     note('FAIL' if problems else 'PASS',label,*problems)
     return list(problems)
 
+
+def walk_swipe():
+    assert not IOS
+    find(tree('23-initial'),'^You($|,)',"Button")
+    snap('23-initial')
+    sh("input swipe 126 1127 638 1127 460")
+    screen('24-you', '^Settings($|,|[.])', 'Button')
+    back('24a-back')
+    screen('25-return', '^Recent')
+    wait('25-return','^New$','Button')
+
+def walk_workspace():
+    assert not IOS
+    section('Drive')
+    screen('26-drive','^Documents$')
+    start=tree('26-before')
+    sh('input swipe 221 1150 221 415 520')
+    time.sleep(1.8)
+    items=tree('27-collapsed')
+    snap('27-collapsed')
+    avatar=find(items,'^You($|,)',"Button")
+    toolbar(items,'^Make a new file')
+    first=find(start,'^You($|,)',"Button")
+    check(avatar.x==first.x and avatar.y==first.y,'avatar-stays-in-bar')
+    check(any(x.name=='Drive' and x.y < avatar.y+avatar.h and x.x>=avatar.x+avatar.w for x in items),'drive-title-in-bar')
+    x,y=round(avatar.x+avatar.w/2),round(avatar.y+avatar.h/2)
+    sh(f"input swipe {x} {y} {x} {y} 710")
+    screen('28-workspaces','^Workspaces$')
+    wait('28-workspaces','^Add workspace')
+    back('28-back')
+    click('29-avatar','^You($|,)','Button')
+    screen('29a-you','^Settings($|,|[.])','Button')
+    back('29b-back')
+    wait('29c-drive','^Make a new file','Button')
+
 SCENARIOS=[('profile',walk_profile),('usage',walk_usage),('new',walk_new),('recipient',walk_recipient),('search',walk_search),('drive',walk_drive),('agents',walk_agents),('inbox',walk_inbox),('chat',walk_chat)]
+if not IOS:SCENARIOS.extend([('swipe',walk_swipe),('workspace',walk_workspace)])
 def install(version):
     path=os.environ.get(('BEFORE_' if version=='before' else '')+('APP' if IOS else 'APK'))
     if not path:return
