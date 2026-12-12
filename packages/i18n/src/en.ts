@@ -7821,6 +7821,15 @@ export const en = {
             opencode: "That OpenCode key is already connected as {{account}}.",
           },
           startFailed: "No answer from {{computer}}. Try again in a moment.",
+          /**
+           * The computer can't run Claude's sign-in for all agents yet: its self-check hasn't passed, as after a wake, or
+           * it stopped offering it as a new one began (the next try takes a token by itself).
+           */
+          notReady:
+            "Claude's sign-in for all agents is still getting ready on {{computer}}. Try again in a few minutes.",
+          /** Signing in again where that sign-in can't run: the computer's switch for it is off, or its self-check fails. */
+          loginOff:
+            "Claude's sign-in for all agents can't run on {{computer}} right now. Remove this account in AI accounts and connect Claude again.",
           sendFailed: "Couldn't send the code. Check it and try again.",
           done: "The {{account}} account is signed in again on {{computer}}. It's in use now.",
         },
@@ -17413,6 +17422,7 @@ export const en = {
       // agentes.chat's own tools
       send_dm: "Send direct message",
       read_conversation: "Read conversation",
+      read_call_transcript: "Read a call's transcript",
       add_agent_to_channel: "Add agent to a channel",
       set_channel_lead: "Choose the agent responsible for a channel",
       ask_agent: "Ask another agent",
@@ -18475,6 +18485,15 @@ export const en = {
       same: "Pick another workspace to move the plan to.",
       targetHasPlan: "That workspace has a plan already. Reload to see your workspaces as they are now.",
       targetDeleting: "That workspace is being deleted. Restore it first, or pick another one.",
+    },
+    /** Calls with agents (ADR 0298). `{{agentName}}`: the agent asked into the call. */
+    call: {
+      ended: "This call ended. Start a new one to talk again.",
+      unavailable: "Calls aren't turned on in this workspace right now. Reload to see it as it is now.",
+      agentNotHere:
+        "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
+      agentNotMember:
+        "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
     },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {
@@ -21433,6 +21452,7 @@ export const en = {
       summary: "Summaries",
       image: "Images",
       video: "Videos",
+      voice: "Voice",
     },
     usageCalls_one: "{{count}} call",
     usageCalls_other: "{{count}} calls",
@@ -22744,6 +22764,11 @@ export const en = {
         "Your messages in #{{channel}} got no answer today. The channel reached its hourly limit of answers nobody asked for by name. Mention {{agent}} to get one.",
       no_reply_not_needed:
         "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer.",
+      /** The right hand's recap of a call with an agent (ADR 0298): the card under it holds the action items and summary. */
+      call_recap: "Call recap: {{name}}",
+      /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
+      call_voice_capped:
+        "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
       /** Lodi, once, when its daily summary slows down because the person left several unread or unused. */
       lodi_slowed:
         "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day.",
