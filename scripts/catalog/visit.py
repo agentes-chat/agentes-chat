@@ -19,9 +19,12 @@ def run(*cmd, ok=True, wait=210):
 def sim(command, *args, **kwargs):
     return run("xcrun","simctl",command,device,*args,**kwargs)
 def capture(dest):
-    for trial in range(2):
-        sim("io","screenshot","--type=png",str(dest)+".png",ok=False,wait=90)
-        if Path(str(dest)+".png").exists():break
+    for trial in range(3):
+        sim("io","screenshot","--type=png",str(dest)+".png",ok=False,wait=45)
+        out=Path(str(dest)+".png")
+        if out.exists() and out.stat().st_size>5000:break
+        out.unlink(missing_ok=True)
+        time.sleep(1)
 def detail(dest):
     result=run("axe","describe-ui","--udid",device,ok=False,wait=25)
     Path(str(dest)+".json").write_text(result)
