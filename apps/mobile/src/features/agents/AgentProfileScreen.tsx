@@ -113,6 +113,7 @@ import {
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll, useScrollFade } from "@/ui/cover";
+import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { rippleOf } from "@/ui/ripple";
@@ -474,10 +475,11 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
 
   const memoryRow = (m: Memory) => {
     const row = (
+      // What it knows, whole and at the row's full width: the same brain beside every row said nothing and squeezed
+      // the words into three lines and a cut.
       <GroupedRow
-        icon="brain"
         label={m.summary ?? memoryLine(t, m)}
-        labelLines={2}
+        labelLines={0}
         sub={originText(m)}
         // The same screen Memória opens for it (one place to read, fix or forget a memory).
         chevron
@@ -683,6 +685,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               month: monthFormat.format(new Date()),
             })}
           />
+          {/* What the strip is, in sight under it (a strip of pixels alone read as a picture that failed). */}
+          <Text variant="footnote" tone="muted" style={styles.pixelsCaption}>
+            {t("agentPage.activity.chartLabel", {
+              count: detail.data.runsThisMonth,
+              month: monthFormat.format(new Date()),
+            })}
+          </Text>
         </View>
       ) : null}
       {forYou.data ? (
@@ -763,7 +772,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                       def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
                       image={u.connectionId ? connected.get(u.connectionId)?.image : null}
                       label={u.label.text}
-                      size={30}
+                      size={ROW_TILE}
                     />
                   }
                   label={u.label.text}
@@ -789,7 +798,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                       <ConnectorIcon
                         def={catalog.data?.connectors.find((d) => d.id === c.connector) ?? null}
                         label={c.label}
-                        size={30}
+                        size={ROW_TILE}
                       />
                     }
                     label={c.label}
@@ -1046,7 +1055,8 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             </View>
           ) : null}
           {agent?.canTalk === false && !facts ? (
-            <Text variant="small" tone="muted" style={styles.center}>
+            // 16 to the button under it ("Let me talk to"), as far as the card under that.
+            <Text variant="small" tone="muted" style={[styles.center, styles.beforeAct]}>
               {details ? t("mobile.agent.cantTalk") : t("profile.detailsHidden", agentGrammar(name))}
             </Text>
           ) : null}
@@ -1863,6 +1873,8 @@ const styles = StyleSheet.create({
   },
   block: { marginTop: 16 },
   pixels: { marginBottom: 12 },
+  pixelsCaption: { marginTop: 8 },
+  beforeAct: { marginBottom: 8 },
   apart: { marginTop: 24 },
   src: { flexDirection: "row", alignItems: "center", gap: 6 },
   shrink: { flexShrink: 1 },
