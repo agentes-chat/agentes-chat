@@ -245,6 +245,7 @@ export const CODING_PLANS = {
  * 2026-11-17). Codex drops the tier without a word for any other model.
  */
 export const FAST_MODE_MODELS: readonly string[] = [
+  "gpt-6.3-astra",
   "gpt-6.2-sol",
   "gpt-6.2-astra",
   "gpt-6.1-sol",
@@ -492,6 +493,18 @@ export function autoPlanModel(
 /** A coding plan's model by its id, whichever plan has it. */
 export const planModelById = (id: string): PlanModel | undefined =>
   PLAN_IDS.flatMap((p) => planOf(p)?.claudeCode.models ?? []).find((m) => m.id === id);
+
+/**
+ * Who makes a coding plan's model, for its logo (`markOf` ids): its own maker on a plan that sells several, else the
+ * plan's id. A usage row's provider is the account's kind (`claude_code` for MiniMax M3 through Claude Code), never it.
+ */
+export function planModelMaker(id: string): string | undefined {
+  for (const plan of PLAN_IDS) {
+    const model = planOf(plan)?.claudeCode.models.find((m) => m.id === id);
+    if (model) return model.maker ?? plan;
+  }
+  return undefined;
+}
 
 /** Every coding plan's model ids: what an agent on Claude Code may store besides Claude's own. */
 export const isPlanModelId = (v: string) => planModelById(v) !== undefined;

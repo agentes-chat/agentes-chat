@@ -315,7 +315,7 @@
     },
     "previewWhere": "チャット内",
     "sameAs": "同じ内容",
-    "deleteLeave": "{{name}}を通してだけ見えていたチャンネルから外れる人:",
+    "deleteLeave": "{{name}}を通してだけ見えていたチャンネルを見られなくなる人:",
     "deleteReading": "チャンネルから外れる人を確認中…",
     "ownerAdd": "オーナーを追加"
   },
@@ -8214,14 +8214,12 @@
     },
     "passwordLink": {
       "item": "新しいパスワードのリンクを作成",
-      "hint": "パスワードを忘れたときに",
       "title": "{{name}} の新しいパスワードのリンク",
       "lead": "1回だけ、1時間有効です。いつも話している場所で送ってください。",
       "label": "リンク",
       "making": "リンクを作成中…",
       "copy": "リンクをコピー"
     },
-    "everyoneNote": "「全員」はワークスペースのすべての人に適用されます。",
     "everyoneNotePersonal": "ロールなしでは、エージェントを使います。{{role}}があると、管理を手伝います。",
     "noRolesToGive": "付与できる、あなたより下のロールはありません。",
     "rolesAbove": "あなたより上のロールは表示されません。",
@@ -8362,7 +8360,6 @@
       "roleSaved": "{{email}}は{{roles}}として参加します。"
     },
     "suggest": {
-      "title": "{{org}}に誰かを招きたいですか？",
       "lead_other": "ここでは{{names}}が人を招待します。誰かを提案すると、届いた提案をワンクリックで承認します。",
       "leadNoNames": "誰かを提案してください。ここで招待する人に届き、ワンクリックで承認できます。",
       "button": "誰かを提案",
@@ -8447,8 +8444,7 @@
       "earlierNoName": "{{when}}に作成された以前のリンクです。{{date}}まで有効です。",
       "until": "{{date}}まで有効",
       "renew": "更新",
-      "renewed": "リンクは{{date}}まで有効です。リンク自体は変わりません。",
-      "none": "有効なリンクはありません。"
+      "renewed": "リンクは{{date}}まで有効です。リンク自体は変わりません。"
     },
     "ownerLine": "オーナー: {{name}}",
     "noOwner": "オーナー: 管理者",
@@ -11519,7 +11515,6 @@
     "tab": "AIアカウント",
     "usageTab": "使用量",
     "accounts": "アカウント",
-    "accountsHint": "誰が接続したかに関わらず、エージェントが考えるのに使えるすべてのプランとAPIキー。",
     "apiKey": "APIキー",
     "of": "{{name}}さんの",
     "moreSpeed": "速度とコンテキストウィンドウ",
@@ -12092,7 +12087,7 @@
       "onNoEngineAsk": "ここでは音声を送れます。このサーバーの管理者が音声をテキストに変える方法を選ぶまで、エージェントには聞こえません。",
       "off": "ここでは誰も音声を送れません。",
       "unavailable": "このサーバーにはまだ音声をテキストに変えるものがありません。下で選んでください。",
-      "unavailableAsk": "このサーバーにはまだ音声をテキストに変えるものがありません。管理者がこのページで選びます。"
+      "unavailableAsk": "このサーバーはまだ音声をテキストに変えられません。管理者がここで設定できます。"
     },
     "here": {
       "title": "自分のサーバー",
@@ -13575,7 +13570,7 @@
   "access": {
     "matrixTitle": "エージェントのアクセス",
     "matrixHint": "既定では、重要な操作（マージ、デプロイ、共有、支払い）は承認を求めます。ツールごとに設定するには、コネクタを開いてください。",
-    "matrixHow": "セルをクリックして変更します:",
+    "matrixHow": "セルをクリックするとレベルを変更できます。",
     "openConnectors": "コネクタを開く",
     "kindLabel": "表示",
     "kind": {
@@ -14108,8 +14103,6 @@
       "regionPick": "リージョンを選択",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Cloudflareでの名称：Access Key ID",
-        "r2Secret": "Cloudflareでの名称：Secret Access Key",
         "r2Endpoint": "Cloudflareでは、r2.cloudflarestorage.comで終わるエンドポイントです。",
         "s3Key": "AWSでの名称：Access key",
         "s3Secret": "AWSでの名称：Secret access key",
@@ -14415,7 +14408,6 @@
       "toolsText": "エージェントがこれでできることと、あなたに確認すること。",
       "addressesText": "エージェントがこのメールボックスでやり取りできる相手。",
       "bandTitle_other": "接続できるサービス {{count}} 件",
-      "bandText": "{{names}} など。",
       "appMissing": "まだ作成されていません",
       "appEvents": "アプリにイベントが足りません",
       "appLine": "このサーバーのアプリ",
@@ -18831,7 +18823,7 @@
     "filters": "表示",
     "filter": {
       "all": "すべて",
-      "problems": "却下と失敗",
+      "problems": "問題",
       "waiting": "待機中",
       "people": "人による変更"
     },
@@ -19473,7 +19465,7 @@
   "personalMode": {
     "toTeam": {
       "title": "チームのワークスペースに切り替える",
-      "lead": "ほかの人と働くためのモードです。チャンネルとメンバーが表示されます。",
+      "lead": "ほかの人と働くためのモードです。",
       "channels": "サイドバーのチャンネルとメンバー",
       "roles": "メンバーの招待と、それぞれができることを決めるロール",
       "admin": "ほかの人の代わりの承認と監査ログが、設定に戻ります",
@@ -19503,6 +19495,97 @@
       "workText": "先にチームのワークスペースに切り替えます。チャンネル、メンバー、ロールが表示されます。",
       "workLocked": "チームに切り替えられるのは、このワークスペースを管理する人だけです。"
     }
+  },
+  "usageOverview": {
+    "title": "使った量",
+    "situation": "いまの状況",
+    "state": {
+      "short": "足りなくなりそう",
+      "ok": "問題なし"
+    },
+    "verdict": {
+      "planShort": "{{name}}は{{day}}の{{time}}ごろに上限に達します。",
+      "planAt": "{{name}}は上限に達しています。{{renew}}にリセットされます。",
+      "planOk": "{{name}}はリセットまで足ります。",
+      "plansOk": "どのプランもリセットまで足ります。",
+      "apiShort": "APIを使うエージェントは{{day}}、予算を超えます。",
+      "apiOk": "今日のペースだと、{{month}}は予算の約{{percent}}で終わります。",
+      "apiOkMoney": "今日のペースだと、{{month}}は約{{amount}}で終わります。"
+    },
+    "why": {
+      "planShort": "リセットの{{renew}}まで、まだ{{left}}あります。",
+      "planOk": "このペースだと、リセット（{{renew}}）の時点で約{{percent}}です。",
+      "agents_other": "このアカウントで考えるのは{{names}}です。",
+      "apiSpent": "予算{{budget}}のうち{{spent}}を使いました。",
+      "apiPercent": "これまでに予算の{{percent}}を使いました。",
+      "apiBudget": "APIを使うエージェントの予算は、合計で月{{budget}}です。"
+    },
+    "day": {
+      "today": "今日",
+      "tomorrow": "明日",
+      "weekday": "{{day}}",
+      "date": "{{date}}"
+    },
+    "daysHours": "{{days}}と{{hours}}",
+    "connect": "別のアカウントを接続",
+    "chart": {
+      "label": "{{name}}のこれまでと今日のペースでの見込み",
+      "apiLabel": "今月のAPIの支出：これまでと今日のペースでの見込み",
+      "limit": "上限",
+      "budget": "予算",
+      "budgetMoney": "予算 · {{amount}}",
+      "now": "現在 · {{value}}"
+    },
+    "others": "その他のアカウント",
+    "usedBy": "{{names}}が使用中",
+    "api": "APIキー",
+    "apiShare": "予算の{{percent}}",
+    "apiSpent": "{{budget}}のうち{{spent}}",
+    "total": {
+      "month": "トークン（{{month}}）",
+      "last7": "トークン（過去7日間）",
+      "last30": "トークン（過去30日間）",
+      "lastMonth": "トークン（{{month}}）"
+    },
+    "responses_other": "{{n}}件の返答",
+    "change": {
+      "more": "{{than}}{{percent}}多い",
+      "less": "{{than}}{{percent}}少ない",
+      "same": "前の期間とほぼ同じ"
+    },
+    "than": {
+      "month": "{{month}}の同じ期間より",
+      "last7": "その前の7日間より",
+      "last30": "その前の30日間より",
+      "lastMonth": "{{month}}より"
+    },
+    "cost": {
+      "mixed": "API料金で換算すると{{total}}。うち{{billed}}はキーで支払い、残りはプランに含まれています。",
+      "billed": "APIキーで{{billed}}が請求されています。",
+      "plans": "API料金で換算すると{{total}}ですが、プランに含まれています。"
+    },
+    "days": {
+      "label": "日別・モデル別のトークン",
+      "average": "平日の平均 · {{value}}",
+      "ahead": "残りの日（今日のペースで）",
+      "today": "今日",
+      "soFar": "これまで"
+    },
+    "byModel": "モデル別",
+    "byAgent": "エージェント別",
+    "otherModels_other": "その他{{count}}モデル",
+    "kinds": {
+      "label": "種類別のトークン",
+      "input": "入力",
+      "inputHint": "モデルが新たに読んだ分",
+      "cacheRead": "キャッシュから読み込み",
+      "cacheReadHint": "読んだ量全体の{{percent}}",
+      "cacheWrite": "キャッシュに書き込み",
+      "cacheWriteHint": "あとで再利用するため",
+      "output": "出力",
+      "outputHint": "モデルが書いた分"
+    },
+    "empty": "この期間のAI利用はありません。"
   },
   "peopleUsage": {
     "tabs": {
@@ -19755,6 +19838,7 @@
     "list": "{{names, list}}",
     "andMore": "ほか{{count}}",
     "usd": "US$ {{value}}",
+    "tokensBillions": "{{value}}B",
     "tokensMillions": "{{value}}M",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}}分前",
@@ -23428,11 +23512,10 @@
   "problemReport": {
     "button": "レポートを送信",
     "title": "agentes.chat にレポートを送信",
-    "lead": "agentes.chat チームに届くのは、バージョン、設定されている項目（値は含みません）、失敗した内容、ログの最後の行です。メッセージ、ページ、名前、キーは含まれません。",
+    "lead": "届くのは、バージョン、設定されている項目、失敗した内容、ログの最後の行です。メッセージ、ページ、名前、キー、設定の値は含まれません。",
     "noteLabel": "何が起きましたか？（任意）",
     "notePlaceholder": "止まったときに何をしていたか",
     "emailLabel": "返信用のメール（任意）",
-    "emailHelp": "返信が必要な場合のみ。",
     "showAll": "送信される内容をすべて見る",
     "copy": "レポートをコピー",
     "copied": "コピーしました",

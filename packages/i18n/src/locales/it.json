@@ -343,7 +343,7 @@
     },
     "previewWhere": "nella chat",
     "sameAs": "Uguale a",
-    "deleteLeave": "Escono dai canali che vedevano solo tramite {{name}}:",
+    "deleteLeave": "Perdono l'accesso ai canali che avevano solo tramite {{name}}:",
     "deleteReading": "Controllo chi esce dai canali…",
     "ownerAdd": "Aggiungi proprietari"
   },
@@ -8854,14 +8854,12 @@
     },
     "passwordLink": {
       "item": "Crea link per nuova password",
-      "hint": "Per quando ha dimenticato la password",
       "title": "Link per una nuova password per {{name}}",
       "lead": "Funziona una volta, per 1 ora. Mandalo dove vi scrivete.",
       "label": "Link",
       "making": "Creazione del link…",
       "copy": "Copia link"
     },
-    "everyoneNote": "Tutti vale per ogni persona dello spazio di lavoro.",
     "everyoneNotePersonal": "Senza ruolo, usa gli agenti. Con {{role}}, ti aiuta a gestirlo.",
     "noRolesToGive": "Nessun ruolo sotto il tuo da assegnare.",
     "rolesAbove": "I ruoli sopra il tuo non compaiono.",
@@ -9030,7 +9028,6 @@
       "roleSaved": "{{email}} entra come {{roles}}."
     },
     "suggest": {
-      "title": "Vuoi portare qualcuno in {{org}}?",
       "lead_one": "{{names}} invita le persone qui. Suggerisci qualcuno: riceve il suggerimento e lo approva con un clic.",
       "lead_many": "{{names}} invitano le persone qui. Suggerisci qualcuno: lo ricevono e approvano con un clic.",
       "lead_other": "{{names}} invitano le persone qui. Suggerisci qualcuno: lo ricevono e approvano con un clic.",
@@ -9121,8 +9118,7 @@
       "earlierNoName": "Link precedente, creato {{when}}. Vale fino al {{date}}.",
       "until": "Vale fino al {{date}}",
       "renew": "Rinnova",
-      "renewed": "Il link vale fino al {{date}}. È sempre lo stesso.",
-      "none": "Nessun link attivo."
+      "renewed": "Il link vale fino al {{date}}. È sempre lo stesso."
     },
     "ownerLine": "Proprietario: {{name}}",
     "noOwner": "Proprietario: amministratori",
@@ -12478,7 +12474,6 @@
     "tab": "Account IA",
     "usageTab": "Utilizzo",
     "accounts": "Account",
-    "accountsHint": "Ogni piano e chiave API con cui gli agenti possono pensare, chiunque l'abbia collegato.",
     "apiKey": "Chiave API",
     "of": "di {{name}}",
     "moreSpeed": "Velocità e finestra di contesto",
@@ -13112,7 +13107,7 @@
       "onNoEngineAsk": "Qui si possono inviare audio. Gli agenti non li sentiranno finché chi gestisce questo server non sceglie cosa trasforma la voce in testo.",
       "off": "Qui nessuno può inviare audio.",
       "unavailable": "Su questo server niente trasforma ancora la voce in testo. Sceglilo qui sotto.",
-      "unavailableAsk": "Su questo server niente trasforma ancora la voce in testo. Chi lo gestisce sceglie cosa usare, in questa stessa pagina."
+      "unavailableAsk": "Questo server non trasforma ancora la voce in testo. Chi lo gestisce può configurarlo qui."
     },
     "here": {
       "title": "Il tuo server",
@@ -14707,7 +14702,7 @@
   "access": {
     "matrixTitle": "Accesso degli agenti",
     "matrixHint": "Di norma le azioni sensibili (merge, deploy, condivisione, pagamento) chiedono l'approvazione. Per impostarlo strumento per strumento, apri il connettore.",
-    "matrixHow": "Fai clic su una cella per cambiarla:",
+    "matrixHow": "Fai clic su una cella per cambiare il livello.",
     "openConnectors": "Apri Connettori",
     "kindLabel": "Mostra",
     "kind": {
@@ -15288,8 +15283,6 @@
       "regionPick": "Scegli la regione",
       "regionOption": "{{name}} · {{code}}",
       "theirName": {
-        "r2Key": "Su Cloudflare: Access Key ID",
-        "r2Secret": "Su Cloudflare: Secret Access Key",
         "r2Endpoint": "Su Cloudflare: l'endpoint, che termina con r2.cloudflarestorage.com.",
         "s3Key": "Su AWS: Access key",
         "s3Secret": "Su AWS: Secret access key",
@@ -15607,7 +15600,6 @@
       "bandTitle_one": "{{count}} servizio da collegare",
       "bandTitle_many": "{{count}} servizi da collegare",
       "bandTitle_other": "{{count}} servizi da collegare",
-      "bandText": "{{names}} e altri.",
       "appMissing": "Non ancora creata",
       "appEvents": "All'app mancano degli eventi",
       "appLine": "App di questo server",
@@ -20157,9 +20149,9 @@
     "filters": "Mostra",
     "filter": {
       "all": "Tutto",
-      "problems": "Rifiutate e non riuscite",
+      "problems": "Problemi",
       "waiting": "In attesa",
-      "people": "Modifiche delle persone"
+      "people": "Da persone"
     },
     "agent": "Agente",
     "anyAgent": "Tutti gli agenti",
@@ -20821,7 +20813,7 @@
   "personalMode": {
     "toTeam": {
       "title": "Passa a uno spazio di lavoro di team",
-      "lead": "Per lavorare con altre persone. Compaiono i canali e le persone.",
+      "lead": "Per lavorare con altre persone.",
       "channels": "Canali e persone nella barra laterale",
       "roles": "Invitare persone, con ruoli per ciò che ognuna può fare",
       "admin": "Approvare per gli altri e il registro attività, di nuovo nelle Impostazioni",
@@ -20853,6 +20845,103 @@
       "workText": "Passa prima a uno spazio di lavoro di team: compaiono canali, persone e ruoli.",
       "workLocked": "Solo chi gestisce questo spazio di lavoro può passarlo a team."
     }
+  },
+  "usageOverview": {
+    "title": "Quanto è stato usato",
+    "situation": "A che punto siamo",
+    "state": {
+      "short": "Non basterà",
+      "ok": "Tutto a posto"
+    },
+    "verdict": {
+      "planShort": "{{name}} arriva al limite {{day}}, verso le {{time}}.",
+      "planAt": "{{name}} è al limite fino al rinnovo, {{renew}}.",
+      "planOk": "{{name}} basta fino al rinnovo.",
+      "plansOk": "I piani bastano fino al rinnovo.",
+      "apiShort": "Gli agenti tramite API superano il budget {{day}}.",
+      "apiOk": "Al ritmo di oggi, {{month}} chiude a circa {{percent}} del budget.",
+      "apiOkMoney": "Al ritmo di oggi, {{month}} chiude a circa {{amount}}."
+    },
+    "why": {
+      "planShort": "{{left}} prima del rinnovo, {{renew}}.",
+      "planOk": "A questo ritmo arriva a circa {{percent}} al rinnovo, {{renew}}.",
+      "agents_one": "{{names}} pensa con questo account.",
+      "agents_many": "{{names}} pensano con questo account.",
+      "agents_other": "{{names}} pensano con questo account.",
+      "apiSpent": "Già usati {{spent}} su un budget di {{budget}}.",
+      "apiPercent": "{{percent}} del budget già usato.",
+      "apiBudget": "I budget degli agenti tramite API arrivano in tutto a {{budget}} al mese."
+    },
+    "day": {
+      "today": "oggi",
+      "tomorrow": "domani",
+      "weekday": "{{day}}",
+      "date": "il {{date}}"
+    },
+    "daysHours": "{{days}} e {{hours}}",
+    "connect": "Collega un altro account",
+    "chart": {
+      "label": "{{name}} finora e al ritmo di oggi",
+      "apiLabel": "La spesa del mese tramite API, finora e al ritmo di oggi",
+      "limit": "limite",
+      "budget": "budget",
+      "budgetMoney": "budget · {{amount}}",
+      "now": "ora · {{value}}"
+    },
+    "others": "Altri account",
+    "usedBy": "usato da {{names}}",
+    "api": "Chiave API",
+    "apiShare": "{{percent}} del budget",
+    "apiSpent": "{{spent}} su {{budget}}",
+    "total": {
+      "month": "token a {{month}}",
+      "last7": "token negli ultimi 7 giorni",
+      "last30": "token negli ultimi 30 giorni",
+      "lastMonth": "token a {{month}}"
+    },
+    "responses_one": "{{n}} risposta",
+    "responses_many": "{{n}} risposte",
+    "responses_other": "{{n}} risposte",
+    "change": {
+      "more": "{{percent}} in più {{than}}",
+      "less": "{{percent}} in meno {{than}}",
+      "same": "più o meno come il periodo precedente"
+    },
+    "than": {
+      "month": "rispetto agli stessi giorni di {{month}}",
+      "last7": "rispetto ai 7 giorni prima",
+      "last30": "rispetto ai 30 giorni prima",
+      "lastMonth": "rispetto a {{month}}"
+    },
+    "cost": {
+      "mixed": "{{total}} a prezzi API: {{billed}} pagati con la chiave, il resto è già nei piani.",
+      "billed": "{{billed}} addebitati sulla chiave API.",
+      "plans": "{{total}} a prezzi API, già coperti dai piani."
+    },
+    "days": {
+      "label": "Token per giorno e per modello",
+      "average": "media dei giorni feriali · {{value}}",
+      "ahead": "i giorni che mancano, al ritmo di oggi",
+      "today": "oggi",
+      "soFar": "finora"
+    },
+    "byModel": "Per modello",
+    "byAgent": "Per agente",
+    "otherModels_one": "Un altro modello",
+    "otherModels_many": "Altri {{count}} modelli",
+    "otherModels_other": "Altri {{count}} modelli",
+    "kinds": {
+      "label": "Token per tipo",
+      "input": "In entrata",
+      "inputHint": "ciò che i modelli hanno letto per la prima volta",
+      "cacheRead": "Letto dalla cache",
+      "cacheReadHint": "{{percent}} di tutto ciò che hanno letto",
+      "cacheWrite": "Scritto nella cache",
+      "cacheWriteHint": "da riusare dopo",
+      "output": "In uscita",
+      "outputHint": "ciò che i modelli hanno scritto"
+    },
+    "empty": "Nessun uso dell'IA in questo periodo."
   },
   "peopleUsage": {
     "tabs": {
@@ -21109,6 +21198,7 @@
     "list": "{{names, list}}",
     "andMore": "e altri {{count}}",
     "usd": "{{value}} US$",
+    "tokensBillions": "{{value}} Mld",
     "tokensMillions": "{{value}} Mln",
     "tokensThousands": "{{value}}k",
     "minutesAgo": "{{count}} min fa",
@@ -25026,11 +25116,10 @@
   "problemReport": {
     "button": "Invia una segnalazione",
     "title": "Invia una segnalazione ad agentes.chat",
-    "lead": "Il team di agentes.chat riceve: versioni, quali impostazioni sono definite (mai i loro valori), cosa non ha funzionato e le ultime righe dei log. Niente messaggi, pagine, nomi o chiavi.",
+    "lead": "Riceviamo le versioni, quali impostazioni sono definite, cosa non ha funzionato e le ultime righe dei log. Mai messaggi, pagine, nomi, chiavi o valori delle impostazioni.",
     "noteLabel": "Cos'è successo? (facoltativo)",
     "notePlaceholder": "Cosa stavi facendo quando si è fermato",
     "emailLabel": "Email per la risposta (facoltativa)",
-    "emailHelp": "Solo se vuoi una risposta.",
     "showAll": "Vedi tutto ciò che viene inviato",
     "copy": "Copia segnalazione",
     "copied": "Copiato",

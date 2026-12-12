@@ -1231,7 +1231,6 @@
     "noteLabel": "Cos'è successo? (facoltativo)",
     "notePlaceholder": "Cosa stavi facendo quando si è fermato",
     "emailLabel": "Email per la risposta (facoltativa)",
-    "emailHelp": "Solo se vuoi una risposta.",
     "showAll": "Vedi tutto ciò che viene inviato",
     "copy": "Copia segnalazione",
     "copied": "Copiato",
@@ -1247,8 +1246,8 @@
     "errorUnreachable": "agentes.chat non ha risposto. Riprova o copia la segnalazione.",
     "errorRefused": "agentes.chat non ha accettato questa segnalazione (potrebbe venire da una versione precedente). Copia invece la segnalazione.",
     "emailInvalid": "Questa email non sembra corretta. Correggila o lasciala vuota.",
-    "coverLead": "Il team di agentes.chat riceve la versione di questa app, i passaggi di preparazione del server e le ultime righe del suo log. Niente nomi, indirizzi o chiavi.",
-    "computerLead": "Il team di agentes.chat riceve la versione dell'app di questo computer, il suo stato e le ultime righe del suo log. Niente nomi, indirizzi o chiavi.",
+    "coverLead": "Riceviamo la versione di questa app, i passaggi di preparazione del server e le ultime righe del log. Mai nomi, indirizzi o chiavi.",
+    "computerLead": "Riceviamo la versione dell'app di questo computer, il suo stato e le ultime righe del log. Mai nomi, indirizzi o chiavi.",
     "oldApp": "L'app agentes.chat di questo computer è troppo vecchia per aggiungere i suoi dettagli. Aggiornala e riprova.",
     "offApp": "L'invio è disattivato in questa app (PROBLEM_REPORT_URL=off). Copia la segnalazione per condividerla."
   },

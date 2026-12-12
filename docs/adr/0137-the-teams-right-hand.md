@@ -741,3 +741,9 @@ tool, answered from memory.
 "Every agent asks for its own settings, always with a click" (2026-11-12) and the team map's drag as a reviewed card
 (2026-11-04) no longer hold: what a person who may make it asks for is made at once with Undo, an agent's own settings
 included (ADR 0092, amendment of 2026-12-07). Deleting an agent always takes a click.
+
+## Amendment (2026-12-12) · Personal model picker in the DM header (§11)
+
+On web and desktop, the right hand's DM header shows the current model and opens the same personal choice as
+"Sua IA" in its settings. This replaces "Como pensa" in the DM's Details panel. The choice still applies only to
+the person making it. On the phone, the picker stays in the right hand's profile.

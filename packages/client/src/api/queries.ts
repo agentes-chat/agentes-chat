@@ -276,6 +276,7 @@ import type {
   ThreadPatch,
   ToolDecision,
   UnreadEvent,
+  UsageOverviewPeriod,
   WebhookProvider,
   WebhookSetup,
   WifiPairing,
@@ -4829,6 +4830,17 @@ export const usePlanUsage = (orgId: string) => {
   return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId) });
 };
 
+/** Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use. */
+export const useUsageOverview = (orgId: string, period: UsageOverviewPeriod = "month") => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.usageOverview(orgId, period),
+    queryFn: () => api.orgs.usageOverview(orgId, period),
+    // Another period keeps the last one's numbers on screen until its own come.
+    placeholderData: (previous) => previous,
+  });
+};
+
 /** Uso › Pessoas (ADR 0141): each person's use; "Agora" stays live while the page is open. */
 export const usePeopleUsage = (orgId: string, period: { since?: string; until?: string } = {}, enabled = true) => {
   const api = useApi();
@@ -5426,7 +5438,6 @@ export function useToggleReaction(orgId: string, messageId: string) {
   const api = useApi();
   const onAgentReaction = useAgentReaction();
   const qc = useQueryClient();
-  const meId = useMe().data?.user.id;
   const mutationKey = ["reaction", orgId, messageId];
   const queryKey = keys.reactions(orgId, messageId);
   return useMutation({
@@ -5435,6 +5446,8 @@ export function useToggleReaction(orgId: string, messageId: string) {
       on ? api.chat.react(orgId, messageId, reaction) : api.chat.unreact(orgId, messageId, reaction),
     // The pill shows at once; a refused reaction goes back to what was there.
     onMutate: ({ reaction, on }) => {
+      // Only a tap needs the current user. Avoid a subscription to the session for every message.
+      const meId = meUser(qc)?.id;
       if (!meId) return undefined;
       void qc.cancelQueries({ queryKey });
       const before = knownReactions(qc, orgId, messageId);
