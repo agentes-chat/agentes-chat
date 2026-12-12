@@ -14,7 +14,7 @@ export function InCallMembers({ channelId }: { channelId: string }) {
   const count = (call?.participants ?? []).filter((p) => p.state === "in" || p.state === "joining").length;
   if (!calls?.available || count === 0) return null;
   return (
-    <section className="members-side__group" aria-label={t("call.members")}>
+    <section className="call-members" aria-label={t("call.members")}>
       <GroupHeading level={3} className="members-side__head" title={t("call.members")} count={count} />
       <VoiceRoster channelId={channelId} />
     </section>

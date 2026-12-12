@@ -141,7 +141,8 @@
   list-style: none;
 }
 
-.members-side__group .voice-roster {
+/* In the members column: on its heading's words, the heading's own 8 under it (no group gap on top). */
+.call-members .voice-roster {
   padding-inline-start: var(--space-2);
 }
 
