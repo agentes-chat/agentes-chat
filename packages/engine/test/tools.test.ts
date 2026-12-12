@@ -137,6 +137,26 @@ describe("Tool Gateway", () => {
     expect(steps.filter((s) => s.kind === "tool_result")).toHaveLength(5);
   });
 
+  test("a tool result arriving after a reset erased the run is discarded", async () => {
+    f = await setup();
+    const ctx = await ctxOf(f);
+    const tool: ToolDefinition = {
+      name: "late_reply",
+      description: "Return after the run is gone",
+      scope: "test:read",
+      inputSchema: { type: "object", properties: {} },
+      async execute() {
+        await f.db.delete(schema.agentRuns).where(eq(schema.agentRuns.id, ctx.runId));
+        return { content: "The old workspace's answer" };
+      },
+    };
+    const tools = createToolGateway({ sources: [{ name: "test-tools", tools: async () => [tool] }] });
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: tool.scope }]);
+    const result = await tools.invoke(ctx, { toolUseId: "late", name: tool.name, input: {} });
+    expect(result).toMatchObject({ type: "result", output: { isError: true, content: "This run was erased." } });
+    expect(await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, ctx.runId))).toEqual([]);
+  });
+
   test("a call the gateway turns down or that throws keeps why as a code, and the number its error carried", async () => {
     f = await setup();
     const throwing = (name: string, error: unknown): ToolDefinition => ({

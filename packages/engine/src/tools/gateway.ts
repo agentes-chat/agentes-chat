@@ -51,7 +51,7 @@ import { answersAgentsOnly, consultationOrigin } from "../consultations";
 import { recordOutcome } from "../context/outcomes";
 import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
-import { errorNumber, isUnexpectedError, ToolOffError } from "../errors";
+import { errorNumber, isForeignKeyViolation, isUnexpectedError, ToolOffError } from "../errors";
 import { cutMarked, cutText, inertJson, inertLinks, pgSafeJson, pgSafeText } from "../format";
 import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
@@ -1590,8 +1590,19 @@ export function createToolGateway(deps: {
           ...(data ? { data } : {}),
           ...(autoApproved ? { autoApproved } : {}),
         };
-        if (confidential) await markedStep(ctx, tool?.connectionId ?? null, result);
-        else await record(ctx.db, step, "tool_result", result);
+        try {
+          if (confidential) await markedStep(ctx, tool?.connectionId ?? null, result);
+          else await record(ctx.db, step, "tool_result", result);
+        } catch (error) {
+          // A reset can erase the run after its tool_call was recorded, while a device is answering.
+          if (!ctx.runId || !isForeignKeyViolation(error)) throw error;
+          const [run] = await ctx.db
+            .select({ id: agentRuns.id })
+            .from(agentRuns)
+            .where(and(eq(agentRuns.orgId, ctx.orgId), eq(agentRuns.id, ctx.runId)));
+          if (run) throw error;
+          return { type: "result" as const, output: { isError: true, content: "This run was erased." } };
+        }
         const refusal = typeof output.data?.refusal === "string" ? output.data.refusal : null;
         if (outcome)
           await audit(
