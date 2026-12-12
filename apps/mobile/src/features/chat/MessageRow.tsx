@@ -379,7 +379,7 @@ function RowBody({
   // A person's message sent through a connected AI app (ADR 0119): "via Claude".
   const via = m.author.type === "person" ? appVia(meta) : null;
   const viaMark = via?.brand ? APP_BRANDS[via.brand] : undefined;
-  // An agent's message a person asked it to send here from another conversation: "asked by Ana".
+  // An agent's message a person asked it to send here from another conversation: "on behalf of Ana".
   const askerId = isAgent ? askedBy(meta) : null;
   const asker = askerId ? dir.nameOf({ type: "person", id: askerId }) : "";
   // Written on the outside chat surface (ADR 0187): "via <surface>", or that it was forwarded there.

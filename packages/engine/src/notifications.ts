@@ -424,6 +424,8 @@ export interface NotificationLatest {
   /** A body the server wrote (`previewMeta`): `text` is its English, the apps say it in the reader's language. */
   meta?: PreviewMeta;
   title?: string;
+  /** `dm`: an agent's message sent for someone else (`send_dm`'s `agentDm.byUserId`): their name, for "on behalf of". */
+  onBehalfOf?: string;
   emojis?: string[];
   quote?: string;
   statusFrom?: string;

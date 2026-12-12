@@ -21447,9 +21447,9 @@
       "talkerTip": "Respondió sin detener la tarea en curso.",
       "talkerWaiting": "mientras espera",
       "talkerWaitingTip": "Respondió mientras la tarea espera.",
-      "askedBy": "a petición de {{person}}",
-      "askedByYou": "a petición tuya",
-      "askedByTip": "{{person}} pidió a {{agent}} que enviara esto"
+      "askedBy": "en nombre de {{person}}",
+      "askedByYou": "en tu nombre",
+      "askedByTip": "{{agent}} envió esto en nombre de {{person}}"
     },
     "joined": {
       "label": "se sumó",

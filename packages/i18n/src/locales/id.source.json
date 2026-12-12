@@ -51279,13 +51279,13 @@
     "value": "Answered while its task waits."
   },
   "chat.notice.askedBy": {
-    "value": "asked by {{person}}"
+    "value": "on behalf of {{person}}"
   },
   "chat.notice.askedByYou": {
-    "value": "asked by you"
+    "value": "on your behalf"
   },
   "chat.notice.askedByTip": {
-    "value": "{{person}} asked {{agent}} to send this"
+    "value": "{{agent}} sent this on behalf of {{person}}"
   },
   "chat.joined.label": {
     "value": "joined in"

@@ -76,7 +76,7 @@ test("post_message: from a DM to #general with the file (as a copy); only channe
     .from(schema.messages)
     .where(and(eq(schema.messages.channelId, f.general.id), eq(schema.messages.authorAgentId, f.agent.id)));
   expect(posted?.body).toBe("Carrossel de Miami pronto");
-  // Who asked, for the apps' "asked by …" beside the agent's name.
+  // Who asked, for the apps' "on behalf of …" beside the agent's name.
   expect(posted?.meta.postedFrom).toMatchObject({ fromChannelId: dm.id, byUserId: f.owner.id });
   type FileRef = { id: string; version: number; title: string };
   const files = (posted?.meta as { artifacts?: FileRef[] } | undefined)?.artifacts;
@@ -265,13 +265,16 @@ test("send_dm: the agent writes to a person in its DM with them, they're notifie
     body: "Oi Joao! O Leo pediu para te avisar do e-mail.",
   });
   expect(sent?.meta.agentDm).not.toHaveProperty("requesterUserId");
-  // Who asked, for the apps' "asked by …": Joao never takes it for the agent's own words to him.
+  // Who asked, for the apps' "on behalf of …": Joao never takes it for the agent's own words to him.
   expect(sent?.meta.agentDm).toMatchObject({ fromChannelId: f.general.id, byUserId: f.owner.id });
   const notes = await f.db
     .select()
     .from(schema.notifications)
     .where(and(eq(schema.notifications.userId, joao.id), eq(schema.notifications.kind, "dm")));
   expect(notes).toHaveLength(1);
+  // His inbox and push name who it was sent for, too.
+  const [owner] = await f.db.select().from(schema.users).where(eq(schema.users.id, f.owner.id));
+  expect(notes[0]?.latest).toMatchObject({ onBehalfOf: owner?.name });
 
   // Two people whose first name is the same: the agent is told to ask which one.
   await addMember(f.db, f.org.id, "member", "Joao Souza");

@@ -20793,9 +20793,9 @@
       "talkerTip": "Süren görevi durdurmadan yanıt verdi.",
       "talkerWaiting": "beklerken",
       "talkerWaitingTip": "Görev beklerken yanıt verdi.",
-      "askedBy": "{{person}} isteğiyle",
-      "askedByYou": "senin isteğinle",
-      "askedByTip": "{{person}}, {{agent}} adlı ajandan bunu göndermesini istedi"
+      "askedBy": "{{person}} adına",
+      "askedByYou": "senin adına",
+      "askedByTip": "{{agent}} bunu {{person}} adına gönderdi"
     },
     "joined": {
       "label": "katıldı",

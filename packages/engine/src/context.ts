@@ -2439,16 +2439,26 @@ async function originNotes(
   requester: string | null,
 ): Promise<Map<string, string>> {
   const from = new Map<string, string>();
-  const named = new Set<string>();
+  // The person the message names (`byUserId`): whom the run that sent it worked for, not always the author of the
+  // message that started it (another agent's question, a steer).
+  const named = new Map<string, string>();
   for (const m of history) {
     const o = (m.meta?.agentDm ?? m.meta?.postedFrom) as { fromMessageId?: unknown; byUserId?: unknown } | undefined;
     if (m.authorAgentId === agentId && typeof o?.fromMessageId === "string" && UUID.test(o.fromMessageId)) {
       from.set(m.id, o.fromMessageId);
-      if (typeof o.byUserId === "string") named.add(m.id);
+      if (typeof o.byUserId === "string" && o.byUserId) named.set(m.id, o.byUserId);
     }
   }
   if (from.size === 0) return new Map();
-  const origins = new Map((await describeMessages(db, orgId, [...from.values()])).map((o) => [o.id, o]));
+  const byIds = [...new Set(named.values())];
+  const [described, byRows] = await Promise.all([
+    describeMessages(db, orgId, [...from.values()]),
+    byIds.length > 0
+      ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, byIds))
+      : Promise.resolve([]),
+  ]);
+  const origins = new Map(described.map((o) => [o.id, o]));
+  const byName = new Map(byRows.map((u) => [u.id, u.name]));
   const places = [...new Set([...origins.values()].map((o) => o.channelId))];
   const inThem =
     requester && places.length > 0
@@ -2474,11 +2484,10 @@ async function originNotes(
     const o = origins.get(originId);
     if (!o) continue;
     // Who asked in a DM stays in that DM, as what they said there does, unless the message names them (`byUserId`):
-    // the apps show it to everyone here.
+    // the apps show it to everyone here, and the agent names the same person.
+    const by = byName.get(named.get(id) ?? "");
     const who =
-      member.has(o.channelId) || o.channelKind !== "dm" || named.has(id)
-        ? o.who.replace(/ \(@[^)]*\)$/, "")
-        : "Someone";
+      by ?? (member.has(o.channelId) || o.channelKind !== "dm" ? o.who.replace(/ \(@[^)]*\)$/, "") : "Someone");
     if (member.has(o.channelId)) {
       const said = o.body.replace(/\s+/g, " ").trim();
       const quote = said.length > ORIGIN_QUOTE ? `${cutText(said, ORIGIN_QUOTE).trimEnd()}…` : said;

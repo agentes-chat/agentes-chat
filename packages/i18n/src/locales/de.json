@@ -20879,7 +20879,7 @@
       "talkerWaitingTip": "Hat geantwortet, während die Aufgabe wartet.",
       "askedBy": "im Auftrag von {{person}}",
       "askedByYou": "in deinem Auftrag",
-      "askedByTip": "{{person}} hat {{agent}} gebeten, dies zu senden"
+      "askedByTip": "{{agent}} hat dies im Auftrag von {{person}} gesendet"
     },
     "joined": {
       "label": "hat sich eingeschaltet",

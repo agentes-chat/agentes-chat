@@ -14,10 +14,11 @@ import {
 import { openTarget } from "@agenteschat/client/lib/notifications";
 import { appVia, askedBy } from "@agenteschat/client/lib/via";
 import { markOf } from "@agenteschat/ui/brand/marks";
+import { buildRows } from "../../src/features/chat/logic";
 import { notificationHref } from "../../src/features/links/logic";
 import { visibleSections } from "../../src/features/settings/logic";
 import { pushedByDefault } from "../main-stack";
-import { notification, translator } from "./fixtures";
+import { message, notification, translator } from "./fixtures";
 
 const NOW = new Date("2026-11-01T12:00:00Z");
 const app = (over: Partial<ConnectedApp> = {}): ConnectedApp => ({
@@ -83,11 +84,28 @@ describe("Apps de IA on the phone (ADR 0119)", () => {
     expect(askedBy({ postedFrom: { fromChannelId: "c" } })).toBeNull();
     const pt = await translator("pt-BR");
     const en = await translator("en");
-    expect(pt("chat.notice.askedBy", { person: "Bia" })).toBe("a pedido de Bia");
-    expect(en("chat.notice.askedByYou")).toBe("asked by you");
-    expect(en("chat.notice.askedByTip", { person: "Bia", agent: "Lodi" })).toBe("Bia asked Lodi to send this");
+    expect(pt("chat.notice.askedBy", { person: "Bia" })).toBe("em nome de Bia");
+    expect(en("chat.notice.askedByYou")).toBe("on your behalf");
+    expect(en("chat.notice.askedByTip", { person: "Bia", agent: "Lodi" })).toBe("Lodi sent this on behalf of Bia");
     const row = readFileSync(join(import.meta.dir, "../../src/features/chat/MessageRow.tsx"), "utf8");
     expect(row).toContain("const askerId = isAgent ? askedBy(meta) : null;");
+  });
+
+  test("a message sent for someone keeps its header right after the agent's own reply, and so do its next own words", () => {
+    const lodi = { type: "agent" as const, id: "lodi" };
+    const sent = { agentDm: { fromChannelId: "c0", byUserId: "u-other" } };
+    const rows = buildRows([
+      message({ id: "own", author: lodi, createdAt: "2026-10-17T12:00:00.000Z" }),
+      message({ id: "sent", author: lodi, createdAt: "2026-10-17T12:01:00.000Z", meta: sent }),
+      message({ id: "own2", author: lodi, createdAt: "2026-10-17T12:02:00.000Z" }),
+      message({ id: "own3", author: lodi, createdAt: "2026-10-17T12:03:00.000Z" }),
+    ]).flatMap((r) => (r.kind === "message" ? [[r.message.id, r.grouped]] : []));
+    expect(rows).toEqual([
+      ["own", false],
+      ["sent", false],
+      ["own2", false],
+      ["own3", true],
+    ]);
   });
 
   test("the screen is in the stack, pushed", () => {

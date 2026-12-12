@@ -535,7 +535,7 @@ export function AppViaTag({ via, person }: { via: AppVia; person: string }) {
 }
 
 /**
- * An agent's message a person asked it to send here from another conversation: "asked by Ana", so the reader never takes
+ * An agent's message sent here for a person from another conversation: "on behalf of Ana", so the reader never takes
  * it for the agent's own words to them.
  */
 export function AskedByTag({ person, agent, mine }: { person: string; agent: string; mine: boolean }) {

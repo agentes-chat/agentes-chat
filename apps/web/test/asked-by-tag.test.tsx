@@ -10,7 +10,7 @@ import { renderApp, settle } from "./render";
 
 afterEach(() => cleanup());
 
-test("an agent's message sent for someone says who asked beside its name; a person's never does", async () => {
+test("an agent's message sent for someone says on whose behalf beside its name; a person's never does", async () => {
   const state = seedState();
   const message = (id: string, meta: Record<string, unknown>, author: Message["author"]) =>
     ({
@@ -35,6 +35,6 @@ test("an agent's message sent for someone says who asked beside its name; a pers
   await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(8);
   const tags = [...document.querySelectorAll(".msg-via")] as HTMLElement[];
-  expect(tags.map((tag) => tag.textContent)).toEqual(["a pedido de João", "a seu pedido"]);
-  expect(tags[0]?.getAttribute("title")).toBe("João pediu a Ada que enviasse isto");
+  expect(tags.map((tag) => tag.textContent)).toEqual(["em nome de João", "em seu nome"]);
+  expect(tags[0]?.getAttribute("title")).toBe("Ada enviou isto em nome de João");
 });

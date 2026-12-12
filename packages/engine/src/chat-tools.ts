@@ -58,7 +58,7 @@ const AGENTS_ONLY =
 /**
  * Why a message the agent sends elsewhere was sent: the message that asked (`fromMessageId`, in its thread
  * `fromThreadId`), so the agent's later runs there can quote it and link to it (`originNotes` in context.ts), and the
- * person who asked (`byUserId`), whom the apps name on it ("asked by …") so a reader never takes it for the agent's own
+ * person who asked (`byUserId`), whom the apps name on it ("on behalf of …") so a reader never takes it for the agent's own
  * words to them. What they said stays where they said it.
  */
 const origin = (ctx: ToolContext, byUserId: string | null) => ({

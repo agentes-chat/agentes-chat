@@ -189,6 +189,40 @@ describe("where an agent was asked", () => {
     expect(seen).not.toContain("leo asked");
   });
 
+  test("the person the message names, not the author of the message that started the run", async () => {
+    const requests: ModelRequest[] = [];
+    f = await setup({
+      contextTools: true,
+      reply: (req: ModelRequest) => {
+        requests.push(req);
+        return { chunks: ["ok"] };
+      },
+    });
+    const leo = await addMember(f.db, f.org.id, "member", "leo");
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const leoDm = await openDm(f.db, leo.id, f.org.id, { agentId: f.agent.id });
+    const asked = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: leoDm.id,
+      author: { type: "person", userId: leo.id },
+      body: "avisa a ana",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+      body: "Aviso.",
+      meta: { agentDm: { fromChannelId: leoDm.id, fromMessageId: asked.id, byUserId: bia.id } },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, dm.id, { body: "quem pediu?" });
+    await drainOutbox(f.db, f.handlers);
+    const seen = JSON.stringify(requests.at(-1)?.messages);
+    expect(seen).toContain("[Why you sent it]: bia asked in a conversation not everyone here is in.");
+    expect(seen).not.toContain("leo asked");
+  });
+
   test("asked in a private channel to post in a public one: never quoted there, someone outside it reads the reply", async () => {
     const requests: ModelRequest[] = [];
     f = await setup({

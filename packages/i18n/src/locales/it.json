@@ -21555,9 +21555,9 @@
       "talkerTip": "Ha risposto senza fermare l'attività in corso.",
       "talkerWaiting": "mentre aspetta",
       "talkerWaitingTip": "Ha risposto mentre l'attività aspetta.",
-      "askedBy": "su richiesta di {{person}}",
-      "askedByYou": "su tua richiesta",
-      "askedByTip": "{{person}} ha chiesto a {{agent}} di inviarlo"
+      "askedBy": "per conto di {{person}}",
+      "askedByYou": "per conto tuo",
+      "askedByTip": "{{agent}} l'ha inviato per conto di {{person}}"
     },
     "joined": {
       "label": "si è unito",

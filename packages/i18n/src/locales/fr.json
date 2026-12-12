@@ -21538,9 +21538,9 @@
       "talkerTip": "A répondu sans interrompre la tâche en cours.",
       "talkerWaiting": "en attendant",
       "talkerWaitingTip": "A répondu pendant que la tâche attend.",
-      "askedBy": "à la demande de {{person}}",
-      "askedByYou": "à votre demande",
-      "askedByTip": "{{person}} a demandé à {{agent}} d'envoyer ceci"
+      "askedBy": "au nom de {{person}}",
+      "askedByYou": "en votre nom",
+      "askedByTip": "{{agent}} a envoyé ceci au nom de {{person}}"
     },
     "joined": {
       "label": "s'est joint",
