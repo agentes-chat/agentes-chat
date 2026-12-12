@@ -53,6 +53,7 @@ import {
   createDesktopPointers,
   createDesktopToolSource,
   createDeviceToolSource,
+  createDriveLinkToolSource,
   createEgressFetch,
   createEgressRelay,
   createFeedbackToolSource,
@@ -555,6 +556,7 @@ export function buildEngine(o: EngineOptions) {
       // Runs nobody called by name may stay quiet (reply-policy.ts): listed only for them.
       createPassToolSource(),
       createArtifactToolSource(artifacts, live),
+      createDriveLinkToolSource({ ...artifacts, secret: config.AGENTES_SECRET, publicUrl: config.PUBLIC_URL }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
       // Spreadsheets, presentations and canvases agents edit with people, and images onto a canvas (ADR 0196, 0197);

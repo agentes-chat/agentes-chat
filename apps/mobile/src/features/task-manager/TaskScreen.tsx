@@ -387,7 +387,7 @@ function AskOk({ approval: a, name }: { approval: Approval; name: string }) {
   const more = useApprovalEntries(a, name, () => approve(true));
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
-  const detail = a.connector ? null : approvalDetail(a);
+  const detail = a.connector ? null : approvalDetail(a, { t });
   return (
     <>
       <GroupedHeader>{t("mobile.taskManager.asks", agentGrammar(name))}</GroupedHeader>

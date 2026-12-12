@@ -30,6 +30,7 @@ import {
   createProposedAgent,
   createProposedRoutine,
   createTeam,
+  decideAgentPackage,
   decideCostlyProposal,
   deleteAgent,
   deleteAgentGroup,
@@ -68,6 +69,7 @@ import {
   publishMachineAgentsChanged,
   removeCredentialCopies,
   requirePermission,
+  reviewAgentPackage,
   revokeCredential,
   rightHandWidgetsReady,
   SETUP_AGENTS_MAX,
@@ -417,6 +419,64 @@ export function agentRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   app.use("/models", requireSession(deps.auth));
+
+  const packageDeps = () => {
+    if (!deps.extras?.artifacts) throw new NotFoundError();
+    return { ...deps.extras.artifacts, pubsub: adapters.pubsub };
+  };
+  const packagePath = "/organizations/{orgId}/agent-packages/{messageId}";
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: packagePath,
+      tags,
+      security,
+      summary: "Read the exact contents behind Lodi's .agentes card, as its sender",
+      request: { params: ProposalParams },
+      responses: {
+        200: json(
+          z.object({
+            agents: z.array(z.record(z.string(), z.unknown())),
+            skills: z.array(z.record(z.string(), z.unknown())),
+            wiki: z.array(z.record(z.string(), z.unknown())),
+            board: z.record(z.string(), z.unknown()).optional(),
+            routines: z.array(z.record(z.string(), z.unknown())),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      return c.json(await reviewAgentPackage(packageDeps(), c.get("user").id, orgId, messageId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: packagePath,
+      tags,
+      security,
+      summary: "Install the reviewed package once or dismiss its card",
+      request: {
+        params: ProposalParams,
+        body: body(
+          z.strictObject({ decision: z.enum(["install", "decline"]), digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+        ),
+      },
+      responses: {
+        200: json(
+          z.object({ channelId: z.uuid(), threadId: z.uuid().nullable(), card: z.record(z.string(), z.unknown()) }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const { decision, digest } = c.req.valid("json");
+      return c.json(await decideAgentPackage(packageDeps(), c.get("user").id, orgId, messageId, decision, digest), 200);
+    },
+  );
 
   app.openapi(
     createRoute({

@@ -297,12 +297,15 @@ export function cutOldToolSteps(messages: ModelMessage[], tools: readonly { name
       if (b.type !== "tool_result") return b;
       const call = calls.get(b.toolUseId);
       if (!call?.cut || b.isError || b.content.length <= LONG_OLD_RESULT) return b;
+      // A task or page can supply the brief for many later steps. Keep its first 10k in view.
+      const head = call.name === "read_wiki_page" || call.name === "list_issues" ? 10_000 : OLD_RESULT_HEAD;
+      if (b.content.length <= head + OLD_RESULT_TAIL) return b;
       changed = true;
-      const cut = b.content.length - OLD_RESULT_HEAD - OLD_RESULT_TAIL;
+      const cut = b.content.length - head - OLD_RESULT_TAIL;
       return {
         ...b,
         // The note after the end: outside an envelope (`untrustedBlock`), read as ours, not as the data's.
-        content: `${cutText(b.content, OLD_RESULT_HEAD)}\n[…]\n${cutTextEnd(b.content, OLD_RESULT_TAIL)}\n[Cut: ${cut} of this ${call.name} result's ${b.content.length} characters, in the middle; ${reopensWhole(b.toolUseId)}`,
+        content: `${cutText(b.content, head)}\n[…]\n${cutTextEnd(b.content, OLD_RESULT_TAIL)}\n[Cut: ${cut} of this ${call.name} result's ${b.content.length} characters, in the middle; ${reopensWhole(b.toolUseId)}`,
       };
     });
     return changed ? { ...m, content } : m;

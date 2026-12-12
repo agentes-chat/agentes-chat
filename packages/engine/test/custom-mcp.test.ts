@@ -14,6 +14,7 @@ import {
   connectCustomServer,
   connectionHeaders,
   connectorGrantValidator,
+  createAgent,
   createConnectorToolSource,
   createToolGateway,
   DIRECTORY_MAX_TOOLS,
@@ -1051,6 +1052,56 @@ describe("custom MCP servers", () => {
       .from(schema.connectorConnections)
       .where(eq(schema.connectorConnections.id, late));
     expect(filled?.toolPrefix).toBe("tickets_3");
+  });
+
+  test("a package's personal MCP sign-in grants only the chosen agents still owned by that person", async () => {
+    f = await setup();
+    const auth = oauthServer();
+    const deps = depsOf(f, { connect: ticketsMcp().connect, http: auth.http });
+    const add = (handle: string, ownerUserId: string | null) =>
+      createAgent(
+        f.db,
+        f.owner.id,
+        f.org.id,
+        { name: handle, handle, instructions: "Review the board.", role: "Editor", ownerUserId },
+        { model: f.agent.model },
+      );
+    const selected = await add("editor", f.owner.id);
+    const other = await add("other", null);
+    const initialAgentIds = [selected.id, other.id, crypto.randomUUID()];
+    const input = { serverUrl: SERVER, initialAgentIds };
+    await expect(connectCustomServer(deps, f.owner.id, f.org.id, input)).rejects.toThrow(ValidationError);
+    const started = await connectCustomServer(deps, f.owner.id, f.org.id, { ...input, personal: true });
+    if (started.status !== "oauth") throw new Error("expected oauth");
+    const params = new URL(started.authorizeUrl).searchParams;
+    expect(started.authorizeUrl).not.toContain(selected.id);
+    auth.seen.challenge = params.get("code_challenge") ?? "";
+    const { connection } = await completeOAuth(
+      deps,
+      { id: f.owner.id },
+      { state: params.get("state") ?? "", code: "code-1" },
+    );
+    expect(connection.ownerUserId).toBe(f.owner.id);
+    const granted = async (id: string) =>
+      (await f.db.select().from(schema.agentScopes)).filter((row) => row.connectionId === id).map((row) => row.agentId);
+    expect(await granted(connection.id)).toEqual([selected.id]);
+    const key = await connectCustomServer(deps, f.owner.id, f.org.id, {
+      ...input,
+      personal: true,
+      apiKey: "example-key",
+      initialAgentIds: [f.agent.id],
+    });
+    if (key.status !== "connected") throw new Error("expected connected");
+    expect(await granted(key.server.id)).toEqual([f.agent.id]);
+    await expect(
+      connectCustomServer(deps, f.owner.id, f.org.id, {
+        ...input,
+        personal: true,
+        connectionId: key.server.id,
+        apiKey: "example-key",
+      }),
+    ).rejects.toThrow(ValidationError);
+    expect(await granted(key.server.id)).toEqual([f.agent.id]);
   });
 
   test("MCP-native OAuth: discovery, dynamic registration, PKCE S256 + resource, token refresh", async () => {

@@ -40,6 +40,26 @@ const ask = (text: string, channelText?: string, budgetChars?: number) =>
 const prompt = (request: ModelRequest) => `${systemText(request.system)}\n${JSON.stringify(request.messages)}`;
 
 describe("wiki links in the channel topic", () => {
+  test("10k of a named page and a separate visible index, without counting titles as reads", async () => {
+    f = await setup({ wikiTools: true });
+    await addMember(f.db, f.org.id, "member", "bia");
+    const named = await page("Ficha", `${"x".repeat(9996)}FIM!continua`);
+    await page("Bastidores", "Not in the selected text");
+    await page("Margens", "Private commercial terms.");
+    await setWikiPageAudience(deps(), f.owner.id, f.org.id, "margens", { roleIds: [], userIds: [f.owner.id] });
+    const result = await retrieveWikiForRun(
+      { db: f.db },
+      { orgId: f.org.id, reader, text: "[[Ficha]]", withIndex: true },
+    );
+    expect(result.text).toContain("FIM!");
+    expect(result.text).not.toContain("FIM!continua");
+    expect(result.text).toContain("read_wiki_page");
+    expect(result.text).toContain("Bastidores");
+    expect(result.text).not.toContain("Margens");
+    expect(result.text).not.toContain("Not in the selected text");
+    expect(result.pageIds).toEqual([named.id]);
+  });
+
   test("a topic brings its page even with an empty message and without the search index", async () => {
     f = await setup();
     const acme = await page("Acme", "A retainer client with a monthly campaign.");

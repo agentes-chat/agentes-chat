@@ -16,6 +16,7 @@ import { approvalOriginShort, approvalOriginWords } from "@agenteschat/client/li
 import {
   type ApprovalChangeKind,
   type ApprovalWarning,
+  approvalDetail,
   approvalPlace,
   approvalWarning,
   whereOnCard,
@@ -302,6 +303,10 @@ export function ApprovalMark({
 export function useApprovalWhere(a: Approval, title = ""): { card: string | null; marked: boolean; target: string } {
   const { t } = useTranslation();
   const source = useApprovalSource(a);
+  if (a.tool === "request_public_link") {
+    const detail = approvalDetail(a, { t, title });
+    return { card: detail, marked: false, target: detail };
+  }
   if (a.email) {
     const from = t("mobile.approval.fromMailbox", { from: a.email.from || a.email.mailbox });
     return { card: null, marked: false, target: from };

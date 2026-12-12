@@ -5293,10 +5293,11 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const customConnectors = createMockCustomConnectors(
     ctx,
     (method, ...args) => state.calls.push({ method, args }),
-    async (orgId, serverId) => {
+    async (orgId, serverId, initialAgentIds) => {
       // A personal account goes on for its person's own agents, a team one for every agent.
       const server = (await customConnectors.list(orgId)).find((x) => x.id === serverId);
-      access.connected(serverId, server?.ownerUserId ? await ownAgentIds(orgId) : await agentIds(orgId));
+      const eligible = server?.ownerUserId ? await ownAgentIds(orgId) : await agentIds(orgId);
+      access.connected(serverId, initialAgentIds ? eligible.filter((id) => initialAgentIds.includes(id)) : eligible);
     },
     () => state.me?.user.id ?? null,
   );
@@ -5385,7 +5386,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       ...customConnectors,
       list: async (orgId, options) =>
         (await customConnectors.list(orgId, options)).map((x) =>
-          x.ownerUserId && x.ownerUserId !== state.me?.user.id ? { ...x, agentIds: access.holders(x.id) } : x,
+          x.ownerUserId ? { ...x, agentIds: access.holders(x.id) } : x,
         ),
     },
     connectors: {

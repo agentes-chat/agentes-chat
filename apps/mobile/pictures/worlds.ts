@@ -18,6 +18,7 @@ import {
 import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } from "@agenteschat/live";
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
+import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
@@ -1323,6 +1324,27 @@ const limits = (ownFirst: boolean): World => {
 
 export const WORLDS: Record<string, World> = {
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
+  "package-review": { signedIn: true, ...packageStory(bundle) },
+  "package-apps": { signedIn: true, ...packageStory(studioApps) },
+  "package-installed": { signedIn: true, ...packageStory(installedStudio) },
+  "published-file": {
+    signedIn: true,
+    state: team,
+    prepare: (api) => {
+      teamApi(api);
+      api.artifacts.inspectLink = async () => ({
+        title: "Meeting notes",
+        count: 1,
+        snapshot: "reviewed",
+        link: {
+          id: "review",
+          url: "https://example.com/s/JDPd72S0FEKc24oiE9Rf4w",
+          expiresAt: "2027-04-05T15:00:00.000Z",
+        },
+      });
+    },
+    made: firstFile,
+  },
   /** Ada reads and writes the Drive: her What she can use says what that gives, behind each area's ⓘ. */
   "drive-access": {
     signedIn: true,

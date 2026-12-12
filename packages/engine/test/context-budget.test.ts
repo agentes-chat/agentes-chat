@@ -22,6 +22,7 @@ import {
   CHARS_PER_TOKEN,
   compactToolResults,
   contextBudgetTokens,
+  cutOldToolSteps,
   dropOldImages,
   estimateRequestTokens,
   fitContextWindow,
@@ -33,6 +34,21 @@ import { type Fixture, setup } from "./fixtures";
 
 const system = [{ text: "You are Dev, a developer of Acme." }];
 const big = (label: string, chars: number) => `${label}:${"x".repeat(chars)}`;
+
+test("older page and task reads still show the first 10k, with expand for the rest", () => {
+  const history = conversation(
+    ["list_issues", "read_wiki_page", "search_wiki", ...Array(6).fill("read_file")].map((name, i) => ({
+      id: String(i),
+      name,
+      content: `${"x".repeat(9996)}end${i}${"z".repeat(500)}`,
+    })),
+  );
+  const visible = JSON.stringify(cutOldToolSteps(history, [{ name: "expand" }]));
+  expect(visible).toContain("end0");
+  expect(visible).toContain("end1");
+  expect(visible).not.toContain("end2");
+  expect(visible).toContain("expand 0 reopens it whole");
+});
 
 /** A run's messages: the request, then one tool call and its result per entry (the last entry is the latest turn). */
 function conversation(results: { id: string; name: string; content: string }[]): ModelMessage[] {

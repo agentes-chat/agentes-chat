@@ -123,10 +123,33 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     expect(levelOf(dialog, "Todos no workspace")).toBe("Sem acesso");
     expect(levelOf(dialog, "Agentes desta conversa")).toBe("Editar");
     expect(dialog.textContent).toContain("Quem não está nesta conversa não vai abrir o link.");
-    await click(within(dialog).getByRole("button", { name: "Copiar link" }));
+    await click(within(dialog).getByRole("button", { name: "Copiar link interno" }));
     await settle(2);
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, report.id)}`]);
     expect(copied[0]).not.toContain("/api/");
+  });
+
+  test("a public link is explicit, separate from workspace access, copyable and revocable", async () => {
+    const { state } = await drive();
+    await fromDetails("Manual do time", "Compartilhar");
+    const dialog = shareDialog("Manual do time");
+    const button = (name: string) => within(dialog).getByRole("button", { name });
+    expect(within(dialog).queryByRole("button", { name: "Copiar link público" })).toBeNull();
+    await click(button("Criar link público"));
+    await settle(5);
+    await click(button("Copiar link público"));
+    expect(copied[0]).toMatch(/^https:\/\/example\.com\/s\/[A-Za-z0-9_-]{22}$/);
+    const address = within(dialog).getByRole("textbox", { name: "Link público temporário" });
+    expect(address).toHaveProperty("readOnly", true);
+    expect(address).toHaveProperty("value", copied[0]);
+    await pickLevel(dialog, "Prazo a partir de agora", "7 dias");
+    await click(button("Alterar prazo"));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "artifacts.changeLink")?.args.at(-1)).toBe(10080);
+    await click(button("Revogar link"));
+    await settle(4);
+    expect(button("Criar link público")).toBeTruthy();
+    expect(setAccessCalls(state)).toHaveLength(0);
   });
 
   test("everyone views, João edits, one agent only views and the others nothing: Salvar keeps it", async () => {

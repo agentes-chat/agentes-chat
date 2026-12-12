@@ -1,3 +1,4 @@
+import type { PackageCard } from "@agenteschat/tokens/agent-package";
 import { BoundedMap } from "@agenteschat/ui/bounded-map";
 import {
   hashKey,
@@ -166,6 +167,7 @@ import type {
   DmRead,
   DmTarget,
   DriveFolder,
+  DriveLinkTarget,
   EndpointModel,
   FileConversation,
   FileConversationRef,
@@ -231,7 +233,6 @@ import type {
   ReactionCount,
   Reminder,
   ReminderInput,
-  RequestHeader,
   RightHandApprovals,
   RightHandApprovalsInput,
   Role,
@@ -1406,12 +1407,47 @@ export function cacheActionCard(
   qc: ReturnType<typeof useQueryClient>,
   orgId: string,
   where: { channelId: string; messageId: string },
-  card: WorkspaceActionCard,
+  card: WorkspaceActionCard | PackageCard,
 ) {
   cacheMessageMeta(qc, orgId, where.channelId, where.messageId, () => ({ actionCard: card }));
+  if (card.kind === "agent_package") {
+    if (card.state === "installed")
+      for (const key of [
+        keys.agents(orgId),
+        keys.skills(orgId),
+        keys.wiki(orgId),
+        keys.issues(orgId),
+        keys.routines(orgId),
+      ])
+        void qc.invalidateQueries({ queryKey: key });
+    return;
+  }
   qc.setQueryData<WorkspaceActionCardView>(keys.actionCard(orgId, where.messageId), (old) =>
     old ? { ...old, card } : old,
   );
+}
+
+/** The text of the reviewed package stays off the message and out of offline storage. */
+export function usePackageReview(orgId: string, messageId: string, enabled: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["org", orgId, "agent-packages", messageId],
+    queryFn: () => part(api, "agentPackages").review(orgId, messageId),
+    enabled,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+export function useDecidePackage(orgId: string, messageId: string, digest: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (decision: "install" | "decline") =>
+      part(api, "agentPackages").decide(orgId, messageId, decision, digest),
+    meta: { silent: true },
+    onSuccess: ({ channelId, card }) => cacheActionCard(qc, orgId, { channelId, messageId }, card),
+  });
 }
 
 /** The card where it was sent (the inbox of whoever may): read on its own, since its conversation isn't theirs. */
@@ -5643,21 +5679,21 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
   });
 };
 
+/** A personal account's agent IDs also live on the connection lists, including the one Lodi's receipt reads. */
+export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
+  void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
+  void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
+}
+
 export function useCustomServerAction(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   const done = () => qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
   return {
     connect: useMutation({
-      mutationFn: (input: {
-        serverUrl: string;
-        apiKey?: string;
-        label?: string;
-        returnTo: string;
-        connectionId?: string;
-        headers?: RequestHeader[];
-      }) => api.customConnectors.connect(orgId, input),
-      // A new server is every agent's: their access trees change too.
+      mutationFn: (input: Parameters<typeof api.customConnectors.connect>[1]) =>
+        api.customConnectors.connect(orgId, input),
+      // A new server changes agents' access trees too.
       onSuccess: () => Promise.all([done(), qc.invalidateQueries({ queryKey: keys.access(orgId) })]),
       // The form says its own failures: a refused header shows on its row.
       meta: { silent: true },
@@ -6407,6 +6443,45 @@ export function useSetArtifactAccess(orgId: string) {
     onSuccess: (saved) => putArtifact(qc, orgId, saved),
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.artifacts(orgId) }),
   });
+}
+
+/** The link is a credential. Only keep it while the sharing control is open, never in the offline snapshot. */
+export function useDriveLink(orgId: string, target: DriveLinkTarget) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const queryKey = [...keys.artifacts(orgId), "public-link", target] as const;
+  const inspection = useQuery({
+    queryKey,
+    queryFn: () => api.artifacts.inspectLink(orgId, target),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    refetchInterval: ({ state }) => {
+      const link = state.data?.link;
+      return link ? Math.max(1000, Math.min(60_000, Date.parse(link.expiresAt) - Date.now())) : false;
+    },
+  });
+  const change = useMutation({
+    mutationFn: (
+      action:
+        | { kind: "publish"; minutes: number; snapshot: string }
+        | { kind: "change"; id: string; minutes: number }
+        | { kind: "revoke"; id: string },
+    ) => {
+      switch (action.kind) {
+        case "publish":
+          return api.artifacts.publishLink(orgId, { ...target, minutes: action.minutes, snapshot: action.snapshot });
+        case "change":
+          return api.artifacts.changeLink(orgId, action.id, action.minutes);
+        case "revoke":
+          return api.artifacts.revokeLink(orgId, action.id).then(() => null);
+      }
+    },
+    gcTime: 0,
+    meta: { silent: true },
+    onSettled: () => qc.invalidateQueries({ queryKey }),
+  });
+  return { inspection, change };
 }
 
 /** Uploads a file to the Drive, or a new version of `artifactId`. Errors are shown by the caller. */
@@ -9117,6 +9192,7 @@ function part<
     | "working"
     | "reminders"
     | "actions"
+    | "agentPackages"
     | "actionCards"
     | "agentForYou"
     | "gifs"

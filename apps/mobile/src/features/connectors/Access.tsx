@@ -1,6 +1,7 @@
 import {
   type Agent,
   keys,
+  refreshConnectionUsers,
   useApi,
   useCatalog,
   useConnections,
@@ -162,6 +163,7 @@ export function useWhoAccess(item: ConnectedItem) {
       setBusy(false);
       setPicked({});
       void qc.invalidateQueries({ queryKey: keys.access(orgId) });
+      refreshConnectionUsers(qc, orgId);
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     }
   };

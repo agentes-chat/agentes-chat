@@ -271,13 +271,17 @@ export interface ToolDefinition {
   /**
    * Our own tools only (`request_approval`, ADR 0126; a person's own mailbox, ADR 0038, or connection): who decides
    * this call's approval instead of the agent's owner and admins; `requestedBy` is the person behind the run. A message
-   * refuses the call (a role that isn't there); null approvers: the usual rule.
+   * refuses the call (a role that isn't there); null approvers: the usual rule. A server-resolved snapshot,
+   * when present, is bound to this action's hash and available to its approval card and execution.
    */
   approvers?(
     input: Record<string, unknown>,
     ctx: ToolContext,
     requestedBy: string | null,
-  ): Promise<{ ok: true; approvers: schema.ApprovalApprovers | null } | { ok: false; message: string }>;
+  ): Promise<
+    | { ok: true; approvers: schema.ApprovalApprovers | null; snapshot?: Record<string, unknown> }
+    | { ok: false; message: string }
+  >;
   /**
    * Rules about this call's arguments (which folders, recipients, daily cap…),
    * run by the gateway after the scope check and schema validation, before

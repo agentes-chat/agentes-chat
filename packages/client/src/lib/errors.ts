@@ -1038,6 +1038,10 @@ export const deviceFailure = (error: unknown) =>
  */
 export function knownErrorText(t: TFunction, error: unknown, locale = "en"): string | null {
   if (!(error instanceof ApiError)) return null;
+  if (error.code === "agent_package.changed") return t("agentPackage.changed");
+  if (error.code === "agent_package.closed") return t("agentPackage.closed");
+  if (error.code === "agent_package.column" || error.code === "agent_package.skill")
+    return t("agentPackage.conflict", { name: String(error.params?.name ?? "") });
   const restriction = restrictionLine(t, error.code, error.params);
   if (restriction) return restriction;
   const limit = limitRefusalText(t, locale, error.code, error.params);

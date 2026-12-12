@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in zh-Hans: a page not here shows in English. */
@@ -278,6 +279,41 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: "创建 .agentes 文件",
+    summary: "用一个文件组建团队。Lodi 会列出要添加到工作区的内容和需要你授权的应用。",
+    skill: "教智能体制作包",
+    install:
+      "将下方内容复制到 `SKILL.md`，只把这一个文件压缩成 `create-agent-package.zip`。在 网页版的 **技能 › 教新本领 › .zip 文件** 或手机上的 **技能 › 安装技能 › 上传 .zip** 中选择 ZIP，安装技能并选用该技能的智能体。",
+    ask: "试着说“给两个视频智能体制作一个 .agentes 包，加入剪辑看板和维基指南，只有编剧需要连接 Notion”。",
+    description:
+      "用于创建、检查或修复交给 Lodi 的 .agentes 包，其中可以包含智能体、技能、维基、看板、例程和 MCP 请求。",
+    plan: "先确认每个智能体的职责、交付物、时区和各应用的使用者。只使用为本团队准备的文件。",
+    optional:
+      "技能示例包含可选字段。去掉未要求的内容。最多可加入 40 个技能、100 个页面、40 列、100 个任务和 20 个例程。stage 可填 todo、in_progress、in_review、done 或 canceled。时间用 HH:mm 和 IANA 时区。每天运行时省略 weekdays。",
+    files:
+      "在 skills 和使用技能的智能体中分别列出技能。skills/brief/SKILL.md 里的 name 必须是 brief。将附件放在同一文件夹。在 wiki/studio.md 中写入正文，用 folder 指定维基中的位置。",
+    validate:
+      "检查名称是否唯一，并核对任务列、智能体和路径。排除隐藏文件、符号链接和未声明的文件。最多 3,000 个文件，压缩前后均不得超过 256 MiB。",
+    deliver:
+      "用 run_code 或压缩工具创建 ZIP，将 manifest.json 放在根目录，使用 .agentes 扩展名。重新打开并检查 ZIP 和 JSON，然后用 upload_file 等工具发送附件。没有文件工具时，提供内容和打包步骤。说明如何在 Lodi 中确认并单独授权每个应用。",
+    manifest: "从 manifest.json 开始",
+    minimal:
+      "新建空文件夹 team，将 manifest.json 保存为 UTF-8。填写 version 1、name，以及 1 至 20 个智能体的 name、handle 和 instructions。每个 handle 必须唯一，使用 2 至 32 个小写英文字母、数字、连字符或下划线，首字符为字母或数字。",
+    instructions: "阅读简报并列出视频的分镜清单。",
+    resources: "添加技能、维基、看板和例程",
+    connections: "请求 MCP 连接",
+    purpose: "编写脚本前查看已批准的简报。",
+    safety:
+      "在 mcps 中最多请求 10 个连接。在 agents 中填写智能体标识，在 why 中说明用途。用 connector 填写目录 ID，或用 url 填写不含参数的公开 HTTPS 地址。切勿包含密钥、令牌、密码、请求头或命令。",
+    signIn:
+      "安装后，在 Lodi 的卡片中选择**连接**并登录。需要密钥时仅在连接表单中输入。新个人账号会为指定的智能体提供读写权限。已有账号请选择**检查权限**。你可以稍后回到卡片。",
+    send: "打包并发送给 Lodi",
+    archive:
+      "压缩 team 文件夹中的内容，确保 manifest.json 在根目录，保存为 `team.agentes`。也可以在 team 的上级文件夹中用 Python 3 运行以下代码。",
+    review:
+      "每条消息附加一个文件，发送给 Lodi 或在频道中提及 @lodi。选择**查看内容**并检查指令、脚本、连接和计划。只有发送者能选择**安装此包**。例程会随即启用。如果名称已被占用，则不会安装任何内容。请修改后重新发送。",
+  }),
   import: {
     title: "带上你的智能体",
     summary: "从其他应用或另一个 agentes.chat 工作区带来智能体，连同它们的指令、技能、例行工作和记忆。",
@@ -304,6 +340,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "密钥、密码、登录信息和聊天记录永远不会带过来：智能体用工作区的 AI 来思考。有些东西在这里还没有对应项，或者本来就不该放在文件里传递。你可以之后再重新创建。",
           "文件和文件夹在你的浏览器中读取。GitHub 链接会经过工作区的服务器。密钥和登录文件永远不会被打开，在你确认之前什么都不会改变。",
+          "了解[如何用技能创建 .agentes 文件](/help/agent-packages#skill)。",
         ],
       },
       {

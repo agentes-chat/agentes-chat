@@ -4,13 +4,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type FakeState, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
 import { ADA_ID, ENG_ID, GENERAL_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
+import { bundle, installedStudio, packageStory, studioApps } from "./agent-package";
 
 const meta = {
   title: "Web/Chat/Lodi cards",
   parameters: {
     covers: {
       route: "/org/$orgId/dm/agent/$agentId",
-      files: ["components/TeamPlan.tsx", "components/TeamWeekCard.tsx", "components/ActionCard.tsx"],
+      files: [
+        "components/TeamPlan.tsx",
+        "components/TeamWeekCard.tsx",
+        "components/ActionCard.tsx",
+        "components/AgentPackageCard.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -153,7 +159,7 @@ const lodiWith =
       mentionedAgentIds: [],
       agentRunId: null,
       createdAt: new Date(NOW.getTime() - 60_000).toISOString(),
-      meta: { bodyCode, bodyParams, actionCard: structuredClone(card) },
+      meta: { ...(bodyCode ? { bodyCode, bodyParams } : {}), actionCard: structuredClone(card) },
     } as Message);
     return s;
   };
@@ -205,3 +211,48 @@ export const TeamWeekSchedule: StoryObj = screen(DM, {
     await dialogOpen("When it comes");
   },
 });
+
+export const AgentPackage: StoryObj = screen(DM, packageStory(bundle));
+export const PackageWithApps: StoryObj = screen(DM, packageStory(studioApps));
+export const PackageAuthorize: StoryObj = screen(DM, packageStory(installedStudio));
+export const PackageSignIn: StoryObj = screen(DM, {
+  ...packageStory(installedStudio),
+  play: async () => {
+    await press("Connect · Notion");
+    await dialogOpen("Connect Notion");
+  },
+});
+export const SoloPackage: StoryObj = screen(DM, packageStory({ ...bundle, agents: bundle.agents.slice(0, 1) }));
+export const LargerPackage: StoryObj = screen(
+  DM,
+  packageStory({
+    ...bundle,
+    agents: [
+      ...bundle.agents,
+      { name: "Sol", handle: "sol", role: "Sound", appearance: { color: "rose", accessory: "headphones" }, skills: [] },
+      { name: "Rui", handle: "rui", role: "Production", appearance: { color: "amber", accessory: "cap" }, skills: [] },
+      { name: "Bia", handle: "bia", role: "Copywriting", appearance: { color: "indigo", eyes: "happy" }, skills: [] },
+    ],
+  }),
+);
+export const PackageReview: StoryObj = screen(DM, {
+  ...packageStory(bundle),
+  play: async () => {
+    await press("Review contents");
+    await dialogOpen(bundle.name);
+  },
+});
+export const PackageInstalled: StoryObj = screen(DM, packageStory({ ...bundle, state: "installed" }));
+export const InvalidPackage: StoryObj = screen(
+  DM,
+  packageStory({
+    ...bundle,
+    name: "studio.agentes",
+    description: "",
+    agents: [],
+    schedules: [],
+    totals: { columns: 0, pages: 0, routines: 0, skills: 0, tasks: 0, scripts: 0 },
+    state: "invalid",
+    problem: "manifest",
+  }),
+);

@@ -653,7 +653,7 @@ export function questionOf(meta: Message["meta"]): AgentQuestion | null {
  */
 function cardSaysItAll(meta: Message["meta"]): boolean {
   const card = actionCardOf(meta);
-  return card?.kind === "open_page" || card?.kind === "rule_choice";
+  return card?.kind === "agent_package" || card?.kind === "open_page" || card?.kind === "rule_choice";
 }
 
 /** A message the person never needs to read as text (the card says it all; a question's card repeats it). */

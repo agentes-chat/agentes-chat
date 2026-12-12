@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in pl: a page not here shows in English. */
@@ -279,6 +280,41 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: "Tworzenie pliku .agentes",
+    summary: "Przygotuj zespół w jednym pliku. Lodi pokaże zmiany w obszarze roboczym i aplikacje wymagające zgody.",
+    skill: "Naucz agenta tworzenia pakietu",
+    install:
+      "Skopiuj blok do `SKILL.md`. Spakuj tylko ten plik jako `create-agent-package.zip`. W sekcji **Umiejętności › Naucz czegoś nowego › Plik .zip** w przeglądarce lub **Umiejętności › Zainstaluj umiejętność › Prześlij .zip** w telefonie wybierz ZIP, zainstaluj umiejętność i wybierz agenta.",
+    ask: "Poproś na przykład „Utwórz plik .agentes dla dwóch agentów wideo z tablicą montażu, poradnikiem w wiki i dostępem do Notion tylko dla scenarzysty”.",
+    description:
+      "Użyj do tworzenia, sprawdzania i poprawiania pakietów .agentes dla Lodi z agentami, umiejętnościami, wiki, tablicą, procedurami i wnioskami MCP.",
+    plan: "Ustal zadania i oczekiwane wyniki każdego agenta, strefę czasową i odbiorców aplikacji. Używaj tylko plików przeznaczonych dla tego zespołu.",
+    optional:
+      "Przykład w umiejętności zawiera opcjonalne pola. Pomiń to, o co nie poproszono. Limity to 40 umiejętności, 100 stron, 40 kolumn, 100 zadań i 20 procedur. Pole stage to todo, in_progress, in_review, done lub canceled. Użyj HH:mm i strefy IANA. Pomiń weekdays dla codziennych uruchomień.",
+    files:
+      "Wymień każdą umiejętność w skills i przy agentach, którzy jej używają. Nazwa w skills/brief/SKILL.md to brief. Umieść załączniki obok. Zapisz stronę w wiki/studio.md. Pole folder wskazuje jej miejsce w wiki.",
+    validate:
+      "Sprawdź unikalność nazw, kolumny zadań, agentów i ścieżki. Pomiń pliki ukryte, dowiązania symboliczne i pliki spoza listy. Maksymalnie 3000 plików i 256 MiB przed spakowaniem i po nim.",
+    deliver:
+      "Za pomocą run_code lub archiwizatora utwórz ZIP z manifest.json w katalogu głównym i rozszerzeniem .agentes. Otwórz ponownie, sprawdź ZIP i JSON i załącz przez upload_file lub podobne narzędzie. Bez narzędzi podaj treść i instrukcję pakowania. Wyjaśnij potwierdzenie w Lodi i osobną zgodę dla każdej aplikacji.",
+    manifest: "Zacznij od manifest.json",
+    minimal:
+      "Utwórz pusty folder team i zapisz manifest.json w UTF-8. Użyj version 1, name i od 1 do 20 agentów z name, handle i instructions. Każdy unikalny handle ma od 2 do 32 małych liter ASCII, cyfr, łączników lub podkreśleń i zaczyna się literą lub cyfrą.",
+    instructions: "Przeczytaj założenia i przygotuj listę scen filmu.",
+    resources: "Dodaj umiejętności, wiki, tablicę i procedury",
+    connections: "Poproś o połączenia MCP",
+    purpose: "Sprawdzenie zatwierdzonych założeń przed napisaniem scenariusza.",
+    safety:
+      "W mcps poproś o maksymalnie 10 połączeń. Wpisz identyfikatory w agents, a cel w why. Użyj connector z ID z katalogu albo url z publicznym adresem HTTPS bez parametrów. Pomiń klucze, tokeny, hasła, nagłówki i polecenia.",
+    signIn:
+      "Po instalacji na karcie Lodi wybierz **Połącz** i zaloguj się. Klucz wpisuj tylko w formularzu połączenia. Nowe konto osobiste daje wybranym agentom odczyt i zapis. Dla istniejącego konta wybierz **Sprawdź dostęp**. Możesz wrócić później.",
+    send: "Spakuj i wyślij do Lodi",
+    archive:
+      "Spakuj zawartość team z manifest.json w katalogu głównym jako `team.agentes`. Możesz też uruchomić ten kod w Pythonie 3 z folderu zawierającego team.",
+    review:
+      "Dołącz jeden plik do wiadomości dla Lodi lub wspomnij @lodi na kanale. Wybierz **Sprawdź zawartość** i przejrzyj instrukcje, skrypty, połączenia i godziny. Tylko nadawca może wybrać **Zainstaluj pakiet**. Procedury stają się aktywne. Jeśli nazwa jest zajęta, nic się nie zainstaluje. Popraw pakiet i wyślij ponownie.",
+  }),
   import: {
     title: "Przenieś swoich agentów",
     summary:
@@ -306,6 +342,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Klucze, hasła, loginy i historia czatów nigdy nie są przenoszone: agenci myślą dzięki AI przestrzeni roboczej. Niektóre rzeczy nie mają tu jeszcze odpowiednika albo nigdy nie powinny trafiać do pliku. Możesz je odtworzyć później.",
           "Pliki i foldery są odczytywane w twojej przeglądarce. Link do GitHub przechodzi przez serwer przestrzeni roboczej. Pliki z kluczami i loginami nigdy nie są otwierane, a nic się nie zmieni, dopóki nie potwierdzisz.",
+          "Zobacz, [jak utworzyć plik .agentes za pomocą umiejętności](/help/agent-packages#skill).",
         ],
       },
       {

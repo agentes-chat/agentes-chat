@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { Approval, RunStep } from "../api/types";
 import { approvalAction, approvalTraits } from "./approval-kind";
 import { approvalLetter, approvalReadsOnly } from "./approval-words";
@@ -149,8 +150,19 @@ const CALL_VALUE = /^[\w.-]+=/;
  */
 export function approvalDetail(
   approval: Pick<Approval, "detail" | "tool" | "params" | "connector" | "email">,
-  { title = "", service = "" }: { title?: string; service?: string } = {},
+  { title = "", service = "", t }: { title?: string; service?: string; t?: TFunction } = {},
 ): string {
+  if (t && approval.tool === "request_public_link") {
+    const s = approval.params?.snapshot as Record<string, unknown> | undefined;
+    if (typeof s?.title === "string" && typeof s.count === "number") {
+      const words = t("publicLink.permission", {
+        name: s.title,
+        total: s.count,
+        minutes: Number(approval.params.minutes ?? 60),
+      });
+      return s.replaces ? `${words}. ${t("publicLink.replace")}` : words;
+    }
+  }
   const email = approval.email;
   if (email) return [email.to.join(", "), email.subject].filter(Boolean).join(" · ");
   const where = (name: string) =>
