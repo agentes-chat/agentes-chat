@@ -124,7 +124,8 @@ describe("reduced motion", () => {
       still: true,
     });
     expect(pose.turn).toEqual([0.4, 0]);
-    expect(pose.squash).toBe(0);
+    // The pose it holds keeps its own squash: still agents outside a call look as they always did.
+    expect(pose.squash).toBe(base.squash);
     expect(pose.pulse).toBeUndefined();
     expect(hop).toBe(0);
   });

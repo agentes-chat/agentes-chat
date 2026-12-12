@@ -906,7 +906,7 @@ export function followLevel(prev, next, dtMs) {
  * - `gaze` [x, y] in -1..1: where it turns its head (the speaker's tile, [0, 0] the viewer); null: its own idle turn;
  * - `level`: its voice's level (`followLevel`), as squash and eyes that swell (`levelSquash`);
  * - `gesture`: a nod, shake, wave or inhale playing (`gesturePose`), added on top.
- * `still` (reduced motion): eyes and gaze stay, the squash, the swell and the gestures' motion go (a wave keeps its
+ * `still` (reduced motion): eyes and gaze stay, the voice's squash, the swell and the gestures' motion go (a wave keeps its
  * happy eyes). Returns the pose and a hop in body fractions.
  */
 export function callPose(base, on = {}) {
@@ -918,8 +918,8 @@ export function callPose(base, on = {}) {
     pose.look = [clamp(gx) * 0.05, clamp(gy) * 0.04];
   }
   const g = on.gesture ? gesturePose(on.gesture.kind, on.gesture.elapsed, on.gesture.amp) : null;
+  // Still: `base` is already the one pose the agent holds; only the call's motion is left out.
   if (on.still) {
-    pose.squash = 0;
     if (g?.expression) pose.expression = g.expression;
     return { pose, hop: 0 };
   }
