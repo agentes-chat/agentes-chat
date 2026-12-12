@@ -39,7 +39,7 @@ test("a model newer than the catalog is priced by its family's newest row, then 
   expect(pricedModelOf("claude-haiku-6")).toEqual({ id: "claude-haiku-5-5", estimated: true });
   expect(pricedModelOf("claude-fable-6")).toEqual({ id: "claude-fable-5-2", estimated: true });
   expect(estimatedPriceRow("gpt-7-sol")).toBe("gpt-6.2-sol");
-  expect(estimatedPriceRow("gpt-7-astra")).toBe("gpt-6.2-astra");
+  expect(estimatedPriceRow("gpt-7-astra")).toBe("gpt-6.3-astra");
   expect(estimatedPriceRow("gpt-7-mini")).toBe("gpt-6-luna");
   expect(estimatedPriceRow("o5-nano")).toBe("gpt-6-luna");
   expect(estimatedPriceRow("gemini-4-flash-lite")).toBe("gemini-3.5-flash-lite");
