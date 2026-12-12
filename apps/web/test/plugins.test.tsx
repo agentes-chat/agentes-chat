@@ -463,7 +463,7 @@ describe("the connectors store: plugins (ADR 0280)", () => {
     const hero = page.querySelector(".store-hero") as HTMLElement;
     expect(hero.querySelector(".store-open")?.textContent).toBe("X API");
     expect(hero.querySelector(".store-kind__text")?.textContent).toBe("Plugin");
-    // A plugin isn't "Suggested" by the server: the kicker is the catalog's.
+    // No eyebrow on a featured card: the tab says they are featured.
     expect(hero.querySelector(".store-kicker")).toBeNull();
     const tabs = within(within(page).getByRole("navigation", { name: "Categorias" }));
     const rows = () =>

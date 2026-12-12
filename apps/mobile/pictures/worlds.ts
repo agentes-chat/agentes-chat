@@ -101,6 +101,39 @@ export const OFFER_THREADS = {
 const DAY = 24 * 3_600_000;
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
+/** The timing walk's other destination. A recent DM has a last message to prefetch, a live agent in the
+ * header and a full viewport of text to lay out. The ordinary pictures and channel walk keep their fixtures. */
+export function timingDm(state: FakeState) {
+  const me = state.me?.user.id;
+  if (!me) return;
+  for (let i = 0; i < 32; i++) {
+    const issue = Math.floor(i / 2) + 1;
+    const ask = i % 2 === 0;
+    state.messages.push({
+      id: `report-${i}`,
+      channelId: DM_ADA_ID,
+      threadId: null,
+      author: ask ? { type: "person", id: me } : { type: "agent", id: ADA_ID },
+      body: ask
+        ? `What changed in report ${issue}? Please include the feedback from the team.`
+        : `**Weekly report ${issue}**\n\nThe team sent the new cover and the updated table of contents. I moved the summary to the first page and kept the detailed notes next to each chart.\n\nThe final page now lists the remaining questions for the next meeting.`,
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago((32 - i) / 3),
+    });
+  }
+}
+
+/** A file whose bytes are local, so holding, exporting and cancelling work with no real server or account. */
+export async function demoAttachment(api: ApiClient) {
+  const doc = await api.artifacts.create(ORG_ID, {
+    title: "Meeting notes",
+    channelId: ENG_ID,
+    content: { kind: "document", markdown: "# Meeting notes\n\nReview the weekly report and update the cover." },
+  });
+  await api.chat.post(ORG_ID, ENG_ID, { body: "Notes from our last meeting.", attachments: [doc.id] });
+}
+
 function team(state: FakeState) {
   state.channels.push({
     id: DESIGN_ID,

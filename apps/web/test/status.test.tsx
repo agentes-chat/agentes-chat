@@ -227,9 +227,10 @@ describe("where a status shows", () => {
     const emoji = within(message).getByRole("img", { name: "Focado no relatório" });
     expect([emoji.textContent, emoji.getAttribute("title")]).toEqual(["🎧", "Focado no relatório"]);
     expect(badgeOf(message.querySelector(".ac-msg__avatar"))).toBe("busy");
-    // The sidebar's DM row: the emoji after the name, the words in its title.
+    // The sidebar's DM row: their line in its tip, the one thing about them it doesn't show (their name is on it, how
+    // they are on their face's badge).
     const joao = within(nav()).getByRole("link", { name: /^João/ });
-    expect(joao.getAttribute("title")).toBe("João · Ocupado · Focado no relatório");
+    expect(joao.getAttribute("title")).toBe("🎧 Focado no relatório");
     // The members column: the line under the name.
     const side = screen().getByRole("complementary", { name: "Membros de #eng" });
     expect(within(side).getByRole("button", { name: "Perfil de João" }).textContent).toContain("🎧Focado no relatório");

@@ -338,7 +338,11 @@ describe("the approval card in a conversation", () => {
     expect(style(asks, "head")).toContain('flexWrap: "wrap"');
     expect(style(asks, "who")).toContain("flexShrink: 1");
     // The words are never cut (they wrap at a large text size).
-    const words = between(card, '<Text variant="cardKind" tone="ink2" style={styles.shrink}>', "</Text>");
+    const words = between(
+      card,
+      '<Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>',
+      "</Text>",
+    );
     expect(words).not.toContain("numberOfLines");
     for (const gone of ["headRest", "headEnd"]) expect([gone, asks.includes(gone)]).toEqual([gone, false]);
   });

@@ -153,7 +153,7 @@ describe("the kit's controls on Android are Material 3's", () => {
     expect(swipe).toContain("const ACT_AT = 56;");
     expect(swipe).toContain("const ACT_ICON = 24;");
     expect(swipe).toContain("leftThreshold={ANDROID ? ACT_AT : (PANE * Math.max(1, lefts.length)) / 2}");
-    expect(swipe).toContain("run((direction === SwipeDirection.RIGHT ? lefts : rights)[0], true),");
+    expect(swipe).toContain("run((direction === SwipeDirection.RIGHT ? lefts : rights)[0], true)");
     const behind = body(swipe, "function Behind(", "\n/** The action's color");
     expect(behind).toContain("<Icon name={action.icon} size={ACT_ICON} color={action.ink} />");
     expect(behind).not.toContain("<Text");

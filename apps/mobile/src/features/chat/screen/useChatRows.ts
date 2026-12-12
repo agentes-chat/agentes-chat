@@ -327,12 +327,22 @@ export function useChatRows({
  * The rows as the list shows them: the "Novas" line placed among them, a quiet line's and a turn's gaps, and each row
  * object kept as it was when nothing in it changed (`keepSameRows`).
  */
-export function useShownRows({ rows, unseen, focused }: { rows: Row[]; unseen: Unseen; focused: boolean }) {
+export function useShownRows({
+  rows,
+  unseen,
+  focused,
+  openingKey,
+}: {
+  rows: Row[];
+  unseen: Unseen;
+  focused: boolean;
+  openingKey: string | null;
+}) {
   // "Novas": before the first new row while the person reads above, in the same frame as that row (put a render later,
   // it pushed the row down under the person's eyes). It stays where it was put for as long as the conversation is on
   // screen, as a chat's own line does, and goes once the screen is left (out of sight): a line taken out while the
   // person scrolls moved every message under it.
-  const [placedDivider, setPlacedDivider] = useState<string | null>(null);
+  const [placedDivider, setPlacedDivider] = useState(openingKey);
   const dividerKey = placedDivider ?? unseen.firstKey;
   useEffect(() => {
     if (unseen.firstKey && !placedDivider) setPlacedDivider(unseen.firstKey);

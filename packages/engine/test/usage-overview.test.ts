@@ -109,12 +109,13 @@ test("a period's span, its chart's last day, and the span before it to compare w
   const now = new Date("2026-12-11T15:00:00Z");
   const iso = (s: { from: number; until: number }) => [new Date(s.from).toISOString(), new Date(s.until).toISOString()];
   const month = overviewSpan("month", now);
-  expect(iso(month.span)).toEqual(["2026-12-01T00:00:00.000Z", "2026-12-11T15:00:00.000Z"]);
+  // To now, its own millisecond in: a row recorded in it carries now itself.
+  expect(iso(month.span)).toEqual(["2026-12-01T00:00:00.000Z", "2026-12-11T15:00:00.001Z"]);
   expect(month.last).toBe("2026-12-31");
   // The same days of the month before, to the same hour.
-  expect(iso(month.before)).toEqual(["2026-11-01T00:00:00.000Z", "2026-11-11T15:00:00.000Z"]);
+  expect(iso(month.before)).toEqual(["2026-11-01T00:00:00.000Z", "2026-11-11T15:00:00.001Z"]);
   const week = overviewSpan("last7", now);
-  expect(iso(week.span)).toEqual(["2026-12-05T00:00:00.000Z", "2026-12-11T15:00:00.000Z"]);
+  expect(iso(week.span)).toEqual(["2026-12-05T00:00:00.000Z", "2026-12-11T15:00:00.001Z"]);
   expect(week.last).toBe("2026-12-11");
   expect(iso(week.before)).toEqual(["2026-11-28T00:00:00.000Z", "2026-12-05T00:00:00.000Z"]);
   const last = overviewSpan("lastMonth", now);
@@ -272,6 +273,8 @@ test("another period: its own days and the span before it; nothing used reads as
   f = await setup();
   const now = new Date("2026-12-11T15:00:00Z");
   await apiCall(f.agent.id, 1_000, 0.5, new Date("2026-12-03T10:00:00Z"), "claude-opus-5-5");
+  // In now's own millisecond: counted, as everything up to now.
+  await apiCall(f.agent.id, 100, 0.1, now, "claude-opus-5-5");
   await apiCall(f.agent.id, 500, 0.25, new Date("2026-11-03T10:00:00Z"));
   // Past the same days of November: in last month, not in what this month compares with.
   await apiCall(f.agent.id, 700, 0.25, new Date("2026-11-20T10:00:00Z"));
@@ -281,7 +284,7 @@ test("another period: its own days and the span before it; nothing used reads as
     from: "2026-12-01",
     to: "2026-12-31",
     today: "2026-12-11",
-    tokens: 1_000,
+    tokens: 1_100,
     before: 500,
   });
   expect(month.days).toHaveLength(11);

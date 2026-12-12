@@ -3114,7 +3114,10 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   > .ac-icon:first-child {
   margin-top: 2px;
 }
+/* Its items set the menu's width, never its heading: a long name over them (a channel's, 80 characters) wraps there. */
 .ac-menu__heading {
+  contain: inline-size;
+  overflow-wrap: anywhere;
   padding: 6px var(--menu-item-px) 2px;
   font-size: 12px;
   line-height: 16px;
@@ -6911,6 +6914,8 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   padding: var(--space-1) var(--control-px-md);
   border-radius: 15px;
   font-size: var(--control-fs-md);
+  /* Keep the same line box when a label uses a taller fallback font, including Japanese. */
+  line-height: 1.5;
   white-space: normal;
   background: var(--btn-tint);
   color: var(--on-dark);

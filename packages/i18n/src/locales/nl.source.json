@@ -5126,6 +5126,9 @@
   "contextMenu.markRead": {
     "value": "Mark as read"
   },
+  "contextMenu.markUnread": {
+    "value": "Mark as unread"
+  },
   "contextMenu.muteChannel": {
     "value": "Mute channel"
   },
@@ -5984,9 +5987,6 @@
   "shell.sidebarSetup.moveTool": {
     "value": "Drag to move {{name}}"
   },
-  "shell.inviteHint": {
-    "value": "By email or link"
-  },
   "shell.profileHint": {
     "value": "Name, photo and @"
   },
@@ -6080,14 +6080,8 @@
   "shell.addWorkspace": {
     "value": "Add workspace"
   },
-  "shell.addWorkspaceHint": {
-    "value": "Join another workspace, create one, or sign in to a server by its address"
-  },
   "shell.addAccount": {
     "value": "Add another account"
-  },
-  "shell.addAccountHint": {
-    "value": "Someone else's sign-in on {{host}}, next to yours"
   },
   "shell.yourServer": {
     "value": "Your server"
@@ -6509,14 +6503,8 @@
   "sidebarDms.invited": {
     "value": "Invite sent"
   },
-  "sidebarDms.invitedTip": {
-    "value": "{{email}} hasn't accepted the invitation yet"
-  },
   "sidebarDms.agentTag": {
     "value": "AI"
-  },
-  "sidebarDms.agentTip": {
-    "value": "AI agent"
   },
   "sidebarDms.noMessages": {
     "value": "No messages yet"
@@ -13538,7 +13526,7 @@
     "value": "It replaces the saved one when you save."
   },
   "vault.item.sealedHelp": {
-    "value": "For safety, what's saved here never shows again. To change it, type it again."
+    "value": "For safety, what's saved here never shows again."
   },
   "vault.item.keepValue": {
     "value": "Keep the current one"
@@ -13724,7 +13712,7 @@
     "value": "New item"
   },
   "vault.new.text": {
-    "value": "Save it once. Your agents use it without seeing a password or a key."
+    "value": "Agents use it without seeing passwords or keys."
   },
   "vault.new.what": {
     "value": "What do you want to save?"
@@ -13749,9 +13737,6 @@
   },
   "vault.import.title": {
     "value": "Import passwords"
-  },
-  "vault.import.text": {
-    "value": "From a file your browser or password manager exports (.csv)."
   },
   "vault.import.dropTitle": {
     "value": "Drop the file here"
@@ -13865,7 +13850,7 @@
     "value": "Import keys"
   },
   "vault.env.text": {
-    "value": "Takes a .env file, with one NAME=value line per key, or a JSON object of names and values."
+    "value": "A .env file with one NAME=value per line, or a JSON object of names and values."
   },
   "vault.env.paste": {
     "value": "Or paste its contents here"
@@ -17015,7 +17000,7 @@
     "value": "Sign in to {{brand}} again"
   },
   "agentPage.work.brain.add.haveNote": {
-    "value": "You already have {{accounts}} here. To sign in with another account, sign out of {{brand}} in your browser first, or copy the link and open it in a private window."
+    "value": "You already have {{accounts}} here. For another account, copy the link and open it in a private window."
   },
   "agentPage.work.brain.add.againNote": {
     "value": "Sign in again as {{account}}. {{name}} thinks with it again as soon as you're done."
@@ -29103,9 +29088,6 @@
   "jev.state.no_credit": {
     "value": "Out of credit"
   },
-  "jev.line.invalid": {
-    "value": "TypeSafe didn't accept this key. Create a new one."
-  },
   "jev.line.no_credit": {
     "value": "Add credit at TypeSafe. Jev resumes by itself."
   },
@@ -29125,13 +29107,13 @@
     "value": "TypeSafe"
   },
   "jev.via.typesafeText": {
-    "value": "An account at TypeSafe itself, with prepaid credit."
+    "value": "Prepaid credit."
   },
   "jev.via.openrouter": {
     "value": "OpenRouter"
   },
   "jev.via.openrouterText": {
-    "value": "With an OpenRouter key, at the same price."
+    "value": "Same price."
   },
   "jev.via.connected": {
     "value": "Key already connected"
@@ -29168,9 +29150,6 @@
   },
   "jev.openRouter.otherKey": {
     "value": "Use another key"
-  },
-  "jev.openRouter.line.invalid": {
-    "value": "OpenRouter didn't accept this key. Create a new one."
   },
   "jev.openRouter.line.no_credit": {
     "value": "Add credit at OpenRouter. Jev resumes by itself."
@@ -29248,7 +29227,7 @@
     "value": "Your accounts"
   },
   "aiHub.choice.groups.others": {
-    "value": "The team's"
+    "value": "The team's accounts"
   },
   "aiHub.choice.groups.keys": {
     "value": "API keys"
@@ -29718,7 +29697,7 @@
     "value": "Remove all {{n}} Grok logins?"
   },
   "aiAccounts.page.removeAllText": {
-    "value": "They stop thinking for their agents on {{computers}}. Nobody else's logins are touched."
+    "value": "Their agents on {{computers}} stop using Grok. Other people's logins stay."
   },
   "aiAccounts.page.removeAllDone": {
     "value": "{{n}} Grok logins removed."
@@ -29736,21 +29715,21 @@
     "value": "Disconnect {{label}}?"
   },
   "aiAccounts.page.disconnectAgent": {
-    "value": "{{agent}} stops thinking with it. {{computer}} signs out and deletes what it kept."
+    "value": "{{agent}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in."
   },
   "aiAccounts.page.disconnectAgents": {
     "value": {
-      "one": "{{agents}} stops thinking with it. {{computer}} signs out and deletes what it kept.",
-      "other": "{{agents}} stop thinking with it. {{computer}} signs out and deletes what it kept."
+      "one": "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
+      "other": "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in."
     }
   },
   "aiAccounts.page.disconnectNone": {
-    "value": "{{computer}} signs out and deletes what it kept of it."
+    "value": "{{computer}} signs out of it and deletes its sign-in."
   },
   "aiAccounts.page.disconnectMoves": {
     "value": {
-      "one": "{{agents}} moves to {{next}}. {{computer}} signs out and deletes what it kept.",
-      "other": "{{agents}} move to {{next}}. {{computer}} signs out and deletes what it kept."
+      "one": "{{agents}} moves to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
+      "other": "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in."
     }
   },
   "aiAccounts.page.disconnected": {
@@ -36627,9 +36606,6 @@
   "connectors.store.featured": {
     "value": "Featured"
   },
-  "connectors.store.suggested": {
-    "value": "Suggested"
-  },
   "connectors.store.seeAll": {
     "value": "See all"
   },
@@ -36659,9 +36635,6 @@
   },
   "connectors.store.asksLabel": {
     "value": "Approval"
-  },
-  "connectors.store.asksSensitive": {
-    "value": "Sensitive actions ask you"
   },
   "connectors.store.afterTitle": {
     "value": "After connecting"
@@ -36956,21 +36929,6 @@
   },
   "connectors.detail.replaceText": {
     "value": "Replaces the current sign-in. Who uses it stays the same."
-  },
-  "connectors.how.oneClick": {
-    "value": "One click: you authorize on the service's page"
-  },
-  "connectors.how.oauthOrKey": {
-    "value": "You authorize on the service's page, or use an API key"
-  },
-  "connectors.how.key": {
-    "value": "Needs an API key"
-  },
-  "connectors.how.appPassword": {
-    "value": "Needs an app password"
-  },
-  "connectors.how.addressPassword": {
-    "value": "Needs the database address and a password"
   },
   "connectors.can.github.1": {
     "value": "Read code, issues and pull requests"
@@ -37744,34 +37702,34 @@
     "value": "Issues, projects and cycles."
   },
   "connectors.descriptions.drive": {
-    "value": "Google Drive files and folders: search, read, create and share."
+    "value": "Files and folders."
   },
   "connectors.descriptions.google_docs": {
-    "value": "Google Docs documents, read and written as text."
+    "value": "Documents, read and written as text."
   },
   "connectors.descriptions.google_sheets": {
-    "value": "Google Sheets spreadsheets: read, add rows and update cells."
+    "value": "Spreadsheets, rows and cells."
   },
   "connectors.descriptions.google_calendar": {
-    "value": "Google Calendar events, schedules and free time."
+    "value": "Events, schedules and free time."
   },
   "connectors.descriptions.onedrive": {
-    "value": "OneDrive files and folders (Microsoft 365)."
+    "value": "Files and folders in Microsoft 365."
   },
   "connectors.descriptions.slack": {
-    "value": "Slack channels, messages and threads."
+    "value": "Channels, messages and threads."
   },
   "connectors.descriptions.microsoft_teams": {
-    "value": "Microsoft Teams teams, channels, chats and meetings."
+    "value": "Teams, channels, chats and meetings."
   },
   "connectors.descriptions.zendesk": {
-    "value": "Zendesk tickets, comments, users and organizations."
+    "value": "Tickets, comments, users and organizations."
   },
   "connectors.descriptions.hubspot": {
-    "value": "HubSpot contacts, companies, deals, notes and tasks."
+    "value": "Contacts, companies, deals, notes and tasks."
   },
   "connectors.descriptions.salesforce": {
-    "value": "Salesforce accounts, contacts, leads and opportunities."
+    "value": "Accounts, contacts, leads and opportunities."
   },
   "connectors.descriptions.notion": {
     "value": "Pages and databases."
@@ -41200,7 +41158,7 @@
     "value": "The server didn't accept these headers. Check their values, or connect with an API key."
   },
   "connectFlow.nothingYet": {
-    "value": "Nothing is available to agents until step 3."
+    "value": "Agents get nothing until you choose who uses it."
   },
   "connectFlow.allCanUse": {
     "value": "Every agent will be able to use it."
@@ -41401,7 +41359,7 @@
     "value": "Address and password"
   },
   "database.connectText": {
-    "value": "Agents read your Postgres database to answer questions about your data. They only read: nothing is changed."
+    "value": "Agents read your Postgres database to answer questions about your data. They never change it."
   },
   "database.providerLabel": {
     "value": "Where the database is"
@@ -41434,7 +41392,7 @@
     "value": "Database address"
   },
   "database.urlHelp": {
-    "value": "Starts with postgres://. The database name at the end is optional. Stored encrypted on the server. Nobody sees it again, not even the agents."
+    "value": "Starts with postgres://. Stored encrypted. Nobody sees it again, not even the agents."
   },
   "database.urlPlaceholder": {
     "value": "postgres://user:password@host/db"
@@ -41449,7 +41407,7 @@
     "value": "Just this database"
   },
   "database.scopeAll": {
-    "value": "Every database on this server"
+    "value": "All on the server"
   },
   "database.scopeAllHelp": {
     "value": "For one database per customer. Agents see the list and pick the database in each query."
@@ -41458,7 +41416,7 @@
     "value": "Only names starting with"
   },
   "database.prefixPlaceholder": {
-    "value": "E.g. customer_"
+    "value": "E.g.: customer_"
   },
   "database.prefixHelp": {
     "value": "Leave empty for all. New databases starting this way show up on their own."
@@ -41897,9 +41855,6 @@
   },
   "mail.openPage": {
     "value": "Open the {{name}} page"
-  },
-  "mail.dedicated": {
-    "value": "Tip: prefer an email just for the agents."
   },
   "mail.advanced": {
     "value": "Advanced"
