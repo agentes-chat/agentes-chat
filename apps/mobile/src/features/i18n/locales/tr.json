@@ -250,7 +250,7 @@
       "proposed": "Önerildi"
     },
     "sayHi": "{{name}} ile selamlaşın.",
-    "channelEmpty": "Henüz mesaj yok. Sohbeti başlatın.",
+    "channelEmpty": "Henüz mesaj yok",
     "closed": "Kapalı",
     "working": "çalışıyor…",
     "missionProgress": "{{done}} / {{total}} öğe",
@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Misyon",
-    "in": "#{{channel}} kanalında misyon",
     "working": "{{name}} çalışıyor",
     "ofTotal": "/ {{total}}",
     "waitingYou_one": "{{count}} şey sizi bekliyor",
@@ -1099,7 +1098,7 @@
   "settingsSearch": {
     "open": "Ayarlarda ara",
     "title": "Ara",
-    "placeholder": "Sen ve ayarlarda ara",
+    "placeholder": "Ayarlarda ara",
     "workspace": "Workspace ayarları",
     "words": {
       "status": "uzakta, meşgul, durum, çevrimiçi",
@@ -1145,7 +1144,7 @@
     "parts": "Görünenler",
     "widgetsHint": "Ajanlarınızın widget'ları",
     "always": "Her zaman",
-    "hint": "Sırayı değiştirmek için tutamacı basılı tutup sürükleyin. Sohbet listesi her zaman görünür. Bu telefon için geçerlidir.",
+    "hint": "Sırayı değiştirmek için bir tutamacı sürükleyin. Bu telefon için geçerlidir.",
     "reset": "Varsayılana dön",
     "move": "{{name}} öğesini taşı",
     "hide": "Sohbetlerde gizle",
@@ -1169,7 +1168,7 @@
     "startHome": "Sohbetler",
     "startLast": "Kaldığınız yer",
     "startChannels": "Bir kanal",
-    "startHint": "Bu çalışma alanı için geçerli, burada ve bilgisayarınızda (orada başlangıç Ana sayfa'dır).",
+    "startHint": "Bu çalışma alanı için, telefonda ve bilgisayarda geçerlidir.",
     "startFailed": "Kaydedilemedi. Tekrar deneyin.",
     "activity": "Ajanların yanıtları",
     "activityShow": "Ajanların yaptıklarını her yanıtın altında göster",
@@ -1238,12 +1237,10 @@
     "addWorkspaceTeamSub": "Adresiyle ya da bilgisayarda görünen QR koduyla",
     "teamServer": "Ekibin sunucusu",
     "teamServerLead": "Ekibinin agentes.chat adresi, tarayıcıda görünenle aynı.",
-    "teamServerFoot": "Hiçbir çalışma alanından çıkmazsın: ekibinin sunucusu oradaki hesabınla listene eklenir.",
     "workspacesHoldHint": "Çalışma alanını değiştirmek için basılı tutun",
-    "workspacesSheetFoot": "Hepsinde oturumunuz açık kalır. Her birinin bildirimleri buraya gelir.",
     "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
-    "addWorkspaceFoot": "Hiçbir çalışma alanından çıkmazsınız.",
+    "addWorkspaceFoot": "Her çalışma alanında oturumunuz açık kalır.",
     "addAccount": "Başka bir hesap ekle",
     "addAccountSub": "Başka birinin {{host}} üzerindeki girişi, sizinkinin yanında",
     "accountNoWorkspace": "Henüz çalışma alanı yok",
@@ -1252,7 +1249,7 @@
     "computerSignIn": {
       "title": "Bilgisayarda oturum aç",
       "stepOpen": "Bilgisayarda {{server}} adresini açın.",
-      "stepCode": "Giriş sayfasında {{ask}} seçeneğini seçip bu kodu yazın.",
+      "stepCode": "Giriş sayfasında «{{ask}}» seçeneğini seçip bu kodu yazın.",
       "stepLink": "Bu bağlantıyı kendinize gönderip bilgisayarda açın.",
       "share": "Bağlantıyı paylaş"
     },

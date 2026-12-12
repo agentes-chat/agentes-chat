@@ -6,7 +6,6 @@ import { StyleSheet, View } from "react-native";
 import { EmptyState, GroupedList, GroupedRow, RefreshControl, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
-import { chooseAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -24,25 +23,15 @@ export function ArchivedChannelsScreen() {
   const pull = usePullRefresh(list.refetch);
   const restore = useUnarchiveChannel(orgId);
   const channels = list.data ?? [];
-  const ask = (ch: ArchivedChannel) =>
-    chooseAction(
-      `#${ch.name}`,
-      [
-        {
-          label: t("channel.restore"),
-          onPress: () =>
-            restore.mutate(ch.id, {
-              onSuccess: () => {
-                successHaptic();
-                toast({ title: t("channel.restored", { channel: ch.name }), icon: "check" });
-                router.replace(chatHref(ch.id));
-              },
-              onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
-            }),
-        },
-      ],
-      t("common.cancel"),
-    );
+  const back = (ch: ArchivedChannel) =>
+    restore.mutate(ch.id, {
+      onSuccess: () => {
+        successHaptic();
+        toast({ title: t("channel.restored", { channel: ch.name }), icon: "check" });
+        router.replace(chatHref(ch.id));
+      },
+      onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+    });
   return (
     <PushedLargeTitle
       title={t("channel.archivedTitle")}
@@ -66,10 +55,13 @@ export function ArchivedChannelsScreen() {
                 labelLines={3}
                 sub={t("channel.archivedOn", { date: formatShortDate(i18n.language, ch.archivedAt) })}
                 media
-                // Its tap opens the choice to bring it back: the three dots say a menu opens.
-                more
+                // Its one action in sight, as the web's: it comes back as it was and opens.
+                action={{
+                  label: t("channel.restore"),
+                  said: t("channel.restoreName", { channel: ch.name }),
+                  onPress: () => back(ch),
+                }}
                 disabled={restore.isPending}
-                onPress={() => ask(ch)}
               />
             ))}
           </GroupedList>

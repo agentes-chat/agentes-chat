@@ -281,7 +281,7 @@ export const featureKeysEn = {
       proposed: "Proposed",
     },
     sayHi: "Say hi to {{name}}.",
-    channelEmpty: "No messages yet. Start the conversation.",
+    channelEmpty: "No messages yet",
     closed: "Closed",
     working: "working…",
     missionProgress: "{{done}} of {{total}} items",
@@ -788,7 +788,6 @@ export const featureKeysEn = {
   },
   mission: {
     kind: "Mission",
-    in: "Mission in #{{channel}}",
     working: "{{name}} working",
     ofTotal: "of {{total}}",
     waitingYou_one: "{{count}} waiting for you",
@@ -1207,7 +1206,7 @@ export const featureKeysEn = {
   settingsSearch: {
     open: "Search settings",
     title: "Search",
-    placeholder: "Search You and settings",
+    placeholder: "Search settings",
     workspace: "Workspace settings",
     words: {
       status: "away, busy, presence, online",
@@ -1254,7 +1253,7 @@ export const featureKeysEn = {
     parts: "What shows",
     widgetsHint: "Your agents' widgets",
     always: "Always",
-    hint: "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone.",
+    hint: "Drag a handle to change the order. Applies to this phone.",
     reset: "Back to default",
     /** What VoiceOver says a row's handle does. */
     move: "Move {{name}}",
@@ -1283,7 +1282,7 @@ export const featureKeysEn = {
     startHome: "Conversations",
     startLast: "Where you left off",
     startChannels: "A channel",
-    startHint: "For this workspace, here and on your computer, where home is the Home page.",
+    startHint: "For this workspace, on the phone and the computer.",
     startFailed: "Couldn't save that. Try again.",
     activity: "Agents' replies",
     activityShow: "Show what agents did under each reply",
@@ -1362,13 +1361,11 @@ export const featureKeysEn = {
     addWorkspaceTeamSub: "By its address or the QR code shown on the computer",
     teamServer: "Team server",
     teamServerLead: "Your team's agentes.chat address, the same one shown in the browser.",
-    teamServerFoot: "You don't leave any workspace: your team's server joins your list, with your account there.",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Hold to switch workspace",
-    workspacesSheetFoot: "You stay signed in to all of them. Each one's notices reach you here.",
     addWorkspaceTeamShort: "Sign in to a server",
     addWorkspaceTeamSubShort: "Address or the computer's QR code",
-    addWorkspaceFoot: "You don't leave any workspace.",
+    addWorkspaceFoot: "You stay signed in to every workspace.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183): another person's sign-in. */
     addAccount: "Add another account",
     addAccountSub: "Someone else's sign-in on {{host}}, next to yours",
@@ -1384,7 +1381,7 @@ export const featureKeysEn = {
     computerSignIn: {
       title: "Sign in on a computer",
       stepOpen: "On the computer, open {{server}}.",
-      stepCode: "Choose {{ask}} on its sign-in page and type this code.",
+      stepCode: "On its sign-in page, choose “{{ask}}” and type this code.",
       stepLink: "Send yourself this link and open it on the computer.",
       share: "Share the link",
     },

@@ -275,7 +275,7 @@ export const featureKeysPtBR = {
     // A DM with no message yet: a word to start (an agent's row says who it is instead).
     sayHi: "Diga oi para {{name}}.",
     // A channel with no message and no topic yet.
-    channelEmpty: "Nenhuma mensagem ainda. Comece a conversa.",
+    channelEmpty: "Nenhuma mensagem ainda",
     closed: "Fechada",
     working: "trabalhando…",
     missionProgress: "{{done}} de {{total}} itens",
@@ -753,7 +753,6 @@ export const featureKeysPtBR = {
   },
   mission: {
     kind: "Missão",
-    in: "Missão em #{{channel}}",
     working: "{{name}} trabalhando",
     ofTotal: "de {{total}}",
     waitingYou_one: "{{count}} esperando você",
@@ -1161,7 +1160,7 @@ export const featureKeysPtBR = {
   settingsSearch: {
     open: "Buscar nas configurações",
     title: "Buscar",
-    placeholder: "Buscar em Você e nas configurações",
+    placeholder: "Buscar nas configurações",
     workspace: "Configurações do workspace",
     words: {
       status: "ausente, ocupado, presença, online",
@@ -1208,7 +1207,7 @@ export const featureKeysPtBR = {
     parts: "O que aparece",
     widgetsHint: "Os widgets dos seus agentes",
     always: "Sempre",
-    hint: "Segure a alça e arraste para mudar a ordem. A lista das conversas fica sempre. Vale para este celular.",
+    hint: "Arraste pela alça para mudar a ordem. Vale para este celular.",
     reset: "Voltar ao padrão",
     /** What VoiceOver says a row's handle does. */
     move: "Mover {{name}}",
@@ -1235,7 +1234,7 @@ export const featureKeysPtBR = {
     startHome: "Conversas",
     startLast: "Onde você parou",
     startChannels: "Um canal",
-    startHint: "Vale para este workspace, aqui e no computador, onde o início é a página Início.",
+    startHint: "Vale para este workspace, no celular e no computador.",
     startFailed: "Não deu para salvar. Tente de novo.",
     activity: "Respostas dos agentes",
     activityShow: "Mostrar o que os agentes fizeram em cada resposta",
@@ -1308,13 +1307,11 @@ export const featureKeysPtBR = {
     addWorkspaceTeamSub: "Pelo endereço ou pelo QR code que aparece no computador",
     teamServer: "Servidor da equipe",
     teamServerLead: "O endereço do agentes.chat da sua equipe, o mesmo que aparece no navegador.",
-    teamServerFoot: "Você não sai de nenhum workspace: o servidor da sua equipe entra na lista, com a sua conta de lá.",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Segure para trocar de workspace",
-    workspacesSheetFoot: "Você fica conectado em todos. Os avisos de cada um chegam aqui.",
     addWorkspaceTeamShort: "Entrar em um servidor",
     addWorkspaceTeamSubShort: "Endereço ou QR code do computador",
-    addWorkspaceFoot: "Você não sai de nenhum workspace.",
+    addWorkspaceFoot: "Você continua conectado a todos os workspaces.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183). */
     addAccount: "Adicionar outra conta",
     addAccountSub: "O login de outra pessoa em {{host}}, junto com o seu",
@@ -1326,7 +1323,7 @@ export const featureKeysPtBR = {
     computerSignIn: {
       title: "Entrar em um computador",
       stepOpen: "No computador, abra {{server}}.",
-      stepCode: "Escolha {{ask}} na página de entrada e digite este código.",
+      stepCode: "Na página de entrada, escolha “{{ask}}” e digite este código.",
       stepLink: "Mande este link para você e abra no computador.",
       share: "Compartilhar o link",
     },

@@ -152,11 +152,17 @@ export function zoneOptions(
   zones = allZones(),
 ): { suggested: ZoneOption[]; rest: ZoneOption[] } {
   const seen = new Set<string>();
+  const shown = new Set<string>();
   const top: ZoneOption[] = [];
   for (const z of suggested) {
     if (!z || seen.has(z)) continue;
     seen.add(z);
-    top.push(zoneOption(z, nameOf, at));
+    const option = zoneOption(z, nameOf, at);
+    // Two ids for one place (a phone's "Etc/UTC" beside "UTC"): one row, the first.
+    const said = `${option.name}|${option.offset}`;
+    if (shown.has(said)) continue;
+    shown.add(said);
+    top.push(option);
   }
   const rest = zones
     .filter((z) => !seen.has(z))

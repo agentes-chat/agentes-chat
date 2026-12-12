@@ -267,10 +267,7 @@ test("a button that is working keeps its size: the spinner draws over its words,
     /\{loading \? \(\s*<View pointerEvents="none" style=\{\[StyleSheet\.absoluteFill, styles\.spinner\]\}>\s*<ActivityIndicator size="small" color=\{textColor\} \/>/,
   );
   // Nothing else in the face appears or goes while it works.
-  const face = button.slice(
-    button.indexOf("<View\n        style={[\n          styles.face"),
-    button.indexOf("</PressScale>"),
-  );
+  const face = button.slice(button.indexOf("          styles.face,"), button.indexOf("</PressScale>"));
   expect(face.match(/loading \?/g)?.length).toBe(3);
 });
 

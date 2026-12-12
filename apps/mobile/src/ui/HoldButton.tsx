@@ -124,6 +124,8 @@ export function HoldButton({
 
   return (
     <Animated.View
+      // Faded as one picture, as `Button`'s: Android fades the fill and the words each otherwise (about 2:1).
+      needsOffscreenAlphaCompositing={disabled}
       style={[
         {
           minHeight: s.height,

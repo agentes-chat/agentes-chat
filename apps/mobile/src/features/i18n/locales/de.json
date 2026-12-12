@@ -250,7 +250,7 @@
       "proposed": "Vorgeschlagen"
     },
     "sayHi": "Sag {{name}} Hallo.",
-    "channelEmpty": "Noch keine Nachrichten. Starte die Unterhaltung.",
+    "channelEmpty": "Noch keine Nachrichten",
     "closed": "Geschlossen",
     "working": "arbeitet…",
     "missionProgress": "{{done}} von {{total}} Punkten",
@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Mission",
-    "in": "Mission in #{{channel}}",
     "working": "{{name}} arbeitet",
     "ofTotal": "von {{total}}",
     "waitingYou_one": "{{count}} wartet auf dich",
@@ -1099,7 +1098,7 @@
   "settingsSearch": {
     "open": "Einstellungen durchsuchen",
     "title": "Suchen",
-    "placeholder": "Du und Einstellungen durchsuchen",
+    "placeholder": "Einstellungen durchsuchen",
     "workspace": "Workspace-Einstellungen",
     "words": {
       "status": "abwesend, beschäftigt, Präsenz, online",
@@ -1145,7 +1144,7 @@
     "parts": "Was angezeigt wird",
     "widgetsHint": "Die Widgets deiner Agenten",
     "always": "Immer",
-    "hint": "Halte den Griff gedrückt und ziehe, um die Reihenfolge zu ändern. Die Liste der Chats wird immer angezeigt. Gilt für dieses Handy.",
+    "hint": "Zieh an einem Griff, um die Reihenfolge zu ändern. Gilt für dieses Handy.",
     "reset": "Auf Standard zurücksetzen",
     "move": "{{name}} verschieben",
     "hide": "In Chats ausblenden",
@@ -1169,7 +1168,7 @@
     "startHome": "Unterhaltungen",
     "startLast": "Wo du aufgehört hast",
     "startChannels": "Ein Kanal",
-    "startHint": "Für diesen Workspace, hier und auf deinem Computer, wo die Startseite die Startseite ist.",
+    "startHint": "Für diesen Workspace, auf dem Handy und am Computer.",
     "startFailed": "Das ließ sich nicht speichern. Versuch es noch einmal.",
     "activity": "Antworten der Agenten",
     "activityShow": "Unter jeder Antwort zeigen, was die Agenten gemacht haben",
@@ -1238,12 +1237,10 @@
     "addWorkspaceTeamSub": "Über seine Adresse oder den QR-Code auf dem Computer",
     "teamServer": "Server des Teams",
     "teamServerLead": "Die agentes.chat-Adresse deines Teams, dieselbe wie im Browser.",
-    "teamServerFoot": "Du verlässt keinen Workspace: Der Server deines Teams kommt in deine Liste, mit deinem Konto dort.",
     "workspacesHoldHint": "Gedrückt halten, um den Workspace zu wechseln",
-    "workspacesSheetFoot": "Du bleibst in allen angemeldet. Die Benachrichtigungen von jedem kommen hier an.",
     "addWorkspaceTeamShort": "Bei einem Server anmelden",
     "addWorkspaceTeamSubShort": "Adresse oder QR-Code des Computers",
-    "addWorkspaceFoot": "Du verlässt keinen Workspace.",
+    "addWorkspaceFoot": "Du bleibst in jedem Workspace angemeldet.",
     "addAccount": "Weiteres Konto hinzufügen",
     "addAccountSub": "Die Anmeldung einer anderen Person auf {{host}}, neben deiner",
     "accountNoWorkspace": "Noch kein Workspace",
@@ -1252,7 +1249,7 @@
     "computerSignIn": {
       "title": "Auf einem Computer anmelden",
       "stepOpen": "Öffne auf dem Computer {{server}}.",
-      "stepCode": "Wähle auf der Anmeldeseite {{ask}} und gib diesen Code ein.",
+      "stepCode": "Wähle auf der Anmeldeseite „{{ask}}“ und gib diesen Code ein.",
       "stepLink": "Schick dir diesen Link und öffne ihn auf dem Computer.",
       "share": "Link teilen"
     },

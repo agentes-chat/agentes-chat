@@ -853,7 +853,8 @@ function RowBody({
           variant="footnote"
           tone="ink2"
           style={[styles.name, nameSize, nameColor ? { color: nameColor } : undefined]}
-          numberOfLines={1}
+          // A long name wraps once before it is cut: who wrote it is the line's meaning.
+          numberOfLines={2}
           maxFontSizeMultiplier={nameSize ? CHAT_TEXT_MAX_SCALE : undefined}
         >
           {name}

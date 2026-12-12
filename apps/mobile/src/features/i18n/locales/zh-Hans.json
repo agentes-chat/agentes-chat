@@ -243,7 +243,7 @@
       "proposed": "已提议"
     },
     "sayHi": "和 {{name}} 打个招呼吧。",
-    "channelEmpty": "还没有消息。开始对话吧。",
+    "channelEmpty": "还没有消息",
     "closed": "已关闭",
     "working": "工作中…",
     "missionProgress": "{{done}}/{{total}} 项",
@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "专项任务",
-    "in": "#{{channel}} 中的专项任务",
     "working": "{{name}} 工作中",
     "ofTotal": "/{{total}}",
     "waitingYou_other": "{{count}} 项等你处理",
@@ -1020,7 +1019,7 @@
   "settingsSearch": {
     "open": "搜索设置",
     "title": "搜索",
-    "placeholder": "在“你”和设置中搜索",
+    "placeholder": "搜索设置",
     "workspace": "工作区设置",
     "words": {
       "status": "离开, 忙碌, 状态, 在线",
@@ -1066,7 +1065,7 @@
     "parts": "显示的内容",
     "widgetsHint": "你的智能体的小组件",
     "always": "始终显示",
-    "hint": "按住拖动手柄即可调整顺序。聊天列表始终显示。仅对这台手机生效。",
+    "hint": "拖动手柄即可调整顺序。仅对这台手机生效。",
     "reset": "恢复默认",
     "move": "移动 {{name}}",
     "hide": "在聊天中隐藏",
@@ -1090,7 +1089,7 @@
     "startHome": "对话",
     "startLast": "上次离开的地方",
     "startChannels": "某个频道",
-    "startHint": "适用于此工作区，包括这里和你的电脑（在电脑上，首页即主页）。",
+    "startHint": "适用于此工作区，手机和电脑上都生效。",
     "startFailed": "无法保存，请重试。",
     "activity": "智能体的回复",
     "activityShow": "在每条回复下显示智能体做了什么",
@@ -1154,12 +1153,10 @@
     "addWorkspaceTeamSub": "通过它的地址或电脑上显示的二维码",
     "teamServer": "团队服务器",
     "teamServerLead": "你团队的 agentes.chat 地址,和浏览器里显示的一样。",
-    "teamServerFoot": "你不会退出任何工作区:团队的服务器会加入你的列表,使用你在那里的账号。",
     "workspacesHoldHint": "长按以切换工作区",
-    "workspacesSheetFoot": "你在所有工作区都保持登录。每个工作区的通知都会发到这里。",
     "addWorkspaceTeamShort": "登录服务器",
     "addWorkspaceTeamSubShort": "地址或电脑上的二维码",
-    "addWorkspaceFoot": "你不会退出任何工作区。",
+    "addWorkspaceFoot": "你在每个工作区都保持登录。",
     "addAccount": "添加另一个账户",
     "addAccountSub": "另一个人在 {{host}} 上的登录，与你的并存",
     "accountNoWorkspace": "还没有工作区",
@@ -1168,7 +1165,7 @@
     "computerSignIn": {
       "title": "在电脑上登录",
       "stepOpen": "在电脑上打开 {{server}}。",
-      "stepCode": "在登录页选择“{{ask}}”并输入这个登录码。",
+      "stepCode": "在登录页选择“{{ask}}”，然后输入这个登录码。",
       "stepLink": "把这个链接发给自己，在电脑上打开。",
       "share": "分享链接"
     },

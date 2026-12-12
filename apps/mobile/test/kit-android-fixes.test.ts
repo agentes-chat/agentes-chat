@@ -71,7 +71,9 @@ describe("the kit on Android and iOS alike", () => {
     );
     expect(button).toContain("return { fill: colors.plate, text: colors.faint };");
     expect(button).toContain("const fades = disabled && (primary || !ANDROID);");
-    expect(button).toContain("opacity: fades ? 0.5 : 1,");
+    // Faded as one picture: Android faded the fill and the words each, and the words came to about 2:1.
+    expect(button).toContain("needsOffscreenAlphaCompositing={fades}");
+    expect(button).toContain("faded: { opacity: 0.5 },");
     // A text button's 12 at its sides, pulled back outside so its words stay where the text above starts.
     expect(button).toContain("const TEXT_PAD = 12;");
     expect(button).toContain("pullBack ? { marginHorizontal: -TEXT_PAD } : null,");

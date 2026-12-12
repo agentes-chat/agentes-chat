@@ -408,8 +408,9 @@ export function EmailPage() {
       {...(done
         ? {}
         : {
+            // The title says what the page changes: its word moves the change on (a code first, then the change).
             action: {
-              label: t("shell.email.change"),
+              label: t("common.continue"),
               disabled: sending || !ready,
               onPress: () => void ask(sent !== null),
             },
@@ -817,7 +818,8 @@ const ZoneRow = memo(function ZoneRow({
         {first ? null : <View style={[styles.zoneDivider, { backgroundColor: c.line2 }]} />}
         <GroupedRow
           label={option.name}
-          value={option.offsetLabel}
+          // UTC is its own offset: the name says it once.
+          {...(option.offsetLabel === option.name ? {} : { value: option.offsetLabel })}
           checked={checked}
           onPress={() => onPick(option.zone)}
         />
