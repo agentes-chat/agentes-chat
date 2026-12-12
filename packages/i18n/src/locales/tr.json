@@ -11707,7 +11707,12 @@
       "knows": "Zaten biliyor",
       "teach": "Öğret",
       "taught": "{{name}} artık {{skill}} becerisini biliyor.",
-      "taught_female": "{{name}} artık {{skill}} becerisini biliyor."
+      "taught_female": "{{name}} artık {{skill}} becerisini biliyor.",
+      "teachAll": "Hepsini öğret",
+      "teachRest_one": "{{count}} tane daha öğret",
+      "teachRest_other": "{{count}} tane daha öğret",
+      "taughtAll": "{{name}} artık {{repo}} becerilerini biliyor.",
+      "taughtAll_female": "{{name}} artık {{repo}} becerilerini biliyor."
     },
     "teach": {
       "ask": "Ekibin neyi yapabilmesi gerekiyor?",

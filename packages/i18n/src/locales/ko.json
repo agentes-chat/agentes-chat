@@ -11286,7 +11286,11 @@
       "knows": "이미 알아요",
       "teach": "가르치기",
       "taught": "이제 {{name}}이(가) {{skill}}을(를) 알아요.",
-      "taught_female": "이제 {{name}}이(가) {{skill}}을(를) 알아요."
+      "taught_female": "이제 {{name}}이(가) {{skill}}을(를) 알아요.",
+      "teachAll": "모두 가르치기",
+      "teachRest_other": "{{count}}개 더 가르치기",
+      "taughtAll": "이제 {{name}}이(가) {{repo}}의 스킬을 알아요.",
+      "taughtAll_female": "이제 {{name}}이(가) {{repo}}의 스킬을 알아요."
     },
     "teach": {
       "ask": "팀이 무엇을 할 줄 알아야 하나요?",

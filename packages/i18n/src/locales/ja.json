@@ -11292,7 +11292,11 @@
       "knows": "習得済み",
       "teach": "教える",
       "taught": "{{name}}が{{skill}}を覚えました。",
-      "taught_female": "{{name}}が{{skill}}を覚えました。"
+      "taught_female": "{{name}}が{{skill}}を覚えました。",
+      "teachAll": "すべて教える",
+      "teachRest_other": "あと{{count}}件教える",
+      "taughtAll": "{{name}}が{{repo}}のスキルを覚えました。",
+      "taughtAll_female": "{{name}}が{{repo}}のスキルを覚えました。"
     },
     "teach": {
       "ask": "チームに何ができるようになってほしいですか？",

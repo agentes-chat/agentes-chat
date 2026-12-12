@@ -12656,6 +12656,10 @@ export const en = {
       knows: "Knows it",
       teach: "Teach",
       taught: "{{name}} knows {{skill}} now.",
+      teachAll: "Teach all",
+      teachRest_one: "Teach {{count}} more",
+      teachRest_other: "Teach {{count}} more",
+      taughtAll: "{{name}} knows the skills from {{repo}} now.",
     },
     /** "Teach something new": the person says how the work is done, the right hand writes the skill. */
     teach: {

@@ -11776,7 +11776,12 @@
       "knows": "Kann es schon",
       "teach": "Beibringen",
       "taught": "{{name}} kann jetzt {{skill}}.",
-      "taught_female": "{{name}} kann jetzt {{skill}}."
+      "taught_female": "{{name}} kann jetzt {{skill}}.",
+      "teachAll": "Alle beibringen",
+      "teachRest_one": "{{count}} weitere beibringen",
+      "teachRest_other": "{{count}} weitere beibringen",
+      "taughtAll": "{{name}} kann jetzt die Skills aus {{repo}}.",
+      "taughtAll_female": "{{name}} kann jetzt die Skills aus {{repo}}."
     },
     "teach": {
       "ask": "Was muss das Team können?",

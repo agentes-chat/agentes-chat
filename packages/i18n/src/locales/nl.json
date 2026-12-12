@@ -11817,7 +11817,12 @@
       "knows": "Kan het al",
       "teach": "Aanleren",
       "taught": "{{name}} kent nu {{skill}}.",
-      "taught_female": "{{name}} kent nu {{skill}}."
+      "taught_female": "{{name}} kent nu {{skill}}.",
+      "teachAll": "Alles aanleren",
+      "teachRest_one": "Nog {{count}} aanleren",
+      "teachRest_other": "Nog {{count}} aanleren",
+      "taughtAll": "{{name}} kent nu de skills van {{repo}}.",
+      "taughtAll_female": "{{name}} kent nu de skills van {{repo}}."
     },
     "teach": {
       "ask": "Wat moet het team kunnen?",

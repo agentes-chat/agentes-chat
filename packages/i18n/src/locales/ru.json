@@ -12600,7 +12600,14 @@
       "knows": "Уже знает",
       "teach": "Научить",
       "taught": "Теперь {{name}} знает навык {{skill}}.",
-      "taught_female": "Теперь {{name}} знает навык {{skill}}."
+      "taught_female": "Теперь {{name}} знает навык {{skill}}.",
+      "teachAll": "Научить всем",
+      "teachRest_one": "Научить ещё {{count}}",
+      "teachRest_few": "Научить ещё {{count}}",
+      "teachRest_many": "Научить ещё {{count}}",
+      "teachRest_other": "Научить ещё {{count}}",
+      "taughtAll": "Теперь {{name}} знает навыки из {{repo}}.",
+      "taughtAll_female": "Теперь {{name}} знает навыки из {{repo}}."
     },
     "teach": {
       "ask": "Что должна уметь команда?",

@@ -137,6 +137,22 @@ export function SkillsPage({
     );
   };
 
+  /** "Teach all" on a repository's line: the skills of it this agent doesn't know yet, in one go, undone together. */
+  const teachAll = (repo: string, missing: Skill[]) => {
+    if (!forAgent || missing.length === 0) return;
+    const set = (enabled: boolean) => missing.map((s) => ({ skillId: s.id, enabled }));
+    action.mutate(
+      { type: "assign", agentId: forAgent.id, skills: set(true) },
+      {
+        onSuccess: () =>
+          toast.show(t("skills.page.taughtAll", { repo, ...agentGrammar(forAgent.name) }), "success", {
+            label: t("skills.undo"),
+            run: () => action.mutate({ type: "assign", agentId: forAgent.id, skills: set(false) }),
+          }),
+      },
+    );
+  };
+
   const stateOf = (s: Skill) => {
     if (s.pendingUpdate && !s.pendingUpdate.dismissed)
       return (
@@ -216,6 +232,7 @@ export function SkillsPage({
     const open = opened.has(repo);
     const who = [...new Set(skills.flatMap((s) => s.agentIds ?? []))];
     const uses = skills.reduce((n, s) => n + (s.weekUses ?? 0), 0);
+    const missing = skills.filter((s) => !has.has(s.id));
     return [
       <li key={`repo:${repo}`} className="sk-row sk-group" data-for={forAgent ? true : undefined}>
         <span className="connector-icon connector-icon--mono connector-icon--lg sk-mark" aria-hidden="true">
@@ -236,6 +253,18 @@ export function SkillsPage({
         )}
         {/* Opens the repository's skills: the chevron, and the whole row through it. */}
         <span className="sk-row__end">
+          {forAgent &&
+            (missing.length === 0 ? (
+              <span className="sk-state" data-s="ok">
+                {t("skills.page.knows")}
+              </span>
+            ) : (
+              <Button size="sm" disabled={action.isPending} onClick={() => teachAll(repo, missing)}>
+                {missing.length === skills.length
+                  ? t("skills.page.teachAll")
+                  : t("skills.page.teachRest", { count: missing.length })}
+              </Button>
+            ))}
           <Button
             size="sm"
             variant="ghost"
