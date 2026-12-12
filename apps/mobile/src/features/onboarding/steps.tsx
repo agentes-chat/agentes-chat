@@ -307,7 +307,9 @@ export function AreaView({
             leading={<AgentAvatar agent={APP_AGENT} size={36} framed live={false} />}
             label={t("onboarding.areas.ask")}
             sub={t("onboarding.areas.askLine")}
-            // Its line wraps whole: cut, "another app" read as "another a…".
+            // The face, the words and the AIs' marks on one line, its line under them at the row's width: beside the
+            // marks it wrapped to a lone "app." on a third line.
+            media
             subLines={0}
             valueLeading={askMarks}
             chevron
@@ -557,9 +559,13 @@ export function AgentView({
                     : connecting === app.id
                       ? { value: "", valueLeading: <PixelOrbit color={agentColor} size={16} /> }
                       : {
-                          action: { label: t("onboarding.meet.connect"), onPress: () => onConnect(app) },
-                          // "Other" connects once it is named and said: its Connect shows, off until then.
-                          disabled: waiting,
+                          // "Other" connects once it is named and said: its Connect shows, off until then, and the
+                          // app's row stays whole (faded, it read as an app that can't be had).
+                          action: {
+                            label: t("onboarding.meet.connect"),
+                            onPress: () => onConnect(app),
+                            disabled: waiting,
+                          },
                         })}
                 />
               );
