@@ -14,7 +14,8 @@
     "skyLabel": "Langit berisi agen",
     "social": {
       "failed": "Belum bisa memasukkanmu sekarang. Coba lagi.",
-      "unfinished": "Proses masuk tidak selesai. Coba lagi atau pakai emailmu."
+      "unfinished": "Proses masuk tidak selesai. Coba lagi atau pakai emailmu.",
+      "scanLead": "Di komputer tempat kamu sudah masuk, buka Akunmu › Buka di perangkat lain › Ponsel."
     },
     "errors": {
       "network": "Tidak ada koneksi. Periksa internet lalu coba lagi.",

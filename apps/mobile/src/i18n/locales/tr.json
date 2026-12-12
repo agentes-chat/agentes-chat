@@ -14,7 +14,8 @@
     "skyLabel": "Ajanlarla dolu gökyüzü",
     "social": {
       "failed": "Şu anda giriş yapılamadı. Tekrar deneyin.",
-      "unfinished": "Giriş tamamlanmadı. Tekrar deneyin ya da e-postanızı kullanın."
+      "unfinished": "Giriş tamamlanmadı. Tekrar deneyin ya da e-postanızı kullanın.",
+      "scanLead": "Oturum açtığınız bir bilgisayarda Hesabınız › Başka bir cihazda aç › Telefon bölümünü açın."
     },
     "errors": {
       "network": "Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.",

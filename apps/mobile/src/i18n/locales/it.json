@@ -14,7 +14,8 @@
     "skyLabel": "Cielo con agenti",
     "social": {
       "failed": "Non è stato possibile farti accedere ora. Riprova.",
-      "unfinished": "L'accesso non è stato completato. Riprova o usa la tua email."
+      "unfinished": "L'accesso non è stato completato. Riprova o usa la tua email.",
+      "scanLead": "Su un computer dove hai già fatto l'accesso, apri Il tuo account › Apri su un altro dispositivo › Telefono."
     },
     "errors": {
       "network": "Nessuna connessione. Controlla internet e riprova.",
