@@ -22,6 +22,12 @@ name: iOS build
 on:
   workflow_dispatch:
     inputs:
+      distribution:
+        description: "Check or distribute the existing 0.1.26 upload"
+        required: true
+        type: choice
+        default: inspect
+        options: [inspect]
       upload:
         description: "Send to TestFlight"
         type: boolean
@@ -78,7 +84,7 @@ defaults:
 
 jobs:
   status:
-    if: ${{ inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (inputs.status_build) }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
@@ -101,7 +107,7 @@ jobs:
   # goes up (apps/mobile/versions.json's ios, the other store's untouched), committed and tagged ios-v<version>
   # on main, as the desktop app's (desktop.yml); elsewhere, with none, or a build kept as an artifact (no upload), the build carries the current version.
   version:
-    if: ${{ !inputs.screens && !inputs.watch && !inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (!inputs.screens && !inputs.watch && !inputs.status_build) }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
@@ -353,7 +359,7 @@ jobs:
   # preview link is opened at launch (`-perfOpen`, src/lib/perf-bench.ts) and walks itself, saying each step in the
   # device log; a picture is taken after each. The pictures are the run's artifact.
   screens:
-    if: ${{ inputs.screens && !inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (inputs.screens && !inputs.status_build) }}
     runs-on: ${{ vars.CI_RUNNER_MACOS || 'xcode-27' }}
     # Each picture waits for the Simulator (20 to 60 s on this runner), and the walk for it.
     timeout-minutes: 120
@@ -459,7 +465,7 @@ jobs:
   # large and a small watch. Only the watch's two targets build (no CocoaPods: they use none). The pictures are the
   # run's artifact.
   watch:
-    if: ${{ inputs.watch && !inputs.status_build }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (inputs.watch && !inputs.status_build) }}
     runs-on: ${{ vars.CI_RUNNER_MACOS || 'xcode-27' }}
     timeout-minutes: 60
     permissions:
@@ -565,3 +571,35 @@ jobs:
           path: ${{ runner.temp }}/watch-screens
           if-no-files-found: warn
           retention-days: 7
+
+  distribution:
+    name: 0.1.26 testflight / ${{ inputs.distribution }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'agentes-chat/agentes-chat' && github.ref == 'refs/heads/release/mobile-0.1.26-distribution' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Verify the source build and release operator
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.distribution }}
+        run: |
+          gh api repos/agentes-chat/agentes-chat/actions/runs/48979587608 | jq -e --arg actor "$GITHUB_ACTOR" --arg mode "$MODE" '
+            .event == "workflow_dispatch" and .head_branch == "main" and
+            .path == ".github/workflows/ios.yml" and .head_sha == "53f0eed63345e3d1365931297ade5be73320db81" and
+            .run_number == 412 and .actor.login == $actor and
+            ($mode == "inspect" or .conclusion == "success")'
+          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify testflight distribution
+        env:
+          MODE: ${{ inputs.distribution }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: node .github/scripts/release-testflight.mjs

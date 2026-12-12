@@ -16,6 +16,12 @@ name: Android build
 on:
   workflow_dispatch:
     inputs:
+      distribution:
+        description: "Check or distribute the existing 0.1.26 upload"
+        required: true
+        type: choice
+        default: inspect
+        options: [inspect]
       variant:
         description: "App variant"
         type: choice
@@ -64,7 +70,7 @@ jobs:
   # goes up (apps/mobile/versions.json's android, the other store's untouched), committed and tagged android-v<version>
   # on main, as the desktop app's (desktop.yml); elsewhere, with none, or a preview, the build carries the current version.
   version:
-    if: ${{ !inputs.emulator && !inputs.screens }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (!inputs.emulator && !inputs.screens) }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     permissions:
@@ -88,7 +94,7 @@ jobs:
 
   build:
     needs: version
-    if: ${{ !inputs.emulator && !inputs.screens }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (!inputs.emulator && !inputs.screens) }}
     # Fits GitHub's standard runner (4 cores, 16 GB, ubuntu-24.04 with the Android SDK): the steps below free disk,
     # add swap and cap Gradle's workers and heaps. With every core and a 6 GB heap for both Gradle and Kotlin's
     # daemon next to the parallel C++ compiles, the runner was shut down mid-build, most likely out of memory.
@@ -240,7 +246,7 @@ jobs:
   # For the emulator: the preview app for x86_64, signed with a debug key (no upload key: nothing leaves the run), with
   # the timing log on (`src/lib/perf-bench.ts`: the preview screens walk themselves). Kept as the run's artifact.
   emulator:
-    if: ${{ inputs.emulator }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (inputs.emulator) }}
     runs-on: ${{ vars.CI_RUNNER_XLARGE || 'ubuntu-latest' }}
     timeout-minutes: 90
     env:
@@ -291,7 +297,7 @@ jobs:
   # walks itself, saying each step in the log (`[perf] previewStep`); a picture is taken after each, in the light and
   # the dark theme. The pictures are the run's artifact.
   screens:
-    if: ${{ inputs.screens }}
+    if: ${{ github.ref != 'refs/heads/release/mobile-0.1.26-distribution' && (inputs.screens) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -370,3 +376,33 @@ jobs:
           path: ${{ runner.temp }}/screens
           if-no-files-found: warn
           retention-days: 7
+
+  distribution:
+    name: 0.1.26 play / ${{ inputs.distribution }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'agentes-chat/agentes-chat' && github.ref == 'refs/heads/release/mobile-0.1.26-distribution' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Verify the source build and release operator
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.distribution }}
+        run: |
+          gh api repos/agentes-chat/agentes-chat/actions/runs/48979791508 | jq -e --arg actor "$GITHUB_ACTOR" --arg mode "$MODE" '
+            .event == "workflow_dispatch" and .head_branch == "main" and
+            .path == ".github/workflows/android.yml" and .head_sha == "b1f0d8814717e07f86e3b4393989e75603b8cfe5" and
+            .run_number == 111 and .actor.login == $actor and
+            ($mode == "inspect" or .conclusion == "success")'
+          test "$GITHUB_ACTOR" = "$GITHUB_TRIGGERING_ACTOR"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify play distribution
+        env:
+          MODE: ${{ inputs.distribution }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node .github/scripts/release-play.mjs
