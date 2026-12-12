@@ -93,7 +93,10 @@ const settle = () => new Promise((r) => setTimeout(r, 10));
 test("privacy: the page opens the microphone's, the camera's or Local Network's list in System Settings; another pane, or an app without it, is refused", async () => {
   const { deps } = setup({ h1: paired("o1") });
   const opened: string[] = [];
-  const withPanes = { ...deps, openPrivacy: async (pane: "microphone" | "camera" | "network") => void opened.push(pane) };
+  const withPanes = {
+    ...deps,
+    openPrivacy: async (pane: "microphone" | "camera" | "network") => void opened.push(pane),
+  };
   expect(await answerThisMac(withPanes, { kind: "privacy", pane: "microphone" })).toEqual({});
   expect(await answerThisMac(withPanes, { kind: "privacy", pane: "camera" })).toEqual({});
   expect(await answerThisMac(withPanes, { kind: "privacy", pane: "network" })).toEqual({});
