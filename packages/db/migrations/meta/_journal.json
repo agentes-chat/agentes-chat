@@ -2997,6 +2997,13 @@
       "when": 1797120190500,
       "tag": "0432_push_devices_app_version",
       "breakpoints": true
+    },
+    {
+      "idx": 433,
+      "version": "7",
+      "when": 1797128260531,
+      "tag": "0433_bigger_computer",
+      "breakpoints": true
     }
   ]
 }

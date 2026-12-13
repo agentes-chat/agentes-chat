@@ -14581,6 +14581,15 @@
       },
       "plan": "ton forfait {{plan}}"
     },
+    "bigger": {
+      "title": "Un ordinateur plus grand",
+      "text": "Un autre abonnement offre {{cpus}} processeurs et {{memory}} Go de mémoire, pour que plus d'agents travaillent en même temps.",
+      "open": "Voir l'abonnement",
+      "askPayer": "Demandez à {{payer}}, qui paie l'abonnement.",
+      "ask": "Demandez à la personne qui paie l'abonnement.",
+      "turn": "Attendre moins avec un ordinateur plus grand",
+      "notNow": "Pas maintenant"
+    },
     "youFirst": "Vous passez en premier",
     "startsIn": "démarre dans ~{{n}} min",
     "startsAfter": "démarre quand {{after}} aura fini",

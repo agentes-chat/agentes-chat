@@ -40,8 +40,7 @@ export function useServerMenu(): HeaderAction {
       label: t("mobile.auth.server.scan"),
       icon: "camera",
       sf: "qrcode.viewfinder",
-      // The cover under the scanner, not the address's screen: "Type the address" opens that one in its place.
-      onPress: () => router.push({ pathname: "/scan", params: { under: "cover" } }),
+      onPress: () => router.push("/scan"),
     },
     ...(back
       ? [

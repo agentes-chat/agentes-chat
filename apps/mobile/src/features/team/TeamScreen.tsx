@@ -127,7 +127,7 @@ export function TeamScreen() {
         <SkeletonList rows={4} />
       ) : team.isError && !team.data ? (
         // A team that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed page onRetry={() => void team.refetch()} />
+        <LoadFailed onRetry={() => void team.refetch()} size="page" />
       ) : (
         <TeamBody
           lodi={lodi}

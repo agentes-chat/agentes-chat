@@ -15113,6 +15113,15 @@
       },
       "plan": "twój plan {{plan}}"
     },
+    "bigger": {
+      "title": "Większy komputer",
+      "text": "Inny plan ma {{cpus}} procesorów i {{memory}} GB pamięci, więc więcej agentów pracuje naraz.",
+      "open": "Zobacz plan",
+      "askPayer": "Poproś osobę płacącą za plan ({{payer}}).",
+      "ask": "Poproś osobę, która płaci za plan.",
+      "turn": "Czekaj krócej na większym komputerze",
+      "notNow": "Nie teraz"
+    },
     "youFirst": "Jesteś pierwszy",
     "startsIn": "zacznie za ~{{n}} min",
     "startsAfter": "zacznie, gdy {{after}} skończy",

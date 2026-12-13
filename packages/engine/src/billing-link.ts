@@ -24,6 +24,8 @@ export const BILLING_FROM = [
   "storage",
   /** A plan view opened from the outside chat (ADR 0187 §12): the person comes back to that page, `/v`. */
   "surface",
+  /** Agents waited for room on the workspace's computer: the billing service offers the plan with a bigger one. */
+  "computer_full",
 ] as const;
 export type BillingFrom = (typeof BILLING_FROM)[number];
 

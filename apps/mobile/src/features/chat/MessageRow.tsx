@@ -78,7 +78,7 @@ import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type GestureResponderEvent, Keyboard, Pressable, StyleSheet, View } from "react-native";
+import { type GestureResponderEvent, Keyboard, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   type EntryExitAnimationFunction,
@@ -186,6 +186,7 @@ import {
   questionOf,
   ROW_BODY_INSET,
   reactionPills,
+  readMessageAsOne,
   rowFrame,
   workStepsOf,
 } from "./logic";
@@ -545,11 +546,9 @@ function RowBody({
   const localFiles = localFilesOf(meta);
   // The message above's reactions as the cache has them (never fetched here); with no message above, nothing to follow.
   const aboveReactions = useCachedReactions(orgId, above?.id);
-  const run = runAround(
-    runAt,
-    above ? hangsUnder(above, aboveThread, aboveReactions, meId) : false,
-    hangsUnder(m, Boolean(thread || replying), cachedReactions, meId),
-  );
+  const hasFooter = hangsUnder(m, Boolean(thread || replying), cachedReactions, meId);
+  const readAsOne = Platform.OS !== "ios" || readMessageAsOne(m, hasFooter, Boolean(works?.length || kept));
+  const run = runAround(runAt, above ? hangsUnder(above, aboveThread, aboveReactions, meId) : false, hasFooter);
   // A card in a row of its own under the same author's words stands as far off them as in the same row.
   const cardRow = !body && !media && postedCard;
   // Settings it proposes, a workspace action it asks for or a rule to pick: their card (`SettingsProposals`).
@@ -783,6 +782,7 @@ function RowBody({
     ) : null;
     return shaking(
       <Pressable
+        accessible={readAsOne}
         onPress={onTap}
         onLongPress={press}
         delayLongPress={380}
@@ -1115,6 +1115,7 @@ function RowBody({
       ) : null}
       {quote && !inBubble ? <QuoteAbove look={look} reply={quote} onJump={onQuote} gap={liveRef ? 0 : rowGap} /> : null}
       <Pressable
+        accessible={readAsOne}
         onPress={onTap}
         onLongPress={press}
         delayLongPress={380}
@@ -1870,7 +1871,7 @@ const styles = StyleSheet.create({
   meParts: { alignSelf: "stretch" },
   // What slides with a pull to the left (`SwipeSlide`): the row's whole width, as its parts were.
   meSlide: { alignSelf: "stretch" },
-  meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, height: 16 },
+  meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
   mePressed: { opacity: 0.7 },
   meEnd: { alignSelf: "flex-end" },
   bubble: {

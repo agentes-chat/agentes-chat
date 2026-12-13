@@ -36,14 +36,9 @@ export interface Point {
 /** How many memories a map draws (the most used). */
 export const MAP_MEMORIES = 60;
 const DAY = 86_400_000;
-const LABEL_WIDTH = 112;
-/** A name's two lines and their plate (`nameText`: 15 a line, 1 above and under). */
-const LABEL_HEIGHT = 34;
-/** An agent's body on its star (`StarSpot`): drawn whatever is named, so no name ever lies over one. */
-export const AGENT_BODY = 34;
-
-/** How far under its star a name starts: under an agent's body, or just under a memory's or a page's pixels. */
-export const nameOffset = (kind: StarKind) => (kind === "agent" ? AGENT_BODY / 2 + 3 : 9);
+export const LABEL_WIDTH = 112;
+export const STAR_FACE = 34;
+const LABEL_HEIGHT = 38;
 
 const short = (text: string, max = 34) => {
   const one = text.replace(/\s+/g, " ").trim();
@@ -235,34 +230,53 @@ export interface Box {
   y1: number;
 }
 
-const meets = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-const holds = (out: Box, b: Box) => b.x0 >= out.x0 && b.x1 <= out.x1 && b.y0 >= out.y0 && b.y1 <= out.y1;
+export interface StarLabel {
+  /** Shift the selected name inward when a drag leaves its star close to a side. */
+  dx: number;
+  offset: number;
+}
 
 /**
- * Names that fit without covering each other or an agent's body: the selected, the agents, its neighbors, then the
- * most used. Each name is the box it is drawn in, under its star (`nameOffset`). `view`, the part of the world the
- * window shows: a star out of it, or a name it would cut, goes unnamed.
+ * Signed gap from the star to its name: positive below, negative above. Reserve two lines at the largest
+ * label size. Every dot and face takes space even if its own name loses out to the selected star.
  */
-export function namedStars(map: StarMap, at: Map<string, Point>, selected: string | null, view?: Box): Set<string> {
+export function namedStars(map: StarMap, at: Map<string, Point>, selected: string | null, view?: Box) {
   const near = new Set(map.links.flatMap((l) => (l.from === selected ? [l.to] : l.to === selected ? [l.from] : [])));
   const rank = (s: Star) => (s.id === selected ? 0 : s.kind === "agent" ? 1 : near.has(s.id) ? 2 : 3);
   const order = [...map.stars].sort((a, b) => rank(a) - rank(b) || b.weight - a.weight);
-  const bodies = map.stars.flatMap((s) => {
-    const p = s.kind === "agent" ? at.get(s.id) : undefined;
-    const half = AGENT_BODY / 2;
-    return p ? [{ id: s.id, box: { x0: p.x - half, x1: p.x + half, y0: p.y - half, y1: p.y + half } }] : [];
-  });
-  const taken: Box[] = [];
-  const named = new Set<string>();
-  for (const s of order) {
+  const stars = order.flatMap((s) => {
     const p = at.get(s.id);
-    if (!p) continue;
-    const top = p.y + nameOffset(s.kind);
-    const box = { x0: p.x - LABEL_WIDTH / 2, x1: p.x + LABEL_WIDTH / 2, y0: top, y1: top + LABEL_HEIGHT };
-    if (view && s.id !== selected && !holds(view, { ...box, y0: p.y })) continue;
-    if (taken.some((o) => meets(o, box)) || bodies.some((b) => b.id !== s.id && meets(b.box, box))) continue;
-    taken.push(box);
-    named.add(s.id);
+    return p ? [{ ...p, id: s.id, gap: s.kind === "agent" ? STAR_FACE / 2 + 3 : 9 }] : [];
+  });
+  const taken: { x: number; top: number; y: number }[] = [];
+  const named = new Map<string, StarLabel>();
+  for (const star of stars) {
+    const { y, id, gap } = star;
+    if (view && (star.x < view.x0 || star.x > view.x1 || y < view.y0 || y > view.y1)) continue;
+    const x =
+      view && id === selected
+        ? Math.min(view.x1 - LABEL_WIDTH / 2, Math.max(view.x0 + LABEL_WIDTH / 2, star.x))
+        : star.x;
+    if (view && (x - LABEL_WIDTH / 2 < view.x0 || x + LABEL_WIDTH / 2 > view.x1)) continue;
+    // A tight cluster reads as one point. Prefer the selection, then the agent.
+    if (taken.some((o) => Math.abs(x - o.x) < LABEL_WIDTH && Math.abs(y - o.y) < LABEL_HEIGHT)) continue;
+    // A selected point beside an avatar can clear the face with a slightly wider gap.
+    const gaps = id === selected ? [gap, -gap, gap + STAR_FACE / 2, -gap - STAR_FACE / 2] : [gap, -gap];
+    for (const offset of gaps) {
+      const top = offset > 0 ? y + offset : y + offset - LABEL_HEIGHT;
+      const bottom = top + LABEL_HEIGHT;
+      if (view && (top < view.y0 || bottom > view.y1)) continue;
+      if (taken.some((o) => Math.abs(x - o.x) < LABEL_WIDTH && Math.abs(top - o.top) < LABEL_HEIGHT)) continue;
+      if (
+        stars.some(
+          (o) => o !== star && Math.abs(x - o.x) < LABEL_WIDTH / 2 + o.gap && top < o.y + o.gap && bottom > o.y - o.gap,
+        )
+      )
+        continue;
+      named.set(id, { dx: x - star.x, offset });
+      taken.push({ x, top, y });
+      break;
+    }
   }
   return named;
 }

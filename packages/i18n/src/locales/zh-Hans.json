@@ -13566,6 +13566,15 @@
       },
       "plan": "你的 {{plan}} 套餐"
     },
+    "bigger": {
+      "title": "更大的电脑",
+      "text": "另一个套餐有 {{cpus}} 个 CPU 和 {{memory}} GB 内存，更多智能体可以同时工作。",
+      "open": "查看套餐",
+      "askPayer": "请联系为套餐付费的{{payer}}。",
+      "ask": "请联系为套餐付费的人。",
+      "turn": "换更大的电脑，少等一会儿",
+      "notNow": "以后再说"
+    },
     "youFirst": "你优先",
     "startsIn": "约 {{n}} 分钟后开始",
     "startsAfter": "{{after}} 完成后开始",

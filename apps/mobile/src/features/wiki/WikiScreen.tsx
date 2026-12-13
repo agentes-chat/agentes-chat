@@ -66,7 +66,7 @@ import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { chooseAction, NEXT_FIELD, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed, useEmptyLook } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -167,7 +167,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
     () => searchWiki(folder ? pages.filter((p) => inFolder(p, folder)) : pages, search),
     [pages, folder, search],
   );
-  const map = useMemo(() => (graph.data ? pagesMap(graph.data) : null), [graph.data]);
+  const map = useMemo(() => (home && graph.data && !folder ? pagesMap(graph.data) : null), [home, graph.data, folder]);
   // The home's sky keeps the most linked pages (the whole graph is one tap away); it opens on the most linked of
   // all, the heart of the wiki, where its lines start drawing from.
   const sky = useMemo(() => (map ? strongest(map, HOME_STARS) : null), [map]);
@@ -351,8 +351,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
             ],
           })}
     >
-      {/* Nothing to search in an empty wiki. */}
-      {empty ? null : (
+      {home ? (
         <View style={styles.search}>
           <SearchField
             value={q}
@@ -363,10 +362,10 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
             returnKeyType="search"
           />
         </View>
-      )}
+      ) : null}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {tree.isLoading ? <SkeletonList rows={5} /> : null}
-      {failed ? <LoadFailed onRetry={() => void tree.refetch()} /> : null}
+      {failed ? <LoadFailed onRetry={() => void tree.refetch()} size="page" /> : null}
       {empty ? (
         <FirstUse
           place="wiki"
@@ -387,13 +386,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
       ) : search ? (
         found.length === 0 ? (
           pages.length > 0 ? (
-            <EmptyState
-              size="inline"
-              title={t("wiki.noMatch")}
-              action={
-                <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-              }
-            />
+            <NoResults title={t("wiki.noMatch")} label={t("filters.clearSearch")} onPress={() => setQ("")} />
           ) : null
         ) : (
           <Animated.View key="found" {...fade}>

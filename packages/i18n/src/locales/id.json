@@ -13553,6 +13553,15 @@
       },
       "plan": "paket {{plan}} kamu"
     },
+    "bigger": {
+      "title": "Komputer yang lebih besar",
+      "text": "Paket lain punya {{cpus}} CPU dan memori {{memory}} GB, jadi lebih banyak agen bisa bekerja bersamaan.",
+      "open": "Lihat paketnya",
+      "askPayer": "Minta {{payer}}, yang membayar paket ini.",
+      "ask": "Minta orang yang membayar paket ini.",
+      "turn": "Tunggu lebih singkat dengan komputer lebih besar",
+      "notNow": "Nanti saja"
+    },
     "youFirst": "Kamu duluan",
     "startsIn": "mulai ~{{n}} mnt lagi",
     "startsAfter": "mulai setelah {{after}} selesai",

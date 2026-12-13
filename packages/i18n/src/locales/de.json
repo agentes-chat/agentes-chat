@@ -14064,6 +14064,15 @@
       },
       "plan": "dein {{plan}}-Abo"
     },
+    "bigger": {
+      "title": "Ein größerer Computer",
+      "text": "Ein anderer Tarif bringt {{cpus}} CPUs und {{memory}} GB Arbeitsspeicher, damit mehr Agenten gleichzeitig arbeiten.",
+      "open": "Tarif ansehen",
+      "askPayer": "Frag {{payer}}, die Person, die den Tarif bezahlt.",
+      "ask": "Frag die Person, die den Tarif bezahlt.",
+      "turn": "Mit einem größeren Computer weniger warten",
+      "notNow": "Nicht jetzt"
+    },
     "youFirst": "Du bist zuerst dran",
     "startsIn": "startet in ~{{n}} Min.",
     "startsAfter": "startet, sobald {{after}} fertig ist",

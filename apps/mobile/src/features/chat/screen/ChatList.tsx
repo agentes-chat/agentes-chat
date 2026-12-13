@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, type ScrollEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import { KeyboardEvents, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type SharedValue,
@@ -62,6 +62,7 @@ import { prepareRows } from "../row-text";
 import {
   afterLayout,
   appendedKeys,
+  clampedOpeningEnd,
   followAtEnd,
   listRevealMs,
   readFromTop,
@@ -257,20 +258,40 @@ export function useListPlacement({
     const state = listRef.current?.getState();
     if (state) far.set(screenAboveEnd(state.distanceFromEnd, state.scrollLength));
   }, [far, listRef]);
+  const restoreOpeningEnd = useLatest(() => {
+    if (dragging.current || readHold || focusId || openFrom !== null) return;
+    const list = listRef.current;
+    if (list && clampedOpeningEnd(list.getState(), dock.get(), aimed.current))
+      void list.scrollToEnd({ animated: false });
+  });
   // How far up the person reads, at most every `FAR_CHECK_MS` while the list moves, and where it stops (the last
   // event's look waits for its turn).
-  const onListScroll = useCallback(() => {
-    watchList();
-    const wait = farAt.current + FAR_CHECK_MS - Date.now();
-    if (wait <= 0) {
-      checkFar();
-      return;
-    }
-    farTimer.current ??= setTimeout(() => {
-      farTimer.current = null;
-      checkFar();
-    }, wait);
-  }, [watchList, checkFar]);
+  const onListScroll = useCallback(
+    ({ nativeEvent }: ScrollEvent) => {
+      // The native content size excludes the composer's inset. Check the list's own end after
+      // it has consumed this scroll event. A drag or a new destination cancels the correction.
+      if (
+        Platform.OS === "android" &&
+        aimed.current === 0 &&
+        Math.abs(
+          nativeEvent.contentOffset.y -
+            Math.max(0, nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height),
+        ) < 1
+      )
+        afterLayout(aimed, restoreOpeningEnd);
+      watchList();
+      const wait = farAt.current + FAR_CHECK_MS - Date.now();
+      if (wait <= 0) {
+        checkFar();
+        return;
+      }
+      farTimer.current ??= setTimeout(() => {
+        farTimer.current = null;
+        checkFar();
+      }, wait);
+    },
+    [watchList, checkFar, aimed, restoreOpeningEnd],
+  );
   useEffect(
     () => () => {
       if (farTimer.current !== null) clearTimeout(farTimer.current);
@@ -385,8 +406,11 @@ export function useListPlacement({
     if (PERF_BENCH) markChatOpening("ready");
     checkInitialLine.current?.();
     checkInitialLine.current = null;
+    // On a cold Android link the fallback can reveal the list before it starts following the end.
+    // Recheck the inset now that its first scroll and the list's own placement have both run.
+    if (Platform.OS === "android" && listPlaced.get() && aimed.current === 0) afterLayout(aimed, restoreOpeningEnd);
     revealOpened();
-  }, [revealOpened]);
+  }, [aimed, listPlaced, restoreOpeningEnd, revealOpened]);
   useEffect(() => {
     if (!rowsComplete) return;
     if (PERF_BENCH) markChatOpening("rowsComplete");

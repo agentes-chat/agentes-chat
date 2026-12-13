@@ -14977,6 +14977,15 @@ export const ptBR = {
       /** The viewer's own sign-in there, "Claude Max". */
       plan: "seu plano {{plan}}",
     },
+    bigger: {
+      title: "Um computador maior",
+      text: "Outro plano vem com {{cpus}} CPUs e {{memory}} GB de memória, para mais agentes trabalharem ao mesmo tempo.",
+      open: "Ver o plano",
+      askPayer: "Peça a {{payer}}, que paga o plano.",
+      ask: "Peça a quem paga o plano.",
+      turn: "Espere menos com um computador maior",
+      notNow: "Agora não",
+    },
     youFirst: "Você vai primeiro",
     startsIn: "começa em ~{{n}} min",
     startsAfter: "começa quando {{after}} terminar",

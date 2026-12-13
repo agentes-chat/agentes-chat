@@ -184,6 +184,11 @@ export const STORAGE_KEYS = {
    * `@agenteschat/client/lib/composer-drafts`), forgotten on sign-out.
    */
   composerDrafts: "agentes.drafts",
+  /**
+   * Prefix (`.<user id>.<org id>`): the wait the bigger computer's offer last showed on and until when "Not now" hides
+   * it (JSON, `lib/bigger-computer.ts`).
+   */
+  biggerSeen: "agentes.bigger.seen",
 } as const;
 
 /** Who has seen the microphone's first-press dialog where voice doesn't become text yet (`useVoiceSetup`), by user id. */

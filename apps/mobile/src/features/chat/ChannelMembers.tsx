@@ -750,6 +750,7 @@ export function AddChannelMembersScreen({ channelId }: { channelId: string }) {
                 label={w.name}
                 {...(w.line ? { sub: w.line } : {})}
                 checked={selected.has(key)}
+                many
                 onPress={() => toggle(key)}
               />
             );

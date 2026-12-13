@@ -1,7 +1,7 @@
 import { checkServer, parseConnectLink, serverHost } from "@agenteschat/client/lib/server";
 import { skyHourOf, workspaceInk } from "@agenteschat/ui/sky/workspace";
-import { CameraView, useCameraPermissions } from "expo-camera";
-import { type NativeStackNavigationOptions, Stack, useLocalSearchParams } from "expo-router";
+import { Camera, CameraView } from "expo-camera";
+import { type NativeStackNavigationOptions, Stack, usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Linking, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
@@ -16,6 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AgentAvatar } from "@/agent/AgentAvatar";
+import { createScanAccess, type ScanAccess, scanAddressRoute } from "@/features/auth/scan-access";
 import { Quiet } from "@/features/auth/sign-in-parts";
 import { ALLOW_HTTP } from "@/lib/server";
 import { AuthScaffold } from "@/ui/auth/AuthScaffold";
@@ -54,26 +55,29 @@ const OVER_CAMERA: NativeStackNavigationOptions = { headerTintColor: "white" };
  */
 export default function Scan() {
   const { t } = useTranslation();
+  const path = usePathname();
+  const typeAddress = () => router.dismissTo(scanAddressRoute(path));
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const [permission, requestPermission, readPermission] = useCameraPermissions();
-  // "Type the address": back to the address's screen under this one (signed out, or a team's server added from
-  // Workspaces); opened from the sign-in's own menu the cover is under it, so the address's screen takes its place.
-  const { under } = useLocalSearchParams<{ under?: string }>();
-  const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());
+  const [access, setAccess] = useState<ScanAccess>("loading");
+  const [permissions] = useState(() => createScanAccess(Camera, setAccess));
   const [notOurs, setNotOurs] = useState(false);
   const [read, setRead] = useState<{ server: string; token?: string } | null>(null);
   const done = useRef(false);
   const lock = useSharedValue(1);
   const lockStyle = useAnimatedStyle(() => ({ transform: [{ scale: lock.value }] }));
 
-  // Back from Ajustes: Android keeps the app running when the camera is allowed there, so read it again.
+  // Android keeps the app running when the camera is allowed in Settings.
   useEffect(() => {
+    permissions.check();
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void readPermission();
+      if (state === "active") permissions.check();
     });
-    return () => sub.remove();
-  }, [readPermission]);
+    return () => {
+      sub.remove();
+      permissions.cancel();
+    };
+  }, [permissions]);
 
   // Read: the server is asked once here (the confirmation asks again), and the card stays its moment either way.
   useEffect(() => {
@@ -94,27 +98,32 @@ export default function Scan() {
     };
   }, [read]);
 
-  if (!permission) return null;
-  // Refused for good: the system asks no more (a second "Allow" did nothing on Android), so it says so, with Settings
-  // and the address as the ways on.
-  if (!permission.granted && !permission.canAskAgain)
+  if (access === "loading") return <AuthScaffold />;
+  if (access !== "camera") {
+    const act = () => {
+      if (access === "settings") {
+        void Linking.openSettings().catch(() => setAccess("retry"));
+        return;
+      }
+      setAccess("loading");
+      permissions.check(access === "allow" ? "ask" : "retry");
+    };
+    const denied = access === "settings";
     return (
-      <AuthScaffold title={t("mobile.auth.scan.deniedTitle")} subtitle={t("mobile.auth.scan.deniedText")}>
+      <AuthScaffold
+        title={denied ? t("mobile.auth.scan.deniedTitle") : t("mobile.auth.scan.cameraTitle")}
+        subtitle={denied ? t("mobile.auth.scan.deniedText") : t("mobile.auth.scan.cameraText")}
+      >
         <Button
           variant="primary"
           wide
-          label={t("mobile.auth.scan.settings")}
-          onPress={() => void Linking.openSettings()}
+          label={access === "retry" ? t("mobile.common.retry") : t(`mobile.auth.scan.${access}`)}
+          onPress={act}
         />
         <Quiet label={t("mobile.auth.scan.typeAddress")} onPress={typeAddress} />
       </AuthScaffold>
     );
-  if (!permission.granted)
-    return (
-      <AuthScaffold title={t("mobile.auth.scan.cameraTitle")} subtitle={t("mobile.auth.scan.cameraText")}>
-        <Button variant="primary" wide label={t("mobile.auth.scan.allow")} onPress={() => void requestPermission()} />
-      </AuthScaffold>
-    );
+  }
 
   const host = read ? serverHost(read.server) : "";
   // The corners take the tone of that server's sky once read: dusk on a team's own, day on the Cloud.
@@ -185,7 +194,7 @@ export default function Scan() {
               {notOurs ? t("mobile.auth.scan.notOurs") : t("mobile.auth.scan.hint")}
             </Text>
           </Glass>
-          {/* The camera comes first (a team's computer shows the code); the address stays one tap away. */}
+          {/* Dismiss to the existing form when possible so a partially typed address survives. */}
           <Pressable
             onPress={typeAddress}
             accessibilityRole="button"

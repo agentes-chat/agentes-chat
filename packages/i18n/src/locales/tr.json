@@ -13990,6 +13990,15 @@
       },
       "plan": "{{plan}} planın"
     },
+    "bigger": {
+      "title": "Daha büyük bir bilgisayar",
+      "text": "Başka bir plan {{cpus}} CPU ve {{memory}} GB bellek sunar, böylece daha çok ajan aynı anda çalışır.",
+      "open": "Planı gör",
+      "askPayer": "Planın ödemesini yapan kişiye ({{payer}}) sorun.",
+      "ask": "Planın ödemesini yapan kişiye sorun.",
+      "turn": "Daha büyük bir bilgisayarla daha az bekleyin",
+      "notNow": "Şimdi değil"
+    },
     "youFirst": "Önce sen",
     "startsIn": "~{{n}} dk sonra başlar",
     "startsAfter": "{{after}} bitince başlar",

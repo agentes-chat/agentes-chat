@@ -52,10 +52,12 @@ export const formatBudgetUsd = (locale: string, n: number) =>
   }).format(n);
 
 /** "$" or "US$": the dollar's sign as the language writes it, for an amount field's prefix beside amounts in it. */
-export const usdSign = (locale: string) =>
-  numberFormat(locale, { style: "currency", currency: "USD" })
-    .formatToParts(0)
-    .find((p) => p.type === "currency")?.value ?? "US$";
+export function usdSign(locale: string) {
+  const dollars = numberFormat(locale, { style: "currency", currency: "USD" });
+  const sign = dollars.formatToParts?.(0).find((p) => p.type === "currency")?.value;
+  // Some phones have NumberFormat without formatToParts. Whole budgets have no decimal separator.
+  return sign || formatBudgetUsd(locale, 0).replace(/[\p{Nd}\p{Cf}\s]/gu, "") || "US$";
+}
 
 /** Budget use: "37,5%", "12%", "<1%" (members never see money, only this). */
 export function formatPercent(locale: string, value: number) {
