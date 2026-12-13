@@ -306,7 +306,7 @@ describe("worst-case data", () => {
     const eng = state.channels.find((c) => c.id === ENG_ID);
     if (eng) {
       eng.voice = false;
-      eng.name = "quarterly-reconciliation-northwind-industries-holdings-finance";
+      eng.name = "quarterly-finance-reconciliation";
     }
     const call = state.voiceCalls?.live[0];
     call?.participants.push(
