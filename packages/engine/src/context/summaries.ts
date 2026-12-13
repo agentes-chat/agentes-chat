@@ -1,5 +1,5 @@
 import type { ErrorReporter, PubSub, SearchIndexResolver } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { isConfidential } from "../confidential";
 import { cutText, cutTextEnd } from "../format";
 import type { ModelGateway } from "../gateway";
@@ -188,6 +188,34 @@ export async function currentThreadSummary(db: Database, orgId: string, threadRo
     .orderBy(desc(contextItems.createdAt))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * The summary a run shows beside a thread history that starts at the reply posted at `keptFrom`: of the versions of
+ * `head` (the current one), the oldest that covers every message before it, so the runs that follow read the same
+ * text, and the cached history after it, until the history's anchor moves (ADR 0050). `head` itself when it is no
+ * longer active, or when a message of the thread was edited or deleted after the older version was written.
+ */
+export async function anchoredThreadSummary(db: Database, head: ContextItem, keptFrom: Date): Promise<ContextItem> {
+  const { orgId, scopeId: threadRootId } = head;
+  if (!threadRootId || head.status !== "active" || !head.coversUntil || head.coversUntil < keptFrom) return head;
+  const [row] = await db
+    .select()
+    .from(contextItems)
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        eq(contextItems.kind, "thread_summary"),
+        eq(contextItems.scopeType, "thread"),
+        eq(contextItems.scopeId, threadRootId),
+        gte(contextItems.coversUntil, keptFrom),
+        sql`${contextItems.createdAt} >= coalesce((select max(greatest(m.edited_at, m.deleted_at)) from ${messages} m
+          where m.org_id = ${orgId}::uuid and (m.thread_id = ${threadRootId}::uuid or m.id = ${threadRootId}::uuid)), '-infinity')`,
+      ),
+    )
+    .orderBy(asc(contextItems.createdAt), asc(contextItems.id))
+    .limit(1);
+  return row ?? head;
 }
 
 /** How old a channel's period summary may be and still stand in for its older messages. */

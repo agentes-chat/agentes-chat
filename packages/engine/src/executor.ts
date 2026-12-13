@@ -237,7 +237,13 @@ import { recordContextUse } from "./context/feedback";
 import { afterTurnDone, learnTags, reportLearnFailure } from "./context/learn";
 import { rulesForRun } from "./context/rules";
 import { memoryArmOf } from "./context/scorecard";
-import { type ContextDeps, currentPeriodSummary, currentThreadSummary, ensureThreadSummary } from "./context/summaries";
+import {
+  anchoredThreadSummary,
+  type ContextDeps,
+  currentPeriodSummary,
+  currentThreadSummary,
+  ensureThreadSummary,
+} from "./context/summaries";
 import { EXPAND_TOOL, GET_SUMMARY_TOOL, itemLabel, retrieveForRun } from "./context/tools";
 import {
   compactToolResults,
@@ -3160,9 +3166,11 @@ async function executeRunInner(
       // can't call it still waits for the summary: it would otherwise not know what was said before.
       const asks = granted.some((t) => t.name === GET_SUMMARY_TOOL);
       const writing = ensureThreadSummary(contextDeps, run.orgId, run.threadRootId, { force: true }).catch(() => null);
-      const found = asks
+      const latest = asks
         ? await currentThreadSummary(db, run.orgId, run.threadRootId).catch(() => null)
         : await writing;
+      const keptFrom = context.stats.keptFrom;
+      const found = latest && keptFrom ? await anchoredThreadSummary(db, latest, keptFrom).catch(() => latest) : latest;
       const dm = found
         ? await agentsDmReads(db, run.orgId, run.channelId, () => readerOfRun(db, run.orgId, run.id))
         : null;
