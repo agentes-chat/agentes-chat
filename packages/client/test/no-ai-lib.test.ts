@@ -57,6 +57,7 @@ import {
   planHoldOf,
   planHoldPhoneLine,
   planLineFix,
+  planLineKey,
   planMark,
   planOfAccount,
   planOffSystem,
@@ -1071,6 +1072,12 @@ describe("a card says the real cause, not that the agent has no AI", () => {
     );
     expect(planLineFix("plan_limit", lodi, "u2", { permissions: [] })).toBe("connectMine");
     expect(planLineFix("plan_limit", null, "u2", { permissions: [] })).toBeNull();
+    // A guard's stop is one turn, not the plan: trying again, for anyone, never a key.
+    expect(planLineFix("plan_tools", lodi, "u1", { permissions: ["manage_credentials"] })).toBe("retry");
+    expect(planLineFix("plan_tools", null, "u2", { permissions: [] })).toBe("retry");
+    expect(pt(planLineKey("plan_tools"), { name: "Lodi" })).toBe(
+      "Lodi parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat.",
+    );
   });
 
   test("its computer with no such CLI, or no computer: the card and the agent's note each say so", () => {

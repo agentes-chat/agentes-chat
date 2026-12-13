@@ -1907,9 +1907,6 @@ async function nextBrainAccount(
   return { id: row.id, lent, ...(other ? { from: { accountId: row.id, agentId: other.id } } : {}) };
 }
 
-/** The outbox job telling a plan's owner that someone else gave it to an agent (`queuePlanLent`). */
-export const PLAN_LENT_JOB = "agent.plan_lent";
-
 async function accountOwnerOf(db: Executor, orgId: string, accountId: string): Promise<string | null> {
   const [row] = await db
     .select({ ownerId: schema.machineAccounts.createdBy })

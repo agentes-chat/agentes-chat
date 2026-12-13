@@ -1646,8 +1646,8 @@
   "auth.flow.noPassword": {
     "value": "This account signs in from the agentes.chat app."
   },
-  "auth.flow.noPasswordLead": {
-    "value": "On the computer that runs this server, open the app and choose Add a password in Settings › Your account."
+  "auth.flow.ownerElsewhere": {
+    "value": "Set up this server on your computer? Open agentes.chat there, go to Your account › Open on another device › Computer, and type the code here."
   },
   "auth.flow.noPasswordEmail": {
     "value": "This account has no password yet."
@@ -5843,84 +5843,6 @@
   "shell.more": {
     "value": "More"
   },
-  "shell.moreWhat.waiting": {
-    "value": "Everything waiting for your answer"
-  },
-  "shell.moreWhat.approvals": {
-    "value": "What agents ask you to allow"
-  },
-  "shell.moreWhat.proposals": {
-    "value": "What agents changed, and why"
-  },
-  "shell.moreWhat.threads": {
-    "value": "Conversations that branch off, and missions"
-  },
-  "shell.moreWhat.issues": {
-    "value": "The team's work, for people and agents"
-  },
-  "shell.moreWhat.wiki": {
-    "value": "What the team knows, written for everyone"
-  },
-  "shell.moreWhat.drive": {
-    "value": "Files, reports and tables"
-  },
-  "shell.moreWhat.routines": {
-    "value": "What agents do on their own, on time"
-  },
-  "shell.moreWhat.calendar": {
-    "value": "Meetings and deadlines"
-  },
-  "shell.moreWhat.team": {
-    "value": "Who's who: people, agents and their groups"
-  },
-  "shell.moreWhat.dashboards": {
-    "value": "Numbers and charts the agents keep up to date"
-  },
-  "shell.moreWhat.skills": {
-    "value": "What the team knows how to do, and teaching something new"
-  },
-  "shell.moreWhat.skillsPersonal": {
-    "value": "What your agents know how to do, and teaching something new"
-  },
-  "shell.moreWhat.taskManager": {
-    "value": "What each agent does now, and stop what you need"
-  },
-  "shell.moreWhat.code": {
-    "value": "Program with the agents, each request in its own worktree"
-  },
-  "shell.moreWhat.approvalsPersonal": {
-    "value": "What your agents ask you to allow"
-  },
-  "shell.moreWhat.proposalsPersonal": {
-    "value": "What your agents propose to change"
-  },
-  "shell.moreWhat.threadsPersonal": {
-    "value": "Side conversations, and missions"
-  },
-  "shell.moreWhat.issuesPersonal": {
-    "value": "Your to-dos and your agents'"
-  },
-  "shell.moreWhat.wikiPersonal": {
-    "value": "Notes your agents can read"
-  },
-  "shell.moreWhat.calendarPersonal": {
-    "value": "Your appointments and deadlines"
-  },
-  "shell.moreWhat.teamPersonal": {
-    "value": "Your agents, and who else is here"
-  },
-  "shell.moreWhat.dashboardsPersonal": {
-    "value": "Numbers and charts your agents keep up to date"
-  },
-  "shell.moreWhat.taskManagerPersonal": {
-    "value": "What your agents do now, and stop what you need"
-  },
-  "shell.moreWhat.codePersonal": {
-    "value": "Program with your agents"
-  },
-  "shell.moreWhat.homePersonal": {
-    "value": "Your day: what waits for you and what your agents are doing"
-  },
   "shell.customizeSidebar": {
     "value": "Customize sidebar"
   },
@@ -5961,7 +5883,7 @@
     "value": "In More"
   },
   "shell.sidebarSetup.auto": {
-    "value": "When there's something"
+    "value": "When new"
   },
   "shell.sidebarSetup.autoHint": {
     "value": "Shows up when something waits for you"
@@ -8493,13 +8415,22 @@
     "value": "How it works"
   },
   "rightHand.profile.permissions": {
-    "value": "Acts with your permissions"
+    "value": "Acts as you, never more"
+  },
+  "rightHand.profile.apps": {
+    "value": "Except apps and databases an admin gave it: those work for everyone."
   },
   "rightHand.profile.private": {
-    "value": "Keeps what is yours in your DM"
+    "value": "Your chat and memory stay yours"
+  },
+  "rightHand.profile.thinks": {
+    "value": "Thinks with your AI, or the workspace's"
   },
   "rightHand.profile.channels": {
-    "value": "Replies in channels when called"
+    "value": "In channels, acts for whoever asked"
+  },
+  "rightHand.profile.shared": {
+    "value": "Its name, instructions and tools are the same for everyone."
   },
   "rightHand.profile.model": {
     "value": "Model"
@@ -10016,7 +9947,7 @@
     "value": "{{name}} can't answer now: the program on the plan's computer needs an update."
   },
   "noAi.rightHand.plan_tools": {
-    "value": "{{name}} stopped before answering: the plan's AI on that computer didn't stay within agentes.chat's tools."
+    "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat."
   },
   "noAi.rightHand.model_limit": {
     "value": "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work."
@@ -12143,6 +12074,12 @@
   "inlineProposal.open": {
     "value": "Open in Agent improvements"
   },
+  "newChannel.voice": {
+    "value": "Voice channel"
+  },
+  "newChannel.voiceDesc": {
+    "value": "People and agents talk in it. Its chat stays beside the call."
+  },
   "newChannel.open": {
     "value": "Create channel"
   },
@@ -12563,19 +12500,19 @@
     "value": "Clears {{when}}"
   },
   "presence.help.auto": {
-    "value": "Online while agentes.chat is open."
+    "value": "While agentes.chat is open."
   },
   "presence.help.away": {
-    "value": "Out for a while: people know answers may take time."
+    "value": "Answers may take a while."
   },
   "presence.help.busy": {
-    "value": "Everyone sees it's better not to interrupt right now."
+    "value": "Better not to interrupt now."
   },
   "presence.help.out": {
-    "value": "Away from work (vacation, a day off): everyone sees it until your status clears."
+    "value": "Off work until your status clears."
   },
   "presence.help.hidden": {
-    "value": "You show as offline to everyone, and can still use everything."
+    "value": "Others see you offline."
   },
   "presence.suggest.meeting": {
     "value": "In a meeting"
@@ -15424,6 +15361,12 @@
   "notifications.what.dm": {
     "value": "<b>{{name}}</b> sent you a message"
   },
+  "notifications.what.callIncoming": {
+    "value": "<b>{{name}}</b> is calling you"
+  },
+  "notifications.what.callMissed": {
+    "value": "You missed a call from <b>{{name}}</b>"
+  },
   "notifications.what.question": {
     "value": "<b>{{name}}</b> asked a question"
   },
@@ -16540,6 +16483,33 @@
   },
   "agent.notFoundTeam": {
     "value": "See the team"
+  },
+  "agentPage.voice.title": {
+    "value": "Voice and calls"
+  },
+  "agentPage.voice.sub": {
+    "value": "How {{name}} sounds and reacts in calls."
+  },
+  "agentPage.voice.voice": {
+    "value": "Voice"
+  },
+  "agentPage.voice.play": {
+    "value": "Play a sample of {{word}}"
+  },
+  "agentPage.voice.stop": {
+    "value": "Stop the sample"
+  },
+  "agentPage.voice.look": {
+    "value": "Reacts on camera"
+  },
+  "agentPage.voice.looks.calm": {
+    "value": "Calm"
+  },
+  "agentPage.voice.looks.natural": {
+    "value": "Natural"
+  },
+  "agentPage.voice.looks.expressive": {
+    "value": "Expressive"
   },
   "agentPage.work.cell.label": {
     "value": "How he works",
@@ -18211,6 +18181,9 @@
   },
   "agentPage.activity.errors.no_ai": {
     "value": "The agent had no AI available."
+  },
+  "agentPage.activity.errors.no_ai_plan_tools": {
+    "value": "The plan's AI tried to use a tool outside agentes.chat."
   },
   "agentPage.activity.errors.person_limit": {
     "value": "The person who asked reached their usage limit for this month."
@@ -37146,6 +37119,12 @@
   "connectors.can.railway.2": {
     "value": "Deploy and change variables"
   },
+  "connectors.can.elevenlabs.1": {
+    "value": "See voice agents and their conversations"
+  },
+  "connectors.can.elevenlabs.2": {
+    "value": "Create speech and build voice agents"
+  },
   "connectors.can.datadog.1": {
     "value": "Search logs and metrics"
   },
@@ -37919,6 +37898,9 @@
   },
   "connectors.descriptions.millionsend": {
     "value": "Email campaigns, lists and contacts."
+  },
+  "connectors.descriptions.elevenlabs": {
+    "value": "Voices, speech and voice agents."
   },
   "connectors.descriptions.semrush": {
     "value": "Keyword, domain and backlink data."
@@ -40202,6 +40184,9 @@
   },
   "toolNames.label.read_conversation": {
     "value": "Read conversation"
+  },
+  "toolNames.label.read_call_transcript": {
+    "value": "Read a call's transcript"
   },
   "toolNames.label.add_agent_to_channel": {
     "value": "Add agent to a channel"
@@ -42846,6 +42831,18 @@
   "errors.planMove.targetDeleting": {
     "value": "That workspace is being deleted. Restore it first, or pick another one."
   },
+  "errors.call.ended": {
+    "value": "This call ended. Start a new one to talk again."
+  },
+  "errors.call.unavailable": {
+    "value": "Calls aren't turned on in this workspace right now. Reload to see it as it is now."
+  },
+  "errors.call.agentNotHere": {
+    "value": "Only this conversation's own agent joins its call. Call other agents from their own conversations."
+  },
+  "errors.call.agentNotMember": {
+    "value": "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first."
+  },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
   },
@@ -43238,6 +43235,9 @@
   },
   "errors.connector.missingIssuer": {
     "value": "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in."
+  },
+  "errors.connector.oauthOnly": {
+    "value": "{{name}} connects only by signing in, not with a key. Clear the key and connect again to sign in on its page."
   },
   "errors.wiki.githubNoNotes": {
     "value": "No Markdown notes in this link."
@@ -46868,9 +46868,6 @@
   "outage.dismiss": {
     "value": "Dismiss notice"
   },
-  "outage.asleep": {
-    "value": "{{name}}, waiting for the computer"
-  },
   "outage.someComputer": {
     "value": "the computer"
   },
@@ -46909,9 +46906,6 @@
   },
   "outage.dialog.hint": {
     "value": "What was waiting carries on on the new computer. A task that already changed files on {{name}} waits for it."
-  },
-  "outage.dialog.note": {
-    "value": "You can switch back to {{name}} later."
   },
   "outage.dialog.cancel": {
     "value": "Not now"
@@ -48618,7 +48612,7 @@
     "value": "Name, time zone and what every agent knows about the workspace."
   },
   "settings.sectionText.right_hand": {
-    "value": "The assistant that builds the team with each person, in their DM."
+    "value": "Each person's own assistant."
   },
   "settings.sectionText.members": {
     "value": "Who is in the workspace."
@@ -48954,7 +48948,7 @@
     "value": "Choose a photo"
   },
   "settings.account.chat.wallpaper.skyAutoHelp": {
-    "value": "The first one follows the conversation: a sky of the agent's color in a DM, the workspace's sky in channels."
+    "value": "The first takes the conversation's sky, the agent's in a DM and the workspace's in channels."
   },
   "settings.account.chat.wallpaper.skyAutoHelpDms": {
     "value": "The first one is a sky of the agent's color."
@@ -49405,6 +49399,9 @@
   },
   "settings.kinds.video": {
     "value": "Videos"
+  },
+  "settings.kinds.voice": {
+    "value": "Voice"
   },
   "settings.usageCalls": {
     "value": {
@@ -51020,6 +51017,18 @@
   "chat.consultReason.again": {
     "value": "{{why}} To try again, talk to {{name}}."
   },
+  "chat.consultWho.for": {
+    "value": "for {{name}}"
+  },
+  "chat.consultWho.nobody": {
+    "value": "no person behind it"
+  },
+  "chat.consultWho.planOf": {
+    "value": "{{owner}}'s {{plan}}"
+  },
+  "chat.consultWho.key": {
+    "value": "the workspace's API key"
+  },
   "chat.consultGroup.working": {
     "value": "{{name}} is working"
   },
@@ -51304,6 +51313,15 @@
   },
   "chat.notice.talkerWaitingTip": {
     "value": "Answered while its task waits."
+  },
+  "chat.notice.askedBy": {
+    "value": "on behalf of {{person}}"
+  },
+  "chat.notice.askedByYou": {
+    "value": "on your behalf"
+  },
+  "chat.notice.askedByTip": {
+    "value": "{{agent}} sent this on behalf of {{person}}"
   },
   "chat.joined.label": {
     "value": "joined in"
@@ -52357,6 +52375,12 @@
   "chat.body.no_reply_not_needed": {
     "value": "Your messages in #{{channel}} got no answer today. They read as not needing an agent, so {{agent}} stayed quiet. Mention {{agent}} to get an answer."
   },
+  "chat.body.call_recap": {
+    "value": "Call recap: {{name}}"
+  },
+  "chat.body.call_voice_capped": {
+    "value": "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}."
+  },
   "chat.body.lodi_slowed": {
     "value": "I noticed the daily summaries aren't helping, so I'll write less often. When something needs you, I'll still tell you that day."
   },
@@ -52658,7 +52682,7 @@
     "value": "I can't answer now: the program on my plan's computer needs an update."
   },
   "chat.body.no_ai_plan_tools": {
-    "value": "I stopped before answering: my plan's AI on that computer didn't stay within agentes.chat's tools."
+    "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat."
   },
   "chat.body.no_ai_model_limit": {
     "value": "I can't answer now: {{model}} reached its own limit on my plan."
@@ -54522,7 +54546,10 @@
     "value": "This workspace is suspended: {{reason}}"
   },
   "standing.bannerSub": {
-    "value": "You can still read and write here. Agents don't answer or work while it's on hold."
+    "value": "You can still read and write here. Agents are paused."
+  },
+  "standing.bannerSubPaused": {
+    "value": "You can still read and write here."
   },
   "standing.label": {
     "value": "Workspace status"
@@ -57976,7 +58003,7 @@
     "value": "Share"
   },
   "share.title": {
-    "value": "Share {{name}}"
+    "value": "Share “{{name}}”"
   },
   "share.everyone": {
     "value": "Everyone in the workspace"
@@ -63750,5 +63777,236 @@
   },
   "plugins.error.failed": {
     "value": "Something went wrong with the install."
+  },
+  "call.callName": {
+    "value": "Call {{name}}"
+  },
+  "call.start": {
+    "value": "Start a call"
+  },
+  "call.join": {
+    "value": "Join"
+  },
+  "call.expand": {
+    "value": "Open the call"
+  },
+  "call.back": {
+    "value": "Back to the call"
+  },
+  "call.leave": {
+    "value": "Leave"
+  },
+  "call.mute": {
+    "value": "Mute"
+  },
+  "call.cameraOff": {
+    "value": "Turn off camera"
+  },
+  "call.shareOn": {
+    "value": "Share your screen"
+  },
+  "call.invite": {
+    "value": "Invite an agent"
+  },
+  "call.inviteNone": {
+    "value": "Every agent you can call is already here."
+  },
+  "call.inProgress": {
+    "value": "Call in progress"
+  },
+  "call.withName": {
+    "value": "Call with {{name}}"
+  },
+  "call.people": {
+    "value": {
+      "one": "{{count}} in the call",
+      "other": "{{count}} in the call"
+    }
+  },
+  "call.you": {
+    "value": "You"
+  },
+  "call.stage": {
+    "value": "The call"
+  },
+  "call.connecting": {
+    "value": "Connecting"
+  },
+  "call.reconnecting": {
+    "value": "Reconnecting"
+  },
+  "call.chip.listening": {
+    "value": "Listening"
+  },
+  "call.chip.thinking": {
+    "value": "Thinking"
+  },
+  "call.chip.speaking": {
+    "value": "Speaking"
+  },
+  "call.joiningSoon": {
+    "value": "{{name}} will join in a moment"
+  },
+  "call.capped": {
+    "value": "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}."
+  },
+  "call.micOff": {
+    "value": "Microphone off"
+  },
+  "call.sharing": {
+    "value": "{{name}} is sharing the screen"
+  },
+  "call.captions": {
+    "value": "Captions"
+  },
+  "call.ring.title": {
+    "value": "{{name}} is calling"
+  },
+  "call.ring.place": {
+    "value": "Voice call in {{place}}"
+  },
+  "call.ring.placeDm": {
+    "value": "Voice call"
+  },
+  "call.ring.decline": {
+    "value": "Decline"
+  },
+  "call.ring.reply": {
+    "value": "Reply"
+  },
+  "call.ring.answer": {
+    "value": "Answer"
+  },
+  "call.stillHere.title": {
+    "value": "Still here?"
+  },
+  "call.stillHere.body": {
+    "value": "The call ends in a minute unless someone speaks."
+  },
+  "call.stillHere.stay": {
+    "value": "Stay"
+  },
+  "call.ended.idle": {
+    "value": "The call ended after 5 quiet minutes."
+  },
+  "call.ended.ended": {
+    "value": "The call ended."
+  },
+  "call.ended.left": {
+    "value": "You left the call."
+  },
+  "call.ended.again": {
+    "value": "Call again"
+  },
+  "call.problem.micBlocked": {
+    "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."
+  },
+  "call.problem.noWebrtc": {
+    "value": "Calls don't work in this window. Open the workspace in your browser to join."
+  },
+  "call.problem.openBrowser": {
+    "value": "Open in your browser"
+  },
+  "call.problem.connect": {
+    "value": "The call didn't connect. Check your internet connection and try again."
+  },
+  "call.problem.off": {
+    "value": "Calls are switched off in this workspace right now."
+  },
+  "call.problem.service": {
+    "value": "Calls aren't answering right now. Try again in a minute."
+  },
+  "call.problem.tryAgain": {
+    "value": "Try again"
+  },
+  "call.members": {
+    "value": "In the call"
+  },
+  "call.voiceWords.clear": {
+    "value": "Clear"
+  },
+  "call.voiceWords.warm": {
+    "value": "Warm"
+  },
+  "call.voiceWords.bright": {
+    "value": "Bright"
+  },
+  "call.voiceWords.soft": {
+    "value": "Soft"
+  },
+  "call.voiceWords.steady": {
+    "value": "Steady"
+  },
+  "call.voiceWords.calm": {
+    "value": "Calm"
+  },
+  "call.voiceWords.crisp": {
+    "value": "Crisp"
+  },
+  "call.voiceWords.deep": {
+    "value": "Deep"
+  },
+  "call.voiceWords.light": {
+    "value": "Light"
+  },
+  "call.voiceWords.lively": {
+    "value": "Lively"
+  },
+  "call.voiceWords.gentle": {
+    "value": "Gentle"
+  },
+  "call.voiceWords.bold": {
+    "value": "Bold"
+  },
+  "call.voiceNumbered": {
+    "value": "{{word}} {{n}}"
+  },
+  "callRecap.title": {
+    "value": "{{title}} ended"
+  },
+  "callRecap.titleDm": {
+    "value": "Call ended"
+  },
+  "callRecap.minutes": {
+    "value": {
+      "one": "{{count}} minute",
+      "other": "{{count}} minutes"
+    }
+  },
+  "callRecap.joined": {
+    "value": {
+      "one": "{{count}} joined",
+      "other": "{{count}} joined"
+    }
+  },
+  "callRecap.actionItems": {
+    "value": "Action items"
+  },
+  "callRecap.decisions": {
+    "value": "Decisions"
+  },
+  "callRecap.summary": {
+    "value": "Summary"
+  },
+  "callRecap.makeTasks": {
+    "value": "Make tasks"
+  },
+  "callRecap.tasksMade": {
+    "value": "Tasks made"
+  },
+  "callRecap.open": {
+    "value": "Open the recap"
+  },
+  "callRecap.recap": {
+    "value": "Recap"
+  },
+  "callRecap.transcript": {
+    "value": "Transcript"
+  },
+  "callRecap.noTranscript": {
+    "value": "This call has no transcript."
+  },
+  "callRecap.due": {
+    "value": "Due {{date}}"
   }
 }

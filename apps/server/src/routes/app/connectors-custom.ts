@@ -186,7 +186,7 @@ export function customDepsOf(deps: AppDeps): CustomDeps {
   const composio = composioConnectorsOf(adapters.mail);
   return {
     db,
-    keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
+    keyWrappers: [adapters.keyWrapper],
     oauthApps: connectorOAuthApps(config),
     publicUrl: config.PUBLIC_URL,
     loopbackUrl: trustedLoopbackOrigin(config),

@@ -113,7 +113,7 @@ describe("a reply's buttons to the pages it sent on the outside chat open the sa
       /const computer = useWatchableComputer\(agentId\);\s*if \(!agent \|\| !computer\) return null;/,
     );
     expect(chips).toContain("if (!issue.data || issue.data.id !== id) return null;");
-    // A long title wraps instead of being cut on one line, a path in it after its slashes.
-    expect(chips).toMatch(/numberOfLines=\{3\}>\s*\{breaksAfterSlashes\(title\)\}/);
+    // A long title wraps whole, never cut (it is what the button opens), a path in it after its slashes.
+    expect(chips).toMatch(/style=\{\[styles\.fit, styles\.bold\]\}>\s*\{breaksAfterSlashes\(title\)\}/);
   });
 });

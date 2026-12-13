@@ -306,8 +306,8 @@ export const organizationInvitations = pgTable(
  * An invite link (ADR 0068, 0184): whoever opens it can only ask to join (`organization_join_requests`), until it
  * expires or is turned off. A workspace has many; the `plain` one is the workspace's link.
  * Its token is an HMAC of its id (`inviteLinkToken`), so it can be shown again; only the token's hash is stored. Links
- * made before that carry a random token and can't be shown again. `uses` counts the people approved through it;
- * `role` is unused (the role is picked at approval). "Não expira" is a far-future `expires_at`
+ * made before that carry a random token and can't be shown again. `uses` counts the people approved through it
+ * (the role is picked at approval). "Não expira" is a far-future `expires_at`
  * (`INVITE_LINK_NEVER`), so every `expires_at > now` check holds.
  */
 export const organizationInviteLinks = pgTable(
@@ -317,7 +317,6 @@ export const organizationInviteLinks = pgTable(
     orgId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    role: memberRoleEnum().notNull().default("member"),
     tokenHash: text().notNull().unique(),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),

@@ -113,6 +113,7 @@ import {
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll, useScrollFade } from "@/ui/cover";
+import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { openAgentAi } from "../ai/AgentAiScreen";
@@ -157,7 +158,7 @@ import { overLimit, TextArea } from "../shared/TextArea";
 import { WaitingCard } from "../shared/WaitingCard";
 import { useAgentProfileStatus, usePresenceOf } from "../status/hooks";
 import { StatusCard } from "../status/StatusCard";
-import { openAgentUsage } from "../usage/UsageScreen";
+import { openAgentUsage } from "../usage/parts";
 import { openAgentEdit } from "./AgentEditScreen";
 import { AgentFacts } from "./AgentFacts";
 import { useAgentMailboxes } from "./AgentMailSection";
@@ -472,10 +473,11 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
 
   const memoryRow = (m: Memory) => {
     const row = (
+      // What it knows at the row's full width, up to four lines (the memory's own page holds it whole): the same brain
+      // beside every row said nothing and squeezed the words into three lines and a cut.
       <GroupedRow
-        icon="brain"
         label={m.summary ?? memoryLine(t, m)}
-        labelLines={2}
+        labelLines={4}
         sub={originText(m)}
         // The same screen Memória opens for it (one place to read, fix or forget a memory).
         chevron
@@ -637,7 +639,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             {work.map((w) => (
               <GroupedRow
                 key={w.key}
-                leading={<Face who={{ type: "agent", id }} size={36} mode="run" live={false} />}
+                leading={<Face who={{ type: "agent", id }} size={GROUPED_ROW.lead} mode="run" live={false} />}
                 label={workTitle(t, w)}
                 sub={[w.what ? workWhere(t, w) : null, agoShort(t, agoOf(w.since, now))].filter(Boolean).join(" · ")}
                 chevron
@@ -681,6 +683,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               month: monthFormat.format(new Date()),
             })}
           />
+          {/* What the strip is, in sight under it (a strip of pixels alone read as a picture that failed). */}
+          <Text variant="footnote" tone="muted" style={styles.pixelsCaption}>
+            {t("agentPage.activity.chartLabel", {
+              count: detail.data.runsThisMonth,
+              month: monthFormat.format(new Date()),
+            })}
+          </Text>
         </View>
       ) : null}
       {forYou.data ? (
@@ -761,7 +770,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                       def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
                       image={u.connectionId ? connected.get(u.connectionId)?.image : null}
                       label={u.label.text}
-                      size={30}
+                      size={ROW_TILE}
                     />
                   }
                   label={u.label.text}
@@ -787,7 +796,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                       <ConnectorIcon
                         def={catalog.data?.connectors.find((d) => d.id === c.connector) ?? null}
                         label={c.label}
-                        size={30}
+                        size={ROW_TILE}
                       />
                     }
                     label={c.label}
@@ -1038,7 +1047,8 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             </View>
           ) : null}
           {agent?.canTalk === false && !facts ? (
-            <Text variant="small" tone="muted" style={styles.center}>
+            // 16 to the button under it ("Let me talk to"), as far as the card under that.
+            <Text variant="small" tone="muted" style={[styles.center, styles.beforeAct]}>
               {details ? t("mobile.agent.cantTalk") : t("profile.detailsHidden", agentGrammar(name))}
             </Text>
           ) : null}
@@ -1065,7 +1075,15 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   onPress={() => openAgentEdit(id)}
                 />
               ) : null}
-              <GroupedRow icon="shield" label={t("rightHand.profile.permissions")} labelLines={2} />
+              <GroupedRow
+                icon="shield"
+                label={t("rightHand.profile.permissions")}
+                labelLines={2}
+                hint={{
+                  name: t("common.about", { label: t("rightHand.profile.permissions") }),
+                  text: t("rightHand.profile.apps"),
+                }}
+              />
               <GroupedRow icon="lock" label={t("rightHand.profile.private")} labelLines={2} />
               <GroupedRow icon="hash" label={t("rightHand.profile.channels")} labelLines={2} />
               <GroupedRow
@@ -1080,6 +1098,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 )}
               />
             </GroupedList>
+            <GroupedFooter>{t("rightHand.profile.shared")}</GroupedFooter>
             {details ? accessView : null}
             {/* What it keeps for the viewer and the rules they gave it: theirs to see and take back. */}
             {memoryView}
@@ -1773,6 +1792,8 @@ const styles = StyleSheet.create({
   viewPage: { paddingTop: 8 },
   block: { marginTop: 16 },
   pixels: { marginBottom: 12 },
+  pixelsCaption: { marginTop: 8 },
+  beforeAct: { marginBottom: 8 },
   apart: { marginTop: 24 },
   src: { flexDirection: "row", alignItems: "center", gap: 6 },
   shrink: { flexShrink: 1 },

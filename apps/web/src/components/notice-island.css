@@ -338,17 +338,20 @@ html:not([data-pointer]) .ni__choice:focus-visible {
   line-height: 1.42;
   color: var(--ink2);
 }
+/* On the face's line: the 32 box's middle where the 32 face's is, the row's padding above both. */
 .ni__x {
   position: absolute;
-  top: 6px;
+  top: var(--space-3);
   right: 6px;
 }
+/* Its divider inset as the one between notices (the list's 8), the words where they were. */
 .ni__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 18px 12px;
+  margin: 0 var(--space-2);
+  padding: 8px 10px 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 12.5px;
   color: var(--ink-muted);
@@ -366,6 +369,12 @@ html:not([data-pointer]) .ni__choice:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+/* No keyboard hint on a phone or a touch screen, as the kit's buttons and palette show none there. */
+@media (max-width: 760px), (pointer: coarse) {
+  .ni__hint {
+    display: none;
+  }
 }
 
 @media (max-width: 720px) {

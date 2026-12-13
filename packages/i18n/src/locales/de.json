@@ -682,7 +682,7 @@
       "ownerWaits": "Dieser Server wartet auf seinen Inhaber.",
       "ownerWaitsLead": "Öffne den Inhaber-Link dieses Servers (er endet auf /owner#claim=…), auf diesem Computer oder auf deinem Handy.",
       "noPassword": "Dieses Konto meldet sich über die agentes.chat-App an.",
-      "noPasswordLead": "Öffne auf dem Computer, auf dem dieser Server läuft, die App und wähle Passwort hinzufügen unter Einstellungen › Dein Konto.",
+      "ownerElsewhere": "Hast du diesen Server auf deinem Computer eingerichtet? Öffne dort agentes.chat, geh zu Dein Konto › Auf einem anderen Gerät öffnen › Computer und gib den Code hier ein.",
       "noPasswordEmail": "Dieses Konto hat noch kein Passwort.",
       "noPasswordEmailLead": "Ich schicke dir einen Code per E-Mail zum Anmelden.",
       "sendCode": "Code senden",
@@ -2383,34 +2383,6 @@
     },
     "unshown": "Konnte nicht angezeigt werden",
     "more": "Mehr",
-    "moreWhat": {
-      "waiting": "Alles, was auf deine Antwort wartet",
-      "approvals": "Was Agenten dich erlauben lassen wollen",
-      "proposals": "Was Agenten geändert haben, und warum",
-      "threads": "Abzweigende Unterhaltungen und Missionen",
-      "issues": "Die Arbeit des Teams, für Personen und Agenten",
-      "wiki": "Was das Team weiß, für alle aufgeschrieben",
-      "drive": "Dateien, Berichte und Tabellen",
-      "routines": "Was Agenten selbst erledigen, pünktlich",
-      "calendar": "Meetings und Fristen",
-      "team": "Wer ist wer: Personen, Agenten und ihre Gruppen",
-      "dashboards": "Zahlen und Diagramme, die die Agenten aktuell halten",
-      "skills": "Was das Team kann, und Neues beibringen",
-      "skillsPersonal": "Was deine Agenten können, und Neues beibringen",
-      "taskManager": "Was jeder Agent gerade tut, und stoppen, was nötig ist",
-      "code": "Mit den Agenten programmieren, jede Anfrage in ihrem eigenen Worktree",
-      "approvalsPersonal": "Was deine Agenten dich erlauben lassen wollen",
-      "proposalsPersonal": "Was deine Agenten ändern möchten",
-      "threadsPersonal": "Nebengespräche und Missionen",
-      "issuesPersonal": "Deine Aufgaben und die deiner Agenten",
-      "wikiPersonal": "Notizen, die deine Agenten lesen können",
-      "calendarPersonal": "Deine Termine und Fristen",
-      "teamPersonal": "Deine Agenten, und wer sonst noch hier ist",
-      "dashboardsPersonal": "Zahlen und Diagramme, die deine Agenten aktuell halten",
-      "taskManagerPersonal": "Was deine Agenten gerade tun, und stoppen, was nötig ist",
-      "codePersonal": "Mit deinen Agenten programmieren",
-      "homePersonal": "Dein Tag: was auf dich wartet und was deine Agenten gerade tun"
-    },
     "customizeSidebar": "Seitenleiste anpassen",
     "sidebarMenu": {
       "title": "Seitenleiste",
@@ -2427,7 +2399,7 @@
       "description": "Wähle, was oben in deiner Seitenleiste sichtbar bleibt. Nur für dich, in diesem Workspace.",
       "always": "Immer",
       "more": "Unter Mehr",
-      "auto": "Wenn etwas da ist",
+      "auto": "Bei Neuem",
       "autoHint": "Erscheint, wenn etwas auf dich wartet",
       "reset": "Auf Standard zurücksetzen",
       "tools": "Tools",
@@ -3451,9 +3423,12 @@
     },
     "profile": {
       "how": "So funktioniert es",
-      "permissions": "Handelt mit deinen Berechtigungen",
-      "private": "Behält, was dir gehört, in deiner DM",
-      "channels": "Antwortet in Kanälen, wenn man ihn ruft",
+      "permissions": "Handelt wie du, nie mehr",
+      "apps": "Außer Apps und Datenbanken, die ein Admin freigegeben hat: Die gelten für alle.",
+      "private": "Dein Chat und das Gedächtnis bleiben bei dir",
+      "thinks": "Denkt mit deiner KI oder der des Workspace",
+      "channels": "In Kanälen handelt es für die Person, die fragt",
+      "shared": "Name, Anweisungen und Werkzeuge sind für alle gleich.",
       "model": "Modell",
       "message": "Nachricht",
       "configure": "Einrichten",
@@ -4064,7 +4039,7 @@
       "plans_not_yours": "Das {{plan}} hier gehört nur {{owner}}. Verbinde deins, dann antworte ich.",
       "plan_unattended": "{{name}} hat nicht geantwortet: Die Anfrage kam nicht von einer Person, und das Abo des Workspace antwortet nur der Person, der es gehört.",
       "runner_outdated": "{{name}} kann gerade nicht antworten: Das Programm auf dem Computer des Abos braucht ein Update.",
-      "plan_tools": "{{name}} hat vor der Antwort gestoppt: Die KI des Abos ist auf diesem Computer nicht bei den Werkzeugen von agentes.chat geblieben.",
+      "plan_tools": "{{name}} hat gestoppt: Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
       "model_limit": "{{name}} kann gerade nicht antworten: {{model}} hat sein eigenes Limit im Abo erreicht. Die anderen Modelle des Abos funktionieren weiter.",
       "model_region": "{{name}} kann nicht antworten: {{model}} braucht die Region Global, eingeschaltet in OpenCode (Settings › Privacy).",
       "model_off": "{{name}} kann nicht antworten: OpenCode hat {{model}} mit diesem Schlüssel abgelehnt. Schalte das Modell oder das Konto in OpenCode ein, oder wähle ein anderes Modell.",
@@ -4965,6 +4940,8 @@
     "open": "In „Verbesserungen der Agenten“ öffnen"
   },
   "newChannel": {
+    "voice": "Sprachkanal",
+    "voiceDesc": "Personen und Agenten sprechen hier miteinander. Der Chat bleibt neben dem Anruf.",
     "open": "Kanal erstellen",
     "title": "Kanal erstellen",
     "titlePersonal": "Neue Gruppenunterhaltung",
@@ -5120,11 +5097,11 @@
     "clearsAt": "Wird um {{time}} gelöscht",
     "clearsOn": "Wird {{when}} gelöscht",
     "help": {
-      "auto": "Online, solange agentes.chat offen ist.",
-      "away": "Eine Weile weg: Alle wissen, dass Antworten dauern können.",
-      "busy": "Alle sehen, dass du gerade lieber nicht gestört wirst.",
-      "out": "Nicht bei der Arbeit (Urlaub, freier Tag): alle sehen es, bis dein Status verschwindet.",
-      "hidden": "Für alle bist du offline und kannst trotzdem alles nutzen."
+      "auto": "Solange agentes.chat offen ist.",
+      "away": "Antworten können dauern.",
+      "busy": "Besser jetzt nicht stören.",
+      "out": "Nicht da, bis dein Status endet.",
+      "hidden": "Andere sehen dich offline."
     },
     "suggest": {
       "meeting": "Im Meeting",
@@ -6302,6 +6279,8 @@
       "answered": "<b>{{name}}</b> hat geantwortet",
       "answeredIn": "<b>{{name}}</b> hat in <b>{{label}}</b> geantwortet",
       "dm": "<b>{{name}}</b> hat dir eine Nachricht geschickt",
+      "callIncoming": "<b>{{name}}</b> ruft dich an",
+      "callMissed": "Verpasster Anruf von <b>{{name}}</b>",
       "question": "<b>{{name}}</b> hat eine Frage gestellt",
       "issueAssigned": "<b>{{name}}</b> hat dir eine Aufgabe zugewiesen",
       "issueComment_one": "<b>{{names}}</b> hat eine Aufgabe kommentiert, der du folgst",
@@ -6717,6 +6696,19 @@
     "notFoundTeam": "Team ansehen"
   },
   "agentPage": {
+    "voice": {
+      "title": "Stimme und Anrufe",
+      "sub": "Wie {{name}} in Anrufen klingt und reagiert.",
+      "voice": "Stimme",
+      "play": "Hörprobe von {{word}} abspielen",
+      "stop": "Hörprobe stoppen",
+      "look": "Reaktionen vor der Kamera",
+      "looks": {
+        "calm": "Ruhig",
+        "natural": "Natürlich",
+        "expressive": "Ausdrucksstark"
+      }
+    },
     "work": {
       "cell": {
         "label": "So arbeitet er",
@@ -7373,6 +7365,7 @@
         "credential_wrong_provider": "Das Modell ist von {{modelProvider}}, der Schlüssel aber von {{keyProvider}}.",
         "model_unlisted": "OpenRouter bietet {{model}} nicht mehr an. Wähle in den Einstellungen des Agenten ein anderes Modell.",
         "no_ai": "Der Agent hatte keine KI verfügbar.",
+        "no_ai_plan_tools": "Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
         "person_limit": "Die anfragende Person hat ihr Nutzungslimit für diesen Monat erreicht.",
         "org_paused": "Die Agenten des Workspace sind pausiert.",
         "org_suspended": "Der Workspace ist nicht verfügbar.",
@@ -15231,6 +15224,10 @@
         "1": "Dienste und Logs ansehen",
         "2": "Deployen und Variablen ändern"
       },
+      "elevenlabs": {
+        "1": "Sprachagenten und ihre Gespräche ansehen",
+        "2": "Sprache erzeugen und Sprachagenten bauen"
+      },
       "datadog": {
         "1": "Logs und Metriken durchsuchen",
         "2": "Monitore und Vorfälle ansehen"
@@ -15629,6 +15626,7 @@
       "tiktok_ads": "TikTok-Werbekampagnen, Anzeigengruppen, Anzeigen und ihre Ergebnisse.",
       "klaviyo": "Kampagnen, Flows, Listen und Profile.",
       "millionsend": "E-Mail-Kampagnen, Listen und Kontakte.",
+      "elevenlabs": "Stimmen, Sprache und Sprachagenten.",
       "semrush": "Daten zu Keywords, Domains und Backlinks.",
       "ahrefs": "Daten zu Keywords, Backlinks und Websites.",
       "wix": "Websites, CMS, Shops und Buchungen.",
@@ -16398,6 +16396,7 @@
       "screenshot": "Screenshot aufnehmen",
       "send_dm": "Direktnachricht senden",
       "read_conversation": "Unterhaltung lesen",
+      "read_call_transcript": "Das Transkript eines Anrufs lesen",
       "add_agent_to_channel": "Agenten zu einem Kanal hinzufügen",
       "set_channel_lead": "Verantwortlichen Agenten für einen Kanal wählen",
       "ask_agent": "Anderen Agenten fragen",
@@ -17488,6 +17487,12 @@
       "targetHasPlan": "Dieser Workspace hat schon einen Tarif. Lade neu, um deine Workspaces aktuell zu sehen.",
       "targetDeleting": "Dieser Workspace wird gerade gelöscht. Stell ihn zuerst wieder her oder wähle einen anderen."
     },
+    "call": {
+      "ended": "Dieser Anruf ist beendet. Starte einen neuen, um wieder zu sprechen.",
+      "unavailable": "Anrufe sind in diesem Workspace gerade nicht eingeschaltet. Lade neu, um ihn so zu sehen, wie er jetzt ist.",
+      "agentNotHere": "Nur der eigene Agent dieser Unterhaltung kommt in ihren Anruf. Rufe andere Agenten in ihren eigenen Unterhaltungen an.",
+      "agentNotMember": "{{agentName}} ist nicht in diesem Kanal, und nur der Besitzer oder ein Admin kann ihn hinzufügen. Bitte einen von ihnen, ihn zuerst hinzuzufügen."
+    },
     "surface": {
       "off": "Das Verknüpfen von Chat-Apps wurde ausgeschaltet. Lade neu, um deine Einstellungen im aktuellen Stand zu sehen.",
       "notAllowed": "Das Verknüpfen einer Chat-App ist für dein Konto noch nicht freigegeben. Nutze bis dahin die App hier.",
@@ -17635,7 +17640,8 @@
       "ownClientId": "Prüfe die Client-ID: ein einziges Wort, so wie der Anbieter sie anzeigt.",
       "closedToGateways": "{{name}} lässt Dienste wie agentes.chat noch nicht anmelden, deshalb lässt es sich hier nicht verbinden.",
       "wrongIssuer": "Diese Anmeldung kam von einem anderen Server zurück als dem, bei dem sie begann, deshalb wurde sie gestoppt. Verbinde erneut.",
-      "missingIssuer": "Die Anmeldung kam ohne den Namen des Servers zurück, obwohl dieser Server ihn laut eigener Angabe immer mitschickt, deshalb wurde sie gestoppt. Bitte die Person, die den Server betreibt, seine Anmeldung zu korrigieren."
+      "missingIssuer": "Die Anmeldung kam ohne den Namen des Servers zurück, obwohl dieser Server ihn laut eigener Angabe immer mitschickt, deshalb wurde sie gestoppt. Bitte die Person, die den Server betreibt, seine Anmeldung zu korrigieren.",
+      "oauthOnly": "{{name}} lässt sich nur per Anmeldung verbinden, nicht mit einem Schlüssel. Lösche den Schlüssel und verbinde erneut, um dich auf seiner Seite anzumelden."
     },
     "wiki": {
       "githubNoNotes": "Unter diesem Link gibt es keine Markdown-Notizen.",
@@ -19078,7 +19084,6 @@
     "view": "Computer ansehen",
     "switch": "Computer wechseln",
     "dismiss": "Hinweis schließen",
-    "asleep": "{{name}}, wartet auf den Computer",
     "someComputer": "den Computer",
     "count": {
       "routines_one": "{{count}} Routine",
@@ -19095,7 +19100,6 @@
       "whereLabel": "Neuer Computer",
       "who": "Wer wechselt",
       "hint": "Was gewartet hat, geht auf dem neuen Computer weiter. Eine Aufgabe, die auf {{name}} schon Dateien geändert hat, wartet auf ihn.",
-      "note": "Du kannst später zu {{name}} zurückwechseln.",
       "cancel": "Nicht jetzt",
       "submit_one": "{{count}} Agent wechseln",
       "submit_other": "{{count}} Agenten wechseln",
@@ -19790,7 +19794,7 @@
       "notifications": "Was dich hier als Benachrichtigung erreicht. Der Posteingang behält alles.",
       "download": "Derselbe Workspace auf Rechner und Handy, mit deinem Konto.",
       "general": "Name, Zeitzone und was jeder Agent über den Workspace weiß.",
-      "right_hand": "Der Assistent, der mit jeder Person das Team aufbaut, in ihrer DM.",
+      "right_hand": "Der eigene Assistent jeder Person.",
       "members": "Wer im Workspace ist.",
       "invites": "Wer hereinkommen kann und was die Person bekommt.",
       "roles": "Jede Rolle fügt Berechtigungen, Kanäle und Agenten hinzu.",
@@ -19912,7 +19916,7 @@
           "color": "Farbe",
           "photos": "Deine Fotos",
           "choosePhoto": "Foto auswählen",
-          "skyAutoHelp": "Der erste richtet sich nach der Unterhaltung: in einer Direktnachricht ein Himmel in der Farbe des Agenten, in Kanälen der Himmel des Workspace.",
+          "skyAutoHelp": "Der erste nimmt den Himmel der Unterhaltung, in einer Direktnachricht den des Agenten, in Kanälen den des Workspace.",
           "skyAutoHelpDms": "Der erste ist ein Himmel in der Farbe des Agenten.",
           "skyAutoHelpChannels": "Der erste ist der Himmel des Workspace.",
           "neutral": {
@@ -20082,7 +20086,8 @@
       "embedding": "Suche",
       "summary": "Zusammenfassungen",
       "image": "Bilder",
-      "video": "Videos"
+      "video": "Videos",
+      "voice": "Sprache"
     },
     "usageCalls_one": "{{count}} Aufruf",
     "usageCalls_other": "{{count}} Aufrufe",
@@ -20782,6 +20787,12 @@
       "waitedWork": "Es blieb hinter einer langen Aufgabe stecken, an der es schon arbeitete.",
       "again": "{{why}} Um es noch einmal zu versuchen, sprich mit {{name}}."
     },
+    "consultWho": {
+      "for": "für {{name}}",
+      "nobody": "ohne Person dahinter",
+      "planOf": "{{plan}} von {{owner}}",
+      "key": "API-Schlüssel des Workspace"
+    },
     "consultGroup": {
       "working": "{{name}} arbeitet",
       "waitingApproval": "{{name}} wartet auf eine Freigabe",
@@ -20887,7 +20898,10 @@
       "talker": "während der Arbeit",
       "talkerTip": "Hat geantwortet, ohne die laufende Aufgabe zu unterbrechen.",
       "talkerWaiting": "beim Warten",
-      "talkerWaitingTip": "Hat geantwortet, während die Aufgabe wartet."
+      "talkerWaitingTip": "Hat geantwortet, während die Aufgabe wartet.",
+      "askedBy": "im Auftrag von {{person}}",
+      "askedByYou": "in deinem Auftrag",
+      "askedByTip": "{{agent}} hat dies im Auftrag von {{person}} gesendet"
     },
     "joined": {
       "label": "hat sich eingeschaltet",
@@ -21264,6 +21278,8 @@
       "no_reply_budget": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. {{agent}}, verantwortlich für den Kanal, hat das Budget dieses Monats aufgebraucht. Wer {{agent}} verwaltet, kann es auf der Seite des Agenten erhöhen.",
       "no_reply_cap": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Der Kanal hat sein stündliches Limit an Antworten erreicht, um die niemand namentlich gebeten hat. Erwähne {{agent}}, um eine zu bekommen.",
       "no_reply_not_needed": "Deine Nachrichten in #{{channel}} haben heute keine Antwort bekommen. Sie schienen keinen Agenten zu brauchen, also hat {{agent}} nicht geantwortet. Erwähne {{agent}}, um eine Antwort zu bekommen.",
+      "call_recap": "Zusammenfassung des Anrufs: {{name}}",
+      "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
       "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
       "weekly_check_stopped": "Ich habe deine Routine für den Wochencheck gestoppt. Die Wochenkarte, die ich dir freitags schicke, deckt das schon ab, mit Zahlen direkt aus den Daten. Sag mir, wenn du die Routine zurückhaben möchtest.",
       "weekly_check_stoppedDaily": "Ich habe deine Routine für den Wochencheck gestoppt. Deine tägliche Zusammenfassung sagt dir schon, wenn etwas dich braucht. Sag mir, wenn du die Routine zurückhaben möchtest.",
@@ -21364,7 +21380,7 @@
       "no_ai_plans_not_yours": "Das {{plan}} hier gehört nur {{owner}}. Verbinde deins, dann antworte ich.",
       "no_ai_plan_unattended": "Ich habe nicht geantwortet: Die Anfrage kam nicht von einer Person, und das Abo des Workspace antwortet nur der Person, der es gehört.",
       "no_ai_runner_outdated": "Ich kann gerade nicht antworten: Das Programm auf dem Computer meines Abos braucht ein Update.",
-      "no_ai_plan_tools": "Ich habe vor der Antwort gestoppt: Die KI meines Abos ist auf diesem Computer nicht bei den Werkzeugen von agentes.chat geblieben.",
+      "no_ai_plan_tools": "Ich habe gestoppt: Die KI meines Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
       "no_ai_model_limit": "Ich kann gerade nicht antworten: {{model}} hat sein eigenes Limit in meinem Abo erreicht.",
       "no_ai_model_region": "Ich kann nicht antworten: {{model}} braucht die Region Global, eingeschaltet in OpenCode (Settings › Privacy).",
       "no_ai_model_off": "Ich kann nicht antworten: OpenCode hat {{model}} mit meinem Schlüssel abgelehnt. Schalte das Modell oder das Konto in OpenCode ein, oder wechsle mein Modell.",
@@ -22253,7 +22269,8 @@
     "agentPaused": "Dieser Agent ist vorerst pausiert.",
     "onHold": "Dieser Workspace ist angehalten: {{reason}}",
     "suspendedFor": "Dieser Workspace ist gesperrt: {{reason}}",
-    "bannerSub": "Du kannst hier weiterhin lesen und schreiben. Agenten antworten und arbeiten nicht, solange er angehalten ist.",
+    "bannerSub": "Du kannst hier weiterhin lesen und schreiben. Die Agenten sind pausiert.",
+    "bannerSubPaused": "Du kannst hier weiterhin lesen und schreiben.",
     "label": "Status des Workspace",
     "row": "Nicht verfügbar",
     "screen": {
@@ -23708,7 +23725,7 @@
   },
   "share": {
     "button": "Teilen",
-    "title": "{{name}} teilen",
+    "title": "„{{name}}“ teilen",
     "everyone": "Der ganze Workspace",
     "everyonePersonal": "Alle hier",
     "whereDm": "Die Direktnachricht mit {{name}}",
@@ -26090,5 +26107,98 @@
       "signed_out": "Das Konto wurde abgemeldet: Melde dich erneut an.",
       "failed": "Bei der Installation ist etwas schiefgelaufen."
     }
+  },
+  "call": {
+    "callName": "{{name}} anrufen",
+    "start": "Anruf starten",
+    "join": "Beitreten",
+    "expand": "Anruf öffnen",
+    "back": "Zurück zum Anruf",
+    "leave": "Verlassen",
+    "mute": "Stummschalten",
+    "cameraOff": "Kamera ausschalten",
+    "shareOn": "Bildschirm teilen",
+    "invite": "Agenten einladen",
+    "inviteNone": "Alle Agenten, die du anrufen kannst, sind schon hier.",
+    "inProgress": "Anruf läuft",
+    "withName": "Anruf mit {{name}}",
+    "people_one": "{{count}} im Anruf",
+    "people_other": "{{count}} im Anruf",
+    "you": "Du",
+    "stage": "Der Anruf",
+    "connecting": "Verbinden",
+    "reconnecting": "Neu verbinden",
+    "chip": {
+      "listening": "Hört zu",
+      "thinking": "Denkt nach",
+      "speaking": "Spricht"
+    },
+    "joiningSoon": "{{name}} kommt gleich dazu",
+    "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
+    "micOff": "Mikrofon aus",
+    "sharing": "{{name}} teilt den Bildschirm",
+    "captions": "Untertitel",
+    "ring": {
+      "title": "{{name}} ruft an",
+      "place": "Sprachanruf in {{place}}",
+      "placeDm": "Sprachanruf",
+      "decline": "Ablehnen",
+      "reply": "Antworten",
+      "answer": "Annehmen"
+    },
+    "stillHere": {
+      "title": "Noch da?",
+      "body": "Der Anruf endet in einer Minute, wenn niemand spricht.",
+      "stay": "Bleiben"
+    },
+    "ended": {
+      "idle": "Der Anruf wurde nach 5 stillen Minuten beendet.",
+      "ended": "Der Anruf ist beendet.",
+      "left": "Du hast den Anruf verlassen.",
+      "again": "Erneut anrufen"
+    },
+    "problem": {
+      "micBlocked": "Dein Mikrofon ist für diese Seite blockiert. Erlaube es in den Website-Einstellungen des Browsers und versuche es dann erneut.",
+      "noWebrtc": "Anrufe funktionieren in diesem Fenster nicht. Öffne den Workspace in deinem Browser, um beizutreten.",
+      "openBrowser": "Im Browser öffnen",
+      "connect": "Der Anruf wurde nicht verbunden. Prüfe deine Internetverbindung und versuche es erneut.",
+      "off": "Anrufe sind in diesem Workspace gerade ausgeschaltet.",
+      "service": "Anrufe antworten gerade nicht. Versuch es in einer Minute noch einmal.",
+      "tryAgain": "Erneut versuchen"
+    },
+    "members": "Im Anruf",
+    "voiceWords": {
+      "clear": "Klar",
+      "warm": "Warm",
+      "bright": "Hell",
+      "soft": "Sanft",
+      "steady": "Gleichmäßig",
+      "calm": "Ruhig",
+      "crisp": "Präzise",
+      "deep": "Tief",
+      "light": "Leicht",
+      "lively": "Lebhaft",
+      "gentle": "Behutsam",
+      "bold": "Kräftig"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} ist beendet",
+    "titleDm": "Anruf beendet",
+    "minutes_one": "{{count}} Minute",
+    "minutes_other": "{{count}} Minuten",
+    "joined_one": "{{count}} Teilnehmer",
+    "joined_other": "{{count}} Teilnehmende",
+    "actionItems": "Nächste Schritte",
+    "decisions": "Entscheidungen",
+    "summary": "Zusammenfassung",
+    "makeTasks": "Aufgaben erstellen",
+    "tasksMade": "Aufgaben erstellt",
+    "open": "Zusammenfassung öffnen",
+    "recap": "Zusammenfassung",
+    "transcript": "Transkript",
+    "noTranscript": "Für diesen Anruf gibt es kein Transkript.",
+    "due": "Fällig {{date}}"
   }
 }

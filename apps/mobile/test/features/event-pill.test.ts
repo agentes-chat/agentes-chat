@@ -202,13 +202,14 @@ describe("the event pill", () => {
 });
 
 describe("a request still waiting, as a pill", () => {
-  test("waiting: the words in ink, no border of any colour; primary: a soft attention tint", () => {
+  test("waiting: the words in ink, no border of any colour; primary: the kit's small button, as on the web", () => {
     const pill = src("ui/EventPill.tsx");
     expect(pill).toContain('tone={waiting ? "ink" : "ink2"}');
     expect(pill).not.toContain("borderColor");
-    expect(pill).toContain("withAlpha(c.amber, pressed ? 0.18 : 0.1)");
-    expect(pill).toContain('tone={primary ? "ink" : "ink2"}');
-    // Beside the sentence the tint is a rounded plate, never a square block.
+    // One look for the viewer's next step: no amber tint of its own, the kit's button (AgentReceipts' look too).
+    expect(pill).not.toContain("c.amber");
+    expect(pill).toMatch(/<Button\s+variant="secondary"\s+size="sm"/);
+    // A press beside the sentence is a rounded plate, never a square block.
     expect(pill).toContain("borderRadius: Math.round(ACTION_H * 0.3),");
   });
 

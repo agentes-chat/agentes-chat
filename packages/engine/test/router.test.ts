@@ -1219,8 +1219,8 @@ describe("a person alone with the team (R2, ADR 0137)", () => {
       .from(schema.routingDecisions)
       .where(eq(schema.routingDecisions.messageId, asked.id));
     expect(decision).toMatchObject({ strategy: "rule:default", reason: "default; best; fixed: no clear fit" });
-    // A decision the team's coordinator stored before ADR 0137 still reads.
-    expect(decidedByOf("rule:coordinator", null)).toEqual({ step: "rule", rule: "coordinator" });
+    // A decision the team's coordinator stored before ADR 0137 reads as the default it was.
+    expect(decidedByOf("rule:coordinator", null)).toEqual({ step: "rule", rule: "default" });
   });
 
   const ALONE = { step: "rule", rule: "alone" } as const;

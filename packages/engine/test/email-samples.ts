@@ -532,16 +532,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     now: { mode: "everyone", names: [] },
     url: `${APP}/org/${ORG}/settings/usage`,
   },
-  /** An admin gave an agent a teammate's Claude plan (`use_others_plans`). */
-  "plan_lent.pt-BR": {
-    kind: "plan_lent",
-    locale: "pt-BR",
-    orgName: "Padaria Souza",
-    byName: "Carlos Souza",
-    agentName: "Ada",
-    plan: "Claude",
-    url: `${APP}/org/${ORG}/notifications`,
-  },
   /** A team waits for the workspace's first plan: what is ready, and the plans. */
   "plan_waiting.pt-BR": {
     kind: "plan_waiting",
@@ -739,7 +729,6 @@ export const PERSONAL_EMAIL_SAMPLES: Record<string, EmailTemplate> = Object.from
     "workspace_restored.en",
     "app_connected.en",
     "plan_opened.en",
-    "plan_lent.pt-BR",
     "plan_waiting.pt-BR",
     "plan_waiting-picked.en",
     "plan_waiting-picked-later.pt-BR",

@@ -28,6 +28,15 @@ const KNOWN = {
   "plan_move.same": "errors.planMove.same",
   "plan_move.target_has_plan": "errors.planMove.targetHasPlan",
   "plan_move.target_deleting": "errors.planMove.targetDeleting",
+  // Calls with agents (ADR 0298).
+  "call.ended": "errors.call.ended",
+  "call.unavailable": "errors.call.unavailable",
+  "call.agent_not_here": "errors.call.agentNotHere",
+  "call.agent_not_member": "errors.call.agentNotMember",
+  "call.not_found": "errors.said.gone",
+  "call.voice_not_found": "errors.said.gone",
+  "call.no_recap": "errors.said.gone",
+  "call.retry": "errors.said.changed",
   // A plan's sign-in on a page opened from the outside chat, with no computer to sign in on.
   "view.no_computer": "aiAccounts.connect.noComputer",
   // Linking an outside chat surface (ADR 0187). The lines name no surface: the server's errors carry no name.
@@ -337,6 +346,7 @@ const KNOWN = {
   "connector.closed_to_gateways": "errors.connector.closedToGateways",
   "connector.wrong_issuer": "errors.connector.wrongIssuer",
   "connector.missing_issuer": "errors.connector.missingIssuer",
+  "connector.oauth_only": "errors.connector.oauthOnly",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
   "credentials.plan_hold": "connectAi.key.closed",
@@ -1429,7 +1439,10 @@ export function runErrorText(t: TFunction, code: string | null | undefined, para
   const key = code?.replace(/^run\./, "");
   if (!key || key === "failed") return null;
   const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
-  return say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
+  // `no_ai` with why it had nothing to think with, where that has a line of its own (a guard's stop is no missing AI).
+  const why = key === "no_ai" && typeof params?.why === "string" ? params.why : "";
+  const own = why ? say(`agentPage.activity.errors.no_ai_${why}`, { ...params, defaultValue: "" }) : "";
+  return own || say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
 }
 
 /**

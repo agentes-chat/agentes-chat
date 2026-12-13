@@ -5,7 +5,7 @@ import { emailTypoFix, isEmail, webmailOf } from "@agenteschat/client/lib/text";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking } from "react-native";
+import { Linking, View } from "react-native";
 import { authClient } from "@/lib/auth";
 import { writeValue } from "@/lib/storage";
 import { AuthField } from "@/ui/auth/AuthField";
@@ -135,7 +135,8 @@ export function SocialStep() {
 /**
  * The account has no password and no provider this server signs in with (made from an outside chat, or the owner's
  * account the desktop app made). Where the server sends email, a code to its address signs it in. Where it doesn't
- * (the desktop app's own server), where a password is added, or another e-mail.
+ * (the desktop app's own server), the QR code a signed-in device shows (Open on another device › Phone), or another
+ * e-mail.
  */
 export function NoPasswordStep() {
   const { t } = useTranslation();
@@ -144,7 +145,8 @@ export function NoPasswordStep() {
   const sendCode = useSendEmailCode(step);
   if (!canReset)
     return (
-      <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("auth.flow.noPasswordLead")}>
+      <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("mobile.auth.flow.noPasswordScan")}>
+        <Button variant="primary" wide label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
         <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
       </AuthScaffold>
     );
@@ -156,17 +158,20 @@ export function NoPasswordStep() {
       overlay={step.human.view}
     >
       <ErrorLine error={step.error} />
-      <Button
-        variant="primary"
-        wide
-        label={t("auth.flow.sendCode")}
-        loading={step.pending}
-        onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "noPassword"))}
-      />
-      <Locked when={step.pending} style={{ gap: 8 }}>
-        <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
-        <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "noPassword")} />
-      </Locked>
+      {/* The two buttons 8 apart, as the kit's plated buttons are. */}
+      <View style={{ gap: 8 }}>
+        <Button
+          variant="primary"
+          wide
+          label={t("auth.flow.sendCode")}
+          loading={step.pending}
+          onPress={() => void sendCode().then((sent) => sent && step.push("emailCode", "noPassword"))}
+        />
+        <Locked when={step.pending} style={{ gap: 8 }}>
+          <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
+          <Quiet label={t("auth.flow.createPassword")} onPress={() => step.push("forgot", "noPassword")} />
+        </Locked>
+      </View>
     </AuthScaffold>
   );
 }
@@ -221,9 +226,10 @@ export function EmailCodeStep() {
   };
 
   return (
+    // The address it went to, under the question (the field and the countdown under it say the rest).
     <AuthScaffold
       title={t("auth.flow.emailCode")}
-      subtitle={t("auth.flow.emailCodeLead")}
+      {...(email ? { subtitle: email, subtitleStrong: true } : {})}
       agentMode={pending ? "run" : "idle"}
       expression={wrong ? "cross" : undefined}
       overlay={step.human.view}
@@ -349,12 +355,8 @@ export function ForgotStep() {
     );
 
   return (
-    <AuthScaffold
-      title={t("auth.flow.forgot")}
-      subtitle={t("auth.flow.forgotLead")}
-      agentMode={pending ? "run" : "idle"}
-      overlay={step.human.view}
-    >
+    // The address is the field right under the question: no line to say "check it".
+    <AuthScaffold title={t("auth.flow.forgot")} agentMode={pending ? "run" : "idle"} overlay={step.human.view}>
       <Locked when={pending} keepKeyboard style={{ gap: 8 }}>
         <AuthField
           value={email}

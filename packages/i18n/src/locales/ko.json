@@ -665,7 +665,7 @@
       "ownerWaits": "이 서버는 소유자를 기다리고 있어요.",
       "ownerWaitsLead": "이 서버의 소유자 링크(/owner#claim=…으로 끝나요)를 이 컴퓨터나 휴대폰에서 여세요.",
       "noPassword": "이 계정은 agentes.chat 앱에서 로그인해요.",
-      "noPasswordLead": "이 서버를 실행하는 컴퓨터에서 앱을 열고 설정 › 내 계정에서 비밀번호 추가를 선택하세요.",
+      "ownerElsewhere": "이 서버를 내 컴퓨터에 설치했나요? 그 컴퓨터에서 agentes.chat을 열고 내 계정 › 다른 기기에서 열기 › 컴퓨터로 가서 여기에 코드를 입력하세요.",
       "noPasswordEmail": "이 계정에는 아직 비밀번호가 없습니다.",
       "noPasswordEmailLead": "로그인 코드를 이메일로 보내 드릴게요.",
       "sendCode": "코드 보내기",
@@ -2302,34 +2302,6 @@
     },
     "unshown": "표시할 수 없어요",
     "more": "더 보기",
-    "moreWhat": {
-      "waiting": "내 답을 기다리는 모든 것",
-      "approvals": "에이전트가 허락을 구하는 일",
-      "proposals": "에이전트가 바꾼 것과 그 이유",
-      "threads": "갈라져 나온 대화와 미션",
-      "issues": "사람과 에이전트를 위한 팀의 일",
-      "wiki": "모두를 위해 정리한 팀의 지식",
-      "drive": "파일, 보고서, 표",
-      "routines": "에이전트가 정해진 시간에 스스로 하는 일",
-      "calendar": "회의와 마감일",
-      "team": "누가 누구인지: 사람, 에이전트, 그룹",
-      "dashboards": "에이전트가 최신 상태로 유지하는 숫자와 차트",
-      "skills": "팀이 할 줄 아는 일, 그리고 새로운 것 가르치기",
-      "skillsPersonal": "내 에이전트가 할 줄 아는 일, 그리고 새로운 것 가르치기",
-      "taskManager": "에이전트마다 지금 하는 일과, 필요한 작업 중지",
-      "code": "에이전트와 함께하는 프로그래밍, 요청마다 별도의 워크트리에서",
-      "approvalsPersonal": "내 에이전트가 허락을 구하는 일",
-      "proposalsPersonal": "내 에이전트가 변경을 제안한 내용",
-      "threadsPersonal": "따로 이어지는 대화와 미션",
-      "issuesPersonal": "내 할 일과 에이전트의 할 일",
-      "wikiPersonal": "에이전트가 읽을 수 있는 메모",
-      "calendarPersonal": "내 일정과 마감일",
-      "teamPersonal": "내 에이전트와 여기 있는 다른 사람",
-      "dashboardsPersonal": "내 에이전트가 최신 상태로 유지하는 숫자와 차트",
-      "taskManagerPersonal": "내 에이전트가 지금 하는 일과, 필요한 작업 중지",
-      "codePersonal": "내 에이전트와 함께하는 프로그래밍",
-      "homePersonal": "오늘 하루: 나를 기다리는 일과 에이전트가 하고 있는 일"
-    },
     "customizeSidebar": "사이드바 맞춤 설정",
     "sidebarMenu": {
       "title": "사이드바",
@@ -2346,7 +2318,7 @@
       "description": "사이드바 위쪽에 항상 보일 항목을 고르세요. 이 워크스페이스에서 나에게만 적용돼요.",
       "always": "항상",
       "more": "더 보기 안에",
-      "auto": "내용이 있을 때",
+      "auto": "새 항목 있을 때",
       "autoHint": "나를 기다리는 일이 있을 때 표시돼요",
       "reset": "기본값으로 재설정",
       "tools": "도구",
@@ -3305,9 +3277,12 @@
     },
     "profile": {
       "how": "작동 방식",
-      "permissions": "당신의 권한으로 일해요",
-      "private": "당신의 것은 당신의 DM 안에서만 다뤄요",
-      "channels": "부르면 채널에서 답해요",
+      "permissions": "당신으로서 일하고, 그 이상은 안 해요",
+      "apps": "단, 관리자가 준 앱과 데이터베이스는 모두가 써요.",
+      "private": "당신의 대화와 기억은 당신 것이에요",
+      "thinks": "당신의 AI로, 없으면 워크스페이스의 AI로 생각해요",
+      "channels": "채널에서는 요청한 사람을 위해 일해요",
+      "shared": "이름, 지침, 도구는 모두에게 같아요.",
       "model": "모델",
       "message": "메시지",
       "configure": "설정",
@@ -3878,7 +3853,7 @@
       "plans_not_yours": "여기 {{plan}}은(는) {{owner}}님 전용이에요. 내 것을 연결하면 답할게요.",
       "plan_unattended": "{{name}}은(는) 답하지 않았어요. 사람이 보낸 요청이 아니고, 워크스페이스 플랜은 소유자에게만 답해요.",
       "runner_outdated": "{{name}}은(는) 지금 답할 수 없어요: 요금제 컴퓨터의 프로그램을 업데이트해야 해요.",
-      "plan_tools": "{{name}}은(는) 답하기 전에 멈췄어요: 그 컴퓨터에서 요금제의 AI가 agentes.chat 도구 안에 머물지 않았어요.",
+      "plan_tools": "{{name}}이(가) 멈췄어요: 요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
       "model_limit": "{{name}}은(는) 지금 답할 수 없어요: {{model}}이(가) 요금제에서 자체 한도에 도달했어요. 요금제의 다른 모델은 계속 작동해요.",
       "model_region": "{{name}}은(는) 답할 수 없어요: {{model}}은(는) OpenCode에서 Global 리전을 켜야 해요(Settings › Privacy).",
       "model_off": "{{name}}이(가) 답할 수 없어요. OpenCode가 이 키로 {{model}}을(를) 거부했어요. OpenCode에서 모델이나 계정을 켜거나 다른 모델을 고르세요.",
@@ -4762,6 +4737,8 @@
     "open": "에이전트 개선에서 열기"
   },
   "newChannel": {
+    "voice": "음성 채널",
+    "voiceDesc": "사람과 에이전트가 대화하는 곳이에요. 채팅은 통화 옆에 있어요.",
     "open": "채널 만들기",
     "title": "채널 만들기",
     "titlePersonal": "새 그룹 대화",
@@ -4914,11 +4891,11 @@
     "clearsAt": "{{time}}에 지워져요",
     "clearsOn": "{{when}} 지워져요",
     "help": {
-      "auto": "agentes.chat이 열려 있는 동안 온라인이에요.",
-      "away": "잠시 자리를 비워요. 답장이 늦을 수 있다는 걸 다른 사람들이 알 수 있어요.",
-      "busy": "지금은 방해하지 않는 게 좋다는 걸 모두가 알 수 있어요.",
-      "out": "업무에서 떠나 있음(휴가, 휴무): 상태가 사라질 때까지 모두에게 보입니다.",
-      "hidden": "모두에게 오프라인으로 보이지만 모든 기능을 그대로 쓸 수 있어요."
+      "auto": "agentes.chat이 열려 있는 동안.",
+      "away": "답장이 늦을 수 있어요.",
+      "busy": "지금은 방해하지 않는 게 좋아요.",
+      "out": "상태가 사라질 때까지 부재 중으로 보여요.",
+      "hidden": "다른 사람에게 오프라인으로 보여요."
     },
     "suggest": {
       "meeting": "회의 중",
@@ -6040,6 +6017,8 @@
       "answered": "<b>{{name}}</b>이(가) 답장했어요",
       "answeredIn": "<b>{{name}}</b>이(가) <b>{{label}}</b>에서 답장했어요",
       "dm": "<b>{{name}}</b>이(가) 메시지를 보냈어요",
+      "callIncoming": "<b>{{name}}</b>이(가) 전화하고 있어요",
+      "callMissed": "<b>{{name}}</b>의 부재중 전화",
       "question": "<b>{{name}}</b>이(가) 질문했어요",
       "issueAssigned": "<b>{{name}}</b>이(가) 나에게 작업을 배정했어요",
       "issueComment_other": "<b>{{names}}</b>이(가) 팔로우하는 작업에 댓글을 달았어요",
@@ -6435,6 +6414,19 @@
     "notFoundTeam": "팀 보기"
   },
   "agentPage": {
+    "voice": {
+      "title": "음성 및 통화",
+      "sub": "통화에서 {{name}}의 목소리와 반응이에요.",
+      "voice": "목소리",
+      "play": "{{word}} 샘플 듣기",
+      "stop": "샘플 멈추기",
+      "look": "카메라 속 반응",
+      "looks": {
+        "calm": "차분하게",
+        "natural": "자연스럽게",
+        "expressive": "풍부하게"
+      }
+    },
     "work": {
       "cell": {
         "label": "작동 방식",
@@ -7069,6 +7061,7 @@
         "credential_wrong_provider": "모델은 {{modelProvider}} 것인데 키는 {{keyProvider}} 것이에요.",
         "model_unlisted": "OpenRouter에서 더 이상 {{model}}을(를) 제공하지 않아요. 에이전트 설정에서 다른 모델을 고르세요.",
         "no_ai": "에이전트에 쓸 수 있는 AI가 없었어요.",
+        "no_ai_plan_tools": "요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
         "person_limit": "요청한 사람이 이번 달 사용 한도에 도달했어요.",
         "org_paused": "워크스페이스의 에이전트가 일시 중지됐어요.",
         "org_suspended": "워크스페이스를 사용할 수 없어요.",
@@ -14613,6 +14606,10 @@
         "1": "서비스와 로그 보기",
         "2": "배포와 변수 변경"
       },
+      "elevenlabs": {
+        "1": "음성 에이전트와 대화 보기",
+        "2": "음성을 만들고 음성 에이전트 구축하기"
+      },
       "datadog": {
         "1": "로그와 지표 검색",
         "2": "모니터와 인시던트 보기"
@@ -15007,6 +15004,7 @@
       "tiktok_ads": "TikTok 광고 캠페인, 광고 그룹, 광고와 성과.",
       "klaviyo": "캠페인, 플로, 목록, 프로필.",
       "millionsend": "이메일 캠페인, 목록, 연락처.",
+      "elevenlabs": "보이스, 음성, 음성 에이전트.",
       "semrush": "키워드, 도메인, 백링크 데이터.",
       "ahrefs": "키워드, 백링크, 사이트 데이터.",
       "wix": "사이트, CMS, 스토어, 예약.",
@@ -15776,6 +15774,7 @@
       "screenshot": "스크린샷 찍기",
       "send_dm": "다이렉트 메시지 보내기",
       "read_conversation": "대화 읽기",
+      "read_call_transcript": "통화 기록 읽기",
       "add_agent_to_channel": "채널에 에이전트 추가",
       "set_channel_lead": "채널 책임자 정하기",
       "ask_agent": "다른 에이전트에게 질문",
@@ -16826,6 +16825,12 @@
       "targetHasPlan": "그 워크스페이스에는 이미 요금제가 있어요. 새로고침해서 지금 상태를 확인하세요.",
       "targetDeleting": "그 워크스페이스는 삭제 중이에요. 먼저 복원하거나 다른 곳을 고르세요."
     },
+    "call": {
+      "ended": "이 통화는 종료되었습니다. 다시 이야기하려면 새 통화를 시작하세요.",
+      "unavailable": "지금 이 워크스페이스에서는 통화가 켜져 있지 않습니다. 새로고침해서 지금 상태를 확인하세요.",
+      "agentNotHere": "이 대화의 통화에는 이 대화의 에이전트만 참여합니다. 다른 에이전트는 각자의 대화에서 통화하세요.",
+      "agentNotMember": "{{agentName}}은(는) 이 채널에 없고, 소유자나 관리자만 추가할 수 있습니다. 그중 한 명에게 먼저 추가해 달라고 요청하세요."
+    },
     "surface": {
       "off": "채팅 앱 연결이 꺼졌어요. 새로고침해서 지금 설정을 확인하세요.",
       "notAllowed": "채팅 앱 연결은 아직 내 계정에 열리지 않았어요. 열릴 때까지 여기 앱을 계속 사용하세요.",
@@ -16973,7 +16978,8 @@
       "ownClientId": "클라이언트 ID를 확인하세요. 공급자가 보여 주는 그대로 한 단어입니다.",
       "closedToGateways": "{{name}}은(는) 아직 agentes.chat 같은 서비스의 로그인을 허용하지 않아 여기서 연결할 수 없어요.",
       "wrongIssuer": "이 로그인은 시작한 서버가 아닌 다른 서버에서 돌아와서 중단됐어요. 다시 연결하세요.",
-      "missingIssuer": "로그인이 서버 이름 없이 돌아왔어요. 이 서버는 항상 이름을 보낸다고 밝히고 있어서 중단했어요. 서버를 운영하는 사람에게 로그인을 고쳐 달라고 요청하세요."
+      "missingIssuer": "로그인이 서버 이름 없이 돌아왔어요. 이 서버는 항상 이름을 보낸다고 밝히고 있어서 중단했어요. 서버를 운영하는 사람에게 로그인을 고쳐 달라고 요청하세요.",
+      "oauthOnly": "{{name}}은(는) 키가 아니라 로그인으로만 연결돼요. 키를 지우고 다시 연결해서 해당 페이지에서 로그인하세요."
     },
     "wiki": {
       "githubNoNotes": "이 링크에는 Markdown 노트가 없어요.",
@@ -18403,7 +18409,6 @@
     "view": "컴퓨터 보기",
     "switch": "컴퓨터 바꾸기",
     "dismiss": "알림 닫기",
-    "asleep": "{{name}}, 컴퓨터를 기다리는 중",
     "someComputer": "컴퓨터",
     "count": {
       "routines_other": "루틴 {{count}}개",
@@ -18417,7 +18422,6 @@
       "whereLabel": "새 컴퓨터",
       "who": "옮길 대상",
       "hint": "기다리던 일은 새 컴퓨터에서 이어서 진행돼요. 이미 {{name}}에서 파일을 바꾼 작업은 그 컴퓨터를 기다려요.",
-      "note": "나중에 다시 {{name}}(으)로 바꿀 수 있어요.",
       "cancel": "나중에",
       "submit_other": "에이전트 {{count}}명 옮기기",
       "close": "닫기",
@@ -19098,7 +19102,7 @@
       "notifications": "여기서 알림으로 받을 것들이에요. 받은 편지함에는 모두 남아요.",
       "download": "컴퓨터와 휴대폰에서 같은 계정으로 같은 워크스페이스를.",
       "general": "이름, 시간대, 모든 에이전트가 워크스페이스에 대해 아는 내용이에요.",
-      "right_hand": "각 사람과 DM에서 팀을 꾸리는 어시스턴트예요.",
+      "right_hand": "각자의 어시스턴트예요.",
       "members": "워크스페이스에 있는 사람이에요.",
       "invites": "누가 들어올 수 있고 무엇을 받는지예요.",
       "roles": "각 역할은 권한, 채널, 에이전트를 더해요.",
@@ -19219,7 +19223,7 @@
           "color": "색상",
           "photos": "내 사진",
           "choosePhoto": "사진 선택",
-          "skyAutoHelp": "첫 번째는 대화에 따라 바뀌어요. 다이렉트 메시지에서는 에이전트 색의 하늘, 채널에서는 워크스페이스의 하늘이에요.",
+          "skyAutoHelp": "첫 번째는 대화의 하늘을 써요. 다이렉트 메시지에서는 에이전트의 하늘, 채널에서는 워크스페이스의 하늘이에요.",
           "skyAutoHelpDms": "첫 번째는 에이전트 색의 하늘이에요.",
           "skyAutoHelpChannels": "첫 번째는 워크스페이스의 하늘이에요.",
           "neutral": {
@@ -19384,7 +19388,8 @@
       "embedding": "검색",
       "summary": "요약",
       "image": "이미지",
-      "video": "동영상"
+      "video": "동영상",
+      "voice": "음성"
     },
     "usageCalls_other": "호출 {{count}}회",
     "usageHidden": "관리자만 워크스페이스 사용량을 볼 수 있어요.",
@@ -20067,6 +20072,12 @@
       "waitedWork": "이미 하던 긴 작업 뒤에 밀려 있었어요.",
       "again": "{{why}} 다시 시도하려면 {{name}}과(와) 대화하세요."
     },
+    "consultWho": {
+      "for": "{{name}}을(를) 위해",
+      "nobody": "요청한 사람 없음",
+      "planOf": "{{owner}}의 {{plan}}",
+      "key": "워크스페이스 API 키"
+    },
     "consultGroup": {
       "working": "{{name}}이(가) 작업 중",
       "waitingApproval": "{{name}}이(가) 승인을 기다리는 중",
@@ -20169,7 +20180,10 @@
       "talker": "작업하면서",
       "talkerTip": "진행 중인 작업을 멈추지 않고 답했어요.",
       "talkerWaiting": "기다리면서",
-      "talkerWaitingTip": "작업이 기다리는 동안 답했어요."
+      "talkerWaitingTip": "작업이 기다리는 동안 답했어요.",
+      "askedBy": "{{person}} 님을 대신해",
+      "askedByYou": "나를 대신해",
+      "askedByTip": "{{agent}}이(가) {{person}} 님을 대신해 보냈어요"
     },
     "joined": {
       "label": "참여함",
@@ -20543,6 +20557,8 @@
       "no_reply_budget": "오늘 #{{channel}}에 보낸 메시지에 답이 없었어요. 채널 담당인 {{agent}}이(가) 이번 달 예산을 모두 썼어요. {{agent}}을(를) 관리하는 사람이 에이전트 페이지에서 늘릴 수 있어요.",
       "no_reply_cap": "오늘 #{{channel}}에 보낸 메시지에 답이 없었어요. 이 채널은 이름을 불러 요청하지 않은 답의 시간당 한도에 도달했어요. 답을 받으려면 {{agent}}을(를) 멘션하세요.",
       "no_reply_not_needed": "오늘 #{{channel}}에 보낸 메시지에 답이 없었어요. 에이전트가 필요 없는 메시지로 보여서 {{agent}}이(가) 답하지 않았어요. 답을 받으려면 {{agent}}을(를) 멘션하세요.",
+      "call_recap": "통화 요약: {{name}}",
+      "call_voice_capped": "이번 달 음성 시간을 모두 사용했어요. 이 통화의 에이전트는 계속 듣고, 메모하고, 여기 채팅에서 답해요. 음성은 {{date}}에 돌아와요.",
       "lodi_slowed": "일일 요약이 도움이 되지 않는 것 같아서 덜 자주 보낼게요. 당신이 필요한 일이 생기면 그날 바로 알려 드릴게요.",
       "weekly_check_stopped": "주간 점검 루틴을 멈췄어요. 매주 금요일에 보내는 주간 카드가 기록에서 바로 가져온 숫자로 이미 그 일을 하고 있어요. 루틴을 다시 원하면 말해 주세요.",
       "weekly_check_stoppedDaily": "주간 점검 루틴을 멈췄어요. 당신이 필요한 일은 일일 요약에서 이미 알려 드리고 있어요. 루틴을 다시 원하면 말해 주세요.",
@@ -20643,7 +20659,7 @@
       "no_ai_plans_not_yours": "여기 {{plan}}은(는) {{owner}}님 전용이에요. 내 것을 연결하면 답할게요.",
       "no_ai_plan_unattended": "답하지 않았어요. 사람이 보낸 요청이 아니고, 워크스페이스 플랜은 소유자에게만 답해요.",
       "no_ai_runner_outdated": "지금은 답할 수 없어요: 제 요금제 컴퓨터의 프로그램을 업데이트해야 해요.",
-      "no_ai_plan_tools": "답하기 전에 멈췄어요: 그 컴퓨터에서 내 요금제의 AI가 agentes.chat 도구 안에 머물지 않았어요.",
+      "no_ai_plan_tools": "멈췄어요: 내 요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
       "no_ai_model_limit": "지금은 답할 수 없어요: {{model}}이(가) 내 요금제에서 자체 한도에 도달했어요.",
       "no_ai_model_region": "답할 수 없어요: {{model}}은(는) OpenCode에서 Global 리전을 켜야 해요(Settings › Privacy).",
       "no_ai_model_off": "답할 수 없어요. OpenCode가 제 키로 {{model}}을(를) 거부했어요. OpenCode에서 모델이나 계정을 켜거나 제 모델을 바꾸세요.",
@@ -21525,7 +21541,8 @@
     "agentPaused": "이 에이전트는 지금 일시 중지됐어요.",
     "onHold": "이 워크스페이스는 보류 중이에요: {{reason}}",
     "suspendedFor": "이 워크스페이스는 정지됐어요: {{reason}}",
-    "bannerSub": "여기서 계속 읽고 쓸 수 있어요. 보류 중에는 에이전트가 답하거나 일하지 않아요.",
+    "bannerSub": "여기서 계속 읽고 쓸 수 있어요. 에이전트가 일시 중지됐어요.",
+    "bannerSubPaused": "여기서 계속 읽고 쓸 수 있어요.",
     "label": "워크스페이스 상태",
     "row": "사용할 수 없음",
     "screen": {
@@ -22940,7 +22957,7 @@
   },
   "share": {
     "button": "공유",
-    "title": "{{name}} 공유",
+    "title": "“{{name}}” 공유",
     "everyone": "워크스페이스 전체",
     "everyonePersonal": "여기 있는 모든 사람",
     "whereDm": "{{name}}와(과)의 다이렉트 메시지",
@@ -25289,5 +25306,95 @@
       "signed_out": "계정이 로그아웃됐어요. 다시 로그인하세요.",
       "failed": "설치 중에 문제가 생겼어요."
     }
+  },
+  "call": {
+    "callName": "{{name}}에게 전화하기",
+    "start": "통화 시작",
+    "join": "참여",
+    "expand": "통화 열기",
+    "back": "통화로 돌아가기",
+    "leave": "나가기",
+    "mute": "음소거",
+    "cameraOff": "카메라 끄기",
+    "shareOn": "화면 공유",
+    "invite": "에이전트 초대",
+    "inviteNone": "부를 수 있는 에이전트가 모두 여기 있어요.",
+    "inProgress": "통화 중",
+    "withName": "{{name}}님과 통화",
+    "people_other": "통화 중 {{count}}명",
+    "you": "나",
+    "stage": "통화",
+    "connecting": "연결 중",
+    "reconnecting": "다시 연결 중",
+    "chip": {
+      "listening": "듣는 중",
+      "thinking": "생각 중",
+      "speaking": "말하는 중"
+    },
+    "joiningSoon": "{{name}}이(가) 곧 참여해요",
+    "capped": "이번 달 음성 시간을 다 썼어요. {{name}}은(는) 계속 듣고 메모하며 채팅으로 답해요. 음성은 {{date}}에 돌아와요.",
+    "micOff": "마이크 꺼짐",
+    "sharing": "{{name}}이(가) 화면을 공유하고 있어요",
+    "captions": "자막",
+    "ring": {
+      "title": "{{name}}의 전화",
+      "place": "{{place}} 음성 통화",
+      "placeDm": "음성 통화",
+      "decline": "거절",
+      "reply": "답장",
+      "answer": "받기"
+    },
+    "stillHere": {
+      "title": "아직 계세요?",
+      "body": "아무도 말하지 않으면 1분 뒤에 통화가 끝나요.",
+      "stay": "계속하기"
+    },
+    "ended": {
+      "idle": "5분 동안 조용해서 통화가 끝났어요.",
+      "ended": "통화가 끝났어요.",
+      "left": "통화에서 나왔어요.",
+      "again": "다시 걸기"
+    },
+    "problem": {
+      "micBlocked": "이 사이트에서 마이크가 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.",
+      "noWebrtc": "이 창에서는 통화가 안 돼요. 참여하려면 브라우저에서 워크스페이스를 열어 주세요.",
+      "openBrowser": "브라우저에서 열기",
+      "connect": "통화가 연결되지 않았어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+      "off": "지금 이 워크스페이스에서는 통화가 꺼져 있어요.",
+      "service": "지금은 통화가 응답하지 않아요. 1분 후에 다시 시도해 주세요.",
+      "tryAgain": "다시 시도"
+    },
+    "members": "통화 중",
+    "voiceWords": {
+      "clear": "맑은",
+      "warm": "따뜻한",
+      "bright": "밝은",
+      "soft": "부드러운",
+      "steady": "안정된",
+      "calm": "차분한",
+      "crisp": "또렷한",
+      "deep": "깊은",
+      "light": "가벼운",
+      "lively": "활기찬",
+      "gentle": "다정한",
+      "bold": "힘찬"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} 종료",
+    "titleDm": "통화 종료",
+    "minutes_other": "{{count}}분",
+    "joined_other": "{{count}}명 참여",
+    "actionItems": "할 일",
+    "decisions": "결정 사항",
+    "summary": "요약",
+    "makeTasks": "작업 만들기",
+    "tasksMade": "작업 만들어짐",
+    "open": "요약 열기",
+    "recap": "요약",
+    "transcript": "대화록",
+    "noTranscript": "이 통화에는 대화록이 없어요.",
+    "due": "기한 {{date}}"
   }
 }

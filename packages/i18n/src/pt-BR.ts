@@ -715,8 +715,8 @@ export const ptBR = {
       ownerWaits: "Este servidor espera o seu dono.",
       ownerWaitsLead: "Abra o link de dono deste servidor (termina em /owner#claim=…), neste computador ou no celular.",
       noPassword: "Esta conta entra pelo app do agentes.chat.",
-      noPasswordLead:
-        "No computador onde este servidor roda, abra o app e escolha Adicionar uma senha em Configurações\u00a0›\u00a0Sua conta.",
+      ownerElsewhere:
+        "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "Esta conta ainda não tem senha.",
       noPasswordEmailLead: "Te mando um código por e-mail para entrar.",
@@ -2504,34 +2504,6 @@ export const ptBR = {
     /** In place of a sidebar row (an agent, a person) that failed to draw. */
     unshown: "Não pôde ser exibido",
     more: "Mais",
-    moreWhat: {
-      waiting: "Tudo o que espera uma resposta sua",
-      approvals: "O que os agentes pedem para você liberar",
-      proposals: "O que os agentes mudaram, e por quê",
-      threads: "Conversas que seguem à parte, e as missões",
-      issues: "O trabalho da equipe, de pessoas e agentes",
-      wiki: "O que a equipe sabe, escrito para todos",
-      drive: "Arquivos, relatórios e tabelas",
-      routines: "O que os agentes fazem sozinhos, na hora marcada",
-      calendar: "Reuniões e prazos da equipe",
-      team: "Quem é quem: pessoas, agentes e seus grupos",
-      dashboards: "Números e gráficos que os agentes mantêm em dia",
-      skills: "O que a equipe sabe fazer, e ensinar algo novo",
-      skillsPersonal: "O que seus agentes sabem fazer, e ensinar algo novo",
-      taskManager: "O que cada agente faz agora, e parar o que precisar",
-      code: "Programar com os agentes, cada pedido na sua worktree",
-      approvalsPersonal: "O que seus agentes pedem para você liberar",
-      proposalsPersonal: "O que seus agentes propõem mudar",
-      threadsPersonal: "Conversas à parte, e as missões",
-      issuesPersonal: "Suas tarefas e as dos seus agentes",
-      wikiPersonal: "Anotações que seus agentes leem",
-      calendarPersonal: "Seus compromissos e prazos",
-      teamPersonal: "Seus agentes, e quem mais está aqui",
-      dashboardsPersonal: "Números e gráficos que seus agentes mantêm em dia",
-      taskManagerPersonal: "O que seus agentes fazem agora, e parar o que precisar",
-      codePersonal: "Programar com os seus agentes",
-      homePersonal: "O seu dia: o que espera você e o que os seus agentes estão fazendo",
-    },
     customizeSidebar: "Personalizar a barra lateral",
     /** The sidebar's own menu (right click on its empty space), its headers' + and its rows' hover buttons. */
     sidebarMenu: {
@@ -2549,7 +2521,7 @@ export const ptBR = {
       description: "Escolha o que fica à vista no topo da sua barra lateral. Vale só para você, neste workspace.",
       always: "Sempre",
       more: "Em Mais",
-      auto: "Quando tiver algo",
+      auto: "Com novidade",
       autoHint: "Aparece quando tiver algo esperando você",
       reset: "Restaurar o padrão",
       tools: "Ferramentas",
@@ -3642,9 +3614,12 @@ export const ptBR = {
     },
     profile: {
       how: "Como funciona",
-      permissions: "Age com as suas permissões",
-      private: "Guarda o que é seu na sua DM",
-      channels: "Responde nos canais quando chamado",
+      permissions: "Age como você, sem ir além",
+      apps: "Exceto apps e bancos de dados que um admin liberou: esses servem a todos.",
+      private: "Sua conversa e memória ficam com você",
+      thinks: "Pensa com a sua IA ou a do workspace",
+      channels: "Nos canais, age por quem pediu",
+      shared: "Nome, instruções e ferramentas valem para todos.",
       model: "Modelo",
       message: "Mensagem",
       configure: "Configurar",
@@ -4376,8 +4351,7 @@ export const ptBR = {
         "{{name}} não respondeu: o pedido não veio de uma pessoa, e o plano do workspace só atende o próprio dono.",
       runner_outdated:
         "{{name}} não consegue responder agora: o programa no computador do plano precisa ser atualizado.",
-      plan_tools:
-        "{{name}} parou antes de responder: a IA do plano naquele computador não ficou só nas ferramentas do agentes.chat.",
+      plan_tools: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat.",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} não consegue responder agora: o {{model}} chegou ao limite dele no plano. Os outros modelos do plano continuam funcionando.",
@@ -5372,6 +5346,8 @@ export const ptBR = {
     open: "Abrir em Melhorias dos agentes",
   },
   newChannel: {
+    voice: "Canal de voz",
+    voiceDesc: "Pessoas e agentes conversam nele por voz. O chat fica ao lado da chamada.",
     open: "Criar canal",
     title: "Criar canal",
     titlePersonal: "Nova conversa em grupo",
@@ -5533,11 +5509,11 @@ export const ptBR = {
     clearsAt: "Some às {{time}}",
     clearsOn: "Some {{when}}",
     help: {
-      auto: "Online enquanto o agentes.chat estiver aberto.",
-      away: "Fora por um tempo: as pessoas sabem que a resposta pode demorar.",
-      busy: "Todo mundo vê que é melhor não interromper agora.",
-      out: "Longe do trabalho (férias, folga): todo mundo vê até o seu status sumir.",
-      hidden: "Você aparece offline para todo mundo, mas continua usando tudo.",
+      auto: "Com o agentes.chat aberto.",
+      away: "A resposta pode demorar.",
+      busy: "Melhor não interromper agora.",
+      out: "Fora do trabalho até o status sumir.",
+      hidden: "Os outros veem você offline.",
     },
     suggest: {
       meeting: "Em reunião",
@@ -6786,6 +6762,8 @@ export const ptBR = {
       answered: "<b>{{name}}</b> respondeu",
       answeredIn: "<b>{{name}}</b> respondeu em <b>{{label}}</b>",
       dm: "<b>{{name}}</b> mandou uma mensagem",
+      callIncoming: "<b>{{name}}</b> está ligando para você",
+      callMissed: "Você perdeu uma chamada de <b>{{name}}</b>",
       question: "<b>{{name}}</b> fez uma pergunta",
       issueAssigned: "<b>{{name}}</b> atribuiu uma tarefa a você",
       issueComment_one: "<b>{{names}}</b> comentou numa tarefa que você segue",
@@ -7229,6 +7207,19 @@ export const ptBR = {
     notFoundTeam: "Ver a equipe",
   },
   agentPage: {
+    voice: {
+      title: "Voz e chamadas",
+      sub: "Como {{name}} soa e reage nas chamadas.",
+      voice: "Voz",
+      play: "Ouvir uma amostra de {{word}}",
+      stop: "Parar a amostra",
+      look: "Reage na câmera",
+      looks: {
+        calm: "Calma",
+        natural: "Natural",
+        expressive: "Expressiva",
+      },
+    },
     work: {
       cell: {
         label: "Como trabalha",
@@ -8004,6 +7995,7 @@ export const ptBR = {
         credential_wrong_provider: "O modelo usa {{modelProvider}}, mas a chave é para {{keyProvider}}.",
         model_unlisted: "A OpenRouter não oferece mais {{model}}. Escolha outro modelo nas configurações do agente.",
         no_ai: "O agente estava sem uma IA disponível.",
+        no_ai_plan_tools: "A IA do plano tentou usar uma ferramenta fora do agentes.chat.",
         person_limit: "Quem pediu chegou ao limite de uso deste mês.",
         org_paused: "Os agentes do workspace estão pausados.",
         org_suspended: "O workspace está indisponível.",
@@ -16160,6 +16152,7 @@ export const ptBR = {
       netlify: { "1": "Ver sites e deploys", "2": "Fazer deploy e mudar configurações" },
       vercel: { "1": "Ver projetos, deploys e logs" },
       railway: { "1": "Ver serviços e logs", "2": "Fazer deploy e mudar variáveis" },
+      elevenlabs: { "1": "Ver agentes de voz e suas conversas", "2": "Gerar fala e criar agentes de voz" },
       datadog: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
       datadog_us3: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
       datadog_us5: { "1": "Buscar logs e métricas", "2": "Ver monitores e incidentes" },
@@ -16418,6 +16411,7 @@ export const ptBR = {
       tiktok_ads: "Campanhas, grupos de anúncios e anúncios do TikTok, com os resultados.",
       klaviyo: "Campanhas, fluxos, listas e perfis.",
       millionsend: "Campanhas de email, listas e contatos.",
+      elevenlabs: "Vozes, fala e agentes de voz.",
       semrush: "Dados de palavras-chave, domínios e backlinks.",
       ahrefs: "Dados de palavras-chave, backlinks e sites.",
       wix: "Sites, CMS, lojas e agendamentos.",
@@ -17188,6 +17182,7 @@ export const ptBR = {
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
       read_conversation: "Ler conversa",
+      read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
       set_channel_lead: "Escolher o agente responsável por um canal",
       ask_agent: "Perguntar a outro agente",
@@ -18228,6 +18223,13 @@ export const ptBR = {
       targetHasPlan: "Esse workspace já tem um plano. Recarregue para ver seus workspaces como estão agora.",
       targetDeleting: "Esse workspace está sendo apagado. Restaure antes, ou escolha outro.",
     },
+    call: {
+      ended: "Esta chamada terminou. Comece outra para conversar de novo.",
+      unavailable: "As chamadas não estão ligadas neste workspace agora. Recarregue para ver como ele está agora.",
+      agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
+      agentNotMember:
+        "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
+    },
     surface: {
       off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",
       notAllowed: "Vincular um app de chat ainda não está aberto para sua conta. Continue usando o app aqui até abrir.",
@@ -18416,6 +18418,8 @@ export const ptBR = {
         "Esse login voltou de um servidor diferente daquele onde começou, então foi interrompido. Conecte de novo.",
       missingIssuer:
         "O login voltou sem o nome do servidor, que esse servidor diz sempre mandar, então foi interrompido. Peça a quem cuida do servidor para corrigir o login dele.",
+      oauthOnly:
+        "{{name}} só conecta fazendo login, não com uma chave. Apague a chave e conecte de novo para entrar pela página dele.",
     },
     /** Restricted wiki pages (ADR 0023). */
     wiki: {
@@ -19952,7 +19956,6 @@ export const ptBR = {
     view: "Ver computador",
     switch: "Trocar computador",
     dismiss: "Fechar aviso",
-    asleep: "{{name}}, esperando o computador",
     someComputer: "computador",
     count: {
       routines_one: "{{count}} rotina",
@@ -19969,7 +19972,6 @@ export const ptBR = {
       whereLabel: "Novo computador",
       who: "Quem troca",
       hint: "O que estava esperando continua no novo computador. Uma tarefa que já mexeu em arquivos no {{name}} espera por ele.",
-      note: "Dá para voltar ao {{name}} depois.",
       cancel: "Agora não",
       submit_one: "Trocar {{count}} agente",
       submit_other: "Trocar {{count}} agentes",
@@ -20678,7 +20680,7 @@ export const ptBR = {
       notifications: "O que chega como aviso neste workspace. A caixa guarda tudo.",
       download: "O mesmo workspace no computador e no celular, com a sua conta.",
       general: "Nome, fuso e o que todo agente sabe do workspace.",
-      right_hand: "O assistente que monta o time com cada pessoa, na DM dela.",
+      right_hand: "O assistente de cada pessoa.",
       members: "Quem está no workspace.",
       invites: "Quem pode entrar e o que recebe.",
       roles: "Cada cargo soma permissões, canais e agentes.",
@@ -20810,8 +20812,7 @@ export const ptBR = {
           color: "Cor",
           photos: "Suas fotos",
           choosePhoto: "Escolher uma foto",
-          skyAutoHelp:
-            "O primeiro acompanha a conversa: o céu da cor do agente numa DM e o céu do workspace nos canais.",
+          skyAutoHelp: "O primeiro usa o céu da conversa, o do agente numa DM e o do workspace nos canais.",
           skyAutoHelpDms: "O primeiro é o céu da cor do agente.",
           skyAutoHelpChannels: "O primeiro é o céu do workspace.",
           neutral: { paper: "Papel", mist: "Névoa", sand: "Areia" },
@@ -20993,6 +20994,7 @@ export const ptBR = {
       summary: "Resumos",
       image: "Imagens",
       video: "Vídeos",
+      voice: "Voz",
     },
     usageCalls_one: "{{count}} chamada",
     usageCalls_other: "{{count}} chamadas",
@@ -21735,6 +21737,12 @@ export const ptBR = {
       /** `why`: one of the reasons above, or why its work failed; `name`: the agent that asked. */
       again: "{{why}} Para tentar de novo, fale com {{name}}.",
     },
+    consultWho: {
+      for: "por {{name}}",
+      nobody: "sem uma pessoa por trás",
+      planOf: "{{plan}} de {{owner}}",
+      key: "chave de API do workspace",
+    },
     /** The words of each question an agent asked other agents (or work it handed them), by where it is. */
     consultGroup: {
       working: "{{name}} está trabalhando",
@@ -21899,6 +21907,9 @@ export const ptBR = {
       talkerTip: "Respondeu sem parar a tarefa em andamento.",
       talkerWaiting: "enquanto espera",
       talkerWaitingTip: "Respondeu enquanto a tarefa espera.",
+      askedBy: "em nome de {{person}}",
+      askedByYou: "em seu nome",
+      askedByTip: "{{agent}} enviou isto em nome de {{person}}",
     },
     /** Next to the time on a reply of an agent nobody called. */
     joined: {
@@ -22297,6 +22308,9 @@ export const ptBR = {
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. O canal chegou ao limite por hora de respostas que ninguém pediu pelo nome. Mencione {{agent}} para ter uma.",
       no_reply_not_needed:
         "Suas mensagens em #{{channel}} ficaram sem resposta hoje. Pareceram não precisar de um agente, então {{agent}} não respondeu. Mencione {{agent}} para ter uma resposta.",
+      call_recap: "Resumo da chamada: {{name}}",
+      call_voice_capped:
+        "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
       lodi_slowed:
         "Notei que os resumos diários não estão ajudando, então vou escrever menos. Quando algo precisar de você, aviso no mesmo dia.",
       weekly_check_stopped:
@@ -22436,8 +22450,7 @@ export const ptBR = {
         "Não respondi: o pedido não veio de uma pessoa, e o plano do workspace só atende o próprio dono.",
       no_ai_runner_outdated:
         "Agora não consigo responder: o programa no computador do meu plano precisa ser atualizado.",
-      no_ai_plan_tools:
-        "Parei antes de responder: a IA do meu plano naquele computador não ficou só nas ferramentas do agentes.chat.",
+      no_ai_plan_tools: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat.",
       no_ai_model_limit: "Agora não consigo responder: o {{model}} chegou ao limite dele no meu plano.",
       no_ai_model_region:
         "Não consigo responder: o {{model}} precisa da região Global ligada no OpenCode (Settings\u00a0›\u00a0Privacy).",
@@ -23420,8 +23433,8 @@ export const ptBR = {
     agentPaused: "Este agente está pausado por enquanto.",
     onHold: "Este workspace está em espera: {{reason}}",
     suspendedFor: "Este workspace está suspenso: {{reason}}",
-    bannerSub:
-      "Dá para ler e escrever normalmente. Os agentes não respondem nem trabalham enquanto ele estiver em espera.",
+    bannerSub: "Dá para ler e escrever normalmente. Os agentes estão pausados.",
+    bannerSubPaused: "Dá para ler e escrever normalmente.",
     label: "Status do workspace",
     /** Beside a suspended workspace's name in a list of workspaces. */
     row: "Indisponível",
@@ -25055,7 +25068,7 @@ export const ptBR = {
   /** Compartilhar (ADR 0157): quem vê um arquivo além da conversa em que ele está, e o link dele. */
   share: {
     button: "Compartilhar",
-    title: "Compartilhar {{name}}",
+    title: "Compartilhar “{{name}}”",
     everyone: "Todos no workspace",
     everyonePersonal: "Todos daqui",
     whereDm: "A DM com {{name}}",
@@ -27471,5 +27484,100 @@ export const ptBR = {
       signed_out: "A conta saiu: entre de novo.",
       failed: "Algo deu errado na instalação.",
     },
+  },
+  call: {
+    callName: "Ligar para {{name}}",
+    start: "Iniciar chamada",
+    join: "Entrar",
+    expand: "Abrir a chamada",
+    back: "Voltar para a chamada",
+    leave: "Sair",
+    mute: "Silenciar",
+    cameraOff: "Desligar câmera",
+    shareOn: "Compartilhar a tela",
+    invite: "Convidar um agente",
+    inviteNone: "Todos os agentes que você pode chamar já estão aqui.",
+    inProgress: "Chamada em andamento",
+    withName: "Chamada com {{name}}",
+    people_one: "{{count}} na chamada",
+    people_other: "{{count}} na chamada",
+    you: "Você",
+    stage: "A chamada",
+    connecting: "Conectando",
+    reconnecting: "Reconectando",
+    chip: {
+      listening: "Ouvindo",
+      thinking: "Pensando",
+      speaking: "Falando",
+    },
+    joiningSoon: "{{name}} entra em instantes",
+    capped:
+      "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
+    micOff: "Microfone desligado",
+    sharing: "{{name}} está compartilhando a tela",
+    captions: "Legendas",
+    ring: {
+      title: "{{name}} está ligando",
+      place: "Chamada de voz em {{place}}",
+      placeDm: "Chamada de voz",
+      decline: "Recusar",
+      reply: "Responder",
+      answer: "Atender",
+    },
+    stillHere: {
+      title: "Ainda está aí?",
+      body: "A chamada termina em um minuto se ninguém falar.",
+      stay: "Continuar",
+    },
+    ended: {
+      idle: "A chamada terminou depois de 5 minutos em silêncio.",
+      ended: "A chamada terminou.",
+      left: "Você saiu da chamada.",
+      again: "Ligar de novo",
+    },
+    problem: {
+      micBlocked:
+        "O microfone está bloqueado para este site. Permita nas configurações do site no navegador e tente de novo.",
+      noWebrtc: "Chamadas não funcionam nesta janela. Abra o workspace no navegador para entrar.",
+      openBrowser: "Abrir no navegador",
+      connect: "A chamada não conectou. Confira sua conexão com a internet e tente de novo.",
+      off: "As chamadas estão desligadas neste workspace agora.",
+      service: "As chamadas não estão respondendo agora. Tente de novo em um minuto.",
+      tryAgain: "Tentar de novo",
+    },
+    members: "Na chamada",
+    voiceWords: {
+      clear: "Clara",
+      warm: "Calorosa",
+      bright: "Viva",
+      soft: "Suave",
+      steady: "Firme",
+      calm: "Calma",
+      crisp: "Nítida",
+      deep: "Grave",
+      light: "Leve",
+      lively: "Animada",
+      gentle: "Gentil",
+      bold: "Marcante",
+    },
+    voiceNumbered: "{{word}} {{n}}",
+  },
+  callRecap: {
+    title: "{{title}} terminou",
+    titleDm: "Chamada encerrada",
+    minutes_one: "{{count}} minuto",
+    minutes_other: "{{count}} minutos",
+    joined_one: "{{count}} participou",
+    joined_other: "{{count}} participaram",
+    actionItems: "Próximos passos",
+    decisions: "Decisões",
+    summary: "Resumo",
+    makeTasks: "Criar tarefas",
+    tasksMade: "Tarefas criadas",
+    open: "Abrir o resumo",
+    recap: "Resumo",
+    transcript: "Transcrição",
+    noTranscript: "Esta chamada não tem transcrição.",
+    due: "Prazo {{date}}",
   },
 } satisfies LocaleStrings;

@@ -1,6 +1,7 @@
 import type { TrackerSend } from "@agenteschat/analytics";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
+import type { CallsApi } from "../calls/api";
 import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -1230,6 +1231,8 @@ export interface ApiClient {
         name: string;
         groupId?: string | null;
         members?: ({ userId: string } | { agentId: string })[];
+        /** A voice channel (ADR 0297). */
+        voice?: boolean;
       },
     ): Promise<Channel>;
     /** Into sector `groupId` (null: none, ADR 0240), before `beforeChannelId` or at the end. */
@@ -1987,6 +1990,8 @@ export interface ApiClient {
   dashboards: DashboardsApi;
   /** Spreadsheets, presentations and canvases edited together (ADR 0196), their pictures and Office previews. */
   live: LiveApi;
+  /** Calls with agents (ADR 0297): voice channels, DM calls, the recap and the agents' voices. */
+  calls: CallsApi;
   /** Code sessions (ADR 0215): a request in its own worktree on an agent's computer, with its conversation. */
   code: CodeApi;
   /** Missions (ADR 0029): long work by the agent's executor on a connected computer, in one thread. */

@@ -134,8 +134,8 @@ describe("a personal workspace's sidebar", () => {
       "Gerenciador de tarefas",
     ]);
     expect(within(menu).getByRole("button", { name: /Ir para/ })).toBeTruthy();
-    const tasks = within(menu).getByRole("link", { name: /Tarefas/ });
-    expect(tasks.querySelector(".ac-menu__desc")?.textContent).toBe("Suas tarefas e as dos seus agentes");
+    // One line a tool, its name alone: every row of More one height, none wrapping a line under its name.
+    expect(menu.querySelector(".ac-menu__desc")).toBeNull();
   });
 
   test("a tool set to show when there's something comes into sight beside the inbox while something waits", async () => {
