@@ -77,7 +77,6 @@
     "hours": "{{count}} Std."
   },
   "status": {
-    "connected": "Verbunden",
     "connecting": "Wird verbunden",
     "offline": "Offline",
     "paused": "Pausiert",
@@ -85,8 +84,6 @@
     "outdated": "Braucht ein Update",
     "starting": "Startet"
   },
-  "orgCount_one": "{{count}} Workspace",
-  "orgCount_other": "{{count}} Workspaces",
   "tray": {
     "browser": {
       "title": "{{agent}} im Browser",
@@ -352,15 +349,9 @@
     "lead": "Deine Agenten arbeiten dort, wo er ist. Du kannst es später ändern.",
     "recommended": "Empfohlen",
     "cloud": "In der Cloud von agentes.chat",
-    "cloudText": "Immer an. Wir kümmern uns um alles, du nutzt ihn einfach.",
     "here": "Auf diesem {{device}}",
-    "hereText": "Deine Agenten arbeiten, solange die App offen ist.",
     "box": "Auf einem Server oder VPS",
-    "boxText": "Immer an, auch wenn diese App geschlossen ist. Du installierst es einmal.",
-    "goCloud": "In der Cloud weiter",
-    "goHere": "Diesen {{device}} vorbereiten",
     "goBox": "Ansehen, wie man ihn installiert",
-    "haveOne": "Hast du schon einen?",
     "haveOneLink": "Über seine Adresse anmelden"
   },
   "install": {
@@ -500,8 +491,6 @@
     "ownSub": "Dein Server",
     "ownTailnet": "Dein Server · in deinem Tailscale-Netzwerk",
     "ownHere": "Dein Server · auf diesem {{device}}",
-    "hereOnly": "Läuft hier · nur auf diesem {{device}}",
-    "hereTailnet": "Läuft hier · in deinem Tailscale-Netzwerk",
     "open": "Öffnen",
     "openNow": "Jetzt öffnen",
     "add": "Server hinzufügen",
@@ -634,8 +623,6 @@
     "body": "{{host}} hat angefragt. Agenten bekommen Befehle, Browser und Programmiertools. Ordner folgen später in den Einstellungen.",
     "allow": "Erlauben",
     "notNow": "Nicht jetzt",
-    "offerTitle": "Agenten von {{org}} diesen {{device}} nutzen lassen?",
-    "keepReady": "Bereithalten: agentes.chat bei der Anmeldung öffnen",
     "offerOnlyIf": "Nur wenn dieser {{device}} auch Arbeit der Agenten übernehmen soll. Mit Nicht jetzt nutzt du {{org}} hier wie gewohnt.",
     "canDo": "Was Agenten hier tun können",
     "foldersLater": "Noch keine Ordner von dir. Füge sie später unter Einstellungen › Ordner und Werkzeuge hinzu.",
@@ -655,8 +642,6 @@
     "internetHintProxy": "Der Browser der Agenten des Workspace und die Programme, die Proxy-Einstellungen befolgen (git über HTTPS, curl, die meisten Kommandozeilen-Tools), gehen über die Verbindung dieses Computers online. SSH, Datenbank-Clients und andere Programme, die Proxy-Einstellungen ignorieren, nutzen ihre übliche Verbindung, ebenso die KI der Agenten, Namensabfragen und UDP-Verkehr. Nie etwas in deinem eigenen Netzwerk und keine E-Mails über Port 25. Solange dieser Computer offline ist, nutzt alles die übliche Verbindung.",
     "internetOnly": "Nur das Internet dieses Computers nutzen",
     "internetOnlyHint": "Die Agenten nutzen nur das Internet dieses Computers, auch für ihre KI, und nie die übliche Verbindung. Solange er offline ist, haben sie kein Internet, bis er zurück ist.",
-    "shareOff": "Vorerst nur du",
-    "shareHint": "Die Agenten aller in {{org}} können dort Aufgaben ausführen, als dein Benutzer.",
     "addFolders": "Ordner hinzufügen",
     "openDevices": "Geräte öffnen",
     "expiredTitle": "Dieser Link ist abgelaufen",
@@ -666,8 +651,6 @@
     "unreachableTitle": "{{server}} ist nicht erreichbar",
     "unreachableLead": "Prüfe die Verbindung und versuche es noch einmal.",
     "failedTitle": "Dieser {{device}} konnte nicht verbunden werden",
-    "letOrg": "Agenten von {{org}} diesen {{device}} nutzen lassen",
-    "canUse": "Agenten können ihn nutzen",
     "notUsing": "Ihre Agenten nutzen diesen {{device}} nicht"
   },
   "sheets": {
@@ -821,7 +804,6 @@
       "label": "Bereiche",
       "general": "Allgemein",
       "servers": "Server",
-      "thisDevice": "Dieser {{device}}",
       "folders": "Ordner",
       "tools": "Tools",
       "updates": "Updates",
@@ -846,8 +828,6 @@
       "left": "{{org}} getrennt",
       "behavior": "Verhalten",
       "launchTitle": "Bei der Anmeldung öffnen",
-      "launchDesc": "Agenten nutzen diesen {{device}} nur, solange die App offen ist.",
-      "launchHere": "agentes.chat läuft auf diesem {{device}} nur, solange die App offen ist.",
       "launchWork": "Agenten arbeiten nur, solange die App offen ist.",
       "notifySiteTitle": "Über Nachrichten und Anfragen informieren",
       "notifySiteDesc": "Erwähnungen, Direktnachrichten und was auf dich wartet, während die App im Hintergrund ist.",
@@ -910,8 +890,6 @@
       "whoUses": "Wer {{folder}} nutzt",
       "noAgents": "Noch nutzt ihn kein Agent",
       "noOrgAgents": "Noch nutzt kein Agent dieses Workspace diesen {{device}}.",
-      "noneTitle": "Kein zusätzlicher Ordner in {{org}}",
-      "noneBody": "Seine Agenten nutzen nur ihre eigenen Ordner.",
       "removeLabel": "{{folder}} entfernen",
       "removeTitle": "{{folder}} entfernen?",
       "removeBody": "Agenten nutzen diesen Ordner ab sofort nicht mehr. Es wird nichts gelöscht.",
@@ -923,9 +901,6 @@
       "title": "Tools",
       "lead": "Was Agenten aller Workspaces auf diesem {{device}} ausführen können.",
       "connected": "Verbunden",
-      "protection": "Schutz",
-      "protectedTitle": "Geschützter Modus",
-      "protectedDesc": "Kommt bald: Befehle, die nur in erlaubte Ordner schreiben und den Rest dieses {{device}} nicht lesen können.",
       "commandsOn": "Befehle sind an"
     },
     "accounts": {
@@ -935,11 +910,9 @@
       "thisMac": "Konto dieses {{device}}",
       "thisMacHint": "Das aus {{tool}}",
       "noEmail": "Konto ohne E-Mail",
-      "loggedOutDesc": "Dieses Konto wurde abgemeldet. Entferne es und füge es neu hinzu.",
       "help": "Jeder Agent wählt sein Konto auf seiner eigenen Seite. Konten bleiben nur auf diesem {{device}}.",
       "helpOrg": "Jeder Agent von {{org}} wählt sein Konto auf seiner eigenen Seite. Konten bleiben nur auf diesem {{device}}.",
       "add": "Konto hinzufügen",
-      "removeLabel": "{{account}} entfernen",
       "removeTitle": "{{account}} entfernen?",
       "removeBody": "Agenten mit diesem Konto nutzen wieder das Konto dieses {{device}}. Um den Zugriff endgültig zu entziehen, melde dich auch auf {{site}} ab.",
       "removed": "Konto entfernt",
@@ -990,7 +963,6 @@
       "installerNote": "Öffne die heruntergeladene Datei: Sie installiert die neue Version über die alte.",
       "keepNote": "Deine Server und Einstellungen bleiben.",
       "whatsNew": "Neu in {{version}}",
-      "systemDetails": "Systemdetails",
       "copyDetails": "Systemdetails kopieren"
     },
     "activity": {
@@ -1144,12 +1116,10 @@
       "title": "Ordner und Werkzeuge",
       "lead": "Was Agenten auf diesem {{device}} nutzen, in jedem Workspace.",
       "tools": "Werkzeuge",
-      "browserDesc": "Nur der Browser der Agenten, ohne deine Anmeldungen",
       "commandsDesc": "Laufen als du und erreichen alles andere auf diesem {{device}}",
       "notHere": "Noch nicht auf diesem {{device}}",
       "folders": "Erlaubte Ordner",
       "addTitle": "Einen weiteren Ordner erlauben",
-      "addDesc": "Wenn ein Agent einen braucht, fragt er im Chat und hier.",
       "addFor": "Für {{org}}"
     },
     "app": {

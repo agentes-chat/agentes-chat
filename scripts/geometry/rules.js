@@ -2514,7 +2514,8 @@
     /**
      * Buttons side by side stand 8 apart (rule 8): two plated ones, or two icon buttons' plates (each its whole box, a
      * glyph's too: `.ac-btn--glyph`), in a row of actions (`.ac-acts`) too. A ghost with words reads by its words
-     * (`.ac-acts`), and the parts of one
+     * (`.ac-acts`), unless it is a toggle there (`aria-pressed`), whose plate stays while on. After a head's own actions
+     * (`.ac-dialog__acts`, `.ac-details__actions`) its close is one more button, 8 from the last. The parts of one
      * control (a split button, a segmented control, a token's ×, an event pill's actions, a message's bar) are drawn
      * as one, and so are the strips of format toggles (the composer's and the wiki editor's) and the composer's own
      * tools, 4 apart.
@@ -2523,7 +2524,7 @@
       const kind = (el) => {
         if (!el.matches(".ac-btn")) return null;
         if (!el.matches(".ac-btn--ghost")) return "plate";
-        return el.matches(".ac-btn--icon,.ac-btn--glyph") ? "icon" : null;
+        return el.matches(".ac-btn--icon,.ac-btn--glyph,.ac-acts > [aria-pressed]") ? "icon" : null;
       };
       const plateOf = (el) => {
         const r = el.getBoundingClientRect();
@@ -2556,6 +2557,30 @@
               text: words(b),
             });
         }
+      }
+      // The head's last action and the first of its close group sit in two boxes: the pairs above never meet them.
+      for (const acts of document.querySelectorAll(".ac-dialog__acts,.ac-details__actions")) {
+        const close = acts.parentElement?.nextElementSibling;
+        if (
+          !seen(acts) ||
+          !close?.matches(".ac-dialog__close,.ac-details__close") ||
+          acts.closest(":has(> .ac-dialog__cover)")
+        )
+          continue;
+        const [a, b] = [flow(acts).at(-1), flow(close)[0]];
+        if (!a?.matches(".ac-btn") || !b?.matches(".ac-btn")) continue;
+        const [ra, rb] = [plateOf(a), plateOf(b)];
+        if (!sameLine(ra, rb)) continue;
+        const gap = rb.left - ra.right;
+        if (Math.abs(gap - 8) > 0.5)
+          out.push({
+            rule: "btngap",
+            node: b,
+            el: `${sig(a)} + ${sig(b)}`,
+            box: sig(acts.parentElement.parentElement),
+            px: +gap.toFixed(1),
+            text: words(b),
+          });
       }
     },
     /**
@@ -3108,7 +3133,7 @@
           !head ||
           !icon ||
           dialog.matches(":has(> .ac-dialog__cover)") ||
-          head.querySelector(".ac-dialog__acts")
+          head.querySelector(".ac-dialog__acts,.ac-details__actions:not(:empty)")
         )
           continue;
         const pad = parseFloat(
@@ -3185,6 +3210,32 @@
       }
     },
     /**
+     * Rule 8: a conversation header's glyph (a control among its glyphs, `.channel__acts`, that shows no words) is the
+     * 32 box every glyph there is. A mark with a chevron and an outline of its own, beside four glyphs on a phone, left
+     * the line under the name "Your r…".
+     */
+    headglyph(out) {
+      const side = parseFloat(style(document.documentElement).getPropertyValue("--control-h-sm")) || 32;
+      for (const el of document.querySelectorAll(".channel__acts > :is(button, a, [role=button])")) {
+        if (!seen(el)) continue;
+        let shows = false;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n && !shows; n = walker.nextNode())
+          shows = Boolean(n.textContent.trim()) && seen(n.parentElement);
+        if (shows) continue;
+        const r = el.getBoundingClientRect();
+        if (Math.abs(r.width - side) > 0.5 || Math.abs(r.height - side) > 0.5)
+          out.push({
+            rule: "headglyph",
+            node: el,
+            el: sig(el),
+            box: placeOf(el),
+            w: +r.width.toFixed(1),
+            h: +r.height.toFixed(1),
+          });
+      }
+    },
+    /**
      * A part made to reach a card's edges (`margin` or `inset` of `calc(-1 * var(--card-pad))`) only where a card or a
      * dialog's body sets `--card-pad`: anywhere else the reach is lost and the part sits off its box's padding.
      */
@@ -3224,6 +3275,15 @@
       for (const d of document.querySelectorAll("[role=dialog][aria-modal=true],[role=alertdialog]")) {
         if (!seen(d) || d.matches(".ac-dialog,.ac-details")) continue;
         out.push({ rule: "dialogshell", node: d, el: sig(d) });
+      }
+    },
+    /**
+     * A page's own empty state stands in the page's room (`EmptyState size="page"`): the dashed box is for a notice in a
+     * frame, and for an error (`ErrorState`, `.error-state`).
+     */
+    pagebox(out) {
+      for (const empty of document.querySelectorAll(".page > .ac-empty:not([class*='ac-empty--'], .error-state)")) {
+        if (seen(empty)) out.push({ rule: "pagebox", node: empty, el: sig(empty), box: sig(empty.parentElement) });
       }
     },
     /** A layout piece (`Stack`, `Row`) holds its children: none runs past its box. A row with no room wraps (`wrap`). */

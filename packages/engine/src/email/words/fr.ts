@@ -19,7 +19,10 @@ export const words: EmailWords = {
     body: "Plus qu’une étape : confirmer que cette adresse est bien la vôtre.",
     button: "Confirmer l’e-mail",
     small: "Le lien est valable une heure. Si vous ne vous êtes pas inscrit, vous pouvez ignorer cet e-mail.",
-    why: "Vous recevez cet e-mail car cette adresse a servi à créer un compte sur agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Vous recevez cet e-mail car cette adresse a servi à créer un compte", "sur", host)
+        : "Vous recevez cet e-mail car cette adresse a servi à créer un compte sur agentes.chat.",
   },
   reset: {
     subject: "Réinitialisez votre mot de passe agentes.chat",
@@ -28,7 +31,14 @@ export const words: EmailWords = {
     body: "Nous avons reçu une demande de réinitialisation du mot de passe pour cette adresse.",
     button: "Choisir un nouveau mot de passe",
     small: "Le lien est valable une heure. Vous n’avez rien demandé ? Ignorez cet e-mail.",
-    why: "Vous recevez cet e-mail car quelqu’un a demandé à réinitialiser le mot de passe de cette adresse sur agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost(
+            "Vous recevez cet e-mail car quelqu’un a demandé à réinitialiser le mot de passe de cette adresse",
+            "sur",
+            host,
+          )
+        : "Vous recevez cet e-mail car quelqu’un a demandé à réinitialiser le mot de passe de cette adresse sur agentes.chat.",
   },
   invitation: {
     subject: "Vous êtes invité dans un espace de travail sur agentes.chat",
@@ -543,24 +553,6 @@ export const words: EmailWords = {
     personal: {
       why: () =>
         "Vous recevez cet e-mail car un de vos agents pense avec votre forfait et quelqu’un d’autre a changé qui peut lui parler.",
-    },
-  },
-  planLent: {
-    subject: (plan) => `Votre forfait ${plan} pense maintenant pour un autre agent`,
-    preheader: (plan) => `Ses conversations utilisent votre forfait ${plan} et ses limites. Vous pouvez le reprendre.`,
-    headline: "Quelqu’un a connecté votre forfait à un agent",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` a connecté votre forfait ${plan} à l’agent `,
-      { b: agent },
-      ". Ses conversations utilisent votre forfait et ses limites.",
-    ],
-    note: "Reprenez-le en un clic depuis vos notifications.",
-    button: "Ouvrir les notifications",
-    why: (org) => `Vous recevez cet e-mail parce que quelqu’un dans ${org} a connecté votre forfait à un agent.`,
-    personal: {
-      why: () =>
-        "Vous recevez cet e-mail parce que quelqu’un de votre espace de travail a connecté votre forfait à un agent.",
     },
   },
   planWaiting: {

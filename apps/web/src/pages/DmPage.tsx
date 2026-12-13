@@ -18,6 +18,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { CallButton } from "@/calls/CallButton";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentSetupIntro, useSetupSettled, useSetupSteps } from "@/components/AgentSetup";
 import { useAgentPanelShown, useOpenAgentPanel } from "@/components/agent-panel-context";
@@ -83,6 +84,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
           ) : isGone(dm.error) ? (
             <EmptyState
               icon={toAgent ? "agent" : "person"}
+              size="page"
               actions={
                 <Button asChild>
                   <Link to="/">{t("empty.goHome")}</Link>
@@ -118,6 +120,10 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         ? t("dm.subtitle", { role, owner })
         : t("dm.subtitleNoOwner", { role })
     : undefined;
+  // A phone's line says only what it is, as the phone app's bar does (`.channel__topic-tail` goes there): whose stays
+  // in the tip and on its page. Every language starts the line with what it is; one that doesn't shows it whole.
+  const lineHead = rightHand ? t("rightHand.label") : role;
+  const lineTail = agentLine?.startsWith(lineHead) ? agentLine.slice(lineHead.length) : undefined;
   const header = ({
     onSearch,
     side,
@@ -143,7 +149,14 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             </h1>
             {agent && (
               <span className="channel__topic channel__topic--line" data-right-hand={rightHand || undefined}>
-                {agentLine}
+                {lineTail === undefined ? (
+                  agentLine
+                ) : (
+                  <>
+                    {lineHead}
+                    <span className="channel__topic-tail">{lineTail}</span>
+                  </>
+                )}
               </span>
             )}
             {person && <span className="channel__topic">{person.email}</span>}
@@ -161,6 +174,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
           {/* The sidebar has the computer: only a line of turns waiting for it still shows here. A viewer of its public
               card gets the sidebar's head alone, so the way in stays for one who may still watch the computer. */}
           {agent && <ComputerButton agent={agent} queueOnly={side?.docked && seesDetails(agent)} />}
+          {!noDm && <CallButton channelId={dm.data.channelId} name={name} />}
           {/* The same field as a channel's, held to this DM. */}
           <HeaderSearch channelId={dm.data.channelId} onOpen={onSearch} searching={searching} dm />
           {/* Its own list, as its right click elsewhere, with this conversation's background. */}

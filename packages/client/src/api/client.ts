@@ -1,6 +1,9 @@
 import type { TrackerSend } from "@agenteschat/analytics";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
+import type { PackageCard, PackageDetails } from "@agenteschat/tokens/agent-package";
+import type { DriveLinkMinutes } from "@agenteschat/tokens/files";
+import type { CallsApi } from "../calls/api";
 import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -130,6 +133,7 @@ import type {
   BrainMachine,
   BrainScope,
   BrowserHandoff,
+  BrowserPairing,
   BrowserProfile,
   CalendarEvent,
   CalendarEventInput,
@@ -179,6 +183,9 @@ import type {
   DmRead,
   DmTarget,
   DriveFolder,
+  DriveLink,
+  DriveLinkInspection,
+  DriveLinkTarget,
   EmailChange,
   EndpointCheck,
   EndpointModel,
@@ -302,6 +309,7 @@ import type {
   NotificationCount,
   NotificationFilter,
   NotificationPage,
+  OAuthStart,
   Organization,
   OrgOverview,
   OrgPlanUsage,
@@ -352,9 +360,6 @@ import type {
   RunConsultation,
   RunStep,
   S3Input,
-  SandboxSettings,
-  SandboxSettingsInput,
-  ScheduleParse,
   ScopeGrant,
   ScreenKind,
   SearchFilterInput,
@@ -673,7 +678,7 @@ export interface ApiClient {
     signInStatus(session: string, loginId: string): Promise<ViewSignInStatus>;
     connect(session: string): Promise<ViewConnect>;
     /** The app's own sign-in to open in this tab; `connected` when it needed none (the page ends). */
-    startConnect(session: string): Promise<{ url: string | null; connected: boolean }>;
+    startConnect(session: string): Promise<{ url: string | null; connected: boolean; via?: "computer" }>;
     /** Back from the provider: finishes connecting, and ends the page. */
     completeConnect(session: string, input: ViewConnectReturn): Promise<{ connected: boolean }>;
     /** Connects a database by its connection string; a failed test is a 422 with why. Ends the page. */
@@ -754,8 +759,6 @@ export interface ApiClient {
       orgId: string,
       input: { step: OnboardingStepId } | { finished: true },
     ): Promise<({ step: OnboardingStepId; finished: boolean } & OpenedWorkspace) | null>;
-    get(orgId: string): Promise<Organization>;
-    update(orgId: string, input: { name?: string; context?: string }): Promise<void>;
     /** Owners: emails me the code that deleting this workspace takes (as `account.deletionCode`). */
     deletionCode(orgId: string): Promise<CodeSent>;
     /**
@@ -865,10 +868,6 @@ export interface ApiClient {
      */
     passwordLink(orgId: string, userId: string): Promise<{ url: string; expiresAt: string }>;
     invitations(orgId: string): Promise<Invitation[]>;
-    invite(
-      orgId: string,
-      input: { email: string; role?: Role; roleIds?: string[] },
-    ): Promise<{ invitation: Invitation; url: string }>;
     revokeInvitation(orgId: string, invitationId: string): Promise<void>;
     /** `null` when invalid or expired. */
     previewInvitation(token: string): Promise<InvitationPreview | null>;
@@ -1181,7 +1180,7 @@ export interface ApiClient {
     /** What this workspace brought from other apps, by source package (admins). */
     sources(orgId: string): Promise<ImportedSource[]>;
     /**
-     * One of an imported agent's files into its folder in the Drive (multipart, ≤ 50 MB). A name already in the
+     * One of an imported agent's files into its folder in the Drive (multipart, ≤ 256 MB). A name already in the
      * folder is never overwritten (`exists`); a credential store is refused (`import.secret_file`).
      */
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
@@ -1230,6 +1229,8 @@ export interface ApiClient {
         name: string;
         groupId?: string | null;
         members?: ({ userId: string } | { agentId: string })[];
+        /** A voice channel (ADR 0297). */
+        voice?: boolean;
       },
     ): Promise<Channel>;
     /** Into sector `groupId` (null: none, ADR 0240), before `beforeChannelId` or at the end. */
@@ -1391,18 +1392,35 @@ export interface ApiClient {
       orgId: string,
       input: { connector: string; apiKey: string; label?: string; personal?: boolean; serverUrl?: string },
     ): Promise<Connection>;
-    /** Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own. */
-    startOAuth(orgId: string, connector: string, input: { returnTo: string; personal?: boolean }): Promise<string>;
+    /**
+     * Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own.
+     * `viaComputer`: an MCP sign-in returns through the person's desktop app (ADR 0299); the answer says when it does.
+     */
+    startOAuth(
+      orgId: string,
+      connector: string,
+      input: { returnTo: string; personal?: boolean; viaComputer?: boolean },
+    ): Promise<OAuthStart>;
+    /**
+     * The desktop app's window listens for a sign-in through the computer (`connector.relay.arm`) on `device`, or its
+     * port is taken there (`busy`). 404 `connector.relay_gone`: it isn't the person's, or it ended.
+     */
+    relayReady(input: { pendingId: string; device: string; deviceId: string; busy?: true }): Promise<void>;
+    /** "Open on {{device}}": the desktop app that answered `deviceId` opens this sign-in's page in its browser. */
+    relayOpen(orgId: string, input: { pendingId: string; authorizeUrl: string; deviceId: string }): Promise<void>;
+    /** The person's desktop apps are told of the sign-in again: one opened or installed since it started answers. */
+    relayArm(orgId: string, pendingId: string): Promise<void>;
     /** The workspace's Composio calls this month and its cap (any member). */
     composioUsage(orgId: string): Promise<ComposioUsage>;
     /**
      * The phone app (`returnTo: APP_OAUTH_RETURN`) or the desktop app's window (`desktop:` + a path) finishes an
      * authorization it started with the `state` and `code` the callback handed back to it. `returnTo`: the path
-     * a desktop authorization lands on.
+     * a desktop authorization lands on. Also a sign-in through the computer whose address the person pasted
+     * (`parseRelayReturn`), with its `iss`.
      */
     completeOAuth(
       orgId: string,
-      input: { state: string; code: string },
+      input: { state: string; code: string; iss?: string },
     ): Promise<{
       connectionId: string;
       connector: string;
@@ -1461,8 +1479,6 @@ export interface ApiClient {
     ): Promise<SearchHit[]>;
   };
   sandbox: {
-    settings(orgId: string): Promise<SandboxSettings>;
-    saveSettings(orgId: string, input: SandboxSettingsInput): Promise<SandboxSettings>;
     /** Which computer the agent uses. */
     computer(orgId: string, agentId: string): Promise<AgentComputer>;
     /** Which computer the agent uses: a connected machine, or `null` for none. */
@@ -1473,6 +1489,9 @@ export interface ApiClient {
   /** Bring your own devices: computers people connect and the phones they reach, as agents' targets. */
   devices: {
     list(orgId: string): Promise<DevicesList>;
+    pairBrowser(orgId: string): Promise<BrowserPairing>;
+    updateBrowser(orgId: string, id: string, input: { name?: string; agentIds?: string[] }): Promise<void>;
+    removeBrowser(orgId: string, id: string): Promise<void>;
     updateComputer(orgId: string, machineId: string, input: ComputerDeviceInput): Promise<ComputerDevice>;
     /** Admins: people's computers may help when the workspace's is full or away, or none may. */
     setHelp(orgId: string, on: boolean): Promise<{ on: boolean }>;
@@ -1842,6 +1861,9 @@ export interface ApiClient {
         headers?: RequestHeader[];
         /** The person's own connection, which any member adds. */
         personal?: boolean;
+        initialAgentIds?: string[];
+        /** Its sign-in returns through the person's desktop app (ADR 0299). */
+        viaComputer?: boolean;
       },
     ): Promise<CustomConnectStart>;
     /** Lists the server's tools again; new ones come in at the classifier's level. */
@@ -1987,6 +2009,8 @@ export interface ApiClient {
   dashboards: DashboardsApi;
   /** Spreadsheets, presentations and canvases edited together (ADR 0196), their pictures and Office previews. */
   live: LiveApi;
+  /** Calls with agents (ADR 0297): voice channels, DM calls, the recap and the agents' voices. */
+  calls: CallsApi;
   /** Code sessions (ADR 0215): a request in its own worktree on an agent's computer, with its conversation. */
   code: CodeApi;
   /** Missions (ADR 0029): long work by the agent's executor on a connected computer, in one thread. */
@@ -2129,8 +2153,6 @@ export interface ApiClient {
   };
   routines: {
     list(orgId: string): Promise<Routine[]>;
-    /** `timezone`: IANA zone to read the phrase in (default: the person's own, then the org's). */
-    parseSchedule(orgId: string, phrase: string, timezone?: string): Promise<ScheduleParse>;
     create(orgId: string, input: RoutineInput): Promise<Routine>;
     setActive(orgId: string, id: string, active: boolean): Promise<Routine>;
     runNow(orgId: string, id: string): Promise<Routine>;
@@ -2345,14 +2367,14 @@ export interface ApiClient {
       orgId: string,
       input: { title: string; channelId?: string | null; folderId?: string | null; content: ArtifactContent },
     ): Promise<ArtifactDetail>;
-    /** Uploads a file as is (multipart, ≤ 50 MB) to the Drive or to a channel; `upload` reports the share sent. */
+    /** Uploads a file as is (multipart, ≤ 256 MB) to the Drive or to a channel; `upload` reports the share sent. */
     upload(
       orgId: string,
       file: File,
       options?: { title?: string; channelId?: string | null; threadId?: string | null; folderId?: string | null },
       upload?: UploadOptions,
     ): Promise<ArtifactDetail>;
-    /** A new version of an uploaded file (multipart, ≤ 50 MB). */
+    /** A new version of an uploaded file (multipart, ≤ 256 MB). */
     uploadVersion(orgId: string, id: string, file: File, options?: { note?: string }): Promise<ArtifactDetail>;
     /** The bytes of a file version (inline previews of images and PDFs). */
     fileBlob(orgId: string, id: string, version?: number): Promise<Blob>;
@@ -2374,6 +2396,13 @@ export interface ApiClient {
     /** Puts Drive files in a folder (null: the top level). Who sees them doesn't change. */
     move(orgId: string, ids: string[], folderId: string | null): Promise<{ moved: number }>;
     /** Every Drive folder of the workspace. */
+    inspectLink(orgId: string, target: DriveLinkTarget): Promise<DriveLinkInspection>;
+    publishLink(
+      orgId: string,
+      input: DriveLinkTarget & { snapshot: string; minutes: DriveLinkMinutes },
+    ): Promise<DriveLink>;
+    changeLink(orgId: string, id: string, minutes: DriveLinkMinutes): Promise<DriveLink>;
+    revokeLink(orgId: string, id: string): Promise<{ revoked: boolean }>;
     folders(orgId: string): Promise<DriveFolder[]>;
     createFolder(orgId: string, input: { name: string; parentId?: string | null }): Promise<DriveFolder>;
     /** Rename, or move (`parentId`, null: the top level); 400 `drive.folder_into_itself`. */
@@ -2409,8 +2438,6 @@ export interface ApiClient {
     links(orgId: string): Promise<InviteLink[]>;
     /** Nobody new can ask with it; the requests made through it close without emails. */
     turnOff(orgId: string, linkId: string): Promise<void>;
-    /** 30 more days for the same link (ADR 0090). */
-    renewLink(orgId: string, linkId: string): Promise<{ expiresAt: string }>;
     /**
      * Emails a code that proves the address (ADR 0072): signed out the one typed, signed in the account's own.
      * `join.code_wait` (429) with `retryIn` seconds right after another. `humanCheck`: the bot check's token.
@@ -2492,6 +2519,15 @@ export interface ApiClient {
       /** The card's action id, when this build words it. */
       knows?: string,
     ): Promise<{ card: WorkspaceActionCard }>;
+  };
+  agentPackages?: {
+    review(orgId: string, messageId: string): Promise<PackageDetails>;
+    decide(
+      orgId: string,
+      messageId: string,
+      decision: "install" | "decline",
+      digest: string,
+    ): Promise<{ channelId: string; card: PackageCard }>;
   };
   /** "O que fez por você": what an agent did that involves the viewer (agent profile). */
   agentForYou?: {
@@ -2783,8 +2819,6 @@ export interface ApiClient {
   /** "Lembrar": one-off reminders in conversations (also routines in Rotinas). */
   reminders?: {
     create(orgId: string, input: ReminderInput): Promise<Reminder>;
-    /** Your pending ones, soonest first. */
-    list(orgId: string): Promise<Reminder[]>;
     cancel(orgId: string, reminderId: string): Promise<Reminder>;
   };
 }

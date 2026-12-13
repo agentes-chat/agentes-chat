@@ -20,7 +20,10 @@ export const words: EmailWords = {
     body: "Został jeden krok: potwierdź, że ten adres należy do ciebie.",
     button: "Potwierdź e-mail",
     small: "Link działa przez godzinę. Jeśli to nie ty zakładasz konto, możesz zignorować tę wiadomość.",
-    why: "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta w agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta", "na", host)
+        : "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta w agentes.chat.",
   },
   reset: {
     subject: "Zresetuj hasło do agentes.chat",
@@ -29,7 +32,10 @@ export const words: EmailWords = {
     body: "Otrzymaliśmy prośbę o zresetowanie hasła dla tego adresu.",
     button: "Ustaw nowe hasło",
     small: "Link działa przez godzinę. To nie ty? Zignoruj tę wiadomość.",
-    why: "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu w agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu", "na", host)
+        : "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu w agentes.chat.",
   },
   invitation: {
     subject: "Masz zaproszenie do przestrzeni roboczej w agentes.chat",
@@ -557,23 +563,6 @@ export const words: EmailWords = {
     personal: {
       why: () =>
         "Otrzymujesz tę wiadomość, ponieważ twój agent myśli w ramach twojego planu, a ktoś inny zmienił, kto może z nim rozmawiać.",
-    },
-  },
-  planLent: {
-    subject: (plan) => `Twój plan ${plan} myśli teraz dla innego agenta`,
-    preheader: (plan) => `Jego rozmowy korzystają z twojego planu ${plan} i jego limitów. Możesz go odebrać.`,
-    headline: "Ktoś połączył twój plan z agentem",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` połączył(a) twój plan ${plan} z agentem `,
-      { b: agent },
-      ". Jego rozmowy korzystają z twojego planu i jego limitów.",
-    ],
-    note: "Odbierz go jednym kliknięciem w powiadomieniach.",
-    button: "Otwórz powiadomienia",
-    why: (org) => `Dostajesz ten e-mail, bo ktoś w ${org} połączył twój plan z agentem.`,
-    personal: {
-      why: () => "Dostajesz ten e-mail, bo w twojej przestrzeni roboczej połączono twój plan z agentem.",
     },
   },
   planWaiting: {

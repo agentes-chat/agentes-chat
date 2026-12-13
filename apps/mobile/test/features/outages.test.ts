@@ -74,7 +74,16 @@ describe("Computador desconectado (phone)", () => {
       "We're on it · Ada and Theo are waiting for it · 3 tasks",
     );
     // Moving to another server: said so, never that it isn't answering.
-    const moving = noticeText(t, { ...air, name: "Computador da Acme", moving: true }, true);
+    const moving = noticeText(
+      t,
+      {
+        ...air,
+        name: "Computador da Acme",
+        moving: true,
+        maintenance: { kind: "moving", since: "", eta: null, detail: null, away: true },
+      },
+      true,
+    );
     expect(moving.title).toBe("Mudando de servidor… volta em alguns minutos");
     expect(moving.sub).toBe("Ada e Theo esperam por ele · 3 tarefas");
     const card = waitCardText(

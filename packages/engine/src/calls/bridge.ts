@@ -4,7 +4,7 @@ import { plainLine } from "@agenteschat/ui/markdown";
 import { isConfidential, stubOf } from "../confidential";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishMessageCreated } from "../events";
-import type { ModelGateway } from "../gateway";
+import type { ModelGateway, ServerModel } from "../gateway";
 import { readableBody } from "../message-preview";
 import { insertMessage, messageView, postPersonMessage } from "../messages";
 import { enqueue } from "../outbox";
@@ -28,6 +28,8 @@ export interface BridgeDeps extends CallsDeps {
   gateway: Pick<ModelGateway, "complete">;
   /** The workspace's small, fast model for spoken answers; null: none it can call. */
   replyModel: (orgId: string) => Promise<string | null>;
+  /** This server's own model for calls (`VOICE_REPLY_*`): the spoken answers and the recap, ahead of the workspace's. */
+  serverModel?: ServerModel;
 }
 
 /** Everything calls need on the server: the routes, the bridge and the jobs. */
@@ -290,8 +292,9 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
 }
 
 /**
- * An agent's spoken answer, through the Model Gateway on the workspace's small model: recorded as `voice` usage
- * with the workspace and the agent, never held to the agent's budget. `onDelta` gets the words as they come.
+ * An agent's spoken answer, through the Model Gateway on the server's model for calls, else the workspace's small
+ * model: recorded as `voice` usage with the workspace and the agent, never held to the agent's budget. `onDelta` gets
+ * the words as they come.
  */
 export async function voiceReply(
   deps: BridgeDeps,
@@ -308,20 +311,24 @@ export async function voiceReply(
   const { call } = await liveCallWith(deps, input.callId, input.agentId);
   // The workspace's standing is checked by the gateway; an agent on hold is checked here.
   await assertCanWork(deps.db, call.orgId, input.agentId);
-  const model = await deps.replyModel(call.orgId);
+  const server = deps.serverModel;
+  const model = server?.model ?? (await deps.replyModel(call.orgId));
   if (!model) throw new ConflictError("This workspace has no model to answer with", "call.no_model");
   const result = await deps.gateway.complete({
     orgId: call.orgId,
     agentId: input.agentId,
     kind: "voice",
     model,
+    ...(server ? { server } : {}),
+    // A spoken answer starts speaking only once thinking ends: the least the model allows.
+    effort: "none",
     system: input.system,
     messages: input.messages,
     maxTokens: input.maxTokens,
     onDelta,
     ...(input.signal ? { signal: input.signal } : {}),
   });
-  return { costNanoUsd: result.costNanoUsd };
+  return { costNanoUsd: result.costNanoUsd, usageRecordId: result.usageRecordId };
 }
 
 /**

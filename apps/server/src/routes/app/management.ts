@@ -145,11 +145,11 @@ const ModelId = z.string().max(100);
 const SidebarItems = z
   .partialRecord(z.enum(SIDEBAR_ITEMS), z.enum(SIDEBAR_PLACES))
   .refine((items) => Object.entries(items).every(([item, place]) => sidebarPlaceAllowed(item as SidebarItem, place)), {
-    message: "Only approvals and threads have a count, so only they can be `auto`",
+    message: "Only the inbox and threads have a count, so only they can be `auto`",
   })
   .openapi("SidebarItems", {
     description:
-      "Where each tool at the top of the sidebar goes: `always` in the list, `more` only in the More menu, `auto` in the list while its count is above zero (approvals, proposals and threads). A tool left out keeps the app's default.",
+      "Where each tool at the top of the sidebar goes: `always` in the list, `more` only in the More menu, `auto` in the list while its count is above zero (inbox and threads). A tool left out keeps the app's default.",
   });
 
 /** What a card shows besides its number and title (`ISSUE_CARD_FIELDS`). */
@@ -1087,7 +1087,7 @@ export function managementRoutes(deps: AppDeps) {
           z
             .object({ item: z.enum(SIDEBAR_ITEMS), place: z.enum(SIDEBAR_PLACES).nullable() })
             .refine(({ item, place }) => place === null || sidebarPlaceAllowed(item, place), {
-              message: "Only approvals and threads have a count, so only they can be `auto`",
+              message: "Only the inbox and threads have a count, so only they can be `auto`",
             }),
         ),
       },

@@ -328,10 +328,11 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // (`renderer`, and Linux's `system` facts: graphics.rs), and that this computer's settings are the app's own
         // screens (`settings`, ADR 0265: the site lists them and asks for one with `this_mac` `settings`), and for its
         // error reports the system's version (macOS: a web view's user agent says 10.15.7 on every one) and the
-        // chip the app runs on, and that the app says when its window can be seen (`seen`, Windows: seen.rs);
+        // chip the app runs on, and that the app says when its window can be seen (`seen`, Windows: seen.rs), and that
+        // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs);
         // nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
@@ -531,6 +532,41 @@ pub fn window_title(title: &str) -> &str {
     } else {
         title
     }
+}
+
+/// The window's inner size in points. In points, never pixels: a web view's size, and the share of the window it keeps
+/// as the window resizes, are worked out in points with the window's scale at the moment it is made or resized. A size
+/// read in pixels is right only while that scale is the one it was read with; when it isn't, a web view is twice the
+/// window on a 2x screen, its content off in a corner.
+pub fn window_points(window: &tauri::Window) -> tauri::Result<tauri::LogicalSize<f64>> {
+    Ok(window.inner_size()?.to_logical(window.scale_factor()?))
+}
+
+/// Every web view showing in the window takes the window's size again, in points. tao (macOS) reports a resize in
+/// pixels of the scale at that moment, and Tauri sizes the web views with the scale when it handles it: a window that
+/// opens on a display of another scale than the main one (a 1x display beside a 2x built-in one) gets the site laid
+/// out at twice (or half) its size, the sign-in off in a corner. The scale change is reported after that resize, so
+/// this runs on it. Views put away at size 0 (the cover, the app layer) stay so.
+pub fn refit(window: &tauri::Window) {
+    let (Ok(points), Ok(scale)) = (window_points(window), window.scale_factor()) else { return };
+    for view in window.webviews() {
+        let Ok(size) = view.size() else { continue };
+        if size.width == 0 || size.height == 0 {
+            continue;
+        }
+        let now = size.to_logical::<f64>(scale);
+        if off_window(now, points) {
+            let (label, w, h, pw, ph) = (view.label(), now.width, now.height, points.width, points.height);
+            let what = format!("{label} was {w:.0}x{h:.0} pt in a {pw:.0}x{ph:.0} pt window: fitted again");
+            crate::health::note(window.app_handle(), &what);
+            let _ = view.set_size(points);
+        }
+    }
+}
+
+/// A web view more than a point off the window's size, either way. Sizes in points.
+fn off_window(view: tauri::LogicalSize<f64>, window: tauri::LogicalSize<f64>) -> bool {
+    (view.width - window.width).abs() > 1.0 || (view.height - window.height).abs() > 1.0
 }
 
 /// Tells the page the zoom (`--app-zoom`: its title bar stays 48pt and level with the window's buttons) and
@@ -1185,6 +1221,19 @@ fn checked(request: &Value) -> Result<Value, String> {
             Ok(out)
         }
         Some("reconnect") => Ok(json!({ "kind": "reconnect", "orgId": org()? })),
+        // A connector's sign-in through this computer (oauth_relay.rs): only its state's hash, and for `relayOpen`
+        // an https page and the app's id it is for.
+        Some(kind @ ("relayArm" | "relayOpen")) => {
+            let hash = text("stateHash").filter(|h| crate::oauth_relay::is_state_hash(h)).ok_or("bad state")?;
+            if kind == "relayArm" {
+                return Ok(json!({ "kind": kind, "stateHash": hash }));
+            }
+            let url = text("url").filter(|u| u.len() <= 8192 && u.starts_with("https://")).ok_or("bad url")?;
+            let device = text("deviceId")
+                .filter(|d| d.len() == 32 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+                .ok_or("bad device")?;
+            Ok(json!({ "kind": kind, "stateHash": hash, "url": url, "deviceId": device }))
+        }
         Some("prefs") => match text("tab") {
             Some(tab) if PREF_TABS.contains(&tab) => Ok(json!({ "kind": "prefs", "tab": tab })),
             _ => Err("unknown tab".into()),
@@ -1582,6 +1631,20 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
             show_url(&app, url)?;
             return Ok(json!({}));
         }
+        // A sign-in through this computer: returns go to this window's own server, never anywhere a request says.
+        Some("relayArm") => {
+            return Ok(crate::oauth_relay::arm_for_window(request["stateHash"].as_str().unwrap_or_default(), &origin));
+        }
+        Some("relayOpen") => {
+            let text = |key: &str| request[key].as_str().unwrap_or_default().to_string();
+            return Ok(crate::oauth_relay::open_for_window(
+                &app,
+                &text("stateHash"),
+                &text("url"),
+                &text("deviceId"),
+                &origin,
+            ));
+        }
         // Another server of the list on its first page: its sign-in when the window has no session there.
         Some("openServer") => {
             let server = request["server"].as_str().unwrap_or_default();
@@ -1692,6 +1755,16 @@ pub fn this_mac_reply(app: AppHandle, window: tauri::Window, id: u64, ok: bool, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_view_more_than_a_point_off_the_window_is_off() {
+        let size = |w, h| tauri::LogicalSize::new(w, h);
+        assert!(!off_window(size(1512.0, 949.0), size(1512.0, 949.0)));
+        assert!(!off_window(size(1512.5, 948.2), size(1512.0, 949.0)));
+        assert!(off_window(size(3024.0, 1898.0), size(1512.0, 949.0)));
+        assert!(off_window(size(756.0, 474.5), size(1512.0, 949.0)));
+        assert!(off_window(size(1512.0, 951.0), size(1512.0, 949.0)));
+    }
 
     #[test]
     fn another_port_of_the_same_name_is_a_move() {
@@ -1843,6 +1916,16 @@ mod tests {
     #[test]
     fn bridge_requests() {
         assert_eq!(checked(&json!({ "kind": "status", "extra": 1 })), Ok(json!({ "kind": "status" })));
+        let hash = "a".repeat(64);
+        assert_eq!(
+            checked(&json!({ "kind": "relayArm", "stateHash": hash, "origin": "https://evil.example" })),
+            Ok(json!({ "kind": "relayArm", "stateHash": hash }))
+        );
+        assert!(checked(&json!({ "kind": "relayArm", "stateHash": "AB" })).is_err());
+        let open = json!({ "kind": "relayOpen", "stateHash": hash, "url": "https://as.example.com/authorize?state=s", "deviceId": "0".repeat(32) });
+        assert_eq!(checked(&open), Ok(open.clone()));
+        assert!(checked(&json!({ "kind": "relayOpen", "stateHash": hash, "url": "file:///etc/passwd", "deviceId": "0".repeat(32) })).is_err());
+        assert!(checked(&json!({ "kind": "relayOpen", "stateHash": hash, "url": "https://a.example", "deviceId": "x" })).is_err());
         // The app's speed numbers: whatever else the page sends is dropped.
         assert_eq!(checked(&json!({ "kind": "vitals", "pid": 4 })), Ok(json!({ "kind": "vitals" })));
         // The app icon: an id of the app's, or an agent with its two PNGs (ADR 0179).

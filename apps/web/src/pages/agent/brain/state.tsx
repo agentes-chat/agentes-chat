@@ -570,5 +570,3 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     credentials: credentials.data ?? [],
   };
 }
-
-export type BrainState = ReturnType<typeof useBrainState>;

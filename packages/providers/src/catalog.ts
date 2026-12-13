@@ -494,9 +494,9 @@ export const MODEL_CATALOG: Record<string, ModelInfo> = {
   "deepseek-v4.1-flash": {
     provider: "deepseek",
     label: "DeepSeek V4.1 Flash",
-    prices: { input: 150, output: 200, cacheRead: 20, cacheWrite: 150 },
+    prices: { input: 140, output: 420, cacheRead: 5, cacheWrite: 140 },
     contextWindow: 1_048_576,
-    maxOutputTokens: 943_718,
+    maxOutputTokens: 393_216,
     serverSideFallback: false,
   },
   // K3.1 Pro is Kimi's strongest and cheapest; K3 (previous flagship) stays choosable, never picked by "Automático".
@@ -1167,7 +1167,8 @@ function infoOf(model: string): ModelInfo {
 /** What a 1-hour cache write costs, in times the input price (Anthropic's extended TTL; only Claude is asked for one). */
 export const LONG_CACHE_WRITE = 2;
 
-const tokensCost = (p: TokenPrices, u: ModelUsage) =>
+/** Cost in nano-USD of `u` at prices `p`, with no catalog row (`costNanoUsd` for a model's). */
+export const tokensCost = (p: TokenPrices, u: ModelUsage) =>
   u.inputTokens * p.input +
   u.outputTokens * p.output +
   u.cacheReadTokens * p.cacheRead +

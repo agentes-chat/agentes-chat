@@ -595,7 +595,6 @@ describe("People › Convites", () => {
           email: "ana@estudio.com",
           note: null,
           verified: true,
-          confirmed: true,
           createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
           expiresAt: new Date(Date.now() + 12 * 86_400_000).toISOString(),
         },

@@ -68,10 +68,13 @@ export async function rightClick(element: Element) {
   );
 }
 
-/** `openMenu` for a trigger a phone's window may not reach: brought to the window's middle first, so the menu shows. */
-export async function openMenuInView(name: string | RegExp) {
+/**
+ * `openMenu` for a trigger a phone's window may not reach: brought to the window's middle first, so the menu shows.
+ * `block: "nearest"` for one in a bar that slides sideways (a toolbar): only the bar moves, the page stays.
+ */
+export async function openMenuInView(name: string | RegExp, block: ScrollLogicalPosition = "center") {
   const [trigger] = await within(document.body).findAllByRole("button", { name }, { timeout: 5000 });
-  (trigger as HTMLElement).scrollIntoView({ block: "center" });
+  (trigger as HTMLElement).scrollIntoView({ block, inline: "nearest" });
   return openMenu(name);
 }
 

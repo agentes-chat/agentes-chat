@@ -128,7 +128,7 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
           {
             kind: "item",
             id: "copy-link",
-            label: t("contextMenu.copyLink"),
+            label: t("publicLink.workspace"),
             icon: "link",
             run: () => share.copyLink(full, full.shownVersion < full.version ? full.shownVersion : undefined),
           },

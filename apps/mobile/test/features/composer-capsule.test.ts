@@ -8,10 +8,8 @@ const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", pa
 test("the '+' at the capsule's start and the quiet buttons inside it on the neutral fill, on both systems", () => {
   const composer = src("ui/Composer.tsx");
   // In the capsule, before the words, the field's start inset as at its end; no circle beside the field on Android.
-  const field = composer.slice(composer.indexOf("styles.field,"), composer.indexOf("<View style={styles.inputBox}>"));
-  expect(field).toContain(
-    '{onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null}',
-  );
+  const field = composer.slice(composer.indexOf("styles.field,"), composer.indexOf("{mediaButton ? ("));
+  expect(field).toContain("{stacked ? null : plus}");
   expect(field).toContain(
     "{ paddingLeft: onPlus ? INSET : 16, paddingRight: button || mediaButton || mic ? INSET : 14 },",
   );

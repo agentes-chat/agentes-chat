@@ -1195,7 +1195,8 @@ describe("agent page: Run code on a computer brain (ADR 0252 addendum)", () => {
     const ada = state.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.brain = { kind: "claude_code", model: "Sonnet" };
     await open(state);
-    expect(runCodeRow().textContent).toContain(LOCKED);
+    // The full explanation belongs below the level control, where it can use the whole row.
+    expect(runCodeRow().querySelector(".ac-mediarow__body")?.textContent).toContain(LOCKED);
     cleanup();
 
     await open();

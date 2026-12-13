@@ -77,7 +77,6 @@
     "hours": "{{count}} jam"
   },
   "status": {
-    "connected": "Terhubung",
     "connecting": "Menghubungkan",
     "offline": "Offline",
     "paused": "Dijeda",
@@ -85,7 +84,6 @@
     "outdated": "Perlu diperbarui",
     "starting": "Memulai"
   },
-  "orgCount_other": "{{count}} ruang kerja",
   "tray": {
     "browser": {
       "title": "{{agent}} di browser",
@@ -348,15 +346,9 @@
     "lead": "Agenmu bekerja di mana pun ia berada. Bisa diubah nanti.",
     "recommended": "Disarankan",
     "cloud": "Di cloud agentes.chat",
-    "cloudText": "Selalu menyala. Kami urus semuanya, kamu tinggal pakai.",
     "here": "Di {{device}} ini",
-    "hereText": "Agenmu bekerja selama aplikasi terbuka.",
     "box": "Di server atau VPS",
-    "boxText": "Selalu menyala, bahkan saat aplikasi ini ditutup. Cukup dipasang sekali.",
-    "goCloud": "Lanjut di cloud",
-    "goHere": "Siapkan {{device}} ini",
     "goBox": "Lihat cara memasang",
-    "haveOne": "Sudah punya?",
     "haveOneLink": "Masuk lewat alamatnya"
   },
   "install": {
@@ -496,8 +488,6 @@
     "ownSub": "Servermu",
     "ownTailnet": "Servermu · di jaringan Tailscale-mu",
     "ownHere": "Servermu · di {{device}} ini",
-    "hereOnly": "Berjalan di sini · hanya di {{device}} ini",
-    "hereTailnet": "Berjalan di sini · di jaringan Tailscale-mu",
     "open": "Buka",
     "openNow": "Buka sekarang",
     "add": "Tambah server",
@@ -630,8 +620,6 @@
     "body": "{{host}} memintanya. Agen dapat perintah, browser, dan alat coding di sini. Folder ditambahkan nanti di Pengaturan.",
     "allow": "Izinkan",
     "notNow": "Nanti saja",
-    "offerTitle": "Izinkan agen {{org}} memakai {{device}} ini?",
-    "keepReady": "Tetap siap: buka agentes.chat saat login",
     "offerOnlyIf": "Hanya jika kamu ingin {{device}} ini juga mengerjakan tugas agen. Dengan Nanti saja, kamu tetap memakai {{org}} di sini seperti biasa.",
     "canDo": "Yang bisa dilakukan agen di sini",
     "foldersLater": "Belum ada folder milikmu. Tambahkan nanti di Pengaturan › Folder dan alat.",
@@ -651,8 +639,6 @@
     "internetHintProxy": "Browser agen di workspace dan program yang mengikuti pengaturan proxy (git lewat HTTPS, curl, sebagian besar alat baris perintah) terhubung ke internet lewat koneksi komputer ini. SSH, klien database, dan program lain yang mengabaikan pengaturan proxy memakai koneksi biasa mereka, begitu juga AI agen, pencarian nama, dan lalu lintas UDP. Tidak pernah apa pun di jaringanmu sendiri, dan tidak pernah email lewat port 25. Selama komputer ini offline, semuanya memakai koneksi biasa.",
     "internetOnly": "Pakai hanya internet komputer ini",
     "internetOnlyHint": "Agen hanya memakai internet komputer ini, termasuk untuk AI mereka, dan tidak pernah koneksi biasa. Selama komputer ini offline, agen tidak punya internet sampai komputer ini kembali.",
-    "shareOff": "Hanya kamu untuk saat ini",
-    "shareHint": "Agen semua orang di {{org}} bisa menjalankan tugas di sana sebagai penggunamu.",
     "addFolders": "Tambahkan folder",
     "openDevices": "Buka Perangkat",
     "expiredTitle": "Link ini sudah kedaluwarsa",
@@ -662,8 +648,6 @@
     "unreachableTitle": "Tidak bisa menjangkau {{server}}",
     "unreachableLead": "Periksa koneksi lalu coba lagi.",
     "failedTitle": "Tidak bisa menghubungkan {{device}} ini",
-    "letOrg": "Izinkan agen {{org}} memakai {{device}} ini",
-    "canUse": "Agen bisa memakainya",
     "notUsing": "Agennya tidak memakai {{device}} ini"
   },
   "sheets": {
@@ -817,7 +801,6 @@
       "label": "Bagian",
       "general": "Umum",
       "servers": "Server",
-      "thisDevice": "{{device}} ini",
       "folders": "Folder",
       "tools": "Alat",
       "updates": "Pembaruan",
@@ -841,8 +824,6 @@
       "left": "{{org}} diputus",
       "behavior": "Perilaku",
       "launchTitle": "Buka saat login",
-      "launchDesc": "Agen hanya memakai {{device}} ini selama aplikasi terbuka.",
-      "launchHere": "agentes.chat di {{device}} ini hanya berjalan selama aplikasi terbuka.",
       "launchWork": "Agen hanya bekerja selama aplikasi terbuka.",
       "notifySiteTitle": "Beri tahu aku soal pesan dan permintaan",
       "notifySiteDesc": "Sebutan, pesan langsung, dan yang menunggumu, selagi aplikasi di latar belakang.",
@@ -905,8 +886,6 @@
       "whoUses": "Siapa yang memakai {{folder}}",
       "noAgents": "Belum ada agen yang memakainya",
       "noOrgAgents": "Belum ada agen dari ruang kerja ini yang memakai {{device}} ini.",
-      "noneTitle": "Tidak ada folder tambahan di {{org}}",
-      "noneBody": "Agennya hanya memakai folder mereka sendiri.",
       "removeLabel": "Hapus {{folder}}",
       "removeTitle": "Hapus {{folder}}?",
       "removeBody": "Agen langsung berhenti memakai folder ini. Tidak ada yang dihapus.",
@@ -918,9 +897,6 @@
       "title": "Alat",
       "lead": "Yang bisa dijalankan agen dari setiap ruang kerja di {{device}} ini.",
       "connected": "Terhubung",
-      "protection": "Perlindungan",
-      "protectedTitle": "Mode terlindungi",
-      "protectedDesc": "Segera hadir: perintah yang hanya menulis di folder yang diizinkan dan tidak bisa membaca bagian lain {{device}} ini.",
       "commandsOn": "Perintah aktif"
     },
     "accounts": {
@@ -930,11 +906,9 @@
       "thisMac": "Akun {{device}} ini",
       "thisMacHint": "Yang ada di {{tool}}",
       "noEmail": "Akun tanpa email",
-      "loggedOutDesc": "Akun ini sudah keluar. Hapus lalu tambahkan lagi.",
       "help": "Setiap agen memilih akunnya di halamannya sendiri. Akun hanya tersimpan di {{device}} ini.",
       "helpOrg": "Setiap agen {{org}} memilih akunnya di halamannya sendiri. Akun hanya tersimpan di {{device}} ini.",
       "add": "Tambah akun",
-      "removeLabel": "Hapus {{account}}",
       "removeTitle": "Hapus {{account}}?",
       "removeBody": "Agen yang memakai akun ini kembali ke akun {{device}} ini. Untuk memutus akses selamanya, keluar juga di {{site}}.",
       "removed": "Akun dihapus",
@@ -985,7 +959,6 @@
       "installerNote": "Buka file yang diunduh: file itu memasang versi baru di atas yang lama.",
       "keepNote": "Server dan pengaturanmu tetap ada.",
       "whatsNew": "Yang baru di {{version}}",
-      "systemDetails": "Detail sistem",
       "copyDetails": "Salin detail sistem"
     },
     "activity": {
@@ -1138,12 +1111,10 @@
       "title": "Folder dan alat",
       "lead": "Yang dipakai agen di {{device}} ini, di setiap ruang kerja.",
       "tools": "Alat",
-      "browserDesc": "Hanya milik agen, tanpa login-mu",
       "commandsDesc": "Berjalan sebagai kamu dan bisa menjangkau bagian lain {{device}} ini",
       "notHere": "Belum ada di {{device}} ini",
       "folders": "Folder yang diizinkan",
       "addTitle": "Izinkan folder lain",
-      "addDesc": "Saat agen butuh folder, ia bertanya di chat dan di sini.",
       "addFor": "Untuk {{org}}"
     },
     "app": {

@@ -25,7 +25,7 @@ import {
   planOf,
   speedFits,
 } from "@agenteschat/providers/plans";
-import { extraUsageLeft, planFull, planState } from "@agenteschat/ui/plan-state";
+import { extraUsageLeft, planFull, planState, planWindows, windowStale } from "@agenteschat/ui/plan-state";
 import type { Agent } from "../agents";
 import { agentsReach, type CutOff } from "../agents-reach";
 import { accountDisplayName, accountNameColumns } from "../ai-accounts/name";
@@ -159,6 +159,18 @@ export function clearPlanLimits() {
 }
 
 /**
+ * What of a stored reading may hold a run back before a turn asks the plan. A window read too long ago (`windowStale`)
+ * may have reset early: it never does. Nor does a month while the plan's 5 hours and week were read with room and
+ * nothing was refused: the plan may well take the turn, and a refusal holds then (`notePlanLimit`, `limited`).
+ */
+export function gatingUsage(usage: PlanUsage, now = Date.now()): PlanUsage {
+  const short = planWindows(usage, now).filter((w) => w.kind === "five_hour" || w.kind === "seven_day");
+  const room = usage.limited !== true && short.length > 0 && short.every((w) => !w.stale && w.used < 100);
+  const windows = usage.windows.filter((w) => !windowStale(usage, w, now) && !(room && w.kind === "monthly"));
+  return windows.length === usage.windows.length ? usage : { ...usage, windows };
+}
+
+/**
  * When the binding window of a stored reading resets (ms): the latest reset of its full windows, else (a refusal
  * known only from its words, no window full) the first window reset after the reading, while it is still ahead.
  * Later windows didn't refuse anything: once that first reset passed, a turn asks the plan again. Null: none known.
@@ -168,10 +180,11 @@ export function clearPlanLimits() {
  */
 export function bindingReset(usage: PlanUsage | null | undefined, now = Date.now()): number | null {
   if (!usage) return null;
-  const { until } = planState(usage, now, false);
+  const read = gatingUsage(usage, now);
+  const { until } = planState(read, now, false);
   if (until) return Date.parse(until);
-  const at = Date.parse(usage.at);
-  const resets = usage.windows.flatMap((w) => (w.resetsAt ? [Date.parse(w.resetsAt)] : []));
+  const at = Date.parse(read.at);
+  const resets = read.windows.flatMap((w) => (w.resetsAt ? [Date.parse(w.resetsAt)] : []));
   if (resets.some((r) => r <= at)) return null;
   const first = Math.min(...resets.filter((r) => r > at));
   return first > now && Number.isFinite(first) ? first : null;
@@ -197,14 +210,15 @@ export function planRefusedHere(machineId: string, kind: BrainKind, accountId?: 
 }
 
 /**
- * Whether a stored reading says the plan's own windows are at their limit now (`planState`), and until when (null: unknown).
+ * Whether a stored reading says the plan's own windows are at their limit now (`planState` of `gatingUsage`), and until
+ * when (null: unknown).
  * A limit with no known reset holds for `UNKNOWN_LIMIT_MS` after its reading, and never past a window's reset.
  */
 export function storedPlanLimit(
   usage: PlanUsage | null | undefined,
   now = Date.now(),
 ): { until: number | null } | null {
-  if (!usage || planState(usage, now, false).state !== "limited") return null;
+  if (!usage || planState(gatingUsage(usage, now), now, false).state !== "limited") return null;
   const until = bindingReset(usage, now);
   if (until !== null) return { until };
   const at = Date.parse(usage.at);

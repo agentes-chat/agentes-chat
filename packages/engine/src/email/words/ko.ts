@@ -23,7 +23,10 @@ export const words: EmailWords = {
     body: "이제 한 단계만 남았어요. 이 주소가 본인의 것인지 확인해 주세요.",
     button: "이메일 인증",
     small: "링크는 1시간 동안 유효해요. 가입한 적이 없다면 이 메일은 무시하세요.",
-    why: "이 주소로 agentes.chat에 가입해서 이 메일을 보내 드렸어요.",
+    why: (host) =>
+      host
+        ? ["이 주소로 ", { nobr: host }, "에 가입해서 이 메일을 보내 드렸어요."]
+        : "이 주소로 agentes.chat에 가입해서 이 메일을 보내 드렸어요.",
   },
   reset: {
     subject: "agentes.chat 비밀번호를 재설정하세요",
@@ -32,7 +35,10 @@ export const words: EmailWords = {
     body: "이 주소의 비밀번호를 재설정해 달라는 요청을 받았어요.",
     button: "새 비밀번호 정하기",
     small: "링크는 1시간 동안 유효해요. 요청한 적이 없나요? 이 메일은 무시하세요.",
-    why: "누군가 agentes.chat에서 이 주소의 비밀번호 재설정을 요청해서 이 메일을 보내 드렸어요.",
+    why: (host) =>
+      host
+        ? ["누군가 ", { nobr: host }, "에서 이 주소의 비밀번호 재설정을 요청해서 이 메일을 보내 드렸어요."]
+        : "누군가 agentes.chat에서 이 주소의 비밀번호 재설정을 요청해서 이 메일을 보내 드렸어요.",
   },
   invitation: {
     subject: "agentes.chat 워크스페이스에 초대받았어요",
@@ -480,23 +486,6 @@ export const words: EmailWords = {
     personal: {
       why: () =>
         "내 에이전트가 내 플랜으로 생각하고, 다른 사람이 그 에이전트와 대화할 수 있는 사람을 바꿔서 이 메일을 보내 드렸어요.",
-    },
-  },
-  planLent: {
-    subject: (plan) => `내 ${plan} 플랜이 이제 다른 에이전트를 위해 생각해요`,
-    preheader: (plan) => `그 대화에는 내 ${plan} 플랜과 그 한도가 쓰여요. 되돌려 받을 수 있어요.`,
-    headline: "누군가 내 플랜을 에이전트에 연결했어요",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` 님이 내 ${plan} 플랜을 에이전트 `,
-      { b: agent },
-      "에 연결했어요. 그 대화에는 내 플랜과 그 한도가 쓰여요.",
-    ],
-    note: "알림에서 한 번의 클릭으로 되돌려 받을 수 있어요.",
-    button: "알림 열기",
-    why: (org) => `${org}에서 누군가 내 플랜을 에이전트에 연결해서 이 이메일을 받았어요.`,
-    personal: {
-      why: () => "내 워크스페이스에서 누군가 내 플랜을 에이전트에 연결해서 이 메일을 보내 드렸어요.",
     },
   },
   planWaiting: {

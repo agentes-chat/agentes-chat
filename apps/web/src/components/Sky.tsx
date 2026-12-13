@@ -462,12 +462,19 @@ export function BootSplash() {
   const { t } = useTranslation();
   const [start] = useState(() => (typeof performance === "undefined" ? 0 : performance.now()));
   const mark = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLSpanElement>(null);
   return (
     <div className="sky-boot" role="status" aria-live="polite">
-      <PixelSky options={() => ({ ...bootSky(performance.now() - start), clear: () => [mark.current] })} />
+      <PixelSky
+        options={() => ({
+          ...bootSky(performance.now() - start),
+          clear: () => [mark.current],
+          under: () => words.current,
+        })}
+      />
       <div className="sky-boot__in" ref={mark}>
         <Logo size={40} />
-        <span>{t("sky.boot")}</span>
+        <span ref={words}>{t("sky.boot")}</span>
       </div>
     </div>
   );

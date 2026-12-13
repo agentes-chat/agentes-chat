@@ -5,8 +5,9 @@ setupDom();
 
 import type { UsageOverviewPeriod } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { burnMarks } from "../src/components/usage/burn-marks";
 import { createFakeApi, fakeUsageOverview, meWithRole, ORG_ID, seedState } from "./fake-api";
-import { manyUsageRows } from "./fakes/usage-overview";
+import { manyUsageRows, usageAtTheLimit } from "./fakes/usage-overview";
 import { renderApp, screen, settle } from "./render";
 
 /*
@@ -30,6 +31,9 @@ test("Uso comes first: the answer, the window's chart, how much was used by mode
   expect(text(answer)).toContain("Tudo certo");
   expect(within(answer).getByRole("heading", { level: 2 }).textContent).toMatch(/aguenta até renovar\.$/);
   expect(within(answer).getByRole("img", { name: /até agora e no ritmo de hoje$/ })).toBeTruthy();
+  // Who used the week so far, under its chart.
+  const who = within(answer).getByRole("list", { name: "Quem usou até agora" });
+  expect(within(who).getAllByRole("listitem").map(text)).toEqual(["Ada 30%", "Atlas 11%"]);
   // Nothing runs out: no way to connect another account here.
   expect(within(answer).queryByRole("button", { name: "Conectar outra conta" })).toBeNull();
 
@@ -193,4 +197,111 @@ test("the period is the one choice: another one asks for its own numbers", async
   await settle();
   expect(text(screen().getByRole("dialog", { name: "Por modelo" }))).toContain("tokens nos últimos 7 dias");
   expect(asked).toEqual(["month", "last7"]);
+});
+
+test("at the limit: who used it, and the other accounts by whether an agent thinks with them now", async () => {
+  await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(usageAtTheLimit(seedState())) });
+  await settle(6);
+  const answer = screen().getByRole("region", { name: "Situação" });
+  expect(text(answer)).toContain("No limite");
+  expect(text(answer)).not.toContain("Vai faltar");
+  expect(within(answer).getByRole("heading", { level: 2 }).textContent).toMatch(/está no limite até renovar, /);
+  expect(within(answer).getAllByRole("listitem").map(text)).toEqual(["Mila 62%", "Sol 30%", "Didi 8%"]);
+
+  const others = screen().getByRole("region", { name: "Outras contas" });
+  const [inUse, idle] = within(others)
+    .getAllByRole("list", { name: undefined })
+    .filter((l) => l.matches(".uso-lines"));
+  const names = (list: HTMLElement | undefined) =>
+    [...(list?.querySelectorAll(":scope > li .uso-line__name b") ?? [])].map((b) => b.textContent);
+  expect(names(inUse)).toEqual(["Claude (ana@example.com)", "Conta sem nome", "Chave de API"]);
+  // Who used the week of the account its agents share, under its bar.
+  const ana = within(inUse as HTMLElement)
+    .getByText("Claude (ana@example.com)")
+    .closest("li");
+  expect(within(ana as HTMLElement).getByRole("list", { name: "Quem usou até agora" }).textContent).toContain("Alf");
+  // A maker that doesn't tell its usage says so, never an empty row.
+  expect(text(inUse)).toContain("não mostra o uso por aqui");
+  // The API's month at this pace, after what it spent.
+  expect(text(inUse)).toContain("US$ 2,74 de US$ 100 · ~US$ 6,60 no fim do mês");
+  // The same seat's logins on three computers keep their name, each told apart by its computer under it, under the
+  // heading of the ones no agent uses.
+  expect(text(others)).toContain("Sem agentes agora");
+  const doras = [...(idle?.querySelectorAll(":scope > li") ?? [])].filter((li) =>
+    li.querySelector(".uso-line__name b")?.textContent?.startsWith("Claude (dora@"),
+  );
+  expect(doras.map((li) => li.querySelector(".uso-line__name b")?.textContent)).toEqual([
+    "Claude (dora@example.com)",
+    "Claude (dora@example.com)",
+    "Claude (dora@example.com)",
+  ]);
+  expect(doras.map((li) => li.querySelector(".uso-line__name small")?.textContent)).toEqual([
+    "Team · no Servidor",
+    "Team · no Mac mini",
+    "Team · no MacBook",
+  ]);
+  expect(text(idle)).toContain("O Google não mostra o uso por aqui.");
+});
+
+test("under the line, a bar a day split by agent; the legend's pointer keeps one agent's pieces; the bars of the accounts too", async () => {
+  // The test page lays nothing out: the plot gets the width a screen would give it.
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get() {
+      return (this as HTMLElement).classList.contains("uso-burn__plot") ? 600 : 0;
+    },
+  });
+  try {
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(usageAtTheLimit(seedState())) });
+    await settle(6);
+    const answer = screen().getByRole("region", { name: "Situação" });
+    const plot = answer.querySelector(".uso-burn__plot") as HTMLElement;
+    // The bars stand for the area under the line: no shading under it.
+    expect(plot.querySelector(".uso-burn__area")).toBeNull();
+    const bars = [...plot.querySelectorAll<HTMLElement>(".uso-burn__bar")];
+    expect(bars.length).toBeGreaterThan(1);
+    // Each piece in its agent's tone, as tall as its share of the day.
+    const pieces = (bar: HTMLElement | undefined) => [...(bar?.querySelectorAll<HTMLElement>(":scope > i") ?? [])];
+    const day = bars.find((b) => pieces(b).length === 3);
+    expect(pieces(day).map((i) => i.style.getPropertyValue("--c") !== "")).toEqual([true, true, true]);
+    const tall = pieces(day).reduce((sum, i) => sum + Number.parseFloat(i.style.height), 0);
+    expect(tall).toBeCloseTo(100, 5);
+    // The pointer on a face in the legend fades the other agents' pieces and faces.
+    const who = within(answer).getByRole("list", { name: "Quem usou até agora" });
+    const [mila, sol] = within(who).getAllByRole("listitem");
+    await act(async () => fireEvent.pointerEnter(mila as HTMLElement));
+    expect(sol?.dataset.dim).toBe("true");
+    expect(mila?.dataset.dim).toBeUndefined();
+    expect(pieces(day).map((i) => i.dataset.dim)).toEqual([undefined, "true", "true"]);
+    await act(async () => fireEvent.pointerLeave(who));
+    expect(pieces(day).every((i) => i.dataset.dim === undefined)).toBe(true);
+    // The account its agents share and the API: each bar split by who used it.
+    const others = screen().getByRole("region", { name: "Outras contas" });
+    const ana = within(others).getByText("Claude (ana@example.com)").closest("li") as HTMLElement;
+    expect(ana.querySelectorAll(".ac-meter__seg").length).toBeGreaterThan(1);
+    const key = within(others).getByText("Chave de API").closest("li") as HTMLElement;
+    expect(within(key).getByRole("meter", { name: "Chave de API" }).querySelectorAll(".ac-meter__seg").length).toBe(2);
+  } finally {
+    if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+    else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+  }
+});
+
+test("the chart's words never land on each other: the end goes under its point, else nowhere", () => {
+  const base = { width: 600, height: 220, line: 16, nowWidth: 80, endWidth: 70, renew: false, tag: null };
+  // Far apart: each over its point.
+  const apart = burnMarks({ ...base, now: [200, 120], end: [600, 60] });
+  expect(apart.now).toMatchObject({ left: 112, top: 102 });
+  // The end's words keep to the plot's right edge.
+  expect(apart.end).toMatchObject({ left: 530, top: 34 });
+  // Near each other at one height: the end goes under its point.
+  const near = burnMarks({ ...base, now: [560, 60], end: [600, 58] });
+  expect(near.end?.top).toBe(66);
+  // At the plot's left edge "agora" goes to the right of its point.
+  expect(burnMarks({ ...base, now: [20, 120], end: null }).now?.left).toBe(28);
+  // At the limit, when it renews goes low at the end, clear of "agora".
+  const renew = burnMarks({ ...base, now: [300, 40], end: null, renew: true });
+  expect(renew.end).toMatchObject({ left: 530, top: 196 });
+  expect(burnMarks({ ...base, now: [590, 210], end: null, renew: true }).end).toBeNull();
 });

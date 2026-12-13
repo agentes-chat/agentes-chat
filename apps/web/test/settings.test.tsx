@@ -24,6 +24,7 @@ import {
   toasts,
 } from "./catalog";
 import { createFakeApi, OPENROUTER_KEY, OPENROUTER_MODELS, ORG_ID, seedState } from "./fake-api";
+import { apiBudgets } from "./fakes/usage-overview";
 import { pick as pickOption } from "./new-agent-flow";
 import { shareRow, usageTab } from "./plan-rows";
 import { renderApp, screen, settle, showIn } from "./render";
@@ -632,11 +633,14 @@ describe("Configurações do workspace", () => {
     await settle(2);
     await usageTab();
     const api = screen().getByRole("region", { name: "API do workspace" });
-    expect(api.textContent).toContain("23% do orçamento");
-    expect(api.textContent).toContain("US$\u00a011,50 de US$\u00a050,00 (padrão do workspace)");
-    expect(within(api).getByRole("meter", { name: "Orçamento usado de Atlas" }).getAttribute("aria-valuenow")).toBe(
-      "23",
-    );
+    // A row is the agent, its bar in its own colour, its share of the budget and the money: no other words.
+    expect([...api.querySelectorAll(".plan-api__row")].map((r) => r.textContent)).toEqual([
+      "Atlas23%US$\u00a011,50 de US$\u00a050,00",
+    ]);
+    const atlas = within(api).getByRole("meter", { name: "Orçamento usado de Atlas" });
+    expect(atlas.getAttribute("aria-valuenow")).toBe("23");
+    expect(atlas.dataset.fill).toBe("");
+    expect(atlas.style.getPropertyValue("--meter-deep")).not.toBe("");
     // Admins also see the API's spend by kind, and the default budget.
     const usage = screen().getByRole("region", { name: "Gastos da API por tipo" });
     expect(usage.textContent).toContain("Agentes154 chamadasUS$\u00a015,40");
@@ -809,6 +813,28 @@ describe("Configurações do workspace", () => {
     ).toBeNull();
     // Uso lists no plan accounts: they are Contas de IA's.
     expect(document.querySelector(".plan-rows:not(.aa-list)")).toBeNull();
+  });
+
+  test("AI and usage: the API card's percent turns amber near an agent's stop and red past it, each bar its agent's colour", async () => {
+    await go(apiBudgets(seedState()), "settings/usage");
+    const api = screen().getByRole("region", { name: "API do workspace" });
+    const rows = [...api.querySelectorAll<HTMLElement>(".plan-api__row")];
+    expect(rows.map((r) => r.querySelector(".plan-api__name")?.textContent)).toEqual(["Ada", "Atlas", "Bea", "Caio"]);
+    expect(rows.map((r) => r.querySelector<HTMLElement>(".plan-api__pct")?.dataset.level)).toEqual([
+      "over",
+      "almost",
+      undefined,
+      undefined,
+    ]);
+    // Past the budget the bar stays full in the agent's colour: the red is the percent's.
+    const meters = within(api).getAllByRole("meter");
+    expect(meters.map((m) => m.getAttribute("aria-valuenow"))).toEqual(["100", "84.2", "41", "3"]);
+    expect(meters.map((m) => m.dataset.over)).toEqual([undefined, undefined, undefined, undefined]);
+    // Ada is violet and Atlas sky: two agents, two colours.
+    const deep = meters.map((m) => m.style.getPropertyValue("--meter-deep"));
+    expect(deep[0]).not.toBe(deep[1]);
+    // The money gives a tiny spend its share: Caio's US$ 0,60 of US$ 20 reads 3%, not 0%.
+    expect(rows[3]?.textContent).toBe("Caio3%US$\u00a00,60 de US$\u00a020,00");
   });
 });
 

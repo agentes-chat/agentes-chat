@@ -37,7 +37,6 @@ export const en = {
     loadingMessages: "Loading messages",
     loadingList: "Loading the list",
     loadingPage: "Loading the page",
-    refreshing: "Refreshing",
     retry: "Try again",
     /** A mark on something offered but not out yet (an app for a system, a store): it can't be pressed. */
     soon: "Soon",
@@ -121,8 +120,6 @@ export const en = {
       manage: "Manage",
       custom: "Custom",
     },
-    viaAdmin: "Everything, as Administrator",
-    nothing: "Nothing",
     computer: {
       title: "Agents' computers",
       /** The five steps of one choice, as the select shows the one chosen. */
@@ -147,15 +144,6 @@ export const en = {
       },
     },
     everyoneNote: "Applies to every person in the workspace. Other roles only add to it.",
-    summary: {
-      admin: "Can do everything but what only the owner does.",
-      extra: "On top of what Everyone can: {{list}}.",
-      none: "Nothing yet beyond what Everyone can.",
-      everyone: "Every person in the workspace {{list}}.",
-      everyoneNone: "Nobody can do more than read until a role allows it.",
-      more_one: "{{count}} more",
-      more_other: "{{count}} more",
-    },
     owner: {
       title: "Only the owner",
       sub: "Can do everything, always. Nobody else does these, not even an Administrator.",
@@ -380,183 +368,153 @@ export const en = {
       title: "Administrator",
       desc: "Can do everything but what only the owner does.",
       short: "everything",
-      say: "can do everything but what only the owner does",
     },
     post: {
       title: "Send messages",
       desc: "Write and react in the channels they're in.",
       short: "send messages",
-      say: "sends messages",
     },
     create_channels: {
       title: "Create channels",
       desc: "Open or private.",
       short: "create channels",
-      say: "creates channels",
     },
     /** `@everyone` is this language's word for the mention of everyone (packages/i18n/src/everyone.ts). */
     mention_everyone: {
       title: "Mention everyone",
       desc: "Use @everyone to notify everyone in a channel, people and agents.",
       short: "mention everyone",
-      say: "mentions everyone",
     },
     manage_channels: {
       title: "Arrange channels",
       desc: "Rename, archive, change who's in, and arrange categories.",
       short: "arrange channels",
-      say: "arranges channels",
     },
     talk_to_agents: {
       title: "Talk to agents",
       desc: "Call them by name in channels.",
       short: "talk",
-      say: "talks to the agents",
     },
     /** ADR 0085 addendum of 2026-12-02: writing to an agent in a DM. Lodi (the right hand) is never covered. */
     dm_agents: {
       title: "Talk to agents in DMs",
       desc: "Open a direct conversation with an agent. Without this, the person calls agents in channels. Lodi isn't covered by this rule.",
       short: "talk in DMs",
-      say: "talks to the agents in DMs",
     },
     view_all_agents: {
       title: "See all agents",
       desc: "On Team and in the sidebar, except other people's personal agents. Without it, only the ones that answer them.",
       short: "see all agents",
-      say: "sees all agents",
     },
     assign_work: {
       title: "Give agents missions",
       desc: "Ask for long work that carries on by itself.",
       short: "give missions",
-      say: "gives agents missions",
     },
     manage_routines: {
       title: "Create routines",
       desc: "Work an agent does on its own at a set time, on the agents they talk to.",
       short: "create routines",
-      say: "creates routines on the agents they talk to",
     },
     approve_actions: {
       title: "Approve agents' actions",
       desc: "Merges, deploys, emails going out: everything that asks first.",
       short: "approve actions",
-      say: "approves agents' actions",
     },
     create_agents: {
       title: "Create agents",
       desc: "Whoever creates one is responsible for it.",
       short: "create agents",
-      say: "creates agents",
     },
     manage_agents: {
       title: "Edit agents",
       desc: "Instructions, brain, budget and what each one uses, on the agents they talk to. Of other people's private agents, only the name, owner and usage.",
       short: "edit agents",
-      say: "edits the agents they talk to",
     },
     pair_computers: {
       title: "Connect computers",
       desc: "Plug in a computer where agents work.",
       short: "connect computers",
-      say: "connects computers",
     },
     control_computers: {
       title: "Take over the agents' screens",
       desc: "Control their desktop and their browser.",
       short: "take over screens",
-      say: "takes over the agents' screens",
     },
     control_browsers: {
       title: "Use the agents' browsers",
       desc: "See and control any agent's browser and answer sign-in requests.",
       short: "use the agents' browsers",
-      say: "uses the agents' browsers",
     },
     own_computers: {
       title: "Use their own agents' computers",
       desc: "The full screen and terminal of the agents they're responsible for and of the computers they connected.",
       short: "use their own agents' computers",
-      say: "uses their own agents' computers",
     },
     own_browsers: {
       title: "Use their own agents' browsers",
       desc: "The browser of the agents they're responsible for and sign-in requests made to them.",
       short: "use their own agents' browsers",
-      say: "uses their own agents' browsers",
     },
     manage_connectors: {
       title: "Connect apps",
       desc: "GitHub, Gmail, Linear… for the whole workspace.",
       short: "connect apps",
-      say: "connects apps",
     },
     manage_credentials: {
       title: "AI keys",
       desc: "The API keys agents think with.",
       short: "AI keys",
-      say: "looks after AI keys",
     },
     edit_wiki: {
       title: "Edit the wiki",
       desc: "Create and change pages.",
       short: "edit the wiki",
-      say: "edits the wiki",
     },
     upload_files: {
       title: "Upload files to the Drive",
       desc: "And delete the ones they uploaded.",
       short: "upload files",
-      say: "uploads files",
     },
     review_memory: {
       title: "Review what agents learn",
       desc: "Accept or refuse what becomes memory.",
       short: "review memory",
-      say: "reviews what agents learn",
     },
     invite_people: {
       title: "Invite people",
       desc: "Send invitations and answer requests to join.",
       short: "invite",
-      say: "invites people",
     },
     view_usage: {
       title: "See costs in money",
       desc: "What each agent spends. Without it, only percentages.",
       short: "see costs",
-      say: "sees costs",
     },
     view_audit: {
       title: "See the audit log",
       desc: "Everything people and agents did, dated.",
       short: "audit log",
-      say: "sees the audit log",
     },
     configure: {
       title: "Change name, logo and context",
       desc: "What every agent knows about the workspace.",
       short: "name and context",
-      say: "changes the workspace's context",
     },
     manage_members: {
       title: "Manage people",
       desc: "Remove people and give roles below their own.",
       short: "manage people",
-      say: "manages people",
     },
     manage_roles: {
       title: "Manage roles",
       desc: "Create and change roles below their own.",
       short: "manage roles",
-      say: "manages roles",
     },
     manage_billing: {
       title: "Plan and billing",
       desc: "The plan, the card and the invoices.",
       short: "billing",
-      say: "looks after billing",
     },
   },
   /** Where a workspace lives: the Cloud or one's own server (sign-in's Change, the desktop app's first screen). */
@@ -719,7 +677,6 @@ export const en = {
       expiredLeadAsk: "Ask whoever invited you for a new one.",
       otherEmail: "Use another email",
       forgot: "I'll send you a link to create a new password.",
-      forgotLead: "Check the email:",
       sendLink: "Send link",
       back: "Back",
       sent: "Done. I sent the link to {{email}}.",
@@ -728,8 +685,9 @@ export const en = {
       ownerWaits: "This server waits for its owner.",
       ownerWaitsLead: "Open this server's owner link (it ends in /owner#claim=…), on this computer or on your phone.",
       noPassword: "This account signs in from the agentes.chat app.",
-      noPasswordLead:
-        "On the computer that runs this server, open the app and choose Add a password in Settings\u00a0›\u00a0Your account.",
+      /** Under "What's your email?" on a server the app runs, in a window on another computer: its owner's way in. */
+      ownerElsewhere:
+        "Set up this server on your computer? Open agentes.chat there, go to Your account\u00a0›\u00a0Open on another device\u00a0›\u00a0Computer, and type the code here.",
       /** An account with no password (made from an outside chat or by a provider), on a server that sends email. */
       noPasswordEmail: "This account has no password yet.",
       noPasswordEmailLead: "I'll email you a code to sign in.",
@@ -840,16 +798,11 @@ export const en = {
     },
   },
   invite: {
-    invitedYou: "{{name}} invited you to {{org}}",
     invitedYouNoName: "You were invited to {{org}}",
-    joinAs: "You join as <b>{{role}}</b>.",
     emailHelp: "The invitation is only valid for this email.",
     createPassword: "Create a password",
     accept: "Accept and join {{org}}",
-    haveAccountWithEmail: "Already have an account with this email?",
     signedInAs: "You're signed in as {{email}}.",
-    wrongAccount: "This invitation was sent to {{email}}. Sign out and sign in with that email to accept it.",
-    expiredTitle: "This invitation expired",
     askNew: "Ask for a new invitation",
     askedNew: "Request sent",
     askNewFailed:
@@ -996,7 +949,6 @@ export const en = {
   },
   onboarding: {
     deleteLink: "Delete this workspace",
-    optionalTag: "optional",
     stepDone: "(done)",
     stepNames: {
       workspace: "Workspace",
@@ -1033,7 +985,6 @@ export const en = {
         plan: "After the plan, all that's left is connecting an AI. I'll show you where.",
         /** The people step: by email, or (a server that sends no email) through the workspace's link. */
         people: "Now the people. Give me their emails and I'll send the invitations.",
-        peopleLink: "Now the people. Send them the link and I'll show you each request.",
       },
       /**
        * The person's own area (about them, never the workspace): the answers the right hand offers under its welcome
@@ -1101,11 +1052,9 @@ export const en = {
       continue: "Continue",
       create_one: "Create {{count}} agent",
       create_other: "Create {{count}} agents",
-      saveAndContinue: "Save and continue",
       invite_one: "Invite {{count}} person",
       invite_other: "Invite {{count}} people",
     },
-    yourCompany: "your company",
     /** The first question (ADR 0159): who the workspace is for. "For me" makes a personal one at once. */
     purpose: {
       title: "What will you use agentes.chat for?",
@@ -1336,8 +1285,6 @@ export const en = {
         agenteschat:
           "In the other workspace: Settings → Import and export → Download the file. Then drop the .json here.",
       },
-      whereOther: "Download the file from the other workspace and drop the .json here.",
-      whereOtherLink: "Download from {{org}}",
       request: {
         "grok-bot": {
           title: "Ask your bot to export",
@@ -1703,26 +1650,11 @@ export const en = {
     agents: {
       title: "Keep this team?",
       lead: "I'm already in: uncheck anyone you don't want.",
-      listLabel: "Ready-made agents",
-      importedTitle: "Your agents, and anyone else?",
-      importedLabel: "Imported agents",
     },
     brain: {
       title: "Who thinks",
       failed:
         "Some agents couldn't switch to the {{brand}} account on {{computer}}. You can switch each one on its page.",
-    },
-    presets: {
-      theo: { name: "Theo", role: "PM", desc: "Organizes tasks and keeps the roadmap up to date." },
-      ada: { name: "Ada", role: "Dev", desc: "Codes in branches, reviews PRs and investigates bugs." },
-      lia: {
-        name: "Lia",
-        role: "Research",
-        desc: "Researches the market, competitors and feedback.",
-        instructions:
-          "Researches the market, competitors and feedback.\nLooks at the sources first (feedback, analytics, the web, earlier research) and cites them: links, numbers and dates.\nEnds with what it recommends, not just a summary.",
-      },
-      atlas: { name: "Atlas", role: "Ops", desc: "Watches errors, queues and deploys." },
     },
     keyStep: {
       title: "Which AI will they use?",
@@ -1730,7 +1662,6 @@ export const en = {
       paid: "Your agentes.chat plan is active. Their computer is on its way.",
       /** Back from paying, for a minute at most, until the billing service lifts the workspace's hold (ADR 0079). */
       confirming: "Confirming the payment for this workspace's agentes.chat plan.",
-      leadNoComputer: "Your agents think with an API\u00a0key, or with your AI plan on a computer you connect.",
     },
     /** Jev's step, for a self-hosted server's owner with no key (ADR 0073 §10). */
     jev: {
@@ -1744,10 +1675,6 @@ export const en = {
     budget: {
       title: "Spending limit per agent",
       label: "Monthly limit per agent, in dollars",
-      perMonth: "/month",
-      noteKey:
-        "Only for API usage, charged by the key's provider, not by agentes.chat. When an agent reaches it, it stops and tells you. Plans don't count here.",
-      notePlatform: "Only for API usage. When an agent reaches it, it stops and tells you.",
     },
     keySite: "Create the key at {{site}}.",
     keyNotPlan: "Use a pay-as-you-go key: a subscription plan's key only works in coding tools.",
@@ -1770,32 +1697,15 @@ export const en = {
       title: "Where will we work?",
       lead: "Agents work on a computer, and sensitive actions still ask for your approval.",
       mine: "Another computer",
-      mineDesc: "A Mac, a PC or a server, connected with a code.",
       thisMac: "This {{device}}",
-      thisMacDesc: "Only in the folders you allow.",
-      thisMacConnecting: "Connecting this {{device}}…",
-      thisMacConnected: "{{name}} connected. The chosen agents will work on this {{device}}.",
-      thisMacFolders: "Choose folders",
-      otherComputer: "Connect another computer",
       connected: "{{name}} ({{os}}) is connected. The chosen agents will use this computer.",
-      hostReady: "The chosen agents will work on this server's computer.",
-      hostConnecting: "The chosen agents will work on this server's computer. It connects within a minute.",
-      leadCloud: "On a computer just for this workspace, always on.",
-      leadCloudPaused: "On a computer just for this workspace, prepared once the workspace is working again.",
       /** A new workspace waiting for its first plan: the team made, the computer the one thing left. */
       payment: {
         title: "{{names}} and I are here. Our computer is all we need to start.",
-        titleAlone: "I'm here. Our computer is all we need to start.",
         lead: "It's where we work, each with our own folder.",
         workspace: "Workspace created",
         context: "Context saved",
-        contextNote: "Every agent reads it",
-        agentsF_one: "{{names}} created",
-        agentsF_other: "{{names}} created",
-        agentsM_one: "{{names}} created",
-        agentsM_other: "{{names}} created",
         offer: "Always on, ready in minutes",
-        offerNote: "Comes with every plan · cancel anytime",
         get: "Get their computer",
         later: "Not now",
         /** The rail's note under Computer while it waits for the plan. */
@@ -1806,29 +1716,16 @@ export const en = {
       title: "Who else works with you?",
       payment: "You can invite your team once you choose an agentes.chat plan.",
       lead: "Invite them by email, or share the link.",
-      leadLink: "Share the invitation link with them.",
       emails: "Emails",
       placeholder: "name@company.com",
       more: "More emails",
-      emailsHint: "Each person gets an invitation by email and joins directly.",
-      invalidHelp: "Check the marked emails: they won't be invited.",
       sent: "invited",
       link: "Invitation link",
-      linkHint: "Works for 30 days. Turn it off in Members.",
-      linkHelp: "You approve each person who asks.",
-      meet: "They'll meet in #general:",
     },
     done: {
       title: "Welcome to {{org}}",
-      inGeneralOne: "{{names}} is already in #general.",
-      inGeneralMany: "{{names}} are already in #general.",
-      textNone: "#general is ready. Create an agent whenever you like.",
       invited_one: "We emailed {{count}} invitation.",
       invited_other: "We emailed {{count}} invitations.",
-      wikiImporting: "Your Obsidian notes are still arriving in the wiki.",
-      wikiPages_one: "The wiki has {{count}} page from Obsidian.",
-      wikiPages_other: "The wiki has {{count}} pages from Obsidian.",
-      computerPending: "Pending",
       open: "Open #general",
       first: {
         read: "I read what you wrote about {{org}}. Want me to start with this?",
@@ -1844,9 +1741,7 @@ export const en = {
         ready: "{{name}} starts right away, in #general.",
         waiting: "{{name}} starts as soon as {{computer}} is back.",
         noAi: "No AI connected yet: {{name}} answers once you connect one.",
-        noAiAny: "No AI connected yet: your agents answer once you connect one.",
         send: "Send to {{name}}",
-        sendGeneral: "Send in #general",
         skip: "Open #general without sending",
       },
     },
@@ -1861,7 +1756,6 @@ export const en = {
      */
     ask: {
       title: "Ask for your first agent",
-      titleMember: "Ask for your agent",
       lead: "Your AI already knows your work. With agentes.chat connected, it finds the tasks you repeat the most and proposes an agent for each one. You pick where to start.",
       leadPersonal:
         "Your AI already knows your routine. With agentes.chat connected, it finds the tasks you repeat the most, at work or outside it, and proposes an agent for each one. You pick where to start.",
@@ -2604,36 +2498,6 @@ export const en = {
     titleBar: { back: "Back", forward: "Forward" },
     unshown: "Couldn't be shown",
     more: "More",
-    moreWhat: {
-      waiting: "Everything waiting for your answer",
-      approvals: "What agents ask you to allow",
-      proposals: "What agents changed, and why",
-      threads: "Conversations that branch off, and missions",
-      issues: "The team's work, for people and agents",
-      wiki: "What the team knows, written for everyone",
-      drive: "Files, reports and tables",
-      routines: "What agents do on their own, on time",
-      calendar: "Meetings and deadlines",
-      team: "Who's who: people, agents and their groups",
-      dashboards: "Numbers and charts the agents keep up to date",
-      skills: "What the team knows how to do, and teaching something new",
-      skillsPersonal: "What your agents know how to do, and teaching something new",
-      taskManager: "What each agent does now, and stop what you need",
-      code: "Program with the agents, each request in its own worktree",
-      /** In a personal workspace (ADR 0159): one person (maybe a family) and their agents, no team. */
-      approvalsPersonal: "What your agents ask you to allow",
-      proposalsPersonal: "What your agents propose to change",
-      threadsPersonal: "Side conversations, and missions",
-      issuesPersonal: "Your to-dos and your agents'",
-      wikiPersonal: "Notes your agents can read",
-      calendarPersonal: "Your appointments and deadlines",
-      teamPersonal: "Your agents, and who else is here",
-      dashboardsPersonal: "Numbers and charts your agents keep up to date",
-      taskManagerPersonal: "What your agents do now, and stop what you need",
-      codePersonal: "Program with your agents",
-      /** In a personal workspace's More (ADR 0159), where Início lives. */
-      homePersonal: "Your day: what waits for you and what your agents are doing",
-    },
     customizeSidebar: "Customize sidebar",
     /** The sidebar's own menu (right click on its empty space), its headers' + and its rows' hover buttons. */
     sidebarMenu: {
@@ -2652,7 +2516,8 @@ export const en = {
       description: "Choose what stays in sight at the top of your sidebar. Just for you, in this workspace.",
       always: "Always",
       more: "In More",
-      auto: "When there's something",
+      /** Short: the third choice must fit its segment on a phone (`autoHint` says the rest). */
+      auto: "When new",
       autoHint: "Shows up when something waits for you",
       reset: "Reset to default",
       tools: "Tools",
@@ -3870,9 +3735,15 @@ export const en = {
     },
     profile: {
       how: "How it works",
-      permissions: "Acts with your permissions",
-      private: "Keeps what is yours in your DM",
-      channels: "Replies in channels when called",
+      /** One right hand, each person's own conversation with it: one short line each. */
+      permissions: "Acts as you, never more",
+      /** Behind the ⓘ of `permissions`. */
+      apps: "Except apps and databases an admin gave it: those work for everyone.",
+      private: "Your chat and memory stay yours",
+      thinks: "Thinks with your AI, or the workspace's",
+      channels: "In channels, acts for whoever asked",
+      /** Under the lines on the phone's profile: what the web's "For the whole workspace" group sets. */
+      shared: "Its name, instructions and tools are the same for everyone.",
       model: "Model",
       message: "Message",
       configure: "Configure",
@@ -3923,7 +3794,6 @@ export const en = {
       mineOnly: "Only for your conversation with {{name}}.",
       mineHelp: "Your conversation with {{name}} thinks with your plan or one shared with you, and only yours does.",
       connectMine: "Connect my plan",
-      useWorkspace: "Use the workspace's",
       /** "Sua IA" as one status line: the AI's name, then what it is for the person (lower case, after a " · "). */
       mineYours: "your plan",
       mineOf: "{{owner}}'s plan",
@@ -4596,8 +4466,7 @@ export const en = {
       plan_unattended:
         "{{name}} didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       runner_outdated: "{{name}} can't answer now: the program on the plan's computer needs an update.",
-      plan_tools:
-        "{{name}} stopped before answering: the plan's AI on that computer didn't stay within agentes.chat's tools.",
+      plan_tools: "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat.",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work.",
@@ -4789,7 +4658,6 @@ export const en = {
     billing: "A plan signs in on the workspace's computer, and the computer comes with an active agentes.chat plan.",
     /** After `billing`, on the phone, where paying isn't offered. */
     billingWeb: "Choose one on the web, at agentes.chat.",
-    orPayGo: "Or pay as you go",
     /** The two ways to pay, on a control the width of a phone: keep them short. */
     pay: {
       label: "How do you pay?",
@@ -4904,7 +4772,6 @@ export const en = {
     zaiTeam: "On a team plan, use the key from your Team\u00a0Plan\u00a0page.",
     who: {
       key: "API key · {{provider}}",
-      keyFor: "API key for {{names}}",
       state: { done: "Done", now: "Signing in", next: "Waiting" },
     },
     for: "For",
@@ -5166,7 +5033,6 @@ export const en = {
       title: "Connect an AI for {{agents}}",
       title_claude: "Connect a Claude plan for {{agents}}",
       title_chatgpt: "Connect a ChatGPT plan for {{agents}}",
-      title_api_key: "Add an API key for {{agents}}",
     },
     connect: "Connect",
     connected: "Connected",
@@ -5194,7 +5060,6 @@ export const en = {
       title: "Install a skill",
       open: "Install",
       done: "Installed",
-      adminOnly: "Someone who manages agents installs it",
     },
     update_skills: {
       title_one: "Update a skill",
@@ -5522,6 +5387,7 @@ export const en = {
     /** On the line of a webhook routine the agent created: copies its secret address (only for who manages it). */
     copyWebhook: "Copy webhook address",
     issueFields: {
+      column: "the column",
       title: "the title",
       description: "the description",
       status: "the status",
@@ -5615,10 +5481,12 @@ export const en = {
   },
   inlineProposal: {
     group: "Change proposed by {{name}}",
-    groupMany: "{{name}}'s change proposal for {{count}} agents",
     open: "Open in Agent improvements",
   },
   newChannel: {
+    /** A voice channel: people and agents talk in it, its chat beside the call. */
+    voice: "Voice channel",
+    voiceDesc: "People and agents talk in it. Its chat stays beside the call.",
     open: "Create channel",
     title: "Create channel",
     /** `<key>Personal`: a personal workspace calls a channel a group conversation (ADR 0159). */
@@ -5783,12 +5651,13 @@ export const en = {
     untilChanged: "Until you change it",
     clearsAt: "Clears at {{time}}",
     clearsOn: "Clears {{when}}",
+    /** Under each "Show as" choice: one short line, so every choice is one height on a phone. */
     help: {
-      auto: "Online while agentes.chat is open.",
-      away: "Out for a while: people know answers may take time.",
-      busy: "Everyone sees it's better not to interrupt right now.",
-      out: "Away from work (vacation, a day off): everyone sees it until your status clears.",
-      hidden: "You show as offline to everyone, and can still use everything.",
+      auto: "While agentes.chat is open.",
+      away: "Answers may take a while.",
+      busy: "Better not to interrupt now.",
+      out: "Off work until your status clears.",
+      hidden: "Others see you offline.",
     },
     suggest: {
       meeting: "In a meeting",
@@ -6974,7 +6843,6 @@ export const en = {
     summaryWaiting_other: "{{count}} things waiting on you",
     summaryUnread_one: "{{count}} unread",
     summaryUnread_other: "{{count}} unread",
-    summaryAllRead: "all read",
     summaryNothing: "Nothing new here.",
     readAll: "Mark all as read",
     /** Everything in the filter to Done, except what waits on the person. */
@@ -7006,9 +6874,6 @@ export const en = {
     speaker: "{{name}}:",
     wait: {
       title: "Waiting on you",
-      stuckF: "{{names}} is stopped until you answer.",
-      stuckM: "{{names}} is stopped until you answer.",
-      stuckMany: "{{names}} are stopped until you answer.",
       asks: "asks",
       stoppedForF: "Stopped for {{time}}",
       stoppedForM: "Stopped for {{time}}",
@@ -7017,8 +6882,6 @@ export const en = {
       decide: "Decide in Approvals",
       wants: "<b>{{name}}</b> wants to <b>{{action}}</b>",
       why: "Why?",
-      hideWhy: "Hide why",
-      openApprovals: "Open in Approvals",
       joinRequest_one: "{{name}} asks to join",
       joinRequest_other: "{{name}} and others ask to join",
       joinRequestNames: "{{names}} ask to join",
@@ -7061,6 +6924,10 @@ export const en = {
       answered: "<b>{{name}}</b> replied",
       answeredIn: "<b>{{name}}</b> replied in <b>{{label}}</b>",
       dm: "<b>{{name}}</b> sent you a message",
+      /** A call ringing the person (`call_incoming`, ADR 0297); it goes away when the ring stops. */
+      callIncoming: "<b>{{name}}</b> is calling you",
+      /** A call that rang the person and stopped unanswered (`call_missed`). */
+      callMissed: "You missed a call from <b>{{name}}</b>",
       question: "<b>{{name}}</b> asked a question",
       issueAssigned: "<b>{{name}}</b> assigned you a task",
       issueComment_one: "<b>{{names}}</b> commented on a task you follow",
@@ -7179,12 +7046,6 @@ export const en = {
     status: "{{from}} → {{to}}",
     steps: "{{done}} of {{total}} steps",
     stoppedAt: "Stopped at step {{step}} of {{total}}",
-    showReplies_one: "See {{count}} reply",
-    showReplies_other: "See {{count}} replies",
-    showComments_one: "See {{count}} comment",
-    showComments_other: "See {{count}} comments",
-    showAgents_one: "See {{count}} agent",
-    showAgents_other: "See {{count}} agents",
     hide: "Hide",
     /** Why agents couldn't go on, after "15 agents couldn't go on:". `plan` is the plan's name (Claude, ChatGPT). */
     failedCause: {
@@ -7205,13 +7066,9 @@ export const en = {
     youReplied: "You replied: {{text}}",
     actions: "Actions",
     reply: "Reply",
-    replyTip: "Reply · R",
     done: "Done",
-    doneTip: "Done · E",
     restore: "Move back",
-    restoreTip: "Move back · E",
     snooze: "Remind me later",
-    snoozeShort: "Remind",
     open: "Open",
     openTip: "Open · ↵",
     composer: {
@@ -7264,9 +7121,6 @@ export const en = {
     title: "Approvals",
     /** Beside `proposals.title`: what agents ask to do now, and what they propose to change. */
     tabs: { requests: "Requests" },
-    /** Requests sharing one card in the conversation, together here too. */
-    groupHead_one: "<b>{{name}}</b> asked for {{count}} thing in one go",
-    groupHead_other: "<b>{{name}}</b> asked for {{count}} things in one go",
     readsOnly: "Read only",
     technical: "Technical details",
     summary_one: "{{count}} request waiting for you",
@@ -7281,8 +7135,6 @@ export const en = {
       expired: "Expired",
       all: "All",
     },
-    waiters_one: "<b>{{names}}</b> is waiting for your decision.",
-    waiters_other: "<b>{{names}}</b> are waiting for your decision.",
     verb: {
       merge: "wants to merge",
       deploy: "wants to deploy",
@@ -7306,7 +7158,6 @@ export const en = {
     holdLabel: "{{action}}: hold to confirm",
     holdHint: "Hold the button to approve. High-risk action: a single click isn't enough.",
     holdNote: "High risk: hold the button to confirm.",
-    clickNote: "Approving runs the action right away.",
     clickNoteAhead: "Approving now covers {{when}}.",
     details: "Details",
     running: "Approved. {{name}} is running it",
@@ -7323,7 +7174,6 @@ export const en = {
       smaller: "Do a smaller part first",
     },
     recent: "Decided recently",
-    seeHistory: "See history",
     groups: { today: "Today", yesterday: "Yesterday", earlier: "Earlier" },
     status: {
       approved: "Approved",
@@ -7351,7 +7201,6 @@ export const en = {
     againBody: "@{{handle}} the request “{{title}}” expired without a decision. If it still makes sense, ask again.",
     againSent: "Request sent in the conversation",
     noResults: "No requests match these filters.",
-    emptyTitle: "All decided",
     how: "How approvals work",
     panel: {
       eyebrow: "Approval request",
@@ -7364,14 +7213,11 @@ export const en = {
       trail: "How it got here",
       asked: "Asked for approval",
       history: "{{name}}'s history with this kind of action",
-      historyCount: "{{ok}} of {{count}} approved",
-      noHistory: "First request of this kind.",
       deciders: "Who can decide",
       you: "You",
       youLower: "you",
       admin: "admin",
       owner: "agent's owner",
-      firstWins: "The first decision counts. The request is also in #{{channel}}.",
       viewChannel: "See the conversation in #{{channel}}",
       openPr: "Open the PR on GitHub",
       runningLine: "{{name}} is running exactly the action below.",
@@ -7381,15 +7227,6 @@ export const en = {
       approvedBy: "Approved by {{name}} {{when}}",
       refusedBy: "Refused by {{name}} {{when}}",
       noReason: "No reason.",
-    },
-    missions: {
-      commands: "Commands to approve",
-      waiting: "Waiting for you in missions",
-      decision: "Decision",
-      provisional: "Provisional decision",
-      review: "Review",
-      delivery: "Delivery",
-      open: "Open",
     },
     /** The open request on the Approvals page: its facts, its cards and the decision bar. */
     review: {
@@ -7453,8 +7290,6 @@ export const en = {
     noInstructions: "{{name}} has no instructions yet. Say how he should work.",
     noInstructions_female: "{{name}} has no instructions yet. Say how she should work.",
     savedToast: "{{name}}'s changes saved.",
-    builtinName: "agentes",
-    builtinNote: "built-in permissions",
     connectHint: "Connect services",
     subtitle: "{{role}} · owned by <b>{{owner}}</b> · {{model}} {{key}}",
     subtitleNoOwner: "{{role}} · no owner · {{model}} {{key}}",
@@ -7498,6 +7333,20 @@ export const en = {
     notFoundTeam: "See the team",
   },
   agentPage: {
+    /** Settings › Voice and calls: how the agent sounds and moves in calls. */
+    voice: {
+      title: "Voice and calls",
+      sub: "How {{name}} sounds and reacts in calls.",
+      voice: "Voice",
+      play: "Play a sample of {{word}}",
+      stop: "Stop the sample",
+      look: "Reacts on camera",
+      looks: {
+        calm: "Calm",
+        natural: "Natural",
+        expressive: "Expressive",
+      },
+    },
     work: {
       cell: {
         label: "How he works",
@@ -7845,7 +7694,6 @@ export const en = {
           /** Under the list, with an account at its limit picked: the row above says until when. */
           fullWait: "At its limit, {{name}} waits for the plan to renew.",
           switchTo: "Switch to {{label}}",
-          seeUsage: "See usage",
           moreTitle: "More options for {{name}}",
           /** A line under More options where several computers can run it. */
           computer: "Computer",
@@ -8262,6 +8110,8 @@ export const en = {
         credential_wrong_provider: "The model is from {{modelProvider}}, but the key is from {{keyProvider}}.",
         model_unlisted: "OpenRouter no longer offers {{model}}. Pick another model in the agent's settings.",
         no_ai: "The agent had no AI available.",
+        /** `no_ai` because a guard stopped the plan's AI (`plan_tools`): it had one. */
+        no_ai_plan_tools: "The plan's AI tried to use a tool outside agentes.chat.",
         person_limit: "The person who asked reached their usage limit for this month.",
         org_paused: "The workspace's agents are paused.",
         org_suspended: "The workspace is unavailable.",
@@ -8568,8 +8418,6 @@ export const en = {
     undoneBy: "Undone by {{name}}",
     undoneByYou: "Undone by you",
     undo: "Undo",
-    /** The one question about a change an agent didn't make on its own, over what changes, and its one button. */
-    askChange: "Should I make this change?",
     makeChange: "Make the change",
     /** A change in a conversation, in the agent's words (ADR 0092 §5): proposed, asked of the viewer, how it stands. */
     line: {
@@ -9121,9 +8969,7 @@ export const en = {
       estimated: "Price estimated: up to US$ {{input}} / US$ {{output}} per million tokens",
       free: "Free, with a daily limit",
     },
-    price: "US$ {{input}} / {{output}} per million tokens",
     plans: "With a plan, on a computer",
-    plansHelp: "Claude Code or Codex with the subscription of whoever connected the computer. No key needed.",
     planOnlyOwner:
       "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether he answers other people.",
     planOnlyOwner_female:
@@ -9133,8 +8979,6 @@ export const en = {
       "{{name}} is ready, but {{brain}} couldn't be set up now. Choose it again in Who thinks, on {{name}}'s page.",
     lastSetup: "Starts with the latest choice: {{setup}}.",
     lastAutonomy: "{{value}}, as in the latest choice. Off: it starts with {{fallback}}.",
-    autoCost: "The cost follows each task",
-    noKeyFor: "No {{provider}} key",
     key: "Key",
     defaultKey: "Workspace default key",
     defaultKeyDesc: "{{provider}} · ends in {{hint}}",
@@ -9144,8 +8988,8 @@ export const en = {
     brainPick: {
       searchPlaceholder: "Model, plan or maker",
       connect: "Connect {{plan}}",
-      connectText: "Needs a {{plan}} key. You add it right after creating the agent.",
-      needsKey: "Needs a {{plan}} key",
+      connectText: "Needs a key for {{plan}}. You add it right after creating the agent.",
+      needsKey: "Needs a key for {{plan}}",
       other: "Choose another",
     },
     noKeys: "No keys yet",
@@ -9469,8 +9313,6 @@ export const en = {
     agentsOnlyYouHint: "On a plan, you can let each one answer other people on its page.",
     filters: "Filter people",
     rolesOf: "{{name}}'s roles",
-    rolesAdd: "Add role",
-    rolesChange: "Change roles",
     moreOf: "More for {{name}}",
     /** A person's first action in their "…" on Members (phone): opens the conversation with them. */
     talk: "Chat",
@@ -9552,8 +9394,6 @@ export const en = {
     // Addresses as chips, in the invite dialog and the onboarding's Team step (ADR 0090).
     chips: {
       check: "check",
-      roleOf: "Role of {{email}}",
-      memberHint: "What everyone can do",
       member: "already in {{org}}",
       memberPersonal: "already here",
       invited: "already invited",
@@ -9572,8 +9412,6 @@ export const en = {
       pasteHelp: "Paste a list if you like: commas, spaces or one per line.",
       leftOut: "Whoever is already in or already invited stays out.",
       withNote: "with a note",
-      alsoJoin: "They also join",
-      generalAlways: "Everyone joins #{{channel}}",
       note: "Note in the email",
       optional: "(optional)",
       notePlaceholder: "Hi. Come join {{org}}: the team and the agents are all here.",
@@ -9613,13 +9451,8 @@ export const en = {
         title: "This is {{org}}'s link.",
         titlePersonal: "This is your workspace's link.",
         lead: "Whoever opens it asks to join. I'll show you each request, and you approve.",
-        how1: "The person opens the link and says who they are.",
-        how2: "The request reaches whoever invites, here and on the phone.",
-        how3: "You approve and pick the role they join with.",
         waiting_one: "One request waiting for you",
         waiting_other: "{{count}} requests waiting for you",
-        seeRequests: "See requests",
-        byEmail: "Invite by email",
       },
     },
     // Sent invitations: each one's link at any time, sent again with the same link, its role, cancel (ADR 0090).
@@ -9713,7 +9546,6 @@ export const en = {
     },
     activeNow: "Active now",
     joined: "Joined {{when}}",
-    roleOf: "{{name}}'s role",
     agents: "Agents",
     // Requests to join through the invitation link, and the link itself (ADR 0068).
     requests: {
@@ -10034,7 +9866,7 @@ export const en = {
     },
     browser_use: {
       label: "Use a browser",
-      description: "Browse websites in its own browser on its computer (logins kept per agent).",
+      description: "Browse in the agent's own browser or in tabs a person shares through the extension.",
     },
     desktop_use: {
       label: "Use its desktop",
@@ -10103,14 +9935,6 @@ export const en = {
       label: "Push branches (git push)",
       description:
         "Push commits to agentes/{agent}/… branches: never to the default branch, no force push, no tags. Deleting branches and pushing to someone else's branch ask for approval first.",
-    },
-    custom_read: {
-      label: "Read tools",
-      description: "Look up data with the tools classified as read.",
-    },
-    custom_write: {
-      label: "Write tools",
-      description: "Use the write tools. Those marked sensitive always ask for approval.",
     },
     telegram_messages_read: {
       label: "Read messages",
@@ -10196,7 +10020,6 @@ export const en = {
     unassigned_one: "{{count}} unassigned",
     unassigned_other: "{{count}} unassigned",
     emptyTitle: "Give the work an owner and a date",
-    panelLabel: "Task #{{number}}",
     openPage: "Open the task's page",
     close: "Close",
     moved: "#{{number}} in {{status}}.",
@@ -10400,15 +10223,11 @@ export const en = {
     columnEmpty: "Nothing here.",
     form: {
       title: "Title",
-      titlePlaceholder: "E.g.: Appointment confirmation over WhatsApp",
       description: "Description and acceptance criteria",
       descriptionPlaceholder: "What needs to happen and how to know it's done.",
-      descriptionHelp: "Lines starting with “-” become acceptance criteria.",
       assignee: "Assignee",
       priority: "Priority",
       due: "Due date (optional)",
-      dueHelp: "{{example}} or {{exampleYear}}.",
-      dueInvalid: "Use {{example}} or {{exampleYear}}.",
       cancel: "Cancel",
       create: "Create task",
       created: "Task #{{number}} created.",
@@ -10448,7 +10267,6 @@ export const en = {
     noDescription: "No description.",
     criteria: "Acceptance criteria",
     criteriaCount: "{{done}} of {{total}}",
-    noCriteria: "No acceptance criteria yet.",
     edit: {
       title: "Edit the title",
       description: "Edit the description",
@@ -10494,19 +10312,16 @@ export const en = {
       start: "Talk about the task",
       close: "Close the conversation",
     },
-    noComments: "No comments yet.",
     comment: "Comment on the task",
     commentPlaceholder: "Comment on the task · use @ to call an agent",
     send: "Comment",
     details: "Task details",
-    statusLabel: "Status",
     due: "Due date",
     noDue: "No due date",
     seeCalendar: "See in the calendar",
     removeDue: "Remove the due date",
     links: "Linked",
     prBy: "PR #{{number}} · opened by {{name}}",
-    artifactBy: "{{title}} ({{name}})",
     github: {
       label: "GitHub link",
       placeholder: "Issue or PR link",
@@ -10574,7 +10389,6 @@ export const en = {
     resume: "Resume",
     pause: "Pause",
     edit: "Edit",
-    editName: "Edit {{name}}",
     editTitle: "Edit routine",
     more: "More actions: {{name}}",
     duplicate: "Duplicate",
@@ -10725,7 +10539,6 @@ export const en = {
     canceled: "Canceled",
     done: "Done",
     doneToggle: "Done ({{count}})",
-    deliversIn: "{{agent}} · {{place}}",
     inDm: "in the DM with {{name}}",
     inChannel: "in #{{channel}}",
     inThread: "in #{{channel}} (thread)",
@@ -10733,10 +10546,6 @@ export const en = {
     title: "Routines",
     subtitle: "What the agents do on their own, on a schedule or when something happens.",
     new: "New routine",
-    deliversTo: "{{agent}} · delivers to {{target}}",
-    /** A widget's routine (ADR 0135) in the list: it redoes its widget and posts nothing. */
-    widgetLine: "{{agent}} · updates its widget, with no message",
-    widgetChip: "Dashboard widget",
     widgetFixed: "What it shows, when it updates and who looks after it change from its widget.",
     target: {
       dm: "My DM with the agent",
@@ -10756,7 +10565,6 @@ export const en = {
     runNow: "Run now",
     running: "Running…",
     runs: "See runs",
-    runsTitle: "Runs: {{name}}",
     noRuns: "No runs yet.",
     statusWord: {
       ok: "answered",
@@ -10824,7 +10632,6 @@ export const en = {
       when: "When",
       where: "Where it delivers",
       runs: "Runs",
-      runningBy: "{{name}} is working on it",
       firstRun: "The first one is {{when}}.",
       eventEvery: "Runs every time the event arrives.",
       state: { live: "Live", paused: "Paused", done: "Done", running: "Running" },
@@ -11116,7 +10923,6 @@ export const en = {
       when: "When",
       kind: { schedule: "Time", event: "Event", email: "Email", webhook: "Webhook", connector: "MillionSend email" },
       frequency: "Frequency",
-      frequencyPlaceholder: "E.g.: every Monday at 9am",
       timezone: "Time zone",
       event: "Event",
       eventHelp: "Comes through {{org}}'s connectors. The agent gets the event as context.",
@@ -11380,7 +11186,6 @@ export const en = {
       pause: "Pause",
       resume: "Resume",
       stop: "Stop",
-      stopHint: "stops the running tasks and pauses",
       share: "Share",
       close: "Close mission",
     },
@@ -11507,7 +11312,6 @@ export const en = {
       interrupted_other: "{{count}} interrupted",
       waiting_one: "{{count}} waiting for you",
       waiting_other: "{{count}} waiting for you",
-      nothingWaiting: "nothing waiting for you",
       since: "{{span}} ago",
       pickComputer: "The mission has no computer: pick one of yours to go on.",
       waitsComputer: "The mission waits for its owner to pick a computer.",
@@ -11581,11 +11385,9 @@ export const en = {
         "Always approve for this agent allows {{kind}} with any arguments, in every mission and conversation. To undo: Tools and access, on the agent's page.",
       alwaysAgentBy: "Allowed for this agent by {{name}} · {{time}}: {{kind}}",
       state: { allowed: "Approved", denied: "Declined", expired: "No answer", pending: "Waiting" },
-      blockedLabel: "Blocked commands",
       blocked: "Blocked:",
       retry: "Allow and retry",
       retried: "Allowed. The session will try again.",
-      retryQueued: "Allowed. The session tries again when it can.",
       blockedCount_one: "{{count}} command blocked",
       blockedCount_other: "{{count}} commands blocked",
       see: "See",
@@ -11967,7 +11769,6 @@ export const en = {
     filterAgent: "Agent",
     needsYou: "Needs you",
     mine: "Mine",
-    listLabel: "Threads",
     loadMore: "Load more",
     dm: "Direct message",
     dms: "Direct messages",
@@ -12445,7 +12246,6 @@ export const en = {
     unavailable: "Skills aren't available on this server yet.",
     emptyTitle: "Teach it once, and every agent knows",
     emptyText: "A skill is a way of working agents follow whenever the job calls for it.",
-    seeAll: "See all {{count}} skills",
     search: "Search skills",
     noResults: "No skill matches “{{q}}”.",
     version: "v{{version}}",
@@ -12464,7 +12264,6 @@ export const en = {
     defaultChip: "On for new agents",
     defaultForNew: "Turn on for new agents",
     editLinkNote: "This skill came from a link: “Update from link” replaces what you change here.",
-    newVersion: "Saving creates a new version.",
     tab: { github: "GitHub link", zip: "Upload .zip", write: "Write" },
     githubUrl: "GitHub link",
     githubHelp: "A skill's folder, or a repository with several to pick from.",
@@ -12632,8 +12431,6 @@ export const en = {
     removeGone: "It leaves the workspace and this can't be undone.",
     removed: "{{name}} removed.",
     agentTitle: "Skills",
-    agentSubtitle: "What {{name}} can open when needed.",
-    agentEmpty: "{{name}} has no skills yet.",
     manage: "Manage skills",
     /** The Skills page (its own page, the sidebar's "Skills"). */
     page: {
@@ -12813,8 +12610,6 @@ export const en = {
       screen: "Sees the screen",
       screenText: "Agents find buttons from a description.",
     },
-    withoutHint:
-      "Without Jev, a small model on one of your API keys picks who answers. Without a key, each person's own Claude or ChatGPT plan picks for the messages they write, in a few seconds. Otherwise a reply or a follow-up still reaches its agent. Mention an agent to call it.",
     setUp: "Set up Jev",
     steps: {
       account: "Create a TypeSafe account and add credit",
@@ -13056,7 +12851,7 @@ export const en = {
       openKeys: "Open {{site}}",
       keyTitle: "Paste the key here",
       keyLabel: "{{plan}} key",
-      keyShape: "That doesn't look like a {{plan}} key. Copy the whole key.",
+      keyShape: "That doesn't look like a key for {{plan}}. Copy the whole key.",
       keySafe: "The key goes encrypted to {{computer}} and stays only there.",
       keySendFailed: "Couldn't send the key. Check that it's whole and try again.",
       keySending: "Sending the key to {{computer}}…",
@@ -13109,7 +12904,6 @@ export const en = {
       connect: "Connect an AI",
       keyEnds: "key …{{hint}}",
       on: "on {{computer}}",
-      thinksFor: "{{agent}} thinks with it",
       usedBy_one: "{{agents}} thinks with it",
       usedBy_other: "{{agents}} think with it",
       noAgent: "No agent yet",
@@ -13147,7 +12941,6 @@ export const en = {
       renameTitle: "Rename {{label}}",
       nameLabel: "Name",
       disconnectTitle: "Disconnect {{label}}?",
-      disconnectAgent: "{{agent}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
       disconnectAgents_one: "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
       disconnectAgents_other: "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in.",
       disconnectNone: "{{computer}} signs out of it and deletes its sign-in.",
@@ -13156,32 +12949,10 @@ export const en = {
       disconnectMoves_other: "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
       disconnected: "{{label}} disconnected.",
       useFor: "Use for {{name}} too",
-      useForMenu: "Use for",
       /** "Usar em todos os agentes" on a coding plan key's row: one model of the key for every agent that may take it. */
       useAll: "Use on every agent",
-      useAllTitle: "Use {{plan}} on every agent",
-      useAllSub: "Choose the model they'll use with this key.",
-      useAllWorks: "Work with this key",
-      useAllRefused: "Refused for this key",
-      useAllAnswered: "Answered with this key",
-      useAllOff: "Turned off in {{maker}}",
-      useAllRegion: "Needs the Global region in {{maker}}",
-      useAllUntested_one: "{{count}} model not tried yet",
-      useAllUntested_other: "{{count}} models not tried yet",
       textOnly: "Reads text only",
-      useAllTextOnly:
-        "{{model}} can't see images or PDFs. An agent that needs to see screenshots does better with another model.",
       useAllAgents: "Every agent",
-      useAllAgentsLine_one: "{{count}} agent moves to this model",
-      useAllAgentsLine_other: "{{count}} agents move to this model",
-      useAllNone: "No agent can use this key right now.",
-      useAllGo_one: "Use on {{count}} agent",
-      useAllGo_other: "Use on {{count}} agents",
-      useAllPick: "Choose a model",
-      useAllDone_one: "{{count}} agent now thinks with {{model}}.",
-      useAllDone_other: "{{count}} agents now think with {{model}}.",
-      useAllMissed_one: "{{count}} agent didn't change. Open its page to see why.",
-      useAllMissed_other: "{{count}} agents didn't change. Open each one's page to see why.",
       revokeOnClaude: "To end it on Claude too, revoke it in Claude's settings.",
     },
     usage: {
@@ -13231,6 +13002,8 @@ export const en = {
       ago: "updated {{ago}}",
       /** The same once the numbers are over 6 hours old. */
       stale: "old numbers, updated {{ago}}",
+      /** Windows read too long ago, in place of their number: "week: last read 22 h ago". */
+      lastRead: "{{windows}}: last read {{ago}}",
       notShared: "{{maker}} doesn't share usage here.",
       /** A Gemini account: its usage isn't read here, and Google's own Antigravity app shows it. */
       geminiNotShared: "Google doesn't share usage here. See it in the Antigravity app.",
@@ -13503,8 +13276,8 @@ export const en = {
       titleServer: "On this server",
       /** On the phone, which never runs it. */
       titlePhone: "On the server's computer",
-      textHere: "Parakeet, a {{size}} download. Voice stays on this computer. 25 European languages.",
-      textServer: "Parakeet, a {{size}} download. Voice stays on this server. 25 European languages.",
+      textHere: "Parakeet, {{size}} to download. Voice stays on this computer. 25 European languages.",
+      textServer: "Parakeet, {{size}} to download. Voice stays on this server. 25 European languages.",
       download: "Download and turn on",
       downloading: "Downloading the voice model",
       /** `done` and `total`: sizes, "312 MB". */
@@ -13576,9 +13349,9 @@ export const en = {
     /** The speech model downloaded to this server's own computer (`speech-local.ts`). `size`: "738 MB". */
     here: {
       title: "Your own server",
-      textServer: "Parakeet, a {{size}} download. Voice stays on this server. 25 European languages.",
+      textServer: "Parakeet, {{size}} to download. Voice stays on this server. 25 European languages.",
       /** The browser is on the server's own computer (the desktop app's own server). */
-      textHere: "Parakeet, a {{size}} download. Voice stays on this computer. 25 European languages.",
+      textHere: "Parakeet, {{size}} to download. Voice stays on this computer. 25 European languages.",
       tooSmall: "Needs 8 GB of memory, and this computer has {{memory}}.",
       noDisk: "Needs {{need}} free on the disk, and there's {{free}}.",
       noBuild: "There's no voice model for this computer yet.",
@@ -14388,7 +14161,6 @@ export const en = {
     next: "Next",
     onHead: "On the head",
     change: "Change look",
-    dialogTitle: "{{name}}'s look",
     parts: "Look parts",
     use: "Use this look",
     color: "Color",
@@ -14445,7 +14217,6 @@ export const en = {
     emptyTitle: "Keep what the team needs to know",
     emptyText: "Start with one page. A structure that tends to work:",
     emptyViewer: "Whoever edits the wiki creates pages, and they show up here.",
-    createFirst: "Create the first page",
     useStarter: "Use the suggested structure",
     starter: "Suggested structure",
     starterPages: {
@@ -14476,7 +14247,6 @@ export const en = {
     aside: "About the page",
     outline: "On this page",
     backlinks: "Mentioned in",
-    noBacklinks: "Nobody mentions this page yet.",
     info: "Authors",
     updated: "Updated {{when}} · v{{version}}",
     history: "History",
@@ -14493,7 +14263,6 @@ export const en = {
     keepMine: "Keep mine",
     form: {
       titlePlaceholder: "Page title",
-      rootFolder: "Root (no folder)",
       tags: "Tags",
       tagsPlaceholder: "#process #engineering",
       folderPlaceholder: "Processes",
@@ -14841,7 +14610,6 @@ export const en = {
       go_other: "Import {{count}} notes",
       importingText: "Creating the pages, linking them and sending the attachments to the Drive.",
       sendingFiles: "attachments sent to the Drive",
-      creatingPages: "pages created",
       doneTitle: "Done",
       pages_one: "{{count}} page in the wiki",
       pages_other: "{{count}} pages in the wiki",
@@ -15174,6 +14942,20 @@ export const en = {
       /** The viewer's own sign-in there, "Claude Max". */
       plan: "your {{plan}} plan",
     },
+    /**
+     * The bigger computer another plan gives, while agents wait for room on this one (web only). {{cpus}} and
+     * {{memory}} are numbers ("16", "32"). {{payer}} is a person's name.
+     */
+    bigger: {
+      title: "A bigger computer",
+      text: "Another plan comes with {{cpus}} CPUs and {{memory}} GB of memory, so more agents work at once.",
+      open: "See the plan",
+      askPayer: "Ask {{payer}}, who pays for the plan.",
+      ask: "Ask whoever pays for the plan.",
+      /** On a waiting agent's turn, beside "See queue". */
+      turn: "Wait less with a bigger computer",
+      notNow: "Not now",
+    },
     youFirst: "You go first",
     startsIn: "starts ~{{n}} min",
     /** {{after}} is `queue.who`: the agent's name, with an article where the language needs one. */
@@ -15323,8 +15105,10 @@ export const en = {
         write: "Runs code on the agent's computer.",
       },
       browser: {
-        write: "Browses websites in his own browser, on his computer. Logins are kept per agent.",
-        write_female: "Browses websites in her own browser, on her computer. Logins are kept per agent.",
+        write:
+          "Browses websites in his own browser, on his computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
+        write_female:
+          "Browses websites in her own browser, on her computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
       },
       setup: { write: "Offers to connect an AI and creates channels for whoever asked." },
       desktop: {
@@ -15571,7 +15355,7 @@ export const en = {
     selected_one: "{{count}} selected",
     selected_other: "{{count}} selected",
     clearSelection: "Clear selection",
-    copyLinks: "Copy links",
+    copyLinks: "Copy internal links",
     linksCopied_one: "Link copied.",
     linksCopied_other: "{{count}} links copied.",
     moveToTrash: "Move to trash",
@@ -16213,7 +15997,6 @@ export const en = {
       emptyTitle: "Connect your own accounts",
       emptyText:
         "Only you open your connections, and your agents use them only when you ask. Mailboxes follow their own rule.",
-      noApps: "Services you connect just for yourself show up here.",
       /** Over the person's own mailboxes on Pessoal: their rule (ADR 0038), not the connections' one. */
       mailTitle: "Your mailboxes",
       mailNote:
@@ -16222,7 +16005,6 @@ export const en = {
       of: "Personal to {{name}}",
       seeAll: "See all {{count}}",
       forWhom: "Who it's for",
-      teamLocked: "Only people who manage connectors add the team's.",
       mailLocked: "A mailbox always belongs to whoever connects it.",
       done: "Your agents use it only when you ask.",
       /** After connecting GitHub as your own: what the account is for (it gives agents no tools). */
@@ -16484,6 +16266,49 @@ export const en = {
         "2": "Send videos to your drafts to finish in TikTok",
         ask: "Each upload always asks for your approval",
       },
+      descript: { "1": "Find projects, edit and publish", ask: "Its AI editor and social clips ask for your approval" },
+      runway: { "1": "Generate and edit videos and images", ask: "Each generation asks for your approval" },
+      huggingface: { "1": "Search models, datasets and papers" },
+      apollo: {
+        "1": "Find and enrich people and companies",
+        "2": "Add and update contacts",
+        ask: "Emailing people, bulk changes and purchases ask for your approval",
+      },
+      mailchimp: {
+        "1": "See audiences, campaigns and results",
+        "2": "Create segments and campaign drafts",
+        ask: "Test emails and scheduling ask for your approval",
+      },
+      cloudflare: {
+        "1": "Look up and change anything in the account",
+        ask: "Each API call asks for your approval",
+      },
+      cloudflare_browser: { "1": "Open pages, read them and take screenshots" },
+      perplexity: { "1": "Search the web and answer with sources" },
+      tavily: { "1": "Search the web and read pages" },
+      exa: { "1": "Search the web and code" },
+      firecrawl: { "1": "Scrape, crawl and search websites" },
+      apify: { "1": "Run Actors and get their data" },
+      context7: { "1": "Look up current library docs" },
+      digitalocean: { "1": "See and change Droplets, apps and databases", ask: "Each action asks for your approval" },
+      render: { "1": "See services, deploys and logs" },
+      otter: { "1": "Search and read transcripts and summaries" },
+      readai: { "1": "Search and read meeting reports" },
+      lucid: { "1": "Read and create diagrams" },
+      lucid_readonly: { "1": "Search and read diagrams" },
+      egnyte: { "1": "Search and read files" },
+      cloudinary: { "1": "Find, upload and transform media" },
+      similarweb: { "1": "See traffic and competitor data" },
+      customerio: { "1": "See and edit people, segments and campaigns" },
+      customerio_eu: { "1": "See and edit people, segments and campaigns" },
+      helpscout: { "1": "Search conversations, customers and reports" },
+      gorgias: { "1": "Read and update tickets and customers" },
+      pylon: { "1": "Read and update issues and accounts" },
+      pylon_eu: { "1": "Read and update issues and accounts" },
+      ramp: { "1": "See spend, receipts and bills" },
+      hex: { "1": "Query data and run projects" },
+      clickhouse: { "1": "Query ClickHouse Cloud services" },
+      motherduck: { "1": "Query MotherDuck databases" },
     },
     connected: "Connected",
     connectedAs: "Connected as {{account}}",
@@ -16510,7 +16335,6 @@ export const en = {
     apiKeyInvalid: "Paste the API key (at least 8 characters).",
     serverUrl: "MCP server address",
     serverUrlInvalid: "Use an address that starts with https://.",
-    saveKey: "Connect with the key",
     disconnect: "Disconnect",
     disconnectName: "Disconnect {{name}}",
     actionsName: "More for {{name}}",
@@ -16554,6 +16378,10 @@ export const en = {
       datadog_eu: "Datadog (EU)",
       datadog_ap1: "Datadog (AP1)",
       datadog_ap2: "Datadog (AP2)",
+      lucid_readonly: "Lucid (read-only)",
+      pylon_eu: "Pylon (EU)",
+      customerio_eu: "Customer.io (EU)",
+      cloudflare_browser: "Cloudflare (browser)",
     },
     descriptions: {
       github: "Code, PRs, issues and Actions.",
@@ -16647,6 +16475,38 @@ export const en = {
       x: "Posts on your X account: write, read mentions and search.",
       threads: "Posts and replies on your Threads account.",
       tiktok: "Your TikTok profile and videos, and videos sent to your drafts.",
+      descript: "Video and podcast projects, edited through their transcripts.",
+      runway: "Video, image and audio generation.",
+      huggingface: "Models, datasets, Spaces and papers.",
+      apollo: "People and company search, enrichment, contacts and sequences.",
+      mailchimp: "Audiences, campaigns and reports.",
+      cloudflare: "The whole Cloudflare account through its API: DNS, zones, Workers, R2 and more.",
+      cloudflare_browser: "Web pages opened, read as Markdown and captured in Cloudflare's browser.",
+      perplexity: "Web research with cited answers.",
+      tavily: "Web search and page extraction.",
+      exa: "Web and code search.",
+      firecrawl: "Web scraping, crawling and search.",
+      apify: "Scrapers and automations (Actors), and their data.",
+      context7: "Current documentation and code examples of libraries.",
+      digitalocean: "Droplets, apps, databases and more.",
+      render: "Services, deploys, logs and metrics.",
+      otter: "Meeting transcripts and summaries.",
+      readai: "Meeting reports and transcripts.",
+      lucid: "Diagrams and boards (Lucidchart, Lucidspark).",
+      lucid_readonly: "Diagrams and boards, read only.",
+      egnyte: "Files and folders: search and read.",
+      cloudinary: "Images and videos: upload, find and transform.",
+      similarweb: "Traffic and competitor data for websites.",
+      customerio: "People, segments and campaigns (US region).",
+      customerio_eu: "People, segments and campaigns, for accounts in the EU region.",
+      helpscout: "Conversations, customers and reports.",
+      gorgias: "Tickets, customers and macros.",
+      pylon: "Support issues, accounts and contacts.",
+      pylon_eu: "Support issues, accounts and contacts, for accounts in the EU region.",
+      ramp: "Spend, cards, receipts, bills and reimbursements, read only.",
+      hex: "Projects: query data and run them.",
+      clickhouse: "Queries on ClickHouse Cloud services.",
+      motherduck: "Queries on MotherDuck and DuckDB data.",
     },
     needsApp:
       "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md).",
@@ -16898,6 +16758,9 @@ export const en = {
       create_issue: "Create issue",
       get_issue: "See issue",
       issue_read: "Read issue",
+      list_wiki_pages: "List wiki pages",
+      list_issue_columns: "List board columns",
+      request_public_link: "Request a public link",
       list_issues: "List issues",
       search_issues: "Search issues",
       update_issue: "Change issue",
@@ -17377,6 +17240,7 @@ export const en = {
       remote_workbench: "Run code in the workbench",
       remote_bash_tool: "Run command",
       // The browser and the computer
+      personal_browser: "Use shared tabs",
       browser_open: "Open page",
       browser_navigate: "Open page",
       browser_navigate_back: "Go back",
@@ -17467,6 +17331,7 @@ export const en = {
       read_file: "Read file",
       write_file: "Write file",
       list_files: "List files",
+      search_files: "Search files",
       run_code: "Run code",
       run_skill_script: "Run skill script",
       start_task: "Start task on the computer",
@@ -17631,6 +17496,7 @@ export const en = {
       verb_write: "by its name, it creates or edits",
       verb_sensitive: "by its name, it deletes, sends or spends",
       preset_read: "the service only lets it look",
+      preset_ask: "it can spend credits, reach people or change anything",
     },
     asks_one: "{{count}} action asks your approval first",
     asks_other: "{{count}} actions ask your approval first",
@@ -17708,11 +17574,9 @@ export const en = {
     steps: "Steps",
     step: { "0": "Connect", "1": "What it does", "2": "Who can use it" },
     connectTitle: "Connect {{name}}",
-    customTitle: "Connect an MCP server",
     toolsTitle: "What {{name}} does",
     whoTitle: "Who can use {{name}}",
     oauthHelp: "You authorize on {{name}}'s page and come back here.",
-    customText: "Any MCP server by its https address. If it supports OAuth, you authorize on its page.",
     urlHelp: "The server's https address.",
     name: "Name",
     namePlaceholder: "E.g. Support",
@@ -17753,6 +17617,65 @@ export const en = {
      */
     needsPublicUrl:
       "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
+    /**
+     * A service that sends its sign-in back only to an app on the person's computer (ADR 0299): the agentes.chat
+     * desktop app catches it there and hands it on. `{{device}}`: a computer's own name ("Ana's MacBook Air"), never
+     * "this computer", since the app that answered may be on another one.
+     */
+    computer: {
+      title: "Connect {{name}} through your computer",
+      body: "{{name}} only sends sign-ins back to an app on your computer. The agentes.chat app receives it and finishes connecting.",
+      ready: "The agentes.chat app is ready on {{device}}.",
+      busy: "The app couldn't receive the sign-in on {{device}}: another program uses its port. When {{name}}'s page doesn't load, paste its address below.",
+      notFound: "The agentes.chat app didn't answer. Open it on this computer, or download it.",
+      /** Asks the person's apps again, for one opened since. */
+      checkAgain: "Check again",
+      /** In the desktop app's window, an app from before this way: the person is in it, so it needs an update. */
+      update: "This version of the agentes.chat app can't connect {{name}} this way.",
+      updateAction: "Update the app",
+      /** A tablet or a system with no desktop app: the address the sign-in ends on is the way. */
+      noBuild: "There's no agentes.chat app for this device. Sign in, then paste the address the last page ended on.",
+      download: "Download the app",
+      continue: "Continue to {{name}}",
+      /** Beside "Open on {{device}}": the browser this dialog is in, which works only where the app runs. */
+      continueHere: "Continue in this browser",
+      here: "This browser works only on a computer where the app runs. If {{name}}'s last page doesn't load, paste its address below.",
+      /** The outside chat's connect page, before it opens the service's page in a new tab. */
+      pasteAfter:
+        "{{name}} sends you back to an app on a computer. If its last page doesn't load, copy that page's address, come back to this tab and paste it below.",
+      openOn: "Open on {{device}}",
+      openedOn: "Opened on {{device}}. Finish signing in there.",
+      waiting: "Waiting for {{name}}…",
+      notWorking: "It didn't work",
+      startAgain: "Start again",
+      expired: "That sign-in expired.",
+      failed: "{{name}} didn't finish the sign-in.",
+      paste: {
+        open: "Ended on a page that wouldn't load? Paste its address here.",
+        label: "Address of that page",
+        /** Someone could send their own sign-in link and ask for the address it ends on: it would connect your account to them. */
+        own: "Paste only the address of a sign-in you started yourself.",
+        wrong: "That isn't the address {{name}} sent you back to.",
+        finish: "Finish",
+      },
+      /** Back from a server's own page without connecting (maybe its error page, maybe backed out on purpose). */
+      retry: "{{name}} didn't connect. If its page showed an error, try through the agentes.chat app on your computer.",
+      retryAction: "Connect through the computer",
+      /** The tab the sign-in opened, once it ended. */
+      tab: {
+        done: "Connected. You can close this tab.",
+        back: "Go back to agentes.chat to try again.",
+        /** When the browser won't let this page close its tab. */
+        home: "Back to agentes.chat",
+      },
+      /** The phone: no app there catches the sign-in. */
+      phone: {
+        text: "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect.",
+        copy: "Copy link",
+        copied: "Link copied.",
+        share: "Share",
+      },
+    },
     serverSaid: "The server answered: {{detail}}",
     /** Steps to make a service's key, above the key field of a one-click server (PlanetScale's dashboard is in English). */
     keyGuide: {
@@ -17819,7 +17742,6 @@ export const en = {
       refused: "The server didn't accept these headers. Check their values, or connect with an API key.",
     },
     nothingYet: "Agents get nothing until you choose who uses it.",
-    allCanUse: "Every agent will be able to use it.",
     replace: "Replaces the current sign-in. Who uses it stays the same.",
     replaceUnchecked:
       "Sign in to the same account as before. We can't check which one it is, and who uses it stays the same.",
@@ -17827,7 +17749,6 @@ export const en = {
     addTitle: "Another {{name}} account",
     reconnectTitle: "Reconnect {{name}}",
     accountName: "Name of this account",
-    accountNameHelp: "So you and the agents know which account this is.",
     reaching: "Talking to the server…",
     listing: "Listing the tools…",
     almost: "Almost there…",
@@ -17837,13 +17758,9 @@ export const en = {
     allLevel: "Everyone: {{level}}",
     levelOf: "{{name}}'s level",
     everyone: "All agents",
-    everyoneCount_one: "{{count}} agent",
-    everyoneCount_other: "{{count}} agents",
-    everyoneLevel: "Level for all agents",
     noAgents: "No agents yet. Grant access any time in “Who uses it”.",
     asksCount_one: "{{count}} action always asks for approval in the chat.",
     asksCount_other: "{{count}} actions always ask for approval in the chat.",
-    asksDefault: "By default, sensitive actions ask for approval in the chat.",
     grant: "Grant",
     saved_one: "{{name}}: {{count}} agent can use it.",
     saved_other: "{{name}}: {{count}} agents can use it.",
@@ -18415,7 +18332,6 @@ export const en = {
       page: "Page {{page}}",
       pageOf: "{{page}} of {{count}}",
       pdfFailed: "This PDF can't be shown here. Download it to open it.",
-      loadFailed: "This image can't be shown here.",
       /** On the file's bar with its comments open: whether a press marks the file. */
       mark: "Mark",
       markOff: "Stop marking: a click moves the file again",
@@ -18698,6 +18614,10 @@ export const en = {
        */
       missingIssuer:
         "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
+      /** A sign-in through the computer (ADR 0299) that ended, expired, or was someone else's. */
+      relayGone: "That sign-in expired. Start again.",
+      relayUrl: "That isn't this sign-in's address. Start again.",
+
       /** A key or headers sent to a service that connects only by signing in (`connector.oauth_only`). */
       oauthOnly:
         "{{name}} connects only by signing in, not with a key. Clear the key and connect again to sign in on its page.",
@@ -18850,13 +18770,9 @@ export const en = {
       unavailable: "Missions aren't available on this server.",
       machineChanged: "The mission's computer changed. Try again.",
       executorUnavailable: "That way of programming isn't installed on the mission's computer.",
-      executorOutdated: "Codex on that computer is too old: update it there.",
       /** Codex on a Windows computer: the runner runs no Codex mission item there yet. */
       codexWindows:
         "Codex doesn't program missions on Windows yet: choose Claude Code, the agent itself or another computer.",
-      invalidExecutor: "Choose who programs: Claude Code, Codex or the agent.",
-      rateLimited: "The mission did too much in the last hour. Wait a little and try again.",
-      pausedStuck: "The mission paused because it stopped moving forward.",
     },
     thread: {
       contextNotVisible: "Not everyone in this conversation can see where these messages come from.",
@@ -19401,17 +19317,9 @@ export const en = {
       text: "Install the agentes.chat app on the computer.",
       mac: "Download the app for {{system}}",
       version: "Version {{version}}",
-      versionSize: "Version {{version}} · {{size}}",
       sha: "SHA-256",
-      shaCopy: "Copy SHA-256",
-      shaCopied: "SHA-256 copied.",
-      shaHelp: "Check it matches the downloaded file: the app is only published here.",
       unavailable: "The app isn't available yet.",
-      unavailableCommand: "The app isn't available yet. For now, use the command below.",
-      firstTime: "The first time",
       step1: "Open the downloaded file and drag agentes.chat to Applications.",
-      step1Install: "Open the downloaded file to install it.",
-      otherText: "Run this in the computer's terminal, then confirm the code it shows.",
       waiting: "Waiting for the computer to connect…",
     },
     page: {
@@ -19528,6 +19436,32 @@ export const en = {
   },
   /** Bring your own devices: Settings › Devices, a device's page, the connect flows, the chat's waiting card, notices. */
   devices: {
+    browser: {
+      title: "Browser",
+      line: "Share selected tabs with your agents in Chrome or another Chromium browser.",
+      connect: "Connect a browser",
+      download: "Download extension",
+      copyLink: "Copy extension link",
+      installed: "I’ve installed it",
+      extract: "Extract the ZIP and keep the folder.",
+      address: "Paste this address into a new tab.",
+      developerMode: "Turn on Developer mode.",
+      load: "Click Load unpacked and select the folder you extracted.",
+      confirm: "Open agentes.chat",
+      toolbar: "In the browser’s extensions menu, select agentes.chat and click Connect.",
+      useCode: "Use a code",
+      private: "You choose which tabs the agent can work in.",
+      generate: "Generate code",
+      setup: "Open the agentes.chat extension in the browser profile you want to connect.",
+      paste: "Paste this code into the extension within 5 minutes. It works once. Keep it private.",
+      expired: "This code expired. Generate another one.",
+      choose: "Choose your agents",
+      agents: "Allowed agents",
+      access: "Share a tab in the extension and ask the agent in a direct message. You can take over at any time.",
+      none: "No agents allowed",
+      empty: "Give an agent browser access in its settings to see it here.",
+      remove: "Agents will lose access to this browser. Generate a new code to reconnect.",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the agentes.chat app there.",
@@ -19545,13 +19479,13 @@ export const en = {
       },
     },
     leadCloud: "Where your agents work: the workspace computer and the devices people connect.",
-    lead: "Where your agents work: the computers and phones people connect.",
+    lead: "Your agents can work on connected computers, phones and browsers.",
     connect: "Connect a device",
     connectPhone: "Connect a phone",
     connectComputer: "Connect a computer",
     search: "Search",
     searchLabel: "Search devices",
-    filter: { label: "Show", all: "All", computers: "Computers", phones: "Phones" },
+    filter: { label: "Show", all: "All", computers: "Computers", phones: "Phones", browsers: "Browsers" },
     how: "How devices work",
     back: "Devices",
     done: "Done",
@@ -19889,7 +19823,7 @@ export const en = {
     },
     empty: {
       title: "No devices yet",
-      text: "Connect a computer or a phone for your agents to work on.",
+      text: "Connect a computer, phone or browser for your agents to use.",
       phonesTitle: "No phones yet",
       phonesText: "Plug an Android phone into a connected computer, or an iPhone into a Mac.",
       searchTitle: "No device matches",
@@ -20361,7 +20295,6 @@ export const en = {
     view: "View computer",
     switch: "Switch computer",
     dismiss: "Dismiss notice",
-    asleep: "{{name}}, waiting for the computer",
     someComputer: "the computer",
     count: {
       routines_one: "{{count}} routine",
@@ -20378,7 +20311,6 @@ export const en = {
       whereLabel: "New computer",
       who: "Who switches",
       hint: "What was waiting carries on on the new computer. A task that already changed files on {{name}} waits for it.",
-      note: "You can switch back to {{name}} later.",
       cancel: "Not now",
       submit_one: "Switch {{count}} agent",
       submit_other: "Switch {{count}} agents",
@@ -21126,7 +21058,7 @@ export const en = {
       notifications: "What reaches you as an alert here. The inbox keeps everything.",
       download: "The same workspace on your computer and your phone, with your account.",
       general: "Name, time zone and what every agent knows about the workspace.",
-      right_hand: "The assistant that builds the team with each person, in their DM.",
+      right_hand: "Each person's own assistant.",
       members: "Who is in the workspace.",
       invites: "Who can come in and what they get.",
       roles: "Each role adds permissions, channels and agents.",
@@ -21268,8 +21200,7 @@ export const en = {
           color: "Color",
           photos: "Your photos",
           choosePhoto: "Choose a photo",
-          skyAutoHelp:
-            "The first one follows the conversation: a sky of the agent's color in a DM, the workspace's sky in channels.",
+          skyAutoHelp: "The first takes the conversation's sky, the agent's in a DM and the workspace's in channels.",
           skyAutoHelpDms: "The first one is a sky of the agent's color.",
           skyAutoHelpChannels: "The first one is the workspace's sky.",
           neutral: { paper: "Paper", mist: "Mist", sand: "Sand" },
@@ -21375,7 +21306,6 @@ export const en = {
     },
     readOnly: "Only admins change settings.",
     default: "Workspace default",
-    defaultFor: "Default for {{provider}}",
     removeDefaultBlocked: "Pick another default key before deleting this one.",
     provider: "Provider",
     keysTitle: "Provider keys",
@@ -21426,8 +21356,6 @@ export const en = {
     revoke: "Revoke",
     remove: "Delete",
     removeTitle: "Delete {{label}}?",
-    removeText:
-      "The key is gone for good. If an agent still uses it, the server refuses: change those agents' key first.",
     removeUnused: "The key is gone for good. No agent thinks with it.",
     /** Before deleting a key agents use: another key takes over, or nothing does. */
     removeUsedOther_one:
@@ -21442,7 +21370,6 @@ export const en = {
     platformAvailable: "This server's Claude key is also available.",
     usageTitle: "API spend by kind",
     usageAgentLine: "{{spent}} of {{budget}}",
-    usageAgentLineDefault: "{{spent}} of {{budget}} (workspace default)",
     usageAgentMeter: "{{name}}'s budget used",
     defaultBudgetTitle: "Default agent budget",
     defaultBudgetSaved: "Default budget saved.",
@@ -21461,7 +21388,6 @@ export const en = {
     },
     usageCalls_one: "{{count}} call",
     usageCalls_other: "{{count}} calls",
-    usageHidden: "Only admins see the workspace's usage.",
     media: {
       chatTitle: "In conversations",
       gifs: "GIFs",
@@ -21553,7 +21479,7 @@ export const en = {
   usageOverview: {
     title: "How much was used",
     situation: "Where things stand",
-    state: { short: "Will run out", ok: "All good" },
+    state: { short: "Will run out", at: "At the limit", ok: "All good" },
     verdict: {
       planShort: "{{name}} reaches its limit {{day}}, around {{time}}.",
       planAt: "{{name}} is at its limit until it renews, {{renew}}.",
@@ -21582,12 +21508,27 @@ export const en = {
       budget: "budget",
       budgetMoney: "budget · {{amount}}",
       now: "now · {{value}}",
+      /** At the limit, the chart's end: when it renews. */
+      renews: "renews {{when}}",
+      /** What a bar of the chart added: its day or week, and how much of the limit it used. */
+      added: "{{when}}: +{{value}}",
     },
     others: "Other accounts",
+    /** Who used a window so far, under the chart and an account's bar. */
+    parts: "Who used it so far",
+    /** The part of agents the viewer may not see. */
+    otherAgents: "other agents",
+    /** The heading over the accounts no agent thinks with now. */
+    idle: "No agent on them now",
     usedBy: "used by {{names}}",
+    usedByCount_one: "used by {{count}} agent",
+    usedByCount_other: "used by {{count}} agents",
     api: "API key",
     apiShare: "{{percent}} of the budget",
     apiSpent: "{{spent}} of {{budget}}",
+    /** The API's month at this pace, after what it spent. */
+    apiPace: "~{{value}} by the end of the month",
+    apiPaceShort: "over the budget {{day}}",
     total: {
       month: "tokens in {{month}}",
       last7: "tokens in the last 7 days",
@@ -21835,6 +21776,8 @@ export const en = {
     },
     api: {
       title: "Workspace API",
+      /** The title's ⓘ: what each row's bar and percent are. */
+      hint: "How much of this month's budget each agent has used.",
     },
     agent: {
       title: "{{name}}'s usage",
@@ -22207,6 +22150,16 @@ export const en = {
       /** `why`: one of the reasons above, or why its work failed; `name`: the agent that asked. */
       again: "{{why}} To try again, talk to {{name}}.",
     },
+    /**
+     * The team's right hand asked by another agent: one quiet line, whom it worked for and whose AI it took, the two
+     * parts joined by " · " ("for Walter · Ada's Grok"). `plan`: the plan's name ("Grok"); `owner`, `name`: first names.
+     */
+    consultWho: {
+      for: "for {{name}}",
+      nobody: "no person behind it",
+      planOf: "{{owner}}'s {{plan}}",
+      key: "the workspace's API key",
+    },
     /** The words of each question an agent asked other agents (or work it handed them), by where it is. */
     consultGroup: {
       working: "{{name}} is working",
@@ -22366,6 +22319,10 @@ export const en = {
       /** Beside the name of a reply given while its task waits (its computer, a person), not while it works. */
       talkerWaiting: "while waiting",
       talkerWaitingTip: "Answered while its task waits.",
+      /** Beside the name on an agent's message sent here for a person (the one its run works for) from another conversation. */
+      askedBy: "on behalf of {{person}}",
+      askedByYou: "on your behalf",
+      askedByTip: "{{agent}} sent this on behalf of {{person}}",
     },
     /** Next to the time on a reply of an agent nobody called. */
     joined: {
@@ -22929,8 +22886,7 @@ export const en = {
       no_ai_plan_unattended:
         "I didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       no_ai_runner_outdated: "I can't answer now: the program on my plan's computer needs an update.",
-      no_ai_plan_tools:
-        "I stopped before answering: my plan's AI on that computer didn't stay within agentes.chat's tools.",
+      no_ai_plan_tools: "I stopped: my plan's AI tried to use a tool outside agentes.chat.",
       no_ai_model_limit: "I can't answer now: {{model}} reached its own limit on my plan.",
       no_ai_model_region:
         "I can't answer: {{model}} needs the Global region on in OpenCode (Settings\u00a0›\u00a0Privacy).",
@@ -23213,6 +23169,12 @@ export const en = {
       description:
         "Makes short video clips with the workspace's video AI, posted in the conversation. Paid from its budget.",
     },
+    list_wiki_pages: { label: "List wiki pages", description: "Lists accessible wiki pages by folder." },
+    list_issue_columns: { label: "List board columns", description: "Shows each column, its order and its stage." },
+    request_public_link: {
+      label: "Request a public link",
+      description: "Asks you to confirm a public link for a Drive file, a folder or the shared Drive.",
+    },
     list_issues: {
       label: "View tasks",
       description: "Lists and opens tasks.",
@@ -23391,6 +23353,10 @@ export const en = {
       label: "List environment",
       description: "Lists the files in the code environment.",
     },
+    search_files: {
+      label: "Search environment",
+      description: "Finds text in the files of the code environment.",
+    },
     export_file: {
       label: "Save to Drive",
       description: "Takes a file from the environment to the Drive.",
@@ -23418,6 +23384,10 @@ export const en = {
     browser_do: {
       label: "Do steps in the browser",
       description: "Does several steps in the browser in one go (open, fill, click, wait), checking each one.",
+    },
+    personal_browser: {
+      label: "Use shared tabs",
+      description: "Uses tabs the person shares in a connected browser, on request in their direct conversation.",
     },
     browser_open: {
       label: "Open a page",
@@ -23902,7 +23872,10 @@ export const en = {
     agentPaused: "This agent is paused for now.",
     onHold: "This workspace is on hold: {{reason}}",
     suspendedFor: "This workspace is suspended: {{reason}}",
-    bannerSub: "You can still read and write here. Agents don't answer or work while it's on hold.",
+    /** Under "on hold" with its reason: what still works, and the agents' pause the line doesn't say. */
+    bannerSub: "You can still read and write here. Agents are paused.",
+    /** Under a hold whose line already says the agents are paused (no reason given): only what still works. */
+    bannerSubPaused: "You can still read and write here.",
     label: "Workspace status",
     /** Beside a suspended workspace's name in a list of workspaces. */
     row: "Unavailable",
@@ -24879,7 +24852,6 @@ export const en = {
       waiting_other: "{{count}} wait for you",
       see: "See",
       hide: "Close",
-      stopHere: "Stop this one",
       here: "here",
     },
     stopped: {
@@ -24909,8 +24881,6 @@ export const en = {
     noResults: "No task matches this search.",
     toggleAgent: "Show or hide the tasks of {{name}}",
     using: "Using {{names}}",
-    activityOf: "What {{name}} did in the last 30 min",
-    activityAll: "What the agents did in the last 30 min",
     panel: { steps: "Steps", noSteps: "No steps yet." },
     agentPanel: {
       now_one: "{{count}} now",
@@ -25085,7 +25055,6 @@ export const en = {
       how: "How it updates",
       next: "{{name}}'s routine · next {{when}}",
       noRoutine: "Doesn't update by itself",
-      editRoutine: "Edit routine",
       changeAlert: "Change",
       reads: "What {{name}} reads to build it",
       history: "Latest updates",
@@ -25143,7 +25112,6 @@ export const en = {
     seeMoreHidden_other: "{{count}} more",
     /** A widget's name until its agent names it, when its kind isn't known yet. */
     untitled: "New widget",
-    updatedAgo: "updated {{when}}",
     removed: {
       home: "“{{title}}” left Home and {{name}}'s routine stopped",
       board: "“{{title}}” left the dashboard and {{name}}'s routine stopped",
@@ -25271,7 +25239,6 @@ export const en = {
       title: "New widget",
       subtitle: "A number, chart or list an agent keeps up to date.",
       tabAsk: "Ask an agent",
-      tabPin: "Pin from chat",
       what: "What do you want to follow?",
       whatPlaceholder: "E.g.: today's sales compared with yesterday",
       who: "Who looks after it",
@@ -25281,11 +25248,8 @@ export const en = {
       create: "Create widget",
       pin: "Pin",
       fromChat: "Blocks the agents sent in chat",
-      pinHint: "You can also pin straight from the message: “Pin” on the block.",
       keepUpdated: "Keep it updated",
       onlyPin: "No, just pin",
-      emptyPreview: "Say what you want to follow and {{name}} shows here how it will look.",
-      pickBlock: "Pick a block from the chat.",
       noBlocks: "No charts in your conversations yet.",
       suggestions: "Suggestions",
       theAgent: "The agent",
@@ -25301,16 +25265,10 @@ export const en = {
         builds: "{{name}} builds it now, with real data",
         reads: "Reads {{sources}}",
         routine: "Creates the routine “{{title}}”",
-        routineHint: "{{schedule}} · shows in Routines",
         noRoutine: "No routine: updates when you ask",
         alert: "Alerts in Waiting on you if {{condition}}",
-        alertHint: "Otherwise it only updates the widget, no message",
-        noAlert: "No alerts",
-        noAlertHint: "Only updates the widget, no message",
-        pinAsIs: "Pins the block as it is in chat",
         redoes: "{{name}} redoes it {{schedule}}",
         redoesHint: "With a routine, no chat message",
-        noRedo: "Doesn't update by itself",
         noRedoHint: "You can ask for an update in the menu",
       },
       created: "Widget added to {{where}}",
@@ -25321,8 +25279,6 @@ export const en = {
       stale: "Changed since the test",
       testFailed: "It didn't work: {{reason}}",
       tryAgain: "Try again",
-      testCost: "This test cost {{cost}}",
-      testFirst: "Test it first to see the real result",
       titleField: "Title",
       titlePlaceholder: "Title · {{name}} suggests one on the test",
       cardSubtitle: "Write on the card what you want to see.",
@@ -25545,9 +25501,77 @@ export const en = {
     rolesToo: "The roles already on this page keep seeing it.",
   },
   /** Compartilhar (ADR 0157): who sees a file on top of the conversation it lives in, and its link. */
+  agentPackage: {
+    how: "Create an .agentes file",
+    apps: "MCP connections",
+    later: "After installation, you choose which apps to connect.",
+    guide: "Choose an app and sign in. If it asks for a key, enter it in the connection form. Never send it in chat.",
+    grant: "This personal account gives {{agents}} read and write access. Sensitive actions still need approval.",
+    access: "Review access",
+    complete: "All connected. Choose an app to review access.",
+    progress: "{{ready}} of {{total}}",
+    showApps: "Show all {{total}} apps",
+    fewer: "Show fewer",
+    unavailable: "Unavailable",
+    title: "Agent package",
+    install: "Install package",
+    review: "Review contents",
+    decline: "Dismiss",
+    installed: "{{name}} installed",
+    declined: "Package dismissed. Nothing was installed.",
+    onlySender: "Only the sender can decide.",
+    trust: "Only install packages you trust. Agents start without connected apps or computer access.",
+    scheduled: "Routines start on schedule with the agent’s permissions and report in a direct message.",
+    scripts: "Scripts included · {{total}}. Installation does not run them.",
+    columns: "Columns",
+    daily: "Every day",
+    invalid: "This package can’t be installed",
+    manifest: "Check manifest.json at the root of the package. Use version 1 and at least one agent.",
+    archive: "Send a valid ZIP file with the .agentes extension.",
+    files: "Check the file paths and the contents of each skill and wiki page.",
+    reference: "Check for duplicate names and references to missing agents, columns or skills.",
+    limit: "The package exceeds a file count or size limit. Split it into smaller packages.",
+    multiple: "Send one .agentes package per message.",
+    conflict: "The name “{{name}}” is already in use. Nothing was installed.",
+    changed: "The package changed. Send it to Lodi again.",
+    closed: "This package was already confirmed or dismissed.",
+  },
+  publicLink: {
+    title: "Public link",
+    copy: "Copy public link",
+    copied: "Public link copied",
+    manualCopy: "Copy the selected link manually.",
+    workspace: "Copy internal link",
+    create: "Create public link",
+    createDay: "Create link for 24 hours",
+    renew: "Renew for 24 hours",
+    changed: "Link duration updated",
+    revoke: "Revoke link",
+    revoked: "Link revoked",
+    created: "Public link created",
+    expiry: "Expires {{when}}",
+    never: "No expiration",
+    day: "24 hours",
+    file: "Anyone with the link can view and download this version without signing in.",
+    files:
+      "Anyone with this link can view and download the saved versions without signing in. Private files, conversations and future uploads stay out.",
+    countLabel: "Files to share · {{total}}",
+    empty: "There are no workspace-wide files here to share.",
+    tooMany: "Choose a folder with up to {{limit}} files to share by link.",
+    loading: "Checking the link",
+    failed: "Couldn’t check this link. Try again.",
+    review: "The selection changed. Review the files before creating a new link.",
+    shared: "Shared Drive",
+    unavailable: "This link is unavailable",
+    unavailableText: "It may have expired or been revoked. Ask for a new link.",
+    noPreview: "Download the file to open it on your device.",
+    permission: "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}",
+    permissionPeriod: "{{duration}} · Anyone can open “{{name}}” without signing in. Files included · {{total}}",
+    replace: "This replaces the current link.",
+  },
   share: {
     button: "Share",
-    title: "Share {{name}}",
+    title: "Share “{{name}}”",
     /** `<key>Personal`: a personal workspace's words (ADR 0159). */
     everyone: "Everyone in the workspace",
     everyonePersonal: "Everyone here",
@@ -26105,7 +26129,6 @@ export const en = {
       text: "Use a subscription you already have. Nothing changes in your plan.",
       others: "Another plan",
       free: "Start free",
-      freeText: "No subscription, with OpenCode's free models",
       without: "Without an AI, agents don't answer.",
       later: "Not now",
     },
@@ -26691,7 +26714,6 @@ export const en = {
         connecting: "Connecting…",
         offline: "No connection. Your changes are kept and go out as soon as it's back.",
         readOnly: "Read-only",
-        inTrash: "In the trash. Restore it to change it.",
         closing: "The workspace is being deleted. Its files can only be read.",
       },
       /**
@@ -26827,7 +26849,6 @@ export const en = {
         duplicate: "Duplicate",
         remove: "Delete",
         nudge: "Move a little",
-        presentNow: "Present",
         canvas: "On the canvas",
         select: "Select",
         hand: "Move around",
@@ -28085,6 +28106,109 @@ export const en = {
       signed_out: "The account signed out: sign in again.",
       failed: "Something went wrong with the install.",
     },
+  },
+  /** Calls with agents (ADR 0297): voice channels, DM calls, the call stage and its controls. */
+  call: {
+    /** The header button in a DM. */
+    callName: "Call {{name}}",
+    start: "Start a call",
+    join: "Join",
+    expand: "Open the call",
+    back: "Back to the call",
+    leave: "Leave",
+    mute: "Mute",
+    cameraOff: "Turn off camera",
+    shareOn: "Share your screen",
+    invite: "Invite an agent",
+    inviteNone: "Every agent you can call is already here.",
+    inProgress: "Call in progress",
+    withName: "Call with {{name}}",
+    people_one: "{{count}} in the call",
+    people_other: "{{count}} in the call",
+    you: "You",
+    stage: "The call",
+    connecting: "Connecting",
+    reconnecting: "Reconnecting",
+    /** An agent's state on its tile. */
+    chip: {
+      listening: "Listening",
+      thinking: "Thinking",
+      speaking: "Speaking",
+    },
+    /** An agent waiting for its voice to start: never "full" or "unavailable". */
+    joiningSoon: "{{name}} will join in a moment",
+    /** The muted mark's tooltip, when the workspace's voice time for the month is used up. */
+    capped:
+      "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}.",
+    micOff: "Microphone off",
+    sharing: "{{name}} is sharing the screen",
+    captions: "Captions",
+    ring: {
+      title: "{{name}} is calling",
+      place: "Voice call in {{place}}",
+      placeDm: "Voice call",
+      decline: "Decline",
+      reply: "Reply",
+      answer: "Answer",
+    },
+    stillHere: {
+      title: "Still here?",
+      body: "The call ends in a minute unless someone speaks.",
+      stay: "Stay",
+    },
+    ended: {
+      idle: "The call ended after 5 quiet minutes.",
+      ended: "The call ended.",
+      left: "You left the call.",
+      again: "Call again",
+    },
+    problem: {
+      micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",
+      noWebrtc: "Calls don't work in this window. Open the workspace in your browser to join.",
+      openBrowser: "Open in your browser",
+      connect: "The call didn't connect. Check your internet connection and try again.",
+      off: "Calls are switched off in this workspace right now.",
+      /** Our calls service didn't answer (not the person's connection). */
+      service: "Calls aren't answering right now. Try again in a minute.",
+      tryAgain: "Try again",
+    },
+    members: "In the call",
+    /** The words voices are named by. */
+    voiceWords: {
+      clear: "Clear",
+      warm: "Warm",
+      bright: "Bright",
+      soft: "Soft",
+      steady: "Steady",
+      calm: "Calm",
+      crisp: "Crisp",
+      deep: "Deep",
+      light: "Light",
+      lively: "Lively",
+      gentle: "Gentle",
+      bold: "Bold",
+    },
+    /** Two voices with the same word: "Warm 2". */
+    voiceNumbered: "{{word}} {{n}}",
+  },
+  /** The recap card posted when a call with an agent ends, and its panel. */
+  callRecap: {
+    title: "{{title}} ended",
+    titleDm: "Call ended",
+    minutes_one: "{{count}} minute",
+    minutes_other: "{{count}} minutes",
+    joined_one: "{{count}} joined",
+    joined_other: "{{count}} joined",
+    actionItems: "Action items",
+    decisions: "Decisions",
+    summary: "Summary",
+    makeTasks: "Make tasks",
+    tasksMade: "Tasks made",
+    open: "Open the recap",
+    recap: "Recap",
+    transcript: "Transcript",
+    noTranscript: "This call has no transcript.",
+    due: "Due {{date}}",
   },
 };
 

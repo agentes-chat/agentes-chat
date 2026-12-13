@@ -14,7 +14,7 @@ deliberate rise (a revert) through. `bun scripts/ui-counters.ts --base "$(git me
 - A modal is the kit's `Dialog` or `DetailsDialog`, wide by its `size` (never `width=`), never a `role="dialog"` of its
   own; its × is `CloseButton`. [counter `own-dialogs`, `test/dialog-primitive.test.ts`]
 - A ⋯ is `MoreMenu` [counter `icon-more`]; a fold is `Disclosure`, never `<details>` [counter `raw-details`]; a settings
-  row is `Section` and `SettingRow`, a bulk bar `BulkBar`, never `PrefRow`, `PrefCard`, `CardTitle`, `SelectionBar`
+  row is `Section` and `SettingRow`, a bulk bar `BulkBar`, never `PrefRow`, `CardTitle`, `SelectionBar`
   [counter `legacy-rows`]; the three in `test/dom-guard.test.ts`. Other menus are the kit's `Menu`. [advisory]
 - Padding, margin and gap through tokens (`--space-*`, `--form-gap`, `--row-py`, `--card-pad`). [counters `spacing-raw`
   (any raw px), `spacing-offscale` (off 4/8/12/16/24/32), `hairlines` (a drawn divider), `test/spacing-ratchet.test.ts`]

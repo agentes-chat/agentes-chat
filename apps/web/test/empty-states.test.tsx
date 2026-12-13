@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { ApiError } from "@agenteschat/client";
 import { ptBR } from "@agenteschat/i18n/pt-BR";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
@@ -304,5 +305,26 @@ describe("the right words for the right empty", () => {
     expect(document.body.textContent).toContain("As mensagens aparecem aqui");
     expect(document.body.textContent).not.toContain("Diga oi");
     expect(document.querySelector(".channel__suggestions")).toBeNull();
+  });
+});
+
+describe("gone: the line is the page's own, never a box framed on an empty page", () => {
+  test("a channel, a thread and an agent's DM that are no longer there", async () => {
+    await go(seedState(), "c/00000000-0000-4000-8000-0000000000ff");
+    expect(empty().textContent).toContain("Este canal não existe");
+    expect(empty().classList.contains("ac-empty--page")).toBe(true);
+    cleanup();
+    await go(seedState(), "threads/nope");
+    expect(title()).toBe("Thread não encontrada");
+    expect(empty().classList.contains("ac-empty--page")).toBe(true);
+    cleanup();
+    const api = createFakeApi(seedState());
+    api.dms.open = async () => {
+      throw new ApiError(404, "not_found", "Agent not found");
+    };
+    await renderApp(`/org/${ORG_ID}/dm/agent/gone-agent`, { api });
+    await settle(10);
+    expect(empty().textContent).toContain("Este agente não existe");
+    expect(empty().classList.contains("ac-empty--page")).toBe(true);
   });
 });

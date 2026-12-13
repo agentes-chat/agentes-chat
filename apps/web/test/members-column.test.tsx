@@ -751,6 +751,72 @@ describe("an agent out of office", () => {
 });
 
 describe("the column's Threads", () => {
+  test("a channel run leaves the starter's threads quiet, and a thread run lights only its own row", async () => {
+    widthIs(DESKTOP_QUERY);
+    const state = seedState();
+    const first = state.messages.find((m) => m.id === "m-2");
+    if (!first) throw new Error("Missing Ada's message");
+    const second = { ...first, id: "another", body: "O relatório ficou pronto.", agentRunId: null };
+    state.messages.push(second);
+    const api = createFakeApi(state);
+    const pin = {
+      messageId: second.id,
+      channelId: ENG_ID,
+      threadId: null,
+      pinnedByUserId: "u-joao",
+      pinnedAt: second.createdAt,
+      message: second,
+    };
+    api.pins = { list: async () => [pin], pin: async () => pin, unpin: async () => {} };
+    for (const root of [first, second]) {
+      await api.chat.post(ORG_ID, ENG_ID, { threadId: root.id, body: "Obrigado!", openThread: true });
+    }
+    const { sockets } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    const socket = sockets.last();
+    await act(async () => socket.open());
+    const send = async (type: "agent.thinking" | "agent.idle", runId: string, threadId: string | null) => {
+      await act(async () =>
+        socket.push({
+          type: "event",
+          channelId: ENG_ID,
+          event: { type, channelId: ENG_ID, agentId: ADA_ID, runId, threadId },
+        }),
+      );
+      await settle(2);
+    };
+    const members = column() as HTMLElement;
+    const threads = within(members).getByRole("region", { name: "Threads" });
+    expect(threads.querySelectorAll(".ac-avatar--agent")).toHaveLength(2);
+    await send("agent.thinking", "channel", null);
+    expect(row(members, "Ada")?.querySelector(".ac-aura")).toBeTruthy();
+    expect(threads.querySelectorAll(".ac-aura")).toHaveLength(0);
+    expect(document.querySelectorAll(".thread-line .ac-aura")).toHaveLength(0);
+
+    await send("agent.thinking", "reply", second.id);
+    expect(threads.querySelectorAll(".ac-aura")).toHaveLength(1);
+    const report = within(threads).getByRole("button", { name: /O relatório/ });
+    expect(report.querySelector(".ac-aura")).toBeTruthy();
+    expect(document.querySelectorAll(".thread-line .ac-aura")).toHaveLength(1);
+    // The pin has the very same author and message as the active thread.
+    const pins = within(members).getByRole("region", { name: /fixadas/i });
+    expect(pins.querySelectorAll(".ac-avatar--agent")).toHaveLength(1);
+    expect(pins.querySelectorAll(".ac-aura")).toHaveLength(0);
+
+    await send("agent.idle", "reply", second.id);
+    expect(threads.querySelectorAll(".ac-aura")).toHaveLength(0);
+    expect(document.querySelectorAll(".thread-line .ac-aura")).toHaveLength(0);
+    expect(row(members, "Ada")?.querySelector(".ac-aura")).toBeTruthy();
+
+    await act(async () => fireEvent.click(report));
+    await settle(6);
+    const panel = screen().getByRole("complementary", { name: "Thread" });
+    expect(panel.querySelectorAll(".thread-head__who .ac-avatar--agent")).toHaveLength(1);
+    expect(panel.querySelectorAll(".thread-head__who .ac-aura")).toHaveLength(0);
+    await send("agent.thinking", "next", second.id);
+    expect(panel.querySelectorAll(".thread-head__who .ac-aura")).toHaveLength(1);
+  });
+
   test("a thread with no title and no words in its first message (a file, a GIF) is named for who started it", async () => {
     widthIs(DESKTOP_QUERY);
     const api = createFakeApi(seedState());

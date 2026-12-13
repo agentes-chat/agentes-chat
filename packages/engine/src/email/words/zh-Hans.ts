@@ -18,7 +18,10 @@ export const words: EmailWords = {
     body: "只差一步：确认这个地址是你的。",
     button: "确认邮箱",
     small: "链接 1 小时内有效。如果你没有注册，忽略这封邮件即可。",
-    why: "你收到这封邮件，是因为有人用这个地址注册了 agentes.chat。",
+    why: (host) =>
+      host
+        ? ["你收到这封邮件，是因为有人用这个地址在 ", { nobr: host }, " 上注册了账号。"]
+        : "你收到这封邮件，是因为有人用这个地址注册了 agentes.chat。",
   },
   reset: {
     subject: "重置你的 agentes.chat 密码",
@@ -27,7 +30,10 @@ export const words: EmailWords = {
     body: "我们收到了重置这个地址密码的请求。",
     button: "设置新密码",
     small: "链接 1 小时内有效。不是你本人操作？忽略这封邮件即可。",
-    why: "你收到这封邮件，是因为有人在 agentes.chat 上请求重置这个地址的密码。",
+    why: (host) =>
+      host
+        ? ["你收到这封邮件，是因为有人在 ", { nobr: host }, " 上请求重置这个地址的密码。"]
+        : "你收到这封邮件，是因为有人在 agentes.chat 上请求重置这个地址的密码。",
   },
   invitation: {
     subject: "你受邀加入 agentes.chat 上的一个工作区",
@@ -445,23 +451,6 @@ export const words: EmailWords = {
     why: (org) => `你收到这封邮件，是因为你在 ${org} 的智能体使用你的套餐思考，而其他人修改了谁可以和它对话。`,
     personal: {
       why: () => "你收到这封邮件，是因为你的一个智能体使用你的套餐思考，而其他人修改了谁可以和它对话。",
-    },
-  },
-  planLent: {
-    subject: (plan) => `你的 ${plan} 套餐现在在为另一个智能体思考`,
-    preheader: (plan) => `它的对话会使用你的 ${plan} 套餐及其额度。你可以收回。`,
-    headline: "有人把你的套餐连接到了一个智能体",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` 把你的 ${plan} 套餐连接到了智能体 `,
-      { b: agent },
-      "。它的对话会使用你的套餐及其额度。",
-    ],
-    note: "在通知里点一下就能收回。",
-    button: "打开通知",
-    why: (org) => `你收到这封邮件，是因为 ${org} 里有人把你的套餐连接到了一个智能体。`,
-    personal: {
-      why: () => "你收到这封邮件，是因为你的工作区里有人把你的套餐连接到了一个智能体。",
     },
   },
   planWaiting: {

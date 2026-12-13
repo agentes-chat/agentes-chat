@@ -383,6 +383,7 @@ const COVERED: Record<string, string> = {
   "PATCH /vault/items/:itemId": "workspace_admin.vault_update",
 };
 
+const AGENT_PACKAGES = "only the sender can decide on the package in Lodi's preview (ADR 0301)";
 const ANALYTICS = "the person's consent to the app's own analytics, given in the app";
 const APPS_AND_TOKENS = "an app could mint itself more access or outlive its revocation";
 const AT_THE_DEVICE = "needs the person at the screen or the device";
@@ -401,6 +402,7 @@ const OTHER_WORKSPACE = "makes another workspace, outside the grant's one";
 const PHONE_ONLY = "phone-only";
 const PREVIEW = "the dialog's own preview before saving; the save refuses with the same words";
 const PROVIDER_CONSENT = "the provider's own consent page; the MCP returns the start link";
+const PUBLIC_LINK = "a person must confirm and manage public Drive access in the app (ADR 0300)";
 const SCREENS = "state of the app's own screens";
 const SEALED = "the secret is sealed in the person's browser";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
@@ -420,6 +422,8 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  // AGENT_PACKAGES
+  "POST /agent-packages/:messageId": AGENT_PACKAGES,
   // ANALYTICS
   "POST /api/app/client-vitals": ANALYTICS,
   "PUT /api/app/me/product-analytics": ANALYTICS,
@@ -459,6 +463,9 @@ const APP_ONLY: Record<string, string> = {
   "POST /browser/handoffs/:handoffId/control": AT_THE_DEVICE,
   "POST /browser/handoffs/:handoffId/done": AT_THE_DEVICE,
   "POST /browser/handoffs/:handoffId/failed": AT_THE_DEVICE,
+  "POST /devices/browsers": AT_THE_DEVICE,
+  "PATCH /devices/browsers/:browserId": AT_THE_DEVICE,
+  "DELETE /devices/browsers/:browserId": AT_THE_DEVICE,
   "POST /devices/computers/:machineId/phone-looks": AT_THE_DEVICE,
   "PUT /devices/computers/:machineId/wifi-iphones/:serial": AT_THE_DEVICE,
   "POST /devices/computers/:machineId/wifi-pairings": AT_THE_DEVICE,
@@ -552,9 +559,17 @@ const APP_ONLY: Record<string, string> = {
   "POST /api/app/view/connect/start": PROVIDER_CONSENT,
   "POST /plugins/x-api/return": PROVIDER_CONSENT,
   "POST /connectors/oauth/complete": PROVIDER_CONSENT,
+  // A sign-in through the computer (ADR 0299): the desktop app's window and the screen that hands it there.
+  "POST /api/app/connectors/oauth/relay-ready": PROVIDER_CONSENT,
+  "POST /connectors/oauth/relay-open": PROVIDER_CONSENT,
+  "POST /connectors/oauth/relay-arm": PROVIDER_CONSENT,
   "POST /github-app/complete": PROVIDER_CONSENT,
   "POST /github-app/install": PROVIDER_CONSENT,
   "DELETE /github-app/installations/:installationId": PROVIDER_CONSENT,
+  // PUBLIC_LINK
+  "POST /drive/public-link": PUBLIC_LINK,
+  "PATCH /drive/public-link/:id": PUBLIC_LINK,
+  "DELETE /drive/public-link/:id": PUBLIC_LINK,
   // SCREENS
   "DELETE /channels/:channelId/wallpaper": SCREENS,
   "PUT /channels/:channelId/wallpaper": SCREENS,

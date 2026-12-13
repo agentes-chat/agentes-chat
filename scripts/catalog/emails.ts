@@ -326,15 +326,6 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     now: { mode: "everyone", names: [] },
     url: `${ORG_URL}/settings/usage`,
   },
-  plan_lent: {
-    kind: "plan_lent",
-    locale: "en",
-    orgName: "Acme",
-    byName: "João",
-    agentName: "Ada",
-    plan: "Claude",
-    url: `${ORG_URL}/notifications`,
-  },
   plan_waiting: {
     kind: "plan_waiting",
     locale: "en",
@@ -360,7 +351,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
       ai: "Claude",
     },
   },
-  // The second reminder lists the day's deliveries, which the first one only counts.
+  // The second reminder, three days on: the deliveries still waiting.
   "plan_waiting-later": {
     kind: "plan_waiting",
     locale: "en",

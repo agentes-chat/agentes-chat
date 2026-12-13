@@ -9,6 +9,7 @@ import {
   useNotificationAction,
   useNotificationBulkPending,
   useNotifications,
+  useProposals,
   useRoutines,
 } from "@agenteschat/client";
 import { approvalLines } from "@agenteschat/client/lib/approval-card";
@@ -19,12 +20,18 @@ import { errorText, restrictionLine } from "@agenteschat/client/lib/errors";
 import { dateFormat, formatTime, upperFirst } from "@agenteschat/client/lib/format";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { latestText } from "@agenteschat/client/lib/message-body";
-import { canClearAll, teamWatchOf } from "@agenteschat/client/lib/notifications";
+import {
+  canClearAll,
+  inboxFilterKey,
+  inboxListFilter,
+  isHistoryFilter,
+  teamWatchOf,
+} from "@agenteschat/client/lib/notifications";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import { zoneOf } from "@agenteschat/client/lib/routines";
 import { useLocalSearchParams } from "expo-router";
 import type { TFunction } from "i18next";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
@@ -37,7 +44,6 @@ import Animated, {
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  EmptyState,
   type HeaderAction,
   type HeaderMenuItem,
   type IconName,
@@ -61,14 +67,14 @@ import { latestFirst } from "../chats/logic";
 import { dashboardWaitingCard } from "../dashboards/logic";
 import { deviceNoticeOf, isDeviceNotice } from "../devices/logic";
 import { DeviceNoticeActions, DeviceNoticeCard } from "../devices/notices";
-import { type AppHref, notificationHref, notificationWebPath, routineHref } from "../links/logic";
+import { type AppHref, IMPROVEMENTS_HREF, notificationHref, notificationWebPath, routineHref } from "../links/logic";
 import { openWebPath } from "../links/open-web";
 import { useWarm } from "../links/warm";
 import { ChangeRequestCard } from "../right-hand/SettingsCard";
 import { chooseAction } from "../settings/parts";
 import { AdminAskAdd } from "../shared/AdminAsk";
 import { AgentFace, Face } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
+import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useDirectory, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { Tile } from "../shared/parts";
@@ -76,9 +82,11 @@ import { useWaitingApprovals } from "../shared/queries";
 import { RetryLine, TeamSkyEmpty } from "../shared/TeamSkyEmpty";
 import { useTabHeader } from "../shared/tabHeader";
 import { UsageLimitActions } from "../usage/people";
+import { InboxImprovements } from "./InboxImprovements";
 import {
   ACTIVITY_FILTERS,
   type ActivityFilter,
+  activityFilter,
   activitySections,
   approvalDoingLine,
   type DayGroup,
@@ -98,7 +106,7 @@ import { useNoticeTitle } from "./noticeTitle";
  * and a question open on a screen of their own, where they are answered), or, with nothing waiting, the sky with
  * the team and "Nada esperando você", then the next real event (a routine's next run); then the rest by day as
  * loose rows. The filters are the bar's menu (the web's: everything, what waits, mentions, unread, the requests
- * already decided, done), with "Mark all as read" and "Clear all".
+ * already decided, agent improvements, done), with "Mark all as read" and "Clear all".
  * Swipe a row right to mark read or unread, left for "Feito" (a toast offers Desfazer). Tapping opens where it
  * happened. Loading: rows of the list's own shape; a load that failed is one gray line over what was kept.
  * A card decided or a row marked done leaves (fading, a little smaller) and what is under it moves up to its place;
@@ -107,22 +115,23 @@ import { useNoticeTitle } from "./noticeTitle";
 export function ActivityScreen() {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  // `?filter=waiting`: opened from Conversas' "Esperando você" (selects Esperando; each visit with it does).
-  const params = useLocalSearchParams<{ filter?: string; at?: string }>();
-  const [filter, setFilter] = useState<ActivityFilter>(params.filter === "waiting" ? "waiting" : "all");
-  const asked = params.filter === "waiting" ? (params.at ?? "link") : null;
-  useEffect(() => {
-    if (asked) setFilter("waiting");
-  }, [asked]);
-  // The decided requests are the approvals' own list: the notifications behind them stay as they are.
-  const listFilter = filter === "requests" ? "all" : filter;
+  // Links and the menu select the same filter, including when this tab is already open.
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const filter = activityFilter(params.filter);
+  const setFilter = (filter: ActivityFilter) => router.setParams({ filter });
+  const historyView = isHistoryFilter(filter);
+  const listFilter = inboxListFilter(filter);
   const list = useNotifications(orgId, listFilter);
+  const proposals = useProposals(orgId, filter === "proposals");
+  const approvals = useApprovals(orgId);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
   const { waiting, days } = activitySections(items, filter);
   const toast = useToast();
   const waitingCount = Math.max(waiting.length, counts?.waiting ?? waiting.length);
-  const pull = usePullRefresh(list.refetch);
+  const pull = usePullRefresh(
+    filter === "proposals" ? proposals.refetch : filter === "requests" ? approvals.refetch : list.refetch,
+  );
   const tabHeader = useTabHeader();
   // What every row reads alike, read once here and handed down as plain values: a row's read, done and their undo
   // (one function), whether "Clear all" or its undo is under way, and the AIs a "computer ready" row opens by.
@@ -136,17 +145,16 @@ export function ActivityScreen() {
   // What a row opens is asked for as the finger lands on it (one function for every row).
   const warm = useWarm();
   // The requests behind approval rows, by id: a row says what the agent wants to do once its request is known.
-  const approvals = useApprovals(orgId).data;
-  const approvalById = useMemo(() => new Map((approvals ?? []).map((a) => [a.id, a])), [approvals]);
+  const approvalById = useMemo(() => new Map((approvals.data ?? []).map((a) => [a.id, a])), [approvals.data]);
   // The filters, then what acts on the whole list: one menu in the bar (the system's on iOS, a sheet on Android).
   const menu: HeaderMenuItem[] = [
     ...ACTIVITY_FILTERS.map((f) => ({
       icon: f === filter ? ("check" as const) : FILTER_ICON[f].icon,
       sf: f === filter ? ("checkmark" as const) : FILTER_ICON[f].sf,
-      label: f === "requests" ? t("notifications.filter.requests") : t(`notifications.filter.${f}`),
+      label: t(inboxFilterKey(f)),
       onPress: () => setFilter(f),
     })),
-    ...(filter !== "requests" && filter !== "done" && (counts?.unread ?? 0) > 0
+    ...(!historyView && filter !== "done" && (counts?.unread ?? 0) > 0
       ? [
           {
             icon: "checks" as const,
@@ -160,7 +168,7 @@ export function ActivityScreen() {
           },
         ]
       : []),
-    ...(clearAll && filter !== "requests"
+    ...(clearAll && !historyView
       ? [{ icon: "archive" as const, sf: "archivebox" as const, label: clearAll.label, onPress: clearAll.onPress }]
       : []),
   ];
@@ -196,11 +204,15 @@ export function ActivityScreen() {
   useEffect(() => {
     if (clear) hadWaiting.current = false;
   }, [clear]);
-  if (filter === "requests")
+  if (historyView)
     return (
-      <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull}>
-        <SectionHeader title={t("notifications.filter.requests")} />
-        <DecidedRequests />
+      <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull} grouped={filter === "proposals"}>
+        <SectionHeader title={t(inboxFilterKey(filter))} />
+        {filter === "proposals" ? (
+          <InboxImprovements proposals={proposals} onClear={() => setFilter("all")} />
+        ) : (
+          <DecidedRequests approvals={approvals} onClear={() => setFilter("all")} />
+        )}
       </LargeTitleScreen>
     );
   return (
@@ -236,13 +248,16 @@ export function ActivityScreen() {
           </>
         ) : list.isError && !list.data ? (
           // Nothing kept to read: the list's error, with the way to ask again.
-          <LoadFailed onRetry={() => void list.refetch()} />
+          <LoadFailed onRetry={() => void list.refetch()} size="page" />
         ) : filter === "all" || filter === "waiting" ? (
           <AllClear cheer={cheer} />
         ) : days.length === 0 ? (
-          <EmptyState
-            size="inline"
+          <NoResults
+            size="page"
+            icon="filter"
             title={filter === "done" ? t("mobile.activity.noneDone") : t("notifications.noneHere")}
+            label={t("filters.clearAll")}
+            onPress={() => setFilter("all")}
           />
         ) : null}
         {/* Kept rows under a load that failed: the line says so, what loaded stays readable. */}
@@ -299,6 +314,13 @@ const ANDROID = Platform.OS === "android";
  */
 const FILTERS_ICON = Platform.OS === "android" ? "filter" : "list";
 
+/** An improvement notice stays in this tab and switches the same filter as the menu. */
+function openActivityLink(href: AppHref | null, web: string | null) {
+  if (href === IMPROVEMENTS_HREF) router.setParams({ filter: "proposals" });
+  else if (href) router.push(href);
+  else if (web) openWebPath(web);
+}
+
 /** Each filter's mark in the bar's menu (the chosen one shows the check instead). */
 const FILTER_ICON: Record<ActivityFilter, { icon: IconName; sf: HeaderMenuItem["sf"] }> = {
   all: { icon: "list", sf: "tray" },
@@ -306,6 +328,7 @@ const FILTER_ICON: Record<ActivityFilter, { icon: IconName; sf: HeaderMenuItem["
   mentions: { icon: "message", sf: "at" },
   unread: { icon: "bell", sf: "circle.fill" },
   requests: { icon: "shield", sf: "checkmark.shield" },
+  proposals: { icon: "bulb", sf: "lightbulb" },
   done: { icon: "archive", sf: "archivebox" },
 };
 
@@ -367,8 +390,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
   const sub = [title, placeOf(n)].filter(Boolean).join(" · ");
   const open = () => {
     if (unread) act.mutate({ type: "read", item: n, read: true });
-    if (href) router.push(href);
-    else if (web) openWebPath(web);
+    openActivityLink(href, web);
   };
   const leading = who ? (
     <Face who={who} size={LIST_AVATAR} mode="idle" live={false} />
@@ -395,6 +417,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
         leading={leading}
         {...(!who && join ? { leadingSize: JOIN_FACE } : {})}
         title={wants?.title || name || title}
+        titleLines={2}
         time={when.short(asked)}
         sub={name ? sub || null : placeOf(n) || null}
       />
@@ -414,12 +437,10 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
  * "Pedidos decididos": the requests already approved, refused or expired, newest first, each opening the request
  * with how it ended.
  */
-function DecidedRequests() {
+function DecidedRequests({ approvals, onClear }: { approvals: ReturnType<typeof useApprovals>; onClear: () => void }) {
   const { t } = useTranslation();
-  const orgId = useOrgId();
   const dir = useDirectory();
   const when = useWhen();
-  const approvals = useApprovals(orgId);
   const warm = useWarm();
   const decided = useMemo(
     () =>
@@ -433,8 +454,17 @@ function DecidedRequests() {
   const stateOf = (a: Approval) =>
     lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
   if (approvals.isPending) return <SkeletonList rows={3} />;
-  if (approvals.isError && !approvals.data) return <LoadFailed onRetry={() => void approvals.refetch()} />;
-  if (decided.length === 0) return <EmptyState size="inline" title={t("notifications.noneRequests")} />;
+  if (approvals.isError && !approvals.data) return <LoadFailed onRetry={() => void approvals.refetch()} size="page" />;
+  if (decided.length === 0)
+    return (
+      <NoResults
+        size="page"
+        icon="filter"
+        title={t("notifications.noneRequests")}
+        label={t("filters.clearAll")}
+        onPress={onClear}
+      />
+    );
   return (
     <>
       {decided.map((a, i) => (
@@ -446,6 +476,7 @@ function DecidedRequests() {
           divider={i > 0}
           leading={<AgentFace agentId={a.agentId} size={LIST_AVATAR} live={false} />}
           title={dir.agentById.get(a.agentId)?.name ?? t("channel.unknownAgent")}
+          titleLines={2}
           time={when.short(a.decidedAt ?? a.expiresAt)}
           // How it ended, in one word after what it was.
           sub={[approvalTitle(t, a), t(`approvals.status.${stateOf(a)}`)].join(" · ")}
@@ -683,8 +714,7 @@ export const ActivityRow = memo(function ActivityRow({
   const doneLabel = isDone ? t("mobile.activity.restore") : t("mobile.activity.done");
   const open = () => {
     if (unread) act({ type: "read", item: n, read: true });
-    if (href) router.push(href);
-    else if (web) openWebPath(web);
+    openActivityLink(href, web);
   };
   const faces = n.actors.slice(0, n.count > 1 ? 2 : 1);
   const leading =
@@ -740,6 +770,7 @@ export const ActivityRow = memo(function ActivityRow({
             unread={unread}
             leading={leading}
             title={byNames ? names : (wants?.title ?? title)}
+            titleLines={2}
             time={time}
             sub={second || null}
             subLines={restriction ? 0 : undefined}

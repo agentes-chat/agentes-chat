@@ -137,11 +137,6 @@ export const NOTIFICATION_KINDS = [
    */
   "browser_profile_request",
   /**
-   * A connected MCP server changed a tool's description or input. Never created: a changed tool applies itself
-   * (ADR 0117, addendum), and rows of this kind are never listed or counted (`listed`).
-   */
-  "connector_tool_changed",
-  /**
    * A computer's workspace disk passed `DISK_WARN_USE` in use (ADR 0115): who configures the workspace hears it once
    * each time it crosses, `source.machineId` and its name in `source.label`, `latest.diskUse` the share in use and
    * `latest.diskFreeGb` what is left.
@@ -433,6 +428,8 @@ export interface NotificationLatest {
   /** A body the server wrote (`previewMeta`): `text` is its English, the apps say it in the reader's language. */
   meta?: PreviewMeta;
   title?: string;
+  /** `dm`: an agent's message sent for someone else (`send_dm`'s `agentDm.byUserId`): their name, for "on behalf of". */
+  onBehalfOf?: string;
   emojis?: string[];
   quote?: string;
   statusFrom?: string;
@@ -1231,13 +1228,9 @@ function stillDecides(orgId: string, userId: string): SQL {
   ) as SQL;
 }
 
-/** Rows the inbox may show: a `connector_tool_changed` row asks for a review that no longer exists. */
-const listed = ne(notifications.kind, "connector_tool_changed");
-
 /** Not done, not snoozed into the future, and still the person's to see. */
 function visible(orgId: string, userId: string, now: Date): SQL {
   return and(
-    listed,
     eq(notifications.orgId, orgId),
     eq(notifications.userId, userId),
     isNull(notifications.doneAt),
@@ -1269,7 +1262,6 @@ function filterSql(filter: NotificationFilter): SQL | undefined {
 /** Marked done by the person, recently enough to list. */
 function doneByMe(orgId: string, userId: string, now: Date): SQL {
   return and(
-    listed,
     eq(notifications.orgId, orgId),
     eq(notifications.userId, userId),
     eq(notifications.doneByUser, true),

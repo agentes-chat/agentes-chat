@@ -70,7 +70,7 @@ import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { teamWeekCardOf } from "@agenteschat/client/lib/team-week";
 import { usagePauseCardOf, usageWaitOf } from "@agenteschat/client/lib/usage-pause";
-import { appAuthor, appVia, surfaceVia } from "@agenteschat/client/lib/via";
+import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
@@ -78,7 +78,7 @@ import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { type GestureResponderEvent, Keyboard, Pressable, StyleSheet, View } from "react-native";
+import { type GestureResponderEvent, Keyboard, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   type EntryExitAnimationFunction,
@@ -120,6 +120,8 @@ import { StretchCard } from "../ai/StretchCard";
 import { UsagePauseCard, UsageWaitCancel } from "../ai/UsagePauseCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { TrailCard } from "../browser/TrailCard";
+import { callRecapOf } from "../calls/logic";
+import { RecapCard } from "../calls/RecapCard";
 import { CodeSuggestionCard } from "../coding/SuggestionCard";
 import { iconUri } from "../connectors/logic";
 import { DeviceWait } from "../devices/DeviceWait";
@@ -186,6 +188,7 @@ import {
   questionOf,
   ROW_BODY_INSET,
   reactionPills,
+  readMessageAsOne,
   rowFrame,
   workStepsOf,
 } from "./logic";
@@ -226,6 +229,10 @@ import { HandedWorkLines, MessageWorkLine, RoutineRunLines } from "./WorkLine";
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
 /** Only messages containing an `https://` address can produce link preview cards (`previewLinks`). */
 const HTTPS_LINK_RE = /https:\/\//i;
+
+// The iOS menu lifts the painted bubble, leaving the row's transparent margins out of its shadow.
+// Read by the LinkPreviewNativeView patch, like the nested controls' own-hold marker.
+const MENU_BUBBLE = Platform.OS === "ios" ? "message-bubble" : undefined;
 
 /**
  * One message: the face and name (dropped when grouped), a pin mark when
@@ -382,6 +389,9 @@ function RowBody({
   // A person's message sent through a connected AI app (ADR 0119): "via Claude".
   const via = m.author.type === "person" ? appVia(meta) : null;
   const viaMark = via?.brand ? APP_BRANDS[via.brand] : undefined;
+  // An agent's message a person asked it to send here from another conversation: "on behalf of Ana".
+  const askerId = isAgent ? askedBy(meta) : null;
+  const asker = askerId ? dir.nameOf({ type: "person", id: askerId }) : "";
   // Written on the outside chat surface (ADR 0187): "via <surface>", or that it was forwarded there.
   // Only query `keys.surfaceLinks` when the message actually carries surface metadata.
   const surfaceTag =
@@ -542,11 +552,9 @@ function RowBody({
   const localFiles = localFilesOf(meta);
   // The message above's reactions as the cache has them (never fetched here); with no message above, nothing to follow.
   const aboveReactions = useCachedReactions(orgId, above?.id);
-  const run = runAround(
-    runAt,
-    above ? hangsUnder(above, aboveThread, aboveReactions, meId) : false,
-    hangsUnder(m, Boolean(thread || replying), cachedReactions, meId),
-  );
+  const hasFooter = hangsUnder(m, Boolean(thread || replying), cachedReactions, meId);
+  const readAsOne = Platform.OS !== "ios" || readMessageAsOne(m, hasFooter, Boolean(works?.length || kept));
+  const run = runAround(runAt, above ? hangsUnder(above, aboveThread, aboveReactions, meId) : false, hasFooter);
   // A card in a row of its own under the same author's words stands as far off them as in the same row.
   const cardRow = !body && !media && postedCard;
   // Settings it proposes, a workspace action it asks for or a rule to pick: their card (`SettingsProposals`).
@@ -735,6 +743,7 @@ function RowBody({
       <View style={styles.meFiles}>{choiceReply}</View>
     ) : body ? (
       <View
+        testID={MENU_BUBBLE}
         style={[
           bubbled ? lookRows.bubble : styles.bubble,
           styles.bubbleEnd,
@@ -780,6 +789,7 @@ function RowBody({
     ) : null;
     return shaking(
       <Pressable
+        accessible={readAsOne}
         onPress={onTap}
         onLongPress={press}
         delayLongPress={380}
@@ -870,7 +880,8 @@ function RowBody({
           variant="footnote"
           tone="ink2"
           style={[styles.name, nameSize, nameColor ? { color: nameColor } : undefined]}
-          numberOfLines={1}
+          // A long name wraps once before it is cut: who wrote it is the line's meaning.
+          numberOfLines={2}
           maxFontSizeMultiplier={nameSize ? CHAT_TEXT_MAX_SCALE : undefined}
         >
           {name}
@@ -891,6 +902,13 @@ function RowBody({
           lead={viaMark ? <ProviderLogo id={viaMark} size="xs" /> : undefined}
           label={t("apps.via", { name: via.name })}
           hint={t("apps.viaTip", { person: name, name: via.name })}
+        />
+      ) : null}
+      {asker ? (
+        <Tag
+          icon="person"
+          label={askerId === meId ? t("chat.notice.askedByYou") : t("chat.notice.askedBy", { person: asker })}
+          hint={t("chat.notice.askedByTip", { person: asker, agent: name })}
         />
       ) : null}
       {surfaceTag ? (
@@ -1034,7 +1052,7 @@ function RowBody({
   // a bubble or not; on compact's one line, and on a card alone, it stays a tag on the name line.
   const headed = Boolean(routine || reminding) && !compact && Boolean(inBubble || words);
   const tagged = Boolean(
-    app || via || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
+    app || via || asker || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
   );
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with).
   const remindsMe = reminding?.forUserId ? reminding.forUserId === meId : mentionsMe;
@@ -1104,6 +1122,7 @@ function RowBody({
       ) : null}
       {quote && !inBubble ? <QuoteAbove look={look} reply={quote} onJump={onQuote} gap={liveRef ? 0 : rowGap} /> : null}
       <Pressable
+        accessible={readAsOne}
         onPress={onTap}
         onLongPress={press}
         delayLongPress={380}
@@ -1176,6 +1195,7 @@ function RowBody({
                           {pinLine}
                           {reportOpened}
                           <View
+                            testID={MENU_BUBBLE}
                             onLayout={(e) => {
                               lane.onBubble?.(e);
                               bubbleCap.onBubble(e);
@@ -1321,6 +1341,7 @@ function RowBody({
                   {isAgent && messageProposalCards(meta).length > 0 ? <InstructionProposals message={m} /> : null}
                   {isAgent && settingsCard ? <SettingsProposals message={m} /> : null}
                   {isAgent && teamWeekCardOf(meta) ? <TeamWeek message={m} /> : null}
+                  {isAgent && callRecapOf(meta) ? <RecapCard message={m} /> : null}
                   {approvalId ? <ApprovalInline approvalId={approvalId} messageId={m.id} /> : null}
                   {handoff ? <HandoffCard handoff={handoff} /> : null}
                   {question?.kind === "location" ? (
@@ -1859,7 +1880,7 @@ const styles = StyleSheet.create({
   meParts: { alignSelf: "stretch" },
   // What slides with a pull to the left (`SwipeSlide`): the row's whole width, as its parts were.
   meSlide: { alignSelf: "stretch" },
-  meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, height: 16 },
+  meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
   mePressed: { opacity: 0.7 },
   meEnd: { alignSelf: "flex-end" },
   bubble: {

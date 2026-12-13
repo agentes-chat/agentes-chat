@@ -39,6 +39,7 @@ const SECTION_COMPONENTS = new Set([
   "SkyStrip",
   "ComputerStage",
   "ProfilePhotoDialog",
+  "BrowserFlow",
   "AndroidFlow",
   "IphoneFlow",
   "FlowFooter",

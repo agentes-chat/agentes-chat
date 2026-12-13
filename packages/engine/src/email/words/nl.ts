@@ -20,7 +20,10 @@ export const words: EmailWords = {
     body: "Nog één stap: bevestig dat dit adres van jou is.",
     button: "E-mailadres bevestigen",
     small: "De link werkt een uur. Heb je je niet aangemeld? Dan kun je deze e-mail negeren.",
-    why: "Je krijgt deze e-mail omdat dit adres is gebruikt om je aan te melden bij agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Je krijgt deze e-mail omdat dit adres is gebruikt om je aan te melden", "bij", host)
+        : "Je krijgt deze e-mail omdat dit adres is gebruikt om je aan te melden bij agentes.chat.",
   },
   reset: {
     subject: "Stel je wachtwoord voor agentes.chat opnieuw in",
@@ -29,7 +32,14 @@ export const words: EmailWords = {
     body: "We kregen een verzoek om het wachtwoord van dit adres opnieuw in te stellen.",
     button: "Nieuw wachtwoord kiezen",
     small: "De link werkt een uur. Niet door jou gevraagd? Negeer deze e-mail.",
-    why: "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op agentes.chat opnieuw in te stellen.",
+    why: (host) =>
+      host
+        ? [
+            "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op ",
+            { nobr: host },
+            " opnieuw in te stellen.",
+          ]
+        : "Je krijgt deze e-mail omdat iemand heeft gevraagd het wachtwoord van dit adres op agentes.chat opnieuw in te stellen.",
   },
   invitation: {
     subject: "Je bent uitgenodigd voor een werkruimte op agentes.chat",
@@ -525,24 +535,6 @@ export const words: EmailWords = {
     personal: {
       why: () =>
         "Je krijgt deze e-mail omdat een agent van jou met je abonnement denkt en iemand anders heeft gewijzigd wie met hem mag praten.",
-    },
-  },
-  planLent: {
-    subject: (plan) => `Je ${plan}-abonnement denkt nu voor een andere agent`,
-    preheader: (plan) =>
-      `Zijn gesprekken gebruiken je ${plan}-abonnement en de limieten ervan. Je kunt het terugnemen.`,
-    headline: "Iemand heeft je abonnement aan een agent gekoppeld",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` heeft je ${plan}-abonnement aan de agent `,
-      { b: agent },
-      " gekoppeld. Zijn gesprekken gebruiken je abonnement en de limieten ervan.",
-    ],
-    note: "Neem het met één klik terug in je meldingen.",
-    button: "Meldingen openen",
-    why: (org) => `Je krijgt deze e-mail omdat iemand in ${org} je abonnement aan een agent heeft gekoppeld.`,
-    personal: {
-      why: () => "Je krijgt deze e-mail omdat iemand in je werkruimte je abonnement aan een agent heeft gekoppeld.",
     },
   },
   planWaiting: {

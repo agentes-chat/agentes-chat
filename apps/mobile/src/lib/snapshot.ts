@@ -121,9 +121,6 @@ export function savedSnapshotFor(place: string): SavedSnapshot | null {
   return readFor(place, readCached(nameFor(place)));
 }
 
-/** Whether the launch found a snapshot to draw from (for the splash: the home can show at once). */
-export const snapshotFound = (): boolean => boot.stats.hit;
-
 /** The launch's snapshot read, for the vitals. */
 export const snapshotStats = (): SnapshotStats => ({ ...boot.stats });
 

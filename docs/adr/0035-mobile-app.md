@@ -319,6 +319,11 @@ it in Stack v4, so our react-native-screens patch handles it:
   screen leaves such a view out of its transition while its move isn't mounted: a move to another parent until the
   view is that parent's child, a move within one parent for a second. Only that view can leave the exit animation
   early, and only in that race. No screen has to keep its views from moving around a back.
+- **Finish each transition on the parent that started it.** Fabric can remove a child while its screen slides out.
+  Walking the children still present when the animation ends misses the removed views. Android then keeps them in
+  the old parent's transition list. The screen records each parent and child it actually transitions, including
+  toolbar children, and releases them in reverse order. This releases descendants before their parents and leaves
+  the moves excluded by `PendingMoves` alone.
 - **The tabs wait for the FragmentManager.** Coming back to the foreground, a tab's fragment sends an event from
   `onStart`, Reanimated mounts at once and the tabs' selection would commit while the FragmentManager is still
   running that start ("FragmentManager is already executing transactions", react-native-screens#4199). The tabs'
@@ -353,3 +358,10 @@ screen, and a message carried boxes of its own.
   words with the chevron right after them. A link to a message or a file the reader can't open is a quiet, regular
   line after a lock, with no plate (`UnreachableRef`; the web's `.message-ref--none`), so it never reads as a pill to
   tap; a link that opens keeps its pill. Web and phone alike.
+
+## Addendum (2026-12-13) on iPhone thread headers
+
+A thread puts both its title and its context in the navigation bar. Starting the fade at the status bar let scrolling
+messages show through both lines. Keep the page color or wallpaper solid to the measured bottom of the thread bar,
+then fade across the eight points before the first row. This works with Reduce Transparency enabled. Conversations
+with portraits keep their longer blur through the name below the bar.

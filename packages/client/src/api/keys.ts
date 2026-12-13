@@ -327,8 +327,6 @@ export const keys = {
   /** My home board ("My Home", the Home mural). */
   dashboardHome: (orgId: string) => ["org", orgId, "dashboards", "home"] as const,
   widget: (orgId: string, widgetId: string) => ["org", orgId, "dashboards", "widget", widgetId] as const,
-  widgetCost: (orgId: string, agentId: string, schedule: string) =>
-    ["org", orgId, "dashboards", "cost", agentId, schedule] as const,
   widgetSuggestions: (orgId: string, agentId: string) => ["org", orgId, "dashboards", "suggestions", agentId] as const,
   widgetPinnable: (orgId: string) => ["org", orgId, "dashboards", "pinnable"] as const,
 };

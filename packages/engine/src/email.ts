@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { EmailError, type EmailSender, type PubSub, type Undelivered } from "@agenteschat/adapters";
+import { EmailError, type EmailSender, type Undelivered } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -48,6 +48,7 @@ import type { FirstAgentOption } from "./first-agents";
 import { dayAndTime } from "./format";
 import { adminIds } from "./gateway";
 import { publicHostAddress, type ResolveHost, resolveHostDns } from "./net-guard";
+import type { MemberRole } from "./organizations";
 import { enqueue, type OutboxJob, PermanentJobError } from "./outbox";
 import { billingHold } from "./standing";
 import { isAgentesCloud } from "./telemetry";
@@ -113,7 +114,7 @@ export type EmailTemplate =
       /** The workspace's agents, pictured over the headline (`emailCrew`); none: the onboarding's own. */
       crew?: Look[];
       url: string;
-      role: string;
+      role: MemberRole;
       /** The inviter's words (ADR 0090), made inert in the body. */
       note?: string | null;
       /** The cargos it gives (ADR 0184), by name: "as Support". None: "as a member". */
@@ -171,7 +172,7 @@ export type EmailTemplate =
       orgName: string;
       /** Empty: "Someone" in the email's language. */
       approverName?: string;
-      role?: string;
+      role?: MemberRole;
       url?: string;
       reason?: string | null;
       /** In or invited: the workspace's agents, pictured over the headline (`emailCrew`); none: the onboarding's own. */
@@ -367,20 +368,6 @@ export type EmailTemplate =
       personal?: true;
     }
   /**
-   * Someone gave an agent the reader's plan though it isn't theirs (`use_others_plans`, ADR 0059 §3), to the plan's
-   * owner. `plan`: its maker's name ("Claude"). `url`: their notifications, where they take it back in one click.
-   */
-  | {
-      kind: "plan_lent";
-      locale: EmailLocale;
-      orgName: string;
-      byName: string;
-      agentName: string;
-      plan: string;
-      url: string;
-      personal?: true;
-    }
-  /**
    * A team or a kept message waits for the workspace's first plan (ADR 0079 §6), to whoever can pay. `picked`: its
    * first agent came from what a person's own AI proposed (ADR 0264), and the email speaks of it instead of the counts.
    */
@@ -437,7 +424,7 @@ export type EmailTemplate =
       /** No agent has an AI to think with yet: connecting one is a step. */
       needsAi: boolean;
       hasAgents: boolean;
-      /** The agents around the computer in its picture (`emailCrew`); none: the onboarding's own. */
+      /** The agents around the computer in its picture (`emailCrew`); none: the onboarding's own; no agent at all: the computer alone. */
       crew?: Look[];
       /** The workspace in the app; the button adds its step's path. */
       url: string;
@@ -656,7 +643,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
     preheader: string,
     headline: string,
     blocks: Block[],
-    why: string,
+    why: Text,
     scene?: Scene,
   ): EmailDoc => ({
     lang,
@@ -677,7 +664,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.preheader,
         c.headline,
         [{ p: c.body }, { button: c.button, url: t.url }, { small: c.small }, fallback(t.url)],
-        c.why,
+        c.why(sender),
       );
     }
     case "password_reset": {
@@ -687,7 +674,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.preheader,
         c.headline,
         [{ p: c.body }, { button: c.button, url: t.url }, { small: c.small }, fallback(t.url)],
-        c.why,
+        c.why(sender),
       );
     }
     case "invitation": {
@@ -714,9 +701,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         }, []);
       // An owner's invitation reads "as an owner", whatever cargos come with it: an owner may everything.
       const role =
-        t.roles?.length && t.role !== "owner"
-          ? names.format(cut(t.roles.map((r) => inertText(r))))
-          : (w.role[t.role] ?? inertText(t.role));
+        t.roles?.length && t.role !== "owner" ? names.format(cut(t.roles.map((r) => inertText(r)))) : w.role[t.role];
       const rooms = t.channels?.length
         ? listOf(
             t.channels.map((name) => `#${inertText(name)}`),
@@ -909,7 +894,8 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { button: c.button[first], url },
         ],
         c.why(org),
-        { crew: crewOr(t.crew), computer: c.computer },
+        // With no agent yet, the computer stands alone: stand-ins would show agents the email then asks to create.
+        { crew: t.hasAgents ? crewOr(t.crew) : [], computer: c.computer },
       );
     }
     case "join_request": {
@@ -943,7 +929,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           c.subject,
           c.preheader,
           c.headline,
-          [{ p: c.body(who, org, w.role[t.role ?? "member"] ?? "") }, { button: c.button, url }],
+          [{ p: c.body(who, org, w.role[t.role ?? "member"]) }, { button: c.button, url }],
           a.why(org),
           { crew: crewOr(t.crew) },
         );
@@ -1301,17 +1287,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.why(inertText(t.orgName)),
       );
     }
-    case "plan_lent": {
-      const c = inMode(w.planLent, t.personal);
-      const by = inertText(t.byName) || w.someone;
-      return doc(
-        c.subject(t.plan),
-        c.preheader(t.plan),
-        c.headline,
-        [{ p: c.body(by, inertText(t.agentName), t.plan) }, { small: c.note }, { button: c.button, url: t.url }],
-        c.why(inertText(t.orgName)),
-      );
-    }
     case "plan_waiting": {
       const c = inMode(w.planWaiting, t.personal);
       const org = inertText(t.orgName);
@@ -1325,17 +1300,14 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           .map((item) => inertText(item, TODAY_SHOWN))
           .filter(Boolean)
           .slice(0, 3);
+        const list = today.length > 0 ? [{ steps: today.map((item): [string, string] => [item, ""]) }] : [];
         if (p.later) {
           const l = inMode(c.picked.later, t.personal);
           return doc(
             l.subject(today.length),
             l.preheader,
             l.headline(today.length),
-            [
-              { p: l.body(agent, feminine, today.length, org) },
-              ...(today.length > 0 ? [{ steps: today.map((item): [string, string] => [item, ""]) }] : []),
-              { button: l.button, url: t.url },
-            ],
+            [{ p: l.body(agent, feminine, today.length, org) }, ...list, { button: l.button, url: t.url }],
             c.why(org),
             scene,
           );
@@ -1346,7 +1318,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           f.subject,
           f.preheader,
           f.headline,
-          [{ p: f.body(p.ai ?? null, agent, feminine, role, today.length) }, { button: f.button, url: t.url }],
+          [{ p: f.body(p.ai ?? null, agent, feminine, role, today.length) }, ...list, { button: f.button, url: t.url }],
           c.why(org),
           scene,
         );
@@ -1951,84 +1923,6 @@ export async function queueAccountOpenedEmail(
 }
 
 /**
- * Job `agent.plan_lent` (`PLAN_LENT_JOB`): the plan's owner hears that someone else gave an agent their plan, by
- * email in their language and in their inbox (`notifyPlanLent`). Nothing once the agent no longer has it lent, or the
- * owner or the person who gave it is gone.
- */
-export async function queuePlanLent(
-  deps: { db: Database; pubsub?: PubSub },
-  publicUrl: string | null,
-  orgId: string,
-  jobId: string,
-  payload: Record<string, unknown>,
-) {
-  const { db } = deps;
-  const { agentId, accountId, actorId } = payload as { agentId: string; accountId: string; actorId: string };
-  const [given] = await db
-    .select({
-      name: agents.name,
-      brain: agents.brain,
-      account: agents.brainAccountId,
-      lentBy: agents.brainAccountLentBy,
-    })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
-  const [signIn] = await db
-    .select({ ownerId: schema.machineAccounts.createdBy, provider: schema.machineAccounts.provider })
-    .from(schema.machineAccounts)
-    .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, accountId)));
-  // Still given: on the agent, or the actor's own AI for the team's right hand (ADR 0137 §11).
-  const { personalBrain } = await import("./right-hand");
-  const own = await personalBrain(db, orgId, actorId);
-  const ownGiven = own?.brainAccountId === accountId && own.brainAccountLentBy === actorId;
-  const brain = ownGiven ? own.brain : given?.brain;
-  const stillGiven = ownGiven || (given?.account === accountId && given.lentBy === actorId);
-  if (!given || !signIn?.ownerId || !stillGiven || !brain || !isComputerBrain(brain)) return;
-  const row = { name: given.name, brain, ownerId: signIn.ownerId, provider: signIn.provider };
-  const [people, [org]] = await Promise.all([
-    db
-      .select({ id: users.id, name: users.name, email: users.email, locale: users.locale })
-      .from(users)
-      .innerJoin(
-        schema.organizationMembers,
-        and(eq(schema.organizationMembers.userId, users.id), eq(schema.organizationMembers.orgId, orgId)),
-      )
-      .where(inArray(users.id, [row.ownerId, actorId])),
-    db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId)),
-  ]);
-  const owner = people.find((p) => p.id === row.ownerId);
-  const actor = people.find((p) => p.id === actorId);
-  if (!owner || !actor || !org) return;
-  const plan = planName(row.brain, row.provider ?? undefined);
-  const { notifyPlanLent } = await import("./notification-producers");
-  await notifyPlanLent(deps, {
-    orgId,
-    agentId,
-    agentName: row.name,
-    accountId,
-    ownerUserId: owner.id,
-    actorId,
-    plan,
-  });
-  if (!publicUrl) return;
-  await queueEmail(db, {
-    orgId,
-    key: `plan-lent:${jobId}`,
-    to: [owner.email],
-    template: {
-      kind: "plan_lent",
-      locale: emailLocale(owner.locale),
-      orgName: org.name,
-      byName: actor.name,
-      agentName: row.name,
-      plan,
-      url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/notifications`,
-      ...(await modeStamp(db, orgId)),
-    },
-  });
-}
-
-/**
  * Worker: approvals pending longer than `afterHours` get one digest email per
  * person told about them (`notifiedIds`: the agent's owner, else the admins), and are marked so nobody is
  * emailed twice about the same request.
@@ -2135,7 +2029,7 @@ export async function queueInvitationEmail(
     orgId: string;
     invitationId: string;
     email: string;
-    role: string;
+    role: MemberRole;
     url: string;
     inviterId: string;
     secret?: string;

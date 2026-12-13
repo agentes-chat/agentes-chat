@@ -605,7 +605,9 @@ export {
   currentKey as currentAccountKey,
   hourlySince as hourlyPlanRows,
   loadContext as loadUsageContext,
+  partsOf as planWindowParts,
   readUsage as readUsageRows,
+  usageForView as planUsageForView,
   windowRows as planWindowRows,
   windowStart as planWindowStart,
 };

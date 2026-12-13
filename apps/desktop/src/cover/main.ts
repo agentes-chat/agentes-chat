@@ -95,8 +95,9 @@ function sayAside(text: string, ms = 2500) {
   tick();
 }
 
-/** The stack's words and buttons: the sky settles on a deep tone behind them and its agents pass behind. */
-const spoken = [heading, line, time, acts, moreAct];
+/** The stack, the link last, and its parts the sky's agents pass behind. */
+const stack = document.querySelector<HTMLElement>(".cover__in");
+const parts = [document.querySelector(".cover__pic"), heading, line, time, acts, moreAct];
 
 function startAgent(agent: HTMLCanvasElement) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -134,11 +135,15 @@ function syncActivity() {
     return;
   }
   if (stop) return;
-  // The site's loading sky (bootSky), calm behind the stack: white words read at 4.5:1 or more on its deepest two
-  // tones, however light the sky is around them.
+  // The site's loading sky (bootSky), deep down to the stack's last line and light only under it: its white words read
+  // at 4.5:1 or more however far the sky has filled, the pointer's light over them included.
   const stopSky =
     sky &&
-    startSky(sky, () => ({ ...bootSky(performance.now() - shownAt, unreachable), calm: () => spoken, calmV: 0.12 }));
+    startSky(sky, () => ({
+      ...bootSky(performance.now() - shownAt, unreachable),
+      under: () => stack,
+      behind: () => parts,
+    }));
   const stopAgent = agent && startAgent(agent);
   const checks = setInterval(() => void check(), CHECK_MS);
   const clock = setInterval(tick, 1000);

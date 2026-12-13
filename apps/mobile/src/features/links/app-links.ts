@@ -2,7 +2,7 @@ import type { ApiClient, MessageCard } from "@agenteschat/client";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
-import { chatHref, notificationHref } from "./logic";
+import { chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
 import { workspaceOnScreen } from "./on-screen";
 
 /**
@@ -114,14 +114,15 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
     case "approvals":
       return open ? `/approval/${open}` : "/activity";
     case "notifications":
-      return open ? { notification: open } : "/activity";
+      if (open) return { notification: open };
+      return q.filter === "proposals" ? IMPROVEMENTS_HREF : "/activity";
     case "issues": {
       const number = id ?? open;
       if (number === undefined || number === null) return "/issues";
       return /^\d{1,9}$/.test(number) ? `/issues/${number}` : null;
     }
     case "proposals":
-      return "/proposals";
+      return IMPROVEMENTS_HREF;
     case "task-manager":
       return isSafeId(q.task) ? `/task-manager/${q.task}` : "/task-manager";
     case "routines":

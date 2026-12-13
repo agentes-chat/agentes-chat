@@ -45,6 +45,8 @@ describe("floating layers", () => {
     expect(z("floating")).toBe(z("dialog"));
     expect(z("scrim")).toBe(z("dialog"));
     expect(z("toast")).toBeGreaterThan(z("floating"));
+    // A bar that sticks covers what scrolls under it, raised or lifted parts too (a segmented choice's items).
+    expect(z("sticky")).toBeGreaterThan(Math.max(z("raised"), z("lifted")));
     const components = await css("components.css");
     // No raw z-index numbers: everything uses the scale.
     for (const m of components.matchAll(/z-index:\s*([^;]+);/g)) expect(m[1]).toMatch(/^var\(--z-/);

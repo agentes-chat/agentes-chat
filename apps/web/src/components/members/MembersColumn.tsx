@@ -1,6 +1,6 @@
 import type { Agent, Channel, Member } from "@agenteschat/client";
 import { agentStateIn, useChannelName, useRoles } from "@agenteschat/client";
-import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
+import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { memberGroups } from "@agenteschat/client/lib/member-groups";
@@ -25,6 +25,7 @@ import {
 } from "@agenteschat/ui";
 import { type KeyboardEvent, type TouchEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { InCallMembers } from "@/calls/InCallMembers";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
@@ -255,6 +256,7 @@ function MembersList({ channelId, people, agents, onAdd, pending }: Lists) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys between the row buttons
     <div ref={list} className="members-side__groups" data-pending={waiting || undefined} onKeyDown={onKey}>
+      <InCallMembers channelId={channelId} />
       {groups.map((g) => {
         const label = g.role?.name ?? name(g.key);
         // ponytail: every row is in the DOM (offline capped at 100); virtualize if a channel reaches thousands.
@@ -405,7 +407,7 @@ function AgentRow({
   const dir = useDirectory(org.id);
   const state = useStreams((s) => agentStateIn(s, agent.id, channelId));
   const shown = useAgentPresence(agent.id);
-  const work = shown?.work ?? null;
+  const work = workForConversation(shown?.work, channelId);
   // The name of where it works alone: the whole list moves with every message's unread count.
   const workChannel = useChannelName(org.id, work?.channelId);
   const clock = useNow(work !== null, WORK_TICK_MS);

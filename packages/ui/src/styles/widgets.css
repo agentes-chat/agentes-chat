@@ -503,8 +503,14 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 }
 
 /* ── Kinds ──────────────────────────────────────────────────────────────── */
+/* The figure, its currency and its unit on the digits' baseline, in a row that wraps: a unit that can't share the
+   figure's line goes under it, on its edge and close under it (inline, it starts 6px in, a whole 44px line down). */
 .wk-num {
   container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
   font-family: var(--font-sans);
   font-size: 40px;
   font-weight: 700;
@@ -530,19 +536,13 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   color: var(--ink2);
   white-space: nowrap;
 }
-.wk-num__pre {
-  margin-right: 6px;
-}
-.wk-num__suf {
-  margin-left: 6px;
-}
-.wk-num__pct {
-  margin-left: 2px;
+.wk-num:has(> .wk-num__pct) {
+  column-gap: 2px;
 }
 /* A unit that is a mark ("★"): drawn around its own middle, so on the baseline it hangs under the digits' middle.
    Raised to it (measured: the mark's middle sits 0.32em of its size under the digits'), taking no height of the line. */
 .wk-num__mark {
-  vertical-align: 0.32em;
+  translate: 0 -0.32em;
   line-height: 0;
 }
 .wk-sub {
@@ -1382,7 +1382,7 @@ html:not([data-pointer]) :is(.wg__size, .wg__grip):focus-visible {
   align-items: baseline;
   gap: 6px;
 }
-/* Nothing here: one quiet line, its mark (or the team's faces) 24 high, 10 from the words, on the words' middle. */
+/* Nothing here: one quiet line, its mark 24 high, 10 from the words, on the words' middle. */
 .wg__empty {
   display: flex;
   align-items: center;
@@ -1401,9 +1401,6 @@ html:not([data-pointer]) :is(.wg__size, .wg__grip):focus-visible {
   height: 24px;
   border-radius: var(--radius-sm);
   background: var(--plate);
-}
-.wg__empty-faces {
-  flex: none;
 }
 /* Faces stacked on a widget card are cut out of its own face, not the page's. */
 .wg {

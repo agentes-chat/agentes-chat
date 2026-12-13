@@ -37,7 +37,7 @@ import {
   useUnreadThreads,
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
+import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import {
   agentListTag,
   canTalk,
@@ -126,6 +126,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { VoiceRoster } from "@/calls/VoiceRoster";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useArrived } from "@/hooks/useArrived";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -377,7 +378,7 @@ export function Sidebar() {
   // work for me, workspace-wide (the addendum of 2026-11-13): who works and who waits, wherever it runs.
   const agentStatuses = useAgentStatuses(orgId).data;
   const workKey = (agentStatuses ?? [])
-    .flatMap((s) => (s.work ? [`${s.agentId}:${s.work.state}`] : []))
+    .flatMap((s) => (s.work && s.work.state !== "later" ? [`${s.agentId}:${s.work.state}`] : []))
     .sort()
     .join();
   // The tab's title: "(3) agentes.chat", what the sidebar's numbers add up to (agents it doesn't list left out).
@@ -477,7 +478,7 @@ export function Sidebar() {
           waitingFor={waitingFor.get(a.id)}
           noInternet={noInternet.get(a.id)}
           live={busy.has(a.id) || waits.has(a.id) || waitingFor.has(a.id) || noInternet.has(a.id) || unread > 0}
-          last={dm?.lastMessage}
+          dm={dm}
           onPrefetch={() => dm && prefetch(dm.channelId)}
           onOpen={() => markOpen(dm?.channelId ?? a.id)}
           drag={opts.move}
@@ -1471,7 +1472,10 @@ function useChannelSections({
           <GroupFace agentIds={c.agentIds ?? []} count={c.agentCount} />
         ) : (
           <>
-            <Icon name={c.visibility === "private" ? "lock" : "channel"} className="sidebar__channel-icon" />
+            <Icon
+              name={c.voice ? "volume" : c.visibility === "private" ? "lock" : "channel"}
+              className="sidebar__channel-icon"
+            />
             <span className="sidebar__channel-abbr" aria-hidden="true">
               {channelInitials(c.name)}
             </span>
@@ -1481,20 +1485,30 @@ function useChannelSections({
         {mentions > 0 ? <UnreadCount count={mentions} mentions /> : opts.top && !unread && <PinnedMark />}
       </Link>
     );
+    // A voice channel: who is in its call, under its row.
+    const withRoster = (row: ReactNode) =>
+      c.voice ? (
+        <Fragment key={c.id}>
+          {row}
+          <VoiceRoster channelId={c.id} />
+        </Fragment>
+      ) : (
+        row
+      );
     // On hover or focus, like Discord's invite and settings: who manages the channel adds members or opens its details.
-    if (plain) return link;
+    if (plain) return withRoster(link);
     const openIt = (ask: "details" | "add") => () => {
       requestChannelDetails(c.id, ask);
       void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId, channelId: c.id } });
     };
-    return (
+    return withRoster(
       <div key={c.id} className="sidebar__row" data-unread={unread} data-acts={2} {...outer}>
         {link}
         <span className="sidebar__row-acts">
           <RowAction icon="personAdd" label={t("shell.sidebarMenu.addMembers")} onClick={openIt("add")} />
           <RowAction icon="cog" label={t("shell.sidebarMenu.channelSettings")} onClick={openIt("details")} />
         </span>
-      </div>
+      </div>,
     );
   };
   /** Canais' own rows: a personal workspace's favorite conversations on top, a thin line, the rest. */
@@ -1706,15 +1720,10 @@ function SidebarChannels({
   );
 }
 
-/** The tools whose line in More has a personal workspace's words (ADR 0159); the others' fit both. */
-type PersonalWhat = Exclude<SidebarItem, "routines" | "drive" | "waiting">;
-const hasPersonalWhat = (id: SidebarItem): id is PersonalWhat =>
-  id !== "routines" && id !== "drive" && id !== "waiting";
-
 /**
- * More: the tools the person keeps out of the list, in a panel beside the sidebar (so nothing below moves), each with a
- * line on what it is for, then "Personalizar a barra lateral". The one opened from it stays in sight under it (CSS
- * shows only the active row).
+ * More: the tools the person keeps out of the list, in a panel beside the sidebar (so nothing below moves), one line
+ * each, then "Personalizar a barra lateral". The one opened from it stays in sight under it (CSS shows only the active
+ * row).
  */
 function MoreTools({
   items,
@@ -1735,7 +1744,6 @@ function MoreTools({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const personal = isPersonal(org);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -1770,10 +1778,7 @@ function MoreTools({
               onClick={() => setOpen(false)}
             >
               <Icon name="home" />
-              <span className="ac-menu__label">
-                {t("shell.home")}
-                <span className="ac-menu__desc">{t("shell.moreWhat.homePersonal")}</span>
-              </span>
+              <span className="ac-menu__label">{t("shell.home")}</span>
             </Link>
             <button
               type="button"
@@ -1802,12 +1807,7 @@ function MoreTools({
             onClick={() => setOpen(false)}
           >
             <Icon name={SIDEBAR_TOOLS[id].icon} />
-            <span className="ac-menu__label">
-              {t(`shell.${id}`)}
-              <span className="ac-menu__desc">
-                {t(personal && hasPersonalWhat(id) ? `shell.moreWhat.${id}Personal` : `shell.moreWhat.${id}`)}
-              </span>
-            </span>
+            <span className="ac-menu__label">{t(`shell.${id}`)}</span>
             {countOf(id)}
           </Link>
         ))}
@@ -1856,7 +1856,7 @@ function AgentRow({
   waitingFor,
   noInternet,
   live,
-  last,
+  dm,
   onPrefetch,
   onOpen,
   drag,
@@ -1871,8 +1871,8 @@ function AgentRow({
   /** Its computer has no internet now (`noInternetAgents`). */
   noInternet?: "offline" | "reconnecting";
   live?: boolean;
-  /** Its DM's last message, under its name in the detailed list. */
-  last?: DirectMessage["lastMessage"];
+  /** Its own DM, for its last message and any return scheduled here. */
+  dm?: DirectMessage;
   onPrefetch: () => void;
   onOpen: () => void;
   drag?: HTMLAttributes<HTMLAnchorElement>;
@@ -1885,7 +1885,7 @@ function AgentRow({
   // Its presence from its work and its line (ADR 0084): the badge on its face, both in the row's title (no emoji in
   // the list: the line shows where the agent is opened).
   const shown = useAgentPresence(a.id);
-  const work = shown?.work ?? null;
+  const work = workForConversation(shown?.work, dm?.channelId);
   // At work: a run this tab hears, or its work for me anywhere (work handed off in two agents' DM too).
   const busy = (state !== "idle" && !waitingFor && !noInternet) || work?.state === "working";
   // Background work's minutes move with the anchor's line, every half minute; its work's every minute.
@@ -1923,12 +1923,9 @@ function AgentRow({
   // Its role (the agent's fixed label), or whose it is when it doesn't answer me (`agentListTag`); "IA" with none.
   const role = agentListTag(t, a, { person: (id) => dir.memberById.get(id)?.name, role: dir.roleName });
   const tag = role || t("sidebarDms.agentTag");
-  // What it does, whole ("Working · helping Ada · #sales · 22 min", "Back at 00:32 · #sales"): the line under the name
+  // What it does, whole ("Working · helping Ada · #sales · 22 min"): the line under the name
   // says the status alone, shorter when short of room.
-  const place =
-    (work?.forAgentId || work?.state === "later") && work.channelId
-      ? (work.channelName ?? channelName(work.channelId))
-      : undefined;
+  const place = work?.forAgentId && work.channelId ? (work.channelName ?? channelName(work.channelId)) : undefined;
   const doingTitle = doing
     ? [upperFirst(doing.text, i18n.language), doing.place, place && `#${place}`, doing.time].filter(Boolean).join(" · ")
     : null;
@@ -1938,7 +1935,7 @@ function AgentRow({
       ? noInternetTip(t, noInternet)
       : null;
   const list = listStyleOf(org.chatPrefs);
-  const lastLine = useLastLine(last);
+  const lastLine = useLastLine(dm?.lastMessage);
   // Its tip says one line the row doesn't show: its name, its role and the detailed list's line are on it (said whole
   // in the tip when cut, `data-tip-whole`), its presence on its face's badge. The compact list and the rail show no
   // line: there its status (what it does, why it is out, what it waits for); the detailed one, while its line is its
@@ -1967,7 +1964,7 @@ function AgentRow({
     <div
       className="sidebar__row"
       data-agent-row={a.id}
-      data-live={live || undefined}
+      data-live={live || work?.state === "later" || undefined}
       data-acts={edits ? 1 : undefined}
       {...arrival}
     >
@@ -2392,6 +2389,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     <>
       <Menu
         side={personal ? "bottom" : "top"}
+        // In a phone's drawer the foot's menu ends where its row ends: started there, it ran past the drawer's edge.
+        align={compact && !personal ? "end" : "start"}
         className="profile-menu"
         onClosed={() => {
           afterMenu.current?.();
@@ -2446,7 +2445,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
           </MenuFace>
           <span className="list-col">
             <span className="profile-card__name ac-captop">{me.user.name}</span>
-            <span className="small muted">{[handle && `@${handle}`, presenceWord].filter(Boolean).join(" · ")}</span>
+            {/* How you appear in the words the row under it and the members column use ("Disponível", not "Online"). */}
+            <span className="small muted">{[handle && `@${handle}`, lineWord].filter(Boolean).join(" · ")}</span>
           </span>
         </div>
         {line && shown?.status && (

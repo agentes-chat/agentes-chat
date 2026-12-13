@@ -66,6 +66,12 @@ describe("CallTile", () => {
     expect(mark.getAttribute("title")).toBe(why);
   });
 
+  test("a long name keeps the whole of itself in its tip", () => {
+    const name = "Maximiliana Wolfeschlegelsteinhausenberger";
+    const { container } = render(<CallTile name={name} face={face} />);
+    expect(container.querySelector(".ac-call-tile__name")?.getAttribute("title")).toBe(name);
+  });
+
   test("a camera covers the face; speaking and the agent's state show on the tile", () => {
     const { container } = render(
       <CallTile name="Ada" face={face} video={<canvas />} speaking state="joining" chip="Ada will join in a moment" />,

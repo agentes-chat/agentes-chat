@@ -729,11 +729,12 @@ export function AskCard({
               <Pressable
                 onPress={see.onPress}
                 accessibilityRole="button"
+                accessibilityLabel={see.label}
                 // An 18-point line: the slop gives it the 44 a finger needs.
                 hitSlop={SEE_SLOP}
                 style={({ pressed }) => [styles.seeLine, pressed && styles.pressed]}
               >
-                <Text variant="footnote" tone="muted" style={styles.semibold} numberOfLines={1}>
+                <Text variant="footnote" tone="muted" style={[styles.semibold, styles.shrink]}>
                   {see.label}
                 </Text>
                 <Icon name="right" size={13} color={c.faint} />
@@ -787,7 +788,7 @@ export function CardSky({
   const opacity = SKY_OPACITY[scheme] * (ended ? SKY_ENDED : 1);
   return (
     <Dither
-      kind="sky"
+      kind="ask"
       tones={fromSurface(fill, SKY_DEPTH, color)}
       pixel={4}
       fade={SKY_FADE}

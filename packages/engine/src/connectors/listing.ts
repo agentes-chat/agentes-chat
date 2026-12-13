@@ -102,6 +102,33 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   x: { file: "x", color: null },
   threads: { file: "threads", color: null },
   tiktok: { file: "tiktok", color: null },
+  descript: { file: "descript", color: "#F73B3B" },
+  runway: { file: "runway", color: null },
+  huggingface: { file: "huggingface", color: null },
+  apollo: { file: "apollo", color: null },
+  mailchimp: { file: "mailchimp", color: null },
+  perplexity: { file: "perplexity", color: "#1FB8CD" },
+  tavily: { file: "tavily", color: null },
+  exa: { file: "exa", color: "#1018EB" },
+  firecrawl: { file: "firecrawl", color: "#FA5D19" },
+  apify: { file: "apify", color: null },
+  context7: { file: "context7", color: null },
+  digitalocean: { file: "digitalocean", color: "#0080FF" },
+  render: { file: "render", color: null },
+  otter: { file: "otter", color: null },
+  readai: { file: "readai", color: "#4361EE" },
+  lucid: { file: "lucid", color: null },
+  egnyte: { file: "egnyte", color: "#00968F" },
+  cloudinary: { file: "cloudinary", color: "#3448C5" },
+  similarweb: { file: "similarweb", color: null },
+  customerio: { file: "customerio", color: null },
+  helpscout: { file: "helpscout", color: "#1292EE" },
+  gorgias: { file: "gorgias", color: null },
+  pylon: { file: "pylon", color: null },
+  ramp: { file: "ramp", color: null },
+  hex: { file: "hex", color: "#473982" },
+  clickhouse: { file: "clickhouse", color: null },
+  motherduck: { file: "motherduck", color: "#FF9538" },
   "meta-ads": { file: "meta", color: "#0467DF" },
 };
 
@@ -132,6 +159,11 @@ export interface ConnectorListingEntry {
   address?: "optional" | "required";
   /** Connects through Composio (its page, its OAuth app): available only with `COMPOSIO_API_KEY` (ADR 0107). */
   via?: "composio";
+  /**
+   * Its vendor sends the sign-in back only to an app on the person's computer: it signs in through the desktop app
+   * (ADR 0299), on the web and in that app; the phone hands it to a computer.
+   */
+  viaComputer?: true;
   /** Where it connects, by the way this server picked (a `remote_mcp` entry's address). */
   serverUrl: string;
   /** Served by the web app: `/connectors/{file}.svg` (one color) or `/brands/{file}.svg` (its own colors); null for a monogram. */
@@ -182,13 +214,19 @@ export interface ServerCatalog {
 /**
  * The one way a preset connects here (ADR 0107 §1): the vendor's server when it connects today, else Composio when this
  * server is set up for it, else "Em breve" for a vendor that hasn't approved agentes.chat, else unavailable. A server
- * that takes only the workspace's own app (`ownAppOnly`) comes after Composio.
+ * that takes only the workspace's own app (`ownAppOnly`) or signs in only through the desktop app (`returnsToComputer`)
+ * comes after Composio, which needs neither.
  */
 function presetWay(p: McpPreset, composio: ComposioConnectors | null | undefined) {
   const viaComposio = p.composio ? composioToolkitUrl(p.composio.toolkit) : null;
-  const composioFirst = Boolean(p.ownAppOnly && viaComposio && composio);
+  const composioFirst = Boolean((p.ownAppOnly || p.returnsToComputer) && viaComposio && composio);
   if (!p.soon && p.serverUrl !== viaComposio && !composioFirst) {
-    return { serverUrl: p.serverUrl, available: true, soon: false };
+    return {
+      serverUrl: p.serverUrl,
+      available: true,
+      soon: false,
+      ...(p.returnsToComputer ? { viaComputer: true as const } : {}),
+    };
   }
   if (viaComposio && composio) {
     return { serverUrl: viaComposio, available: true, soon: false, via: "composio" as const };

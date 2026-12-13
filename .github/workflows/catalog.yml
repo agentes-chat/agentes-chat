@@ -141,7 +141,7 @@ jobs:
   picture:
     name: Screenshots of every screen (${{ matrix.shard }} of 4)
     needs: base
-    runs-on: ${{ vars.CI_RUNNER_LARGE || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false

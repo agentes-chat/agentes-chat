@@ -99,6 +99,7 @@ export function AccessTab({ part = "all" }: { part?: "all" | "basic" | "advanced
     const name = resourceName(t, r, items);
     const key = `levels:${r.id}`;
     const changed = Boolean(changeOf(key));
+    const note = shellNote(r);
     return (
       <LevelRow
         key={r.id}
@@ -119,17 +120,21 @@ export function AccessTab({ part = "all" }: { part?: "all" | "basic" | "advanced
               <Icon name="lock" size={14} />
               <span>{t("vault.tab.personal")}</span>
             </span>
-          ) : (
-            (shellNote(r) ??
-            (r.kind === "builtin" && r.area === "browser" && noChromeOn && level(r) !== "none" ? (
-              <span className="level-row__owner ac-iconline">
-                <Icon name="alert" size={14} />
-                <span>{t("browser.chrome.notFound", { computer: noChromeOn })}</span>
-              </span>
-            ) : undefined))
-          )
+          ) : r.kind === "builtin" && r.area === "browser" && noChromeOn && level(r) !== "none" ? (
+            <span className="level-row__owner ac-iconline">
+              <Icon name="alert" size={14} />
+              <span>{t("browser.chrome.notFound", { computer: noChromeOn })}</span>
+            </span>
+          ) : undefined
         }
-        extra={changed ? <WasLine changeKey={key} /> : undefined}
+        extra={
+          note || changed ? (
+            <>
+              {note && <span>{note}</span>}
+              {changed && <WasLine changeKey={key} />}
+            </>
+          ) : undefined
+        }
         below={
           isGithub(r) && level(r) !== "none" ? (
             <>

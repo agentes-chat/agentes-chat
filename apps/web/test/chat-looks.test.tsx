@@ -390,11 +390,6 @@ describe("Sua conta › Conversa", () => {
     expect(new Set(pictures.map((m) => m.dataset.textSize))).toEqual(new Set(["md"]));
     expect(state.me?.organizations[0]?.chatPrefs).toEqual({ textSize: "xl" });
   });
-
-  test("a server from before the choice shows no card", async () => {
-    await openSettings(seedState());
-    expect(screen().queryByRole("radiogroup", { name: "Densidade da conversa" })).toBeNull();
-  });
 });
 
 describe("opening at the last read message", () => {

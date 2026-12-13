@@ -35,7 +35,7 @@ export const en = {
   sentBy: (host: string | null): Text =>
     host ? atHost("Sent by the agentes.chat server", "at", host) : "Sent by agentes.chat.",
   fallback: "Button not working? Copy this address into your browser:",
-  role: { owner: "an owner", member: "a member" } as Record<string, string>,
+  role: { owner: "an owner", member: "a member" },
   anAgent: "An agent",
   someone: "Someone",
   verify: {
@@ -45,7 +45,10 @@ export const en = {
     body: "One step left: confirm that this address is yours.",
     button: "Confirm email",
     small: "The link works for an hour. If you didn't sign up, you can ignore this email.",
-    why: "You got this email because this address was used to sign up for agentes.chat.",
+    why: (host: string | null): Text =>
+      host
+        ? atHost("You got this email because this address was used to sign up", "at", host)
+        : "You got this email because this address was used to sign up for agentes.chat.",
   },
   reset: {
     subject: "Reset your agentes.chat password",
@@ -54,7 +57,10 @@ export const en = {
     body: "We got a request to reset the password for this address.",
     button: "Choose a new password",
     small: "The link works for an hour. Didn't ask for this? Ignore this email.",
-    why: "You got this email because someone asked to reset the password for this address on agentes.chat.",
+    why: (host: string | null): Text =>
+      host
+        ? atHost("You got this email because someone asked to reset the password for this address", "at", host)
+        : "You got this email because someone asked to reset the password for this address on agentes.chat.",
   },
   invitation: {
     subject: "You're invited to a workspace on agentes.chat",
@@ -553,23 +559,6 @@ export const en = {
     personal: {
       why: () =>
         "You got this email because an agent of yours thinks with your plan and someone else changed who can talk to it.",
-    },
-  },
-  planLent: {
-    subject: (plan: string) => `Your ${plan} plan now thinks for another agent`,
-    preheader: (plan: string) => `Its conversations use your ${plan} plan and its limits. You can take it back.`,
-    headline: "Someone connected your plan to an agent",
-    body: (by: string, agent: string, plan: string): Text => [
-      { b: by },
-      ` connected your ${plan} plan to `,
-      { b: agent },
-      ". Its conversations use your plan and its limits.",
-    ],
-    note: "Take it back in one click from your notifications.",
-    button: "Open notifications",
-    why: (org: string) => `You got this email because someone in ${org} connected your plan to an agent.`,
-    personal: {
-      why: () => "You got this email because someone in your workspace connected your plan to an agent.",
     },
   },
   planWaiting: {

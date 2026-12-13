@@ -22,7 +22,10 @@ export const words: EmailWords = {
     body: "Son bir adım kaldı: bu adresin size ait olduğunu onaylayın.",
     button: "E-postayı onayla",
     small: "Bağlantı bir saat geçerli. Kaydolan siz değilseniz bu e-postayı yok sayabilirsiniz.",
-    why: "Bu e-postayı, bu adresle agentes.chat'e kaydolunduğu için aldınız.",
+    why: (host) =>
+      host
+        ? ["Bu e-postayı, bu adresle ", { nobr: host }, " sunucusuna kaydolunduğu için aldınız."]
+        : "Bu e-postayı, bu adresle agentes.chat'e kaydolunduğu için aldınız.",
   },
   reset: {
     subject: "agentes.chat şifrenizi sıfırlayın",
@@ -31,7 +34,10 @@ export const words: EmailWords = {
     body: "Bu adresin şifresini sıfırlamak için bir istek aldık.",
     button: "Yeni şifre belirle",
     small: "Bağlantı bir saat geçerli. Bunu siz istemediniz mi? Bu e-postayı yok sayın.",
-    why: "Bu e-postayı, biri agentes.chat'te bu adresin şifresini sıfırlamak istediği için aldınız.",
+    why: (host) =>
+      host
+        ? ["Bu e-postayı, biri ", { nobr: host }, " sunucusunda bu adresin şifresini sıfırlamak istediği için aldınız."]
+        : "Bu e-postayı, biri agentes.chat'te bu adresin şifresini sıfırlamak istediği için aldınız.",
   },
   invitation: {
     subject: "agentes.chat'te bir çalışma alanına davet edildiniz",
@@ -519,23 +525,6 @@ export const words: EmailWords = {
     personal: {
       why: () =>
         "Bu e-postayı, ajanlarından biri senin planınla düşündüğü ve başka biri onunla kimlerin konuşabileceğini değiştirdiği için aldın.",
-    },
-  },
-  planLent: {
-    subject: (plan) => `${plan} planın artık başka bir ajan için düşünüyor`,
-    preheader: (plan) => `Onun konuşmaları ${plan} planını ve limitlerini kullanır. Geri alabilirsin.`,
-    headline: "Biri planını bir ajana bağladı",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` ${plan} planını `,
-      { b: agent },
-      " ajanına bağladı. Onun konuşmaları planını ve limitlerini kullanır.",
-    ],
-    note: "Bildirimlerinizden tek tıkla geri alabilirsiniz.",
-    button: "Bildirimleri aç",
-    why: (org) => `Bu e-postayı ${org} içinde biri planını bir ajana bağladığı için aldın.`,
-    personal: {
-      why: () => "Bu e-postayı çalışma alanında biri planını bir ajana bağladığı için aldın.",
     },
   },
   planWaiting: {

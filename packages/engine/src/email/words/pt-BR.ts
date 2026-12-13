@@ -14,7 +14,10 @@ export const ptBR: Words = {
     body: "Falta um passo: confirmar que este endereço é seu.",
     button: "Confirmar e-mail",
     small: "O link vale por uma hora. Se não foi você que se cadastrou, pode ignorar este e-mail.",
-    why: "Você recebeu este e-mail porque este endereço foi usado para criar uma conta no agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Você recebeu este e-mail porque este endereço foi usado para criar uma conta", "em", host)
+        : "Você recebeu este e-mail porque este endereço foi usado para criar uma conta no agentes.chat.",
   },
   reset: {
     subject: "Redefina sua senha do agentes.chat",
@@ -23,7 +26,10 @@ export const ptBR: Words = {
     body: "Recebemos um pedido para redefinir a senha deste endereço.",
     button: "Escolher senha nova",
     small: "O link vale por uma hora. Não pediu isso? Ignore este e-mail.",
-    why: "Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço no agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço", "em", host)
+        : "Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço no agentes.chat.",
   },
   invitation: {
     subject: "Você recebeu um convite para um workspace no agentes.chat",
@@ -497,23 +503,6 @@ export const ptBR: Words = {
     personal: {
       why: () =>
         "Você recebeu este e-mail porque um agente seu pensa com o seu plano e outra pessoa mudou quem pode falar com ele.",
-    },
-  },
-  planLent: {
-    subject: (plan) => `Seu plano do ${plan} agora pensa por outro agente`,
-    preheader: (plan) => `As conversas dele usam o seu plano do ${plan} e os limites dele. Você pode tirar de volta.`,
-    headline: "Alguém conectou o seu plano a um agente",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` conectou o seu plano do ${plan} ao agente `,
-      { b: agent },
-      ". As conversas dele usam o seu plano e os limites dele.",
-    ],
-    note: "Tire de volta com um clique nas suas notificações.",
-    button: "Abrir notificações",
-    why: (org) => `Você recebeu este e-mail porque alguém na ${org} conectou o seu plano a um agente.`,
-    personal: {
-      why: () => "Você recebeu este e-mail porque alguém do seu workspace conectou o seu plano a um agente.",
     },
   },
   planWaiting: {

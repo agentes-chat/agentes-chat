@@ -686,7 +686,7 @@ export function ConnectorsSection({
                 <span className="store-state" data-s={current.need ? "wait" : "ok"}>
                   {current.need ? current.need.text : t("connectors.store.connected")}
                 </span>
-                {current.sub.length > 0 && ` · ${current.sub.join(" · ")}`}
+                {current.sub.length > 0 && softBreaks(` · ${current.sub.join(" · ")}`, "@.\\-")}
               </p>
             </div>
             {current.mayChange && current.more.length > 0 && (
@@ -715,8 +715,13 @@ export function ConnectorsSection({
               </ul>
               {current.disconnect && (
                 <p className="store-foot">
-                  <Button variant="link" className="store-danger" onClick={current.disconnect}>
-                    {current.disconnectLabel ?? t("connectors.disconnectName", { name: current.name })}
+                  <Button variant="link" wrap className="store-danger" onClick={current.disconnect}>
+                    <span>
+                      {softBreaks(
+                        current.disconnectLabel ?? t("connectors.disconnectName", { name: current.name }),
+                        "@.\\-",
+                      )}
+                    </span>
                   </Button>
                 </p>
               )}

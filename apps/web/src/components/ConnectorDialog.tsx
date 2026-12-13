@@ -1,6 +1,7 @@
 import type { Agent, CustomServer, ToolDecision } from "@agenteschat/client";
 import {
   keys,
+  refreshConnectionUsers,
   useAgents,
   useCatalog,
   useConnections,
@@ -432,6 +433,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
       setBusy(false);
       setPicked({});
       void qc.invalidateQueries({ queryKey: keys.access(org.id) });
+      refreshConnectionUsers(qc, org.id);
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     }
   };

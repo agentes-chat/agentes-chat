@@ -9,9 +9,17 @@ import {
 } from "@agenteschat/client/lib/format";
 import { personAmount } from "@agenteschat/client/lib/person-usage";
 import { burnValue, type OverviewDay } from "@agenteschat/client/lib/usage-overview";
-import { chartSlices, seriesTone } from "@agenteschat/ui/sky/chart";
+import { colorTones } from "@agenteschat/ui/sky/chart";
 import type { TFunction } from "i18next";
 import { type AgentColor, isSafeId } from "../shared/logic";
+
+/** Give figures their own line when the chart's period picker also needs a line of its own. */
+export const compactUsage = (width: number, fontScale: number) => width < 360 * fontScale;
+
+/** Before the first request, keep a month's live work, spend or configured limits visible. */
+export const hasPeopleUsage = (
+  rows: readonly Pick<PeopleUsage["people"][number], "runs" | "monthUsd" | "limitUsd" | "now">[],
+) => rows.some((p) => p.runs > 0 || p.monthUsd > 0 || p.limitUsd !== null || p.now !== null);
 
 /**
  * Uso por pessoa's month, as the web's line under its title: on plans only every amount is what the same use would
@@ -41,17 +49,8 @@ export const visiblePerson = (id: string, me: string | null, money: boolean) =>
 export type UsageDay = Pick<OverviewDay, "date" | "total" | "parts" | "ahead" | "today">;
 export type UsageSeries = { key: string; name: string; color: string };
 
-/** Agents often share the default blue. Use separate chart shades within each agent color. */
-export function agentTones(colors: AgentColor[], dark: boolean) {
-  const groups = new Map<AgentColor, { count: number; next: number; shades: string[] }>();
-  const series = colors.map((color) => {
-    const group = groups.get(color) ?? { count: 0, next: 0, shades: chartSlices(color, dark) };
-    group.count++;
-    groups.set(color, group);
-    return group;
-  });
-  return series.map((group) => seriesTone(group.shades, group.next++, group.count));
-}
+/** Agents often share the default blue. Use separate chart shades within each agent color (the kit's `colorTones`). */
+export const agentTones = (colors: AgentColor[], dark: boolean) => colorTones(colors, dark);
 
 /** A person's report is sparse. Keep unused days in place and only dot the days still to come, in UTC. */
 export function monthDays(month: string, through: string, amounts: Map<string, Record<string, number>>): UsageDay[] {
@@ -116,22 +115,4 @@ export function outlookReading(
 /** VoiceOver and TalkBack start at the latest actual value, and step only through recorded values. */
 export function stepReading(i: number | null, count: number, by: number) {
   return count ? Math.max(0, Math.min(count - 1, (i ?? count - 1) + by)) : null;
-}
-
-export type AxisTick = { x: number; label: string; today?: boolean };
-
-/** Keep the actual label widths inside the plot. Where two would meet, today's label wins. */
-export function axisOffsets(ticks: readonly AxisTick[], sizes: Record<string, number>, width: number) {
-  const taken: { left: number; right: number }[] = [];
-  const offsets = new Map<AxisTick, number>();
-  for (const tick of [...ticks].sort((a, b) => Number(!!b.today) - Number(!!a.today))) {
-    const w = sizes[tick.label];
-    if (!w || w > width) continue;
-    const left = Math.max(0, Math.min(tick.x - w / 2, width - w));
-    const right = left + w;
-    if (taken.some((box) => box.right + 4 > left && box.left < right + 4)) continue;
-    taken.push({ left, right });
-    offsets.set(tick, left);
-  }
-  return offsets;
 }

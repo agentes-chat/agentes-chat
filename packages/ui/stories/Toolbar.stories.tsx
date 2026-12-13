@@ -44,7 +44,7 @@ export const Narrow: Story = {
   args: { search: search(), children: filters, actions },
   decorators: [
     (Story) => (
-      <div style={{ width: 360 }}>
+      <div style={{ width: 360, maxWidth: "100%" }}>
         <Story />
       </div>
     ),

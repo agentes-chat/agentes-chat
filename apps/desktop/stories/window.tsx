@@ -1,5 +1,5 @@
 import { isAppLocale } from "@agenteschat/i18n/locale";
-import { redrawSkies, seededRandom } from "@agenteschat/ui";
+import { redrawSkies, seededRandom, trackInput } from "@agenteschat/ui";
 import type { StoryContext, StoryObj } from "@storybook/react-vite";
 import { I18nextProvider } from "react-i18next";
 import "../src/styles.css";
@@ -164,6 +164,8 @@ async function startWindow(address: string, globals: StoryContext["globals"], op
   putBack();
   laptopScreen();
   markDesktop();
+  // As the app's start does: a ring drawn on what a window focuses as it opens would be one no mouse or finger sees.
+  trackInput();
   freshStorage();
   const locale = pickedLocale(globals);
   offline("notFound", options.answers);

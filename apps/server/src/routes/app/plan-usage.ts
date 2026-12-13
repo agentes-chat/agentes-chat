@@ -27,22 +27,23 @@ const PlanAccountInfo = z.object({
   signedOut: z.boolean(),
 });
 
+/** A plan's windows as last reported, each with the agents' estimated parts. */
+const PartedUsage = PlanUsage.extend({
+  windows: z.array(
+    PlanWindow.extend({
+      agents: z
+        .array(z.object({ agentId: z.uuid(), name: z.string(), percent: z.number() }))
+        .nullable()
+        .openapi({
+          description:
+            "Each agent's estimated part of `usedPercent`: the percent × its API-priced share of the account's use since the window started. Null: a window of unknown length (no estimate).",
+        }),
+    }),
+  ),
+});
+
 const PlanAccountUsage = PlanAccountInfo.extend({
-  usage: PlanUsage.extend({
-    windows: z.array(
-      PlanWindow.extend({
-        agents: z
-          .array(z.object({ agentId: z.uuid(), name: z.string(), percent: z.number() }))
-          .nullable()
-          .openapi({
-            description:
-              "Each agent's estimated part of `usedPercent`: the percent × its API-priced share of the account's use since the window started. Null: a window of unknown length (no estimate).",
-          }),
-      }),
-    ),
-  })
-    .nullable()
-    .openapi({ description: "The plan's windows as last reported; null: not known yet." }),
+  usage: PartedUsage.nullable().openapi({ description: "The plan's windows as last reported; null: not known yet." }),
   agents: z.array(z.object({ agentId: z.uuid(), name: z.string(), tokens: z.number(), now: z.boolean() })),
   monthTokens: z.number(),
   kinds: z
@@ -170,6 +171,22 @@ const UsageOverview = z
         full: z.string().nullable().openapi({ description: "When it reaches 100% at this pace, before it renews." }),
         ends: z.number().openapi({ description: "Where it ends at this pace when it renews (percent)." }),
         agents: z.array(Named),
+        parts: z.array(Named.extend({ percent: z.number() })).openapi({
+          description:
+            "Who used it so far: each agent's estimated part of `used` (on the API, its spend against the budgets, only the agents whose spend the caller sees), biggest first.",
+        }),
+        steps: z
+          .array(
+            z.object({
+              at: z.string().openapi({ description: "When the step starts." }),
+              agents: z.record(z.string(), z.number()).openapi({ description: "Each agent's part of `used` in it." }),
+              others: z.number().optional().openapi({ description: "What agents `parts` doesn't name used in it." }),
+            }),
+          )
+          .openapi({
+            description:
+              "Who used it when: by hour over a week, else by UTC day, each agent's part of `used` in that step. An agent's steps add up to its part.",
+          }),
         spentUsd: z.number().optional(),
         budgetUsd: z.number().optional(),
       })
@@ -178,13 +195,30 @@ const UsageOverview = z
         description:
           "Will the agents' AI last until it renews: the plan window (or the API's month against the agents' budgets) that reaches its limit first at its pace so far, else the plan that ends fullest.",
       }),
-    accounts: z.array(z.object({ account: PlanAccountInfo, usage: PlanUsage.nullable(), agents: z.array(Named) })),
+    accounts: z.array(
+      z.object({
+        account: PlanAccountInfo,
+        usage: PartedUsage.nullable().openapi({
+          description: "Its windows as last reported, each with who used it so far; null: not known yet.",
+        }),
+        agents: z.array(Named),
+      }),
+    ),
     api: z
       .object({
         percent: z.number(),
+        ends: z.number().openapi({ description: "Where the month ends at this pace (percent of the budgets)." }),
+        full: z
+          .string()
+          .nullable()
+          .openapi({ description: "When it passes the budgets at this pace, before the month ends." }),
         spentUsd: z.number().optional(),
         budgetUsd: z.number().optional(),
         agents: z.array(Named),
+        parts: z.array(Named.extend({ percent: z.number() })).openapi({
+          description:
+            "Who spent it so far: each agent's spend against the budgets, only the agents whose spend the caller sees.",
+        }),
       })
       .nullable(),
   })

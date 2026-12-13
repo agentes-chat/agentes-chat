@@ -3,6 +3,7 @@ import { workIsOver } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
 import { CodeConversation } from "@agenteschat/client/lib/work-context";
 import type { LegendListRef } from "@legendapp/list/react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import {
   type ComponentRef,
@@ -32,6 +33,7 @@ import { usePane } from "@/ui/pane";
 import { ToastAnchorInView } from "@/ui/Toast";
 import { AgentSetupIntro } from "../agents/setup/SetupCard";
 import { OpenHandoffProvider } from "../browser/open";
+import { useCallStrip } from "../calls/entry";
 import { CodePlanCard } from "../coding/PlanCard";
 import { MissionCardView } from "../missions/cards";
 import { isOpenMission } from "../missions/logic";
@@ -71,11 +73,12 @@ import { useChatSend } from "./screen/useChatSend";
 import { useConversationActions } from "./screen/useConversationActions";
 import { useFollowEnd } from "./screen/useFollowEnd";
 import { useKeepPlace } from "./screen/useKeepPlace";
-import { nameDropOf, TOP_EDGE_REACH } from "./screen/who-logic";
+import { headerFade, LIST_TOP_GAP, nameDropOf } from "./screen/who-logic";
 import { HereReturns, type WorkLine } from "./screen/work-line";
 import { afterLayout } from "./scroll";
 import { createSelecting } from "./selecting";
 import { ThreadLanding, useMarkThreadOpen } from "./thread-open";
+import { withOpacity } from "./turn";
 
 /** How far from its end a list that follows it may rest (rounding) before it is taken there. */
 const END_SLACK = 2;
@@ -413,6 +416,11 @@ function Chat({
     leavePlace,
     data,
   });
+  // A call on in this DM or voice channel (ADR 0297): over the composer, who is in it and Join.
+  const callStrip = useCallStrip(
+    channelId,
+    !isThread && Boolean(dm || (channel as { voice?: boolean } | undefined)?.voice),
+  );
   if (PERF_BENCH) markChatOpening("send");
   // A personal workspace's group conversation (ADR 0159), from a server that lists its agents: its cover at its start,
   // in its greeting while it is empty.
@@ -647,10 +655,7 @@ function Chat({
       ? nameDropOf(insets.top, barHeight, !dm && !group)
       : 0;
   const headerHeight = peeking ? 0 : barHeight + nameDrop;
-  // iOS: the soft edge under the header (`EdgeBlur`), down to `TOP_EDGE_REACH` under it; its wash stays strong behind
-  // the status bar, so a message passing there never reads between the clock and the indicators.
-  const topBand = headerHeight + TOP_EDGE_REACH;
-  const topHold = headerHeight > 0 ? insets.top / topBand : 0;
+  const { band: topBand, hold: topHold } = headerFade(headerHeight, insets.top, isThread);
   // Android: the bar's own band, exactly its height, the same over a background, a pinned card or the conversation.
   const barBand = OPAQUE_BAR ? (
     <View pointerEvents="none" style={[styles.topFade, { height: headerHeight, backgroundColor: c.chrome }]} />
@@ -731,7 +736,7 @@ function Chat({
   const hasPin = pinned !== null || codePlan !== null;
   band.current = { top: hasPin ? 0 : headerHeight, lift };
   const listPad = useMemo(
-    () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + 8 }]),
+    () => (hasPin ? styles.listPad : [styles.listPad, { paddingTop: headerHeight + LIST_TOP_GAP }]),
     [hasPin, headerHeight],
   );
 
@@ -766,11 +771,8 @@ function Chat({
   });
   const openPinsHere = useLatest(openPins);
   const goToPinHere = useLatest(goToPin);
-  // iOS: the conversation dissolves under the floating header, as it does under the box: it passes under the bar's
-  // glass blurred more and more toward the top (`EdgeBlur`), so the glass shows its colors and no message is cut there
-  // by a band of the page's color. Over a background it fades into the background itself, never into a band of the
-  // page's color. Under the list's floating day, which stays sharp over it: drawn by the list while it shows, here
-  // while the list is away or its shape stands in for it (the skeleton draws over the list).
+  // The list draws this under its floating day. A thread keeps the page or wallpaper solid behind both
+  // lines of its title, including when Reduce Transparency disables the native blur.
   const skeleton = loading || (showList && !placed && !cachedSlide);
   const edgeInList = !loading && listUp && !skeleton;
   // A typing update leaves the native blur and wallpaper alone.
@@ -778,7 +780,9 @@ function Chat({
     () =>
       OPAQUE_BAR ? null : walled && wallSize ? (
         <>
-          <EdgeBlur edge="top" color={c.bg} hold={topHold} wash={false} style={{ top: 0, height: topBand }} />
+          {isThread ? null : (
+            <EdgeBlur edge="top" color={c.bg} hold={topHold} wash={false} style={{ top: 0, height: topBand }} />
+          )}
           <WallpaperBand
             wallpaper={backdrop.wallpaper}
             strength={backdrop.strength}
@@ -788,10 +792,17 @@ function Chat({
             solid={topHold}
           />
         </>
+      ) : isThread ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[c.bg, c.bg, withOpacity(c.bg, 0)]}
+          locations={[0, topHold, 1]}
+          style={[styles.topFade, { height: topBand }]}
+        />
       ) : (
         <EdgeBlur edge="top" color={c.bg} hold={topHold} style={{ top: 0, height: topBand }} />
       ),
-    [walled, wallSize, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
+    [walled, wallSize, isThread, topHold, topBand, c.bg, backdrop.wallpaper, backdrop.strength],
   );
   // Over the conversation, under the header: the soft edge (`topEdge`) while the list doesn't draw it. Not under a
   // pinned bar or card: the list already starts below them, and a header-tall edge there was a dark band over the first
@@ -1121,7 +1132,16 @@ function Chat({
                 captionBack={captionBack}
                 quoteInsert={quoteInsert}
                 replyAt={replyAt}
-                composerBanner={composerBanner}
+                composerBanner={
+                  callStrip ? (
+                    <>
+                      {callStrip}
+                      {composerBanner}
+                    </>
+                  ) : (
+                    composerBanner
+                  )
+                }
                 composerAttachments={composerAttachments}
                 pending={pending}
                 canAttach={canAttach}

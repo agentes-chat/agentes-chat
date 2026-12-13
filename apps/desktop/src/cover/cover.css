@@ -33,7 +33,7 @@
   width: 100%;
   height: 100%;
 }
-/* Behind the words the sky settles on its deep tone and its agents pass behind (`calm` in main.ts). */
+/* The sky keeps its deep tones down to this stack's last line and lightens under it (`under` in main.ts). */
 .cover__in {
   position: relative;
   display: flex;
