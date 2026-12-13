@@ -17,7 +17,7 @@ export const mobilePtBR = {
     loadFailed: "Não deu para carregar. Confira sua conexão.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Abrir Ajustes",
-    /** A page whose whole body didn't load (`LoadFailed page`): its title, over the hint and Try again. */
+    /** A page whose whole body didn't load (`LoadFailed size="page"`): its title, over the hint and Try again. */
     loadFailedTitle: "Não deu para carregar",
     loadFailedHint: "Confira sua conexão.",
     loading: "Carregando",
@@ -29,6 +29,7 @@ export const mobilePtBR = {
       failed: "Não deu para entrar agora. Tente de novo.",
       /** The browser's sign-in closed without a session (cancelled, or refused there). */
       unfinished: "O login não terminou. Tente de novo ou use seu email.",
+      scanLead: "Num computador em que você já entrou, abra Sua conta › Abrir em outro dispositivo › Celular.",
     },
     errors: {
       network: "Sem conexão. Confira a internet e tente de novo.",

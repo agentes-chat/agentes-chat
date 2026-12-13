@@ -2605,36 +2605,6 @@ export const en = {
     titleBar: { back: "Back", forward: "Forward" },
     unshown: "Couldn't be shown",
     more: "More",
-    moreWhat: {
-      waiting: "Everything waiting for your answer",
-      approvals: "What agents ask you to allow",
-      proposals: "What agents changed, and why",
-      threads: "Conversations that branch off, and missions",
-      issues: "The team's work, for people and agents",
-      wiki: "What the team knows, written for everyone",
-      drive: "Files, reports and tables",
-      routines: "What agents do on their own, on time",
-      calendar: "Meetings and deadlines",
-      team: "Who's who: people, agents and their groups",
-      dashboards: "Numbers and charts the agents keep up to date",
-      skills: "What the team knows how to do, and teaching something new",
-      skillsPersonal: "What your agents know how to do, and teaching something new",
-      taskManager: "What each agent does now, and stop what you need",
-      code: "Program with the agents, each request in its own worktree",
-      /** In a personal workspace (ADR 0159): one person (maybe a family) and their agents, no team. */
-      approvalsPersonal: "What your agents ask you to allow",
-      proposalsPersonal: "What your agents propose to change",
-      threadsPersonal: "Side conversations, and missions",
-      issuesPersonal: "Your to-dos and your agents'",
-      wikiPersonal: "Notes your agents can read",
-      calendarPersonal: "Your appointments and deadlines",
-      teamPersonal: "Your agents, and who else is here",
-      dashboardsPersonal: "Numbers and charts your agents keep up to date",
-      taskManagerPersonal: "What your agents do now, and stop what you need",
-      codePersonal: "Program with your agents",
-      /** In a personal workspace's More (ADR 0159), where Início lives. */
-      homePersonal: "Your day: what waits for you and what your agents are doing",
-    },
     customizeSidebar: "Customize sidebar",
     /** The sidebar's own menu (right click on its empty space), its headers' + and its rows' hover buttons. */
     sidebarMenu: {
@@ -2653,7 +2623,8 @@ export const en = {
       description: "Choose what stays in sight at the top of your sidebar. Just for you, in this workspace.",
       always: "Always",
       more: "In More",
-      auto: "When there's something",
+      /** Short: the third choice must fit its segment on a phone (`autoHint` says the rest). */
+      auto: "When new",
       autoHint: "Shows up when something waits for you",
       reset: "Reset to default",
       tools: "Tools",
@@ -5792,12 +5763,13 @@ export const en = {
     untilChanged: "Until you change it",
     clearsAt: "Clears at {{time}}",
     clearsOn: "Clears {{when}}",
+    /** Under each "Show as" choice: one short line, so every choice is one height on a phone. */
     help: {
-      auto: "Online while agentes.chat is open.",
+      auto: "While agentes.chat is open.",
       away: "Answers may take a while.",
-      busy: "Better not to interrupt.",
-      out: "On vacation or a day off.",
-      hidden: "You show as offline and can still use everything.",
+      busy: "Better not to interrupt now.",
+      out: "Off work until your status clears.",
+      hidden: "Others see you offline.",
     },
     suggest: {
       meeting: "In a meeting",
@@ -16513,6 +16485,49 @@ export const en = {
         "2": "Send videos to your drafts to finish in TikTok",
         ask: "Each upload always asks for your approval",
       },
+      descript: { "1": "Find projects, edit and publish", ask: "Its AI editor and social clips ask for your approval" },
+      runway: { "1": "Generate and edit videos and images", ask: "Each generation asks for your approval" },
+      huggingface: { "1": "Search models, datasets and papers" },
+      apollo: {
+        "1": "Find and enrich people and companies",
+        "2": "Add and update contacts",
+        ask: "Emailing people, bulk changes and purchases ask for your approval",
+      },
+      mailchimp: {
+        "1": "See audiences, campaigns and results",
+        "2": "Create segments and campaign drafts",
+        ask: "Test emails and scheduling ask for your approval",
+      },
+      cloudflare: {
+        "1": "Look up and change anything in the account",
+        ask: "Each API call asks for your approval",
+      },
+      cloudflare_browser: { "1": "Open pages, read them and take screenshots" },
+      perplexity: { "1": "Search the web and answer with sources" },
+      tavily: { "1": "Search the web and read pages" },
+      exa: { "1": "Search the web and code" },
+      firecrawl: { "1": "Scrape, crawl and search websites" },
+      apify: { "1": "Run Actors and get their data" },
+      context7: { "1": "Look up current library docs" },
+      digitalocean: { "1": "See and change Droplets, apps and databases", ask: "Each action asks for your approval" },
+      render: { "1": "See services, deploys and logs" },
+      otter: { "1": "Search and read transcripts and summaries" },
+      readai: { "1": "Search and read meeting reports" },
+      lucid: { "1": "Read and create diagrams" },
+      lucid_readonly: { "1": "Search and read diagrams" },
+      egnyte: { "1": "Search and read files" },
+      cloudinary: { "1": "Find, upload and transform media" },
+      similarweb: { "1": "See traffic and competitor data" },
+      customerio: { "1": "See and edit people, segments and campaigns" },
+      customerio_eu: { "1": "See and edit people, segments and campaigns" },
+      helpscout: { "1": "Search conversations, customers and reports" },
+      gorgias: { "1": "Read and update tickets and customers" },
+      pylon: { "1": "Read and update issues and accounts" },
+      pylon_eu: { "1": "Read and update issues and accounts" },
+      ramp: { "1": "See spend, receipts and bills" },
+      hex: { "1": "Query data and run projects" },
+      clickhouse: { "1": "Query ClickHouse Cloud services" },
+      motherduck: { "1": "Query MotherDuck databases" },
     },
     connected: "Connected",
     connectedAs: "Connected as {{account}}",
@@ -16583,6 +16598,10 @@ export const en = {
       datadog_eu: "Datadog (EU)",
       datadog_ap1: "Datadog (AP1)",
       datadog_ap2: "Datadog (AP2)",
+      lucid_readonly: "Lucid (read-only)",
+      pylon_eu: "Pylon (EU)",
+      customerio_eu: "Customer.io (EU)",
+      cloudflare_browser: "Cloudflare (browser)",
     },
     descriptions: {
       github: "Code, PRs, issues and Actions.",
@@ -16676,6 +16695,38 @@ export const en = {
       x: "Posts on your X account: write, read mentions and search.",
       threads: "Posts and replies on your Threads account.",
       tiktok: "Your TikTok profile and videos, and videos sent to your drafts.",
+      descript: "Video and podcast projects, edited through their transcripts.",
+      runway: "Video, image and audio generation.",
+      huggingface: "Models, datasets, Spaces and papers.",
+      apollo: "People and company search, enrichment, contacts and sequences.",
+      mailchimp: "Audiences, campaigns and reports.",
+      cloudflare: "The whole Cloudflare account through its API: DNS, zones, Workers, R2 and more.",
+      cloudflare_browser: "Web pages opened, read as Markdown and captured in Cloudflare's browser.",
+      perplexity: "Web research with cited answers.",
+      tavily: "Web search and page extraction.",
+      exa: "Web and code search.",
+      firecrawl: "Web scraping, crawling and search.",
+      apify: "Scrapers and automations (Actors), and their data.",
+      context7: "Current documentation and code examples of libraries.",
+      digitalocean: "Droplets, apps, databases and more.",
+      render: "Services, deploys, logs and metrics.",
+      otter: "Meeting transcripts and summaries.",
+      readai: "Meeting reports and transcripts.",
+      lucid: "Diagrams and boards (Lucidchart, Lucidspark).",
+      lucid_readonly: "Diagrams and boards, read only.",
+      egnyte: "Files and folders: search and read.",
+      cloudinary: "Images and videos: upload, find and transform.",
+      similarweb: "Traffic and competitor data for websites.",
+      customerio: "People, segments and campaigns (US region).",
+      customerio_eu: "People, segments and campaigns, for accounts in the EU region.",
+      helpscout: "Conversations, customers and reports.",
+      gorgias: "Tickets, customers and macros.",
+      pylon: "Support issues, accounts and contacts.",
+      pylon_eu: "Support issues, accounts and contacts, for accounts in the EU region.",
+      ramp: "Spend, cards, receipts, bills and reimbursements, read only.",
+      hex: "Projects: query data and run them.",
+      clickhouse: "Queries on ClickHouse Cloud services.",
+      motherduck: "Queries on MotherDuck and DuckDB data.",
     },
     needsApp:
       "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md).",
@@ -17660,6 +17711,7 @@ export const en = {
       verb_write: "by its name, it creates or edits",
       verb_sensitive: "by its name, it deletes, sends or spends",
       preset_read: "the service only lets it look",
+      preset_ask: "it can spend credits, reach people or change anything",
     },
     asks_one: "{{count}} action asks your approval first",
     asks_other: "{{count}} actions ask your approval first",
@@ -17782,6 +17834,65 @@ export const en = {
      */
     needsPublicUrl:
       "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address.",
+    /**
+     * A service that sends its sign-in back only to an app on the person's computer (ADR 0299): the agentes.chat
+     * desktop app catches it there and hands it on. `{{device}}`: a computer's own name ("Ana's MacBook Air"), never
+     * "this computer", since the app that answered may be on another one.
+     */
+    computer: {
+      title: "Connect {{name}} through your computer",
+      body: "{{name}} only sends sign-ins back to an app on your computer. The agentes.chat app receives it and finishes connecting.",
+      ready: "The agentes.chat app is ready on {{device}}.",
+      busy: "The app couldn't receive the sign-in on {{device}}: another program uses its port. When {{name}}'s page doesn't load, paste its address below.",
+      notFound: "The agentes.chat app didn't answer. Open it on this computer, or download it.",
+      /** Asks the person's apps again, for one opened since. */
+      checkAgain: "Check again",
+      /** In the desktop app's window, an app from before this way: the person is in it, so it needs an update. */
+      update: "This version of the agentes.chat app can't connect {{name}} this way.",
+      updateAction: "Update the app",
+      /** A tablet or a system with no desktop app: the address the sign-in ends on is the way. */
+      noBuild: "There's no agentes.chat app for this device. Sign in, then paste the address the last page ended on.",
+      download: "Download the app",
+      continue: "Continue to {{name}}",
+      /** Beside "Open on {{device}}": the browser this dialog is in, which works only where the app runs. */
+      continueHere: "Continue in this browser",
+      here: "This browser works only on a computer where the app runs. If {{name}}'s last page doesn't load, paste its address below.",
+      /** The outside chat's connect page, before it opens the service's page in a new tab. */
+      pasteAfter:
+        "{{name}} sends you back to an app on a computer. If its last page doesn't load, copy that page's address, come back to this tab and paste it below.",
+      openOn: "Open on {{device}}",
+      openedOn: "Opened on {{device}}. Finish signing in there.",
+      waiting: "Waiting for {{name}}…",
+      notWorking: "It didn't work",
+      startAgain: "Start again",
+      expired: "That sign-in expired.",
+      failed: "{{name}} didn't finish the sign-in.",
+      paste: {
+        open: "Ended on a page that wouldn't load? Paste its address here.",
+        label: "Address of that page",
+        /** Someone could send their own sign-in link and ask for the address it ends on: it would connect your account to them. */
+        own: "Paste only the address of a sign-in you started yourself.",
+        wrong: "That isn't the address {{name}} sent you back to.",
+        finish: "Finish",
+      },
+      /** Back from a server's own page without connecting (maybe its error page, maybe backed out on purpose). */
+      retry: "{{name}} didn't connect. If its page showed an error, try through the agentes.chat app on your computer.",
+      retryAction: "Connect through the computer",
+      /** The tab the sign-in opened, once it ended. */
+      tab: {
+        done: "Connected. You can close this tab.",
+        back: "Go back to agentes.chat to try again.",
+        /** When the browser won't let this page close its tab. */
+        home: "Back to agentes.chat",
+      },
+      /** The phone: no app there catches the sign-in. */
+      phone: {
+        text: "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect.",
+        copy: "Copy link",
+        copied: "Link copied.",
+        share: "Share",
+      },
+    },
     serverSaid: "The server answered: {{detail}}",
     /** Steps to make a service's key, above the key field of a one-click server (PlanetScale's dashboard is in English). */
     keyGuide: {
@@ -18727,6 +18838,10 @@ export const en = {
        */
       missingIssuer:
         "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in.",
+      /** A sign-in through the computer (ADR 0299) that ended, expired, or was someone else's. */
+      relayGone: "That sign-in expired. Start again.",
+      relayUrl: "That isn't this sign-in's address. Start again.",
+
       /** A key or headers sent to a service that connects only by signing in (`connector.oauth_only`). */
       oauthOnly:
         "{{name}} connects only by signing in, not with a key. Clear the key and connect again to sign in on its page.",
@@ -20390,7 +20505,6 @@ export const en = {
     view: "View computer",
     switch: "Switch computer",
     dismiss: "Dismiss notice",
-    asleep: "{{name}}, waiting for the computer",
     someComputer: "the computer",
     count: {
       routines_one: "{{count}} routine",
@@ -20407,7 +20521,6 @@ export const en = {
       whereLabel: "New computer",
       who: "Who switches",
       hint: "What was waiting carries on on the new computer. A task that already changed files on {{name}} waits for it.",
-      note: "You can switch back to {{name}} later.",
       cancel: "Not now",
       submit_one: "Switch {{count}} agent",
       submit_other: "Switch {{count}} agents",
@@ -23943,7 +24056,10 @@ export const en = {
     agentPaused: "This agent is paused for now.",
     onHold: "This workspace is on hold: {{reason}}",
     suspendedFor: "This workspace is suspended: {{reason}}",
-    bannerSub: "You can still read and write here. Agents don't answer or work while it's on hold.",
+    /** Under "on hold" with its reason: what still works, and the agents' pause the line doesn't say. */
+    bannerSub: "You can still read and write here. Agents are paused.",
+    /** Under a hold whose line already says the agents are paused (no reason given): only what still works. */
+    bannerSubPaused: "You can still read and write here.",
     label: "Workspace status",
     /** Beside a suspended workspace's name in a list of workspaces. */
     row: "Unavailable",

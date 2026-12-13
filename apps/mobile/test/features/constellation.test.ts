@@ -128,6 +128,22 @@ describe("drawing it", () => {
     expect(named.has("m1")).toBe(true);
   });
 
+  test("a name can move above a star to clear a nearby face or the bottom of a short card", () => {
+    const pair = { stars: map.stars.filter((s) => s.id === "ada" || s.id === "m0"), links: [] };
+    const at = new Map([
+      ["m0", { x: 130, y: 76 }],
+      ["ada", { x: 140, y: 116 }],
+    ]);
+    const box = { x0: 0, y0: 0, x1: 400, y1: 170 };
+    const layout = namedStars(pair, at, "m0", box);
+    expect(layout.get("m0")?.offset).toBeLessThan(0);
+    expect(layout.has("ada")).toBe(false);
+    at.set("m0", { x: 300, y: 140 });
+    expect(namedStars(pair, at, "m0", box).get("m0")?.offset).toBeLessThan(0);
+    at.set("m0", { x: 300, y: 28 });
+    expect(namedStars(pair, at, "m0", box).get("m0")?.offset).toBeGreaterThan(0);
+  });
+
   test("a name never lies over an agent's body", () => {
     // m0 sits 30 over Ada: its name, hanging under it, would cover Ada's face.
     const at = new Map([
@@ -152,9 +168,14 @@ describe("drawing it", () => {
       ["m3", { x: 150, y: 280 }],
     ]);
     const small = { stars: map.stars.filter((s) => at.has(s.id)), links: [] };
-    expect([...namedStars(small, at, "m3")].sort()).toEqual(["m0", "m1", "m2", "m3"]);
+    expect([...namedStars(small, at, "m3").keys()].sort()).toEqual(["m0", "m1", "m2", "m3"]);
     const view = { x0: 100, y0: 100, x1: 400, y1: 300 };
-    expect([...namedStars(small, at, "m3", view)].sort()).toEqual(["m0", "m3"]);
+    const visible = namedStars(small, at, "m3", view);
+    expect([...visible.keys()].sort()).toEqual(["m0", "m3"]);
+    expect(visible.get("m3")?.dx).toBe(6);
+    expect(visible.get("m3")?.offset).toBeLessThan(0);
+    expect(namedStars(small, at, "m2", view).get("m2")?.dx).toBe(-36);
+    expect(namedStars(small, at, "m1", view).has("m1")).toBe(false);
   });
 
   test("a sky only to look at frames every star", () => {

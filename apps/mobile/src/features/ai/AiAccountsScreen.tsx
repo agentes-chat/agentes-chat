@@ -689,7 +689,9 @@ function KeysSection({ locale }: { locale: string }) {
               key={k.id}
               leading={<ProviderLogo id={k.provider} size="row" />}
               label={k.label}
+              labelLines={2}
               sub={[
+                isDefault ? t("settings.default") : null,
                 keyNamedAfterProvider(k) ? null : keySource(k),
                 t("settings.keyEndsIn", { hint: k.keyHint }),
                 t("settings.keyAdded", { when: relativeTime(t, locale, k.createdAt) }),
@@ -697,8 +699,7 @@ function KeysSection({ locale }: { locale: string }) {
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              subLines={2}
-              value={isDefault ? t("settings.default") : undefined}
+              subLines={0}
               more
               onPress={() => actions(k, isDefault)}
             />

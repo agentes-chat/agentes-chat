@@ -2990,6 +2990,13 @@
       "when": 1797114826771,
       "tag": "0431_leftovers_out_of_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 432,
+      "version": "7",
+      "when": 1797120190500,
+      "tag": "0432_push_devices_app_version",
+      "breakpoints": true
     }
   ]
 }

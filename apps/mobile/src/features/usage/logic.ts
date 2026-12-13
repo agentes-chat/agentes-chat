@@ -13,6 +13,14 @@ import { chartSlices, seriesTone } from "@agenteschat/ui/sky/chart";
 import type { TFunction } from "i18next";
 import { type AgentColor, isSafeId } from "../shared/logic";
 
+/** Give figures their own line when the chart's period picker also needs a line of its own. */
+export const compactUsage = (width: number, fontScale: number) => width < 360 * fontScale;
+
+/** Before the first request, keep a month's live work, spend or configured limits visible. */
+export const hasPeopleUsage = (
+  rows: readonly Pick<PeopleUsage["people"][number], "runs" | "monthUsd" | "limitUsd" | "now">[],
+) => rows.some((p) => p.runs > 0 || p.monthUsd > 0 || p.limitUsd !== null || p.now !== null);
+
 /**
  * Uso por pessoa's month, as the web's line under its title: on plans only every amount is what the same use would
  * cost at the API's list price, said once on this line ("≈ US$ 12,51 pelo preço da API", why behind its ⓘ), so a

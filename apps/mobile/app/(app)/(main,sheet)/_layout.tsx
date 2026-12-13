@@ -1,5 +1,5 @@
 import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Platform } from "react-native";
 import { slideListeners } from "@/agent/live";
 import { conversationSlide } from "@/features/chats/home-push";
@@ -17,9 +17,11 @@ import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { isFromSky, YOU_SKY_PARAM, YOU_SKY_PUSH } from "@/features/you-sky/logic";
+import { youArrived } from "@/features/you-sky/opener";
+import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
-import { chatBarOptions, LandOn } from "@/ui/navigation";
+import { AndroidTabsShown, chatBarOptions, LandOn } from "@/ui/navigation";
 import { noteTransitionEnd } from "@/ui/transition";
 
 /**
@@ -63,7 +65,10 @@ const stackListeners = ({
     if (!e.data?.closing) noteTransitionEnd(route.key);
     if (!e.data?.closing && isStill(route.params)) navigation.setParams({ [STILL_PARAM]: undefined });
     // The You screen opened by the swipe's sky drops its crossfade once it is up: going back slides (ADR 0035).
-    if (!e.data?.closing && isFromSky(route.params)) navigation.setParams({ [YOU_SKY_PARAM]: undefined });
+    if (!e.data?.closing && isFromSky(route.params)) {
+      youArrived();
+      navigation.setParams({ [YOU_SKY_PARAM]: undefined });
+    }
   },
 });
 
@@ -113,11 +118,31 @@ export default function AppScreens({ segment }: { segment?: string }) {
  * and slide for when it is pushed inside a sheet (`useSectionOptions`).
  */
 function MainStack() {
-  const screenOptions = useScreenOptions("main");
+  const defaults = useScreenOptions("main");
+  const tabsShown = useRef(false);
+  const screenOptions = useMemo(() => {
+    if (Platform.OS !== "android") return defaults;
+    return ({
+      route,
+      navigation,
+    }: {
+      route: NativeStackRoute;
+      navigation: { getState(): { routes: readonly NativeStackRoute[] } | undefined };
+    }): NativeStackNavigationOptions => {
+      const options = defaults({ route });
+      if (route.name === "(tabs)" || options.animation === "none") return options;
+      return {
+        ...options,
+        unstable_nativeProps: androidStackProps(tabsShown.current, navigation.getState()?.routes, route),
+      };
+    };
+  }, [defaults]);
   return (
-    <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
-      <Stack.Screen name="(tabs)" />
-    </Stack>
+    <AndroidTabsShown.Provider value={tabsShown}>
+      <Stack screenOptions={screenOptions} screenListeners={mainListeners}>
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+    </AndroidTabsShown.Provider>
   );
 }
 

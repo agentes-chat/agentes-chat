@@ -121,7 +121,7 @@ export function SectorScreen({ id }: { id: string }) {
             </GroupedList>
           </>
         ) : (
-          <LoadFailed page onRetry={() => void groups.refetch()} />
+          <LoadFailed onRetry={() => void groups.refetch()} size="page" />
         )}
       </SettingsPage>
     );

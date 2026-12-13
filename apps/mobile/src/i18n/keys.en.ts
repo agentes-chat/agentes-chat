@@ -13,7 +13,7 @@ export const mobileEn = {
     loadFailed: "Couldn't load this. Check your connection.",
     /** Opens this app's page in the phone's Settings, where a permission it was refused is given. */
     openSettings: "Open Settings",
-    /** A page whose whole body didn't load (`LoadFailed page`): its title, over the hint and Try again. */
+    /** A page whose whole body didn't load (`LoadFailed size="page"`): its title, over the hint and Try again. */
     loadFailedTitle: "Couldn't load this",
     loadFailedHint: "Check your connection.",
     loading: "Loading",
@@ -24,6 +24,7 @@ export const mobileEn = {
     social: {
       failed: "Couldn't sign you in right now. Try again.",
       unfinished: "Sign-in didn't finish. Try again or use your email.",
+      scanLead: "On a computer where you're signed in, open Your account › Open on another device › Phone.",
     },
     errors: {
       network: "No connection. Check the internet and try again.",

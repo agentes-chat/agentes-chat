@@ -2454,34 +2454,6 @@
     },
     "unshown": "No se pudo mostrar",
     "more": "Más",
-    "moreWhat": {
-      "waiting": "Todo lo que espera tu respuesta",
-      "approvals": "Lo que los agentes te piden permitir",
-      "proposals": "Lo que cambiaron los agentes, y por qué",
-      "threads": "Conversaciones que se ramifican, y misiones",
-      "issues": "El trabajo del equipo, para personas y agentes",
-      "wiki": "Lo que sabe el equipo, escrito para todos",
-      "drive": "Archivos, informes y tablas",
-      "routines": "Lo que los agentes hacen solos, a su hora",
-      "calendar": "Reuniones y plazos",
-      "team": "Quién es quién: personas, agentes y sus grupos",
-      "dashboards": "Números y gráficos que los agentes mantienen al día",
-      "skills": "Lo que el equipo sabe hacer, y enseñarle algo nuevo",
-      "skillsPersonal": "Lo que tus agentes saben hacer, y enseñarles algo nuevo",
-      "taskManager": "Lo que cada agente hace ahora, y detener lo que necesites",
-      "code": "Programar con los agentes, cada pedido en su propio worktree",
-      "approvalsPersonal": "Lo que tus agentes te piden permitir",
-      "proposalsPersonal": "Lo que tus agentes proponen cambiar",
-      "threadsPersonal": "Conversaciones aparte, y misiones",
-      "issuesPersonal": "Tus tareas y las de tus agentes",
-      "wikiPersonal": "Notas que tus agentes pueden leer",
-      "calendarPersonal": "Tus citas y plazos",
-      "teamPersonal": "Tus agentes, y quién más está aquí",
-      "dashboardsPersonal": "Números y gráficos que tus agentes mantienen al día",
-      "taskManagerPersonal": "Lo que hacen tus agentes ahora, y detener lo que necesites",
-      "codePersonal": "Programar con tus agentes",
-      "homePersonal": "Tu día: lo que te espera y lo que hacen tus agentes"
-    },
     "customizeSidebar": "Personalizar la barra lateral",
     "sidebarMenu": {
       "title": "Barra lateral",
@@ -2498,7 +2470,7 @@
       "description": "Elige qué queda a la vista arriba de tu barra lateral. Solo para ti, en este espacio de trabajo.",
       "always": "Siempre",
       "more": "En Más",
-      "auto": "Cuando hay algo",
+      "auto": "Con novedades",
       "autoHint": "Aparece cuando algo te espera",
       "reset": "Restablecer",
       "tools": "Herramientas",
@@ -5286,11 +5258,11 @@
     "clearsAt": "Se borra a las {{time}}",
     "clearsOn": "Se borra {{when}}",
     "help": {
-      "auto": "En línea mientras agentes.chat está abierto.",
+      "auto": "Mientras agentes.chat está abierto.",
       "away": "Las respuestas pueden tardar.",
-      "busy": "Mejor no interrumpir.",
-      "out": "De vacaciones o con el día libre.",
-      "hidden": "Apareces desconectado y puedes seguir usando todo."
+      "busy": "Mejor no interrumpir ahora.",
+      "out": "Fuera hasta que tu estado termine.",
+      "hidden": "Los demás te ven desconectado."
     },
     "suggest": {
       "meeting": "En una reunión",
@@ -15988,6 +15960,110 @@
         "1": "Ver el perfil y los videos",
         "2": "Enviar videos a tus borradores para terminar en TikTok",
         "ask": "Cada subida siempre pide tu aprobación"
+      },
+      "descript": {
+        "1": "Encontrar proyectos, editar y publicar",
+        "ask": "Su editor con IA y los clips para redes sociales piden tu aprobación"
+      },
+      "runway": {
+        "1": "Generar y editar vídeos e imágenes",
+        "ask": "Cada generación pide tu aprobación"
+      },
+      "huggingface": {
+        "1": "Buscar modelos, conjuntos de datos y artículos"
+      },
+      "apollo": {
+        "1": "Encontrar y enriquecer personas y empresas",
+        "2": "Añadir y actualizar contactos",
+        "ask": "Enviar correos, cambios masivos y compras piden tu aprobación"
+      },
+      "mailchimp": {
+        "1": "Ver audiencias, campañas y resultados",
+        "2": "Crear segmentos y borradores de campaña",
+        "ask": "Los correos de prueba y la programación piden tu aprobación"
+      },
+      "cloudflare": {
+        "1": "Consultar y cambiar cualquier cosa de la cuenta",
+        "ask": "Cada llamada a la API pide tu aprobación"
+      },
+      "cloudflare_browser": {
+        "1": "Abrir páginas, leerlas y hacer capturas"
+      },
+      "perplexity": {
+        "1": "Buscar en la web y responder con fuentes"
+      },
+      "tavily": {
+        "1": "Buscar en la web y leer páginas"
+      },
+      "exa": {
+        "1": "Buscar en la web y en código"
+      },
+      "firecrawl": {
+        "1": "Extraer, rastrear y buscar sitios web"
+      },
+      "apify": {
+        "1": "Ejecutar Actors y obtener sus datos"
+      },
+      "context7": {
+        "1": "Consultar la documentación actual de bibliotecas"
+      },
+      "digitalocean": {
+        "1": "Ver y cambiar Droplets, apps y bases de datos",
+        "ask": "Cada acción pide tu aprobación"
+      },
+      "render": {
+        "1": "Ver servicios, despliegues y logs"
+      },
+      "otter": {
+        "1": "Buscar y leer transcripciones y resúmenes"
+      },
+      "readai": {
+        "1": "Buscar y leer informes de reuniones"
+      },
+      "lucid": {
+        "1": "Leer y crear diagramas"
+      },
+      "lucid_readonly": {
+        "1": "Buscar y leer diagramas"
+      },
+      "egnyte": {
+        "1": "Buscar y leer archivos"
+      },
+      "cloudinary": {
+        "1": "Encontrar, subir y transformar contenido multimedia"
+      },
+      "similarweb": {
+        "1": "Ver datos de tráfico y competencia"
+      },
+      "customerio": {
+        "1": "Ver y editar personas, segmentos y campañas"
+      },
+      "customerio_eu": {
+        "1": "Ver y editar personas, segmentos y campañas"
+      },
+      "helpscout": {
+        "1": "Buscar conversaciones, clientes e informes"
+      },
+      "gorgias": {
+        "1": "Leer y actualizar tickets y clientes"
+      },
+      "pylon": {
+        "1": "Leer y actualizar incidencias y cuentas"
+      },
+      "pylon_eu": {
+        "1": "Leer y actualizar incidencias y cuentas"
+      },
+      "ramp": {
+        "1": "Ver gastos, recibos y facturas"
+      },
+      "hex": {
+        "1": "Consultar datos y ejecutar proyectos"
+      },
+      "clickhouse": {
+        "1": "Consultar servicios de ClickHouse Cloud"
+      },
+      "motherduck": {
+        "1": "Consultar bases de datos de MotherDuck"
       }
     },
     "connected": "Conectado",
@@ -16055,7 +16131,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid (solo lectura)",
+      "pylon_eu": "Pylon (UE)",
+      "customerio_eu": "Customer.io (UE)",
+      "cloudflare_browser": "Cloudflare (navegador)"
     },
     "descriptions": {
       "github": "Código, PR, issues y Actions.",
@@ -16148,7 +16228,39 @@
       "telegram": "Un bot tuyo de Telegram: sus chats, grupos y canales.",
       "x": "Publicaciones en tu cuenta de X: escribir, leer menciones y buscar.",
       "threads": "Publicaciones y respuestas en tu cuenta de Threads.",
-      "tiktok": "Tu perfil y videos de TikTok, y videos enviados a tus borradores."
+      "tiktok": "Tu perfil y videos de TikTok, y videos enviados a tus borradores.",
+      "descript": "Proyectos de vídeo y pódcast, editados a través de su transcripción.",
+      "runway": "Generación de vídeo, imagen y audio.",
+      "huggingface": "Modelos, conjuntos de datos, Spaces y artículos.",
+      "apollo": "Búsqueda y enriquecimiento de personas y empresas, contactos y secuencias.",
+      "mailchimp": "Audiencias, campañas e informes.",
+      "cloudflare": "Toda la cuenta de Cloudflare a través de su API: DNS, zonas, Workers, R2 y más.",
+      "cloudflare_browser": "Páginas web abiertas, leídas como Markdown y capturadas en el navegador de Cloudflare.",
+      "perplexity": "Investigación web con respuestas citadas.",
+      "tavily": "Búsqueda web y extracción de páginas.",
+      "exa": "Búsqueda web y de código.",
+      "firecrawl": "Extracción, rastreo y búsqueda de sitios web.",
+      "apify": "Scrapers y automatizaciones (Actors), y sus datos.",
+      "context7": "Documentación actual y ejemplos de código de bibliotecas.",
+      "digitalocean": "Droplets, apps, bases de datos y más.",
+      "render": "Servicios, despliegues, logs y métricas.",
+      "otter": "Transcripciones y resúmenes de reuniones.",
+      "readai": "Informes y transcripciones de reuniones.",
+      "lucid": "Diagramas y tableros (Lucidchart, Lucidspark).",
+      "lucid_readonly": "Diagramas y tableros, solo lectura.",
+      "egnyte": "Archivos y carpetas: buscar y leer.",
+      "cloudinary": "Imágenes y vídeos: subir, encontrar y transformar.",
+      "similarweb": "Datos de tráfico y competencia de sitios web.",
+      "customerio": "Personas, segmentos y campañas (región de EE. UU.).",
+      "customerio_eu": "Personas, segmentos y campañas, para cuentas en la región de la UE.",
+      "helpscout": "Conversaciones, clientes e informes.",
+      "gorgias": "Tickets, clientes y macros.",
+      "pylon": "Incidencias de soporte, cuentas y contactos.",
+      "pylon_eu": "Incidencias de soporte, cuentas y contactos, para cuentas en la región de la UE.",
+      "ramp": "Gastos, tarjetas, recibos, facturas y reembolsos, solo lectura.",
+      "hex": "Proyectos: consultar datos y ejecutarlos.",
+      "clickhouse": "Consultas en servicios de ClickHouse Cloud.",
+      "motherduck": "Consultas sobre datos de MotherDuck y DuckDB."
     },
     "needsApp": "Este servidor aún no tiene una app de {{name}}: quien lo administra registra una en {{name}} y define sus variables (docs/social-apps-checklist.md)."
   },
@@ -17121,7 +17233,8 @@
       "verb_read": "por su nombre, solo mira",
       "verb_write": "por su nombre, crea o edita",
       "verb_sensitive": "por su nombre, borra, envía o gasta",
-      "preset_read": "el servicio solo le permite mirar"
+      "preset_read": "el servicio solo le permite mirar",
+      "preset_ask": "puede gastar créditos, llegar a personas o cambiar cualquier cosa"
     },
     "asks_one": "{{count}} acción pide tu aprobación antes",
     "asks_many": "{{count}} acciones piden tu aprobación antes",
@@ -17240,6 +17353,49 @@
     "needsKey": "Este servidor no admite OAuth. Conéctalo con una clave de API.",
     "notApproved": "{{name}} solo deja iniciar sesión a las apps que aprobó, y agentes.chat todavía no está aprobado. Si te da una clave de API, puedes conectarlo con ella.",
     "needsPublicUrl": "{{name}} deja entrar a las apps que puede consultar en internet, pero la dirección de este servidor no es https pública. Quien administra este servidor puede poner en `PUBLIC_URL` una dirección https pública.",
+    "computer": {
+      "title": "Conectar {{name}} desde tu computadora",
+      "body": "{{name}} solo devuelve el inicio de sesión a una app en tu computadora. La app de agentes.chat lo recibe y termina de conectar.",
+      "ready": "La app de agentes.chat está lista en {{device}}.",
+      "busy": "La app no pudo recibir el inicio de sesión en {{device}}: otro programa usa su puerto. Cuando la página de {{name}} no cargue, pega su dirección abajo.",
+      "notFound": "La app de agentes.chat no respondió. Ábrela en esta computadora o descárgala.",
+      "checkAgain": "Comprobar de nuevo",
+      "update": "Esta versión de la app de agentes.chat no puede conectar {{name}} de esta forma.",
+      "updateAction": "Actualizar la app",
+      "noBuild": "No hay app de agentes.chat para este dispositivo. Inicia sesión y luego pega la dirección donde se quedó la última página.",
+      "download": "Descargar la app",
+      "continue": "Continuar en {{name}}",
+      "continueHere": "Continuar en este navegador",
+      "here": "Este navegador solo funciona en una computadora donde la app esté abierta. Si la última página de {{name}} no carga, pega su dirección abajo.",
+      "pasteAfter": "{{name}} te devuelve a una app en una computadora. Si la última página no carga, copia su dirección, vuelve a esta pestaña y pégala abajo.",
+      "openOn": "Abrir en {{device}}",
+      "openedOn": "Abierto en {{device}}. Termina de iniciar sesión allí.",
+      "waiting": "Esperando a {{name}}…",
+      "notWorking": "No funcionó",
+      "startAgain": "Empezar de nuevo",
+      "expired": "Ese inicio de sesión caducó.",
+      "failed": "{{name}} no terminó el inicio de sesión.",
+      "paste": {
+        "open": "¿Terminaste en una página que no cargó? Pega su dirección aquí.",
+        "label": "Dirección de esa página",
+        "own": "Pega solo la dirección de un inicio de sesión que empezaste tú.",
+        "wrong": "Esa no es la dirección a la que {{name}} te devolvió.",
+        "finish": "Terminar"
+      },
+      "retry": "{{name}} no se conectó. Si su página mostró un error, prueba con la app de agentes.chat en tu computadora.",
+      "retryAction": "Conectar desde la computadora",
+      "tab": {
+        "done": "Conectado. Puedes cerrar esta pestaña.",
+        "back": "Vuelve a agentes.chat para intentarlo de nuevo.",
+        "home": "Volver a agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} solo se conecta con una app en una computadora. Abre agentes.chat en tu computadora para conectar.",
+        "copy": "Copiar enlace",
+        "copied": "Enlace copiado.",
+        "share": "Compartir"
+      }
+    },
     "serverSaid": "El servidor respondió: {{detail}}",
     "keyGuide": {
       "title": "Cómo obtener la clave de API",
@@ -18178,6 +18334,8 @@
       "closedToGateways": "{{name}} todavía no deja que servicios como agentes.chat inicien sesión, así que no se puede conectar aquí.",
       "wrongIssuer": "Ese inicio de sesión volvió de un servidor distinto al que lo empezó, así que se detuvo. Conecta de nuevo.",
       "missingIssuer": "El inicio de sesión volvió sin el nombre del servidor, que ese servidor dice enviar siempre, así que se detuvo. Pide a quien administra el servidor que corrija su inicio de sesión.",
+      "relayGone": "Ese inicio de sesión caducó. Empieza de nuevo.",
+      "relayUrl": "Esa no es la dirección de este inicio de sesión. Empieza de nuevo.",
       "oauthOnly": "{{name}} solo se conecta iniciando sesión, no con una clave. Borra la clave y vuelve a conectar para iniciar sesión en su página."
     },
     "wiki": {
@@ -19632,7 +19790,6 @@
     "view": "Ver computadora",
     "switch": "Cambiar de computadora",
     "dismiss": "Descartar aviso",
-    "asleep": "{{name}}, esperando la computadora",
     "someComputer": "la computadora",
     "count": {
       "routines_one": "{{count}} rutina",
@@ -19652,7 +19809,6 @@
       "whereLabel": "Nueva computadora",
       "who": "Quién cambia",
       "hint": "Lo que estaba en espera sigue en la nueva computadora. Una tarea que ya cambió archivos en {{name}} la espera.",
-      "note": "Puedes volver a {{name}} más adelante.",
       "cancel": "Ahora no",
       "submit_one": "Cambiar {{count}} agente",
       "submit_many": "Cambiar {{count}} agentes",
@@ -22870,7 +23026,8 @@
     "agentPaused": "Este agente está en pausa por ahora.",
     "onHold": "Este espacio de trabajo está en espera: {{reason}}",
     "suspendedFor": "Este espacio de trabajo está suspendido: {{reason}}",
-    "bannerSub": "Aún puedes leer y escribir aquí. Los agentes no responden ni trabajan mientras está en espera.",
+    "bannerSub": "Aún puedes leer y escribir aquí. Los agentes están en pausa.",
+    "bannerSubPaused": "Aún puedes leer y escribir aquí.",
     "label": "Estado del espacio de trabajo",
     "row": "No disponible",
     "screen": {

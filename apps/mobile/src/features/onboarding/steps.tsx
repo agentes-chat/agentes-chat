@@ -27,7 +27,9 @@ import {
 } from "@/ui";
 import { AuthField } from "@/ui/auth/AuthField";
 import { CENTER } from "@/ui/auth/AuthScaffold";
+import { useFontScale } from "@/ui/text-scale";
 import { ThemeColorsOverride } from "@/ui/theme";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { agentLook } from "../shared/logic";
 import { PURPOSES } from "./logic";
@@ -299,6 +301,7 @@ export function AreaView({
   askMarks: ReactNode;
 }) {
   const { t } = useTranslation();
+  const large = useFontScale() > CHROME_MAX_SCALE;
   return (
     <Locked when={busy}>
       <OnPage>
@@ -311,7 +314,7 @@ export function AreaView({
             // marks it wrapped to a lone "app." on a third line.
             media
             subLines={0}
-            valueLeading={askMarks}
+            valueLeading={large ? null : askMarks}
             chevron
             onPress={onAsk}
           />

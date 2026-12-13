@@ -41,9 +41,10 @@ export const BUDGET = {
    * workspace as the person, about 80 of them, ADR 0137; 381: what "Nunca perguntar" still holds back in a run a
    * webhook or an app's message started, and that refusal's reason; 383: an agent with no internet, its line, receipt,
    * inbox item and the computer's way back to its usual connection, ADR 0237; 385: voice calls, their ring, small
-   * window, recap and settings card, ADR 0298).
+   * window, recap and settings card, ADR 0298; 389: 32 more one-click MCP servers with their asks, and the sign-in
+   * through the computer, ADR 0299).
    */
-  locale: 385,
+  locale: 389,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

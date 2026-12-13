@@ -10,7 +10,6 @@ import { serverUrl } from "@/lib/server";
 import {
   Button,
   Chip,
-  EmptyState,
   Filters,
   GroupedFooter,
   GroupedHeader,
@@ -28,7 +27,7 @@ import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { Gap, SettingsPage } from "../settings/parts";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useNow, useOrgId } from "../shared/hooks";
 import { Loaded, MONO, successHaptic } from "../shared/parts";
 import { SiteIcon } from "../shared/SiteIcon";
@@ -73,7 +72,7 @@ export function VaultScreen() {
   if (!data) {
     return (
       <SettingsPage title={title}>
-        {vault.isError ? <LoadFailed onRetry={() => void vault.refetch()} /> : <SkeletonList rows={4} />}
+        {vault.isError ? <LoadFailed onRetry={() => void vault.refetch()} size="page" /> : <SkeletonList rows={4} />}
       </SettingsPage>
     );
   }
@@ -182,6 +181,8 @@ export function VaultScreen() {
         {/* Each tab says what it holds under it: no line for the whole page over the tabs. */}
         <View style={styles.tabs}>
           <Segmented
+            wide="fit"
+            size="page"
             items={[
               { key: "team", label: t("mobile.vault.tab.team"), count: counts.team },
               { key: "personal", label: t("mobile.vault.tab.personal"), count: counts.personal },
@@ -286,20 +287,14 @@ function Items({
             <Gap />
           )}
           {shown.length === 0 ? (
-            <EmptyState
-              size="inline"
-              title={t("mobile.vault.noResults", { q: q.trim() })}
-              action={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  label={t("filters.clearAll")}
-                  onPress={() => {
-                    setQ("");
-                    setKind("all");
-                  }}
-                />
-              }
+            <NoResults
+              icon="filter"
+              title={q.trim() ? t("mobile.vault.noResults", { q: q.trim() }) : t("vault.list.noMatch")}
+              label={t("filters.clearAll")}
+              onPress={() => {
+                setQ("");
+                setKind("all");
+              }}
             />
           ) : (
             <>

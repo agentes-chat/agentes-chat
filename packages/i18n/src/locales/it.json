@@ -2454,34 +2454,6 @@
     },
     "unshown": "Impossibile mostrarlo",
     "more": "Altro",
-    "moreWhat": {
-      "waiting": "Tutto ciò che aspetta una tua risposta",
-      "approvals": "Cosa ti chiedono di consentire gli agenti",
-      "proposals": "Cosa hanno cambiato gli agenti, e perché",
-      "threads": "Conversazioni che si diramano, e missioni",
-      "issues": "Il lavoro del team, per persone e agenti",
-      "wiki": "Ciò che sa il team, scritto per tutti",
-      "drive": "File, report e tabelle",
-      "routines": "Ciò che gli agenti fanno da soli, all'orario giusto",
-      "calendar": "Riunioni e scadenze",
-      "team": "Chi è chi: persone, agenti e i loro gruppi",
-      "dashboards": "Numeri e grafici che gli agenti tengono aggiornati",
-      "skills": "Cosa sa fare il team, e insegnare qualcosa di nuovo",
-      "skillsPersonal": "Cosa sanno fare i tuoi agenti, e insegnare qualcosa di nuovo",
-      "taskManager": "Cosa fa ogni agente ora, e fermare ciò che serve",
-      "code": "Programmare con gli agenti, ogni richiesta nel suo worktree",
-      "approvalsPersonal": "Cosa ti chiedono di consentire i tuoi agenti",
-      "proposalsPersonal": "Cosa propongono di cambiare i tuoi agenti",
-      "threadsPersonal": "Conversazioni a parte, e missioni",
-      "issuesPersonal": "Le tue attività e quelle dei tuoi agenti",
-      "wikiPersonal": "Note che i tuoi agenti possono leggere",
-      "calendarPersonal": "I tuoi appuntamenti e scadenze",
-      "teamPersonal": "I tuoi agenti, e chi altro c'è",
-      "dashboardsPersonal": "Numeri e grafici che i tuoi agenti tengono aggiornati",
-      "taskManagerPersonal": "Cosa fanno ora i tuoi agenti, e fermare ciò che serve",
-      "codePersonal": "Programmare con i tuoi agenti",
-      "homePersonal": "La tua giornata: cosa ti aspetta e cosa fanno i tuoi agenti"
-    },
     "customizeSidebar": "Personalizza la barra laterale",
     "sidebarMenu": {
       "title": "Barra laterale",
@@ -2498,7 +2470,7 @@
       "description": "Scegli cosa resta in vista in cima alla barra laterale. Solo per te, in questo spazio di lavoro.",
       "always": "Sempre",
       "more": "In Altro",
-      "auto": "Quando c'è qualcosa",
+      "auto": "Con novità",
       "autoHint": "Compare quando qualcosa ti aspetta",
       "reset": "Ripristina predefiniti",
       "tools": "Strumenti",
@@ -5299,11 +5271,11 @@
     "clearsAt": "Si cancella alle {{time}}",
     "clearsOn": "Si cancella {{when}}",
     "help": {
-      "auto": "Online mentre agentes.chat è aperto.",
+      "auto": "Mentre agentes.chat è aperto.",
       "away": "Le risposte possono tardare.",
-      "busy": "Meglio non interrompere.",
-      "out": "In ferie o in un giorno libero.",
-      "hidden": "Appari offline e puoi comunque usare tutto."
+      "busy": "Meglio non interrompere ora.",
+      "out": "Assente finché il tuo stato non scade.",
+      "hidden": "Gli altri ti vedono offline."
     },
     "suggest": {
       "meeting": "In riunione",
@@ -16088,6 +16060,110 @@
         "1": "Vedere il profilo e i video",
         "2": "Inviare video alle bozze da completare in TikTok",
         "ask": "Ogni caricamento chiede sempre la tua approvazione"
+      },
+      "descript": {
+        "1": "Trovare progetti, modificarli e pubblicarli",
+        "ask": "Il suo editor IA e le clip per i social chiedono la tua approvazione"
+      },
+      "runway": {
+        "1": "Generare e modificare video e immagini",
+        "ask": "Ogni generazione chiede la tua approvazione"
+      },
+      "huggingface": {
+        "1": "Cercare modelli, dataset e paper"
+      },
+      "apollo": {
+        "1": "Trovare e arricchire persone e aziende",
+        "2": "Aggiungere e aggiornare contatti",
+        "ask": "Email alle persone, modifiche in blocco e acquisti chiedono la tua approvazione"
+      },
+      "mailchimp": {
+        "1": "Vedere audience, campagne e risultati",
+        "2": "Creare segmenti e bozze di campagna",
+        "ask": "Email di prova e programmazioni chiedono la tua approvazione"
+      },
+      "cloudflare": {
+        "1": "Consultare e modificare qualsiasi cosa nell’account",
+        "ask": "Ogni chiamata API chiede la tua approvazione"
+      },
+      "cloudflare_browser": {
+        "1": "Aprire pagine, leggerle e fare screenshot"
+      },
+      "perplexity": {
+        "1": "Cercare sul web e rispondere con le fonti"
+      },
+      "tavily": {
+        "1": "Cercare sul web e leggere pagine"
+      },
+      "exa": {
+        "1": "Cercare sul web e nel codice"
+      },
+      "firecrawl": {
+        "1": "Fare scraping, crawling e ricerca sui siti"
+      },
+      "apify": {
+        "1": "Eseguire Actors e ottenerne i dati"
+      },
+      "context7": {
+        "1": "Consultare la documentazione aggiornata delle librerie"
+      },
+      "digitalocean": {
+        "1": "Vedere e modificare Droplet, app e database",
+        "ask": "Ogni azione chiede la tua approvazione"
+      },
+      "render": {
+        "1": "Vedere servizi, deploy e log"
+      },
+      "otter": {
+        "1": "Cercare e leggere trascrizioni e riepiloghi"
+      },
+      "readai": {
+        "1": "Cercare e leggere i report delle riunioni"
+      },
+      "lucid": {
+        "1": "Leggere e creare diagrammi"
+      },
+      "lucid_readonly": {
+        "1": "Cercare e leggere diagrammi"
+      },
+      "egnyte": {
+        "1": "Cercare e leggere file"
+      },
+      "cloudinary": {
+        "1": "Trovare, caricare e trasformare contenuti multimediali"
+      },
+      "similarweb": {
+        "1": "Vedere dati di traffico e concorrenza"
+      },
+      "customerio": {
+        "1": "Vedere e modificare persone, segmenti e campagne"
+      },
+      "customerio_eu": {
+        "1": "Vedere e modificare persone, segmenti e campagne"
+      },
+      "helpscout": {
+        "1": "Cercare conversazioni, clienti e report"
+      },
+      "gorgias": {
+        "1": "Leggere e aggiornare ticket e clienti"
+      },
+      "pylon": {
+        "1": "Leggere e aggiornare richieste e account"
+      },
+      "pylon_eu": {
+        "1": "Leggere e aggiornare richieste e account"
+      },
+      "ramp": {
+        "1": "Vedere spese, ricevute e fatture"
+      },
+      "hex": {
+        "1": "Interrogare i dati ed eseguire progetti"
+      },
+      "clickhouse": {
+        "1": "Interrogare i servizi ClickHouse Cloud"
+      },
+      "motherduck": {
+        "1": "Interrogare i database MotherDuck"
       }
     },
     "connected": "Collegato",
@@ -16155,7 +16231,11 @@
       "datadog_us5": "Datadog (US5)",
       "datadog_eu": "Datadog (EU)",
       "datadog_ap1": "Datadog (AP1)",
-      "datadog_ap2": "Datadog (AP2)"
+      "datadog_ap2": "Datadog (AP2)",
+      "lucid_readonly": "Lucid (sola lettura)",
+      "pylon_eu": "Pylon (UE)",
+      "customerio_eu": "Customer.io (UE)",
+      "cloudflare_browser": "Cloudflare (browser)"
     },
     "descriptions": {
       "github": "Codice, PR, issue e Actions.",
@@ -16248,7 +16328,39 @@
       "telegram": "Un tuo bot di Telegram: le sue chat, i gruppi e i canali.",
       "x": "I post del tuo account X: scrivere, leggere le menzioni e cercare.",
       "threads": "Post e risposte sul tuo account Threads.",
-      "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze."
+      "tiktok": "Il tuo profilo e i tuoi video TikTok, e video inviati alle bozze.",
+      "descript": "Progetti video e podcast, modificati dalla trascrizione.",
+      "runway": "Generazione di video, immagini e audio.",
+      "huggingface": "Modelli, dataset, Spaces e paper.",
+      "apollo": "Ricerca e arricchimento di persone e aziende, contatti e sequenze.",
+      "mailchimp": "Audience, campagne e report.",
+      "cloudflare": "L’intero account Cloudflare tramite la sua API: DNS, zone, Workers, R2 e altro.",
+      "cloudflare_browser": "Pagine web aperte, lette come Markdown e catturate nel browser di Cloudflare.",
+      "perplexity": "Ricerca web con risposte e fonti.",
+      "tavily": "Ricerca web ed estrazione di pagine.",
+      "exa": "Ricerca web e di codice.",
+      "firecrawl": "Scraping, crawling e ricerca sul web.",
+      "apify": "Scraper e automazioni (Actors), e i loro dati.",
+      "context7": "Documentazione aggiornata ed esempi di codice delle librerie.",
+      "digitalocean": "Droplet, app, database e altro.",
+      "render": "Servizi, deploy, log e metriche.",
+      "otter": "Trascrizioni e riepiloghi delle riunioni.",
+      "readai": "Report e trascrizioni delle riunioni.",
+      "lucid": "Diagrammi e lavagne (Lucidchart, Lucidspark).",
+      "lucid_readonly": "Diagrammi e lavagne, sola lettura.",
+      "egnyte": "File e cartelle: cercare e leggere.",
+      "cloudinary": "Immagini e video: caricare, trovare e trasformare.",
+      "similarweb": "Dati di traffico e concorrenza dei siti web.",
+      "customerio": "Persone, segmenti e campagne (regione USA).",
+      "customerio_eu": "Persone, segmenti e campagne, per account nella regione UE.",
+      "helpscout": "Conversazioni, clienti e report.",
+      "gorgias": "Ticket, clienti e macro.",
+      "pylon": "Richieste di supporto, account e contatti.",
+      "pylon_eu": "Richieste di supporto, account e contatti, per account nella regione UE.",
+      "ramp": "Spese, carte, ricevute, fatture e rimborsi, sola lettura.",
+      "hex": "Progetti: interrogare i dati ed eseguirli.",
+      "clickhouse": "Query sui servizi ClickHouse Cloud.",
+      "motherduck": "Query sui dati di MotherDuck e DuckDB."
     },
     "needsApp": "Questo server non ha ancora un'app {{name}}: chi lo gestisce ne registra una su {{name}} e imposta le sue variabili (docs/social-apps-checklist.md)."
   },
@@ -17221,7 +17333,8 @@
       "verb_read": "dal nome, si limita a guardare",
       "verb_write": "dal nome, crea o modifica",
       "verb_sensitive": "dal nome, elimina, invia o spende",
-      "preset_read": "il servizio gli consente solo di guardare"
+      "preset_read": "il servizio gli consente solo di guardare",
+      "preset_ask": "può spendere crediti, raggiungere persone o cambiare qualsiasi cosa"
     },
     "asks_one": "{{count}} azione chiede prima la tua approvazione",
     "asks_many": "{{count}} azioni chiedono prima la tua approvazione",
@@ -17340,6 +17453,49 @@
     "needsKey": "Questo server non supporta OAuth. Collegalo con una chiave API.",
     "notApproved": "{{name}} consente l'accesso solo alle app che ha approvato, e agentes.chat non è ancora approvato. Se ti fornisce una chiave API, puoi collegarti con quella.",
     "needsPublicUrl": "{{name}} fa entrare le app che può consultare online, ma l'indirizzo di questo server non è https pubblico. Chi gestisce questo server può impostare `PUBLIC_URL` su un indirizzo https pubblico.",
+    "computer": {
+      "title": "Collega {{name}} dal tuo computer",
+      "body": "{{name}} rimanda l'accesso solo a un'app sul tuo computer. L'app di agentes.chat lo riceve e completa il collegamento.",
+      "ready": "L'app di agentes.chat è pronta su {{device}}.",
+      "busy": "L'app non è riuscita a ricevere l'accesso su {{device}}: un altro programma usa la sua porta. Se la pagina di {{name}} non si apre, incolla qui sotto il suo indirizzo.",
+      "notFound": "L'app di agentes.chat non ha risposto. Aprila su questo computer o scaricala.",
+      "checkAgain": "Controlla di nuovo",
+      "update": "Questa versione dell'app agentes.chat non può collegare {{name}} in questo modo.",
+      "updateAction": "Aggiorna l'app",
+      "noBuild": "Non c'è un'app di agentes.chat per questo dispositivo. Accedi, poi incolla l'indirizzo dove si è fermata l'ultima pagina.",
+      "download": "Scarica l'app",
+      "continue": "Continua su {{name}}",
+      "continueHere": "Continua in questo browser",
+      "here": "Questo browser funziona solo su un computer dove l'app è in esecuzione. Se l'ultima pagina di {{name}} non si carica, incolla qui sotto il suo indirizzo.",
+      "pasteAfter": "{{name}} ti rimanda a un'app su un computer. Se l'ultima pagina non si carica, copia il suo indirizzo, torna in questa scheda e incollalo qui sotto.",
+      "openOn": "Apri su {{device}}",
+      "openedOn": "Aperto su {{device}}. Completa l'accesso lì.",
+      "waiting": "In attesa di {{name}}…",
+      "notWorking": "Non ha funzionato",
+      "startAgain": "Ricomincia",
+      "expired": "Questo accesso è scaduto.",
+      "failed": "{{name}} non ha completato l'accesso.",
+      "paste": {
+        "open": "Sei finito su una pagina che non si apre? Incolla qui il suo indirizzo.",
+        "label": "Indirizzo di quella pagina",
+        "own": "Incolla solo l'indirizzo di un accesso che hai iniziato tu.",
+        "wrong": "Questo non è l'indirizzo a cui {{name}} ti ha rimandato.",
+        "finish": "Completa"
+      },
+      "retry": "{{name}} non si è collegato. Se la sua pagina ha mostrato un errore, prova con l'app agentes.chat sul tuo computer.",
+      "retryAction": "Collega dal computer",
+      "tab": {
+        "done": "Collegato. Puoi chiudere questa scheda.",
+        "back": "Torna su agentes.chat per riprovare.",
+        "home": "Torna ad agentes.chat"
+      },
+      "phone": {
+        "text": "{{name}} si collega solo tramite un'app su un computer. Apri agentes.chat sul tuo computer per collegarlo.",
+        "copy": "Copia link",
+        "copied": "Link copiato.",
+        "share": "Condividi"
+      }
+    },
     "serverSaid": "Il server ha risposto: {{detail}}",
     "keyGuide": {
       "title": "Come ottenere la chiave API",
@@ -18278,6 +18434,8 @@
       "closedToGateways": "{{name}} non permette ancora a servizi come agentes.chat di accedere, quindi non si può collegare qui.",
       "wrongIssuer": "Questo accesso è tornato da un server diverso da quello in cui era iniziato, quindi è stato fermato. Collega di nuovo.",
       "missingIssuer": "L'accesso è tornato senza il nome del server, che quel server dice di inviare sempre, quindi è stato fermato. Chiedi a chi gestisce il server di correggere il suo accesso.",
+      "relayGone": "Questo accesso è scaduto. Ricomincia.",
+      "relayUrl": "Questo non è l'indirizzo di questo accesso. Ricomincia.",
       "oauthOnly": "{{name}} si collega solo con l'accesso, non con una chiave. Cancella la chiave e collegalo di nuovo per accedere dalla sua pagina."
     },
     "wiki": {
@@ -19732,7 +19890,6 @@
     "view": "Vedi computer",
     "switch": "Cambia computer",
     "dismiss": "Chiudi avviso",
-    "asleep": "{{name}}, in attesa del computer",
     "someComputer": "il computer",
     "count": {
       "routines_one": "{{count}} routine",
@@ -19752,7 +19909,6 @@
       "whereLabel": "Nuovo computer",
       "who": "Chi cambia",
       "hint": "Ciò che era in attesa continua sul nuovo computer. Un'attività che ha già modificato file su {{name}} aspetta quel computer.",
-      "note": "Potrai tornare a {{name}} più tardi.",
       "cancel": "Non ora",
       "submit_one": "Sposta {{count}} agente",
       "submit_many": "Sposta {{count}} agenti",
@@ -23026,7 +23182,8 @@
     "agentPaused": "Questo agente per ora è in pausa.",
     "onHold": "Questo spazio di lavoro è sospeso temporaneamente: {{reason}}",
     "suspendedFor": "Questo spazio di lavoro è sospeso: {{reason}}",
-    "bannerSub": "Puoi comunque leggere e scrivere qui. Gli agenti non rispondono e non lavorano finché resta sospeso.",
+    "bannerSub": "Puoi comunque leggere e scrivere qui. Gli agenti sono in pausa.",
+    "bannerSubPaused": "Puoi comunque leggere e scrivere qui.",
     "label": "Stato dello spazio di lavoro",
     "row": "Non disponibile",
     "screen": {
