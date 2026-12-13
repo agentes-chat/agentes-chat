@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { EmailError, type EmailSender, type PubSub, type Undelivered } from "@agenteschat/adapters";
+import { EmailError, type EmailSender, type Undelivered } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -363,20 +363,6 @@ export type EmailTemplate =
       right: "use" | "reply";
       was: AccountAudienceNames;
       now: AccountAudienceNames;
-      url: string;
-      personal?: true;
-    }
-  /**
-   * Someone gave an agent the reader's plan though it isn't theirs (`use_others_plans`, ADR 0059 §3), to the plan's
-   * owner. `plan`: its maker's name ("Claude"). `url`: their notifications, where they take it back in one click.
-   */
-  | {
-      kind: "plan_lent";
-      locale: EmailLocale;
-      orgName: string;
-      byName: string;
-      agentName: string;
-      plan: string;
       url: string;
       personal?: true;
     }
@@ -1301,17 +1287,6 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.why(inertText(t.orgName)),
       );
     }
-    case "plan_lent": {
-      const c = inMode(w.planLent, t.personal);
-      const by = inertText(t.byName) || w.someone;
-      return doc(
-        c.subject(t.plan),
-        c.preheader(t.plan),
-        c.headline,
-        [{ p: c.body(by, inertText(t.agentName), t.plan) }, { small: c.note }, { button: c.button, url: t.url }],
-        c.why(inertText(t.orgName)),
-      );
-    }
     case "plan_waiting": {
       const c = inMode(w.planWaiting, t.personal);
       const org = inertText(t.orgName);
@@ -1945,84 +1920,6 @@ export async function queueAccountOpenedEmail(
       was: names(from),
       now: names(to),
       url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/settings/usage?tab=accounts`,
-      ...(await modeStamp(db, orgId)),
-    },
-  });
-}
-
-/**
- * Job `agent.plan_lent` (`PLAN_LENT_JOB`): the plan's owner hears that someone else gave an agent their plan, by
- * email in their language and in their inbox (`notifyPlanLent`). Nothing once the agent no longer has it lent, or the
- * owner or the person who gave it is gone.
- */
-export async function queuePlanLent(
-  deps: { db: Database; pubsub?: PubSub },
-  publicUrl: string | null,
-  orgId: string,
-  jobId: string,
-  payload: Record<string, unknown>,
-) {
-  const { db } = deps;
-  const { agentId, accountId, actorId } = payload as { agentId: string; accountId: string; actorId: string };
-  const [given] = await db
-    .select({
-      name: agents.name,
-      brain: agents.brain,
-      account: agents.brainAccountId,
-      lentBy: agents.brainAccountLentBy,
-    })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
-  const [signIn] = await db
-    .select({ ownerId: schema.machineAccounts.createdBy, provider: schema.machineAccounts.provider })
-    .from(schema.machineAccounts)
-    .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, accountId)));
-  // Still given: on the agent, or the actor's own AI for the team's right hand (ADR 0137 §11).
-  const { personalBrain } = await import("./right-hand");
-  const own = await personalBrain(db, orgId, actorId);
-  const ownGiven = own?.brainAccountId === accountId && own.brainAccountLentBy === actorId;
-  const brain = ownGiven ? own.brain : given?.brain;
-  const stillGiven = ownGiven || (given?.account === accountId && given.lentBy === actorId);
-  if (!given || !signIn?.ownerId || !stillGiven || !brain || !isComputerBrain(brain)) return;
-  const row = { name: given.name, brain, ownerId: signIn.ownerId, provider: signIn.provider };
-  const [people, [org]] = await Promise.all([
-    db
-      .select({ id: users.id, name: users.name, email: users.email, locale: users.locale })
-      .from(users)
-      .innerJoin(
-        schema.organizationMembers,
-        and(eq(schema.organizationMembers.userId, users.id), eq(schema.organizationMembers.orgId, orgId)),
-      )
-      .where(inArray(users.id, [row.ownerId, actorId])),
-    db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId)),
-  ]);
-  const owner = people.find((p) => p.id === row.ownerId);
-  const actor = people.find((p) => p.id === actorId);
-  if (!owner || !actor || !org) return;
-  const plan = planName(row.brain, row.provider ?? undefined);
-  const { notifyPlanLent } = await import("./notification-producers");
-  await notifyPlanLent(deps, {
-    orgId,
-    agentId,
-    agentName: row.name,
-    accountId,
-    ownerUserId: owner.id,
-    actorId,
-    plan,
-  });
-  if (!publicUrl) return;
-  await queueEmail(db, {
-    orgId,
-    key: `plan-lent:${jobId}`,
-    to: [owner.email],
-    template: {
-      kind: "plan_lent",
-      locale: emailLocale(owner.locale),
-      orgName: org.name,
-      byName: actor.name,
-      agentName: row.name,
-      plan,
-      url: `${publicUrl.replace(/\/$/, "")}/org/${orgId}/notifications`,
       ...(await modeStamp(db, orgId)),
     },
   });

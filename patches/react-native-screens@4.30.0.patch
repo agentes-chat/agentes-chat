@@ -151,6 +151,23 @@ index 68b8d85..e587ad3 100644
  
      val preferredContentInsetStartWithNavigation
          get() =
+diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderSubview.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderSubview.kt
+index d217bf0..0b77b00 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderSubview.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderSubview.kt
+@@ -11,6 +11,12 @@ class ScreenStackHeaderSubview(
+     private var reactWidth = 0
+     private var reactHeight = 0
+ 
++    init {
++        // agentes: what a slot draws past its box (a leading button pulled out to Material 3's navigation icon place)
++        // takes touches there too: React Native's touch search drops a touch outside a group that clips its children.
++        clipChildren = false
++    }
++
+     /**
+      * Semantics: true iff we **believe** that SurfaceMountingManager has measured this view during mount item
+      * execution. We recognize this case by checking measure mode in `onMeasure`. If Androidx
 diff --git a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt b/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt
 index 885c2b0..edbf92f 100644
 --- a/android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingViewManager.kt

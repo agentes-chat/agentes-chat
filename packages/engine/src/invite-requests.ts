@@ -1304,7 +1304,6 @@ export async function createInviteLink(
     .values({
       id,
       orgId,
-      role: "member",
       tokenHash: sha256(token),
       createdByUserId: actorId,
       expiresAt: new Date(now.getTime() + INVITE_LINK_TTL_DAYS * DAY_MS),

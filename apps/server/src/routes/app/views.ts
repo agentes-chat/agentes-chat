@@ -577,7 +577,7 @@ export function viewRoutes(deps: AppDeps) {
     const view = await surfaceViewSession(db, secret);
     return view.kind === kind ? { secret, view } : null;
   };
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   // A page's link is no sign-in: whoever holds it reaches public https addresses alone, whatever the app's rule here.
   const viewNet = () => ({ ...endpointNet(deps), allowPrivate: false });
   const hubDeps = () => {

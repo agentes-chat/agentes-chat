@@ -19,6 +19,9 @@ import {
   Locked,
   RoleMark,
   Select,
+  SettingRow,
+  SettingRows,
+  Switch,
   Token,
   TokenList,
 } from "@agenteschat/ui";
@@ -27,6 +30,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { useCalls } from "@/calls/CallProvider";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { GroupFace } from "./GroupFace";
 import { memberOf, PeoplePicker, type PickKey } from "./MemberPicker";
@@ -283,6 +287,8 @@ export function NewChannelDialog({
   const [groupId, setGroupId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<PickKey>>(new Set());
   const [touched, setTouched] = useState(false);
+  const [voice, setVoice] = useState(false);
+  const callsOn = Boolean(useCalls()?.available);
   const create = useMutation({
     mutationFn: async () => {
       return api.chat.createChannel(org.id, {
@@ -291,6 +297,7 @@ export function NewChannelDialog({
         ...accessInput(access),
         ...(groupId ? { groupId } : {}),
         ...(selected.size > 0 ? { members: [...selected].map(memberOf) } : {}),
+        ...(voice && callsOn ? { voice: true } : {}),
       });
     },
     onSuccess: async (channel) => {
@@ -382,6 +389,13 @@ export function NewChannelDialog({
                 placeholder={t("newChannel.topicPlaceholder")}
               />
             </Field>
+            {callsOn && !personal && (
+              <SettingRows dialog>
+                <SettingRow title={t("newChannel.voice")} status={t("newChannel.voiceDesc")}>
+                  <Switch checked={voice} onCheckedChange={setVoice} />
+                </SettingRow>
+              </SettingRows>
+            )}
             {sectors.length > 0 && (
               <Field
                 label={t("agentGroups.group")}
