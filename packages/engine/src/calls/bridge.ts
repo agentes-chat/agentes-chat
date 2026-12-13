@@ -326,7 +326,7 @@ export async function voiceReply(
     onDelta,
     ...(input.signal ? { signal: input.signal } : {}),
   });
-  return { costNanoUsd: result.costNanoUsd };
+  return { costNanoUsd: result.costNanoUsd, usageRecordId: result.usageRecordId };
 }
 
 /**

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService, userTopic } from "@agenteschat/adapters";
-import { and, desc, eq, schema } from "@agenteschat/db";
+import { and, eq, schema } from "@agenteschat/db";
 import {
   applyVoiceEvents,
   type CallsEngine,
@@ -432,15 +432,17 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
     messages: [{ role: "user" as const, content: "How did the deploy go?" }],
     maxTokens: 300,
   };
-  const latest = async (kind: "voice" | "summary") => {
-    const [row] = await f.db
-      .select()
-      .from(schema.usageRecords)
-      .where(and(eq(schema.usageRecords.orgId, f.org.id), eq(schema.usageRecords.kind, kind)))
-      .orderBy(desc(schema.usageRecords.createdAt))
-      .limit(1);
+  const usageRow = async (id: string) => {
+    const [row] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.id, id));
     return row;
   };
+  const summaryIds = async () =>
+    (
+      await f.db
+        .select({ id: schema.usageRecords.id })
+        .from(schema.usageRecords)
+        .where(and(eq(schema.usageRecords.orgId, f.org.id), eq(schema.usageRecords.kind, "summary")))
+    ).map((r) => r.id);
 
   const said: string[] = [];
   const reply = await voiceReply(withServer, ask, (d) => said.push(d));
@@ -451,16 +453,16 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
     serverModel.apiKey,
     serverModel.endpoint,
   ]);
-  const voiceRow = await latest("voice");
+  const voiceRow = await usageRow(reply.usageRecordId);
   expect(voiceRow).toMatchObject({ agentId: f.agent.id, provider: "custom", credentialId: null, model: sentId });
   expect(voiceRow?.costNanoUsd).toBe((voiceRow?.inputTokens ?? 0) * 100 + (voiceRow?.outputTokens ?? 0) * 400);
   expect(voiceRow?.costNanoUsd).toBeGreaterThan(0);
   expect(reply.costNanoUsd).toBe(voiceRow?.costNanoUsd as number);
 
   // Unset: the workspace's own small model, as before, and none at all is refused.
-  await voiceReply(calls, ask, () => {});
+  const ownReply = await voiceReply(calls, ask, () => {});
   expect(f.provider.calls.at(-1)?.request.model).toBe(f.agent.model);
-  expect((await latest("voice"))?.credentialId).not.toBeNull();
+  expect((await usageRow(ownReply.usageRecordId))?.credentialId).not.toBeNull();
   await expect(voiceReply({ ...calls, replyModel: async () => null }, ask, () => {})).rejects.toMatchObject({
     code: "call.no_model",
   });
@@ -480,9 +482,16 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
     },
   ]);
   await endCall(withServer, call.id, "empty");
+  const before = await summaryIds();
   expect(await postCallRecap({ ...withServer, resolveModel: withServer.recapModel }, call.id)).not.toBeNull();
   expect(f.provider.calls.at(-1)?.request.model).toBe(sentId);
-  expect(await latest("summary")).toMatchObject({ provider: "custom", credentialId: null, model: sentId });
+  const recapIds = (await summaryIds()).filter((id) => !before.includes(id));
+  expect(recapIds).toHaveLength(1);
+  expect(await usageRow(recapIds[0] as string)).toMatchObject({
+    provider: "custom",
+    credentialId: null,
+    model: sentId,
+  });
 
   // Its id alone reaches nothing: the router, summaries and agents' runs never hold the endpoint or its key.
   await expect(
