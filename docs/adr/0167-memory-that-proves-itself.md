@@ -195,3 +195,18 @@ one included, now has a notebook, kept by the server (`packages/engine/src/noteb
 - In the app it is a "Caderno" section at the top of the agent's Memória tab, no tab of its own: the shared page for who
   edits the agent, the viewer's own page for them alone, each edited in place (a sheet on the phone). Deleting the
   agent, resetting the workspace or deleting the person's account removes its pages.
+
+## Addendum (2026-12-13): link, don't copy
+
+What lives in an issue, a doc, a ticket or a Drive file changes there; a copy of its text in memory goes stale and
+crowds the memory budget. A memory can now keep where the full, current version lives instead.
+
+- `context_items.link` (nullable): a URL, or the id the tool that reads it takes. Existing memories are untouched.
+- `remember`, `update_memory` and the learning job take an optional `link`; their guidance says to keep the one fact
+  worth knowing plus the link, never a copy of the text. `update_memory` without a link keeps the old one; the same
+  fact saved again with a link (merged) adopts it.
+- A model reads the link after the item's text, `… (source: <link>)`, in the run's memory, `search_context` and
+  `expand`. It opens the link with the tool that reads it when it needs the details: nothing is fetched up front, so
+  no turn pays for a read it doesn't need.
+- The link goes through the same checks as the text: no credential in it, and in a run that read outside content it
+  names no address no person in the conversation wrote (ADR 0117).
