@@ -128,8 +128,8 @@ function systemColors(scheme: Scheme): AppColors {
       bubble: darkTokens.raised,
       amber: "#e8ac4c",
       amberInk: "#e8ac4c",
-      // The plate, a step above whatever it stands on, as light's: the sunken fill was a hole in a card.
-      chip: darkTokens.plate,
+      // The web's tray (the ink at 10%): dark's sunken tone is darker than the page, where a chip read as a hole.
+      chip: withAlpha(darkTokens.ink, 0.1),
       badge: "#ff453a",
       grabber: "rgba(235, 235, 245, 0.3)",
       outline: "#7c7c80",

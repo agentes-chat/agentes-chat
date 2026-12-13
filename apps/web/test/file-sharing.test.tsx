@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { ApiClient, Artifact } from "@agenteschat/client";
+import { type ApiClient, ApiError, type Artifact } from "@agenteschat/client";
 import { onlyItsConversation } from "@agenteschat/client/lib/drive";
 import { filePath, parseFileLink } from "@agenteschat/client/lib/message-links";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -123,10 +123,53 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     expect(levelOf(dialog, "Todos no workspace")).toBe("Sem acesso");
     expect(levelOf(dialog, "Agentes desta conversa")).toBe("Editar");
     expect(dialog.textContent).toContain("Quem não está nesta conversa não vai abrir o link.");
-    await click(within(dialog).getByRole("button", { name: "Copiar link" }));
+    await click(within(dialog).getByRole("button", { name: "Copiar link interno" }));
     await settle(2);
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, report.id)}`]);
     expect(copied[0]).not.toContain("/api/");
+  });
+
+  test("a Drive too large to share explains the limit and offers a retry without publishing", async () => {
+    const { api, state } = await drive();
+    const inspect = api.artifacts.inspectLink;
+    api.artifacts.inspectLink = async () => {
+      throw new ApiError(400, "drive.too_many_files", "Share a smaller folder", { limit: 5000 });
+    };
+    await click(screen().getByRole("button", { name: "Compartilhar" }));
+    await settle(4);
+    const dialog = within(shareDialog("Drive"));
+    const alert = dialog.getByRole("alert");
+    expect(alert.textContent).toContain("até 5000 arquivos");
+    expect(alert.textContent).not.toContain("Share a smaller folder");
+    expect(dialog.queryByRole("button", { name: "Criar link público" })).toBeNull();
+    api.artifacts.inspectLink = inspect;
+    await click(within(alert).getByRole("button"));
+    await settle(4);
+    expect(dialog.queryByRole("alert")).toBeNull();
+    expect(state.calls.some((call) => call.method === "artifacts.publishLink")).toBe(false);
+  });
+
+  test("a public link is explicit, separate from workspace access, copyable and revocable", async () => {
+    const { state } = await drive();
+    await fromDetails("Manual do time", "Compartilhar");
+    const dialog = shareDialog("Manual do time");
+    const button = (name: string) => within(dialog).getByRole("button", { name });
+    expect(within(dialog).queryByRole("button", { name: "Copiar link público" })).toBeNull();
+    await click(button("Criar link público"));
+    await settle(5);
+    await click(button("Copiar link público"));
+    expect(copied[0]).toMatch(/^https:\/\/example\.com\/s\/[A-Za-z0-9_-]{22}$/);
+    const address = within(dialog).getByRole("textbox", { name: "Link público temporário" });
+    expect(address).toHaveProperty("readOnly", true);
+    expect(address).toHaveProperty("value", copied[0]);
+    await pickLevel(dialog, "Prazo a partir de agora", "7 dias");
+    await click(button("Alterar prazo"));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "artifacts.changeLink")?.args.at(-1)).toBe(10080);
+    await click(button("Revogar link"));
+    await settle(4);
+    expect(button("Criar link público")).toBeTruthy();
+    expect(setAccessCalls(state)).toHaveLength(0);
   });
 
   test("everyone views, João edits, one agent only views and the others nothing: Salvar keeps it", async () => {

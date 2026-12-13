@@ -49,7 +49,7 @@ const passed = (iso: string | undefined, now: number) => iso !== undefined && Da
  * ("semana 40% · 5h 12%", after `label`), one bar for the fullest, every window
  * on hover, and only near the limit when it renews, then how old the numbers are
  * from 10 minutes ("atualizado há 51 min"; out of date past 6 hours); a window whose own reading is that old shows
- * only its age, no number or bar ("semana atualizado há 7 h", `windowStale`); nothing
+ * only when it was last read, no number or bar ("semana: última leitura há 7 h", `windowStale`); nothing
  * while no window is known, unless the plan already refused a request ("No limite"). `children` (an
  * account's agents) go between the bars and when they renew: each window's
  * renewal then moves under them, on one line, before how old the numbers are. How old they are shows only once that

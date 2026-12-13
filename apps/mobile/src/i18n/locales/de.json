@@ -50,13 +50,8 @@
       "checking": "Wird geprüft…",
       "scan": "QR-Code scannen",
       "backTo": "Zurück zu {{host}}",
-      "footChange": "Ändern",
-      "footChoose": "Server und Sprache",
-      "footServer": "Anderer Server",
-      "footLanguage": "Sprache",
       "footCloud": "Anmeldung bei agentes.chat Cloud",
       "footOn": "Anmeldung auf {{host}}",
-      "footSwitch": "Wechseln",
       "menuCloud": "agentes.chat",
       "menuTitle": "Wo ist dein Workspace?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -106,9 +101,6 @@
     }
   },
   "org": {
-    "noneTitle": "Du bist noch in keinem Workspace",
-    "noneSubtitle": "Bitte jemanden aus deinem Team um eine Einladung oder erstelle den Workspace auf der Website.",
-    "openSite": "Website öffnen",
     "signOut": "Abmelden"
   },
   "account": {
@@ -160,7 +152,6 @@
     "person": "{{name}}",
     "loading": "Wird geladen",
     "grabber": "Zum Schließen nach unten ziehen",
-    "closeSheet": "Schließen",
     "send": "Senden",
     "attach": "Anhängen und mehr",
     "hold": "Zum Bestätigen gedrückt halten",

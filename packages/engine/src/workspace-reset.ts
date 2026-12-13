@@ -194,6 +194,8 @@ export const RESET_ERASES = [
   "db_agent_policies",
   "db_queries",
   "device_access_requests",
+  "drive_public_items",
+  "drive_public_links",
   "drive_folders",
   "first_agent_proposals",
   "first_deliveries",

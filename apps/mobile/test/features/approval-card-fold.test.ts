@@ -310,9 +310,24 @@ describe("the approval card in a conversation", () => {
       expect([a.id, line]).toEqual([a.id, whereOnCard(approvalPlace(a), title, github).card]);
       expect([a.id, /: |=/.test(line)]).toEqual([a.id, false]);
     }
-    // The one-line list of values is gone, and only these lists read a request's line: a task's screen draws a
-    // connector's where as the conversation's card does (its mark, the place in words), the right hand's digest names
-    // where each acts, and the request's details screen reads it for the app's own tools only, over all its values.
+    // The Drive permission notice also appears in the conversation. It names the public audience and duration
+    // without exposing the identifiers or approval snapshot that the server needs to run the request.
+    const permission = approvalDetail(
+      {
+        tool: "request_public_link",
+        detail: "internal description",
+        params: {
+          file_id: "private-id",
+          minutes: 90,
+          snapshot: { title: "Reel.mp4", count: 1, digest: "private-hash" },
+        },
+      },
+      { t: pt },
+    );
+    expect(permission).toContain("Reel.mp4");
+    expect(permission).toContain("sem login");
+    expect(permission).toContain("90 min");
+    expect(permission).not.toMatch(/private-|internal description/);
     const root = join(import.meta.dir, "../../src");
     const sources = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
     const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -320,15 +335,16 @@ describe("the approval card in a conversation", () => {
     expect(sources.filter((f) => read(f).includes("approvalDetail(")).sort()).toEqual([
       "features/ai/OfferApprovals.tsx",
       "features/approvals/RequestScreens.tsx",
+      "features/approvals/parts.tsx",
       "features/task-manager/TaskScreen.tsx",
     ]);
     const ask = fn(src("task-manager/TaskScreen.tsx"), "AskOk");
     expect(ask).toContain("const where = useApprovalWhere(a, title);");
-    expect(ask).toContain("const detail = a.connector ? null : approvalDetail(a);");
+    expect(ask).toContain("const detail = a.connector ? null : approvalDetail(a, { t });");
     expect(ask).toContain("mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}");
     expect(ask.indexOf("<WhereLine")).toBeLessThan(ask.indexOf("{detail}"));
     const details = src("approvals/RequestScreens.tsx");
-    expect(details).toContain("const detail = !a.connector && !a.email ? approvalDetail(a) : null;");
+    expect(details).toContain("const detail = !a.connector && !a.email ? approvalDetail(a, { t }) : null;");
     expect(details).toContain("const facts = approvalTable(a, Number.POSITIVE_INFINITY, nameOf, true);");
   });
 

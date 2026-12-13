@@ -55,7 +55,9 @@ import {
 } from "@/lib/desktop";
 import { useHumanCheck } from "@/lib/human-check";
 import { ownOrigins, publicOrigin } from "@/lib/public-origin";
+import { softBreaks } from "@/lib/soft-breaks";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
+import { useToast } from "@/lib/toast";
 import { inAppPath } from "@/lib/web-push";
 
 /**
@@ -244,8 +246,17 @@ export function AuthPage({
   const [resent, setResent] = useState(false);
   const [options, setOptions] = useState<SignInOptions | null>(null);
   const canReset = config.data?.passwordReset === true;
-  // Cancelled at the provider (`access_denied`): the person chose it, so the page comes back as it was, with no alert.
-  const refusal = refused && !cancelledReturn(refused) ? signInRefusalText(t, refused, canReset) : null;
+  // Cancelled at the provider (`access_denied`): news, never an error, as every provider's return says it: the page
+  // comes back as it was, with no alert, and a toast says so once.
+  const cancelled = cancelledReturn(refused);
+  const refusal = refused && !cancelled ? signInRefusalText(t, refused, canReset) : null;
+  const toast = useToast();
+  const cancelSaid = useRef(false);
+  useEffect(() => {
+    if (!cancelled || cancelSaid.current) return;
+    cancelSaid.current = true;
+    toast.show(t("auth.refused.cancelled"), "info");
+  }, [cancelled, t, toast]);
   const [error, setError] = useState<string | null>(refusal);
   const [wrong, setWrong] = useState(false);
   const [pending, setPending] = useState(false);
@@ -641,7 +652,7 @@ export function AuthPage({
         ? t("auth.flow.expiredLead", { email: config.data.supportEmail })
         : t("auth.flow.expiredLeadAsk"),
     ],
-    forgot: [t("auth.flow.forgot"), t("auth.flow.forgotLead")],
+    forgot: [t("auth.flow.forgot")],
     forgotHere: local
       ? [t("auth.forgotHere.ownerTitle"), t("auth.forgotHere.ownerLead")]
       : [t("auth.forgotHere.title"), t("auth.forgotHere.lead")],
@@ -672,7 +683,7 @@ export function AuthPage({
     step !== "code" && (
       <span className="auth__who ac-iconline">
         <Icon name="mail" size={14} />
-        <span className="auth__who-email">{email.trim()}</span>
+        <span className="auth__who-email">{softBreaks(email.trim(), "@")}</span>
         <button type="button" className="auth__who-change" onClick={() => go("email")}>
           {t("auth.flow.change")}
         </button>

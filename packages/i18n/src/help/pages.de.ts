@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in de: a page not here shows in English. */
@@ -281,6 +282,42 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: "Eine .agentes-Datei erstellen",
+    summary:
+      "Stelle ein Team in einer Datei zusammen. Lodi zeigt die geplanten Änderungen und welche Apps deine Zustimmung brauchen.",
+    skill: "Einem Agenten das Erstellen von Paketen beibringen",
+    install:
+      "Kopiere den Block in `SKILL.md` und packe nur diese Datei in `create-agent-package.zip`. Wähle unter **Skills › Etwas Neues beibringen › .zip-Datei** im Web oder **Skills › Skill installieren › .zip hochladen** auf dem Smartphone das ZIP aus, installiere den Skill und wähle den Agenten dafür.",
+    ask: "Bitte ihn zum Beispiel „Erstelle ein .agentes-Paket für zwei Videoagenten mit Schnittboard und Wiki-Anleitung. Nur der Agent für Drehbücher soll Notion nutzen.“",
+    description:
+      "Zum Erstellen, Prüfen und Korrigieren von .agentes-Paketen mit Agenten, Skills, Wiki, Board, Routinen und MCP-Anfragen für Lodi.",
+    plan: "Kläre die Rolle und Ergebnisse jedes Agenten, die Zeitzone und wer welche App braucht. Verwende nur für dieses Team vorgesehene Dateien.",
+    optional:
+      "Das Beispiel im Skill zeigt optionale Felder. Lass weg, was nicht gewünscht ist. Möglich sind bis zu 40 Skills, 100 Seiten, 40 Spalten, 100 Aufgaben und 20 Routinen. stage erlaubt todo, in_progress, in_review, done und canceled. Nutze HH:mm und eine IANA-Zeitzone. Für tägliche Ausführung entfällt weekdays.",
+    files:
+      "Trage jeden Skill unter skills und bei den betreffenden Agenten ein. Der Name in skills/brief/SKILL.md muss brief sein. Lege Anhänge daneben ab. Schreibe die Seite in wiki/studio.md. folder bestimmt den Ort im Wiki.",
+    validate:
+      "Prüfe eindeutige Namen, Spalten, Agenten und Pfade. Schließe versteckte oder nicht deklarierte Dateien und symbolische Links aus. Höchstens 3.000 Dateien und 256 MiB vor und nach dem Packen.",
+    deliver:
+      "Erstelle mit run_code oder einem Packprogramm ein ZIP mit manifest.json im Stammverzeichnis und der Endung .agentes. Öffne es erneut, prüfe ZIP und JSON und hänge es mit upload_file oder einem ähnlichen Werkzeug an. Fehlen Dateiwerkzeuge, liefere Inhalte und Anleitung. Erkläre die Bestätigung bei Lodi und die separate Freigabe jeder App.",
+    manifest: "Mit manifest.json beginnen",
+    minimal:
+      "Erstelle einen leeren Ordner team und speichere manifest.json in UTF-8. Erforderlich sind version 1, name und 1 bis 20 Agenten mit name, handle und instructions. Jeder eindeutige handle besteht aus 2 bis 32 ASCII-Kleinbuchstaben, Ziffern, Bindestrichen oder Unterstrichen und beginnt mit Buchstabe oder Ziffer.",
+    instructions: "Lies das Briefing und erstelle eine Szenenliste für das Video.",
+    resources: "Skills, Wiki, Board und Routinen hinzufügen",
+    connections: "MCP-Verbindungen anfordern",
+    purpose: "Vor dem Schreiben des Drehbuchs freigegebene Briefings lesen.",
+    safety:
+      "Fordere unter mcps bis zu 10 Verbindungen an. Trage die Kennungen unter agents und den Grund unter why ein. Nutze connector für die Katalog-ID oder url für eine öffentliche HTTPS-Adresse ohne Parameter. Füge keine Schlüssel, Token, Passwörter, Header oder Befehle ein.",
+    signIn:
+      "Wähle nach der Installation auf Lodis Karte **Verbinden** und melde dich an. Gib einen nötigen Schlüssel nur im Verbindungsformular ein. Ein neues persönliches Konto gibt den genannten Agenten Lese- und Schreibzugriff. Für ein vorhandenes Konto wähle **Zugriff prüfen**. Du kannst später zurückkehren.",
+    send: "Packen und an Lodi senden",
+    archive:
+      "Packe den Inhalt von team mit manifest.json ganz oben in `team.agentes`. Alternativ kannst du diesen Code mit Python 3 im übergeordneten Ordner ausführen.",
+    review:
+      "Sende Lodi eine Datei pro Nachricht oder erwähne @lodi im Kanal. Wähle **Inhalt prüfen** und sieh Anweisungen, Skripte, Verbindungen und Zeiten durch. Nur der Absender kann **Paket installieren** wählen. Routinen werden aktiv. Bei einem Namenskonflikt wird nichts installiert. Korrigiere das Paket und sende es erneut.",
+  }),
   import: {
     title: "Bring deine Agenten mit",
     summary:
@@ -308,6 +345,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Schlüssel, Passwörter, Logins und Chatverläufe kommen nie mit: Die Agenten denken mit der KI des Workspace. Manches hat hier noch keine Entsprechung oder sollte nie in einer Datei reisen. Du kannst es später neu anlegen.",
           "Dateien und Ordner werden in deinem Browser gelesen. Ein GitHub-Link geht über den Server des Workspace. Schlüssel- und Login-Dateien werden nie geöffnet, und nichts ändert sich, bevor du bestätigst.",
+          "So kannst du [mit einem Skill eine .agentes-Datei erstellen](/help/agent-packages#skill).",
         ],
       },
       {

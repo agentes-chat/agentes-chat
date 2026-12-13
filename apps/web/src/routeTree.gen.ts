@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AutorizarRouteImport } from './routes/autorizar'
-import { Route as BaixarRouteImport } from './routes/baixar'
 import { Route as ConectadoRouteImport } from './routes/conectado'
 import { Route as ConectandoRouteImport } from './routes/conectando'
 import { Route as ConectarRouteImport } from './routes/conectar'
@@ -20,12 +19,10 @@ import { Route as EmailUndoRouteImport } from './routes/email-undo'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OwnerRouteImport } from './routes/owner'
-import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReferRouteImport } from './routes/refer'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as TermosRouteImport } from './routes/termos'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VRouteImport } from './routes/v'
 import { Route as DesktopBackRouteImport } from './routes/desktop.back'
@@ -92,11 +89,6 @@ const AutorizarRoute = AutorizarRouteImport.update({
   path: '/autorizar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BaixarRoute = BaixarRouteImport.update({
-  id: '/baixar',
-  path: '/baixar',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ConectadoRoute = ConectadoRouteImport.update({
   id: '/conectado',
   path: '/conectado',
@@ -137,11 +129,6 @@ const OwnerRoute = OwnerRouteImport.update({
   path: '/owner',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivacidadeRoute = PrivacidadeRouteImport.update({
-  id: '/privacidade',
-  path: '/privacidade',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -160,11 +147,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermosRoute = TermosRouteImport.update({
-  id: '/termos',
-  path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -455,7 +437,6 @@ const OrgOrgIdSettingsDevicesPhonesPhoneIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
-  '/baixar': typeof BaixarRoute
   '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
@@ -464,12 +445,10 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
-  '/privacidade': typeof PrivacidadeRoute
   '/privacy': typeof PrivacyRoute
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
   '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
@@ -529,7 +508,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
-  '/baixar': typeof BaixarRoute
   '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
@@ -538,12 +516,10 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
-  '/privacidade': typeof PrivacidadeRoute
   '/privacy': typeof PrivacyRoute
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
   '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
@@ -603,7 +579,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
-  '/baixar': typeof BaixarRoute
   '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
@@ -612,12 +587,10 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/owner': typeof OwnerRoute
-  '/privacidade': typeof PrivacidadeRoute
   '/privacy': typeof PrivacyRoute
   '/refer': typeof ReferRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
-  '/termos': typeof TermosRoute
   '/terms': typeof TermsRoute
   '/v': typeof VRoute
   '/desktop/back': typeof DesktopBackRoute
@@ -679,7 +652,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/autorizar'
-    | '/baixar'
     | '/conectado'
     | '/conectando'
     | '/conectar'
@@ -688,12 +660,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/owner'
-    | '/privacidade'
     | '/privacy'
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/termos'
     | '/terms'
     | '/v'
     | '/desktop/back'
@@ -753,7 +723,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/autorizar'
-    | '/baixar'
     | '/conectado'
     | '/conectando'
     | '/conectar'
@@ -762,12 +731,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/owner'
-    | '/privacidade'
     | '/privacy'
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/termos'
     | '/terms'
     | '/v'
     | '/desktop/back'
@@ -826,7 +793,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/autorizar'
-    | '/baixar'
     | '/conectado'
     | '/conectando'
     | '/conectar'
@@ -835,12 +801,10 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/owner'
-    | '/privacidade'
     | '/privacy'
     | '/refer'
     | '/reset-password'
     | '/signup'
-    | '/termos'
     | '/terms'
     | '/v'
     | '/desktop/back'
@@ -901,7 +865,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AutorizarRoute: typeof AutorizarRoute
-  BaixarRoute: typeof BaixarRoute
   ConectadoRoute: typeof ConectadoRoute
   ConectandoRoute: typeof ConectandoRoute
   ConectarRoute: typeof ConectarRoute
@@ -910,12 +873,10 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   OwnerRoute: typeof OwnerRoute
-  PrivacidadeRoute: typeof PrivacidadeRoute
   PrivacyRoute: typeof PrivacyRoute
   ReferRoute: typeof ReferRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
-  TermosRoute: typeof TermosRoute
   TermsRoute: typeof TermsRoute
   VRoute: typeof VRoute
   DesktopBackRoute: typeof DesktopBackRoute
@@ -944,13 +905,6 @@ declare module '@tanstack/react-router' {
       path: '/autorizar'
       fullPath: '/autorizar'
       preLoaderRoute: typeof AutorizarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/baixar': {
-      id: '/baixar'
-      path: '/baixar'
-      fullPath: '/baixar'
-      preLoaderRoute: typeof BaixarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conectado': {
@@ -1009,13 +963,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/privacidade': {
-      id: '/privacidade'
-      path: '/privacidade'
-      fullPath: '/privacidade'
-      preLoaderRoute: typeof PrivacidadeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -1042,13 +989,6 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/termos': {
-      id: '/termos'
-      path: '/termos'
-      fullPath: '/termos'
-      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -1542,7 +1482,6 @@ const OrgOrgIdRouteWithChildren = OrgOrgIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AutorizarRoute: AutorizarRoute,
-  BaixarRoute: BaixarRoute,
   ConectadoRoute: ConectadoRoute,
   ConectandoRoute: ConectandoRoute,
   ConectarRoute: ConectarRoute,
@@ -1551,12 +1490,10 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   OwnerRoute: OwnerRoute,
-  PrivacidadeRoute: PrivacidadeRoute,
   PrivacyRoute: PrivacyRoute,
   ReferRoute: ReferRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,
-  TermosRoute: TermosRoute,
   TermsRoute: TermsRoute,
   VRoute: VRoute,
   DesktopBackRoute: DesktopBackRoute,

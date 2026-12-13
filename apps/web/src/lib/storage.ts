@@ -132,8 +132,6 @@ export const STORAGE_KEYS = {
   paidMomentShown: "agentes.billing.momentShown",
   /** Prefix (`.<orgId>`, in `sessionStore`): what this tab last came back from buying there (`PaidReturn`, JSON). */
   paidPlan: "agentes.billing.bought",
-  /** Prefix (`.<orgId>`, in `sessionStore`): the agents the onboarding imported there, with their models (JSON). */
-  onboardingImports: "agentes.onboarding.imports",
   /**
    * In `sessionStore`: the install an agent's card opened in this tab (`CardInstall`, JSON), so the agent survives
    * connecting GitHub on its site, and a link that only names an agent turns nothing on (`cardInstallAgent`).

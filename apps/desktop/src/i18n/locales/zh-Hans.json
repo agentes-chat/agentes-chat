@@ -77,7 +77,6 @@
     "hours": "{{count}} 小时"
   },
   "status": {
-    "connected": "已连接",
     "connecting": "正在连接",
     "offline": "离线",
     "paused": "已暂停",
@@ -85,7 +84,6 @@
     "outdated": "需要更新",
     "starting": "正在启动"
   },
-  "orgCount_other": "{{count}} 个工作区",
   "tray": {
     "browser": {
       "title": "{{agent}} 在浏览器中",
@@ -348,15 +346,9 @@
     "lead": "你的智能体会在工作区所在的地方工作。以后可以更改。",
     "recommended": "推荐",
     "cloud": "在 agentes.chat 云端",
-    "cloudText": "始终在线。一切由我们打理，你只管使用。",
     "here": "在这台 {{device}} 上",
-    "hereText": "应用打开时，你的智能体会一直工作。",
     "box": "在服务器或 VPS 上",
-    "boxText": "即使关掉这个应用也始终开机。只需安装一次。",
-    "goCloud": "在云端继续",
-    "goHere": "准备这台 {{device}}",
     "goBox": "查看安装方法",
-    "haveOne": "已经有了？",
     "haveOneLink": "用地址登录"
   },
   "install": {
@@ -496,8 +488,6 @@
     "ownSub": "你的服务器",
     "ownTailnet": "你的服务器 · 在你的 Tailscale 网络上",
     "ownHere": "你的服务器 · 在这台 {{device}} 上",
-    "hereOnly": "在这里运行 · 仅限这台 {{device}}",
-    "hereTailnet": "在这里运行 · 在你的 Tailscale 网络上",
     "open": "打开",
     "openNow": "立即打开",
     "add": "添加服务器",
@@ -630,8 +620,6 @@
     "body": "{{host}} 发起了请求。智能体可以在这里运行命令、使用浏览器和编程工具。文件夹稍后在设置中添加。",
     "allow": "允许",
     "notNow": "以后再说",
-    "offerTitle": "允许 {{org}} 的智能体使用这台 {{device}}？",
-    "keepReady": "保持就绪：登录时打开 agentes.chat",
     "offerOnlyIf": "仅当你希望这台 {{device}} 也承担智能体的工作时才需要。选择“以后再说”，你仍可以照常在这里使用 {{org}}。",
     "canDo": "智能体在这里能做什么",
     "foldersLater": "还没有你的文件夹。稍后可在“设置 › 文件夹和工具”中添加。",
@@ -651,8 +639,6 @@
     "internetHintProxy": "工作区智能体的浏览器和遵循代理设置的程序（通过 HTTPS 的 git、curl、大多数命令行工具）通过这台电脑的连接上网。SSH、数据库客户端等忽略代理设置的程序使用平常的连接，智能体的 AI、域名解析和 UDP 流量也一样。绝不会访问你自己网络中的任何内容，也不会通过 25 端口发送邮件。这台电脑离线时，所有流量都使用平常的连接。",
     "internetOnly": "只用这台电脑的网络",
     "internetOnlyHint": "智能体只用这台电脑的网络，包括 AI 在内，绝不使用平常的连接。这台电脑离线时，智能体在它恢复前都无法上网。",
-    "shareOff": "目前只有你",
-    "shareHint": "{{org}} 所有人的智能体都能以你的用户身份在上面运行任务。",
     "addFolders": "添加文件夹",
     "openDevices": "打开设备",
     "expiredTitle": "此链接已过期",
@@ -662,8 +648,6 @@
     "unreachableTitle": "无法连接 {{server}}",
     "unreachableLead": "请检查网络连接后重试。",
     "failedTitle": "无法连接这台 {{device}}",
-    "letOrg": "允许 {{org}} 的智能体使用这台 {{device}}",
-    "canUse": "智能体可以使用",
     "notUsing": "该工作区的智能体不使用这台 {{device}}"
   },
   "sheets": {
@@ -817,7 +801,6 @@
       "label": "分区",
       "general": "通用",
       "servers": "服务器",
-      "thisDevice": "这台 {{device}}",
       "folders": "文件夹",
       "tools": "工具",
       "updates": "更新",
@@ -841,8 +824,6 @@
       "left": "{{org}} 已断开连接",
       "behavior": "行为",
       "launchTitle": "登录时打开",
-      "launchDesc": "只有应用打开时，智能体才会使用这台 {{device}}。",
-      "launchHere": "这台 {{device}} 上的 agentes.chat 只在应用打开时运行。",
       "launchWork": "只有应用打开时，智能体才会工作。",
       "notifySiteTitle": "有消息和请求时通知我",
       "notifySiteDesc": "应用在后台时，通知提及、私信和等你处理的事。",
@@ -905,8 +886,6 @@
       "whoUses": "谁在使用 {{folder}}",
       "noAgents": "还没有智能体使用它",
       "noOrgAgents": "此工作区还没有智能体使用这台 {{device}}。",
-      "noneTitle": "{{org}} 中没有额外的文件夹",
-      "noneBody": "它的智能体只使用自己的文件夹。",
       "removeLabel": "移除 {{folder}}",
       "removeTitle": "移除 {{folder}}？",
       "removeBody": "智能体会立即停止使用此文件夹。不会删除任何内容。",
@@ -918,9 +897,6 @@
       "title": "工具",
       "lead": "所有工作区的智能体可以在这台 {{device}} 上运行的内容。",
       "connected": "已连接",
-      "protection": "保护",
-      "protectedTitle": "保护模式",
-      "protectedDesc": "即将推出：只在允许的文件夹中写入、无法读取这台 {{device}} 其他部分的命令。",
       "commandsOn": "命令已开启"
     },
     "accounts": {
@@ -930,11 +906,9 @@
       "thisMac": "这台 {{device}} 的账号",
       "thisMacHint": "{{tool}} 中的账号",
       "noEmail": "没有邮箱的账号",
-      "loggedOutDesc": "此账号已退出登录。请移除后重新添加。",
       "help": "每个智能体在自己的页面上选择账号。账号仅保存在这台 {{device}} 上。",
       "helpOrg": "{{org}} 的每个智能体在自己的页面上选择账号。账号仅保存在这台 {{device}} 上。",
       "add": "添加账号",
-      "removeLabel": "移除 {{account}}",
       "removeTitle": "移除 {{account}}？",
       "removeBody": "使用此账号的智能体会改用这台 {{device}} 的账号。如需彻底取消访问，还请在 {{site}} 退出登录。",
       "removed": "账号已移除",
@@ -985,7 +959,6 @@
       "installerNote": "打开下载的文件：它会用新版本覆盖旧版本。",
       "keepNote": "你的服务器和设置都会保留。",
       "whatsNew": "{{version}} 的新功能",
-      "systemDetails": "系统详情",
       "copyDetails": "复制系统详情"
     },
     "activity": {
@@ -1138,12 +1111,10 @@
       "title": "文件夹和工具",
       "lead": "所有工作区的智能体在这台 {{device}} 上使用的内容。",
       "tools": "工具",
-      "browserDesc": "仅限智能体，不含你的登录信息",
       "commandsDesc": "以你的身份运行，可触及这台 {{device}} 的其他部分",
       "notHere": "这台 {{device}} 上暂不可用",
       "folders": "已允许的文件夹",
       "addTitle": "允许另一个文件夹",
-      "addDesc": "智能体需要文件夹时，会在聊天和这里询问。",
       "addFor": "用于 {{org}}"
     },
     "app": {

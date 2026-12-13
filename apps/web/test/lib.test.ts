@@ -310,7 +310,6 @@ describe("grammar", () => {
   });
 
   test("providers by name, with no article to agree with", () => {
-    expect(t("newAgent.noKeyFor", { provider: "Claude" })).toBe("Sem chave Claude");
     expect(t("newAgent.modelNeedsKey", { provider: "OpenAI" })).toBe("Precisa de uma chave de API OpenAI");
     expect(t("agentPage.activity.errors.missing_credential", { provider: "Claude" })).toBe(
       "Falta uma chave Claude no workspace.",

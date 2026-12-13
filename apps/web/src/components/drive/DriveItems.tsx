@@ -147,7 +147,7 @@ function WhoSees({ who, className, onShare }: { who: string; className: string; 
       title={t("share.button")}
       onClick={onShare}
     >
-      {who}
+      <span className="drive-who__words">{who}</span>
     </Button>
   );
 }
@@ -238,7 +238,11 @@ export function DriveRow({
         {who ? (
           <WhoSees who={who} className="drive-row__where" onShare={menu.share} />
         ) : (
-          <span className="drive-row__where">{channelName(a)}</span>
+          <span className="drive-row__where">
+            <span className="drive-row__clamp" title={channelName(a)}>
+              {channelName(a)}
+            </span>
+          </span>
         )}
         <time className="drive-row__when tabular" dateTime={a.updatedAt}>
           {when}

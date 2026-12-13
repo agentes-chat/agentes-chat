@@ -1,5 +1,6 @@
+import { planWindows } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
-import type { UsageOutlook, UsageOverview, UsageOverviewPeriod } from "../api/types";
+import type { PlanAccountInfo, UsageOutlook, UsageOverview, UsageOverviewPeriod } from "../api/types";
 import { CLI_OF_BRAIN, CLI_PROGRAMS } from "./activity";
 import {
   dateFormat,
@@ -13,7 +14,8 @@ import {
   numberFormat,
   upcomingAt,
 } from "./format";
-import { accountName } from "./plan-usage";
+import { accountName, loginsText, SHARES_SHOWN } from "./plan-usage";
+import { planName } from "./plans";
 import { norm } from "./tool-review";
 
 /*
@@ -264,13 +266,15 @@ export function leftText(t: TFunction, ms: number) {
 export interface OutlookWords {
   /** It reaches its limit before it renews. */
   short: boolean;
+  /** It is at its limit now ("No limite"), not only on its way there ("Vai faltar"). */
+  at: boolean;
   state: string;
   verdict: string;
   why: string[];
 }
 
 /**
- * The outlook in words: the state ("Vai faltar", "Tudo certo"), the answer, and why. `plans`: how many plan accounts
+ * The outlook in words: the state ("No limite", "Vai faltar", "Tudo certo"), the answer, and why. `plans`: how many plan accounts
  * the agents think with now ("Os planos aguentam" for more than one).
  */
 export function outlookWords(
@@ -280,7 +284,10 @@ export function outlookWords(
   plans: number,
   now = new Date(),
 ): OutlookWords {
-  const state = t(o.short ? "usageOverview.state.short" : "usageOverview.state.ok");
+  const reached = o.used >= 100;
+  const state = t(
+    reached ? "usageOverview.state.at" : o.short ? "usageOverview.state.short" : "usageOverview.state.ok",
+  );
   const renew = upcomingAt(t, locale, o.end, now);
   const names = o.agents.map((a) => a.name).filter(Boolean);
   if (o.kind === "plan" && o.account) {
@@ -290,20 +297,30 @@ export function outlookWords(
     if (o.short && o.full) {
       const full = Date.parse(o.full);
       if (full <= now.getTime() + 60_000)
-        return { short: true, state, verdict: t("usageOverview.verdict.planAt", { name, renew }), why: agents };
+        return {
+          short: true,
+          at: reached,
+          state,
+          verdict: t("usageOverview.verdict.planAt", { name, renew }),
+          why: agents,
+        };
+      // The day and the hour of one instant: 23:40 on Friday is "sábado, por volta das 00:00".
+      const when = new Date(roundHour(full)).toISOString();
       return {
         short: true,
+        at: reached,
         state,
         verdict: t("usageOverview.verdict.planShort", {
           name,
-          day: dayWord(t, locale, o.full, now),
-          time: formatTime(locale, new Date(roundHour(full)).toISOString()),
+          day: dayWord(t, locale, when, now),
+          time: formatTime(locale, when),
         }),
         why: [t("usageOverview.why.planShort", { left: leftText(t, Date.parse(o.end) - full), renew }), ...agents],
       };
     }
     return {
       short: false,
+      at: reached,
       state,
       verdict: plans > 1 ? t("usageOverview.verdict.plansOk") : t("usageOverview.verdict.planOk", { name }),
       why: [t("usageOverview.why.planOk", { name, percent: formatPercent(locale, Math.round(o.ends)), renew })],
@@ -315,6 +332,7 @@ export function outlookWords(
   if (o.short && o.full)
     return {
       short: true,
+      at: reached,
       state,
       verdict: t("usageOverview.verdict.apiShort", { day: dayWord(t, locale, o.full, now) }),
       why: [
@@ -328,6 +346,7 @@ export function outlookWords(
     };
   return {
     short: false,
+    at: reached,
     state,
     verdict: money
       ? t("usageOverview.verdict.apiOkMoney", { month, amount: usdText(locale, ((o.budgetUsd ?? 0) * o.ends) / 100) })
@@ -336,37 +355,74 @@ export function outlookWords(
   };
 }
 
-export interface BurnTick {
+/** A label along the chart's time. */
+export interface BurnLabel {
+  /** Where it sits: a day's name in the middle of its part of the window, a date on its line. */
   at: number;
   label: string;
-  /** The label sits between this tick and the next (a day's name), not on it. */
-  center: boolean;
+  /** The day it names holds now. */
+  today: boolean;
 }
 
 /**
- * The chart's marks along its time: each day's name over a week, else every seventh day ("1 dez.", "8", "15"). The
- * API's month in UTC's days, as its budget counts them; a plan's window on the reader's clock.
+ * The chart's time: a line at each midnight and each day's name in the middle of its part of the window over a week
+ * (a day with less than half of it in the window has no room for one), else a line every seventh midnight with its
+ * date where the month changes and its number after ("1 dez.", "8", "15"). The API's month in UTC's days, as its
+ * budget counts them; a plan's window on the reader's clock.
  */
-export function burnTicks(locale: string, o: Pick<UsageOutlook, "start" | "end"> & { kind?: string }): BurnTick[] {
+export function burnAxis(
+  locale: string,
+  o: Pick<UsageOutlook, "start" | "end"> & { kind?: string },
+  now = Date.now(),
+): { lines: number[]; labels: BurnLabel[] } {
   const start = Date.parse(o.start);
   const end = Date.parse(o.end);
-  const zone = o.kind === "api" ? "UTC" : undefined;
+  const utc = o.kind === "api";
+  const timeZone = utc ? "UTC" : undefined;
+  const zone = timeZone ? { timeZone } : {};
+  const next = (ms: number) => {
+    const d = new Date(ms);
+    return utc
+      ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)
+      : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  };
+  const midnights: number[] = [];
+  for (let at = next(start - 1); at < end; at = next(at)) midnights.push(at);
   if (end - start <= 8 * DAY) {
-    const weekday = dateFormat(locale, { weekday: "short" });
-    const ticks: BurnTick[] = [];
-    for (let at = start; at < end - HOUR; at += DAY)
-      ticks.push({ at, label: weekday.format(new Date(at)).replace(/\.$/, ""), center: true });
-    return ticks;
+    const weekday = dateFormat(locale, { weekday: "short", ...zone });
+    const bounds = [start, ...midnights.filter((m) => m > start), end];
+    const labels = bounds.slice(0, -1).flatMap((from, i) => {
+      const to = bounds[i + 1] ?? end;
+      if (to - from < DAY / 2) return [];
+      const label = weekday.format(new Date(from)).replace(/\.$/, "");
+      return [{ at: (from + to) / 2, label, today: from <= now && now < to }];
+    });
+    return { lines: midnights.filter((m) => m > start), labels };
   }
-  const day = dateFormat(locale, { day: "numeric", ...(zone ? { timeZone: zone } : {}) });
-  return [0, 7, 14, 21, 28]
-    .map((n) => start + n * DAY)
-    .filter((at) => at < end - DAY)
-    .map((at, i) => ({
-      at,
-      label: i === 0 ? formatShortDate(locale, new Date(at).toISOString(), false, zone) : day.format(new Date(at)),
-      center: false,
-    }));
+  const weeks = midnights.filter((m, i) => i % 7 === 0 && m < end - DAY);
+  const number = dateFormat(locale, { day: "numeric", ...zone });
+  const monthOf = (ms: number) => (utc ? new Date(ms).getUTCMonth() : new Date(ms).getMonth());
+  let month = -1;
+  const labels = weeks.map((at) => {
+    const date = new Date(at);
+    const label =
+      monthOf(at) === month ? number.format(date) : formatShortDate(locale, date.toISOString(), false, timeZone);
+    month = monthOf(at);
+    return { at, label, today: false };
+  });
+  return { lines: weeks.filter((m) => m > start), labels };
+}
+
+/**
+ * When the window reached its limit, or reaches it at this pace: its first point at the limit, now while it is there,
+ * else `full`. Null while it lasts until it renews.
+ */
+export function limitFrom(o: Pick<UsageOutlook, "points" | "used" | "full">): number | null {
+  const hit = o.points.find((p) => p.percent >= 100);
+  if (hit) return Date.parse(hit.at);
+  const last = o.points.at(-1);
+  if (o.used >= 100 && last) return Date.parse(last.at);
+  return o.full ? Date.parse(o.full) : null;
 }
 
 /** A value on the chart: a percent of the limit, or on the API with money the dollars of the budgets it stands for. */
@@ -375,19 +431,161 @@ export function burnValue(locale: string, o: Pick<UsageOutlook, "kind" | "budget
   return formatPercent(locale, Math.round(percent));
 }
 
-/** The labels of the chart's limit line, its "now" point and where the dashed line ends. */
-export function burnLabels(t: TFunction, locale: string, o: UsageOutlook) {
+/**
+ * The labels of the chart's limit line, its "now" point and its end: when it renews while at the limit ("renova seg
+ * 20:00"), else where the dashed line ends, when it reaches the limit ("sáb ~00:00", the day and the hour of one
+ * instant) or where it ends at this pace ("~72%"). `atLimit`: it is at the limit now, so no dashed line goes on.
+ */
+export function burnLabels(t: TFunction, locale: string, o: UsageOutlook, now = new Date()) {
   const limit =
     o.kind === "plan"
       ? t("usageOverview.chart.limit")
       : o.budgetUsd !== undefined
         ? t("usageOverview.chart.budgetMoney", { amount: usdText(locale, o.budgetUsd) })
         : t("usageOverview.chart.budget");
-  const end =
-    o.short && o.full
-      ? `${dateFormat(locale, { weekday: "short" }).format(new Date(o.full)).replace(/\.$/, "")} ~${formatTime(locale, new Date(roundHour(Date.parse(o.full))).toISOString())}`
+  const atLimit = o.used >= 100;
+  const full = o.full ? new Date(roundHour(Date.parse(o.full))).toISOString() : null;
+  const end = atLimit
+    ? t("usageOverview.chart.renews", { when: upcomingAt(t, locale, o.end, now) })
+    : o.short && full
+      ? `${dateFormat(locale, { weekday: "short" }).format(new Date(full)).replace(/\.$/, "")} ~${formatTime(locale, full)}`
       : `~${burnValue(locale, o, o.ends)}`;
-  return { limit, now: t("usageOverview.chart.now", { value: burnValue(locale, o, o.used) }), end };
+  return { limit, now: t("usageOverview.chart.now", { value: burnValue(locale, o, o.used) }), end, atLimit };
+}
+
+type Part = { agentId: string; name: string; percent: number };
+
+/**
+ * Who used a window so far, as Uso lists them: the biggest parts (as many as Contas de IA's lists show; a single one
+ * left over shows as itself), then `more` folded with what they and agents the viewer doesn't see used (`rest`).
+ */
+export function whoUsed(parts: readonly Part[] | null | undefined, used: number) {
+  const all = (parts ?? []).filter((p) => p.percent > 0).sort((a, b) => b.percent - a.percent);
+  const shown = all.length > SHARES_SHOWN + 1 ? all.slice(0, SHARES_SHOWN) : all;
+  const rest = Math.max(0, used - shown.reduce((sum, p) => sum + p.percent, 0));
+  return { shown, more: all.length - shown.length, rest: rest >= 1 ? rest : 0 };
+}
+
+/** The folded parts' words: "+3 agentes · 5%", or "outros agentes · 5%" for those the viewer doesn't see. */
+export function whoElse(t: TFunction, locale: string, who: ReturnType<typeof whoUsed>) {
+  if (who.rest <= 0 && who.more === 0) return null;
+  const name = who.more > 0 ? t("usageViews.moreAgents", { count: who.more }) : t("usageOverview.otherAgents");
+  return who.rest > 0 ? `${name} · ${formatPercent(locale, who.rest)}` : name;
+}
+
+/**
+ * Who used the window an account's bar shows (`planLine`'s: the tightest one read recently): its agents' parts so
+ * far and how full it is, null while it has none to show (unknown, stale, empty, or an older server).
+ */
+export function barParts(
+  usage: UsageOverview["accounts"][number]["usage"],
+  now = Date.now(),
+): { parts: Part[]; used: number } | null {
+  if (!usage) return null;
+  const top = planWindows(usage, now)[0];
+  if (!top || top.stale || top.used <= 0) return null;
+  const parts = usage.windows.find((w) => w.kind === top.kind && w.label === top.label)?.agents;
+  return parts && parts.length > 0 ? { parts, used: top.used } : null;
+}
+
+type OverviewAccount = UsageOverview["accounts"][number];
+type Windows = NonNullable<OverviewAccount["usage"]>;
+
+/** Two logins of one seat as one row: the newest reading, each window with both logins' parts, both logins' agents. */
+function sameSeat(a: OverviewAccount & { logins: number }, b: OverviewAccount) {
+  const newer = !a.usage || (b.usage !== null && Date.parse(b.usage.at) > Date.parse(a.usage.at));
+  const [usage, other] = newer ? [b.usage, a.usage] : [a.usage, b.usage];
+  const windows = (u: Windows) =>
+    u.windows.map((w) => {
+      const theirs = other?.windows.find((o) => o.kind === w.kind && o.label === w.label)?.agents ?? [];
+      const more = theirs.filter((x) => !(w.agents ?? []).some((y) => y.agentId === x.agentId));
+      return more.length > 0 ? { ...w, agents: [...(w.agents ?? []), ...more] } : w;
+    });
+  return {
+    ...a,
+    usage: usage ? { ...usage, windows: windows(usage) } : null,
+    agents: [...a.agents, ...b.agents.filter((x) => !a.agents.some((y) => y.agentId === x.agentId))],
+    logins: a.logins + 1,
+  };
+}
+
+/**
+ * "Outras contas" as Uso lists them: the logins of one seat as one row (as Contas de IA has them), each named as
+ * the app names it, and two of one name side by side, told apart under it (`where`) by their computers ("no
+ * MacBook"), or on one computer by whose they are ("de Ana"). `inUse`: an agent thinks with it now; the rest come
+ * after, under their own heading.
+ */
+export function overviewAccounts(t: TFunction, accounts: readonly OverviewAccount[]) {
+  const rows: (OverviewAccount & { logins: number })[] = [];
+  const bySeat = new Map<string, number>();
+  for (const a of accounts) {
+    const seat = a.account.seat;
+    const at = seat ? bySeat.get(seat) : undefined;
+    const first = at === undefined ? undefined : rows[at];
+    if (at !== undefined && first) rows[at] = sameSeat(first, a);
+    else {
+      if (seat) bySeat.set(seat, rows.length);
+      rows.push({ ...a, logins: 1 });
+    }
+  }
+  const named = rows.map((r) => ({ ...r, name: accountName(t, r.account) }));
+  const names = [...new Set(named.map((r) => r.name))];
+  return names
+    .flatMap((name) => named.filter((r) => r.name === name))
+    .map((r) => {
+      const twins = named.filter((o) => o !== r && o.name === r.name);
+      const here = twins.some((o) => o.account.machineName === r.account.machineName);
+      const where =
+        twins.length === 0
+          ? null
+          : here && r.account.ownerName
+            ? t("usageViews.whose", { name: r.account.ownerName })
+            : t("aiAccounts.page.on", { computer: r.account.machineName });
+      return { ...r, where, inUse: r.agents.length > 0 };
+    });
+}
+
+/**
+ * A plan account's line under its name: its plan, which of two of one name it is, who thinks with it, how many logins
+ * it stands for ("Team · no Servidor · usada por Ada").
+ */
+export function accountSubline(
+  t: TFunction,
+  row: {
+    account: Pick<PlanAccountInfo, "plan">;
+    where?: string | null;
+    agents: readonly { name: string }[];
+    logins: number;
+  },
+) {
+  return [
+    row.account.plan ? planName(row.account.plan) : null,
+    row.where ?? null,
+    accountLine(t, row.agents),
+    loginsText(t, { logins: row.logins }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * The API's month at this pace, after what it spent: "~US$ 6 no fim do mês", or when it passes the budgets ("passa
+ * do orçamento sábado", `short`). Null from an older server, which doesn't say.
+ */
+export function apiPace(
+  t: TFunction,
+  locale: string,
+  api: Pick<NonNullable<UsageOverview["api"]>, "ends" | "full" | "budgetUsd">,
+  now = new Date(),
+) {
+  if (api.ends === undefined) return null;
+  if (api.full)
+    return { short: true, text: t("usageOverview.apiPaceShort", { day: dayWord(t, locale, api.full, now) }) };
+  const value =
+    api.budgetUsd !== undefined
+      ? usdText(locale, (api.budgetUsd * api.ends) / 100)
+      : formatPercent(locale, Math.round(api.ends));
+  return { short: false, text: t("usageOverview.apiPace", { value }) };
 }
 
 /** A plan account's line under "Outras contas": its plan and who thinks with it. */

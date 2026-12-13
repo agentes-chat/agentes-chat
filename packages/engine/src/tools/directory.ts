@@ -376,8 +376,8 @@ export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"
 
 /**
  * Groups every run gets as they are: the conversation, memory and skills
- * (the prompt points at them), and reading the wiki (its index is in the
- * prompt). Everything else is loaded when the run needs it.
+ * (the prompt points at them), and reading and searching wiki pages. The
+ * prompt carries the visible index, so browsing more titles loads on demand.
  */
 export const CORE_GROUPS: ReadonlySet<string> = new Set(["", "context", "memory", "skills"]);
 /** `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address. */
@@ -477,7 +477,7 @@ const GROUP_LABELS: Record<string, string> = {
   issues: "Issues",
   calendar: "Calendar",
   schedule: "Schedule, reminders and routines",
-  wiki: "Organization wiki (writing)",
+  wiki: "Organization wiki",
   sandbox: "Computer and code",
   browser: "Browser",
   setup:

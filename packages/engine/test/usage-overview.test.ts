@@ -201,6 +201,8 @@ test("the answer: the plan the agents think with, lasting until it renews or not
   });
   expect(lasts.outlook?.account).toMatchObject({ label: "Pessoal" });
   expect(lasts.outlook?.ends).toBeCloseTo(52.5, 0);
+  // Who used the week so far: Dev alone, all of its 30%.
+  expect(lasts.outlook?.parts).toEqual([{ agentId: f.agent.id, name: "Dev", percent: 30 }]);
   // From the window's start at 0 to now at its percent.
   expect(lasts.outlook?.points[0]?.percent).toBe(0);
   expect(lasts.outlook?.points.at(-1)?.percent).toBe(30);
@@ -242,6 +244,8 @@ test("on the API alone the answer is the month's spend against the agents' budge
   expect(budget).toBeGreaterThanOrEqual(10);
   expect(view.outlook?.used).toBeCloseTo((4 / budget) * 100, 0);
   expect(view.outlook?.agents.map((a) => a.agentId)).toContain(f.agent.id);
+  // Its spend is the whole of what was used.
+  expect(view.outlook?.parts.map((p) => [p.agentId, p.percent])).toEqual([[f.agent.id, view.outlook?.used ?? -1]]);
   expect(view.accounts).toEqual([]);
   expect(view.api).toBeNull();
 
@@ -250,6 +254,32 @@ test("on the API alone the answer is the month's spend against the agents' budge
   expect(seen.outlook).toMatchObject({ kind: "api" });
   expect(seen.outlook?.spentUsd).toBeUndefined();
   expect(seen.outlook?.budgetUsd).toBeUndefined();
+});
+
+test("with a plan as the answer, the API's line says where its month ends at this pace", async () => {
+  const { atlas, spend } = await scene(30);
+  await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 20_000);
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "model", machineId: null, brainAccountId: null, monthlyBudgetNanoUsd: 10_000_000_000 })
+    .where(eq(schema.agents.id, atlas.id));
+  await f.db
+    .insert(schema.agentBudgetPeriods)
+    .values({ orgId: f.org.id, agentId: atlas.id, periodStart: budgetPeriodOf(new Date()), spentNanoUsd: 1e9 })
+    .onConflictDoUpdate({
+      target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
+      set: { spentNanoUsd: 1e9 },
+    });
+
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  expect(view.outlook).toMatchObject({ kind: "plan" });
+  const api = view.api;
+  expect(api?.agents.map((a) => a.name)).toEqual(["Atlas"]);
+  expect(api?.percent).toBeCloseTo(10, 0);
+  // What was spent only grows by the month's end, and a pace that ends under the budget never reaches it.
+  expect(api?.ends).toBeGreaterThanOrEqual(api?.percent ?? 0);
+  if ((api?.ends ?? 0) < 100) expect(api?.full).toBeNull();
+  else expect(Date.parse(api?.full ?? "")).toBeGreaterThan(Date.now() - HOUR);
 });
 
 test("an account no agent thinks with now still shows its limits under the other accounts", async () => {
@@ -267,6 +297,11 @@ test("an account no agent thinks with now still shows its limits under the other
   expect(
     view.accounts.map((a) => [a.account.label, a.usage?.windows.map((w) => w.usedPercent), a.agents.length]),
   ).toEqual([["Pessoal", [60, 30], 0]]);
+  // Who used each window so far: Dev, before it moved to the API.
+  expect(view.accounts[0]?.usage?.windows.map((w) => w.agents)).toEqual([
+    [{ agentId: f.agent.id, name: "Dev", percent: 60 }],
+    [{ agentId: f.agent.id, name: "Dev", percent: 30 }],
+  ]);
 });
 
 test("another period: its own days and the span before it; nothing used reads as no comparison", async () => {

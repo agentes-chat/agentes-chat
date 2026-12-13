@@ -1,5 +1,6 @@
 import { type InvitationPreview, useAuthConfig } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
+import { breaksAfterAt } from "@agenteschat/client/lib/text";
 import { useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -147,7 +148,7 @@ export function LockedEmail({ email }: { email: string }) {
     <View style={[styles.locked, { backgroundColor: c.plate }]} accessible accessibilityHint={t("invite.emailHelp")}>
       <LineIcon variant="subhead" name="mail" size={15} color={c.muted} />
       <Text variant="subhead" tone="muted" style={styles.grow}>
-        {email}
+        {breaksAfterAt(email)}
       </Text>
     </View>
   );

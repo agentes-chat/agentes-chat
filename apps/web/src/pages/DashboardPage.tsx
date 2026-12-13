@@ -83,7 +83,7 @@ export function DashboardPage({ dashboardId }: { dashboardId: string }) {
       <div className="page page--list dashboards">
         <BackCrumb />
         {missing ? (
-          <EmptyState icon="grid" title={t("dashboards.errors.notFound")} />
+          <EmptyState icon="grid" size="page" title={t("dashboards.errors.notFound")} />
         ) : (
           <ErrorState error={query.error} onRetry={() => void query.refetch()} />
         )}

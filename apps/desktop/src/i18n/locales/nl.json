@@ -77,7 +77,6 @@
     "hours": "{{count}} u"
   },
   "status": {
-    "connected": "Verbonden",
     "connecting": "Verbinden",
     "offline": "Offline",
     "paused": "Gepauzeerd",
@@ -85,8 +84,6 @@
     "outdated": "Heeft een update nodig",
     "starting": "Starten"
   },
-  "orgCount_one": "{{count}} werkruimte",
-  "orgCount_other": "{{count}} werkruimtes",
   "tray": {
     "browser": {
       "title": "{{agent}} in de browser",
@@ -352,15 +349,9 @@
     "lead": "Je agents werken waar hij staat. Je kunt het later veranderen.",
     "recommended": "Aanbevolen",
     "cloud": "In de cloud van agentes.chat",
-    "cloudText": "Altijd aan. Wij regelen alles, jij gebruikt het gewoon.",
     "here": "Op deze {{device}}",
-    "hereText": "Je agents werken zolang de app open is.",
     "box": "Op een server of VPS",
-    "boxText": "Altijd aan, ook als deze app dicht is. Je installeert het één keer.",
-    "goCloud": "Verder in de cloud",
-    "goHere": "Deze {{device}} klaarmaken",
     "goBox": "Bekijk hoe je hem installeert",
-    "haveOne": "Heb je er al een?",
     "haveOneLink": "Inloggen met het adres"
   },
   "install": {
@@ -500,8 +491,6 @@
     "ownSub": "Je server",
     "ownTailnet": "Je server · op je Tailscale-netwerk",
     "ownHere": "Je server · op deze {{device}}",
-    "hereOnly": "Draait hier · alleen op deze {{device}}",
-    "hereTailnet": "Draait hier · op je Tailscale-netwerk",
     "open": "Openen",
     "openNow": "Nu open",
     "add": "Een server toevoegen",
@@ -634,8 +623,6 @@
     "body": "{{host}} vroeg erom. Agents krijgen opdrachten, de browser en de codetools hier. Mappen voeg je later toe in Instellingen.",
     "allow": "Toestaan",
     "notNow": "Niet nu",
-    "offerTitle": "Agents van {{org}} deze {{device}} laten gebruiken?",
-    "keepReady": "Klaar houden: agentes.chat openen bij inloggen",
     "offerOnlyIf": "Alleen als je wilt dat deze {{device}} ook werk van de agents doet. Met Niet nu gebruik je {{org}} hier gewoon zoals altijd.",
     "canDo": "Wat agents hier kunnen doen",
     "foldersLater": "Nog geen mappen van jou. Voeg ze later toe via Instellingen › Mappen en tools.",
@@ -655,8 +642,6 @@
     "internetHintProxy": "De browser van de agents van de workspace en de programma’s die proxyinstellingen volgen (git via HTTPS, curl, de meeste commandoregeltools) gaan via de verbinding van deze computer online. SSH, databaseclients en andere programma’s die proxyinstellingen negeren, gebruiken hun gewone verbinding, net als de AI van de agents, naamopzoekingen en UDP-verkeer. Nooit iets op je eigen netwerk en geen e-mail via poort 25. Zolang deze computer offline is, gebruikt alles de gewone verbinding.",
     "internetOnly": "Alleen het internet van deze computer gebruiken",
     "internetOnlyHint": "De agents gebruiken alleen het internet van deze computer, ook voor hun AI, en nooit de gewone verbinding. Zolang hij offline is, hebben ze geen internet tot hij terug is.",
-    "shareOff": "Voorlopig alleen jij",
-    "shareHint": "De agents van iedereen in {{org}} kunnen er taken op draaien, als jouw gebruiker.",
     "addFolders": "Mappen toevoegen",
     "openDevices": "Apparaten openen",
     "expiredTitle": "Deze link is verlopen",
@@ -666,8 +651,6 @@
     "unreachableTitle": "{{server}} is niet bereikbaar",
     "unreachableLead": "Controleer de verbinding en probeer het opnieuw.",
     "failedTitle": "Deze {{device}} kon niet worden verbonden",
-    "letOrg": "Agents van {{org}} deze {{device}} laten gebruiken",
-    "canUse": "Agents kunnen hem gebruiken",
     "notUsing": "De agents daarvan gebruiken deze {{device}} niet"
   },
   "sheets": {
@@ -821,7 +804,6 @@
       "label": "Onderdelen",
       "general": "Algemeen",
       "servers": "Servers",
-      "thisDevice": "Deze {{device}}",
       "folders": "Mappen",
       "tools": "Tools",
       "updates": "Updates",
@@ -846,8 +828,6 @@
       "left": "{{org}} losgekoppeld",
       "behavior": "Gedrag",
       "launchTitle": "Openen bij inloggen",
-      "launchDesc": "Agents gebruiken deze {{device}} alleen terwijl de app open is.",
-      "launchHere": "agentes.chat op deze {{device}} draait alleen terwijl de app open is.",
       "launchWork": "Agents werken alleen terwijl de app open is.",
       "notifySiteTitle": "Laat me weten bij berichten en verzoeken",
       "notifySiteDesc": "Vermeldingen, directe berichten en wat op je wacht, terwijl de app op de achtergrond staat.",
@@ -910,8 +890,6 @@
       "whoUses": "Wie {{folder}} gebruikt",
       "noAgents": "Nog geen agent gebruikt hem",
       "noOrgAgents": "Nog geen agent van deze werkruimte gebruikt deze {{device}}.",
-      "noneTitle": "Geen extra map in {{org}}",
-      "noneBody": "De agents ervan gebruiken alleen hun eigen mappen.",
       "removeLabel": "{{folder}} verwijderen",
       "removeTitle": "{{folder}} verwijderen?",
       "removeBody": "Agents stoppen meteen met het gebruik van deze map. Er wordt niets verwijderd.",
@@ -923,9 +901,6 @@
       "title": "Tools",
       "lead": "Wat agents van elke werkruimte op deze {{device}} kunnen uitvoeren.",
       "connected": "Verbonden",
-      "protection": "Bescherming",
-      "protectedTitle": "Beschermde modus",
-      "protectedDesc": "Binnenkort: opdrachten die alleen in toegestane mappen schrijven en de rest van deze {{device}} niet kunnen lezen.",
       "commandsOn": "Opdrachten staan aan"
     },
     "accounts": {
@@ -935,11 +910,9 @@
       "thisMac": "Account van deze {{device}}",
       "thisMacHint": "Die in {{tool}}",
       "noEmail": "Account zonder e-mail",
-      "loggedOutDesc": "Dit account is uitgelogd. Verwijder het en voeg het opnieuw toe.",
       "help": "Elke agent kiest zijn account op zijn eigen pagina. Accounts blijven alleen op deze {{device}}.",
       "helpOrg": "Elke agent van {{org}} kiest zijn account op zijn eigen pagina. Accounts blijven alleen op deze {{device}}.",
       "add": "Account toevoegen",
-      "removeLabel": "{{account}} verwijderen",
       "removeTitle": "{{account}} verwijderen?",
       "removeBody": "Agents die dit account gebruiken, gaan terug naar het account van deze {{device}}. Log ook uit op {{site}} om de toegang voorgoed af te sluiten.",
       "removed": "Account verwijderd",
@@ -990,7 +963,6 @@
       "installerNote": "Open het gedownloade bestand: het installeert de nieuwe versie over de oude heen.",
       "keepNote": "Je servers en instellingen blijven.",
       "whatsNew": "Nieuw in {{version}}",
-      "systemDetails": "Systeemgegevens",
       "copyDetails": "Systeemgegevens kopiëren"
     },
     "activity": {
@@ -1144,12 +1116,10 @@
       "title": "Mappen en tools",
       "lead": "Wat agents op deze {{device}} gebruiken, in elke werkruimte.",
       "tools": "Hulpmiddelen",
-      "browserDesc": "Alleen die van de agents, zonder jouw aanmeldingen",
       "commandsDesc": "Draaien als jij en bereiken de rest van deze {{device}}",
       "notHere": "Nog niet op deze {{device}}",
       "folders": "Toegestane mappen",
       "addTitle": "Nog een map toestaan",
-      "addDesc": "Als een agent er een nodig heeft, vraagt hij het in de chat en hier.",
       "addFor": "Voor {{org}}"
     },
     "app": {

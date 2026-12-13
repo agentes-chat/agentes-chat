@@ -88,18 +88,6 @@ export function CardFooter({ children, icon = "info" }: { children: ReactNode; i
 }
 
 /**
- * A ref for a list whose rows it opens with should show at once, while rows added later rise in: marks the element
- * `data-settled` a frame after it is drawn (the stylesheet's entrance for new rows hangs on it). Not React state: the
- * mark is set once and nothing renders again for it.
- */
-export function settleOnNextFrame(el: HTMLElement | null) {
-  if (!el || "settled" in el.dataset) return;
-  requestAnimationFrame(() => {
-    el.dataset.settled = "";
-  });
-}
-
-/**
  * A bordered list of rows (members, invitations, agents). The rows it opens with show at once (a page that fades its
  * rows in reads as slow); rows added once it is on screen rise in (`ac-list--settled`, a frame after mounting).
  */
@@ -299,6 +287,7 @@ export function Meter({
   marks,
   part,
   segments,
+  size = "md",
 }: {
   value: number;
   max: number;
@@ -309,6 +298,8 @@ export function Meter({
   part?: number;
   /** `value` split into pieces from the left, each in its own colours (every agent's share); the rest lighter. */
   segments?: readonly MeterSegment[];
+  /** `sm`: as thin as a compact plan meter's, for a row of them (Uso's other accounts and the API beside them). */
+  size?: "sm" | "md";
 }) {
   const exact = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   const pct = Math.round(exact);
@@ -317,7 +308,7 @@ export function Meter({
   return (
     // biome-ignore lint/a11y/useSemanticElements: the native <meter> has a native look we never show
     <div
-      className={cx("ac-meter", (partPct !== null || split) && "ac-meter--parts")}
+      className={cx("ac-meter", size === "sm" && "ac-meter--sm", (partPct !== null || split) && "ac-meter--parts")}
       data-over={max > 0 && value > max ? "" : undefined}
       role="meter"
       aria-label={label}

@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in id: a page not here shows in English. */
@@ -281,6 +282,42 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: "Membuat file .agentes",
+    summary:
+      "Siapkan tim dalam satu file. Lodi menunjukkan apa yang ditambahkan ke ruang kerja dan aplikasi mana yang memerlukan izin.",
+    skill: "Ajari agen membuat paket",
+    install:
+      "Salin blok ini ke `SKILL.md`. Kompres file itu saja menjadi `create-agent-package.zip`. Di **Skill › Ajarkan hal baru › File .zip** di web atau **Skill › Pasang skill › Unggah .zip** di ponsel, pilih ZIP, instal skill, lalu pilih agen yang akan memakainya.",
+    ask: "Coba minta “Buat paket .agentes untuk dua agen video dengan papan penyuntingan, panduan wiki, dan akses Notion hanya untuk penulis naskah.”",
+    description:
+      "Gunakan untuk membuat, memeriksa, atau memperbaiki paket .agentes dengan agen, skill, wiki, papan, rutinitas, dan permintaan MCP untuk Lodi.",
+    plan: "Sepakati peran dan hasil setiap agen, zona waktu, serta siapa yang perlu tiap aplikasi. Gunakan hanya file yang ditujukan untuk tim ini.",
+    optional:
+      "Contoh di skill menampilkan kolom opsional. Hapus yang tidak diminta. Batasnya 40 skill, 100 halaman, 40 kolom, 100 tugas, dan 20 rutinitas. Isi stage dengan todo, in_progress, in_review, done, atau canceled. Gunakan HH:mm dan zona waktu IANA. Hilangkan weekdays untuk rutinitas harian.",
+    files:
+      "Cantumkan setiap skill di skills dan pada agen yang menggunakannya. Nama dalam skills/brief/SKILL.md harus brief. Simpan lampiran di folder yang sama. Tulis halaman di wiki/studio.md. Kolom folder menentukan lokasinya di wiki.",
+    validate:
+      "Periksa nama unik, kolom tugas, agen, dan jalur file. Keluarkan file tersembunyi, tautan simbolis, dan file di luar daftar. Maksimal 3.000 file dan 256 MiB sebelum dan sesudah kompresi.",
+    deliver:
+      "Gunakan run_code atau alat kompresi untuk membuat ZIP berekstensi .agentes dengan manifest.json di akar. Buka lagi, periksa ZIP dan JSON, lalu lampirkan dengan upload_file atau alat sejenis. Jika alat tidak tersedia, berikan isinya dan cara mengemasnya. Jelaskan konfirmasi di Lodi dan izin terpisah untuk tiap aplikasi.",
+    manifest: "Mulai dengan manifest.json",
+    minimal:
+      "Buat folder kosong team dan simpan manifest.json sebagai UTF-8. Isi version 1, name, dan 1 sampai 20 agen dengan name, handle, dan instructions. Setiap handle unik terdiri dari 2 sampai 32 huruf kecil ASCII, angka, tanda hubung, atau garis bawah dan dimulai dengan huruf atau angka.",
+    instructions: "Baca ringkasan dan buat daftar adegan video.",
+    resources: "Tambahkan skill, wiki, papan, dan rutinitas",
+    connections: "Minta koneksi MCP",
+    purpose: "Membaca ringkasan yang disetujui sebelum menulis naskah.",
+    safety:
+      "Minta hingga 10 koneksi dalam mcps. Isi agents dengan handle dan why dengan alasan. Gunakan connector untuk ID katalog atau url untuk alamat HTTPS publik tanpa parameter. Jangan masukkan kunci, token, sandi, header, atau perintah.",
+    signIn:
+      "Setelah instalasi, pilih **Hubungkan** di kartu Lodi dan masuk. Jika diminta, masukkan kunci hanya di formulir koneksi. Akun pribadi baru memberi agen yang dipilih akses baca dan tulis. Untuk akun lama, pilih **Tinjau akses**. Anda bisa kembali nanti.",
+    send: "Kemas dan kirim ke Lodi",
+    archive:
+      "Kompres isi team dengan manifest.json di akar dan simpan sebagai `team.agentes`. Anda juga bisa menjalankan kode ini dengan Python 3 dari folder induk team.",
+    review:
+      "Lampirkan satu file per pesan ke Lodi atau sebut @lodi di kanal. Pilih **Periksa isi** untuk memeriksa instruksi, skrip, koneksi, dan jadwal. Hanya pengirim yang bisa memilih **Instal paket**. Rutinitas akan aktif. Jika nama sudah dipakai, tidak ada yang diinstal. Perbaiki lalu kirim lagi.",
+  }),
   import: {
     title: "Bawa agen-agenmu",
     summary:
@@ -308,6 +345,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Kunci, kata sandi, info masuk, dan riwayat chat tidak pernah dibawa: agen berpikir dengan AI milik ruang kerja. Beberapa hal belum punya padanan di sini, atau tidak boleh dipindahkan lewat file. Kamu bisa membuatnya lagi nanti.",
           "File dan folder dibaca di browsermu. Tautan GitHub diproses lewat server ruang kerja. File kunci dan info masuk tidak pernah dibuka, dan tidak ada yang berubah sampai kamu mengonfirmasi.",
+          "Pelajari [cara membuat file .agentes dengan skill](/help/agent-packages#skill).",
         ],
       },
       {

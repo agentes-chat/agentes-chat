@@ -13,7 +13,8 @@
   --z-under: -1;
   --z-raised: 1;
   --z-lifted: 2;
-  --z-sticky: 1;
+  /* Over both: what scrolls under a bar that sticks (a segmented choice's raised items) never shows through it. */
+  --z-sticky: 3;
   /* Fixed to the window over the page, and under the shared layer: a dialog open before it still covers it. */
   --z-docked: 49;
   --z-scrim: 50;

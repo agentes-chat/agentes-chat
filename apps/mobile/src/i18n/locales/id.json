@@ -50,13 +50,8 @@
       "checking": "Memeriksa…",
       "scan": "Pindai kode QR",
       "backTo": "Kembali ke {{host}}",
-      "footChange": "Ganti",
-      "footChoose": "Server dan bahasa",
-      "footServer": "Server lain",
-      "footLanguage": "Bahasa",
       "footCloud": "Masuk ke agentes.chat Cloud",
       "footOn": "Masuk ke {{host}}",
-      "footSwitch": "Ganti",
       "menuCloud": "agentes.chat",
       "menuTitle": "Di mana ruang kerjamu?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -105,9 +100,6 @@
     }
   },
   "org": {
-    "noneTitle": "Kamu belum ada di ruang kerja mana pun",
-    "noneSubtitle": "Minta undangan ke seseorang di timmu, atau buat ruang kerja di situs web.",
-    "openSite": "Buka situs web",
     "signOut": "Keluar"
   },
   "account": {
@@ -159,7 +151,6 @@
     "person": "{{name}}",
     "loading": "Memuat",
     "grabber": "Seret ke bawah untuk menutup",
-    "closeSheet": "Tutup",
     "send": "Kirim",
     "attach": "Lampirkan dan lainnya",
     "hold": "Tahan untuk konfirmasi",

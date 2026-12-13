@@ -453,7 +453,6 @@ describe("New widget (ADR 0135 §3)", () => {
     ]);
     // Created: kept (not deleted with the dialog), on the board, and the dialog closed.
     expect(callOf(state, "dashboards.removeWidget")).toBeUndefined();
-    expect(callOf(state, "dashboards.createWidget")).toBeUndefined();
     expect(screen().getByText("Widget adicionado em Metas")).toBeTruthy();
     expect(screen().queryByRole("dialog", { name: "Novo widget" })).toBeNull();
     expect(screen().getByRole("article", { name: "PRs parados" })).toBeTruthy();

@@ -39,6 +39,7 @@ import { type MouseEvent, useDeferredValue, useEffect, useMemo, useRef, useState
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useArtifactDownload, useDeleteArtifact } from "@/components/artifacts/ArtifactActions";
+import { ShareDriveDialog } from "@/components/artifacts/PublicLink";
 import { useFileShare } from "@/components/artifacts/ShareDialog";
 import { UploadButton, useDriveUpload, useFilePicker } from "@/components/artifacts/Upload";
 import { artifactLink, useArtifactViewer, useAuthorName } from "@/components/artifacts/viewer-context";
@@ -107,6 +108,7 @@ export function DrivePage({
   const toast = useToast();
   const downloads = useArtifactDownload();
   const share = useFileShare();
+  const [sharingDrive, setSharingDrive] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const phone = useMatchMedia(COMPACT_QUERY);
   const qc = useQueryClient();
@@ -248,10 +250,8 @@ export function DrivePage({
   const sections = driveSections(rows, group);
   const shown = sections.flatMap((s) => s.items);
   const counts = new Map(Object.entries(list.counts ?? {}) as [ArtifactKind, number][]);
-  // All the files these filters find, beyond the pages loaded (an older server sends no counts).
-  const total = list.counts
-    ? [...counts].reduce((n, [k, c]) => (kinds.length === 0 || kinds.includes(k) ? n + c : n), 0)
-    : rows.length;
+  // All the files these filters find, beyond the pages loaded.
+  const total = [...counts].reduce((n, [k, c]) => (kinds.length === 0 || kinds.includes(k) ? n + c : n), 0);
 
   const clearFilters = () => {
     setKinds([]);
@@ -546,6 +546,18 @@ export function DrivePage({
           actions={
             !trashOpen && (
               <>
+                {can(org, "administrator") && (!folder || here) && (
+                  <Button
+                    variant="ghost"
+                    icon="globe"
+                    iconOnly={phone}
+                    aria-label={t("share.button")}
+                    title={t("share.button")}
+                    onClick={() => setSharingDrive(true)}
+                  >
+                    {t("share.button")}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   icon="trash"
@@ -581,6 +593,9 @@ export function DrivePage({
         {trashOpen && <DriveTrash />}
         {remover.dialog}
         {share.dialog}
+        {sharingDrive && (!folder || here) && (
+          <ShareDriveDialog folder={here ?? null} onClose={() => setSharingDrive(false)} />
+        )}
         {arrange.dialogs}
 
         {!trashOpen && (

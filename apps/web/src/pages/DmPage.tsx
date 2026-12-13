@@ -84,6 +84,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
           ) : isGone(dm.error) ? (
             <EmptyState
               icon={toAgent ? "agent" : "person"}
+              size="page"
               actions={
                 <Button asChild>
                   <Link to="/">{t("empty.goHome")}</Link>
@@ -119,6 +120,10 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         ? t("dm.subtitle", { role, owner })
         : t("dm.subtitleNoOwner", { role })
     : undefined;
+  // A phone's line says only what it is, as the phone app's bar does (`.channel__topic-tail` goes there): whose stays
+  // in the tip and on its page. Every language starts the line with what it is; one that doesn't shows it whole.
+  const lineHead = rightHand ? t("rightHand.label") : role;
+  const lineTail = agentLine?.startsWith(lineHead) ? agentLine.slice(lineHead.length) : undefined;
   const header = ({
     onSearch,
     side,
@@ -144,7 +149,14 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             </h1>
             {agent && (
               <span className="channel__topic channel__topic--line" data-right-hand={rightHand || undefined}>
-                {agentLine}
+                {lineTail === undefined ? (
+                  agentLine
+                ) : (
+                  <>
+                    {lineHead}
+                    <span className="channel__topic-tail">{lineTail}</span>
+                  </>
+                )}
               </span>
             )}
             {person && <span className="channel__topic">{person.email}</span>}

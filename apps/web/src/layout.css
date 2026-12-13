@@ -334,7 +334,7 @@ p {
   cursor: pointer;
 }
 .outage-dialog__agent:hover {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
 .outage-dialog__line {
   display: flex;
@@ -3540,7 +3540,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 }
 .issue-label {
   margin-left: 0;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
 
 .routine-active {
@@ -3848,7 +3848,7 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
   padding: 0 3px;
   border: 0;
   border-radius: var(--radius-cut);
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -4381,7 +4381,7 @@ html:not([data-pointer]) .level-pill:focus-visible {
 }
 .level-pill[data-level="read"],
 .level-pill[data-level="custom"] {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink2);
 }
 .level-pill[data-level="custom"] {
@@ -4967,7 +4967,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   font-size: 16px;
 }
 .connector-icon--mono {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -5141,7 +5141,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   flex: 1;
   height: 4px;
   border-radius: 4px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .cflow__steps li[data-on] {
   background: var(--ink);
@@ -5252,6 +5252,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   transition: color var(--dur-base) var(--out);
 }
 .cflow-notes[data-off] .folded-body {
@@ -5304,7 +5305,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   display: inline-grid;
   place-items: center;
   border-radius: var(--radius-agent);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -5390,6 +5391,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .mail-howto__steps {
   margin: 0;
@@ -6692,7 +6694,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   padding: 0 4px;
   border-radius: 6px;
   border: 0;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink);
   font: inherit;
   font-weight: 550;
@@ -6701,7 +6703,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   cursor: pointer;
 }
 .wiki-link:hover {
-  background: var(--plate);
+  background: var(--tray-hover, var(--plate));
 }
 .wiki-link--missing {
   /* No chip behind it, so no chip's side padding: its words line up with the text around them. */
@@ -6839,6 +6841,10 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   box-shadow: var(--e1), var(--top);
   overflow: auto;
 }
+/* The keys under the editor: on a phone's two lines, never one word alone on the second. */
+.wiki-editor__hint {
+  text-wrap: pretty;
+}
 .wiki-suggest {
   position: absolute;
   left: 16px;
@@ -6922,7 +6928,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   /* Its close's × as far from the right edge as the icon from the left. */
   padding: 4px 8px 4px 10px;
   border-radius: var(--radius-item);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
@@ -6936,7 +6942,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   gap: var(--icon-gap-sm);
   padding: 4px 10px;
   border-radius: var(--radius-item);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
@@ -7055,7 +7061,7 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   display: inline-grid;
   place-items: center;
   flex: none;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
 }
@@ -7661,6 +7667,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   padding: 12px 12px 12px 14px;
   border-radius: var(--radius-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .routine-when__head {
   display: flex;
@@ -7710,8 +7717,10 @@ html:not([data-pointer]) .run-continue:focus-visible {
 .artifact-sheet__face {
   flex: none;
 }
+/* A channel's name with no break in it breaks where it must instead of running out of the head. */
 .artifact-sheet__byline {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .artifact-card--removed {
   display: inline-flex;
@@ -7720,6 +7729,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   padding: 10px 14px;
   border-radius: var(--radius-lg);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   color: var(--muted);
 }
 
@@ -7936,7 +7946,7 @@ html:not([data-pointer]) .sidebar__org:not(.sidebar__org--person) .sidebar__org-
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink-muted);
 }
 .file-summary__text {
@@ -8843,7 +8853,7 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   }
 }
 .machine-page__agent:hover {
-  background: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--surface-sunken)) 60%, transparent);
 }
 /* A browser profile's row has no face: its words, then its people. */
 .machine-page__agent:not(.ac-mediarow) {
@@ -8941,6 +8951,7 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 /* The one caution before the buttons, its last word never alone on a line. */
 .connect-page__note {
@@ -9435,7 +9446,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   width: 30px;
   height: 30px;
   border-radius: 10px 10px 10px 4px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -10226,7 +10237,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   cursor: default;
 }
 .agp-cell:hover:not(.agp-cell--ro) {
-  background: color-mix(in srgb, var(--sunken) 80%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 80%, transparent);
 }
 html:not([data-pointer]) .agp-cell:focus-visible {
   outline: none;
@@ -10344,7 +10355,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   width: 44px;
   height: 44px;
   border-radius: 13px 13px 13px 5px;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -11001,7 +11012,7 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
   width: 30px;
   height: 30px;
   border-radius: 10px 10px 10px 4px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -11602,6 +11613,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   padding: 14px;
   border-radius: 14px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .agp-spent__top {
   display: flex;
@@ -11944,11 +11956,11 @@ html:not([data-pointer]) .agp-changes__jump:focus-visible {
   transition: background 0.15s;
 }
 .agp-inplace:hover {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 html:not([data-pointer]) .agp-inplace:focus-visible {
   outline: none;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: var(--focus-ring);
 }
 /* The pencil takes no room until the pointer or the keys are there, so "@ada ·" keeps its spacing. It stays on the
@@ -12205,7 +12217,7 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
   width: 44px;
   height: 44px;
   border-radius: 13px 13px 13px 5px;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -12855,7 +12867,7 @@ html:not([data-pointer]) .sidebar__more:focus-visible {
   text-decoration: none;
 }
 .sidebar__more-item[data-status="active"] {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
 /* Its count on the name's 20px line, as the menu's rows start at their top. */
 .sidebar__more-item > :is(.ac-count, .ac-countchip) {
@@ -13540,6 +13552,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   gap: 8px;
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: var(--sunken-edge, none);
   /* As far in from the panel's right edge as from its left, as the setup's well starts its icons. */
   padding: 12px 14px;
 }

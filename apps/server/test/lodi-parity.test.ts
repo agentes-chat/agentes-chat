@@ -26,6 +26,7 @@ const PROVIDER_PAGE = "the provider's consent page, a plan's sign-in on a comput
 const AT_THE_SCREEN = "needs the person's screen or device: live control, pairing, push, the code editor and terminal";
 const SCREEN_STATE = "the app's own screen state: sidebar, start page, read marks, looks, notifications read";
 const CARD_TAP = "the person's own tap on a card, question or proposal Lodi or an agent posted";
+const PUBLIC_LINK = "the person changes or revokes an existing public URL in Share (ADR 0300)";
 const PLUMBING = "the app's own plumbing: telemetry, vitals, previews, problem reports, parsing helpers";
 const UPLOAD = "takes a file the person uploads from their device";
 const INSTALL = "install-level settings of the server (self-hosted), not a workspace's";
@@ -240,6 +241,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /first-agents/rest": SCREEN_STATE,
   "POST /first-agents/start": SCREEN_STATE,
   "POST /action-cards/:messageId/:decision": CARD_TAP,
+  "POST /agent-packages/:messageId": CARD_TAP,
   "POST /actions/:actionId/redo": CARD_TAP,
   "POST /actions/:actionId/undo": CARD_TAP,
   "POST /messages/:messageId/actions/undo": CARD_TAP,
@@ -276,6 +278,8 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /skills/:skillId/update/reopen": CARD_TAP,
   "POST /skills/:skillId/update/undo": CARD_TAP,
   "POST /api/app/feedback/offers/:messageId": CARD_TAP,
+  "PATCH /drive/public-link/:id": PUBLIC_LINK,
+  "DELETE /drive/public-link/:id": PUBLIC_LINK,
   "POST /api/app/client-vitals": PLUMBING,
   "POST /api/app/t/b": PLUMBING,
   "POST /api/app/t/ce": PLUMBING,
@@ -653,6 +657,7 @@ const LODI: Record<string, string> = {
   "DELETE /artifacts/:artifactId": `${ACTION}drive_file`,
   "POST /artifacts/:artifactId/restore": `${ACTION}drive_file`,
   "POST /artifacts/move": "move_files",
+  "POST /drive/public-link": "request_public_link",
   "POST /drive-folders": "organize_folder",
   "PATCH /drive-folders/:folderId": "organize_folder",
   "DELETE /drive-folders/:folderId": "delete_files",

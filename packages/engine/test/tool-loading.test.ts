@@ -68,7 +68,7 @@ test("tools on demand: core and loaded groups as they are, the rest behind find_
     "use_tool",
   ]);
   const find = shown.find((t) => t.name === "find_tools");
-  expect(find?.description).toContain("Organization wiki (writing) (1), Browser (1), Sentry (1)");
+  expect(find?.description).toContain("Organization wiki (1), Browser (1), Sentry (1)");
   // Everything loaded: no directory.
   expect(
     presentTools(tools(), undefined, ["issues", "wiki", "browser", "sentry"]).some((t) => t.name === "find_tools"),
@@ -99,7 +99,7 @@ test("find_tools never puts a loaded tool that matches less before a better matc
 
 test("the prompt names the loaded tools only by name and the on-demand groups in one line", () => {
   const text = describeCapabilities(presentTools(tools(), undefined, []));
-  expect(text).toContain("- On demand: Organization wiki (writing) (1), Issues (2), Browser (1), Sentry (1).");
+  expect(text).toContain("- On demand: Organization wiki (1), Issues (2), Browser (1), Sentry (1).");
   expect(text).toContain("Find the one you need with `find_tools` and run it with `use_tool`");
   expect(text).not.toContain("`create_issue`");
   expect(text).not.toContain("`find_tools` (");

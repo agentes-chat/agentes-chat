@@ -20,9 +20,8 @@ import {
   SearchField,
   Segmented,
   Toolbar,
-  WorkSummary,
 } from "../src";
-import { contrastRatio } from "../src/sky/math";
+import { contrastRatio, mix } from "../src/sky/math";
 
 afterEach(() => cleanup());
 const body = () => within(document.body);
@@ -88,6 +87,35 @@ describe("buttons and kbd", () => {
     const b = body().getByRole("button", { name: "Cancelar" });
     b.focus();
     expect(document.activeElement === b).toBe(true);
+  });
+
+  test("off, a main button's words keep 4.5:1 on its faded face in dark, and a menu's shortcut key on its plate in both themes", async () => {
+    const styles = (file: string) => Bun.file(new URL(`../src/styles/${file}`, import.meta.url).pathname).text();
+    const [css, tokens] = await Promise.all([styles("components.css"), styles("tokens.css")]);
+    const theme = (selector: string) => {
+      const block =
+        [...tokens.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g)].find(
+          ([, s]) => (s ?? "").trim().replace(/\s+/g, " ") === selector,
+        )?.[2] ?? "";
+      const vars = new Map([...block.matchAll(/--([\w-]+)\s*:\s*(#[0-9a-f]{6})\s*;/gi)].map(([, n, v]) => [n, v]));
+      return (name: string) => vars.get(name) ?? "";
+    };
+    const off = css.split('\n[data-theme="dark"] .ac-btn--primary:disabled:not(').at(-1)?.split("}")[0] ?? "";
+    const fade = Number(/opacity:\s*([\d.]+)/.exec(off)?.[1]);
+    const light = theme(':root, [data-theme="light"]');
+    const dark = theme('[data-theme="dark"]');
+    // The face's stop farthest from its words (`--b1-face`): dark's bottom, 10% toward the page. Light keeps half: its
+    // dark face stays legible faded, and an off control is exempt from the contrast minimum.
+    for (const { v, face } of [{ v: dark, face: mix(dark("ink"), dark("bg"), 0.1) }]) {
+      // On every surface a page puts it on, its face and its words (the page's color) fade toward that surface alike.
+      for (const under of ["raised", "pane", "bg", "sunken", "side"].map(v))
+        expect(contrastRatio(mix(under, face, fade), mix(under, v("bg"), fade))).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const v of [light, dark]) {
+      // A menu's shortcut key: the muted ink on its own 16% of it, over the menu.
+      for (const menu of ["raised", "raised-2"].map(v))
+        expect(contrastRatio(v("muted"), mix(menu, v("muted"), 0.16))).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   test("off, a button is a faint plate over what it sits on, so its shape shows on the dark page too", async () => {
@@ -637,34 +665,7 @@ describe("composer", () => {
   });
 });
 
-describe("work summary and reactions", () => {
-  test("collapsed by default; expanding shows the steps with checks; failures say so", async () => {
-    const toggles: boolean[] = [];
-    render(
-      <WorkSummary
-        summary={
-          <>
-            <strong>4 passos</strong> · himetrica, Drive · 12 s
-          </>
-        }
-        onToggle={(o) => toggles.push(o)}
-        steps={[
-          { key: "1", label: "Consultou himetrica", time: "3 s" },
-          { key: "2", label: "Criou o documento no Drive", time: "3 s", failed: true },
-        ]}
-      />,
-    );
-    const head = body().getByRole("button", { name: /4 passos/ });
-    expect(head.getAttribute("aria-expanded")).toBe("false");
-    expect(body().queryByRole("listitem")).toBeNull();
-    await act(async () => fireEvent.click(head));
-    expect(head.getAttribute("aria-expanded")).toBe("true");
-    const steps = body().getAllByRole("listitem");
-    expect(steps.map((s) => s.textContent)).toEqual(["Consultou himetrica3 s", "Criou o documento no Drive3 s"]);
-    expect(steps[1]?.querySelector(".ac-tick--failed")).not.toBeNull();
-    expect(toggles).toEqual([true]);
-  });
-
+describe("reactions", () => {
   test("a reaction is a toggle button with its count", () => {
     render(<Reaction pressed count={2} label="Útil, 2" />);
     const r = body().getByRole("button", { name: "Útil, 2" });

@@ -1,5 +1,12 @@
 import type { AccessTool, Agent } from "@agenteschat/client";
-import { keys, useAgents, useCatalog, useConnections, useCustomServers } from "@agenteschat/client";
+import {
+  keys,
+  refreshConnectionUsers,
+  useAgents,
+  useCatalog,
+  useConnections,
+  useCustomServers,
+} from "@agenteschat/client";
 import {
   type AccessResource,
   areaLevelText,
@@ -154,9 +161,10 @@ export function useSetLevels() {
   return useMutation({
     mutationFn: ({ agentId, changes }: { agentId: string; changes: Record<string, Level> }) =>
       saveLevels(api, org.id, agentId, changes),
-    onSuccess: (saved, { agentId }) => {
+    onSuccess: (saved, { agentId, changes }) => {
       qc.setQueryData(keys.agentAccess(org.id, agentId), saved);
       void qc.invalidateQueries({ queryKey: keys.scopes(org.id, agentId) });
+      if (Object.keys(changes).some((key) => key.startsWith("connector:"))) refreshConnectionUsers(qc, org.id);
     },
   });
 }

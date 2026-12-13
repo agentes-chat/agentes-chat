@@ -351,7 +351,7 @@ describe("uploaded files in the Drive", () => {
     expect(screen().getByRole("dialog", { name: "vendas.png" })).toBeTruthy();
   });
 
-  test("over 50 MB: a translated message and nothing is sent", async () => {
+  test("over 256 MB: a translated message and nothing is sent", async () => {
     const state = seedState();
     const api = createFakeApi(state);
     await renderApp(`/org/${ORG_ID}/drive`, { api });
@@ -360,7 +360,7 @@ describe("uploaded files in the Drive", () => {
     Object.defineProperty(big, "size", { value: MAX_UPLOAD_BYTES + 1 });
     await choose(document.querySelector("input[data-upload-input]") as HTMLInputElement, [big]);
     await settle(4);
-    expect(screen().getByRole("alert").textContent).toContain("“video.png” passa de 50 MB, o limite por arquivo.");
+    expect(screen().getByRole("alert").textContent).toContain("“video.png” passa de 256 MB, o limite por arquivo.");
     expect(state.calls.some((c) => c.method === "artifacts.upload")).toBe(false);
   });
 
@@ -420,9 +420,9 @@ test("a picture (an agent's screenshot): a big viewer, its details in the header
   // The name, its kind's mark and who sent it on the bar with the buttons, the size among the details.
   const bar = dialog.querySelector(".ac-details__bar") as HTMLElement;
   expect(bar.querySelector(".ac-details__title")?.textContent).toBe("tela.png");
-  // Each fact whole (no-break spaces inside one): a narrow head breaks the line between facts.
+  // Each fact whole (no-break spaces inside one): a narrow head breaks the line between facts, each "·" at a line's end.
   expect(bar.querySelector(".ac-details__subtitle .artifact-sheet__byline")?.textContent).toBe(
-    "Walter · agora · 7\u00a0bytes",
+    "Walter\u00a0· agora\u00a0· 7\u00a0bytes",
   );
   expect(within(bar).getByRole("button", { name: "Baixar" })).toBeTruthy();
   expect(dialog.querySelector(".file-view__head, .file-summary")).toBeNull();
@@ -1284,7 +1284,7 @@ describe("agent page: which computer", () => {
     const i18n = createI18n("pt-BR");
     const t = i18n.t.bind(i18n);
     expect(errorText(t, new ApiError(413, "artifact.file_too_large", "too large"))).toBe(
-      "O arquivo passa de 50 MB, o limite por arquivo.",
+      "O arquivo passa de 256 MB, o limite por arquivo.",
     );
     expect(errorText(t, new ApiError(500, "boom", "Server exploded"))).toBe(
       "Algo deu errado do nosso lado. Tente de novo daqui a pouco.",

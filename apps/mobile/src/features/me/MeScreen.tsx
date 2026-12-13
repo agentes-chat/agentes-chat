@@ -566,8 +566,7 @@ function MePage() {
                 onPress={() => open("/me/approvals")}
               />
             )}
-            {/* A server from before the choice sends none and can't keep one (`PUT …/me/start` answers 404). */}
-            {org.org?.start !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="start"
                 icon="home"
@@ -578,8 +577,7 @@ function MePage() {
                 onPress={() => open("/me/start")}
               />
             ) : null}
-            {/* Likewise: a server from before the choice sends no `showActivity`. */}
-            {org.org?.showActivity !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="activity"
                 icon="eye"

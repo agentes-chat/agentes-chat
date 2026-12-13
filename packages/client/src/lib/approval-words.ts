@@ -472,6 +472,9 @@ function readValues(
     : null;
   // An email is said by its sentence and its letter; its fields aren't values.
   if (approval.email) return { values: [], whole: true };
+  // The public link's reviewed name, count, duration and replacement warning sit on the card.
+  // Only the technical disclosure needs the internal ids and the digest.
+  if (approval.tool === "request_public_link") return { values: [], whole: false };
   const ran = innerTool(approval);
   const letter = !long && approvalLetter(approval);
   // The Drive's trash names its files by the titles the server read when the call asked, never by their ids.
@@ -708,24 +711,14 @@ export function approvalGroupWaitsFor(items: Pick<Approval, "approvers" | "statu
 }
 
 /**
- * The keys that let someone decide any approval of its kind, as the server's `decidingKeys` (engine `approvals.ts`):
- * `approve_actions`; turning on access for good (`request_permission`), the keys that give it on the agent's page,
- * where `manage_agents` counts only on an agent the person manages (the agent's `canManage`, as the server's
- * `decides`, ADR 0085 addendum of 2026-11-17): the keys alone don't decide a request of someone's private agent.
- */
-export function approvalDecidingKeys(a: Pick<Approval, "tool" | "params">): string[] {
-  if (a.tool !== "request_permission") return ["approve_actions"];
-  const permission = a.params?.permission;
-  return typeof permission === "string" && permission.startsWith("browser-profile:")
-    ? ["manage_agents", "manage_connectors"]
-    : ["manage_agents"];
-}
-
-/**
  * The line saying the person whose request it is decides it too, as an approver by role (ADR 0126): while it waits
  * and once they decided it. Null for any other approval.
  */
-export function requesterDecidesLine(t: TFunction, a: Pick<Approval, "approvers" | "status" | "decidedByUserId">) {
+export function requesterDecidesLine(
+  t: TFunction,
+  a: Pick<Approval, "approvers" | "status" | "decidedByUserId"> & Partial<Pick<Approval, "tool">>,
+) {
+  if (a.tool === "request_public_link") return null;
   const asked = a.approvers;
   if (!asked?.requesterDecides || !asked.requestedByUserId) return null;
   if (a.status !== "pending" && a.decidedByUserId !== asked.requestedByUserId) return null;

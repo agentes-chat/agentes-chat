@@ -10,6 +10,9 @@ import {
   hourlyPlanRows,
   loadUsageContext,
   type PlanAccountInfo,
+  type PlanAccountUsage,
+  planUsageForView,
+  planWindowParts,
   planWindowRows,
   planWindowStart,
   readUsageRows,
@@ -121,6 +124,11 @@ export interface UsageOutlook {
   ends: number;
   /** The agents that think with it now. */
   agents: { agentId: string; name: string }[];
+  /**
+   * Who used it so far: each agent's estimated part of `used` (a plan's window as its agents' parts are, ADR 0063; the
+   * API's spend against the budgets), biggest first, archived agents too.
+   */
+  parts: { agentId: string; name: string; percent: number }[];
   /** API and `view_usage` only. */
   spentUsd?: number;
   budgetUsd?: number;
@@ -128,7 +136,8 @@ export interface UsageOutlook {
 
 export interface UsageOverviewAccount {
   account: PlanAccountInfo;
-  usage: PlanUsage | null;
+  /** Its windows as last reported, each with who used it so far (the agents' estimated parts, as Contas de IA has them). */
+  usage: PlanAccountUsage["usage"];
   agents: { agentId: string; name: string }[];
 }
 
@@ -158,8 +167,20 @@ export interface UsageOverview {
   outlook: UsageOutlook | null;
   /** The workspace's other plan accounts: the ones agents think with now first, then the rest. */
   accounts: UsageOverviewAccount[];
-  /** The API's month, when agents use it and the outlook is a plan's. */
-  api: { percent: number; spentUsd?: number; budgetUsd?: number; agents: { agentId: string; name: string }[] } | null;
+  /**
+   * The API's month, when agents use it and the outlook is a plan's: where it stands, where it ends at this pace
+   * (`ends`, percent of the budgets) and when it passes them before the month ends (`full`).
+   */
+  api: {
+    percent: number;
+    ends: number;
+    full: string | null;
+    spentUsd?: number;
+    budgetUsd?: number;
+    agents: { agentId: string; name: string }[];
+    /** Who spent it so far, as the outlook's `parts`: only the agents whose spend the viewer sees. */
+    parts: { agentId: string; name: string; percent: number }[];
+  } | null;
 }
 
 /** What a row would cost through the API: what it cost there, or its use on a plan at the list price. */
@@ -242,7 +263,7 @@ function cumulative(steps: { at: number; weight: number }[], f: Forecast, now: n
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 const outlookOf = (
-  base: Pick<UsageOutlook, "kind" | "account" | "window" | "agents" | "points">,
+  base: Pick<UsageOutlook, "kind" | "account" | "window" | "agents" | "points" | "parts">,
   f: Forecast,
   extra: Pick<UsageOutlook, "spentUsd" | "budgetUsd"> = {},
 ): UsageOutlook => ({
@@ -264,7 +285,8 @@ function planOutlooks(
   hourly: UsageRow[],
   now: number,
 ) {
-  const named = (ids: string[]) => ids.map((agentId) => ({ agentId, name: ctx.agents.get(agentId)?.name ?? "" }));
+  const nameOf = (agentId: string) => ctx.agents.get(agentId)?.name ?? "";
+  const named = (ids: string[]) => ids.map((agentId) => ({ agentId, name: nameOf(agentId) }));
   return [...inUse].flatMap(([key, ids]) => {
     const found = usageAccountOf(ctx, key, viewer);
     if (!found) return [];
@@ -287,6 +309,11 @@ function planOutlooks(
             window: best.w.kind,
             agents: named(ids),
             points: windowPoints(best.w, key, hourly, best.f, now),
+            parts: (planWindowParts(best.w, key, hourly, now, (r) => r.agentId) ?? []).map((p) => ({
+              agentId: p.id,
+              name: nameOf(p.id),
+              percent: p.percent,
+            })),
           },
           best.f,
         )
@@ -322,6 +349,14 @@ async function apiOutlook(
     f,
     now.getTime(),
   );
+  const parts = on
+    .map(([agentId, b]) => ({
+      agentId,
+      name: ctx.agents.get(agentId)?.name ?? "",
+      percent: round1((b.spentNanoUsd / budget) * 100),
+    }))
+    .filter((p) => p.percent > 0)
+    .sort((a, b) => b.percent - a.percent);
   return outlookOf(
     {
       kind: "api",
@@ -329,6 +364,7 @@ async function apiOutlook(
       window: null,
       agents: on.map(([agentId]) => ({ agentId, name: ctx.agents.get(agentId)?.name ?? "" })),
       points,
+      parts,
     },
     f,
     money ? { spentUsd: nanoUsdToUsd(spent), budgetUsd: nanoUsdToUsd(budget) } : {},
@@ -442,11 +478,17 @@ export async function orgUsageOverview(
     const key = currentAccountKey(ctx, id);
     if (key) inUse.set(key, [...(inUse.get(key) ?? []), id]);
   }
-  const usages = [...inUse.keys()].map((k) => usageAccountOf(ctx, k, userId)?.usage ?? null);
+  // Every account the workspace has, as Uso's list by account has them: the ones no agent thinks with now too (their
+  // limits still count for whoever moves an agent onto them), and those that thought in this period.
+  const idle = new Set<string>();
+  for (const { row } of ctx.accounts.values()) idle.add(sourceKeyOf(row.machineId, row.kind, row.id));
+  for (const r of rows) if (r.machineId && r.plan) idle.add(r.key);
+  for (const key of inUse.keys()) idle.delete(key);
+  const usages = [...inUse.keys(), ...idle].map((k) => usageAccountOf(ctx, k, userId)?.usage ?? null);
   const hourly = await hourlyPlanRows(db, orgId, usages, now);
   const plans = planOutlooks(ctx, inUse, userId, hourly, now.getTime());
   const month = overviewSpan("month", now).span;
-  const api = await apiOutlook(
+  const spent = await apiOutlook(
     db,
     orgId,
     ctx,
@@ -457,17 +499,15 @@ export async function orgUsageOverview(
         : await readUsageRows(db, orgId, new Date(month.from), { until: new Date(month.until) }),
     now,
   );
+  // Each agent's spend only where the viewer sees it, as the API's list by agent (`orgPlanUsage`): the rest is "others".
+  const api = spent && { ...spent, parts: spent.parts.filter((p) => !seen || seen.has(p.agentId)) };
   const outlook = answerOf(
     plans.map((p) => p.outlook),
     api,
   );
   const fullest = (u: PlanUsage | null) => Math.max(0, ...(u?.windows.map((w) => w.usedPercent) ?? []));
-  // Every account the workspace has, as Uso's list by account has them: the ones no agent thinks with now too (their
-  // limits still count for whoever moves an agent onto them), and those that thought in this period.
-  const idle = new Set<string>();
-  for (const { row } of ctx.accounts.values()) idle.add(sourceKeyOf(row.machineId, row.kind, row.id));
-  for (const r of rows) if (r.machineId && r.plan) idle.add(r.key);
-  for (const key of inUse.keys()) idle.delete(key);
+  const parted = (key: string, usage: PlanUsage | null) =>
+    usage ? planUsageForView(ctx, key, usage, hourly, now) : null;
   const accounts = [
     ...plans.map((p) => ({ account: p.found.info, usage: p.found.usage, agents: p.agents })),
     ...[...idle].flatMap((key) => {
@@ -481,7 +521,8 @@ export async function orgUsageOverview(
         Number(b.agents.length > 0) - Number(a.agents.length > 0) ||
         fullest(b.usage) - fullest(a.usage) ||
         a.account.key.localeCompare(b.account.key),
-    );
+    )
+    .map((a) => ({ ...a, usage: parted(a.account.key, a.usage) }));
 
   const beforeTokens = Number(earlier?.n ?? 0);
   return {
@@ -504,7 +545,10 @@ export async function orgUsageOverview(
       api && outlook?.kind !== "api"
         ? {
             percent: api.used,
+            ends: api.ends,
+            full: api.full,
             agents: api.agents,
+            parts: api.parts,
             ...(api.spentUsd !== undefined && api.budgetUsd !== undefined
               ? { spentUsd: api.spentUsd, budgetUsd: api.budgetUsd }
               : {}),

@@ -49,6 +49,7 @@ import {
   loadConfig,
   productAnalyticsOf,
   redactConfig,
+  unusedAnalyticsSettings,
 } from "@agenteschat/config";
 import {
   createDatabase,
@@ -119,6 +120,7 @@ import {
 } from "@agenteschat/engine";
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
 import { createModelProviders, enableOpenRouterModels } from "@agenteschat/providers";
+import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
 import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
@@ -371,6 +373,13 @@ async function boot(
     // Calls with agents (ADR 0298), only with `VOICE_SERVICE_URL` and its token.
     voice: createVoiceService({ url: config.VOICE_SERVICE_URL, token: config.VOICE_SERVICE_TOKEN }),
   };
+  // Product analytics is optional (ADR 0274 §5): a value it can't use is named here, never a refusal to start.
+  const unusedAnalytics = unusedAnalyticsSettings(process.env, config);
+  if (unusedAnalytics.length > 0) {
+    log.warn("product analytics settings left unused: not valid, or without ANALYTICS_API_URL", {
+      vars: unusedAnalytics,
+    });
+  }
   log.info("platform file storage", { kind: defaults.platformBlobs.kind });
   log.info("transactional email", { sender: defaults.email.id });
   log.info("mail for agents", {
@@ -822,6 +831,8 @@ async function boot(
         // Bun's default (10 s) cuts a request still waiting on its answer: opening a site in an agent's
         // browser waits for the page, and a closed browser starts first (up to 90 s on the computer).
         idleTimeout: 120,
+        // The largest file plus framing. Each route still applies its own narrower limit.
+        maxRequestBodySize: DRIVE_FILE_BYTES + 1024 * 1024,
         fetch: (req, srv) => {
           trustPeer(req.headers, srv.requestIP(req)?.address, config.TRUSTED_PROXIES);
           return ownHostAnswer(req) ?? serveHere(req, srv);

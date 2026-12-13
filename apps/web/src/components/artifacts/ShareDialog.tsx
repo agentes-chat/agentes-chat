@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
+import { PublicLink } from "@/components/artifacts/PublicLink";
 import { artifactLink, useAuthorName } from "@/components/artifacts/viewer-context";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -247,6 +248,11 @@ export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose
         cancel: t("common.cancel"),
         save: t("common.save"),
       }}
+      afterList={
+        (!readOnly || (publicChannel && artifact.myAccess === "edit")) && (
+          <PublicLink target={{ artifactId: artifact.id }} />
+        )
+      }
       footerStart={
         <Button
           icon="link"
@@ -254,7 +260,7 @@ export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose
             void copyText(artifactLink(publicOrigin(), org.id, artifact.id), () => toast.show(t("share.copied")))
           }
         >
-          {t("share.copyLink")}
+          {t("publicLink.workspace")}
         </Button>
       }
       readOnly={readOnly}

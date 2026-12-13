@@ -6,6 +6,7 @@ import {
   cellPaths,
   chartRamp,
   chartSlices,
+  curvePieces,
   linePoints,
   lineTops,
   nearestPoint,
@@ -92,6 +93,46 @@ describe("chart cells (C · Traço + trama)", () => {
     expect(tops[4]).toBeCloseTo((pts[0]?.[1] ?? 0) / 2, 0);
     expect(tops[25]).toBeCloseTo((pts[1]?.[1] ?? 0) / 2, 0);
     expect(Number.isNaN(tops[0] as number)).toBe(true);
+  });
+
+  test("the curve never runs back nor past its points, however unevenly they are spaced", () => {
+    // A total that only grows, as a plan's window does: a long quiet stretch, then an hour by hour climb to its limit
+    // (y 20), then flat. A Catmull-Rom curve looped back at the first close points and rose over the limit after them.
+    const pts: [number, number][] = [
+      [0, 200],
+      [300, 198],
+      [306, 170],
+      [312, 120],
+      [318, 20],
+      [700, 20],
+    ];
+    let from = pts[0] as readonly [number, number];
+    for (const { c1, c2, to } of curvePieces(pts)) {
+      for (const c of [c1, c2]) {
+        if (!c) continue;
+        expect(c[0]).toBeGreaterThanOrEqual(from[0]);
+        expect(c[0]).toBeLessThanOrEqual(to[0]);
+        expect(c[1]).toBeGreaterThanOrEqual(Math.min(from[1], to[1]));
+        expect(c[1]).toBeLessThanOrEqual(Math.max(from[1], to[1]));
+      }
+      from = to;
+    }
+    const tops = lineTops(pts, 701);
+    // Every column under the line has its top: no gap in the area, and nothing over the limit.
+    expect(tops.filter((v) => Number.isNaN(v))).toHaveLength(0);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(20 - 1e-9);
+    expect(tops[500]).toBeCloseTo(20, 9);
+  });
+
+  test("points with no width between them join straight", () => {
+    const d = smoothPath([
+      [0, 50],
+      [10, 40],
+      [10, 10],
+      [20, 5],
+    ]);
+    expect(d).toBe("M0,50 L10,40 L10,10 L20,5");
+    expect(lineTops([[4, 30]], 10)[4]).toBe(30);
   });
 
   test("cells become one rectangle per run", () => {

@@ -169,11 +169,13 @@ export async function learnTrust(
 const OTHERS_WORDS = new Set([
   "team_status",
   "list_issues",
+  "list_issue_columns",
   "list_artifacts",
   "list_routines",
   "get_summary",
   "expand",
   "search_wiki",
+  "list_wiki_pages",
   "read_wiki_page",
   "ask_agent",
   "read_conversation",

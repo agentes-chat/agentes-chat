@@ -439,6 +439,9 @@ describe("the look", () => {
     expect(renderEmail({ ...code, locale: "pt-BR" }, art).text).toContain(
       "\n\nVale por 10 minutos. Se não foi você, ignore este e-mail.\n\n",
     );
+    // The held pair alone keeps the line above at the card's full width: `text-wrap:pretty` would read it as one word
+    // and pull a third one down.
+    for (const sample of Object.values(EMAIL_SAMPLES)) expect(renderEmail(sample, art).html).not.toContain("pretty");
   });
 
   test("every text keeps its last two words together, in every email: none ends on a word alone", () => {

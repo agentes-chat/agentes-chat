@@ -806,7 +806,7 @@ export function WikiReader({
     if (page.error instanceof ApiError && page.error.code === "wiki.no_access") {
       return (
         <div className="wiki-doc">
-          <EmptyState icon="lock" title={t("wiki.noAccessTitle")}>
+          <EmptyState icon="lock" size="page" title={t("wiki.noAccessTitle")}>
             {t("wiki.noAccessText")}
           </EmptyState>
         </div>

@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in ko: a page not here shows in English. */
@@ -279,6 +280,41 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: ".agentes 파일 만들기",
+    summary: "파일 하나로 팀을 준비하세요. Lodi가 작업 공간에 추가할 항목과 권한이 필요한 앱을 보여 줍니다.",
+    skill: "에이전트에게 패키지 만드는 법 가르치기",
+    install:
+      "아래 내용을 `SKILL.md`에 복사하고 이 파일만 `create-agent-package.zip`으로 압축하세요. 웹은 **스킬 › 새로운 것 가르치기 › .zip 파일**, 휴대폰은 **스킬 › 스킬 설치 › .zip 업로드**에서 ZIP을 선택하고 스킬을 설치한 뒤 사용할 에이전트를 선택하세요.",
+    ask: "예를 들어 “두 명의 영상 에이전트를 위한 .agentes를 만들어 줘. 편집 보드와 위키 가이드를 넣고 대본 담당자에게만 Notion을 연결해 줘”라고 요청하세요.",
+    description:
+      "에이전트, 스킬, 위키, 보드, 루틴, MCP 요청이 포함된 Lodi용 .agentes 패키지를 만들거나 검토하고 수정할 때 사용하세요.",
+    plan: "각 에이전트의 역할과 결과물, 시간대, 앱 사용자를 확인하세요. 이 팀을 위해 준비한 파일만 사용하세요.",
+    optional:
+      "스킬 예시에는 선택 항목도 있습니다. 요청하지 않은 항목은 빼세요. 최대 스킬 40개, 페이지 100개, 열 40개, 작업 100개, 루틴 20개를 담을 수 있습니다. stage는 todo, in_progress, in_review, done, canceled 중 하나입니다. HH:mm과 IANA 시간대를 사용하고 매일 실행하려면 weekdays를 생략하세요.",
+    files:
+      "각 스킬을 skills와 사용할 에이전트에 모두 지정하세요. skills/brief/SKILL.md의 name은 brief여야 합니다. 첨부 파일은 같은 폴더에 두세요. wiki/studio.md에 본문을 쓰고 folder로 위키 내 위치를 지정하세요.",
+    validate:
+      "이름 중복, 작업 열, 에이전트와 경로를 확인하세요. 숨김 파일, 심볼릭 링크와 미등록 파일을 제외하세요. 파일은 3,000개 이하, 크기는 압축 전후 모두 256 MiB 이하여야 합니다.",
+    deliver:
+      "run_code 또는 압축 도구로 manifest.json이 최상위에 있는 ZIP을 만들고 확장자를 .agentes로 지정하세요. 다시 열어 ZIP과 JSON을 확인하고 upload_file 등으로 첨부하세요. 파일 도구가 없으면 내용과 압축 방법을 제공하세요. Lodi에서 확인하고 앱별로 승인하는 절차를 안내하세요.",
+    manifest: "manifest.json으로 시작하기",
+    minimal:
+      "빈 team 폴더를 만들고 manifest.json을 UTF-8로 저장하세요. version 1, name과 각 에이전트의 name, handle, instructions를 1명에서 20명까지 입력하세요. 고유한 handle은 영문 소문자, 숫자, 하이픈과 밑줄로 구성된 2~32자이며 문자나 숫자로 시작해야 합니다.",
+    instructions: "기획서를 읽고 영상 장면 목록을 작성하세요.",
+    resources: "스킬, 위키, 보드와 루틴 추가하기",
+    connections: "MCP 연결 요청하기",
+    purpose: "대본을 쓰기 전에 승인된 기획서 확인하기.",
+    safety:
+      "mcps에 최대 10개 연결을 요청하세요. agents에 핸들을, why에 이유를 쓰세요. connector에 카탈로그 ID를 넣거나 url에 매개변수가 없는 공개 HTTPS 주소를 넣으세요. 키, 토큰, 암호, 헤더나 명령을 넣지 마세요.",
+    signIn:
+      "설치 후 Lodi 카드에서 **연결**을 선택하고 로그인하세요. 키가 필요하면 연결 양식에만 입력하세요. 새 개인 계정은 지정한 에이전트에 읽기 및 쓰기 권한을 줍니다. 기존 계정은 **권한 검토**를 선택하세요. 나중에 카드로 돌아올 수 있습니다.",
+    send: "압축해서 Lodi에게 보내기",
+    archive:
+      "manifest.json이 최상위에 오도록 team 폴더의 내용물을 압축하고 `team.agentes`로 저장하세요. team의 상위 폴더에서 Python 3으로 아래 코드를 실행해도 됩니다.",
+    review:
+      "Lodi에게 메시지당 파일 하나를 첨부하거나 채널에서 @lodi를 언급하세요. **내용 확인**에서 지침, 스크립트, 연결과 일정을 검토하세요. 보낸 사람만 **패키지 설치**를 선택할 수 있습니다. 루틴이 활성화됩니다. 이름이 중복되면 아무것도 설치되지 않습니다. 수정한 뒤 다시 보내세요.",
+  }),
   import: {
     title: "에이전트 가져오기",
     summary: "다른 앱이나 다른 agentes.chat 워크스페이스에서 에이전트를 지침, 스킬, 루틴, 메모리와 함께 가져오세요.",
@@ -305,6 +341,7 @@ export const helpKo: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "키, 비밀번호, 로그인 정보, 채팅 기록은 절대 가져오지 않아요. 에이전트는 워크스페이스의 AI로 생각해요. 아직 여기에 대응하는 기능이 없거나 파일로 옮기면 안 되는 것도 있어요. 나중에 다시 만들 수 있어요.",
           "파일과 폴더는 브라우저에서 읽어요. GitHub 링크는 워크스페이스 서버를 거쳐요. 키와 로그인 파일은 절대 열지 않고, 확인하기 전에는 아무것도 바뀌지 않아요.",
+          "[스킬로 .agentes 파일 만드는 방법](/help/agent-packages#skill)을 알아보세요.",
         ],
       },
       {

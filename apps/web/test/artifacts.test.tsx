@@ -955,7 +955,7 @@ describe("Drive", () => {
     expect(team.querySelector(".drive-row__mobile")?.textContent).toContain("Walter");
   });
 
-  test("a private channel's file in the viewer: where it came from and who sees it are links that wrap, who sees it shares", async () => {
+  test("a private channel's file in the viewer: where it came from is a link among the words, who sees it shares", async () => {
     const state = seedState();
     // Short: a name long enough to wrap the head at 320 wraps the Drive's 138px cards behind the viewer to 3+ lines
     // too. The story PrivateFileViewer shows a long one.
@@ -974,17 +974,26 @@ describe("Drive", () => {
       channelId: "c-long",
       content: { kind: "table", columns: ["Item", "Valor"], rows: [["Caixa", "1"]] },
     });
-    await goDrive({ api });
+    const { router } = await goDrive({ api });
     await click(card("Orçamento do trimestre"));
     await settle(6);
     const panel = screen().getByRole("dialog", { name: "Orçamento do trimestre" });
-    // A long name wraps within the head, never past the dialog's edge (the kit's `wrap` link).
-    const where = within(panel).getByRole("button", { name: `#${name}` });
+    // A long name wraps within the head, never past the dialog's edge: the place is a link among the line's words (a
+    // button's box took whole lines of its own), who sees it the kit's `wrap` link.
+    const where = within(panel).getByRole("link", { name: `#${name}` });
+    expect(where.classList).not.toContain("ac-link--action");
     const who = within(panel).getByRole("button", { name: `Membros de #${name}` });
-    for (const link of [where, who]) expect(link.classList).toContain("ac-link--wrap");
+    expect(who.classList).toContain("ac-link--wrap");
     await click(who);
     await settle(4);
     expect(screen().getByRole("dialog", { name: "Compartilhar “Orçamento do trimestre”" })).toBeTruthy();
+    await keyDown("Escape");
+    await settle(2);
+    // The place opens the channel, the viewer closing behind it.
+    await click(within(panel).getByRole("link", { name: `#${name}` }));
+    await settle(4);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/c-long`);
+    expect(screen().queryByRole("dialog", { name: "Orçamento do trimestre" })).toBeNull();
   });
 
   test("a shared link opens the viewer directly", async () => {

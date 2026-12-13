@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { manyUsageRows } from "../../test/fakes/usage-overview";
+import { manyUsageRows, usageAtTheLimit, usageRunsOut } from "../../test/fakes/usage-overview";
 import { ORG_ID } from "../app";
 import { dialogOpen, onPage } from "../plays";
 import { asMember, settingsScreen } from "./page";
@@ -36,3 +36,12 @@ const breakdown = (open?: "model" | "agent"): StoryObj => ({
 export const Summaries = breakdown();
 export const AllModels = breakdown("model");
 export const AllAgents = breakdown("agent");
+
+/** The answer's account at its limit until it renews, and every kind of row the other accounts can have. */
+export const AtTheLimit: StoryObj = {
+  ...settingsScreen(`/org/${ORG_ID}/settings/usage`, { state: usageAtTheLimit }),
+  tags: ["long-text"],
+};
+
+/** A climb after quiet days that, at this pace, reaches the limit before it renews. */
+export const RunsOut: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/usage`, { state: usageRunsOut });

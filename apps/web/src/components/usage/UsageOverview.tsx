@@ -2,22 +2,26 @@ import type { UsageOverview as Overview, UsageOutlook, UsageOverviewPeriod } fro
 import { useUsageOverview } from "@agenteschat/client";
 import { formatPercent, formatShortDate, formatTime, formatTokensShort } from "@agenteschat/client/lib/format";
 import { USAGE_PERIODS } from "@agenteschat/client/lib/person-usage";
-import { accountName, planMeterText } from "@agenteschat/client/lib/plan-usage";
-import { planName } from "@agenteschat/client/lib/plans";
+import { accountName, notSharedText, planMeterText } from "@agenteschat/client/lib/plan-usage";
 import {
   accountLine,
+  accountSubline,
+  apiPace,
+  barParts,
+  burnAxis,
   burnLabels,
-  burnTicks,
   burnValue,
   cacheShare,
   costLine,
   dayAxis,
+  limitFrom,
   niceStep,
   OTHER_MODELS,
   type OverviewDay,
   type OverviewList,
   type OverviewPart,
   outlookWords,
+  overviewAccounts,
   overviewDays,
   overviewLists,
   overviewMatches,
@@ -25,6 +29,8 @@ import {
   totalLine,
   totalUnit,
   usdText,
+  whoElse,
+  whoUsed,
 } from "@agenteschat/client/lib/usage-overview";
 import {
   agentGradient,
@@ -35,12 +41,14 @@ import {
   type ChartTipAt,
   Dialog,
   DialogSearchList,
+  GroupHeading,
   Icon,
   lineAreaClip,
   Meter,
   PlanMeter,
   ProviderLogo,
   paintLineArea,
+  planLine,
   Section,
   Select,
   SettingNote,
@@ -58,13 +66,14 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { AgentAvatar } from "@/components/AgentAvatar";
+import { AgentAvatar, AgentWho } from "@/components/AgentAvatar";
 import { useConnectAi, useMayConnectAi } from "@/components/connect-ai-context";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useDarkTheme } from "@/lib/grow";
+import { burnMarks, type MarkBox } from "./burn-marks";
 import "./usage-overview.css";
 
 /*
@@ -77,6 +86,9 @@ const CHART_H = 220;
 /** The chart's top, over the limit, so a line reaching it still shows above it (percent). */
 const CEIL = 112;
 const PAD_TOP = 18;
+/** The line heights of the plot's words (`.uso-burn__mark`) and of the limit's tag (`.uso-burn__tag`). */
+const MARK_LINE = 16;
+const TAG_LINE = 14;
 
 export function UsageOverview({ orgId, children }: { orgId: string; children?: ReactNode }) {
   const { t } = useTranslation();
@@ -121,7 +133,7 @@ function Outlook({ view, outlook }: { view: Overview; outlook: UsageOutlook }) {
   const name = outlook.account ? accountName(t, outlook.account) : null;
   return (
     <section className="uso-top" aria-label={t("usageOverview.situation")}>
-      <p className="uso-state" data-tone={words.short ? "warn" : "ok"}>
+      <p className="uso-state" data-tone={words.at ? "danger" : words.short ? "warn" : "ok"}>
         {words.state}
       </p>
       <h2 className="uso-verdict">{words.verdict}</h2>
@@ -147,6 +159,10 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
   const dark = useDarkTheme();
   const [box, width] = useElementWidth<HTMLDivElement>();
   const area = useRef<HTMLCanvasElement>(null);
+  const nowWords = useRef<HTMLSpanElement>(null);
+  const endWords = useRef<HTMLSpanElement>(null);
+  const tagWords = useRef<HTMLSpanElement>(null);
+  const [sizes, setSizes] = useState({ now: 0, end: 0, tag: 0 });
   const start = Date.parse(outlook.start);
   const end = Date.parse(outlook.end);
   const span = Math.max(1, end - start);
@@ -164,12 +180,42 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
   const ink = chartInk("sky", dark);
   const now = points.at(-1);
   const full = outlook.full ? Date.parse(outlook.full) : null;
-  const ahead: [number, number] = full ? [x(full), y(100)] : [x(end), y(outlook.ends)];
+  const labels = burnLabels(t, locale, outlook);
+  // At the limit nothing goes on at a pace: the red stretch says until when, its words when it renews.
+  const ahead: [number, number] | null = labels.atLimit
+    ? null
+    : full !== null
+      ? [x(full), y(100)]
+      : [x(end), y(outlook.ends)];
+  const stop = limitFrom(outlook);
+  const stopX = stop !== null && width > 10 ? Math.max(0, Math.min(width, x(stop))) : null;
   const on = cursor.at !== null ? points[cursor.at] : undefined;
   const onPoint = cursor.at !== null ? at[cursor.at] : undefined;
   const near = full !== null;
-  const ticks = burnTicks(locale, outlook);
-  const labels = burnLabels(t, locale, outlook);
+  const axis = burnAxis(locale, outlook);
+  // The words' own widths, so none of them lands on another or past the plot's edge (`burnMarks`).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again when the words change, and once the plot has its width (the words show only then).
+  useLayoutEffect(() => {
+    const next = {
+      now: nowWords.current?.offsetWidth ?? 0,
+      end: endWords.current?.offsetWidth ?? 0,
+      tag: tagWords.current?.offsetWidth ?? 0,
+    };
+    setSizes((s) => (s.now === next.now && s.end === next.end && s.tag === next.tag ? s : next));
+  }, [labels.now, labels.end, labels.limit, width]);
+  const marks = burnMarks({
+    width,
+    height: CHART_H,
+    line: MARK_LINE,
+    now: now ?? null,
+    nowWidth: sizes.now,
+    end: ahead,
+    endWidth: sizes.end,
+    renew: labels.atLimit,
+    tag: { left: 4, top: y(100) - 3 - TAG_LINE, width: sizes.tag, height: TAG_LINE },
+  });
+  const place = (b: MarkBox | null): CSSProperties =>
+    b ? { left: b.left, top: b.top } : { left: 0, top: 0, visibility: "hidden" };
   return (
     <div className="uso-burn">
       <div
@@ -180,36 +226,41 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
         role="img"
         aria-label={label}
       >
+        {stopX !== null && (
+          <span className="uso-burn__stop" style={{ left: stopX, width: width - stopX, top: PAD_TOP }} />
+        )}
         <canvas ref={area} className="uso-burn__area" style={lineAreaClip(points, width, CHART_H)} />
         {width > 10 && now && (
           <svg viewBox={`0 0 ${width} ${CHART_H}`} width={width} height={CHART_H} aria-hidden="true">
-            {ticks.map((tick) => (
-              <line key={tick.at} x1={x(tick.at)} x2={x(tick.at)} y1={PAD_TOP} y2={CHART_H} className="uso-burn__day" />
+            {axis.lines.map((line) => (
+              <line key={line} x1={x(line)} x2={x(line)} y1={PAD_TOP} y2={CHART_H} className="uso-burn__day" />
             ))}
             <line x1={0} x2={width} y1={CHART_H - 0.5} y2={CHART_H - 0.5} className="uso-burn__base" />
             <line x1={0} x2={width} y1={y(100)} y2={y(100)} className="uso-burn__limit" data-near={near} />
-            <path d={`M${now[0]},${now[1]} L${ahead[0]},${ahead[1]}`} className="uso-burn__ahead" />
+            {ahead && <path d={`M${now[0]},${now[1]} L${ahead[0]},${ahead[1]}`} className="uso-burn__ahead" />}
             <path d={smoothPath(points)} fill="none" stroke={ink} strokeWidth={1.75} strokeLinecap="round" />
             {on && <line x1={on[0]} x2={on[0]} y1={0} y2={CHART_H} className="chart-line__cursor" />}
             <rect x={now[0] - 4} y={now[1] - 4} width={8} height={8} fill={ink} className="uso-burn__on" />
-            <rect x={ahead[0] - 4} y={ahead[1] - 4} width={8} height={8} className="uso-burn__end" data-full={near} />
+            {ahead && (
+              <rect x={ahead[0] - 4} y={ahead[1] - 4} width={8} height={8} className="uso-burn__end" data-full={near} />
+            )}
             {on && <rect x={on[0] - 4} y={on[1] - 4} width={8} height={8} fill={ink} className="uso-burn__on" />}
           </svg>
         )}
-        <span className="uso-burn__tag" style={{ top: y(100) }} data-near={near}>
+        <span ref={tagWords} className="uso-burn__tag" style={{ top: y(100) }} data-near={near}>
           {labels.limit}
         </span>
         {now && (
-          <span className="uso-burn__mark uso-burn__mark--now" style={{ left: now[0], top: now[1] }}>
+          <span ref={nowWords} className="uso-burn__mark" style={place(marks.now)}>
             {labels.now}
           </span>
         )}
         {width > 10 && (
           <span
+            ref={endWords}
             className="uso-burn__mark uso-burn__mark--end"
-            data-full={near}
-            data-edge={ahead[0] > width - 60 || undefined}
-            style={{ left: ahead[0], top: ahead[1] }}
+            data-full={near || undefined}
+            style={place(marks.end)}
           >
             {labels.end}
           </span>
@@ -228,74 +279,159 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
         />
       </div>
       <div className="uso-burn__axis" aria-hidden="true">
-        {ticks.map((tick, i) => {
-          const next = ticks[i + 1]?.at ?? end;
-          const mid = tick.center ? (tick.at + next) / 2 : tick.at;
+        {axis.labels.map((tick) => {
+          const share = (tick.at - start) / span;
           return (
             <span
               key={tick.at}
-              style={{ left: `${((mid - start) / span) * 100}%` }}
-              data-center={tick.center || undefined}
+              style={{ left: `${share * 100}%` }}
+              data-align={share < 0.04 ? "start" : share > 0.96 ? "end" : undefined}
+              data-today={tick.today || undefined}
             >
               {tick.label}
             </span>
           );
         })}
       </div>
+      {(outlook.parts?.length ?? 0) > 0 && <WhoUsed parts={outlook.parts} used={outlook.used} titled />}
+    </div>
+  );
+}
+
+/** Who used a window so far: each agent's face, name and part of the limit, the smallest folded into one. */
+function WhoUsed({
+  parts,
+  used,
+  titled = false,
+}: {
+  parts: UsageOutlook["parts"];
+  used: number;
+  /** Say what the list is, under the chart; an account's row needs no words over its bar. */
+  titled?: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
+  const who = whoUsed(parts, used);
+  const rest = whoElse(t, locale, who);
+  if (who.shown.length === 0) return null;
+  return (
+    <div className="uso-who">
+      {titled && (
+        <span className="uso-who__title" aria-hidden="true">
+          {t("usageOverview.parts")}
+        </span>
+      )}
+      <ul aria-label={t("usageOverview.parts")}>
+        {who.shown.map((p) => (
+          <li key={p.agentId}>
+            <AgentWho agentId={p.agentId} name={p.name || t("channel.unknownAgent")} />{" "}
+            <b className="uso-who__percent tabular">{formatPercent(locale, p.percent)}</b>
+          </li>
+        ))}
+        {rest && <li className="uso-who__rest">{rest}</li>}
+      </ul>
     </div>
   );
 }
 
 // ── The other accounts ───────────────────────────────────────────────────────
 
+type AccountRow = ReturnType<typeof overviewAccounts>[number];
+
+/**
+ * The accounts agents think with now, then the API, then the accounts no agent thinks with now under their own
+ * heading: each with its plan and who thinks with it, its meter and who used the window its bar shows.
+ */
 function OtherAccounts({ view }: { view: Overview }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.language;
-  const text = planMeterText(t, locale);
+  const { t } = useTranslation();
+  const rows = useMemo(() => overviewAccounts(t, view.accounts), [t, view.accounts]);
+  const inUse = rows.filter((r) => r.inUse);
+  const idle = rows.filter((r) => !r.inUse);
+  const first = inUse.length > 0 || view.api !== null;
   return (
     <Section className="uso-sec" title={t("usageOverview.others")}>
-      <ul className="uso-lines">
-        {view.accounts.map(({ account, usage, agents }) => {
-          const sub = [account.plan ? planName(account.plan) : null, accountLine(t, agents)]
-            .filter(Boolean)
-            .join(" · ");
-          return (
-            <li key={account.key} className="uso-line">
-              <span className="uso-line__face">
-                <ProviderLogo id={account.provider ?? account.kind} size="xs" off={account.signedOut} />
-              </span>
-              <span className="uso-line__name">
-                <b>{accountName(t, account)}</b>
-                {sub && <small>{sub}</small>}
-              </span>
-              <span className="uso-line__meter">{usage && <PlanMeter compact usage={usage} text={text} />}</span>
-            </li>
-          );
-        })}
-        {view.api && (
-          <li className="uso-line">
-            <span className="uso-line__face">
-              <Icon name="key" size={16} />
-            </span>
-            <span className="uso-line__name">
-              <b>{t("usageOverview.api")}</b>
-              {accountLine(t, view.api.agents) && <small>{accountLine(t, view.api.agents)}</small>}
-            </span>
-            <span className="uso-line__meter uso-line__meter--api">
-              <span className="uso-line__words tabular">
-                {view.api.spentUsd !== undefined && view.api.budgetUsd !== undefined
-                  ? t("usageOverview.apiSpent", {
-                      spent: usdText(locale, view.api.spentUsd),
-                      budget: usdText(locale, view.api.budgetUsd),
-                    })
-                  : t("usageOverview.apiShare", { percent: formatPercent(locale, view.api.percent) })}
-              </span>
-              <Meter value={Math.min(100, view.api.percent)} max={100} label={t("usageOverview.api")} />
-            </span>
-          </li>
-        )}
-      </ul>
+      {first && (
+        <ul className="uso-lines">
+          {inUse.map((row) => (
+            <AccountLine key={row.account.key} row={row} />
+          ))}
+          {view.api && <ApiLine api={view.api} />}
+        </ul>
+      )}
+      {idle.length > 0 && (
+        <div className="uso-idle">
+          {first && <GroupHeading title={t("usageOverview.idle")} count={idle.length} level={3} />}
+          <ul className="uso-lines">
+            {idle.map((row) => (
+              <AccountLine key={row.account.key} row={row} />
+            ))}
+          </ul>
+        </div>
+      )}
     </Section>
+  );
+}
+
+function AccountLine({ row }: { row: AccountRow }) {
+  const { t, i18n } = useTranslation();
+  const text = planMeterText(t, i18n.language);
+  const { account, usage } = row;
+  const sub = accountSubline(t, row);
+  const shows = usage !== null && planLine(usage, text) !== null;
+  const bar = barParts(usage);
+  return (
+    <li className="uso-line">
+      <span className="uso-line__face">
+        <ProviderLogo id={account.provider ?? account.kind} size="xs" off={account.signedOut} />
+      </span>
+      <span className="uso-line__name">
+        <b>{row.name}</b>
+        {sub && <small>{sub}</small>}
+      </span>
+      <span className="uso-line__meter">
+        {shows && usage ? (
+          <PlanMeter compact usage={usage} text={text} />
+        ) : (
+          <span className="uso-line__none">
+            {notSharedText(t, account) ?? t(row.inUse ? "usageViews.noWindows" : "usageViews.unused")}
+          </span>
+        )}
+        {bar && <WhoUsed parts={bar.parts} used={bar.used} />}
+      </span>
+    </li>
+  );
+}
+
+function ApiLine({ api }: { api: NonNullable<Overview["api"]> }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
+  const sub = accountLine(t, api.agents);
+  const pace = apiPace(t, locale, api);
+  const spent =
+    api.spentUsd !== undefined && api.budgetUsd !== undefined
+      ? t("usageOverview.apiSpent", { spent: usdText(locale, api.spentUsd), budget: usdText(locale, api.budgetUsd) })
+      : t("usageOverview.apiShare", { percent: formatPercent(locale, api.percent) });
+  return (
+    <li className="uso-line">
+      <span className="uso-line__face">
+        <Icon name="key" size={16} />
+      </span>
+      <span className="uso-line__name">
+        <b>{t("usageOverview.api")}</b>
+        {sub && <small>{sub}</small>}
+      </span>
+      <span className="uso-line__meter">
+        <span className="uso-line__api">
+          <span className="uso-line__words tabular">
+            {spent}
+            {pace && !pace.short && ` · ${pace.text}`}
+          </span>
+          <Meter size="sm" value={Math.min(100, api.percent)} max={100} label={t("usageOverview.api")} />
+          {pace?.short && <span className="uso-line__warn">{pace.text}</span>}
+        </span>
+        {(api.parts?.length ?? 0) > 0 && <WhoUsed parts={api.parts} used={api.percent} />}
+      </span>
+    </li>
   );
 }
 

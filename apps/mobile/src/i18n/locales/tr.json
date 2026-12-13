@@ -50,13 +50,8 @@
       "checking": "Kontrol ediliyor…",
       "scan": "QR kodu tara",
       "backTo": "{{host}} sunucusuna dön",
-      "footChange": "Değiştir",
-      "footChoose": "Sunucu ve dil",
-      "footServer": "Başka bir sunucu",
-      "footLanguage": "Dil",
       "footCloud": "agentes.chat Cloud hesabına giriliyor",
       "footOn": "{{host}} sunucusuna giriş yapıyorsunuz",
-      "footSwitch": "Değiştir",
       "menuCloud": "agentes.chat",
       "menuTitle": "Çalışma alanınız nerede?",
       "menuCloudRow": "agentes.chat Cloud",
@@ -106,9 +101,6 @@
     }
   },
   "org": {
-    "noneTitle": "Henüz bir çalışma alanında değilsiniz",
-    "noneSubtitle": "Ekibinizden birinden davet isteyin ya da çalışma alanını web sitesinden oluşturun.",
-    "openSite": "Web sitesini aç",
     "signOut": "Çıkış yap"
   },
   "account": {
@@ -160,7 +152,6 @@
     "person": "{{name}}",
     "loading": "Yükleniyor",
     "grabber": "Kapatmak için aşağı sürükleyin",
-    "closeSheet": "Kapat",
     "send": "Gönder",
     "attach": "Ekle ve daha fazlası",
     "hold": "Onaylamak için basılı tutun",

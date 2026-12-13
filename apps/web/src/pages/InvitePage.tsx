@@ -14,6 +14,7 @@ import {
   typedCode,
 } from "@agenteschat/client/lib/join-requests";
 import {
+  around,
   emailTypoFix,
   isEmail,
   looksLikePassword,
@@ -53,6 +54,7 @@ import { useHumanCheck } from "@/lib/human-check";
 import { lookOf } from "@/lib/look";
 import { useOpenJoined } from "@/lib/member-welcome";
 import { publicOrigin } from "@/lib/public-origin";
+import { softBreaks } from "@/lib/soft-breaks";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { NameHint, PasswordHelp, passwordHelp, TermsLine } from "@/pages/AuthPage";
 import "./invite.css";
@@ -290,7 +292,7 @@ function Who({
       title={locked ? t("invite.emailHelp") : undefined}
     >
       <Icon name={ok ? "check" : locked ? "lock" : "mail"} size={14} />
-      <span className="auth__who-email">{email}</span>
+      <span className="auth__who-email">{softBreaks(email, "@")}</span>
       {onChange && (
         <button type="button" className="auth__who-change" onClick={onChange}>
           {t("auth.flow.change")}
@@ -684,7 +686,7 @@ function EmailInvitation({
       calledYou,
       providers.length > 0 ? t("invite.socialLead", { providers: providerNames }) : t("auth.flow.socialLead"),
     ],
-    forgot: [t("auth.flow.forgot"), t("auth.flow.forgotLead")],
+    forgot: [t("auth.flow.forgot")],
     sent: [t("auth.flow.sent", { email: invited }), t("auth.flow.sentLead")],
   };
   const [title, lead] = bubble[step];
@@ -708,16 +710,28 @@ function EmailInvitation({
         </>
       );
       break;
-    case "other":
+    case "other": {
+      // A long address wraps after its "@", never inside its domain.
+      const label = t("invite.switch", { email: invited });
+      const at = around(label, invited);
       body = (
         <>
           <ErrorLine error={error} />
           <Button variant="primary" size="lg" block wrap loading={pending} onClick={() => void switchAccount()}>
-            {t("invite.switch", { email: invited })}
+            {at ? (
+              <>
+                {at[0]}
+                {softBreaks(invited, "@")}
+                {at[1]}
+              </>
+            ) : (
+              label
+            )}
           </Button>
         </>
       );
       break;
+    }
     case "name":
       body = (
         <>

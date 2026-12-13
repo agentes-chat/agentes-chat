@@ -69,15 +69,9 @@ export const mobilePtBR = {
       checking: "Conferindo…",
       scan: "Escanear QR code",
       backTo: "Voltar para {{host}}",
-      /** A linha quieta do login termina em "Mudar", que oferece o servidor ou o idioma na lista do sistema. */
-      footChange: "Mudar",
-      footChoose: "Servidor e idioma",
-      footServer: "Outro servidor",
-      footLanguage: "Idioma",
       /** A linha quieta do login: onde ele vai (o Cloud ou um servidor), e o jeito de trocar. */
       footCloud: "Entrando no agentes.chat Cloud",
       footOn: "Entrando em {{host}}",
-      footSwitch: "Trocar",
       /** O botão da barra na primeira tela: onde o login vai (o agentes.chat, ou o endereço de um servidor), com o menu dos outros lugares. */
       menuCloud: "agentes.chat",
       menuTitle: "Onde fica o seu workspace?",
@@ -134,9 +128,6 @@ export const mobilePtBR = {
     },
   },
   org: {
-    noneTitle: "Você ainda não está em um workspace",
-    noneSubtitle: "Peça um convite a alguém do seu time, ou crie o workspace pelo site.",
-    openSite: "Abrir o site",
     signOut: "Sair",
   },
   account: {
@@ -180,7 +171,6 @@ export const mobilePtBR = {
     person: "{{name}}",
     loading: "Carregando",
     grabber: "Arraste para baixo para fechar",
-    closeSheet: "Fechar",
     send: "Enviar",
     attach: "Anexar e mais",
     hold: "Segure para confirmar",

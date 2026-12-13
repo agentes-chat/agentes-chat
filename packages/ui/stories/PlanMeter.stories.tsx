@@ -19,6 +19,7 @@ const text: PlanMeterText = {
   updated: (iso) => `Updated at ${hm(iso)}`,
   ago: (iso) => `updated at ${hm(iso)}`,
   stale: (iso) => `out of date, from ${hm(iso)}`,
+  lastRead: (windows, iso) => `${windows}: last read at ${hm(iso)}`,
   group: (name) => (name ? `Only ${name}` : "All models"),
 };
 

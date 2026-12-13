@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in tr: a page not here shows in English. */
@@ -281,6 +282,41 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: "Bir .agentes dosyası oluşturun",
+    summary: "Ekibinizi tek bir dosyada hazırlayın. Lodi eklenecekleri ve izin isteyen uygulamaları gösterir.",
+    skill: "Bir ajana paket hazırlamayı öğretin",
+    install:
+      "Aşağıdaki metni `SKILL.md` dosyasına kopyalayın. Yalnızca o dosyayı `create-agent-package.zip` olarak sıkıştırın. **Beceriler › Yeni bir şey öğret › .zip dosyası** (web) veya **Beceriler › Beceri yükle › .zip yükle** (telefon) bölümünde ZIP’i seçin, beceriyi yükleyin ve kullanacak ajanı seçin.",
+    ask: "Örneğin “İki video ajanı için kurgu panosu, wiki rehberi ve yalnızca senaristin Notion erişimi olan bir .agentes paketi oluştur” deyin.",
+    description:
+      "Lodi için ajanlar, beceriler, wiki, pano, rutinler ve MCP istekleri içeren .agentes paketleri oluştururken, denetlerken veya düzeltirken kullan.",
+    plan: "Her ajanın rolünü ve çıktısını, saat dilimini ve hangi uygulamaya kimin ihtiyacı olduğunu netleştir. Yalnızca bu ekibe ait dosyaları kullan.",
+    optional:
+      "Becerideki örnek isteğe bağlı alanları gösterir. İstenmeyenleri çıkar. En fazla 40 beceri, 100 sayfa, 40 sütun, 100 görev ve 20 rutin ekle. stage için todo, in_progress, in_review, done veya canceled kullan. HH:mm ve IANA saat dilimi seç. Her gün çalışması için weekdays alanını çıkar.",
+    files:
+      "Her beceriyi skills içinde ve kullanan ajanlarda belirt. skills/brief/SKILL.md içindeki ad brief olmalı. Ekleri aynı klasöre koy. Sayfayı wiki/studio.md içine yaz. folder alanı sayfanın wiki’deki yerini belirler.",
+    validate:
+      "Benzersiz adları, görev sütunlarını, ajanları ve yolları kontrol et. Gizli dosyaları, sembolik bağlantıları ve listede olmayanları hariç tut. Sıkıştırma öncesi ve sonrası en fazla 3.000 dosya ve 256 MiB.",
+    deliver:
+      "run_code veya bir sıkıştırma aracıyla kökünde manifest.json bulunan .agentes uzantılı bir ZIP oluştur. Tekrar aç, ZIP ve JSON’u doğrula ve upload_file ya da benzeriyle ekle. Araç yoksa içeriği ve paketleme adımlarını ver. Lodi’de onaylama ve her uygulamaya ayrı izin verme adımlarını açıkla.",
+    manifest: "manifest.json ile başlayın",
+    minimal:
+      "team adlı boş bir klasör oluşturup manifest.json dosyasını UTF-8 olarak kaydedin. version 1, name ve name, handle, instructions alanlarına sahip 1 ile 20 ajan ekleyin. Benzersiz handle, 2 ile 32 küçük ASCII harfi, rakam, kısa çizgi veya alt çizgiden oluşur. Harf ya da rakamla başlar.",
+    instructions: "Özeti oku ve video için bir sahne listesi hazırla.",
+    resources: "Beceri, wiki, pano ve rutin ekleyin",
+    connections: "MCP bağlantıları isteyin",
+    purpose: "Senaryoyu yazmadan önce onaylanmış özetleri okumak.",
+    safety:
+      "mcps içinde en fazla 10 bağlantı iste. agents alanında ajanları, why alanında amacı belirt. Katalog kimliği için connector, parametresiz herkese açık HTTPS adresi için url kullan. Anahtar, belirteç, parola, başlık veya komut ekleme.",
+    signIn:
+      "Yüklemeden sonra Lodi kartından **Bağla** seçeneğini seçip oturum açın. Anahtarı yalnızca bağlantı formuna girin. Yeni kişisel hesap belirtilen ajanlara okuma ve yazma izni verir. Mevcut hesap için **Erişimi incele** seçeneğini kullanın. Sonra geri dönebilirsiniz.",
+    send: "Sıkıştırın ve Lodi’ye gönderin",
+    archive:
+      "team içeriğini, manifest.json kökte kalacak şekilde `team.agentes` olarak sıkıştırın. Bu kodu team klasörünün bulunduğu dizinde Python 3 ile de çalıştırabilirsiniz.",
+    review:
+      "Lodi’ye her mesajda tek dosya ekleyin veya kanalda @lodi diye bahsedin. **İçeriği incele** ile talimatları, betikleri, bağlantıları ve saatleri kontrol edin. Yalnızca gönderen **Paketi yükle** seçeneğini kullanabilir. Rutinler etkinleşir. Bir ad kullanımdaysa hiçbir şey yüklenmez. Düzeltip yeniden gönderin.",
+  }),
   import: {
     title: "Ajanlarınızı getirin",
     summary:
@@ -308,6 +344,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Anahtarlar, şifreler, oturum bilgileri ve sohbet geçmişi asla gelmez: ajanlar çalışma alanının yapay zekasıyla düşünür. Bazı şeylerin burada henüz karşılığı yok ya da bir dosyada hiç taşınmamalı. Bunları sonra yeniden oluşturabilirsiniz.",
           "Dosyalar ve klasörler tarayıcınızda okunur. Bir GitHub bağlantısı çalışma alanının sunucusundan geçer. Anahtar ve oturum dosyaları asla açılmaz ve siz onaylayana kadar hiçbir şey değişmez.",
+          "[Bir beceriyle .agentes dosyası oluşturmayı öğrenin](/help/agent-packages#skill).",
         ],
       },
       {

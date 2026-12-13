@@ -131,7 +131,10 @@ describe("an offline computer: the notice", () => {
     const data = outages();
     const first = data.outages[0];
     if (!first) throw new Error("no outage");
-    data.outages = [{ ...first, name: "Computador da Acme", platform: "other", managed: true, moving: true }];
+    const maintenance = { kind: "moving", since: "", eta: null, detail: null, away: true };
+    data.outages = [
+      { ...first, name: "Computador da Acme", platform: "other", managed: true, moving: true, maintenance },
+    ];
     const { api } = setup(data);
     fakeMachinesOf.get(api)?.setSetup({ state: "ready" });
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });

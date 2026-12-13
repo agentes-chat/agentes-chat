@@ -157,9 +157,6 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "missions.new.noEligibleText",
     "missions.new.reason.no_computer",
     "missions.pinned.noComputers",
-    "onboarding.computer.hostConnecting",
-    "onboarding.computer.hostReady",
-    "onboarding.computer.otherComputer",
     // A self-hosted server on a private host, which AI apps on the internet can't reach.
     "onboarding.import.aiApp.private",
     // A desktop app's or terminal install's server at its own computer's address (`phone.local_only`).
@@ -246,7 +243,6 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "onboarding.confirmation.sent",
     "onboarding.done.invited_one",
     "onboarding.done.invited_other",
-    "onboarding.team.emailsHint",
     "computerSetup.email.",
     "connectAi.wait.email",
     "deleteOrg.goes.people",

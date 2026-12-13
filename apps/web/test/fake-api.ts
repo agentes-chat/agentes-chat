@@ -330,6 +330,10 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
         { agentId: ADA_ID, name: "Ada" },
         { agentId: ATLAS_ID, name: "Atlas" },
       ],
+      parts: [
+        { agentId: ADA_ID, name: "Ada", percent: 30 },
+        { agentId: ATLAS_ID, name: "Atlas", percent: 11 },
+      ],
     },
     accounts: [],
     api: null,
@@ -692,7 +696,7 @@ export interface FakeState {
   inviteLinks?: InviteLink[];
   /** Requests to join waiting (`joinRequests.list`). */
   joinRequests?: JoinRequest[];
-  /** What `joinRequests.approve` answers; unset: in at once when confirmed, else an emailed invitation. */
+  /** What `joinRequests.approve` answers; unset: in at once when verified, else an emailed invitation. */
   approval?: JoinApproval;
   /** Make `joinRequests.approve` and `deny` fail with this error (`join.answered`…). */
   answerError?: ApiError;
@@ -2486,7 +2490,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           ...("finished" in input ? opened() : {}),
         };
       },
-      get: async (orgId) => ({ id: orgId, name: "Acme", role: "owner", context: "" }),
       deletionCode: async (orgId) => {
         log("orgs.deletionCode", orgId);
         if (state.codeError) throw state.codeError;
@@ -2527,7 +2530,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           organizations: me.organizations.map((o) => (o.id === orgId ? { ...o, deletion: undefined } : o)),
         };
       },
-      update: async (orgId, input) => log("orgs.update", orgId, input),
       updateMe: async (orgId, input) => {
         log("orgs.updateMe", orgId, input);
         const m = state.members.find((x) => x.userId === state.me?.user.id);
@@ -2725,14 +2727,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         };
       },
       invitations: async () => structuredClone(state.invitations),
-      invite: async (orgId, input) => {
-        log("orgs.invite", orgId, input);
-        if (state.members.some((m) => m.email === input.email))
-          throw new ApiError(409, "conflict", `${input.email} is already a member`);
-        const invitation = newInvitation(input.email, input.role ?? "member", input.roleIds);
-        state.invitations.push(invitation);
-        return { invitation, url: `http://localhost:3000/invite/tok-${invitation.id}` };
-      },
       revokeInvitation: async (orgId, invitationId) => {
         log("orgs.revokeInvitation", orgId, invitationId);
         state.invitations = state.invitations.filter((i) => i.id !== invitationId);
@@ -5335,10 +5329,11 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const customConnectors = createMockCustomConnectors(
     ctx,
     (method, ...args) => state.calls.push({ method, args }),
-    async (orgId, serverId) => {
+    async (orgId, serverId, initialAgentIds) => {
       // A personal account goes on for its person's own agents, a team one for every agent.
       const server = (await customConnectors.list(orgId)).find((x) => x.id === serverId);
-      access.connected(serverId, server?.ownerUserId ? await ownAgentIds(orgId) : await agentIds(orgId));
+      const eligible = server?.ownerUserId ? await ownAgentIds(orgId) : await agentIds(orgId);
+      access.connected(serverId, initialAgentIds ? eligible.filter((id) => initialAgentIds.includes(id)) : eligible);
     },
     () => state.me?.user.id ?? null,
   );
@@ -5427,7 +5422,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       ...customConnectors,
       list: async (orgId, options) =>
         (await customConnectors.list(orgId, options)).map((x) =>
-          x.ownerUserId && x.ownerUserId !== state.me?.user.id ? { ...x, agentIds: access.holders(x.id) } : x,
+          x.ownerUserId ? { ...x, agentIds: access.holders(x.id) } : x,
         ),
     },
     connectors: {
@@ -5545,13 +5540,6 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         state.calls.push({ method: "invites.turnOff", args: [orgId, linkId] });
         state.inviteLinks = (state.inviteLinks ?? []).filter((l) => l.id !== linkId);
       },
-      renewLink: async (orgId, linkId) => {
-        state.calls.push({ method: "invites.renewLink", args: [orgId, linkId] });
-        const link = state.inviteLinks?.find((l) => l.id === linkId);
-        const expiresAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
-        if (link) link.expiresAt = expiresAt;
-        return { expiresAt };
-      },
       sendCode: async (token, input, humanCheck) => {
         state.calls.push({
           method: "invites.sendCode",
@@ -5597,7 +5585,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         if (state.answerError) throw state.answerError;
         const request = state.joinRequests?.find((r) => r.id === requestId);
         state.joinRequests = state.joinRequests?.filter((r) => r.id !== requestId);
-        if (request?.confirmed && !state.approval)
+        if (request?.verified && !state.approval)
           state.members.push({
             userId: `u-${requestId}`,
             name: request.name,
@@ -5611,7 +5599,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           });
         return (
           state.approval ??
-          (request?.confirmed
+          (request?.verified
             ? { outcome: "joined" }
             : { outcome: "invited", url: `http://localhost:3000/invite/tok-${requestId}`, emailed: true })
         );
@@ -5661,9 +5649,6 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       get: async () => {
         throw new Error("code sessions aren't faked");
       },
-      rename: async () => {
-        throw new Error("code sessions aren't faked");
-      },
       retry: async () => {
         throw new Error("code sessions aren't faked");
       },
@@ -5676,7 +5661,6 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         removed: 0,
         truncated: false,
       }),
-      git: async () => ({ uncommitted: 0, ahead: 0, upstream: false, local: false, pr: null, next: null }),
       gitLog: async () => ({
         branch: null,
         base: { branch: null, sha: null },

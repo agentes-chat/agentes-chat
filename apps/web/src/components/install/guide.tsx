@@ -278,13 +278,7 @@ export function InstallFrames({ build, release }: { build: InstallBuild; release
  * "Download for …" and, under it, the frames of the build picked (this computer's, or the one chosen in Other
  * systems). Nothing under it while that build has no release.
  */
-export function DownloadWithGuide({
-  primary = false,
-  onLine,
-}: {
-  primary?: boolean;
-  onLine?: (shell: "unix" | "windows") => void;
-}) {
+export function DownloadWithGuide({ primary = false }: { primary?: boolean }) {
   const { latest, mine } = useDesktopDownloads();
   const [picked, setPicked] = useState<DesktopDownload | null>(null);
   const build = picked ?? mine ?? null;
@@ -292,7 +286,7 @@ export function DownloadWithGuide({
   return (
     <>
       <span className="dv-step__acts">
-        <DownloadButtons primary={primary} onLine={onLine} onPick={setPicked} />
+        <DownloadButtons primary={primary} onPick={setPicked} />
       </span>
       {build && release && (
         <InstallFrames key={build.id} build={{ system: build.platform, arm: build.arm }} release={release} />

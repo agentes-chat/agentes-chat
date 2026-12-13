@@ -48,6 +48,7 @@ import {
   monogram,
   needsKeyText,
   ownMarkUri,
+  packageHandoffLink,
   relatedServices,
   searchConnectors,
   serviceFacts,
@@ -958,6 +959,20 @@ describe("connectors' words at a large text size, and their fields' hints", () =
 });
 
 describe("a sign-in through the computer on the phone (ADR 0299)", () => {
+  test("a package's fallback reopens the receipt in this workspace with no account or agent parameters", () => {
+    const server = "https://app.example.com";
+    const org = crypto.randomUUID();
+    const id = crypto.randomUUID();
+    for (const place of ["c", "threads"]) {
+      const path = `/org/${org}/${place}/${crypto.randomUUID()}?m=${id}`;
+      expect(packageHandoffLink(`${server}/`, org, path)).toBe(`${server}${path}`);
+      expect(packageHandoffLink(server, crypto.randomUUID(), path)).toBeNull();
+      expect(packageHandoffLink(server, org, `https://other.example.com${path}`)).toBeNull();
+      expect(packageHandoffLink(server, org, `${path}&personal=false`)).toBeNull();
+    }
+    expect(packageHandoffLink(server, org)).toBeNull();
+  });
+
   const read = (path: string) => readFileSync(join(import.meta.dir, "../../src/features/connectors", path), "utf8");
 
   test("no app on the phone catches it: the hand-off screen, never the phone's browser sheet", () => {

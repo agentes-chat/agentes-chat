@@ -215,7 +215,8 @@ const DARK = [
   `.tx{color:${D.text}!important}`,
   `.mu{color:${D.muted}!important}`,
   `.fa{color:${D.faint}!important}`,
-  `.well{background:${D.well}!important}`,
+  // A well keeps its shape by a hairline in dark, where its tone is a shade off the card (the app's notice too).
+  `.well{background:${D.well}!important;border:1px solid ${D.wellHair}!important}`,
   `.wh{border-color:${D.wellHair}!important}`,
   `.num{background:${D.card}!important;border-color:${D.border}!important;color:${D.muted}!important}`,
   `.btn{background:${D.action}!important;color:${D.onAction}!important;border-color:${D.action}!important}`,
@@ -344,10 +345,11 @@ const T = (style: string) =>
 const P = `font-family:${SANS};mso-line-height-rule:exactly`;
 /**
  * `P` where words wrap: a word too long for the line breaks instead of widening the card, since a table cell grows to
- * its longest word, and a client that knows `text-wrap:pretty` evens the last lines out so that none ends on one
- * word, which `closing` does in the others. Not on a short fact label, which keeps its line.
+ * its longest word. `closing` keeps a last line from ending on one word in every client. No `text-wrap:pretty` on top:
+ * it reads the held pair as one word and pulls a third one down, so the line above stops well short of the card's
+ * edge. Not on a short fact label, which keeps its line.
  */
-const PW = `${P};overflow-wrap:anywhere;word-break:break-word;text-wrap:pretty`;
+const PW = `${P};overflow-wrap:anywhere;word-break:break-word`;
 /**
  * The app's line breaking by language: Korean between words, never inside one (a particle split from its noun),
  * Japanese and Chinese by their strict rules. `overflow-wrap` still breaks a word too long for the line.

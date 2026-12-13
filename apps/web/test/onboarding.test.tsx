@@ -331,7 +331,7 @@ describe("what the workspace is for, first (ADR 0159)", () => {
     await open(state, "/onboarding", 10);
     const note = () => document.querySelector(".onb-usage")?.textContent;
     expect(note()).toBe(
-      "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve. Política de privacidadePermitir · Não permitir",
+      "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve. Política de privacidadePermitirNão permitir",
     );
     await click(button("Não permitir"));
     expect(note()).toBe("Registro de uso desativado. · Ativar");
@@ -556,8 +556,12 @@ describe("the work its first agent does (ADR 0264)", () => {
     // Nothing else on the step points to the other ways in: no second button, nothing pinned under the list.
     expect(screen().queryByRole("button", { name: /Trazer de outro app/ })).toBeNull();
     expect(box().querySelector(".onb-other, .onbx__pinned")).toBeNull();
-    // The faces on the cover are the works' agents, never the right hand.
+    // The faces on the cover are the works' agents, never the right hand; each tile knows how far what its face wears
+    // rises over it, so a tall hat clears the box's edge.
     expect(box().querySelector(".onb-wall [data-accessory='headset']")).toBeNull();
+    const faceTiles = [...box().querySelectorAll<HTMLElement>(".onb-wall__tile--agent")];
+    expect(faceTiles.length).toBeGreaterThan(0);
+    expect(faceTiles.every((tile) => tile.style.getPropertyValue("--reach") !== "")).toBe(true);
     // A catalog with fewer marks than a row holds fills one row: never a face alone on a row under it.
     const wallRows = [...box().querySelectorAll(".onb-wall__row")];
     expect(wallRows.every((row) => row.querySelector(".onb-wall__tile:not(.onb-wall__tile--agent)"))).toBe(true);
@@ -1061,8 +1065,10 @@ describe("meeting the first agent and connecting its apps (ADR 0264, ADR 0242)",
     expect(findMarks()).toBe(3);
     // The apps can come later: Continue never waits for one.
     expect(continueOff()).toBe(false);
-    // The portrait: the agent among faint faces, none of them the right hand's.
+    // The portrait: the agent among faint faces, none of them the right hand's, centred with its bow (a quarter of its
+    // face over it).
     expect(box().querySelector(".onb-meet .onb-meet__agent")).not.toBeNull();
+    expect(box().querySelector<HTMLElement>(".onb-meet")?.style.getPropertyValue("--reach")).toBe("0.25");
     expect(box().querySelector(".onb-meet [data-accessory='headset']")).toBeNull();
     // Continue with nothing connected: on to the plan.
     await click(button(/^Continuar/), 20);
@@ -1266,6 +1272,8 @@ describe("Search apps on the agent step: the app's picker over the catalog", () 
     const picker = screen().getByRole("dialog", { name: "Apps da Iara" });
     // No line explaining the buttons: each row's own says what it does.
     expect(picker.querySelector(".ac-dialog__desc")).toBeNull();
+    // A list's footer on its line: the catalog scrolls under it, so a row cut there reads as more to come.
+    expect(picker.querySelector(".ac-dialog__foot")?.classList.contains("ac-dialog__foot--bar")).toBe(true);
     await click(within(pickerRow(picker, "Notion")).getByRole("button", { name: "Conectar" }), 10);
     expect(screen().queryByRole("dialog", { name: "Apps da Iara" })).toBeNull();
     // Its connect flow goes straight on: this server answers that it wants a key, so its dialog asks for that alone.

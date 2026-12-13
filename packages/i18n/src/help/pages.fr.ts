@@ -1,4 +1,5 @@
 import type { HelpSlug } from "./index";
+import { packageGuide } from "./package-guide";
 import type { HelpDocument } from "./types";
 
 /** The help pages in fr: a page not here shows in English. */
@@ -281,6 +282,42 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
       },
     ],
   },
+  "agent-packages": packageGuide({
+    title: "Créer un fichier .agentes",
+    summary:
+      "Réunissez une équipe dans un seul fichier. Lodi présente les ajouts à l’espace de travail et les applications qui demandent votre accord.",
+    skill: "Apprendre à un agent à préparer le pack",
+    install:
+      "Copiez le bloc dans `SKILL.md`. Compressez ce seul fichier dans `create-agent-package.zip`. Dans **Compétences › Enseigner quelque chose de nouveau › Fichier .zip** sur le web ou **Compétences › Installer une compétence › Importer un .zip** sur mobile, choisissez le ZIP, installez la compétence et sélectionnez l’agent qui l’utilisera.",
+    ask: "Demandez par exemple « Crée un fichier .agentes pour deux agents vidéo avec un tableau de montage, un guide wiki et un accès à Notion réservé au scénariste. »",
+    description:
+      "Utiliser pour créer, vérifier ou corriger un fichier .agentes pour Lodi avec agents, compétences, wiki, tableau, routines et demandes MCP.",
+    plan: "Définir avec la personne le rôle et le travail attendu de chaque agent, le fuseau horaire et les destinataires de chaque application. Utiliser uniquement les fichiers de cette équipe.",
+    optional:
+      "L’exemple indique les champs facultatifs. Omettre tout élément non demandé. Limites de 40 compétences, 100 pages, 40 colonnes, 100 tâches et 20 routines. Pour stage, utiliser todo, in_progress, in_review, done ou canceled. Choisir HH:mm et un fuseau IANA. Omettre weekdays pour une routine quotidienne.",
+    files:
+      "Déclarer chaque compétence dans skills et pour chaque agent concerné. Le nom dans skills/brief/SKILL.md doit être brief. Y joindre les fichiers utiles. Écrire la page dans wiki/studio.md et indiquer son emplacement avec folder.",
+    validate:
+      "Vérifier l’unicité des noms, les colonnes, les agents et les chemins. Exclure les fichiers cachés ou non déclarés et les liens symboliques. Au maximum 3 000 fichiers et 256 MiB avant et après compression.",
+    deliver:
+      "Avec run_code ou un outil de compression, créer un ZIP avec manifest.json à la racine et l’extension .agentes. Rouvrir et vérifier le ZIP et le JSON, puis joindre le fichier avec upload_file ou son équivalent. Sans outil, fournir les contenus et la marche à suivre. Expliquer la confirmation dans Lodi et l’autorisation de chaque application.",
+    manifest: "Commencer par manifest.json",
+    minimal:
+      "Créez un dossier vide team et enregistrez manifest.json en UTF-8. Indiquez version 1, name et 1 à 20 agents avec name, handle et instructions. Chaque handle unique contient 2 à 32 lettres minuscules non accentuées, chiffres, tirets ou tirets bas. Commencez par une lettre ou un chiffre.",
+    instructions: "Lire le brief et dresser la liste des plans de la vidéo.",
+    resources: "Ajouter des compétences, des pages wiki, un tableau et des routines",
+    connections: "Demander des connexions MCP",
+    purpose: "Consulter les briefs approuvés avant d’écrire le scénario.",
+    safety:
+      "Demander jusqu’à 10 connexions dans mcps. Préciser les identifiants dans agents et le motif dans why. Utiliser connector avec l’ID du catalogue ou url avec une adresse HTTPS publique sans paramètres. Exclure clés, jetons, mots de passe, en-têtes et commandes.",
+    signIn:
+      "Après installation, choisissez **Connecter** sur la carte de Lodi et identifiez-vous. Si nécessaire, saisissez la clé dans le formulaire de connexion uniquement. Un nouveau compte personnel donne aux agents indiqués un accès en lecture et en écriture. Pour un compte existant, choisissez **Vérifier l’accès**. Vous pourrez y revenir.",
+    send: "Compresser et envoyer à Lodi",
+    archive:
+      "Compressez le contenu de team avec manifest.json à la racine et enregistrez `team.agentes`. Vous pouvez aussi exécuter ce code avec Python 3 depuis le dossier parent de team.",
+    review:
+      "Joignez un fichier par message à Lodi ou mentionnez @lodi dans un canal. Choisissez **Vérifier le contenu** et relisez les instructions, scripts, connexions et horaires. Seule la personne qui a envoyé le fichier peut choisir **Installer le pack**. Les routines deviennent actives. Si un nom existe déjà, rien n’est installé. Corrigez et renvoyez le fichier.",
+  }),
   import: {
     title: "Importer vos agents",
     summary:
@@ -308,6 +345,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Les clés, mots de passe, identifiants et l’historique des conversations ne sont jamais importés : les agents réfléchissent avec l’IA de l’espace de travail. Certaines choses n’ont pas encore d’équivalent ici, ou ne devraient jamais voyager dans un fichier. Vous pourrez les recréer plus tard.",
           "Les fichiers et dossiers sont lus dans votre navigateur. Un lien GitHub passe par le serveur de l’espace de travail. Les fichiers de clés et d’identifiants ne sont jamais ouverts, et rien ne change tant que vous n’avez pas confirmé.",
+          "Découvrez [comment créer un fichier .agentes avec une compétence](/help/agent-packages#skill).",
         ],
       },
       {

@@ -565,7 +565,17 @@ describe("the quota per model of a plan whose models have limits of their own", 
     // Plans we do read, and a computer's own sign-in (its CLI reports it), aren't "no reading".
     expect(notSharedText(t, { kind: "claude_code", provider: "opencode" })).toBeNull();
     expect(notSharedText(t, { kind: "claude_code", provider: null })).toBeNull();
+    expect(notSharedText(t, { kind: "codex", provider: null })).toBeNull();
     expect(planModelUsage(t, "en", withModels({ "glm-5.3": { at: NOW.toISOString() } }), null, NOW)).toEqual([]);
+  });
+
+  test("a sign-in whose limits no computer reads says so, never that they come after its next use", () => {
+    // Grok Build, Cursor and Devin report no windows: only a refusal at the limit ever says anything about them.
+    expect(notSharedText(t, { kind: "grok", provider: null })).toBe("Grok Build doesn't share usage here.");
+    expect(notSharedText(t, { kind: "cursor", provider: null })).toBe("Cursor doesn't share usage here.");
+    expect(noWindowsText(t, { kind: "devin", provider: null, agents: [{} as never] })).toBe(
+      "Devin CLI doesn't share usage here.",
+    );
   });
 
   test("a Gemini account, personal or an Enterprise seat, says Google doesn't share its usage and where to see it", () => {

@@ -137,6 +137,24 @@ describe("a failed request in the person's words (errorText)", () => {
     expect(errorText(en, error)).toBe("common.ourSide");
   });
 
+  test("package conflicts name the resource and Drive links explain the next step in the person's language", () => {
+    const instance = i18next.createInstance();
+    void instance.init({ lng: "pt-BR", resources, initAsync: false, interpolation: { escapeValue: false } });
+    const say = (status: number, code: string, params?: Record<string, unknown>) =>
+      errorText(instance.t, new ApiError(status, code, "Server fallback", params), "pt-BR");
+    for (const code of ["agent_package.column", "agent_package.skill"]) {
+      expect(say(409, code, { name: "roteiro" })).toBe(ptBR.agentPackage.conflict.replace("{{name}}", "roteiro"));
+    }
+    expect(say(409, "agent_package.changed")).toBe(ptBR.agentPackage.changed);
+    expect(say(409, "agent_package.closed")).toBe(ptBR.agentPackage.closed);
+    expect(say(409, "drive.link_changed")).toBe(ptBR.publicLink.review);
+    expect(say(400, "drive.link_empty")).toBe(ptBR.publicLink.empty);
+    expect(say(404, "drive.link_unavailable")).toBe(ptBR.publicLink.unavailable);
+    expect(say(400, "drive.too_many_files", { limit: 5000 })).toBe(
+      ptBR.publicLink.tooMany.replace("{{limit}}", "5000"),
+    );
+  });
+
   test("the only owner whose others are all outside collaborators hears the way out that works", () => {
     const refusal = (onlyOutside: boolean) =>
       new ApiError(409, "sole_owner", "You are the only owner", { organizations: ["Acme"], onlyOutside });

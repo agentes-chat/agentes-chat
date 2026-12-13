@@ -76,6 +76,16 @@ export interface SkyOptions {
   /** Field value inside calm zones (default 6/7) and the fade around them, in sky pixels. */
   calmV?: number;
   calmPad?: number;
+  /**
+   * Words over the sky's top part: down to their last line the field keeps its value at the top, and it makes its whole
+   * rise under them. A sky deep at its top stays deep behind them, with no shape of its own around them.
+   */
+  under?: () => Element | null | undefined;
+  /**
+   * Words on the open sky the agents pass behind, the field left as it is: as `clear`, no pixel agent is drawn within
+   * `CLEAR_PX` of them (none stands there), but they rise on any column. Never one cut, never one behind a letter.
+   */
+  behind?: () => (Element | null | undefined)[];
   /** The first tone paints nothing: what's behind shows, whatever the surface (a card's gradient, a tile). */
   seeThrough?: boolean;
   /** Draws over the field (e.g. one sprite of its own) before the frame is shown. */
@@ -85,6 +95,10 @@ export interface SkyOptions {
 /** The desktop cover and the site's loading screen meet on the same sky. */
 export const SKY_FILL_MS = 1800;
 
+/**
+ * The loading sky: deep at the top, it fills toward its light tones in its first moments. White words stand on it: its
+ * callers name them (`under`, and `behind` where its agents fly), so they read on its deep tones, never on a light one.
+ */
 export function bootSky(elapsedMs: number, dimmed = false): SkyOptions {
   // Sample the fill once per frame. The field runs once per pixel.
   const fill = Math.min(1, elapsedMs / SKY_FILL_MS) * (dimmed ? 0.55 : 1);
@@ -242,6 +256,9 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
   // With reduced motion, the sky has no room for one more at this size: a redraw adds no one until a new size.
   let full = false;
   const light = { x: 0.5, y: 0.5 };
+  // Where the field's rise starts (`under`): it follows the words as the light follows the pointer, so words that come
+  // or go never turn a band of the sky at once. Still, it is where they end.
+  let deep: number | null = null;
   let surfaceAt = -1;
   let surface = "";
   let toneKey = "";
@@ -344,9 +361,13 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
     const zones = boxesOf(o.calm?.() ?? [], r);
     const PAD = o.calmPad ?? 22;
     const calmV = o.calmV ?? 6 / 7;
+    const words = o.under?.()?.getBoundingClientRect();
+    const end = words ? Math.min(0.9, Math.max(0, (words.bottom - r.top) / (r.height || 1))) : 0;
+    deep = reduced || deep === null ? end : lightToward(deep, end, dt);
+    const from = deep;
     // Per pixel: the base field, the blobs, the pointer light, the calm zones; then the dither (./math).
     for (let y = 0; y < h; y++) {
-      const v = y * inv;
+      const v = from ? Math.max(0, (y * inv - from) / (1 - from)) : y * inv;
       const row = y * w;
       for (let x = 0; x < w; x++) {
         let f = o.base(x / w, v, t);
@@ -375,6 +396,7 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
       (o.clear?.() ?? []).flatMap((el) => (el ? [el, ...el.querySelectorAll(".ac-avatar__canvas")] : [])),
       r,
     );
+    const behind = o.behind ? [...clear, ...boxesOf(o.behind(), r)] : clear;
     const top = o.ceil ? h * o.ceil : 0;
     if (refit) {
       refit = false;
@@ -389,12 +411,13 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
     const want = wanted(o);
     if (flock.length > want) flock.length = want;
     if (flock.length < want && !full) {
-      // Standing: off the faces, apart from each other, and out of the text's calm (where they'd show cut).
+      // Standing: off the faces and the words they pass behind, apart from each other, and out of the text's calm
+      // (where they'd show cut).
       const fade = Math.ceil(PAD * 0.6);
       const avoid =
         first || reduced
           ? [
-              ...clear,
+              ...behind,
               ...zones.map((z): CalmZone => [z[0] - fade, z[1] - fade, z[2] + fade, z[3] + fade]),
               ...flock.map(at),
             ]
@@ -427,8 +450,8 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
         continue;
       }
       const [ox, oy] = at(p);
-      // Never on a face or a pill: one passing by shows again once it is clear.
-      if (spriteNear(clear, ox, oy, p.k, pad)) continue;
+      // Never on a face, a pill or words it passes behind: one passing by shows again once it is clear.
+      if (spriteNear(behind, ox, oy, p.k, pad)) continue;
       drawSprite({ buf, w, h }, ox, oy, p.k, p.ghost ? ghostBody : body, WHITE, p.blink < 0, skip);
     }
     o.after?.({ buf, w, h, t, tones, still: reduced });

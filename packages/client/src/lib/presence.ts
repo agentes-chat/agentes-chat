@@ -7,7 +7,6 @@ import type {
   AiStatus,
   Availability,
   MemberPresence,
-  MemberStatus,
 } from "../api/types";
 import { clockHour } from "./format";
 import { workStatusText } from "./long-work";
@@ -101,9 +100,6 @@ export function statusEndNote(t: TFunction, language: string, until: string | nu
   if (until) return clearsText(t, language, until);
   return own ? t("presence.untilChanged") : null;
 }
-
-/** A person's line as one string: "📅 Em reunião". */
-export const memberStatusText = (s: MemberStatus) => (s.emoji ? `${s.emoji} ${s.text}` : s.text);
 
 /** The emoji of a line the server picked; a limit (the plan or the budget) draws `LIMIT_ICON` instead. */
 export const AGENT_KIND_EMOJI: Record<Exclude<AgentStatusKind, LimitKind>, string> = {

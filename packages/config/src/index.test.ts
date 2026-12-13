@@ -9,6 +9,7 @@ import {
   redactConfig,
   referralsLinkSecret,
   testConfig,
+  unusedAnalyticsSettings,
 } from "./index";
 import { parseFirebaseServiceAccount, parsePemKey } from "./pem";
 
@@ -372,7 +373,7 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...valid, INSTALL_MODE: "kubernetes" })).toThrow(/INSTALL_MODE/);
   });
 
-  test("product analytics: off unless a collector is named, its key redacted, and a key alone refused", () => {
+  test("product analytics: off unless a collector is named, its key redacted, the web script passed on", () => {
     expect(loadConfig(valid).ANALYTICS_API_URL).toBeUndefined();
     expect(productAnalyticsOf(loadConfig(valid))).toBeNull();
     const on = loadConfig({
@@ -387,6 +388,7 @@ describe("loadConfig", () => {
       key: "collector-key",
       cookiePrefix: "site_",
       cookieDomain: ".example.com",
+      webScriptUrl: null,
     });
     expect(redactConfig(on).ANALYTICS_API_KEY).toBe("********");
     expect(productAnalyticsOf(loadConfig({ ...valid, ANALYTICS_API_URL: "https://collector.example" }))).toEqual({
@@ -394,15 +396,46 @@ describe("loadConfig", () => {
       key: null,
       cookiePrefix: "pa_",
       cookieDomain: null,
+      webScriptUrl: null,
     });
-    expect(() => loadConfig({ ...valid, ANALYTICS_API_KEY: "collector-key" })).toThrow(/need ANALYTICS_API_URL/);
-    expect(() => loadConfig({ ...valid, ANALYTICS_COOKIE_DOMAIN: ".example.com" })).toThrow(/need ANALYTICS_API_URL/);
-    expect(() => loadConfig({ ...valid, ANALYTICS_API_URL: "not an address" })).toThrow(/ANALYTICS_API_URL/);
+    const script = "https://scripts.example/analytics.js";
     const collector = { ...valid, ANALYTICS_API_URL: "https://collector.example" };
-    expect(() => loadConfig({ ...collector, ANALYTICS_COOKIE_PREFIX: "a b" })).toThrow(/ANALYTICS_COOKIE_PREFIX/);
-    expect(() => loadConfig({ ...collector, ANALYTICS_COOKIE_DOMAIN: "example.com; path=/" })).toThrow(
-      /ANALYTICS_COOKIE_DOMAIN/,
-    );
+    const withScript = loadConfig({ ...collector, ANALYTICS_WEB_SCRIPT_URL: script });
+    expect(productAnalyticsOf(withScript)?.webScriptUrl).toBe(script);
+  });
+
+  test("product analytics is optional: no ANALYTICS_* value stops the server, an unused one is named for a warning", () => {
+    // Set without a collector: off.
+    for (const alone of [
+      { ANALYTICS_API_KEY: "collector-key" },
+      { ANALYTICS_COOKIE_DOMAIN: ".example.com" },
+      { ANALYTICS_WEB_SCRIPT_URL: "https://scripts.example/analytics.js" },
+      { ANALYTICS_API_URL: "not an address" },
+    ]) {
+      const env = { ...valid, ...alone };
+      expect(productAnalyticsOf(loadConfig(env))).toBeNull();
+      expect(unusedAnalyticsSettings(env, loadConfig(env))).toEqual(Object.keys(alone));
+    }
+    // Not valid, with a collector: as if unset, never a cookie written with what the value carried.
+    const env = {
+      ...valid,
+      ANALYTICS_API_URL: "https://collector.example",
+      ANALYTICS_COOKIE_PREFIX: "a b",
+      ANALYTICS_COOKIE_DOMAIN: "example.com; path=/",
+      ANALYTICS_WEB_SCRIPT_URL: "http://scripts.example/analytics.js",
+    };
+    expect(productAnalyticsOf(loadConfig(env))).toMatchObject({
+      cookiePrefix: "pa_",
+      cookieDomain: null,
+      webScriptUrl: null,
+    });
+    expect(unusedAnalyticsSettings(env, loadConfig(env))).toEqual([
+      "ANALYTICS_COOKIE_PREFIX",
+      "ANALYTICS_COOKIE_DOMAIN",
+      "ANALYTICS_WEB_SCRIPT_URL",
+    ]);
+    const used = { ...valid, ANALYTICS_API_URL: "https://collector.example", ANALYTICS_COOKIE_PREFIX: "site_" };
+    expect(unusedAnalyticsSettings(used, loadConfig(used))).toEqual([]);
   });
 
   test("the bot check's two keys go together, and unset there is none", () => {

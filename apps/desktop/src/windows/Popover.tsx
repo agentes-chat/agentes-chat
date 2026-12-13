@@ -512,8 +512,8 @@ export function Popover() {
     }
   };
 
-  // A short screen lowers the card's cap (`.dk-pop`): the window, the card and its margins, opens under the menu
-  // bar with nothing keeping it on screen, and the actions at its bottom have to stay there.
+  // The screen's room is the card's cap (`.dk-pop`): the window, the card and its margins, opens under the menu bar
+  // with nothing keeping it on screen, and the actions at its bottom have to stay there.
   const room = window.screen.availHeight - POP_PAD.top - POP_PAD.bottom;
   const shell = { padding: POP_PADDING, ...(room > 0 && { "--pop-room": `${room}px` }) } as CSSProperties;
 

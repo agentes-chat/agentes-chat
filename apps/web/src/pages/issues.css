@@ -644,6 +644,27 @@ html:not([data-pointer]) .issue-list__row:focus-visible {
     padding: 0 var(--page-x);
     scroll-padding-inline: var(--page-x);
   }
+  /* Wider than the page, it fades at the side with more to see (flags from `useScrollEdges`), as the kit's sliding
+     rows do: a column cut at the edge read as the table's end. The scrollbars keep their strips: the gutter is kept
+     too, so the strip at the end holds the scrollbar or nothing, never a sliver of the faded column. */
+  .issue-tablewrap:is([data-fade-start="true"], [data-fade-end="true"]) {
+    scrollbar-gutter: stable;
+    --issue-fade: linear-gradient(
+      to right,
+      transparent,
+      black var(--issue-fade-start, 0px),
+      black calc(100% - var(--issue-fade-end, 0px)),
+      transparent
+    );
+    -webkit-mask-image: var(--issue-fade), var(--scroll-strip), var(--scroll-strip-x);
+    mask-image: var(--issue-fade), var(--scroll-strip), var(--scroll-strip-x);
+  }
+  .issue-tablewrap[data-fade-start="true"] {
+    --issue-fade-start: 40px;
+  }
+  .issue-tablewrap[data-fade-end="true"] {
+    --issue-fade-end: 40px;
+  }
   .issue-table {
     position: relative;
     isolation: isolate;
@@ -1075,6 +1096,7 @@ body.issues-dragging
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .issue-critprev ul {
   list-style: none;
@@ -1118,6 +1140,7 @@ body.issues-dragging
   padding: 10px 12px;
   border-radius: var(--control-r-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink2);
@@ -1350,7 +1373,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   }
 }
 .issue-criterion--edit {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 /*
  * The task's fields as one strip at its top (`.ac-props`): Coluna, Responsável, Prioridade, Prazo and Quem vê, each its
@@ -1431,7 +1454,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   text-decoration: none;
 }
 .issue-github__chip:hover {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 /* "GitHub": pasting the link, a field and its button in the popover. The menu's room, the field further in, Salvar on
    the room in its corner: the room also holds Salvar's grown touch target, so nothing scrolls by a sliver. */
@@ -1460,6 +1483,7 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   padding: 12px;
   border-radius: 16px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   overflow: hidden;
 }
 .issue-work.is-stalled {
@@ -1871,7 +1895,7 @@ html:not([data-pointer]) .issue-ask__other:focus-visible {
 }
 .issue-new__criterion:hover,
 .issue-new__criterion:focus-within {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .issue-new__criterion input {
   flex: 1;

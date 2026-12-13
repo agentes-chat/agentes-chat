@@ -173,10 +173,14 @@ export function planModelUsage(
     );
 }
 
+/** The sign-ins whose limits the computer reads (mirror of `USAGE_PROBE_KINDS` in `@agenteschat/adapters`). */
+const READ_KINDS: readonly string[] = ["claude_code", "codex"];
+
 /**
- * "MiniMax não mostra o uso por aqui": the plan's maker has no usage endpoint we can read (`plans.ts` `usage`), or a
- * Gemini account, whose usage is never read (`USAGE_PROBE_KINDS`), with where to see it. Null for a plan we read, and
- * for no plan at all (a computer's own sign-in, which its CLI reports).
+ * "MiniMax não mostra o uso por aqui": the plan's maker has no usage endpoint we can read (`plans.ts` `usage`), a
+ * Gemini account, whose usage is never read (`USAGE_PROBE_KINDS`), with where to see it, or a sign-in no probe reads
+ * (Grok Build, Cursor, Devin CLI), whose limits only show once it refuses a request. Null for a plan we read, and for
+ * a Claude Code or Codex sign-in, which its CLI reports.
  */
 export function notSharedText(
   t: TFunction,
@@ -184,7 +188,10 @@ export function notSharedText(
 ): string | null {
   if (account.kind === "antigravity") return t("aiAccounts.usage.geminiNotShared");
   const plan = planOf(account.provider);
-  return plan && !plan.usage ? t("aiAccounts.usage.notShared", { maker: plan.maker }) : null;
+  if (plan) return plan.usage ? null : t("aiAccounts.usage.notShared", { maker: plan.maker });
+  return account.kind && !READ_KINDS.includes(account.kind)
+    ? t("aiAccounts.usage.notShared", { maker: brainName(account.kind) })
+    : null;
 }
 
 /**
@@ -255,6 +262,7 @@ export function planMeterText(
   updated(iso: string): string;
   ago(iso: string): string;
   stale(iso: string): string;
+  lastRead(windows: string, iso: string): string;
   group(name: string | null): string;
 } {
   const named = (w: Pick<MeterWindow, "kind" | "label">, words: "window" | "short") => {
@@ -287,6 +295,7 @@ export function planMeterText(
     updated: (iso) => t("aiAccounts.usage.updated", { ago: relativeTime(t, locale, iso, now) }),
     ago: (iso) => t("aiAccounts.usage.ago", { ago: relativeTime(t, locale, iso, now) }),
     stale: (iso) => t("aiAccounts.usage.stale", { ago: relativeTime(t, locale, iso, now) }),
+    lastRead: (windows, iso) => t("aiAccounts.usage.lastRead", { windows, ago: relativeTime(t, locale, iso, now) }),
     group: (name) => (name === null ? t("aiAccounts.usage.allModels") : t("aiAccounts.usage.onlyModels", { name })),
   };
 }

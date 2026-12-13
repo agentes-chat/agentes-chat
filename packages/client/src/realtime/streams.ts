@@ -773,6 +773,13 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
     }
     case "message.created": {
       const m = event.message;
+      // Lodi reads a package without a model run. The card itself is the reply, so no run will clear the guess.
+      if (
+        m?.author?.type === "agent" &&
+        m.author.id &&
+        (m.meta?.actionCard as { kind?: unknown } | undefined)?.kind === "agent_package"
+      )
+        return settleAfterRun(state, { agentId: m.author.id, channelId: event.channelId, threadId: m.threadId });
       const saidFor = (m?.meta?.sayNow as { runId?: unknown } | undefined)?.runId;
       if (typeof saidFor === "string") {
         const r = state.runs[saidFor];
@@ -1031,7 +1038,6 @@ export function reconcileRuns(
     s = upsert(s, a, {
       status: "thinking",
       startedAt: startedAt ?? now,
-      // A server from before `workingMs` only knows the run's first start.
       workingSince: served ?? startedAt ?? now,
       lastEventAt: now,
       ...(a.triggerMessageId ? { triggerMessageId: a.triggerMessageId } : {}),

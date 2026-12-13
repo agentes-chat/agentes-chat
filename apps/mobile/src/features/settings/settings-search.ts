@@ -121,8 +121,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       href: "/me/approvals",
       words: `${WORDS}.approvals`,
     },
-    // A server from before each choice sends none of it, and Você leaves its row out then.
-    org?.start !== undefined && {
+    !!org && {
       id: "start",
       scope: "me",
       icon: "home",
@@ -140,7 +139,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       href: "/me/home-layout",
       words: `${WORDS}.homeLayout`,
     },
-    org?.showActivity !== undefined && {
+    !!org && {
       id: "activity",
       scope: "me",
       icon: "eye",
@@ -149,7 +148,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       href: "/me/activity",
       words: `${WORDS}.activity`,
     },
-    org?.chatPrefs !== undefined && {
+    !!org && {
       id: "chatLook",
       scope: "me",
       icon: "text",
@@ -158,7 +157,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       href: "/me/chat-look",
       words: `${WORDS}.chatLook`,
     },
-    org?.chatPrefs !== undefined && {
+    !!org && {
       id: "wallpaper",
       scope: "me",
       icon: "image",
@@ -167,7 +166,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       href: "/me/chat-wallpaper",
       words: `${WORDS}.wallpaper`,
     },
-    org?.agentStyle !== undefined && {
+    !!org && {
       id: "agentStyle",
       scope: "me",
       icon: "agent",

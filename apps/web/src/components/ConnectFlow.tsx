@@ -27,7 +27,7 @@ import {
   outcomeText,
   personalAllowed,
 } from "@agenteschat/client/lib/connected";
-import { MCP_MARK, signInUnreachable } from "@agenteschat/client/lib/connector-use";
+import { MCP_ICON, MCP_MARK, signInUnreachable } from "@agenteschat/client/lib/connector-use";
 import {
   isHttpsUrl,
   isServerUrl,
@@ -119,6 +119,8 @@ export type FlowState =
       url?: string;
       account?: boolean;
       personal?: boolean;
+      /** A package requires a separate personal sign-in for the agents named on its card. */
+      initialAgentIds?: string[];
       dialog?: boolean;
       viaComputer?: boolean;
     }
@@ -175,11 +177,12 @@ export function ConnectFlow({
       mode={flow.mode}
       item={flow.item}
       initialUrl={flow.url}
+      initialAgentIds={flow.initialAgentIds}
       accountOnly={flow.account === true}
       startPersonal={flow.personal}
       form={flow.dialog === true}
       viaComputer={flow.viaComputer === true}
-      onConnected={(item) => onChange({ step: "done", item })}
+      onConnected={(item) => (flow.initialAgentIds ? onClose() : onChange({ step: "done", item }))}
       onClose={onClose}
     />
   );
@@ -244,16 +247,26 @@ function Connected({ item, onAdjust, onClose }: { item: ConnectedItem; onAdjust:
  */
 function useSignInLeftOffer(onChange: (flow: FlowState) => void) {
   const { t } = useTranslation();
+  const { org, me } = useOrg();
   const toast = useToast();
   const catalog = useCatalog();
   const offer = useRef(() => {});
   offer.current = () => {
     const left = takeUnfinishedSignIn(window.location.search);
     if (!left) return;
+    const access = left.packageAccess;
+    if (access && (access.orgId !== org.id || access.userId !== me.user.id)) return;
     const def = catalog.data?.connectors.find((c) => c.id === left.defId) ?? null;
     toast.show(t("connectFlow.computer.retry", { name: left.name }), "neutral", {
       label: t("connectFlow.computer.retryAction"),
-      run: () => onChange({ step: 0, def, url: def ? undefined : left.serverUrl, viaComputer: true }),
+      run: () =>
+        onChange({
+          step: 0,
+          def,
+          url: access || !def ? left.serverUrl : undefined,
+          viaComputer: true,
+          ...(access ? { personal: true, initialAgentIds: access.agentIds } : {}),
+        }),
     });
   };
   useEffect(() => {
@@ -284,6 +297,7 @@ function ConnectStep({
   mode,
   item,
   initialUrl,
+  initialAgentIds,
   accountOnly,
   startPersonal,
   form,
@@ -296,6 +310,7 @@ function ConnectStep({
   mode?: "add" | "reconnect";
   item?: ConnectedItem;
   initialUrl?: string;
+  initialAgentIds?: string[];
   accountOnly?: boolean;
   startPersonal?: boolean;
   form: boolean;
@@ -307,7 +322,8 @@ function ConnectStep({
   const { org, me } = useOrg();
   const toast = useToast();
   const admin = can(org, "manage_connectors");
-  const members = useDirectory(org.id).members.length;
+  const directory = useDirectory(org.id);
+  const members = directory.members.length;
   const [scope, setScope] = useState<"personal" | "team">((startPersonal ?? !admin) ? "personal" : "team");
   const catalog = useCatalog();
   // The lists Conectores reads (others' rows for who manages connectors): already in hand, and `sameOwner` skips them.
@@ -348,7 +364,7 @@ function ConnectStep({
   const [unreadable, setUnreadable] = useState<HeaderRefused | null>(null);
 
   // An account of a server by address: its own address, whatever the catalog says.
-  const fixed = item?.server?.serverUrl ?? null;
+  const fixed = item?.server?.serverUrl ?? (initialAgentIds ? initialUrl : undefined) ?? null;
   // A server by address (any, or a vendor's official one) or our catalog connector.
   const byAddress = fixed !== null || def === null || def.kind === "remote_mcp";
   const askUrl = fixed === null && def === null;
@@ -374,10 +390,11 @@ function ConnectStep({
   const keyed = keyWay && !(canHeaders && connectsWithoutKey(headers, savedHeaders) && apiKey.trim() === "");
   const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : url.trim());
   const teamOnly = !personalAllowed(def?.id ?? item?.def?.id);
-  const personal = mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin);
+  const personal =
+    !!initialAgentIds || (mode ? Boolean(item?.ownerUserId) : !teamOnly && (scope === "personal" || !admin));
   // Only who may add the team's has a choice: anyone else's is their own.
-  const forWhom = !mode && !teamOnly && admin && members > 1;
-  const mine = personal ? { personal: true } : {};
+  const forWhom = !initialAgentIds && !mode && !teamOnly && admin && members > 1;
+  const mine = initialAgentIds ? { personal: true, initialAgentIds } : personal ? { personal: true } : {};
   // The accounts this one joins or replaces: the person's own for a personal one, else the team's.
   const sameOwner = (owner: string | null | undefined) => (personal ? owner === me.user.id : !owner);
   // The app is the workspace's GitHub: a person's own account is always a sign-in.
@@ -415,7 +432,8 @@ function ConnectStep({
   const access = useGithubAccess(org.id, githubOrgs);
 
   // What has to be asked before leaving for the service's page; anything else goes straight there.
-  const asks = form || askUrl || def?.id === "x" || (!canOAuth && !appOffered) || (way === "key" && canKey);
+  const asks =
+    !!initialAgentIds || form || askUrl || def?.id === "x" || (!canOAuth && !appOffered) || (way === "key" && canKey);
   // What going straight needs read first: the catalog (its rules), the GitHub app (offered first), the organizations
   // GitHub reaches now (said again on the way back), the accounts by address (their names).
   const ready =
@@ -457,7 +475,12 @@ function ConnectStep({
     // A server whose own page may refuse our return address: coming back unfinished offers the computer's way. Not
     // through Composio, whose own app signs in; nor in the desktop app's window, which stays where it is while the
     // browser signs in, so nothing comes back to it to offer.
-    if (left && def?.via !== "composio" && !inDesktopApp()) rememberSignIn({ ...left, name: brand || host });
+    if (left && def?.via !== "composio" && !inDesktopApp())
+      rememberSignIn({
+        ...left,
+        name: brand || host,
+        ...(initialAgentIds ? { packageAccess: { orgId: org.id, userId: me.user.id, agentIds: initialAgentIds } } : {}),
+      });
     leave(start.authorizeUrl);
   };
   const byAddressResult = (result: Awaited<ReturnType<typeof connect.mutateAsync>>) => {
@@ -726,7 +749,12 @@ function ConnectStep({
   const wayInAdvanced = hasAdvanced && advanced && ways.length > 1 && !asked;
   const brandName = def ? connectorName(t, def) : item ? itemName(t, item) : null;
   const tile = (
-    <ConnectorIcon def={def ?? item?.def ?? null} image={item?.image ?? null} label={brandName ?? host} size="lg" />
+    <ConnectorIcon
+      def={def ?? item?.def ?? (initialAgentIds ? MCP_ICON : null)}
+      image={item?.image ?? null}
+      label={brandName ?? host}
+      size="lg"
+    />
   );
   const title = asked ? (
     <FlowTitle tile={tile}>{name ?? brandName ?? host}</FlowTitle>
@@ -777,6 +805,15 @@ function ConnectStep({
     >
       <Locked when={busy}>
         <DialogBody className="cflow__body">
+          {initialAgentIds && (
+            <p className="cflow__said small">
+              {t("agentPackage.grant", {
+                agents: initialAgentIds
+                  .map((id) => (directory.anyAgent(id) ? `@${directory.anyAgent(id)?.handle}` : t("common.gone")))
+                  .join(" · "),
+              })}
+            </p>
+          )}
           {/* X wants the account owner's express consent before agents post for them: connecting after this is it. */}
           {def?.id === "x" && <p className="cflow__said small">{t("connectFlow.x.consent")}</p>}
           {askUrl && (

@@ -116,26 +116,11 @@
   "auth.server.backTo": {
     "value": "Back to {{host}}"
   },
-  "auth.server.footChange": {
-    "value": "Change"
-  },
-  "auth.server.footChoose": {
-    "value": "Server and language"
-  },
-  "auth.server.footServer": {
-    "value": "Another server"
-  },
-  "auth.server.footLanguage": {
-    "value": "Language"
-  },
   "auth.server.footCloud": {
     "value": "Signing in to agentes.chat Cloud"
   },
   "auth.server.footOn": {
     "value": "Signing in on {{host}}"
-  },
-  "auth.server.footSwitch": {
-    "value": "Change"
   },
   "auth.server.menuCloud": {
     "value": "agentes.chat"
@@ -257,15 +242,6 @@
   "auth.scan.deniedText": {
     "value": "Turn it on in Settings to scan the code."
   },
-  "org.noneTitle": {
-    "value": "You're not in a workspace yet"
-  },
-  "org.noneSubtitle": {
-    "value": "Ask someone on your team for an invitation, or create the workspace on the website."
-  },
-  "org.openSite": {
-    "value": "Open the website"
-  },
   "org.signOut": {
     "value": "Sign out"
   },
@@ -364,9 +340,6 @@
   },
   "a11y.grabber": {
     "value": "Drag down to close"
-  },
-  "a11y.closeSheet": {
-    "value": "Close"
   },
   "a11y.send": {
     "value": "Send"

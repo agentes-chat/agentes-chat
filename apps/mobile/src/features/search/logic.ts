@@ -32,7 +32,6 @@ export const searchQueryRoot = (orgId: string) => ["org", orgId, "search"] as co
 
 /** The chips over the results. */
 export type SearchFilter = "all" | "chats" | "team" | "messages" | "files";
-export const SEARCH_FILTERS: SearchFilter[] = ["all", "chats", "team", "messages", "files"];
 
 /** Lowercase, no accents: "Ação" matches "acao". */
 export function fold(s: string) {

@@ -345,7 +345,7 @@ describe("asking to join through a link", () => {
     const [gilRow] = (await listWaitingJoinRequests(f.db, f.owner.id, f.org.id, NOW)).filter(
       (r) => r.email === "gil@corp.com",
     );
-    expect(gilRow?.confirmed).toBe(false);
+    expect(gilRow?.verified).toBe(false);
   });
 
   test("a link turned off, run out, or of a workspace on hold no longer works, and never says why", async () => {
@@ -388,7 +388,7 @@ describe("answering", () => {
     await signedIn(token, erin);
     const [erinRow] = await rows();
     expect(await listWaitingJoinRequests(f.db, f.owner.id, f.org.id, NOW)).toEqual([
-      expect.objectContaining({ id: erinRow?.id, email: "erin@example.com", confirmed: true }),
+      expect.objectContaining({ id: erinRow?.id, email: "erin@example.com", verified: true }),
     ]);
     expect(await approveJoinRequest(deps(), PUBLIC, f.owner.id, f.org.id, erinRow?.id ?? "", [admin], NOW)).toEqual({
       outcome: "joined",

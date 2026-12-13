@@ -36,7 +36,6 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { shownSteps } from "@agenteschat/client/lib/work";
 import {
   Button,
-  Chip,
   ColorDot,
   codeAndBold,
   cx,
@@ -58,6 +57,7 @@ import {
   ScrollArea,
   SearchField,
   Toolbar,
+  useScrollEdges,
 } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -125,11 +125,6 @@ import { NewIssueDialog } from "./NewIssueDialog";
 import "./issues.css";
 
 export { BOARD, PRIORITIES, STATUSES, splitCriteria } from "@/lib/issues";
-
-export function StatusChip({ status }: { status: IssueStatus }) {
-  const { t } = useTranslation();
-  return <Chip icon={STATUS_ICON[status]}>{t(`issues.status.${status}`)}</Chip>;
-}
 
 /**
  * The project whose board this is, in the URL (`?project=<id>`, `none` for the tasks with no project): a board of its
@@ -1438,6 +1433,10 @@ function IssueList({
   const shown = listColumns(fields);
   const table = useRef<HTMLDivElement>(null);
   const guide = useRef<HTMLSpanElement>(null);
+  // Wider than the page (its columns at their widths, the title at its least), it slides sideways: issues.css fades
+  // the side with more to see, so a column cut at the edge reads as more to come.
+  const wrap = useRef<HTMLDivElement>(null);
+  useScrollEdges(wrap, [], "x");
   const tracks = columnTracks(shown, widths);
   const sizing: ColumnSizing = {
     // Straight on the table, so a drag redraws no row; the saved widths go back before a change is saved, so what
@@ -1458,7 +1457,7 @@ function IssueList({
   /** The table: its column names, the hairline between two columns down its whole height, then the groups. */
   const frame = (body: ReactNode) => (
     <div className="issue-tableframe page-split">
-      <div className="issue-tablewrap" data-scroll-restoration-id="issues-list">
+      <div ref={wrap} className="issue-tablewrap" data-scroll-restoration-id="issues-list">
         <div ref={table} className="ac-groups issue-table" style={tracks as CSSProperties}>
           <ListHead columns={shown} sort={sort} onSort={onSort} widths={widths} sizing={sizing} />
           {shown.map((c) => (

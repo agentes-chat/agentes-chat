@@ -63,7 +63,7 @@ export function CallTile({
       {backdrop && <div className="ac-call-tile__backdrop">{backdrop}</div>}
       {video ? <div className="ac-call-tile__video">{video}</div> : <div className="ac-call-tile__face">{face}</div>}
       <div className="ac-call-tile__foot">
-        <span className="ac-call-tile__name">
+        <span className="ac-call-tile__name" title={name}>
           {muted && (
             // Focusable so its tip reaches the keyboard too: at the voice limit it carries the why.
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a mark whose tip says why it is there
@@ -71,7 +71,7 @@ export function CallTile({
               <Icon name="micOff" size={16} />
             </span>
           )}
-          {name}
+          <span className="ac-call-tile__who">{name}</span>
         </span>
         {chip && <span className="ac-call-tile__chip">{chip}</span>}
       </div>

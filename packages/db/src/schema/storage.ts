@@ -454,3 +454,53 @@ export const blockStates = pgTable(
   },
   (t) => [primaryKey({ columns: [t.artifactId, t.version] }), index().on(t.orgId)],
 );
+
+/** One revocable address per target. Both references null means the shared Drive itself. */
+export const drivePublicLinks = pgTable(
+  "drive_public_links",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    artifactId: uuid().references(() => artifacts.id, { onDelete: "cascade" }),
+    folderId: uuid().references(() => driveFolders.id, { onDelete: "cascade" }),
+    createdBy: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull().unique(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex().on(t.orgId, t.artifactId),
+    uniqueIndex().on(t.orgId, t.folderId),
+    uniqueIndex("drive_public_links_root").on(t.orgId).where(sql`${t.artifactId} is null and ${t.folderId} is null`),
+    index().on(t.expiresAt),
+  ],
+);
+
+/** A public list is a snapshot of specific saved versions. Its opaque item ids are independent of workspace ids. */
+export const drivePublicItems = pgTable(
+  "drive_public_items",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    linkId: uuid()
+      .notNull()
+      .references(() => drivePublicLinks.id, { onDelete: "cascade" }),
+    artifactId: uuid()
+      .notNull()
+      .references(() => artifacts.id, { onDelete: "cascade" }),
+    version: integer().notNull(),
+    title: text().notNull(),
+    path: text().array().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.linkId, t.artifactId), index().on(t.orgId, t.artifactId)],
+);

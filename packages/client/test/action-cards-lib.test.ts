@@ -32,6 +32,7 @@ import {
   memberRowText,
   type OpenPageCard,
   openPageWords,
+  packageFan,
   proposalLines,
   proposalStatus,
   type RuleChoiceCard,
@@ -888,4 +889,21 @@ describe("an Open card's words (`offer_open_page`)", () => {
       "Your messages in #support got no answer today.",
     );
   });
+});
+
+test("a package keeps a pair in place and cycles a larger team's portraits through the foreground", () => {
+  expect(packageFan(0, 0).cards).toEqual([]);
+  expect(packageFan(1, 0).cards).toEqual([{ index: 0, selected: true, angle: 0 }]);
+  expect(packageFan(2, 1).cards.map((c) => c.index)).toEqual([0, 1]);
+  for (const count of [2, 3, 4, 20]) {
+    let current = 0;
+    for (let i = 0; i < count; i++) {
+      const { previous, next, cards } = packageFan(count, current);
+      expect(cards.filter((c) => c.selected).map((c) => c.index)).toEqual([i]);
+      expect(cards.map((c) => c.index)).toEqual(count === 2 ? [0, 1] : [previous, i, next]);
+      expect(packageFan(count, next).previous).toBe(i);
+      current = next;
+    }
+    expect(current).toBe(0);
+  }
 });
