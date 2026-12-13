@@ -176,6 +176,17 @@ export const en = {
       why: () => "You got this email because this agent is one of yours.",
     },
   },
+  diskFull: {
+    subject: { warning: "A computer's disk is 85% full", last: "A computer's disk is almost full" },
+    preheader: "Ask an agent to clear what nobody uses anymore.",
+    used: (used: string, size: string, computer: string, org: string) =>
+      `${used} of ${size} in use on ${computer} in ${org}. Once it fills, agents can't save anything.`,
+    fills:
+      "What usually fills it: agents' files and projects, caches from package managers, browsers and build tools, node_modules folders and container images. Ask an agent to clear caches and temporary files and remove what nobody uses anymore.",
+    bigger: (gb: string) => `Another plan comes with a ${gb} disk.`,
+    button: "See what takes the space",
+    why: (org: string) => `You got this email because you're an owner or admin of ${org}.`,
+  },
   digest: {
     subject: (n: number) =>
       plural("en", n, {

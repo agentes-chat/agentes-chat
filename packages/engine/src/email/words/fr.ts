@@ -160,6 +160,20 @@ export const words: EmailWords = {
       why: () => "Vous recevez cet e-mail car cet agent est l’un des vôtres.",
     },
   },
+  diskFull: {
+    subject: {
+      warning: "Le disque d’un ordinateur est plein à 85 %",
+      last: "Le disque d’un ordinateur est presque plein",
+    },
+    preheader: "Demandez à un agent d’effacer ce que plus personne n’utilise.",
+    used: (used, size, computer, org) =>
+      `${used} utilisés sur ${size} sur ${computer} (${org}). Une fois plein, les agents ne peuvent plus rien enregistrer.`,
+    fills:
+      "Ce qui le remplit d’habitude : les fichiers et projets des agents, les caches des gestionnaires de paquets, des navigateurs et des outils de build, les dossiers node_modules et les images de conteneurs. Demandez à un agent de vider les caches et les fichiers temporaires et d’effacer ce que plus personne n’utilise.",
+    bigger: (gb) => `Une autre offre inclut un disque de ${gb}.`,
+    button: "Voir ce qui prend la place",
+    why: (org) => `Vous recevez cet e-mail parce que vous êtes propriétaire ou admin de ${org}.`,
+  },
   digest: {
     subject: (n) =>
       plural("fr", n, {

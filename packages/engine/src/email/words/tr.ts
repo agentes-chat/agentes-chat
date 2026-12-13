@@ -154,6 +154,17 @@ export const words: EmailWords = {
       why: () => "Bu e-postayı, bu ajan sizin olduğu için aldınız.",
     },
   },
+  diskFull: {
+    subject: { warning: "Bir bilgisayarın diski %85 dolu", last: "Bir bilgisayarın diski neredeyse dolu" },
+    preheader: "Kimsenin artık kullanmadığı şeyleri silmesini bir ajandan isteyin.",
+    used: (used, size, computer, org) =>
+      `${computer} (${org}) üzerinde ${size} alanın ${used} kadarı kullanımda. Dolduğunda ajanlar hiçbir şey kaydedemez.`,
+    fills:
+      "Genelde onu dolduranlar: ajanların dosyaları ve projeleri, paket yöneticilerinin, tarayıcıların ve derleme araçlarının önbellekleri, node_modules klasörleri ve kapsayıcı imajları. Bir ajandan önbellekleri ve geçici dosyaları temizlemesini, kimsenin kullanmadığı şeyleri silmesini isteyin.",
+    bigger: (gb) => `Başka bir plan ${gb} disk ile gelir.`,
+    button: "Yer kaplayanları görün",
+    why: (org) => `Bu e-postayı ${org} çalışma alanının sahibi veya yöneticisi olduğunuz için aldınız.`,
+  },
   digest: {
     subject: (n) =>
       plural("tr", n, {

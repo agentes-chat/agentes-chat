@@ -34995,7 +34995,10 @@
     "value": "Almost full, {{free}} left. An agent can clear caches and temporary files and remove what nobody uses anymore."
   },
   "storage.computer.ask": {
-    "value": "Free up space on the workspace computer: clear caches and temporary files (package managers, browsers, build tools), then tell me what else takes the most room."
+    "value": "Free up space on the workspace computer: clear caches and temporary files (package managers, browsers, build tools), node_modules folders and container images nobody uses, then tell me what else takes the most room."
+  },
+  "storage.computer.bigger": {
+    "value": "Another plan comes with a {{gb}} GB disk."
   },
   "storage.usage.files": {
     "value": "{{size}} of files"

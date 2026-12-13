@@ -306,6 +306,21 @@ export type EmailTemplate =
       url: string;
       personal?: true;
     }
+  /**
+   * A computer's workspace disk passed a line (ADR 0115): `level` 85% or almost full, what is in use of its size in GB,
+   * and at the last line on the Cloud the disk another plan comes with (`biggerGb`). `url`: where the disk shows.
+   */
+  | {
+      kind: "disk_full";
+      locale?: EmailLocale;
+      level: "warning" | "last";
+      computerName: string;
+      orgName: string;
+      usedGb: number;
+      sizeGb: number;
+      biggerGb?: number;
+      url: string;
+    }
   | {
       kind: "approval_digest";
       locale?: EmailLocale;
@@ -831,6 +846,27 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           { button: c.button, url: t.url },
         ],
         c.why(org),
+      );
+    }
+    case "disk_full": {
+      const c = w.diskFull;
+      const gb = (v: number) =>
+        new Intl.NumberFormat(localeInfo(lang).intl, {
+          style: "unit",
+          unit: "gigabyte",
+          maximumFractionDigits: v < 10 ? 1 : 0,
+        }).format(v);
+      return doc(
+        c.subject[t.level],
+        c.preheader,
+        c.subject[t.level],
+        [
+          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName), inertText(t.orgName)) },
+          { p: c.fills },
+          ...(t.level === "last" && t.biggerGb ? [{ p: c.bigger(gb(t.biggerGb)) }] : []),
+          { button: c.button, url: t.url },
+        ],
+        c.why(inertText(t.orgName)),
       );
     }
     case "approval_digest": {
@@ -1754,6 +1790,61 @@ export async function queueBudgetEmail(
         percent: budgetPercent(e.spentNanoUsd, e.budgetNanoUsd),
         url: `${publicUrl.replace(/\/$/, "")}/org/${e.agent.orgId}/agents/${e.agent.id}?tab=settings&sec=budget`,
         ...mode,
+      },
+    });
+  }
+}
+
+/**
+ * A computer's disk passed a line (`notifyComputerDiskFull`): the same people hear it by email, in their languages,
+ * once a line a day. Its size and what is in use come from its last report; the Cloud's bigger disk at the last line.
+ */
+export async function queueDiskFullEmail(
+  db: Database,
+  publicUrl: string,
+  e: {
+    machine: { id: string; orgId: string; name: string; kind: string };
+    userIds: string[];
+    level: "warning" | "last";
+    diskUse: number;
+    diskFreeGb?: number;
+    diskGb?: number;
+  },
+) {
+  const size = e.diskGb ?? (e.diskFreeGb !== undefined && e.diskUse < 1 ? e.diskFreeGb / (1 - e.diskUse) : null);
+  if (e.userIds.length === 0 || !size) return;
+  const tenth = (gb: number) => Math.round(gb * 10) / 10;
+  const sizeGb = tenth(size);
+  const [org] = await db
+    .select({ name: organizations.name, bigger: organizations.limitBiggerDisk })
+    .from(organizations)
+    .where(eq(organizations.id, e.machine.orgId));
+  const recipients = await db
+    .select({ email: users.email, locale: users.locale })
+    .from(users)
+    .where(inArray(users.id, e.userIds));
+  if (!org || recipients.length === 0) return;
+  const home = `${publicUrl.replace(/\/$/, "")}/org/${e.machine.orgId}/settings`;
+  const day = new Date().toISOString().slice(0, 10);
+  const groups = emailsByLocale(
+    recipients.map((r) => ({ email: r.email, locale: emailLocale(r.locale) })),
+    `disk:${e.machine.id}:${e.level}:${day}`,
+  );
+  for (const group of groups) {
+    await queueEmail(db, {
+      orgId: e.machine.orgId,
+      key: group.key,
+      to: group.to,
+      template: {
+        kind: "disk_full",
+        locale: group.locale,
+        level: e.level,
+        computerName: e.machine.name,
+        orgName: org.name,
+        usedGb: tenth(e.diskFreeGb === undefined ? size * e.diskUse : Math.max(0, size - e.diskFreeGb)),
+        sizeGb,
+        ...(org.bigger ? { biggerGb: org.bigger.gb } : {}),
+        url: e.machine.kind === "managed" ? `${home}/storage` : `${home}/computers/${e.machine.id}`,
       },
     });
   }

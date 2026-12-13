@@ -14358,7 +14358,8 @@
         "free": "Frei"
       },
       "full": "Fast voll, noch {{free}} frei. Ein Agent kann Caches und temporäre Dateien leeren und löschen, was niemand mehr nutzt.",
-      "ask": "Schaffe Platz auf dem Computer des Workspace: Leere Caches und temporäre Dateien (Paketmanager, Browser, Build-Tools) und sag mir dann, was sonst am meisten Platz belegt."
+      "ask": "Schaffe Platz auf dem Computer des Workspace: Leere Caches und temporäre Dateien (Paketmanager, Browser, Build-Tools), node_modules-Ordner und Container-Images, die niemand nutzt, und sag mir dann, was sonst am meisten Platz belegt.",
+      "bigger": "Ein anderer Plan hat eine Festplatte mit {{gb}} GB."
     },
     "usage": {
       "files": "{{size}} an Dateien",

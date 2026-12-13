@@ -15505,7 +15505,9 @@ export const en = {
       },
       full: "Almost full, {{free}} left. An agent can clear caches and temporary files and remove what nobody uses anymore.",
       /** The message an agent gets, already in its DM's composer, from the button under `full`. */
-      ask: "Free up space on the workspace computer: clear caches and temporary files (package managers, browsers, build tools), then tell me what else takes the most room.",
+      ask: "Free up space on the workspace computer: clear caches and temporary files (package managers, browsers, build tools), node_modules folders and container images nobody uses, then tell me what else takes the most room.",
+      /** Under `full` once the disk is almost out of room, on the Cloud: the disk another plan gives. {{gb}} is a number. */
+      bigger: "Another plan comes with a {{gb}} GB disk.",
     },
     usage: {
       files: "{{size}}\u00a0of\u00a0files",
