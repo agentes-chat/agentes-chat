@@ -153,7 +153,7 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     orgName: "Souza Bakery",
     usedGb: 172.4,
     sizeGb: 200,
-    url: `${APP}/org/${ORG}/settings/computers/m1`,
+    url: `${APP}/org/${ORG}/settings/storage`,
   },
   "disk_full-last.pt-BR": {
     kind: "disk_full",
