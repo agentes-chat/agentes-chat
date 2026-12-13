@@ -13,33 +13,66 @@ name: Phone screenshots
 on:
   pull_request:
     paths: &paths
-      - "apps/mobile/**"
-      - "packages/adapters/**"
-      - "packages/analytics/**"
-      - "packages/client/**"
-      - "packages/i18n/**"
-      - "packages/live/**"
-      - "packages/providers/**"
-      - "packages/tokens/**"
-      - "packages/ui/**"
-      # The made-up workspace.
+      - "apps/mobile/app/**"
+      - "apps/mobile/src/**"
+      - "apps/mobile/assets/**"
+      - "apps/mobile/pictures/**"
+      - "apps/mobile/modules/*/android/**"
+      - "apps/mobile/plugins/with-android-theme.js"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/babel.config.js"
+      - "apps/mobile/metro.config.js"
+      - "apps/mobile/package.json"
+      - "patches/**"
+      # The phone draws its own controls. Only the shared drawings, data and helpers cross over.
+      - "packages/ui/src/*.ts"
+      - "packages/ui/src/agent/**"
+      - "packages/ui/src/blocks/**"
+      - "packages/ui/src/brand/**"
+      - "packages/ui/src/computer/**"
+      - "packages/ui/src/components/AgentLook.ts"
+      - "packages/ui/src/components/voice-bars.ts"
+      - "packages/ui/src/presence/**"
+      - "packages/ui/src/sky/**"
+      - "packages/ui/src/widgets/spec.ts"
+      - "packages/tokens/src/**"
+      - "packages/i18n/src/**"
+      - "packages/client/src/lib/**"
+      - "packages/live/src/**"
+      - "packages/adapters/src/site-domain.ts"
+      - "packages/providers/src/catalog.ts"
+      - "packages/providers/src/plans.ts"
+      # The made-up workspace and the web stories it borrows samples from.
+      - "apps/web/test/code-session-fixture.ts"
       - "apps/web/test/fake-api.ts"
       - "apps/web/test/fake-socket.ts"
       - "apps/web/test/fakes/**"
+      - "apps/web/stories/agents/limits.ts"
+      - "apps/web/stories/chat/open-page.ts"
+      - "apps/web/stories/chat/view-chips.ts"
       - "apps/web/stories/english.ts"
+      - "apps/web/src/calls/media.ts"
       - "apps/web/src/lib/recurrence.ts"
-      - "scripts/catalog/**"
-      - "patches/**"
+      - "scripts/catalog/base.ts"
+      - "scripts/catalog/compare.ts"
+      - "scripts/catalog/phone.ts"
+      - "scripts/catalog/png.ts"
+      - "scripts/catalog/report.ts"
+      - "scripts/catalog/seal.ts"
+      - "scripts/catalog/suites.ts"
+      - "scripts/catalog/pictures-public.pem"
       - ".github/workflows/phone.yml"
-      - ".github/actions/ios-simulator/**"
-      # phone.test.ts checks that no store build names the flag.
-      - ".github/workflows/android.yml"
-      - ".github/workflows/ios.yml"
-      - "bun.lock"
-      - "package.json"
+      - ".github/workflows/picture-base.yml"
+      - "!**/*.ios.*"
+      - "!**/*.md"
+      - "!**/*.test.ts*"
+      - "!**/*.spec.ts*"
   push:
     branches: [main]
     paths: *paths
+  # Picture all screens daily, apart from the catalog's run.
+  schedule:
+    - cron: "47 5 * * *"
   workflow_dispatch:
     inputs:
       ios_simulator:
@@ -66,10 +99,11 @@ on:
 permissions:
   contents: read
 
-# A newer push supersedes a pull request's running build; every commit on main keeps its own.
+# Only automatic captures of the same ref supersede each other. Manual iOS timings, manual
+# Android runs and the full daily comparison are independent.
 concurrency:
-  group: phone-${{ github.ref }}-${{ inputs.ios_simulator && 'perf-chat' || github.ref == 'refs/heads/main' && github.sha || 'latest' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: phone-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
   APP_VARIANT: preview
@@ -215,6 +249,16 @@ jobs:
           name: ios-chat-timing
           path: ${{ runner.temp }}/timing
 
+  # Fetch the reference while the app builds. The emulators need both.
+  base:
+    if: ${{ !inputs.ios_simulator }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/picture-base.yml
+    with:
+      suite: phone
+
   # The app the parts picture, made once: this commit's JavaScript on the made-up workspace in the native app, which is
   # built only when its fingerprint or its images change (about 25 minutes) and otherwise taken from the cache.
   app:
@@ -351,24 +395,20 @@ jobs:
   # 15 shots a minute in both looks, and every screen of the app is pictured. A part never fails for a broken shot.
   pictures:
     name: Phone screenshots (Android, part ${{ matrix.part }})
-    needs: app
-    if: ${{ !cancelled() && needs.app.result == 'success' }}
+    needs: [app, base]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       # More parts when one passes about 12 minutes on the device (its notes say how long it took).
       matrix:
         part: [1, 2, 3, 4, 5, 6]
-    # A pull request may wait for main's run still picturing (20 minutes at most), and any run for GitHub's limit (10).
-    timeout-minutes: 75
+    timeout-minutes: 45
     permissions:
       contents: read
-      # Main's "phone-picture-manifest" to compare with.
-      actions: read
     # Main's token lives in an environment only main may use; no pull request's run names it. Its secret only: no
     # deployment is filed.
     environment:
-      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PICTURES_URL != '' && 'catalog-main' || '' }}
+      name: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && vars.PICTURES_URL != '' && 'catalog-main' || '' }}
       deployment: false
     steps:
       - name: KVM for the emulator
@@ -377,8 +417,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -393,35 +431,10 @@ jobs:
           name: phone-app
           path: ${{ runner.temp }}/app
       - run: echo "APK=$RUNNER_TEMP/app/app.apk" >> "$GITHUB_ENV"
-      - name: Main's lists from earlier runs
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          path: phone-out/main-runs
-          key: phone-main-runs-${{ github.run_id }}
-          restore-keys: phone-main-runs-
-      # As the catalog's: a pull request waits for main's run of the commit it sits on while that run still pictures;
-      # main's own runs never wait for the one before. When GitHub does not answer, no picture is taken.
-      - name: Main's pictures to compare with
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before || 'HEAD' }}
-          WAIT: ${{ github.event_name == 'pull_request' && 1200 || 0 }}
-        run: |
-          mkdir -p phone-out
-          if ! bun scripts/catalog/base.ts --suite phone --target "$TARGET" --out phone-out/base \
-            --cache phone-out/main-runs --wait "$WAIT" | tee phone-out/base.txt; then
-            line=$(tail -n 1 phone-out/base.txt)
-            printf '## Phone pictures\n\nNot compared: %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::$line"
-            exit 1
-          fi
-          { echo "## Main's phone pictures"; echo; sed 's/$/  /' phone-out/base.txt; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Keep main's lists for the next runs
-        if: github.event_name == 'push' && matrix.part == 1
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: phone-out/main-runs
-          key: phone-main-runs-${{ github.run_id }}
+          name: main-pictures
+          path: phone-out/base
       - name: Picture every shot
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -466,7 +479,7 @@ jobs:
           path: phone-out/pictures.sealed
           if-no-files-found: error
           retention-days: 3
-      # Text only: ids, hashes, counts, the app's [pictures] lines, and main's lists this part compared with.
+      # Text only: ids, hashes, counts and the app's [pictures] lines.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phone-part-${{ matrix.part }}
@@ -476,7 +489,6 @@ jobs:
             phone-out/head/log.txt
             phone-out/head/notes.md
             phone-out/head/broken.txt
-            phone-out/base/**/manifest.json
           if-no-files-found: error
           retention-days: 3
 
@@ -486,7 +498,7 @@ jobs:
         id: send
         continue-on-error: true
         if: >-
-          vars.PICTURES_URL != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          vars.PICTURES_URL != '' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
         env:
           PICTURES_URL: ${{ vars.PICTURES_URL }}
           PICTURES_TOKEN: ${{ secrets.PICTURES_MAIN_TOKEN }}
@@ -508,9 +520,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      actions: read
     environment:
-      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PICTURES_URL != '' && 'catalog-main' || '' }}
+      name: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && vars.PICTURES_URL != '' && 'catalog-main' || '' }}
       deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -523,12 +534,14 @@ jobs:
         with:
           pattern: phone-part-*
           path: phone-out/parts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: main-pictures
+          path: phone-out/base
       - name: The parts as one run
         run: |
           mapfile -t parts < <(printf "%s\n" phone-out/parts/phone-part-* | sort -V)
-          bun scripts/catalog/phone.ts --join "${parts[@]/%//head}" --out phone-out/head
-          # Main's lists, as the first part compared with them.
-          if [ -d "${parts[0]}/base" ]; then cp -r "${parts[0]}/base" phone-out/base; fi
+          bun scripts/catalog/phone.ts --join "${parts[@]}" --out phone-out/head
 
       - name: Compare with main
         id: compare
@@ -561,7 +574,7 @@ jobs:
         continue-on-error: true
         if: >-
           steps.compare.outputs.compared == 'true' && vars.PICTURES_URL != '' &&
-          github.event_name == 'push' && github.ref == 'refs/heads/main'
+          (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
         env:
           PICTURES_URL: ${{ vars.PICTURES_URL }}
           PICTURES_TOKEN: ${{ secrets.PICTURES_MAIN_TOKEN }}
