@@ -170,7 +170,8 @@ export function ViewChips({ message }: { message: Message }) {
 
 function BoardViewChip() {
   const { t } = useTranslation();
-  return <ViewChip icon="issue" title={t("surface.view.title.board")} onPress={() => router.push("/issues")} />;
+  // The board as a list: a task's chip below it keeps the task's mark, so the two read apart.
+  return <ViewChip icon="list" title={t("surface.view.title.board")} onPress={() => router.push("/issues")} />;
 }
 
 function TaskViewChip({ id, number }: { id: string; number: number }) {
@@ -211,7 +212,8 @@ function ViewChip({ icon, title, onPress }: { icon: IconName; title: string; onP
     >
       <View style={styles.lines}>
         <LineIcon variant="small" name={icon} size={14} color={c.ink2} />
-        <Text variant="small" tone="ink" style={[styles.fit, styles.bold]} numberOfLines={3}>
+        {/* Whole, however long: a task's title is what the button opens. */}
+        <Text variant="small" tone="ink" style={[styles.fit, styles.bold]}>
           {breaksAfterSlashes(title)}
         </Text>
       </View>
@@ -220,9 +222,10 @@ function ViewChip({ icon, title, onPress }: { icon: IconName; title: string; onP
 }
 
 const styles = StyleSheet.create({
-  chips: { gap: 6, marginTop: 6, alignItems: "flex-start" },
+  // One width for the message's buttons, 8 apart, as every card in a message (sized to their words they read ragged).
+  chips: { gap: 8, marginTop: 6 },
   // A chip: its box (the color, the corner) and its one row of words, a finger's 44 tall.
-  chipBox: { maxWidth: "100%", borderRadius: 14 },
+  chipBox: { borderRadius: 14 },
   chip: {
     flexDirection: "row",
     alignItems: "center",

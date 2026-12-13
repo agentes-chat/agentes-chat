@@ -281,7 +281,7 @@ export const featureKeysEn = {
       proposed: "Proposed",
     },
     sayHi: "Say hi to {{name}}.",
-    channelEmpty: "No messages yet. Start the conversation.",
+    channelEmpty: "No messages yet",
     closed: "Closed",
     working: "working…",
     missionProgress: "{{done}} of {{total}} items",
@@ -788,7 +788,6 @@ export const featureKeysEn = {
   },
   mission: {
     kind: "Mission",
-    in: "Mission in #{{channel}}",
     working: "{{name}} working",
     ofTotal: "of {{total}}",
     waitingYou_one: "{{count}} waiting for you",
@@ -1207,7 +1206,7 @@ export const featureKeysEn = {
   settingsSearch: {
     open: "Search settings",
     title: "Search",
-    placeholder: "Search You and settings",
+    placeholder: "Search settings",
     workspace: "Workspace settings",
     words: {
       status: "away, busy, presence, online",
@@ -1254,7 +1253,7 @@ export const featureKeysEn = {
     parts: "What shows",
     widgetsHint: "Your agents' widgets",
     always: "Always",
-    hint: "Hold the handle and drag to change the order. The list of chats always shows. Applies to this phone.",
+    hint: "Drag a handle to change the order. Applies to this phone.",
     reset: "Back to default",
     /** What VoiceOver says a row's handle does. */
     move: "Move {{name}}",
@@ -1283,7 +1282,7 @@ export const featureKeysEn = {
     startHome: "Conversations",
     startLast: "Where you left off",
     startChannels: "A channel",
-    startHint: "For this workspace, here and on your computer, where home is the Home page.",
+    startHint: "For this workspace, on the phone and the computer.",
     startFailed: "Couldn't save that. Try again.",
     activity: "Agents' replies",
     activityShow: "Show what agents did under each reply",
@@ -1362,13 +1361,11 @@ export const featureKeysEn = {
     addWorkspaceTeamSub: "By its address or the QR code shown on the computer",
     teamServer: "Team server",
     teamServerLead: "Your team's agentes.chat address, the same one shown in the browser.",
-    teamServerFoot: "You don't leave any workspace: your team's server joins your list, with your account there.",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Hold to switch workspace",
-    workspacesSheetFoot: "You stay signed in to all of them. Each one's notices reach you here.",
     addWorkspaceTeamShort: "Sign in to a server",
     addWorkspaceTeamSubShort: "Address or the computer's QR code",
-    addWorkspaceFoot: "You don't leave any workspace.",
+    addWorkspaceFoot: "You stay signed in to every workspace.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183): another person's sign-in. */
     addAccount: "Add another account",
     addAccountSub: "Someone else's sign-in on {{host}}, next to yours",
@@ -1384,7 +1381,7 @@ export const featureKeysEn = {
     computerSignIn: {
       title: "Sign in on a computer",
       stepOpen: "On the computer, open {{server}}.",
-      stepCode: "Choose {{ask}} on its sign-in page and type this code.",
+      stepCode: "On its sign-in page, choose “{{ask}}” and type this code.",
       stepLink: "Send yourself this link and open it on the computer.",
       share: "Share the link",
     },
@@ -1636,7 +1633,6 @@ export const featureKeysEn = {
   },
   memory: {
     title: "Memory",
-    subtitle: "What the agents learned from the team.",
     search: "Search memories",
     all: "All",
     sky: "Constellation",
@@ -1654,7 +1650,7 @@ export const featureKeysEn = {
     confirmed: "Confirmed by a person",
     details: "Technical details",
     before: "It used to say: {{text}}",
-    fix: "Fix",
+    fix: "Correct it",
     forgetTitle: "Forget this memory?",
     forgetText: "{{name}} stops using this in future conversations.",
   },
@@ -1665,7 +1661,7 @@ export const featureKeysEn = {
   proposals: {
     title: "Agent improvements",
     emptyTitle: "Nothing changed yet",
-    empty: "When an agent improves its instructions or a teammate's, the change shows here, with Undo.",
+    empty: "What agents change in their instructions shows here, with Undo.",
     /** Adds more of the history under it. */
     more: "Show more",
     /** A change the agent's review hasn't weighed yet (a few seconds). */
@@ -1765,9 +1761,9 @@ export const featureKeysEn = {
     /** An event over several days, on its page. */
     dayRange: "{{from}} to {{to}}",
     /** An invited person who hasn't answered yet. */
-    noAnswer: "no answer yet",
+    noAnswer: "No answer yet",
     /** An agent among an event's participants: what it does with it. */
-    agentPrepares: "Prepares a summary before",
+    agentPrepares: "Prepares a summary before it starts",
     /** The task an event belongs to. */
     task: "Task",
     /** The conversation an event was made in. */
@@ -1784,6 +1780,9 @@ export const featureKeysEn = {
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
   coding: {
+    /** A new session when no agent can code yet: what to do, over the way to the agents. */
+    noAgentTitle: "No agent codes yet",
+    noAgentText: "In an agent's settings, give it a computer and a coding app, or let it run code there.",
     /** The system alerts before taking someone out of a code session, or leaving it. */
     removeTitle: "Take {{name}} out of the session?",
     removeText: "They stop seeing the session and its conversation. To bring them back, type @ and their name in it.",
@@ -1826,6 +1825,8 @@ export const featureKeysEn = {
   taskManager: {
     loadFailed: "Couldn't load the tasks.",
     gone: "This task is no longer here.",
+    /** Under `gone`: why it went. */
+    goneWhy: "The task manager keeps today's tasks.",
     /** The task manager's title, and the Agentes row that opens it. */
     title: "In progress",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */
@@ -2186,6 +2187,9 @@ export const featureKeysEn = {
     /** The capsule's word on an agent's screen with no computer: the system's list of computers opens. */
     pick: "Choose a computer",
     pickHelp: "Pick one of the computers that are on.",
+    /** An agent with no screen, for who manages it: where its screen or browser is allowed, and the way there. */
+    noScreenHelp: "Allow its screen or browser in Access.",
+    openAccess: "Open Access",
   },
   // Bring your own devices: computers people connect and the phones those reach, as agents' targets.
   devices: {
@@ -2590,17 +2594,15 @@ export const featureKeysEn = {
     /** An expired invitation: a new one asked of whoever invited you, by name. */
     askNewOf: "Ask {{name}} for another",
     // Entering through an invitation, what the shared words say another way on a phone (ADR 0090).
-    /** Asking through a link: three screens (the e-mail, its code, you), the step named over the title. */
+    /** Asking through a link: three screens (the e-mail, its code, you), each counted over its title. */
     ask: {
       called: "{{name}} called you to {{org}}.",
       calledNoName: "This is {{org}}'s invitation.",
       approves: "Someone at {{org}} approves your joining.",
       youTitle: "Only you are missing.",
       emailConfirmed: "Email confirmed",
-      stepOf: "{{n}} of {{total}} · {{name}}",
-      step: { email: "Your email", code: "Code", you: "You" },
       haveAccount: "I have an account",
-      notePlaceholder: "Anything for whoever approves? Optional",
+      notePlaceholder: "A note for whoever approves (optional)",
     },
     join: {
       skip: "Skip",
@@ -2635,7 +2637,8 @@ export const featureKeysEn = {
     title: "Pick a new password",
     save: "Save and sign in",
     done: "Password changed.",
-    expired: "This link expired",
+    /** Under an expired link's title, what to do (`forgot`: the sign-in's "Forgot my password" link, as it reads). */
+    expiredLead: "For a new one, sign in and choose {{forgot}}.",
     toSignIn: "Go to sign in",
   },
   entering: {
@@ -2670,9 +2673,9 @@ export const featureKeysEn = {
     shareMessage: "Join {{org}} on agentes.chat: {{url}}",
     failed: "Couldn't save. Try again.",
     /** The phone's first question (ADR 0159): the person by name, and that it can change. */
-    purposeLead: "Hi, {{first}}. You can change it later without losing anything.",
+    purposeLead: "Hi, {{first}}. You can change it later.",
     /** On the name's step: where the suggested name came from, and who sees it. */
-    nameFrom: "The name came from your e-mail, {{domain}}.",
+    nameFrom: "The name came from your email, {{domain}}.",
     nameSeen: "The whole team sees the name and the logo.",
     logoFailed: "The logo didn't go through. You can change it in Settings.",
     /** On the work step, over the list of jobs (after "Ask your AI"). */
@@ -3258,7 +3261,7 @@ export const featureKeysEn = {
       which: "Which chart",
     },
     organize: {
-      hint: "Hold a widget and drag it to its new place, or use the arrows, and pick each one's size. Done saves the order.",
+      hint: "Hold a widget to drag it, or use the arrows. Done saves the order.",
       holdHint: "Hold and drag to move it.",
       up: "Move up",
       down: "Move down",
@@ -3526,8 +3529,7 @@ export const featureKeysEn = {
       editingShapes_other: "editing {{count}} items",
       followingName: "Following {{name}}",
       stop: "Stop",
-      alone: "Only you are here now",
-      aloneHint: "Whoever opens this file shows up here, with what they're doing.",
+      aloneHint: "Whoever opens this file shows up here.",
     },
     /** A live file's card on a message: how big it is. */
     card: {

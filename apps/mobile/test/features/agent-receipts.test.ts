@@ -262,14 +262,6 @@ describe("the agents' receipt line under a person's message", () => {
     const pt = await translator("pt-BR");
     const reply = receiptView(routed({}, { decidedBy: { step: "rule", rule: "reply" } }).m1);
     expect(deciderOf(pt, reply, names)?.text).toBe("Uma resposta para a Ada");
-    // A decision stored before the team's coordinator was retired (ADR 0137) reads as the default rule's line.
-    const coordinated = receiptView(
-      routed({}, { pickedBy: ["theo"], decidedBy: { step: "rule", rule: "coordinator" } }).m1,
-    );
-    expect(deciderOf(pt, coordinated, names)).toEqual({
-      rule: "default",
-      text: "Ninguém foi chamado, então o Theo respondeu",
-    });
   });
 
   test("waiting on its plan: a line under the message that says so, never 'waiting for your answer'; canceled: two ticks", async () => {

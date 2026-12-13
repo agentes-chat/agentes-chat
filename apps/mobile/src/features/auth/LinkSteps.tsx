@@ -95,7 +95,7 @@ export function LinkSteps({
 
   const fix = emailTypoFix(email);
   const { n, total } = askProgress("email");
-  const progress = t("mobile.invite.ask.stepOf", { n, total, name: t("mobile.invite.ask.step.email") });
+  const progress = t("invite.ask.stepOf", { n, total });
 
   return (
     <AuthScaffold

@@ -250,7 +250,7 @@
       "proposed": "Voorgesteld"
     },
     "sayHi": "Zeg hallo tegen {{name}}.",
-    "channelEmpty": "Nog geen berichten. Begin het gesprek.",
+    "channelEmpty": "Nog geen berichten",
     "closed": "Gesloten",
     "working": "aan het werk…",
     "missionProgress": "{{done}} van {{total}} punten",
@@ -713,7 +713,6 @@
   },
   "mission": {
     "kind": "Missie",
-    "in": "Missie in #{{channel}}",
     "working": "{{name}} aan het werk",
     "ofTotal": "van {{total}}",
     "waitingYou_one": "{{count}} wacht op jou",
@@ -1099,7 +1098,7 @@
   "settingsSearch": {
     "open": "Instellingen zoeken",
     "title": "Zoeken",
-    "placeholder": "Zoeken in Jij en instellingen",
+    "placeholder": "Zoeken in instellingen",
     "workspace": "Workspace-instellingen",
     "words": {
       "status": "afwezig, bezet, aanwezigheid, online",
@@ -1145,7 +1144,7 @@
     "parts": "Wat er staat",
     "widgetsHint": "De widgets van je agents",
     "always": "Altijd",
-    "hint": "Houd de greep vast en sleep om de volgorde te wijzigen. De lijst met gesprekken staat er altijd. Geldt voor deze telefoon.",
+    "hint": "Sleep aan een greep om de volgorde te wijzigen. Geldt voor deze telefoon.",
     "reset": "Terug naar standaard",
     "move": "{{name}} verplaatsen",
     "hide": "Verbergen in Gesprekken",
@@ -1169,7 +1168,7 @@
     "startHome": "Gesprekken",
     "startLast": "Waar je was gebleven",
     "startChannels": "Een kanaal",
-    "startHint": "Voor deze werkruimte, hier en op je computer, waar de start de pagina Start is.",
+    "startHint": "Voor deze werkruimte, op de telefoon en op de computer.",
     "startFailed": "Opslaan lukte niet. Probeer het opnieuw.",
     "activity": "Antwoorden van agents",
     "activityShow": "Laat onder elk antwoord zien wat agents deden",
@@ -1238,12 +1237,10 @@
     "addWorkspaceTeamSub": "Met het adres of de QR-code die op de computer staat",
     "teamServer": "Server van het team",
     "teamServerLead": "Het agentes.chat-adres van je team, hetzelfde als in de browser.",
-    "teamServerFoot": "Je verlaat geen enkele workspace: de server van je team komt in je lijst, met je account daar.",
     "workspacesHoldHint": "Ingedrukt houden om van werkruimte te wisselen",
-    "workspacesSheetFoot": "Je blijft bij allemaal ingelogd. De meldingen van elk komen hier binnen.",
     "addWorkspaceTeamShort": "Inloggen bij een server",
     "addWorkspaceTeamSubShort": "Adres of QR-code van de computer",
-    "addWorkspaceFoot": "Je verlaat geen enkele werkruimte.",
+    "addWorkspaceFoot": "Je blijft ingelogd in elke werkruimte.",
     "addAccount": "Nog een account toevoegen",
     "addAccountSub": "De login van iemand anders op {{host}}, naast die van jou",
     "accountNoWorkspace": "Nog geen werkruimte",
@@ -1252,7 +1249,7 @@
     "computerSignIn": {
       "title": "Inloggen op een computer",
       "stepOpen": "Open op de computer {{server}}.",
-      "stepCode": "Kies {{ask}} op de inlogpagina en typ deze code.",
+      "stepCode": "Kies op de inlogpagina “{{ask}}” en typ deze code.",
       "stepLink": "Stuur jezelf deze link en open hem op de computer.",
       "share": "Link delen"
     },
@@ -1491,7 +1488,6 @@
   },
   "memory": {
     "title": "Geheugen",
-    "subtitle": "Wat de agents van het team hebben geleerd.",
     "search": "Herinneringen doorzoeken",
     "all": "Alles",
     "sky": "Sterrenbeeld",
@@ -1516,7 +1512,7 @@
   "proposals": {
     "title": "Verbeteringen van agents",
     "emptyTitle": "Nog niets veranderd",
-    "empty": "Als een agent zijn instructies of die van een collega verbetert, verschijnt de wijziging hier, met Ongedaan maken.",
+    "empty": "Wat agents aan hun instructies veranderen, verschijnt hier, met Ongedaan maken.",
     "more": "Meer tonen",
     "reviewing": "Wordt beoordeeld…",
     "appliedBy": "Toegepast door {{name}}",
@@ -1587,8 +1583,8 @@
     "participantsCount": "Deelnemers · {{count}}",
     "timeRange": "{{from}} tot {{to}}",
     "dayRange": "{{from}} t/m {{to}}",
-    "noAnswer": "nog geen antwoord",
-    "agentPrepares": "Maakt vooraf een samenvatting",
+    "noAnswer": "Nog geen antwoord",
+    "agentPrepares": "Maakt een samenvatting voordat het begint",
     "task": "Taak",
     "conversation": "Gesprek",
     "deleteEvent": "Afspraak verwijderen",
@@ -1599,6 +1595,8 @@
     "addPeople": "Persoon of agent toevoegen"
   },
   "coding": {
+    "noAgentTitle": "Nog geen agent programmeert",
+    "noAgentText": "Geef een agent in de instellingen een computer en een codeerapp, of laat hem daar code uitvoeren.",
     "removeTitle": "{{name}} uit de sessie halen?",
     "removeText": "Die persoon ziet de sessie en het gesprek niet meer. Om diegene terug te halen, typ je @ en de naam in het gesprek.",
     "removeConfirm": "Uit de sessie halen",
@@ -1628,6 +1626,7 @@
   "taskManager": {
     "loadFailed": "Kon de taken niet laden.",
     "gone": "Deze taak is er niet meer.",
+    "goneWhy": "Taakbeheer bewaart de taken van vandaag.",
     "title": "Bezig",
     "sections": {
       "you": "Wacht op jou",
@@ -1969,7 +1968,9 @@
   },
   "computer": {
     "pick": "Computer kiezen",
-    "pickHelp": "Kies een van de computers die aan staan."
+    "pickHelp": "Kies een van de computers die aan staan.",
+    "noScreenHelp": "Sta het scherm of de browser toe bij Toegang.",
+    "openAccess": "Toegang openen"
   },
   "devices": {
     "title": "Apparaten",
@@ -2337,14 +2338,8 @@
       "approves": "Iemand van {{org}} keurt je aanvraag goed.",
       "youTitle": "Alleen jij ontbreekt nog.",
       "emailConfirmed": "E-mail bevestigd",
-      "stepOf": "{{n}} van {{total}} · {{name}}",
-      "step": {
-        "email": "Je e-mail",
-        "code": "Code",
-        "you": "Jij"
-      },
       "haveAccount": "Ik heb een account",
-      "notePlaceholder": "Iets voor wie goedkeurt? Optioneel"
+      "notePlaceholder": "Een bericht voor wie goedkeurt (optioneel)"
     },
     "join": {
       "skip": "Overslaan",
@@ -2377,7 +2372,7 @@
     "title": "Kies een nieuw wachtwoord",
     "save": "Opslaan en inloggen",
     "done": "Wachtwoord gewijzigd.",
-    "expired": "Deze link is verlopen",
+    "expiredLead": "Voor een nieuwe log je in en kies je {{forgot}}.",
     "toSignIn": "Naar inloggen"
   },
   "entering": {
@@ -2405,7 +2400,7 @@
     "enter": "Naar de werkruimte",
     "shareMessage": "Kom bij {{org}} op agentes.chat: {{url}}",
     "failed": "Opslaan lukte niet. Probeer het opnieuw.",
-    "purposeLead": "Hoi {{first}}. Je kunt het later wijzigen zonder iets kwijt te raken.",
+    "purposeLead": "Hoi {{first}}. Je kunt het later wijzigen.",
     "nameFrom": "De naam komt van je e-mail, {{domain}}.",
     "nameSeen": "Het hele team ziet de naam en het logo.",
     "logoFailed": "Het logo kon niet worden geüpload. Je kunt het wijzigen in Instellingen.",
@@ -2933,7 +2928,7 @@
       "which": "Welke grafiek"
     },
     "organize": {
-      "hint": "Houd een widget vast en sleep hem naar zijn nieuwe plek, of gebruik de pijltjes, en kies voor elk de grootte. Klaar bewaart de volgorde.",
+      "hint": "Houd een widget vast om hem te slepen, of gebruik de pijltjes. Klaar bewaart de volgorde.",
       "holdHint": "Vasthouden en slepen om hem te verplaatsen.",
       "up": "Omhoog",
       "down": "Omlaag",
@@ -3198,8 +3193,7 @@
       "editingShapes_other": "bewerkt {{count}} elementen",
       "followingName": "Je volgt {{name}}",
       "stop": "Stoppen",
-      "alone": "Alleen jij bent hier nu",
-      "aloneHint": "Wie dit bestand opent, verschijnt hier, met wat die doet."
+      "aloneHint": "Wie dit bestand opent, verschijnt hier."
     },
     "card": {
       "sheets_one": "{{count}} tabblad",

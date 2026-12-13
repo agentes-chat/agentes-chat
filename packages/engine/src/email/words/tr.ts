@@ -521,23 +521,6 @@ export const words: EmailWords = {
         "Bu e-postayı, ajanlarından biri senin planınla düşündüğü ve başka biri onunla kimlerin konuşabileceğini değiştirdiği için aldın.",
     },
   },
-  planLent: {
-    subject: (plan) => `${plan} planın artık başka bir ajan için düşünüyor`,
-    preheader: (plan) => `Onun konuşmaları ${plan} planını ve limitlerini kullanır. Geri alabilirsin.`,
-    headline: "Biri planını bir ajana bağladı",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` ${plan} planını `,
-      { b: agent },
-      " ajanına bağladı. Onun konuşmaları planını ve limitlerini kullanır.",
-    ],
-    note: "Bildirimlerinizden tek tıkla geri alabilirsiniz.",
-    button: "Bildirimleri aç",
-    why: (org) => `Bu e-postayı ${org} içinde biri planını bir ajana bağladığı için aldın.`,
-    personal: {
-      why: () => "Bu e-postayı çalışma alanında biri planını bir ajana bağladığı için aldın.",
-    },
-  },
   planWaiting: {
     subject: "Ekibin bekliyor",
     preheader: "Çalışma alanın hazır. Başlamak için bir agentes.chat planı gerekiyor.",

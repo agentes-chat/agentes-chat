@@ -129,7 +129,19 @@ describe("signing in: the e-mail, the password and the name on one screen, each 
       'authClient().$fetch("/sign-in/email-code", { method: "POST", body: { email, code: value } })',
     );
     // The desktop app's words only where the server sends no email.
-    expect(steps).toContain('if (!canReset) return ( <AuthScaffold title={t("auth.flow.noPassword")}');
+    expect(steps).toContain(
+      'if (!canReset) return ( <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("mobile.auth.flow.noPasswordScan")}>',
+    );
+    expect(steps).toContain('label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")}');
+  });
+
+  test("a server the app runs on a computer: its owner's way in (that computer's QR) comes before the email", () => {
+    const screen = flat(`${AUTH}/SignInScreen.tsx`);
+    expect(screen).toContain('const ownerElsewhere = mode === "in" && config.data?.ownerOnItsComputer === true;');
+    expect(screen).toContain('t(ownerElsewhere ? "mobile.auth.flow.ownerElsewhere" : words.lead)');
+    expect(screen).toContain(
+      '{ownerElsewhere ? ( <Quiet label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} /> ) : null}',
+    );
   });
 
   test("an invitation for an account with no password and no provider: the web's words, never the desktop app's", () => {
@@ -205,8 +217,12 @@ describe("the server's address and the QR scanner", () => {
     expect(scan).not.toContain("IconButton");
     expect(scan).not.toContain("onBack=");
     expect(scan).toContain("<Stack.Screen options={OVER_CAMERA} />");
-    // Type the address: the address's screen is the one under the scanner.
-    expect(scan).not.toContain('router.replace("/server")');
+    // Type the address: back to the address's screen under the scanner. The sign-in's own menu opens the scanner over
+    // the cover, so from there the address's screen takes the scanner's place.
+    expect(flat(`${PAGES}/scan.tsx`)).toContain(
+      'const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());',
+    );
+    expect(flat(`${AUTH}/ServerMenu.tsx`)).toContain('router.push({ pathname: "/scan", params: { under: "cover" } })');
     const main = read("app/(app)/(main,sheet)/_layout.tsx");
     expect(main).toContain('"me/team-server": cover,');
     expect(main).toContain('"me/scan": cover,');

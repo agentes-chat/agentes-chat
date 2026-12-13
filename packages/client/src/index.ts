@@ -179,6 +179,7 @@ export {
   useUpdateAgentBrowserSettings,
   wheelEvent,
 } from "./browser";
+export * from "./calls";
 export {
   applyCodeSessionEvent,
   type CodeApi,

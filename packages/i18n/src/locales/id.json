@@ -665,7 +665,7 @@
       "ownerWaits": "Server ini menunggu pemiliknya.",
       "ownerWaitsLead": "Buka tautan pemilik server ini (berakhiran /owner#claim=…), di komputer ini atau di ponselmu.",
       "noPassword": "Akun ini masuk dari aplikasi agentes.chat.",
-      "noPasswordLead": "Di komputer yang menjalankan server ini, buka aplikasinya lalu pilih Tambah kata sandi di Pengaturan › Akunmu.",
+      "ownerElsewhere": "Kamu memasang server ini di komputermu? Buka agentes.chat di sana, masuk ke Akunmu › Buka di perangkat lain › Komputer, lalu ketik kodenya di sini.",
       "noPasswordEmail": "Akun ini belum punya kata sandi.",
       "noPasswordEmailLead": "Aku kirimkan kode lewat email untuk masuk.",
       "sendCode": "Kirim kode",
@@ -4782,6 +4782,8 @@
     "open": "Buka di Perbaikan agen"
   },
   "newChannel": {
+    "voice": "Kanal suara",
+    "voiceDesc": "Orang dan agen berbicara di sini. Chat tetap di samping panggilan.",
     "open": "Buat kanal",
     "title": "Buat kanal",
     "titlePersonal": "Percakapan grup baru",
@@ -4935,10 +4937,10 @@
     "clearsOn": "Dihapus {{when}}",
     "help": {
       "auto": "Online selama agentes.chat terbuka.",
-      "away": "Pergi sebentar: orang tahu balasanmu mungkin butuh waktu.",
-      "busy": "Semua orang tahu sebaiknya kamu tidak diganggu dulu.",
-      "out": "Sedang tidak bekerja (liburan, cuti): semua orang melihatnya sampai statusmu hilang.",
-      "hidden": "Kamu tampil offline bagi semua orang, tapi tetap bisa memakai semuanya."
+      "away": "Balasan mungkin butuh waktu.",
+      "busy": "Sebaiknya jangan diganggu.",
+      "out": "Sedang liburan atau cuti.",
+      "hidden": "Kamu tampil offline dan tetap bisa memakai semuanya."
     },
     "suggest": {
       "meeting": "Sedang rapat",
@@ -6063,6 +6065,8 @@
       "answered": "<b>{{name}}</b> membalas",
       "answeredIn": "<b>{{name}}</b> membalas di <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> mengirimimu pesan",
+      "callIncoming": "<b>{{name}}</b> sedang meneleponmu",
+      "callMissed": "Panggilan tak terjawab dari <b>{{name}}</b>",
       "question": "<b>{{name}}</b> mengajukan pertanyaan",
       "issueAssigned": "<b>{{name}}</b> memberimu tugas",
       "issueComment_other": "<b>{{names}}</b> berkomentar di tugas yang kamu ikuti",
@@ -6459,6 +6463,19 @@
     "notFoundTeam": "Lihat tim"
   },
   "agentPage": {
+    "voice": {
+      "title": "Suara dan panggilan",
+      "sub": "Cara {{name}} terdengar dan bereaksi dalam panggilan.",
+      "voice": "Suara",
+      "play": "Putar contoh {{word}}",
+      "stop": "Hentikan contoh",
+      "look": "Reaksi di kamera",
+      "looks": {
+        "calm": "Tenang",
+        "natural": "Alami",
+        "expressive": "Ekspresif"
+      }
+    },
     "work": {
       "cell": {
         "label": "Cara kerjanya",
@@ -19432,7 +19449,7 @@
           "color": "Warna",
           "photos": "Fotomu",
           "choosePhoto": "Pilih foto",
-          "skyAutoHelp": "Yang pertama mengikuti percakapan: langit dengan warna agen di pesan langsung, langit ruang kerja di kanal.",
+          "skyAutoHelp": "Yang pertama memakai langit percakapan, langit agen di pesan langsung dan langit ruang kerja di kanal.",
           "skyAutoHelpDms": "Yang pertama adalah langit dengan warna agen.",
           "skyAutoHelpChannels": "Yang pertama adalah langit ruang kerja.",
           "neutral": {
@@ -23202,7 +23219,7 @@
   },
   "share": {
     "button": "Bagikan",
-    "title": "Bagikan {{name}}",
+    "title": "Bagikan “{{name}}”",
     "everyone": "Seluruh ruang kerja",
     "everyonePersonal": "Semua orang di sini",
     "whereDm": "Pesan langsung dengan {{name}}",
@@ -25552,5 +25569,95 @@
       "signed_out": "Akun sudah keluar: masuk lagi.",
       "failed": "Terjadi kesalahan saat pemasangan."
     }
+  },
+  "call": {
+    "callName": "Telepon {{name}}",
+    "start": "Mulai panggilan",
+    "join": "Gabung",
+    "expand": "Buka panggilan",
+    "back": "Kembali ke panggilan",
+    "leave": "Keluar",
+    "mute": "Bisukan",
+    "cameraOff": "Matikan kamera",
+    "shareOn": "Bagikan layar",
+    "invite": "Undang agen",
+    "inviteNone": "Semua agen yang bisa kamu panggil sudah di sini.",
+    "inProgress": "Panggilan berlangsung",
+    "withName": "Panggilan dengan {{name}}",
+    "people_other": "{{count}} dalam panggilan",
+    "you": "Kamu",
+    "stage": "Panggilan",
+    "connecting": "Menghubungkan",
+    "reconnecting": "Menghubungkan ulang",
+    "chip": {
+      "listening": "Mendengarkan",
+      "thinking": "Berpikir",
+      "speaking": "Berbicara"
+    },
+    "joiningSoon": "{{name}} akan bergabung sebentar lagi",
+    "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
+    "micOff": "Mikrofon mati",
+    "sharing": "{{name}} sedang membagikan layar",
+    "captions": "Teks",
+    "ring": {
+      "title": "{{name}} menelepon",
+      "place": "Panggilan suara di {{place}}",
+      "placeDm": "Panggilan suara",
+      "decline": "Tolak",
+      "reply": "Balas",
+      "answer": "Angkat"
+    },
+    "stillHere": {
+      "title": "Masih di sana?",
+      "body": "Panggilan berakhir dalam satu menit jika tidak ada yang bicara.",
+      "stay": "Tetap di sini"
+    },
+    "ended": {
+      "idle": "Panggilan berakhir setelah 5 menit hening.",
+      "ended": "Panggilan berakhir.",
+      "left": "Kamu keluar dari panggilan.",
+      "again": "Telepon lagi"
+    },
+    "problem": {
+      "micBlocked": "Mikrofon kamu diblokir untuk situs ini. Izinkan di pengaturan situs browser, lalu coba lagi.",
+      "noWebrtc": "Panggilan tidak berfungsi di jendela ini. Buka ruang kerja di browser untuk bergabung.",
+      "openBrowser": "Buka di browser",
+      "connect": "Panggilan tidak tersambung. Periksa koneksi internet kamu lalu coba lagi.",
+      "off": "Panggilan sedang dimatikan di ruang kerja ini.",
+      "service": "Panggilan sedang tidak merespons. Coba lagi dalam satu menit.",
+      "tryAgain": "Coba lagi"
+    },
+    "members": "Dalam panggilan",
+    "voiceWords": {
+      "clear": "Jernih",
+      "warm": "Hangat",
+      "bright": "Cerah",
+      "soft": "Lembut",
+      "steady": "Mantap",
+      "calm": "Tenang",
+      "crisp": "Tegas",
+      "deep": "Dalam",
+      "light": "Ringan",
+      "lively": "Ceria",
+      "gentle": "Ramah",
+      "bold": "Kuat"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} selesai",
+    "titleDm": "Panggilan selesai",
+    "minutes_other": "{{count}} menit",
+    "joined_other": "{{count}} peserta",
+    "actionItems": "Tindak lanjut",
+    "decisions": "Keputusan",
+    "summary": "Ringkasan",
+    "makeTasks": "Buat tugas",
+    "tasksMade": "Tugas dibuat",
+    "open": "Buka ringkasan",
+    "recap": "Ringkasan",
+    "transcript": "Transkrip",
+    "noTranscript": "Panggilan ini tidak punya transkrip.",
+    "due": "Tenggat {{date}}"
   }
 }
