@@ -57,6 +57,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { TINT_TEXT } from "./Button";
+import { composerLayout } from "./composer-layout";
 import { FADE_OUT, RISE_IN } from "./entrances";
 import { haptics } from "./haptics";
 import { Icon } from "./Icon";
@@ -162,7 +163,7 @@ export interface ComposerProps {
   banner?: ReactNode;
   /**
    * What waits to go with the message (photos, videos, files): inside the field on a row of its own across it, over the
-   * words and the send button, as the phone's own messages hold them; the send button stays beside the words.
+   * words and the send button, as the phone's own messages hold them.
    */
   attachments?: ReactNode;
   /** Something waits above the field to go with the message (photos, files): send shows and sends with no words. */
@@ -507,6 +508,9 @@ export function Composer({
     if (focusAt) input.current?.focus();
   }, [focusAt]);
   const typed = text.trim().length > 0;
+  const [wraps, setWraps] = useState(false);
+  const { stacked, left, right } = composerLayout(text, wraps, Boolean(onPlus), INSET, SEND, FIELD_GAP);
+  const plus = onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null;
   const take = voice?.send ?? null;
   const has = typed || sendEmpty || Boolean(take);
   // The mic held: the field is the recording, nothing else shows around it.
@@ -745,10 +749,19 @@ export function Composer({
       >
         {/* What goes with the message: a row of its own across the field, over the words and the send button. */}
         {attachments ? <View style={styles.attachRow}>{attachments}</View> : null}
-        {/* At the capsule's start, on the words' last line: a quiet round button, as the stickers are at its end. */}
-        {onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null}
-        {/* Only fit the short hint to the empty capsule. Typed text and the accessible name stay intact. */}
-        <View style={styles.inputBox}>
+        <RNText
+          pointerEvents="none"
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[placeholderText, styles.measure, { left, right }]}
+          numberOfLines={2}
+          onTextLayout={(event) => setWraps(event.nativeEvent.lines.length > 1)}
+        >
+          {typed ? text : " "}
+        </RNText>
+        {stacked ? null : plus}
+        <View style={stacked ? styles.wideInput : styles.inputBox}>
           {!text ? (
             <View
               style={styles.placeholder}
@@ -800,6 +813,12 @@ export function Composer({
             style={[inputText, styles.inputFill, { color: colors.ink }, text ? null : emptyCap]}
           />
         </View>
+        {stacked ? (
+          <>
+            {plus}
+            <View style={styles.spacer} />
+          </>
+        ) : null}
         {mediaButton ? (
           <Animated.View
             entering={reducedMotion ? undefined : BAR_IN}
@@ -1204,7 +1223,10 @@ const styles = StyleSheet.create({
   tooLongCentered: { alignItems: "center" },
   asFile: { paddingVertical: AS_FILE_PAD },
   tooLongAct: { textDecorationLine: "underline" },
+  measure: { position: "absolute", top: 0, opacity: 0 },
   inputBox: { flex: 1, minWidth: 0 },
+  wideInput: { width: "100%", paddingHorizontal: FIELD_GAP },
+  spacer: { flex: 1 },
   // The field's whole width; its thumbnails sit as far from the field's rounded corner as their own corner is round
   // (12, the field's own padding over them included).
   attachRow: { width: "100%", paddingTop: 12 - INSET },

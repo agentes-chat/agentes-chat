@@ -20,7 +20,10 @@ export const words: EmailWords = {
     body: "Został jeden krok: potwierdź, że ten adres należy do ciebie.",
     button: "Potwierdź e-mail",
     small: "Link działa przez godzinę. Jeśli to nie ty zakładasz konto, możesz zignorować tę wiadomość.",
-    why: "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta w agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta", "na", host)
+        : "Otrzymujesz tę wiadomość, ponieważ ten adres został użyty do założenia konta w agentes.chat.",
   },
   reset: {
     subject: "Zresetuj hasło do agentes.chat",
@@ -29,7 +32,10 @@ export const words: EmailWords = {
     body: "Otrzymaliśmy prośbę o zresetowanie hasła dla tego adresu.",
     button: "Ustaw nowe hasło",
     small: "Link działa przez godzinę. To nie ty? Zignoruj tę wiadomość.",
-    why: "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu w agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu", "na", host)
+        : "Otrzymujesz tę wiadomość, ponieważ ktoś poprosił o zresetowanie hasła dla tego adresu w agentes.chat.",
   },
   invitation: {
     subject: "Masz zaproszenie do przestrzeni roboczej w agentes.chat",

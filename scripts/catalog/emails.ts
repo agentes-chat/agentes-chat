@@ -351,7 +351,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
       ai: "Claude",
     },
   },
-  // The second reminder lists the day's deliveries, which the first one only counts.
+  // The second reminder, three days on: the deliveries still waiting.
   "plan_waiting-later": {
     kind: "plan_waiting",
     locale: "en",

@@ -1,6 +1,6 @@
 import type { Agent, Channel, Member } from "@agenteschat/client";
 import { agentStateIn, useChannelName, useRoles } from "@agenteschat/client";
-import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
+import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { memberGroups } from "@agenteschat/client/lib/member-groups";
@@ -407,7 +407,7 @@ function AgentRow({
   const dir = useDirectory(org.id);
   const state = useStreams((s) => agentStateIn(s, agent.id, channelId));
   const shown = useAgentPresence(agent.id);
-  const work = shown?.work ?? null;
+  const work = workForConversation(shown?.work, channelId);
   // The name of where it works alone: the whole list moves with every message's unread count.
   const workChannel = useChannelName(org.id, work?.channelId);
   const clock = useNow(work !== null, WORK_TICK_MS);

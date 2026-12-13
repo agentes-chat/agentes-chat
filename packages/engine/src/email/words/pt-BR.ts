@@ -14,7 +14,10 @@ export const ptBR: Words = {
     body: "Falta um passo: confirmar que este endereço é seu.",
     button: "Confirmar e-mail",
     small: "O link vale por uma hora. Se não foi você que se cadastrou, pode ignorar este e-mail.",
-    why: "Você recebeu este e-mail porque este endereço foi usado para criar uma conta no agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Você recebeu este e-mail porque este endereço foi usado para criar uma conta", "em", host)
+        : "Você recebeu este e-mail porque este endereço foi usado para criar uma conta no agentes.chat.",
   },
   reset: {
     subject: "Redefina sua senha do agentes.chat",
@@ -23,7 +26,10 @@ export const ptBR: Words = {
     body: "Recebemos um pedido para redefinir a senha deste endereço.",
     button: "Escolher senha nova",
     small: "O link vale por uma hora. Não pediu isso? Ignore este e-mail.",
-    why: "Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço no agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço", "em", host)
+        : "Você recebeu este e-mail porque alguém pediu para redefinir a senha deste endereço no agentes.chat.",
   },
   invitation: {
     subject: "Você recebeu um convite para um workspace no agentes.chat",

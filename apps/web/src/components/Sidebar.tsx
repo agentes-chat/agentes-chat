@@ -37,7 +37,7 @@ import {
   useUnreadThreads,
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { WORK_TICK_MS, workLine } from "@agenteschat/client/lib/agent-work";
+import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import {
   agentListTag,
   canTalk,
@@ -378,7 +378,7 @@ export function Sidebar() {
   // work for me, workspace-wide (the addendum of 2026-11-13): who works and who waits, wherever it runs.
   const agentStatuses = useAgentStatuses(orgId).data;
   const workKey = (agentStatuses ?? [])
-    .flatMap((s) => (s.work ? [`${s.agentId}:${s.work.state}`] : []))
+    .flatMap((s) => (s.work && s.work.state !== "later" ? [`${s.agentId}:${s.work.state}`] : []))
     .sort()
     .join();
   // The tab's title: "(3) agentes.chat", what the sidebar's numbers add up to (agents it doesn't list left out).
@@ -478,7 +478,7 @@ export function Sidebar() {
           waitingFor={waitingFor.get(a.id)}
           noInternet={noInternet.get(a.id)}
           live={busy.has(a.id) || waits.has(a.id) || waitingFor.has(a.id) || noInternet.has(a.id) || unread > 0}
-          last={dm?.lastMessage}
+          dm={dm}
           onPrefetch={() => dm && prefetch(dm.channelId)}
           onOpen={() => markOpen(dm?.channelId ?? a.id)}
           drag={opts.move}
@@ -1856,7 +1856,7 @@ function AgentRow({
   waitingFor,
   noInternet,
   live,
-  last,
+  dm,
   onPrefetch,
   onOpen,
   drag,
@@ -1871,8 +1871,8 @@ function AgentRow({
   /** Its computer has no internet now (`noInternetAgents`). */
   noInternet?: "offline" | "reconnecting";
   live?: boolean;
-  /** Its DM's last message, under its name in the detailed list. */
-  last?: DirectMessage["lastMessage"];
+  /** Its own DM, for its last message and any return scheduled here. */
+  dm?: DirectMessage;
   onPrefetch: () => void;
   onOpen: () => void;
   drag?: HTMLAttributes<HTMLAnchorElement>;
@@ -1885,7 +1885,7 @@ function AgentRow({
   // Its presence from its work and its line (ADR 0084): the badge on its face, both in the row's title (no emoji in
   // the list: the line shows where the agent is opened).
   const shown = useAgentPresence(a.id);
-  const work = shown?.work ?? null;
+  const work = workForConversation(shown?.work, dm?.channelId);
   // At work: a run this tab hears, or its work for me anywhere (work handed off in two agents' DM too).
   const busy = (state !== "idle" && !waitingFor && !noInternet) || work?.state === "working";
   // Background work's minutes move with the anchor's line, every half minute; its work's every minute.
@@ -1923,12 +1923,9 @@ function AgentRow({
   // Its role (the agent's fixed label), or whose it is when it doesn't answer me (`agentListTag`); "IA" with none.
   const role = agentListTag(t, a, { person: (id) => dir.memberById.get(id)?.name, role: dir.roleName });
   const tag = role || t("sidebarDms.agentTag");
-  // What it does, whole ("Working · helping Ada · #sales · 22 min", "Back at 00:32 · #sales"): the line under the name
+  // What it does, whole ("Working · helping Ada · #sales · 22 min"): the line under the name
   // says the status alone, shorter when short of room.
-  const place =
-    (work?.forAgentId || work?.state === "later") && work.channelId
-      ? (work.channelName ?? channelName(work.channelId))
-      : undefined;
+  const place = work?.forAgentId && work.channelId ? (work.channelName ?? channelName(work.channelId)) : undefined;
   const doingTitle = doing
     ? [upperFirst(doing.text, i18n.language), doing.place, place && `#${place}`, doing.time].filter(Boolean).join(" · ")
     : null;
@@ -1938,7 +1935,7 @@ function AgentRow({
       ? noInternetTip(t, noInternet)
       : null;
   const list = listStyleOf(org.chatPrefs);
-  const lastLine = useLastLine(last);
+  const lastLine = useLastLine(dm?.lastMessage);
   // Its tip says one line the row doesn't show: its name, its role and the detailed list's line are on it (said whole
   // in the tip when cut, `data-tip-whole`), its presence on its face's badge. The compact list and the rail show no
   // line: there its status (what it does, why it is out, what it waits for); the detailed one, while its line is its
@@ -1967,7 +1964,7 @@ function AgentRow({
     <div
       className="sidebar__row"
       data-agent-row={a.id}
-      data-live={live || undefined}
+      data-live={live || work?.state === "later" || undefined}
       data-acts={edits ? 1 : undefined}
       {...arrival}
     >

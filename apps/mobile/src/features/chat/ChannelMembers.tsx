@@ -11,7 +11,7 @@ import {
   useRoster,
   useUpdateChannel,
 } from "@agenteschat/client";
-import { WORK_TICK_MS, workLine, workLineText } from "@agenteschat/client/lib/agent-work";
+import { WORK_TICK_MS, workForConversation, workLine, workLineText } from "@agenteschat/client/lib/agent-work";
 import { managesAgent, opensDetails } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -168,7 +168,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
     const line = workLine(
       t,
       i18n.language,
-      presence.agent(id)?.work,
+      workForConversation(presence.agent(id)?.work, channelId),
       {
         agentName: (x) => dir.agentById.get(x)?.name,
         channelName: (x) => channelsById.get(x)?.name,

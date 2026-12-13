@@ -402,6 +402,23 @@ describe("the look", () => {
     );
   });
 
+  test("a self-hosted server's sign-up and password emails name it, not agentes.chat, as the place", () => {
+    const reset = EMAIL_SAMPLES["password_reset.en"] as EmailTemplate;
+    const box = emailArtAt("https://chat.acme.com");
+    expect(renderEmail(verify, box).text).toContain(
+      "You got this email because this address was used to sign up at chat.acme.com.\n",
+    );
+    expect(renderEmail(reset, box).text).toContain(
+      "You got this email because someone asked to reset the password for this address at chat.acme.com.\n",
+    );
+    expect(renderEmail({ ...verify, locale: "de" }, box).text).toContain(
+      "weil mit dieser Adresse ein Konto auf chat.acme.com erstellt wurde.",
+    );
+    expect(renderEmail(verify, emailArtAt("https://agentes.chat")).text).toContain(
+      "You got this email because this address was used to sign up for agentes.chat.\n",
+    );
+  });
+
   test("on a narrow screen the host moves to the next line whole, with the word before it, never split at a hyphen", () => {
     const box = emailArtAt("https://161-97-103-35.sslip.io");
     expect(renderEmail(verify, box).html).toContain(
@@ -571,6 +588,12 @@ describe("the picture over the headline", () => {
     expect(html).toContain('<td width="50%" align="right" valign="bottom"><table');
     expect(html).toContain('<td width="50%" align="left" valign="bottom"></td>');
     expect(html.indexOf('class="well"')).toBeLessThan(html.indexOf("<h1 "));
+  });
+
+  test("the computer ready email of a workspace with no agent yet: the computer alone, no stand-ins", () => {
+    expect(scene({ ...ready, hasAgents: false, crew: undefined })).toEqual([
+      "computer.png 62×84 Your agents' computer",
+    ]);
   });
 
   test("at most four agents; none, or a job queued before pictures: the onboarding's own; an unknown colour is sky", () => {
@@ -1073,6 +1096,8 @@ describe("a first agent from the person's own AI (ADR 0264)", () => {
     expect(first.text).toContain(
       "Your Claude found where to start: Iara, for billing, with 2 deliveries ready for today. All that's left is to hire.",
     );
+    // The first reminder lists what the agent delivers too, as the second one does.
+    expect(first.html.match(/<td class="num"/g)).toHaveLength(2);
     const later = renderEmail(sample("plan_waiting-picked-later.pt-BR"), art);
     expect(later.subject).toBe("As 2 primeiras entregas ainda não começaram");
     expect(later.text).toContain("O que o Caio entrega no primeiro dia na Padaria Souza:");

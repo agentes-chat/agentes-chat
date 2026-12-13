@@ -152,6 +152,57 @@ describe("a conversation's row says it from plain values, worked out once per sc
     expect(facts.face).toBe("idle");
   });
 
+  test("a DM keeps its last message when the agent scheduled a return in a channel or a thread", async () => {
+    const dm = { ...agentDm(), last: { author: { type: "agent", id: ada.id } as const, text: "Report sent." } };
+    const at = new Date(NOW + 30 * 60_000).toISOString();
+    const preview = async (channelId: string, threadId: string | null) => {
+      const ctx = await context({
+        presence: {
+          person: () => null,
+          agent: () => ({
+            presence: "online",
+            status: undefined,
+            line: null,
+            noAi: false,
+            work: {
+              state: "later",
+              at,
+              since: at,
+              ask: null,
+              runId: "run",
+              channelId,
+              threadId,
+              channelKind: channelId === dm.channelId ? "dm" : "channel",
+              channelName: null,
+              messageId: null,
+              forAgentId: null,
+              routine: false,
+              count: 0,
+            },
+          }),
+        },
+      });
+      return rowFacts(dm, undefined, ctx);
+    };
+    expect(await preview("c-vendas", null)).toMatchObject({ label: "Report sent.", face: "idle" });
+    expect(await preview(dm.channelId, "t")).toMatchObject({ label: "Report sent.", face: "idle" });
+    expect((await preview(dm.channelId, null)).line).toMatchObject({ kind: "state", status: "neutral" });
+  });
+
+  test("a queued or closed thread shows no agent working", async () => {
+    const ctx = await context();
+    const rows = buildConversations({
+      channels: [],
+      dms: [],
+      threads: [
+        thread({ id: "in-line", title: "New prices", working: true, worker: ada.id, wait: "queued" }),
+        thread({ id: "done", title: "Old prices", working: true, worker: ada.id, state: "closed" }),
+      ],
+    });
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(rowFacts(row, undefined, ctx)).toMatchObject({ face: "idle", working: [] });
+  });
+
   test("a thread at work: its longest worker's face and how long, the place over its name", async () => {
     const ctx = await context();
     const [row] = buildConversations({

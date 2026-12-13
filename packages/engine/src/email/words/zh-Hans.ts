@@ -18,7 +18,10 @@ export const words: EmailWords = {
     body: "只差一步：确认这个地址是你的。",
     button: "确认邮箱",
     small: "链接 1 小时内有效。如果你没有注册，忽略这封邮件即可。",
-    why: "你收到这封邮件，是因为有人用这个地址注册了 agentes.chat。",
+    why: (host) =>
+      host
+        ? ["你收到这封邮件，是因为有人用这个地址在 ", { nobr: host }, " 上注册了账号。"]
+        : "你收到这封邮件，是因为有人用这个地址注册了 agentes.chat。",
   },
   reset: {
     subject: "重置你的 agentes.chat 密码",
@@ -27,7 +30,10 @@ export const words: EmailWords = {
     body: "我们收到了重置这个地址密码的请求。",
     button: "设置新密码",
     small: "链接 1 小时内有效。不是你本人操作？忽略这封邮件即可。",
-    why: "你收到这封邮件，是因为有人在 agentes.chat 上请求重置这个地址的密码。",
+    why: (host) =>
+      host
+        ? ["你收到这封邮件，是因为有人在 ", { nobr: host }, " 上请求重置这个地址的密码。"]
+        : "你收到这封邮件，是因为有人在 agentes.chat 上请求重置这个地址的密码。",
   },
   invitation: {
     subject: "你受邀加入 agentes.chat 上的一个工作区",
