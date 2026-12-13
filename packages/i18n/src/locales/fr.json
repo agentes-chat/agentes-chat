@@ -4586,7 +4586,9 @@
       "adminOnly": "Un admin l’enregistre"
     },
     "connect_ai": {
-      "title": "Connecter une IA pour {{agents}}"
+      "title": "Connecter une IA pour {{agents}}",
+      "title_claude": "Connecter un abonnement Claude pour {{agents}}",
+      "title_chatgpt": "Connecter un abonnement ChatGPT pour {{agents}}"
     },
     "connect": "Connecter",
     "connected": "Connecté",

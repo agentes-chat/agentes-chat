@@ -4824,6 +4824,8 @@ export const ptBR = {
     },
     connect_ai: {
       title: "Conectar uma IA para {{agents}}",
+      title_claude: "Conectar o plano do Claude para {{agents}}",
+      title_chatgpt: "Conectar o plano do ChatGPT para {{agents}}",
     },
     connect: "Conectar",
     connected: "Conectado",

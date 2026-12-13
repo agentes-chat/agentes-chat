@@ -4426,7 +4426,9 @@
       "adminOnly": "Ein Admin speichert ihn"
     },
     "connect_ai": {
-      "title": "Verbinde eine KI für {{agents}}"
+      "title": "Verbinde eine KI für {{agents}}",
+      "title_claude": "Verbinde ein Claude-Abo für {{agents}}",
+      "title_chatgpt": "Verbinde ein ChatGPT-Abo für {{agents}}"
     },
     "connect": "Verbinden",
     "connected": "Verbunden",

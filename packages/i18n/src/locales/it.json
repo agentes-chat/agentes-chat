@@ -4593,7 +4593,9 @@
       "adminOnly": "Lo salva un admin"
     },
     "connect_ai": {
-      "title": "Collega un'IA per {{agents}}"
+      "title": "Collega un'IA per {{agents}}",
+      "title_claude": "Collega un piano Claude per {{agents}}",
+      "title_chatgpt": "Collega un piano ChatGPT per {{agents}}"
     },
     "connect": "Collega",
     "connected": "Collegato",

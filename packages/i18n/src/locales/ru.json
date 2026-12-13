@@ -4753,7 +4753,9 @@
       "adminOnly": "Сохраняет админ"
     },
     "connect_ai": {
-      "title": "Подключите ИИ для {{agents}}"
+      "title": "Подключите ИИ для {{agents}}",
+      "title_claude": "Подключите тариф Claude для {{agents}}",
+      "title_chatgpt": "Подключите тариф ChatGPT для {{agents}}"
     },
     "connect": "Подключить",
     "connected": "Подключено",

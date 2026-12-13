@@ -4231,7 +4231,9 @@
       "adminOnly": "관리자가 저장해요"
     },
     "connect_ai": {
-      "title": "{{agents}}에 AI 연결하기"
+      "title": "{{agents}}에 AI 연결하기",
+      "title_claude": "{{agents}}에 Claude 요금제 연결하기",
+      "title_chatgpt": "{{agents}}에 ChatGPT 요금제 연결하기"
     },
     "connect": "연결",
     "connected": "연결됨",

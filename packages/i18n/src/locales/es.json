@@ -4579,7 +4579,9 @@
       "adminOnly": "Lo guarda un admin"
     },
     "connect_ai": {
-      "title": "Conecta una IA para {{agents}}"
+      "title": "Conecta una IA para {{agents}}",
+      "title_claude": "Conecta un plan de Claude para {{agents}}",
+      "title_chatgpt": "Conecta un plan de ChatGPT para {{agents}}"
     },
     "connect": "Conectar",
     "connected": "Conectado",

@@ -4233,7 +4233,9 @@
       "adminOnly": "管理者が保存します"
     },
     "connect_ai": {
-      "title": "{{agents}}用にAIを接続"
+      "title": "{{agents}}用にAIを接続",
+      "title_claude": "{{agents}}用にClaudeプランを接続",
+      "title_chatgpt": "{{agents}}用にChatGPTプランを接続"
     },
     "connect": "接続",
     "connected": "接続済み",

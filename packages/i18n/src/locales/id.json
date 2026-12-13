@@ -4250,7 +4250,9 @@
       "adminOnly": "Admin yang menyimpannya"
     },
     "connect_ai": {
-      "title": "Hubungkan AI untuk {{agents}}"
+      "title": "Hubungkan AI untuk {{agents}}",
+      "title_claude": "Hubungkan paket Claude untuk {{agents}}",
+      "title_chatgpt": "Hubungkan paket ChatGPT untuk {{agents}}"
     },
     "connect": "Hubungkan",
     "connected": "Terhubung",

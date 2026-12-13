@@ -10817,6 +10817,12 @@
   "actionCard.connect_ai.title": {
     "value": "Connect an AI for {{agents}}"
   },
+  "actionCard.connect_ai.title_claude": {
+    "value": "Connect a Claude plan for {{agents}}"
+  },
+  "actionCard.connect_ai.title_chatgpt": {
+    "value": "Connect a ChatGPT plan for {{agents}}"
+  },
   "actionCard.connect": {
     "value": "Connect"
   },

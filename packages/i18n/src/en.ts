@@ -5056,6 +5056,8 @@ export const en = {
     },
     connect_ai: {
       title: "Connect an AI for {{agents}}",
+      title_claude: "Connect a Claude plan for {{agents}}",
+      title_chatgpt: "Connect a ChatGPT plan for {{agents}}",
     },
     connect: "Connect",
     connected: "Connected",

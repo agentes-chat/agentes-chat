@@ -4235,7 +4235,9 @@
       "adminOnly": "由管理员保存"
     },
     "connect_ai": {
-      "title": "为 {{agents}} 连接 AI"
+      "title": "为 {{agents}} 连接 AI",
+      "title_claude": "为 {{agents}} 连接 Claude 套餐",
+      "title_chatgpt": "为 {{agents}} 连接 ChatGPT 套餐"
     },
     "connect": "连接",
     "connected": "已连接",

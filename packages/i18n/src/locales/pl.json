@@ -4755,7 +4755,9 @@
       "adminOnly": "Zapisuje to admin"
     },
     "connect_ai": {
-      "title": "Połącz AI dla: {{agents}}"
+      "title": "Połącz AI dla: {{agents}}",
+      "title_claude": "Połącz plan Claude dla: {{agents}}",
+      "title_chatgpt": "Połącz plan ChatGPT dla: {{agents}}"
     },
     "connect": "Połącz",
     "connected": "Połączono",

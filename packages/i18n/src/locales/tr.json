@@ -4401,7 +4401,9 @@
       "adminOnly": "Bir admin kaydeder"
     },
     "connect_ai": {
-      "title": "{{agents}} için bir yapay zeka bağlayın"
+      "title": "{{agents}} için bir yapay zeka bağlayın",
+      "title_claude": "{{agents}} için bir Claude planı bağlayın",
+      "title_chatgpt": "{{agents}} için bir ChatGPT planı bağlayın"
     },
     "connect": "Bağla",
     "connected": "Bağlandı",
