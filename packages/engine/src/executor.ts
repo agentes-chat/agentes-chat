@@ -356,6 +356,7 @@ import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
 import { type OutsideMemo, personWords, runReadOutside } from "./outside";
 import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
+import { welcomeSent } from "./product-events";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
 import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
@@ -2907,6 +2908,7 @@ async function executeRunInner(
       },
       createdAt,
     );
+    if (firstDelivery && !note) await welcomeSent(tx, { orgId: run.orgId, runId: run.id, agentId: run.agentId });
     await linkRunChecks(
       tx,
       run.orgId,

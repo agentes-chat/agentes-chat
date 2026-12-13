@@ -289,7 +289,7 @@ describe("a voice note with typed text and files", () => {
     expect(composer).not.toContain("voice.leading");
     // The take's row comes before the field, whose "+" sits inside it at its start.
     expect(composer.indexOf("{voice.bar}")).toBeLessThan(composer.indexOf("styles.field,"));
-    expect(composer.indexOf("styles.field,")).toBeLessThan(composer.indexOf("{onPlus ? <PlusButton"));
+    expect(composer.indexOf("styles.field,")).toBeLessThan(composer.indexOf("{stacked ? null : plus}"));
     // A take may start while files wait; with words typed the send button holds the slot.
     expect(composer).toContain("const mic = voice && !typed ? voice.mic : null;");
     // The field's send hands its words to the take; a take that didn't go gives them back.

@@ -25,6 +25,7 @@ import { formatPercent, formatUsd, relativeTime } from "@agenteschat/client/lib/
 import { usageShown } from "@agenteschat/client/lib/plan-usage";
 import { agentFaceWord, agentStatusShort, isOutOfOffice } from "@agenteschat/client/lib/presence";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { hasFired } from "@agenteschat/client/lib/routine-view";
 import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, type ComputerKind, ComputerPortrait, cx, Meter, Switch } from "@agenteschat/ui";
@@ -50,7 +51,7 @@ import { agentLine, useAgentPresence } from "@/hooks/usePresence";
 import { useWindowActive } from "@/hooks/useWindowActive";
 import { isOneColour } from "@/lib/one-colour";
 import { useToast } from "@/lib/toast";
-import { hasFired, isDoneOnce, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
+import { isDoneOnce, routineTitle, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
 import { useStreams } from "@/realtime/context";
 import "./agent-sidebar.css";
 

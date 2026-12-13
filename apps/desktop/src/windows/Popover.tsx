@@ -67,7 +67,7 @@ import { useToast } from "../ui/Toast";
 import { baseName, clock, shortPath, since } from "../ui/time";
 import { EssentialBanner } from "./popover/EssentialBanner";
 import { BrandHead, PopHead } from "./popover/Head";
-import { HereCard } from "./popover/HereCard";
+import { BACK_SEEN_PREF, HereCard, showsBack } from "./popover/HereCard";
 import { NowList } from "./popover/Now";
 import { bannerEssential, headLine } from "./popover/state";
 import "./popover/popover.css";
@@ -123,6 +123,8 @@ export function Popover() {
   useEffect(() => host.onBadge(setCounts), [host]);
   // The server open now, checked again each time the popover shows (the cover says it as the server opens).
   const [tooOld, setTooOld] = useState<VersionProblem | null>(null);
+  // The "went back" note, dismissed for that version (it comes back for another one).
+  const [backSeen, setBackSeen] = useState(() => readPref(BACK_SEEN_PREF, ""));
   useEffect(() => {
     if (!current) {
       setTooOld(null);
@@ -589,11 +591,14 @@ export function Popover() {
 
   const hereNeeds = local.run && (local.phase === "failing" || (local.phase === "stopped" && !local.held));
   const required = update.state.required || outdated;
+  const back = showsBack(local, backSeen);
   // The head: this computer, and how it is (ADR 0265 §7). Nothing of it at work: the way in and what waits there.
   // It counts every note below with something for the person to do, so it never says All set over one of them (an
   // update the app needs is an essential already).
   const fallen = bannerEssential(essentials.list);
-  const notes = [refused, tooOld, hereNeeds, outdated && !update.state.required, incompatible].filter(Boolean).length;
+  const notes = [refused, tooOld, hereNeeds, back, outdated && !update.state.required, incompatible].filter(
+    Boolean,
+  ).length;
   const head = busyHere ? (
     <PopHead
       name={machine}
@@ -759,6 +764,11 @@ export function Popover() {
                 also={also}
                 onSettings={() => openPrefs("server")}
                 strong={firstNeed === "here"}
+                back={back}
+                onBackSeen={() => {
+                  writePref(BACK_SEEN_PREF, local.backTo ?? "");
+                  setBackSeen(local.backTo ?? "");
+                }}
               />
             )}
             {allOffline && !refused && !outdated && (

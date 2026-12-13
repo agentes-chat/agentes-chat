@@ -3,7 +3,6 @@ import { repliesUnder, runsInChannel, useChannelThreads, usePrefetchConversation
 import {
   returnClock,
   type ThreadWorkState,
-  threadWorkState,
   threadWorkTone,
   threadWorkWord,
   WORK_TICK_MS,
@@ -25,7 +24,7 @@ import { WaitMark } from "@/components/RequestCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useStorePart, type ValueStore } from "@/lib/value-store";
 import { useStreams } from "@/realtime/context";
-import { ThreadStatusChip } from "./ThreadBits";
+import { ThreadStatusChip, useThreadWork } from "./ThreadBits";
 import "./threads.css";
 
 /**
@@ -117,36 +116,14 @@ function OpenThread({
 export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: number }) {
   const { t } = useTranslation();
   const openId = useContext(OpenThreadContext);
-  // A run in the thread right now (the list's `working` lags until it refetches): its agent's face at work.
-  const liveAgent = useStreams(
-    (s) => runsInChannel(s, thread.channelId).find((r) => r.threadId === thread.id && r.status !== "failed")?.agentId,
-  );
-  const state = thread.state === "open" ? threadWorkState(thread, Boolean(liveAgent)) : null;
+  const work = useThreadWork(thread);
   const people = thread.participants.flatMap((p) => (p.id && p.type !== "app" ? [{ type: p.type, id: p.id }] : []));
   const at = thread.lastMessage?.createdAt ?? thread.lastActivityAt;
   const replies = t("threads.line.replies", { count });
   const open = openId === thread.id;
   return (
     <OpenThread threadId={thread.id} channelId={thread.channelId} className="thread-line" pressed={open}>
-      <ThreadLineBody
-        people={people}
-        label={replies}
-        work={
-          state
-            ? {
-                state,
-                // A return says when it comes ("Retorno às 00:32"), never for how long.
-                since:
-                  state === "later" || (state === "working" && liveAgent && !thread.working)
-                    ? null
-                    : (thread.since ?? null),
-                agentId: thread.worker ?? liveAgent ?? null,
-                laterAt: thread.laterAt ?? null,
-              }
-            : null
-        }
-        at={at}
-      />
+      <ThreadLineBody people={people} label={replies} work={work} at={at} />
     </OpenThread>
   );
 }

@@ -35,7 +35,7 @@ export const en = {
   sentBy: (host: string | null): Text =>
     host ? atHost("Sent by the agentes.chat server", "at", host) : "Sent by agentes.chat.",
   fallback: "Button not working? Copy this address into your browser:",
-  role: { owner: "an owner", member: "a member" } as Record<string, string>,
+  role: { owner: "an owner", member: "a member" },
   anAgent: "An agent",
   someone: "Someone",
   verify: {
@@ -45,7 +45,10 @@ export const en = {
     body: "One step left: confirm that this address is yours.",
     button: "Confirm email",
     small: "The link works for an hour. If you didn't sign up, you can ignore this email.",
-    why: "You got this email because this address was used to sign up for agentes.chat.",
+    why: (host: string | null): Text =>
+      host
+        ? atHost("You got this email because this address was used to sign up", "at", host)
+        : "You got this email because this address was used to sign up for agentes.chat.",
   },
   reset: {
     subject: "Reset your agentes.chat password",
@@ -54,7 +57,10 @@ export const en = {
     body: "We got a request to reset the password for this address.",
     button: "Choose a new password",
     small: "The link works for an hour. Didn't ask for this? Ignore this email.",
-    why: "You got this email because someone asked to reset the password for this address on agentes.chat.",
+    why: (host: string | null): Text =>
+      host
+        ? atHost("You got this email because someone asked to reset the password for this address", "at", host)
+        : "You got this email because someone asked to reset the password for this address on agentes.chat.",
   },
   invitation: {
     subject: "You're invited to a workspace on agentes.chat",

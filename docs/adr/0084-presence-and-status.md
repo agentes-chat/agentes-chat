@@ -160,3 +160,13 @@ In the web's members column a person who wrote no line had an empty space under 
     repeated the Online heading over the rows), else the presence word ("Ausente", "Ocupado", "Fora do escritório",
     "Offline", "Oculto" to yourself). The same word sits under your name in the sidebar and in "Definir status"'s
     preview of how others see you. The badge's label and the "Aparecer como" choices still name the state ("Online").
+
+## Addendum (2026-12-13) — Work in conversation lists
+
+31. **A thread shows its own work.** The face of an author or participant wears the aura only when that agent is
+    working in that open thread. The same agent can start several threads and answer in the channel. A run's root
+    alone cannot distinguish those cases. The thread list, live rows after a reconnect and “Parar e fechar” use
+    where the run answers (ADR 0214). A pin shows who wrote the message.
+32. **A return has a destination.** In DM previews and channel member lists, a scheduled return (ADR 0037) appears
+    only for that conversation's main timeline. A thread shows its own return on its chip. The agent's availability
+    and waits still apply across the workspace, and the task manager still lists all returns the viewer can read.

@@ -18,7 +18,10 @@ export const words: EmailWords = {
     body: "Tinggal satu langkah: konfirmasi bahwa alamat ini milikmu.",
     button: "Konfirmasi email",
     small: "Tautannya berlaku satu jam. Kalau kamu tidak mendaftar, abaikan saja email ini.",
-    why: "Kamu menerima email ini karena alamat ini dipakai untuk mendaftar di agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Kamu menerima email ini karena alamat ini dipakai untuk mendaftar", "di", host)
+        : "Kamu menerima email ini karena alamat ini dipakai untuk mendaftar di agentes.chat.",
   },
   reset: {
     subject: "Atur ulang kata sandi agentes.chat kamu",
@@ -27,7 +30,10 @@ export const words: EmailWords = {
     body: "Kami menerima permintaan untuk mengatur ulang kata sandi alamat ini.",
     button: "Pilih kata sandi baru",
     small: "Tautannya berlaku satu jam. Tidak merasa meminta ini? Abaikan email ini.",
-    why: "Kamu menerima email ini karena seseorang meminta pengaturan ulang kata sandi alamat ini di agentes.chat.",
+    why: (host) =>
+      host
+        ? atHost("Kamu menerima email ini karena seseorang meminta pengaturan ulang kata sandi alamat ini", "di", host)
+        : "Kamu menerima email ini karena seseorang meminta pengaturan ulang kata sandi alamat ini di agentes.chat.",
   },
   invitation: {
     subject: "Kamu diundang ke ruang kerja di agentes.chat",

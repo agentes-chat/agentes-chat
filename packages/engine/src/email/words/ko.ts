@@ -23,7 +23,10 @@ export const words: EmailWords = {
     body: "이제 한 단계만 남았어요. 이 주소가 본인의 것인지 확인해 주세요.",
     button: "이메일 인증",
     small: "링크는 1시간 동안 유효해요. 가입한 적이 없다면 이 메일은 무시하세요.",
-    why: "이 주소로 agentes.chat에 가입해서 이 메일을 보내 드렸어요.",
+    why: (host) =>
+      host
+        ? ["이 주소로 ", { nobr: host }, "에 가입해서 이 메일을 보내 드렸어요."]
+        : "이 주소로 agentes.chat에 가입해서 이 메일을 보내 드렸어요.",
   },
   reset: {
     subject: "agentes.chat 비밀번호를 재설정하세요",
@@ -32,7 +35,10 @@ export const words: EmailWords = {
     body: "이 주소의 비밀번호를 재설정해 달라는 요청을 받았어요.",
     button: "새 비밀번호 정하기",
     small: "링크는 1시간 동안 유효해요. 요청한 적이 없나요? 이 메일은 무시하세요.",
-    why: "누군가 agentes.chat에서 이 주소의 비밀번호 재설정을 요청해서 이 메일을 보내 드렸어요.",
+    why: (host) =>
+      host
+        ? ["누군가 ", { nobr: host }, "에서 이 주소의 비밀번호 재설정을 요청해서 이 메일을 보내 드렸어요."]
+        : "누군가 agentes.chat에서 이 주소의 비밀번호 재설정을 요청해서 이 메일을 보내 드렸어요.",
   },
   invitation: {
     subject: "agentes.chat 워크스페이스에 초대받았어요",
