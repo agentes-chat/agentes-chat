@@ -90,9 +90,13 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
               role="img"
               aria-label={name(m.kind, m.id)}
               title={name(m.kind, m.id)}
-              data-speaking={m.speaking || m.activity === "speaking" || undefined}
             >
-              <ActorAvatar actor={{ type: m.kind, id: m.id }} name={name(m.kind, m.id)} size="xs" />
+              <ActorAvatar
+                actor={{ type: m.kind, id: m.id }}
+                name={name(m.kind, m.id)}
+                size="xs"
+                speaking={m.speaking || m.activity === "speaking"}
+              />
             </span>
           ))}
         </span>

@@ -153,12 +153,6 @@
   flex-shrink: 0;
 }
 
-/* On the face itself, so the ring takes its shape: round for a person, an agent's cut tile. */
-.voice-roster__row[data-speaking] .voice-roster__face > .ac-avatar,
-.call-face[data-speaking] > .ac-avatar {
-  box-shadow: 0 0 0 2px var(--ok);
-}
-
 .voice-roster__row[data-joining] {
   color: var(--muted);
 }

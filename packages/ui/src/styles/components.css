@@ -8033,6 +8033,10 @@ html:not([data-pointer]) .ac-hint:focus-visible {
     inset 0 0 0 1px var(--line),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
+/* Speaking in a call: on the face itself, so the ring takes its shape (round, a tile, an agent's cut corner). */
+.ac-avatar[data-speaking] {
+  box-shadow: 0 0 0 2px var(--ok);
+}
 .ac-avatar--framed .ac-avatar__canvas {
   left: 0;
   top: 0;

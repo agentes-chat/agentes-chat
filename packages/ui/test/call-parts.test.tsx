@@ -75,6 +75,20 @@ describe("CallControls", () => {
   });
 });
 
+describe("Avatar in a call", () => {
+  test("speaking marks the face itself, and only while it speaks", () => {
+    const { container } = render(
+      <>
+        <Avatar name="Walter" speaking />
+        <Avatar kind="agent" name="Ada" speaking={false} />
+      </>,
+    );
+    const [walter, ada] = [...container.querySelectorAll<HTMLElement>(".ac-avatar")];
+    expect(walter?.dataset.speaking).toBe("");
+    expect(ada?.dataset.speaking).toBeUndefined();
+  });
+});
+
 describe("CallTile", () => {
   const face = <Avatar name="Maya Demo" size="fill" />;
 
