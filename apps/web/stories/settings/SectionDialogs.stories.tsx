@@ -108,7 +108,10 @@ const withClaude = (api: ApiClient) => {
 /** AI apps › Connect an app: the apps to pick from. */
 export const ConnectAiApp: StoryObj = settingsScreen(settings("apps"), {
   play: async () => {
-    await press("Connect an app");
+    // The server card's button disappears when the empty list loads. Click the one that takes its place.
+    const mine = await page().findByRole("tabpanel", { name: "Mine" }, { timeout: 5000 });
+    const connect = await within(mine).findByRole("button", { name: "Connect an app" }, { timeout: 5000 });
+    await userEvent.click(connect);
     await dialogOpen("Connect an app");
   },
 });

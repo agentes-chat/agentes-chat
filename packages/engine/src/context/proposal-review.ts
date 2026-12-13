@@ -16,17 +16,19 @@ import { answerOnPlan } from "../router-plan";
 import { deletes } from "../settings-proposals";
 import { diffLines, unifiedPatch } from "../wiki";
 import { isPersonalWorkspace } from "../workspace-mode";
-import { type ContextItem, checkContent, checkPermissionText, getContextItems, itemWords } from "./items";
+import { type ContextItem, checkContent, checkPermissionText, itemWords, learningExamples } from "./items";
 import {
   actingPerson,
   askProposal,
   beforeOf,
-  changedText,
   decideProposal,
   declineByAgent,
   lineDiff,
   type Proposal,
+  reviewLessons,
   type SettleOrigin,
+  sameChange,
+  TEXT_MAX,
   withLearnedBullet,
 } from "./proposals";
 import { type ContextDeps, judgeOf, resolveSummaryModel } from "./summaries";
@@ -85,6 +87,7 @@ const WHY_RULE =
 
 const REVIEW_SYSTEM = [
   ...REVIEW_RULES,
+  "For a lesson, check that the same correction or outcome warrants a lasting change. Decline one-off requests, unresolved contradictions, guesses and rules already in force. In the reason describe the recurring problem, without quoting conversations or naming people.",
   "A `memory` change is a lesson written as a statement. When you apply one, write `rule`: one short instruction (imperative, at most 200 characters) in the language the current text is written in (the lesson's language when the text is empty), general enough to hold beyond the case it came from, with no file names, ids, dates or quotes. When a line of the current text says an older, narrower or opposite version of the same rule, copy that whole line exactly in `replaces` so the rule takes its place; else leave `replaces` empty. For other changes leave `rule` and `replaces` empty.",
   WHY_RULE,
   DATA_ONLY,
@@ -449,7 +452,8 @@ function changeBlock(
     body = [
       `Current text: """${cutTextEnd(current, TEXT_CHARS)}"""`,
       ...lessons.map(
-        (i) => `Lesson (seen ${i.recurrence}×, confidence ${i.confidence.toFixed(2)}): ${itemWords(i).text}`,
+        (i) =>
+          `Lesson (${learningExamples(i)} independent examples, confidence ${i.confidence.toFixed(2)}): ${itemWords(i).text}`,
       ),
     ];
   } else if (p.target === "agent_access") {
@@ -494,7 +498,29 @@ export async function settleProposals(
       ),
     );
   // Nothing undoes a delete: it waits for a person's click, never a review.
-  const rows = open.filter((p) => !deletes(p));
+  const rows: Proposal[] = [];
+  const lessons = new Map<string, ContextItem[]>();
+  for (const p of open) {
+    if (deletes(p)) continue;
+    const source = await reviewLessons(db, p);
+    if (!source) {
+      // Don't put a withdrawn or private lesson in the review prompt, even on a retry.
+      await db
+        .update(contextProposals)
+        .set({ status: "stale", decidedAt: new Date() })
+        .where(
+          and(
+            eq(contextProposals.orgId, input.orgId),
+            eq(contextProposals.id, p.id),
+            eq(contextProposals.status, "pending"),
+          ),
+        );
+      out.left.push(p.id);
+      continue;
+    }
+    lessons.set(p.id, source);
+    rows.push(p);
+  }
   if (rows.length === 0) return out;
   const agentIds = [
     ...new Set(rows.flatMap((r) => [r.agentId, r.proposedByAgentId].filter((id): id is string => !!id))),
@@ -518,10 +544,6 @@ export async function settleProposals(
     .select({ context: organizations.context })
     .from(organizations)
     .where(eq(organizations.id, input.orgId));
-  const items = new Map(
-    (await getContextItems(db, input.orgId, [...new Set(rows.flatMap((r) => r.itemIds))])).map((i) => [i.id, i]),
-  );
-  const lessonsOf = (p: Proposal) => p.itemIds.flatMap((id) => (items.get(id) ? [items.get(id) as ContextItem] : []));
   const reviewer = (p: Proposal) => p.proposedByAgentId ?? p.agentId;
   const keys = rows.map((_, i) => `c${i + 1}`);
   // Each line in the language of who reads it (the person who asked, else who looks after the agent), whoever wrote it.
@@ -544,7 +566,7 @@ export async function settleProposals(
         input.origin,
         team,
         org?.context ?? "",
-        lessonsOf(p),
+        lessons.get(p.id) ?? [],
         Math.floor(chars / of.length) - 100,
         input.words,
         { language: languageOf(p), names },
@@ -687,8 +709,8 @@ export async function settleProposals(
  */
 async function asRule(deps: ContextDeps, p: Proposal, v: Verdict): Promise<Proposal | null> {
   const { db } = deps;
-  const rule = v.rule.slice(0, RULE_CHARS).trim();
-  if (rule.length < 3) return null;
+  const rule = v.rule.trim().replace(/\s+/g, " ");
+  if (rule.length < 3 || rule.length > RULE_CHARS) return null;
   const org = p.target === "org_context";
   let current: string;
   if (org) {
@@ -703,16 +725,27 @@ async function asRule(deps: ContextDeps, p: Proposal, v: Verdict): Promise<Propo
     if (!agent || agent.archivedAt) return null;
     current = agent.instructions;
   }
-  const replaces = v.replaces.replace(/^\s*[-*]\s+/, "").trim();
-  const next =
-    (replaces && current.includes(replaces) ? changedText(current, `${rule}`, replaces, org) : null) ??
-    withLearnedBullet(current, rule, org);
-  if (next === current) return null;
+  const clean = (line: string) => line.trim().replace(/^[-*]\s+/, "");
+  const replaces = clean(v.replaces);
+  const lines = current.split("\n");
+  if (lines.some((l) => clean(l) === rule)) return null;
+  let next: string;
+  if (replaces) {
+    // Replacing a fragment, or falling back to appending an opposite rule, silently changes the review's decision.
+    if (lines.filter((l) => clean(l) === replaces).length !== 1) return null;
+    next = lines.map((l) => (clean(l) === replaces ? l.replace(replaces, () => rule) : l)).join("\n");
+  } else {
+    next = withLearnedBullet(current, rule, org);
+  }
+  if (next === current || next.length > (org ? TEXT_MAX.context : TEXT_MAX.instructions)) return null;
+  const change = { baseHash: sha256(current), proposedText: next, diff: lineDiff(current, next) };
+  // Different lessons can produce the very same rule. Respect an earlier undo after the rewrite too.
+  if (await sameChange(db, { ...p, ...change }, ["rejected", "undone"])) return null;
   checkContent(rule);
   await checkPermissionText(deps.judge, p.orgId, rule);
   const [row] = await db
     .update(contextProposals)
-    .set({ baseHash: sha256(current), proposedText: next, diff: lineDiff(current, next) })
+    .set(change)
     .where(and(eq(contextProposals.id, p.id), eq(contextProposals.status, "pending")))
     .returning();
   return row ?? null;

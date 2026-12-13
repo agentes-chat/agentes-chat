@@ -258,11 +258,27 @@ describe("memories from a DM", () => {
   test("a strong one is never proposed: a proposal would show it to who decides, then to every run", async () => {
     f = await setup({});
     const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
-    const inDm = { ...memory, orgId: f.org.id, agentId: f.agent.id, createdById: f.owner.id };
-    await consolidateItem(f.db, { ...inDm, scopeType: "agent", scopeId: f.agent.id, channelIds: [dm.id] });
-    await consolidateItem(f.db, { ...inDm, subject: "outra", scopeType: "person", scopeId: f.owner.id });
+    // Give all three preferences enough independent examples so only their visibility decides.
+    const examples = (source: string) =>
+      [1, 2].map((n) => ({ type: "human" as const, ref: `${source}-${n}`, at: new Date().toISOString() }));
+    const base = { ...memory, orgId: f.org.id, agentId: f.agent.id, createdById: f.owner.id };
     await consolidateItem(f.db, {
-      ...inDm,
+      ...base,
+      evidence: examples(dm.id),
+      scopeType: "agent",
+      scopeId: f.agent.id,
+      channelIds: [dm.id],
+    });
+    await consolidateItem(f.db, {
+      ...base,
+      evidence: examples(f.owner.id),
+      subject: "outra",
+      scopeType: "person",
+      scopeId: f.owner.id,
+    });
+    const shared = await consolidateItem(f.db, {
+      ...base,
+      evidence: examples(f.general.id),
       subject: "canal",
       content: "O time prefere relatórios às sextas.",
       scopeType: "agent",
@@ -272,6 +288,7 @@ describe("memories from a DM", () => {
     await f.db.update(schema.contextItems).set({ relevance: 1, verified: true });
     await consolidateOrg(f.context, f.org.id);
     const proposed = await f.db.select().from(schema.contextProposals);
+    expect(proposed.map((p) => p.itemIds)).toEqual([[shared.item.id]]);
     expect(proposed.map((p) => p.proposedText)).toEqual([expect.stringContaining("relatórios às sextas")]);
   });
 

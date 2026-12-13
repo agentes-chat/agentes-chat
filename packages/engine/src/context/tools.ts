@@ -773,6 +773,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                     {
                       type: "human",
                       ref: ctx.triggerMessageId,
+                      exampleId: ctx.threadRootId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -882,6 +883,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                     {
                       type: "human",
                       ref: ctx.triggerMessageId,
+                      exampleId: ctx.threadRootId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
@@ -1499,6 +1501,7 @@ async function saveForTeam(
         {
           type: "human",
           ref: ctx.triggerMessageId,
+          exampleId: ctx.threadRootId,
           at: new Date().toISOString(),
           ...(input.quoted ? { quote: true } : {}),
         },

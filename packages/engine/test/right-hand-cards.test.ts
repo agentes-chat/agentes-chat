@@ -8,6 +8,7 @@ import {
   createToolGateway,
   decideApproval,
   decideApprovals,
+  decideProposal,
   listAudit,
   MAX_CARDS_PER_RUN_RIGHT_HAND,
   memberRoleIds,
@@ -17,6 +18,7 @@ import {
   openPersonAgentDm,
   PROPOSE_MEMBER_CHANGES_TOOL,
   postPersonMessage,
+  proposeChange,
   RIGHT_HAND,
   removeMember,
   rightHandPrompt,
@@ -319,6 +321,50 @@ describe("offer_voice_setup", () => {
 });
 
 describe("offer_open_page", () => {
+  test("a requested recap looks back a day or a week, privately, without putting the changes in the chat or tool output", async () => {
+    f = await setup({ rightHand: true });
+    const rule = "Cite a fonte dos totais.";
+    const [row] = (
+      await proposeChange(f, {
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        requesterId: f.owner.id,
+        target: "agent_instructions",
+        change: rule,
+        rationale: "",
+      })
+    ).proposals;
+    if (!row) throw new Error("no rule");
+    await decideProposal(f.db, f.owner.id, f.org.id, row.id, "accept");
+    await f.db
+      .update(schema.contextProposals)
+      .set({ decidedAt: new Date(Date.now() - 2 * 86_400_000) })
+      .where(eq(schema.contextProposals.id, row.id));
+    const ctx = await lodiRun(f, f.owner.id, "O que os agentes melhoraram?");
+    const params = { page: "proposals", why: "Veja o que mudou." };
+    const day = await call(f, ctx, OFFER_OPEN_PAGE_TOOL, { ...params, improvements: "day" });
+    expect(day.content).toContain("No applied improvements");
+    expect(day.data).toBeUndefined();
+    const week = await call(f, ctx, OFFER_OPEN_PAGE_TOOL, { ...params, improvements: "week" });
+    expect(week.content).toContain("private card");
+    expect(JSON.stringify(week)).not.toContain(rule);
+    const { card } = await lastCard(f, "open_page");
+    expect(card.forUserId).toBe(f.owner.id);
+    expect(card.params).toEqual({ ...params, improvementIds: [row.id] });
+    const channel = await call(f, { ...ctx, channelId: f.general.id }, OFFER_OPEN_PAGE_TOOL, {
+      ...params,
+      improvements: "week",
+    });
+    expect(channel.isError).toBeFalsy();
+    expect((await lastCard(f, "open_page")).card.params).toEqual(params);
+    const member = await addMember(f.db, f.org.id, "member", "Lia");
+    const limited = await call(f, await lodiRun(f, member.id, "E os meus?"), OFFER_OPEN_PAGE_TOOL, {
+      ...params,
+      improvements: "week",
+    });
+    expect(limited.content).toContain("No applied improvements");
+  });
+
   test("billing, deleting the workspace, an agent's page: a card that opens the screen, which asks what it always asks", async () => {
     f = await setup({ rightHand: true });
     const nina = await addMember(f.db, f.org.id, "member", "Nina");

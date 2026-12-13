@@ -92,6 +92,10 @@ export interface ContextEvidence {
   type: "outcome" | "human" | "agent" | "app" | "self";
   /** Message id, outcome id or approval id. */
   ref: string;
+  /** One piece of work behind a correction or outcome. Several messages in its thread still count once. */
+  exampleId?: string;
+  /** A person corrected the agent in the turn this evidence comes from. */
+  correction?: true;
   /** For `agent`/`self`: the agent that made the claim. */
   agentId?: string;
   at: string;

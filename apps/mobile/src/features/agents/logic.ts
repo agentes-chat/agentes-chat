@@ -540,6 +540,7 @@ export function proposalOutcome(
     | "decidedBy"
     | "decidedByAgent"
     | "reviewed"
+    | "skillChange"
     | "review"
     | "reviewLocale"
     | "target"
@@ -587,7 +588,7 @@ export function proposalOutcome(
     return ended(mine ? t("rightHand.card.declinedByYou") : t("rightHand.card.declinedBy", { name: person.name }));
   }
   // Decided with no one named and no review behind it (an older row): the plain word, as the web says.
-  if (!p.reviewed) return ended(t(accepted ? "proposals.accepted" : "proposals.refused"), accepted);
+  if (!p.reviewed && !p.skillChange) return ended(t(accepted ? "proposals.accepted" : "proposals.refused"), accepted);
   // An agent deleted since (no name) still applied it, as the web says: never "Applied automatically".
   const agent = p.decidedByAgent ? p.decidedByAgent.name || t("channel.unknownAgent") : null;
   if (accepted)

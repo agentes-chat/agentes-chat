@@ -11,6 +11,7 @@ import {
   createAgent,
   drainOutbox,
   editContextItem,
+  improvementIds,
   insertMessage,
   isHowTo,
   isPlaybook,
@@ -31,8 +32,10 @@ import {
   setSkillLocked,
   setSkillSettings,
   shareAcrossAgents,
+  skillImprovements,
   type ToolContext,
   type ToolSource,
+  undoSkillImprovement,
 } from "../src";
 import { learnTags, readsOutside, reportLearnFailure } from "../src/context/learn";
 import { continuationVerdict, runCalls } from "../src/continuation";
@@ -369,6 +372,25 @@ describe("agents learn on their own (ADR 0120)", () => {
       await afterTurnDone(f.context, used, { judged: true, signal: "none" });
     }
     expect((await items())[0]?.recurrence).toBe(4);
+    // A channel that becomes private while the model is writing the skill rolls back the entire promotion.
+    const original = f.context.gateway.complete.bind(f.context.gateway);
+    let closed = false;
+    f.context.gateway.complete = async (input) => {
+      const res = await original(input);
+      if (isPromotion(systemText(input.system))) {
+        await f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, f.general.id));
+        closed = true;
+      }
+      return res;
+    };
+    expect((await consolidateOrg(f.context, f.org.id)).skills).toBe(0);
+    f.context.gateway.complete = original;
+    expect(closed).toBe(true);
+    expect((await items())[0]?.status).toBe("active");
+    expect(await f.db.select().from(schema.skills)).toEqual([]);
+    // Reuse alone cannot widen the audience of a private procedure.
+    expect((await consolidateOrg(f.context, f.org.id)).skills).toBe(0);
+    await f.db.update(schema.channels).set({ visibility: "public" }).where(eq(schema.channels.id, f.general.id));
     await consolidateOrg(f.context, f.org.id);
     const [skill] = await f.db.select().from(schema.skills).where(eq(schema.skills.orgId, f.org.id));
     expect([skill?.slug, skill?.origin, skill?.ownerAgentId, skill?.source]).toEqual([
@@ -384,6 +406,28 @@ describe("agents learn on their own (ADR 0120)", () => {
     expect(on.map((a) => [a.agentId, a.enabled])).toEqual([[f.agent.id, true]]);
     expect((await items())[0]?.status).toBe("archived");
     expect((await receipts()).map((r) => r.kind)).toContain("skill.created");
+    // A week later the receipt on the original message has expired. The versioned improvement still has Undo.
+    const [created] = await skillImprovements(f.db, f.owner.id, f.org.id);
+    if (!created) throw new Error("no improvement");
+    expect(created).toMatchObject({ skillId: skill?.id, undoable: true, kind: "skill.created" });
+    const highlights = () =>
+      improvementIds(f.db, f.owner.id, f.org.id, { start: new Date(0), end: new Date(Date.now() + 1000) });
+    expect(await highlights()).toEqual([created.id]);
+    await setSkillLocked(f.db, f.owner.id, f.org.id, created.skillId, true);
+    expect(await highlights()).toEqual([]);
+    await expect(undoSkillImprovement(f, f.owner.id, f.org.id, created.id)).rejects.toMatchObject({
+      code: "proposal.changed",
+    });
+    await setSkillLocked(f.db, f.owner.id, f.org.id, created.skillId, false);
+    await f.db
+      .update(schema.agentActions)
+      .set({ undoableUntil: new Date(0) })
+      .where(eq(schema.agentActions.id, created.id));
+    expect(await undoSkillImprovement(f, f.owner.id, f.org.id, created.id)).toBe(true);
+    expect((await items())[0]?.status).toBe("active");
+    expect((await skillImprovements(f.db, f.owner.id, f.org.id))[0]?.undoneAt).toBeTruthy();
+    expect((await consolidateOrg(f.context, f.org.id)).skills).toBe(0);
+    expect((await f.db.select().from(schema.skills))[0]?.deletedAt).toBeTruthy();
   });
 
   test("how-tos learned only in one person's DMs become that person's skill where the workspace has more", async () => {
@@ -411,6 +455,8 @@ describe("agents learn on their own (ADR 0120)", () => {
     await consolidateOrg(f.context, f.org.id);
     const [skill] = await f.db.select().from(schema.skills).where(eq(schema.skills.orgId, f.org.id));
     expect([skill?.slug, skill?.ownerUserId]).toEqual(["northwind-api", member.id]);
+    expect(await skillImprovements(f.db, f.owner.id, f.org.id)).toEqual([]);
+    expect((await skillImprovements(f.db, member.id, f.org.id))[0]?.skillId).toBe(skill?.id);
   });
 
   test("a negative outcome on a run that used the how-to keeps it from becoming a skill", async () => {
@@ -1151,7 +1197,7 @@ describe("learning guards", () => {
       { model: "claude-sonnet-5-5" },
     );
     const [dmA, dmB] = [crypto.randomUUID(), crypto.randomUUID()];
-    const howTo = (agentId: string, channelIds: string[], subject: string) =>
+    const howTo = (agentId: string, channelIds: string[], subject: string, step = "run the script") =>
       f.db.insert(schema.contextItems).values({
         orgId: f.org.id,
         kind: "lesson",
@@ -1159,7 +1205,7 @@ describe("learning guards", () => {
         scopeId: agentId,
         agentId,
         subjectKey: subject,
-        content: `${subject}: run the script`,
+        content: `${subject}: ${step}`,
         channelIds,
         createdByKind: "agent",
       });
@@ -1167,6 +1213,8 @@ describe("learning guards", () => {
     await howTo(ops?.id ?? "", [dmB], "deploy staging");
     await howTo(f.agent.id, [f.general.id], "logs rotate");
     await howTo(ops?.id ?? "", [f.general.id], "logs rotate");
+    await howTo(f.agent.id, [f.general.id], "sign reports", "include a signature");
+    await howTo(ops?.id ?? "", [f.general.id], "sign reports", "omit the signature");
     expect(await shareAcrossAgents(f.context, f.org.id)).toBe(1);
     const active = (await items()).filter((i) => i.status === "active");
     const row = (i: { subjectKey: string; agentId: string | null; channelIds: string[] }) =>
@@ -1176,6 +1224,8 @@ describe("learning guards", () => {
         row({ subjectKey: "deploy staging", agentId: f.agent.id, channelIds: [dmA] }),
         row({ subjectKey: "deploy staging", agentId: ops?.id ?? "", channelIds: [dmB] }),
         row({ subjectKey: "logs rotate", agentId: null, channelIds: [f.general.id] }),
+        row({ subjectKey: "sign reports", agentId: f.agent.id, channelIds: [f.general.id] }),
+        row({ subjectKey: "sign reports", agentId: ops?.id ?? "", channelIds: [f.general.id] }),
       ].sort(),
     );
   });

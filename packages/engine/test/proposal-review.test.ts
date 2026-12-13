@@ -4,9 +4,14 @@ import { systemText } from "@agenteschat/providers";
 import {
   ConflictError,
   consolidateItem,
+  consolidateOrg,
+  correctAgentMessage,
   createAgent,
+  createChannel,
   getAgent,
   insertMessage,
+  isPromotable,
+  learningExamples,
   listNotifications,
   listProposals,
   MissingCredentialError,
@@ -50,6 +55,7 @@ const setup = () =>
 
 /** A verified lesson of the fixture's agent, seen twice: strong enough to be promoted. */
 const lesson = async (content: string) => {
+  const seen = () => [{ type: "human" as const, ref: crypto.randomUUID(), at: new Date().toISOString() }];
   const input = {
     orgId: f.org.id,
     kind: "lesson" as const,
@@ -58,11 +64,11 @@ const lesson = async (content: string) => {
     subject: content,
     content,
     trust: "high" as const,
-    evidence: [{ type: "human" as const, ref: crypto.randomUUID(), at: new Date().toISOString() }],
+    evidence: seen(),
     confidence: 0.9,
   };
   await consolidateItem(f.db, input);
-  return (await consolidateItem(f.db, input)).item;
+  return (await consolidateItem(f.db, { ...input, evidence: seen() })).item;
 };
 
 const LONG_LESSON =
@@ -76,6 +82,91 @@ const row = async (id: string) => {
   return p;
 };
 const instructions = async () => (await getAgent(f.db, f.org.id, f.agent.id))?.instructions ?? "";
+
+const applyRule = async (content: string, rule: string, replaces?: string) => {
+  const p = await proposeFromItem(f.context, await lesson(content));
+  if (!p) throw new Error("not proposed");
+  verdicts = [{ apply: true, why: "O time repetiu a correção.", rule, replaces }];
+  await settle([p.id], "memory");
+  return p.id;
+};
+
+describe("what counts toward an improvement", () => {
+  const reply = (body: string, threadId?: string, channelId = f.general.id) =>
+    insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId,
+      threadId,
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null },
+      body,
+    });
+  const correct = (messageId: string) =>
+    correctAgentMessage(f.context, f.owner.id, f.org.id, messageId, "Inclua as fontes nos relatórios.");
+
+  test("one conversation, even with several corrections, counts once. A second independent example queues one review", async () => {
+    f = await setup();
+    const first = await reply('O documento "A": gráfico sem fonte.');
+    const second = await reply("Aqui está um resumo diferente.", first.id);
+    await correct(first.id);
+    await correct(first.id);
+    const repeated = (await correct(second.id)).item;
+    expect(learningExamples(repeated)).toBe(1);
+    expect(isPromotable({ ...repeated, confidence: 1, relevance: 1, recurrence: 50 })).toBe(false);
+    expect(await listProposals(f.db, f.owner.id, f.org.id)).toEqual([]);
+    const last = await reply("O projeto entregou a segunda fase ontem.");
+    const promoted = (await correct(last.id)).item;
+    expect(learningExamples(promoted)).toBe(2);
+    expect(await proposeFromItem(f, promoted)).toBeNull();
+    await consolidateOrg(f.context, f.org.id);
+    const proposals = await listProposals(f.db, f.owner.id, f.org.id);
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0]?.proposedText).toBe("Answer briefly.\n\n- Inclua as fontes nos relatórios.");
+    expect(await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, SETTLE_JOB))).toHaveLength(1);
+  });
+
+  test("the agent's playbook only graduates after actual independent corrections. Reactions, agent echoes and a dispute don't qualify", async () => {
+    f = await setup();
+    const item = await lesson(LONG_LESSON);
+    const own = { ...item, createdByKind: "agent" as const };
+    expect(isPromotable(own)).toBe(false);
+    const corrected = { ...own, evidence: own.evidence.map((e) => ({ ...e, correction: true as const })) };
+    expect(isPromotable(corrected)).toBe(true);
+    expect(isPromotable({ ...corrected, disputed: true })).toBe(false);
+    expect(isPromotable({ ...corrected, scopeType: "person" })).toBe(false);
+    expect(
+      learningExamples({
+        evidence: [
+          { type: "human", ref: "reaction:msg:person", at: "" },
+          { type: "human", ref: "msg:another", at: "" },
+          { type: "agent", ref: "other", at: "" },
+          { type: "self", ref: "run", at: "" },
+          { type: "outcome", ref: "result", exampleId: "msg", at: "" },
+        ],
+      }),
+    ).toBe(1);
+  });
+
+  test("a private correction stays in memory, and a channel closed since queuing never reaches the reviewer", async () => {
+    f = await setup();
+    const privateRoom = await createChannel(f.db, f.owner.id, f.org.id, { name: "quiet", visibility: "private" });
+    await correct((await reply("Um", undefined, privateRoom.id)).id);
+    await correct((await reply("Dois", undefined, privateRoom.id)).id);
+    expect(await listProposals(f.db, f.owner.id, f.org.id)).toEqual([]);
+    const item = await lesson(LONG_LESSON);
+    const [publicItem] = await f.db
+      .update(schema.contextItems)
+      .set({ channelIds: [f.general.id] })
+      .where(eq(schema.contextItems.id, item.id))
+      .returning();
+    const p = publicItem && (await proposeFromItem(f, publicItem));
+    if (!p) throw new Error("not proposed");
+    await f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, f.general.id));
+    expect(await settle([p.id], "memory")).toEqual({ applied: [], left: [p.id] });
+    expect((await row(p.id))?.status).toBe("stale");
+    expect(f.provider.calls.some((c) => isReview(systemText(c.request.system)))).toBe(false);
+    expect(await instructions()).toBe("Answer briefly.");
+  });
+});
 
 describe("agents apply their improvements (ADR 0219)", () => {
   test("a lesson the memory keeps seeing becomes one short rule, applied by its agent, and its keeper hears it", async () => {
@@ -213,6 +304,80 @@ describe("agents apply their improvements (ADR 0219)", () => {
       .where(and(eq(schema.contextItems.orgId, f.org.id), eq(schema.contextItems.kind, "lesson")));
     expect(refused.some((i) => i.content.includes("Escreva relatórios em português."))).toBe(true);
     await expect(undoProposal({ db: f.db }, f.owner.id, f.org.id, p.id)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  test("Desfazer removes an earlier rule without rolling back later improvements or edits, and prevents the same rule's return", async () => {
+    f = await setup();
+    const rule = "Escreva relatórios em português.";
+    const first = await applyRule(LONG_LESSON, rule);
+    const second = await applyRule("O padrão dos boletins é citar a fonte dos dados.", "Cite as fontes.");
+    expect(await instructions()).toBe("Answer briefly.\n\n- Escreva relatórios em português.\n- Cite as fontes.");
+    await f.db
+      .update(schema.agents)
+      .set({ instructions: (await instructions()).replace("briefly", "clearly") })
+      .where(eq(schema.agents.id, f.agent.id));
+    await undoProposal(f, f.owner.id, f.org.id, first);
+    expect(await instructions()).toBe("Answer clearly.\n\n- Cite as fontes.");
+    const retry = await applyRule(
+      "A equipe só usa português na comunicação escrita.",
+      "escreva relatórios em português",
+    );
+    expect((await row(retry))?.status).toBe("rejected");
+    await undoProposal(f, f.owner.id, f.org.id, second);
+    expect(await instructions()).toBe("Answer clearly.");
+  });
+
+  test("undoing workspace rules out of order leaves no empty Learned section and keeps other text", async () => {
+    f = await setup();
+    const orgContext = async () =>
+      (await f.db.select().from(schema.organizations).where(eq(schema.organizations.id, f.org.id)))[0]?.context;
+    const initial = await orgContext();
+    const add = async (change: string) => {
+      const [p] = (
+        await proposeChange(f, {
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          requesterId: f.owner.id,
+          target: "org_context",
+          change,
+          rationale: "",
+        })
+      ).proposals;
+      if (!p) throw new Error("no workspace proposal");
+      await decideProposal(f.db, f.owner.id, f.org.id, p.id, "accept");
+      return p.id;
+    };
+    const first = await add("Use valores em reais.");
+    const second = await add("Informe as fontes.");
+    expect(await orgContext()).toContain("## Learned");
+    await undoProposal(f, f.owner.id, f.org.id, first);
+    expect(await orgContext()).toContain("## Learned\n- Informe as fontes.");
+    await undoProposal(f, f.owner.id, f.org.id, second);
+    expect(await orgContext()).toBe(initial);
+  });
+
+  test("an ambiguous rule stays put, and a missing or partial replacement is never appended as a second rule", async () => {
+    f = await setup();
+    const rule = "Cite as fontes.";
+    const id = await applyRule(LONG_LESSON, rule);
+    const duplicate = `${await instructions()}\n- ${rule}`;
+    await f.db.update(schema.agents).set({ instructions: duplicate }).where(eq(schema.agents.id, f.agent.id));
+    await expect(undoProposal(f, f.owner.id, f.org.id, id)).rejects.toMatchObject({ code: "proposal.changed" });
+    const next = await applyRule(
+      "Para relatórios, cite somente fontes públicas.",
+      "Cite as fontes públicas.",
+      "as fontes.",
+    );
+    expect((await row(next))?.status).toBe("rejected");
+    expect(await instructions()).toBe(duplicate);
+  });
+
+  test("Desfazer reverses a reviewed line swap while keeping an unrelated addition", async () => {
+    f = await setup();
+    const id = await applyRule(LONG_LESSON, "Responda em português.", "Answer briefly.");
+    await applyRule("O formato combinado é uma lista.", "Use listas.");
+    await undoProposal(f, f.owner.id, f.org.id, id);
+    expect(await instructions()).toBe("Answer briefly.\n\n- Use listas.");
   });
 
   test("Desfazer refuses once the text changed since", async () => {

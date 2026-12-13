@@ -3,9 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SHOTS } from "../../apps/mobile/pictures/screens";
-import { DM_ADA_ID, pageCards, swapped, timingDm, WORLDS } from "../../apps/mobile/pictures/worlds";
+import { DM_ADA_ID, DM_LODI_ID, pageCards, swapped, timingDm, WORLDS } from "../../apps/mobile/pictures/worlds";
 import { englishAnswers, inEnglish } from "../../apps/web/stories/english";
-import { createFakeApi, ENG_ID, ORG_ID, seedState } from "../../apps/web/test/fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "../../apps/web/test/fake-api";
+import { actionCardOf } from "../../packages/client/src/lib/action-cards";
+import { teamWeekImprovements } from "../../packages/client/src/lib/team-week";
 import {
   appStarted,
   joinShards,
@@ -124,6 +126,36 @@ test("a page of messages hands over its cards' approvals before it returns, as t
   expect(page.some((m) => m.meta?.approvalId === "ap-merge")).toBe(true);
   expect(order).toEqual(["cards ap-merge", "page"]);
   expect(await api.chat.messages(ORG_ID, ENG_ID)).toEqual(page);
+});
+
+test("the phone's Lodi recaps and the reply to a question show the same changes as history after undo", async () => {
+  async function recap(world: string) {
+    const state = WORLDS[world]?.state?.(seedState());
+    if (!state) throw new Error(`Missing world ${world}`);
+    const api = createFakeApi(state);
+    const messages = await api.chat.messages(ORG_ID, DM_LODI_ID);
+    const card = actionCardOf(messages.find((m) => m.id === "m-card")?.meta);
+    if (card?.kind !== "team_week" && card?.kind !== "open_page") throw new Error(`Missing recap in ${world}`);
+    const ids = card.improvementIds;
+    expect(ids).toHaveLength(2);
+    const rows = async () => teamWeekImprovements(card, await api.proposals.list(ORG_ID, { ids }));
+    return { api, rows };
+  }
+
+  const history = await recap("improvements-undone");
+  const outcomes = async ({ rows }: typeof history) =>
+    (await rows()).map((row) => [row.agentId, row.status, row.undoable]);
+  expect(await outcomes(history)).toEqual([
+    [ADA_ID, "undone", false],
+    [ATLAS_ID, "accepted", true],
+  ]);
+  for (const world of ["improvements-day", "improvements-week", "improvements-asked"]) {
+    const scene = await recap(world);
+    const [ada] = await scene.rows();
+    if (!ada?.undoable) throw new Error(`Missing undo in ${world}`);
+    await scene.api.proposals.undo(ORG_ID, ada.id);
+    expect(await outcomes(scene)).toEqual(await outcomes(history));
+  }
 });
 
 test("each world's fixed ids are found in its fake, as the app builds it", async () => {

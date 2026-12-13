@@ -20,6 +20,8 @@ import {
   teamWeekEndedKey,
   teamWeekGroups,
   teamWeekGroupTitle,
+  teamWeekImprovements,
+  teamWeekImprovementText,
   teamWeekItemText,
   teamWeekRowMessage,
   teamWeekRowPlace,
@@ -88,6 +90,74 @@ test("the card is an action card, read whatever its meta lacks", () => {
   const bare = actionCardOf({ actionCard: { ...card, done: undefined, worked: undefined } });
   expect(bare && "done" in bare ? bare.done : null).toEqual({});
   expect(actionCardOf({ actionCard: { kind: "team_week" } })).toBeNull();
+});
+
+test("recaps show only live applied or undone improvements, capped and in card order", () => {
+  const c = teamWeekCardOf({
+    actionCard: { ...card, improvementIds: ["", null, "p1", "b", "a", "a", "c", "d", "e", "f"] },
+  });
+  expect(c?.improvementIds).toEqual(["b", "a", "c", "d", "e"]);
+  const row = (id: string, status: Proposal["status"], target = "agent_instructions") =>
+    ({
+      id,
+      status,
+      target: { type: target },
+      before: "Old rule.",
+      after: "Old rule.\n\n- Cite each source.",
+      why: "Private source details.",
+      examples: 3,
+      review: "The team needed a way to check the figures.",
+      reviewLocale: "en",
+    }) as Proposal;
+  const live = [
+    row("a", "undone"),
+    row("c", "pending"),
+    row("d", "refused"),
+    row("b", "accepted"),
+    row("e", "accepted", "agent_settings"),
+  ];
+  expect(teamWeekImprovements(c ?? card, live).map((r) => r.id)).toEqual(["b", "a"]);
+  expect(teamWeekImprovements(card, live)).toEqual([]);
+  expect(teamWeekImprovementText(tOf("en"), row("b", "accepted"))).toEqual({
+    what: "Cite each source.",
+    why: "The team needed a way to check the figures.",
+    examples: "3 examples",
+  });
+  expect(teamWeekImprovementText(tOf("pt-BR"), { ...row("a", "accepted"), review: null })).toEqual({
+    what: "Cite each source.",
+    why: null,
+    examples: "3 exemplos",
+  });
+  const file: Proposal = {
+    ...row("file", "accepted"),
+    review: null,
+    target: { type: "skill", agentId: "ada", skillId: "s", name: "deploy/scripts/check.sh" },
+    after: "echo 'internal file contents'",
+  };
+  expect(teamWeekImprovementText(tOf("en"), file).why).toBeNull();
+  expect(teamWeekImprovementText(tOf("en"), { ...file, skillFiles: ["guide.md"] }).why).toBe("Updated guide.md");
+  expect(
+    teamWeekShowsCounts({
+      ...card,
+      rows: [],
+      stats: { ...card.stats, done: 0, stuck: 0, waiting: 0 },
+      improvementIds: ["a"],
+    }),
+  ).toBe(false);
+  for (const lng of LOCALE_CODES) {
+    const t = tOf(lng);
+    for (const count of [2, 8]) {
+      const p = {
+        ...row("a", "accepted"),
+        examples: count,
+        skillChange: "created" as const,
+        target: { type: "skill" as const, skillId: "s", name: "weekly-report", agentId: "ada" },
+      };
+      const text = teamWeekImprovementText(t, p);
+      expect(text.what).toContain("weekly-report");
+      expect(text.examples).toContain(String(count));
+    }
+  }
 });
 
 test("each row's state comes from live data: proposals, approvals, or what was applied on the card", () => {

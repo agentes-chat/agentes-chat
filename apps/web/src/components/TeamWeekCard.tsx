@@ -5,6 +5,7 @@ import {
   useAgentActions,
   useApprovals,
   useCardProposals,
+  useCardProposalsQuery,
   useChannels,
   useModelLabel,
   useSetTeamWeekPrefs,
@@ -31,6 +32,8 @@ import {
   teamWeekEndedKey,
   teamWeekGroups,
   teamWeekGroupTitle,
+  teamWeekImprovements,
+  teamWeekImprovementText,
   teamWeekItemText,
   teamWeekLessOf,
   teamWeekRowMessage,
@@ -85,7 +88,7 @@ export function useTeamWeekNames(): TeamWeekNames {
  */
 export function TeamWeekCardView({ message, card }: { message: Message; card: TeamWeekCard }) {
   const { t, i18n } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const names = useTeamWeekNames();
   const proposals = useCardProposals(org.id, card.proposalIds);
@@ -224,6 +227,9 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
               ))}
             </ul>
           </section>
+        )}
+        {card.forUserId === me.user.id && !!card.improvementIds?.length && (
+          <ImprovementRecap ids={card.improvementIds} />
         )}
         {dismissed ? (
           <p className="tw__dismissed">{t("teamWeek.dismissed")}</p>
@@ -668,5 +674,87 @@ export function TeamWeekWhen({ period }: { period: TeamWeekPeriod }) {
         </div>
       </Popover>
     </>
+  );
+}
+
+/** The same live highlights on a scheduled card and when asked in a DM. Only a requested recap has a lead. */
+export function ImprovementRecap({ ids, lead }: { ids: string[]; lead?: string }) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const dir = useDirectory(org.id);
+  const navigate = useNavigate();
+  const params = { orgId: org.id };
+  const query = useCardProposalsQuery(org.id, ids);
+  const highlights = teamWeekImprovements({ improvementIds: ids }, query.data ?? []);
+  const section = (
+    <section className="tw__sec">
+      <div className="tw__recap-head">
+        <h4 className="tw__sec-t">{t("teamWeek.improvements")}</h4>
+        <Button size="sm" variant="link" onClick={() => void navigate({ to: "/org/$orgId/proposals", params })}>
+          {t("teamWeek.history")}
+        </Button>
+      </div>
+      {query.isError ? (
+        <div className="tw__recap-head">
+          <span className="tw__line">{t("teamWeek.improvementsUnavailable")}</span>
+          <Button size="sm" variant="link" onClick={() => void query.refetch()}>
+            {t("common.retry")}
+          </Button>
+        </div>
+      ) : !highlights.length ? (
+        <span className="tw__line" role="status">
+          {t(query.isPending ? "common.loading" : "teamWeek.improvementsUnavailable")}
+        </span>
+      ) : (
+        <div className="tw__list">
+          {highlights.map((p) => {
+            const name =
+              p.target.type === "org_context" ? org.name : (dir.anyAgent(p.agentId)?.name ?? t("channel.unknownAgent"));
+            const { what, why, examples } = teamWeekImprovementText(t, p);
+            const undone = p.status === "undone";
+            return (
+              <div key={p.id} className="ac-mediarow ac-mediarow--row" data-ended={undone || undefined}>
+                <span className="ac-mediarow__face">
+                  {p.target.type === "org_context" ? (
+                    <Icon name="bulb" size={16} />
+                  ) : (
+                    <AgentAvatar agentId={p.agentId} name={name} size="sm" />
+                  )}
+                </span>
+                <div className="ac-mediarow__head">
+                  <b>{name}</b>
+                  {examples && <span className="ac-mediarow__meta">{examples}</span>}
+                </div>
+                <div className="ac-mediarow__body">
+                  <span className="tw__title">{what}</span>
+                  {why && !undone && <span className="tw__line">{why}</span>}
+                  {undone || !p.undoable ? (
+                    <span className="tw__line" role="status">
+                      {undone ? proposalOutcome(t, p, me.user.id) : t("teamWeek.changedSince")}
+                    </span>
+                  ) : (
+                    <ProposalAction
+                      p={p}
+                      variant="link"
+                      className="tw__undo"
+                      label={`${t("proposals.undo")} · ${name} · ${what}`}
+                    />
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+  if (lead === undefined) return section;
+  return (
+    <div className="tw">
+      <div className="rq tw__card">
+        {lead && <p className="tw__lead">{lead}</p>}
+        {section}
+      </div>
+    </div>
   );
 }

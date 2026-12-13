@@ -150,6 +150,116 @@ test("the week's card: its numbers, what worked, the suggestions marked under th
   expect(freed.text).toContain("#12, #13 e #14");
 });
 
+test("applied improvements are live, separate from suggestions, and one undo leaves the others in place", async () => {
+  const s = lodiWeek(card({ improvementIds: ["rule", "skill", "no-access"] }));
+  s.proposals.push(
+    proposal("rule", {
+      target: { type: "agent_instructions", agentId: ADA_ID },
+      proposedByAgentId: ADA_ID,
+      reviewed: true,
+      status: "accepted",
+      undoable: true,
+      examples: 3,
+      before: "Não repetir.",
+      after: "Não repetir.\n\n- Cite as fontes.",
+      review: "O time precisava conferir os números.",
+      reviewLocale: "pt-BR",
+      why: "Texto bruto da conversa.",
+    }),
+    proposal("skill", {
+      agentId: ATLAS_ID,
+      target: { type: "skill", skillId: "s", agentId: ATLAS_ID, name: "relatorios" },
+      proposedByAgentId: ATLAS_ID,
+      status: "accepted",
+      undoable: true,
+      skillChange: "created",
+      after: "Resumo por região.",
+    }),
+  );
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Semana da equipe" });
+  expect(group.textContent).toContain("Melhorias aplicadas");
+  expect(group.textContent).toContain("3 exemplos");
+  expect(group.textContent).toContain("O time precisava conferir os números.");
+  expect(group.textContent).not.toContain("Texto bruto");
+  expect(group.textContent).not.toContain("Não repetir.");
+  expect(group.textContent).toContain("Aprendeu a skill relatorios");
+  expect(group.textContent).toContain("2 sugestões");
+  expect(within(group).getAllByRole("checkbox")).toHaveLength(2);
+  await click(within(group).getByRole("button", { name: /Desfazer · Ada · Cite as fontes/ }));
+  expect(group.textContent).toContain("Desfeito por você");
+  expect(within(group).getAllByRole("button", { name: /Desfazer ·/ })).toHaveLength(1);
+  expect(s.calls.filter((c) => c.method === "proposals.undo").map((c) => c.args[1])).toEqual(["rule"]);
+  expect(s.calls.some((c) => c.method === "orgs.actOnTeamWeek")).toBe(false);
+  await click(within(group).getByRole("button", { name: "Ver histórico" }));
+  expect(screen.getByRole("heading", { name: "Melhorias dos agentes" })).toBeTruthy();
+});
+
+test("a recap on request retries loading the live changes and offers Undo without the week's schedule", async () => {
+  const s = lodiWeek(card(), {
+    meta: {
+      bodyCode: "action_open_page",
+      actionCard: {
+        kind: "open_page",
+        forUserId: "u-walter",
+        params: { page: "proposals", improvementIds: ["now"], why: "Veja o que mudou na semana." },
+      },
+    },
+  });
+  s.proposals.push(
+    proposal("now", {
+      target: { type: "agent_instructions", agentId: ADA_ID },
+      status: "accepted",
+      undoable: true,
+      proposedByAgentId: ADA_ID,
+      after: "- Cite a data.",
+    }),
+  );
+  const api = createFakeApi(s);
+  const list = api.proposals.list;
+  api.proposals.list = async (orgId, filter) => {
+    if (filter?.ids?.includes("now")) throw new Error("offline");
+    return list(orgId, filter);
+  };
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+  await settle(8);
+  expect(screen.getByText("Veja o que mudou na semana.")).toBeTruthy();
+  expect(screen.queryByText(/Toda sexta/)).toBeNull();
+  expect(screen.queryByText("Cite a data.")).toBeNull();
+  api.proposals.list = list;
+  await click(screen.getByRole("button", { name: "Tentar de novo" }));
+  await click(screen.getByRole("button", { name: /Desfazer · Ada · Cite a data/ }));
+  expect(screen.getByText("Desfeito por você")).toBeTruthy();
+  expect(s.calls.filter((c) => c.method === "proposals.undo").map((c) => c.args[1])).toEqual(["now"]);
+});
+
+test("a copy of another person's card never fetches their highlights", async () => {
+  const s = lodiWeek(card({ forUserId: "another", improvementIds: ["private"] }));
+  const api = createFakeApi(s);
+  const list = api.proposals.list;
+  const read: string[] = [];
+  api.proposals.list = (orgId, filter) => {
+    read.push(...(filter?.ids ?? []));
+    return list(orgId, filter);
+  };
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+  await settle(8);
+  expect(screen.queryByText("Melhorias aplicadas")).toBeNull();
+  expect(read).not.toContain("private");
+});
+
+test("a daily recap can stand on its own and a lost permission leaves no details or actions", async () => {
+  const s = lodiWeek(card({ period: "day", rows: [], worked: [], improvementIds: ["gone"] }));
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Resumo do dia" });
+  expect(group.textContent).toContain("As melhorias não estão disponíveis.");
+  expect(group.textContent).not.toContain("Precisa de você");
+  expect(within(group).queryByRole("button", { name: /Desfazer/ })).toBeNull();
+  expect(within(group).queryByRole("checkbox")).toBeNull();
+});
+
 test("applied rows read how they ended, and a card put away keeps only its numbers", async () => {
   const at = new Date().toISOString();
   const s = lodiWeek(

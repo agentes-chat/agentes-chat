@@ -1,16 +1,21 @@
-import type { AgentProposalCard, Message, TeamProposalCard } from "@agenteschat/client";
-import type { TeamWeekCard } from "@agenteschat/client/lib/team-week";
+import type { AgentProposalCard, TeamProposalCard } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type FakeState, LODI_ID, seedDm, withRightHand } from "../../test/fake-api";
-import { ADA_ID, ENG_ID, GENERAL_ID, NOW, ORG_ID, screen } from "../app";
+import { type FakeState, LODI_ID } from "../../test/fake-api";
+import { ENG_ID, GENERAL_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
+import { lodiImprovements, lodiProposal, lodiWeek } from "./lodi-cards";
 
 const meta = {
   title: "Web/Chat/Lodi cards",
   parameters: {
     covers: {
       route: "/org/$orgId/dm/agent/$agentId",
-      files: ["components/TeamPlan.tsx", "components/TeamWeekCard.tsx", "components/ActionCard.tsx"],
+      files: [
+        "components/TeamPlan.tsx",
+        "components/TeamWeekCard.tsx",
+        "components/RightHandCards.tsx",
+        "components/ActionCard.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -97,70 +102,8 @@ const AGENT: AgentProposalCard = {
   expiresAt: new Date(NOW.getTime() + 3_600_000).toISOString(),
 };
 
-const WEEK: TeamWeekCard = {
-  kind: "team_week",
-  forUserId: "u-walter",
-  from: "2026-10-07",
-  to: "2026-10-14",
-  timezone: "America/New_York",
-  stats: { done: 46, stuck: 3, waiting: 0, spentNanoUsd: 41_000_000_000, budgetNanoUsd: 80_000_000_000 },
-  worked: [{ kind: "runs", agentId: ADA_ID, channelId: GENERAL_ID, count: 38 }],
-  rows: [
-    {
-      id: "routine:ada",
-      kind: "routine",
-      agentId: ADA_ID,
-      channelId: "dm",
-      dm: true,
-      text: "Send the day's summary",
-      count: 3,
-      hour: 18,
-    },
-    {
-      id: "stalled:t",
-      kind: "stalled",
-      issueId: "t-10",
-      number: 10,
-      title: "The team's skills",
-      steps: [12, 13, 14],
-      onNumber: 11,
-      hours: 4,
-      agentId: ADA_ID,
-    },
-  ],
-  proposalIds: [],
-  done: {},
-  dismissedAt: null,
-};
-
-/** Lodi's DM with one card from it: the team it proposes, or the team's week. */
-const lodiWith =
-  (
-    bodyCode: string,
-    body: string,
-    card: TeamProposalCard | TeamWeekCard | AgentProposalCard,
-    bodyParams: Record<string, string>,
-  ) =>
-  (s: FakeState) => {
-    withRightHand(s);
-    const channelId = seedDm(s, { type: "agent", id: LODI_ID }, { ago: 10, body: "Hi" });
-    s.messages.push({
-      id: "m-card",
-      channelId,
-      threadId: null,
-      author: { type: "agent", id: LODI_ID },
-      body,
-      mentionedAgentIds: [],
-      agentRunId: null,
-      createdAt: new Date(NOW.getTime() - 60_000).toISOString(),
-      meta: { bodyCode, bodyParams, actionCard: structuredClone(card) },
-    } as Message);
-    return s;
-  };
-
-const proposal = lodiWith("team_proposal", "Proposed a team: Iris, Max.", TEAM, { names: "Iris, Max" });
-const week = lodiWith("team_week", "Your team's week is ready", WEEK, { from: WEEK.from, to: WEEK.to });
-const agent = lodiWith("agent_proposal", "Proposed a new agent, Nora.", AGENT, { name: "Nora" });
+const proposal = (s: FakeState) => lodiProposal(s, structuredClone(TEAM));
+const agent = (s: FakeState) => lodiProposal(s, structuredClone(AGENT));
 
 /** Lodi proposes one agent: its why, the agent and its role, Create and test. What it gets stays folded. */
 export const AgentProposal: StoryObj = screen(DM, { state: agent });
@@ -195,11 +138,40 @@ export const TeamMap: StoryObj = screen(DM, {
 });
 
 /** Lodi's weekly card: four numbers, what worked, its suggestions. */
-export const TeamWeek: StoryObj = screen(DM, { state: week });
+export const TeamWeek: StoryObj = screen(DM, { state: lodiWeek });
+
+/** A day with two improvements and nothing waiting for the reader. */
+export const DailyImprovements: StoryObj = screen(DM, { state: lodiImprovements("day") });
+
+/** A long skill name on the same card as this week's suggestions. */
+export const WeeklyImprovements: StoryObj = {
+  ...screen(DM, { state: lodiImprovements("week") }),
+  tags: ["narrow", "long-text"],
+};
+
+/** Asking Lodi in the DM brings the same live changes, without a schedule or suggestions. */
+export const ImprovementsOnRequest: StoryObj = screen(DM, { state: lodiImprovements("asked") });
+
+/** An old recap after the reader lost access to all of its changes. */
+export const ImprovementsUnavailable: StoryObj = screen(DM, {
+  state: (s) => {
+    lodiImprovements("day")(s);
+    s.proposals = [];
+    return s;
+  },
+});
+
+/** Putting back one improvement leaves the other in effect. */
+export const ImprovementUndone: StoryObj = screen(DM, {
+  state: lodiImprovements("day"),
+  play: async () => {
+    await press(/Undo · Ada/);
+  },
+});
 
 /** When the weekly card comes, changed from its foot. */
 export const TeamWeekSchedule: StoryObj = screen(DM, {
-  state: week,
+  state: lodiWeek,
   play: async () => {
     await press("Change");
     await dialogOpen("When it comes");

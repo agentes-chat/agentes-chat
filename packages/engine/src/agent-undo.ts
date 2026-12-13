@@ -176,13 +176,13 @@ const isCurrent = (i: { status: string; supersededBy: string | null } | null) =>
 async function setMemory(
   deps: AgentUndoDeps,
   orgId: string,
-  changes: { id: string; status: "active" | "archived"; supersededBy: string | null }[],
+  changes: { id: string; status: "active" | "archived"; supersededBy: string | null; proposedAt?: Date | null }[],
 ) {
   await deps.db.transaction(async (tx) => {
     for (const c of changes) {
       await tx
         .update(contextItems)
-        .set({ status: c.status, supersededBy: c.supersededBy, updatedAt: new Date() })
+        .set({ status: c.status, supersededBy: c.supersededBy, proposedAt: c.proposedAt, updatedAt: new Date() })
         .where(and(eq(contextItems.orgId, orgId), eq(contextItems.id, c.id)));
       await enqueueIndex(tx, { orgId, kind: "context_item", sourceId: c.id });
     }
@@ -574,7 +574,13 @@ handlers["skill.created"] = async (deps, a, _userId, direction) => {
     await setMemory(
       deps,
       a.orgId,
-      noteIds.map((id) => ({ id, status: direction === "undo" ? "active" : "archived", supersededBy: null })),
+      noteIds.map((id) => ({
+        id,
+        status: direction === "undo" ? "active" : "archived",
+        supersededBy: null,
+        // Respect the decision through the next daily pass, just as Undo in the improvement history does.
+        proposedAt: direction === "undo" ? new Date() : null,
+      })),
     );
   return undefined;
 };

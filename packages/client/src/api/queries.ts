@@ -5567,6 +5567,11 @@ export function cacheMessageActions(
   messageId: string,
   actions: AgentAction[],
 ) {
+  if (actions.some((a) => a.kind === "skill.created" || a.kind === "skill.updated")) {
+    // The same skill receipt can be open in another agent's conversation, in history and in a Lodi recap.
+    void qc.invalidateQueries({ queryKey: keys.proposals(orgId) });
+    void qc.invalidateQueries({ queryKey: keys.skills(orgId) });
+  }
   qc.setQueriesData({ queryKey: ["org", orgId, "channel", channelId] }, (data: unknown) => {
     if (!Array.isArray(data)) return data;
     const list = data as Message[];
@@ -5893,13 +5898,18 @@ export const useProposals = (orgId: string) => {
  * however many came after it. (A server without `ids` sends the list: the card's rows are picked from it.)
  */
 export function useCardProposals(orgId: string, ids: string[]) {
+  return useCardProposalsQuery(orgId, ids).data ?? [];
+}
+
+/** Same live rows with loading and retry for a recap whose only content may be these changes. */
+export function useCardProposalsQuery(orgId: string, ids: string[]) {
   const api = useApi();
-  const query = useQuery({
+  return useQuery({
     queryKey: keys.cardProposals(orgId, ids),
     queryFn: () => api.proposals.list(orgId, { ids }),
     enabled: ids.length > 0,
+    select: (rows) => rows.filter((p) => ids.includes(p.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)),
   });
-  return (query.data ?? []).filter((p) => ids.includes(p.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }
 
 /**
@@ -5908,9 +5918,10 @@ export function useCardProposals(orgId: string, ids: string[]) {
  */
 function refreshAccepted(qc: QueryClient, orgId: string, decided: Proposal[]) {
   // Applied or put back (ADR 0219): either way what it changed on the agent's page moved.
-  const accepted = decided.filter(
-    (p) => (p.status === "accepted" || p.status === "undone") && p.target.type !== "org_context",
-  );
+  const changed = decided.filter((p) => p.status === "accepted" || p.status === "undone");
+  if (changed.some((p) => p.target.type === "org_context"))
+    void qc.invalidateQueries({ queryKey: [...keys.org(orgId), "detail"] });
+  const accepted = changed.filter((p) => p.target.type !== "org_context");
   if (accepted.length === 0) return;
   void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
   void qc.invalidateQueries({ queryKey: keys.team(orgId) });
@@ -5920,6 +5931,7 @@ function refreshAccepted(qc: QueryClient, orgId: string, decided: Proposal[]) {
   }
   if (accepted.some((p) => p.target.type === "agent_access"))
     void qc.invalidateQueries({ queryKey: keys.access(orgId) });
+  if (accepted.some((p) => p.target.type === "skill")) void qc.invalidateQueries({ queryKey: keys.skills(orgId) });
   // A settings card may seat an agent in a channel or take it out.
   if (accepted.some((p) => p.target.type === "agent_settings"))
     void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
@@ -5959,7 +5971,6 @@ export function useApplyProposal(orgId: string) {
     onSuccess: (row) => {
       editProposals(qc, orgId, patchIn<Proposal>(row.id, row));
       refreshAccepted(qc, orgId, [row]);
-      if (row.target.type === "skill") void qc.invalidateQueries({ queryKey: keys.skills(orgId) });
     },
     onSettled: () => void refreshProposals(qc, orgId),
   });
@@ -7343,7 +7354,10 @@ export function useSaveSkillText(orgId: string, id: string) {
       if (!api.skills.saveText) throw new Error("not supported");
       return api.skills.saveText(orgId, id, input);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.skills(orgId) }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.proposals(orgId) });
+      return qc.invalidateQueries({ queryKey: keys.skills(orgId) });
+    },
   });
 }
 
@@ -7472,6 +7486,7 @@ export function useSkillAction(orgId: string, { silent = false } = {}) {
     // The library and every agent's lists (`keys.skills` is their prefix). A change already shown doesn't wait for it.
     onSettled: (_r, _e, action) => {
       const read = qc.invalidateQueries({ queryKey: keys.skills(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.proposals(orgId) });
       return ["assign", "settings", "remove", "update"].includes(action.type) ? undefined : read;
     },
   });

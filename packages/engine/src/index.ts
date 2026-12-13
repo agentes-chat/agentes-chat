@@ -118,6 +118,7 @@ export * from "./context";
 export * from "./context/backfill";
 export * from "./context/consolidate";
 export * from "./context/feedback";
+export * from "./context/improvements";
 export * from "./context/items";
 export { type Plan, planConsolidation } from "./context/judgments";
 export * from "./context/learn";

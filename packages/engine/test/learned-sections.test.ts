@@ -240,11 +240,15 @@ describe("rules added to instructions", () => {
         agentId: f.agent.id,
         content: "Citar a fonte.",
         trust: "high",
-        evidence: [{ type: "human", ref: crypto.randomUUID(), at: new Date().toISOString() }],
+        evidence: [1, 2].map(() => ({
+          type: "human" as const,
+          ref: crypto.randomUUID(),
+          at: new Date().toISOString(),
+        })),
         confidence: 0.9,
       })
     ).item;
-    const promoted = await proposeFromItem(f, { ...lesson, recurrence: 2 });
+    const promoted = await proposeFromItem(f, lesson);
     await decideProposal(f.db, f.owner.id, f.org.id, promoted?.id ?? "", "accept");
     const [agent] = await f.db.select().from(agents).where(eq(agents.id, f.agent.id));
     expect(agent?.instructions).not.toContain("## Learned");

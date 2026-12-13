@@ -453,7 +453,8 @@ export async function requireAgentDetails(db: Database, userId: string, orgId: s
 
 /**
  * The agent's playbook (ADR 0120 addendum): how-tos, lessons and notes it wrote for its own work. Quiet in the chat
- * (no receipt), never a proposal for a person to confirm, its technical text only for the agent's owner and admins.
+ * (no receipt), its technical text only for who edits it. Repeated human corrections may reach the independent
+ * review as a lesson, never a technical note by itself.
  */
 export const isPlaybook = (i: { kind: string; agentId: string | null; scopeType: string; createdByKind: string }) =>
   !!i.agentId && i.scopeType === "agent" && i.createdByKind === "agent" && (i.kind === "note" || i.kind === "lesson");

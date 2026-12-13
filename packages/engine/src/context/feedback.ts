@@ -1,7 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { requireChannelAccess } from "../channels";
-import { threadIsConfidential } from "../confidential";
+import { isConfidential, threadIsConfidential } from "../confidential";
 import { NotFoundError, ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
 import type { Judge } from "../judge";
@@ -14,6 +14,7 @@ import {
   type ConsolidateResult,
   changesPermissions,
   consolidateItem,
+  feedbackExample,
   looksLikeSecret,
   type MemoryJudging,
 } from "./items";
@@ -66,8 +67,8 @@ export async function learnFromRefusal(
       channelIds: [approval.channelId],
       trust: "high",
       evidence: [
-        { type: "human", ref: approval.id, at },
-        { type: "outcome", ref: outcome.id, at },
+        { type: "human", ref: approval.id, exampleId: approval.threadRootId ?? approval.id, at },
+        { type: "outcome", ref: outcome.id, exampleId: approval.threadRootId ?? approval.id, at },
       ],
       confidence: 0.9,
     },
@@ -94,6 +95,14 @@ export async function correctAgentMessage(
   await requireChannelAccess(deps.db, userId, orgId, message.channelId);
   if (message.authorType !== "agent" || !message.authorAgentId)
     throw new ValidationError("Only agent replies can be corrected");
+  const root = message.threadId ?? message.id;
+  const exampleId = await feedbackExample(deps.db, orgId, message);
+  if (
+    isConfidential(message.meta) ||
+    (await threadIsConfidential(deps.db, orgId, root)) ||
+    (root !== exampleId && (await threadIsConfidential(deps.db, orgId, exampleId)))
+  )
+    throw new ValidationError("Corrections in a confidential thread stay in the thread.");
   const text = correction.trim();
   if (!text) throw new ValidationError("The correction is empty");
   const res = await consolidateItem(
@@ -105,11 +114,19 @@ export async function correctAgentMessage(
       scopeId: message.authorAgentId,
       agentId: message.authorAgentId,
       subject: `correction ${excerpt(text, 80)}`,
-      content: `A person corrected "${excerpt(message.body)}": ${excerpt(text, 500)}`,
+      content: `A person corrected "${excerpt(message.body).replaceAll('"', "”")}": ${excerpt(text, 500)}`,
       sourceIds: [message.id],
       channelIds: [message.channelId],
       trust: "high",
-      evidence: [{ type: "human", ref: `${message.id}:${userId}`, at: new Date().toISOString() }],
+      evidence: [
+        {
+          type: "human",
+          ref: `${message.id}:${userId}`,
+          exampleId,
+          correction: true,
+          at: new Date().toISOString(),
+        },
+      ],
       confidence: 0.85,
       createdByKind: "person",
       createdById: userId,

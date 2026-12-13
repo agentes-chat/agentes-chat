@@ -43,6 +43,7 @@ import { Button, EventPillAction, EventPillText, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
 import { openWebPath } from "../links/open-web";
+import { ImprovementRecap } from "../right-hand/TeamWeekCard";
 import { openedFromCard } from "../settings/install-from-card";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { PersonLimitNote } from "../usage/people";
@@ -321,6 +322,7 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
   const dir = useDirectory();
   const agents = useAgents(orgId);
   const channels = useChannels(orgId);
+  const meId = useMeId();
   const page = APP_PAGES[card.page];
   const screen =
     card.page === "agent"
@@ -338,6 +340,8 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
     web: !here,
     locale: i18n.language,
   });
+  if (card.improvementIds?.length && card.forUserId === meId && allowed)
+    return <ImprovementRecap ids={card.improvementIds} lead={lead} />;
   return (
     <AskNote
       agentId={agentId}

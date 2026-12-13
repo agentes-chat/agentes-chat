@@ -19,6 +19,7 @@ import {
   itemVisibleIn,
   itemWords,
   LATER_REASONS,
+  learningExamples,
   listAgentMemoryRows,
   listOrgMemoryRows,
   listProposals,
@@ -41,7 +42,9 @@ import {
   SETTING_GROUP,
   settingsGroup,
   settingsPerson,
+  skillImprovements,
   undoProposal,
+  undoSkillImprovement,
   WAITING_GROUP,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -221,6 +224,15 @@ const Proposal = z
         description:
           "How it came, for the apps to say in the person's language (`why` holds the words it is about, if any): a refusal or a correction it was made from, `seen` (its memory is gone), `skill` (from using the skill), `asked` (in a conversation, no reason given), `budget`, `no_channel`, `idle` or `light_work` (the week's review of the team, the last two with the sentence in English in `why` for app builds from before them). Null: `why` as it is.",
       }),
+    examples: z.number().int().nonnegative().optional().openapi({
+      description: "Independent conversations and observed outcomes behind a lesson. No message or person ids.",
+    }),
+    skillFiles: z.array(z.string()).optional().openapi({
+      description: "Paths in the skill that the agent updated. The recap never displays their contents.",
+    }),
+    skillChange: z.enum(["created", "updated"]).optional().openapi({
+      description: "A skill learned or improved directly, with a versioned receipt instead of a review.",
+    }),
     evidence: z.array(
       z.object({
         where: z.string(),
@@ -563,12 +575,16 @@ async function proposalViews(
       undoActionId: receiptOf.get(r.id) ?? null,
       title: TITLE[r.target](r.target === "skill" ? (r.access?.[0]?.label ?? "") : name),
       ...proposalWhy(r, sourceItems),
+      ...(sourceItems.length
+        ? { examples: learningExamples({ evidence: sourceItems.flatMap((i) => i.evidence) }) }
+        : {}),
+      // The history shows each distinct explanation once. The count above says how many examples support it.
       evidence: sourceItems.flatMap((i) =>
-        i.evidence.map((e) => ({
-          where: evidenceLabel[e.type],
+        [...new Set(i.evidence.map((e) => e.type))].map((type) => ({
+          where: evidenceLabel[type],
           what: itemWords(i).text,
           channelId: i.channelIds[0] ?? null,
-          type: e.type,
+          type,
         })),
       ),
       before: beforeOf(r.diff),
@@ -607,6 +623,45 @@ async function proposalViews(
       decidedAt: r.decidedAt ? r.decidedAt.toISOString() : null,
     };
   });
+}
+
+/** One history and Undo in both apps. Direct skill improvements keep their own versioned receipts underneath. */
+function skillView(r: Awaited<ReturnType<typeof skillImprovements>>[number]): z.infer<typeof Proposal> {
+  const created = r.kind === "skill.created";
+  return {
+    id: r.id,
+    agentId: r.agentId,
+    proposedByAgentId: r.agentId,
+    target: { type: "skill", agentId: r.agentId, skillId: r.skillId, name: r.name },
+    skillChange: created ? "created" : "updated",
+    ...(r.files?.length ? { skillFiles: r.files } : {}),
+    access: null,
+    settings: null,
+    requestedBy: null,
+    askedAt: null,
+    undoActionId: null,
+    title: created ? `Learn the skill ${r.name}` : TITLE.skill(r.name),
+    why: "",
+    whyCode: created ? "seen" : "skill",
+    evidence: [],
+    before: r.before,
+    after: r.after,
+    status: r.undoneAt ? "undone" : "accepted",
+    stale: false,
+    decider: { type: "admins" },
+    canDecide: false,
+    createdAt: r.at.toISOString(),
+    decidedAt: r.at.toISOString(),
+    decidedBy: null,
+    decidedByAgent: { agentId: r.agentId, name: r.agentName },
+    review: null,
+    reviewLocale: null,
+    reviewed: false,
+    undoable: r.undoable,
+    applicable: false,
+    undoneBy: r.undoneBy ? { userId: r.undoneBy, name: r.undoneByName ?? "" } : null,
+    undoneAt: r.undoneAt?.toISOString() ?? null,
+  };
 }
 
 /** "O que a Ada sabe" and improvement proposals, in the shapes the web app uses. */
@@ -943,7 +998,8 @@ export function memoryRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/proposals",
       tags,
       security,
-      summary: "Proposed changes to agents' instructions, roles and access, or to the org context",
+      summary:
+        "Changes to agents' instructions, roles, access, skills and workspace context, including improvements applied directly",
       request: {
         params: OrgParams,
         query: z.object({
@@ -963,10 +1019,13 @@ export function memoryRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const q = c.req.valid("query");
-      const rows = await listProposals(db, c.get("user").id, c.req.valid("param").orgId, {
+      const actorId = c.get("user").id;
+      const { orgId } = c.req.valid("param");
+      const ids = q.ids?.split(",").filter((id) => z.uuid().safeParse(id).success);
+      const rows = await listProposals(db, actorId, orgId, {
         agentId: q.agentId,
         status: q.status === "refused" ? "rejected" : q.status,
-        ids: q.ids?.split(",").filter((id) => z.uuid().safeParse(id).success),
+        ids,
       });
       // An inbox row can outlive what it was for (the text changed by hand, the agent archived): this list ends it.
       if (!q.ids && !q.status && !q.agentId && !rows.some((r) => r.canDecide))
@@ -974,7 +1033,23 @@ export function memoryRoutes(deps: AppDeps) {
           groupKey: WAITING_GROUP,
           userIds: [c.get("user").id],
         });
-      return c.json({ proposals: await proposalViews(db, rows) }, 200);
+      const proposals: z.infer<typeof Proposal>[] = await proposalViews(db, rows);
+      if (!q.status || q.status === "accepted") {
+        const rest = ids?.filter((id) => !rows.some((p) => p.id === id));
+        const skills = await skillImprovements(db, actorId, orgId, {
+          ids: rest,
+          agentId: q.agentId,
+          acceptedOnly: q.status === "accepted",
+        });
+        if (skills.length) {
+          proposals.push(...skills.map(skillView));
+          proposals.sort(
+            (a, b) =>
+              Number(b.status === "pending") - Number(a.status === "pending") || b.createdAt.localeCompare(a.createdAt),
+          );
+        }
+      }
+      return c.json({ proposals: proposals.slice(0, 200) }, 200);
     },
   );
 
@@ -1016,6 +1091,11 @@ export function memoryRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, proposalId } = c.req.valid("param");
       const actorId = c.get("user").id;
+      if (await undoSkillImprovement({ db, pubsub: deps.adapters.pubsub }, actorId, orgId, proposalId)) {
+        const [skill] = await skillImprovements(db, actorId, orgId, { ids: [proposalId] });
+        if (!skill) throw new NotFoundError("Improvement not found");
+        return c.json(skillView(skill), 200);
+      }
       await undoProposal(
         { db, pubsub: deps.adapters.pubsub, blobs: deps.extras?.artifacts?.blobs },
         actorId,

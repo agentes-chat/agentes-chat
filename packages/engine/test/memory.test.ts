@@ -906,7 +906,10 @@ describe("flow: conversation → reflect → correction → lesson → recurrenc
       agentId: f.agent.id,
       channelIds: [f.general.id],
       content: "Ping QA before merging.",
-      evidence: [{ type: "human", ref: "x", at: "" }],
+      evidence: [
+        { type: "human", ref: "x", at: "" },
+        { type: "outcome", ref: "y", at: "" },
+      ],
       confidence: 0.9,
     });
     await f.db.update(schema.contextItems).set({ recurrence: 3 }).where(eq(schema.contextItems.id, lesson.item.id));

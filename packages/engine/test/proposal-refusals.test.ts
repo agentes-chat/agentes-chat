@@ -50,6 +50,7 @@ const propose = (agentIds: string[], change: string, requesterId = f.owner.id) =
 
 /** A verified lesson of the fixture's agent, strong enough to become a proposal. */
 const lesson = async (content: string) => {
+  const seen = () => [{ type: "human" as const, ref: crypto.randomUUID(), at: new Date().toISOString() }];
   const input = {
     orgId: f.org.id,
     kind: "lesson" as const,
@@ -58,11 +59,11 @@ const lesson = async (content: string) => {
     subject: content,
     content,
     trust: "high" as const,
-    evidence: [{ type: "human" as const, ref: crypto.randomUUID(), at: new Date().toISOString() }],
+    evidence: seen(),
     confidence: 0.9,
   };
   await consolidateItem(f.db, input);
-  return (await consolidateItem(f.db, input)).item;
+  return (await consolidateItem(f.db, { ...input, evidence: seen() })).item;
 };
 
 const rows = () => f.db.select().from(schema.contextProposals);

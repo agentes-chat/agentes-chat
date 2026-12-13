@@ -523,8 +523,15 @@ describe("add_memory and create_channel", () => {
     expect(row?.evidence.map((e) => e.type)).toEqual(["app", "human"]);
     expect(row?.agentId).toBe(agentId);
     const strong = { ...(row as NonNullable<typeof row>), recurrence: 5, confidence: 1, relevance: 1 };
-    // Confirmed, it may be proposed as a rule; as an agent's fact it stays memory.
-    expect(isPromotable({ ...strong, kind: "preference" })).toBe(true);
+    // One confirmation verifies the app's words. Only independent evidence makes a preference a lasting rule.
+    expect(isPromotable({ ...strong, kind: "preference" })).toBe(false);
+    expect(
+      isPromotable({
+        ...strong,
+        kind: "preference",
+        evidence: [...strong.evidence, { type: "human", ref: "another", at: "" }],
+      }),
+    ).toBe(true);
     expect(isPromotable(strong)).toBe(false);
   });
 
