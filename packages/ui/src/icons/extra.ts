@@ -354,8 +354,8 @@ export const extraIcons = {
   ],
   /** "Sons": a speaker and its waves. */
   sound: [
-    ["path", { d: "M3.5 8v4h3l4 3.5v-11L6.5 8z" }],
-    ["path", { d: "M13.5 7.5a3.5 3.5 0 0 1 0 5M15.75 5.25a6.75 6.75 0 0 1 0 9.5" }],
+    ["path", { d: "M3 7.5v5h3.2l4.8 4v-13l-4.8 4z" }],
+    ["path", { d: "M13.2 7.4a3.8 3.8 0 0 1 0 5.2M15.2 5a7 7 0 0 1 0 10" }],
   ],
   /** The inbox: a tray, what arrives resting in it. */
   inbox: [
@@ -415,7 +415,7 @@ export const extraIcons = {
   /** "Ver de novo": a video that ended. */
   replay: [["path", { d: "M4.5 10a5.5 5.5 0 1 0 1.7-4M5.5 3v3.5H9" }]],
   /** "Ligar o som": the speaker crossed. */
-  mute: [["path", { d: "M3.5 8v4h3l4 3.5v-11l-4 3.5zM13.5 8l4 4M17.5 8l-4 4" }]],
+  mute: [["path", { d: "M3 7.5v5h3.2l4.8 4v-13l-4.8 4zM13.5 8l4 4M17.5 8l-4 4" }]],
   /** "Tela cheia": four corners pointing out. */
   fullscreen: [["path", { d: "M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" }]],
   /** "Sair da tela cheia": four corners pointing in. */

@@ -79,6 +79,7 @@ const inWorld =
 
 const W = inWorld("work");
 const C = inWorld("calls");
+const AS = inWorld("agent-status");
 const M = inWorld("member");
 const X = inWorld("worst");
 const E = inWorld("first-day");
@@ -813,6 +814,13 @@ const SIGNED_OUT_ACCOUNT: Shot[] = [
   ),
 ];
 
+/** Agents' lines lead with our icon, never an emoji (ADR 0084, addendum of 2026-12-13). */
+const STATUS: Shot[] = [
+  AS("Chat", "Conversation", "Ada's line in the header", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
+  AS("Chat", "Channel members", "Agents' lines", main("channel-members.tsx"), `/channel-members?channelId=${ENG_ID}`),
+  AS("Agents", "Agent profile", "Ada's line", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
+];
+
 /** Calls (ADR 0297): a recap in #eng, a call on in Ada's DM, Atlas calling, joining one, an agent's voice. */
 const CALLS: Shot[] = [
   C("Chat", "Conversation", "A call's recap card", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
@@ -1324,6 +1332,7 @@ export const SHOTS: Shot[] = [
   ...FIRST_RUN,
   ...STEPS,
   ...CALLS,
+  ...STATUS,
 ];
 
 const WELCOME_SHEET =

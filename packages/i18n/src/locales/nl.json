@@ -20091,7 +20091,6 @@
     "platformAvailable": "De Claude-sleutel van deze server is ook beschikbaar.",
     "usageTitle": "API-uitgaven per soort",
     "usageAgentLine": "{{spent}} van {{budget}}",
-    "usageAgentLineDefault": "{{spent}} van {{budget}} (standaard van de werkruimte)",
     "usageAgentMeter": "Gebruikt budget van {{name}}",
     "defaultBudgetTitle": "Standaardbudget per agent",
     "defaultBudgetSaved": "Standaardbudget opgeslagen.",
@@ -20243,13 +20242,16 @@
       "budget": "budget",
       "budgetMoney": "budget · {{amount}}",
       "now": "nu · {{value}}",
-      "renews": "vernieuwt {{when}}"
+      "renews": "vernieuwt {{when}}",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Andere accounts",
     "parts": "Wie het tot nu toe gebruikte",
     "otherAgents": "andere agents",
     "idle": "Nu zonder agents",
     "usedBy": "gebruikt door {{names}}",
+    "usedByCount_one": "gebruikt door {{count}} agent",
+    "usedByCount_other": "gebruikt door {{count}} agents",
     "api": "API-sleutel",
     "apiShare": "{{percent}} van het budget",
     "apiSpent": "{{spent}} van {{budget}}",
@@ -20508,7 +20510,8 @@
       "empty": "Verbind een abonnement en volg hier hoeveel elke agent gebruikt."
     },
     "api": {
-      "title": "API van de werkruimte"
+      "title": "API van de werkruimte",
+      "hint": "Hoeveel elke agent van zijn budget voor deze maand heeft gebruikt."
     },
     "agent": {
       "title": "Gebruik van {{name}}",

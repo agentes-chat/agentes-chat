@@ -1,5 +1,5 @@
 import type { PlanAccountInfo, UsageOutlook, UsageOverview } from "@agenteschat/client";
-import { type FakeState, fakeUsageOverview } from "../fake-api";
+import { type FakeState, fakeSteps, fakeUsageOverview } from "../fake-api";
 
 /** Both usage lists run past the chart's legend. Shares add up to the period's total in each list. */
 export function manyUsageRows(state: FakeState) {
@@ -67,6 +67,41 @@ function team(state: FakeState, people: readonly (readonly [string, string])[]) 
     appearance: { color, eyes: "round" },
   }));
   return Object.fromEntries(state.agents.map((a) => [a.name, { agentId: a.id, name: a.name }]));
+}
+
+/**
+ * The workspace's API card with an agent past its budget, one near it and two well under, biggest first as the server
+ * sends them: each row's percent takes its tone and every bar its agent's colour.
+ */
+export function apiBudgets(state: FakeState) {
+  const who = team(state, [
+    ["Ada", "violet"],
+    ["Atlas", "sky"],
+    ["Bea", "rose"],
+    ["Caio", "teal"],
+  ]);
+  const row = (name: string, spent: number, budget: number, tokens: number, money: boolean) => {
+    const agent = who[name];
+    if (!agent) throw new Error(`Expected ${name} in the team`);
+    return {
+      ...agent,
+      tokens,
+      budgetPercent: Math.round((spent / budget) * 1000) / 10,
+      ...(money ? { costUsd: spent, budgetUsd: budget } : {}),
+    };
+  };
+  state.planUsage = (money) => ({
+    month: new Date().toISOString().slice(0, 7),
+    money,
+    accounts: [],
+    api: [
+      row("Ada", 52, 50, 4_800_000, money),
+      row("Atlas", 84.2, 100, 6_100_000, money),
+      row("Bea", 20.5, 50, 1_900_000, money),
+      row("Caio", 0.6, 20, 90_000, money),
+    ],
+  });
+  return state;
 }
 
 let machines = 0;
@@ -166,6 +201,7 @@ export function usageAtTheLimit(state: FakeState) {
         { ...agent("Didi"), percent: 8 },
       ],
     };
+    outlook.steps = fakeSteps(outlook.points, outlook.parts ?? []);
     const fresh = new Date(now - 3 * 60_000).toISOString();
     const weeksAgo = (days: number) => new Date(now - days * 24 * HOUR).toISOString();
     const dora = (machineName: string, days: number): UsageOverview["accounts"][number] => ({
@@ -289,6 +325,7 @@ export function usageRunsOut(state: FakeState) {
       agents: Object.values(ids),
       parts: Object.values(ids).map((a, i) => ({ ...a, percent: i === 0 ? 37 : 12 })),
     };
+    outlook.steps = fakeSteps(outlook.points, outlook.parts ?? []);
     return { ...view, outlook };
   };
   return state;

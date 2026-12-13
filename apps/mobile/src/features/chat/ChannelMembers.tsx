@@ -18,7 +18,14 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { isConnected, sheetGroups } from "@agenteschat/client/lib/member-groups";
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
-import { agentMemberLine, agentStatusShort, agentWhyKey, isAgentOff, liveLine } from "@agenteschat/client/lib/presence";
+import {
+  type AgentStatusIcon,
+  agentMemberLine,
+  agentStatusShort,
+  agentWhyKey,
+  isAgentOff,
+  liveLine,
+} from "@agenteschat/client/lib/presence";
 import { joinsChannels } from "@agenteschat/client/lib/right-hand";
 import { leadTakesRoom, picksForMe, replyAloneKey } from "@agenteschat/client/lib/routing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +57,6 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnsAgent, usePu
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { goBack, Loaded, successHaptic, tapHaptic, useLatest } from "../shared/parts";
 import { usePresenceOf } from "../status/hooks";
-import { lineText } from "../status/logic";
 import { addTargets, channelMembersHrefs } from "./members";
 
 /** Above this many members the list gets a search field (as the web's channel details). */
@@ -207,17 +213,25 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
     people: t("channelMembers.people"),
     offline: t("presence.offline"),
   };
+  /** An off agent's line as the web's column (`agentMemberLine`); null for one that is on. */
+  const offLine = (agentId: string) => {
+    const a = presence.agent(agentId);
+    const why = a ? agentWhyKey(a.presence, a.noAi) : null;
+    if (!a || !why) return null;
+    const own = liveLine(a.noAi ? null : a.status?.status, now);
+    return { why, under: agentMemberLine(workText(agentId), own && agentStatusShort(t, own, i18n.language), why) };
+  };
   /** An off agent's line as the web's column (`agentMemberLine`), else its work and how it answers here. */
   const subtitleOf = (w: Who) => {
     if (w.kind === "person") return lineOf(t, w, routing);
-    const a = presence.agent(w.id);
-    const why = a ? agentWhyKey(a.presence, a.noAi) : null;
-    if (!a || !why)
+    const offNow = offLine(w.id);
+    if (!offNow)
       return [workText(w.id), lineOf(t, w, routing, w.id === channel?.leadAgentId)].filter(Boolean).join("\n");
-    const own = liveLine(a.noAi ? null : a.status?.status, now);
-    const under = agentMemberLine(workText(w.id), own && agentStatusShort(t, own, i18n.language), why);
-    return under?.work ?? (under?.line ? lineText(under.line) : t(`presence.agentWhy.${why}`));
+    const { under, why } = offNow;
+    return under?.work ?? (under?.line ? under.line.text : t(`presence.agentWhy.${why}`));
   };
+  /** Our icon before an agent's own line (never an emoji), when its line is what shows under its name. */
+  const subIconOf = (w: Who) => (w.kind === "agent" ? (offLine(w.id)?.under?.line?.icon ?? null) : null);
 
   /**
    * What a row opens: an agent whose answers here can be set, or who can be taken out, its own screen; a person who can
@@ -304,6 +318,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
                             name={w.name}
                             label={mine ? `${w.name}${t("common.youSuffix")}` : w.name}
                             sub={subtitleOf(w)}
+                            subIcon={subIconOf(w)}
                             // Off for now (the web's Offline rows): in faint, under its own header.
                             faint={off(w)}
                             working={w.kind === "agent" && presence.agent(w.id)?.presence === "working"}
@@ -346,6 +361,7 @@ const RosterRow = memo(function RosterRow({
   name,
   label,
   sub,
+  subIcon,
   faint,
   working,
   opens,
@@ -357,6 +373,7 @@ const RosterRow = memo(function RosterRow({
   name: string;
   label: string;
   sub: string;
+  subIcon: AgentStatusIcon | null;
   faint: boolean;
   /** An agent at work: its face wears its aura in place of the "working" badge. */
   working: boolean;
@@ -383,6 +400,7 @@ const RosterRow = memo(function RosterRow({
       // A long name wraps once, an address keeps its line whole: who it is never ends in "…" early.
       labelLines={2}
       sub={sub}
+      subIcon={subIcon}
       subLines={2}
       faint={faint}
       {...tap}

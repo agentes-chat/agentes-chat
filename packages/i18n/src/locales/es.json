@@ -20562,7 +20562,6 @@
     "platformAvailable": "La clave de Claude de este servidor también está disponible.",
     "usageTitle": "Gasto de API por tipo",
     "usageAgentLine": "{{spent}} de {{budget}}",
-    "usageAgentLineDefault": "{{spent}} de {{budget}} (predeterminado del espacio de trabajo)",
     "usageAgentMeter": "Presupuesto usado de {{name}}",
     "defaultBudgetTitle": "Presupuesto predeterminado por agente",
     "defaultBudgetSaved": "Presupuesto predeterminado guardado.",
@@ -20717,13 +20716,17 @@
       "budget": "presupuesto",
       "budgetMoney": "presupuesto · {{amount}}",
       "now": "ahora · {{value}}",
-      "renews": "se renueva {{when}}"
+      "renews": "se renueva {{when}}",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Otras cuentas",
     "parts": "Quién lo usó hasta ahora",
     "otherAgents": "otros agentes",
     "idle": "Sin agentes ahora",
     "usedBy": "usada por {{names}}",
+    "usedByCount_one": "usada por {{count}} agente",
+    "usedByCount_many": "usada por {{count}} agentes",
+    "usedByCount_other": "usada por {{count}} agentes",
     "api": "Clave de API",
     "apiShare": "{{percent}} del presupuesto",
     "apiSpent": "{{spent}} de {{budget}}",
@@ -20989,7 +20992,8 @@
       "empty": "Conecta un plan y sigue aquí cuánto usa cada agente."
     },
     "api": {
-      "title": "API del espacio de trabajo"
+      "title": "API del espacio de trabajo",
+      "hint": "Cuánto usó cada agente de su presupuesto de este mes."
     },
     "agent": {
       "title": "Uso de {{name}}",

@@ -6,6 +6,7 @@ import type {
   AgentUsageSource,
   AiAccounts,
   AiStatus,
+  OrgPlanUsage,
   PlanAccountInfo,
   PlanAccountUsage,
   PlanUsage,
@@ -343,6 +344,17 @@ export function usageShown(
     budget: budgetUsedPercent > 0,
   };
 }
+
+/**
+ * An agent's share of its budget this month in "API do workspace": from the money when the server sent it (its
+ * `budgetPercent` has one decimal, so a tiny spend comes as 0), else the server's percent.
+ */
+export const apiBudgetShare = (a: Pick<OrgPlanUsage["api"][number], "budgetPercent" | "costUsd" | "budgetUsd">) =>
+  a.costUsd !== undefined && a.budgetUsd ? (a.costUsd / a.budgetUsd) * 100 : a.budgetPercent;
+
+/** The gateway warns at 80% of an agent's budget (`BUDGET_WARNING_RATIO`) and stops it at 100%: its share's tone. */
+export const budgetLevel = (percent: number): "over" | "almost" | null =>
+  percent >= 100 ? "over" : percent >= 80 ? "almost" : null;
 
 /**
  * The workspace's budget is worth a line (the Uso tile, the phone's workspace page) when its agents spent through the

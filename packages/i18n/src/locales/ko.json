@@ -19342,7 +19342,6 @@
     "platformAvailable": "이 서버의 Claude 키도 사용할 수 있어요.",
     "usageTitle": "유형별 API 지출",
     "usageAgentLine": "{{budget}} 중 {{spent}}",
-    "usageAgentLineDefault": "{{budget}} 중 {{spent}}(워크스페이스 기본값)",
     "usageAgentMeter": "{{name}}의 예산 사용량",
     "defaultBudgetTitle": "에이전트 기본 예산",
     "defaultBudgetSaved": "기본 예산을 저장했어요.",
@@ -19491,13 +19490,15 @@
       "budget": "예산",
       "budgetMoney": "예산 · {{amount}}",
       "now": "지금 · {{value}}",
-      "renews": "{{when}} 갱신"
+      "renews": "{{when}} 갱신",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "다른 계정",
     "parts": "지금까지 사용한 에이전트",
     "otherAgents": "다른 에이전트",
     "idle": "지금은 에이전트 없음",
     "usedBy": "{{names}} 사용 중",
+    "usedByCount_other": "에이전트 {{count}}개 사용 중",
     "api": "API 키",
     "apiShare": "예산의 {{percent}}",
     "apiSpent": "{{budget}} 중 {{spent}}",
@@ -19749,7 +19750,8 @@
       "empty": "요금제를 연결하면 에이전트별 사용량을 여기서 볼 수 있어요."
     },
     "api": {
-      "title": "워크스페이스 API"
+      "title": "워크스페이스 API",
+      "hint": "에이전트별로 이번 달 예산을 얼마나 사용했는지 보여 줘요."
     },
     "agent": {
       "title": "{{name}}의 사용량",

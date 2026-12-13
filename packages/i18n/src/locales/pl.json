@@ -21280,7 +21280,6 @@
     "platformAvailable": "Dostępny jest też klucz Claude tego serwera.",
     "usageTitle": "Wydatki na API według rodzaju",
     "usageAgentLine": "{{spent}} z {{budget}}",
-    "usageAgentLineDefault": "{{spent}} z {{budget}} (domyślny w przestrzeni roboczej)",
     "usageAgentMeter": "Wykorzystany budżet: {{name}}",
     "defaultBudgetTitle": "Domyślny budżet agenta",
     "defaultBudgetSaved": "Domyślny budżet zapisany.",
@@ -21438,13 +21437,18 @@
       "budget": "budżet",
       "budgetMoney": "budżet · {{amount}}",
       "now": "teraz · {{value}}",
-      "renews": "odnawia się {{when}}"
+      "renews": "odnawia się {{when}}",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Inne konta",
     "parts": "Kto dotąd z niego korzystał",
     "otherAgents": "inni agenci",
     "idle": "Teraz bez agentów",
     "usedBy": "korzysta: {{names}}",
+    "usedByCount_one": "korzysta: {{count}} agent",
+    "usedByCount_few": "korzysta: {{count}} agentów",
+    "usedByCount_many": "korzysta: {{count}} agentów",
+    "usedByCount_other": "korzysta: {{count}} agenta",
     "api": "Klucz API",
     "apiShare": "{{percent}} budżetu",
     "apiSpent": "{{spent}} z {{budget}}",
@@ -21717,7 +21721,8 @@
       "empty": "Połącz plan i śledź tutaj, ile zużywa każdy agent."
     },
     "api": {
-      "title": "API przestrzeni roboczej"
+      "title": "API przestrzeni roboczej",
+      "hint": "Ile budżetu na ten miesiąc zużył każdy agent."
     },
     "agent": {
       "title": "Zużycie: {{name}}",

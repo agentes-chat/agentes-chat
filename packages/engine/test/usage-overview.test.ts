@@ -335,3 +335,68 @@ test("another period: its own days and the span before it; nothing used reads as
   });
   expect(last.days).toHaveLength(30);
 });
+
+test("who used the window when: each agent's steps add up to its part, by hour over a week", async () => {
+  const { atlas, spend } = await scene(30);
+  await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 30_000);
+  await spend(atlas.id, PESSOAL, "claude-opus-5-5", 10_000);
+
+  const outlook = (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook;
+  expect(outlook?.parts.map((p) => [p.name, p.percent])).toEqual([
+    ["Dev", 22.5],
+    ["Atlas", 7.5],
+  ]);
+  // Both this hour: one step, from the hour's start, all of it named.
+  expect(outlook?.steps).toHaveLength(1);
+  const [step] = outlook?.steps ?? [];
+  expect(Date.parse(step?.at ?? "") % HOUR).toBe(0);
+  expect(step?.agents).toEqual({ [f.agent.id]: 22.5, [atlas.id]: 7.5 });
+  expect(step?.others).toBeUndefined();
+});
+
+test("the API's month by UTC day: an agent out of the viewer's sight is only part of the others", async () => {
+  f = await setup();
+  const atlas = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Atlas", handle: "atlas", role: "Ops", instructions: "Run ops.", credentialId: f.agent.credentialId },
+    { model: "claude-sonnet-5-5" },
+  );
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "model", monthlyBudgetNanoUsd: 10_000_000_000 })
+    .where(inArray(schema.agents.id, [f.agent.id, atlas.id]));
+  // Atlas talks only to its owner: a member never sees what it spent.
+  await f.db
+    .update(schema.agents)
+    .set({ ownerUserId: f.owner.id, audienceMode: "people", audienceUserIds: [f.owner.id] })
+    .where(eq(schema.agents.id, atlas.id));
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 30));
+  await apiCall(f.agent.id, 5_000, 3, today);
+  await apiCall(atlas.id, 5_000, 1, today);
+  for (const [agentId, spent] of [
+    [f.agent.id, 3e9],
+    [atlas.id, 1e9],
+  ] as const)
+    await f.db
+      .insert(schema.agentBudgetPeriods)
+      .values({ orgId: f.org.id, agentId, periodStart: budgetPeriodOf(now), spentNanoUsd: spent })
+      .onConflictDoUpdate({
+        target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
+        set: { spentNanoUsd: spent },
+      });
+
+  const owner = (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook;
+  expect(owner?.kind).toBe("api");
+  expect(owner?.steps).toHaveLength(1);
+  expect(owner?.steps[0]?.at).toBe(`${today.toISOString().slice(0, 10)}T00:00:00.000Z`);
+  for (const p of owner?.parts ?? []) expect(owner?.steps[0]?.agents[p.agentId]).toBeCloseTo(p.percent, 1);
+
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  const member = (await orgUsageOverview(f.db, bia.id, f.org.id)).outlook;
+  expect(member?.parts.map((p) => p.agentId)).toEqual([f.agent.id]);
+  expect(Object.keys(member?.steps[0]?.agents ?? {})).toEqual([f.agent.id]);
+  expect(member?.steps[0]?.others).toBeCloseTo(owner?.parts.find((p) => p.agentId === atlas.id)?.percent ?? -1, 1);
+});

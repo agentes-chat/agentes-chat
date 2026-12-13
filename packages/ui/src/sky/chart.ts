@@ -271,6 +271,26 @@ export function seriesLinePoints(
   );
 }
 
+export type AxisTick = { x: number; label: string; today?: boolean };
+
+/** Center labels on their points and keep them inside the plot. Reserve today's tick and the ends of
+ * the range first, then fit as many intermediate labels as the measured text allows. */
+export function axisOffsets(ticks: readonly AxisTick[], sizes: Record<string, number>, width: number, gap = 8) {
+  const taken: { left: number; right: number }[] = [];
+  const offsets = new Map<AxisTick, number>();
+  const priority = (tick: AxisTick) => (tick.today ? 2 : tick === ticks[0] || tick === ticks.at(-1) ? 1 : 0);
+  for (const tick of [...ticks].sort((a, b) => priority(b) - priority(a))) {
+    const w = sizes[tick.label];
+    if (typeof w !== "number" || !(w > 0 && w <= width)) continue;
+    const left = Math.max(0, Math.min(tick.x - w / 2, width - w));
+    const right = left + w;
+    if (taken.some((box) => box.right + gap > left && box.left < right + gap)) continue;
+    taken.push({ left, right });
+    offsets.set(tick, left);
+  }
+  return offsets;
+}
+
 /**
  * Series `k`'s tone among `n` (from `chartSlices`): every other slice while they fit, so neighbours read apart, then
  * every slice, so no two series share one. Series 0 gets the first slice, the line's own ink.
@@ -278,6 +298,22 @@ export function seriesLinePoints(
 export function seriesTone(slices: readonly string[], k: number, n: number): string {
   const step = n * 2 <= slices.length ? 2 : 1;
   return slices[(k * step) % slices.length] ?? slices[0] ?? "";
+}
+
+/**
+ * A tone for each series by its colour, for a chart that tells agents apart (they often share the default sky): the
+ * first of a colour takes its own ink, the next ones of that colour its further slices (`seriesTone`), so two of one
+ * colour side by side still part, and a colour alone keeps its tone.
+ */
+export function colorTones(colors: readonly AgentColorName[], dark = false): string[] {
+  const groups = new Map<AgentColorName, { count: number; next: number; shades: string[] }>();
+  const series = colors.map((color) => {
+    const group = groups.get(color) ?? { count: 0, next: 0, shades: chartSlices(color, dark) };
+    group.count++;
+    groups.set(color, group);
+    return group;
+  });
+  return series.map((group) => seriesTone(group.shades, group.next++, group.count));
 }
 
 /** The index of the point nearest `x` across (the one a pointer or a tap is on); -1 with no points. */

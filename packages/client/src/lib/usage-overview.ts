@@ -364,6 +364,31 @@ export interface BurnLabel {
   today: boolean;
 }
 
+/** Up to a week and a day, the chart's time is days; past that, weeks. */
+const DAYS_SHOWN = 8 * DAY;
+
+/**
+ * The midnights of the chart's time (the API's in UTC, as its budget counts them; a plan's on the reader's clock), and
+ * the lines it draws: each midnight over a week, else every seventh before its last day.
+ */
+function burnTime(o: Pick<UsageOutlook, "start" | "end"> & { kind?: string }) {
+  const start = Date.parse(o.start);
+  const end = Date.parse(o.end);
+  const utc = o.kind === "api";
+  const next = (ms: number) => {
+    const d = new Date(ms);
+    return utc
+      ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)
+      : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  };
+  const midnights: number[] = [];
+  for (let at = next(start - 1); at < end; at = next(at)) midnights.push(at);
+  const days = end - start <= DAYS_SHOWN;
+  const weeks = days ? [] : midnights.filter((m, i) => i % 7 === 0 && m < end - DAY);
+  const lines = (days ? midnights : weeks).filter((m) => m > start);
+  return { start, end, utc, days, weeks, lines };
+}
+
 /**
  * The chart's time: a line at each midnight and each day's name in the middle of its part of the window over a week
  * (a day with less than half of it in the window has no room for one), else a line every seventh midnight with its
@@ -375,31 +400,20 @@ export function burnAxis(
   o: Pick<UsageOutlook, "start" | "end"> & { kind?: string },
   now = Date.now(),
 ): { lines: number[]; labels: BurnLabel[] } {
-  const start = Date.parse(o.start);
-  const end = Date.parse(o.end);
-  const utc = o.kind === "api";
+  const { start, end, utc, days, weeks, lines } = burnTime(o);
   const timeZone = utc ? "UTC" : undefined;
   const zone = timeZone ? { timeZone } : {};
-  const next = (ms: number) => {
-    const d = new Date(ms);
-    return utc
-      ? Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)
-      : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
-  };
-  const midnights: number[] = [];
-  for (let at = next(start - 1); at < end; at = next(at)) midnights.push(at);
-  if (end - start <= 8 * DAY) {
+  if (days) {
     const weekday = dateFormat(locale, { weekday: "short", ...zone });
-    const bounds = [start, ...midnights.filter((m) => m > start), end];
+    const bounds = [start, ...lines, end];
     const labels = bounds.slice(0, -1).flatMap((from, i) => {
       const to = bounds[i + 1] ?? end;
       if (to - from < DAY / 2) return [];
       const label = weekday.format(new Date(from)).replace(/\.$/, "");
       return [{ at: (from + to) / 2, label, today: from <= now && now < to }];
     });
-    return { lines: midnights.filter((m) => m > start), labels };
+    return { lines, labels };
   }
-  const weeks = midnights.filter((m, i) => i % 7 === 0 && m < end - DAY);
   const number = dateFormat(locale, { day: "numeric", ...zone });
   const monthOf = (ms: number) => (utc ? new Date(ms).getUTCMonth() : new Date(ms).getMonth());
   let month = -1;
@@ -410,7 +424,95 @@ export function burnAxis(
     month = monthOf(at);
     return { at, label, today: false };
   });
-  return { lines: weeks.filter((m) => m > start), labels };
+  return { lines, labels };
+}
+
+/** A bar of the outlook's chart: a stretch between two of its lines, and how much of the limit each agent used in it. */
+export interface BurnBar {
+  from: number;
+  to: number;
+  /** A day over a week, a week past that. */
+  span: "day" | "week";
+  /** In the order of the outlook's `parts` (biggest first), so each agent keeps its place in every bar. */
+  parts: { agentId: string; name: string; percent: number }[];
+  /** What the agents the outlook doesn't name used in it. */
+  others: number;
+  total: number;
+  /** Now is in it: still going. */
+  now: boolean;
+}
+
+/**
+ * The chart's bars, one per stretch between its lines (a day over a week, else a week) up to now, each with who used
+ * how much of the limit in it (`steps`), so a day's bar is how far the line rose that day. None from an older server.
+ */
+export function burnBars(
+  o: Pick<UsageOutlook, "start" | "end" | "kind" | "steps" | "parts">,
+  now = Date.now(),
+): BurnBar[] {
+  const steps = o.steps ?? [];
+  if (steps.length === 0) return [];
+  const { start, end, days, lines } = burnTime(o);
+  const edges = [start, ...lines, end];
+  const stretches = edges
+    .slice(0, -1)
+    .map((from, i) => ({ from, to: edges[i + 1] ?? end, sums: new Map<string, number>(), others: 0 }))
+    .filter((b) => b.from <= now);
+  const last = stretches.at(-1);
+  if (!last) return [];
+  for (const step of steps) {
+    const at = Date.parse(step.at);
+    // An hour that began before the window did counts in its first stretch.
+    const bar = stretches.find((b) => at < b.to) ?? last;
+    for (const [id, percent] of Object.entries(step.agents)) bar.sums.set(id, (bar.sums.get(id) ?? 0) + percent);
+    bar.others += step.others ?? 0;
+  }
+  const named = o.parts ?? [];
+  const place = new Map(named.map((p, i) => [p.agentId, i]));
+  return stretches.map(({ from, to, sums, others }) => {
+    const parts = [...sums]
+      .sort(([a], [b]) => (place.get(a) ?? named.length) - (place.get(b) ?? named.length))
+      .map(([agentId, percent]) => ({ agentId, name: named[place.get(agentId) ?? -1]?.name ?? "", percent }));
+    return {
+      from,
+      to,
+      span: days ? ("day" as const) : ("week" as const),
+      parts,
+      others,
+      total: parts.reduce((s, p) => s + p.percent, 0) + others,
+      now: from <= now && now < to,
+    };
+  });
+}
+
+/**
+ * A bar's words for the chart's tip: its stretch and how much it added ("sáb: +21%", "1 – 7 de dez.: +23%"), then
+ * its biggest three agents ("Clara 9%"), the rest folded as Uso folds them ("+2 agentes · 3%", `whoElse`).
+ */
+export function barWords(t: TFunction, locale: string, o: Pick<UsageOutlook, "kind" | "budgetUsd">, bar: BurnBar) {
+  const timeZone = o.kind === "api" ? "UTC" : undefined;
+  const when =
+    bar.span === "day"
+      ? dateFormat(locale, { weekday: "long", timeZone }).format(new Date(bar.from))
+      : dateFormat(locale, { day: "numeric", month: "short", timeZone }).formatRange(
+          new Date(bar.from),
+          new Date(bar.to - 1),
+        );
+  const shown = bar.parts.slice(0, 3);
+  const rest = bar.total - shown.reduce((s, p) => s + p.percent, 0);
+  const folded = whoElse(t, locale, {
+    shown,
+    more: bar.parts.length - shown.length,
+    rest: rest >= 0.05 ? rest : 0,
+  });
+  return {
+    head: t("usageOverview.chart.added", { when, value: burnValue(locale, o, bar.total, true) }),
+    parts: shown.map((p) => ({
+      agentId: p.agentId,
+      text: `${p.name || t("channel.unknownAgent")} ${burnValue(locale, o, p.percent, true)}`,
+    })),
+    rest: folded,
+  };
 }
 
 /**
@@ -425,10 +527,13 @@ export function limitFrom(o: Pick<UsageOutlook, "points" | "used" | "full">): nu
   return o.full ? Date.parse(o.full) : null;
 }
 
-/** A value on the chart: a percent of the limit, or on the API with money the dollars of the budgets it stands for. */
-export function burnValue(locale: string, o: Pick<UsageOutlook, "kind" | "budgetUsd">, percent: number) {
+/**
+ * A value on the chart: a percent of the limit, or on the API with money the dollars of the budgets it stands for.
+ * `fine`: a part of a day or a week, as Uso's lists say one ("6,3%", "<1%"), never rounded to a whole point.
+ */
+export function burnValue(locale: string, o: Pick<UsageOutlook, "kind" | "budgetUsd">, percent: number, fine = false) {
   if (o.kind === "api" && o.budgetUsd !== undefined) return usdText(locale, (o.budgetUsd * percent) / 100);
-  return formatPercent(locale, Math.round(percent));
+  return formatPercent(locale, fine ? percent : Math.round(percent));
 }
 
 /**
@@ -588,10 +693,19 @@ export function apiPace(
   return { short: false, text: t("usageOverview.apiPace", { value }) };
 }
 
-/** A plan account's line under "Outras contas": its plan and who thinks with it. */
+/** How many agents an account's line names before it only counts them. */
+const NAMED_USERS = 3;
+
+/**
+ * Who thinks with an account now, under its name in "Outras contas": up to three by name ("usada por Ada e Bia"),
+ * more by how many ("usada por 8 agentes"), since the faces under its bar already name the ones that used it most.
+ */
 export function accountLine(t: TFunction, agents: readonly { name: string }[]) {
   const names = agents.map((a) => a.name).filter(Boolean);
-  return names.length > 0 ? t("usageOverview.usedBy", { names: joinNames(names, t) }) : null;
+  if (names.length === 0) return null;
+  return names.length > NAMED_USERS
+    ? t("usageOverview.usedByCount", { count: names.length })
+    : t("usageOverview.usedBy", { names: joinNames(names, t) });
 }
 
 /**

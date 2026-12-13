@@ -19410,7 +19410,6 @@
     "platformAvailable": "Kunci Claude server ini juga tersedia.",
     "usageTitle": "Pengeluaran API per jenis",
     "usageAgentLine": "{{spent}} dari {{budget}}",
-    "usageAgentLineDefault": "{{spent}} dari {{budget}} (default ruang kerja)",
     "usageAgentMeter": "Anggaran {{name}} yang terpakai",
     "defaultBudgetTitle": "Anggaran default agen",
     "defaultBudgetSaved": "Anggaran default disimpan.",
@@ -19559,13 +19558,15 @@
       "budget": "anggaran",
       "budgetMoney": "anggaran · {{amount}}",
       "now": "sekarang · {{value}}",
-      "renews": "diperbarui {{when}}"
+      "renews": "diperbarui {{when}}",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Akun lain",
     "parts": "Yang memakainya sejauh ini",
     "otherAgents": "agen lain",
     "idle": "Belum ada agen sekarang",
     "usedBy": "dipakai oleh {{names}}",
+    "usedByCount_other": "dipakai oleh {{count}} agen",
     "api": "Kunci API",
     "apiShare": "{{percent}} dari anggaran",
     "apiSpent": "{{spent}} dari {{budget}}",
@@ -19817,7 +19818,8 @@
       "empty": "Hubungkan paket dan pantau di sini seberapa banyak setiap agen memakainya."
     },
     "api": {
-      "title": "API ruang kerja"
+      "title": "API ruang kerja",
+      "hint": "Seberapa banyak anggaran bulan ini yang sudah dipakai tiap agen."
     },
     "agent": {
       "title": "Pemakaian {{name}}",

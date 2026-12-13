@@ -243,6 +243,51 @@ test("at the limit: who used it, and the other accounts by whether an agent thin
   expect(text(idle)).toContain("O Google não mostra o uso por aqui.");
 });
 
+test("under the line, a bar a day split by agent; the legend's pointer keeps one agent's pieces; the bars of the accounts too", async () => {
+  // The test page lays nothing out: the plot gets the width a screen would give it.
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get() {
+      return (this as HTMLElement).classList.contains("uso-burn__plot") ? 600 : 0;
+    },
+  });
+  try {
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(usageAtTheLimit(seedState())) });
+    await settle(6);
+    const answer = screen().getByRole("region", { name: "Situação" });
+    const plot = answer.querySelector(".uso-burn__plot") as HTMLElement;
+    // The bars stand for the area under the line: no shading under it.
+    expect(plot.querySelector(".uso-burn__area")).toBeNull();
+    const bars = [...plot.querySelectorAll<HTMLElement>(".uso-burn__bar")];
+    expect(bars.length).toBeGreaterThan(1);
+    // Each piece in its agent's tone, as tall as its share of the day.
+    const pieces = (bar: HTMLElement | undefined) => [...(bar?.querySelectorAll<HTMLElement>(":scope > i") ?? [])];
+    const day = bars.find((b) => pieces(b).length === 3);
+    expect(pieces(day).map((i) => i.style.getPropertyValue("--c") !== "")).toEqual([true, true, true]);
+    const tall = pieces(day).reduce((sum, i) => sum + Number.parseFloat(i.style.height), 0);
+    expect(tall).toBeCloseTo(100, 5);
+    // The pointer on a face in the legend fades the other agents' pieces and faces.
+    const who = within(answer).getByRole("list", { name: "Quem usou até agora" });
+    const [mila, sol] = within(who).getAllByRole("listitem");
+    await act(async () => fireEvent.pointerEnter(mila as HTMLElement));
+    expect(sol?.dataset.dim).toBe("true");
+    expect(mila?.dataset.dim).toBeUndefined();
+    expect(pieces(day).map((i) => i.dataset.dim)).toEqual([undefined, "true", "true"]);
+    await act(async () => fireEvent.pointerLeave(who));
+    expect(pieces(day).every((i) => i.dataset.dim === undefined)).toBe(true);
+    // The account its agents share and the API: each bar split by who used it.
+    const others = screen().getByRole("region", { name: "Outras contas" });
+    const ana = within(others).getByText("Claude (ana@example.com)").closest("li") as HTMLElement;
+    expect(ana.querySelectorAll(".ac-meter__seg").length).toBeGreaterThan(1);
+    const key = within(others).getByText("Chave de API").closest("li") as HTMLElement;
+    expect(within(key).getByRole("meter", { name: "Chave de API" }).querySelectorAll(".ac-meter__seg").length).toBe(2);
+  } finally {
+    if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+    else delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+  }
+});
+
 test("the chart's words never land on each other: the end goes under its point, else nowhere", () => {
   const base = { width: 600, height: 220, line: 16, nowWidth: 80, endWidth: 70, renew: false, tag: null };
   // Far apart: each over its point.

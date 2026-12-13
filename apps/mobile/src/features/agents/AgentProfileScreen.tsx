@@ -611,12 +611,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       ) : null}
       {showsStatus && status?.card ? (
         <View style={styles.block}>
-          <StatusCard
-            emoji={status.card.emoji}
-            icon={status.card.icon}
-            text={status.card.text}
-            note={status.card.note}
-          />
+          <StatusCard icon={status.card.icon} text={status.card.text} note={status.card.note} />
         </View>
       ) : null}
       {status?.waiting ? (

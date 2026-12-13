@@ -2,13 +2,14 @@ import type { UsageOutlook, UsageOverview, UsageOverviewPeriod } from "@agentesc
 import { formatPercent, formatTokensShort } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { USAGE_PERIODS } from "@agenteschat/client/lib/person-usage";
-import { accountName, notSharedText } from "@agenteschat/client/lib/plan-usage";
+import { accountName, notSharedText, splitUsage } from "@agenteschat/client/lib/plan-usage";
 import {
   accountLine,
   accountSubline,
   apiPace,
   barParts,
   burnAxis,
+  burnBars,
   burnLabels,
   cacheShare,
   costLine,
@@ -38,7 +39,19 @@ import {
   nearestPoint,
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
-import { Canvas, DashPathEffect, Group, Path, Rect, Skia } from "@shopify/react-native-skia";
+import { mix } from "@agenteschat/ui/sky/math";
+import {
+  Canvas,
+  DashPathEffect,
+  Group,
+  LinearGradient,
+  Path,
+  Rect,
+  rect,
+  rrect,
+  Skia,
+  vec,
+} from "@shopify/react-native-skia";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -46,6 +59,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  ChartAxis,
   Disclosure,
   EmptyState,
   Icon,
@@ -71,7 +85,7 @@ import { NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
-import { ChartAxis, useChartCursor } from "./charts";
+import { useChartCursor } from "./charts";
 import { agentTones, compactUsage, outlookReading } from "./logic";
 import { Meter, openAgentUsage, PlanMeter, Swatch, UsageCard } from "./parts";
 import { UsageDays } from "./UsageDays";
@@ -90,6 +104,28 @@ const PAD_TOP = 16;
 /** Where the limit's line runs. */
 const burnY = (p: number) => PAD_TOP + (1 - Math.min(p, CEIL) / CEIL) * (BURN_H - PAD_TOP - 4);
 const LIMIT_Y = burnY(100);
+/** A bar under the line takes about half its day (or week), 40 points wide at most (the web's). */
+const BAR_SHARE = 0.56;
+const BAR_MAX = 40;
+const DAY_MS = 86_400_000;
+
+/**
+ * Each agent's tone where a chart or a bar tells them apart (the web's `useAgentTones`), for `ids` biggest first: its
+ * colour, and a further shade of it for the next agents of one colour, so the biggest keeps its own.
+ */
+function useAgentTones(ids: readonly string[]) {
+  const dir = useDirectory();
+  const { scheme } = useTheme();
+  const key = ids.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the ids it is made of.
+  return useMemo(() => {
+    const tones = agentTones(
+      ids.map((id) => agentLook(dir.anyAgent(id)).color),
+      scheme === "dark",
+    );
+    return new Map(ids.map((id, i) => [id, tones[i] ?? ""]));
+  }, [key, dir, scheme]);
+}
 
 /** The answer and its chart, the other accounts, how much was used: one card each. */
 export function UsageOverviewCards({
@@ -151,7 +187,10 @@ function OutlookCard({ view, outlook }: { view: UsageOverview; outlook: UsageOut
   );
 }
 
-/** The window so far (its dithered area and line), on at this pace (dashed) to the limit or to when it renews. */
+/**
+ * The window so far (its line over a bar a day, or a week, split by agent; the dithered area under the line while no
+ * one's use is known), on at this pace (dashed) to the limit or to when it renews.
+ */
 function BurnChart({ outlook }: { outlook: UsageOutlook }) {
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
@@ -184,6 +223,8 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
   );
   const [near, far] = chartAreaTones("sky", dark);
   const tones = useMemo(() => [null, near, far], [near, far]);
+  const bars = useMemo(() => burnBars(outlook), [outlook]);
+  const agentTone = useAgentTones((outlook.parts ?? []).map((p) => p.agentId));
   const ink = chartInk("sky", dark);
   const now = points.at(-1);
   const full = outlook.full ? Date.parse(outlook.full) : null;
@@ -206,6 +247,9 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
   const on = cursor.index !== null ? points[cursor.index] : undefined;
   const sample = cursor.index !== null ? outlook.points[cursor.index] : undefined;
   const reading = sample ? outlookReading(i18n.language, outlook, sample) : null;
+  // A point closes the hour (the API's day) before it: its bar is that one's, the others fade while the finger is on.
+  const hot = sample ? bars.find((b) => b.from <= Date.parse(sample.at) - 1 && Date.parse(sample.at) - 1 < b.to) : null;
+  const barWidth = Math.min(BAR_MAX, ((width - 8) * (bars[0]?.span === "week" ? 7 : 1) * DAY_MS * BAR_SHARE) / span);
   const forecast = short ? c.danger : c.ink2;
   const ticks = axis.labels.map((l) => ({ label: l.label, x: x(l.at), today: l.today }));
   return (
@@ -244,9 +288,54 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
                 <Rect key={at} x={Math.round(x(at))} y={PAD_TOP} width={1} height={BURN_H - PAD_TOP} color={c.line} />
               ))}
               <Rect x={0} y={BURN_H - 1} width={width} height={1} color={c.line} />
-              <Group clip={clip ?? undefined}>
-                <CellImage cells={area} cols={width} rows={BURN_H} tones={tones} />
-              </Group>
+              {bars.length === 0 ? (
+                <Group clip={clip ?? undefined}>
+                  <CellImage cells={area} cols={width} rows={BURN_H} tones={tones} />
+                </Group>
+              ) : (
+                bars.map((bar) => {
+                  if (bar.total <= 0) return null;
+                  const left = x(Math.max(bar.from, start));
+                  const right = x(Math.min(bar.to, end));
+                  const w = Math.max(2, Math.min(barWidth, right - left - 4));
+                  const h = Math.max(2, burnY(0) - burnY(bar.total));
+                  const at = (left + right - w) / 2;
+                  const foot = BURN_H - 1;
+                  const pieces = [
+                    ...bar.parts.map((p) => ({ key: p.agentId, value: p.percent, tone: agentTone.get(p.agentId) })),
+                    ...(bar.others > 0 ? [{ key: "", value: bar.others, tone: c.faint }] : []),
+                  ];
+                  let top = foot;
+                  return (
+                    // Rounded at the top only: the corners below fall under the plot's edge.
+                    <Group
+                      key={bar.from}
+                      clip={rrect(rect(at, foot - h, w, h + 4), 3, 3)}
+                      opacity={hot && hot !== bar ? 0.45 : 1}
+                    >
+                      {pieces.map((piece, i) => {
+                        const tall = (h * piece.value) / bar.total;
+                        top -= tall;
+                        const tone = piece.tone || c.faint;
+                        // In rows like the web's: two of the tone and one lighter, today's lighter still.
+                        const light = mix(tone, c.raised, bar.now ? 0.7 : 0.4);
+                        const solid = bar.now ? 1 / 3 : 2 / 3;
+                        return (
+                          <Rect key={piece.key} x={at} y={top} width={w} height={Math.max(0, tall - (i > 0 ? 1 : 0))}>
+                            <LinearGradient
+                              start={vec(0, foot)}
+                              end={vec(0, foot - 3)}
+                              colors={[tone, tone, light, light]}
+                              positions={[0, solid, solid, 1]}
+                              mode="repeat"
+                            />
+                          </Rect>
+                        );
+                      })}
+                    </Group>
+                  );
+                })
+              )}
               <Path path={limit} color={short ? c.danger : c.faint} style="stroke" strokeWidth={1}>
                 <DashPathEffect intervals={[4, 4]} />
               </Path>
@@ -279,7 +368,7 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
           </Text>
         </View>
       </GestureDetector>
-      <ChartAxis width={width} ticks={width > 10 ? ticks : []} />
+      <ChartAxis width={width} ticks={width > 10 ? ticks : []} gap={4} />
       <WhoUsed parts={outlook.parts} used={outlook.used} titled />
     </View>
   );
@@ -392,6 +481,17 @@ function AccountRow({ row }: { row: ReturnType<typeof overviewAccounts>[number] 
   const { t } = useTranslation();
   const { account, usage } = row;
   const bar = barParts(usage);
+  // Its bar split by who used it, in the tones its legend's faces stand for.
+  const tones = useAgentTones(whoUsed(bar?.parts, bar?.used ?? 0).shown.map((p) => p.agentId));
+  const split = useMemo(
+    () =>
+      usage &&
+      splitUsage(usage, (id) => {
+        const tone = tones.get(id) || "#888888";
+        return [tone, tone];
+      }),
+    [usage, tones],
+  );
   // As the meter has it (`planLine`): something to show once a window is known, or the plan refused for its limit.
   const shows = usage !== null && (usage.windows.length > 0 || usage.limited === true);
   return (
@@ -401,8 +501,8 @@ function AccountRow({ row }: { row: ReturnType<typeof overviewAccounts>[number] 
         name={row.name}
         sub={accountSubline(t, row) || null}
       />
-      {shows && usage ? (
-        <PlanMeter compact usage={usage} />
+      {shows && split ? (
+        <PlanMeter compact usage={split} />
       ) : (
         <Text variant="caption" tone="muted">
           {notSharedText(t, account) ?? t(row.inUse ? "usageViews.noWindows" : "usageViews.unused")}
@@ -418,6 +518,13 @@ function ApiRow({ api }: { api: NonNullable<UsageOverview["api"]> }) {
   const c = useColors();
   const locale = i18n.language;
   const pace = apiPace(t, locale, api);
+  // The month's bar split by who spent it, as its legend shows them; the rest of it plain.
+  const shown = whoUsed(api.parts, api.percent).shown;
+  const tones = useAgentTones(shown.map((p) => p.agentId));
+  const segments = shown.map((p) => {
+    const tone = tones.get(p.agentId) || c.ink;
+    return { key: p.agentId, value: p.percent, light: tone, deep: tone };
+  });
   const spent =
     api.spentUsd !== undefined && api.budgetUsd !== undefined
       ? t("usageOverview.apiSpent", { spent: usdText(locale, api.spentUsd), budget: usdText(locale, api.budgetUsd) })
@@ -433,7 +540,7 @@ function ApiRow({ api }: { api: NonNullable<UsageOverview["api"]> }) {
         <Text variant="caption" tone="muted" style={styles.tabular}>
           {pace && !pace.short ? `${spent} · ${pace.text}` : spent}
         </Text>
-        <Meter value={Math.min(100, api.percent)} label={t("usageOverview.api")} />
+        <Meter value={Math.min(100, api.percent)} label={t("usageOverview.api")} segments={segments} />
         {pace?.short ? (
           <Text variant="caption" tone="danger" style={styles.bold}>
             {pace.text}

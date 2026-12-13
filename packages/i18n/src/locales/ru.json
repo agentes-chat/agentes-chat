@@ -21222,7 +21222,6 @@
     "platformAvailable": "Также доступен ключ Claude этого сервера.",
     "usageTitle": "Расходы на API по видам",
     "usageAgentLine": "{{spent}} из {{budget}}",
-    "usageAgentLineDefault": "{{spent}} из {{budget}} (по умолчанию для рабочего пространства)",
     "usageAgentMeter": "Использованный бюджет {{name}}",
     "defaultBudgetTitle": "Бюджет агентов по умолчанию",
     "defaultBudgetSaved": "Бюджет по умолчанию сохранён.",
@@ -21380,13 +21379,18 @@
       "budget": "бюджет",
       "budgetMoney": "бюджет · {{amount}}",
       "now": "сейчас · {{value}}",
-      "renews": "обновится {{when}}"
+      "renews": "обновится {{when}}",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Другие аккаунты",
     "parts": "Кто пользовался до сих пор",
     "otherAgents": "другие агенты",
     "idle": "Сейчас без агентов",
     "usedBy": "кто пользуется: {{names}}",
+    "usedByCount_one": "кто пользуется: {{count}} агент",
+    "usedByCount_few": "кто пользуется: {{count}} агента",
+    "usedByCount_many": "кто пользуется: {{count}} агентов",
+    "usedByCount_other": "кто пользуется: {{count}} агента",
     "api": "API-ключ",
     "apiShare": "{{percent}} бюджета",
     "apiSpent": "{{spent}} из {{budget}}",
@@ -21659,7 +21663,8 @@
       "empty": "Подключите тариф и следите здесь, сколько использует каждый агент."
     },
     "api": {
-      "title": "API рабочего пространства"
+      "title": "API рабочего пространства",
+      "hint": "Сколько каждый агент израсходовал из бюджета этого месяца."
     },
     "agent": {
       "title": "Расход {{name}}",

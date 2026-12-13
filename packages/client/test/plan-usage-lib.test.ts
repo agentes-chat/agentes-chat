@@ -13,6 +13,8 @@ import {
   accountKinds,
   accountOwner,
   accountShares,
+  apiBudgetShare,
+  budgetLevel,
   groupUsageAccounts,
   loginsText,
   notSharedText,
@@ -672,5 +674,18 @@ describe("an account's use by kind", () => {
     expect(cells.share).not.toContain(" ");
     expect(cells.tokens).not.toContain(" ");
     expect(shareCells(t, "en", null, { share: null, tokens: 0 })).toEqual({ share: null, tokens: null });
+  });
+});
+
+describe("an agent's row in the workspace's API card", () => {
+  test("its share comes from the money when the server sent it, else from the server's rounded percent", () => {
+    expect(apiBudgetShare({ budgetPercent: 0, costUsd: 0.04, budgetUsd: 50 })).toBeCloseTo(0.08);
+    expect(apiBudgetShare({ budgetPercent: 23, costUsd: 11.5, budgetUsd: 50 })).toBe(23);
+    expect(apiBudgetShare({ budgetPercent: 12.5 })).toBe(12.5);
+    expect(apiBudgetShare({ budgetPercent: 100, costUsd: 3, budgetUsd: 0 })).toBe(100);
+  });
+
+  test("its tone: none below the gateway's warning at 80%, almost from there, over from 100%", () => {
+    expect([0, 79.9, 80, 99.9, 100, 140].map(budgetLevel)).toEqual([null, null, "almost", "almost", "over", "over"]);
   });
 });

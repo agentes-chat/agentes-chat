@@ -2,13 +2,15 @@ import type { UsageOverview as Overview, UsageOutlook, UsageOverviewPeriod } fro
 import { useUsageOverview } from "@agenteschat/client";
 import { formatPercent, formatShortDate, formatTime, formatTokensShort } from "@agenteschat/client/lib/format";
 import { USAGE_PERIODS } from "@agenteschat/client/lib/person-usage";
-import { accountName, notSharedText, planMeterText } from "@agenteschat/client/lib/plan-usage";
+import { accountName, notSharedText, planMeterText, splitUsage } from "@agenteschat/client/lib/plan-usage";
 import {
   accountLine,
   accountSubline,
   apiPace,
   barParts,
+  barWords,
   burnAxis,
+  burnBars,
   burnLabels,
   burnValue,
   cacheShare,
@@ -55,7 +57,7 @@ import {
   useChartCursor,
   useElementWidth,
 } from "@agenteschat/ui";
-import { chartInk, chartSlices, nearestPoint, smoothPath } from "@agenteschat/ui/sky/chart";
+import { chartInk, chartSlices, colorTones, nearestPoint, smoothPath } from "@agenteschat/ui/sky/chart";
 import {
   type CSSProperties,
   type PointerEvent,
@@ -89,6 +91,29 @@ const PAD_TOP = 18;
 /** The line heights of the plot's words (`.uso-burn__mark`) and of the limit's tag (`.uso-burn__tag`). */
 const MARK_LINE = 16;
 const TAG_LINE = 14;
+/** A bar under the line takes about half its day (or week), as wide as the day chart's columns at most. */
+const BAR_SHARE = 0.56;
+const BAR_MAX = 40;
+const DAY_MS = 86_400_000;
+
+/**
+ * Each agent's tone where a chart or a bar tells them apart, for `ids` biggest first: its colour, and a further shade
+ * of it for the next agents of one colour (`colorTones`), so the biggest keeps its own.
+ */
+function useAgentTones(ids: readonly string[]) {
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const dark = useDarkTheme();
+  const key = ids.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the ids it is made of.
+  return useMemo(() => {
+    const tones = colorTones(
+      ids.map((id) => colorOf(dir.anyAgent(id))),
+      dark,
+    );
+    return new Map(ids.map((id, i) => [id, tones[i] ?? "currentColor"]));
+  }, [key, dir, dark]);
+}
 
 export function UsageOverview({ orgId, children }: { orgId: string; children?: ReactNode }) {
   const { t } = useTranslation();
@@ -158,6 +183,10 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
   const locale = i18n.language;
   const dark = useDarkTheme();
   const [box, width] = useElementWidth<HTMLDivElement>();
+  const bars = useMemo(() => burnBars(outlook), [outlook]);
+  const tones = useAgentTones((outlook.parts ?? []).map((p) => p.agentId));
+  // The agent the legend's pointer is on: its pieces stay, the rest fade.
+  const [focus, setFocus] = useState<string | null>(null);
   const area = useRef<HTMLCanvasElement>(null);
   const nowWords = useRef<HTMLSpanElement>(null);
   const endWords = useRef<HTMLSpanElement>(null);
@@ -172,11 +201,13 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
   const points = width > 10 ? at.map((p): [number, number] => [x(p.at), y(p.percent)]) : [];
   const key = points.map((p) => p.join(",")).join(" ");
   const cursor = useChartCursor(points.length, (px) => nearestPoint(points, px));
+  // The bars stand for the area under the line: what each day added, by whom.
+  const shaded = bars.length === 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the points it is made of.
   useLayoutEffect(() => {
-    if (points.length < 2) return;
+    if (points.length < 2 || !shaded) return;
     paintLineArea(area.current, points, width, CHART_H, "sky", dark, false, 1);
-  }, [key, width, dark]);
+  }, [key, width, dark, shaded]);
   const ink = chartInk("sky", dark);
   const now = points.at(-1);
   const full = outlook.full ? Date.parse(outlook.full) : null;
@@ -191,6 +222,11 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
   const stopX = stop !== null && width > 10 ? Math.max(0, Math.min(width, x(stop))) : null;
   const on = cursor.at !== null ? points[cursor.at] : undefined;
   const onPoint = cursor.at !== null ? at[cursor.at] : undefined;
+  // A point closes the hour (the API's day) before it: its bar is that one's.
+  const hot = onPoint ? bars.find((b) => b.from <= onPoint.at - 1 && onPoint.at - 1 < b.to) : undefined;
+  const hotWords = hot && hot.total > 0 ? barWords(t, locale, outlook, hot) : null;
+  const unit = (bars[0]?.span === "week" ? 7 : 1) * DAY_MS;
+  const barWidth = Math.min(BAR_MAX, ((width * unit) / span) * BAR_SHARE);
   const near = full !== null;
   const axis = burnAxis(locale, outlook);
   // The words' own widths, so none of them lands on another or past the plot's edge (`burnMarks`).
@@ -229,7 +265,49 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
         {stopX !== null && (
           <span className="uso-burn__stop" style={{ left: stopX, width: width - stopX, top: PAD_TOP }} />
         )}
-        <canvas ref={area} className="uso-burn__area" style={lineAreaClip(points, width, CHART_H)} />
+        {shaded ? (
+          <canvas ref={area} className="uso-burn__area" style={lineAreaClip(points, width, CHART_H)} />
+        ) : (
+          width > 10 && (
+            <div className="uso-burn__bars" aria-hidden="true">
+              {bars.map((bar) => {
+                if (bar.total <= 0) return null;
+                const left = x(Math.max(bar.from, start));
+                const right = x(Math.min(bar.to, end));
+                const w = Math.max(2, Math.min(barWidth, right - left - 4));
+                return (
+                  <span
+                    key={bar.from}
+                    className="uso-burn__bar"
+                    data-now={bar.now || undefined}
+                    data-dim={(hot !== undefined && hot !== bar) || undefined}
+                    style={{ left: (left + right - w) / 2, width: w, height: Math.max(2, CHART_H - y(bar.total)) }}
+                  >
+                    {bar.parts.map((p) => (
+                      <i
+                        key={p.agentId}
+                        data-dim={(focus !== null && focus !== p.agentId) || undefined}
+                        style={
+                          {
+                            "--c": tones.get(p.agentId) ?? "currentColor",
+                            height: `${(p.percent / bar.total) * 100}%`,
+                          } as CSSProperties
+                        }
+                      />
+                    ))}
+                    {bar.others > 0 && (
+                      <i
+                        className="uso-burn__others"
+                        data-dim={focus !== null || undefined}
+                        style={{ height: `${(bar.others / bar.total) * 100}%` }}
+                      />
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )
+        )}
         {width > 10 && now && (
           <svg viewBox={`0 0 ${width} ${CHART_H}`} width={width} height={CHART_H} aria-hidden="true">
             {axis.lines.map((line) => (
@@ -271,7 +349,25 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
               ? {
                   x: on[0],
                   y: on[1],
-                  text: `${formatShortDate(locale, new Date(onPoint.at).toISOString())} ${formatTime(locale, new Date(onPoint.at).toISOString())} · ${burnValue(locale, outlook, onPoint.percent)}`,
+                  text: (
+                    <span className="uso-tip">
+                      <b>
+                        {`${formatShortDate(locale, new Date(onPoint.at).toISOString())} ${formatTime(locale, new Date(onPoint.at).toISOString())} · ${burnValue(locale, outlook, onPoint.percent)}`}
+                      </b>
+                      {hotWords && (
+                        <>
+                          <span className="uso-tip__added">{hotWords.head}</span>
+                          {hotWords.parts.map((p) => (
+                            <span key={p.agentId}>
+                              <i style={{ background: tones.get(p.agentId) }} />
+                              {p.text}
+                            </span>
+                          ))}
+                          {hotWords.rest && <span>{hotWords.rest}</span>}
+                        </>
+                      )}
+                    </span>
+                  ),
                 }
               : null
           }
@@ -293,7 +389,14 @@ function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: string })
           );
         })}
       </div>
-      {(outlook.parts?.length ?? 0) > 0 && <WhoUsed parts={outlook.parts} used={outlook.used} titled />}
+      {(outlook.parts?.length ?? 0) > 0 && (
+        <WhoUsed
+          parts={outlook.parts}
+          used={outlook.used}
+          titled
+          {...(bars.length > 0 ? { focus, onFocus: setFocus } : {})}
+        />
+      )}
     </div>
   );
 }
@@ -303,11 +406,16 @@ function WhoUsed({
   parts,
   used,
   titled = false,
+  focus = null,
+  onFocus,
 }: {
   parts: UsageOutlook["parts"];
   used: number;
   /** Say what the list is, under the chart; an account's row needs no words over its bar. */
   titled?: boolean;
+  /** Under the chart's bars: the agent the pointer is on, whose pieces the bars keep while the rest fade. */
+  focus?: string | null;
+  onFocus?: (agentId: string | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -321,9 +429,13 @@ function WhoUsed({
           {t("usageOverview.parts")}
         </span>
       )}
-      <ul aria-label={t("usageOverview.parts")}>
+      <ul aria-label={t("usageOverview.parts")} onPointerLeave={onFocus && (() => onFocus(null))}>
         {who.shown.map((p) => (
-          <li key={p.agentId}>
+          <li
+            key={p.agentId}
+            data-dim={(focus !== null && focus !== p.agentId) || undefined}
+            onPointerEnter={onFocus && (() => onFocus(p.agentId))}
+          >
             <AgentWho agentId={p.agentId} name={p.name || t("channel.unknownAgent")} />{" "}
             <b className="uso-who__percent tabular">{formatPercent(locale, p.percent)}</b>
           </li>
@@ -379,6 +491,17 @@ function AccountLine({ row }: { row: AccountRow }) {
   const sub = accountSubline(t, row);
   const shows = usage !== null && planLine(usage, text) !== null;
   const bar = barParts(usage);
+  // Its bar split by who used it, in the tones its legend's faces stand for.
+  const tones = useAgentTones(whoUsed(bar?.parts, bar?.used ?? 0).shown.map((p) => p.agentId));
+  const split = useMemo(
+    () =>
+      usage &&
+      splitUsage(usage, (id) => {
+        const tone = tones.get(id) ?? "currentColor";
+        return [tone, tone];
+      }),
+    [usage, tones],
+  );
   return (
     <li className="uso-line">
       <span className="uso-line__face">
@@ -389,8 +512,8 @@ function AccountLine({ row }: { row: AccountRow }) {
         {sub && <small>{sub}</small>}
       </span>
       <span className="uso-line__meter">
-        {shows && usage ? (
-          <PlanMeter compact usage={usage} text={text} />
+        {shows && split ? (
+          <PlanMeter compact usage={split} text={text} />
         ) : (
           <span className="uso-line__none">
             {notSharedText(t, account) ?? t(row.inUse ? "usageViews.noWindows" : "usageViews.unused")}
@@ -407,6 +530,13 @@ function ApiLine({ api }: { api: NonNullable<Overview["api"]> }) {
   const locale = i18n.language;
   const sub = accountLine(t, api.agents);
   const pace = apiPace(t, locale, api);
+  // The month's bar split by who spent it, as its legend shows them; the rest of it plain.
+  const shown = whoUsed(api.parts, api.percent).shown;
+  const tones = useAgentTones(shown.map((p) => p.agentId));
+  const segments = shown.map((p) => {
+    const tone = tones.get(p.agentId) ?? "currentColor";
+    return { key: p.agentId, value: p.percent, light: tone, deep: tone };
+  });
   const spent =
     api.spentUsd !== undefined && api.budgetUsd !== undefined
       ? t("usageOverview.apiSpent", { spent: usdText(locale, api.spentUsd), budget: usdText(locale, api.budgetUsd) })
@@ -426,7 +556,13 @@ function ApiLine({ api }: { api: NonNullable<Overview["api"]> }) {
             {spent}
             {pace && !pace.short && ` · ${pace.text}`}
           </span>
-          <Meter size="sm" value={Math.min(100, api.percent)} max={100} label={t("usageOverview.api")} />
+          <Meter
+            size="sm"
+            value={Math.min(100, api.percent)}
+            max={100}
+            label={t("usageOverview.api")}
+            segments={segments}
+          />
           {pace?.short && <span className="uso-line__warn">{pace.text}</span>}
         </span>
         {(api.parts?.length ?? 0) > 0 && <WhoUsed parts={api.parts} used={api.percent} />}
@@ -636,7 +772,9 @@ function PartRows({
               )}
             </span>
             <span className="uso-parts__head">
-              <span className="uso-parts__name">{part.name}</span>
+              <span className="uso-parts__name" data-raw={!/\s/.test(part.name) || undefined}>
+                {part.name}
+              </span>
               <b className="tabular">{formatTokensShort(t, i18n.language, part.tokens)}</b>
             </span>
             <span className="uso-parts__meter">

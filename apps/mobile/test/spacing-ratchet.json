@@ -55,7 +55,7 @@
   "src/features/chat/AttachmentStrip.tsx": 5,
   "src/features/chat/ChannelPicker.tsx": 1,
   "src/features/chat/ChannelWelcome.tsx": 2,
-  "src/features/chat/ChartCard.tsx": 5,
+  "src/features/chat/ChartCard.tsx": 3,
   "src/features/chat/ChatMedia.tsx": 2,
   "src/features/chat/ChatScreen.tsx": 1,
   "src/features/chat/ChatSkeleton.tsx": 2,

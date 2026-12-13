@@ -3994,6 +3994,13 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   background: color-mix(in srgb, var(--ink) 10%, transparent);
   overflow: hidden;
 }
+/* A bar in colours of its own (`fill`): its deep tone on the light theme, its light one on the dark. */
+.ac-meter[data-fill]:not([data-over]) {
+  --meter-fill: var(--meter-deep);
+}
+[data-theme="dark"] .ac-meter[data-fill]:not([data-over]) {
+  --meter-fill: var(--meter-light);
+}
 .ac-meter[data-over] {
   --meter-fill: var(--danger);
 }

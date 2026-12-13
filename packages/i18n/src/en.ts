@@ -21370,7 +21370,6 @@ export const en = {
     platformAvailable: "This server's Claude key is also available.",
     usageTitle: "API spend by kind",
     usageAgentLine: "{{spent}} of {{budget}}",
-    usageAgentLineDefault: "{{spent}} of {{budget}} (workspace default)",
     usageAgentMeter: "{{name}}'s budget used",
     defaultBudgetTitle: "Default agent budget",
     defaultBudgetSaved: "Default budget saved.",
@@ -21511,6 +21510,8 @@ export const en = {
       now: "now · {{value}}",
       /** At the limit, the chart's end: when it renews. */
       renews: "renews {{when}}",
+      /** What a bar of the chart added: its day or week, and how much of the limit it used. */
+      added: "{{when}}: +{{value}}",
     },
     others: "Other accounts",
     /** Who used a window so far, under the chart and an account's bar. */
@@ -21520,6 +21521,8 @@ export const en = {
     /** The heading over the accounts no agent thinks with now. */
     idle: "No agent on them now",
     usedBy: "used by {{names}}",
+    usedByCount_one: "used by {{count}} agent",
+    usedByCount_other: "used by {{count}} agents",
     api: "API key",
     apiShare: "{{percent}} of the budget",
     apiSpent: "{{spent}} of {{budget}}",
@@ -21773,6 +21776,8 @@ export const en = {
     },
     api: {
       title: "Workspace API",
+      /** The title's ⓘ: what each row's bar and percent are. */
+      hint: "How much of this month's budget each agent has used.",
     },
     agent: {
       title: "{{name}}'s usage",

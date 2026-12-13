@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { OTHER_MODELS, overviewDays, overviewLists, overviewMatches } from "@agenteschat/client/lib/usage-overview";
+import { axisOffsets } from "@agenteschat/ui/sky/chart";
 import {
   agentTones,
-  axisOffsets,
   compactUsage,
   dayAt,
   dayReading,
@@ -96,7 +96,7 @@ describe("reading a usage chart on the phone", () => {
     const last = { x: 199, label: "29" };
     const ticks = [first, next, today, last];
     expect(axisOffsets(ticks, {}, 200).size).toBe(0);
-    const offsets = axisOffsets(ticks, { "1 de outubro": 80, "8": 16, hoje: 60, "29": 28 }, 200);
+    const offsets = axisOffsets(ticks, { "1 de outubro": 80, "8": 16, hoje: 60, "29": 28 }, 200, 4);
     expect(offsets.get(first)).toBe(0);
     expect(offsets.has(next)).toBe(false);
     expect(offsets.get(today)).toBe(84);

@@ -437,7 +437,7 @@ function RowBody({
 }: {
   face: ReactNode;
   title: ReactNode;
-  sub?: string | null;
+  sub?: ReactNode;
   meta?: string | null;
   action?: string;
 }) {
@@ -598,7 +598,17 @@ function WorkRow({ w, dir, now }: { w: WorkItem; dir: Dir; now: number }) {
     <RowBody
       face={<AgentAvatar agentId={w.agentId} name={name} channelId={w.channelId} running />}
       title={<b>{name}</b>}
-      sub={helping ?? (line ? [line.emoji, line.text].filter(Boolean).join(" ") : w.what)}
+      sub={
+        helping ??
+        (line ? (
+          <>
+            {line.icon && <Icon name={line.icon} size={14} inline className="home-row__sub-icon" />}
+            {line.text}
+          </>
+        ) : (
+          w.what
+        ))
+      }
       meta={meta}
     />
   );

@@ -11,9 +11,11 @@ import {
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
 import { composioUsageText, showsComposioUsage } from "@agenteschat/client/lib/composio";
-import { formatPercent, formatShortDate, formatTokensShort, formatUsd } from "@agenteschat/client/lib/format";
+import { formatPercent, formatShortDate, formatUsd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
+import { apiBudgetShare, budgetLevel } from "@agenteschat/client/lib/plan-usage";
 import { parseAmount } from "@agenteschat/client/lib/text";
+import { gradientOf } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,10 +44,11 @@ import { usePersonalView } from "../settings/hooks";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, usePullRefresh } from "../shared/hooks";
+import { agentLook } from "../shared/logic";
 import { PushedHeader } from "../shared/parts";
 import { compactUsage } from "./logic";
 import { UsageOverviewCards } from "./overview";
-import { openAgentUsage, UsageCard, useUsageLink } from "./parts";
+import { Meter, openAgentUsage, UsageCard, useUsageLink } from "./parts";
 import { MyUsageCard, PeopleList } from "./people";
 
 /*
@@ -197,17 +200,29 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
   );
 }
 
-/** The API per agent: its tokens, its share of its budget and (with money) what it spent of it. */
+/**
+ * The API per agent this month (the web's card): each one's share of its budget in bold at the end of its line, amber
+ * from the gateway's warning and red at the stop (`budgetLevel`), the bar in the agent's colour under it and the money
+ * where the server sent it. What the bar is goes behind the title's ⓘ.
+ */
 function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
   const { t, i18n } = useTranslation();
   const dir = useDirectory();
-  const c = useColors();
+  const { colors: c, scheme } = useTheme();
   if (!data?.api.length) return null;
+  const title = t("usageViews.api.title");
   return (
-    <UsageCard icon="lock" title={t("usageViews.api.title")}>
+    <UsageCard
+      icon="lock"
+      title={title}
+      hint={{ name: t("common.about", { label: title }), text: t("usageViews.api.hint") }}
+    >
       <View>
         {data.api.map((a, i) => {
-          const name = dir.agentById.get(a.agentId)?.name ?? a.name;
+          const agent = dir.anyAgent(a.agentId);
+          const name = agent?.name ?? a.name;
+          const percent = apiBudgetShare(a);
+          const [light, deep] = gradientOf(agentLook(agent).color);
           return (
             <RowPressable
               hold
@@ -216,25 +231,33 @@ function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
               accessibilityRole="button"
               style={[styles.api, i > 0 && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth }]}
             >
-              {/* The face on the name's line, the numbers under them at the row's width: never a column beside them. */}
+              {/* The face on the name's line, the bar and the money under them at the row's width. */}
               <MediaRow
                 size="row"
                 face={<AgentFace agentId={a.agentId} size={MEDIA_ROW.row.face} live={false} />}
                 name={name}
-              >
-                <View>
-                  <Text variant="small" tone="muted" style={styles.tabular}>
-                    {`${t("usageViews.tokens", { tokens: formatTokensShort(t, i18n.language, a.tokens) })} · ${t("usageViews.budgetShare", { percent: formatPercent(i18n.language, a.budgetPercent) })}`}
+                end={
+                  <Text
+                    variant="subhead"
+                    style={[styles.bold, styles.tabular, { color: c[BUDGET_TONE[budgetLevel(percent) ?? "ok"]] }]}
+                  >
+                    {formatPercent(i18n.language, percent)}
                   </Text>
-                  {a.costUsd !== undefined && a.budgetUsd !== undefined ? (
-                    <Text variant="small" tone="muted" style={styles.tabular}>
-                      {t(a.budgetIsDefault ? "settings.usageAgentLineDefault" : "settings.usageAgentLine", {
-                        spent: formatUsd(i18n.language, a.costUsd),
-                        budget: formatUsd(i18n.language, a.budgetUsd),
-                      })}
-                    </Text>
-                  ) : null}
-                </View>
+                }
+              >
+                <Meter
+                  value={Math.min(100, percent)}
+                  label={t("settings.usageAgentMeter", { name })}
+                  color={scheme === "dark" ? light : deep}
+                />
+                {a.costUsd !== undefined && a.budgetUsd !== undefined ? (
+                  <Text variant="small" tone="muted" style={styles.tabular}>
+                    {t("settings.usageAgentLine", {
+                      spent: formatUsd(i18n.language, a.costUsd),
+                      budget: formatUsd(i18n.language, a.budgetUsd),
+                    })}
+                  </Text>
+                ) : null}
               </MediaRow>
             </RowPressable>
           );
@@ -243,6 +266,9 @@ function ApiCard({ data }: { data: OrgPlanUsage | undefined }) {
     </UsageCard>
   );
 }
+
+/** A budget's share in the plan meters' tones: ink, amber near the stop, red at it. */
+const BUDGET_TONE = { ok: "ink", almost: "warn", over: "danger" } as const;
 
 /** The budget of every agent without its own (the web's card); members only ever see percentages of it. */
 function DefaultBudgetCard() {

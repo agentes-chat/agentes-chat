@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { manyUsageRows, usageAtTheLimit, usageRunsOut } from "../../test/fakes/usage-overview";
+import { apiBudgets, manyUsageRows, usageAtTheLimit, usageRunsOut } from "../../test/fakes/usage-overview";
 import { ORG_ID } from "../app";
 import { dialogOpen, onPage } from "../plays";
 import { asMember, settingsScreen } from "./page";
@@ -45,3 +45,11 @@ export const AtTheLimit: StoryObj = {
 
 /** A climb after quiet days that, at this pace, reaches the limit before it renews. */
 export const RunsOut: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/usage`, { state: usageRunsOut });
+
+/** The workspace's API card: one agent past its budget, one near it, two well under, each bar in its agent's colour. */
+export const ApiBudgets: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/usage`, {
+  state: apiBudgets,
+  play: async () => {
+    (await onPage('[aria-labelledby="sec-usage-api"]')).scrollIntoView({ block: "center" });
+  },
+});

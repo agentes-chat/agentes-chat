@@ -19350,7 +19350,6 @@
     "platformAvailable": "このサーバーのClaudeキーも利用できます。",
     "usageTitle": "種類別のAPI支出",
     "usageAgentLine": "{{spent}} / {{budget}}",
-    "usageAgentLineDefault": "{{spent}} / {{budget}}（ワークスペースのデフォルト）",
     "usageAgentMeter": "{{name}}の予算使用量",
     "defaultBudgetTitle": "エージェントのデフォルト予算",
     "defaultBudgetSaved": "デフォルト予算を保存しました。",
@@ -19499,13 +19498,15 @@
       "budget": "予算",
       "budgetMoney": "予算 · {{amount}}",
       "now": "現在 · {{value}}",
-      "renews": "{{when}}にリセット"
+      "renews": "{{when}}にリセット",
+      "added": "{{when}}：+{{value}}"
     },
     "others": "その他のアカウント",
     "parts": "これまでに使ったエージェント",
     "otherAgents": "その他のエージェント",
     "idle": "いまはエージェントなし",
     "usedBy": "{{names}}が使用中",
+    "usedByCount_other": "{{count}}体のエージェントが使用中",
     "api": "APIキー",
     "apiShare": "予算の{{percent}}",
     "apiSpent": "{{budget}}のうち{{spent}}",
@@ -19757,7 +19758,8 @@
       "empty": "プランを接続すると、各エージェントの利用量をここで確認できます。"
     },
     "api": {
-      "title": "ワークスペースのAPI"
+      "title": "ワークスペースのAPI",
+      "hint": "各エージェントが今月の予算をどれだけ使ったか。"
     },
     "agent": {
       "title": "{{name}}の使用量",

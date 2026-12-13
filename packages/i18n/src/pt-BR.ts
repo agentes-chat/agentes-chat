@@ -20885,7 +20885,6 @@ export const ptBR = {
     platformAvailable: "A chave do Claude deste servidor também está disponível.",
     usageTitle: "Gastos da API por tipo",
     usageAgentLine: "{{spent}} de {{budget}}",
-    usageAgentLineDefault: "{{spent}} de {{budget}} (padrão do workspace)",
     usageAgentMeter: "Orçamento usado de {{name}}",
     defaultBudgetTitle: "Orçamento padrão dos agentes",
     defaultBudgetSaved: "Orçamento padrão salvo.",
@@ -21023,6 +21022,8 @@ export const ptBR = {
       now: "agora · {{value}}",
       /** At the limit, the chart's end: when it renews. */
       renews: "renova {{when}}",
+      /** What a bar of the chart added: its day or week, and how much of the limit it used. */
+      added: "{{when}}: +{{value}}",
     },
     others: "Outras contas",
     /** Who used a window so far, under the chart and an account's bar. */
@@ -21032,6 +21033,8 @@ export const ptBR = {
     /** The heading over the accounts no agent thinks with now. */
     idle: "Sem agentes agora",
     usedBy: "usada por {{names}}",
+    usedByCount_one: "usada por {{count}} agente",
+    usedByCount_other: "usada por {{count}} agentes",
     api: "Chave de API",
     apiShare: "{{percent}} do orçamento",
     apiSpent: "{{spent}} de {{budget}}",
@@ -21281,6 +21284,8 @@ export const ptBR = {
     },
     api: {
       title: "API do workspace",
+      /** The title's ⓘ: what each row's bar and percent are. */
+      hint: "Quanto cada agente já usou do orçamento deste mês.",
     },
     agent: {
       title: "Uso do {{name}}",

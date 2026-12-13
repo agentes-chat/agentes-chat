@@ -1,4 +1,5 @@
 import {
+  type AgentStatusLine,
   type AiAccounts,
   type ApiClient,
   ApiError,
@@ -1555,8 +1556,43 @@ const publishedFile = (expiresAt: string | null): World => ({
   made: firstFile,
 });
 
+/**
+ * Agents at work with a line each (ADR 0084, addendum of 2026-12-13): Ada's own words with the icon she picked, the
+ * rest a line picked for their run. Every line leads with our icon, never an emoji: DM pill, members and profile.
+ */
+const statusWorld: World = {
+  signedIn: true,
+  state: (state) => {
+    team(state);
+    const until = new Date(NOW.getTime() + 60 * 60_000).toISOString();
+    const lines: Record<string, AgentStatusLine> = {
+      [ADA_ID]: {
+        by: "self",
+        text: "Revisando o PR #12",
+        kind: null,
+        subject: null,
+        emoji: null,
+        icon: "gitPull",
+        until,
+      },
+      [ATLAS_ID]: { by: "auto", text: null, kind: "coding", subject: null, emoji: null, until },
+      [LODI_ID]: { by: "auto", text: null, kind: "mail", subject: null, emoji: null, until },
+    };
+    state.agentStatuses = state.agents.map((a) => ({
+      agentId: a.id,
+      presence: "online" as const,
+      working: Boolean(lines[a.id]),
+      status: lines[a.id] ?? { by: "auto", text: null, kind: "browsing", subject: null, emoji: null, until },
+      activeAt: ago(2),
+    }));
+  },
+  prepare: teamApi,
+  made: firstFile,
+};
+
 export const WORLDS: Record<string, World> = {
   calls: callsWorld,
+  "agent-status": statusWorld,
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },

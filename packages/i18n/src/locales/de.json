@@ -20025,7 +20025,6 @@
     "platformAvailable": "Der Claude-Schlüssel dieses Servers ist auch verfügbar.",
     "usageTitle": "API-Ausgaben nach Art",
     "usageAgentLine": "{{spent}} von {{budget}}",
-    "usageAgentLineDefault": "{{spent}} von {{budget}} (Workspace-Standard)",
     "usageAgentMeter": "Verbrauchtes Budget von {{name}}",
     "defaultBudgetTitle": "Standardbudget für Agenten",
     "defaultBudgetSaved": "Standardbudget gespeichert.",
@@ -20177,13 +20176,16 @@
       "budget": "Budget",
       "budgetMoney": "Budget · {{amount}}",
       "now": "jetzt · {{value}}",
-      "renews": "erneuert sich {{when}}"
+      "renews": "erneuert sich {{when}}",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Weitere Konten",
     "parts": "Wer es bisher genutzt hat",
     "otherAgents": "andere Agenten",
     "idle": "Derzeit ohne Agenten",
     "usedBy": "genutzt von {{names}}",
+    "usedByCount_one": "genutzt von {{count}} Agent",
+    "usedByCount_other": "genutzt von {{count}} Agenten",
     "api": "API-Schlüssel",
     "apiShare": "{{percent}} des Budgets",
     "apiSpent": "{{spent}} von {{budget}}",
@@ -20442,7 +20444,8 @@
       "empty": "Verbinde ein Abo und verfolge hier, wie viel jeder Agent davon nutzt."
     },
     "api": {
-      "title": "Workspace-API"
+      "title": "Workspace-API",
+      "hint": "Wie viel jeder Agent von seinem Budget dieses Monats verbraucht hat."
     },
     "agent": {
       "title": "Verbrauch von {{name}}",

@@ -79,6 +79,7 @@ import type {
   MySuggestion,
   NewAgentSetup,
   NotebookPage,
+  OrgPlanUsage,
   OrgRole,
   OrgSettings,
   OrgStanding,
@@ -118,6 +119,7 @@ import type {
   TeamProposalCard,
   TeamTemplate,
   UnreadTask,
+  UsageOutlook,
   UsageOverview,
   UsageQueue,
   WorkspaceLimits,
@@ -234,6 +236,37 @@ function fakePlanAccount(money: boolean): PlanAccountUsage {
  * IA e uso › Uso by default: the team's Claude on its week, lasting until it renews at this pace; this month's days on
  * two models, Ada and Atlas.
  */
+/**
+ * A window's steps from its points, as the server sends them: each rise between two points spread over its hours, and
+ * split between the agents by their parts, each one busier some hours than others, so the bars differ day to day.
+ */
+export function fakeSteps(
+  points: readonly { at: string; percent: number }[],
+  parts: readonly { agentId: string; percent: number }[],
+): NonNullable<UsageOutlook["steps"]> {
+  const HOUR = 3_600_000;
+  const steps: NonNullable<UsageOutlook["steps"]> = [];
+  points.forEach((b, i) => {
+    const a = points[i - 1];
+    if (!a || b.percent <= a.percent) return;
+    const from = Math.floor(Date.parse(a.at) / HOUR) * HOUR;
+    const to = Math.max(from + HOUR, Math.floor((Date.parse(b.at) - 1) / HOUR) * HOUR + HOUR);
+    const hours = (to - from) / HOUR;
+    for (let h = 0; h < hours; h++) {
+      const at = from + h * HOUR;
+      const weights = parts.map((p, k) => p.percent * (1 + 0.85 * Math.sin(at / (9 * HOUR) + k * 2.1)));
+      const sum = weights.reduce((x, w) => x + w, 0);
+      const rise = (b.percent - a.percent) / hours;
+      if (sum <= 0) continue;
+      steps.push({
+        at: new Date(at).toISOString(),
+        agents: Object.fromEntries(parts.map((p, k) => [p.agentId, ((weights[k] ?? 0) / sum) * rise])),
+      });
+    }
+  });
+  return steps;
+}
+
 export function fakeUsageOverview(money: boolean, period: UsageOverview["period"] = "month"): UsageOverview {
   const { usage, agents: _a, monthTokens: _m, equivalentUsd: _e, ...account } = fakePlanAccount(money);
   const now = Date.now();
@@ -264,6 +297,15 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
   const opus = days.reduce((s, d) => s + d.tokens["claude-opus-5-5"], 0);
   const sonnet = days.reduce((s, d) => s + d.tokens["claude-sonnet-5-5"], 0);
   const start = new Date(now - 4 * 86_400_000).toISOString();
+  const outlookPoints = [
+    { at: start, percent: 0 },
+    { at: new Date(now - 2 * 86_400_000).toISOString(), percent: 20 },
+    { at: new Date(now).toISOString(), percent: 41 },
+  ];
+  const outlookParts = [
+    { agentId: ADA_ID, name: "Ada", percent: 30 },
+    { agentId: ATLAS_ID, name: "Atlas", percent: 11 },
+  ];
   return {
     period,
     from: date(from),
@@ -319,21 +361,15 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
       start,
       end: usage?.windows[1]?.resetsAt ?? hoursFromNow(72),
       used: 41,
-      points: [
-        { at: start, percent: 0 },
-        { at: new Date(now - 2 * 86_400_000).toISOString(), percent: 20 },
-        { at: new Date(now).toISOString(), percent: 41 },
-      ],
+      points: outlookPoints,
       full: null,
       ends: 72,
       agents: [
         { agentId: ADA_ID, name: "Ada" },
         { agentId: ATLAS_ID, name: "Atlas" },
       ],
-      parts: [
-        { agentId: ADA_ID, name: "Ada", percent: 30 },
-        { agentId: ATLAS_ID, name: "Atlas", percent: 11 },
-      ],
+      parts: outlookParts,
+      steps: fakeSteps(outlookPoints, outlookParts),
     },
     accounts: [],
     api: null,
@@ -481,6 +517,8 @@ export interface FakeState {
   composioUsage?: ComposioUsage;
   /** IA e uso › Uso (`GET …/usage/overview`, ADR 0296); default: `fakeUsageOverview`. */
   usageOverview?: (money: boolean, period: UsageOverview["period"]) => UsageOverview;
+  /** IA e uso › Uso's plans and API per agent (`GET …/plan-usage`); default: one plan account and Atlas at 23%. */
+  planUsage?: (money: boolean) => OrgPlanUsage;
   /** What the organization's GitHub reaches (`githubApp.repositories`); unset = not connected. */
   githubRepos?: GitHubRepositories;
   /** The GitHub connection whose token GitHub no longer takes (its id): skills from private links say so. */
@@ -2938,20 +2976,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("orgs.actOnTeamWeek", orgId, messageId, act);
       },
       usageOverview: async (_orgId, period = "month") => (state.usageOverview ?? fakeUsageOverview)(seesCost(), period),
-      planUsage: async () => ({
-        month: new Date().toISOString().slice(0, 7),
-        money: seesCost(),
-        accounts: [fakePlanAccount(seesCost())],
-        api: [
-          {
-            agentId: ATLAS_ID,
-            name: "Atlas",
-            tokens: 1_100_000,
-            budgetPercent: 23,
-            ...(seesCost() ? { costUsd: 11.5, budgetUsd: 50, budgetIsDefault: true } : {}),
-          },
-        ],
-      }),
+      planUsage: async () =>
+        state.planUsage?.(seesCost()) ?? {
+          month: new Date().toISOString().slice(0, 7),
+          money: seesCost(),
+          accounts: [fakePlanAccount(seesCost())],
+          api: [
+            {
+              agentId: ATLAS_ID,
+              name: "Atlas",
+              tokens: 1_100_000,
+              budgetPercent: 23,
+              ...(seesCost() ? { costUsd: 11.5, budgetUsd: 50, budgetIsDefault: true } : {}),
+            },
+          ],
+        },
       audit: async (_orgId, query = {}) => {
         const rows = (state.audit ?? []).filter(
           (r) =>

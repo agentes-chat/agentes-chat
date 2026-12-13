@@ -35,4 +35,8 @@ export const Segments: Story = {
     ],
   },
 };
+export const OwnColour: Story = {
+  name: "In one agent's colours",
+  args: { value: 67, max: 100, fill: { deep: "#3b4cc0", light: "#8c9cf0" } },
+};
 export const Small: Story = { name: "Small, in a row of plan meters", args: { value: 2.74, max: 100, size: "sm" } };

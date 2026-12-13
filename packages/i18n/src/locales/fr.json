@@ -20639,7 +20639,6 @@
     "platformAvailable": "La clé Claude de ce serveur est aussi disponible.",
     "usageTitle": "Dépenses d'API par type",
     "usageAgentLine": "{{spent}} sur {{budget}}",
-    "usageAgentLineDefault": "{{spent}} sur {{budget}} (par défaut de l'espace de travail)",
     "usageAgentMeter": "Budget utilisé par {{name}}",
     "defaultBudgetTitle": "Budget par défaut des agents",
     "defaultBudgetSaved": "Budget par défaut enregistré.",
@@ -20794,13 +20793,17 @@
       "budget": "budget",
       "budgetMoney": "budget · {{amount}}",
       "now": "maintenant · {{value}}",
-      "renews": "se renouvelle {{when}}"
+      "renews": "se renouvelle {{when}}",
+      "added": "{{when}} : +{{value}}"
     },
     "others": "Autres comptes",
     "parts": "Qui l'a utilisé jusqu'ici",
     "otherAgents": "autres agents",
     "idle": "Sans agent pour l'instant",
     "usedBy": "utilisé par {{names}}",
+    "usedByCount_one": "utilisé par {{count}} agent",
+    "usedByCount_many": "utilisé par {{count}} agents",
+    "usedByCount_other": "utilisé par {{count}} agents",
     "api": "Clé API",
     "apiShare": "{{percent}} du budget",
     "apiSpent": "{{spent}} sur {{budget}}",
@@ -21066,7 +21069,8 @@
       "empty": "Connectez un abonnement et suivez ici ce que chaque agent en utilise."
     },
     "api": {
-      "title": "API de l'espace de travail"
+      "title": "API de l'espace de travail",
+      "hint": "Ce que chaque agent a utilisé de son budget ce mois-ci."
     },
     "agent": {
       "title": "Utilisation de {{name}}",

@@ -19420,7 +19420,6 @@
     "platformAvailable": "也可以使用此服务器的 Claude 密钥。",
     "usageTitle": "按类型划分的 API 花费",
     "usageAgentLine": "{{spent}} / {{budget}}",
-    "usageAgentLineDefault": "{{spent}} / {{budget}}（工作区默认）",
     "usageAgentMeter": "{{name}} 已用预算",
     "defaultBudgetTitle": "智能体默认预算",
     "defaultBudgetSaved": "默认预算已保存。",
@@ -19569,13 +19568,15 @@
       "budget": "预算",
       "budgetMoney": "预算 · {{amount}}",
       "now": "现在 · {{value}}",
-      "renews": "{{when}}重置"
+      "renews": "{{when}}重置",
+      "added": "{{when}}：+{{value}}"
     },
     "others": "其他账号",
     "parts": "目前为止谁在用",
     "otherAgents": "其他智能体",
     "idle": "目前没有智能体",
     "usedBy": "{{names}}在用",
+    "usedByCount_other": "{{count}} 个智能体在用",
     "api": "API 密钥",
     "apiShare": "预算的{{percent}}",
     "apiSpent": "{{budget}}中已用{{spent}}",
@@ -19827,7 +19828,8 @@
       "empty": "连接套餐后，可以在这里查看每个智能体的用量。"
     },
     "api": {
-      "title": "工作区 API"
+      "title": "工作区 API",
+      "hint": "每个智能体本月已用掉多少预算。"
     },
     "agent": {
       "title": "{{name}} 的用量",

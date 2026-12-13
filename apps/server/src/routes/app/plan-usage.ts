@@ -175,6 +175,18 @@ const UsageOverview = z
           description:
             "Who used it so far: each agent's estimated part of `used` (on the API, its spend against the budgets, only the agents whose spend the caller sees), biggest first.",
         }),
+        steps: z
+          .array(
+            z.object({
+              at: z.string().openapi({ description: "When the step starts." }),
+              agents: z.record(z.string(), z.number()).openapi({ description: "Each agent's part of `used` in it." }),
+              others: z.number().optional().openapi({ description: "What agents `parts` doesn't name used in it." }),
+            }),
+          )
+          .openapi({
+            description:
+              "Who used it when: by hour over a week, else by UTC day, each agent's part of `used` in that step. An agent's steps add up to its part.",
+          }),
         spentUsd: z.number().optional(),
         budgetUsd: z.number().optional(),
       })

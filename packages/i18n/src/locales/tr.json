@@ -19948,7 +19948,6 @@
     "platformAvailable": "Bu sunucunun Claude anahtarı da kullanılabilir.",
     "usageTitle": "Türe göre API harcaması",
     "usageAgentLine": "{{spent}} / {{budget}}",
-    "usageAgentLineDefault": "{{spent}} / {{budget}} (çalışma alanı varsayılanı)",
     "usageAgentMeter": "{{name}} ajanının kullanılan bütçesi",
     "defaultBudgetTitle": "Varsayılan ajan bütçesi",
     "defaultBudgetSaved": "Varsayılan bütçe kaydedildi.",
@@ -20100,13 +20099,16 @@
       "budget": "bütçe",
       "budgetMoney": "bütçe · {{amount}}",
       "now": "şimdi · {{value}}",
-      "renews": "{{when}} yenilenir"
+      "renews": "{{when}} yenilenir",
+      "added": "{{when}}: +{{value}}"
     },
     "others": "Diğer hesaplar",
     "parts": "Şimdiye kadar kim kullandı",
     "otherAgents": "diğer ajanlar",
     "idle": "Şu an ajansız",
     "usedBy": "{{names}} tarafından kullanılıyor",
+    "usedByCount_one": "{{count}} ajan tarafından kullanılıyor",
+    "usedByCount_other": "{{count}} ajan tarafından kullanılıyor",
     "api": "API anahtarı",
     "apiShare": "bütçenin {{percent}} kadarı",
     "apiSpent": "{{spent}} / {{budget}}",
@@ -20365,7 +20367,8 @@
       "empty": "Bir plan bağlayın ve her ajanın ne kadar kullandığını buradan izleyin."
     },
     "api": {
-      "title": "Çalışma alanı API'si"
+      "title": "Çalışma alanı API'si",
+      "hint": "Her ajanın bu ayki bütçesinin ne kadarını kullandığı."
     },
     "agent": {
       "title": "{{name}} kullanımı",
