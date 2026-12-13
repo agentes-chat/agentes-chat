@@ -59,6 +59,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  ChartAxis,
   Disclosure,
   EmptyState,
   Icon,
@@ -84,7 +85,7 @@ import { NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
-import { ChartAxis, useChartCursor } from "./charts";
+import { useChartCursor } from "./charts";
 import { agentTones, compactUsage, outlookReading } from "./logic";
 import { Meter, openAgentUsage, PlanMeter, Swatch, UsageCard } from "./parts";
 import { UsageDays } from "./UsageDays";
@@ -367,7 +368,7 @@ function BurnChart({ outlook }: { outlook: UsageOutlook }) {
           </Text>
         </View>
       </GestureDetector>
-      <ChartAxis width={width} ticks={width > 10 ? ticks : []} />
+      <ChartAxis width={width} ticks={width > 10 ? ticks : []} gap={4} />
       <WhoUsed parts={outlook.parts} used={outlook.used} titled />
     </View>
   );

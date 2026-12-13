@@ -230,6 +230,10 @@ const TRAIL_RECENT_MS = 12 * 60 * 60_000;
 /** Only messages containing an `https://` address can produce link preview cards (`previewLinks`). */
 const HTTPS_LINK_RE = /https:\/\//i;
 
+// The iOS menu lifts the painted bubble, leaving the row's transparent margins out of its shadow.
+// Read by the LinkPreviewNativeView patch, like the nested controls' own-hold marker.
+const MENU_BUBBLE = Platform.OS === "ios" ? "message-bubble" : undefined;
+
 /**
  * One message: the face and name (dropped when grouped), a pin mark when
  * pinned, what it consulted, its text, the cards it carries and the reactions. Long press opens its
@@ -739,6 +743,7 @@ function RowBody({
       <View style={styles.meFiles}>{choiceReply}</View>
     ) : body ? (
       <View
+        testID={MENU_BUBBLE}
         style={[
           bubbled ? lookRows.bubble : styles.bubble,
           styles.bubbleEnd,
@@ -1190,6 +1195,7 @@ function RowBody({
                           {pinLine}
                           {reportOpened}
                           <View
+                            testID={MENU_BUBBLE}
                             onLayout={(e) => {
                               lane.onBubble?.(e);
                               bubbleCap.onBubble(e);

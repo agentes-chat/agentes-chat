@@ -116,21 +116,3 @@ export function outlookReading(
 export function stepReading(i: number | null, count: number, by: number) {
   return count ? Math.max(0, Math.min(count - 1, (i ?? count - 1) + by)) : null;
 }
-
-export type AxisTick = { x: number; label: string; today?: boolean };
-
-/** Keep the actual label widths inside the plot. Where two would meet, today's label wins. */
-export function axisOffsets(ticks: readonly AxisTick[], sizes: Record<string, number>, width: number) {
-  const taken: { left: number; right: number }[] = [];
-  const offsets = new Map<AxisTick, number>();
-  for (const tick of [...ticks].sort((a, b) => Number(!!b.today) - Number(!!a.today))) {
-    const w = sizes[tick.label];
-    if (!w || w > width) continue;
-    const left = Math.max(0, Math.min(tick.x - w / 2, width - w));
-    const right = left + w;
-    if (taken.some((box) => box.right + 4 > left && box.left < right + 4)) continue;
-    taken.push({ left, right });
-    offsets.set(tick, left);
-  }
-  return offsets;
-}
