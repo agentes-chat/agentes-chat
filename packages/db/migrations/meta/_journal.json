@@ -3004,6 +3004,13 @@
       "when": 1797128260531,
       "tag": "0433_bigger_computer",
       "breakpoints": true
+    },
+    {
+      "idx": 434,
+      "version": "7",
+      "when": 1797133355612,
+      "tag": "0434_drop_schema_leftovers",
+      "breakpoints": true
     }
   ]
 }
