@@ -875,6 +875,7 @@ export async function editContextItem(
         // A summary of the old text would sit above the new one: kept only when the person edited it too.
         title: input.title ?? "",
         content: input.content ?? item.content,
+        link: item.link,
         sourceIds: item.sourceIds,
         channelIds: item.channelIds,
         trust: "high",
@@ -1071,6 +1072,7 @@ export async function makeTeamMemory(db: Database, actorId: string, orgId: strin
       subject: item.subjectKey,
       title: item.title,
       content: item.content,
+      link: item.link,
       sourceIds: item.sourceIds,
       channelIds: [],
       trust: "high",

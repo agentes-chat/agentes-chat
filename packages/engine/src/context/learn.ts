@@ -782,7 +782,8 @@ export async function learnRun(
               : key || undefined,
       // A pointer, not a page's say: short.
       content: item.kind === "access" ? cutText(item.content.trim(), 300) : item.content.trim(),
-      link: item.link,
+      // A credential in the link would refuse the whole item: the fact is kept without it.
+      link: looksLikeSecret(item.link ?? "") ? null : item.link,
       sourceIds: [...new Set(cited.messages.map((m) => m.id))],
       channelIds: rightHand
         ? [run.channelId]

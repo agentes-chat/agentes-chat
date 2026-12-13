@@ -208,5 +208,9 @@ crowds the memory budget. A memory can now keep where the full, current version 
 - A model reads the link after the item's text, `… (source: <link>)`, in the run's memory, `search_context` and
   `expand`. It opens the link with the tool that reads it when it needs the details: nothing is fetched up front, so
   no turn pays for a read it doesn't need.
-- The link goes through the same checks as the text: no credential in it, and in a run that read outside content it
-  names no address no person in the conversation wrote (ADR 0117).
+- No credential is stored in a link. `remember` refuses one (as in the text); the learning job keeps the fact and drops
+  the link. In a run that read outside content, `remember` drops a link to an address no person in the conversation
+  wrote and saves the fact (the refusal of ADR 0117 stays for the title and text). The learning job stores links as
+  they are: what it learned from outside content is already low trust and labeled untrusted.
+- `update_memory` with `link: ""` removes the link. A person's edit in the app, "Tornar do time" and the nightly
+  merges keep it.
