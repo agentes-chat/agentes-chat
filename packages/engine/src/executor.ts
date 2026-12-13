@@ -32,6 +32,7 @@ import {
 import {
   agentOutputTokens,
   type ContentBlock,
+  contextWindowOf,
   ensureOpenRouterModels,
   isAutoModel,
   type ModelMessage,
@@ -237,15 +238,26 @@ import { recordContextUse } from "./context/feedback";
 import { afterTurnDone, learnTags, reportLearnFailure } from "./context/learn";
 import { rulesForRun } from "./context/rules";
 import { memoryArmOf } from "./context/scorecard";
-import { type ContextDeps, currentPeriodSummary, currentThreadSummary, ensureThreadSummary } from "./context/summaries";
+import {
+  type ContextDeps,
+  currentPeriodSummary,
+  currentThreadSummary,
+  ensureThreadSummary,
+  resolveSummaryModel,
+} from "./context/summaries";
 import { EXPAND_TOOL, GET_SUMMARY_TOOL, itemLabel, retrieveForRun } from "./context/tools";
 import {
+  type ContextBudgetReport,
   compactToolResults,
   cutOldToolSteps,
   cutResultIds,
   dropOldImages,
+  estimateRequestTokens,
   fitContextWindow,
+  SUMMARIZE_ABOVE,
+  SUMMARY_MAX_TOKENS,
   sentToolSteps,
+  summarizeOlderSteps,
 } from "./context-budget";
 import {
   advance as advanceContinuation,
@@ -562,6 +574,7 @@ import {
   liveWorksHere,
   moveToBackground,
   pauseWorkTimer,
+  progressNoteOf,
   resumeWorkTimer,
   takeLocalMove,
   WORK_AUTO_AFTER_CALLS,
@@ -6410,8 +6423,59 @@ async function executeRunInner(
         }).catch(() => null);
         if (fitted) {
           transcript.messages = compactToolResults(transcript.messages, fitted.removed, cutResultIds(view));
+          let report: ContextBudgetReport = fitted.report;
+          // Still close to the budget after the placeholders: the older steps become a summary (ADR 0051), so the
+          // run stops shaving a result at a time. On any failure the placeholders alone stay, as before.
+          const contextDeps = deps.context;
+          if (contextDeps && report.afterTokens > report.budgetTokens * SUMMARIZE_ABOVE) {
+            try {
+              const model = await resolveSummaryModel(contextDeps, run.orgId);
+              const summed = await summarizeOlderSteps(
+                (system, prompt) =>
+                  contextDeps.gateway
+                    .complete({
+                      orgId: run.orgId,
+                      agentId: agent.id,
+                      runId: run.id,
+                      kind: "summary",
+                      model,
+                      system,
+                      messages: [{ role: "user", content: prompt }],
+                      maxTokens: SUMMARY_MAX_TOKENS,
+                      effort: "low",
+                    })
+                    .then((r) => r.text),
+                {
+                  messages: transcript.messages,
+                  notesAt: transcript.notesAt,
+                  task: triggerText,
+                  note: await progressNoteOf(db, run).catch(() => null),
+                  summaryWindowTokens: contextWindowOf(model),
+                },
+              );
+              if (summed) {
+                const t = transcript;
+                const cut = summed.end - summed.start;
+                // Indexes into the messages move with them; one inside the summarized steps lands on their summary.
+                t.messages = summed.messages;
+                t.postedUpTo = t.postedUpTo >= summed.end ? t.postedUpTo - cut : Math.min(t.postedUpTo, summed.start);
+                for (const said of t.saidNow ?? [])
+                  if (said.at !== undefined && said.at >= summed.start)
+                    said.at = said.at >= summed.end ? said.at - cut : summed.start - 1;
+                report = {
+                  ...report,
+                  summary: {
+                    messages: cut,
+                    summaryChars: summed.summaryChars,
+                    afterTokens: estimateRequestTokens({ system: t.system, messages: t.messages, tools: turnTools }),
+                  },
+                };
+              }
+            } catch (error) {
+              report = { ...report, summary: { error: error instanceof Error ? error.message : String(error) } };
+            }
+          }
           await saveTranscript(db, transcript);
-          const report = fitted.report;
           later(() => addRunStep(db, run, "context", { contextBudget: report }));
         }
       }

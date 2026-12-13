@@ -8,6 +8,7 @@ import { listsEveryTool } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import {
   cleanPlan,
+  cleanProgressNote,
   liveWorksHere,
   moveToBackground,
   POST_UPDATE_TOOL,
@@ -27,7 +28,7 @@ const refused = (content: string): ToolOutput => ({ content, isError: true });
 
 /** What the run reads once it is background work: the same words on every brain (§0). */
 export const movedNote = (minutes: number) =>
-  `This is now background work (people were told). Keep going until it is done. Post short progress with ${POST_UPDATE_TOOL}; your next update is due in ~${minutes} min. Your final message is your report: the result, what you checked, what is left.`;
+  `This is now background work (people were told). Keep going until it is done. Post short progress with ${POST_UPDATE_TOOL} (its progress_note keeps what's done, what's next and the key facts for you); your next update is due in ~${minutes} min. Your final message is your report: the result, what you checked, what is left.`;
 
 /**
  * What the run reads when the server moved it (the safety net): the people saw a line it didn't write, so its first
@@ -133,7 +134,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   };
   const update: ToolDefinition = {
     name: POST_UPDATE_TOOL,
-    description: `Only in background work (after ${WORK_IN_BACKGROUND_TOOL}): post one short progress line where people follow it (what's done, what's next), at most every 5 minutes. \`next_update_minutes\` (5–20, default 10) is your next promise: keep it. \`plan\` replaces your plan's steps. \`important\` for a blocker, an early result or a changed plan (still at most one a minute). \`title\` names the work only when you were told it has no name. Plain text, no markdown, no mentions.`,
+    description: `Only in background work (after ${WORK_IN_BACKGROUND_TOOL}): post one short progress line where people follow it (what's done, what's next), at most every 5 minutes. \`next_update_minutes\` (5–20, default 10) is your next promise: keep it. \`plan\` replaces your plan's steps. \`important\` for a blocker, an early result or a changed plan (still at most one a minute). \`title\` names the work only when you were told it has no name. Plain text, no markdown, no mentions. \`progress_note\`: your own note, never shown to people, replacing the last one: what's done, what's next, and the key facts you would need if your earlier steps were gone (ids, paths, links, numbers, decisions). Keep it current; you read it again when this work goes on later.`,
     scope: "",
     inputSchema: {
       type: "object",
@@ -146,6 +147,8 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         important: { type: "boolean" },
         // Cut to `WORK_LIMITS.titleMax` by `postWorkUpdate`; a work that has a title keeps it.
         title: { type: "string" },
+        // Cut to `WORK_LIMITS.noteMax` (`cleanProgressNote`), never refused.
+        progress_note: { type: "string" },
       },
       required: ["text"],
       additionalProperties: false,
@@ -160,6 +163,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         plan: cleanPlan(input.plan),
         important: input.important === true,
         ...(typeof input.title === "string" ? { title: input.title } : {}),
+        progressNote: cleanProgressNote(input.progress_note),
       });
       if (!out.ok) return out.quiet ? { content: out.reason } : refused(out.reason);
       const due = out.work.nextUpdateAt?.toISOString().slice(11, 16);
