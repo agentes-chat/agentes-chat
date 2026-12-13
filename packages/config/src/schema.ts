@@ -1390,6 +1390,42 @@ export const envVars = {
     example: "<output of openssl rand -base64 48>",
     secret: true,
   },
+  VOICE_REPLY_URL: {
+    schema: z.url().optional(),
+    description:
+      "The calls' reply model (ADR 0298): the base address of an OpenAI-compatible endpoint (requests go to `/chat/completions` under it) that agents' spoken answers in calls and the calls' recaps use, ahead of the workspace's own models, so a workspace with no API key of its own can still talk in a call. Only calls use it: never routing, agents' runs or anything else, and workspaces are never offered it. Each call goes through the Model Gateway and is recorded with the workspace and the agent at `VOICE_REPLY_PRICES`. On agentes.chat Cloud it must be a public https address, like workspaces' own endpoints. Needs `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES`. Unset (default): calls use the workspace's own models.",
+    section: "Chat",
+    example: "https://api.example.com/v1",
+  },
+  VOICE_REPLY_API_KEY: {
+    schema: z.string().min(1).optional(),
+    description:
+      "The key the calls' reply model endpoint asks for, sent as `Authorization: Bearer`. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+    secret: true,
+  },
+  VOICE_REPLY_MODEL: {
+    schema: z.string().trim().min(1).max(200).optional(),
+    description: "The model id sent to the calls' reply model endpoint. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+  },
+  VOICE_REPLY_PRICES: {
+    schema: z
+      .string()
+      .regex(
+        /^\s*\d+(\.\d+)?\s*,\s*\d+(\.\d+)?\s*$/,
+        "must be two prices in US dollars per million tokens, input then output, such as 0.1,0.4",
+      )
+      .transform((value) => {
+        const [input = 0, output = 0] = value.split(",").map(Number);
+        return { input, output };
+      })
+      .optional(),
+    description:
+      "What the calls' reply model costs, in US dollars per million tokens: input, then output, comma-separated. Its calls' usage is recorded at these prices. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+    example: "0.1,0.4",
+  },
   SURFACE_NAME: {
     schema: z.string().trim().min(1).max(32).optional(),
     description:

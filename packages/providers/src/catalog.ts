@@ -1087,7 +1087,8 @@ function infoOf(model: string): ModelInfo {
 /** What a 1-hour cache write costs, in times the input price (Anthropic's extended TTL; only Claude is asked for one). */
 export const LONG_CACHE_WRITE = 2;
 
-const tokensCost = (p: TokenPrices, u: ModelUsage) =>
+/** Cost in nano-USD of `u` at prices `p`, with no catalog row (`costNanoUsd` for a model's). */
+export const tokensCost = (p: TokenPrices, u: ModelUsage) =>
   u.inputTokens * p.input +
   u.outputTokens * p.output +
   u.cacheReadTokens * p.cacheRead +
