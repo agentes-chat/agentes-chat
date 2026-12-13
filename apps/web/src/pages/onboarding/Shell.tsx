@@ -225,7 +225,7 @@ export function Box({
       </header>
       {/* Only the answer scrolls, inside the box: the header and the footer stay. */}
       {children && <DialogBody className="onbx__body">{children}</DialogBody>}
-      <DialogFooter note={footNote}>
+      <DialogFooter className="onbx__foot" note={footNote}>
         {acts}
         {phone && wayOut}
       </DialogFooter>
@@ -379,7 +379,7 @@ export function Meet({ who }: { who: ShellFace }) {
   }, [look]);
   const tone = dotTone(look?.color ?? "indigo");
   return (
-    <div className="onb-meet" aria-hidden="true" style={{ "--tone": tone } as CSSProperties}>
+    <div className="onb-meet" aria-hidden="true" style={{ "--tone": tone, ...reachOf(look) } as CSSProperties}>
       <div className="onb-meet__grid">
         {faces.map((f) =>
           f.look ? (
@@ -565,7 +565,7 @@ export function AppWall({ faces }: { faces: readonly ShellFace[] }) {
                   <ConnectorIcon def={tile.def} label={tile.def.label} size="lg" />
                 </span>
               ) : (
-                <span key={tile.id} className="onb-wall__tile onb-wall__tile--agent">
+                <span key={tile.id} className="onb-wall__tile onb-wall__tile--agent" style={reachOf(tile.who.look)}>
                   <AgentAvatar
                     name={tile.who.name}
                     appearance={tile.who.look}

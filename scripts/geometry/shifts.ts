@@ -857,7 +857,7 @@ async function screens(
   await press(".ac-dialog .ac-close");
   // Settings › Usage, its AI accounts, then Add account: Connect an AI opens on the tab Claude's gate decides (the
   // seed's server has no computer: the key), never on the plan's first and then the key's.
-  await tab.navigate(`${app}/org/${ids.orgId}/settings/usage`);
+  await tab.navigate(`${app}/org/${ids.orgId}/settings/usage?tab=accounts`);
   await tab.settle();
   await measure("connect-ai", () => press("button", "Adicionar conta"), shots);
   if (!(await tab.run<boolean>("Boolean(document.querySelector('.ac-dialog'))")))

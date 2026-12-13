@@ -93,6 +93,7 @@ import {
   InfoHint,
   Locked,
   ProviderLogo,
+  rowFace,
   SkeletonList,
   Text,
   useTheme,
@@ -743,6 +744,8 @@ function Makers({ form, onDone }: { form: ConnectKey; onDone: () => void }) {
           value: CUSTOM_PROVIDER as string,
           label: t("endpoint.option"),
           description: t("endpoint.optionSub"),
+          // Whole: the servers it names are how a person knows it's theirs.
+          subLines: 0,
           mark: CUSTOM_PROVIDER as string,
           keywords: "",
         },
@@ -1006,7 +1009,7 @@ function InfoCard({
       <Text variant="subhead" tone="muted">
         {children}
       </Text>
-      {action ? <View style={styles.start}>{action}</View> : null}
+      {action ?? null}
     </View>
   );
 }
@@ -1129,7 +1132,7 @@ function PlanPage(
           <GroupedHeader>{t("connectAi.agent")}</GroupedHeader>
           <GroupedList>
             <GroupedRow
-              leading={<AgentFace agentId={agent.id} size={30} live={false} />}
+              leading={<AgentFace agentId={agent.id} size={rowFace(30)} live={false} />}
               label={agent.name}
               // Another of the person's agents is a choice on the agent picker's screen, pushed: the row's chevron.
               {...(agents.length > 1 ? { chevron: true, onPress: pick } : {})}
@@ -1485,7 +1488,7 @@ export function PlanSteps({
             return (
               <GroupedRow
                 key={a.id}
-                leading={<ProviderLogo id={a.provider ?? a.kind} size="sm" />}
+                leading={<ProviderLogo id={a.provider ?? a.kind} size="row" />}
                 label={accountTitle(t, a)}
                 faint={unnamedAccount(a)}
                 {...(sub ? { sub } : {})}
@@ -1644,7 +1647,7 @@ function GateWait({
         <InfoCard
           icon="laptop"
           action={
-            <Button size="sm" variant="primary" label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
+            <Button size="sm" variant="primary" wide label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
           }
         >
           {t("aiAccounts.connect.noComputer")}
@@ -1730,7 +1733,7 @@ function KeyPage({
       <Locked when={form.saving}>
         <GroupedList>
           <GroupedRow
-            leading={<ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="sm" />}
+            leading={<ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="row" />}
             label={custom ? t("endpoint.option") : providerLabel(form.provider)}
             chevron
             onPress={onMakers}
@@ -1761,6 +1764,7 @@ function KeyPage({
                 <OpenPage
                   href={site.href}
                   primary={!clean}
+                  wide
                   label={t("aiAccounts.add.openKeys", { site: site.host })}
                   onOpened={() => setOpened(true)}
                 />
@@ -1843,7 +1847,6 @@ function KeyPage({
 
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
-  start: { alignSelf: "flex-start" },
   // Under a grouped list's footer, on its edge.
   footerOut: { paddingTop: 8, paddingHorizontal: 16 },
   gap: { gap: 10 },

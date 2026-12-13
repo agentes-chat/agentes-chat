@@ -138,7 +138,8 @@ describe("protocol", () => {
     const res = await mcp(t, app.access, { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(Number(res.headers.get("content-length"))).toBeGreaterThan(0);
     const raw = await res.text();
-    expect(raw.length).toBeLessThan(60_000);
+    // 60,000, raised only by what chat_actions' mark_unread adds (27 characters).
+    expect(raw.length).toBeLessThan(60_027);
     expect(raw).not.toContain("$schema");
     const tools = (JSON.parse(raw) as { result: { tools: Awaited<ReturnType<typeof listTools>> } }).result.tools;
     for (const x of tools) {

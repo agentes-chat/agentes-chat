@@ -43,11 +43,12 @@ html[data-sight="hidden"] *::after {
 html[data-sight="away"] {
   --shine-ease: steps(48);
 }
-/* Full screen: the buttons hide, so does their room. Windows and Linux keep the system's own title bar. */
+/* Full screen: the buttons hide, so does their room. Windows and Linux keep the system's own title bar. The bar's first
+   button then stands over the tool column's icons (64 wide, their middle 32 in). */
 html[data-fullscreen],
 html[data-desktop="windows"],
 html[data-desktop="linux"] {
-  --titlebar-lights: 12px;
+  --titlebar-lights: 16px;
 }
 /* The kit's `--window-top` (layers.css): on a Mac whose window shows its buttons, dialogs, sheets and full-window
    overlays start under the bar they are drawn over, never with their head behind them. An element the engine put in

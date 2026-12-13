@@ -55,7 +55,9 @@ import {
 } from "@/lib/desktop";
 import { useHumanCheck } from "@/lib/human-check";
 import { ownOrigins, publicOrigin } from "@/lib/public-origin";
+import { softBreaks } from "@/lib/soft-breaks";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
+import { useToast } from "@/lib/toast";
 import { inAppPath } from "@/lib/web-push";
 
 /**
@@ -244,8 +246,17 @@ export function AuthPage({
   const [resent, setResent] = useState(false);
   const [options, setOptions] = useState<SignInOptions | null>(null);
   const canReset = config.data?.passwordReset === true;
-  // Cancelled at the provider (`access_denied`): the person chose it, so the page comes back as it was, with no alert.
-  const refusal = refused && !cancelledReturn(refused) ? signInRefusalText(t, refused, canReset) : null;
+  // Cancelled at the provider (`access_denied`): news, never an error, as every provider's return says it: the page
+  // comes back as it was, with no alert, and a toast says so once.
+  const cancelled = cancelledReturn(refused);
+  const refusal = refused && !cancelled ? signInRefusalText(t, refused, canReset) : null;
+  const toast = useToast();
+  const cancelSaid = useRef(false);
+  useEffect(() => {
+    if (!cancelled || cancelSaid.current) return;
+    cancelSaid.current = true;
+    toast.show(t("auth.refused.cancelled"), "info");
+  }, [cancelled, t, toast]);
   const [error, setError] = useState<string | null>(refusal);
   const [wrong, setWrong] = useState(false);
   const [pending, setPending] = useState(false);
@@ -299,6 +310,9 @@ export function AuthPage({
   // The server the app runs on this computer: its owner signs in with Continue on this Mac, and a provider's sign-in
   // needs an address registered with that provider, which a computer's own server doesn't have.
   const offeredProviders = local || !placeKnown ? [] : allProviders;
+  // A window on another computer of a server the app runs (run here): its owner has no password, so the way back in
+  // (the code from Open on another device) is said before the email.
+  const ownerElsewhere = placeKnown && !local && start === "in" && config.data?.ownerOnItsComputer === true;
   useEffect(() => {
     if (!desktop) return;
     void thisMac
@@ -620,12 +634,15 @@ export function AuthPage({
   const providerNames = linkedProviders.map((p) => t(`auth.provider.${p}`)).join(" · ");
   // A step with nothing to add under its question has no lead: the field and its help line say the rest.
   const bubble: Record<Step, [string, string?]> = {
-    email: start === "up" ? [t("auth.flow.emailUp")] : [t("auth.flow.email"), purpose ?? t("auth.flow.emailLead")],
+    email:
+      start === "up"
+        ? [t("auth.flow.emailUp")]
+        : [t("auth.flow.email"), purpose ?? t(ownerElsewhere ? "auth.flow.ownerElsewhere" : "auth.flow.emailLead")],
     password: wrong ? [t("auth.flow.wrong")] : [t("auth.flow.password"), purpose ?? t("auth.flow.passwordLead")],
     social: [t("auth.flow.social", { providers: providerNames }), t("auth.flow.socialLead")],
     noPassword: canReset
       ? [t("auth.flow.noPasswordEmail"), t("auth.flow.noPasswordEmailLead")]
-      : [t("auth.flow.noPassword"), local ? t("auth.desktopOwner.text") : t("auth.flow.noPasswordLead")],
+      : [t("auth.flow.noPassword"), local ? t("auth.desktopOwner.text") : t("auth.code.lead")],
     name: [t("auth.flow.name"), t("auth.flow.nameLead")],
     newPassword: [first ? t("auth.flow.newPasswordNamed", { name: first }) : t("auth.flow.newPassword")],
     closed: [t("auth.flow.closed"), t("auth.flow.closedLead")],
@@ -635,7 +652,7 @@ export function AuthPage({
         ? t("auth.flow.expiredLead", { email: config.data.supportEmail })
         : t("auth.flow.expiredLeadAsk"),
     ],
-    forgot: [t("auth.flow.forgot"), t("auth.flow.forgotLead")],
+    forgot: [t("auth.flow.forgot")],
     forgotHere: local
       ? [t("auth.forgotHere.ownerTitle"), t("auth.forgotHere.ownerLead")]
       : [t("auth.forgotHere.title"), t("auth.forgotHere.lead")],
@@ -666,7 +683,7 @@ export function AuthPage({
     step !== "code" && (
       <span className="auth__who ac-iconline">
         <Icon name="mail" size={14} />
-        <span className="auth__who-email">{email.trim()}</span>
+        <span className="auth__who-email">{softBreaks(email.trim(), "@")}</span>
         <button type="button" className="auth__who-change" onClick={() => go("email")}>
           {t("auth.flow.change")}
         </button>
@@ -944,11 +961,18 @@ export function AuthPage({
                 </>
               )}
 
-              {step === "email" && start === "in" && !local && (
-                <button type="button" className="auth__quiet" onClick={() => go("code")}>
-                  {t("auth.code.ask")}
-                </button>
-              )}
+              {step === "email" &&
+                start === "in" &&
+                !local &&
+                (ownerElsewhere ? (
+                  <Button type="button" size="lg" block onClick={() => go("code")}>
+                    {t("auth.code.ask")}
+                  </Button>
+                ) : (
+                  <button type="button" className="auth__quiet" onClick={() => go("code")}>
+                    {t("auth.code.ask")}
+                  </button>
+                ))}
 
               {step === "code" && (
                 <button type="button" className="auth__quiet" onClick={() => go("email")}>
@@ -1037,6 +1061,12 @@ export function AuthPage({
                     {t("auth.desktop.otherWay")}
                   </button>
                 </>
+              )}
+
+              {step === "noPassword" && !canReset && !local && (
+                <Button type="button" variant="primary" size="lg" block onClick={() => go("code")}>
+                  {t("auth.code.ask")}
+                </Button>
               )}
 
               {(step === "closed" || step === "expired" || step === "noPassword") && (

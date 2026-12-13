@@ -65,8 +65,11 @@ describe("/conectar: confirm a computer's code", () => {
     await click(within(page).getByRole("button", { name: "Conectar" }));
     await settle(4);
     expect(calls(state, "machines.confirmDevice")).toEqual([[ORG_ID, CODE, { name: "Mac do escritório" }]]);
-    expect(document.body.textContent).toContain("Pronto. Pode voltar para o computador.");
-    expect(document.body.textContent).toContain("Mac do escritório entrou na Acme. Nenhum agente usa ainda");
+    // One line under the title, in the card's words: no note apart under the button.
+    expect(document.body.textContent).toContain(
+      "Mac do escritório entrou na Acme. Para usar, escolha na página de um agente.",
+    );
+    expect(document.querySelector(".connect-page > p")).toBeNull();
     const link = screen().getByRole("link", { name: "Ver o computador" });
     await click(link);
     await settle(6);
@@ -137,7 +140,8 @@ describe("/conectar: confirm a computer's code", () => {
     await settle(4);
     expect(calls(state, "machines.denyDevice")).toEqual([[CODE]]);
     expect(calls(state, "machines.confirmDevice")).toEqual([]);
-    expect(document.body.textContent).toContain("O computador não foi conectado.");
+    expect(document.body.textContent).toContain("Se não foi você quem abriu, ninguém ganhou acesso.");
+    expect(screen().getByRole("link", { name: "Ir para o agentes" }).getAttribute("href")).toBe("/");
   });
 
   test("an unknown or expired code says so and asks to start again on the computer", async () => {
@@ -145,6 +149,7 @@ describe("/conectar: confirm a computer's code", () => {
     expect(screen().getByText("Código expirado")).toBeTruthy();
     expect(document.body.textContent).toContain("Esse código expirou. Comece de novo no computador.");
     expect(screen().queryByRole("button", { name: "Conectar" })).toBeNull();
+    expect(screen().getByRole("link", { name: "Ir para o agentes" }).getAttribute("href")).toBe("/");
   });
 
   test("a code that expires while the page is open, or is gone when confirming", async () => {
@@ -179,8 +184,11 @@ describe("/conectar: confirm a computer's code", () => {
     await settle(6);
     const page = document.querySelector(".connect-page") as HTMLElement;
     expect(within(page).getByRole("heading", { name: "Reconectar o Mac da Ana?" })).toBeTruthy();
-    expect(page.textContent).toContain("Os agentes que usavam este computador voltam a usar.");
-    expect(page.textContent).toContain("Na Acme, com o mesmo nome e as mesmas permissões.");
+    // Said once, under the title.
+    expect(page.textContent).toContain(
+      "Ele volta para a Acme com o mesmo nome e as mesmas permissões, e os agentes dele voltam a usar.",
+    );
+    expect(page.textContent).not.toContain("Na Acme");
     expect(within(page).queryByRole("combobox", { name: "Workspace" })).toBeNull();
     expect(within(page).queryByLabelText("Nome do computador")).toBeNull();
     await click(within(page).getByRole("button", { name: "Reconectar" }));
@@ -191,9 +199,27 @@ describe("/conectar: confirm a computer's code", () => {
     expect(machines.all()).toHaveLength(1);
   });
 
-  test("no code in the link", async () => {
+  test("no code in the link: says so, and the way on", async () => {
     await open("/conectar", false);
-    expect(document.body.textContent).toContain("Falta o código. Abra o link que aparece no computador.");
+    expect(screen().getByText("Falta o código")).toBeTruthy();
+    expect(document.body.textContent).toContain("Abra o link que aparece no computador.");
+    expect(document.body.textContent).not.toContain("Conectar este computador?");
+    expect(screen().getByRole("link", { name: "Ir para o agentes" }).getAttribute("href")).toBe("/");
+  });
+
+  test("someone who may connect computers nowhere: the page says so first, with no form to send", async () => {
+    const state = seedState();
+    for (const org of state.me?.organizations ?? []) org.permissions = ["read", "post"];
+    const api = createFakeApi(state);
+    fakeMachinesOf.get(api)?.addDevice(CODE);
+    await renderApp(`/conectar?code=${CODE}`, { api });
+    await settle(6);
+    expect(screen().getByText("Você não pode conectar computadores")).toBeTruthy();
+    expect(document.body.textContent).toContain("Peça a um admin do workspace para conectar ou para liberar você.");
+    expect(screen().queryByRole("button", { name: "Conectar" })).toBeNull();
+    expect(screen().queryByRole("button", { name: "Não fui eu" })).toBeNull();
+    expect(document.body.textContent).not.toContain("Só confirme se você acabou de abrir isso");
+    expect(screen().getByRole("link", { name: "Ir para o agentes" }).getAttribute("href")).toBe("/");
   });
 
   test("code helpers: normalized, shown as K7Q·4ZP; location text", () => {

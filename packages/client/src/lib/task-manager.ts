@@ -10,7 +10,7 @@ import type {
   TaskWait,
 } from "../api/types";
 import { type Activity, toolActivity } from "./activity";
-import { LEGACY_MOVE, maintenanceLine, maintenanceOf } from "./computer-maintenance";
+import { maintenanceLine } from "./computer-maintenance";
 import { durationText } from "./format";
 import { agentGrammar } from "./grammar";
 import { stopperOf } from "./notices";
@@ -120,8 +120,7 @@ export function taskWaitWords(
         return { state: s("taskManager.wait.workLine"), next: s("taskManager.wait.workLineNext") };
       if (w && !COMPUTER_GONE.has(w.code))
         return { state: s("taskManager.wait.computerWait"), next: s("taskManager.wait.computerWaitNext") };
-      if (w?.moving)
-        return { state: s("taskManager.wait.computerWait"), next: maintenanceLine(t, maintenanceOf(w) ?? LEGACY_MOVE) };
+      if (w?.maintenance) return { state: s("taskManager.wait.computerWait"), next: maintenanceLine(t, w.maintenance) };
       return { state: s(waitKey(reason)), next: s("taskManager.wait.computerOfflineNext") };
     case "budget": {
       if (!paused && w?.code !== "budget") return { state: s(waitKey(reason)), next: null };

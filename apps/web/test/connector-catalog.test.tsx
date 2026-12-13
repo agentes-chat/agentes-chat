@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { type AccessInput, type ConnectorDef, keys } from "@agenteschat/client";
+import { type AccessInput, ApiError, type ConnectorDef, keys } from "@agenteschat/client";
 import { connectedSummary } from "@agenteschat/client/lib/connected";
 import { icons } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -144,6 +144,22 @@ const savedTools = (state: FakeState) =>
       ),
     );
 
+/** ElevenLabs as the server lists it: a one-click server that signs in only. */
+const withElevenLabs = (api: ReturnType<typeof createFakeApi>) => {
+  const elevenlabs: ConnectorDef = {
+    ...(CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef),
+    id: "elevenlabs",
+    label: "ElevenLabs",
+    category: "marketing",
+    description: "ElevenLabs voices, speech and voice agents.",
+    serverUrl: "https://api.elevenlabs.io/v1/mcp",
+    iconUrl: "/connectors/elevenlabs.svg",
+    brandColor: null,
+    auth: ["oauth"],
+  };
+  api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, elevenlabs] });
+};
+
 describe("the connectors store: one page", () => {
   test("six suggestions as features; a line per service with no tags; tabs by category and search", async () => {
     const { store } = await open();
@@ -237,6 +253,26 @@ describe("the connectors store: one page", () => {
     expect([mark?.includes("/connectors/whatsapp.svg"), mark?.includes("#25d366")]).toEqual([true, true]);
   });
 
+  test("ElevenLabs: found by what it does in the person's language, in its mark, signing in only", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    withElevenLabs(api);
+    const { store } = await open(state, api);
+    await searchStore(store, "agentes de voz");
+    expect(names(store)).toEqual(["ElevenLabs"]);
+    const mark = line(store, "ElevenLabs").querySelector(".connector-icon__mark")?.getAttribute("style");
+    expect(mark).toContain("/connectors/elevenlabs.svg");
+    const dialog = await openService(store, "ElevenLabs");
+    expect(dialog.textContent).toContain("Ver agentes de voz e suas conversas");
+    expect(dialog.textContent).toContain("Gerar fala e criar agentes de voz");
+    expect([...dialog.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
+      "Como conectaUm clique",
+    );
+    await click(within(dialog).getByRole("button", { name: "Configurações avançadas" }));
+    await settle(4);
+    expect(within(flow()).queryByLabelText("Chave de API")).toBeNull();
+  });
+
   test("under the features, the Data row shows Amplitude, Mixpanel and PostHog alone; See all opens the category", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
@@ -263,6 +299,46 @@ describe("the connectors store: one page", () => {
     await click(within(row).getByRole("button", { name: "Ver todos" }));
     expect(tab(storeRoot(), "Dados").getAttribute("aria-pressed")).toBe("true");
     expect(names(storeRoot())).toEqual(["Himetrica", "PostHog", "Mixpanel", "Amplitude"]);
+  });
+
+  test("Runway and Ramp: found by what they do in the person's language, in their marks, one click; what asks is said", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    const base = CATALOG.connectors.find((d) => d.id === "linear") as ConnectorDef;
+    const tile = (id: string, label: string, category: ConnectorDef["category"], description: string) => ({
+      ...base,
+      id,
+      label,
+      category,
+      description,
+      serverUrl: `https://mcp.${id}.example.com/mcp`,
+      iconUrl: `/connectors/${id}.svg`,
+      brandColor: null,
+      auth: ["oauth", "api_key"] as ConnectorDef["auth"],
+    });
+    const extra = [
+      tile("runway", "Runway", "marketing", "Runway video, image and audio generation."),
+      tile("ramp", "Ramp", "payments", "Ramp spend, cards, receipts, bills and reimbursements, read only."),
+    ];
+    api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, ...extra] });
+    const { store } = await open(state, api);
+    await searchStore(store, "geração de vídeo");
+    expect(names(store)).toEqual(["Runway"]);
+    expect(line(store, "Runway").querySelector(".connector-icon__mark")?.getAttribute("style")).toContain(
+      "/connectors/runway.svg",
+    );
+    const runway = await openService(store, "Runway");
+    expect(runway.textContent).toContain("Gerar e editar vídeos e imagens");
+    expect(runway.querySelector("[data-asks]")?.textContent).toBe("Cada geração pede sua aprovação");
+    expect([...runway.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
+      "Como conectaUm clique",
+    );
+    await backToList();
+    await searchStore(storeRoot(), "contas a pagar");
+    expect(names(storeRoot())).toEqual(["Ramp"]);
+    const ramp = await openService(storeRoot(), "Ramp");
+    expect(ramp.textContent).toContain("Ver gastos, recibos e contas a pagar");
+    expect(ramp.querySelector("[data-asks]")).toBeNull();
   });
 
   test("nothing found: one of our agents searching, with the way in by address", async () => {
@@ -353,21 +429,25 @@ describe("the connectors store: one page", () => {
     await backToList();
     expect(document.querySelector(".store-dialog")).toBeNull();
     const github = await openService(storeRoot(), "GitHub");
-    // What always asks for approval is marked, and the strip says something asks.
+    // What always asks for approval is marked in what agents could do, and said there alone: the strip doesn't repeat it.
     expect(github.querySelector("[data-asks]")?.textContent).toBe("Por padrão, merge e deploy pedem sua aprovação");
-    expect([...github.querySelectorAll(".store-strip > div")].map((d) => d.textContent).at(-1)).toBe(
-      "AprovaçãoO que é sensível pede você",
-    );
+    expect([...github.querySelectorAll(".store-strip > div")].map((d) => d.textContent)).toEqual([
+      "Como conectaUm clique ou chave de API",
+      "Quem usaTodos os agentes",
+    ]);
   });
 
-  test("with nothing to choose (a member, a key-only service), the foot says how it connects instead", async () => {
+  test("with nothing to choose (a member, a key-only service), the foot holds Connect alone: the strip says how", async () => {
     const state = seedState({ connections: [] });
     const org = state.me?.organizations[0];
     if (org) org.role = "member";
     const { store } = await open(state);
     const sentry = await openService(store, "Sentry");
     expect(within(sentry).queryByRole("button", { name: "Configurações avançadas" })).toBeNull();
-    expect(sentry.querySelector(".ac-dialog__foot-note")?.textContent).toBe("Precisa de uma chave de API");
+    expect(sentry.querySelector(".ac-dialog__foot-note")).toBeNull();
+    expect([...sentry.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
+      "Como conectaChave de API",
+    );
   });
 
   test("a service's dialog closed, the store is as it was: the search and its lines", async () => {
@@ -656,6 +736,80 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(8);
     expect(connectForm()).toBeNull();
     expect(toasts().at(-1)).toStartWith("Linear conectado.");
+  });
+
+  test("a server whose vendor keeps services like agentes.chat out says so before its page opens, with no key or app to try", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    api.customConnectors.connect = async () => {
+      throw new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
+        name: "HeyGen",
+      });
+    };
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { store } = await open(state, api);
+    await pick(store, "Linear");
+    await settle(4);
+    expect(left).toEqual([]);
+    expect(toasts().at(-1)).toBe(
+      "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+    );
+    expect(document.body.textContent).not.toContain("Chave de API");
+    expect(document.body.textContent).not.toContain("App OAuth próprio");
+  });
+
+  test("by address, a server whose vendor keeps services like agentes.chat out says so in the dialog: no way to sign in left, only Fechar, until another address", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    api.customConnectors.connect = async () => {
+      throw new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
+        name: "HeyGen",
+      });
+    };
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    await open(state, api);
+    await byAddress();
+    const form = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });
+    const address = within(form).getByLabelText("Endereço do servidor MCP");
+    await type(address, "https://mcp.heygen.com/mcp/v1/");
+    await click(within(form).getByRole("button", { name: "Conectar" }));
+    await settle(4);
+    const said = "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.";
+    expect(left).toEqual([]);
+    expect(form.textContent).toContain(said);
+    expect(toasts()).not.toContain(said);
+    expect(within(form).queryByRole("button", { name: "Conectar" })).toBeNull();
+    expect(within(form).queryByRole("button", { name: "Configurações avançadas" })).toBeNull();
+    expect(form.textContent).not.toContain("Chave de API");
+    expect(form.textContent).not.toContain("App OAuth próprio");
+    expect(within(form).getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
+    // Another address is another server.
+    await type(address, "https://mcp.outro.example.com/mcp");
+    await settle(2);
+    expect(form.textContent).not.toContain(said);
+    expect(within(form).getByRole("button", { name: "Conectar" })).toBeTruthy();
+  });
+
+  test("a sign-in-only server this server can't reach (no public https address) says why, with no key or app to try", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    withElevenLabs(api);
+    api.customConnectors.connect = async () => ({ status: "needs_key", reason: "not_approved", cimdUnreachable: true });
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { store } = await open(state, api);
+    await pick(store, "ElevenLabs");
+    await settle(4);
+    expect(left).toEqual([]);
+    const dialog = screen().getByRole("dialog", { name: "Conectar ElevenLabs" });
+    expect(dialog.textContent).toContain("ElevenLabs deixa entrar apps que consegue consultar na internet");
+    expect(dialog.querySelector("code")?.textContent).toBe("PUBLIC_URL");
+    expect(dialog.textContent).not.toContain("Chave de API");
+    expect(dialog.textContent).not.toContain("App OAuth próprio");
+    expect(within(dialog).queryByRole("button", { name: "Conectar" })).toBeNull();
+    expect(within(dialog).getAllByRole("button", { name: "Fechar" }).length).toBeGreaterThan(0);
   });
 
   test("an admin connects a server that lets in only apps it approved with the workspace's own OAuth app", async () => {

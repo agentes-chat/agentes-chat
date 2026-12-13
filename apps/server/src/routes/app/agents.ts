@@ -30,6 +30,7 @@ import {
   createProposedAgent,
   createProposedRoutine,
   createTeam,
+  decideAgentPackage,
   decideCostlyProposal,
   deleteAgent,
   deleteAgentGroup,
@@ -39,7 +40,6 @@ import {
   type EndpointNet,
   editAgent,
   editorsOf,
-  endpointOrgsOf,
   getAgent,
   getAgentBrain,
   getAgentProposal,
@@ -54,6 +54,7 @@ import {
   listsAgentTo,
   listTeamTemplates,
   type Membership,
+  modelListOrgsOf,
   moveAgentToGroup,
   NEW_AGENT_DEFAULTS,
   NotFoundError,
@@ -68,6 +69,7 @@ import {
   publishMachineAgentsChanged,
   removeCredentialCopies,
   requirePermission,
+  reviewAgentPackage,
   revokeCredential,
   rightHandWidgetsReady,
   SETUP_AGENTS_MAX,
@@ -217,6 +219,12 @@ const AgentFields = z.object({
   mediaReplies: z.boolean().optional().openapi({
     description:
       "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows; off: never. Like the other fields, editing it needs `manage_agents`. Default on.",
+  }),
+  voiceId: z.string().min(1).max(64).nullable().optional().openapi({
+    description: "Its voice in calls (ADR 0298): an id of `GET /voices`. Who edits its instructions may change it.",
+  }),
+  callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
+    description: "How lively its face is in calls (ADR 0298). Who edits its instructions may change it.",
   }),
   brakes: AgentBrakes.partial().optional().openapi({
     description: "Its autonomy brakes (ADR 0131); the fields given change, the rest stay. Needs `manage_agents`.",
@@ -413,10 +421,68 @@ const TeamProposalCard = z
 /** Provider credentials, agents, usage and the model catalog. */
 export function agentRoutes(deps: AppDeps) {
   const { db, adapters } = deps;
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   app.use("/models", requireSession(deps.auth));
+
+  const packageDeps = () => {
+    if (!deps.extras?.artifacts) throw new NotFoundError();
+    return { ...deps.extras.artifacts, pubsub: adapters.pubsub };
+  };
+  const packagePath = "/organizations/{orgId}/agent-packages/{messageId}";
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: packagePath,
+      tags,
+      security,
+      summary: "Read the exact contents behind Lodi's .agentes card, as its sender",
+      request: { params: ProposalParams },
+      responses: {
+        200: json(
+          z.object({
+            agents: z.array(z.record(z.string(), z.unknown())),
+            skills: z.array(z.record(z.string(), z.unknown())),
+            wiki: z.array(z.record(z.string(), z.unknown())),
+            board: z.record(z.string(), z.unknown()).optional(),
+            routines: z.array(z.record(z.string(), z.unknown())),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      return c.json(await reviewAgentPackage(packageDeps(), c.get("user").id, orgId, messageId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: packagePath,
+      tags,
+      security,
+      summary: "Install the reviewed package once or dismiss its card",
+      request: {
+        params: ProposalParams,
+        body: body(
+          z.strictObject({ decision: z.enum(["install", "decline"]), digest: z.string().regex(/^[a-f0-9]{64}$/) }),
+        ),
+      },
+      responses: {
+        200: json(
+          z.object({ channelId: z.uuid(), threadId: z.uuid().nullable(), card: z.record(z.string(), z.unknown()) }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, messageId } = c.req.valid("param");
+      const { decision, digest } = c.req.valid("json");
+      return c.json(await decideAgentPackage(packageDeps(), c.get("user").id, orgId, messageId, decision, digest), 200);
+    },
+  );
 
   app.openapi(
     createRoute({
@@ -446,7 +512,7 @@ export function agentRoutes(deps: AppDeps) {
         {
           defaultModel: NEW_AGENT_DEFAULTS.model,
           planModels: learnedPlanModels(),
-          models: (await pickerModels(db, await endpointOrgsOf(db, c.get("user").id))).map(([id, m]) => ({
+          models: (await pickerModels(db, await modelListOrgsOf(db, c.get("user").id))).map(([id, m]) => ({
             id,
             label: m.label,
             provider: m.provider,
@@ -456,6 +522,7 @@ export function agentRoutes(deps: AppDeps) {
             ...(m.pick !== undefined ? { pick: m.pick } : {}),
             ...(m.tier ? { tier: m.tier } : {}),
             ...pickerEndpoint(id, m),
+            ...(m.estimated ? { estimated: true, listedBy: m.listedBy ?? [] } : {}),
           })),
         },
         200,
@@ -1585,7 +1652,7 @@ export function agentRoutes(deps: AppDeps) {
             }),
             coordinator: z.boolean().optional().openapi({
               deprecated: true,
-              description: "Ignored. Older apps send it: the team's coordinator (ADR 0093) is retired (ADR 0137).",
+              description: "Ignored. Older apps send it: the team's coordinator is retired (ADR 0137).",
             }),
             acceptPlanTerms: z.boolean().optional().openapi({
               deprecated: true,
@@ -2045,7 +2112,7 @@ export function agentRoutes(deps: AppDeps) {
           z.object({
             scope: BrainScope.optional(),
             brain: BrainKind.optional(),
-            model: z.string().max(80).nullable().optional().openapi({
+            model: z.string().max(100).nullable().optional().openapi({
               description:
                 "Claude Code: `fable`, `opus`, `sonnet`, `haiku`, a Claude model id or one of a coding plan's models by id (`@agenteschat/providers/plans`; another account runs `sonnet` for it); Codex: a model name; `auto` (each run picks the tier). Null = the brain's default; omitted = keep (reset when the brain changes).",
             }),

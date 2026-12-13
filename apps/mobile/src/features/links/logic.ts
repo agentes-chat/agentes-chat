@@ -1,4 +1,5 @@
 import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
+import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
 import { openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
@@ -8,6 +9,8 @@ import { isSafeId } from "../shared/logic";
  * (`agenteschat://chat/<id>`, `approval/<id>`, `mission/<id>`, `routines/<id>`, `activity`, `threads`,
  * `join-requests`), push payloads (ADR 0035 §4) and inbox items all end up here.
  */
+
+export const IMPROVEMENTS_HREF = APP_PAGES.proposals.phone;
 
 export type AppHref =
   | `/chat/${string}`
@@ -52,11 +55,13 @@ export type AppHref =
   | "/computer-setup"
   | "/connect-ai?ready=1"
   | "/usage"
-  | "/proposals"
+  | typeof IMPROVEMENTS_HREF
   | "/dashboards"
   | "/ai-accounts"
   | `/board/${string}`
-  | `/widget/${string}`;
+  | `/widget/${string}`
+  | `/call/${string}`
+  | `/call-recap/${string}`;
 
 /**
  * A live file, opened on its own screen (the file screen sends it on to its kind's); with `messageId`, its
@@ -145,6 +150,8 @@ export interface PushPayload {
   dashboardId?: unknown;
   widgetId?: unknown;
   artifactId?: unknown;
+  /** A call that rings or was missed (ADR 0297). */
+  callId?: unknown;
 }
 
 const PUSH_IDS = [
@@ -197,6 +204,9 @@ export const computerReadyHref = (ai: Pick<AiStatus, "any" | "agents"> | undefin
  */
 export function hrefForPush(p: PushPayload, ai?: Pick<AiStatus, "any" | "agents">): AppHref | null {
   if (isSafeId(p.approvalId)) return `/approval/${p.approvalId}`;
+  // A ringing call opens its screen, which answers or declines; a missed one, the conversation it rang in.
+  if (p.kind === "call_incoming" && isSafeId(p.callId)) return `/call/${p.callId}`;
+  if (p.kind === "call_missed" && isSafeId(p.channelId)) return chatEndHref(p.channelId);
   const n = pushAsNotification(p);
   const href = notificationHref(n, ai, "end");
   if (href) return href;
@@ -215,14 +225,14 @@ export function hrefFromUrl(url: string): AppHref | null {
   const id = rawId ? safeDecode(rawId) : undefined;
   switch (screen.toLowerCase()) {
     case "activity":
-      return "/activity";
+      return queryParam(query, "filter") === "proposals" ? IMPROVEMENTS_HREF : "/activity";
     case "threads":
       // Their list, pushed over the tabs in every workspace (the Drive took their tab: ADR 0035, 2026-11-29 addendum).
       return "/conversations/threads";
     case "join-requests":
       return "/join-requests";
     case "proposals":
-      return "/proposals";
+      return IMPROVEMENTS_HREF;
     case "chat": {
       if (!isSafeId(id)) return null;
       const thread = queryParam(query, "thread");
@@ -317,9 +327,7 @@ export function notificationHref(
   if (n.kind === "app_created")
     return isSafeId(s.agentId) ? `/agent/${s.agentId}` : s.routineId ? routineHref(s.routineId) : null;
   if (n.kind === "join_request") return "/join-requests";
-  if (n.kind === "proposal_waiting") return "/proposals";
-  // What agents applied today (ADR 0219): the history of their improvements, newest first, each with Undo there.
-  if (n.kind === "proposal_applied") return "/proposals";
+  if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";
   // Who approves for whom (ADR 0139): Perfil › Aprovações, where it is set and declined.

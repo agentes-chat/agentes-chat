@@ -1,6 +1,7 @@
 import type { Agent, CustomServer, ToolDecision } from "@agenteschat/client";
 import {
   keys,
+  refreshConnectionUsers,
   useAgents,
   useCatalog,
   useConnections,
@@ -209,11 +210,14 @@ export function ConnectorDialog({
   const back = () => setPage("main");
   const adds = item.needsReconnect ? null : reconnectAddsText(t, item);
   const need = item.needsReconnect ? t("connectors.composio.needsReconnect") : adds;
+  // A sign-in that ended names its account alone: "Connected as" beside "Needs reconnecting" said both.
   const account =
     item.viaGithubApp && item.account
       ? appAccountsText(t, item.account)
       : item.account
-        ? t("connectors.connectedAs", { account: item.account })
+        ? item.needsReconnect
+          ? item.account
+          : t("connectors.connectedAs", { account: item.account })
         : null;
   const sent = item.server?.headerNames ?? [];
   const routine = connectRoutineOf(item.def?.id);
@@ -429,6 +433,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
       setBusy(false);
       setPicked({});
       void qc.invalidateQueries({ queryKey: keys.access(org.id) });
+      refreshConnectionUsers(qc, org.id);
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] === "org" && q.queryKey[4] === "scopes" });
     }
   };

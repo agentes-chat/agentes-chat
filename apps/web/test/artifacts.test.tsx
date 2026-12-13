@@ -196,7 +196,7 @@ describe("a tile's actions", () => {
     await settle(2);
     // A document downloads as Word (ADR 0200).
     expect(saved.at(-1)?.name).toMatch(/\.docx$/);
-    await pick(acts, "Mais ações: Relatório de incidente: checkout", "Copiar link");
+    await pick(acts, "Mais ações: Relatório de incidente: checkout", "Copiar link interno");
     await settle(2);
     expect(copied.at(-1)).toContain("/drive");
   });
@@ -384,7 +384,7 @@ describe("artifact viewer", () => {
     // The rest is the file's name's menu, this view's own entries before Ver versões and the trash.
     expect(await menuItems(dialog, "materia.html")).toEqual([
       "Compartilhar",
-      "Copiar link",
+      "Copiar link interno",
       "Copiar texto",
       "Enviar nova versão",
       "Ver versões",
@@ -891,7 +891,7 @@ describe("Drive", () => {
     const head = within(viewer.querySelector(".ac-details__actions") as HTMLElement);
     expect(head.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Baixar"]);
     const entries = await menuItems(viewer, "Organograma do time");
-    expect(entries.slice(0, 2)).toEqual(["Compartilhar", "Copiar link"]);
+    expect(entries.slice(0, 2)).toEqual(["Compartilhar", "Copiar link interno"]);
   });
 
   /** A file Atlas left in its DM with me, and one in the Drive only. */
@@ -928,7 +928,7 @@ describe("Drive", () => {
     // Who sees it, in its where's place: it opens Compartilhar.
     await click(within(privateSection).getByRole("button", { name: "Só você e Atlas" }));
     await settle(4);
-    expect(screen().getByRole("dialog", { name: "Compartilhar Rascunho da proposta" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Compartilhar “Rascunho da proposta”" })).toBeTruthy();
     await keyDown("Escape");
     await settle(2);
 
@@ -955,7 +955,7 @@ describe("Drive", () => {
     expect(team.querySelector(".drive-row__mobile")?.textContent).toContain("Walter");
   });
 
-  test("a private channel's file in the viewer: where it came from and who sees it are links that wrap, who sees it shares", async () => {
+  test("a private channel's file in the viewer: where it came from is a link among the words, who sees it shares", async () => {
     const state = seedState();
     // Short: a name long enough to wrap the head at 320 wraps the Drive's 138px cards behind the viewer to 3+ lines
     // too. The story PrivateFileViewer shows a long one.
@@ -974,17 +974,26 @@ describe("Drive", () => {
       channelId: "c-long",
       content: { kind: "table", columns: ["Item", "Valor"], rows: [["Caixa", "1"]] },
     });
-    await goDrive({ api });
+    const { router } = await goDrive({ api });
     await click(card("Orçamento do trimestre"));
     await settle(6);
     const panel = screen().getByRole("dialog", { name: "Orçamento do trimestre" });
-    // A long name wraps within the head, never past the dialog's edge (the kit's `wrap` link).
-    const where = within(panel).getByRole("button", { name: `#${name}` });
+    // A long name wraps within the head, never past the dialog's edge: the place is a link among the line's words (a
+    // button's box took whole lines of its own), who sees it the kit's `wrap` link.
+    const where = within(panel).getByRole("link", { name: `#${name}` });
+    expect(where.classList).not.toContain("ac-link--action");
     const who = within(panel).getByRole("button", { name: `Membros de #${name}` });
-    for (const link of [where, who]) expect(link.classList).toContain("ac-link--wrap");
+    expect(who.classList).toContain("ac-link--wrap");
     await click(who);
     await settle(4);
-    expect(screen().getByRole("dialog", { name: "Compartilhar Orçamento do trimestre" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Compartilhar “Orçamento do trimestre”" })).toBeTruthy();
+    await keyDown("Escape");
+    await settle(2);
+    // The place opens the channel, the viewer closing behind it.
+    await click(within(panel).getByRole("link", { name: `#${name}` }));
+    await settle(4);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/c-long`);
+    expect(screen().queryByRole("dialog", { name: "Orçamento do trimestre" })).toBeNull();
   });
 
   test("a shared link opens the viewer directly", async () => {
@@ -1006,7 +1015,7 @@ describe("Drive", () => {
     expect(bar().textContent).toContain("2 selecionados");
     expect(screen().queryByRole("dialog")).toBeNull();
 
-    await click(within(bar()).getByRole("button", { name: "Copiar links" }));
+    await click(within(bar()).getByRole("button", { name: "Copiar links internos" }));
     await settle(2);
     expect(copied[0]?.split("\n")).toHaveLength(2);
     await click(within(bar()).getByRole("button", { name: "Baixar" }));

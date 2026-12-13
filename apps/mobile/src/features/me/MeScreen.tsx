@@ -67,7 +67,6 @@ import { useWorkspacesAcross, WorkspaceMark } from "./WorkspacesPages";
 /** The rows of Você's Work group. */
 type WorkRow =
   | "issues"
-  | "proposals"
   | "routines"
   | "calendar"
   | "members"
@@ -90,7 +89,6 @@ type WorkRow =
 const TEAM_WORK: WorkRow[] = [
   "threads",
   "issues",
-  "proposals",
   "routines",
   "calendar",
   "members",
@@ -112,7 +110,6 @@ const PERSONAL_WORK: WorkRow[] = [
   "issues",
   "code",
   "threads",
-  "proposals",
   "connectors",
   "skills",
   "wiki",
@@ -290,16 +287,6 @@ function MePage() {
         {...(tasksUnread.mentions > 0 ? { valueLeading: <MentionCount count={tasksUnread.mentions} /> } : {})}
         chevron
         onPress={() => open("/issues")}
-      />
-    ),
-    // What agents changed on their own (ADR 0219): a history, nothing waiting, so no count.
-    proposals: (
-      <GroupedRow
-        key="proposals"
-        icon="flag"
-        label={t("mobile.proposals.title")}
-        chevron
-        onPress={() => open("/proposals")}
       />
     ),
     routines: (
@@ -566,8 +553,7 @@ function MePage() {
                 onPress={() => open("/me/approvals")}
               />
             )}
-            {/* A server from before the choice sends none and can't keep one (`PUT …/me/start` answers 404). */}
-            {org.org?.start !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="start"
                 icon="home"
@@ -578,8 +564,7 @@ function MePage() {
                 onPress={() => open("/me/start")}
               />
             ) : null}
-            {/* Likewise: a server from before the choice sends no `showActivity`. */}
-            {org.org?.showActivity !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="activity"
                 icon="eye"

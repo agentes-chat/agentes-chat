@@ -162,6 +162,33 @@ describe("The inbox: the request beside the list", () => {
     expect(state.calls.find((c) => c.method === "approvals.approve")?.args).toEqual([ORG_ID, "ap-merge", undefined]);
   });
 
+  test("public access, the file, duration and replacement are visible before approval, ids stay in technical details", async () => {
+    const state = inbox(asked("ap-merge"));
+    const item = state.approvals.find((a) => a.id === "ap-merge");
+    if (!item) throw new Error("missing approval");
+    Object.assign(item, {
+      tool: "request_public_link",
+      scope: "drive:write",
+      title: "Create a temporary public Drive link",
+      connector: null,
+      params: {
+        file_id: "file-private-id",
+        minutes: 90,
+        snapshot: { title: "reel.mp4", count: 1, digest: "private-digest", replaces: true },
+      },
+      why: "Compartilhar o vídeo com o cliente.",
+    });
+    await renderApp(`/org/${ORG_ID}/notifications`, { api: createFakeApi(state) });
+    await settle(6);
+    await click(row("ap-merge"));
+    expect(read().textContent).toContain("reel.mp4");
+    expect(read().textContent).toContain("sem login por 90 min");
+    expect(read().textContent).toContain("substitui");
+    expect(read().textContent).not.toContain("file-private-id");
+    expect(read().textContent).not.toContain("private-digest");
+    expect(state.calls.some((c) => c.method === "approvals.approve")).toBe(false);
+  });
+
   test("a move to the Drive's trash says what goes, warns of nothing, takes one click, and names its files", async () => {
     const state = inbox(asked("ap-merge"));
     const merge = state.approvals.find((a) => a.id === "ap-merge");

@@ -180,8 +180,9 @@ Vault's reads), C (everything else, and a test that keeps parity).
    task text, comments, page and file bodies, a webhook call's body) comes back as `untrusted_text`; a confidential
    message is its stub (`stubOf`).
 
-7. **The size of `tools/list`.** With every scope it stays under the test's 60,000 characters: 35,000 after A,
-   49,000 after B, 58,600 after C. Lengths, counts and ids are checked by refinements `tools/list` doesn't print
+7. **The size of `tools/list`.** With every scope it stays under the test's 60,027 characters: 35,000 after A,
+   49,000 after B, 58,600 after C (60,000 until chat_actions' mark_unread added 27). Lengths, counts and ids are
+   checked by refinements `tools/list` doesn't print
    (`text`, `int`, `list`, `ID` in `writes.ts`), a field has a description only where its name doesn't say it, and a
    tool's description says in one line what each action needs. C's tools take their fields in one `fields` object,
    listed by the `describe_actions` read tool.

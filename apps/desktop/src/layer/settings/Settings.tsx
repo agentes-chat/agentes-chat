@@ -19,7 +19,6 @@ import { type Essentials, useEssentials } from "../../ui/essentials";
 import { HeadActions, hintFor } from "../../ui/settings";
 import { Access } from "./Access";
 import { Activity } from "./Activity";
-import { rowsNeedingYou } from "./AlwaysOn";
 import { AppSettings } from "./AppSettings";
 import { Overview } from "./Overview";
 import { ServerHere } from "./Server";
@@ -95,7 +94,7 @@ export function Settings({ section, focus, shownAt }: { section?: LayerSection; 
   const [current, readCurrent] = useCurrentServer();
   const homes = pairedHomes(snap);
   const essentials = useEssentials(update.state, homes);
-  const needs = rowsNeedingYou(essentials.list);
+  const needs = essentials.needs;
   const shown = sectionsOf({
     works: homes.length > 0,
     server: local.run || (local.installed === "app" && local.owner),
@@ -221,6 +220,7 @@ export function Settings({ section, focus, shownAt }: { section?: LayerSection; 
         onOpenChange={(next) => !next && site.there && void host.hideLayer().catch(() => {})}
         title={t("desktop.settings.nav.thisDevice")}
         size="lg"
+        closable={site.there}
         className={site.there ? "dk-sx" : "dk-sx dk-sx--stay"}
         onEscapeKeyDown={(e) => {
           if (e.target instanceof Element && e.target.closest("[data-own-escape]")) e.preventDefault();
@@ -241,7 +241,8 @@ export function Settings({ section, focus, shownAt }: { section?: LayerSection; 
             <div className="dk-page" ref={pageRef}>
               {!site.there && awayName && (
                 <SettingRow
-                  title={t("desktop.settings.away.title", { name: awayName })}
+                  // In the waiting colour: this Mac's "All set" under it is about the Mac, this is what is wrong.
+                  title={<span className="dk-sx__warn">{t("desktop.settings.away.title", { name: awayName })}</span>}
                   hint={hintFor(
                     t,
                     t("desktop.settings.away.title", { name: awayName }),

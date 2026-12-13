@@ -314,36 +314,40 @@ p {
 .outage-dialog__none {
   margin-top: 8px;
 }
+/* The rows' plate reaches past the column by their padding: their checks start on its edge, under "Quem troca". */
 .outage-dialog__who {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-inline: calc(-1 * var(--space-2));
 }
+/* The check, the face and the name keep one line, and what waits ends it: short of room, what waits goes under them at
+   the row's whole width, never over the name. */
 .outage-dialog__agent {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 .outage-dialog__agent:hover {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
+}
+.outage-dialog__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 .outage-dialog__name {
-  flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .outage-dialog__agent small {
   font-size: 12.5px;
-  color: var(--ink-muted);
-}
-.outage-dialog__hint {
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  font-size: 13px;
   color: var(--ink-muted);
 }
 
@@ -359,15 +363,17 @@ p {
   padding-top: var(--msg-part-gap);
 }
 
-/* A line each, quiet: what a proposed agent gets, the skills a pill updates, a team's week, a waiting update. */
+/* A line each, quiet: what a proposed agent gets, the skills a pill updates, a team's week, a waiting update. Every
+   lead (an icon, a service's bare mark, a face) is 14 on its words' capitals, 8 from them (`.ac-iconline`). */
 .waitcard__lines {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 13px;
+  line-height: 18px;
   color: var(--ink2);
 }
 .waitcard__lines > li[data-given="true"] > .ac-icon {
@@ -376,10 +382,12 @@ p {
 .waitcard__needs {
   color: var(--attention);
 }
-/* What each run of its routine is told, folded under its line. */
-.waitcard__prompt p {
-  margin: 0;
+/* What each run of its routine is told, quiet under its line. */
+.waitcard__prompt {
+  display: block;
+  color: var(--muted);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 /* Under the request card's well, on its 4px grid. */
 .rq > .ac-locked > .waitcard__lines {
@@ -1029,6 +1037,10 @@ html:not([data-pointer]) .sidebar__user:focus-visible {
 .channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"]) {
   --msg-block: calc(var(--msg-turn-gap) / 2);
 }
+/* Grouped, or with a grouped row under it, a part gap is all there is between them: half a turn would reach into it. */
+.channel__messages > .ac-msg--mentions-me:not([data-look="bubbles"]):is(.ac-msg--grouped, :has(+ .ac-msg--grouped)) {
+  --msg-block: calc(var(--msg-part-gap) / 2);
+}
 /* My own rows (`.ac-msg--own`): files and the thread line hang under the bubble on its right edge. */
 .ac-msg--own .artifact-cards {
   justify-content: flex-end;
@@ -1443,6 +1455,11 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 /* Newest at the bottom: short channels sit right above the composer */
 .channel__spacer {
   flex: 1 0 auto;
+}
+/* Nothing said yet: the empty state stands in the conversation's middle (its own auto margins), not pushed down. One
+   with first-message suggestions stays by the composer: they are quick replies, within the thumb's reach. */
+.channel__messages:has(> .channel__empty:not(:has(.channel__suggestions))) > .channel__spacer {
+  flex-grow: 0;
 }
 .channel__pill {
   position: relative;
@@ -2108,6 +2125,23 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   background: #fff;
 }
 
+/* What an old table is, and its live copy ("Editar como planilha"), on one line over the table. */
+.artifact-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.artifact-table__kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
 .artifact-table {
   max-height: 70vh;
   overflow: auto;
@@ -2280,8 +2314,10 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 /* In a message every table is one width, the message's (as a code block is), whatever its columns: a small one
-   spreads its columns across, a wide one scrolls inside, so tables one under another line up. */
-.md--message .md__table {
+   spreads its columns across, a wide one scrolls inside, so tables one under another line up. A chart's table full
+   screen takes the dialog's width the same way. */
+.md--message .md__table,
+.chart-viewer .md__table {
   width: 100%;
 }
 /* The table scrolls inside the box (`TableBox`), so the hairline and the corners stay put; the side with more
@@ -2534,10 +2570,12 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   }
 }
 /* Full screen, grown out of the card as the code's is: the whole table scrolling both ways under its header and its
-   standing columns, edge to edge in the dialog, the first and last columns on the dialog's own edges. */
+   standing columns, edge to edge in the dialog, the first and last columns on the dialog's own edges. As tall as its
+   rows, up to 720 (a short table leaves no empty sheet under it). */
 .table-viewer {
   --table-card-bg: var(--surface-raised);
-  height: min(720px, calc(100dvh - 48px));
+  height: auto;
+  max-height: min(720px, calc(100dvh - 48px));
 }
 .table-viewer .ac-dialog__head {
   border-bottom: 1px solid var(--line);
@@ -2569,10 +2607,10 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   z-index: 3;
 }
 .table-viewer .table-card__body :is(th, td):first-child {
-  padding-left: 20px;
+  padding-left: var(--dialog-pad);
 }
 .table-viewer .table-card__body :is(th, td):last-child {
-  padding-right: 20px;
+  padding-right: var(--dialog-pad);
 }
 
 /* Fenced code: the language, copy and full screen on top; colors from
@@ -2688,8 +2726,9 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   margin-left: 6px;
   opacity: 1;
 }
+/* As tall as its lines, up to 720: a short block leaves no empty dialog under it. */
 .code-viewer {
-  height: min(720px, calc(100dvh - 48px));
+  max-height: min(720px, calc(100dvh - 48px));
 }
 .code-viewer .ac-dialog__head {
   border-bottom: 1px solid var(--line);
@@ -2787,23 +2826,34 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   display: block;
   image-rendering: pixelated;
 }
-/* Bars: label · rounded bar on a light rail · value. */
+/* Bars: label · rounded bar on a light rail · value. The rows share the plot's columns (`subgrid`): the labels' as wide
+   as the longest label, up to 36%, so every bar starts right after the labels, on one edge, and the values end on one. */
 .chart-bars {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+}
+.chart-bars,
+.chart-series[data-vertical="false"] .chart-series__plot {
+  display: grid;
+  grid-template-columns: fit-content(36%) 1fr auto;
+  gap: var(--space-2) var(--space-3);
+}
+.chart-bars[data-big="true"],
+.chart-series[data-vertical="false"][data-big="true"] .chart-series__plot {
+  column-gap: var(--space-4);
+}
+.chart-bar,
+.chart-series[data-vertical="false"] .chart-col {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  font-size: 12.5px;
 }
 .chart-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 36%) 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
   transition: opacity 0.15s;
 }
-.chart-bars[data-big="true"] .chart-bar {
-  gap: 14px;
+.chart-bars[data-big="true"] .chart-bar,
+.chart-series[data-vertical="false"][data-big="true"] .chart-col {
   font-size: 14px;
 }
 .chart-bar[data-dim="true"] {
@@ -2836,22 +2886,6 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 /* Bars of several series, or columns: plain fills per series, in lanes side by side or stacked on one track. */
 .chart-series {
   position: relative;
-}
-.chart-series__plot {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.chart-series[data-vertical="false"] .chart-col {
-  display: grid;
-  grid-template-columns: minmax(0, 36%) 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 12.5px;
-}
-.chart-series[data-vertical="false"][data-big="true"] .chart-col {
-  gap: 14px;
-  font-size: 14px;
 }
 .chart-col {
   transition: opacity 0.15s;
@@ -2886,7 +2920,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 }
 /* Columns: each label a column, its bars going up from a shared floor, the label under it. */
 .chart-series[data-vertical="true"] .chart-series__plot {
-  flex-direction: row;
+  display: flex;
   align-items: stretch;
   gap: 6px;
   border-bottom: 1px solid var(--line);
@@ -2973,11 +3007,20 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   opacity: 1;
 }
 .chart-line__x {
-  display: flex;
-  justify-content: space-between;
-  padding: 6px 2px 0;
-  font-size: 11.5px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--space-1);
+  overflow: clip;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--faint);
+}
+.chart-line__x > span {
+  /* Share one row so the labels set its height at the reader's font size. */
+  grid-area: 1 / 1;
+  position: relative;
+  width: max-content;
+  white-space: nowrap;
 }
 .chart-legend {
   display: flex;
@@ -3181,13 +3224,22 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
   pointer-events: none;
 }
-.drive-pv > img {
+.drive-pv > :is(img, video) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+}
+/* A video's frame (`VideoCover`): over its type's tile once drawn, never under the pointer (the card opens it). */
+.drive-pv__video {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--out);
+}
+.drive-pv__video[data-drawn] {
+  opacity: 1;
 }
 .drive-pv__sheet {
   position: absolute;
@@ -3506,7 +3558,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 }
 .issue-label {
   margin-left: 0;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
 
 .routine-active {
@@ -3529,10 +3581,12 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   flex-direction: column;
   gap: var(--space-2);
 }
-/* It scrolls, so it clips: its ticks keep their rings' room at its sides, its margins giving it back. Its hairline
-   keeps its place: the border stays, clear, with the line drawn on it only as wide as the list was. */
+/* The list scrolls under its search past a few rows: a quarter of the window, up to 320px, so in a dialog of an 800px
+   window the choices under it still show, and on a taller one more of it does. It scrolls, so it clips: its ticks
+   keep their rings' room at its sides, its margins giving it back. Its hairline keeps its place: the border stays,
+   clear, with the line drawn on it only as wide as the list was. */
 .people-picker__results {
-  max-height: 200px;
+  max-height: min(320px, 25dvh);
   overflow-y: auto;
   margin-inline: calc(-1 * var(--ring-room));
   padding-inline: var(--ring-room);
@@ -3779,6 +3833,13 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
   width: 280px;
   max-height: var(--radix-dropdown-menu-content-available-height);
 }
+/* In a phone's drawer it stays inside the drawer: from the drawer's content (20 from the window's edge) to 8 inside its
+   far edge, which ends 48 from the window's (responsive.css). */
+@media (max-width: 760px) {
+  .profile-menu {
+    width: min(280px, calc(100vw - 76px));
+  }
+}
 /* Your name and @ start beside your face, the name's capitals at its top, and what the face's height can't hold goes on
    under it at the menu's width: a face never owns a column, and a long name or @ wraps whole, never past the edge. */
 .profile-menu__head {
@@ -3798,11 +3859,6 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 .profile-menu__line {
   margin: 0 4px 6px;
 }
-/* A plan near its limit: a long name gives way to its state. */
-.profile-menu__plan {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* #channel links in messages: the mention's chip, as a link; archived ones muted and struck through */
 .channel-ref {
@@ -3810,7 +3866,7 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
   padding: 0 3px;
   border: 0;
   border-radius: var(--radius-cut);
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -4234,29 +4290,28 @@ html:not([data-pointer]) .link-preview:focus-visible {
   align-items: center;
   gap: 8px;
 }
-.level-legend__asks {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-.level-legend__asks .ac-icon {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
+/* The levels scroll sideways inside the box (`LevelMatrix`) when they don't fit; the agents' column stays put, and the
+   side with more levels past it fades. */
 .level-matrix {
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
+.level-matrix:is([data-more="end"], [data-more="both"]) > .md__table-scroll {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent), var(--scroll-strip-x);
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent), var(--scroll-strip-x);
+}
 .level-matrix table {
   width: 100%;
-  min-width: 560px;
   border-collapse: collapse;
   font-size: 14px;
+}
+.level-matrix tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: var(--z-raised);
+  background: var(--surface-raised);
 }
 .level-matrix th,
 .level-matrix td {
@@ -4285,17 +4340,21 @@ html:not([data-pointer]) .link-preview:focus-visible {
   white-space: normal;
   overflow-wrap: break-word;
 }
-/* Sideways on a phone: the name column stops short of the screen's edge, so a level shows beside it. There an agent's
-   face goes over its name and role: beside them, in that column, it owned a column of three lines. */
+/* The agents' column keeps room for a name and its role on the face's line: with more levels than the box holds, the
+   table gave it only its longest word ("Ada ·" over "Dev"), and the levels scroll under it anyway. */
+.level-matrix__agent {
+  min-width: 8.5rem;
+}
+/* On a phone a long name and role wrap under the face, which leads their first line: beside them it owned a column of
+   three lines. */
 @media (max-width: 760px) {
-  .level-matrix th:first-child {
-    width: 45%;
-  }
   .level-matrix__agent {
-    flex-direction: column;
-    gap: 4px;
+    display: block;
   }
   .level-matrix__agent > :first-child {
+    display: inline-flex;
+    margin-inline-end: var(--space-2);
+    vertical-align: middle;
     translate: none;
   }
 }
@@ -4304,7 +4363,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
   height: 24px;
   font-size: 11px;
 }
-/* A level you press to change: a compact control of the ruler; the legend's copies stay labels (pills). */
+/* A level you press to change: a compact control of the ruler. */
 .level-pill {
   display: inline-flex;
   align-items: center;
@@ -4333,11 +4392,6 @@ html:not([data-pointer]) .level-pill:focus-visible {
   cursor: progress;
   opacity: 0.6;
 }
-.level-pill--static {
-  height: 24px;
-  border-radius: var(--radius-full);
-  cursor: default;
-}
 .level-pill[data-level="none"] {
   background: transparent;
   color: var(--faint);
@@ -4345,7 +4399,7 @@ html:not([data-pointer]) .level-pill:focus-visible {
 }
 .level-pill[data-level="read"],
 .level-pill[data-level="custom"] {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink2);
 }
 .level-pill[data-level="custom"] {
@@ -4354,12 +4408,6 @@ html:not([data-pointer]) .level-pill:focus-visible {
 .level-pill[data-level="write"] {
   background: var(--ink);
   color: var(--bg);
-}
-.level-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
 }
 
 /* Skills: pills, picks, diffs, the file viewer, the picker */
@@ -4700,6 +4748,11 @@ html:not([data-pointer]) .settings__link:focus-visible {
   flex-direction: column;
   gap: var(--space-4);
 }
+/* A part standing on another section's page (Plan and billing under AI and usage) is as far from that section as its
+   groups are from each other: on its last list's edge it read as one of that list's. */
+.settings__part {
+  margin-top: var(--space-2);
+}
 /* A workspace being deleted: the section's controls greyed out at once (ADR 0088 §7), laid out as without it. */
 .settings__frozen {
   display: flex;
@@ -4932,7 +4985,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   font-size: 16px;
 }
 .connector-icon--mono {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -4952,6 +5005,18 @@ html:not([data-pointer]) .settings__link:focus-visible {
   width: 58%;
   height: 58%;
   object-fit: contain;
+}
+/* In a line of words (`size="line"`): the bare mark at the line's icon size, never a tile that crowds the lines. */
+.connector-icon--line {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.connector-icon--line > :is(.connector-icon__mark, .connector-icon__img) {
+  width: 100%;
+  height: 100%;
 }
 /* A service in a chip: its bare mark in the box of the chip's icons, a little smaller since it fills its square. */
 .ac-chip > .connector-icon {
@@ -5094,7 +5159,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   flex: 1;
   height: 4px;
   border-radius: 4px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 .cflow__steps li[data-on] {
   background: var(--ink);
@@ -5205,6 +5270,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   transition: color var(--dur-base) var(--out);
 }
 .cflow-notes[data-off] .folded-body {
@@ -5257,7 +5323,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   display: inline-grid;
   place-items: center;
   border-radius: var(--radius-agent);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink2);
   box-shadow: inset 0 0 0 1px var(--line);
 }
@@ -5343,6 +5409,7 @@ html:not([data-pointer]) .settings__link:focus-visible {
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .mail-howto__steps {
   margin: 0;
@@ -5358,13 +5425,10 @@ html:not([data-pointer]) .settings__link:focus-visible {
   gap: 6px;
   width: fit-content;
 }
-.mail-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-.mail-hint .ac-icon {
+/* Google's mark in the button that signs in with Google, an icon's size. */
+.mail-continue > .auth-social__mark {
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 .mail-host {
@@ -6648,7 +6712,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   padding: 0 4px;
   border-radius: 6px;
   border: 0;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   color: var(--ink);
   font: inherit;
   font-weight: 550;
@@ -6657,7 +6721,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   cursor: pointer;
 }
 .wiki-link:hover {
-  background: var(--plate);
+  background: var(--tray-hover, var(--plate));
 }
 .wiki-link--missing {
   /* No chip behind it, so no chip's side padding: its words line up with the text around them. */
@@ -6795,6 +6859,10 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   box-shadow: var(--e1), var(--top);
   overflow: auto;
 }
+/* The keys under the editor: on a phone's two lines, never one word alone on the second. */
+.wiki-editor__hint {
+  text-wrap: pretty;
+}
 .wiki-suggest {
   position: absolute;
   left: 16px;
@@ -6878,7 +6946,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   /* Its close's × as far from the right edge as the icon from the left. */
   padding: 4px 8px 4px 10px;
   border-radius: var(--radius-item);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
@@ -6892,7 +6960,7 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   gap: var(--icon-gap-sm);
   padding: 4px 10px;
   border-radius: var(--radius-item);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
@@ -7011,7 +7079,7 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   display: inline-grid;
   place-items: center;
   flex: none;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
 }
@@ -7617,6 +7685,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   padding: 12px 12px 12px 14px;
   border-radius: var(--radius-md);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .routine-when__head {
   display: flex;
@@ -7666,8 +7735,10 @@ html:not([data-pointer]) .run-continue:focus-visible {
 .artifact-sheet__face {
   flex: none;
 }
+/* A channel's name with no break in it breaks where it must instead of running out of the head. */
 .artifact-sheet__byline {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .artifact-card--removed {
   display: inline-flex;
@@ -7676,6 +7747,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   padding: 10px 14px;
   border-radius: var(--radius-lg);
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
   color: var(--muted);
 }
 
@@ -7892,7 +7964,7 @@ html:not([data-pointer]) .sidebar__org:not(.sidebar__org--person) .sidebar__org-
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   color: var(--ink-muted);
 }
 .file-summary__text {
@@ -8374,7 +8446,8 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   display: grid;
   place-items: center;
 }
-.phone-code .machine-pair__steps {
+/* The steps and the line under them start on the dialog's edge, as its tabs do; the code and its timer stay centred. */
+.phone-code :is(.machine-pair__steps, .phone-code__note) {
   align-self: stretch;
 }
 /* Another computer's sign-in code, read off this screen and typed there. */
@@ -8616,19 +8689,6 @@ a.machine-row__name:hover {
     padding-block: calc(var(--action-clear) + var(--control-h-sm) / 2 - 11px);
   }
 }
-/* An offline computer's faces on the title's line, a hold's way: one line tall to the row, overhanging it evenly.
-   Without the lh unit they start on the line's top, a pixel low. */
-@media (min-width: 641px) {
-  .outage--wraps > .outage__crew {
-    align-self: flex-start;
-    align-items: center;
-  }
-  @supports (top: 1lh) {
-    .outage--wraps > .outage__crew {
-      height: 1lh;
-    }
-  }
-}
 /* Where to write for help: the address reads as part of the sentence. */
 .support-line a {
   color: inherit;
@@ -8811,7 +8871,7 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   }
 }
 .machine-page__agent:hover {
-  background: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--surface-sunken)) 60%, transparent);
 }
 /* A browser profile's row has no face: its words, then its people. */
 .machine-page__agent:not(.ac-mediarow) {
@@ -8909,6 +8969,7 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 /* The one caution before the buttons, its last word never alone on a line. */
 .connect-page__note {
@@ -9403,7 +9464,7 @@ html:not([data-pointer]) .onb__step:focus-visible {
   width: 30px;
   height: 30px;
   border-radius: 10px 10px 10px 4px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -10036,7 +10097,8 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   flex: none;
   width: 76px;
   height: 76px;
-  margin-top: -38px;
+  /* Its foot level with a one-line name and handle's (the name, its padding, the handle line). */
+  margin-top: calc(-1 * var(--space-4));
   /* The avatar's own tile (radius 30%) is the face: the ring follows it. */
   border-radius: 30%;
   box-shadow: 0 0 0 6px var(--bg);
@@ -10194,7 +10256,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   cursor: default;
 }
 .agp-cell:hover:not(.agp-cell--ro) {
-  background: color-mix(in srgb, var(--sunken) 80%, transparent);
+  background: color-mix(in srgb, var(--tray, var(--sunken)) 80%, transparent);
 }
 html:not([data-pointer]) .agp-cell:focus-visible {
   outline: none;
@@ -10312,7 +10374,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   width: 44px;
   height: 44px;
   border-radius: 13px 13px 13px 5px;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -10396,8 +10458,9 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 /*
  * A step (an `.ac-iconline`): its number centred on the title's 14/20 line. Its words take the row and what acts on it
- * (a button, the wait) goes under them, in their column, at every width: right under the words it answers, never
- * across the row from them. As far under them as a field is under its title, nearer than the next group.
+ * (a button, the wait) goes under them, in their column: right under the words it answers, never across the row from
+ * them. As far under them as a field is under its title, nearer than the next group. On a phone a button leaves the
+ * column for the step's whole width (below).
  */
 .agp-addacct__step {
   display: flex;
@@ -10969,7 +11032,7 @@ html:not([data-pointer]) .agp-asks__see:focus-visible {
   width: 30px;
   height: 30px;
   border-radius: 10px 10px 10px 4px;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -11570,6 +11633,7 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   padding: 14px;
   border-radius: 14px;
   background: var(--sunken);
+  box-shadow: var(--sunken-edge, none);
 }
 .agp-spent__top {
   display: flex;
@@ -11912,11 +11976,11 @@ html:not([data-pointer]) .agp-changes__jump:focus-visible {
   transition: background 0.15s;
 }
 .agp-inplace:hover {
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
 }
 html:not([data-pointer]) .agp-inplace:focus-visible {
   outline: none;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: var(--focus-ring);
 }
 /* The pencil takes no room until the pointer or the keys are there, so "@ada ·" keeps its spacing. It stays on the
@@ -12173,7 +12237,7 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
   width: 44px;
   height: 44px;
   border-radius: 13px 13px 13px 5px;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink2);
 }
@@ -12202,8 +12266,9 @@ html[data-menu-overlay] .shell {
   filter: blur(22px) saturate(1.15);
   transform: scale(0.96);
 }
-/* A phone: the drawer is fixed inside the shell, and a transformed or filtered shell would carry it along. Only the
-   page and its bar blur, the shell stays put. */
+/* A phone: the drawer is fixed inside the shell, and a transformed or filtered shell would carry it along. The page,
+   its bar and the drawer itself blur, the shell stays put: a sharp drawer under the menu's header read as one mess
+   with it. */
 @media (max-width: 760px) {
   html[data-menu-overlay] .shell {
     filter: none;
@@ -12213,7 +12278,7 @@ html[data-menu-overlay] .shell {
   .shell__bar {
     transition: filter 0.5s var(--out);
   }
-  html[data-menu-overlay] :is(.shell__work, .shell__bar) {
+  html[data-menu-overlay] :is(.shell__work, .shell__bar, .sidebar) {
     filter: blur(22px) saturate(1.15);
   }
 }
@@ -12675,6 +12740,7 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 .sidebar__row-acts {
   position: absolute;
   top: 50%;
+  /* Their icons (16 in a plate-less 24) on the row's own padding line, 8 in, as its face on the other side. */
   right: 4px;
   translate: 0 -50%;
   display: flex;
@@ -12702,8 +12768,9 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
   > .sidebar__item {
   padding-right: var(--acts-room, 32px);
 }
+/* The words 8 from the first icon, each icon 16 from the next (the 8 between their boxes and their 4 of air). */
 .sidebar__row[data-acts="2"] {
-  --acts-room: 56px;
+  --acts-room: 64px;
 }
 /*
  * Over one of those buttons the row keeps its hover plate (the pointer is still on the row), and the button shows
@@ -12811,20 +12878,19 @@ html:not([data-pointer]) .sidebar__more:focus-visible {
 .sidebar__more[data-state="open"] {
   background: var(--plate);
 }
-/* Wide enough that each tool's one-line description ends on a line of its own, not a word left alone
-   ("…na hora / marcada"). */
-/* As wide as its longest line, so every description keeps one line. */
+/* As wide as its longest name: every row one line, one height. Never wider than the room on its side: opened beside
+   the sidebar on a phone, it can't slide back over its trigger. */
 .sidebar__more-menu {
   width: max-content;
-  max-width: min(400px, calc(100vw - 32px));
+  max-width: min(400px, var(--radix-popover-content-available-width, calc(100vw - 32px)));
 }
 .sidebar__more-item {
   text-decoration: none;
 }
 .sidebar__more-item[data-status="active"] {
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
 }
-/* Its count on the name's 20px line, not the middle of the name and the line under it. */
+/* Its count on the name's 20px line, as the menu's rows start at their top. */
 .sidebar__more-item > :is(.ac-count, .ac-countchip) {
   margin-left: auto;
   align-self: flex-start;
@@ -13140,7 +13206,8 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   display: flex;
   gap: var(--space-2);
 }
-/* No room beside the name on a phone: the arrows stay on its line, the choices go under it. */
+/* No room beside the name on a phone: the arrows stay on its line, the choices go under it at the row's whole width,
+   from under the icon too, so a third choice keeps its words on one line. */
 @media (max-width: 680px) {
   .sidebar-setup {
     grid-template-columns: auto 1fr auto;
@@ -13148,7 +13215,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   }
   .sidebar-setup__row > .ac-seg {
     grid-row: 2;
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
   }
 }
 /* Phones and touch screens keep the taller rows a finger hits, and the Go to… field and its toggle at 40px. */
@@ -13441,6 +13508,15 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel > .ac-setnote {
   margin: 0;
 }
+/* In a dialog the chosen option's panel is part of the dialog's body, under its picker: no card round it (a card in
+   the dialog's card), so its words and fields start on the picker's edge. */
+.ac-dialog .ai-panel {
+  --card-pad: 0px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
 /* Under the key's steps a note's icon sits centred in the numbers' 20px, its words the kit's gap after it. */
 .ai-panel > .agp-addacct__step ~ .ac-setnote > :first-child {
   margin-inline-start: calc((20px - 14px) / 2);
@@ -13497,6 +13573,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
   gap: 8px;
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
+  box-shadow: var(--sunken-edge, none);
   /* As far in from the panel's right edge as from its left, as the setup's well starts its icons. */
   padding: 12px 14px;
 }
@@ -13643,8 +13720,8 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .ai-panel__row > .ac-acts > .ac-btn {
   max-width: 100%;
 }
-/* A long action on a phone takes two lines rather than run past the panel's edge, a step's too (under its words, 32px
-   in: "Abrir as configurações do ChatGPT" at 320). */
+/* A long action on a phone takes two lines rather than run past the panel's edge, a step's too ("Abrir as
+   configurações do ChatGPT" at 320). */
 @media (max-width: 640px) {
   .ai-panel__row > .ac-btn,
   .agp-addacct__step > .ac-btn {
@@ -13654,8 +13731,15 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     padding-block: 6px;
     white-space: normal;
   }
+  /* A step's button, and the panel's own action (`.ai-panel__act`), is the whole width of the card on a phone, out of
+     the words' 32px column, which would leave a lone action short of the card's width at 320. */
+  .agp-addacct__step > .ac-btn,
+  .ai-panel__act > .ac-btn {
+    flex-basis: 100%;
+    width: 100%;
+  }
   .agp-addacct__step.ac-iconline > .ac-btn {
-    max-width: calc(100% - 32px);
+    margin-left: 0;
   }
   /* The panel's one main button under its form (the endpoint's "Concluir") as wide as the panel, as a card's is. */
   .ai-panel .ai-endpoint__foot > :only-child {
@@ -13726,6 +13810,10 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .key-row {
   padding: var(--row-py) var(--space-4);
 }
+/* The logo as far from the name as an account's in the list above, so both lists' names start on one edge. */
+.key-list .key-row {
+  column-gap: var(--space-3);
+}
 /* Their actions are small ghost buttons, 32px boxes: the name's line takes their axis, as the kit's MediaRow gives a
    plated one's, so they keep the row's padding above as the words under them keep it below. */
 .key-row:has(> .ac-mediarow__end .ac-btn--sm) {
@@ -13733,6 +13821,14 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 }
 .key-row__tail {
   gap: var(--space-3);
+}
+/* Under the words in a narrow list, the key's state starts the line and its ⋯ ends it, on the row's right edge as on a
+   wide row. */
+@container (max-width: 479px) {
+  .key-row > .key-row__tail {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
 }
 .ai-accounts__name {
   font-weight: 600;
@@ -13788,7 +13884,7 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     align-self: stretch;
   }
 }
-/* Why Jev helps: an icon, the reason in bold and its few words, a line each. */
+/* Why Jev helps: an icon, the reason in bold and its few words under it. */
 .jev-why {
   display: flex;
   flex-direction: column;
@@ -13805,9 +13901,30 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev-why b {
   font-weight: 600;
 }
+.jev-why .muted {
+  display: block;
+}
 /* Under the key's field: where it is kept, or why it wasn't saved. */
 .jev-steps__below {
   margin: 0;
+}
+/* On a phone, inside the card's own cards, a step's number stays on its title's line and what follows (its button,
+   the field and its buttons) takes the step's whole width from its edge, not the title's column. */
+@media (max-width: 640px) {
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text {
+    display: contents;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text > :first-child {
+    flex: 1 1 calc(100% - 32px);
+    min-width: 0;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > .agp-addacct__text > :not(:first-child) {
+    flex-basis: 100%;
+  }
+  .jev-steps .agp-addacct__step:has(> i) > :not(i, .agp-addacct__text) {
+    margin-left: 0;
+    max-width: 100%;
+  }
 }
 /* The workspace's OpenRouter key on offer for Jev: the key's name and line, then the button that turns Jev on. */
 .jev-ready {
@@ -14067,6 +14184,17 @@ html:not([data-pointer]) .app-icons__agent:focus-visible {
 }
 .rh-set__name .ac-input {
   width: 200px;
+}
+/* The right hand's "How it works" (ADR 0137), on its card and its page: a fact a line, its icon muted (the icon's own tone). */
+.rh-facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: var(--ink);
 }
 /* The right hand's page: a group's cards stand a form's gap apart under its heading. */
 .rh-group {
@@ -14462,13 +14590,6 @@ html:not([data-pointer]) .store-cats button:focus-visible {
   height: 52px;
   border-radius: 14px 14px 14px 4px;
 }
-.store-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink2);
-}
 .store-open {
   all: unset;
   cursor: pointer;
@@ -14622,10 +14743,15 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
-  /* One line, as the line under it: a long name ends in an ellipsis and reads whole on its page. */
+  /* A store's service: one line beside its tag (a long one ends in an ellipsis and reads whole on its page). */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* A connection's name wraps whole, as the line under it does: its end is what tells two connections apart. */
+.store-item--link .store-item__text > b {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 /* The state under a name wraps rather than losing its end (an account, a count) to an ellipsis. */
 .store-item__text small {
@@ -14964,18 +15090,13 @@ html:not([data-pointer]) .store-back:focus-visible {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  flex: 1 1 220px;
+  flex: 1 1 160px;
 }
 .store-band__text b {
   font-size: 15.5px;
   line-height: 21px;
   font-weight: 600;
   color: var(--ink);
-}
-.store-band__text small {
-  font-size: 13.5px;
-  line-height: 19px;
-  color: var(--muted);
 }
 .store-band > .ac-btn {
   flex: none;

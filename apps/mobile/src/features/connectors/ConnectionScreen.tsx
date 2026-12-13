@@ -90,11 +90,15 @@ function Connection({ id }: { id: string }) {
     : item
       ? reconnectAddsText(t, item)
       : null;
+  // A sign-in that ended names its account alone, as the web's does: "Connected as" beside "Needs reconnecting" said
+  // both.
   const account =
     item?.viaGithubApp && item.account
       ? appAccountsText(t, item.account)
       : item?.account
-        ? t("connectors.connectedAs", { account: item.account })
+        ? item.needsReconnect
+          ? item.account
+          : t("connectors.connectedAs", { account: item.account })
         : null;
   // The request headers a server by address is also sent, by name: their values are never shown.
   const sent = item?.server?.headerNames ?? [];
@@ -248,7 +252,8 @@ function Connection({ id }: { id: string }) {
           <GroupedList>
             <GroupedRow
               label={t("connectors.who")}
-              valueLeading={<AgentFaces agents={using} ground={c.raised} />}
+              // No faces, no picture: "No agents yet" is then the row's line on Android, as "3 tools" under it is.
+              {...(using.length > 0 ? { valueLeading: <AgentFaces agents={using} ground={c.raised} /> } : {})}
               value={whoUsesValue(
                 t,
                 using.map((a) => a.name),
@@ -282,11 +287,7 @@ function Connection({ id }: { id: string }) {
             <GitHubAppGroup onConnectAccount={() => void connect.run({ def: item.def, account: true })} />
           ) : null}
           {/* GitHub's sign-in asks about organizations only the first time: more are granted on its own page. */}
-          {github && !item.viaGithubApp && acts.change ? (
-            <View style={styles.orgs}>
-              <GithubOrgs />
-            </View>
-          ) : null}
+          {github && !item.viaGithubApp && acts.change ? <GithubOrgs /> : null}
         </>
       )}
     </ConnectionCover>
@@ -372,6 +373,5 @@ const styles = StyleSheet.create({
   button: { alignSelf: "stretch", marginTop: 12 },
   // What isn't a grouped list (what went wrong, GitHub's organizations) keeps the lists' rhythm.
   block: { gap: 12, paddingTop: 16 },
-  orgs: { paddingTop: 16, paddingHorizontal: 16 },
   error: { paddingTop: 8, paddingHorizontal: 16 },
 });

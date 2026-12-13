@@ -93,8 +93,13 @@ describe("push payloads", () => {
   test("someone asking to join opens the requests (never answered from the push)", () => {
     expect(hrefForPush({ kind: "join_request", orgId: "o1", notificationId: "n1" })).toBe("/join-requests");
   });
-  test("proposals waiting open their screen", () => {
-    expect(hrefForPush({ kind: "proposal_waiting", orgId: "o1", notificationId: "n1" })).toBe("/proposals");
+  test("both generations of improvement notices and app links open the inbox filter", () => {
+    const history = "/activity?filter=proposals";
+    expect(hrefFromUrl("agenteschat://proposals")).toBe(history);
+    expect(hrefFromUrl("agenteschat://activity?filter=proposals")).toBe(history);
+    for (const kind of ["proposal_waiting", "proposal_applied"] as const) {
+      expect(hrefForPush({ kind, orgId: "o1", notificationId: "n1" })).toBe(history);
+    }
   });
   test("anything else opens Atividade", () => {
     expect(hrefForPush({ kind: "nope" })).toBe("/activity");

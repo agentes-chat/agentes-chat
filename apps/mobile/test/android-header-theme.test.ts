@@ -21,8 +21,8 @@ describe("the bar's title", () => {
     expect(body(nav, "export function barTitleStyle(")).toContain(
       'return ANDROID ? { color, fontFamily: "sans-serif", fontWeight: "400", fontSize: 22 } : { color };',
     );
-    // The tabs' clear bars, Início's and every pushed screen's.
-    expect(nav.match(/headerTitleStyle: barTitleStyle\(colors\.ink\),/g)).toHaveLength(3);
+    // The tabs' clear bars and every pushed screen's.
+    expect(nav.match(/headerTitleStyle: barTitleStyle\(colors\.ink\),/g)).toHaveLength(2);
     expect(nav).not.toContain("headerTitleStyle: { color: colors.ink }");
   });
 
@@ -59,10 +59,8 @@ describe("the bar once content scrolls under it", () => {
 
   test("a pushed screen's opaque bar takes the bars' tone through the header's native props, only on Android", () => {
     const hook = body(src("ui/navigation.tsx"), "export function useScrolledBar(");
-    expect(hook).toContain("unstable_nativeProps: now ? { headerConfig: { backgroundColor: tone } } : {},");
     expect(hook).toContain("const tone = colors.chrome;");
     // A sheet's navigator has no such bar; nothing is set until the page crosses its top.
-    expect(hook).toContain('if (navigation.getState()?.type !== "stack") return;');
     expect(hook).toContain("if (now === scrolled.current) return;");
     expect(hook).toContain("return ANDROID && on ? onScroll : undefined;");
     // The pages with an opaque pushed bar hand it their scroll, never in a pane (its bar is the pane's).

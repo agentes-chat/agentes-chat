@@ -24,6 +24,7 @@ import {
   toasts,
 } from "./catalog";
 import { createFakeApi, OPENROUTER_KEY, OPENROUTER_MODELS, ORG_ID, seedState } from "./fake-api";
+import { apiBudgets } from "./fakes/usage-overview";
 import { pick as pickOption } from "./new-agent-flow";
 import { shareRow, usageTab } from "./plan-rows";
 import { renderApp, screen, settle, showIn } from "./render";
@@ -169,8 +170,10 @@ describe("Configurações do workspace", () => {
       await go(seedState({ telemetry: { enabled: true, envOff: true, report: { report: 1, install: "desktop" } } }));
       const here = screen().getByRole("region", { name: "Estatísticas de uso" });
       expect(here.querySelector(".ac-setrow__status")?.textContent).toBe(
-        "Desligado no app do agentes.chat deste computador.Abrir Servidor neste Mac",
+        "Desligado no app do agentes.chat deste computador.",
       );
+      // Its way there on a line of its own under the row, not beside the switch.
+      expect(here.querySelector(".ac-setrow__under")?.textContent).toBe("Abrir Servidor neste Mac");
       await click(within(here).getByRole("button", { name: "Abrir Servidor neste Mac" }));
       expect(asked).toContainEqual({ kind: "settings", section: "server", focus: "telemetry" });
       // An app from before This Mac's settings: its Preferences, on Servers.
@@ -204,21 +207,36 @@ describe("Configurações do workspace", () => {
     expect(screen().getByRole("dialog", { name: "Abrir em outro dispositivo" })).toBeTruthy();
   });
 
-  test("Notificações in a browser: the Mac app's row offers the app, on the apps tab", async () => {
+  test("Notificações: the Mac app's row offers the app in a browser, its own settings in the app", async () => {
     await go(seedState(), "settings/notifications");
     const row = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
     const get = within(row).getByRole("link", { name: "Baixar" });
     expect(get.getAttribute("href")).toBe(`/org/${ORG_ID}/settings/download`);
     // In the app itself there is nothing to download.
     cleanup();
-    const win = window as { __agentesDesktop?: unknown };
+    const win = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
     win.__agentesDesktop = { version: "0.8.6" };
+    const asked: Record<string, unknown>[] = [];
     try {
       await go(seedState(), "settings/notifications");
       const inApp = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
       expect(within(inApp).queryByRole("link")).toBeNull();
+      // An app with its own settings: the row opens them where its notifications are chosen.
+      cleanup();
+      win.__agentesDesktop = { version: "0.20.0", settings: 1 };
+      win.__TAURI_INTERNALS__ = {
+        invoke: async (cmd: string, args: { request?: Record<string, unknown> }) => {
+          if (cmd === "this_mac" && args.request) asked.push(args.request);
+          return args.request?.kind === "status" ? { orgs: [] } : {};
+        },
+      };
+      await go(seedState(), "settings/notifications");
+      const withSettings = document.getElementById("notice-mac-help")?.closest(".ac-setrow") as HTMLElement;
+      await click(within(withSettings).getByRole("button", { name: "Ajustes do app" }));
+      expect(asked.at(-1)).toEqual({ kind: "settings", section: "app", focus: "notifications" });
     } finally {
       delete win.__agentesDesktop;
+      delete win.__TAURI_INTERNALS__;
     }
   });
 
@@ -340,7 +358,7 @@ describe("Configurações do workspace", () => {
     const keys = screen().getByRole("region", { name: "Chaves de API" });
     // Where the keys are kept is the title's ⓘ, not a line under it.
     expect(hintOf("Chaves de API", keys).text).toBe(
-      "Ficam cifradas no servidor e nunca aparecem no navegador. Os agentes usam a chave que você escolher.",
+      "Ficam cifradas no servidor e nunca aparecem de novo. Os agentes usam a chave que você escolher.",
     );
     expect(
       within(keys)
@@ -615,11 +633,14 @@ describe("Configurações do workspace", () => {
     await settle(2);
     await usageTab();
     const api = screen().getByRole("region", { name: "API do workspace" });
-    expect(api.textContent).toContain("23% do orçamento");
-    expect(api.textContent).toContain("US$\u00a011,50 de US$\u00a050,00 (padrão do workspace)");
-    expect(within(api).getByRole("meter", { name: "Orçamento usado de Atlas" }).getAttribute("aria-valuenow")).toBe(
-      "23",
-    );
+    // A row is the agent, its bar in its own colour, its share of the budget and the money: no other words.
+    expect([...api.querySelectorAll(".plan-api__row")].map((r) => r.textContent)).toEqual([
+      "Atlas23%US$\u00a011,50 de US$\u00a050,00",
+    ]);
+    const atlas = within(api).getByRole("meter", { name: "Orçamento usado de Atlas" });
+    expect(atlas.getAttribute("aria-valuenow")).toBe("23");
+    expect(atlas.dataset.fill).toBe("");
+    expect(atlas.style.getPropertyValue("--meter-deep")).not.toBe("");
     // Admins also see the API's spend by kind, and the default budget.
     const usage = screen().getByRole("region", { name: "Gastos da API por tipo" });
     expect(usage.textContent).toContain("Agentes154 chamadasUS$\u00a015,40");
@@ -733,7 +754,7 @@ describe("Configurações do workspace", () => {
     expect(screen().queryByRole("button", { name: "Adicionar conector" })).toBeNull();
     cleanup();
     // IA e uso: the plans in percentages, never the workspace's keys, money or report.
-    await go(state, "settings/usage");
+    await go(state, "settings/usage?tab=accounts");
     expect(screen().queryByRole("region", { name: "Chaves de API" })).toBeNull();
     const plans = screen().getByRole("region", { name: "Contas" });
     expect(within(plans).getByRole("meter", { name: "5 horas" }).getAttribute("aria-valuenow")).toBe("62");
@@ -781,10 +802,10 @@ describe("Configurações do workspace", () => {
     expect(screen().getByRole("heading", { level: 2, name: "Sua conta" })).toBeTruthy();
   });
 
-  test("AI and usage: the accounts' card says what it lists behind its title's ⓘ; no card has a subtitle or footer", async () => {
-    await go(seedState(), "settings/usage");
+  test("AI and usage: the accounts' lists stand on the page, no card around them; no card has a subtitle or footer", async () => {
+    await go(seedState(), "settings/usage?tab=accounts");
     const plans = screen().getByRole("region", { name: "Contas" });
-    expect(hintOf("Contas", plans)).toMatchObject({ hidden: true });
+    expect(plans.closest(".ac-card")).toBeNull();
     expect(plans.querySelector(".ac-card__sub, .ac-card__foot")).toBeNull();
     await usageTab();
     expect(
@@ -792,6 +813,28 @@ describe("Configurações do workspace", () => {
     ).toBeNull();
     // Uso lists no plan accounts: they are Contas de IA's.
     expect(document.querySelector(".plan-rows:not(.aa-list)")).toBeNull();
+  });
+
+  test("AI and usage: the API card's percent turns amber near an agent's stop and red past it, each bar its agent's colour", async () => {
+    await go(apiBudgets(seedState()), "settings/usage");
+    const api = screen().getByRole("region", { name: "API do workspace" });
+    const rows = [...api.querySelectorAll<HTMLElement>(".plan-api__row")];
+    expect(rows.map((r) => r.querySelector(".plan-api__name")?.textContent)).toEqual(["Ada", "Atlas", "Bea", "Caio"]);
+    expect(rows.map((r) => r.querySelector<HTMLElement>(".plan-api__pct")?.dataset.level)).toEqual([
+      "over",
+      "almost",
+      undefined,
+      undefined,
+    ]);
+    // Past the budget the bar stays full in the agent's colour: the red is the percent's.
+    const meters = within(api).getAllByRole("meter");
+    expect(meters.map((m) => m.getAttribute("aria-valuenow"))).toEqual(["100", "84.2", "41", "3"]);
+    expect(meters.map((m) => m.dataset.over)).toEqual([undefined, undefined, undefined, undefined]);
+    // Ada is violet and Atlas sky: two agents, two colours.
+    const deep = meters.map((m) => m.style.getPropertyValue("--meter-deep"));
+    expect(deep[0]).not.toBe(deep[1]);
+    // The money gives a tiny spend its share: Caio's US$ 0,60 of US$ 20 reads 3%, not 0%.
+    expect(rows[3]?.textContent).toBe("Caio3%US$\u00a00,60 de US$\u00a020,00");
   });
 });
 
@@ -820,7 +863,7 @@ describe("a plan account's agents (IA e uso › Contas)", () => {
   };
 
   test("the bar split in each agent's color, then one list biggest share first, then when it renews and the month", async () => {
-    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: crowded() });
+    await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api: crowded() });
     await settle(5);
     await click(screen().getByRole("button", { name: /^A conta que os seus agentes dividem/ }));
     const plans = screen().getAllByRole("dialog").at(-1) as HTMLElement;

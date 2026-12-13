@@ -661,7 +661,7 @@ describe("installing a skill from a link or a .zip", () => {
     let dialog = screen().getByRole("dialog", { name: "Enviar um .zip" });
     await pick(dialog, "repositorio-inteiro.zip", 150 * 1024 * 1024);
     expect(within(dialog).getByRole("alert").textContent).toBe(
-      "repositorio-inteiro.zip tem 150 MB. O .zip de uma skill pode ter até 56 MB.",
+      "repositorio-inteiro.zip tem 150 MB. O .zip de uma skill pode ter até 144 MB.",
     );
     expect((within(dialog).getByRole("button", { name: "Instalar" }) as HTMLButtonElement).disabled).toBe(true);
     // The way out is a button: a GitHub link, which reads only the skill's folder.
@@ -709,7 +709,7 @@ describe("installing a skill from a link or a .zip", () => {
     dialog = screen().getByRole("dialog", { name: "Enviar um .zip" });
     // What the .zip holds, nothing about its scripts: they can run on the agent's computer, as its page says.
     expect(within(dialog).getByText(/^Um \.zip/).textContent).toStartWith(
-      "Um .zip com a pasta de uma skill, ou de várias, até 56 MB.",
+      "Um .zip com a pasta de uma skill, ou de várias, até 144 MB.",
     );
     expect(within(dialog).getByText(/^Um \.zip/).textContent).not.toContain("script");
     expect(dialog.querySelector('input[type="file"]')?.className).toContain("ac-visually-hidden");

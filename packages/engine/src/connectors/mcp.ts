@@ -484,7 +484,8 @@ export function createConnectorToolSource(
           eq(schema.connectorToolPins.orgId, connection.orgId),
           eq(schema.connectorToolPins.connectionId, connection.id),
         ),
-      );
+      )
+      .orderBy(schema.connectorToolPins.toolName);
     const tools = rows.filter((r) => pinned(r.name));
     return tools.length > 0 ? { tools, instructions: connection.instructions ?? null } : null;
   }

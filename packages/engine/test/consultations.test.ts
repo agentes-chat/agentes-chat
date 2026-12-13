@@ -6,6 +6,7 @@ import { systemText } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import {
   type AgentRun,
+  addRunStep,
   answerNow,
   answerQuestion,
   CONSULTATION_HUNG_MS,
@@ -74,6 +75,13 @@ const consultations = () =>
     .from(schema.agentConsultations)
     .orderBy(asc(schema.agentConsultations.createdAt), asc(schema.agentConsultations.id));
 const runs = () => f.db.select().from(schema.agentRuns);
+/** The thread under the person's first message: a turn that hands work on goes on there, with the whole chain. */
+const turnThread = async () => {
+  const [ask] = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+  return listMessages(f.db, f.owner.id, f.org.id, f.general.id, { threadId: ask?.id ?? "" });
+};
+/** The person's first message in #general, the root of that thread. */
+const firstAsk = async () => (await listMessages(f.db, f.owner.id, f.org.id, f.general.id))[0]?.id ?? "";
 
 async function addInfra() {
   return createAgent(
@@ -148,7 +156,7 @@ describe("ask_agent", () => {
     const all = await runs();
     expect(all.every((r) => r.status === "done")).toBe(true);
     expect(all.some((r) => r.status === "waiting_input")).toBe(false);
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const timeline = await turnThread();
     const told = timeline.findIndex((m) => m.body.startsWith("Asked @infra"));
     const notice = timeline.findIndex(
       (m) => (m.meta as { notice?: { kind?: string } }).notice?.kind === "consult_reply",
@@ -235,8 +243,8 @@ describe("ask_agent", () => {
       threadRootId: ask.id,
       status: "pending",
     });
-    // The card is in the channel's timeline, where the person asked; the approval keeps the conversation.
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    // The card is in the thread under the person's message, which the hand-off opened; the approval keeps it.
+    const timeline = await turnThread();
     const card = timeline.find((m) => m.meta.approvalId === approval?.id);
     expect(card?.author).toMatchObject({ type: "agent", id: infra.id });
     expect(github.executed).toHaveLength(0);
@@ -319,10 +327,10 @@ describe("ask_agent", () => {
     await post("@dev how do we deploy to staging?");
     await drainOutbox(f.db, f.handlers);
 
-    // The question waits where the person asked (the asker replied in the main timeline), not in the agents' DM.
+    // The question waits where the person asked (in the thread the hand-off opened), not in the agents' DM.
     const [q] = await f.db.select().from(schema.agentQuestions);
-    expect(q).toMatchObject({ agentId: infra.id, channelId: f.general.id, threadId: null, status: "open" });
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    expect(q).toMatchObject({ agentId: infra.id, channelId: f.general.id, threadId: await firstAsk(), status: "open" });
+    const timeline = await turnThread();
     const card = timeline.find((m) => m.meta.questionId === q?.id);
     expect(card?.author).toMatchObject({ type: "agent", id: infra.id });
     const target = (await runs()).find((r) => r.agentId === infra.id);
@@ -340,7 +348,7 @@ describe("ask_agent", () => {
     await drainOutbox(f.db, f.handlers);
     expect((await runs()).find((r) => r.id === target?.id)?.status).toBe("done");
     expect((await consultations())[0]).toMatchObject({ status: "answered", answer: "Staging deploys from release." });
-    const after = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const after = await turnThread();
     expect(after.at(-1)?.body).toBe("Relaying: Staging deploys from release.");
     await Bun.sleep(5);
     const later = events.slice(mark);
@@ -385,7 +393,7 @@ describe("ask_agent", () => {
     await post("@dev tell infra the deploy finished");
     await drainOutbox(f.db, f.handlers);
     const [q] = await f.db.select().from(schema.agentQuestions);
-    expect(q).toMatchObject({ agentId: infra.id, channelId: f.general.id, threadId: null, status: "open" });
+    expect(q).toMatchObject({ agentId: infra.id, channelId: f.general.id, threadId: await firstAsk(), status: "open" });
     expect((await consultationsIn(f.db, f.org.id, f.general.id))[0]).toMatchObject({ kind: "note", waiting: "input" });
 
     await answerQuestion({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, q?.id ?? "", { choice: "staging" });
@@ -396,7 +404,7 @@ describe("ask_agent", () => {
       answer: "Watching the staging metrics.",
     });
     // Infra's report reaches the person where they asked, as Infra's own message: Dev isn't woken to relay it.
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const timeline = await turnThread();
     expect(timeline.find((m) => m.author.id === infra.id && m.meta.handedReport)?.body).toBe(
       "Watching the staging metrics.",
     );
@@ -439,11 +447,11 @@ describe("ask_agent", () => {
     expect(request).toMatchObject({
       agentId: infra.id,
       channelId: f.general.id,
-      threadId: null,
+      threadId: await firstAsk(),
       requestedForUserId: f.owner.id,
       status: "pending",
     });
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const timeline = await turnThread();
     const card = timeline.find((m) => m.meta.secretRequestId === request.id);
     expect(card?.author).toMatchObject({ type: "agent", id: infra.id });
     expect((await consultationsIn(f.db, f.org.id, f.general.id))[0]?.waiting).toBe("input");
@@ -507,7 +515,7 @@ describe("ask_agent", () => {
       answer: null,
     });
     // The asking reply carries the run the list is grouped by.
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const timeline = await turnThread();
     expect(timeline.some((m) => m.agentRunId === row?.askerRunId)).toBe(true);
     await Bun.sleep(5);
     // The conversation that asked hears the question is held on a person.
@@ -561,6 +569,42 @@ describe("ask_agent", () => {
       .where(eq(schema.agentConsultations.id, answered?.id ?? ""));
     const [expired] = await consultationsIn(f.db, f.org.id, f.general.id);
     expect(expired).toMatchObject({ status: "expired", answer: null });
+  });
+
+  test("an opened question names whom the right hand worked for and whose AI it took, and a no-AI end says why", async () => {
+    f = await setup({ askAgent: true, reply: consultReply(() => answer("Staging deploys with deploy.sh")) });
+    await addInfra();
+    await post("@dev deploy the fix");
+    await drainOutbox(f.db, f.handlers);
+    const [row] = await consultations();
+    if (!row?.targetRunId) throw new Error("the consulted run didn't start");
+    const run = { id: row.targetRunId, orgId: f.org.id };
+    const opened = async () => (await consultationConversation(f.db, f.org.id, f.general.id, row.id))?.consultation;
+    // Any other agent: its run keeps no such step, and there is nothing to say.
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, run.id));
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.some((s) => "thoughtWith" in s.data)).toBe(false);
+    expect((await opened())?.thoughtWith).toBeNull();
+    await addRunStep(f.db, run, "context", { thoughtWith: { person: f.owner.id, brain: "grok", account: null } });
+    expect((await opened())?.thoughtWith).toEqual({ personId: f.owner.id, plan: "Grok", planOwnerId: null });
+    // The workspace's key stood in for the plan: no plan's name.
+    await addRunStep(f.db, run, "context", { brainFallback: { from: "grok", code: "plan_limit", message: "limit" } });
+    expect((await opened())?.thoughtWith).toEqual({ personId: f.owner.id, plan: null, planOwnerId: null });
+    // Failed with no AI because a guard stopped the plan: the failure carries why, never only "no AI".
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "failed", error: "no_ai" })
+      .where(eq(schema.agentRuns.id, run.id));
+    await addRunStep(f.db, run, "error", { reason: "no_ai", code: "plan_tools" });
+    await f.db
+      .update(schema.agentConsultations)
+      .set({ status: "failed", closeReason: "run_failed" })
+      .where(eq(schema.agentConsultations.id, row.id));
+    expect((await opened())?.failure).toEqual({ errorCode: "run.no_ai", errorParams: { why: "plan_tools" } });
+    expect((await consultationsIn(f.db, f.org.id, f.general.id))[0]?.failure).toEqual({
+      errorCode: "run.no_ai",
+      errorParams: { why: "plan_tools" },
+    });
   });
 
   test("an opened question: the question in the DM, then the consulted run's messages and its card here", async () => {
@@ -855,7 +899,7 @@ describe("ask_agent", () => {
     expect(judged).toBe(2);
     const steps = await f.db.select().from(schema.agentRunSteps);
     expect(steps.filter((s) => s.data.nudged === "promise")).toEqual([]);
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const timeline = await turnThread();
     expect(timeline.at(-1)?.body).toBe("Relaying: Staging deploys with deploy.sh");
   });
 
@@ -1077,7 +1121,7 @@ describe("ask_agent", () => {
     // Where the person asked: the usual answer notice, and the "asking…" line ends.
     const isReply = (m: { meta: unknown }) =>
       (m.meta as { notice?: { kind?: string } }).notice?.kind === "consult_reply";
-    const timeline = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const timeline = await turnThread();
     const meta = timeline.find(isReply)?.meta as { notice?: { refs?: Record<string, string> } } | undefined;
     expect(meta?.notice?.refs).toMatchObject({
       askerAgentId: f.agent.id,
@@ -1097,7 +1141,7 @@ describe("ask_agent", () => {
     // The asker relays it once; the 15-minute sweep finds nothing left to close.
     await drainOutbox(f.db, f.handlers);
     expect(await expireConsultations({ db: f.db }, new Date(Date.now() + CONSULTATION_TTL_MS + 1000))).toBe(0);
-    const after = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    const after = await turnThread();
     expect(after.filter(isReply)).toHaveLength(1);
     expect(after.at(-1)?.body).toContain("stopped it on purpose");
     expect(github.executed).toHaveLength(0);
@@ -1632,6 +1676,14 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       toolUseId: `tu_${crypto.randomUUID()}`,
       name: "tell_agent",
       input: { agent, message, ...more },
+    });
+  };
+  const ask = (run: AgentRun, agent: string, question: string) => {
+    if (!f.tools) throw new Error("no tools");
+    return f.tools.invoke(ctxOf(run), {
+      toolUseId: `tu_${crypto.randomUUID()}`,
+      name: "ask_agent",
+      input: { agent, question },
     });
   };
   /** The run another agent's note started (or joined). */
@@ -2678,7 +2730,7 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     await status(await runFor(await rowOf(infra.id)), "running");
     await status(await runFor(await rowOf(ops.id)), "waiting_approval");
     const qaRun = await runFor(await rowOf(qa.id));
-    await tell(qaRun, "@infra", "Quanto tempo o deploy levou?");
+    await ask(qaRun, "@infra", "Quanto tempo o deploy levou?");
     await status(qaRun, "done");
     // Max's run was held by the stretch: nobody started it.
     await f.db
