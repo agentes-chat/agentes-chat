@@ -119,7 +119,9 @@ describe("calls in a conversation", () => {
     if (!bar) throw new Error("no call bar");
     const faces = [...bar.querySelectorAll<HTMLElement>(".call-strip__faces .call-face")];
     expect(faces).toHaveLength(2);
-    expect(faces.filter((f) => f.dataset.speaking !== undefined)).toHaveLength(1);
+    expect(faces.filter((f) => f.dataset.speaking !== undefined).map((f) => f.getAttribute("aria-label"))).toEqual([
+      "Ada",
+    ]);
     // The kit lays out its controls and what sits after leave in one row, icons only.
     const row = bar.querySelector(".ac-call-controls--sm .ac-call-controls__row");
     for (const name of ["Silenciar", "Sair", "Abrir a chamada"])
