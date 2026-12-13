@@ -88,6 +88,15 @@ export function namesAndMore(names: readonly string[], said = NAMES_SAID) {
 export const MCP_MARK = "/connectors/mcp.svg";
 
 /**
+ * A server that would take our client ID metadata document but this server's address isn't public https
+ * (`cimdUnreachable`), listed with no key: nothing can connect it here, so only the line saying why shows.
+ */
+export const signInUnreachable = (
+  needs: { cimdUnreachable?: true } | null | undefined,
+  listed: Pick<ConnectorDef, "auth"> | null | undefined,
+) => Boolean(needs?.cimdUnreachable && listed && !listed.auth.includes("api_key"));
+
+/**
  * Whether connecting `def` has anything to choose beyond the common case, which "Configurações avançadas" opens: for
  * whom (who manages connectors, where personal ones exist), a key besides the sign-in page, the workspace's own OAuth
  * app (a server by address), or GitHub's app or an account.

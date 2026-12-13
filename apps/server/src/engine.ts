@@ -20,6 +20,7 @@ import {
   authorizeStream,
   type BrainTurn,
   blockSpecAt,
+  type CallsEngine,
   CodexBrain,
   type ContextDeps,
   CursorBrain,
@@ -249,7 +250,7 @@ export interface EngineOptions {
  */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
   const embeddings: GatewayEmbeddings | undefined =
     o.embeddings ??
@@ -960,7 +961,21 @@ export function buildEngine(o: EngineOptions) {
         }
       : null,
   };
+  // Calls with agents (ADR 0298): only with a voice service; spoken answers on the small model, the recap on the
+  // summary one.
+  const calls: CallsEngine | undefined = adapters.voice
+    ? {
+        db,
+        pubsub: adapters.pubsub,
+        voice: adapters.voice,
+        gateway,
+        replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
+        recapModel: (orgId) => resolveSummaryModel(context, orgId),
+        wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
+      }
+    : undefined;
   const jobDeps: JobDeps = {
+    calls,
     feedbackBlobs: adapters.platformBlobs,
     feedbackFetch: o.http,
     accountEmails: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, support: config.SUPPORT_EMAIL } : null,
@@ -1116,6 +1131,7 @@ export function buildEngine(o: EngineOptions) {
     /** The helper on this computer (null on agentes.chat's servers). */
     speechLocal,
     voice,
+    calls,
     /** A person typing where an agent on Claude Code answers: its CLI starts now (`warmWhileTyping`). */
     warmWhileTyping: (where: Parameters<typeof warmWhileTyping>[1]) => warmWhileTyping(jobDeps, where),
     /** A sign from a person's app that a message to an agent comes soon: its computer wakes on a guess. */

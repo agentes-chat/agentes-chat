@@ -276,6 +276,8 @@ export interface AuthConfig {
   ownerClaim?: boolean;
   /** "Esqueci a senha" can send its e-mail. */
   passwordReset?: boolean;
+  /** The owner signs in with no password on the computer that runs the server (run here); absent: false. */
+  ownerOnItsComputer?: boolean;
   /** Linked on the sign-in screen; the line shows only when both are set. */
   termsUrl?: string | null;
   privacyUrl?: string | null;
@@ -1171,6 +1173,9 @@ export interface Agent {
    * person confirmed. Null or absent: an agent made before it (none shows).
    */
   setup?: AgentSetupChecklist | null;
+  /** Calls (ADR 0297): its voice (null until it gets one in its first call) and how much its face reacts. */
+  voiceId?: string | null;
+  callLook?: "calm" | "natural" | "expressive";
 }
 
 /**
@@ -1393,6 +1398,9 @@ export interface AgentInput {
    * (ADR 0164): how it introduced itself, the personal starter it began as, the apps it will use at their levels.
    */
   setup?: { role: RoleId | null; hello?: string; starter?: string; apps?: Record<string, "read" | "write"> };
+  /** Calls (ADR 0297): the voice the agent speaks with, and how much its face reacts. */
+  voiceId?: string;
+  callLook?: "calm" | "natural" | "expressive";
 }
 
 /** A person's answer to an agent's proposal of costly work nobody asked for (ADR 0131 §3). */
@@ -1805,6 +1813,8 @@ export interface Channel {
    */
   personIds?: string[];
   personCount?: number;
+  /** A voice channel (ADR 0297): people and agents talk in its call, its chat beside it. */
+  voice?: boolean;
 }
 
 /** A key a channel may change for a role or a person (ADR 0134). */
@@ -2028,14 +2038,13 @@ export interface MessageReceipts {
 
 /**
  * Which step picked the agents for a message nobody mentioned (ADR 0074): Jev, the organization's small model
- * (its catalog id and provider), the author's own plan (`ownerId`: the author), or a rule. `coordinator` is only in
- * decisions stored before ADR 0137 retired the team's coordinator: the apps read it as `default`.
+ * (its catalog id and provider), the author's own plan (`ownerId`: the author), or a rule.
  */
 export type DecidedBy =
   | { step: "jev" }
   | { step: "model"; model: string; provider: string }
   | { step: "plan"; brand: "claude" | "chatgpt"; ownerId: string }
-  | { step: "rule"; rule: "reply" | "only_agent" | "follow_up" | "coordinator" | "default" | "alone" };
+  | { step: "rule"; rule: "reply" | "only_agent" | "follow_up" | "default" | "alone" };
 
 /**
  * Who picks the agents for a message nobody mentioned (`ai-status`, ADR 0074): `by` for the workspace, `mine` for
@@ -2175,6 +2184,11 @@ export interface RunConsultation {
   failure?: { errorCode: string; errorParams?: Record<string, string> } | null;
   /** Open: what the consulted agent posted in the agents' DM so far (ADR 0097). Older servers send none. */
   progress?: { posts: number; latest: string; at: string } | null;
+  /**
+   * The team's right hand asked, opened alone: whom its run was for (null: nobody behind it) and whose AI it took
+   * (`plan` null: an API key). Older servers send none.
+   */
+  thoughtWith?: { personId: string | null; plan: string | null; planOwnerId: string | null } | null;
   createdAt: string;
   answeredAt: string | null;
   expiresAt: string;
@@ -3660,7 +3674,7 @@ export interface UsageReport {
   defaultAgentBudgetUsd: number;
   totalUsd: number;
   byKind: {
-    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video";
+    kind: "agent" | "router" | "embedding" | "summary" | "image" | "video" | "voice";
     calls: number;
     partialCalls: number;
     inputTokens: number;
@@ -3798,11 +3812,40 @@ export interface RequestHeader {
 /** What connecting did: a new account, a new sign-in for one ("Reconectar"), or the same account again. */
 export type ConnectOutcome = "connected" | "reconnected" | "same_account";
 
+/**
+ * A sign-in's page to open. `via: "computer"`: its vendor sends the sign-in back only to an app on the person's
+ * computer, so it returns through the agentes.chat desktop app (ADR 0299); `pendingId` names it for `relayOpen` and
+ * the `connector.relay.*` events.
+ */
+export interface OAuthStart {
+  authorizeUrl: string;
+  via?: "computer";
+  pendingId?: string;
+}
+
+/**
+ * A sign-in through the computer, as the person's screens hear it (ADR 0299): `arm`, the desktop apps listen for this
+ * state's return (its SHA-256, hex); `ready`, one did on `device` (`busy`: another program holds its port there);
+ * `open`, the one that answered `deviceId` opens the page in its computer's browser; `done`, it ended.
+ */
+export type RelayEvent =
+  | { type: "connector.relay.arm"; pendingId: string; stateHash: string; expiresAt: string; name: string }
+  | { type: "connector.relay.ready"; pendingId: string; device: string; deviceId: string; busy?: true }
+  | { type: "connector.relay.open"; pendingId: string; deviceId: string; stateHash: string; authorizeUrl: string }
+  | {
+      type: "connector.relay.done";
+      pendingId: string;
+      connectionId?: string;
+      outcome?: ConnectOutcome;
+      /** Why it ended without connecting: a `connector_error` reason (`cancelled`, `connector.wrong_issuer`…). */
+      error?: string;
+    };
+
 /** What connecting to a URL needs: OAuth (discovery + dynamic client registration) or an API key. */
 export type CustomConnectStart =
   /** `outcome`: absent from an older server. */
   | { status: "connected"; server: CustomServer; outcome?: ConnectOutcome }
-  | { status: "oauth"; authorizeUrl: string }
+  | ({ status: "oauth" } & OAuthStart)
   /**
    * `not_approved`: it has OAuth but only lets in apps it approved, and agentes.chat isn't one yet. `detail`: how it
    * refused our registration, in its own words (`error: error_description`, short). `cimdUnreachable`: it would let in
@@ -8291,6 +8334,9 @@ export type MissionCommandDecision = "allow" | "deny" | "always" | "agent";
 
 export type NotificationKind =
   | "mention"
+  /** ADR 0297: a call ringing the person (resolved when the ring stops), and one they missed. Open the conversation. */
+  | "call_incoming"
+  | "call_missed"
   | "thread_reply"
   | "dm"
   | "agent_reply"
@@ -8621,6 +8667,8 @@ export interface NotificationLatest {
   meta?: PreviewMeta;
   /** Issue title, the approval's action title, the topic's question. */
   title?: string;
+  /** `dm`: an agent's message sent for someone else: their name ("on behalf of …"). */
+  onBehalfOf?: string;
   /** Reactions: distinct emojis (≤ 5) and my message's snippet. */
   emojis?: string[];
   quote?: string;

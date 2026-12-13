@@ -62,7 +62,7 @@ import {
 import type { HeaderAction } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { chooseAction, confirmAction } from "../settings/parts";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useSurface } from "../shared/parts";
@@ -309,7 +309,8 @@ function Gallery() {
   // Without Composio here, the services that connect only through it are left out: admins read why.
   const composioOff = admin ? composioOffText(t, list, SUGGESTED) : null;
   // Connecting by an address: the one typed in the search when it is one.
-  const openAddress = () => openAddressScreen({ url: isServerUrl(q.trim()) ? q.trim() : undefined, personal });
+  const address = mayAdd && isServerUrl(q.trim()) ? q.trim() : undefined;
+  const openAddress = () => openAddressScreen({ url: address, personal });
   // A connection opens its own screen (a server connected by an address we don't know included).
   const openItem = (item: ConnectedItem) => openConnection(item.id);
   const mailRow = (a: (typeof mailboxes)[number]) => (
@@ -343,6 +344,7 @@ function Gallery() {
     else openAddressScreen({ url: mcp || undefined, personal: theirs });
   });
   const shelfTitle = (shelf: Shelf<StoreDef>) => t(`connectors.category.${shelf.key}`);
+  const catalogFailed = catalog.isError && !catalog.data;
   // As a section sheet's first screen (the iPhone's toolbar) the sheet's close leads the bar (`SheetClose`).
   const bar: HeaderAction[] = mayAdd
     ? [{ icon: "plus", sf: "plus", label: t("connectors.otherConnect"), onPress: openAddress }]
@@ -363,10 +365,12 @@ function Gallery() {
           {composioUsageText(t, i18n.language, composio.data)}
         </Text>
       ) : null}
-      {tabs.shown && connections.isSuccess && servers.isSuccess ? (
+      {/* A catalog that didn't load leaves nothing to switch between or search: only what happened and its retry. */}
+      {tabs.shown && connections.isSuccess && servers.isSuccess && !catalogFailed ? (
         <View style={styles.tabs}>
           <Segmented
             wide
+            size="page"
             items={[
               { key: "team", label: t(modeKey(org, "vault.tab.team")), count: tabs.team },
               { key: "personal", label: t("vault.tab.personal"), count: tabs.mine },
@@ -376,37 +380,35 @@ function Gallery() {
           />
         </View>
       ) : null}
-      <View style={styles.search}>
-        <SearchField
-          value={q}
-          onChangeText={setQ}
-          placeholder={t("mobile.connectors.search")}
-          accessibilityLabel={t("mobile.connectors.search")}
-          returnKeyType="search"
-        />
-      </View>
+      {catalogFailed ? null : (
+        <View style={styles.search}>
+          <SearchField
+            value={q}
+            onChangeText={setQ}
+            placeholder={t("mobile.connectors.search")}
+            accessibilityLabel={t("mobile.connectors.search")}
+            returnKeyType="search"
+          />
+        </View>
+      )}
       {catalog.isLoading || connections.isLoading || servers.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : catalog.isError && !catalog.data ? (
         // A catalog that didn't load is not an empty one: what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void catalog.refetch()} />
+        <LoadFailed onRetry={() => void catalog.refetch()} size="panel" />
       ) : searching ? (
         <>
           {/* A pasted address connects a server by it, from the search itself. */}
-          {mayAdd && isServerUrl(q.trim()) ? <AddressRow url={q.trim()} onPress={openAddress} /> : null}
+          {address ? <AddressRow url={address} onPress={openAddress} /> : null}
           {results.length === 0 ? (
-            <EmptyState
-              size="inline"
-              title={t("mobile.connectors.noResults")}
-              action={
-                mayAdd ? (
-                  <Button variant="secondary" size="sm" label={t("connectors.otherConnect")} onPress={openAddress} />
-                ) : (
-                  <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-                )
-              }
-            />
+            address ? null : (
+              <NoResults
+                title={t("mobile.connectors.noResults")}
+                label={mayAdd ? t("connectors.otherConnect") : t("filters.clearSearch")}
+                onPress={mayAdd ? openAddress : () => setQ("")}
+              />
+            )
           ) : (
             <Locked when={frozen} readable keepKeyboard style={styles.results}>
               {results.map(({ def: d, connected: isConnected }, i) => (

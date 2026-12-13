@@ -26,6 +26,7 @@ mod local_server;
 mod main_window;
 mod menus;
 mod notch;
+mod oauth_relay;
 mod prepare;
 mod problem_report;
 mod runners;
@@ -1086,6 +1087,10 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             window_state::remember(window, true);
             // Full screen in or out: the page's title bar keeps or drops the room for the buttons.
             main_window::fit_page(window.app_handle());
+        }
+        // Only macOS reports the scale change after the stale resize; on Windows it comes first, before the new size.
+        WindowEvent::ScaleFactorChanged { .. } if cfg!(target_os = "macos") && window.label() == main_window::LABEL => {
+            main_window::refit(window)
         }
         WindowEvent::ThemeChanged(theme) if window.label() == main_window::LABEL => {
             let color = main_window::backdrop(*theme);

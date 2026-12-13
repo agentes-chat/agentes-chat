@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AutorizarRouteImport } from './routes/autorizar'
 import { Route as BaixarRouteImport } from './routes/baixar'
+import { Route as ConectadoRouteImport } from './routes/conectado'
 import { Route as ConectandoRouteImport } from './routes/conectando'
 import { Route as ConectarRouteImport } from './routes/conectar'
 import { Route as DownloadRouteImport } from './routes/download'
@@ -94,6 +95,11 @@ const AutorizarRoute = AutorizarRouteImport.update({
 const BaixarRoute = BaixarRouteImport.update({
   id: '/baixar',
   path: '/baixar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConectadoRoute = ConectadoRouteImport.update({
+  id: '/conectado',
+  path: '/conectado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConectandoRoute = ConectandoRouteImport.update({
@@ -450,6 +456,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
   '/baixar': typeof BaixarRoute
+  '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
   '/download': typeof DownloadRoute
@@ -523,6 +530,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
   '/baixar': typeof BaixarRoute
+  '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
   '/download': typeof DownloadRoute
@@ -596,6 +604,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/autorizar': typeof AutorizarRoute
   '/baixar': typeof BaixarRoute
+  '/conectado': typeof ConectadoRoute
   '/conectando': typeof ConectandoRoute
   '/conectar': typeof ConectarRoute
   '/download': typeof DownloadRoute
@@ -671,6 +680,7 @@ export interface FileRouteTypes {
     | '/'
     | '/autorizar'
     | '/baixar'
+    | '/conectado'
     | '/conectando'
     | '/conectar'
     | '/download'
@@ -744,6 +754,7 @@ export interface FileRouteTypes {
     | '/'
     | '/autorizar'
     | '/baixar'
+    | '/conectado'
     | '/conectando'
     | '/conectar'
     | '/download'
@@ -816,6 +827,7 @@ export interface FileRouteTypes {
     | '/'
     | '/autorizar'
     | '/baixar'
+    | '/conectado'
     | '/conectando'
     | '/conectar'
     | '/download'
@@ -890,6 +902,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AutorizarRoute: typeof AutorizarRoute
   BaixarRoute: typeof BaixarRoute
+  ConectadoRoute: typeof ConectadoRoute
   ConectandoRoute: typeof ConectandoRoute
   ConectarRoute: typeof ConectarRoute
   DownloadRoute: typeof DownloadRoute
@@ -938,6 +951,13 @@ declare module '@tanstack/react-router' {
       path: '/baixar'
       fullPath: '/baixar'
       preLoaderRoute: typeof BaixarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conectado': {
+      id: '/conectado'
+      path: '/conectado'
+      fullPath: '/conectado'
+      preLoaderRoute: typeof ConectadoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conectando': {
@@ -1523,6 +1543,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AutorizarRoute: AutorizarRoute,
   BaixarRoute: BaixarRoute,
+  ConectadoRoute: ConectadoRoute,
   ConectandoRoute: ConectandoRoute,
   ConectarRoute: ConectarRoute,
   DownloadRoute: DownloadRoute,

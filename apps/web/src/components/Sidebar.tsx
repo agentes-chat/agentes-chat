@@ -126,6 +126,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { VoiceRoster } from "@/calls/VoiceRoster";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useArrived } from "@/hooks/useArrived";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -1471,7 +1472,10 @@ function useChannelSections({
           <GroupFace agentIds={c.agentIds ?? []} count={c.agentCount} />
         ) : (
           <>
-            <Icon name={c.visibility === "private" ? "lock" : "channel"} className="sidebar__channel-icon" />
+            <Icon
+              name={c.voice ? "volume" : c.visibility === "private" ? "lock" : "channel"}
+              className="sidebar__channel-icon"
+            />
             <span className="sidebar__channel-abbr" aria-hidden="true">
               {channelInitials(c.name)}
             </span>
@@ -1481,20 +1485,30 @@ function useChannelSections({
         {mentions > 0 ? <UnreadCount count={mentions} mentions /> : opts.top && !unread && <PinnedMark />}
       </Link>
     );
+    // A voice channel: who is in its call, under its row.
+    const withRoster = (row: ReactNode) =>
+      c.voice ? (
+        <Fragment key={c.id}>
+          {row}
+          <VoiceRoster channelId={c.id} />
+        </Fragment>
+      ) : (
+        row
+      );
     // On hover or focus, like Discord's invite and settings: who manages the channel adds members or opens its details.
-    if (plain) return link;
+    if (plain) return withRoster(link);
     const openIt = (ask: "details" | "add") => () => {
       requestChannelDetails(c.id, ask);
       void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId, channelId: c.id } });
     };
-    return (
+    return withRoster(
       <div key={c.id} className="sidebar__row" data-unread={unread} data-acts={2} {...outer}>
         {link}
         <span className="sidebar__row-acts">
           <RowAction icon="personAdd" label={t("shell.sidebarMenu.addMembers")} onClick={openIt("add")} />
           <RowAction icon="cog" label={t("shell.sidebarMenu.channelSettings")} onClick={openIt("details")} />
         </span>
-      </div>
+      </div>,
     );
   };
   /** Canais' own rows: a personal workspace's favorite conversations on top, a thin line, the rest. */
@@ -1706,15 +1720,10 @@ function SidebarChannels({
   );
 }
 
-/** The tools whose line in More has a personal workspace's words (ADR 0159); the others' fit both. */
-type PersonalWhat = Exclude<SidebarItem, "routines" | "drive" | "waiting">;
-const hasPersonalWhat = (id: SidebarItem): id is PersonalWhat =>
-  id !== "routines" && id !== "drive" && id !== "waiting";
-
 /**
- * More: the tools the person keeps out of the list, in a panel beside the sidebar (so nothing below moves), each with a
- * line on what it is for, then "Personalizar a barra lateral". The one opened from it stays in sight under it (CSS
- * shows only the active row).
+ * More: the tools the person keeps out of the list, in a panel beside the sidebar (so nothing below moves), one line
+ * each, then "Personalizar a barra lateral". The one opened from it stays in sight under it (CSS shows only the active
+ * row).
  */
 function MoreTools({
   items,
@@ -1735,7 +1744,6 @@ function MoreTools({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const personal = isPersonal(org);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -1770,10 +1778,7 @@ function MoreTools({
               onClick={() => setOpen(false)}
             >
               <Icon name="home" />
-              <span className="ac-menu__label">
-                {t("shell.home")}
-                <span className="ac-menu__desc">{t("shell.moreWhat.homePersonal")}</span>
-              </span>
+              <span className="ac-menu__label">{t("shell.home")}</span>
             </Link>
             <button
               type="button"
@@ -1802,12 +1807,7 @@ function MoreTools({
             onClick={() => setOpen(false)}
           >
             <Icon name={SIDEBAR_TOOLS[id].icon} />
-            <span className="ac-menu__label">
-              {t(`shell.${id}`)}
-              <span className="ac-menu__desc">
-                {t(personal && hasPersonalWhat(id) ? `shell.moreWhat.${id}Personal` : `shell.moreWhat.${id}`)}
-              </span>
-            </span>
+            <span className="ac-menu__label">{t(`shell.${id}`)}</span>
             {countOf(id)}
           </Link>
         ))}
@@ -2392,6 +2392,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
     <>
       <Menu
         side={personal ? "bottom" : "top"}
+        // In a phone's drawer the foot's menu ends where its row ends: started there, it ran past the drawer's edge.
+        align={compact && !personal ? "end" : "start"}
         className="profile-menu"
         onClosed={() => {
           afterMenu.current?.();
@@ -2446,7 +2448,8 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
           </MenuFace>
           <span className="list-col">
             <span className="profile-card__name ac-captop">{me.user.name}</span>
-            <span className="small muted">{[handle && `@${handle}`, presenceWord].filter(Boolean).join(" · ")}</span>
+            {/* How you appear in the words the row under it and the members column use ("Disponível", not "Online"). */}
+            <span className="small muted">{[handle && `@${handle}`, lineWord].filter(Boolean).join(" · ")}</span>
           </span>
         </div>
         {line && shown?.status && (

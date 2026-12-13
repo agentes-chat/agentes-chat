@@ -1693,6 +1693,8 @@ function agentPatchOf(input: Partial<AgentInput>, agent: Agent): Partial<Agent> 
   if (input.editors !== undefined) patch.editors = input.editors;
   if (input.appearance !== undefined) patch.appearance = { ...agent.appearance, ...input.appearance };
   if (input.mediaReplies !== undefined) patch.mediaReplies = input.mediaReplies;
+  if (input.voiceId !== undefined) patch.voiceId = input.voiceId;
+  if (input.callLook !== undefined) patch.callLook = input.callLook;
   if (input.brakes !== undefined) patch.brakes = { ...BRAKES_DEFAULTS, ...agent.brakes, ...input.brakes };
   // Null follows the workspace's level again: which one that is, the answer says.
   if (input.approvalsLevel) {
@@ -3739,8 +3741,41 @@ export function useConnectWithKey(orgId: string) {
 export function useStartOAuth(orgId: string) {
   const api = useApi();
   return useMutation({
-    mutationFn: ({ connector, returnTo, personal }: { connector: string; returnTo: string; personal?: boolean }) =>
-      api.connectors.startOAuth(orgId, connector, { returnTo, ...(personal ? { personal } : {}) }),
+    mutationFn: ({
+      connector,
+      returnTo,
+      personal,
+      viaComputer,
+    }: {
+      connector: string;
+      returnTo: string;
+      personal?: boolean;
+      viaComputer?: boolean;
+    }) =>
+      api.connectors.startOAuth(orgId, connector, {
+        returnTo,
+        ...(personal ? { personal } : {}),
+        ...(viaComputer ? { viaComputer } : {}),
+      }),
+  });
+}
+
+/** A sign-in through the computer told to the person's desktop apps again (one opened since it started, ADR 0299). */
+export function useRelayArm(orgId: string) {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (pendingId: string) => api.connectors.relayArm(orgId, pendingId),
+    meta: { silent: true },
+  });
+}
+
+/** "Open on {{device}}": a sign-in through the computer opens on the desktop app that answered (ADR 0299). */
+export function useRelayOpen(orgId: string) {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { pendingId: string; authorizeUrl: string; deviceId: string }) =>
+      api.connectors.relayOpen(orgId, input),
+    meta: { silent: true },
   });
 }
 
@@ -3811,7 +3846,7 @@ export function useCompleteOAuth(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { state: string; code: string }) => api.connectors.completeOAuth(orgId, input),
+    mutationFn: (input: { state: string; code: string; iss?: string }) => api.connectors.completeOAuth(orgId, input),
     // Its callers say why it failed in words of their own (oauthReturnText on the web), once.
     meta: { silent: true },
     // It may finish a catalog connection or a server connected by address (their own list), every agent's.
@@ -5661,6 +5696,7 @@ export function useCustomServerAction(orgId: string) {
         returnTo: string;
         connectionId?: string;
         headers?: RequestHeader[];
+        viaComputer?: boolean;
       }) => api.customConnectors.connect(orgId, input),
       // A new server is every agent's: their access trees change too.
       onSuccess: () => Promise.all([done(), qc.invalidateQueries({ queryKey: keys.access(orgId) })]),

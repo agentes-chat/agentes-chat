@@ -1,3 +1,4 @@
+import { createCallsApi } from "../calls/api";
 import { createCodeApi } from "../code/api";
 import { createDashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
@@ -225,6 +226,7 @@ import type {
   NoticePrefs,
   NotificationCount,
   NotificationPage,
+  OAuthStart,
   OpenConsult,
   Organization,
   OrgOverview,
@@ -807,7 +809,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<ViewSignInStatus>("/api/app/view/connect-ai/sign-in", { query: { loginId }, ...viewSession(session) }),
       connect: (session) => request<ViewConnect>("/api/app/view/connect", viewSession(session)),
       startConnect: (session) =>
-        request<{ url: string | null; connected: boolean }>("/api/app/view/connect/start", {
+        request<{ url: string | null; connected: boolean; via?: "computer" }>("/api/app/view/connect/start", {
           json: {},
           ...viewSession(session),
         }),
@@ -1428,12 +1430,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       list: async (orgId, options) =>
         (await request<{ connections: Connection[] }>(`${org(orgId)}/connectors${othersQuery(options)}`)).connections,
       connectWithKey: (orgId, input) => request<Connection>(`${org(orgId)}/connectors`, { json: input }),
-      startOAuth: async (orgId, connector, input) =>
-        (
-          await request<{ authorizeUrl: string }>(`${org(orgId)}/connectors/${enc(connector)}/oauth/start`, {
-            json: input,
-          })
-        ).authorizeUrl,
+      startOAuth: (orgId, connector, input) =>
+        request<OAuthStart>(`${org(orgId)}/connectors/${enc(connector)}/oauth/start`, { json: input }),
+      relayReady: (input) => request<void>("/api/app/connectors/oauth/relay-ready", { json: input }),
+      relayOpen: (orgId, input) => request<void>(`${org(orgId)}/connectors/oauth/relay-open`, { json: input }),
+      relayArm: (orgId, pendingId) =>
+        request<void>(`${org(orgId)}/connectors/oauth/relay-arm`, { json: { pendingId } }),
       composioUsage: (orgId) => request<ComposioUsage>(`${org(orgId)}/usage/composio`),
       completeOAuth: (orgId, input) =>
         request<{ connectionId: string; connector: string; outcome?: ConnectOutcome; returnTo?: string }>(
@@ -2047,6 +2049,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     dashboards: createDashboardsApi(request),
     live: createLiveApi(request, { upload: files.upload, base }),
+    calls: createCallsApi(request, { base }),
     code: createCodeApi(request),
     missions: ((): HttpApi["missions"] => {
       const one = (orgId: string, missionId: string) => `${org(orgId)}/missions/${enc(missionId)}`;

@@ -42,7 +42,6 @@ export {
   EventPillText,
 } from "./EventPill";
 export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";
-export { FAB_MARGIN, FAB_ROOM, FAB_SIZE, Fab, type FabProps } from "./Fab";
 export { type Fact, FactStrip } from "./FactStrip";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export {
@@ -76,7 +75,7 @@ export {
 } from "./headerActions";
 export { Icon, type IconName, type IconProps, type IconWeight } from "./Icon";
 export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps } from "./IconButton";
-export { IconTile } from "./IconTile";
+export { IconTile, ROW_TILE, rowFace } from "./IconTile";
 export { InfoHint, type InfoHintOptions } from "./InfoHint";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";

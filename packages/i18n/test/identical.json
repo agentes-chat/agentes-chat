@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.branch",
       "surface.approval.pullRequest",
@@ -379,6 +380,7 @@
       "codeSessions.summary.offline"
     ],
     "es": [
+      "agentPage.voice.looks.natural",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "surface.nudge.hours",
@@ -701,6 +703,7 @@
       "settings.kinds.video"
     ],
     "fr": [
+      "callRecap.minutes",
       "chat.consultPair.exchangeQuestion",
       "aiHub.detail.agents",
       "artifacts.versionShort",
@@ -1272,6 +1275,7 @@
       "usageOverview.chart.budgetMoney"
     ],
     "de": [
+      "call.voiceWords.warm",
       "artifacts.versionShort",
       "artifacts.sentIn",
       "surface.approval.text",
@@ -1432,6 +1436,8 @@
       "connectors.names.datadog_eu",
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
+      "connectors.names.pylon_eu",
+      "connectors.names.customerio_eu",
       "connectors.tools",
       "contextMenu.lookSystem",
       "database.host",
@@ -2249,6 +2255,7 @@
       "connectors.names.datadog_eu",
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
+      "connectors.names.cloudflare_browser",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
       "openOnPhone.tabComputer",
@@ -2271,6 +2278,8 @@
       "usageOverview.chart.budgetMoney"
     ],
     "nl": [
+      "call.voiceWords.warm",
+      "callRecap.transcript",
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "artifacts.sentIn",
@@ -2458,6 +2467,9 @@
       "connectors.names.datadog_eu",
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
+      "connectors.names.pylon_eu",
+      "connectors.names.customerio_eu",
+      "connectors.names.cloudflare_browser",
       "connectors.title",
       "connectors.tools",
       "connectors.toolsCount",
@@ -5011,7 +5023,6 @@
       "me.account.name",
       "me.soundPixel",
       "me.workspaces",
-      "mission.in",
       "mission.kind",
       "mission.plan.section",
       "new.name",

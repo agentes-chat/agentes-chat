@@ -113,6 +113,8 @@ export interface PlusAnchor {
 
 export interface ComposerProps {
   placeholder: string;
+  /** A short visual hint for larger type. The field keeps its full accessible name. */
+  compactPlaceholder?: string;
   onSend: (text: string, how: SendHow) => void;
   /** Someone is working here (null otherwise). */
   working?: ComposerWorking | null;
@@ -412,6 +414,7 @@ function useShake(count: number, reduced: boolean) {
  */
 export function Composer({
   placeholder,
+  compactPlaceholder,
   onSend,
   working = null,
   onPlus,
@@ -442,6 +445,7 @@ export function Composer({
   // kept the height of the words that had gone (its height is measured from the text the native side last reported,
   // and a late report of the old words won over the empty value: an empty five-line field after a long message).
   const { fontScale } = useWindowDimensions();
+  const shortHint = fontScale > CHROME_MAX_SCALE && compactPlaceholder ? compactPlaceholder : null;
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
   const [text, setText] = useState(() => (draftKey ? (DRAFTS.get(draftKey) ?? "") : ""));
@@ -743,12 +747,22 @@ export function Composer({
         {attachments ? <View style={styles.attachRow}>{attachments}</View> : null}
         {/* At the capsule's start, on the words' last line: a quiet round button, as the stickers are at its end. */}
         {onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null}
-        {/* The placeholder is ours, on one line (cut with "…"): a long one wrapped and grew the empty field. */}
+        {/* Only fit the short hint to the empty capsule. Typed text and the accessible name stay intact. */}
         <View style={styles.inputBox}>
           {!text ? (
-            <View style={styles.placeholder} pointerEvents="none">
-              <RNText numberOfLines={1} style={[placeholderText, { color: colors.faint }]}>
-                {placeholder}
+            <View
+              style={styles.placeholder}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <RNText
+                numberOfLines={1}
+                adjustsFontSizeToFit={shortHint !== null}
+                minimumFontScale={0.65}
+                style={[placeholderText, { color: colors.faint }]}
+              >
+                {shortHint ?? placeholder}
               </RNText>
             </View>
           ) : null}
@@ -1196,7 +1210,7 @@ const styles = StyleSheet.create({
   attachRow: { width: "100%", paddingTop: 12 - INSET },
   inputFill: { flex: 0, width: "100%" },
   // Over the empty field's one line, centered on it.
-  placeholder: { position: "absolute", left: 0, right: 0, bottom: 0, height: SEND, justifyContent: "center" },
+  placeholder: { ...StyleSheet.absoluteFill, justifyContent: "center" },
   // To the screen edges (past the composer's own inset), so on a narrow phone the last buttons scroll in instead of
   // being cut at the padding. Two points over the top too: the bar's outline is drawn outside it, and the scroll view
   // clips what overflows its content, so the ring was cut along the bar's top edge; the bar itself stays put.

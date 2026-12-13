@@ -408,8 +408,6 @@ export const machines = pgTable(
      * their own computer. Only whoever connected it turns it on.
      */
     spillFirst: boolean().notNull().default(false),
-    /** Retired by ADR 0233 (one switch, `spill_own`): nothing reads it. */
-    spillOthers: boolean().notNull().default(false),
     /**
      * ADR 0237, a person's computer (`connected`): its owner lets the workspace's own computer's web traffic go out
      * through this computer's internet. On for every computer: the owners of those paired before the choice was shown

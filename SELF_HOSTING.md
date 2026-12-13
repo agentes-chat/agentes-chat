@@ -184,6 +184,10 @@ app's account page). Type its 8-character code at **Have a code?** on the other 
 page, or open its link there. It works once, within 3 minutes, and shows in your inbox and the
 audit log.
 
+A sign-in on a self-hosted server doesn't end from disuse: it is renewed each day it is used, and only
+400 days with no use at all (the longest a browser keeps a cookie), signing out, a new password, a block
+or deleting the account end it. To end idle sign-ins after a number of days, set `SESSION_IDLE_DAYS`.
+
 </details>
 
 <details>
@@ -890,6 +894,11 @@ internet instead, and need it public:
   this way. The document's URL is your server's own client ID: a vendor that lets in only clients it listed knows the
   Cloud's (`https://app.agentes.chat/oauth/connector-client`), not yours. Behind Cloudflare, never challenge that
   path. If `PUBLIC_URL` changes, accounts signed in this way stop renewing: disconnect them and connect them again.
+- MCP servers that let in only the apps they listed and apps on a person's computer can sign in through the
+  agentes.chat desktop app (ADR 0299), with any `PUBLIC_URL`, private or plain http included (the vendors known to need
+  it stay "Em breve" in the catalog until a real sign-in proves each; added by their address, they use it): the vendor returns to `http://127.0.0.1:47823` on the person's computer, and the app hands the return to
+  the server its window shows. Port 47823 must be free on that computer; when it isn't, or there is no app, the dialog
+  takes the address the sign-in ended on instead. Nothing to open on the server.
 
 **Tailscale Funnel** opens the same address to the internet, still with no domain and no open port.
 The whole instance becomes public, as on a domain: sign-up stays closed (the default), and the owner

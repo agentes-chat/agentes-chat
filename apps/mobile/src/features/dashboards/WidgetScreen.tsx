@@ -324,7 +324,8 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                 icon="bell"
                 label={alertLine}
                 labelLines={2}
-                sub={t("widgets.alert.where")}
+                // Where an alert goes, only with one set (as the web's): under "No alerts" it read as a broken line.
+                sub={w.alert.enabled ? t("widgets.alert.where") : undefined}
                 chevron={w.canEdit}
                 {...(w.canEdit ? { onPress: () => router.push(widgetEditHref(w.id, "alert")) } : {})}
               />

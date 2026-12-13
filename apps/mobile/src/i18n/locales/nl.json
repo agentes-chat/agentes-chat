@@ -6,7 +6,10 @@
     "continue": "Doorgaan",
     "done": "Klaar",
     "retry": "Opnieuw proberen",
+    "loadFailed": "Kon dit niet laden. Controleer je verbinding.",
     "openSettings": "Instellingen openen",
+    "loadFailedTitle": "Kon dit niet laden",
+    "loadFailedHint": "Controleer je verbinding.",
     "loading": "Laden",
     "or": "of"
   },
@@ -14,7 +17,8 @@
     "skyLabel": "Lucht met agents",
     "social": {
       "failed": "Inloggen lukt nu niet. Probeer het opnieuw.",
-      "unfinished": "Inloggen is niet afgerond. Probeer het opnieuw of gebruik je e-mail."
+      "unfinished": "Inloggen is niet afgerond. Probeer het opnieuw of gebruik je e-mail.",
+      "scanLead": "Open op een computer waarop je bent ingelogd Je account › Op een ander apparaat openen › Telefoon."
     },
     "errors": {
       "network": "Geen verbinding. Controleer je internet en probeer het opnieuw.",
@@ -24,9 +28,11 @@
     "flow": {
       "email": "Wat is je e-mail?",
       "emailLead": "Om in te loggen of je account aan te maken.",
+      "ownerElsewhere": "Heb je deze server op je computer opgezet? Open daar agentes.chat, ga naar Je account › Op een ander apparaat openen › Telefoon en scan de code.",
+      "noPasswordScan": "Open op een apparaat waarop je bent ingelogd Je account › Op een ander apparaat openen › Telefoon en scan de code.",
       "emailUp": "Maak je account aan",
       "emailUpLead": "Begin met je e-mail.",
-      "signUp": "Leuk je te ontmoeten. Hoe noemt het team je?"
+      "signUp": "Hoe noemt het team je?"
     },
     "cover": {
       "title": "Werk met agents",
@@ -94,7 +100,9 @@
       "cameraTitle": "De camera gebruiken",
       "cameraText": "Hij wordt alleen gebruikt om de QR-code te lezen.",
       "allow": "Camera toestaan",
-      "settings": "Instellingen openen"
+      "settings": "Instellingen openen",
+      "deniedTitle": "De camera staat uit voor deze app.",
+      "deniedText": "Zet hem aan in Instellingen om de code te scannen."
     }
   },
   "org": {
@@ -122,7 +130,7 @@
     },
     "ask": {
       "title": "Weet wanneer een agent je nodig heeft",
-      "text": "Ze werken terwijl jij iets anders doet. We laten het je weten als ze je akkoord nodig hebben, klaar zijn met wat je vroeg of je roepen.",
+      "text": "We laten het je weten als een agent je akkoord nodig heeft, klaar is of je roept.",
       "on": "Meldingen aanzetten",
       "later": "Niet nu",
       "done": "Meldingen staan aan",

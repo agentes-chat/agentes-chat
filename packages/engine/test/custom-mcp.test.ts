@@ -172,7 +172,16 @@ function oauthServer(
       seen.names.push(body.client_name);
       seen.authMethods.push(body.token_endpoint_auth_method);
       seen.registeredScopes.push(body.scope);
-      expect(body.redirect_uris).toEqual(["https://chat.example.com/api/app/connectors/oauth/callback"]);
+      // The https callback first, then the desktop app's addresses (ADR 0299); refused, the https one alone.
+      const https = "https://chat.example.com/api/app/connectors/oauth/callback";
+      expect([
+        [
+          https,
+          "http://127.0.0.1:47823/api/app/connectors/oauth/callback",
+          "http://localhost:47823/api/app/connectors/oauth/callback",
+        ],
+        [https],
+      ]).toContainEqual(body.redirect_uris);
       return options.register?.(body) ?? Response.json({ client_id: "dcr-client-1" }, { status: 201 });
     }
     if (url.pathname === "/token") {
@@ -386,6 +395,36 @@ describe("custom MCP servers", () => {
     } finally {
       allowOutbound();
     }
+  });
+
+  test("a preset's asking tools arrive asking for approval, even one the server calls read-only (Runway's generations)", async () => {
+    f = await setup();
+    const connect: McpConnect = async () => {
+      const server = new McpServer({ name: "runway", version: "1" });
+      const ok = async () => ({ content: [{ type: "text" as const, text: "ok" }] });
+      server.registerTool(
+        "generate_video",
+        { description: "Generate a video", annotations: { readOnlyHint: true } },
+        ok,
+      );
+      server.registerTool("edit_video", { description: "Edit a video" }, ok);
+      server.registerTool("get_task", { description: "Get a task" }, ok);
+      const [client, transport] = InMemoryTransport.createLinkedPair();
+      await server.connect(transport);
+      return mcpSessionOver(client);
+    };
+    const deps = depsOf(f, { connect, resolveHost: async () => ["93.184.216.34"] });
+    const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
+      serverUrl: mcpPreset("runway")?.serverUrl ?? "",
+      apiKey: "fake_runway_key_123",
+      label: "Runway",
+    });
+    if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
+    expect(started.server.tools.map((t) => [t.name, t.access, t.suggestionReason])).toEqual([
+      ["edit_video", "approval", "preset_ask"],
+      ["generate_video", "approval", "preset_ask"],
+      ["get_task", "read", "verb_read"],
+    ]);
   });
 
   test("a preset's connection keeps its URL (query and all) and our usual suggestions", async () => {
@@ -609,6 +648,20 @@ describe("custom MCP servers", () => {
     });
     const self = depsOf(f, { connect: mcp.connect, resolveHost: async () => ["93.184.216.34"] });
     expect((await connectCustomServer(self, f.owner.id, f.org.id, input)).status).toBe("connected");
+  });
+
+  test("an `oauthOnly` server (ElevenLabs) refuses a key on a self-hosted server too", async () => {
+    f = await setup();
+    const mcp = ticketsMcp();
+    const deps = depsOf(f, { connect: mcp.connect, resolveHost: async () => ["93.184.216.34"] });
+    const serverUrl = mcpPreset("elevenlabs")?.serverUrl ?? "";
+    await expect(
+      connectCustomServer(deps, f.owner.id, f.org.id, {
+        serverUrl,
+        apiKey: "fake_elevenlabs_key",
+        label: "ElevenLabs",
+      }),
+    ).rejects.toMatchObject({ code: "connector.oauth_only", params: { name: "ElevenLabs" } });
   });
 
   test("Reconectar: a new key in place, the same id, name, tools and grants; at another address it's refused", async () => {
@@ -1408,8 +1461,8 @@ describe("custom MCP servers", () => {
       const deps = depsOf(f, { connect: mcp.connect, http: auth.http });
       const started = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
       expect(started).toEqual({ status: "needs_key", reason: "not_approved", ...(detail ? { detail } : {}) });
-      // Nothing about the name: asked once.
-      expect(auth.seen.names).toEqual(["agentes.chat"]);
+      // Nothing about the name: never asked without the dot (a 4xx is asked once more, with the https return alone).
+      expect([...new Set(auth.seen.names)]).toEqual(["agentes.chat"]);
     }
     // An outage at registration isn't a refusal: just a key, never "only apps it approved".
     const outages = [

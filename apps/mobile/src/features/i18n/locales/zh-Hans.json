@@ -243,7 +243,7 @@
       "proposed": "已提议"
     },
     "sayHi": "和 {{name}} 打个招呼吧。",
-    "channelEmpty": "还没有消息。开始对话吧。",
+    "channelEmpty": "还没有消息",
     "closed": "已关闭",
     "working": "工作中…",
     "missionProgress": "{{done}}/{{total}} 项",
@@ -695,7 +695,6 @@
   },
   "mission": {
     "kind": "专项任务",
-    "in": "#{{channel}} 中的专项任务",
     "working": "{{name}} 工作中",
     "ofTotal": "/{{total}}",
     "waitingYou_other": "{{count}} 项等你处理",
@@ -1020,7 +1019,7 @@
   "settingsSearch": {
     "open": "搜索设置",
     "title": "搜索",
-    "placeholder": "在“你”和设置中搜索",
+    "placeholder": "搜索设置",
     "workspace": "工作区设置",
     "words": {
       "status": "离开, 忙碌, 状态, 在线",
@@ -1046,7 +1045,7 @@
       "members": "成员, 团队",
       "invites": "邀请, 邀请函, 链接",
       "roles": "权限, 角色",
-      "usage": "费用, 开销, 套餐, token, 预算",
+      "usage": "费用, 开销, 套餐, token, 预算, AI 用量图表, 消耗, 模型",
       "connectors": "集成, MCP, 服务",
       "skills": "技能",
       "vault": "密码, 密钥, 登录, 机密, vault, cofre, password, login, key, senha",
@@ -1066,7 +1065,7 @@
     "parts": "显示的内容",
     "widgetsHint": "你的智能体的小组件",
     "always": "始终显示",
-    "hint": "按住拖动手柄即可调整顺序。聊天列表始终显示。仅对这台手机生效。",
+    "hint": "拖动手柄即可调整顺序。仅对这台手机生效。",
     "reset": "恢复默认",
     "move": "移动 {{name}}",
     "hide": "在聊天中隐藏",
@@ -1090,7 +1089,7 @@
     "startHome": "对话",
     "startLast": "上次离开的地方",
     "startChannels": "某个频道",
-    "startHint": "适用于此工作区，包括这里和你的电脑（在电脑上，首页即主页）。",
+    "startHint": "适用于此工作区，手机和电脑上都生效。",
     "startFailed": "无法保存，请重试。",
     "activity": "智能体的回复",
     "activityShow": "在每条回复下显示智能体做了什么",
@@ -1154,12 +1153,10 @@
     "addWorkspaceTeamSub": "通过它的地址或电脑上显示的二维码",
     "teamServer": "团队服务器",
     "teamServerLead": "你团队的 agentes.chat 地址,和浏览器里显示的一样。",
-    "teamServerFoot": "你不会退出任何工作区:团队的服务器会加入你的列表,使用你在那里的账号。",
     "workspacesHoldHint": "长按以切换工作区",
-    "workspacesSheetFoot": "你在所有工作区都保持登录。每个工作区的通知都会发到这里。",
     "addWorkspaceTeamShort": "登录服务器",
     "addWorkspaceTeamSubShort": "地址或电脑上的二维码",
-    "addWorkspaceFoot": "你不会退出任何工作区。",
+    "addWorkspaceFoot": "你在每个工作区都保持登录。",
     "addAccount": "添加另一个账户",
     "addAccountSub": "另一个人在 {{host}} 上的登录，与你的并存",
     "accountNoWorkspace": "还没有工作区",
@@ -1168,7 +1165,7 @@
     "computerSignIn": {
       "title": "在电脑上登录",
       "stepOpen": "在电脑上打开 {{server}}。",
-      "stepCode": "在登录页选择“{{ask}}”并输入这个登录码。",
+      "stepCode": "在登录页选择“{{ask}}”，然后输入这个登录码。",
       "stepLink": "把这个链接发给自己，在电脑上打开。",
       "share": "分享链接"
     },
@@ -1406,7 +1403,6 @@
   },
   "memory": {
     "title": "记忆",
-    "subtitle": "智能体从团队学到的东西。",
     "search": "搜索记忆",
     "all": "全部",
     "sky": "星座",
@@ -1428,7 +1424,7 @@
   "proposals": {
     "title": "智能体改进",
     "emptyTitle": "还没有任何更改",
-    "empty": "当智能体改进自己或同伴的指令时，更改会显示在这里，并可撤销。",
+    "empty": "智能体对指令的更改会显示在这里，并可撤销。",
     "more": "显示更多",
     "reviewing": "评估中…",
     "appliedBy": "由 {{name}} 应用",
@@ -1497,7 +1493,7 @@
     "timeRange": "{{from}} 至 {{to}}",
     "dayRange": "{{from}} 至 {{to}}",
     "noAnswer": "尚未回复",
-    "agentPrepares": "会提前准备摘要",
+    "agentPrepares": "会在开始前准备摘要",
     "task": "任务",
     "conversation": "对话",
     "deleteEvent": "删除活动",
@@ -1508,6 +1504,8 @@
     "addPeople": "添加人员或智能体"
   },
   "coding": {
+    "noAgentTitle": "还没有会编程的智能体",
+    "noAgentText": "在智能体的设置里给它一台电脑和一个编程应用，或者允许它在那里运行代码。",
     "removeTitle": "将 {{name}} 移出会话？",
     "removeText": "对方将不再看到该会话及其对话。要再次邀请，请在对话中输入 @ 和其名字。",
     "removeConfirm": "移出会话",
@@ -1537,6 +1535,7 @@
   "taskManager": {
     "loadFailed": "无法加载任务。",
     "gone": "这个任务已经不在这里了。",
+    "goneWhy": "任务管理器保留今天的任务。",
     "title": "进行中",
     "sections": {
       "you": "等你处理",
@@ -1864,7 +1863,9 @@
   },
   "computer": {
     "pick": "选择电脑",
-    "pickHelp": "从开机的电脑中选择一台。"
+    "pickHelp": "从开机的电脑中选择一台。",
+    "noScreenHelp": "请在“权限”中允许屏幕或浏览器。",
+    "openAccess": "打开权限"
   },
   "devices": {
     "title": "设备",
@@ -2129,6 +2130,7 @@
   },
   "connectors": {
     "title": "连接器",
+    "nonePicked": "尚未选择",
     "search": "搜索或粘贴地址",
     "mcps": "MCP",
     "mcpsNone": "通过地址连接的 MCP 服务器会显示在这里。",
@@ -2228,14 +2230,8 @@
       "approves": "{{org}} 会有人批准你加入。",
       "youTitle": "就差你了。",
       "emailConfirmed": "邮箱已确认",
-      "stepOf": "{{n}}/{{total}} · {{name}}",
-      "step": {
-        "email": "你的邮箱",
-        "code": "验证码",
-        "you": "你"
-      },
       "haveAccount": "我已有账号",
-      "notePlaceholder": "有话要对审批人说吗？可选"
+      "notePlaceholder": "给审批人的留言（可选）"
     },
     "join": {
       "skip": "跳过",
@@ -2267,7 +2263,7 @@
     "title": "设置新密码",
     "save": "保存并登录",
     "done": "密码已更改。",
-    "expired": "此链接已过期",
+    "expiredLead": "要获取新链接，请登录后选择“{{forgot}}”。",
     "toSignIn": "前往登录"
   },
   "entering": {
@@ -2295,7 +2291,7 @@
     "enter": "进入工作区",
     "shareMessage": "在 agentes.chat 上加入 {{org}}：{{url}}",
     "failed": "无法保存，请重试。",
-    "purposeLead": "你好，{{first}}。之后可以更改，不会丢失任何内容。",
+    "purposeLead": "你好，{{first}}。之后可以更改。",
     "nameFrom": "名称来自你的邮箱域名 {{domain}}。",
     "nameSeen": "整个团队都能看到名称和标志。",
     "logoFailed": "标志没有上传成功。可以在设置中更改。",
@@ -2341,8 +2337,8 @@
     "keyRow": "密钥",
     "keyRowSub": "按用量付费，直接付给提供方",
     "stepOf": "{{step}}/{{total}}",
-    "forAgent": "{{name}} 将用它来思考。账号留在 {{computer}} 上。",
-    "forAgent_female": "{{name}} 将用它来思考。账号留在 {{computer}} 上。",
+    "forAgent": "供 {{name}} 使用。账号留在 {{computer}} 上。",
+    "forAgent_female": "供 {{name}} 使用。账号留在 {{computer}} 上。",
     "forAgentKey": "{{name}} 将用它来思考。按用量付费，直接付给提供方。",
     "forAgentKey_female": "{{name}} 将用它来思考。按用量付费，直接付给提供方。",
     "useOn": "用于 {{name}}",
@@ -2370,7 +2366,9 @@
       "access": "智能体的权限",
       "connectors": "连接器"
     },
+    "mediaAgents": "发送它们的智能体",
     "ofOnline": "{{online}}/{{count}} 台在线",
+    "usedShare": "已用 {{share}}",
     "deleteName": "删除 {{name}}",
     "deleteFoot": "你有 7 天时间改变主意。",
     "deleteAlert": "所有人立即只能查看。7 天内可以恢复。",
@@ -2537,7 +2535,7 @@
       "whoSees": "谁能看到",
       "allSub": "工作区中的任何人都能看到并加入。",
       "invited": "仅被添加的人",
-      "invitedSub": "新的人看不到。已在其中的人保留。",
+      "invitedSub": "只有你添加的人能看到。已在其中的人保留。",
       "unsee": "已在其中的人保留。将看不到的人：{{names}}。"
     },
     "agents": {
@@ -2605,7 +2603,7 @@
     },
     "import": {
       "title": "从电脑导入",
-      "text": "要从浏览器或密码管理器导入密码，请在网页版中导入。"
+      "text": "从浏览器或密码管理器导入，请在网页版中操作。"
     },
     "connections": {
       "text": "连接密码管理器后，你的智能体会使用其中保存的登录信息。不会复制任何内容：密码只在使用时读取。",
@@ -2654,7 +2652,7 @@
       "unreadable": "此处无法读取该联系人的信息。管理它的人可以重新输入并保存。",
       "externalText": "它来自 {{name}}。请在那里修改名称、地址、用户名或密码。",
       "noValue": "还没有保存任何值。",
-      "sealedHelp": "为了安全，这里保存的内容不会再显示。如需更改，请重新输入。",
+      "sealedHelp": "为了安全，这里保存的内容不会再显示。",
       "changePassword": "更改密码",
       "changeValue": "更改值",
       "changeHelp": "保存后，智能体就会使用新的值。",
@@ -2805,7 +2803,7 @@
       "which": "哪个图表"
     },
     "organize": {
-      "hint": "按住小组件拖到新位置，或使用箭头，并为每个选择大小。点“完成”保存顺序。",
+      "hint": "按住小组件即可拖动，或使用箭头。点“完成”保存顺序。",
       "holdHint": "按住并拖动即可移动。",
       "up": "上移",
       "down": "下移",
@@ -3065,8 +3063,7 @@
       "editingShapes_other": "正在编辑 {{count}} 个元素",
       "followingName": "正在跟随 {{name}}",
       "stop": "停止",
-      "alone": "现在只有你在这里",
-      "aloneHint": "打开这个文件的人都会显示在这里，还能看到他们正在做什么。"
+      "aloneHint": "打开这个文件的人都会显示在这里。"
     },
     "card": {
       "sheets_other": "{{count}} 个工作表",

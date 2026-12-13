@@ -289,6 +289,12 @@ export const envVars = {
       "Forces sign-up open: anyone can create an account. When off (default), the **first** account can sign up (it becomes owner of the installation), and after it sign-up is by invitation only until the operator API's sign-up mode is set to open, live, with no restart (ADR 0078). Keep it off on a self-hosted instance reachable from the internet.",
     section: "Sign-in",
   },
+  SESSION_IDLE_DAYS: {
+    schema: z.coerce.number().int().min(0).max(400).optional(),
+    description:
+      "Days a sign-in lasts without use (at most 400, the longest a browser keeps a cookie); each day it is used starts the count again. 0 = as long as a browser allows: only 400 days with no use at all end it (signing out, a new password, a block or deleting the account still end it at once). Unset: 0 on a self-hosted server, 90 on agentes.chat Cloud.",
+    section: "Sign-in",
+  },
   OWNER_CLAIM_SHA256: {
     schema: z
       .string()
@@ -477,28 +483,6 @@ export const envVars = {
     description:
       "Jev model for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images.",
     section: "Agents",
-  },
-  SCREEN_JUDGMENTS: {
-    schema: z.enum(["full", "small", "shadow"]).default("small"),
-    description:
-      "What an agent's screen checks and finds send the judge. `small` (default): what matters of a long page (its top, what changed, the lines with the check's words), and no judgment when the quoted words a check names are on the screen. `full`: the whole page, up to 60k characters. `shadow`: both at once; `full` decides, `small` is only compared, and each judgment writes a `screen judgment shadow` log line (a warning when they disagree) with both decisions and sizes, never the page's text. `shadow` asks the judge twice. Applies to `SCREEN_JUDGMENTS_ORGS`.",
-    section: "Agents",
-  },
-  SCREEN_JUDGMENTS_ORGS: {
-    schema: z
-      .string()
-      .optional()
-      .transform((value) =>
-        value
-          ?.split(",")
-          .map((entry) => entry.trim())
-          .filter(Boolean),
-      )
-      .pipe(z.array(z.uuid()).optional()),
-    description:
-      "The organization ids (separated by commas) that get `SCREEN_JUDGMENTS`; every other organization gets `full`. Unset (default): every organization gets it.",
-    section: "Agents",
-    example: "00000000-0000-4000-8000-000000000000",
   },
   OPENAI_CHEAP_MODEL: {
     schema: modelId.default("gpt-6-luna"),
@@ -1351,7 +1335,7 @@ export const envVars = {
   OPERATOR_API_PORT: {
     schema: z.coerce.number().int().min(1).max(65535).default(3001),
     description:
-      "Port of the operator API's listener, on the same `HOST`; only with `OPERATOR_API_TOKEN` or `SURFACE_BRIDGE_TOKEN`. The compose file doesn't publish it: containers on the same Docker network reach it as `agentes:3001`.",
+      "Port of the operator API's listener, on the same `HOST`; only with `OPERATOR_API_TOKEN`, `SURFACE_BRIDGE_TOKEN` or `VOICE_BRIDGE_TOKEN`. The compose file doesn't publish it: containers on the same Docker network reach it as `agentes:3001`.",
     section: "Operator",
   },
   SURFACE_BRIDGE_TOKEN: {
@@ -1362,6 +1346,35 @@ export const envVars = {
     description:
       "Turns on the bridge for an outside chat surface (ADR 0187): `/api/surface/v1` on the operator API's listener (`OPERATOR_API_PORT`), called with this value as `Authorization: Bearer` by a separate service of yours that carries people's messages between a chat app and their DM with the workspace's assistant. It can post as any linked person into that DM and read every reply sent to linked people, so never publish that port or put it behind your reverse proxy. It opens nothing under `/api/operator/v1`, and the operator tokens don't open the bridge. Needs `SURFACE_NAME` and `SURFACE_OPEN_URL`, and must differ from every operator token. Unset (default): no bridge, nothing recorded, no row in the apps. Generate with `openssl rand -base64 48`.",
     section: "Chat surfaces",
+    example: "<output of openssl rand -base64 48>",
+    secret: true,
+  },
+  VOICE_SERVICE_URL: {
+    schema: z.url().optional(),
+    description:
+      "Turns on calls with agents (ADR 0298): the address of a voice service that hosts the calls' media and gives agents a voice. The server asks it which workspaces may call, opens a room per call and invites agents. It must speak the voice-service protocol in the ADR. Needs `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN`. Unset (default): no calls, and nothing about them shows in the apps.",
+    section: "Chat",
+    example: "http://voice.internal:7890",
+  },
+  VOICE_SERVICE_TOKEN: {
+    schema: z
+      .string()
+      .min(32, "must be at least 32 characters. Generate one with `openssl rand -base64 48`")
+      .optional(),
+    description:
+      "What the server sends the voice service as `Authorization: Bearer`. Only with `VOICE_SERVICE_URL`. Generate with `openssl rand -base64 48`.",
+    section: "Chat",
+    example: "<output of openssl rand -base64 48>",
+    secret: true,
+  },
+  VOICE_BRIDGE_TOKEN: {
+    schema: z
+      .string()
+      .min(32, "must be at least 32 characters. Generate one with `openssl rand -base64 48`")
+      .optional(),
+    description:
+      "What the voice service sends back as `Authorization: Bearer` to `/api/voice/v1` on the operator API's listener (`OPERATOR_API_PORT`): what was said in a call, who came and went, an agent's spoken answers and the work it hands over. It opens nothing else there, and no other token opens it. Only with `VOICE_SERVICE_URL`, and must differ from every other token. Generate with `openssl rand -base64 48`.",
+    section: "Chat",
     example: "<output of openssl rand -base64 48>",
     secret: true,
   },

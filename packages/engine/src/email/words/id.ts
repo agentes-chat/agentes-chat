@@ -493,23 +493,6 @@ export const words: EmailWords = {
         "Kamu menerima email ini karena agenmu berpikir dengan paketmu dan orang lain mengubah siapa yang bisa bicara dengannya.",
     },
   },
-  planLent: {
-    subject: (plan) => `Paket ${plan} kamu sekarang berpikir untuk agen lain`,
-    preheader: (plan) => `Percakapannya memakai paket ${plan} kamu dan batasnya. Kamu bisa menariknya kembali.`,
-    headline: "Seseorang menghubungkan paketmu ke sebuah agen",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` menghubungkan paket ${plan} kamu ke agen `,
-      { b: agent },
-      ". Percakapannya memakai paketmu dan batasnya.",
-    ],
-    note: "Tarik kembali dengan satu klik dari notifikasimu.",
-    button: "Buka notifikasi",
-    why: (org) => `Kamu menerima email ini karena seseorang di ${org} menghubungkan paketmu ke sebuah agen.`,
-    personal: {
-      why: () => "Kamu menerima email ini karena seseorang di ruang kerjamu menghubungkan paketmu ke sebuah agen.",
-    },
-  },
   planWaiting: {
     subject: "Timmu sedang menunggu",
     preheader: "Ruang kerjamu sudah siap. Perlu paket agentes.chat untuk mulai.",

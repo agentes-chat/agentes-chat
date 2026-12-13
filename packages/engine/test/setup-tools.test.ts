@@ -223,7 +223,7 @@ describe("offer_connect_app", () => {
     expect((await cards(f)).length).toBe(2);
   });
 
-  test("a catalog MCP server by name, however it's said; a brand with variants or a typo gets the closest names", async () => {
+  test("a catalog MCP server by name, however it's said; a brand's variant it doesn't have or a typo gets the closest names", async () => {
     f = await setup();
     const ctx = await runFor(f, f.owner.id, "adiciona o MCP do Vercel");
     const out = await call(f, ctx, "offer_connect_app", { app: "MCP do Vercel", why: "Para ver os deploys." });
@@ -239,9 +239,11 @@ describe("offer_connect_app", () => {
     expect(catalogConnector("Intercom")?.id).toBe("intercom");
     expect(catalogConnector("GitLab")?.id).toBe("gitlab");
 
-    const brand = await call(f, ctx, "offer_connect_app", { app: "Cloudflare MCP", why: "x" });
+    // The brand alone is its whole-account server, not one of its variants.
+    expect(catalogConnector("Cloudflare MCP")?.id).toBe("cloudflare");
+    const brand = await call(f, ctx, "offer_connect_app", { app: "Datadog US", why: "x" });
     expect(brand.isError).toBe(true);
-    expect(brand.content).toContain("Closest: Cloudflare (Workers), Cloudflare (logs).");
+    expect(brand.content).toContain("Closest: Datadog, Datadog (US3), Datadog (US5), Datadog (EU), Datadog (AP1).");
     const typo = await call(f, ctx, "offer_connect_app", { app: "Supabse", why: "x" });
     expect(typo.content).toContain("Closest: Supabase, Supabase (read-only).");
     expect((await call(f, ctx, "offer_connect_app", { app: "Gmail MCP", why: "x" })).content).toContain(

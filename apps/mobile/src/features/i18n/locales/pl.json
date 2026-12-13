@@ -264,7 +264,7 @@
       "proposed": "Zaproponowana"
     },
     "sayHi": "Przywitaj się: {{name}}.",
-    "channelEmpty": "Nie ma jeszcze wiadomości. Rozpocznij rozmowę.",
+    "channelEmpty": "Nie ma jeszcze wiadomości",
     "closed": "Zamknięty",
     "working": "pracuje…",
     "missionProgress": "{{done}} z {{total}} punktów",
@@ -749,7 +749,6 @@
   },
   "mission": {
     "kind": "Misja",
-    "in": "Misja na #{{channel}}",
     "working": "{{name}} pracuje",
     "ofTotal": "z {{total}}",
     "waitingYou_one": "{{count}} czeka na ciebie",
@@ -1257,7 +1256,7 @@
   "settingsSearch": {
     "open": "Szukaj w ustawieniach",
     "title": "Szukaj",
-    "placeholder": "Szukaj w Ty i w ustawieniach",
+    "placeholder": "Szukaj w ustawieniach",
     "workspace": "Ustawienia workspace",
     "words": {
       "status": "nieobecny, zajęty, obecność, online",
@@ -1283,7 +1282,7 @@
       "members": "osoby, zespół",
       "invites": "zaproś, zaproszenie, link",
       "roles": "uprawnienia, role",
-      "usage": "koszty, wydatki, plan, tokeny, budżet",
+      "usage": "koszty, wydatki, plan, tokeny, budżet, wykresy użycia AI, zużycie, modele",
       "connectors": "integracje, MCP, usługi",
       "skills": "umiejętności",
       "vault": "hasła, hasło, klucze, loginy, sekrety, vault, cofre, password, login, key, senha",
@@ -1303,7 +1302,7 @@
     "parts": "Co jest widoczne",
     "widgetsHint": "Widżety twoich agentów",
     "always": "Zawsze",
-    "hint": "Przytrzymaj uchwyt i przeciągnij, aby zmienić kolejność. Lista czatów jest zawsze widoczna. Dotyczy tego telefonu.",
+    "hint": "Przeciągnij uchwyt, aby zmienić kolejność. Dotyczy tego telefonu.",
     "reset": "Przywróć domyślne",
     "move": "Przenieś: {{name}}",
     "hide": "Ukryj w Czatach",
@@ -1327,7 +1326,7 @@
     "startHome": "Rozmowy",
     "startLast": "Ostatnio otwarte miejsce",
     "startChannels": "Kanał",
-    "startHint": "Dotyczy tej przestrzeni roboczej, tutaj i na komputerze, gdzie stroną startową jest Start.",
+    "startHint": "Dotyczy tej przestrzeni roboczej, na telefonie i na komputerze.",
     "startFailed": "Nie udało się zapisać. Spróbuj ponownie.",
     "activity": "Odpowiedzi agentów",
     "activityShow": "Pokazuj pod każdą odpowiedzią, co zrobili agenci",
@@ -1406,12 +1405,10 @@
     "addWorkspaceTeamSub": "Przez jego adres lub kod QR widoczny na komputerze",
     "teamServer": "Serwer zespołu",
     "teamServerLead": "Adres agentes.chat twojego zespołu, ten sam co w przeglądarce.",
-    "teamServerFoot": "Nie opuszczasz żadnego workspace’u: serwer twojego zespołu trafia na twoją listę, z twoim kontem w nim.",
     "workspacesHoldHint": "Przytrzymaj, aby przełączyć przestrzeń roboczą",
-    "workspacesSheetFoot": "Nie wylogowujemy cię z żadnej. Powiadomienia z każdej trafiają tutaj.",
     "addWorkspaceTeamShort": "Zaloguj się do serwera",
     "addWorkspaceTeamSubShort": "Adres lub kod QR z komputera",
-    "addWorkspaceFoot": "Nie opuszczasz żadnej przestrzeni roboczej.",
+    "addWorkspaceFoot": "Nie wylogujesz się z żadnej przestrzeni roboczej.",
     "addAccount": "Dodaj kolejne konto",
     "addAccountSub": "Logowanie innej osoby na {{host}}, obok twojego",
     "accountNoWorkspace": "Nie ma jeszcze przestrzeni roboczej",
@@ -1420,7 +1417,7 @@
     "computerSignIn": {
       "title": "Zaloguj się na komputerze",
       "stepOpen": "Na komputerze otwórz {{server}}.",
-      "stepCode": "Wybierz {{ask}} na stronie logowania i wpisz ten kod.",
+      "stepCode": "Na stronie logowania wybierz «{{ask}}» i wpisz ten kod.",
       "stepLink": "Wyślij sobie ten link i otwórz go na komputerze.",
       "share": "Udostępnij link"
     },
@@ -1661,7 +1658,6 @@
   },
   "memory": {
     "title": "Pamięć",
-    "subtitle": "Czego agenci nauczyli się od zespołu.",
     "search": "Szukaj wspomnień",
     "all": "Wszystko",
     "sky": "Konstelacja",
@@ -1692,7 +1688,7 @@
   "proposals": {
     "title": "Ulepszenia agentów",
     "emptyTitle": "Jeszcze nic się nie zmieniło",
-    "empty": "Gdy agent ulepszy swoje instrukcje albo instrukcje kolegi, zmiana pojawi się tutaj, z opcją Cofnij.",
+    "empty": "To, co agenci zmieniają w instrukcjach, pojawia się tutaj, z opcją Cofnij.",
     "more": "Pokaż więcej",
     "reviewing": "Trwa ocena…",
     "appliedBy": "Zastosował {{name}}",
@@ -1769,8 +1765,8 @@
     "participantsCount": "Uczestnicy · {{count}}",
     "timeRange": "Od {{from}} do {{to}}",
     "dayRange": "Od {{from}} do {{to}}",
-    "noAnswer": "jeszcze nie odpowiedział(a)",
-    "agentPrepares": "Przygotowuje wcześniej podsumowanie",
+    "noAnswer": "Brak odpowiedzi",
+    "agentPrepares": "Przygotowuje podsumowanie przed rozpoczęciem",
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteEvent": "Usuń wydarzenie",
@@ -1781,6 +1777,8 @@
     "addPeople": "Dodaj osobę lub agenta"
   },
   "coding": {
+    "noAgentTitle": "Żaden agent jeszcze nie programuje",
+    "noAgentText": "W ustawieniach agenta daj mu komputer i aplikację do programowania albo pozwól mu tam uruchamiać kod.",
     "removeTitle": "Usunąć {{name}} z sesji?",
     "removeText": "Ta osoba przestanie widzieć sesję i jej rozmowę. Aby ją przywołać, wpisz w rozmowie @ i jej imię.",
     "removeConfirm": "Usuń z sesji",
@@ -1810,6 +1808,7 @@
   "taskManager": {
     "loadFailed": "Nie udało się wczytać zadań.",
     "gone": "Tego zadania już tu nie ma.",
+    "goneWhy": "Menedżer zadań przechowuje dzisiejsze zadania.",
     "title": "W toku",
     "sections": {
       "you": "Czeka na ciebie",
@@ -2179,7 +2178,9 @@
   },
   "computer": {
     "pick": "Wybierz komputer",
-    "pickHelp": "Wybierz jeden z włączonych komputerów."
+    "pickHelp": "Wybierz jeden z włączonych komputerów.",
+    "noScreenHelp": "Zezwól na ekran lub przeglądarkę w Dostępie.",
+    "openAccess": "Otwórz Dostęp"
   },
   "devices": {
     "title": "Urządzenia",
@@ -2447,6 +2448,7 @@
   },
   "connectors": {
     "title": "Konektory",
+    "nonePicked": "Jeszcze nikogo nie wybrano",
     "search": "Szukaj albo wklej adres",
     "mcps": "MCP",
     "mcpsNone": "Tu pojawiają się serwery MCP połączone przez ich adres.",
@@ -2504,7 +2506,7 @@
       "toolsAsk_many": "{{count}} wymaga zatwierdzenia",
       "toolsAsk_other": "{{count}} wymaga zatwierdzenia",
       "toolsAskNone": "żadne nie wymaga zatwierdzenia",
-      "toolsLater": "po połączeniu",
+      "toolsLater": "Widoczne po połączeniu",
       "who": "Kto łączy",
       "whoAdmins": "Administratorzy {{org}}",
       "whoRuns": "Kto zarządza workspace",
@@ -2552,14 +2554,8 @@
       "approves": "Ktoś z {{org}} zatwierdzi twoje dołączenie.",
       "youTitle": "Brakuje już tylko ciebie.",
       "emailConfirmed": "E-mail potwierdzony",
-      "stepOf": "{{n}} z {{total}} · {{name}}",
-      "step": {
-        "email": "Twój e-mail",
-        "code": "Kod",
-        "you": "Ty"
-      },
       "haveAccount": "Mam konto",
-      "notePlaceholder": "Coś dla osoby, która zatwierdza? Opcjonalnie"
+      "notePlaceholder": "Wiadomość dla osoby, która zatwierdza (opcjonalnie)"
     },
     "join": {
       "skip": "Pomiń",
@@ -2594,7 +2590,7 @@
     "title": "Wybierz nowe hasło",
     "save": "Zapisz i zaloguj się",
     "done": "Hasło zmienione.",
-    "expired": "Ten link wygasł",
+    "expiredLead": "Aby dostać nowy, zaloguj się i wybierz {{forgot}}.",
     "toSignIn": "Przejdź do logowania"
   },
   "entering": {
@@ -2622,7 +2618,7 @@
     "enter": "Wejdź do przestrzeni roboczej",
     "shareMessage": "Dołącz do {{org}} w agentes.chat: {{url}}",
     "failed": "Nie udało się zapisać. Spróbuj ponownie.",
-    "purposeLead": "Cześć, {{first}}. Możesz to później zmienić i nic nie stracisz.",
+    "purposeLead": "Cześć, {{first}}. Możesz to później zmienić.",
     "nameFrom": "Nazwa pochodzi z twojego adresu e-mail, {{domain}}.",
     "nameSeen": "Nazwę i logo widzi cały zespół.",
     "logoFailed": "Nie udało się wgrać logo. Możesz je zmienić w Ustawieniach.",
@@ -2677,8 +2673,8 @@
     "keyRow": "Klucz",
     "keyRowSub": "Płacisz za użycie, bezpośrednio dostawcy",
     "stepOf": "{{step}} z {{total}}",
-    "forAgent": "{{name}} będzie z niego myśleć. Konto zostaje na {{computer}}.",
-    "forAgent_female": "{{name}} będzie z niego myśleć. Konto zostaje na {{computer}}.",
+    "forAgent": "Dla {{name}}. Konto zostaje na {{computer}}.",
+    "forAgent_female": "Dla {{name}}. Konto zostaje na {{computer}}.",
     "forAgentKey": "{{name}} będzie z niego myśleć. Płacisz za użycie, bezpośrednio dostawcy.",
     "forAgentKey_female": "{{name}} będzie z niego myśleć. Płacisz za użycie, bezpośrednio dostawcy.",
     "useOn": "Użyj dla {{name}}",
@@ -2706,7 +2702,9 @@
       "access": "Dostęp agentów",
       "connectors": "Konektory"
     },
-    "ofOnline": "{{online}} z {{count}}",
+    "mediaAgents": "Agenci, którzy je wysyłają",
+    "ofOnline": "{{online}} z {{count}} online",
+    "usedShare": "{{share}} wykorzystane",
     "deleteName": "Usuń {{name}}",
     "deleteFoot": "Masz 7 dni, żeby zmienić zdanie.",
     "deleteAlert": "Wszyscy od razu mogą już tylko czytać. Przywrócenie jest możliwe przez 7 dni.",
@@ -2891,7 +2889,7 @@
       "whoSees": "Kto widzi",
       "allSub": "Każdy w przestrzeni roboczej widzi go i może dołączyć.",
       "invited": "Tylko dodane osoby",
-      "invitedSub": "Nikt nowy go nie widzi. Kto jest, zostaje.",
+      "invitedSub": "Widzą go tylko osoby, które dodasz. Kto jest, zostaje.",
       "unsee": "Kto jest, zostaje. Przestają widzieć: {{names}}."
     },
     "agents": {
@@ -2962,7 +2960,7 @@
     },
     "import": {
       "title": "Import z komputera",
-      "text": "Aby przenieść hasła z przeglądarki lub menedżera haseł, zaimportuj je w wersji webowej."
+      "text": "Z przeglądarki lub menedżera haseł, w wersji webowej."
     },
     "connections": {
       "text": "Połącz menedżer haseł, a twoi agenci będą używać przechowywanych w nim loginów. Nic nie jest kopiowane: hasło jest odczytywane dopiero wtedy, gdy jest potrzebne.",
@@ -3017,7 +3015,7 @@
       "unreadable": "Nie można tu odczytać danych tego kontaktu. Osoba, która nim zarządza, może wpisać je ponownie i zapisać.",
       "externalText": "Pochodzi z {{name}}. Zmień tam nazwę, adres, nazwę użytkownika lub hasło.",
       "noValue": "Nie zapisano jeszcze żadnej wartości.",
-      "sealedHelp": "Ze względów bezpieczeństwa to, co tu zapisano, nie jest już pokazywane. Aby to zmienić, wpisz ponownie.",
+      "sealedHelp": "Ze względów bezpieczeństwa to, co tu zapisano, nie jest już pokazywane.",
       "changePassword": "Zmień hasło",
       "changeValue": "Zmień wartość",
       "changeHelp": "Agenci używają nowej wartości, gdy ją zapiszesz.",
@@ -3180,7 +3178,7 @@
       "which": "Który wykres"
     },
     "organize": {
-      "hint": "Przytrzymaj widżet i przeciągnij go na nowe miejsce albo użyj strzałek, i wybierz rozmiar każdego z nich. Gotowe zapisuje kolejność.",
+      "hint": "Przytrzymaj widżet, by go przeciągnąć, albo użyj strzałek. Gotowe zapisuje kolejność.",
       "holdHint": "Przytrzymaj i przeciągnij, żeby go przenieść.",
       "up": "Przenieś wyżej",
       "down": "Przenieś niżej",
@@ -3455,8 +3453,7 @@
       "editingShapes_other": "edytuje {{count}} elementu",
       "followingName": "Śledzisz: {{name}}",
       "stop": "Zatrzymaj",
-      "alone": "Teraz jesteś tu tylko ty",
-      "aloneHint": "Każdy, kto otworzy ten plik, pojawi się tutaj razem z tym, co robi."
+      "aloneHint": "Każdy, kto otworzy ten plik, pojawi się tutaj."
     },
     "card": {
       "sheets_one": "{{count}} karta",

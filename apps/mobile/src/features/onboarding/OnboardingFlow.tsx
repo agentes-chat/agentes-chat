@@ -73,17 +73,16 @@ import {
   updateOnboarding,
   useOnboardingDraft,
 } from "./draft";
-import { appsLine, orgNameFromEmail, phoneTimezone, stepFailedText, workspaceAnswer, zoneLabel } from "./logic";
 import {
-  AgentScreen,
-  AreaScreen,
-  agentWords,
-  NameScreen,
-  PlanScreen,
-  PurposeScreen,
-  planWords,
+  appsLine,
+  orgNameFromEmail,
+  phoneTimezone,
+  stepFailedText,
   stepProgress,
-} from "./screens";
+  workspaceAnswer,
+  zoneLabel,
+} from "./logic";
+import { AgentScreen, AreaScreen, agentWords, NameScreen, PlanScreen, PurposeScreen, planWords } from "./screens";
 import type { StepAgent } from "./steps";
 import { UsageNote } from "./UsageNote";
 
