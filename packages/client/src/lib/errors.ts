@@ -346,6 +346,9 @@ const KNOWN = {
   "connector.closed_to_gateways": "errors.connector.closedToGateways",
   "connector.wrong_issuer": "errors.connector.wrongIssuer",
   "connector.missing_issuer": "errors.connector.missingIssuer",
+  "connector.relay_gone": "errors.connector.relayGone",
+  "connector.relay_url": "errors.connector.relayUrl",
+
   "connector.oauth_only": "errors.connector.oauthOnly",
   // Facts only (the phone shows this one): the web's onboarding says `standing.createUnpaid` beside the way to pay.
   "org.create_unpaid": "standing.createInactive",
@@ -1439,7 +1442,10 @@ export function runErrorText(t: TFunction, code: string | null | undefined, para
   const key = code?.replace(/^run\./, "");
   if (!key || key === "failed") return null;
   const say = t as unknown as (key: string, options: Record<string, unknown>) => string;
-  return say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
+  // `no_ai` with why it had nothing to think with, where that has a line of its own (a guard's stop is no missing AI).
+  const why = key === "no_ai" && typeof params?.why === "string" ? params.why : "";
+  const own = why ? say(`agentPage.activity.errors.no_ai_${why}`, { ...params, defaultValue: "" }) : "";
+  return own || say(`agentPage.activity.errors.${key}`, { ...params, defaultValue: "" }) || null;
 }
 
 /**

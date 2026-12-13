@@ -1,6 +1,6 @@
-import { useNavigation } from "expo-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { useTrueSheetNavigation } from "@lodev09/react-native-true-sheet/navigation/expo-router";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Platform, ScrollView, type ScrollViewInstance, StyleSheet } from "react-native";
 import { SheetLists } from "./Grouped";
 import { SHEET_X } from "./rhythm";
 import { useRouteSheetScrollable, useSheetBody } from "./Sheet";
@@ -25,12 +25,19 @@ export function SheetScreen({ children, fit, flat = false }: SheetScreenProps) {
   const body = useSheetBody();
   const scroll = useRef<ScrollViewInstance>(null);
   useRouteSheetScrollable(scroll);
-  const up = useUpOnce(fit === true);
+  const navigation = useTrueSheetNavigation();
+  // Android can settle at the height of the skeleton if the data arrives during the opening animation.
+  // Remove a single physical pixel from the scroll view's margin once presented to measure the final rows.
+  // An extra child here would also add SHEET_GAP and make the whole sheet jump.
+  const [measureAgain, setMeasureAgain] = useState(Platform.OS === "android" && fit === true);
+  useLayoutEffect(() => {
+    if (measureAgain) return navigation.addListener("sheetDidPresent", () => setMeasureAgain(false));
+  }, [navigation, measureAgain]);
   return (
     <SheetSurface fit={fit}>
       <ScrollView
         ref={scroll}
-        style={fit ? undefined : styles.fill}
+        style={!fit ? styles.fill : measureAgain ? styles.opening : undefined}
         keyboardShouldPersistTaps="handled"
         // A sheet with a field (Novo canal, Nova página): a drag down the content puts the keyboard away, as every
         // screen's scroll does.
@@ -41,25 +48,12 @@ export function SheetScreen({ children, fit, flat = false }: SheetScreenProps) {
         <SheetLists inset={SHEET_X} flat={flat}>
           {children}
         </SheetLists>
-        {up ? null : <View style={styles.nudge} />}
       </ScrollView>
     </SheetSurface>
   );
 }
 
-/**
- * Whether a sheet sized to its content has come all the way up. Its point of height until then gives the sheet one
- * more measure once it is up: content that changed while it came up (a request that arrived mid-way) had left it at
- * the first height, its foot (Approve) under the screen's edge.
- */
-function useUpOnce(fit: boolean) {
-  const navigation = useNavigation() as unknown as { addListener: (event: string, run: () => void) => () => void };
-  const [up, setUp] = useState(!fit);
-  useEffect(() => (up ? undefined : navigation.addListener("sheetDidPresent", () => setUp(true))), [navigation, up]);
-  return up;
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  nudge: { height: 1 },
+  opening: { marginBottom: StyleSheet.hairlineWidth },
 });

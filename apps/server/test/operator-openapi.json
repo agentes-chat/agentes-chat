@@ -576,6 +576,24 @@
             "maximum": 100000,
             "default": null,
             "description": "What vendors that bill this server per call (X) may charge for it in a UTC calendar month, in US$, as estimated from their price lists. A call that could take it past is refused (`connector.capped`), with nothing done. Null (or left out): no limit."
+          },
+          "biggerComputer": {
+            "type": ["object", "null"],
+            "properties": {
+              "cpus": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              },
+              "memoryGb": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65536
+              }
+            },
+            "default": null,
+            "required": ["cpus", "memoryGb"],
+            "description": "Not a limit: the computer another plan gives. While agents wait for room on its computer, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them; never on the phone. Null (or left out): nothing offered."
           }
         },
         "required": ["members", "storageBytes", "uploadBytesPerDay", "platformUsdPerMonth"],

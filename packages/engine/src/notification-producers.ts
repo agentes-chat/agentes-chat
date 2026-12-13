@@ -277,6 +277,12 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       .from(channelMembers)
       .where(and(eq(channelMembers.channelId, message.channelId), isNotNull(channelMembers.userId)));
     const to = others.flatMap((o) => (o.userId && o.userId !== authorUser ? [o.userId] : []));
+    // Sent for someone else: the inbox and the push name them, as the chat does, so it never reads as the agent's own.
+    const byUserId = (meta.agentDm as { byUserId?: unknown } | undefined)?.byUserId;
+    const [by] =
+      message.authorType === "agent" && typeof byUserId === "string" && byUserId
+        ? await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, byUserId))
+        : [];
     await notify(deps, {
       orgId,
       userIds: to,
@@ -284,7 +290,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
       groupKey: unasked ? `${unaskedGroup(message.channelId)}${message.id}` : `dm:${message.id}`,
       actor,
       source: where,
-      latest,
+      latest: by?.name ? { ...latest, onBehalfOf: by.name } : latest,
     });
     return;
   }

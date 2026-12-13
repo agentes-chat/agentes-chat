@@ -78,6 +78,7 @@ function WhoPick({ pick }: { pick: Extract<TaskPick, { what: "who" }> }) {
       label={label}
       {...(sub ? { sub } : {})}
       checked={who ? list.some((a) => sameActor(a, who)) : list.length === 0}
+      many
       onPress={() => {
         if (who) set(toggleActor(list, who));
         else if (list.length > 0) set([]);

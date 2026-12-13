@@ -22,16 +22,17 @@ import { Face } from "../shared/Face";
 import { useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import {
-  AGENT_BODY,
   type Box,
   fitStars,
+  LABEL_WIDTH,
   namedStars,
-  nameOffset,
   type Point,
   pixelsAlong,
   placeStars,
   ringAround,
+  STAR_FACE,
   type Star,
+  type StarLabel,
   type StarLink,
   type StarMap,
   spriteOf,
@@ -104,12 +105,11 @@ function StarSpot({
 }: {
   star: Star;
   at: Point;
-  named: boolean;
+  named: StarLabel | undefined;
   selected: boolean;
   onPress: ((id: string) => void) | undefined;
 }) {
   const agent = star.kind === "agent";
-  const body = agent ? AGENT_BODY : 0;
   return (
     <Pressable
       accessibilityRole="button"
@@ -119,9 +119,16 @@ function StarSpot({
       onPress={() => onPress?.(star.id)}
       style={[styles.spot, { left: at.x - SPOT / 2, top: at.y - SPOT / 2 }]}
     >
-      {agent ? <Face who={{ type: "agent", id: star.id }} size={body} /> : null}
-      {named || selected ? (
-        <View style={[styles.name, { top: SPOT / 2 + nameOffset(star.kind) }]} pointerEvents="none">
+      {agent ? <Face who={{ type: "agent", id: star.id }} size={STAR_FACE} /> : null}
+      {named !== undefined ? (
+        <View
+          style={[
+            styles.name,
+            { left: (SPOT - LABEL_WIDTH) / 2 + named.dx },
+            named.offset > 0 ? { top: SPOT / 2 + named.offset } : { bottom: SPOT / 2 - named.offset },
+          ]}
+          pointerEvents="none"
+        >
           <RNText
             numberOfLines={2}
             maxFontSizeMultiplier={1.2}
@@ -180,9 +187,11 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
     const view: Box | undefined =
       !still && rest && width
         ? { x0: -rest.x / rest.k, y0: -rest.y / rest.k, x1: (width - rest.x) / rest.k, y1: (height - rest.y) / rest.k }
-        : undefined;
+        : width
+          ? { x0: 0, y0: 0, x1: worldW, y1: worldH }
+          : undefined;
     return namedStars(map, at, selected, view);
-  }, [map, at, selected, still, rest, width, height]);
+  }, [map, at, selected, still, rest, width, height, worldW, worldH]);
   const recent = useMemo(() => map.links.filter((l) => l.recent), [map]);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -331,7 +340,7 @@ export function Constellation({ map, selected, height, onSelect, explore = true,
                   key={s.id}
                   star={s}
                   at={p}
-                  named={named.has(s.id)}
+                  named={named.get(s.id)}
                   selected={s.id === selected}
                   onPress={choose}
                 />
@@ -456,8 +465,7 @@ const styles = StyleSheet.create({
   spot: { position: "absolute", width: SPOT, height: SPOT, alignItems: "center", justifyContent: "center" },
   name: {
     position: "absolute",
-    width: 112,
-    left: (SPOT - 112) / 2,
+    width: LABEL_WIDTH,
     alignItems: "center",
   },
   nameText: {
@@ -476,12 +484,12 @@ const styles = StyleSheet.create({
   pulse: { position: "absolute", left: 0, top: 0, width: 4, height: 4, backgroundColor: "#cfe0ff" },
   card: { marginHorizontal: 16, marginTop: 12, borderRadius: 20, overflow: "hidden", backgroundColor: NIGHT },
   cardHead: {
-    height: HEAD,
+    minHeight: HEAD,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 16,
-    paddingTop: 4,
+    paddingVertical: 8,
   },
   cardTitle: { flex: 1, color: "#ffffff", fontWeight: "600" },
   cardCount: { color: "rgba(255,255,255,0.62)" },

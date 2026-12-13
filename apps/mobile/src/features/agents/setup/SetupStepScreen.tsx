@@ -188,6 +188,7 @@ function AboutYouStep({ typed }: { typed: string | null }) {
             key={area}
             label={t(`teamPlan.lifeArea.${area}`)}
             checked={picked.has(area)}
+            many
             onPress={() => toggle(area)}
           />
         ))}
@@ -465,6 +466,7 @@ function WhereStep({ agent }: { agent: Agent }) {
                 label={ch.name}
                 {...(sub ? { sub } : {})}
                 checked={picked.has(ch.id)}
+                many
                 onPress={() => toggle(ch.id)}
               />
             );
@@ -594,6 +596,7 @@ function WhoStep({ agent }: { agent: Agent }) {
                 leading={<RoleMark color={r.color} icon={r.icon} size={30} />}
                 label={r.name}
                 checked={pickedRoles.has(r.id)}
+                many
                 onPress={() => flip("roleIds", r.id)}
               />
             ))}
@@ -603,6 +606,7 @@ function WhoStep({ agent }: { agent: Agent }) {
                 icon="person"
                 label={m.name}
                 checked={pickedPeople.has(m.userId)}
+                many
                 onPress={() => flip("userIds", m.userId)}
               />
             ))}

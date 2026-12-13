@@ -547,6 +547,7 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
               {...(sub ? { sub, subLines: 2 } : {})}
               {...(note ? { belowText: note } : {})}
               checked={a.free && a.on}
+              many
               faint={!a.free}
               disabled={!a.free || applying}
               onPress={() => {

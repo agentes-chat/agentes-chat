@@ -64,20 +64,12 @@ describe("the kit on Android and iOS alike", () => {
     expect(row).toContain(
       "style={ANDROID && radius !== undefined ? [style, { borderRadius: radius }, styles.clip] : style}",
     );
-    // A button's ripple is its words' color; disabled, faint words on a plate (a primary on both systems, never a
-    // half-faded ink slab), the other buttons faded on iOS; busy, its face whole under the spinner.
+    // A button's ripple is its words' color. The disabled contrast is checked in android-colors.test.ts.
     const button = src("ui/Button.tsx");
     expect(button).toContain(
       "ripple={{ color: textColor === colors.ink ? colors.ripple : withAlpha(textColor, RIPPLE_ALPHA) }}",
     );
-    expect(button).toContain("return { fill: colors.plate, text: colors.faint };");
-    expect(button).toContain("const idle = disabled && !loading;");
-    expect(button).toContain("const fades = idle && !primary && !ANDROID;");
-    expect(button).toContain("const off = idle && !fades ? disabledLook(colors) : null;");
-    expect(button).toContain("opacity: fades ? 0.5 : 1,");
-    expect(src("ui/HoldButton.tsx")).toContain("const off = disabled ? disabledLook(theme.colors) : null;");
-    // The one disabled look: nothing fades on Android (only iOS's other buttons, which iOS fades as one layer), so
-    // neither button draws itself offscreen to fade whole.
+    // No offscreen layer to dim a disabled control.
     for (const file of ["ui/Button.tsx", "ui/HoldButton.tsx"])
       expect({ file, offscreen: src(file).includes("needsOffscreenAlphaCompositing") }).toEqual({
         file,

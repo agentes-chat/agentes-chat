@@ -82,12 +82,11 @@ describe("the screens before the app never leave anyone without a way on", () =>
 
   test("the camera refused for good says so, with Settings and the address as the ways on", () => {
     const scan = flat("../app/(auth)/(pages)/scan.tsx");
-    const denied = scan.slice(scan.indexOf("if (!permission.granted && !permission.canAskAgain)"));
-    expect(denied).toContain(
-      '<AuthScaffold title={t("mobile.auth.scan.deniedTitle")} subtitle={t("mobile.auth.scan.deniedText")}>',
-    );
-    expect(denied).toContain('label={t("mobile.auth.scan.settings")} onPress={() => void Linking.openSettings()}');
-    expect(denied).toContain('<Quiet label={t("mobile.auth.scan.typeAddress")} onPress={typeAddress} />');
+    expect(scan).toContain('const denied = access === "settings"');
+    expect(scan).toContain('denied ? t("mobile.auth.scan.deniedTitle")');
+    expect(scan).toContain('denied ? t("mobile.auth.scan.deniedText")');
+    expect(scan).toContain("Linking.openSettings().catch(");
+    expect(scan).toContain('<Quiet label={t("mobile.auth.scan.typeAddress")} onPress={typeAddress} />');
     // Both ways to the address (here and over the camera) go where the address is typed (nav-auth.test.ts).
     expect(scan.match(/onPress=\{typeAddress\}/g)?.length).toBe(2);
   });

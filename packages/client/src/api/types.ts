@@ -376,6 +376,8 @@ export interface WorkspaceLimits {
   uploads: { usedBytes24h: number; limitBytesPerDay: number | null };
   /** What vendors that bill per call (X) charged this month, against the month's limit, in US$. Absent from older servers. */
   connectors?: { usedUsd: number; limitUsd: number | null };
+  /** The computer another plan gives, offered while agents wait for room (`queue.full`); null or absent: none. */
+  biggerComputer?: { cpus: number; memoryGb: number } | null;
 }
 
 /** Where in the app a billing link is opened from: the billing service opens on what it came for (ADR 0079). */
@@ -386,7 +388,9 @@ export type BillingFrom =
   | "new_workspace"
   | "invite_full"
   | "upload_full"
-  | "storage";
+  | "storage"
+  | "surface"
+  | "computer_full";
 
 export type SignInProvider = "google" | "github" | "apple";
 
@@ -2182,6 +2186,11 @@ export interface RunConsultation {
   failure?: { errorCode: string; errorParams?: Record<string, string> } | null;
   /** Open: what the consulted agent posted in the agents' DM so far (ADR 0097). Older servers send none. */
   progress?: { posts: number; latest: string; at: string } | null;
+  /**
+   * The team's right hand asked, opened alone: whom its run was for (null: nobody behind it) and whose AI it took
+   * (`plan` null: an API key). Older servers send none.
+   */
+  thoughtWith?: { personId: string | null; plan: string | null; planOwnerId: string | null } | null;
   createdAt: string;
   answeredAt: string | null;
   expiresAt: string;
@@ -3799,11 +3808,40 @@ export interface RequestHeader {
 /** What connecting did: a new account, a new sign-in for one ("Reconectar"), or the same account again. */
 export type ConnectOutcome = "connected" | "reconnected" | "same_account";
 
+/**
+ * A sign-in's page to open. `via: "computer"`: its vendor sends the sign-in back only to an app on the person's
+ * computer, so it returns through the agentes.chat desktop app (ADR 0299); `pendingId` names it for `relayOpen` and
+ * the `connector.relay.*` events.
+ */
+export interface OAuthStart {
+  authorizeUrl: string;
+  via?: "computer";
+  pendingId?: string;
+}
+
+/**
+ * A sign-in through the computer, as the person's screens hear it (ADR 0299): `arm`, the desktop apps listen for this
+ * state's return (its SHA-256, hex); `ready`, one did on `device` (`busy`: another program holds its port there);
+ * `open`, the one that answered `deviceId` opens the page in its computer's browser; `done`, it ended.
+ */
+export type RelayEvent =
+  | { type: "connector.relay.arm"; pendingId: string; stateHash: string; expiresAt: string; name: string }
+  | { type: "connector.relay.ready"; pendingId: string; device: string; deviceId: string; busy?: true }
+  | { type: "connector.relay.open"; pendingId: string; deviceId: string; stateHash: string; authorizeUrl: string }
+  | {
+      type: "connector.relay.done";
+      pendingId: string;
+      connectionId?: string;
+      outcome?: ConnectOutcome;
+      /** Why it ended without connecting: a `connector_error` reason (`cancelled`, `connector.wrong_issuer`…). */
+      error?: string;
+    };
+
 /** What connecting to a URL needs: OAuth (discovery + dynamic client registration) or an API key. */
 export type CustomConnectStart =
   /** `outcome`: absent from an older server. */
   | { status: "connected"; server: CustomServer; outcome?: ConnectOutcome }
-  | { status: "oauth"; authorizeUrl: string }
+  | ({ status: "oauth" } & OAuthStart)
   /**
    * `not_approved`: it has OAuth but only lets in apps it approved, and agentes.chat isn't one yet. `detail`: how it
    * refused our registration, in its own words (`error: error_description`, short). `cimdUnreachable`: it would let in
@@ -6506,6 +6544,8 @@ export interface QueueWaiting extends QueueAccess {
   estimatedStartAt: string | null;
   /** Who it waits for: for the head, the running turn expected to end first; behind it, the agents ahead in line. */
   after: string[];
+  /** When it started waiting for room; null or absent (an older server): not known. */
+  since?: string | null;
 }
 
 /** `GET …/machines/{machineId}/queue`: a computer's line; `computer.queue` org events say it changed. */
@@ -6590,6 +6630,8 @@ export interface ComputerQueue {
   maintenance?: ComputerMaintenance | null;
   working: QueueWorking[];
   waiting: QueueWaiting[];
+  /** A provider's computer where a run waits because its memory is short: a bigger one would help. Absent: no. */
+  full?: boolean;
 }
 
 /** `GET …/machines/outages`. */
@@ -8613,6 +8655,8 @@ export interface NotificationLatest {
   meta?: PreviewMeta;
   /** Issue title, the approval's action title, the topic's question. */
   title?: string;
+  /** `dm`: an agent's message sent for someone else: their name ("on behalf of …"). */
+  onBehalfOf?: string;
   /** Reactions: distinct emojis (≤ 5) and my message's snippet. */
   emojis?: string[];
   quote?: string;

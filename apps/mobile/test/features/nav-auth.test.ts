@@ -10,6 +10,7 @@ import {
   updateEmailInvite,
   updateLinkInvite,
 } from "../../src/features/auth/invite-flow";
+import { createScanAccess, type ScanAccess, scanAddressRoute } from "../../src/features/auth/scan-access";
 import {
   endSignInFlow,
   newSignInFlowId,
@@ -128,11 +129,16 @@ describe("signing in: the e-mail, the password and the name on one screen, each 
     expect(steps).toContain(
       'authClient().$fetch("/sign-in/email-code", { method: "POST", body: { email, code: value } })',
     );
+    // A provider that can't run here can still sign in on a computer and pass the session by QR.
+    const scan =
+      '<Button variant="primary" wide label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")}';
+    expect(steps).toContain(
+      `if (way === "scan") return ( <AuthScaffold title={t("auth.flow.noPasswordEmail")} subtitle={t("mobile.auth.social.scanLead")}> ${scan}`,
+    );
     // The desktop app's words only where the server sends no email.
     expect(steps).toContain(
-      'if (!canReset) return ( <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("mobile.auth.flow.noPasswordScan")}>',
+      `if (way === "desktop") return ( <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("mobile.auth.flow.noPasswordScan")}> ${scan}`,
     );
-    expect(steps).toContain('label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")}');
   });
 
   test("a server the app runs on a computer: its owner's way in (that computer's QR) comes before the email", () => {
@@ -212,17 +218,112 @@ describe("an invitation's link: its first screen, and each step pushed over it",
 });
 
 describe("the server's address and the QR scanner", () => {
+  test("manual entry goes to the right address form even when the scanner opened directly", () => {
+    expect(scanAddressRoute("/scan")).toBe("/server");
+    expect(scanAddressRoute("/me/scan")).toBe("/me/team-server");
+  });
+
+  test("the camera needs a real grant and a failed read can be retried without a system prompt", async () => {
+    const states: ScanAccess[] = [];
+    const answers = [
+      { granted: false, canAskAgain: true },
+      { granted: false, canAskAgain: false },
+      { granted: true, canAskAgain: false },
+    ];
+    const access = createScanAccess(
+      {
+        getCameraPermissionsAsync: async () => {
+          const answer = answers.shift();
+          if (!answer) throw new Error("unavailable");
+          return answer;
+        },
+        requestCameraPermissionsAsync: async () => ({ granted: true, canAskAgain: true }),
+      },
+      (value) => states.push(value),
+    );
+    for (let n = 0; n < 4; n++) {
+      access.check();
+      await Promise.resolve();
+    }
+    expect(states).toEqual(["allow", "settings", "camera", "retry"]);
+    answers.push({ granted: false, canAskAgain: true });
+    access.check("retry");
+    await Promise.resolve();
+    expect(states.at(-1)).toBe("allow");
+  });
+
+  test("a stalled check offers another way in and a late result only counts for the current check", async () => {
+    const states: ScanAccess[] = [];
+    const pending = Promise.withResolvers<{ granted: boolean; canAskAgain: boolean }>();
+    const access = createScanAccess(
+      { getCameraPermissionsAsync: () => pending.promise, requestCameraPermissionsAsync: () => pending.promise },
+      (value) => states.push(value),
+      0,
+    );
+    access.check();
+    await Bun.sleep(10);
+    expect(states).toEqual(["retry"]);
+    access.cancel();
+    access.check();
+    await Bun.sleep(10);
+    pending.resolve({ granted: true, canAskAgain: false });
+    await pending.promise;
+    expect(states).toEqual(["retry", "retry", "camera"]);
+  });
+
+  test("resuming from the Android prompt waits for the denial, then resuming from Settings reads again", async () => {
+    const states: ScanAccess[] = [];
+    const prompt = Promise.withResolvers<{ granted: boolean; canAskAgain: boolean }>();
+    let reads = 0;
+    const access = createScanAccess(
+      {
+        getCameraPermissionsAsync: async () => {
+          reads++;
+          return { granted: true, canAskAgain: false };
+        },
+        requestCameraPermissionsAsync: () => prompt.promise,
+      },
+      (value) => states.push(value),
+      0,
+    );
+    access.check("ask");
+    await Bun.sleep(10);
+    access.check();
+    expect(reads).toBe(0);
+    prompt.resolve({ granted: false, canAskAgain: false });
+    await prompt.promise;
+    expect(states).toEqual(["retry", "settings"]);
+    access.check();
+    await Promise.resolve();
+    expect(reads).toBe(1);
+    expect(states.at(-1)).toBe("camera");
+  });
+
+  test("an explicit retry can replace a stalled prompt and ignore its late answer", async () => {
+    const states: ScanAccess[] = [];
+    const prompt = Promise.withResolvers<{ granted: boolean; canAskAgain: boolean }>();
+    const access = createScanAccess(
+      {
+        getCameraPermissionsAsync: async () => ({ granted: false, canAskAgain: false }),
+        requestCameraPermissionsAsync: () => prompt.promise,
+      },
+      (value) => states.push(value),
+    );
+    access.check("ask");
+    access.check("retry");
+    await Promise.resolve();
+    prompt.resolve({ granted: true, canAskAgain: true });
+    await prompt.promise;
+    expect(states).toEqual(["settings"]);
+  });
+
   test("pushed with the system's back over their sky or the camera, signed out and from Workspaces", () => {
     const scan = read(`${PAGES}/scan.tsx`);
     expect(scan).not.toContain("IconButton");
     expect(scan).not.toContain("onBack=");
     expect(scan).toContain("<Stack.Screen options={OVER_CAMERA} />");
-    // Type the address: back to the address's screen under the scanner. The sign-in's own menu opens the scanner over
-    // the cover, so from there the address's screen takes the scanner's place.
-    expect(flat(`${PAGES}/scan.tsx`)).toContain(
-      'const typeAddress = () => (under === "cover" ? router.replace("/server") : router.back());',
-    );
-    expect(flat(`${AUTH}/ServerMenu.tsx`)).toContain('router.push({ pathname: "/scan", params: { under: "cover" } })');
+    // Keep a partially entered address if the form is already under the scanner.
+    expect(scan).not.toContain('router.replace("/server")');
     const main = read("app/(app)/(main,sheet)/_layout.tsx");
     expect(main).toContain('"me/team-server": cover,');
     expect(main).toContain('"me/scan": cover,');

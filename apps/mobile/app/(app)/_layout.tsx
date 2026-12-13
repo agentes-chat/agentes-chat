@@ -12,6 +12,7 @@ import { AfterLaunch } from "@/features/launch/after-launch";
 import { Lightbox } from "@/features/lightbox/Lightbox";
 import { noteWorkspaceOnScreen } from "@/features/links/on-screen";
 import { LiveActivityWork } from "@/features/live-activity/LiveActivityWork";
+import { NEW_SHEET_DETENTS } from "@/features/new/sheet";
 import { PushFacesWork } from "@/features/push-faces/PushFacesWork";
 import { ShareInbox } from "@/features/share/ShareInbox";
 import { useConnection, useRememberAgentLooks } from "@/features/shared/hooks";
@@ -149,7 +150,7 @@ function AppSheets() {
     () => ({
       auto: sheet(["auto"]),
       full: sheet([1]),
-      newMessage: sheet([0.66, 1]),
+      newMessage: sheet(NEW_SHEET_DETENTS),
       shareTo: sheet([0.72, 1]),
       switchComputer: sheet([0.8, 1]),
       computerSetup: sheet([0.7, 1]),

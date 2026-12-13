@@ -31,17 +31,19 @@ import {
   Segmented,
   SkeletonList,
   Text,
+  useFontScale,
   useTheme,
   useToast,
 } from "@/ui";
 import { DRAG_DISMISS, KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffold";
 import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
-import { usePane } from "@/ui/pane";
+import { useContentWidth, usePane } from "@/ui/pane";
 import { usePersonalView } from "../settings/hooks";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, usePullRefresh } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
+import { compactUsage } from "./logic";
 import { UsageOverviewCards } from "./overview";
 import { openAgentUsage, UsageCard, useUsageLink } from "./parts";
 import { MyUsageCard, PeopleList } from "./people";
@@ -63,6 +65,7 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
   const qc = useQueryClient();
   const api = useApi();
   const c = useColors();
+  const compact = compactUsage(useContentWidth(), useFontScale());
   const insets = useSafeAreaInsets();
   const usage = usePlanUsage(orgId);
   const data = usage.data;
@@ -163,17 +166,23 @@ export function UsageScreen({ initialView = "summary" }: { initialView?: "summar
               {report.data.byKind.map((k, i) => (
                 <View
                   key={k.kind}
-                  style={[styles.kind, i > 0 && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth }]}
+                  style={[
+                    styles.kind,
+                    !compact && styles.inline,
+                    i > 0 && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth },
+                  ]}
                 >
-                  <Text variant="subhead" tone="ink" numberOfLines={1} style={styles.grow}>
+                  <Text variant="subhead" tone="ink" style={!compact && styles.grow}>
                     {t(`settings.kinds.${k.kind}`)}
                   </Text>
-                  <Text variant="small" tone="muted" style={styles.tabular}>
-                    {t("settings.usageCalls", { count: k.calls })}
-                  </Text>
-                  <Text variant="subhead" tone="ink2" style={[styles.tabular, styles.amount]}>
-                    {formatUsd(i18n.language, k.costUsd)}
-                  </Text>
+                  <View style={[styles.inline, compact && styles.wrap]}>
+                    <Text variant="small" tone="muted" style={styles.tabular}>
+                      {t("settings.usageCalls", { count: k.calls })}
+                    </Text>
+                    <Text variant="subhead" tone="ink2" style={[styles.tabular, !compact && styles.amount]}>
+                      {formatUsd(i18n.language, k.costUsd)}
+                    </Text>
+                  </View>
                 </View>
               ))}
             </View>
@@ -311,7 +320,9 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ["tabular-nums"] },
   // Narrower than the web's row: the tokens and the budget's share on one line under the name, the spend under it.
   api: { paddingVertical: 10 },
-  kind: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
+  kind: { gap: 4, paddingVertical: 12 },
+  inline: { flexDirection: "row", alignItems: "center", gap: 8 },
+  wrap: { flexWrap: "wrap", justifyContent: "space-between", rowGap: 4 },
   amount: { minWidth: 64, textAlign: "right" },
   budget: { gap: 6 },
   input: { minHeight: 46, borderRadius: 13, paddingHorizontal: 14, paddingVertical: 10, ...fieldText("body") },

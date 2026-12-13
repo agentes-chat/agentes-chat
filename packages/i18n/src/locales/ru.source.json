@@ -5531,84 +5531,6 @@
   "shell.more": {
     "value": "More"
   },
-  "shell.moreWhat.waiting": {
-    "value": "Everything waiting for your answer"
-  },
-  "shell.moreWhat.approvals": {
-    "value": "What agents ask you to allow"
-  },
-  "shell.moreWhat.proposals": {
-    "value": "What agents changed, and why"
-  },
-  "shell.moreWhat.threads": {
-    "value": "Conversations that branch off, and missions"
-  },
-  "shell.moreWhat.issues": {
-    "value": "The team's work, for people and agents"
-  },
-  "shell.moreWhat.wiki": {
-    "value": "What the team knows, written for everyone"
-  },
-  "shell.moreWhat.drive": {
-    "value": "Files, reports and tables"
-  },
-  "shell.moreWhat.routines": {
-    "value": "What agents do on their own, on time"
-  },
-  "shell.moreWhat.calendar": {
-    "value": "Meetings and deadlines"
-  },
-  "shell.moreWhat.team": {
-    "value": "Who's who: people, agents and their groups"
-  },
-  "shell.moreWhat.dashboards": {
-    "value": "Numbers and charts the agents keep up to date"
-  },
-  "shell.moreWhat.skills": {
-    "value": "What the team knows how to do, and teaching something new"
-  },
-  "shell.moreWhat.skillsPersonal": {
-    "value": "What your agents know how to do, and teaching something new"
-  },
-  "shell.moreWhat.taskManager": {
-    "value": "What each agent does now, and stop what you need"
-  },
-  "shell.moreWhat.code": {
-    "value": "Program with the agents, each request in its own worktree"
-  },
-  "shell.moreWhat.approvalsPersonal": {
-    "value": "What your agents ask you to allow"
-  },
-  "shell.moreWhat.proposalsPersonal": {
-    "value": "What your agents propose to change"
-  },
-  "shell.moreWhat.threadsPersonal": {
-    "value": "Side conversations, and missions"
-  },
-  "shell.moreWhat.issuesPersonal": {
-    "value": "Your to-dos and your agents'"
-  },
-  "shell.moreWhat.wikiPersonal": {
-    "value": "Notes your agents can read"
-  },
-  "shell.moreWhat.calendarPersonal": {
-    "value": "Your appointments and deadlines"
-  },
-  "shell.moreWhat.teamPersonal": {
-    "value": "Your agents, and who else is here"
-  },
-  "shell.moreWhat.dashboardsPersonal": {
-    "value": "Numbers and charts your agents keep up to date"
-  },
-  "shell.moreWhat.taskManagerPersonal": {
-    "value": "What your agents do now, and stop what you need"
-  },
-  "shell.moreWhat.codePersonal": {
-    "value": "Program with your agents"
-  },
-  "shell.moreWhat.homePersonal": {
-    "value": "Your day: what waits for you and what your agents are doing"
-  },
   "shell.customizeSidebar": {
     "value": "Customize sidebar"
   },
@@ -5649,7 +5571,7 @@
     "value": "In More"
   },
   "shell.sidebarSetup.auto": {
-    "value": "When there's something"
+    "value": "When new"
   },
   "shell.sidebarSetup.autoHint": {
     "value": "Shows up when something waits for you"
@@ -8181,13 +8103,22 @@
     "value": "How it works"
   },
   "rightHand.profile.permissions": {
-    "value": "Acts with your permissions"
+    "value": "Acts as you, never more"
+  },
+  "rightHand.profile.apps": {
+    "value": "Except apps and databases an admin gave it: those work for everyone."
   },
   "rightHand.profile.private": {
-    "value": "Keeps what is yours in your DM"
+    "value": "Your chat and memory stay yours"
+  },
+  "rightHand.profile.thinks": {
+    "value": "Thinks with your AI, or the workspace's"
   },
   "rightHand.profile.channels": {
-    "value": "Replies in channels when called"
+    "value": "In channels, acts for whoever asked"
+  },
+  "rightHand.profile.shared": {
+    "value": "Its name, instructions and tools are the same for everyone."
   },
   "rightHand.profile.model": {
     "value": "Model"
@@ -9701,7 +9632,7 @@
     "value": "{{name}} can't answer now: the program on the plan's computer needs an update."
   },
   "noAi.rightHand.plan_tools": {
-    "value": "{{name}} stopped before answering: the plan's AI on that computer didn't stay within agentes.chat's tools."
+    "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat."
   },
   "noAi.rightHand.model_limit": {
     "value": "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work."
@@ -12239,19 +12170,19 @@
     "value": "Clears {{when}}"
   },
   "presence.help.auto": {
-    "value": "Online while agentes.chat is open."
+    "value": "While agentes.chat is open."
   },
   "presence.help.away": {
     "value": "Answers may take a while."
   },
   "presence.help.busy": {
-    "value": "Better not to interrupt."
+    "value": "Better not to interrupt now."
   },
   "presence.help.out": {
-    "value": "On vacation or a day off."
+    "value": "Off work until your status clears."
   },
   "presence.help.hidden": {
-    "value": "You show as offline and can still use everything."
+    "value": "Others see you offline."
   },
   "presence.suggest.meeting": {
     "value": "In a meeting"
@@ -17812,6 +17743,9 @@
   },
   "agentPage.activity.errors.no_ai": {
     "value": "The agent had no AI available."
+  },
+  "agentPage.activity.errors.no_ai_plan_tools": {
+    "value": "The plan's AI tried to use a tool outside agentes.chat."
   },
   "agentPage.activity.errors.person_limit": {
     "value": "The person who asked reached their usage limit for this month."
@@ -33692,6 +33626,27 @@
   "queue.spill.plan": {
     "value": "your {{plan}} plan"
   },
+  "queue.bigger.title": {
+    "value": "A bigger computer"
+  },
+  "queue.bigger.text": {
+    "value": "Another plan comes with {{cpus}} CPUs and {{memory}} GB of memory, so more agents work at once."
+  },
+  "queue.bigger.open": {
+    "value": "See the plan"
+  },
+  "queue.bigger.askPayer": {
+    "value": "Ask {{payer}}, who pays for the plan."
+  },
+  "queue.bigger.ask": {
+    "value": "Ask whoever pays for the plan."
+  },
+  "queue.bigger.turn": {
+    "value": "Wait less with a bigger computer"
+  },
+  "queue.bigger.notNow": {
+    "value": "Not now"
+  },
   "queue.youFirst": {
     "value": "You go first"
   },
@@ -36906,6 +36861,126 @@
   "connectors.can.tiktok.ask": {
     "value": "Each upload always asks for your approval"
   },
+  "connectors.can.descript.1": {
+    "value": "Find projects, edit and publish"
+  },
+  "connectors.can.descript.ask": {
+    "value": "Its AI editor and social clips ask for your approval"
+  },
+  "connectors.can.runway.1": {
+    "value": "Generate and edit videos and images"
+  },
+  "connectors.can.runway.ask": {
+    "value": "Each generation asks for your approval"
+  },
+  "connectors.can.huggingface.1": {
+    "value": "Search models, datasets and papers"
+  },
+  "connectors.can.apollo.1": {
+    "value": "Find and enrich people and companies"
+  },
+  "connectors.can.apollo.2": {
+    "value": "Add and update contacts"
+  },
+  "connectors.can.apollo.ask": {
+    "value": "Emailing people, bulk changes and purchases ask for your approval"
+  },
+  "connectors.can.mailchimp.1": {
+    "value": "See audiences, campaigns and results"
+  },
+  "connectors.can.mailchimp.2": {
+    "value": "Create segments and campaign drafts"
+  },
+  "connectors.can.mailchimp.ask": {
+    "value": "Test emails and scheduling ask for your approval"
+  },
+  "connectors.can.cloudflare.1": {
+    "value": "Look up and change anything in the account"
+  },
+  "connectors.can.cloudflare.ask": {
+    "value": "Each API call asks for your approval"
+  },
+  "connectors.can.cloudflare_browser.1": {
+    "value": "Open pages, read them and take screenshots"
+  },
+  "connectors.can.perplexity.1": {
+    "value": "Search the web and answer with sources"
+  },
+  "connectors.can.tavily.1": {
+    "value": "Search the web and read pages"
+  },
+  "connectors.can.exa.1": {
+    "value": "Search the web and code"
+  },
+  "connectors.can.firecrawl.1": {
+    "value": "Scrape, crawl and search websites"
+  },
+  "connectors.can.apify.1": {
+    "value": "Run Actors and get their data"
+  },
+  "connectors.can.context7.1": {
+    "value": "Look up current library docs"
+  },
+  "connectors.can.digitalocean.1": {
+    "value": "See and change Droplets, apps and databases"
+  },
+  "connectors.can.digitalocean.ask": {
+    "value": "Each action asks for your approval"
+  },
+  "connectors.can.render.1": {
+    "value": "See services, deploys and logs"
+  },
+  "connectors.can.otter.1": {
+    "value": "Search and read transcripts and summaries"
+  },
+  "connectors.can.readai.1": {
+    "value": "Search and read meeting reports"
+  },
+  "connectors.can.lucid.1": {
+    "value": "Read and create diagrams"
+  },
+  "connectors.can.lucid_readonly.1": {
+    "value": "Search and read diagrams"
+  },
+  "connectors.can.egnyte.1": {
+    "value": "Search and read files"
+  },
+  "connectors.can.cloudinary.1": {
+    "value": "Find, upload and transform media"
+  },
+  "connectors.can.similarweb.1": {
+    "value": "See traffic and competitor data"
+  },
+  "connectors.can.customerio.1": {
+    "value": "See and edit people, segments and campaigns"
+  },
+  "connectors.can.customerio_eu.1": {
+    "value": "See and edit people, segments and campaigns"
+  },
+  "connectors.can.helpscout.1": {
+    "value": "Search conversations, customers and reports"
+  },
+  "connectors.can.gorgias.1": {
+    "value": "Read and update tickets and customers"
+  },
+  "connectors.can.pylon.1": {
+    "value": "Read and update issues and accounts"
+  },
+  "connectors.can.pylon_eu.1": {
+    "value": "Read and update issues and accounts"
+  },
+  "connectors.can.ramp.1": {
+    "value": "See spend, receipts and bills"
+  },
+  "connectors.can.hex.1": {
+    "value": "Query data and run projects"
+  },
+  "connectors.can.clickhouse.1": {
+    "value": "Query ClickHouse Cloud services"
+  },
+  "connectors.can.motherduck.1": {
+    "value": "Query MotherDuck databases"
+  },
   "connectors.connected": {
     "value": "Connected"
   },
@@ -37067,6 +37142,18 @@
   },
   "connectors.names.datadog_ap2": {
     "value": "Datadog (AP2)"
+  },
+  "connectors.names.lucid_readonly": {
+    "value": "Lucid (read-only)"
+  },
+  "connectors.names.pylon_eu": {
+    "value": "Pylon (EU)"
+  },
+  "connectors.names.customerio_eu": {
+    "value": "Customer.io (EU)"
+  },
+  "connectors.names.cloudflare_browser": {
+    "value": "Cloudflare (browser)"
   },
   "connectors.descriptions.github": {
     "value": "Code, PRs, issues and Actions."
@@ -37340,6 +37427,102 @@
   },
   "connectors.descriptions.tiktok": {
     "value": "Your TikTok profile and videos, and videos sent to your drafts."
+  },
+  "connectors.descriptions.descript": {
+    "value": "Video and podcast projects, edited through their transcripts."
+  },
+  "connectors.descriptions.runway": {
+    "value": "Video, image and audio generation."
+  },
+  "connectors.descriptions.huggingface": {
+    "value": "Models, datasets, Spaces and papers."
+  },
+  "connectors.descriptions.apollo": {
+    "value": "People and company search, enrichment, contacts and sequences."
+  },
+  "connectors.descriptions.mailchimp": {
+    "value": "Audiences, campaigns and reports."
+  },
+  "connectors.descriptions.cloudflare": {
+    "value": "The whole Cloudflare account through its API: DNS, zones, Workers, R2 and more."
+  },
+  "connectors.descriptions.cloudflare_browser": {
+    "value": "Web pages opened, read as Markdown and captured in Cloudflare's browser."
+  },
+  "connectors.descriptions.perplexity": {
+    "value": "Web research with cited answers."
+  },
+  "connectors.descriptions.tavily": {
+    "value": "Web search and page extraction."
+  },
+  "connectors.descriptions.exa": {
+    "value": "Web and code search."
+  },
+  "connectors.descriptions.firecrawl": {
+    "value": "Web scraping, crawling and search."
+  },
+  "connectors.descriptions.apify": {
+    "value": "Scrapers and automations (Actors), and their data."
+  },
+  "connectors.descriptions.context7": {
+    "value": "Current documentation and code examples of libraries."
+  },
+  "connectors.descriptions.digitalocean": {
+    "value": "Droplets, apps, databases and more."
+  },
+  "connectors.descriptions.render": {
+    "value": "Services, deploys, logs and metrics."
+  },
+  "connectors.descriptions.otter": {
+    "value": "Meeting transcripts and summaries."
+  },
+  "connectors.descriptions.readai": {
+    "value": "Meeting reports and transcripts."
+  },
+  "connectors.descriptions.lucid": {
+    "value": "Diagrams and boards (Lucidchart, Lucidspark)."
+  },
+  "connectors.descriptions.lucid_readonly": {
+    "value": "Diagrams and boards, read only."
+  },
+  "connectors.descriptions.egnyte": {
+    "value": "Files and folders: search and read."
+  },
+  "connectors.descriptions.cloudinary": {
+    "value": "Images and videos: upload, find and transform."
+  },
+  "connectors.descriptions.similarweb": {
+    "value": "Traffic and competitor data for websites."
+  },
+  "connectors.descriptions.customerio": {
+    "value": "People, segments and campaigns (US region)."
+  },
+  "connectors.descriptions.customerio_eu": {
+    "value": "People, segments and campaigns, for accounts in the EU region."
+  },
+  "connectors.descriptions.helpscout": {
+    "value": "Conversations, customers and reports."
+  },
+  "connectors.descriptions.gorgias": {
+    "value": "Tickets, customers and macros."
+  },
+  "connectors.descriptions.pylon": {
+    "value": "Support issues, accounts and contacts."
+  },
+  "connectors.descriptions.pylon_eu": {
+    "value": "Support issues, accounts and contacts, for accounts in the EU region."
+  },
+  "connectors.descriptions.ramp": {
+    "value": "Spend, cards, receipts, bills and reimbursements, read only."
+  },
+  "connectors.descriptions.hex": {
+    "value": "Projects: query data and run them."
+  },
+  "connectors.descriptions.clickhouse": {
+    "value": "Queries on ClickHouse Cloud services."
+  },
+  "connectors.descriptions.motherduck": {
+    "value": "Queries on MotherDuck and DuckDB data."
   },
   "connectors.needsApp": {
     "value": "This server has no {{name}} app yet: whoever runs it registers one with {{name}} and sets its variables (docs/social-apps-checklist.md)."
@@ -40158,6 +40341,9 @@
   "toolReview.reason.preset_read": {
     "value": "the service only lets it look"
   },
+  "toolReview.reason.preset_ask": {
+    "value": "it can spend credits, reach people or change anything"
+  },
   "toolReview.asks": {
     "value": {
       "one": "{{count}} action asks your approval first",
@@ -40418,6 +40604,111 @@
   },
   "connectFlow.needsPublicUrl": {
     "value": "{{name}} lets in apps it can look up online, but this server's address isn't public https. Whoever runs this server can set `PUBLIC_URL` to a public https address."
+  },
+  "connectFlow.computer.title": {
+    "value": "Connect {{name}} through your computer"
+  },
+  "connectFlow.computer.body": {
+    "value": "{{name}} only sends sign-ins back to an app on your computer. The agentes.chat app receives it and finishes connecting."
+  },
+  "connectFlow.computer.ready": {
+    "value": "The agentes.chat app is ready on {{device}}."
+  },
+  "connectFlow.computer.busy": {
+    "value": "The app couldn't receive the sign-in on {{device}}: another program uses its port. When {{name}}'s page doesn't load, paste its address below."
+  },
+  "connectFlow.computer.notFound": {
+    "value": "The agentes.chat app didn't answer. Open it on this computer, or download it."
+  },
+  "connectFlow.computer.checkAgain": {
+    "value": "Check again"
+  },
+  "connectFlow.computer.update": {
+    "value": "This version of the agentes.chat app can't connect {{name}} this way."
+  },
+  "connectFlow.computer.updateAction": {
+    "value": "Update the app"
+  },
+  "connectFlow.computer.noBuild": {
+    "value": "There's no agentes.chat app for this device. Sign in, then paste the address the last page ended on."
+  },
+  "connectFlow.computer.download": {
+    "value": "Download the app"
+  },
+  "connectFlow.computer.continue": {
+    "value": "Continue to {{name}}"
+  },
+  "connectFlow.computer.continueHere": {
+    "value": "Continue in this browser"
+  },
+  "connectFlow.computer.here": {
+    "value": "This browser works only on a computer where the app runs. If {{name}}'s last page doesn't load, paste its address below."
+  },
+  "connectFlow.computer.pasteAfter": {
+    "value": "{{name}} sends you back to an app on a computer. If its last page doesn't load, copy that page's address, come back to this tab and paste it below."
+  },
+  "connectFlow.computer.openOn": {
+    "value": "Open on {{device}}"
+  },
+  "connectFlow.computer.openedOn": {
+    "value": "Opened on {{device}}. Finish signing in there."
+  },
+  "connectFlow.computer.waiting": {
+    "value": "Waiting for {{name}}…"
+  },
+  "connectFlow.computer.notWorking": {
+    "value": "It didn't work"
+  },
+  "connectFlow.computer.startAgain": {
+    "value": "Start again"
+  },
+  "connectFlow.computer.expired": {
+    "value": "That sign-in expired."
+  },
+  "connectFlow.computer.failed": {
+    "value": "{{name}} didn't finish the sign-in."
+  },
+  "connectFlow.computer.paste.open": {
+    "value": "Ended on a page that wouldn't load? Paste its address here."
+  },
+  "connectFlow.computer.paste.label": {
+    "value": "Address of that page"
+  },
+  "connectFlow.computer.paste.own": {
+    "value": "Paste only the address of a sign-in you started yourself."
+  },
+  "connectFlow.computer.paste.wrong": {
+    "value": "That isn't the address {{name}} sent you back to."
+  },
+  "connectFlow.computer.paste.finish": {
+    "value": "Finish"
+  },
+  "connectFlow.computer.retry": {
+    "value": "{{name}} didn't connect. If its page showed an error, try through the agentes.chat app on your computer."
+  },
+  "connectFlow.computer.retryAction": {
+    "value": "Connect through the computer"
+  },
+  "connectFlow.computer.tab.done": {
+    "value": "Connected. You can close this tab."
+  },
+  "connectFlow.computer.tab.back": {
+    "value": "Go back to agentes.chat to try again."
+  },
+  "connectFlow.computer.tab.home": {
+    "value": "Back to agentes.chat"
+  },
+  "connectFlow.computer.phone.text": {
+    "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
+  },
+  "connectFlow.computer.phone.copy": {
+    "value": "Copy link"
+  },
+  "connectFlow.computer.phone.copied": {
+    "value": "Link copied."
+  },
+  "connectFlow.computer.phone.share": {
+    "value": "Share"
   },
   "connectFlow.serverSaid": {
     "value": "The server answered: {{detail}}"
@@ -42578,6 +42869,12 @@
   },
   "errors.connector.missingIssuer": {
     "value": "The sign-in came back without the server's name, which that server says it always sends, so it was stopped. Ask whoever runs the server to fix its sign-in."
+  },
+  "errors.connector.relayGone": {
+    "value": "That sign-in expired. Start again."
+  },
+  "errors.connector.relayUrl": {
+    "value": "That isn't this sign-in's address. Start again."
   },
   "errors.connector.oauthOnly": {
     "value": "{{name}} connects only by signing in, not with a key. Clear the key and connect again to sign in on its page."
@@ -46175,9 +46472,6 @@
   "outage.dismiss": {
     "value": "Dismiss notice"
   },
-  "outage.asleep": {
-    "value": "{{name}}, waiting for the computer"
-  },
   "outage.someComputer": {
     "value": "the computer"
   },
@@ -46216,9 +46510,6 @@
   },
   "outage.dialog.hint": {
     "value": "What was waiting carries on on the new computer. A task that already changed files on {{name}} waits for it."
-  },
-  "outage.dialog.note": {
-    "value": "You can switch back to {{name}} later."
   },
   "outage.dialog.cancel": {
     "value": "Not now"
@@ -47925,7 +48216,7 @@
     "value": "Name, time zone and what every agent knows about the workspace."
   },
   "settings.sectionText.right_hand": {
-    "value": "The assistant that builds the team with each person, in their DM."
+    "value": "Each person's own assistant."
   },
   "settings.sectionText.members": {
     "value": "Who is in the workspace."
@@ -50321,6 +50612,18 @@
   "chat.consultReason.again": {
     "value": "{{why}} To try again, talk to {{name}}."
   },
+  "chat.consultWho.for": {
+    "value": "for {{name}}"
+  },
+  "chat.consultWho.nobody": {
+    "value": "no person behind it"
+  },
+  "chat.consultWho.planOf": {
+    "value": "{{owner}}'s {{plan}}"
+  },
+  "chat.consultWho.key": {
+    "value": "the workspace's API key"
+  },
   "chat.consultGroup.working": {
     "value": "{{name}} is working"
   },
@@ -50605,6 +50908,15 @@
   },
   "chat.notice.talkerWaitingTip": {
     "value": "Answered while its task waits."
+  },
+  "chat.notice.askedBy": {
+    "value": "on behalf of {{person}}"
+  },
+  "chat.notice.askedByYou": {
+    "value": "on your behalf"
+  },
+  "chat.notice.askedByTip": {
+    "value": "{{agent}} sent this on behalf of {{person}}"
   },
   "chat.joined.label": {
     "value": "joined in"
@@ -51965,7 +52277,7 @@
     "value": "I can't answer now: the program on my plan's computer needs an update."
   },
   "chat.body.no_ai_plan_tools": {
-    "value": "I stopped before answering: my plan's AI on that computer didn't stay within agentes.chat's tools."
+    "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat."
   },
   "chat.body.no_ai_model_limit": {
     "value": "I can't answer now: {{model}} reached its own limit on my plan."
@@ -53829,7 +54141,10 @@
     "value": "This workspace is suspended: {{reason}}"
   },
   "standing.bannerSub": {
-    "value": "You can still read and write here. Agents don't answer or work while it's on hold."
+    "value": "You can still read and write here. Agents are paused."
+  },
+  "standing.bannerSubPaused": {
+    "value": "You can still read and write here."
   },
   "standing.label": {
     "value": "Workspace status"

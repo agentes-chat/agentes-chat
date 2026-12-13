@@ -18,6 +18,7 @@ const theme = require("../plugins/with-android-theme") as {
   THEME_ITEMS: { name: string; value: string; targetApi?: string }[];
   TOOLBAR_STYLE: { name: string; parent: string };
   withThemeItems: (styles: StylesXml) => StylesXml;
+  withNavigationContrast: (activity: string) => string;
 };
 const preconnect = require("../plugins/with-native-preconnect") as {
   IOS_KEY: string;
@@ -107,6 +108,35 @@ describe("Android's own controls in the app's ink", () => {
       value: "false",
       targetApi: "29",
     });
+  });
+
+  test("a transparent navigation bar uses the DayNight theme for the contrast of the system buttons", () => {
+    const template: StylesXml = {
+      resources: { style: [{ $: { name: "AppTheme", parent: "Theme.AppCompat.DayNight.NoActionBar" }, item: [] }] },
+    };
+    const out = theme.withThemeItems(theme.withThemeItems(template));
+    const items = out.resources.style?.find((style) => style.$.name === "AppTheme")?.item;
+    const controls = items?.filter((item) => item.$.name === "android:windowLightNavigationBar");
+    expect(controls?.map((item) => item._)).toEqual(["?attr/isLightTheme"]);
+  });
+
+  test("changing the theme without restarting updates the existing window once", () => {
+    const template = `class MainActivity : ReactActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(null)
+  }
+
+  override fun getMainComponentName(): String = "main"
+}`;
+    const out = theme.withNavigationContrast(template);
+    expect(theme.withNavigationContrast(out)).toBe(out);
+    expect(out.indexOf("addOnConfigurationChangedListener")).toBeGreaterThan(out.indexOf("super.onCreate"));
+    expect(out.indexOf("addOnConfigurationChangedListener")).toBeLessThan(out.indexOf("getMainComponentName"));
+    expect(out).toContain("config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK");
+    expect(out).toContain(
+      "isAppearanceLightNavigationBars = night != android.content.res.Configuration.UI_MODE_NIGHT_YES",
+    );
+    expect(() => theme.withNavigationContrast("class MainActivity")).toThrow("onCreate");
   });
 
   test("the top bar is Material 3's small app bar: 64dp, its back arrow in the middle, the title right after it", () => {

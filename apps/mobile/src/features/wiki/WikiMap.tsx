@@ -8,15 +8,13 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Filters, Icon, insetPastFold, Text, useFoldRoom } from "@/ui";
 import { barTitleStyle } from "@/ui/navigation";
-import { makeTheme, ThemeColorsOverride } from "@/ui/theme";
+import { ThemeSchemeOverride } from "@/ui/theme";
 import { Constellation } from "../constellation/Constellation";
 import { linkCount, mostLinked, pagesMap, type StarMap } from "../constellation/logic";
 import { useOrgId } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import { openWikiPage } from "./WikiScreen";
 
-/** The map is a night in either look: what stands on it takes the dark theme's colors (dark chips vanished on it). */
-const NIGHT_COLORS = makeTheme("dark").colors;
 /** The night stays in both themes behind the stars (the constellation's own). */
 const NIGHT = "#070b14";
 /**
@@ -52,6 +50,15 @@ export function filterMap(map: StarMap, filter: MapFilter): StarMap {
  * opens it.
  */
 export function WikiMapScreen() {
+  // The graph always draws a night sky. Its filters and retry button need the same contrast in daylight.
+  return (
+    <ThemeSchemeOverride scheme="dark">
+      <NightMap />
+    </ThemeSchemeOverride>
+  );
+}
+
+function NightMap() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const graph = useWikiGraph(orgId, true);
@@ -94,16 +101,14 @@ export function WikiMapScreen() {
       {items.length > 1 ? (
         // Right under the clear bar, wherever the system put its bottom edge (never a guessed height).
         <View style={[styles.filters, { top: headerHeight + 8 }]}>
-          <ThemeColorsOverride colors={NIGHT_COLORS}>
-            <Filters
-              items={items}
-              value={filter}
-              onChange={(key) => {
-                setFilter(key as MapFilter);
-                setPicked(null);
-              }}
-            />
-          </ThemeColorsOverride>
+          <Filters
+            items={items}
+            value={filter}
+            onChange={(key) => {
+              setFilter(key as MapFilter);
+              setPicked(null);
+            }}
+          />
         </View>
       ) : null}
       {graph.isLoading ? <ActivityIndicator color="#ffffff" style={styles.center} /> : null}
@@ -112,14 +117,7 @@ export function WikiMapScreen() {
           <Text variant="subhead" style={styles.dim}>
             {t("common.loadFailed")}
           </Text>
-          <ThemeColorsOverride colors={NIGHT_COLORS}>
-            <Button
-              variant="secondary"
-              size="sm"
-              label={t("mobile.common.retry")}
-              onPress={() => void graph.refetch()}
-            />
-          </ThemeColorsOverride>
+          <Button variant="secondary" size="sm" label={t("mobile.common.retry")} onPress={() => void graph.refetch()} />
         </View>
       ) : null}
       {map && map.stars.length === 0 ? (

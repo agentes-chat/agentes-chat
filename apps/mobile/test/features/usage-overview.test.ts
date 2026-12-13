@@ -3,6 +3,7 @@ import { OTHER_MODELS, overviewDays, overviewLists, overviewMatches } from "@age
 import {
   agentTones,
   axisOffsets,
+  compactUsage,
   dayAt,
   dayReading,
   monthDays,
@@ -14,6 +15,13 @@ import {
 import { translator } from "./fixtures";
 
 describe("reading a usage chart on the phone", () => {
+  test("the picker, API totals and legend all make room for a narrow pane or large text", () => {
+    expect(compactUsage(360, 1)).toBe(false);
+    expect(compactUsage(320, 1)).toBe(true);
+    expect(compactUsage(412, 2)).toBe(true);
+    expect(compactUsage(768, 2)).toBe(false);
+  });
+
   test("the edges and the gaps pick the nearest day, never a projection", () => {
     // Four 12 pt columns separated by three 3 pt gaps.
     const at = (x: number) => dayAt(x, 57, 4, 3);

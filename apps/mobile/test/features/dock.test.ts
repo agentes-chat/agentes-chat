@@ -607,7 +607,7 @@ describe("the app's screens twice: under the sheets, and inside a section sheet"
     // The tab roots' workspace mark stays under the sheet: in one, a section's leading side is its close, or the
     // system's back where it is pushed inside the sheet (a leading item of its own would stand in its place).
     expect(read("src/features/shared/tabHeader.tsx")).toContain(
-      "if (inSheet) return { left: undefined, trail: undefined, actions };",
+      "return { left: inSheet ? undefined : button, actions };",
     );
   });
 

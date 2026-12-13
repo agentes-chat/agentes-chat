@@ -48,7 +48,7 @@ import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
 import { confirmAction, Gap } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { genderOf } from "../shared/logic";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -129,7 +129,7 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
       ) : null}
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again. */}
       {memories.isLoading ? <SkeletonList rows={4} /> : null}
-      {memories.isError && !memories.data ? <LoadFailed page onRetry={() => void memories.refetch()} /> : null}
+      {memories.isError && !memories.data ? <LoadFailed onRetry={() => void memories.refetch()} size="page" /> : null}
       {memories.isSuccess && (memories.data ?? []).length === 0 ? (
         <FirstUse
           place="memory"
@@ -159,13 +159,7 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
       {search ? (
         <Animated.View key="found" {...fade}>
           {found.length === 0 ? (
-            <EmptyState
-              size="inline"
-              title={t("mobile.memory.noMatch")}
-              action={
-                <Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />
-              }
-            />
+            <NoResults title={t("mobile.memory.noMatch")} label={t("filters.clearSearch")} onPress={() => setQ("")} />
           ) : (
             found.map(row)
           )}
@@ -329,7 +323,7 @@ function MemoryDetail({ id }: { id: string }) {
           {memories.isLoading ? (
             <SkeletonList rows={3} />
           ) : memories.isError && !memories.data ? (
-            <LoadFailed page onRetry={() => void memories.refetch()} />
+            <LoadFailed onRetry={() => void memories.refetch()} size="page" />
           ) : (
             <EmptyState size="page" icon="brain" title={t("mobile.memory.gone")} />
           )}

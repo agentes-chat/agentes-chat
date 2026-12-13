@@ -20,11 +20,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { ACT_TEXT_MIN } from "./ActLine";
+import { Button } from "./Button";
 import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { PRESS_DELAY } from "./PressScale";
-import { withAlpha } from "./palette";
 import { TOUCH } from "./rhythm";
 import { Text, textLineOf } from "./Text";
 import { useFontScale } from "./text-scale";
@@ -183,10 +183,7 @@ export interface EventPillActionProps {
   loading?: boolean;
   /** It opens text under the pill ("Show", "See details"): a chevron after the label, turned while open. */
   expanded?: boolean;
-  /**
-   * What a request waiting for the viewer asks for ("Connect", "Continue now"): a soft attention tint behind the label
-   * in ink, no border.
-   */
+  /** What a request waiting for the viewer asks for ("Connect", "Try again"): the kit's small button, as on the web. */
   primary?: boolean;
   accessibilityHint?: string;
 }
@@ -205,8 +202,20 @@ export function EventPillAction({
   const { colors: c } = useTheme();
   const under = useContext(UnderContext);
   const opens = expanded !== undefined;
-  // The attention color at 10%, 18% while pressed: the web's `--attention` mixed into nothing.
-  const tint = (pressed: boolean) => withAlpha(c.amber, pressed ? 0.18 : 0.1);
+  if (primary)
+    return (
+      <View style={under ? styles.primaryUnder : styles.primary}>
+        <Button
+          variant="secondary"
+          size="sm"
+          label={label}
+          onPress={onPress}
+          disabled={disabled}
+          loading={loading}
+          {...(accessibilityHint ? { hint: accessibilityHint } : {})}
+        />
+      </View>
+    );
   return (
     <Pressable
       onPress={() => {
@@ -225,23 +234,23 @@ export function EventPillAction({
       hitSlop={under ? UNDER_SLOP : BESIDE_SLOP}
       style={({ pressed }) => [
         styles.action,
-        // Under the sentence a word on its column; the primary keeps its tint, as a small plate.
-        under ? (primary ? styles.actionUnderPrimary : styles.actionUnder) : null,
-        primary ? { backgroundColor: tint(pressed) } : pressed ? { backgroundColor: c.plate } : null,
+        // Under the sentence a word on its column.
+        under ? styles.actionUnder : null,
+        pressed ? { backgroundColor: c.plate } : null,
         disabled || loading ? styles.dim : null,
       ]}
     >
       {/* Each glyph in a box of the word's line, so it stays on the word's middle when the action sits on top. */}
       {loading ? (
         <View style={styles.onLine}>
-          <ActivityIndicator size="small" color={primary ? c.ink : c.ink2} style={styles.spinner} />
+          <ActivityIndicator size="small" color={c.ink2} style={styles.spinner} />
         </View>
       ) : lead ? (
         <View style={styles.onLine}>
-          <Icon name={lead} size={12} color={primary ? c.ink : c.ink2} />
+          <Icon name={lead} size={12} color={c.ink2} />
         </View>
       ) : null}
-      <Text variant="label" tone={primary ? "ink" : "ink2"} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+      <Text variant="label" tone="ink2" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
         {label}
       </Text>
       {opens ? (
@@ -296,7 +305,7 @@ const styles = StyleSheet.create({
   actionsWrap: { flexWrap: "wrap", justifyContent: "center" },
   wrapStart: { justifyContent: "flex-start" },
   slot: { flexDirection: "row", alignItems: "stretch", minHeight: ACTION_H },
-  // The primary's tint and a press are a plate of their own: the kit's corner, 30% of the height.
+  // A press is a plate of its own: the kit's corner, 30% of the height.
   action: {
     flexDirection: "row",
     alignItems: "center",
@@ -307,7 +316,9 @@ const styles = StyleSheet.create({
   // A word under the sentence: no plate of its own but the press, 16 between two.
   actionUnder: { paddingHorizontal: 0, minHeight: ACTION_UNDER_H, borderRadius: 6 },
   slotUnder: { flexDirection: "row", marginHorizontal: UNDER_SLOP_X },
-  actionUnderPrimary: { paddingHorizontal: 10, minHeight: ACTION_UNDER_H, borderRadius: 8 },
+  // The button beside the sentence keeps the line's middle, and under it stands a step off the sentence.
+  primary: { justifyContent: "center", paddingLeft: 4 },
+  primaryUnder: { justifyContent: "center", paddingTop: 4, paddingBottom: 8 },
   onLine: { height: 18, justifyContent: "center" },
   spinner: { transform: [{ scale: 0.7 }] },
   dim: { opacity: 0.6 },

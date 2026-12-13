@@ -60,11 +60,12 @@ import { useContentWidth } from "@/ui/pane";
 import { openConnectAi } from "../ai/NoAiCard";
 import { CellImage } from "../dashboards/cell-image";
 import { AgentFace } from "../shared/Face";
+import { NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne } from "../shared/PickerSheet";
 import { ChartAxis, useChartCursor } from "./charts";
-import { agentTones, outlookReading } from "./logic";
+import { agentTones, compactUsage, outlookReading } from "./logic";
 import { Meter, openAgentUsage, PlanMeter, Swatch, UsageCard } from "./parts";
 import { UsageDays } from "./UsageDays";
 
@@ -517,6 +518,8 @@ function Breakdown({
         >
           {rows.length ? (
             <View style={styles.list}>{rows.map((part) => row(part, true))}</View>
+          ) : searchable && query.trim() ? (
+            <NoResults title={t("filters.noResults")} label={t("filters.clearSearch")} onPress={() => setQuery("")} />
           ) : (
             <EmptyState size="inline" title={t("filters.noResults")} />
           )}
@@ -539,7 +542,7 @@ function UsedCard({
   const { scheme } = useTheme();
   const c = useColors();
   const dir = useDirectory();
-  const compact = useContentWidth() < 360 * useFontScale();
+  const compact = compactUsage(useContentWidth(), useFontScale());
   const locale = i18n.language;
   const tokens = (n: number) => formatTokensShort(t, locale, n);
   const { models, agents } = useMemo(() => overviewLists(t, view), [t, view]);

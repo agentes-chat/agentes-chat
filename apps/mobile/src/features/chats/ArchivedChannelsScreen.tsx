@@ -40,7 +40,7 @@ export function ArchivedChannelsScreen() {
     >
       {/* Loading: the rows' own shape; failed: what happened and the way to ask again; empty: says so. */}
       {list.isLoading ? <SkeletonList rows={3} /> : null}
-      {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
+      {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} size="page" /> : null}
       {list.isSuccess && channels.length === 0 ? (
         <EmptyState size="panel" icon="archive" title={t("channel.archivedNone")} />
       ) : null}
@@ -51,7 +51,7 @@ export function ArchivedChannelsScreen() {
               <GroupedRow
                 key={ch.id}
                 icon={ch.visibility === "private" ? "lock" : "hash"}
-                label={`#${ch.name}`}
+                label={ch.name}
                 labelLines={3}
                 sub={t("channel.archivedOn", { date: formatShortDate(i18n.language, ch.archivedAt) })}
                 media

@@ -88,7 +88,9 @@ test("find_tools names a tool the agent isn't allowed yet, with the permission t
 
   await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
   const given = await findTools(ctx, "open a web page");
-  expect(given).toContain('other tools for "open a web page" (call one with use_tool):');
+  expect(given).toContain(
+    'other tools for "open a web page" (run one with use_tool: {"tool": "<its name>", "arguments": {…}}):',
+  );
   expect(given).toContain("- browser_open: Opens a website");
   const after = given.indexOf(NOT_YET);
   expect(after < 0 ? "" : given.slice(after)).not.toContain("browser_open");
