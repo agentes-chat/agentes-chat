@@ -9866,7 +9866,7 @@ export const en = {
     },
     browser_use: {
       label: "Use a browser",
-      description: "Browse websites in its own browser on its computer (logins kept per agent).",
+      description: "Browse in the agent's own browser or in tabs a person shares through the extension.",
     },
     desktop_use: {
       label: "Use its desktop",
@@ -15105,8 +15105,10 @@ export const en = {
         write: "Runs code on the agent's computer.",
       },
       browser: {
-        write: "Browses websites in his own browser, on his computer. Logins are kept per agent.",
-        write_female: "Browses websites in her own browser, on her computer. Logins are kept per agent.",
+        write:
+          "Browses websites in his own browser, on his computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
+        write_female:
+          "Browses websites in her own browser, on her computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
       },
       setup: { write: "Offers to connect an AI and creates channels for whoever asked." },
       desktop: {
@@ -17238,6 +17240,7 @@ export const en = {
       remote_workbench: "Run code in the workbench",
       remote_bash_tool: "Run command",
       // The browser and the computer
+      personal_browser: "Use shared tabs",
       browser_open: "Open page",
       browser_navigate: "Open page",
       browser_navigate_back: "Go back",
@@ -19433,6 +19436,32 @@ export const en = {
   },
   /** Bring your own devices: Settings › Devices, a device's page, the connect flows, the chat's waiting card, notices. */
   devices: {
+    browser: {
+      title: "Browser",
+      line: "Share selected tabs with your agents in Chrome or another Chromium browser.",
+      connect: "Connect a browser",
+      download: "Download extension",
+      copyLink: "Copy extension link",
+      installed: "I’ve installed it",
+      extract: "Extract the ZIP and keep the folder.",
+      address: "Paste this address into a new tab.",
+      developerMode: "Turn on Developer mode.",
+      load: "Click Load unpacked and select the folder you extracted.",
+      confirm: "Open agentes.chat",
+      toolbar: "In the browser’s extensions menu, select agentes.chat and click Connect.",
+      useCode: "Use a code",
+      private: "You choose which tabs the agent can work in.",
+      generate: "Generate code",
+      setup: "Open the agentes.chat extension in the browser profile you want to connect.",
+      paste: "Paste this code into the extension within 5 minutes. It works once. Keep it private.",
+      expired: "This code expired. Generate another one.",
+      choose: "Choose your agents",
+      agents: "Allowed agents",
+      access: "Share a tab in the extension and ask the agent in a direct message. You can take over at any time.",
+      none: "No agents allowed",
+      empty: "Give an agent browser access in its settings to see it here.",
+      remove: "Agents will lose access to this browser. Generate a new code to reconnect.",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the agentes.chat app there.",
@@ -19450,13 +19479,13 @@ export const en = {
       },
     },
     leadCloud: "Where your agents work: the workspace computer and the devices people connect.",
-    lead: "Where your agents work: the computers and phones people connect.",
+    lead: "Your agents can work on connected computers, phones and browsers.",
     connect: "Connect a device",
     connectPhone: "Connect a phone",
     connectComputer: "Connect a computer",
     search: "Search",
     searchLabel: "Search devices",
-    filter: { label: "Show", all: "All", computers: "Computers", phones: "Phones" },
+    filter: { label: "Show", all: "All", computers: "Computers", phones: "Phones", browsers: "Browsers" },
     how: "How devices work",
     back: "Devices",
     done: "Done",
@@ -19794,7 +19823,7 @@ export const en = {
     },
     empty: {
       title: "No devices yet",
-      text: "Connect a computer or a phone for your agents to work on.",
+      text: "Connect a computer, phone or browser for your agents to use.",
       phonesTitle: "No phones yet",
       phonesText: "Plug an Android phone into a connected computer, or an iPhone into a Mac.",
       searchTitle: "No device matches",
@@ -23350,6 +23379,10 @@ export const en = {
     browser_do: {
       label: "Do steps in the browser",
       description: "Does several steps in the browser in one go (open, fill, click, wait), checking each one.",
+    },
+    personal_browser: {
+      label: "Use shared tabs",
+      description: "Uses tabs the person shares in a connected browser, on request in their direct conversation.",
     },
     browser_open: {
       label: "Open a page",

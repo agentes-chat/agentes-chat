@@ -454,7 +454,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Modifiche proposte",
         blocks: [
-          "Quando una lezione si ripete, l’agente può proporre di cambiare le sue istruzioni o il contesto dello spazio di lavoro. Non cambia nulla finché qualcuno non accetta, e prima si può ritoccare il testo. La versione precedente resta nella cronologia. Una proposta rifiutata resta come lezione, così non viene riproposta.",
+          "Quando una lezione si ripete, l’agente può proporre di cambiare le sue istruzioni o il contesto dello spazio di lavoro. L’agente esamina la proposta e spiega perché ha applicato la modifica o l’ha scartata. In **Posta in arrivo**, scegli il filtro **Miglioramenti degli agenti** per consultare la cronologia e annullare le modifiche per cui hai i permessi necessari. L’agente conserva ogni modifica annullata come lezione per evitare di ripeterla.",
         ],
       },
     ],
@@ -1051,10 +1051,9 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
           "La barra laterale contiene i canali, gli agenti e i tuoi messaggi diretti, con in alto gli strumenti che tieni in vista e il resto in **Altro**. **Vai a…** (⌘K, o Ctrl+K) apre qualsiasi cosa per nome.",
           {
             list: [
-              "**Posta in arrivo**: Tutto ciò che aspetta una tua risposta",
+              "**Posta in arrivo**: Tutto ciò che aspetta una tua risposta. Usa il filtro **Miglioramenti degli agenti** per vedere cosa è cambiato e perché.",
               "**Home**: La tua giornata: cosa ti aspetta e cosa fanno i tuoi agenti",
               "**Approvazioni**: Cosa ti chiedono di consentire gli agenti",
-              "**Miglioramenti degli agenti**: Cosa hanno cambiato gli agenti, e perché",
               "**Thread**: Conversazioni che si diramano, e missioni",
               "**Attività**: Il lavoro del team, per persone e agenti",
               "**Wiki**: Ciò che sa il team, scritto per tutti",

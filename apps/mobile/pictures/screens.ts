@@ -112,7 +112,6 @@ const WORK: Shot[] = [
   W("Agents", "Memory item", "Low trust", main("memory/[id].tsx"), "/memory/mem-6"),
   W("Agents", "New agent", "Dev card", main("new-agent/index.tsx"), "/new-agent?what=dev"),
   W("Agents", "Import agents", "Where from", main("new-agent/import.tsx"), "/new-agent/import"),
-  W("Agents", "Proposals", "Two waiting", main("proposals.tsx"), "/proposals"),
   W("Agents", "Team", "Org chart", main("team.tsx"), "/team"),
   W("Agents", "Team templates", "Loaded", main("team-templates.tsx"), "/team-templates"),
   W("Agents", "Team template", "Software and apps", main("team-template.tsx"), `/team-template?id=${TEMPLATE_ID}`),
@@ -197,6 +196,7 @@ const WORK: Shot[] = [
     "sheet",
   ),
   // Work
+  W("Work", "Inbox", "Agent improvements", main("(tabs)/activity/index.tsx"), "/activity?filter=proposals"),
   W("Work", "Issues", "Loaded", main("issues/index.tsx"), "/issues"),
   W("Work", "Issue", "In review", main("issues/[id].tsx"), `/issues/${ISSUE_NUMBER}`),
   W("Work", "New issue", "Blank", main("issues/new.tsx"), "/issues/new"),
@@ -615,6 +615,7 @@ const WORST: Shot[] = [
 
 /** A new workspace: what each list says while it has nothing. */
 const EMPTY: Shot[] = [
+  E("Work", "Inbox", "No improvements", main("(tabs)/activity/index.tsx"), "/activity?filter=proposals"),
   E("Work", "Issues", "Empty", main("issues/index.tsx"), "/issues"),
   E("Work", "Routines", "Empty", main("routines/index.tsx"), "/routines"),
   E("Work", "Calendar", "Empty", main("calendar/index.tsx"), "/calendar"),
@@ -623,7 +624,6 @@ const EMPTY: Shot[] = [
   E("Agents", "Memory", "Empty", main("memory/index.tsx"), "/memory"),
   E("Agents", "Task manager", "Empty", main("task-manager/index.tsx"), "/task-manager"),
   E("Agents", "Team", "No agents", main("team.tsx"), "/team"),
-  E("Agents", "Proposals", "Empty", main("proposals.tsx"), "/proposals"),
   E("Settings", "Skills", "Empty", main("settings/skills/index.tsx"), "/settings/skills"),
   E("Settings", "Audit", "Empty", main("settings/audit/index.tsx"), "/settings/audit"),
   E("Settings", "Join requests", "Empty", main("join-requests.tsx"), "/join-requests"),
@@ -659,11 +659,11 @@ const FAILING: Shot[] = [
   R("Files", "Wiki", "Could not load", main("wiki/index.tsx"), "/wiki"),
   R("Settings", "Skills", "Could not load", main("settings/skills/index.tsx"), "/settings/skills"),
   R("Agents", "Memory", "Could not load", main("memory/index.tsx"), "/memory"),
-  R("Agents", "Proposals", "Could not load", main("proposals.tsx"), "/proposals"),
   R("AI accounts", "Usage", "Could not load", main("usage.tsx"), "/usage"),
   R("AI accounts", "Usage of a person", "Could not load", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   R("Settings", "Audit", "Could not load", main("settings/audit/index.tsx"), "/settings/audit"),
   R("Settings", "Join requests", "Could not load", main("join-requests.tsx"), "/join-requests"),
+  R("Work", "Inbox", "Improvements failed", main("(tabs)/activity/index.tsx"), "/activity?filter=proposals"),
   R("Work", "Inbox", "Could not load", main("(tabs)/activity/index.tsx"), "/activity"),
   R("Files", "Drive", "Could not load", main("(tabs)/drive/index.tsx"), "/drive"),
   R("Files", "Code", "Could not load", main("coding/index.tsx"), "/coding"),
@@ -1002,6 +1002,14 @@ export const SHOTS: Shot[] = [
   },
   {
     area: "Settings",
+    screen: "Devices",
+    state: "Connect a browser",
+    world: "team",
+    route: "(app)/(main,sheet)/settings/devices/connect.tsx",
+    path: "/settings/devices/connect?kind=browser",
+  },
+  {
+    area: "Settings",
     screen: "Notifications",
     state: "Loaded",
     world: "team",
@@ -1326,6 +1334,7 @@ const WELCOME_SHEET =
  * on to another screen, what the Android device cannot show, and what the made-up workspace cannot answer yet.
  */
 export const NOT_PICTURED: Record<string, string> = {
+  "(app)/(main,sheet)/proposals.tsx": "sends old links to the inbox's improvements filter",
   "(app)/(main,sheet)/call-recap/[callId].tsx":
     "opens from its recap card with the card in hand, never from a link alone",
   "(app)/(main,sheet)/settings/computers/index.tsx": "sends on to Devices (an old link)",

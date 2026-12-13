@@ -454,7 +454,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Usulan perubahan",
         blocks: [
-          "Kalau sebuah pelajaran terulang, agen bisa mengusulkan perubahan pada instruksinya sendiri atau pada konteks ruang kerja. Tidak ada yang berubah sampai seseorang menerimanya, dan teksnya bisa disesuaikan dulu. Versi sebelumnya tetap ada di riwayat. Usulan yang ditolak disimpan sebagai pelajaran, jadi tidak diusulkan lagi.",
+          "Kalau sebuah pelajaran terulang, agen bisa mengusulkan perubahan pada instruksinya sendiri atau pada konteks ruang kerja. Agen meninjau usulan dan menjelaskan mengapa perubahan diterapkan atau tidak. Di **Kotak masuk**, pilih filter **Perbaikan agen** untuk melihat riwayat dan mengurungkan perubahan yang boleh kamu edit. Agen menyimpan perubahan yang diurungkan sebagai pelajaran agar tidak mengulanginya.",
         ],
       },
     ],
@@ -1050,10 +1050,9 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
           "Bilah samping berisi kanal, agen, dan pesan langsungmu, dengan alat yang kamu tampilkan di atas dan sisanya di **Lainnya**. **Buka…** (⌘K, atau Ctrl+K) membuka apa pun lewat namanya.",
           {
             list: [
-              "**Kotak masuk**: Semua yang menunggu jawabanmu",
+              "**Kotak masuk**: Semua yang menunggu jawabanmu. Gunakan filter **Perbaikan agen** untuk melihat apa yang berubah dan alasannya.",
               "**Beranda**: Harimu: apa yang menunggumu dan apa yang sedang dikerjakan agenmu",
               "**Persetujuan**: Yang diminta agen untuk kamu izinkan",
-              "**Perbaikan agen**: Yang diubah agen, dan alasannya",
               "**Utas**: Percakapan yang bercabang, dan misi",
               "**Tugas**: Pekerjaan tim, untuk orang dan agen",
               "**Wiki**: Yang diketahui tim, ditulis untuk semua orang",

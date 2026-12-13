@@ -451,7 +451,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Proponowane zmiany",
         blocks: [
-          "Gdy jakaś lekcja się powtarza, agent może zaproponować zmianę własnych instrukcji albo kontekstu przestrzeni roboczej. Nic się nie zmieni, dopóki ktoś tego nie zaakceptuje, a tekst można najpierw poprawić. Poprzednia wersja zostaje w historii. Odrzucona propozycja zostaje zapamiętana jako lekcja, więc nie wróci.",
+          "Gdy jakaś lekcja się powtarza, agent może zaproponować zmianę własnych instrukcji albo kontekstu przestrzeni roboczej. Agent sprawdza propozycję i wyjaśnia, dlaczego wprowadził zmianę lub ją pominął. W sekcji **Skrzynka odbiorcza** wybierz filtr **Ulepszenia agentów**, aby zobaczyć historię i cofnąć zmiany, do których masz uprawnienia do edycji. Agent zapamiętuje cofniętą zmianę jako lekcję, żeby jej nie powtarzać.",
         ],
       },
     ],
@@ -1044,10 +1044,9 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
           "Pasek boczny zawiera kanały, agentów i twoje wiadomości bezpośrednie, u góry narzędzia, które trzymasz na widoku, a resztę w **Więcej**. **Przejdź do…** (⌘K lub Ctrl+K) otwiera każde z nich po nazwie.",
           {
             list: [
-              "**Skrzynka odbiorcza**: Wszystko, co czeka na twoją odpowiedź",
+              "**Skrzynka odbiorcza**: Wszystko, co czeka na twoją odpowiedź. Filtr **Ulepszenia agentów** pokazuje, co się zmieniło i dlaczego.",
               "**Start**: Twój dzień: co na ciebie czeka i co robią twoi agenci",
               "**Zatwierdzenia**: O co agenci proszą cię o zgodę",
-              "**Ulepszenia agentów**: Co zmienili agenci i dlaczego",
               "**Wątki**: Rozmowy, które się rozgałęziają, i misje",
               "**Zadania**: Praca zespołu, dla osób i agentów",
               "**Wiki**: Co wie zespół, spisane dla wszystkich",

@@ -455,7 +455,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Önerilen değişiklikler",
         blocks: [
-          "Bir ders tekrarlandığında ajan kendi talimatlarını ya da çalışma alanının bağlamını değiştirmeyi önerebilir. Biri kabul edene kadar hiçbir şey değişmez ve metin önce düzenlenebilir. Önceki sürüm geçmişte kalır. Reddedilen bir öneri ders olarak saklanır, böylece tekrar önerilmez.",
+          "Bir ders tekrarlandığında ajan kendi talimatlarını ya da çalışma alanının bağlamını değiştirmeyi önerebilir. Ajan öneriyi inceler ve değişikliği neden uyguladığını veya atladığını açıklar. Geçmişi görmek ve düzenleme yetkiniz olan değişiklikleri geri almak için **Gelen kutusu** bölümünde **Ajan iyileştirmeleri** filtresini seçin. Ajan geri alınan değişikliği bir ders olarak saklar ve tekrarlamaktan kaçınır.",
         ],
       },
     ],
@@ -1051,10 +1051,9 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
           "Kenar çubuğunda kanallar, ajanlar ve doğrudan mesajlarınız vardır. Üstte göz önünde tuttuğunuz araçlar, gerisi **Daha fazla** altında. **Git…** (⌘K veya Ctrl+K) her birini adıyla açar.",
           {
             list: [
-              "**Gelen kutusu**: Yanıtınızı bekleyen her şey",
+              "**Gelen kutusu**: Yanıtınızı bekleyen her şey. Nelerin neden değiştiğini görmek için **Ajan iyileştirmeleri** filtresini kullanın.",
               "**Ana sayfa**: Günün: seni bekleyenler ve ajanlarının şu an yaptıkları",
               "**Onaylar**: Ajanların sizden izin istedikleri",
-              "**Ajan iyileştirmeleri**: Ajanların değiştirdikleri ve nedenleri",
               "**İleti dizileri**: Ayrılan konuşmalar ve misyonlar",
               "**Görevler**: Kişiler ve ajanlar için ekibin işleri",
               "**Wiki**: Ekibin bildikleri, herkes için yazılmış",

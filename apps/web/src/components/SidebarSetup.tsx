@@ -48,7 +48,6 @@ import { sectionName, useSectionOrder } from "./SidebarOrder";
 export const SIDEBAR_TOOLS = {
   // The inbox: what waits on me, what is new and what I decided, in one place.
   waiting: { to: "/org/$orgId/notifications", icon: "inbox" },
-  proposals: { to: "/org/$orgId/proposals", icon: "bulb" },
   threads: { to: "/org/$orgId/threads", icon: "thread" },
   issues: { to: "/org/$orgId/issues", icon: "issues" },
   wiki: { to: "/org/$orgId/wiki", icon: "book" },

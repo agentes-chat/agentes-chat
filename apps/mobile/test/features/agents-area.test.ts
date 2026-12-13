@@ -253,7 +253,6 @@ describe("the agents' pages on the phone's standards", () => {
     const team = src("team/TeamScreen.tsx");
     expect(team).toContain("<SkeletonList rows={4} />");
     expect(team).toContain('<LoadFailed onRetry={() => void team.refetch()} size="page" />');
-    expect(src("agents/ProposalsScreen.tsx")).toContain("{proposals.isPending ? <SkeletonList rows={3} /> : null}");
     expect(src("team/SectorScreen.tsx")).not.toContain("ActivityIndicator");
     const create = src("agents/NewAgentScreen.tsx");
     expect(create).toContain("{proposal.isPending ? (");

@@ -1,14 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentAccess, AppNotification, Member, WorkingRun } from "@agenteschat/client";
+import type { AgentAccess, AppNotification, Member, Proposal, WorkingRun } from "@agenteschat/client";
+import { inboxFilterKey, isHistoryFilter } from "@agenteschat/client/lib/notifications";
 import { resources } from "@agenteschat/i18n";
 import i18next from "i18next";
 import {
   ACTIVITY_FILTERS,
+  activityFilter,
   activitySections,
   dayGroupOf,
   emojisOf,
+  improvementHistory,
   type SayWords,
   subtitleOf,
   whoOf,
@@ -131,7 +134,7 @@ describe("Atividade", () => {
   });
 
   test("the filters are the bar's menu, with what acts on the whole list; decided requests are their own list", async () => {
-    expect([...ACTIVITY_FILTERS]).toEqual(["all", "waiting", "mentions", "unread", "requests", "done"]);
+    expect([...ACTIVITY_FILTERS]).toEqual(["all", "waiting", "mentions", "unread", "requests", "proposals", "done"]);
     const screen = readFileSync(join(import.meta.dir, "../../src/features/activity/ActivityScreen.tsx"), "utf8");
     // One action in the bar: the system's menu on iOS, the app's sheet of the same items on Android. No pills.
     expect(screen).toContain("...ACTIVITY_FILTERS.map((f) => ({");
@@ -150,13 +153,13 @@ describe("Atividade", () => {
     for (const lng of ["pt-BR", "en"] as const) {
       const t = (await translator(lng)) as unknown as (key: string) => string;
       for (const f of ACTIVITY_FILTERS) {
-        const key = `notifications.filter.${f}`;
+        const key = inboxFilterKey(f);
         expect({ lng, key, said: t(key) !== key && t(key) !== "" }).toEqual({ lng, key, said: true });
       }
     }
     expect((await translator("en"))("notifications.filter.requests")).toBe("Decided requests");
     // The decided requests come from the approvals' list, newest first, each opening the request with how it ended.
-    expect(screen).toContain('const listFilter = filter === "requests" ? "all" : filter;');
+    expect(ACTIVITY_FILTERS.filter(isHistoryFilter)).toEqual(["requests", "proposals"]);
     const decided = screen.slice(screen.indexOf("function DecidedRequests("), screen.indexOf("function AllClear("));
     expect(decided).toContain('.filter((a) => a.status !== "pending")');
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the screen's own template, read as source text
@@ -166,6 +169,22 @@ describe("Atividade", () => {
     expect(decided).not.toContain("mobile.approval.status");
     // The notifications behind them stay where they were: the other filters sort them as before.
     expect(activitySections(items, "requests", NOW).waiting.map((n) => n.id)).toEqual(["question", "approval"]);
+  });
+
+  test("an improvements link selects the inbox filter and its history is newest activity first", async () => {
+    expect(activityFilter("proposals")).toBe("proposals");
+    expect(activityFilter("waiting")).toBe("waiting");
+    expect(activityFilter("unknown")).toBe("all");
+    expect(activityFilter(["proposals"])).toBe("all");
+    expect((await translator("pt-BR"))(inboxFilterKey("proposals"))).toBe("Melhorias dos agentes");
+    const rows = [
+      { id: "pending", createdAt: ago(3) },
+      { id: "stale", stale: true, createdAt: ago(2) },
+      { id: "reviewed", createdAt: ago(24), decidedAt: ago(2) },
+      { id: "undone", createdAt: ago(48), decidedAt: ago(12), undoneAt: ago(1) },
+    ] as Proposal[];
+    expect(improvementHistory(rows).map((p) => p.id)).toEqual(["undone", "reviewed", "pending"]);
+    expect(rows[0]?.id).toBe("pending");
   });
 
   test("the tab is the inbox, in name and in mark", () => {

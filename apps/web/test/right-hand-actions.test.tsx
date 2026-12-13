@@ -196,6 +196,19 @@ describe("opening a screen", () => {
     expect(router.state.location.search).toMatchObject({ delete: 1 });
   });
 
+  test("an existing Agent improvements card opens the history in the inbox", async () => {
+    const state = withLodiCard(seedState(), {
+      kind: "open_page",
+      forUserId: "u-walter",
+      params: { page: "proposals", why: "Veja o que mudou." },
+    });
+    const { router } = await go(state);
+    await click(within(offerIn("m-card")).getByRole("button", { name: "Abrir “Melhorias dos agentes”" }));
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
+    expect(router.state.location.search).toEqual({ filter: "proposals" });
+    expect(screen().getByRole("navigation", { name: "Melhorias" })).toBeTruthy();
+  });
+
   test("with no reason it still reads as Lodi's offer, never a bare name", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",

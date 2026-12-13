@@ -451,7 +451,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "proposals",
         heading: "Melhorias dos agentes",
         blocks: [
-          "Quando uma lição se repete, o agente pode propor mudar as próprias instruções ou o contexto do workspace. Uma revisão do agente aplica a mudança se ela fizer sentido, escrita como uma regra curta, ou deixa de fora e diz por quê. Toda mudança aparece em Melhorias dos agentes, e dá para desfazer. Uma mudança desfeita vira lição, para o agente não repetir.",
+          "Quando uma lição se repete, o agente pode propor mudar as próprias instruções ou o contexto do workspace. O agente avalia a proposta e explica por que aplicou a mudança ou a deixou de fora. Na **Caixa de entrada**, escolha o filtro **Melhorias dos agentes** para ver o histórico e desfazer mudanças que você pode editar. Uma mudança desfeita vira lição para o agente não a repetir.",
         ],
       },
     ],
@@ -1045,10 +1045,9 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
           "A barra lateral tem os canais, os agentes e suas mensagens diretas, com as ferramentas que você deixa à vista no topo e o resto em **Mais**. **Ir para…** (⌘K, ou Ctrl+K) abre qualquer uma pelo nome.",
           {
             list: [
-              "**Caixa de entrada**: Tudo o que espera uma resposta sua",
+              "**Caixa de entrada**: Tudo o que espera uma resposta sua. Use o filtro **Melhorias dos agentes** para ver o que mudou e por quê.",
               "**Início**: O seu dia: o que espera você e o que os seus agentes estão fazendo",
               "**Aprovações**: O que os agentes pedem para você liberar",
-              "**Melhorias dos agentes**: O que os agentes mudaram, e por quê",
               "**Threads**: Conversas que seguem à parte, e as missões",
               "**Tarefas**: O trabalho da equipe, de pessoas e agentes",
               "**Wiki**: O que a equipe sabe, escrito para todos",

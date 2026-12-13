@@ -5842,9 +5842,9 @@ export const useTeamMemories = (orgId: string) => {
   return useQuery({ queryKey: keys.teamMemories(orgId), queryFn: () => api.memory.listTeam(orgId) });
 };
 
-export const useProposals = (orgId: string) => {
+export const useProposals = (orgId: string, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.proposals(orgId), queryFn: () => api.proposals.list(orgId) });
+  return useQuery({ queryKey: keys.proposals(orgId), queryFn: () => api.proposals.list(orgId), enabled });
 };
 
 /**
@@ -5890,7 +5890,7 @@ export function refreshProposals(qc: QueryClient, orgId: string) {
   return qc.invalidateQueries({ queryKey: keys.proposals(orgId) });
 }
 
-/** Every list of proposals (the page's and each card's) through `update`, now. */
+/** Every list of proposals (the inbox's and each card's) through `update`, now. */
 function editProposals(qc: QueryClient, orgId: string, update: (list: Proposal[]) => Proposal[]) {
   qc.setQueriesData<Proposal[]>({ queryKey: keys.proposals(orgId) }, (list) => (list ? update(list) : list));
 }

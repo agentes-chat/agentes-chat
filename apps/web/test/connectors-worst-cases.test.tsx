@@ -132,7 +132,7 @@ describe("Conectores, worst case", () => {
     await open();
     // Forty agents use the first mailbox: three faces, and the line says they all do.
     let page = await openConnection("iCloud");
-    expect(page.querySelector(".store-page__title p")?.textContent).toContain("Precisa reconectar");
+    expect(page.querySelector(".store-page__title p")?.textContent).toBe(`Precisa reconectar · ${LONG_ADDRESS}`);
     const lineTexts = () =>
       [...page.querySelectorAll(".store-list--lines > .store-item")].map((l) => l.querySelector("b")?.textContent);
     expect(lineTexts()).toEqual(["Quem usa", "Ferramentas", "Endereços", "Conta"]);

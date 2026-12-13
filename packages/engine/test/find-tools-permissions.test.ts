@@ -80,7 +80,7 @@ test("find_tools names a tool the agent isn't allowed yet, with the permission t
   expect(notYet).toStartWith(`${NOT_YET}ask a person with request_permission`);
   // The browser tools under it come in the search's order, which ranks by their descriptions' words.
   expect(notYet).toContain(
-    `\n- permission "browser:use" (Use a browser: Browse websites in its own browser on the agent's computer (logins kept per agent). Needs the browser turned on on that computer.), for:\n  - browser_`,
+    `\n- permission "browser:use" (Use a browser: Browse in the agent's own browser or in tabs a person shares through the extension.), for:\n  - browser_`,
   );
   expect(notYet).toContain(`\n  ${OPEN}\n`);
   // Its input never: nothing there is a way to call it.

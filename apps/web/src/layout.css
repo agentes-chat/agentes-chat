@@ -12869,10 +12869,11 @@ html:not([data-pointer]) .sidebar__more:focus-visible {
 .sidebar__more[data-state="open"] {
   background: var(--plate);
 }
-/* As wide as its longest name: every row one line, one height. */
+/* As wide as its longest name: every row one line, one height. Never wider than the room on its side: opened beside
+   the sidebar on a phone, it can't slide back over its trigger. */
 .sidebar__more-menu {
   width: max-content;
-  max-width: min(400px, calc(100vw - 32px));
+  max-width: min(400px, var(--radix-popover-content-available-width, calc(100vw - 32px)));
 }
 .sidebar__more-item {
   text-decoration: none;

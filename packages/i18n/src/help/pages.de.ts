@@ -456,7 +456,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Vorgeschlagene Änderungen",
         blocks: [
-          "Wenn sich eine Lektion wiederholt, kann der Agent vorschlagen, seine eigenen Anweisungen oder den Kontext des Workspace zu ändern. Nichts ändert sich, bevor jemand zustimmt, und der Text lässt sich vorher anpassen. Die vorige Version bleibt im Verlauf. Ein abgelehnter Vorschlag wird als Lektion behalten, damit er nicht noch einmal kommt.",
+          "Wenn sich eine Lektion wiederholt, kann der Agent vorschlagen, seine eigenen Anweisungen oder den Kontext des Workspace zu ändern. Der Agent prüft den Vorschlag und erklärt, warum er ihn übernommen oder verworfen hat. Wähle im **Posteingang** den Filter **Verbesserungen der Agenten**, um den Verlauf zu sehen. Änderungen, die du bearbeiten darfst, kannst du dort rückgängig machen. Der Agent merkt sich das als Lektion, damit er die Änderung nicht wiederholt.",
         ],
       },
     ],
@@ -1054,10 +1054,9 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
           "Die Seitenleiste enthält die Kanäle, die Agenten und deine Direktnachrichten, oben die Werkzeuge, die du im Blick behältst, und den Rest unter **Mehr**. **Gehe zu…** (⌘K oder Strg+K) öffnet jedes davon über den Namen.",
           {
             list: [
-              "**Posteingang**: Alles, was auf deine Antwort wartet",
+              "**Posteingang**: Alles, was auf deine Antwort wartet. Der Filter **Verbesserungen der Agenten** zeigt dir, was sich geändert hat und warum.",
               "**Start**: Dein Tag: was auf dich wartet und was deine Agenten gerade tun",
               "**Freigaben**: Was Agenten dich erlauben lassen wollen",
-              "**Verbesserungen der Agenten**: Was Agenten geändert haben, und warum",
               "**Threads**: Abzweigende Unterhaltungen und Missionen",
               "**Aufgaben**: Die Arbeit des Teams, für Personen und Agenten",
               "**Wiki**: Was das Team weiß, für alle aufgeschrieben",

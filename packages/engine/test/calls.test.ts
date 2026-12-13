@@ -9,6 +9,7 @@ import {
   createChannel,
   declineCall,
   endCall,
+  endpointPricesFromUsd,
   forgetVoiceConfig,
   IDLE_END_MS,
   insertMessage,
@@ -25,6 +26,7 @@ import {
   sweepCalls,
   voiceBackOn,
   voiceContext,
+  voiceReply,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -407,4 +409,101 @@ test("a call hears a confidential message only as its stub", async () => {
   const context = await voiceContext(calls, call.id, f.agent.id);
   expect(JSON.stringify(context.recentChat)).not.toContain("launch code");
   await endCall(calls, call.id, "empty");
+});
+
+test("the calls' own model: spoken answers and the recap go to the server's endpoint at its prices, nothing else can", async () => {
+  const serverModel = {
+    endpoint: { style: "openai" as const, baseURL: "https://api.example.com/v1" },
+    apiKey: "test-reply-key-not-real",
+    model: "small-model",
+    prices: endpointPricesFromUsd({ input: 0.1, output: 0.4 }),
+  };
+  const sentId = "custom:00000000-0000-0000-0000-000000000000:small-model";
+  // The workspace has no small or summary model of its own.
+  const withServer = { ...calls, serverModel, replyModel: async () => null, recapModel: async () => null };
+  const room = await channel("server-model-room");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const { call } = await startOrJoinCall(withServer, f.owner.id, f.org.id, room.id);
+  await inviteAgent(withServer, f.owner.id, f.org.id, call.id, f.agent.id);
+  const ask = {
+    callId: call.id,
+    agentId: f.agent.id,
+    system: "You are in a call.",
+    messages: [{ role: "user" as const, content: "How did the deploy go?" }],
+    maxTokens: 300,
+  };
+  const usageRow = async (id: string) => {
+    const [row] = await f.db.select().from(schema.usageRecords).where(eq(schema.usageRecords.id, id));
+    return row;
+  };
+  const summaryIds = async () =>
+    (
+      await f.db
+        .select({ id: schema.usageRecords.id })
+        .from(schema.usageRecords)
+        .where(and(eq(schema.usageRecords.orgId, f.org.id), eq(schema.usageRecords.kind, "summary")))
+    ).map((r) => r.id);
+
+  const said: string[] = [];
+  const reply = await voiceReply(withServer, ask, (d) => said.push(d));
+  expect(said.join("")).toBe("Sure, on it.");
+  const sent = f.provider.calls.at(-1);
+  expect([sent?.request.model, sent?.apiKey, sent?.endpoint]).toEqual([
+    sentId,
+    serverModel.apiKey,
+    serverModel.endpoint,
+  ]);
+  const voiceRow = await usageRow(reply.usageRecordId);
+  expect(voiceRow).toMatchObject({ agentId: f.agent.id, provider: "custom", credentialId: null, model: sentId });
+  expect(voiceRow?.costNanoUsd).toBe((voiceRow?.inputTokens ?? 0) * 100 + (voiceRow?.outputTokens ?? 0) * 400);
+  expect(voiceRow?.costNanoUsd).toBeGreaterThan(0);
+  expect(reply.costNanoUsd).toBe(voiceRow?.costNanoUsd as number);
+
+  // Unset: the workspace's own small model, as before, and none at all is refused.
+  const ownReply = await voiceReply(calls, ask, () => {});
+  expect(f.provider.calls.at(-1)?.request.model).toBe(f.agent.model);
+  expect((await usageRow(ownReply.usageRecordId))?.credentialId).not.toBeNull();
+  await expect(voiceReply({ ...calls, replyModel: async () => null }, ask, () => {})).rejects.toMatchObject({
+    code: "call.no_model",
+  });
+
+  // The recap too.
+  const words = "we looked at the deploy that failed last night and agreed what to do next about it";
+  await applyVoiceEvents(withServer, [
+    {
+      id: "sm1",
+      type: "utterances",
+      callId: call.id,
+      items: [
+        { speaker: `u:${f.owner.id}`, startMs: 0, endMs: 4000, text: words, lang: "en" },
+        { speaker: `a:${f.agent.id}`, startMs: 5000, endMs: 9000, text: words, lang: "en" },
+        { speaker: `u:${f.owner.id}`, startMs: 10_000, endMs: 14_000, text: words, lang: "en" },
+      ],
+    },
+  ]);
+  await endCall(withServer, call.id, "empty");
+  const before = await summaryIds();
+  expect(await postCallRecap({ ...withServer, resolveModel: withServer.recapModel }, call.id)).not.toBeNull();
+  expect(f.provider.calls.at(-1)?.request.model).toBe(sentId);
+  const recapIds = (await summaryIds()).filter((id) => !before.includes(id));
+  expect(recapIds).toHaveLength(1);
+  expect(await usageRow(recapIds[0] as string)).toMatchObject({
+    provider: "custom",
+    credentialId: null,
+    model: sentId,
+  });
+
+  // Its id alone reaches nothing: the router, summaries and agents' runs never hold the endpoint or its key.
+  await expect(
+    f.gateway.complete({
+      orgId: f.org.id,
+      kind: "router",
+      model: sentId,
+      system: "Route.",
+      messages: ask.messages,
+      maxTokens: 50,
+    }),
+  ).rejects.toThrow();
+  expect(f.provider.calls.at(-1)?.request.model).toBe(sentId);
+  expect(f.provider.calls.filter((c) => c.apiKey === serverModel.apiKey)).toHaveLength(2);
 });

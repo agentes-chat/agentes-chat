@@ -454,7 +454,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Voorgestelde wijzigingen",
         blocks: [
-          "Als een les terugkomt, kan de agent voorstellen zijn eigen instructies of de context van de werkruimte aan te passen. Er verandert niets tot iemand het accepteert, en de tekst kan eerst worden bijgewerkt. De vorige versie blijft in de geschiedenis. Een geweigerd voorstel wordt bewaard als les, zodat het niet opnieuw wordt voorgesteld.",
+          "Als een les terugkomt, kan de agent voorstellen zijn eigen instructies of de context van de werkruimte aan te passen. De agent beoordeelt het voorstel en legt uit waarom de wijziging is doorgevoerd of overgeslagen. Kies in **Postvak IN** het filter **Verbeteringen van agents** om de geschiedenis te bekijken. Wijzigingen die je mag bewerken, kun je daar ongedaan maken. De agent onthoudt dit als les om de wijziging niet te herhalen.",
         ],
       },
     ],
@@ -1049,10 +1049,9 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
           "De zijbalk bevat de kanalen, de agents en je directe berichten, bovenaan de tools die je in zicht houdt en de rest onder **Meer**. **Ga naar…** (⌘K, of Ctrl+K) opent elk ervan op naam.",
           {
             list: [
-              "**Postvak IN**: Alles wat op jouw antwoord wacht",
+              "**Postvak IN**: Alles wat op jouw antwoord wacht. Met het filter **Verbeteringen van agents** zie je wat er is veranderd en waarom.",
               "**Start**: Je dag: wat op je wacht en wat je agents nu doen",
               "**Goedkeuringen**: Wat agents je vragen toe te staan",
-              "**Verbeteringen van agents**: Wat agents hebben veranderd, en waarom",
               "**Threads**: Gesprekken die aftakken, en missies",
               "**Taken**: Het werk van het team, voor mensen en agents",
               "**Wiki**: Wat het team weet, voor iedereen opgeschreven",

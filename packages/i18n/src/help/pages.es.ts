@@ -456,7 +456,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Cambios propuestos",
         blocks: [
-          "Cuando una lección se repite, el agente puede proponer cambiar sus propias instrucciones o el contexto del espacio de trabajo. No cambia nada hasta que alguien acepte, y antes se puede ajustar el texto. La versión anterior queda en el historial. Una propuesta rechazada se guarda como lección, para que no se vuelva a proponer.",
+          "Cuando una lección se repite, el agente puede proponer cambiar sus propias instrucciones o el contexto del espacio de trabajo. El agente revisa la propuesta y explica por qué aplicó el cambio o lo descartó. En la **Bandeja de entrada**, elige el filtro **Mejoras de los agentes** para ver el historial y deshacer los cambios que puedes editar. El agente guarda cada cambio deshecho como lección para no repetirlo.",
         ],
       },
     ],
@@ -1053,10 +1053,9 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
           "La barra lateral tiene los canales, los agentes y tus mensajes directos, con las herramientas que dejas a la vista arriba y el resto en **Más**. **Ir a…** (⌘K, o Ctrl+K) abre cualquiera por su nombre.",
           {
             list: [
-              "**Bandeja de entrada**: Todo lo que espera tu respuesta",
+              "**Bandeja de entrada**: Todo lo que espera tu respuesta. Usa el filtro **Mejoras de los agentes** para ver qué cambió y por qué.",
               "**Inicio**: Tu día: lo que te espera y lo que hacen tus agentes",
               "**Aprobaciones**: Lo que los agentes te piden permitir",
-              "**Mejoras de los agentes**: Lo que cambiaron los agentes, y por qué",
               "**Hilos**: Conversaciones que se ramifican, y misiones",
               "**Tareas**: El trabajo del equipo, para personas y agentes",
               "**Wiki**: Lo que sabe el equipo, escrito para todos",

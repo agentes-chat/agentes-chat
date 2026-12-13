@@ -456,7 +456,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "proposals",
         heading: "Changements proposés",
         blocks: [
-          "Quand une leçon se répète, l’agent peut proposer de modifier ses propres instructions ou le contexte de l’espace de travail. Rien ne change tant que quelqu’un n’accepte pas, et le texte peut être ajusté avant. La version précédente reste dans l’historique. Une proposition refusée est gardée comme leçon, pour qu’elle ne soit pas proposée à nouveau.",
+          "Quand une leçon se répète, l’agent peut proposer de modifier ses propres instructions ou le contexte de l’espace de travail. L’agent examine la proposition et explique pourquoi il a appliqué ou écarté la modification. Dans la **Boîte de réception**, choisissez le filtre **Améliorations des agents** pour consulter l’historique et annuler les modifications pour lesquelles vous avez les droits nécessaires. L’agent garde en mémoire chaque modification annulée pour éviter de la répéter.",
         ],
       },
     ],
@@ -1054,10 +1054,9 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
           "La barre latérale contient les canaux, les agents et vos messages directs, avec en haut les outils que vous gardez en vue et le reste sous **Plus**. **Aller à…** (⌘K, ou Ctrl+K) ouvre n'importe lequel par son nom.",
           {
             list: [
-              "**Boîte de réception** : Tout ce qui attend votre réponse",
+              "**Boîte de réception** : Tout ce qui attend votre réponse. Le filtre **Améliorations des agents** indique ce qui a changé et pourquoi.",
               "**Accueil** : Ta journée : ce qui t'attend et ce que font tes agents",
               "**Approbations** : Ce que les agents vous demandent d'autoriser",
-              "**Améliorations des agents** : Ce que les agents ont changé, et pourquoi",
               "**Fils** : Les conversations qui partent en fil, et les missions",
               "**Tâches** : Le travail de l'équipe, pour les personnes et les agents",
               "**Wiki** : Ce que l'équipe sait, écrit pour tous",

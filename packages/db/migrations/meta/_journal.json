@@ -3032,6 +3032,13 @@
       "when": 1797164583353,
       "tag": "0437_drive_links_until_revoked",
       "breakpoints": true
+    },
+    {
+      "idx": 438,
+      "version": "7",
+      "when": 1797167768408,
+      "tag": "0438_browser_devices",
+      "breakpoints": true
     }
   ]
 }

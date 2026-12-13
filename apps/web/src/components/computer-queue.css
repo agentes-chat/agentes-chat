@@ -205,6 +205,12 @@ html:not([data-pointer]) .cq__open:focus-visible {
 .cq-turn__acts:empty {
   display: none;
 }
+/* Keep the offer's touch targets inside the conversation when the queue is its last message. */
+@media (pointer: coarse) {
+  .cq-turn__acts:has(> .cq-link--quiet) {
+    padding-bottom: var(--space-1);
+  }
+}
 
 /* Under a message that called several agents. */
 .cq-fan {

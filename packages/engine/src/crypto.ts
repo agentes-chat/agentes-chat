@@ -27,6 +27,7 @@ export type KeyPurpose =
   | "github-app-manifest"
   | "github-account-link"
   | "operator-input-digest"
+  | "browser-device-calls"
   | "connector-media"
   | "drive-public-link"
   | "surface-sign-up";

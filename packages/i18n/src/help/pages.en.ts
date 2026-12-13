@@ -449,7 +449,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "proposals",
         heading: "Proposed changes",
         blocks: [
-          "When a lesson repeats, the agent may propose changing its own instructions or the workspace's context. The agent's review applies it if it makes sense, written as one short rule, or leaves it out and says why. Every change shows in Agent improvements, where you can undo it. An undone change is kept as a lesson, so the agent doesn't make it again.",
+          "When a lesson repeats, the agent may propose changing its own instructions or the workspace's context. The agent reviews the proposal and explains why it applied the change or left it out. In **Inbox**, choose the **Agent improvements** filter to see the history and undo changes you have permission to edit. The agent keeps an undone change as a lesson to avoid repeating it.",
         ],
       },
     ],
@@ -1041,10 +1041,9 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
           "The sidebar holds the channels, the agents and your direct messages, with the tools you keep in sight on top and the rest under **More**. **Go to…** (⌘K, or Ctrl+K) opens any of them by name.",
           {
             list: [
-              "**Inbox**: Everything waiting for your answer",
+              "**Inbox**: Everything waiting for your answer. Use the **Agent improvements** filter to see what changed and why.",
               "**Home**: Your day: what waits for you and what your agents are doing",
               "**Approvals**: What agents ask you to allow",
-              "**Agent improvements**: What agents changed, and why",
               "**Threads**: Conversations that branch off, and missions",
               "**Tasks**: The team's work, for people and agents",
               "**Wiki**: What the team knows, written for everyone",

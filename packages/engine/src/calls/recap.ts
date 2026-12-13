@@ -5,7 +5,7 @@ import { requireChannelAccess } from "../channels";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { publishChannelEvent, publishMessageCreated } from "../events";
 import { clockOf } from "../format";
-import type { ModelGateway } from "../gateway";
+import type { ModelGateway, ServerModel } from "../gateway";
 import { createIssue } from "../issues";
 import { insertMessage, messageView } from "../messages";
 import { can } from "../organizations";
@@ -26,6 +26,8 @@ export interface RecapDeps {
   gateway: Pick<ModelGateway, "complete">;
   /** The workspace's summary model; null: it has none it can call. */
   resolveModel: (orgId: string) => Promise<string | null>;
+  /** This server's own model for calls (`VOICE_REPLY_*`), ahead of the workspace's. */
+  serverModel?: ServerModel;
 }
 
 const RECAP_SYSTEM = `You write the recap of a call between people and AI agents, from its transcript.
@@ -123,13 +125,15 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
     .map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker} ${names.get(l.speaker) ?? ""}: ${l.text}`)
     .join("\n")
     .slice(0, TRANSCRIPT_CHARS);
-  const model = await deps.resolveModel(call.orgId);
+  const server = deps.serverModel;
+  const model = server?.model ?? (await deps.resolveModel(call.orgId));
   if (!model) throw new PermanentJobError("no summary model for this workspace");
   const result = await deps.gateway.complete({
     orgId: call.orgId,
     agentId: firstAgent,
     kind: "summary",
     model,
+    ...(server ? { server } : {}),
     system: RECAP_SYSTEM,
     messages: [{ role: "user", content: transcript }],
     maxTokens: 3000,

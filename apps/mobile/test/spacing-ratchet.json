@@ -18,7 +18,6 @@
   "src/features/agents/MergeReposSection.tsx": 2,
   "src/features/agents/NewAgentScreen.tsx": 2,
   "src/features/agents/ProposalCard.tsx": 1,
-  "src/features/agents/ProposalsScreen.tsx": 1,
   "src/features/agents/setup/SetupCard.tsx": 10,
   "src/features/agents/setup/SetupStepScreen.tsx": 1,
   "src/features/ai/AddAccount.tsx": 7,

@@ -47,6 +47,18 @@ test("resolution: deny > tool allow > connector wildcard > scope > all", () => {
 });
 
 describe("agent access", () => {
+  test("the owner can disable personal tabs and keep the agent's own browser", async () => {
+    f = await setup();
+    const tree = await setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, {
+      ...none,
+      scopes: [{ connectionId: null, scope: "browser:use" }],
+      tools: { allow: [], deny: [{ connectionId: null, name: "personal_browser" }] },
+    });
+    const browser = tree.builtins.find((b) => b.scope === "browser:use");
+    expect(browser?.tools.find((t) => t.name === "personal_browser")?.state).toBe("denied");
+    expect(browser?.tools.find((t) => t.name === "browser_read")?.state).toBe("granted");
+  });
+
   async function withGithub() {
     const mcp = fakeGithubMcp();
     const deps: ConnectorDeps = { db: f.db, keyWrappers: [f.keyWrapper], publicUrl: "https://chat.example.com" };
