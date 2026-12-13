@@ -986,7 +986,10 @@ export function buildEngine(o: EngineOptions) {
         config.VOICE_REPLY_PRICES
           ? {
               serverModel: {
-                endpoint: { style: "openai", baseURL: config.VOICE_REPLY_URL.replace(/\/+$/, "") },
+                endpoint: {
+                  style: config.VOICE_REPLY_STYLE ?? "openai",
+                  baseURL: config.VOICE_REPLY_URL.replace(/\/+$/, ""),
+                },
                 apiKey: config.VOICE_REPLY_API_KEY,
                 model: config.VOICE_REPLY_MODEL,
                 prices: endpointPricesFromUsd(config.VOICE_REPLY_PRICES),
