@@ -24,26 +24,26 @@ function MiniCall() {
           <CallTile member={other} />
         </div>
       )}
-      <div className="call-mini__bar">
-        <CallControls
-          compact
-          start={
-            <span className="call-mini__who">
-              <b>{place}</b>
-              <CallClock since={s.startedAt} />
-            </span>
-          }
-        />
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon={"expand"}
-          aria-label={t("call.back")}
-          title={t("call.back")}
-          onClick={() => s.channelId && open(s.channelId)}
-        />
-      </div>
+      <CallControls
+        compact
+        start={
+          <span className="call-mini__who">
+            <b>{place}</b>
+            <CallClock since={s.startedAt} />
+          </span>
+        }
+        end={
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={"expand"}
+            aria-label={t("call.back")}
+            title={t("call.back")}
+            onClick={() => s.channelId && open(s.channelId)}
+          />
+        }
+      />
     </aside>
   );
 }
