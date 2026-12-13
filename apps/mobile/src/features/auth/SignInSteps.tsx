@@ -135,7 +135,8 @@ export function SocialStep() {
 /**
  * The account has no password and no provider this server signs in with (made from an outside chat, or the owner's
  * account the desktop app made). Where the server sends email, a code to its address signs it in. Where it doesn't
- * (the desktop app's own server), where a password is added, or another e-mail.
+ * (the desktop app's own server), the QR code a signed-in device shows (Open on another device › Phone), or another
+ * e-mail.
  */
 export function NoPasswordStep() {
   const { t } = useTranslation();
@@ -144,7 +145,8 @@ export function NoPasswordStep() {
   const sendCode = useSendEmailCode(step);
   if (!canReset)
     return (
-      <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("auth.flow.noPasswordLead")}>
+      <AuthScaffold title={t("auth.flow.noPassword")} subtitle={t("mobile.auth.flow.noPasswordScan")}>
+        <Button variant="primary" wide label={t("mobile.auth.server.scan")} onPress={() => router.push("/scan")} />
         <Button variant="secondary" wide label={t("auth.flow.otherEmail")} onPress={step.toEmail} />
       </AuthScaffold>
     );

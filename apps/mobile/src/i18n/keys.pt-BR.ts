@@ -40,6 +40,10 @@ export const mobilePtBR = {
       /** The first question, alone: the keyboard is open under it from the start. */
       email: "Qual é o seu e-mail?",
       emailLead: "Para entrar ou criar sua conta.",
+      ownerElsewhere:
+        "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Celular e escaneie o código.",
+      noPasswordScan:
+        "Num dispositivo em que você já entrou, abra Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Celular e escaneie o código.",
       /** Criar conta: a mesma pergunta, para uma conta nova. */
       emailUp: "Crie sua conta",
       emailUpLead: "Comece pelo seu e-mail.",

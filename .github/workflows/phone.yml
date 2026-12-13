@@ -86,7 +86,7 @@ jobs:
   timing:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_simulator }}
     name: Conversation pushes (iOS Simulator)
-    runs-on: ${{ vars.CI_RUNNER_MACOS || 'xcode-27' }}
+    runs-on: xcode-27
     timeout-minutes: 55
     permissions:
       contents: read

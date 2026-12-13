@@ -27,6 +27,8 @@
     "flow": {
       "email": "你的邮箱是什么？",
       "emailLead": "用于登录或创建账号。",
+      "ownerElsewhere": "这个服务器装在你的电脑上？在那台电脑上打开 agentes.chat，进入 你的账号 › 在其他设备上打开 › 手机，然后扫描二维码。",
+      "noPasswordScan": "在已登录的设备上，打开 你的账号 › 在其他设备上打开 › 手机，然后扫描二维码。",
       "emailUp": "创建你的账号",
       "emailUpLead": "先填写你的邮箱。",
       "signUp": "团队怎么称呼你？"

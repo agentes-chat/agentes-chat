@@ -27,6 +27,8 @@
     "flow": {
       "email": "Jaki masz adres e-mail?",
       "emailLead": "Aby się zalogować albo utworzyć konto.",
+      "ownerElsewhere": "Ten serwer działa na Twoim komputerze? Otwórz tam agentes.chat, przejdź do Twoje konto › Otwórz na innym urządzeniu › Telefon i zeskanuj kod.",
+      "noPasswordScan": "Na urządzeniu, na którym jesteś zalogowany, otwórz Twoje konto › Otwórz na innym urządzeniu › Telefon i zeskanuj kod.",
       "emailUp": "Załóż konto",
       "emailUpLead": "Zacznij od adresu e-mail.",
       "signUp": "Jak mówi do ciebie zespół?"

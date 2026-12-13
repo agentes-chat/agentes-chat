@@ -523,23 +523,6 @@ export const words: EmailWords = {
         "Recibiste este correo porque un agente tuyo piensa con tu plan y otra persona cambió quién puede hablar con él.",
     },
   },
-  planLent: {
-    subject: (plan) => `Tu plan de ${plan} ahora piensa por otro agente`,
-    preheader: (plan) => `Sus conversaciones usan tu plan de ${plan} y sus límites. Puedes recuperarlo.`,
-    headline: "Alguien conectó tu plan a un agente",
-    body: (by, agent, plan) => [
-      { b: by },
-      ` conectó tu plan de ${plan} al agente `,
-      { b: agent },
-      ". Sus conversaciones usan tu plan y sus límites.",
-    ],
-    note: "Recupéralo con un clic desde tus notificaciones.",
-    button: "Abrir notificaciones",
-    why: (org) => `Recibiste este correo porque alguien en ${org} conectó tu plan a un agente.`,
-    personal: {
-      why: () => "Recibiste este correo porque alguien de tu espacio de trabajo conectó tu plan a un agente.",
-    },
-  },
   planWaiting: {
     subject: "Tu equipo está esperando",
     preheader: "Tu espacio de trabajo está listo. Falta un plan de agentes.chat para empezar.",

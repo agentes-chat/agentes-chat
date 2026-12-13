@@ -9,8 +9,9 @@ import {
   consultReasonText,
   lineItems,
   openableConsultation,
+  thoughtWithLine,
 } from "@agenteschat/client/lib/consult-group";
-import { clockAt, namesText } from "@agenteschat/client/lib/format";
+import { clockAt, firstName, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { groupsWith } from "@agenteschat/client/lib/timeline";
 import { Fragment, useMemo, useRef, useState } from "react";
@@ -147,6 +148,12 @@ function Consultation({
   const to = agentGrammar(consulted?.name ?? t("mobile.chat.someone"));
   const state = q ? consultLineState(q, Date.now()) : null;
   const reason = q ? consultReasonText(t, q, from.name) : null;
+  const memberName = (id: string) => {
+    const name = dir.memberById.get(id)?.name;
+    return name ? firstName(name) : undefined;
+  };
+  // The team's right hand: whom it worked for and whose AI it took, so a stop on someone's plan reads as theirs.
+  const thought = q ? thoughtWithLine(t, q.thoughtWith, memberName) : null;
   // The consulted agent's own words came: its last one is the answer. Left out (its run also answers a question
   // from another conversation), the answer shows on its own.
   const said = query.data?.messages.some((m) => m.author.id === q?.consultedAgentId && m.channelId !== channelId);
@@ -191,6 +198,11 @@ function Consultation({
   // Where the question stands, right under its last words (later exchanges come after it).
   const outcome = (
     <>
+      {thought ? (
+        <Text variant="caption" tone="faint" style={styles.pad}>
+          {thought}
+        </Text>
+      ) : null}
       {q?.status === "answered" && q.answer && !said ? (
         <View style={[styles.answer, styles.pad]}>
           <Text variant="caption" tone="faint" style={styles.bold}>

@@ -27,6 +27,8 @@
     "flow": {
       "email": "Apa alamat emailmu?",
       "emailLead": "Untuk masuk atau membuat akunmu.",
+      "ownerElsewhere": "Kamu memasang server ini di komputermu? Buka agentes.chat di sana, masuk ke Akunmu › Buka di perangkat lain › Ponsel, lalu pindai kodenya.",
+      "noPasswordScan": "Di perangkat tempat kamu sudah masuk, buka Akunmu › Buka di perangkat lain › Ponsel, lalu pindai kodenya.",
       "emailUp": "Buat akunmu",
       "emailUpLead": "Mulai dengan emailmu.",
       "signUp": "Tim memanggilmu apa?"
