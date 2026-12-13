@@ -250,7 +250,7 @@ export interface EngineOptions {
  */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
   const embeddings: GatewayEmbeddings | undefined =
     o.embeddings ??

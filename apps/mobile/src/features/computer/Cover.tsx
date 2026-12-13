@@ -64,7 +64,7 @@ export function Cover({
   /** Dimmed, not covered: the picture under it stays in sight (a switch between watching and control, a question). */
   clear?: boolean;
 }) {
-  const { colors: c, shadows } = useTheme();
+  const { colors: c, shadows, scheme } = useTheme();
   const last = useContext(LastPictureContext);
   // On the words' first line, however many a long name makes them.
   const lead = spinner ? (
@@ -106,6 +106,8 @@ export function Cover({
         styles.cover,
         fill ? StyleSheet.absoluteFill : styles.stage,
         { backgroundColor: sky ? c.sunken : SCREEN_OFF },
+        // The switched-off glass is nearly the dark page's own color: its edge drawn, so the screen keeps its shape.
+        !fill && !sky && scheme === "dark" ? { borderWidth: 1, borderColor: c.line2 } : null,
       ]}
     >
       {last ? (

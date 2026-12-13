@@ -326,15 +326,6 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
     now: { mode: "everyone", names: [] },
     url: `${ORG_URL}/settings/usage`,
   },
-  plan_lent: {
-    kind: "plan_lent",
-    locale: "en",
-    orgName: "Acme",
-    byName: "João",
-    agentName: "Ada",
-    plan: "Claude",
-    url: `${ORG_URL}/notifications`,
-  },
   plan_waiting: {
     kind: "plan_waiting",
     locale: "en",

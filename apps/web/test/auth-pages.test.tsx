@@ -159,6 +159,28 @@ describe("Tem um código? (a sign-in another device of the person's shows)", () 
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/drive`);
   });
 
+  test("a server the app runs, in a window elsewhere: its owner's way in comes before the email, as a button", async () => {
+    const { api } = authApi(ACCOUNT);
+    const config = api.account.authConfig;
+    api.account.authConfig = async () => ({ ...(await config()), ownerOnItsComputer: true });
+    await renderApp("/login", { api });
+    expect(lead()).toBe(
+      "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
+    );
+    // A button now, under the name the code's dialog tells the person to choose (`openOnPhone.stepCode`).
+    const ask = screen().getByRole("button", { name: "Tem um código?" });
+    expect(ask.classList.contains("auth__quiet")).toBe(false);
+    await press("Tem um código?");
+    expect(heading()).toBe("Digite o código");
+  });
+
+  test("a server with no owner key keeps the general line and the quiet link", async () => {
+    const { api } = authApi(ACCOUNT);
+    await renderApp("/login", { api });
+    expect(lead()).toBe("Vale para entrar ou para criar uma conta.");
+    expect(screen().getByRole("button", { name: "Tem um código?" }).classList.contains("auth__quiet")).toBe(true);
+  });
+
   test("a spent code and too many tries each say what happened and the way on", async () => {
     const real = globalThis.fetch;
     let answer = Response.json(

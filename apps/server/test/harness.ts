@@ -178,7 +178,6 @@ export async function createTestServer(
     presence: createMemoryPresence(),
     rateLimiter: createMemoryRateLimiter(),
     keyWrapper,
-    legacyKeyWrappers: [],
     platformCredentials: noPlatformCredentials,
     email,
     platformBlobs,

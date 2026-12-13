@@ -656,7 +656,7 @@
       "ownerWaits": "Ce serveur attend son propriétaire.",
       "ownerWaitsLead": "Ouvrez le lien propriétaire de ce serveur (il se termine par /owner#claim=…), sur cet ordinateur ou sur votre téléphone.",
       "noPassword": "Ce compte se connecte depuis l'app agentes.chat.",
-      "noPasswordLead": "Sur l'ordinateur qui fait tourner ce serveur, ouvrez l'app et choisissez Ajouter un mot de passe dans Paramètres › Votre compte.",
+      "ownerElsewhere": "Vous avez installé ce serveur sur votre ordinateur ? Ouvrez-y agentes.chat, allez dans Votre compte › Ouvrir sur un autre appareil › Ordinateur, puis saisissez le code ici.",
       "noPasswordEmail": "Ce compte n'a pas encore de mot de passe.",
       "noPasswordEmailLead": "Je t'envoie un code par e-mail pour te connecter.",
       "sendCode": "Envoyer un code",
@@ -5003,6 +5003,8 @@
     "open": "Ouvrir dans Améliorations des agents"
   },
   "newChannel": {
+    "voice": "Canal vocal",
+    "voiceDesc": "Les personnes et les agents y parlent. Le chat reste à côté de l'appel.",
     "open": "Créer un canal",
     "title": "Créer un canal",
     "titlePersonal": "Nouvelle conversation de groupe",
@@ -5161,10 +5163,10 @@
     "clearsOn": "S'efface {{when}}",
     "help": {
       "auto": "En ligne tant qu'agentes.chat est ouvert.",
-      "away": "Parti un moment : les autres savent que les réponses peuvent tarder.",
-      "busy": "Tout le monde voit qu'il vaut mieux ne pas vous déranger pour l'instant.",
-      "out": "Loin du travail (vacances, jour de congé) : tout le monde le voit jusqu’à ce que ton statut disparaisse.",
-      "hidden": "Vous apparaissez hors ligne pour tous, et pouvez tout utiliser quand même."
+      "away": "Les réponses peuvent tarder.",
+      "busy": "Mieux vaut ne pas déranger.",
+      "out": "En vacances ou en congé.",
+      "hidden": "Vous apparaissez hors ligne et pouvez tout utiliser."
     },
     "suggest": {
       "meeting": "En réunion",
@@ -6375,6 +6377,8 @@
       "answered": "<b>{{name}}</b> a répondu",
       "answeredIn": "<b>{{name}}</b> a répondu dans <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> vous a envoyé un message",
+      "callIncoming": "<b>{{name}}</b> vous appelle",
+      "callMissed": "Appel manqué de <b>{{name}}</b>",
       "question": "<b>{{name}}</b> a posé une question",
       "issueAssigned": "<b>{{name}}</b> vous a assigné une tâche",
       "issueComment_one": "<b>{{names}}</b> a commenté une tâche que vous suivez",
@@ -6780,6 +6784,19 @@
     "notFoundTeam": "Voir l'équipe"
   },
   "agentPage": {
+    "voice": {
+      "title": "Voix et appels",
+      "sub": "Comment {{name}} sonne et réagit pendant les appels.",
+      "voice": "Voix",
+      "play": "Écouter un extrait de {{word}}",
+      "stop": "Arrêter l'extrait",
+      "look": "Réactions à l'écran",
+      "looks": {
+        "calm": "Calme",
+        "natural": "Naturel",
+        "expressive": "Expressif"
+      }
+    },
     "work": {
       "cell": {
         "label": "Sa façon de travailler",
@@ -20258,7 +20275,7 @@
           "color": "Couleur",
           "photos": "Vos photos",
           "choosePhoto": "Choisir une photo",
-          "skyAutoHelp": "Le premier suit la conversation : un ciel de la couleur de l'agent dans un message direct et celui de l'espace de travail dans les canaux.",
+          "skyAutoHelp": "Le premier prend le ciel de la conversation, celui de l'agent dans un message direct et celui de l'espace de travail dans les canaux.",
           "skyAutoHelpDms": "Le premier est un ciel de la couleur de l'agent.",
           "skyAutoHelpChannels": "Le premier est le ciel de l'espace de travail.",
           "neutral": {
@@ -24228,7 +24245,7 @@
   },
   "share": {
     "button": "Partager",
-    "title": "Partager {{name}}",
+    "title": "Partager « {{name}} »",
     "everyone": "Tout l'espace de travail",
     "everyonePersonal": "Tout le monde ici",
     "whereDm": "Le message direct avec {{name}}",
@@ -26631,5 +26648,101 @@
       "signed_out": "Le compte s'est déconnecté : reconnectez-vous.",
       "failed": "Un problème est survenu pendant l'installation."
     }
+  },
+  "call": {
+    "callName": "Appeler {{name}}",
+    "start": "Démarrer un appel",
+    "join": "Rejoindre",
+    "expand": "Ouvrir l'appel",
+    "back": "Revenir à l'appel",
+    "leave": "Quitter",
+    "mute": "Couper le micro",
+    "cameraOff": "Couper la caméra",
+    "shareOn": "Partager votre écran",
+    "invite": "Inviter un agent",
+    "inviteNone": "Tous les agents que vous pouvez appeler sont déjà là.",
+    "inProgress": "Appel en cours",
+    "withName": "Appel avec {{name}}",
+    "people_one": "{{count}} dans l'appel",
+    "people_many": "{{count}} dans l'appel",
+    "people_other": "{{count}} dans l'appel",
+    "you": "Vous",
+    "stage": "L'appel",
+    "connecting": "Connexion",
+    "reconnecting": "Reconnexion",
+    "chip": {
+      "listening": "À l'écoute",
+      "thinking": "Réfléchit",
+      "speaking": "Parle"
+    },
+    "joiningSoon": "{{name}} arrive dans un instant",
+    "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
+    "micOff": "Micro coupé",
+    "sharing": "{{name}} partage son écran",
+    "captions": "Sous-titres",
+    "ring": {
+      "title": "{{name}} vous appelle",
+      "place": "Appel vocal dans {{place}}",
+      "placeDm": "Appel vocal",
+      "decline": "Refuser",
+      "reply": "Répondre",
+      "answer": "Décrocher"
+    },
+    "stillHere": {
+      "title": "Toujours là ?",
+      "body": "L'appel se termine dans une minute si personne ne parle.",
+      "stay": "Rester"
+    },
+    "ended": {
+      "idle": "L'appel s'est terminé après 5 minutes de silence.",
+      "ended": "L'appel est terminé.",
+      "left": "Vous avez quitté l'appel.",
+      "again": "Rappeler"
+    },
+    "problem": {
+      "micBlocked": "Votre micro est bloqué pour ce site. Autorisez-le dans les paramètres du site de votre navigateur, puis réessayez.",
+      "noWebrtc": "Les appels ne fonctionnent pas dans cette fenêtre. Ouvrez l'espace de travail dans votre navigateur pour rejoindre.",
+      "openBrowser": "Ouvrir dans le navigateur",
+      "connect": "L'appel n'a pas pu se connecter. Vérifiez votre connexion internet et réessayez.",
+      "off": "Les appels sont désactivés dans cet espace de travail pour le moment.",
+      "service": "Les appels ne répondent pas pour le moment. Réessayez dans une minute.",
+      "tryAgain": "Réessayer"
+    },
+    "members": "Dans l'appel",
+    "voiceWords": {
+      "clear": "Claire",
+      "warm": "Chaleureuse",
+      "bright": "Lumineuse",
+      "soft": "Douce",
+      "steady": "Posée",
+      "calm": "Calme",
+      "crisp": "Nette",
+      "deep": "Grave",
+      "light": "Légère",
+      "lively": "Vive",
+      "gentle": "Tendre",
+      "bold": "Affirmée"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} est terminé",
+    "titleDm": "Appel terminé",
+    "minutes_one": "{{count}} minute",
+    "minutes_many": "{{count}} minutes",
+    "minutes_other": "{{count}} minutes",
+    "joined_one": "{{count}} participant",
+    "joined_many": "{{count}} participants",
+    "joined_other": "{{count}} participants",
+    "actionItems": "Prochaines étapes",
+    "decisions": "Décisions",
+    "summary": "Résumé",
+    "makeTasks": "Créer les tâches",
+    "tasksMade": "Tâches créées",
+    "open": "Ouvrir le résumé",
+    "recap": "Résumé",
+    "transcript": "Transcription",
+    "noTranscript": "Cet appel n'a pas de transcription.",
+    "due": "Échéance {{date}}"
   }
 }

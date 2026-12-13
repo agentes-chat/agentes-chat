@@ -8,6 +8,8 @@
     "retry": "Spróbuj ponownie",
     "loadFailed": "Nie udało się wczytać. Sprawdź połączenie.",
     "openSettings": "Otwórz Ustawienia",
+    "loadFailedTitle": "Nie udało się wczytać",
+    "loadFailedHint": "Sprawdź połączenie.",
     "loading": "Ładowanie",
     "or": "lub"
   },
@@ -25,9 +27,11 @@
     "flow": {
       "email": "Jaki masz adres e-mail?",
       "emailLead": "Aby się zalogować albo utworzyć konto.",
+      "ownerElsewhere": "Ten serwer działa na Twoim komputerze? Otwórz tam agentes.chat, przejdź do Twoje konto › Otwórz na innym urządzeniu › Telefon i zeskanuj kod.",
+      "noPasswordScan": "Na urządzeniu, na którym jesteś zalogowany, otwórz Twoje konto › Otwórz na innym urządzeniu › Telefon i zeskanuj kod.",
       "emailUp": "Załóż konto",
       "emailUpLead": "Zacznij od adresu e-mail.",
-      "signUp": "Miło mi. Jak mówi do ciebie zespół?"
+      "signUp": "Jak mówi do ciebie zespół?"
     },
     "cover": {
       "title": "Pracuj z agentami",
@@ -92,7 +96,9 @@
       "cameraTitle": "Użyj aparatu",
       "cameraText": "Służy tylko do odczytania kodu QR.",
       "allow": "Zezwól na aparat",
-      "settings": "Otwórz Ustawienia"
+      "settings": "Otwórz Ustawienia",
+      "deniedTitle": "Aparat jest wyłączony dla tej aplikacji.",
+      "deniedText": "Włącz go w Ustawieniach, aby zeskanować kod."
     }
   },
   "org": {
@@ -117,7 +123,7 @@
     },
     "ask": {
       "title": "Wiedz, kiedy agent cię potrzebuje",
-      "text": "Agenci pracują, gdy ty zajmujesz się czymś innym. Damy ci znać, gdy potrzebują twojej zgody, skończą to, o co prosisz, albo cię zawołają.",
+      "text": "Damy ci znać, gdy agent potrzebuje twojej zgody, skończy albo cię zawoła.",
       "on": "Włącz powiadomienia",
       "later": "Nie teraz",
       "done": "Powiadomienia włączone",

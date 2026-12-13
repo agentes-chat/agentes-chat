@@ -33,6 +33,7 @@ import {
   runCaption,
   targetChoice,
   targetIcon,
+  tickHours,
   toastParts,
   whenIcon,
   zoneOf,
@@ -476,6 +477,14 @@ describe("the horizon", () => {
       expect(k.pos).toBeCloseTo(horizonPos(k.at, from, to), 10);
     }
     expect(horizonPos(NOW, from, to)).toBeCloseTo(4 / 24, 10);
+    // On a phone's track the labels need room: a 300-point track over a day steps every six hours, each label clear.
+    const every = tickHours(300, from, to, 56);
+    expect(every).toBe(6);
+    const wide = horizonTicks(from, to, NOW, every);
+    for (const [a, b] of wide.slice(1).map((k, i) => [wide[i], k] as const))
+      expect(((b?.pos ?? 0) - (a?.pos ?? 0)) * 300).toBeGreaterThanOrEqual(56);
+    for (const k of wide) expect(k.at.getHours() % 6).toBe(0);
+    expect(tickHours(1000, from, to, 56)).toBe(3);
   });
 
   test("a lane's tag: minutes within the hour, else the time; none while the agent works", () => {

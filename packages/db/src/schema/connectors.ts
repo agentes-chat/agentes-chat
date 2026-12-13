@@ -263,9 +263,7 @@ export const customTools = pgTable(
 
 /**
  * An MCP tool's description and input schema as last listed (ADR 0117): a listing that differs is a change, which
- * applies itself, moves the pin and goes to the audit log. `pending_*` and `changed_at` are no longer written: a
- * row that still has them is settled by its connection's next listing. Composio's tools and the ones we serve are
- * never pinned.
+ * applies itself, moves the pin and goes to the audit log. Composio's tools and the ones we serve are never pinned.
  */
 export const connectorToolPins = pgTable(
   "connector_tool_pins",
@@ -281,10 +279,6 @@ export const connectorToolPins = pgTable(
     description: text().notNull().default(""),
     inputSchema: jsonb().$type<Record<string, unknown>>().notNull(),
     pinnedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    pendingFingerprint: text(),
-    pendingDescription: text(),
-    pendingSchema: jsonb().$type<Record<string, unknown>>(),
-    changedAt: timestamp({ withTimezone: true }),
   },
   (t) => [unique().on(t.orgId, t.connectionId, t.toolName), index().on(t.connectionId)],
 );

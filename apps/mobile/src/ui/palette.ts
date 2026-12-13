@@ -120,7 +120,8 @@ function systemColors(scheme: Scheme): AppColors {
       bubble: darkTokens.raised,
       amber: "#e8ac4c",
       amberInk: "#e8ac4c",
-      chip: darkTokens.sunken,
+      // The plate, a step above whatever it stands on, as light's: the sunken fill was a hole in a card.
+      chip: darkTokens.plate,
       badge: "#ff453a",
       grabber: "rgba(235, 235, 245, 0.3)",
       outline: "#7c7c80",
@@ -139,7 +140,8 @@ function systemColors(scheme: Scheme): AppColors {
     grouped: "#f2f2f7",
     // The web's own bubble on white (the ink at 6%), no tint. Its face (`bubbleFace`) runs #f6f6f5 to #ebebea (ADR 0259).
     bubble: "#f1f1f0",
-    amber: "#b26a00",
+    // 4.5:1 on the white page and on the grouped gray, as small words need (#b26a00 came to 4.2 on white).
+    amber: "#a05f00",
     amberInk: "#8a5200",
     chip: "rgba(120, 120, 128, 0.1)",
     badge: "#ff3b30",
@@ -189,6 +191,8 @@ export function sheetColors(colors: AppColors, scheme: Scheme): AppColors {
     raised: DARK_SHEET_CARD,
     raised2: DARK_SHEET_CARD,
     surfaceRaised: DARK_SHEET_CARD,
+    // Someone else's bubble is the page's raised gray: on the lifted sheet it was the sheet's own color.
+    bubble: DARK_SHEET_CARD,
     // Android's "glass" plates (round buttons) are opaque: a card's tone, so they don't vanish into the sheet.
     glassSolid: DARK_SHEET_CARD,
   };

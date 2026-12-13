@@ -268,7 +268,7 @@ export const featureKeysPtBR = {
     // A DM with no message yet: a word to start (an agent's row says who it is instead).
     sayHi: "Diga oi para {{name}}.",
     // A channel with no message and no topic yet.
-    channelEmpty: "Nenhuma mensagem ainda. Comece a conversa.",
+    channelEmpty: "Nenhuma mensagem ainda",
     closed: "Fechada",
     working: "trabalhando…",
     missionProgress: "{{done}} de {{total}} itens",
@@ -728,7 +728,6 @@ export const featureKeysPtBR = {
   },
   mission: {
     kind: "Missão",
-    in: "Missão em #{{channel}}",
     working: "{{name}} trabalhando",
     ofTotal: "de {{total}}",
     waitingYou_one: "{{count}} esperando você",
@@ -1124,7 +1123,7 @@ export const featureKeysPtBR = {
   settingsSearch: {
     open: "Buscar nas configurações",
     title: "Buscar",
-    placeholder: "Buscar em Você e nas configurações",
+    placeholder: "Buscar nas configurações",
     workspace: "Configurações do workspace",
     words: {
       status: "ausente, ocupado, presença, online",
@@ -1171,7 +1170,7 @@ export const featureKeysPtBR = {
     parts: "O que aparece",
     widgetsHint: "Os widgets dos seus agentes",
     always: "Sempre",
-    hint: "Segure a alça e arraste para mudar a ordem. A lista das conversas fica sempre. Vale para este celular.",
+    hint: "Arraste pela alça para mudar a ordem. Vale para este celular.",
     reset: "Voltar ao padrão",
     /** What VoiceOver says a row's handle does. */
     move: "Mover {{name}}",
@@ -1198,7 +1197,7 @@ export const featureKeysPtBR = {
     startHome: "Conversas",
     startLast: "Onde você parou",
     startChannels: "Um canal",
-    startHint: "Vale para este workspace, aqui e no computador, onde o início é a página Início.",
+    startHint: "Vale para este workspace, no celular e no computador.",
     startFailed: "Não deu para salvar. Tente de novo.",
     activity: "Respostas dos agentes",
     activityShow: "Mostrar o que os agentes fizeram em cada resposta",
@@ -1257,10 +1256,9 @@ export const featureKeysPtBR = {
     addWorkspaceCreateSub: "No agentes.chat",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Segure para trocar de workspace",
-    workspacesSheetFoot: "Você fica conectado em todos. Os avisos de cada um chegam aqui.",
     addWorkspaceTeamShort: "Entrar em um servidor",
     addWorkspaceTeamSubShort: "Endereço ou QR code do computador",
-    addWorkspaceFoot: "Você não sai de nenhum workspace.",
+    addWorkspaceFoot: "Você continua conectado a todos os workspaces.",
     /** Another account on the server the app is on, signed in beside this one (ADR 0183). */
     addAccount: "Adicionar outra conta",
     addAccountSub: "O login de outra pessoa em {{host}}, junto com o seu",
@@ -1272,7 +1270,7 @@ export const featureKeysPtBR = {
     computerSignIn: {
       title: "Entrar em um computador",
       stepOpen: "No computador, abra {{server}}.",
-      stepCode: "Escolha {{ask}} na página de entrada e digite este código.",
+      stepCode: "Na página de entrada, escolha “{{ask}}” e digite este código.",
       stepLink: "Mande este link para você e abra no computador.",
       share: "Compartilhar o link",
     },
@@ -1499,7 +1497,6 @@ export const featureKeysPtBR = {
   },
   memory: {
     title: "Memória",
-    subtitle: "O que os agentes aprenderam com a equipe.",
     search: "Buscar nas lembranças",
     all: "Tudo",
     sky: "Constelação",
@@ -1524,7 +1521,7 @@ export const featureKeysPtBR = {
   proposals: {
     title: "Melhorias dos agentes",
     emptyTitle: "Nada mudou ainda",
-    empty: "Quando um agente melhorar as próprias instruções ou as de um colega, a mudança aparece aqui, com Desfazer.",
+    empty: "O que os agentes mudam nas instruções aparece aqui, com Desfazer.",
     more: "Mostrar mais",
     reviewing: "Avaliando…",
     appliedBy: "Aplicado pelo {{name}}",
@@ -1600,8 +1597,8 @@ export const featureKeysPtBR = {
     participantsCount: "Participantes · {{count}}",
     timeRange: "{{from}} às {{to}}",
     dayRange: "{{from}} a {{to}}",
-    noAnswer: "não respondeu",
-    agentPrepares: "Prepara um resumo antes",
+    noAnswer: "Não respondeu",
+    agentPrepares: "Prepara um resumo antes de começar",
     task: "Tarefa",
     conversation: "Conversa",
     deleteEvent: "Apagar evento",
@@ -1614,6 +1611,10 @@ export const featureKeysPtBR = {
   },
   // Código (ADR 0215; the rest of its words are the web's, `codeSessions.*`).
   coding: {
+    /** A new session when no agent can code yet: what to do, over the way to the agents. */
+    noAgentTitle: "Nenhum agente programa ainda",
+    noAgentText:
+      "Nas configurações de um agente, dê a ele um computador e um app de programação, ou deixe ele rodar código lá.",
     /** The system alerts before taking someone out of a code session, or leaving it. */
     removeTitle: "Tirar {{name}} da sessão?",
     removeText: "Deixa de ver a sessão e a conversa dela. Para chamar de novo, escreva @ e o nome na conversa.",
@@ -1642,6 +1643,8 @@ export const featureKeysPtBR = {
   // The task manager (ADR 0128; the rest of its words are shared, `taskManager.*`).
   taskManager: {
     gone: "Essa tarefa não está mais aqui.",
+    /** Under `gone`: why it went. */
+    goneWhy: "O gerenciador guarda as tarefas de hoje.",
     /** The task manager's title, and the Agentes row that opens it. */
     title: "Em andamento",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */
@@ -1988,6 +1991,9 @@ export const featureKeysPtBR = {
   computer: {
     pick: "Escolher computador",
     pickHelp: "Escolha um dos computadores ligados.",
+    /** An agent with no screen, for who manages it: where its screen or browser is allowed, and the way there. */
+    noScreenHelp: "Libere a tela ou o navegador em Acesso.",
+    openAccess: "Abrir Acesso",
   },
   devices: {
     title: "Dispositivos",
@@ -2352,17 +2358,15 @@ export const featureKeysPtBR = {
     /** Um convite vencido: um novo pedido a quem convidou, pelo nome. */
     askNewOf: "Pedir outro a {{name}}",
     // Entering through an invitation, what the shared words say another way on a phone (ADR 0090).
-    /** Asking through a link: three screens (the e-mail, its code, you), the step named over the title. */
+    /** Asking through a link: three screens (the e-mail, its code, you), each counted over its title. */
     ask: {
       called: "{{name}} chamou você para a {{org}}.",
       calledNoName: "Este é o convite da {{org}}.",
       approves: "Alguém da {{org}} aprova sua entrada.",
       youTitle: "Só falta você.",
       emailConfirmed: "E-mail confirmado",
-      stepOf: "{{n}} de {{total}} · {{name}}",
-      step: { email: "Seu e-mail", code: "Código", you: "Você" },
       haveAccount: "Já tenho conta",
-      notePlaceholder: "Quer dizer algo para quem aprova? Opcional",
+      notePlaceholder: "Um recado para quem aprova (opcional)",
     },
     join: {
       skip: "Pular",
@@ -2395,7 +2399,8 @@ export const featureKeysPtBR = {
     title: "Escolha uma senha nova",
     save: "Salvar e entrar",
     done: "Senha trocada.",
-    expired: "Este link expirou",
+    /** Sob o título de um link vencido, o que fazer (`forgot`: o link "Esqueci a senha" da entrada, como ele se lê). */
+    expiredLead: "Para pedir outro, entre e escolha {{forgot}}.",
     toSignIn: "Ir para entrar",
   },
   entering: {
@@ -2427,7 +2432,7 @@ export const featureKeysPtBR = {
     shareMessage: "Entre na {{org}} no agentes.chat: {{url}}",
     failed: "Não deu para salvar. Tente de novo.",
     /** A primeira pergunta no celular (ADR 0159): a pessoa pelo nome, e que dá para trocar. */
-    purposeLead: "Oi, {{first}}. Dá para trocar depois, sem perder nada.",
+    purposeLead: "Oi, {{first}}. Dá para trocar depois.",
     /** No passo do nome: de onde veio o nome sugerido, e quem o vê. */
     nameFrom: "O nome veio do seu e-mail, {{domain}}.",
     nameSeen: "O time todo vê o nome e o logo.",
@@ -2964,7 +2969,7 @@ export const featureKeysPtBR = {
       which: "Qual gráfico",
     },
     organize: {
-      hint: "Segure um widget e arraste para o novo lugar, ou use as setas, e escolha o tamanho de cada um. Pronto salva a ordem.",
+      hint: "Segure um widget para arrastar, ou use as setas. Pronto salva a ordem.",
       holdHint: "Segure e arraste para mudar de lugar.",
       up: "Subir",
       down: "Descer",
@@ -3226,8 +3231,7 @@ export const featureKeysPtBR = {
       editingShapes_other: "mexendo em {{count}} itens",
       followingName: "Seguindo {{name}}",
       stop: "Parar",
-      alone: "Só você está aqui agora",
-      aloneHint: "Quem abrir este arquivo aparece aqui, com o que está fazendo.",
+      aloneHint: "Quem abrir este arquivo aparece aqui.",
     },
     card: {
       sheets_one: "{{count}} aba",

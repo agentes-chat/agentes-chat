@@ -23,6 +23,12 @@
   "common.openSettings": {
     "value": "Open Settings"
   },
+  "common.loadFailedTitle": {
+    "value": "Couldn't load this"
+  },
+  "common.loadFailedHint": {
+    "value": "Check your connection."
+  },
   "common.loading": {
     "value": "Loading"
   },
@@ -53,6 +59,12 @@
   "auth.flow.emailLead": {
     "value": "To sign in or create your account."
   },
+  "auth.flow.ownerElsewhere": {
+    "value": "Set up this server on your computer? Open agentes.chat there, go to Your account › Open on another device › Phone, and scan the code."
+  },
+  "auth.flow.noPasswordScan": {
+    "value": "On a device where you're signed in, open Your account › Open on another device › Phone, and scan the code."
+  },
   "auth.flow.emailUp": {
     "value": "Create your account"
   },
@@ -60,7 +72,7 @@
     "value": "Start with your email."
   },
   "auth.flow.signUp": {
-    "value": "Nice to meet you. What does the team call you?"
+    "value": "What does the team call you?"
   },
   "auth.cover.title": {
     "value": "Work with agents"
@@ -221,6 +233,12 @@
   "auth.scan.settings": {
     "value": "Open Settings"
   },
+  "auth.scan.deniedTitle": {
+    "value": "The camera is off for this app."
+  },
+  "auth.scan.deniedText": {
+    "value": "Turn it on in Settings to scan the code."
+  },
   "org.signOut": {
     "value": "Sign out"
   },
@@ -258,7 +276,7 @@
     "value": "Know when an agent needs you"
   },
   "push.ask.text": {
-    "value": "They work while you do something else. We'll tell you when they need your ok, finish what you asked or call you."
+    "value": "We'll tell you when an agent needs your ok, finishes or calls you."
   },
   "push.ask.on": {
     "value": "Turn on notifications"

@@ -316,7 +316,8 @@ function Consultation({
         ]}
         onLayout={(e) => setFootHeight(e.nativeEvent.layout.height)}
       >
-        <View style={[styles.note, { backgroundColor: c.sunken }]}>
+        {/* A plain line in both themes: on a plate it read as a second, disabled button over the one under it. */}
+        <View style={styles.line}>
           <LineIcon variant="footnote" name="lock" size={16} color={c.muted} />
           <Text variant="footnote" tone="muted" style={styles.grow}>
             <Text variant="footnote" tone="ink2" style={styles.bold}>
@@ -367,5 +368,4 @@ const styles = StyleSheet.create({
   answer: { gap: 4, paddingVertical: 8 },
   // The screen's side inset, as the title and the lines above it.
   foot: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: SCREEN_X, paddingTop: 8, gap: 8 },
-  note: { flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 12, borderRadius: 14 },
 });

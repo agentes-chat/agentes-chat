@@ -640,7 +640,7 @@
       "ownerWaits": "Deze server wacht op zijn eigenaar.",
       "ownerWaitsLead": "Open de eigenaarslink van deze server (die eindigt op /owner#claim=…), op deze computer of op je telefoon.",
       "noPassword": "Dit account logt in via de agentes.chat-app.",
-      "noPasswordLead": "Open op de computer waarop deze server draait de app en kies Wachtwoord toevoegen in Instellingen › Je account.",
+      "ownerElsewhere": "Heb je deze server op je computer opgezet? Open daar agentes.chat, ga naar Je account › Op een ander apparaat openen › Computer en voer de code hier in.",
       "noPasswordEmail": "Dit account heeft nog geen wachtwoord.",
       "noPasswordEmailLead": "Ik mail je een code om in te loggen.",
       "sendCode": "Code sturen",
@@ -4838,6 +4838,8 @@
     "open": "Openen in Verbeteringen van agents"
   },
   "newChannel": {
+    "voice": "Spraakkanaal",
+    "voiceDesc": "Mensen en agents praten hier met elkaar. De chat staat naast het gesprek.",
     "open": "Kanaal maken",
     "title": "Kanaal maken",
     "titlePersonal": "Nieuw groepsgesprek",
@@ -4994,10 +4996,10 @@
     "clearsOn": "Wordt gewist {{when}}",
     "help": {
       "auto": "Online zolang agentes.chat open is.",
-      "away": "Even weg: mensen weten dat antwoorden wat langer kunnen duren.",
-      "busy": "Iedereen ziet dat je nu liever niet gestoord wordt.",
-      "out": "Niet aan het werk (vakantie, vrije dag): iedereen ziet het tot je status verdwijnt.",
-      "hidden": "Je bent voor iedereen offline en kunt toch alles gebruiken."
+      "away": "Antwoorden kunnen even duren.",
+      "busy": "Liever niet storen.",
+      "out": "Op vakantie of een vrije dag.",
+      "hidden": "Je bent offline te zien en kunt toch alles gebruiken."
     },
     "suggest": {
       "meeting": "In een vergadering",
@@ -6171,6 +6173,8 @@
       "answered": "<b>{{name}}</b> heeft geantwoord",
       "answeredIn": "<b>{{name}}</b> heeft geantwoord in <b>{{label}}</b>",
       "dm": "<b>{{name}}</b> heeft je een bericht gestuurd",
+      "callIncoming": "<b>{{name}}</b> belt je",
+      "callMissed": "Gemiste oproep van <b>{{name}}</b>",
       "question": "<b>{{name}}</b> heeft een vraag gesteld",
       "issueAssigned": "<b>{{name}}</b> heeft je een taak toegewezen",
       "issueComment_one": "<b>{{names}}</b> heeft gereageerd op een taak die je volgt",
@@ -6563,6 +6567,19 @@
     "notFoundTeam": "Bekijk het team"
   },
   "agentPage": {
+    "voice": {
+      "title": "Stem en gesprekken",
+      "sub": "Hoe {{name}} klinkt en reageert in gesprekken.",
+      "voice": "Stem",
+      "play": "Voorbeeld van {{word}} afspelen",
+      "stop": "Voorbeeld stoppen",
+      "look": "Reacties in beeld",
+      "looks": {
+        "calm": "Rustig",
+        "natural": "Natuurlijk",
+        "expressive": "Expressief"
+      }
+    },
     "work": {
       "cell": {
         "label": "Hoe hij werkt",
@@ -19715,7 +19732,7 @@
           "color": "Kleur",
           "photos": "Je foto's",
           "choosePhoto": "Kies een foto",
-          "skyAutoHelp": "De eerste volgt het gesprek: in een direct bericht een lucht in de kleur van de agent, in kanalen de lucht van de werkruimte.",
+          "skyAutoHelp": "De eerste neemt de lucht van het gesprek, in een direct bericht die van de agent, in kanalen die van de werkruimte.",
           "skyAutoHelpDms": "De eerste is een lucht in de kleur van de agent.",
           "skyAutoHelpChannels": "De eerste is de lucht van de werkruimte.",
           "neutral": {
@@ -23609,7 +23626,7 @@
   },
   "share": {
     "button": "Delen",
-    "title": "{{name}} delen",
+    "title": "“{{name}}” delen",
     "everyone": "De hele werkruimte",
     "everyonePersonal": "Iedereen hier",
     "whereDm": "Het directe bericht met {{name}}",
@@ -25988,5 +26005,98 @@
       "signed_out": "Het account is uitgelogd: log opnieuw in.",
       "failed": "Er ging iets mis bij de installatie."
     }
+  },
+  "call": {
+    "callName": "{{name}} bellen",
+    "start": "Gesprek starten",
+    "join": "Deelnemen",
+    "expand": "Gesprek openen",
+    "back": "Terug naar het gesprek",
+    "leave": "Verlaten",
+    "mute": "Dempen",
+    "cameraOff": "Camera uitzetten",
+    "shareOn": "Scherm delen",
+    "invite": "Agent uitnodigen",
+    "inviteNone": "Alle agents die je kunt bellen zijn er al.",
+    "inProgress": "Gesprek bezig",
+    "withName": "Gesprek met {{name}}",
+    "people_one": "{{count}} in het gesprek",
+    "people_other": "{{count}} in het gesprek",
+    "you": "Jij",
+    "stage": "Het gesprek",
+    "connecting": "Verbinden",
+    "reconnecting": "Opnieuw verbinden",
+    "chip": {
+      "listening": "Luistert",
+      "thinking": "Denkt na",
+      "speaking": "Spreekt"
+    },
+    "joiningSoon": "{{name}} komt er zo bij",
+    "capped": "De spreektijd voor deze maand is op. {{name}} blijft luisteren, maakt notities en antwoordt in de chat. De stem komt terug op {{date}}.",
+    "micOff": "Microfoon uit",
+    "sharing": "{{name}} deelt het scherm",
+    "captions": "Ondertiteling",
+    "ring": {
+      "title": "{{name}} belt",
+      "place": "Spraakgesprek in {{place}}",
+      "placeDm": "Spraakgesprek",
+      "decline": "Weigeren",
+      "reply": "Antwoorden",
+      "answer": "Opnemen"
+    },
+    "stillHere": {
+      "title": "Ben je er nog?",
+      "body": "Het gesprek stopt over een minuut als niemand iets zegt.",
+      "stay": "Blijven"
+    },
+    "ended": {
+      "idle": "Het gesprek is gestopt na 5 stille minuten.",
+      "ended": "Het gesprek is afgelopen.",
+      "left": "Je hebt het gesprek verlaten.",
+      "again": "Opnieuw bellen"
+    },
+    "problem": {
+      "micBlocked": "Je microfoon is geblokkeerd voor deze site. Sta hem toe in de site-instellingen van je browser en probeer het opnieuw.",
+      "noWebrtc": "Gesprekken werken niet in dit venster. Open de werkruimte in je browser om deel te nemen.",
+      "openBrowser": "Openen in browser",
+      "connect": "Het gesprek kon niet verbinden. Controleer je internetverbinding en probeer het opnieuw.",
+      "off": "Gesprekken staan nu uit in deze werkruimte.",
+      "service": "Gesprekken reageren nu niet. Probeer het over een minuut opnieuw.",
+      "tryAgain": "Opnieuw proberen"
+    },
+    "members": "In het gesprek",
+    "voiceWords": {
+      "clear": "Helder",
+      "warm": "Warm",
+      "bright": "Fris",
+      "soft": "Zacht",
+      "steady": "Kalm",
+      "calm": "Rustig",
+      "crisp": "Scherp",
+      "deep": "Diep",
+      "light": "Licht",
+      "lively": "Levendig",
+      "gentle": "Vriendelijk",
+      "bold": "Krachtig"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} is afgelopen",
+    "titleDm": "Gesprek beëindigd",
+    "minutes_one": "{{count}} minuut",
+    "minutes_other": "{{count}} minuten",
+    "joined_one": "{{count}} deelnemer",
+    "joined_other": "{{count}} deelnemers",
+    "actionItems": "Actiepunten",
+    "decisions": "Besluiten",
+    "summary": "Samenvatting",
+    "makeTasks": "Taken maken",
+    "tasksMade": "Taken gemaakt",
+    "open": "Samenvatting openen",
+    "recap": "Samenvatting",
+    "transcript": "Transcript",
+    "noTranscript": "Dit gesprek heeft geen transcript.",
+    "due": "Deadline {{date}}"
   }
 }
