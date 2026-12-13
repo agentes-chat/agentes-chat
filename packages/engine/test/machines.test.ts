@@ -630,7 +630,7 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect((await row())?.browserTraffic).toMatchObject(more);
   });
 
-  test("a disk past 85%, then 95%, tells the admins once a line each time it crosses, by email too; the page shows the disk", async () => {
+  test("a disk past 85%, then 95%, tells who connected it once a line each time it crosses, by email for the Cloud's own; the page shows the disk", async () => {
     f = await setup();
     const hub = createMachineHub({
       db: f.db,
@@ -683,20 +683,26 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     await runner.frame({ type: "pong", at: 7, load: { ...base, diskFreeGb: 9, diskUse: 0.86 } });
     expect(await warnings()).toHaveLength(1);
 
+    // A paired computer is its owner's: no email. The workspace's own Cloud computer emails its admins.
+    const emails = async () =>
+      (await f.db.select().from(schema.outbox))
+        .filter((j) => j.kind === "email.send")
+        .map((j) => (j.payload as { template: { level: string; url: string } }).template);
+    expect(await emails()).toEqual([]);
+    await f.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, paired.machineId));
+
     // The second line is heard once, however long it stays past it.
     await runner.frame({ type: "pong", at: 8, load: { ...base, diskFreeGb: 4, diskUse: 0.96 } });
     await runner.frame({ type: "pong", at: 9, load: { ...base, diskFreeGb: 3, diskUse: 0.97 } });
     await runner.frame({ type: "pong", at: 10, load: { ...base, diskFreeGb: 12, diskUse: 0.88 } });
     expect(await warnings()).toHaveLength(2);
-    const emails = (await f.db.select().from(schema.outbox))
-      .filter((j) => j.kind === "email.send")
-      .map((j) => (j.payload as { template: { level: string; url: string } }).template);
-    expect(emails).toEqual([
+    expect(await emails()).toEqual([
       expect.objectContaining({
-        level: "warning",
-        url: `https://chat.example.com/org/${f.org.id}/settings/computers/${paired.machineId}`,
+        level: "last",
+        usedGb: 96,
+        sizeGb: 100,
+        url: `https://chat.example.com/org/${f.org.id}/settings/storage`,
       }),
-      expect.objectContaining({ level: "last", usedGb: 96, sizeGb: 100 }),
     ]);
 
     // Back under 80%, then past both lines at once: one notice.

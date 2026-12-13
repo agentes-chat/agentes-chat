@@ -1337,7 +1337,13 @@ export function createMachineHub(deps: MachineHubDeps) {
     const machineId = conn.machineId;
     const stored = load
       ? await db
-          .select({ load: machines.load, orgId: machines.orgId, name: machines.name, kind: machines.kind })
+          .select({
+            load: machines.load,
+            orgId: machines.orgId,
+            name: machines.name,
+            kind: machines.kind,
+            pairedByUserId: machines.pairedByUserId,
+          })
           .from(machines)
           .where(eq(machines.id, machineId))
           .then(([m]) => m ?? null)
@@ -1379,7 +1385,13 @@ export function createMachineHub(deps: MachineHubDeps) {
       await publishMachineUpdated(pubsub, conn.orgId, machineId, { egress: egress.ip ? { ...egress, at } : null });
     }
     if (stored && diskWarned > wasWarned && use !== undefined) {
-      const machine = { id: machineId, orgId: stored.orgId, name: stored.name, kind: stored.kind };
+      const machine = {
+        id: machineId,
+        orgId: stored.orgId,
+        name: stored.name,
+        kind: stored.kind,
+        pairedByUserId: stored.pairedByUserId,
+      };
       const disk = {
         diskUse: use,
         ...(next?.diskFreeGb === undefined ? {} : { diskFreeGb: next.diskFreeGb }),

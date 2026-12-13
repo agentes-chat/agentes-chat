@@ -1000,7 +1000,7 @@ describe("outbox delivery", () => {
     });
   });
 
-  test("disk email once a line a day, to whom it names; the Cloud's computer opens Storage and offers the bigger disk", async () => {
+  test("disk email once a line a day, to whom it names, for the Cloud's computer only: it opens Storage and offers the bigger disk", async () => {
     f = await setup();
     await f.db
       .update(schema.organizations)
@@ -1026,17 +1026,15 @@ describe("outbox delivery", () => {
     });
     const template = (jobs[0]?.payload as { template: EmailTemplate } | undefined)?.template as EmailTemplate;
     expect(renderEmail({ ...template, locale: "en" }).text).toContain("Another plan comes with a 1,000 GB disk.");
-    // A paired computer: its own page; the first line is its own email the same day.
-    await queueDiskFullEmail(f.db, "https://chat.example.com", {
-      ...e,
-      machine: { ...machine, kind: "connected" },
-      level: "warning",
-    });
-    const paired = (await f.db.select().from(schema.outbox)).filter((j) => j.kind === "email.send");
-    expect(paired).toHaveLength(2);
-    expect(paired.map((j) => (j.payload as { template: { url: string } }).template.url)).toContain(
-      `https://chat.example.com/org/${f.org.id}/settings/computers/${machine.id}`,
-    );
+    // A paired computer is its owner's to clear and no plan grows it: no email at either line.
+    for (const level of ["warning", "last"] as const) {
+      await queueDiskFullEmail(f.db, "https://chat.example.com", {
+        ...e,
+        machine: { ...machine, id: crypto.randomUUID(), kind: "connected" },
+        level,
+      });
+    }
+    expect((await f.db.select().from(schema.outbox)).filter((j) => j.kind === "email.send")).toHaveLength(1);
   });
 
   test("approval digest: one email per person told for requests waiting too long, never twice, opening a lone request", async () => {

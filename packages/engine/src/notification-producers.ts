@@ -1519,17 +1519,21 @@ export function diskWarnLevel(stored: boolean | number | undefined, use: number 
 }
 
 /**
- * A computer's disk passed `DISK_WARN_USE` or `DISK_LAST_USE` (ADR 0115): who configures the workspace hears it, once
- * each time it crosses a line (the caller compares with the last report), since agents filling the shared folder fail
- * together. The workspace's own Cloud computer (`managed`) opens Settings › Storage, where its disk shows.
+ * A computer's disk passed `DISK_WARN_USE` or `DISK_LAST_USE` (ADR 0115), once each time it crosses a line (the caller
+ * compares with the last report), since agents filling the shared folder fail together. Who connected a paired
+ * computer hears it, since it is theirs to clear, else who configures the workspace. The workspace's own Cloud computer
+ * (`managed`) opens Settings › Storage, where its disk shows.
  */
 export async function notifyComputerDiskFull(
   deps: NotificationDeps,
-  machine: { id: string; orgId: string; name: string; kind: string },
+  machine: { id: string; orgId: string; name: string; kind: string; pairedByUserId: string | null },
   disk: { diskUse: number; diskFreeGb?: number },
   at: Date,
 ) {
-  const userIds = await adminsOf(deps, machine.orgId, "configure");
+  const userIds =
+    machine.kind !== "managed" && machine.pairedByUserId
+      ? [machine.pairedByUserId]
+      : await adminsOf(deps, machine.orgId, "configure");
   await notify(deps, {
     orgId: machine.orgId,
     userIds,

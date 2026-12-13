@@ -1796,8 +1796,9 @@ export async function queueBudgetEmail(
 }
 
 /**
- * A computer's disk passed a line (`notifyComputerDiskFull`): the same people hear it by email, in their languages,
- * once a line a day. Its size and what is in use come from its last report; the Cloud's bigger disk at the last line.
+ * The workspace's own Cloud computer's disk passed a line (`notifyComputerDiskFull`): the same people hear it by email,
+ * in their languages, once a line a day. Its size and what is in use come from its last report; the Cloud's bigger
+ * disk at the last line. A paired computer is its owner's to clear and no plan grows it: the inbox and push only.
  */
 export async function queueDiskFullEmail(
   db: Database,
@@ -1812,7 +1813,7 @@ export async function queueDiskFullEmail(
   },
 ) {
   const size = e.diskGb ?? (e.diskFreeGb !== undefined && e.diskUse < 1 ? e.diskFreeGb / (1 - e.diskUse) : null);
-  if (e.userIds.length === 0 || !size) return;
+  if (e.machine.kind !== "managed" || e.userIds.length === 0 || !size) return;
   const tenth = (gb: number) => Math.round(gb * 10) / 10;
   const sizeGb = tenth(size);
   const [org] = await db
@@ -1824,7 +1825,6 @@ export async function queueDiskFullEmail(
     .from(users)
     .where(inArray(users.id, e.userIds));
   if (!org || recipients.length === 0) return;
-  const home = `${publicUrl.replace(/\/$/, "")}/org/${e.machine.orgId}/settings`;
   const day = new Date().toISOString().slice(0, 10);
   const groups = emailsByLocale(
     recipients.map((r) => ({ email: r.email, locale: emailLocale(r.locale) })),
@@ -1844,7 +1844,7 @@ export async function queueDiskFullEmail(
         usedGb: tenth(e.diskFreeGb === undefined ? size * e.diskUse : Math.max(0, size - e.diskFreeGb)),
         sizeGb,
         ...(org.bigger ? { biggerGb: org.bigger.gb } : {}),
-        url: e.machine.kind === "managed" ? `${home}/storage` : `${home}/computers/${e.machine.id}`,
+        url: `${publicUrl.replace(/\/$/, "")}/org/${e.machine.orgId}/settings/storage`,
       },
     });
   }
