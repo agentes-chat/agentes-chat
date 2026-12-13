@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::utils::config::BackgroundThrottlingPolicy;
-use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent};
+use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse};
 use tauri::window::Color;
 use tauri::{AppHandle, Emitter, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
@@ -51,6 +51,19 @@ fn same_site(url: &Url, site: &Url) -> bool {
     url.scheme() == site.scheme()
         && url.host_str() == site.host_str()
         && url.port_or_known_default() == site.port_or_known_default()
+}
+
+/// A call's microphone, camera and screen go only to the server open now, never to another page the window shows
+/// (the bot check's): allowed without the web view's own prompt (the system's per-app prompt still shows once), and
+/// refused anywhere else. Every other permission keeps the web view's own behavior.
+fn media_permission(kind: PermissionKind, page: Option<&Url>, site: Option<&Url>) -> PermissionResponse {
+    match kind {
+        PermissionKind::Microphone | PermissionKind::Camera | PermissionKind::DisplayCapture => match (page, site) {
+            (Some(page), Some(site)) if same_site(page, site) => PermissionResponse::Allow,
+            _ => PermissionResponse::Deny,
+        },
+        _ => PermissionResponse::Default,
+    }
 }
 
 /// This computer's system, as `window.__agentesDesktop.platform` names it for the site.
@@ -269,6 +282,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     let on_download = app.clone();
     let on_load = app.clone();
     let on_title = app.clone();
+    let on_permission = app.clone();
     let saved = crate::window_state::load(app);
     let size = (saved.width.unwrap_or(1240.0), saved.height.unwrap_or(800.0));
     let place = crate::window_state::restore(app, &saved, size.0, size.1);
@@ -367,6 +381,9 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
                 crate::cover::site_loaded(&on_load, &page);
             }
         })
+        .on_permission_request(move |view, kind| {
+            media_permission(kind, view.url().ok().as_ref(), site(&on_permission).as_ref())
+        })
         .on_download(move |_, event| match event {
             DownloadEvent::Requested { destination, .. } => match downloads_path(&on_download, destination) {
                 Some(path) => {
@@ -408,7 +425,14 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     {
         let app = app.clone();
         let _ = built.with_webview(move |view| {
-            use webkit2gtk::WebViewExt;
+            use webkit2gtk::{SettingsExt, WebViewExt};
+            // WebKitGTK keeps getUserMedia and WebRTC off unless asked: a call's microphone, camera and media
+            // (allowed per origin by `media_permission`). A system without the WebRTC plugins still has no
+            // RTCPeerConnection, and the site offers the browser instead.
+            if let Some(settings) = view.inner().settings() {
+                settings.set_enable_media_stream(true);
+                settings.set_enable_webrtc(true);
+            }
             view.inner().connect_web_process_terminated(move |view, reason| {
                 crate::health::note(&app, &format!("the web process of {LABEL} ended ({reason:?}): loading it again"));
                 crate::cover::show(&app);
@@ -507,6 +531,41 @@ pub fn window_title(title: &str) -> &str {
     } else {
         title
     }
+}
+
+/// The window's inner size in points. In points, never pixels: a web view's size, and the share of the window it keeps
+/// as the window resizes, are worked out in points with the window's scale at the moment it is made or resized. A size
+/// read in pixels is right only while that scale is the one it was read with; when it isn't, a web view is twice the
+/// window on a 2x screen, its content off in a corner.
+pub fn window_points(window: &tauri::Window) -> tauri::Result<tauri::LogicalSize<f64>> {
+    Ok(window.inner_size()?.to_logical(window.scale_factor()?))
+}
+
+/// Every web view showing in the window takes the window's size again, in points. tao (macOS) reports a resize in
+/// pixels of the scale at that moment, and Tauri sizes the web views with the scale when it handles it: a window that
+/// opens on a display of another scale than the main one (a 1x display beside a 2x built-in one) gets the site laid
+/// out at twice (or half) its size, the sign-in off in a corner. The scale change is reported after that resize, so
+/// this runs on it. Views put away at size 0 (the cover, the app layer) stay so.
+pub fn refit(window: &tauri::Window) {
+    let (Ok(points), Ok(scale)) = (window_points(window), window.scale_factor()) else { return };
+    for view in window.webviews() {
+        let Ok(size) = view.size() else { continue };
+        if size.width == 0 || size.height == 0 {
+            continue;
+        }
+        let now = size.to_logical::<f64>(scale);
+        if off_window(now, points) {
+            let (label, w, h, pw, ph) = (view.label(), now.width, now.height, points.width, points.height);
+            let what = format!("{label} was {w:.0}x{h:.0} pt in a {pw:.0}x{ph:.0} pt window: fitted again");
+            crate::health::note(window.app_handle(), &what);
+            let _ = view.set_size(points);
+        }
+    }
+}
+
+/// A web view more than a point off the window's size, either way. Sizes in points.
+fn off_window(view: tauri::LogicalSize<f64>, window: tauri::LogicalSize<f64>) -> bool {
+    (view.width - window.width).abs() > 1.0 || (view.height - window.height).abs() > 1.0
 }
 
 /// Tells the page the zoom (`--app-zoom`: its title bar stays 48pt and level with the window's buttons) and
@@ -1049,8 +1108,9 @@ const MAX_WAITING: usize = 16;
 /// Organizations in the Go menu (⌘⌥1–9 for the first nine).
 const MAX_ORGS: usize = 20;
 const PREF_TABS: &[&str] = &["folders", "tools", "updates", "servers"];
-/// The System Settings lists a page may open (control/this-mac.ts `PRIVACY_PANES`): a voice message, Wi-Fi pairing.
-const PRIVACY_PANES: &[&str] = &["microphone", "network"];
+/// The System Settings lists a page may open (control/this-mac.ts `PRIVACY_PANES`): a call or a voice message, a
+/// call's camera, Wi-Fi pairing.
+const PRIVACY_PANES: &[&str] = &["microphone", "camera", "network"];
 
 /// The app layer's route for an older site's `prefs{tab}` (ADR 0265): the tabs became sections of This computer's
 /// settings. `servers` is the server here's section when it runs here, else the app's own list of servers.
@@ -1669,6 +1729,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_view_more_than_a_point_off_the_window_is_off() {
+        let size = |w, h| tauri::LogicalSize::new(w, h);
+        assert!(!off_window(size(1512.0, 949.0), size(1512.0, 949.0)));
+        assert!(!off_window(size(1512.5, 948.2), size(1512.0, 949.0)));
+        assert!(off_window(size(3024.0, 1898.0), size(1512.0, 949.0)));
+        assert!(off_window(size(756.0, 474.5), size(1512.0, 949.0)));
+        assert!(off_window(size(1512.0, 951.0), size(1512.0, 949.0)));
+    }
+
+    #[test]
     fn another_port_of_the_same_name_is_a_move() {
         let site: Url = "https://agentes-mini.tail1234.ts.net:8443".parse().unwrap();
         let at = |u: &str| port_move(&u.parse().unwrap(), &site);
@@ -1930,6 +2000,23 @@ mod tests {
     }
 
     #[test]
+    fn calls_get_the_microphone_camera_and_screen_only_on_the_server_open_now() {
+        let site: Url = "https://app.agentes.chat".parse().unwrap();
+        let page: Url = "https://app.agentes.chat/o/acme/c/standup".parse().unwrap();
+        let other: Url = "https://challenges.cloudflare.com/x".parse().unwrap();
+        let port: Url = "https://app.agentes.chat:8443/".parse().unwrap();
+        for kind in [PermissionKind::Microphone, PermissionKind::Camera, PermissionKind::DisplayCapture] {
+            assert_eq!(media_permission(kind, Some(&page), Some(&site)), PermissionResponse::Allow);
+            assert_eq!(media_permission(kind, Some(&other), Some(&site)), PermissionResponse::Deny);
+            assert_eq!(media_permission(kind, Some(&port), Some(&site)), PermissionResponse::Deny);
+            assert_eq!(media_permission(kind, None, Some(&site)), PermissionResponse::Deny);
+            assert_eq!(media_permission(kind, Some(&page), None), PermissionResponse::Deny, "no server chosen yet");
+        }
+        assert_eq!(media_permission(PermissionKind::Notifications, Some(&page), Some(&site)), PermissionResponse::Default);
+        assert_eq!(media_permission(PermissionKind::Geolocation, Some(&other), Some(&site)), PermissionResponse::Default);
+    }
+
+    #[test]
     fn health_permissions_and_local_network() {
         assert_eq!(checked(&json!({ "kind": "thisMacHealth", "needs": 9 })), Ok(json!({ "kind": "thisMacHealth" })));
         assert_eq!(health_answer(Some((2, true)), false), json!({ "needs": 2, "server": true }));
@@ -1940,6 +2027,7 @@ mod tests {
             Ok(json!({ "kind": "privacy", "pane": "microphone" }))
         );
         assert_eq!(checked(&json!({ "kind": "privacy", "pane": "network" })), Ok(json!({ "kind": "privacy", "pane": "network" })));
+        assert_eq!(checked(&json!({ "kind": "privacy", "pane": "camera" })), Ok(json!({ "kind": "privacy", "pane": "camera" })));
         assert!(checked(&json!({ "kind": "privacy", "pane": "disk" })).is_err());
         assert!(checked(&json!({ "kind": "privacy" })).is_err());
     }

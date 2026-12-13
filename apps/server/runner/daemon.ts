@@ -188,7 +188,7 @@ import { type DeviceGrant, devicePair, type FetchFn, LINK_CODE, PairingError, un
 import { ackPark, takePark } from "./park";
 import { agentId8, agentWorkspace } from "./paths";
 import { iphonesWifiFileOf, PhoneManager, type PhoneManagerOptions } from "./phones";
-import { agentSecrets, dropStoredSiteSecrets, secretValue } from "./secrets";
+import { agentSecrets, secretValue } from "./secrets";
 import { AGENTS_CGROUP, systemdBooted } from "./service";
 import {
   ensureSingleShared,
@@ -1579,8 +1579,6 @@ export class RunnerDaemon implements RequestObserver {
     this.measureDisk(true);
     this.shareFiles();
     const secretsDir = path.join(home, "secrets");
-    // Site passwords live in memory now (ADR 0144): one an older runner kept on disk goes.
-    void dropStoredSiteSecrets(secretsDir);
     const socketPath = mcpSocketPath(home);
     const mcpCommand = { socketPath, command: this.self.command };
     const tasks = new TaskManager({

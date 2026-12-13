@@ -67,11 +67,11 @@ export type DecidedBy =
   /**
    * `default`: nobody was picked, so the agent the person talks with, or the best placed one, answered (ADR 0074,
    * R5). `alone`: nobody was picked and the person is alone here with two or more agents, so the best placed one
-   * answered (ADR 0137 §5). `coordinator` is only read: decisions stored before ADR 0137 retired the team's coordinator (ADR 0093).
+   * answered (ADR 0137 §5).
    */
   | { step: "rule"; rule: RouterRule };
 
-type RouterRule = "reply" | "only_agent" | "follow_up" | "coordinator" | "default" | "alone";
+type RouterRule = "reply" | "only_agent" | "follow_up" | "default" | "alone";
 
 /** Why a routed message reached no agent: no step could read it, and no rule fit (`strategy` `none`). */
 export const MENTION_NEEDED = "mention_needed";
@@ -105,7 +105,7 @@ export function takeStepWords(runId: string): string | undefined {
   return oneLine(sentence.replace(/[.:]$/, ""), STEP_WORDS_MAX) || undefined;
 }
 
-const RULES = new Set(["reply", "only_agent", "follow_up", "coordinator", "default", "alone"]);
+const RULES = new Set(["reply", "only_agent", "follow_up", "default", "alone"]);
 
 /**
  * `DecidedBy` from a stored decision's `strategy` (`jev`, `llm:<model>`, `plan:<kind>`, `rule:<name>`). Undefined
@@ -118,6 +118,8 @@ export function decidedByOf(strategy: string, authorUserId: string | null): Deci
   if (step === "plan" && authorUserId && (rest === "claude_code" || rest === "codex")) {
     return { step: "plan", brand: rest === "codex" ? "chatgpt" : "claude", ownerId: authorUserId };
   }
+  // Decisions stored before ADR 0137 retired the team's coordinator read as the default they were.
+  if (step === "rule" && rest === "coordinator") return { step: "rule", rule: "default" };
   if (step === "rule" && RULES.has(rest)) return { step: "rule", rule: rest as RouterRule };
   return undefined;
 }

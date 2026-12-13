@@ -665,7 +665,7 @@
       "ownerWaits": "이 서버는 소유자를 기다리고 있어요.",
       "ownerWaitsLead": "이 서버의 소유자 링크(/owner#claim=…으로 끝나요)를 이 컴퓨터나 휴대폰에서 여세요.",
       "noPassword": "이 계정은 agentes.chat 앱에서 로그인해요.",
-      "noPasswordLead": "이 서버를 실행하는 컴퓨터에서 앱을 열고 설정 › 내 계정에서 비밀번호 추가를 선택하세요.",
+      "ownerElsewhere": "이 서버를 내 컴퓨터에 설치했나요? 그 컴퓨터에서 agentes.chat을 열고 내 계정 › 다른 기기에서 열기 › 컴퓨터로 가서 여기에 코드를 입력하세요.",
       "noPasswordEmail": "이 계정에는 아직 비밀번호가 없습니다.",
       "noPasswordEmailLead": "로그인 코드를 이메일로 보내 드릴게요.",
       "sendCode": "코드 보내기",
@@ -4762,6 +4762,8 @@
     "open": "에이전트 개선에서 열기"
   },
   "newChannel": {
+    "voice": "음성 채널",
+    "voiceDesc": "사람과 에이전트가 대화하는 곳이에요. 채팅은 통화 옆에 있어요.",
     "open": "채널 만들기",
     "title": "채널 만들기",
     "titlePersonal": "새 그룹 대화",
@@ -4915,10 +4917,10 @@
     "clearsOn": "{{when}} 지워져요",
     "help": {
       "auto": "agentes.chat이 열려 있는 동안 온라인이에요.",
-      "away": "잠시 자리를 비워요. 답장이 늦을 수 있다는 걸 다른 사람들이 알 수 있어요.",
-      "busy": "지금은 방해하지 않는 게 좋다는 걸 모두가 알 수 있어요.",
-      "out": "업무에서 떠나 있음(휴가, 휴무): 상태가 사라질 때까지 모두에게 보입니다.",
-      "hidden": "모두에게 오프라인으로 보이지만 모든 기능을 그대로 쓸 수 있어요."
+      "away": "답장이 늦을 수 있어요.",
+      "busy": "방해하지 않는 게 좋아요.",
+      "out": "휴가 중이거나 쉬는 날이에요.",
+      "hidden": "오프라인으로 보이지만 모든 기능을 쓸 수 있어요."
     },
     "suggest": {
       "meeting": "회의 중",
@@ -6040,6 +6042,8 @@
       "answered": "<b>{{name}}</b>이(가) 답장했어요",
       "answeredIn": "<b>{{name}}</b>이(가) <b>{{label}}</b>에서 답장했어요",
       "dm": "<b>{{name}}</b>이(가) 메시지를 보냈어요",
+      "callIncoming": "<b>{{name}}</b>이(가) 전화하고 있어요",
+      "callMissed": "<b>{{name}}</b>의 부재중 전화",
       "question": "<b>{{name}}</b>이(가) 질문했어요",
       "issueAssigned": "<b>{{name}}</b>이(가) 나에게 작업을 배정했어요",
       "issueComment_other": "<b>{{names}}</b>이(가) 팔로우하는 작업에 댓글을 달았어요",
@@ -6435,6 +6439,19 @@
     "notFoundTeam": "팀 보기"
   },
   "agentPage": {
+    "voice": {
+      "title": "음성 및 통화",
+      "sub": "통화에서 {{name}}의 목소리와 반응이에요.",
+      "voice": "목소리",
+      "play": "{{word}} 샘플 듣기",
+      "stop": "샘플 멈추기",
+      "look": "카메라 속 반응",
+      "looks": {
+        "calm": "차분하게",
+        "natural": "자연스럽게",
+        "expressive": "풍부하게"
+      }
+    },
     "work": {
       "cell": {
         "label": "작동 방식",
@@ -14604,6 +14621,10 @@
         "1": "서비스와 로그 보기",
         "2": "배포와 변수 변경"
       },
+      "elevenlabs": {
+        "1": "음성 에이전트와 대화 보기",
+        "2": "음성을 만들고 음성 에이전트 구축하기"
+      },
       "datadog": {
         "1": "로그와 지표 검색",
         "2": "모니터와 인시던트 보기"
@@ -14998,6 +15019,7 @@
       "tiktok_ads": "TikTok 광고 캠페인, 광고 그룹, 광고와 성과.",
       "klaviyo": "캠페인, 플로, 목록, 프로필.",
       "millionsend": "이메일 캠페인, 목록, 연락처.",
+      "elevenlabs": "보이스, 음성, 음성 에이전트.",
       "semrush": "키워드, 도메인, 백링크 데이터.",
       "ahrefs": "키워드, 백링크, 사이트 데이터.",
       "wix": "사이트, CMS, 스토어, 예약.",
@@ -16971,7 +16993,8 @@
       "ownClientId": "클라이언트 ID를 확인하세요. 공급자가 보여 주는 그대로 한 단어입니다.",
       "closedToGateways": "{{name}}은(는) 아직 agentes.chat 같은 서비스의 로그인을 허용하지 않아 여기서 연결할 수 없어요.",
       "wrongIssuer": "이 로그인은 시작한 서버가 아닌 다른 서버에서 돌아와서 중단됐어요. 다시 연결하세요.",
-      "missingIssuer": "로그인이 서버 이름 없이 돌아왔어요. 이 서버는 항상 이름을 보낸다고 밝히고 있어서 중단했어요. 서버를 운영하는 사람에게 로그인을 고쳐 달라고 요청하세요."
+      "missingIssuer": "로그인이 서버 이름 없이 돌아왔어요. 이 서버는 항상 이름을 보낸다고 밝히고 있어서 중단했어요. 서버를 운영하는 사람에게 로그인을 고쳐 달라고 요청하세요.",
+      "oauthOnly": "{{name}}은(는) 키가 아니라 로그인으로만 연결돼요. 키를 지우고 다시 연결해서 해당 페이지에서 로그인하세요."
     },
     "wiki": {
       "githubNoNotes": "이 링크에는 Markdown 노트가 없어요.",
@@ -19217,7 +19240,7 @@
           "color": "색상",
           "photos": "내 사진",
           "choosePhoto": "사진 선택",
-          "skyAutoHelp": "첫 번째는 대화에 따라 바뀌어요. 다이렉트 메시지에서는 에이전트 색의 하늘, 채널에서는 워크스페이스의 하늘이에요.",
+          "skyAutoHelp": "첫 번째는 대화의 하늘을 써요. 다이렉트 메시지에서는 에이전트의 하늘, 채널에서는 워크스페이스의 하늘이에요.",
           "skyAutoHelpDms": "첫 번째는 에이전트 색의 하늘이에요.",
           "skyAutoHelpChannels": "첫 번째는 워크스페이스의 하늘이에요.",
           "neutral": {
@@ -22941,7 +22964,7 @@
   },
   "share": {
     "button": "공유",
-    "title": "{{name}} 공유",
+    "title": "“{{name}}” 공유",
     "everyone": "워크스페이스 전체",
     "everyonePersonal": "여기 있는 모든 사람",
     "whereDm": "{{name}}와(과)의 다이렉트 메시지",
@@ -25290,5 +25313,95 @@
       "signed_out": "계정이 로그아웃됐어요. 다시 로그인하세요.",
       "failed": "설치 중에 문제가 생겼어요."
     }
+  },
+  "call": {
+    "callName": "{{name}}에게 전화하기",
+    "start": "통화 시작",
+    "join": "참여",
+    "expand": "통화 열기",
+    "back": "통화로 돌아가기",
+    "leave": "나가기",
+    "mute": "음소거",
+    "cameraOff": "카메라 끄기",
+    "shareOn": "화면 공유",
+    "invite": "에이전트 초대",
+    "inviteNone": "부를 수 있는 에이전트가 모두 여기 있어요.",
+    "inProgress": "통화 중",
+    "withName": "{{name}}님과 통화",
+    "people_other": "통화 중 {{count}}명",
+    "you": "나",
+    "stage": "통화",
+    "connecting": "연결 중",
+    "reconnecting": "다시 연결 중",
+    "chip": {
+      "listening": "듣는 중",
+      "thinking": "생각 중",
+      "speaking": "말하는 중"
+    },
+    "joiningSoon": "{{name}}이(가) 곧 참여해요",
+    "capped": "이번 달 음성 시간을 다 썼어요. {{name}}은(는) 계속 듣고 메모하며 채팅으로 답해요. 음성은 {{date}}에 돌아와요.",
+    "micOff": "마이크 꺼짐",
+    "sharing": "{{name}}이(가) 화면을 공유하고 있어요",
+    "captions": "자막",
+    "ring": {
+      "title": "{{name}}의 전화",
+      "place": "{{place}} 음성 통화",
+      "placeDm": "음성 통화",
+      "decline": "거절",
+      "reply": "답장",
+      "answer": "받기"
+    },
+    "stillHere": {
+      "title": "아직 계세요?",
+      "body": "아무도 말하지 않으면 1분 뒤에 통화가 끝나요.",
+      "stay": "계속하기"
+    },
+    "ended": {
+      "idle": "5분 동안 조용해서 통화가 끝났어요.",
+      "ended": "통화가 끝났어요.",
+      "left": "통화에서 나왔어요.",
+      "again": "다시 걸기"
+    },
+    "problem": {
+      "micBlocked": "이 사이트에서 마이크가 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.",
+      "noWebrtc": "이 창에서는 통화가 안 돼요. 참여하려면 브라우저에서 워크스페이스를 열어 주세요.",
+      "openBrowser": "브라우저에서 열기",
+      "connect": "통화가 연결되지 않았어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
+      "off": "지금 이 워크스페이스에서는 통화가 꺼져 있어요.",
+      "service": "지금은 통화가 응답하지 않아요. 1분 후에 다시 시도해 주세요.",
+      "tryAgain": "다시 시도"
+    },
+    "members": "통화 중",
+    "voiceWords": {
+      "clear": "맑은",
+      "warm": "따뜻한",
+      "bright": "밝은",
+      "soft": "부드러운",
+      "steady": "안정된",
+      "calm": "차분한",
+      "crisp": "또렷한",
+      "deep": "깊은",
+      "light": "가벼운",
+      "lively": "활기찬",
+      "gentle": "다정한",
+      "bold": "힘찬"
+    },
+    "voiceNumbered": "{{word}} {{n}}"
+  },
+  "callRecap": {
+    "title": "{{title}} 종료",
+    "titleDm": "통화 종료",
+    "minutes_other": "{{count}}분",
+    "joined_other": "{{count}}명 참여",
+    "actionItems": "할 일",
+    "decisions": "결정 사항",
+    "summary": "요약",
+    "makeTasks": "작업 만들기",
+    "tasksMade": "작업 만들어짐",
+    "open": "요약 열기",
+    "recap": "요약",
+    "transcript": "대화록",
+    "noTranscript": "이 통화에는 대화록이 없어요.",
+    "due": "기한 {{date}}"
   }
 }

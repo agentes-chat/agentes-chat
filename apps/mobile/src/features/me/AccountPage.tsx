@@ -408,8 +408,9 @@ export function EmailPage() {
       {...(done
         ? {}
         : {
+            // The title says what the page changes: its word moves the change on (a code first, then the change).
             action: {
-              label: t("shell.email.change"),
+              label: t("common.continue"),
               disabled: sending || !ready,
               onPress: () => void ask(sent !== null),
             },

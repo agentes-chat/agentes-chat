@@ -63,7 +63,7 @@ describe("the message field is one white capsule on every system, never the syst
       "<View style={[styles.bar, ANDROID && styles.barTall, { backgroundColor: c.sunken }]}>",
     );
     expect(src("ui/Notice.tsx")).toContain(
-      "{ backgroundColor: danger ? withAlpha(colors.danger, 0.09) : colors.sunken },",
+      "{ backgroundColor: danger ? withAlpha(colors.danger, 0.09) : colors.plate },",
     );
     expect(src("features/chat/SelectingWords.tsx")).toContain(
       // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's source, as written

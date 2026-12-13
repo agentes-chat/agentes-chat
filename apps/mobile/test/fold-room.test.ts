@@ -186,8 +186,8 @@ describe("the fold in the app (ADR 0212)", () => {
         "src/features/live-files/slides/ShowScreen.tsx",
         [
           "const bottomSides = sidesPastFold(insets, useFoldRoom());",
-          "paddingLeft: bottomSides.left + 12",
-          "paddingRight: bottomSides.right + 12",
+          "paddingLeft: Math.max(bottomSides.left, slideSide) + 12",
+          "paddingRight: Math.max(bottomSides.right, slideSide) + 12",
         ],
       ],
       ["src/features/wiki/WikiBulk.tsx", ["foldSide && padPastFold(foldSide, 16)"]],

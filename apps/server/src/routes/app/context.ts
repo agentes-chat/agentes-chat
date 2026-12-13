@@ -52,7 +52,7 @@ export const hookConfig = (config: Config): RoutineHookConfig => ({
 export const routineHookDeps = (deps: AppDeps): RoutineHookDeps => ({
   db: deps.db,
   hooks: hookConfig(deps.config),
-  keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+  keyWrappers: [deps.adapters.keyWrapper],
   rateLimiter: deps.adapters.rateLimiter,
   pubsub: deps.adapters.pubsub,
 });
@@ -62,7 +62,7 @@ export const routineConnectorDeps = (deps: AppDeps): ConnectorTriggerDeps => {
   const composio = composioConnectorsOf(deps.adapters.mail);
   return {
     db: deps.db,
-    keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+    keyWrappers: [deps.adapters.keyWrapper],
     oauthApps: connectorOAuthApps(deps.config),
     publicUrl: deps.config.PUBLIC_URL,
     http: deps.extras?.http,

@@ -126,6 +126,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { VoiceRoster } from "@/calls/VoiceRoster";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useArrived } from "@/hooks/useArrived";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -1471,7 +1472,10 @@ function useChannelSections({
           <GroupFace agentIds={c.agentIds ?? []} count={c.agentCount} />
         ) : (
           <>
-            <Icon name={c.visibility === "private" ? "lock" : "channel"} className="sidebar__channel-icon" />
+            <Icon
+              name={c.voice ? "volume" : c.visibility === "private" ? "lock" : "channel"}
+              className="sidebar__channel-icon"
+            />
             <span className="sidebar__channel-abbr" aria-hidden="true">
               {channelInitials(c.name)}
             </span>
@@ -1481,20 +1485,30 @@ function useChannelSections({
         {mentions > 0 ? <UnreadCount count={mentions} mentions /> : opts.top && !unread && <PinnedMark />}
       </Link>
     );
+    // A voice channel: who is in its call, under its row.
+    const withRoster = (row: ReactNode) =>
+      c.voice ? (
+        <Fragment key={c.id}>
+          {row}
+          <VoiceRoster channelId={c.id} />
+        </Fragment>
+      ) : (
+        row
+      );
     // On hover or focus, like Discord's invite and settings: who manages the channel adds members or opens its details.
-    if (plain) return link;
+    if (plain) return withRoster(link);
     const openIt = (ask: "details" | "add") => () => {
       requestChannelDetails(c.id, ask);
       void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId, channelId: c.id } });
     };
-    return (
+    return withRoster(
       <div key={c.id} className="sidebar__row" data-unread={unread} data-acts={2} {...outer}>
         {link}
         <span className="sidebar__row-acts">
           <RowAction icon="personAdd" label={t("shell.sidebarMenu.addMembers")} onClick={openIt("add")} />
           <RowAction icon="cog" label={t("shell.sidebarMenu.channelSettings")} onClick={openIt("details")} />
         </span>
-      </div>
+      </div>,
     );
   };
   /** Canais' own rows: a personal workspace's favorite conversations on top, a thin line, the rest. */

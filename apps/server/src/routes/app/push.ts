@@ -206,7 +206,7 @@ export function pushRoutes(deps: AppDeps) {
     }),
     async (c) => {
       if (!deps.adapters.webPush) return apiError(c, 404, "web_push_off", "This server sends no browser push");
-      const wrappers = [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers];
+      const wrappers = [deps.adapters.keyWrapper];
       const { publicKey } = await vapidKeys(db, wrappers, deps.config);
       return c.json({ publicKey }, 200);
     },
