@@ -141,12 +141,13 @@
   text-align: center;
 }
 
+/* The xl face's size and a face tile's corners (30%), so the rings follow a person's photo and an agent's sky alike. */
 .call-ring__face {
   position: relative;
   display: grid;
-  width: 96px;
-  height: 96px;
-  border-radius: var(--radius-xl);
+  width: 112px;
+  height: 112px;
+  border-radius: 30%;
 }
 
 .call-ring__face[data-agent] > * {
@@ -225,9 +226,15 @@
   font-size: var(--text-sm);
 }
 
-/* Decline on the left, Reply and Answer on the right. */
-.call-ring__foot > :first-child {
-  margin-inline-end: auto;
+/* Decline on the left and Answer on the right share the row; Reply, an icon, between them. One row at 320 too. */
+.call-ring__foot {
+  flex-wrap: nowrap;
+}
+
+.call-ring__foot > :first-child,
+.call-ring__foot > :last-child {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .voice-roster {

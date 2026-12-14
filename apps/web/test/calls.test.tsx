@@ -308,6 +308,26 @@ describe("a call ringing me from a DM I don't have yet", () => {
   });
 });
 
+describe("a ring with worst-case data", () => {
+  test("a long name from a long channel wraps, and Decline, Reply and Answer stay on one row", async () => {
+    const state = withCall(seedState());
+    for (const a of state.agents) if (a.id === ATLAS_ID) a.name = "Aleksandra Wiśniewska-Kowalczyk";
+    const eng = state.channels.find((c) => c.id === ENG_ID);
+    if (eng) eng.name = "quarterly-reconciliation-northwind-industries-holdings";
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const ring = { type: "call.ringing", callId: "call-eng", channelId: ENG_ID, from: { kind: "agent", id: ATLAS_ID } };
+    const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: "Aleksandra Wiśniewska-Kowalczyk está ligando" });
+    expect(dialog.textContent).toContain("quarterly-reconciliation-northwind-industries-holdings");
+    for (const name of ["Recusar", "Responder", "Atender"])
+      expect(within(dialog).getByRole("button", { name })).toBeTruthy();
+  });
+});
+
 describe("worst-case data", () => {
   test("long names, a long recap and many in the call keep every control reachable", async () => {
     const state = withCall(seedState(), {

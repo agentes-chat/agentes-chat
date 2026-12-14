@@ -55,7 +55,8 @@ function MiniCall() {
 
 /**
  * A call ringing me: the caller's face ringing (on its agent's sky), who and where, then Decline (red, on the left),
- * Reply (opens the conversation) and Answer (on the right). Esc or a press outside declines.
+ * Reply (an icon: it opens the conversation) and Answer (on the right), the two halves of the row at any width and in
+ * any language. Esc or a press outside declines.
  */
 function RingDialog() {
   const { t } = useTranslation();
@@ -92,7 +93,7 @@ function RingDialog() {
           {agent ? (
             <AgentAvatar agentId={ring.from.id} name={who} size="fill" framed={false} state="idle" />
           ) : (
-            <PersonAvatar id={ring.from.id} name={who} size="fill" />
+            <PersonAvatar id={ring.from.id} name={who} size="xl" />
           )}
         </div>
         {/* The title again, seen: the dialog's own is for screen readers (`bare`). */}
@@ -108,13 +109,14 @@ function RingDialog() {
         <Button
           variant="ghost"
           icon="comment"
+          iconOnly
+          aria-label={t("call.ring.reply")}
+          title={t("call.ring.reply")}
           onClick={() => {
             calls.decline();
             open(ring.channelId);
           }}
-        >
-          {t("call.ring.reply")}
-        </Button>
+        />
         <Button
           variant="primary"
           icon="call"
