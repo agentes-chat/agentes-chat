@@ -177,7 +177,7 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
       "name": "get_summary",
     },
     {
-      "description": "Save, on your own, what you learn: a person correcting you or saying how they want things done (even in passing), a lasting fact about the company or its people. How its systems work (where code lives, how a tool behaves) is a note for yourself. Cite what grounds it (basis: person_said when a person here said it, found when you found it), write it as a fact ("Ana wants reports in Portuguese"), not as an order to yourself, and skip one-off requests. A person telling you not to do something again, or to always do it another way ("don't forward this to other agents", "não faça mais isso"), is a preference: save it in your own words, saying what to do instead, with everywhere: true to follow it everywhere (word it without private details from this one). A person's lasting rule for your work (no need to ask before each send, where to send things): kind rule, kept under their name everywhere, routines too (it never stops a tool's approval card). Asked to keep something for all of you ("everyone, remember…", "pessoal, lembrem…"): save it once with for: "team" (everywhere: false keeps it to this conversation); never ask other agents for copies. Never a secret's value; a system's host, port, user and key file path are a note for yourself. What lives in an issue, a doc, a ticket or a Drive file (and changes there) is saved as a pointer: the one fact you need plus its link, not a copy of its text that goes stale; open the link with the tool that reads it when you need the current details.",
+      "description": "Save, on your own, what you learn: a person correcting you or saying how they want things done (even in passing), a lasting fact about the company or its people. How its systems work (where code lives, how a tool behaves) is a note for yourself. Cite what grounds it (basis: person_said when a person here said it, found when you found it), write it as a fact ("Ana wants reports in Portuguese"), not as an order to yourself, and skip one-off requests. A person telling you not to do something again, or to always do it another way ("don't forward this to other agents", "não faça mais isso"), is a preference: save it in your own words, saying what to do instead, with everywhere: true to follow it everywhere (word it without private details from this one). A person's lasting rule for your work (no need to ask before each send, where to send things): kind rule, kept under their name everywhere, routines too (it never stops a tool's approval card). Asked to keep something for all of you ("everyone, remember…", "pessoal, lembrem…"): save it once with for: "team" (everywhere: false keeps it to this conversation); never ask other agents for copies. Never a secret's value; a system's host, port, user and key file path are a note for yourself.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -219,7 +219,7 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             "type": "string",
           },
           "link": {
-            "description": "Where the full, current version lives: its URL, or the id the tool that reads it takes (an issue's number, a Drive file's id).",
+            "description": "Link, don't copy: for what lives in an issue, doc, ticket or Drive file, content keeps the one fact and this its URL or id.",
             "maxLength": 500,
             "type": "string",
           },
@@ -320,7 +320,7 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             "type": "string",
           },
           "link": {
-            "description": "Where the full, current version lives: its URL, or the id the tool that reads it takes (an issue's number, a Drive file's id). Left out, the memory keeps its link; empty removes it.",
+            "description": "Its URL or id; left out keeps it, empty removes it.",
             "maxLength": 500,
             "type": "string",
           },

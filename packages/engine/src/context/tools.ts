@@ -684,8 +684,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: "remember",
       description:
-        'Save, on your own, what you learn: a person correcting you or saying how they want things done (even in passing), a lasting fact about the company or its people. How its systems work (where code lives, how a tool behaves) is a note for yourself. Cite what grounds it (basis: person_said when a person here said it, found when you found it), write it as a fact ("Ana wants reports in Portuguese"), not as an order to yourself, and skip one-off requests. A person telling you not to do something again, or to always do it another way ("don\'t forward this to other agents", "não faça mais isso"), is a preference: save it in your own words, saying what to do instead, with everywhere: true to follow it everywhere (word it without private details from this one). A person\'s lasting rule for your work (no need to ask before each send, where to send things): kind rule, kept under their name everywhere, routines too (it never stops a tool\'s approval card). Asked to keep something for all of you ("everyone, remember…", "pessoal, lembrem…"): save it once with for: "team" (everywhere: false keeps it to this conversation); never ask other agents for copies. Never a secret\'s value; a system\'s host, port, user and key file path are a note for yourself. ' +
-        LINK_NOT_COPY,
+        'Save, on your own, what you learn: a person correcting you or saying how they want things done (even in passing), a lasting fact about the company or its people. How its systems work (where code lives, how a tool behaves) is a note for yourself. Cite what grounds it (basis: person_said when a person here said it, found when you found it), write it as a fact ("Ana wants reports in Portuguese"), not as an order to yourself, and skip one-off requests. A person telling you not to do something again, or to always do it another way ("don\'t forward this to other agents", "não faça mais isso"), is a preference: save it in your own words, saying what to do instead, with everywhere: true to follow it everywhere (word it without private details from this one). A person\'s lasting rule for your work (no need to ask before each send, where to send things): kind rule, kept under their name everywhere, routines too (it never stops a tool\'s approval card). Asked to keep something for all of you ("everyone, remember…", "pessoal, lembrem…"): save it once with for: "team" (everywhere: false keeps it to this conversation); never ask other agents for copies. Never a secret\'s value; a system\'s host, port, user and key file path are a note for yourself.',
       scope: "memory:write",
       inputSchema: {
         type: "object",
@@ -851,7 +850,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           link: {
             type: "string",
             maxLength: 500,
-            description: `${LINK_DESCRIPTION} Left out, the memory keeps its link; empty removes it.`,
+            description: "Its URL or id; left out keeps it, empty removes it.",
           },
         },
         required: ["item_id", "content"],
@@ -1555,10 +1554,8 @@ async function saveForTeam(
 const PLAIN_TITLE =
   "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).";
 /** Link, don't copy: what lives in an issue, a doc, a ticket or a Drive file is kept as the fact plus where it lives. */
-const LINK_NOT_COPY =
-  "What lives in an issue, a doc, a ticket or a Drive file (and changes there) is saved as a pointer: the one fact you need plus its link, not a copy of its text that goes stale; open the link with the tool that reads it when you need the current details.";
 const LINK_DESCRIPTION =
-  "Where the full, current version lives: its URL, or the id the tool that reads it takes (an issue's number, a Drive file's id).";
+  "Link, don't copy: for what lives in an issue, doc, ticket or Drive file, content keeps the one fact and this its URL or id.";
 const KEY_DESCRIPTION =
   "A short, stable name for what this is about, in English, technical words welcome ('northwind api list models'; for a term, the term itself). The same thing always gets the same key; two different things never share one.";
 

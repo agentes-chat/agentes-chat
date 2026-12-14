@@ -212,5 +212,7 @@ crowds the memory budget. A memory can now keep where the full, current version 
   the link. In a run that read outside content, `remember` drops a link to an address no person in the conversation
   wrote and saves the fact (the refusal of ADR 0117 stays for the title and text). The learning job stores links as
   they are: what it learned from outside content is already low trust and labeled untrusted.
+- Cost: the two `link` fields add about 290 characters to the tool list (in the cached prefix); the guidance sits in
+  `remember`'s field description, not its main text.
 - `update_memory` with `link: ""` removes the link. A person's edit in the app, "Tornar do time" and the nightly
   merges keep it.
