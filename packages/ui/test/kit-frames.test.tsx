@@ -187,9 +187,9 @@ describe("one dialog frame", () => {
     expect(css).toContain("--dialog-part-end: calc(var(--form-gap) - var(--dialog-ring));");
     expect(rule(".ac-dialog__body")).toContain("--card-pad: var(--dialog-pad);");
     expect(rule(".ac-dialog__head")).toContain("padding: var(--dialog-pad) var(--dialog-pad) var(--dialog-part-end);");
-    expect(rule(".ac-dialog__tools > :not(.ac-searchfield, .ac-select, .ac-seg, .ac-filter, .ac-btn)")).toContain(
-      "flex: 1 1 100%;",
-    );
+    expect(
+      rule(".ac-dialog__tools > :not(.ac-searchfield, .ac-select, .ac-seg, .ac-filter, .ac-btn, .ac-dialog__bulk)"),
+    ).toContain("flex: 1 1 100%;");
   });
 });
 
