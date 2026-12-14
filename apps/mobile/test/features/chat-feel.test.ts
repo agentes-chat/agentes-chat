@@ -68,7 +68,8 @@ describe("swiping a message to answer it", () => {
     // Built once a finger lands on the row (or with a screen reader on), never for every row a scroll mounts: until
     // then the row has the menu's frame and none of its views, nor what they read.
     expect(menu).toContain("onArm={armed ? undefined : arm}");
-    expect(menu).toContain("actions={armed ? <BuiltMenu context={menuContext} afterMenu={afterMenu} /> : null}");
+    // EducUp fork: deleting a message waits for the menu to close (`useMenuClose().after`).
+    expect(menu).toContain("actions={armed ? <BuiltMenu context={menuContext} afterMenu={after} /> : null}");
     const shell = menu.slice(menu.indexOf("export function MessageMenuFor("), menu.indexOf("function BuiltMenu("));
     for (const read of ["useRowEnv()", "useQueryClient()", "useToast()", "useRowDirectory()"])
       expect({ read, beforeTouch: shell.includes(read) }).toEqual({ read, beforeTouch: false });

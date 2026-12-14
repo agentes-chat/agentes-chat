@@ -42,17 +42,18 @@ test("the cover only draws and checks the server while shown, with one set of lo
     Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
     document.dispatchEvent(new Event("visibilitychange"));
   };
+  // EducUp fork: the cover shows Vilin's picture, not a drawn agent, so no frame is ever waiting on its loop.
   const active = () => [skies.size, timers.size, page.pending()];
   try {
     await import("../src/cover/main");
-    expect(active()).toEqual([1, 2, 1]);
+    expect(active()).toEqual([1, 2, 0]);
     // The sky samples every pixel of the same frame at the same time, even when drawing takes a while.
     const frame = [...skies][0]?.();
     const before = frame?.base(0.1, 0.4, 1);
     page.frames(100);
     expect(frame?.base(0.1, 0.4, 1)).toBe(before);
     expect([...skies][0]?.().base(0.1, 0.4, 1)).not.toBe(before);
-    expect(faces.mock.calls.length).toBeGreaterThan(1);
+    expect(faces).not.toHaveBeenCalled();
     // Its white words on the sky's deep tones, however far it filled, and its agents never behind a letter.
     expect(frame?.under?.()).toBe(stack);
     expect(frame?.behind?.()).toContain(title);
@@ -60,7 +61,7 @@ test("the cover only draws and checks the server while shown, with one set of lo
     hide(true);
     expect(active()).toEqual([0, 0, 0]);
     hide(false);
-    expect(active()).toEqual([1, 2, 1]);
+    expect(active()).toEqual([1, 2, 0]);
     // A health check in progress when the site paints cannot change what a later opening shows.
     page.frames(3100);
     for (const run of timers.values()) run();
@@ -81,14 +82,14 @@ test("the cover only draws and checks the server while shown, with one set of lo
     page.frames(100);
     expect(page.host.hasAttribute("data-fading")).toBe(false);
     expect(page.host.dataset.showing).toBe("loading");
-    expect(active()).toEqual([1, 2, 1]);
+    expect(active()).toEqual([1, 2, 0]);
 
     w.__coverFade?.();
     page.motion(true);
     faces.mockClear();
     w.__coverShown?.();
     page.frames(100);
-    expect(faces).toHaveBeenCalledTimes(1);
+    expect(faces).not.toHaveBeenCalled();
     expect(active()).toEqual([1, 2, 0]);
     w.__coverFade?.();
     expect(active()).toEqual([0, 0, 0]);
