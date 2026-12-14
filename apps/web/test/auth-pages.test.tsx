@@ -165,7 +165,7 @@ describe("Tem um código? (a sign-in another device of the person's shows)", () 
     api.account.authConfig = async () => ({ ...(await config()), ownerOnItsComputer: true });
     await renderApp("/login", { api });
     expect(lead()).toBe(
-      "Instalou este servidor no seu computador? Abra o agentes.chat lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
+      "Instalou este servidor no seu computador? Abra o EducUp OS lá, vá em Sua conta\u00a0›\u00a0Abrir em outro dispositivo\u00a0›\u00a0Computador e digite o código aqui.",
     );
     // A button now, under the name the code's dialog tells the person to choose (`openOnPhone.stepCode`).
     const ask = screen().getByRole("button", { name: "Tem um código?" });

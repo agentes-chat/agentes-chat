@@ -89,7 +89,7 @@ const pressEsc = (el: Element) => act(async () => fireEvent.keyDown(el, { key: "
 /** Whether an icon is drawn as `name` (its shape's first path). */
 const drawnAs = (svg: Element | null | undefined, name: keyof typeof icons) =>
   svg?.querySelector("path")?.getAttribute("d") === icons[name].find(([tag]) => tag === "path")?.[1].d;
-/** A backend whose catalog also lists Asana as the server does today: its vendor hasn't approved agentes.chat yet. */
+/** A backend whose catalog also lists Asana as the server does today: its vendor hasn't approved EducUp OS yet. */
 const withSoonAsana = (state: FakeState) => {
   const api = createFakeApi(state);
   const asana: ConnectorDef = {
@@ -368,7 +368,7 @@ describe("the app store: a dialog", () => {
     expect(names(store).length).toBeGreaterThan(0);
   });
 
-  test("a vendor that hasn't approved agentes.chat yet: greyed, a lock and 'Coming soon', last, and its line opens nothing", async () => {
+  test("a vendor that hasn't approved EducUp OS yet: greyed, a lock and 'Coming soon', last, and its line opens nothing", async () => {
     const state = seedState({ connections: [] });
     const { store } = await open(state, withSoonAsana(state));
     await click(tab(store, "Produto"));
@@ -752,7 +752,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(toasts().at(-1)).toStartWith("Linear conectado.");
   });
 
-  test("a server whose vendor keeps services like agentes.chat out says so before its page opens, with no key or app to try", async () => {
+  test("a server whose vendor keeps services like EducUp OS out says so before its page opens, with no key or app to try", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
     api.customConnectors.connect = async () => {
@@ -767,13 +767,13 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(4);
     expect(left).toEqual([]);
     expect(toasts().at(-1)).toBe(
-      "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+      "HeyGen ainda não deixa serviços como o EducUp OS entrarem, então não dá para conectar aqui.",
     );
     expect(document.body.textContent).not.toContain("Chave de API");
     expect(document.body.textContent).not.toContain("App OAuth próprio");
   });
 
-  test("by address, a server whose vendor keeps services like agentes.chat out says so in the dialog: no way to sign in left, only Fechar, until another address", async () => {
+  test("by address, a server whose vendor keeps services like EducUp OS out says so in the dialog: no way to sign in left, only Fechar, until another address", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
     api.customConnectors.connect = async () => {
@@ -790,7 +790,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await type(address, "https://mcp.heygen.com/mcp/v1/");
     await click(within(form).getByRole("button", { name: "Conectar" }));
     await settle(4);
-    const said = "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.";
+    const said = "HeyGen ainda não deixa serviços como o EducUp OS entrarem, então não dá para conectar aqui.";
     expect(left).toEqual([]);
     expect(form.textContent).toContain(said);
     expect(toasts()).not.toContain(said);

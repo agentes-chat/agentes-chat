@@ -176,7 +176,7 @@ describe("a workspace's limits (ADR 0079)", () => {
     // No one pays: a plan the agentes.chat team set up, so the way is to ask us, in the chat.
     const none = await open({ used: 1, limit: 1, payer: null });
     expect(document.body.textContent).toContain(
-      "Neste workspace cabe 1 pessoa.O plano deste workspace foi liberado pelo time da agentes.chat. Para trazer mais gente, fale com a gente.",
+      "Neste workspace cabe 1 pessoa.O plano deste workspace foi liberado pelo time da EducUp OS. Para trazer mais gente, fale com a gente.",
     );
     expect(none.approve.hasAttribute("disabled")).toBe(true);
     expect(none.approve.getAttribute("aria-description")).toBe("Para aprovar, peça mais vagas para a gente.");

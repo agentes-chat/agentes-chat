@@ -181,7 +181,7 @@ describe("connectors gallery", () => {
     }
   });
 
-  test("'Em breve': a vendor that hasn't approved agentes.chat yet is last, greyed with a lock, and opens nothing", () => {
+  test("'Em breve': a vendor that hasn't approved EducUp OS yet is last, greyed with a lock, and opens nothing", () => {
     const asana = def("asana", { kind: "remote_mcp", available: false, soon: true });
     const slack = def("slack", { available: false });
     expect(
@@ -221,17 +221,17 @@ describe("connectors gallery", () => {
     expect(items[0]?.account).toBeNull();
   });
 
-  test("a vendor that keeps services like agentes.chat out, and a sign-in back from another server: said plainly, in the phone's words", async () => {
+  test("a vendor that keeps services like EducUp OS out, and a sign-in back from another server: said plainly, in the phone's words", async () => {
     const closed = new ApiError(400, "connector.closed_to_gateways", "HeyGen doesn't let gateways sign in", {
       name: "HeyGen",
     });
     const pt = await translator("pt-BR");
     expect(knownErrorText(pt, closed)).toBe(
-      "HeyGen ainda não deixa serviços como o agentes.chat entrarem, então não dá para conectar aqui.",
+      "HeyGen ainda não deixa serviços como o EducUp OS entrarem, então não dá para conectar aqui.",
     );
     const en = await translator("en");
     expect(knownErrorText(en, closed)).toBe(
-      "HeyGen doesn't let services like agentes.chat sign in yet, so it can't be connected here.",
+      "HeyGen doesn't let services like EducUp OS sign in yet, so it can't be connected here.",
     );
     expect(oauthReturnText(en, "connector.wrong_issuer")).toBe(
       "That sign-in came back from a different server than the one it started at, so it was stopped. Connect again.",
@@ -408,7 +408,7 @@ describe("the browser round trip", () => {
     expect(authAnswerOf("agenteschat://connectors/oauth?state=abc")).toBeNull();
   });
 
-  test("the agentes.chat GitHub app's install comes back with its installation, finished with the app's session", () => {
+  test("the EducUp OS GitHub app's install comes back with its installation, finished with the app's session", () => {
     expect(authAnswerOf("agenteschat://connectors/oauth?state=abc&code=123&installation_id=42")).toEqual({
       kind: "code",
       state: "abc",
@@ -532,7 +532,7 @@ describe("a connection's screen and the gallery, at a finger's reach", () => {
   });
 });
 
-describe("GitHub through the agentes.chat app (ADR 0156), as the web shows it", () => {
+describe("GitHub through the EducUp OS app (ADR 0156), as the web shows it", () => {
   const install = (login: string, over: Partial<GitHubAppInstallation> = {}): GitHubAppInstallation => ({
     id: `i-${login}`,
     installationId: login.length,
@@ -644,7 +644,7 @@ describe("GitHub through the agentes.chat app (ADR 0156), as the web shows it", 
       ...over,
     });
     const step = (i: GitHubAppInfo) => [serverAppToSetUp(i), serverAppNeedText(en, i)];
-    // Not the owner (or agentes.chat): nothing.
+    // Not the owner (or EducUp OS): nothing.
     expect(step(info())).toEqual([false, null]);
     expect(
       step(info({ setup: setup({ source: null, slug: null, htmlUrl: null, state: "off", canCreate: true }) })),
@@ -1003,12 +1003,12 @@ describe("a sign-in through the computer on the phone (ADR 0299)", () => {
   test("its words, in the phone's languages", async () => {
     const pt = await translator("pt-BR");
     expect(pt("connectFlow.computer.phone.text", { name: "Canva" })).toBe(
-      "Canva só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
+      "Canva só conecta por um app num computador. Abra o EducUp OS no seu computador para conectar.",
     );
     expect(pt("connectFlow.computer.openOn", { device: "Example Mac" })).toBe("Abrir em Example Mac");
     const en = await translator("en");
     expect(en("connectFlow.computer.phone.text", { name: "Canva" })).toBe(
-      "Canva only connects through an app on a computer. Open agentes.chat on your computer to connect.",
+      "Canva only connects through an app on a computer. Open EducUp OS on your computer to connect.",
     );
     expect(en("connectFlow.computer.phone.copy")).toBe("Copy link");
   });

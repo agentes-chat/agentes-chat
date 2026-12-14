@@ -65,7 +65,7 @@ describe("connecting through the computer", () => {
     const w = await world();
     expect(w.left).toEqual([]);
     expect(dialog().textContent).toContain(
-      "só devolve o login para um app no seu computador. O app do agentes.chat recebe e termina a conexão.",
+      "só devolve o login para um app no seu computador. O app do EducUp OS recebe e termina a conexão.",
     );
     const opened: string[] = [];
     const before = window.open;
@@ -87,7 +87,7 @@ describe("connecting through the computer", () => {
     await act(async () =>
       hearRelay({ type: "connector.relay.ready", pendingId: w.pendingId, device: "Example Mac", deviceId: "d1" }),
     );
-    expect(dialog().textContent).toContain("O app do agentes.chat está pronto em Example Mac.");
+    expect(dialog().textContent).toContain("O app do EducUp OS está pronto em Example Mac.");
     // That computer's way comes first; this browser's is said to work only where an app runs.
     expect(dialog().textContent).toContain("Este navegador só funciona num computador onde o app roda.");
     expect(within(dialog()).getByRole("button", { name: "Abrir em Example Mac" }).className).toContain("primary");
@@ -131,7 +131,7 @@ describe("connecting through the computer", () => {
       hearRelay({ type: "connector.relay.ready", pendingId: w.pendingId, device: "Example Mac", deviceId: "d1" }),
     );
     expect(dialog().textContent).toContain("O app não conseguiu receber o login em Example PC");
-    expect(dialog().textContent).toContain("O app do agentes.chat está pronto em Example Mac.");
+    expect(dialog().textContent).toContain("O app do EducUp OS está pronto em Example Mac.");
     expect(within(dialog()).getByRole("button", { name: "Abrir em Example Mac" })).toBeTruthy();
   });
 
@@ -233,7 +233,7 @@ test("back from a server's page without connecting: one notice offers the comput
   await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
   await settle(8);
   expect(toasts()).toContain(
-    "Tickets não conectou. Se a página dele mostrou um erro, tente pelo app do agentes.chat no seu computador.Conectar pelo computador",
+    "Tickets não conectou. Se a página dele mostrou um erro, tente pelo app do EducUp OS no seu computador.Conectar pelo computador",
   );
   await toastAction("Conectar pelo computador");
   await settle(2);
@@ -278,7 +278,7 @@ test("the tab it opened says how it ended, with Fechar", async () => {
   await renderApp("/conectado?connector_error=connector.wrong_issuer", { api: createFakeApi(seedState({})) });
   await settle(4);
   expect(document.body.textContent).toContain("voltou de um servidor diferente");
-  expect(document.body.textContent).toContain("Volte ao agentes.chat para tentar de novo.");
+  expect(document.body.textContent).toContain("Volte ao EducUp OS para tentar de novo.");
   // A browser that won't let the page close its tab: the way back instead.
   const before = window.close;
   window.close = () => {};
@@ -288,5 +288,5 @@ test("the tab it opened says how it ended, with Fechar", async () => {
   } finally {
     window.close = before;
   }
-  expect(screen().getByRole("link", { name: "Voltar ao agentes.chat" }).getAttribute("href")).toBe("/");
+  expect(screen().getByRole("link", { name: "Voltar ao EducUp OS" }).getAttribute("href")).toBe("/");
 });

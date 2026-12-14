@@ -77,7 +77,7 @@ describe("the list", () => {
     await go("settings/connectors", state);
     expect(rows()).toEqual(["Sua conta", "Aparência", "Pessoas", "IA e uso", "Aplicativos", "Cofre", "Dispositivos"]);
     // Agentes externos is every member's, for their own personal ones (ADR 0283 §10).
-    expect(tabs()).toEqual(["Conectores e MCPs", "Agentes externos"]);
+    expect(tabs()).toEqual(["Aplicativos", "Agentes externos"]);
   });
 
   test("⌘K finds the Vault by what it keeps, in any of the words people use for it", async () => {
