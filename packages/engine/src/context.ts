@@ -266,8 +266,8 @@ export const PLAIN_WORDS_LINE =
  * recommended one at once (`go_on`): nobody is made to wait on a matter of taste unless they asked to choose first.
  */
 export const ASK_CHOICES_LINE =
-  "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn. Their pick comes back as their message. Never for an open question, a secret or an approval.\n" +
-  "- Taste work (a look, a layout, a name, a tone): 2 or 3 short concepts on an ask_choices card, one `recommended`, with `go_on`, then build that one in the same turn. Wait for the pick only when the person asked to choose first (save that as their rule) or going on spends money or sends something outside.";
+  "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn (unless `go_on`). Their pick comes back as their message. Never for an open question, a secret or an approval.\n" +
+  "- Taste work left open (a look, a layout, a name, a tone; not a small edit or what they already chose): 2 or 3 short concepts on an ask_choices card, one `recommended`, with `go_on`, then build that one in the same turn. Wait for the pick only when the person asked to choose first (save that as their rule), going on spends money or sends something outside, or redoing would waste hours (show drafts first).";
 
 /**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM

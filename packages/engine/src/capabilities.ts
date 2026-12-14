@@ -296,11 +296,11 @@ export const SAY_HOW_CHECKED =
   "- Changed code or config: say how you checked it (the test or command and what it gave, or CI's verdict).";
 
 /**
- * Something people see changed: a picture of it, the before shot first since it can't be taken once changed. Never for
- * changes nobody sees.
+ * A page or screen built or restyled: a picture of it, the before shot first since it can't be taken once changed.
+ * Not for a content or setting edit, where two shared pictures would be noise.
  */
 export const SHOW_VISUAL_CHANGES =
-  "- Changing what people see (a page, a screen, a layout): screenshot it before you change it, since that can't be shot later, and after; share both with your reply.";
+  "- Building or restyling a page or a screen: screenshot it before you change it, since that can't be shot later, and after; share both with your reply.";
 
 /** How to use the agent browser (ADR 0040, ADR 0054), when the agent has it. */
 export const BROWSER_GUIDANCE =

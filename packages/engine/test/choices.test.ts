@@ -301,6 +301,44 @@ test("go_on: the card keeps the recommendation and the agent is told to build it
   expect(results.join()).not.toContain("end your turn now");
 });
 
+const runsFor = (messageId: string) =>
+  f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, messageId));
+
+test("go_on: picking what the agent went with is on record and wakes nobody; another pick wakes it to redo", async () => {
+  const goOnCard = async () => {
+    f = await setup({
+      blockTools: true,
+      reply: (req: ModelRequest) =>
+        JSON.stringify(req.messages.at(-1)?.content).includes("tool_result")
+          ? { chunks: ["Fui com a clara."] }
+          : {
+              chunks: [],
+              toolUses: [{ name: "ask_choices", input: { title: "Capa", questions: CONCEPTS, go_on: true } }],
+            },
+    });
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev faz a capa",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [row] = await f.db.select().from(schema.artifacts);
+    if (!row) throw new Error("no card");
+    return row;
+  };
+  let row = await goOnCard();
+  const same = await answerChoices(deps(), f.owner.id, f.org.id, row.id, { picks: [0] });
+  expect(same.choices.answer?.picks).toEqual([0]);
+  expect(await runsFor(same.message.id)).toEqual([]);
+  await f.close();
+  row = await goOnCard();
+  const other = await answerChoices(deps(), f.owner.id, f.org.id, row.id, { picks: [1] });
+  expect((await runsFor(other.message.id)).map((r) => r.agentId)).toEqual([f.agent.id]);
+  // Written instead of picked: it may ask anything, so it wakes the agent too.
+  await f.close();
+  row = await goOnCard();
+  const wrote = await answerChoices(deps(), f.owner.id, f.org.id, row.id, { picks: [3], others: ["Clara, mas azul"] });
+  expect(await runsFor(wrote.message.id)).toHaveLength(1);
+});
+
 test("the rules: what was made goes as itself; taste work gets concepts and goes on unless the person asked first", () => {
   expect(HOW_YOU_WORK).toContain("never a link to the conversation about it");
   expect(ASK_CHOICES_LINE).toContain("`go_on`");
