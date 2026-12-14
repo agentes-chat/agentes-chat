@@ -110,7 +110,7 @@ function Ring({ call, meId }: { call: CallView; meId: string }) {
     <SheetSurface>
       <View style={styles.centre}>
         {caller ? (
-          <RingingFace>
+          <RingingFace agent={caller.kind === "agent"}>
             <Face who={{ type: caller.kind, id: caller.id }} size={RING_FACE} />
           </RingingFace>
         ) : null}
@@ -149,16 +149,19 @@ function Ring({ call, meId }: { call: CallView; meId: string }) {
 
 const RING_FACE = 120;
 
-/** The caller's face with rings going out from it, as the web's ring dialog; still with reduced motion. */
-function RingingFace({ children }: { children: ReactNode }) {
+/**
+ * The caller's face with rings going out from it, as the web's ring dialog; still with reduced motion. The rings take
+ * the face's corners: an agent's body has its small bottom-left one.
+ */
+function RingingFace({ agent, children }: { agent: boolean; children: ReactNode }) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   return (
     <View style={styles.ringFace}>
       {reduced ? null : (
         <>
-          <RingOut delay={0} color={colors.outline} />
-          <RingOut delay={600} color={colors.outline} />
+          <RingOut delay={0} color={colors.outline} agent={agent} />
+          <RingOut delay={600} color={colors.outline} agent={agent} />
         </>
       )}
       {children}
@@ -166,14 +169,19 @@ function RingingFace({ children }: { children: ReactNode }) {
   );
 }
 
-function RingOut({ delay, color }: { delay: number; color: string }) {
+function RingOut({ delay, color, agent }: { delay: number; color: string; agent: boolean }) {
   const k = useSharedValue(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: started once, as it mounts.
   useEffect(() => {
     k.value = withDelay(delay, withRepeat(withTiming(1, { duration: 2000, easing: Easing.out(Easing.cubic) }), -1));
   }, []);
   const style = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - k.value), transform: [{ scale: 1 + 0.45 * k.value }] }));
-  return <Animated.View pointerEvents="none" style={[styles.ringOut, { borderColor: color }, style]} />;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.ringOut, { borderColor: color }, agent && styles.ringOutAgent, style]}
+    />
+  );
 }
 
 function Join({ call }: { call: CallView }) {
@@ -428,6 +436,7 @@ const styles = StyleSheet.create({
   centred: { textAlign: "center" },
   ringFace: { width: RING_FACE, height: RING_FACE, marginVertical: SPACE[4] },
   ringOut: { ...StyleSheet.absoluteFill, borderWidth: 2, borderRadius: RING_FACE * 0.3 },
+  ringOutAgent: { borderBottomLeftRadius: RING_FACE * 0.09 },
   ringActions: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
   stage: { flex: 1, paddingHorizontal: SPACE[4], gap: SPACE[3] },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
