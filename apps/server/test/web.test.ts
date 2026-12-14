@@ -210,8 +210,8 @@ describe("web app serving", () => {
       env: {
         PUBLIC_URL: "https://os.educup.io",
         APPLE_TEAM_ID: "ABCDE12345",
-        APPLE_APP_BUNDLE_ID: "io.educup.chat",
-        ANDROID_APP_PACKAGE: "io.educup.chat",
+        APPLE_APP_BUNDLE_ID: "io.educup.os",
+        ANDROID_APP_PACKAGE: "io.educup.os",
         ANDROID_APP_CERT_SHA256: `${uploadFingerprint},${playFingerprint}`,
       },
     });
@@ -230,7 +230,7 @@ describe("web app serving", () => {
         expect(apple.status).toBe(200);
         expect(apple.headers.get("content-type")).toStartWith("application/json");
         expect(await apple.json()).toMatchObject({
-          applinks: { details: [{ appIDs: ["ABCDE12345.io.educup.chat"] }] },
+          applinks: { details: [{ appIDs: ["ABCDE12345.io.educup.os"] }] },
         });
       }
       const android = await full.request("/.well-known/assetlinks.json");
@@ -241,7 +241,7 @@ describe("web app serving", () => {
           relation: ["delegate_permission/common.handle_all_urls"],
           target: {
             namespace: "android_app",
-            package_name: "io.educup.chat",
+            package_name: "io.educup.os",
             sha256_cert_fingerprints: [uploadFingerprint.toUpperCase(), playFingerprint.toUpperCase()],
           },
         },

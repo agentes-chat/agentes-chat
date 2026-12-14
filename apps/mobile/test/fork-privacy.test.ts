@@ -23,7 +23,7 @@ function readAppConfig(env: Record<string, string>): ReturnType<typeof appConfig
 }
 
 test("the app and all EAS profiles default to EducUp", () => {
-  const identity = "io.educup.chat";
+  const identity = "io.educup.os";
   const assertIdentity = (env: Record<string, string>, id: string) => {
     const config = readAppConfig(env);
     expect(config.extra?.apiUrl).toBe(origin);

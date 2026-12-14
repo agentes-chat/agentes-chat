@@ -14,7 +14,7 @@ import versions from "./versions.json";
  * - `ANDROID_VERSION_CODE`: the build's version code, set by the Android workflow (EAS numbers its own builds).
  * - `APPLE_TEAM_ID`: the Apple team that signs the iOS app and its share extension (a build setting, never in the
  *   repo).
- * - `APP_ID`: the bundle id (iOS) and package (Android) the app is built under; defaults to `io.educup.chat`. Who
+ * - `APP_ID`: the bundle id (iOS) and package (Android) the app is built under; defaults to `io.educup.os`. Who
  *   builds and signs the app under their own Apple team or Play account sets their own, since those ids belong to
  *   one account each. The share extension, the widget and the app group follow it. The variant's suffix still
  *   applies.
@@ -33,7 +33,7 @@ const variant = process.env.APP_VARIANT ?? "production";
 const platform = process.env.APP_PLATFORM ?? process.env.EAS_BUILD_PLATFORM;
 const version = platform === "android" ? versions.android : versions.ios;
 const suffix = variant === "production" ? "" : `.${variant}`;
-const appId = process.env.APP_ID || "io.educup.chat";
+const appId = process.env.APP_ID || "io.educup.os";
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? "https://os.educup.io";
 // Links to this host open the app (universal links / App Links); the server publishes the matching /.well-known
 // files (apps/server/src/app-links.ts).
