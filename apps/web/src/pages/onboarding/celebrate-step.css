@@ -44,7 +44,7 @@
   .onb-next__row:not(.onb-next__delivery) .onb-next__n {
     display: inline-grid;
     vertical-align: middle;
-    margin-inline-end: 12px;
+    margin-inline-end: var(--space-3);
   }
 }
 .onb-next__row[data-done] {
