@@ -44,6 +44,7 @@ export const ROUTINE_EVENT_TEXT: Record<RoutineEvent, "outside" | "team" | "hook
   "slack.mention": "outside",
   "slack.channel_message": "outside",
   "slack.reaction": "outside",
+  "slack.member_joined": "outside",
 };
 
 /** Whether outside text fed a routine's run (`RoutineBrief.inbound`). */
