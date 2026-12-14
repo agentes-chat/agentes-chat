@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   models:
+    # EducUp fork: upstream's catalog bot. On the fork it would open pull requests into the `main` mirror.
+    if: github.repository == 'agentes-chat/agentes-chat'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
