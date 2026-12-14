@@ -439,6 +439,7 @@ export function scoreOf(taken: Taken) {
 }
 
 type Browser = Awaited<ReturnType<typeof launch>>;
+const probeDelay = { ms: 0 };
 
 /** A tab with the measure installed, a slow network, and the size given. */
 async function openTab(
@@ -467,6 +468,12 @@ async function openTab(
     latency: LATENCY_MS,
     downloadThroughput: -1,
     uploadThroughput: -1,
+  });
+  await s("Fetch.enable", { patterns: [{ urlPattern: "*/agents", requestStage: "Request" }] });
+  browser.on("Fetch.requestPaused", (p) => {
+    const go = () => void s("Fetch.continueRequest", { requestId: p.requestId }).catch(() => {});
+    if (probeDelay.ms > 0) setTimeout(go, probeDelay.ms);
+    else go();
   });
   await s("Page.addScriptToEvaluateOnNewDocument", { source: MEASURE });
   await s("Page.addScriptToEvaluateOnNewDocument", { source: SCROLL });
@@ -853,13 +860,16 @@ async function screens(
     shots,
   );
   await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 24; i++) {
     await tab.navigate(channel);
     await tab.settle();
+    probeDelay.ms = 150 + (i % 12) * 120;
+    console.log(`PROBE dm${i} agents delayed ${probeDelay.ms} ms`);
     await measure(`dm${i}`, () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`));
     const last = out.at(-1);
     const lines = await tab.run<string[]>("window.__probe");
     console.log(`PROBE dm${i} total=${last?.score.total.toFixed(4)} lines=${lines.length}`);
+    probeDelay.ms = 0;
     if (last && (last.score.total > LIMIT || i === 0)) for (const l of lines) console.log(`PROBE dm${i} ${l}`);
   }
   return out;
