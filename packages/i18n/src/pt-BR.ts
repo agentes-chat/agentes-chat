@@ -6487,6 +6487,24 @@ export const ptBR = {
       budget_low_other: "Os orçamentos de {{names}} estão quase no fim.",
       computer_one: "{{names}} está offline com agentes esperando.",
       computer_other: "{{names}} estão offline com agentes esperando.",
+      access_gap_one:
+        "Seus agentes continuam recebendo a mesma recusa de {{names}}. Tentar de novo não muda nada, então dê o acesso ou diga a eles quem pode.",
+      access_gap_other:
+        "Seus agentes continuam recebendo as mesmas recusas de {{names}}. Tentar de novo não muda nada, então dê o acesso ou diga a eles quem pode.",
+      ask_loop_one: "{{names}} pergunta de novo ao mesmo colega em vez de esperar a resposta.",
+      ask_loop_other: "{{names}} perguntam de novo ao mesmo colega em vez de esperar a resposta.",
+      polling_one: "{{names}} volta para conferir a mesma coisa em vez de passar a espera adiante.",
+      polling_other: "{{names}} voltam para conferir a mesma coisa em vez de passar a espera adiante.",
+      always_candidate_one: "Você aprovou {{names}} todas as vezes nesta semana. Pode seguir sem te perguntar.",
+      always_candidate_other: "Você aprovou {{names}} todas as vezes nesta semana. Podem seguir sem te perguntar.",
+      routines_orphaned_one:
+        "{{names}} foi arquivado e as atualizações dos painéis dele pararam. Passe para outro agente.",
+      routines_orphaned_other:
+        "{{names}} foram arquivados e as atualizações dos painéis deles pararam. Passe para outros agentes.",
+      plan_limit_one: "{{names}} chegou ao limite hoje com vários agentes esperando.",
+      plan_limit_other: "{{names}} chegaram ao limite hoje com vários agentes esperando.",
+      mention_nowhere_one: "{{names}} mencionou um colega que não está naquela conversa, então ninguém recebeu.",
+      mention_nowhere_other: "{{names}} mencionaram colegas que não estão naquelas conversas, então ninguém recebeu.",
       /** A computer's own sign-in of a coding CLI, as one of the names a sign-in row lists. */
       ownSignIn: "{{cli}} no {{computer}}",
       /** The notice's one button: the way out, where the notice opens. */
@@ -6496,6 +6514,11 @@ export const ptBR = {
         reconnect: "Reconectar",
         budget: "Aumentar orçamento",
         computer: "Trocar computador",
+        access: "Ver acesso",
+        instructions: "Editar instruções",
+        approvals: "Ajustar aprovações",
+        routines: "Ver rotinas",
+        plan: "Ver contas de IA",
       },
     },
     docTitleUnread: "({{count}}) Caixa de entrada",

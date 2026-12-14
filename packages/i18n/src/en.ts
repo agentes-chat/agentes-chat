@@ -6756,6 +6756,25 @@ export const en = {
       budget_low_other: "{{names}} are about to run out of budget.",
       computer_one: "{{names}} is offline with agents waiting.",
       computer_other: "{{names}} are offline with agents waiting.",
+      /** Agents keep meeting the same refusal from a connected app's tool (`names`: the tools). */
+      access_gap_one:
+        "Your agents keep hitting the same refusal from {{names}}. Retrying won't change it, so give access or tell them who can.",
+      access_gap_other:
+        "Your agents keep hitting the same refusals from {{names}}. Retrying won't change them, so give access or tell them who can.",
+      ask_loop_one: "{{names}} keeps asking the same teammate again instead of waiting for the answer.",
+      ask_loop_other: "{{names}} keep asking the same teammate again instead of waiting for the answer.",
+      polling_one: "{{names}} keeps coming back to check the same thing instead of handing the wait on.",
+      polling_other: "{{names}} keep coming back to check the same thing instead of handing the wait on.",
+      /** `names`: "Agent (tool)", what the reader approved every time this week. A suggestion: the level stays theirs. */
+      always_candidate_one: "You approved {{names}} every time this week. It can go ahead without asking you.",
+      always_candidate_other: "You approved {{names}} every time this week. They can go ahead without asking you.",
+      routines_orphaned_one: "{{names}} was archived and its dashboard updates stopped. Hand them to another agent.",
+      routines_orphaned_other:
+        "{{names}} were archived and their dashboard updates stopped. Hand them to other agents.",
+      plan_limit_one: "{{names}} hit its limit today with several agents waiting on it.",
+      plan_limit_other: "{{names}} hit their limits today with several agents waiting on them.",
+      mention_nowhere_one: "{{names}} mentioned a teammate who isn't in that conversation, so nobody got it.",
+      mention_nowhere_other: "{{names}} mentioned teammates who aren't in those conversations, so nobody got it.",
       /** A computer's own sign-in of a coding CLI, as one of the names a sign-in row lists. */
       ownSignIn: "{{cli}} on {{computer}}",
       /** The notice's one button: the way out, where the notice opens. */
@@ -6765,6 +6784,11 @@ export const en = {
         reconnect: "Reconnect",
         budget: "Raise budget",
         computer: "Switch computer",
+        access: "See access",
+        instructions: "Edit instructions",
+        approvals: "Approval settings",
+        routines: "See routines",
+        plan: "See AI accounts",
       },
     },
     docTitleUnread: "({{count}}) Inbox",
