@@ -1842,6 +1842,7 @@ route	GET /api/app/organizations/{orgId}/drive-folders	personal-safe	guard:getMe
 route	GET /api/app/organizations/{orgId}/export	personal-safe	test:export-and-search	Executed owner and other-recipient outputs are checked at this boundary.
 route	GET /api/app/organizations/{orgId}/external-agents	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) makes, sees or changes one's token, webhook and connections; admins and other members get none of it.
 route	GET /api/app/organizations/{orgId}/external-agents/{agentId}	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) makes, sees or changes one's token, webhook and connections; admins and other members get none of it.
+route	GET /api/app/organizations/{orgId}/external-agents/{agentId}/quota	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) sees or resets one's usage limits; admins and other members get none of it.
 route	GET /api/app/organizations/{orgId}/external-agents/{agentId}/t3/callback	personal-safe	guard:managedExternalAgent	OAuth completion checks the agent owner and one-time state.
 route	GET /api/app/organizations/{orgId}/first-agents	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/first-agents/rest	personal-safe	guard:getMembership	getMembership is called on this path.
@@ -1855,6 +1856,7 @@ route	GET /api/app/organizations/{orgId}/github/repositories	not-personal-reacha
 route	GET /api/app/organizations/{orgId}/images/models	personal-safe	guard:requireActiveMembership	requireActiveMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/imports	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/integration-apps	not-personal-reachable	source:052591d83ec0	integration-apps serves its own account, integration or system resource under its route permissions
+route	GET /api/app/organizations/{orgId}/integration-apps/{appId}/quota	not-personal-reachable	source:7d844e1718eb	integration-apps serves its own account, integration or system resource under its route permissions
 route	GET /api/app/organizations/{orgId}/invitations	not-personal-reachable	source:8bc0c9a20cb0	account serves its own account, integration or system resource under its route permissions
 route	GET /api/app/organizations/{orgId}/invitations/all	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/invite-links	not-personal-reachable	source:6da5e90dd533	invites serves its own account, integration or system resource under its route permissions
@@ -2353,6 +2355,7 @@ route	POST /api/app/organizations/{orgId}/dms	personal-safe	guard:openDm	openDm 
 route	POST /api/app/organizations/{orgId}/drive-folders	personal-safe	guard:getMembership	getMembership is called on this path.
 route	POST /api/app/organizations/{orgId}/external-agents	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) makes, sees or changes one's token, webhook and connections; admins and other members get none of it.
 route	POST /api/app/organizations/{orgId}/external-agents/t3	personal-safe	guard:assertMayCreatePersonalAgent	The caller creates a personal agent only for themselves.
+route	POST /api/app/organizations/{orgId}/external-agents/{agentId}/quota/reset	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) sees or resets one's usage limits; admins and other members get none of it.
 route	POST /api/app/organizations/{orgId}/external-agents/{agentId}/t3	personal-safe	guard:managedExternalAgent	Only its owner can configure a personal agent connection.
 route	POST /api/app/organizations/{orgId}/external-agents/{agentId}/test-wake	personal-safe	test:personal-external-test-wake-route	A test wake: a personal external agent's by its owner alone (requireChange, managedExternalAgent), ids only.
 route	POST /api/app/organizations/{orgId}/external-agents/{agentId}/token	personal-safe	test:personal-external-settings	Personal external agents (ADR 0283 §10): only the owner (workspace ones: who manages agents) makes, sees or changes one's token, webhook and connections; admins and other members get none of it.
@@ -2366,6 +2369,7 @@ route	POST /api/app/organizations/{orgId}/github-app/install	not-personal-reacha
 route	POST /api/app/organizations/{orgId}/imports	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
 route	POST /api/app/organizations/{orgId}/imports/files	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 route	POST /api/app/organizations/{orgId}/integration-apps	not-personal-reachable	source:04dcdec08abd	integration-apps serves its own account, integration or system resource under its route permissions
+route	POST /api/app/organizations/{orgId}/integration-apps/{appId}/quota/reset	not-personal-reachable	source:5ebf5b80c176	integration-apps serves its own account, integration or system resource under its route permissions
 route	POST /api/app/organizations/{orgId}/integration-apps/{appId}/token	not-personal-reachable	source:e0a52aa051ba	integration-apps serves its own account, integration or system resource under its route permissions
 route	POST /api/app/organizations/{orgId}/integration-apps/{appId}/webhook-secret	not-personal-reachable	source:9cb4490eedd1	integration-apps serves its own account, integration or system resource under its route permissions
 route	POST /api/app/organizations/{orgId}/invitations	not-personal-reachable	source:f40538211ea1	account serves its own account, integration or system resource under its route permissions
@@ -2583,8 +2587,8 @@ route	POST /api/webhooks/composio	not-personal-reachable	source:02cfb25df61e	Ins
 route	POST /api/webhooks/meta/data-deletion	not-personal-reachable	source:ac502968bdc5	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	POST /api/webhooks/meta/deauthorize	not-personal-reachable	source:ac502968bdc5	Installation, account or integration protocol endpoint. Content-bearing operations are inventoried at their dispatch boundary.
 route	POST /api/webhooks/telegram/{connectionId}	personal-safe	guard:maySql	maySql is called on this path.
-route	POST /mcp	not-personal-reachable	source:d0017fce08c0	MCP entry point delegates to a principal-specific tool registry inventoried independently.
-route	POST /mcp/	not-personal-reachable	source:d0017fce08c0	MCP entry point delegates to a principal-specific tool registry inventoried independently.
+route	POST /mcp	not-personal-reachable	source:93208d0e81a3	MCP entry point delegates to a principal-specific tool registry inventoried independently.
+route	POST /mcp/	not-personal-reachable	source:93208d0e81a3	MCP entry point delegates to a principal-specific tool registry inventoried independently.
 route	PUT /api/app/gif-key	not-personal-reachable	source:63ca21b96990	gif-key serves its own account, integration or system resource under its route permissions
 route	PUT /api/app/jev	not-personal-reachable	source:a5d3dd1d32bd	Saves the installation decision provider and its routing configuration under its settings permission.
 route	PUT /api/app/me/product-analytics	not-personal-reachable	source:e7478a574e19	account serves its own account, integration or system resource under its route permissions

@@ -100,7 +100,16 @@ describe("Settings › External agents, for a member's own", () => {
       expect((await other(`/api/app/organizations/${orgId}/external-agents/${id}/token`, { json: {} })).status).toBe(
         403,
       );
+      // Its usage limits (ADR 0281 addendum of 2026-12-14) are its owner's alone to read and reset.
+      expect((await other(`/api/app/organizations/${orgId}/external-agents/${id}/quota`)).status).toBe(403);
+      expect(
+        (await other(`/api/app/organizations/${orgId}/external-agents/${id}/quota/reset`, { json: {} })).status,
+      ).toBe(403);
     }
+    expect((await bia(`/api/app/organizations/${orgId}/external-agents/${id}/quota`)).status).toBe(200);
+    expect((await bia(`/api/app/organizations/${orgId}/external-agents/${id}/quota/reset`, { json: {} })).status).toBe(
+      200,
+    );
     const rotated = await bia(`/api/app/organizations/${orgId}/external-agents/${id}/token`, { json: {} });
     expect(rotated.status).toBe(200);
     const { token: fresh } = (await rotated.json()) as { token: string };
