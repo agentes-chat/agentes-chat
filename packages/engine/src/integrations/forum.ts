@@ -16,7 +16,13 @@ type Reply = { content: string; idempotency_key: string };
 
 // The insert claims a key, a concurrent retry waits, then reads the committed message id.
 // Never recreate a root deleted by a moderator. Its durable claim survives deletion.
-async function claim(db: Database, p: IntegrationPrincipal, channelId: string, externalId: string, replyKey?: string) {
+export async function claimImport(
+  db: Database,
+  p: IntegrationPrincipal,
+  channelId: string,
+  externalId: string,
+  replyKey?: string,
+) {
   const digest = createHash("sha256")
     .update(JSON.stringify([externalId, replyKey ?? null]))
     .digest("hex");
@@ -67,7 +73,7 @@ export async function importForum(
         ),
       );
     if (!channel) throw new NotFoundError();
-    const rootKey = await claim(tx, p, channelId, externalId);
+    const rootKey = await claimImport(tx, p, channelId, externalId);
     const insert = async (text: string, threadId: string | null, forumAgents: string[], forum?: ForumPost) => {
       await consumeIntegration(deps.rateLimiter, p.appId, [
         ["pm", INTEGRATION_RATE.postsMinute],
@@ -110,7 +116,7 @@ export async function importForum(
       throw new NotFoundError();
     const result = { channel_id: channelId, post_id: id };
     if ("idempotency_key" in input) {
-      const reply = await claim(tx, p, channelId, externalId, input.idempotency_key);
+      const reply = await claimImport(tx, p, channelId, externalId, input.idempotency_key);
       if (reply.id) return { ...result, reply_id: reply.id };
       const ai = await forumRules(tx, scope, post, "replied");
       const replyId = await insert(body, id, ai);

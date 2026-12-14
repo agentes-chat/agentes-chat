@@ -379,7 +379,7 @@ import { InviteOfferRow, useInviteDialog, useInviteOffer } from "@/components/in
 import { useLeaveChannelWithUndo } from "@/components/LeaveChannelDialog";
 import { useUploadFailed } from "@/components/Limits";
 import { CodePanel, lastCodeCall } from "@/components/LiveCode";
-import { ErrorState, LoadingConversation } from "@/components/Loading";
+import { ErrorState, LoadingConversation, LoadingList } from "@/components/Loading";
 import { LivePresenceScope } from "@/components/live/LiveCover";
 import { ResolveButton, ResolvedLine } from "@/components/live/media/ResolveBits";
 import { FilePanelContext } from "@/components/live/open";
@@ -521,6 +521,8 @@ import { ThreadPage } from "./ThreadPage";
 
 /** A live file beside the conversation: its editors come when one first opens (or in the background before). */
 const FilePanel = lazyDialog(() => import("@/components/live/FilePanel").then((m) => m.FilePanel));
+/** An alerts channel's board (ADR 0308): loaded when one opens. */
+const AlertsView = lazyDialog(() => import("@/components/Alerts").then((m) => m.AlertsView));
 
 /** A conversation's threads, and where a live file clicked in it opens (`FilePanelContext`). */
 function ThreadsAndFiles({
@@ -992,7 +994,8 @@ function ChannelView({
   const rightHandLook = useRightHandLook();
   const rightHandId = useMemo(() => dir.agents.find(isRightHand)?.id, [dir.agents]);
   const isMember = channel.isMember;
-  const forum = channel.layout === "forum" && !thread;
+  // A board instead of the timeline: a forum's posts, or an alerts channel's alerts (ADR 0308).
+  const forum = (channel.layout === "forum" || channel.layout === "alerts") && !thread;
   // An administrator reads every channel without joining it (ADR 0151): only what needs being in it waits for Entrar.
   const readable = isMember || (!chrome && can(org, "administrator"));
   // Hydrate tier-2 per-chat snapshot synchronously (<1ms from Rust RAM / IndexedDB mirror) before query hooks mount.
@@ -3300,7 +3303,17 @@ function ChannelView({
                       <ChannelWelcome channelId={channel.id} messages={messages.data} agents={channelAgents} />
                     )}
 
-                    {forum && readable ? (
+                    {forum && readable && channel.layout === "alerts" ? (
+                      <Suspense fallback={<LoadingList />}>
+                        <AlertsView
+                          key={channel.id}
+                          org={org.id}
+                          channel={channel.id}
+                          selected={panel?.id}
+                          open={(id) => setPanel({ id, reply: false })}
+                        />
+                      </Suspense>
+                    ) : forum && readable ? (
                       <ForumView
                         key={channel.id}
                         org={org.id}

@@ -192,6 +192,9 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "secret_request":
       // What it is for, in the agent's words: the value is typed in the app, sealed there, never here.
       return out(s.secretTitle(actor), text || what || s.secretBody);
+    case "alert":
+      // An integration's alert, as its rule's event says (ADR 0308): its title, then its content.
+      return out(s.alertTitle(input.status ?? "fired", input.reason ?? "info", what), text || s.openBody);
     case "widget_alert":
       // What the agent saw, in its words; never in the chat (ADR 0135 §6).
       return out(s.widgetAlertTitle(actor, what), text || s.openBody);

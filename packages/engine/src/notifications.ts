@@ -206,6 +206,12 @@ export const NOTIFICATION_KINDS = [
    */
   "widget_alert",
   /**
+   * An alerts channel's rule named the person (ADR 0308): an integration's alert fired, reopened, resolved or repeated.
+   * One row per alert and transition (`alert:<alertId>:<event>:<count>`), `source.threadId` the alert,
+   * `source.label` its title, `latest.text` its content, `latest.reason` its severity, `latest.statusTo` the event.
+   */
+  "alert",
+  /**
    * A widget stopped updating (ADR 0135 §6): its creator, once per failure streak (`widget-failed:<widgetId>`), the
    * coded reason in `latest.reason` (`agent_reported`: the agent's words in `latest.text`). Resolved by its next good
    * update. Inbox only.

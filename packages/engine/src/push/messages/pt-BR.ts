@@ -52,6 +52,18 @@ export const ptBR: PushStrings = {
   secretTitle: (a) => `${a} precisa de um segredo seu`,
   secretBody: "Toque para enviar com segurança.",
   widgetAlertTitle: (a, w) => (w ? `${a}: ${w}` : `${a} sinalizou um widget`),
+  alertTitle: (e, sev, t) =>
+    e === "resolved"
+      ? `Resolvido: ${t}`
+      : e === "reopened"
+        ? `Disparou de novo: ${t}`
+        : e === "repeated"
+          ? `Continua disparando: ${t}`
+          : sev === "critical"
+            ? `Crítico: ${t}`
+            : sev === "warning"
+              ? `Aviso: ${t}`
+              : t,
   widgetFailedTitle: (w) => (w ? `“${w}” não atualizou` : "Um widget não atualizou"),
   widgetFailedReasons: {
     no_update: "A última atualização terminou sem dados.",

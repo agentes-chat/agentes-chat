@@ -223,6 +223,8 @@ export const askersOf = (n: Pick<AppNotification, "count" | "latest">) => ({
  * agents was held): its headline's key, the held agent's name as `name` (`source.label`); null for what someone did.
  */
 export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
+  // An alerts channel's rule named me (ADR 0308): the alert's title is `source.label`.
+  if (n.kind === "alert") return "alerts.notice" as const;
   if (n.kind === "computer_ready") return "computerSetup.notification.ready" as const;
   if (n.kind === "composio_limit") return "connectors.composio.limitNotice" as const;
   if (n.kind === "computer_disk_full") return "machines.shared.diskFullNotice" as const;

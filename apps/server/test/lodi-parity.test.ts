@@ -392,6 +392,7 @@ const FORK_GATEWAY = "a Vercel AI Gateway key's routing and fallbacks (ADR 0285)
 const LODI_GAPS: Record<string, string> = {
   "PUT /channels/:channelId/forum/settings":
     "Channel layout, templates and automation rules have no catalog action yet",
+  "PUT /channels/:channelId/alerts/settings": "An alerts channel's push and agent rules have no catalog action yet",
   "POST /external-agents": FORK_EXTERNAL,
   "POST /external-agents/t3": FORK_EXTERNAL,
   "POST /external-agents/:agentId/test-wake": FORK_EXTERNAL,

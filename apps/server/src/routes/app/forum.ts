@@ -1,13 +1,16 @@
 import {
+  AlertSettingsSchema,
   createForumPost,
   decideExternalApproval,
   ForumCreateSchema,
   ForumPatchSchema,
   ForumSettingsSchema,
+  getAlertSettings,
   getForumSettings,
   listMessages,
   operationIdSchema,
   patchForumPost,
+  setAlertSettings,
   setForumSettings,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -132,6 +135,44 @@ export function forumRoutes(deps: AppDeps) {
       deps.wakeWorkers?.();
       return c.json(message, 200);
     },
+  );
+  // An alerts channel's rules (ADR 0308): only its managers read or change them.
+  const alertBase = "/organizations/{orgId}/channels/{channelId}/alerts/settings";
+  const alertView = z.object({
+    agentRules: z.boolean(),
+    rules: AlertSettingsSchema.shape.rules,
+    canManage: z.boolean(),
+  });
+  app.openapi(
+    createRoute({
+      tags: ["Alerts"],
+      security,
+      method: "get",
+      path: alertBase,
+      summary: "Read an alerts channel's rules",
+      request: { params },
+      responses: { 200: json(alertView), ...errors },
+    }),
+    async (c) => c.json(await getAlertSettings(deps.db, { ...c.req.valid("param"), userId: c.get("user").id }), 200),
+  );
+  app.openapi(
+    createRoute({
+      tags: ["Alerts"],
+      security,
+      method: "put",
+      path: alertBase,
+      summary: "Configure an alerts channel's push and agent rules",
+      request: {
+        params,
+        body: body(z.strictObject({ agentRules: z.boolean(), rules: AlertSettingsSchema.shape.rules }).partial()),
+      },
+      responses: { 200: json(alertView), ...errors },
+    }),
+    async (c) =>
+      c.json(
+        await setAlertSettings(deps.db, { ...c.req.valid("param"), userId: c.get("user").id }, c.req.valid("json")),
+        200,
+      ),
   );
   return app;
 }

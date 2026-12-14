@@ -268,6 +268,13 @@ describe("channels with their last message and unread", () => {
     ).toBe(2);
   });
 
+  test("an alerts channel (ADR 0308) is neither a row of the conversations nor counted on the badge", () => {
+    const alerts = channel("al", "alerts", true, { layout: "alerts", unreadCount: 4 });
+    expect(unreadConversationCount({ channels: [alerts], dms: [] })).toBe(0);
+    const built = buildConversations({ channels: [alerts, channel("c1", "geral", true)], dms: [], threads: [] });
+    expect(built.map((r) => r.key)).toEqual(["c:c1"]);
+  });
+
   test("after reading a channel its row has nothing unread", () => {
     const read = buildConversations({
       channels: [channel("c1", "geral", true, { unreadCount: 0 })],

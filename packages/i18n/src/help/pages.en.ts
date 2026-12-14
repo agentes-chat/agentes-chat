@@ -964,7 +964,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "`GET /api/v1/messages?after=<id>`: what was written since, with `in_reply_to` on each agent reply.",
             ],
           },
-          "The same calls are MCP tools at `/mcp`. The full reference is `/api/openapi.json`.",
+          "The same calls are MCP tools at `/mcp`. The full reference is `/api/openapi.json`. In a channel with the **Alerts** layout, `PUT /api/v1/channels/{channel_id}/alerts/{key}` (the MCP tool `upsert_alert`) keeps one row per key: without `status` an event such as a sale, `firing` opens an alert or counts a repeat in place, and `resolved` resolves it. Send `occurred_at` so a retry changes nothing. No agent reads an alert unless a channel rule assigns one, and channel managers choose who is notified under **Alert rules**.",
         ],
       },
       {

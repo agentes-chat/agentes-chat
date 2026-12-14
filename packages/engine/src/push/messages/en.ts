@@ -55,6 +55,8 @@ export interface PushStrings {
   secretTitle: (actor: string) => string;
   secretBody: string;
   widgetAlertTitle: (actor: string, widget: string) => string;
+  /** An alerts channel's rule (ADR 0308): `event` fired, reopened, resolved or repeated; `severity` its weight. */
+  alertTitle: (event: string, severity: string, title: string) => string;
   widgetFailedTitle: (widget: string) => string;
   /** Why a widget didn't update, by its coded reason (`widgets.failure.*` in the apps); others: `widgetFailedBody`. */
   widgetFailedReasons: Record<string, string>;
@@ -207,6 +209,18 @@ export const en: PushStrings = {
   secretTitle: (a) => `${a} needs a secret from you`,
   secretBody: "Tap to send it securely.",
   widgetAlertTitle: (a, w) => (w ? `${a}: ${w}` : `${a} flagged a widget`),
+  alertTitle: (e, sev, t) =>
+    e === "resolved"
+      ? `Resolved: ${t}`
+      : e === "reopened"
+        ? `Firing again: ${t}`
+        : e === "repeated"
+          ? `Still firing: ${t}`
+          : sev === "critical"
+            ? `Critical: ${t}`
+            : sev === "warning"
+              ? `Warning: ${t}`
+              : t,
   widgetFailedTitle: (w) => (w ? `“${w}” didn't update` : "A widget didn't update"),
   widgetFailedReasons: {
     no_update: "The last update ended without data.",

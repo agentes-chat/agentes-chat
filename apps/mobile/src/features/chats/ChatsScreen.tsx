@@ -1,7 +1,9 @@
 import { keys, RECENT_PREFETCH, useChannels, useMuteChannel, useRecents, useSidebarView } from "@agenteschat/client";
+import { isAlertsChannel } from "@agenteschat/client/lib/alerts";
 import { canTalk, listsAgent } from "@agenteschat/client/lib/audience";
 import { waitingComputerByAgent } from "@agenteschat/client/lib/machine-outages";
 import { isRightHand, rightHandOf } from "@agenteschat/client/lib/right-hand";
+import { looksUnread } from "@agenteschat/client/lib/unread";
 import { WORKING_POLL_MS } from "@agenteschat/client/lib/working";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,7 +46,7 @@ import { teamArrivals } from "../right-hand/team-arrivals";
 import { FirstUse } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { ChannelTile } from "../shared/parts";
+import { ChannelTile, QuietDot } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useTabHeader } from "../shared/tabHeader";
@@ -333,7 +335,10 @@ function Home() {
   // The widgets' section is memoized: its toggle stays one function.
   const toggleWidgets = useCallback(() => toggle("widgets"), [toggle]);
   // An administrator reads every channel (ADR 0151): the ones they aren't in wait at the end of the home.
-  const others = (useChannels(orgId).data ?? []).filter((c) => c.seenAsAdmin);
+  const allChannels = useChannels(orgId).data;
+  const others = (allChannels ?? []).filter((c) => c.seenAsAdmin);
+  // Alertas (ADR 0308): the alerts channels I'm in, apart from the conversations, closed until opened.
+  const alertChannels = (allChannels ?? []).filter((c) => isAlertsChannel(c) && c.isMember);
   // "Continuar de onde parou": the one place I was last, on any device (the web's card on Início shows three).
   const resume = useRecents(orgId).data?.[0];
   // Beside the open conversation (ADR 0212) a conversation opens in the split's pane rather than pushed.
@@ -660,6 +665,28 @@ function Home() {
           {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
         </View>
       )}
+      {alertChannels.length > 0 ? (
+        <CollapsibleSection
+          title={t("alerts.sidebar")}
+          collapsed={!collapsed.includes("alertsOpen")}
+          onToggle={() => toggle("alertsOpen")}
+        >
+          {alertChannels.map((o, i) => (
+            <ListRow
+              key={o.id}
+              divider={i > 0}
+              leading={<ChannelTile channelId={o.id} icon="bell" size={LIST_AVATAR} />}
+              title={`#${o.name}`}
+              // Something new is a quiet dot: never bold, never a count.
+              trailing={looksUnread(o) ? <QuietDot /> : undefined}
+              chevron
+              accessibilityRole="button"
+              opens={!opener}
+              onPress={() => (opener ? opener.open({ channelId: o.id, threadId: null }) : router.push(chatHref(o.id)))}
+            />
+          ))}
+        </CollapsibleSection>
+      ) : null}
       {others.length > 0 && shows(layout, LAST_PART) ? (
         <CollapsibleSection
           title={t(modeKey(org, "shell.otherChannels"))}

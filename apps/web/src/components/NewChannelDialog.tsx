@@ -281,7 +281,7 @@ export function NewChannelDialog({
   const channels = useChannels(org.id);
   const { solo } = usePersonalView();
   const [name, setName] = useState("");
-  const [layout, setLayout] = useState<"chat" | "forum">("chat");
+  const [layout, setLayout] = useState<"chat" | "forum" | "alerts">("chat");
   const [topic, setTopic] = useState("");
   const [access, setAccess] = useState<ChannelAccess>(
     roleIds?.length ? { mode: "roles", roleIds } : { mode: "public", roleIds: [] },
@@ -296,7 +296,7 @@ export function NewChannelDialog({
     mutationFn: async () => {
       return api.chat.createChannel(org.id, {
         name: name.trim(),
-        ...(layout === "forum" ? { layout } : {}),
+        ...(layout !== "chat" ? { layout } : {}),
         topic: topic.trim() || undefined,
         ...accessInput(access),
         ...(groupId ? { groupId } : {}),

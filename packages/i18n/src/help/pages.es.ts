@@ -976,7 +976,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "`GET /api/v1/messages?after=<id>`: lo que se escribió desde entonces, con `in_reply_to` en cada respuesta de un agente.",
             ],
           },
-          "Las mismas llamadas son herramientas MCP en `/mcp`. La referencia completa está en `/api/openapi.json`.",
+          "Las mismas llamadas son herramientas MCP en `/mcp`. La referencia completa está en `/api/openapi.json`. En un canal con el diseño **Alertas**, `PUT /api/v1/channels/{channel_id}/alerts/{key}` (la herramienta MCP `upsert_alert`) mantiene una fila por clave: sin `status` un evento como una venta, `firing` abre una alerta o cuenta una repetición en la misma fila, y `resolved` la resuelve. Envía `occurred_at` para que un reintento no cambie nada. Ningún agente lee una alerta salvo que una regla del canal lo asigne, y quienes gestionan el canal eligen a quién avisar en **Reglas de alertas**.",
         ],
       },
       {

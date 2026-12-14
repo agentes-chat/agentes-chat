@@ -3256,6 +3256,13 @@
       "when": 1797046911939,
       "tag": "0469_progress_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 470,
+      "version": "7",
+      "when": 1797273341678,
+      "tag": "0470_alerts_layout",
+      "breakpoints": true
     }
   ]
 }

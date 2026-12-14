@@ -431,6 +431,8 @@ const APP_ONLY: Record<string, string> = {
   "PATCH /channels/:channelId/forum/posts/:postId":
     "Only a signed-in person can accept a solution or request external resolution",
   "PUT /channels/:channelId/forum/settings": "Administrators configure automation authority in the app",
+  "PUT /channels/:channelId/alerts/settings":
+    "A channel manager sets push and agent rules, and their authority, in the app",
   "PATCH /personal-agents/settings": "Workspace administrators manage personal agent settings in the app.",
   "POST /personal-keys": "The owner enters their personal API key in the app.",
   "PUT /personal-keys/:credentialId": "The owner enters the replacement key in the app.",

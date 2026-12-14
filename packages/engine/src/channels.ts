@@ -270,7 +270,7 @@ export async function createChannel(
   input: {
     name: string;
     topic?: string;
-    layout?: "chat" | "forum";
+    layout?: "chat" | "forum" | "alerts";
     visibility?: "public" | "private";
     /** Private only: people holding one of these roles also see it and may join (ADR 0125). */
     audienceRoleIds?: string[];
@@ -343,7 +343,7 @@ export interface ChannelLastMessage {
 }
 
 export interface ChannelListItem {
-  layout: "chat" | "forum";
+  layout: "chat" | "forum" | "alerts";
   id: string;
   orgId: string;
   name: string;
@@ -404,7 +404,7 @@ export interface ChannelListItem {
 export const CHANNEL_FACES = 4;
 
 interface ChannelListRow {
-  layout: "chat" | "forum";
+  layout: "chat" | "forum" | "alerts";
   id: string;
   org_id: string;
   name: string;

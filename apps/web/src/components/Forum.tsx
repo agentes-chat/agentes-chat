@@ -50,14 +50,15 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "./Loading";
 import "./forum.css";
 
-export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum") => void }) {
+export type Layout = "chat" | "forum" | "alerts";
+export function LayoutChoice({ value, change }: { value: string; change: (v: Layout) => void }) {
   const { t } = useTranslation();
   return (
     <Field label={t("forum.layout")}>
       <Select
         value={value}
-        options={(["chat", "forum"] as const).map((v) => ({ value: v, label: t(`forum.${v}`) }))}
-        onValueChange={(v) => change(v === "forum" ? "forum" : "chat")}
+        options={(["chat", "forum", "alerts"] as const).map((v) => ({ value: v, label: t(`forum.${v}`) }))}
+        onValueChange={(v) => change(v === "forum" || v === "alerts" ? v : "chat")}
       />
     </Field>
   );
@@ -119,7 +120,7 @@ export function ActionLinks({ message }: { message: Message }) {
     </Button>
   ));
 }
-function Controls({ items }: { items: Control[] }) {
+export function Controls({ items }: { items: Control[] }) {
   return items.map((item, index) => {
     const key = item.kind + index;
     switch (item.kind) {
@@ -176,7 +177,7 @@ function Controls({ items }: { items: Control[] }) {
     }
   });
 }
-function SettingsFold(props: ComponentProps<typeof Disclosure>) {
+export function SettingsFold(props: ComponentProps<typeof Disclosure>) {
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   return <Disclosure {...props} open={open} onOpenChange={setOpen} />;
 }
@@ -344,7 +345,17 @@ function Editor({
   );
 }
 type Post = Forum["posts"][number];
-function Details({ org, post, f, update }: { org: string; post: Post; f: Forum; update: (patch: ForumPatch) => void }) {
+export function Details({
+  org,
+  post,
+  f,
+  update,
+}: {
+  org: string;
+  post: Post;
+  f: Forum;
+  update: (patch: ForumPatch) => void;
+}) {
   const { t } = useTranslation();
   const { m, p } = post;
   const { selectors, tags, actions, fields, answer, follow } = usePostControls(t, f, org, m.channelId, m.id, p, update);

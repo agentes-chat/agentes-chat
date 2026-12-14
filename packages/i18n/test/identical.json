@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "alerts.severities.info",
       "agentHubWeb.dot",
       "agentHubWeb.webhook",
       "externalAgents.t3.name",
@@ -379,6 +380,8 @@
       "routines.chat.emojis"
     ],
     "es": [
+      "alerts.roles",
+      "alerts.severities.info",
       "agentHubWeb.dot",
       "agentHubWeb.webhook",
       "externalAgents.t3.name",

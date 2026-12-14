@@ -99,6 +99,8 @@ export const RESET_KEEPS = [
   // An integration app (ADR 0251) is the workspace's connection, like a connector: its channels go with the channels.
   "forum_imports",
   "forum_settings",
+  // An alerts channel's rules (ADR 0308) go with the channel, as its forum settings do.
+  "alert_settings",
   "integration_apps",
   "oauth_app_requests",
   "blobs",

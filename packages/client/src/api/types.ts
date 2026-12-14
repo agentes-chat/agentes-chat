@@ -1911,7 +1911,7 @@ export interface AgentUsage {
 }
 
 export interface Channel {
-  layout?: "chat" | "forum";
+  layout?: "chat" | "forum" | "alerts";
   id: string;
   name: string;
   topic: string;
@@ -1980,7 +1980,7 @@ export interface ChannelOverride {
 
 /** Who may join a channel, on creating it or changing it later. */
 export interface ChannelInput {
-  layout?: "chat" | "forum";
+  layout?: "chat" | "forum" | "alerts";
   topic?: string;
   visibility?: "public" | "private";
   /** Private only: limits it to people holding one of these roles (ADR 0125); empty: invite only. */
@@ -8717,6 +8717,11 @@ export type NotificationKind =
    */
   | "widget_alert"
   /**
+   * ADR 0308: an alerts channel's rule named me. `source.channelId`, `source.threadId` the alert, its title in
+   * `source.label`, its content in `latest.text`, its severity in `latest.reason`, the event in `latest.statusTo`.
+   */
+  | "alert"
+  /**
    * ADR 0135: a widget stopped updating (its creator), once per failure streak. `latest.reason` the coded reason
    * (`widgetFailureKey`); `agent_reported`: the agent's words in `latest.text`. Inbox only. Opens the widget.
    */
@@ -9103,7 +9108,9 @@ export type NoticeCategory =
   | "tasks"
   | "routines"
   | "computers"
-  | "reactions";
+  | "reactions"
+  /** An alerts channel's rule that names me (ADR 0308). */
+  | "alerts";
 
 export interface NoticePrefs {
   /** Absent on servers that do not offer this option. */

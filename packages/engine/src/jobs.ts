@@ -941,6 +941,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (message.meta.forWork) return;
       // For the task's agent in its task's conversation: its run started with the message, as in a DM.
       if (message.meta.forTask) return;
+      // An alerts channel (ADR 0308): the router never picks an agent there. Only an agent named in a comment, or one
+      // a rule assigned, answers.
+      if (where?.layout === "alerts") return routed("none", [], [], "alerts");
       await routePersonMessage(message, where);
     },
     // A message that went into an agent's task but was for someone else (`steerHandling` `elsewhere`, ADR 0112
