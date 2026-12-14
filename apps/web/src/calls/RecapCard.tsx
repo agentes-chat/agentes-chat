@@ -23,19 +23,19 @@ function ActionItems({ card }: { card: CallRecapCard }) {
     <ul className="call-recap__items">
       {card.actionItems.map((item) => (
         <li key={item.id} className="call-recap__item ac-itemrow">
-          <span className="ac-itemrow__text">
-            {item.taskNumber !== null && <span className="call-recap__num">{`#${item.taskNumber}`}</span>}
-            {item.text}
-            {item.due && <span className="call-recap__due">{t("callRecap.due", { date: item.due })}</span>}
-          </span>
           {item.owner && (
-            <span className="ac-itemrow__by">
+            <span className="ac-itemrow__by" title={nameOf(item.owner.kind, item.owner.id)}>
               <ActorWho
                 actor={{ type: item.owner.kind, id: item.owner.id }}
                 name={nameOf(item.owner.kind, item.owner.id)}
               />
             </span>
           )}
+          <span className="ac-itemrow__text">
+            {item.taskNumber !== null && <span className="call-recap__num">{`#${item.taskNumber}`}</span>}
+            {item.text}
+            {item.due && <span className="call-recap__due">{t("callRecap.due", { date: item.due })}</span>}
+          </span>
         </li>
       ))}
     </ul>
