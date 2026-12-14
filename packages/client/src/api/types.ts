@@ -2005,6 +2005,38 @@ export interface MessageCard {
 }
 
 /** An archived channel the viewer may bring back (`GET …/archived-channels`). */
+/** An integration app that reads a channel (ADR 0251), as Settings › Channels lists it. */
+export interface ChannelOverviewApp {
+  id: string;
+  name: string;
+  color: string;
+  canPost: boolean;
+}
+
+/**
+ * One channel of Settings › Channels (ADR 0309), for who manages channels: its settings always, and what is inside it
+ * (people, agents, apps, last activity) only where the reader reads it already (`inside`), else null.
+ */
+export interface ChannelOverviewRow {
+  id: string;
+  name: string;
+  topic: string;
+  layout: "chat" | "forum" | "alerts";
+  voice: boolean;
+  visibility: "public" | "private";
+  /** Roles a private channel is limited to (ADR 0125). */
+  audienceRoles: number;
+  sector: { id: string; name: string } | null;
+  createdAt: string;
+  archivedAt: string | null;
+  isMember: boolean;
+  inside: boolean;
+  people: number | null;
+  agents: number | null;
+  apps: ChannelOverviewApp[] | null;
+  lastActivityAt: string | null;
+}
+
 export interface ArchivedChannel {
   id: string;
   name: string;

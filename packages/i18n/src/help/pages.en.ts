@@ -1155,6 +1155,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "**Settings\u00a0›\u00a0Members**: Who is in the workspace.",
               "**Settings\u00a0›\u00a0Invitations**: Who can come in and what they get.",
               "**Settings\u00a0›\u00a0Roles**: Each role adds permissions, channels and agents.",
+              "**Settings\u00a0›\u00a0Channels**: Every channel in one list, for who manages channels: its layout, who can join, who is in it and its last activity.",
               "**Settings\u00a0›\u00a0Vault**: Your agents' passwords, keys and contacts. They never see a password.",
               "**Settings\u00a0›\u00a0Agents and access**: What each agent can use: one level per connector.",
               "**Settings\u00a0›\u00a0Apps**: Services and MCP servers, connected for the team or just for you.",

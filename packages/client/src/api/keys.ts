@@ -56,6 +56,8 @@ export const keys = {
   channels: (orgId: string) => ["org", orgId, "channels"] as const,
   /** Under `channels`: archiving one, or bringing one back, refreshes both. */
   archivedChannels: (orgId: string) => ["org", orgId, "channels", "archived"] as const,
+  /** Settings › Channels (ADR 0309): under the channels' prefix, so every change to a channel reads it again. */
+  channelOverview: (orgId: string) => ["org", orgId, "channels", "overview"] as const,
   channelCard: (orgId: string, channelId: string) => ["org", orgId, "channel", channelId, "card"] as const,
   messageCard: (orgId: string, messageId: string) => ["org", orgId, "message", messageId, "card"] as const,
   idRef: (orgId: string, id: string) => ["org", orgId, "ref", id] as const,

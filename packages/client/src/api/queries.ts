@@ -5649,6 +5649,17 @@ export const useArchivedChannels = (orgId: string, enabled = true) => {
   });
 };
 
+/** Settings › Channels (ADR 0309): every channel with its settings (`enabled`: only for who manages channels). */
+export const useChannelOverview = (orgId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.channelOverview(orgId),
+    queryFn: () => api.chat.overview(orgId),
+    enabled,
+    staleTime: 30_000,
+  });
+};
+
 /** "Restaurar" an archived channel: back in everyone's list as it was. */
 export function useUnarchiveChannel(orgId: string) {
   const api = useApi();

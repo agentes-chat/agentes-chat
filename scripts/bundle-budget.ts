@@ -18,9 +18,11 @@ export const BUDGET = {
    * row gone, Notifications no longer shares a chunk with the web push code the shell loads, so the bundler splits that
    * code, the outside chat app's row and its QR code into chunks of their own, some preloaded; 796: the card an agent's
    * question for the person's location or a choice shows in the chat). EducUp fork: 806. Before the 2026-12-13 upstream sync
-   * `next` measured 789 and upstream (22de9cb170) 788; the merged tree measures 803.
+   * `next` measured 789 and upstream (22de9cb170) 788; the merged tree measures 803. 807: Settings › Channels (ADR 0309),
+   * which `next` met at 805.9 and takes to 807.3: the routes' preload lists name the shared chunks the bundler splits for
+   * its section, and the sidebar's state keeps a channel's asks for it.
    */
-  startJs: 806,
+  startJs: 807,
   /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
   startCss: 119,
   /**
