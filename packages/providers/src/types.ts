@@ -170,8 +170,8 @@ export interface ModelRequest {
    */
   cacheTtl?: "1h";
   /**
-   * `false`: no prompt-cache breakpoint at all, for a one-shot call whose prefix is never sent again (a summary): a
-   * cache write costs more than plain input and nothing would read it.
+   * `false`: no prompt-cache breakpoint at all, for a one-shot call whose prefix is seldom sent again (a summary): a
+   * cache write costs more than plain input and almost nothing reads it.
    */
   promptCache?: false;
   /**
