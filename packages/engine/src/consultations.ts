@@ -33,6 +33,7 @@ import {
 } from "./audience";
 import { messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
 import { routineBriefOfRun } from "./background";
+import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidentialRun, threadIsConfidential } from "./confidential";
@@ -72,6 +73,8 @@ import {
   type AgentRun,
   continuableEnd,
   isTerminal,
+  NO_AI,
+  noAiWhySql,
   outageParkedSql,
   type RunStatus,
   replyThreadOf,
@@ -85,7 +88,7 @@ import { noAgentText } from "./team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { untrustedBlock } from "./untrusted";
 import { USAGE_WAIT_CODES } from "./usage-pause";
-import { handOverWork } from "./works";
+import { handOverWork, moveHandOffTurnToThread } from "./works";
 import { inWorkspaceWords } from "./workspace-mode";
 
 const {
@@ -502,6 +505,7 @@ export function createAskAgentToolSource(
       // Reached between its check and its write (R3): nothing was written.
       if (created === null) return reachedToWorkspace(handle);
       if (!created) return refuse(`Could not reach @${handle}. Go on without it.`);
+      if (await moveHandOffTurnToThread({ db, pubsub: deps.pubsub }, ctx)) ctx.replyInThread = true;
       if (created.trace && deps.pubsub)
         await publishMessageCreated(deps.pubsub, messageView(created.trace)).catch(() => {});
       await publishChannelEvent(deps.pubsub, {
@@ -614,6 +618,8 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
       // The person already asked that agent here: no second request on their behalf (ADR 0034 addendum).
       const same = await sameRequestRun(db, ctx, target.id);
       if (same) return same;
+      const lead = await leadAlreadyOn(db, ctx, target.id);
+      if (lead) return throughLead(handle, lead, target.id);
       const atLimit = await refusedAtLimit(db, reached.run, target.id);
       if (atLimit) return atLimit;
       let waitsForRoom = false;
@@ -668,6 +674,8 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
           };
         }
       }
+      // Handed on for real (not refused, not news only): the rest of the turn goes on in the thread.
+      if (!headsUp && (await moveHandOffTurnToThread({ db, pubsub: deps.pubsub }, ctx))) ctx.replyInThread = true;
       if (headsUp) {
         return {
           content: copy
@@ -697,7 +705,7 @@ function createTellAgentTool(deps: { pubsub?: PubSub; ai?: AiCheck; judge?: Judg
         : here && isAgentOnlyDm(here)
           ? `Handed to @${handle}. Your answer goes back once @${handle} is done, together with what came of it: do your own part now, then end your turn saying what you handed on. If what comes back needs a step from you (a fix, another check, putting the parts together), you are woken here to take it first.`
           : handedWork
-            ? `Handed to @${handle}; it's on it. The people here follow its progress, its questions and its result from @${handle} itself, under your reply: you are not woken to relay what comes of it, only when a step of your own waits on it (checking or approving it, passing it on to another agent, publishing). Tell the people in a line who has it, without promising a time or to report back, and don't offer a check or a step they didn't ask for; then do your own part or end your turn.`
+            ? `Handed to @${handle}; it's on it. The people here follow its progress, its questions and its result from @${handle} itself, ${replyThreadOf(ctx) ? "in this thread" : "under your reply"}: you are not woken to relay what comes of it, only when a step of your own waits on it (checking or approving it, passing it on to another agent, publishing). Tell the people in a line who has it, without promising a time or to report back, and don't offer a check or a step they didn't ask for; then do your own part or end your turn.`
             : `Handed to @${handle}; it's on it, and the people here can see that. What comes of it reaches you here by itself once everything you handed off this turn is back. Tell the people in a line who has it, without promising a time, then do your own part or end your turn.`;
       const [row] = waitsForRoom
         ? []
@@ -1166,6 +1174,63 @@ async function mentionNoteOpen(db: Executor, ctx: Pick<ToolContext, "orgId" | "r
     .limit(1);
   return row ?? null;
 }
+
+/**
+ * One coordinator per job: the agent that already handed `targetAgentId` work in this conversation's job, still open.
+ * Either one of the caller's own delegates (at any depth), from any run of the caller's agent in this channel and
+ * thread, so a later turn woken by a result counts too; or an agent above the caller in the chain this run answers
+ * (`above`: it handed that agent work next to the caller's). Only work counts: questions between helpers of one lead
+ * make no double work. Null when none.
+ */
+export async function leadAlreadyOn(
+  db: Executor,
+  ctx: Pick<ToolContext, "orgId" | "agentId" | "runId" | "channelId" | "threadRootId">,
+  targetAgentId: string,
+): Promise<{ id: string; handle: string; above: boolean } | null> {
+  const [row] = rowsOf<{ id: string; handle: string; above: boolean }>(
+    await db.execute(sql`with recursive delegates(run_id, depth) as (
+        select c.target_run_id, 1 from ${agentConsultations} c
+        join ${agentRuns} r on r.id = c.asker_run_id
+        where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_run_id is not null
+          and r.org_id = ${ctx.orgId}::uuid and r.agent_id = ${ctx.agentId}::uuid
+          and r.channel_id = ${ctx.channelId}::uuid and r.thread_root_id = ${ctx.threadRootId}::uuid
+        union
+        select c.target_run_id, d.depth + 1 from ${agentConsultations} c
+        join delegates d on c.asker_run_id = d.run_id
+        where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_run_id is not null
+          and d.depth < ${MAX_HANDOFF_LINKS}
+      ), above(run_id, depth) as (
+        select c.asker_run_id, 1 from ${agentConsultations} c
+        where c.org_id = ${ctx.orgId}::uuid and c.target_run_id = ${ctx.runId}::uuid
+        union
+        select c.asker_run_id, u.depth + 1 from ${agentConsultations} c
+        join above u on c.target_run_id = u.run_id
+        where c.org_id = ${ctx.orgId}::uuid and u.depth < ${MAX_HANDOFF_LINKS}
+      )
+      select c.id, a.handle, c.asker_run_id in (select run_id from above) as above from ${agentConsultations} c
+      join ${agents} a on a.id = c.asker_agent_id
+      where c.org_id = ${ctx.orgId}::uuid and c.status = 'open' and c.target_agent_id = ${targetAgentId}::uuid
+        and c.kind = 'note' and c.asker_agent_id <> ${ctx.agentId}::uuid
+        and (c.asker_run_id in (select run_id from delegates) or c.asker_run_id in (select run_id from above))
+        and not ${headsUpSql(sql`c`)}
+      limit 1`),
+  );
+  return row ?? null;
+}
+
+/**
+ * What `tell_agent` answers when another agent of the job already handed that agent work (`leadAlreadyOn`): nothing
+ * starts, and no result is promised, since what comes of it goes to whoever handed it. A lead above the caller hears
+ * the caller's reply, so that is where the need goes.
+ */
+const throughLead = (handle: string, lead: { handle: string; above: boolean }, agentId: string): ToolOutput => ({
+  content: `@${handle} is already on this job through @${lead.handle}, which coordinates it: one agent leads a job, so nothing was sent. ${
+    lead.above
+      ? `Say what you need from @${handle} in your reply to @${lead.handle}.`
+      : `What @${handle} needs from you goes through @${lead.handle}.`
+  } Carry on with your own part.`,
+  data: { agentNote: { duplicate: true, agentId, through: lead.handle } },
+});
 
 /** The agents already in the chain of consultations a run answers, for a note sent from outside a tool call. */
 export const chainOfRun = (db: Executor, orgId: string, runId: string) => chainOf(db, { orgId, runId });
@@ -3197,6 +3262,12 @@ export interface RunConsultation {
    * it moving: how many messages, the start of the latest, and when. Null when it posted nothing yet.
    */
   progress: { posts: number; latest: string; at: Date } | null;
+  /**
+   * The team's right hand asked (opened alone, `consultationConversation`): whom its run was for (null: nobody behind
+   * it) and whose AI it took, a plan's name (`plan`, "Grok") and whose account it is, or none (an API key). Null for
+   * any other agent, and in lists.
+   */
+  thoughtWith: { personId: string | null; plan: string | null; planOwnerId: string | null } | null;
   createdAt: Date;
   answeredAt: Date | null;
   expiresAt: Date;
@@ -3274,11 +3345,11 @@ export async function consultationsIn(
   const errorOf = new Map(
     (ended.length
       ? await db
-          .select({ id: agentRuns.id, error: agentRuns.error })
+          .select({ id: agentRuns.id, error: agentRuns.error, noAiWhy: noAiWhySql })
           .from(agentRuns)
           .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, ended)))
       : []
-    ).map((r) => [r.id, r.error]),
+    ).map((r) => [r.id, r]),
   );
   const progressOf = await progressIn(
     db,
@@ -3287,15 +3358,27 @@ export async function consultationsIn(
       r.status === "open" && r.targetRunId ? [{ runId: r.targetRunId, dmId: r.dmId, since: r.createdAt }] : [],
     ),
   );
-  const hidden = new Set(
-    (
+  // Batch-load all unique target runs with their agents in one query instead of N+1 `answersAgentsOnly` calls,
+  // and skip authority checks for agents open to everyone (`audienceMode === "everyone"`).
+  const uniqueTargetIds = [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))];
+  const hidden = new Set<string>();
+  if (uniqueTargetIds.length > 0) {
+    const targetAgents = await db
+      .select({ id: agentRuns.id, agent: agents })
+      .from(agentRuns)
+      .innerJoin(agents, eq(agents.id, agentRuns.agentId))
+      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, uniqueTargetIds)));
+    const restricted = targetAgents.filter((t) => t.agent.audienceMode !== "everyone");
+    if (restricted.length > 0) {
       await Promise.all(
-        [...new Set(rows.flatMap((r) => (r.targetRunId ? [r.targetRunId] : [])))].map(async (id) =>
-          (await answersAgentsOnly(db, orgId, id)) ? [id] : [],
-        ),
-      )
-    ).flat(),
-  );
+        restricted.map(async ({ id, agent }) => {
+          const authority = await runAuthorityById(db, orgId, id);
+          const person = authority.kind === "person" ? authority.personId : routineCreatorOf(authority);
+          if (person && !canTalkTo(agent, person, await speakerFor(db, orgId, person))) hidden.add(id);
+        }),
+      );
+    }
+  }
   // A personal agent's answer shows here only while everyone who reads here was in the audience its run read for
   // (ADR 0283 §13): a member added since doesn't read it in the asker's reply.
   const { audienceOfAnchors, personalOwnerOf } = await import("./personal-agents/reach");
@@ -3374,7 +3457,15 @@ async function consultationReader(
     ): T => ({
       ...view,
       ...(othersRun(r.consultedAgentId)
-        ? { consultedRunId: null, waiting: null, waitingSince: null, progress: null, answeredAt: null }
+        ? {
+            consultedRunId: null,
+            waiting: null,
+            waitingSince: null,
+            progress: null,
+            answeredAt: null,
+            // Whose AI and plan its run took (`thoughtWithOf`) is its owner's too.
+            ...("thoughtWith" in view ? { thoughtWith: null } : {}),
+          }
         : {}),
       ...(readsRun(r.runId) ? {} : { question: WITHHELD_TEXT }),
       ...(answer(r) ? {} : { answer: null }),
@@ -3432,6 +3523,48 @@ type ConsultationRow = Pick<
 /** The reasons whose why is the run's own error. */
 const endedByRun = (reason: string | null) => reason === "run_failed" || reason === "stopped";
 
+/**
+ * Whom a right hand's run was for and whose AI it took, from its `thoughtWith` step (the executor's): with the key
+ * standing in (`brainFallback`), no plan. Null for any other run.
+ */
+async function thoughtWithOf(db: Executor, orgId: string, runId: string): Promise<RunConsultation["thoughtWith"]> {
+  const steps = await db
+    .select({ data: agentRunSteps.data })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.orgId, orgId),
+        eq(agentRunSteps.runId, runId),
+        eq(agentRunSteps.kind, "context"),
+        sql`${agentRunSteps.data} ?| array['thoughtWith', 'brainFallback']`,
+      ),
+    );
+  const took = steps
+    .map((s) => s.data.thoughtWith as { person?: unknown; brain?: unknown; account?: unknown } | undefined)
+    .find(Boolean);
+  if (!took) return null;
+  const personId = typeof took.person === "string" ? took.person : null;
+  const brain = typeof took.brain === "string" ? took.brain : "model";
+  if (steps.some((s) => s.data.brainFallback) || !isComputerBrain(brain))
+    return { personId, plan: null, planOwnerId: null };
+  const [account] =
+    typeof took.account === "string"
+      ? await db
+          .select({ owner: schema.machineAccounts.createdBy })
+          .from(schema.machineAccounts)
+          .where(and(eq(schema.machineAccounts.orgId, orgId), eq(schema.machineAccounts.id, took.account)))
+      : [];
+  return { personId, plan: BRAIN_PLAN_NAMES[brain], planOwnerId: account?.owner ?? null };
+}
+
+/** A consulted run's end as the apps word it: with `no_ai`, why too (`noAiWhySql`), since not every cause is no AI. */
+type RunEnd = { error: string | null; noAiWhy?: { code?: string } | null };
+function runFailure(end: RunEnd | null) {
+  const detail = runErrorDetail(end?.error);
+  const why = end?.error === NO_AI ? end.noAiWhy?.code : undefined;
+  return detail && why ? { ...detail, errorParams: { ...detail.errorParams, why } } : detail;
+}
+
 /** What a consulted run is held on, and since when (`waitSinceSql`, ms); null while it works. */
 const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | number }) => {
   const waiting = consultationWait(run);
@@ -3439,14 +3572,15 @@ const heldOn = (run: Parameters<typeof consultationWait>[0] & { since: string | 
 };
 
 /**
- * `hidden`: the consulted run answers agents only (`answersAgentsOnly`), so its answer stays theirs. `error`: the
+ * `hidden`: the consulted run answers agents only (`answersAgentsOnly`), so its answer stays theirs. `end`: the
  * consulted run's, read for a close that run's end caused (`endedByRun`).
  */
 function consultationView(
   r: ConsultationRow,
   waitOf: Map<string, ReturnType<typeof heldOn>>,
   hidden = false,
-  error: string | null = null,
+  end: RunEnd | null = null,
+  thoughtWith: RunConsultation["thoughtWith"] = null,
 ): RunConsultation {
   const status = r.status as RunConsultation["status"];
   const open = status === "open";
@@ -3469,8 +3603,9 @@ function consultationView(
         ? null
         : cutText(answerForPeople(r.answer), NOTICE_ANSWER_MAX) || null,
     closeReason: open ? null : ((r.closeReason as ConsultationCloseReason | null) ?? null),
-    failure: !open && endedByRun(r.closeReason) ? runErrorDetail(error) : null,
+    failure: !open && endedByRun(r.closeReason) ? runFailure(end) : null,
     progress: null,
+    thoughtWith,
     createdAt: r.createdAt,
     answeredAt: r.answeredAt,
     expiresAt: r.expiresAt,
@@ -3541,6 +3676,9 @@ export async function consultationConversation(
         // answer gets it as a `consult_reply` notice in the conversation that woke it, which links to this.
         or(
           askedHere,
+          // Work handed on down a chain that reports here (`handOverWork`): its asker ran in an agents' DM.
+          sql`exists (select 1 from ${agentWorks} w where w.org_id = ${orgId}::uuid
+            and w.consultation_id = ${agentConsultations.id} and w.channel_id = ${channelId}::uuid)`,
           sql`exists (select 1 from ${messages} m where m.org_id = ${orgId}::uuid and m.channel_id = ${channelId}::uuid
             and m.created_at >= ${agentConsultations.createdAt} and m.deleted_at is null
             and m.meta->'notice'->>'kind' = 'consult_reply'
@@ -3560,6 +3698,7 @@ export async function consultationConversation(
           code: parkedCodeSql,
           since: waitSinceSql(),
           error: agentRuns.error,
+          noAiWhy: noAiWhySql,
         })
         .from(agentRuns)
         .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, row.targetRunId)))
@@ -3597,7 +3736,13 @@ export async function consultationConversation(
   return {
     consultation: reads.project(
       row,
-      consultationView(row, waitOf, hidden.has(row.id) || !reads.answer(row), run?.error ?? null),
+      consultationView(
+        row,
+        waitOf,
+        hidden.has(row.id) || !reads.answer(row),
+        run ?? null,
+        row.targetRunId ? await thoughtWithOf(db, orgId, row.targetRunId) : null,
+      ),
     ),
     messages: await withMessageDetails(db, orgId, list),
     others,

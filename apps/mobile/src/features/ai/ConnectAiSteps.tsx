@@ -76,7 +76,7 @@ import {
   providerOf,
   providersForKey,
 } from "@agenteschat/client/lib/providers";
-import { agentOnKey, rightHandOnKey, savedKeyLine, thinksWithLine } from "@agenteschat/client/lib/right-hand";
+import { agentOnKey, rightHandOnKey, thinksWithLine } from "@agenteschat/client/lib/right-hand";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useCallback, useEffect, useState } from "react";
@@ -94,6 +94,7 @@ import {
   InfoHint,
   Locked,
   ProviderLogo,
+  rowFace,
   SkeletonList,
   Text,
   useTheme,
@@ -757,6 +758,8 @@ function Makers({ form, onDone }: { form: ConnectKey; onDone: () => void }) {
           value: CUSTOM_PROVIDER as string,
           label: t("endpoint.option"),
           description: t("endpoint.optionSub"),
+          // Whole: the servers it names are how a person knows it's theirs.
+          subLines: 0,
           mark: CUSTOM_PROVIDER as string,
           keywords: "",
         },
@@ -1020,7 +1023,7 @@ function InfoCard({
       <Text variant="subhead" tone="muted">
         {children}
       </Text>
-      {action ? <View style={styles.start}>{action}</View> : null}
+      {action ?? null}
     </View>
   );
 }
@@ -1143,7 +1146,7 @@ function PlanPage(
           <GroupedHeader>{t("connectAi.agent")}</GroupedHeader>
           <GroupedList>
             <GroupedRow
-              leading={<AgentFace agentId={agent.id} size={30} live={false} />}
+              leading={<AgentFace agentId={agent.id} size={rowFace(30)} live={false} />}
               label={agent.name}
               // Another of the person's agents is a choice on the agent picker's screen, pushed: the row's chevron.
               {...(agents.length > 1 ? { chevron: true, onPress: pick } : {})}
@@ -1504,7 +1507,7 @@ export function PlanSteps({
             return (
               <GroupedRow
                 key={a.id}
-                leading={<ProviderLogo id={a.provider ?? a.kind} size="sm" />}
+                leading={<ProviderLogo id={a.provider ?? a.kind} size="row" />}
                 label={accountTitle(t, a)}
                 faint={unnamedAccount(a)}
                 {...(sub ? { sub } : {})}
@@ -1663,7 +1666,7 @@ function GateWait({
         <InfoCard
           icon="laptop"
           action={
-            <Button size="sm" variant="primary" label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
+            <Button size="sm" variant="primary" wide label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
           }
         >
           {t("aiAccounts.connect.noComputer")}
@@ -1689,7 +1692,9 @@ function GateWait({
 
 /**
  * The API key's page: whose key (one row that opens the makers; paid per use, straight to its maker), then the web's
- * two numbered steps: create the key on the maker's page, paste it here. Saved by its button.
+ * two numbered steps: create the key on the maker's page, paste it here. Saved by its button. What the save came to is
+ * the flow's result screen (`FlowScreen`), a refusal too; this page says only that a key was saved that doesn't think
+ * yet (an endpoint none of whose models passed a test).
  */
 function KeyPage({
   mayAddKey,
@@ -1721,23 +1726,14 @@ function KeyPage({
       <View style={styles.done}>
         <ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="hero" />
         <Text variant="title2" tone="ink" style={styles.center}>
-          {settled
-            ? (keyThinks(settled.key) && form.savedNote) || savedKeyLine(t, settled.outcome, settled.key)
-            : form.savedNote || t("connectAi.key.saved")}
+          {settled && !keyThinks(settled.key)
+            ? t("connectAi.key.untested", { name: keyName(settled.key) })
+            : t("connectAi.key.saved")}
         </Text>
         {form.resaved || settled?.key.reused ? (
           <Text variant="subhead" tone="muted" style={styles.center}>
             {t("settings.keyResaved")}
           </Text>
-        ) : null}
-        {settled?.outcome.kind === "other" && keyThinks(settled.key) ? (
-          <Button
-            variant="secondary"
-            label={t("connectAi.key.useForAll")}
-            loading={form.makingDefault}
-            disabled={form.makingDefault}
-            onPress={() => void form.forAll()}
-          />
         ) : null}
       </View>
     );
@@ -1749,7 +1745,7 @@ function KeyPage({
       <Locked when={form.saving}>
         <GroupedList>
           <GroupedRow
-            leading={<ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="sm" />}
+            leading={<ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="row" />}
             label={custom ? t("endpoint.option") : providerLabel(form.provider)}
             chevron
             onPress={onMakers}
@@ -1780,6 +1776,7 @@ function KeyPage({
                 <OpenPage
                   href={site.href}
                   primary={!clean}
+                  wide
                   label={t("aiAccounts.add.openKeys", { site: site.host })}
                   onOpened={() => setOpened(true)}
                 />
@@ -1828,14 +1825,7 @@ function KeyPage({
               ) : null}
             </Step>
           </StepsCard>
-          {form.refused ? (
-            <>
-              <Note icon="x" live inset>
-                {form.refused.text}
-              </Note>
-              {form.refused.href ? <OpenPage href={form.refused.href} label={form.refused.site} /> : null}
-            </>
-          ) : form.failed ? (
+          {form.failed ? (
             <Note icon="x" live inset>
               {t("mobile.ai.failed")}
             </Note>
@@ -1862,7 +1852,6 @@ function KeyPage({
 
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
-  start: { alignSelf: "flex-start" },
   // Under a grouped list's footer, on its edge.
   footerOut: { paddingTop: 8, paddingHorizontal: 16 },
   gap: { gap: 10 },

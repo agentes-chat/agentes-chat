@@ -180,8 +180,9 @@ Vault's reads), C (everything else, and a test that keeps parity).
    task text, comments, page and file bodies, a webhook call's body) comes back as `untrusted_text`; a confidential
    message is its stub (`stubOf`).
 
-7. **The size of `tools/list`.** With every scope it stays under the test's 60,000 characters: 35,000 after A,
-   49,000 after B, 58,600 after C. Lengths, counts and ids are checked by refinements `tools/list` doesn't print
+7. **The size of `tools/list`.** With every scope it stays under the test's 60,027 characters: 35,000 after A,
+   49,000 after B, 58,600 after C (60,000 until chat_actions' mark_unread added 27). Lengths, counts and ids are
+   checked by refinements `tools/list` doesn't print
    (`text`, `int`, `list`, `ID` in `writes.ts`), a field has a description only where its name doesn't say it, and a
    tool's description says in one line what each action needs. C's tools take their fields in one `fields` object,
    listed by the `describe_actions` read tool.
@@ -216,3 +217,10 @@ like an attack, which no other app's consent screen does for a program on the pe
    the browser returns when the page hasn't already said it (a verified app's host is the address it returns to). The
    access options carry their titles only, since the "can" list under them says what the chosen one gives, and the
    line about disconnecting in Settings went: the "App connected" email links to the list.
+
+## Addendum (2026-12-13): a `manage` connection's messages are the person's words (changes §7)
+
+`send_to_agent` and `send_message` through a connection holding `manage` no longer carry `meta.readOutside`: they are
+the person's own words, as if typed in the app (ADR 0250, amendment of 2026-12-13), so an agent may set a routine, a
+rule or a memory from them as from the app. A `write`-only connection's messages stay outside content as §7 says.
+`meta.via` and the "sent through" line are unchanged. `add_memory` (addendum of 2026-11-02 §5) is unchanged.

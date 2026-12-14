@@ -12,7 +12,8 @@ import {
 } from "@agenteschat/client/lib/connected";
 import { checkedLevel, namesAndMore, whoMode } from "@agenteschat/client/lib/connector-use";
 import { heldWhole, joinNames } from "@agenteschat/client/lib/format";
-import { mixHex } from "@agenteschat/ui/agent/engine";
+import { plainInline } from "@agenteschat/client/lib/markdown";
+import { messagePath, parseMessageLink } from "@agenteschat/client/lib/message-links";
 import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
 
@@ -181,7 +182,10 @@ export function needsKeyText(
   if (start.reason !== "not_approved") {
     return t(sentHeaders ? "connectFlow.headers.refused" : "mobile.connectors.needsKey");
   }
-  const text = t(ownClient ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name });
+  // The phone draws this line as plain text: the shared copy's `PUBLIC_URL` loses its code marks.
+  const text = start.cimdUnreachable
+    ? plainInline(t("connectFlow.needsPublicUrl", { name }))
+    : t(ownClient ? "connectFlow.ownClient.notApproved" : "connectFlow.notApproved", { name });
   return start.detail ? `${text}\n${t("connectFlow.serverSaid", { detail: start.detail })}` : text;
 }
 
@@ -214,10 +218,26 @@ export function connectHow(def: ConnectorDef): ConnectHow {
  */
 export interface ConnectTarget {
   def: ConnectorDef | null;
+  /** A personal MCP from an installed package. The server also checks org and ownership at sign-in. */
+  initialAgentIds?: string[] | undefined;
+  packagePath?: string | undefined;
+  mcpUrl?: string | undefined;
   item?: ConnectedItem | undefined;
   mode?: "add" | "reconnect" | undefined;
   account?: boolean | undefined;
   personal?: boolean | undefined;
+}
+
+/** A package's computer fallback reopens the receipt and its consent prompt. Never send credentials or agent ids. */
+export function packageHandoffLink(server: string, orgId: string, path?: string): string | null {
+  const link = path && parseMessageLink(path);
+  if (!link || link.orgId !== orgId) return null;
+  const receipt = messagePath(orgId, {
+    id: link.messageId,
+    channelId: link.channelId ?? "",
+    threadId: link.threadId,
+  });
+  return receipt === path ? server.replace(/\/$/, "") + receipt : null;
 }
 
 /** A server connected by its address (any, or a vendor's official one), not our catalog connector. */
@@ -488,17 +508,6 @@ export function hasOwnMark(def: Pick<ConnectorDef, "iconUrl"> | null, image?: st
 
 /** A brand color we can trust ("#rrggbb"), else null. */
 export const brandOf = (color: string | null) => (color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null);
-
-/** The suggestion card's strip: tones from the surface into the brand's color, deep last. */
-export function brandTones(surface: string, brand: string): string[] {
-  return [
-    surface,
-    mixHex(surface, brand, 0.1),
-    mixHex(surface, brand, 0.2),
-    mixHex(surface, brand, 0.34),
-    mixHex(surface, brand, 0.5),
-  ];
-}
 
 /** "GitHub" → "G", "Google Drive" → "GD": the monogram of a service without an icon. */
 export function monogram(label: string): string {

@@ -95,7 +95,7 @@ export function personalKeyRoutes(deps: AppDeps) {
       const row = await createPersonalKey(db, adapters.keyWrapper, actorId, orgId, c.req.valid("json"), {
         fetch: deps.extras?.http,
         verify: (await keyTester(deps, actorId))?.verifyKey,
-        keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
+        keyWrappers: [adapters.keyWrapper],
       });
       return c.json({ ...credentialOut(row), owned: true as const }, 201);
     },

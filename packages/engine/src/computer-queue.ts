@@ -372,6 +372,8 @@ export interface QueueWaiting extends QueueAccess {
   estimatedStartAt: string | null;
   /** Who it waits for: for the head, the running turn expected to end first; behind it, the agents ahead in line. */
   after: string[];
+  /** When it started waiting for room (ISO); null when not known. */
+  since: string | null;
 }
 
 export interface ComputerQueue {
@@ -384,6 +386,11 @@ export interface ComputerQueue {
   hidden?: { working: number; waiting: number };
   working: QueueWorking[];
   waiting: QueueWaiting[];
+  /**
+   * A provider's computer (`managed`), not away, where a run waits because its memory is short: a bigger computer would
+   * shorten the wait. Never for a sign-in's limit, the spacing between agents' asks, or a line held by either.
+   */
+  full: boolean;
 }
 
 /**
@@ -597,7 +604,11 @@ export async function computerQueue(
     lineRows({ askAt })
       .where(and(eq(agentRuns.orgId, orgId), onComputer, maySeeAgent))
       .orderBy(askAt),
-    lineRows({ people: sql<boolean>`${peopleSql}` })
+    lineRows({
+      people: sql<boolean>`${peopleSql}`,
+      roomSince: sql<string | null>`${runState}->>'roomWaitSince'`,
+      room: sql<string | null>`${runState}->'waitingForBrain'->>'room'`,
+    })
       .where(and(eq(agentRuns.orgId, orgId), inQueue, maySeeAgent))
       .orderBy(rankSql(now), sinceSql, agentRuns.id),
     typicalTurns(db, orgId),
@@ -642,10 +653,12 @@ export async function computerQueue(
     canOpen: r.sees,
     canStop: r.manages === true || r.owns === true || r.authorUserId === actorId,
   });
+  const moving = shownMoving(machine);
+  const full = machine.kind === "managed" && !moving && waitingRows.some((r) => r.room === "memory");
   return {
     machineId,
     name: machine.name,
-    moving: shownMoving(machine),
+    moving,
     maintenance: shownMaintenance(machine),
     ...(hidden && (hidden.working || hidden.waiting) ? { hidden } : {}),
     working: working.map((r, i) => ({
@@ -667,8 +680,10 @@ export async function computerQueue(
       position: i + 1,
       estimatedStartAt: hidden?.working || hidden?.waiting ? null : iso(est.starts[i]),
       after: est.after[i] ?? [],
+      since: r.roomSince === null ? null : iso(Number(r.roomSince)),
       ...access(r),
     })),
+    full,
   };
 }
 

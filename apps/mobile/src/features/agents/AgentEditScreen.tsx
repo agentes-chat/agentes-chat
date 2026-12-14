@@ -209,14 +209,12 @@ export function AgentEditScreen({ id }: { id: string }) {
       {/* The agent alive as it is edited; still while a screen opened from here is over it. */}
       <FocusLive>
         <View style={styles.hero}>
+          {/* Its handle is in its field below: said once. */}
           <AgentAvatar
             agent={{ ...draft.look, id, ...(pictureRow.image ? { image: pictureRow.image } : {}) }}
             size={96}
             name={draft.name}
           />
-          <Text variant="footnote" tone="muted">
-            @{draft.handle}
-          </Text>
         </View>
       </FocusLive>
 

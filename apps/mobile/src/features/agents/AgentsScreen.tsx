@@ -44,8 +44,6 @@ import { STORED } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import {
   EmptyState,
-  FAB_ROOM,
-  Fab,
   Filters,
   GroupedFooter,
   type HeaderAction,
@@ -83,8 +81,9 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, usePullRefresh } fr
 import { PickMark, successHaptic, Tile } from "../shared/parts";
 import { useWaitingApprovals, useWorkingNow } from "../shared/queries";
 import { StatusWord } from "../shared/StatusBadge";
-import { FAB_HERE, openNew, useTabHeader } from "../shared/tabHeader";
+import { useTabHeader } from "../shared/tabHeader";
 import { channelNameIn, useChannelNames, usePresenceOf } from "../status/hooks";
+import { tabCreateAction } from "../tabs/logic";
 import { useTasksToday } from "../task-manager/hooks";
 import { useSectorMenu } from "../team/SectorScreen";
 import { TeamEntry } from "../team/TeamEntry";
@@ -137,7 +136,7 @@ const CONTEXTUAL = Platform.OS === "android";
  * in plain words), split by the workspace's departments when it has some. Each row says its state as text in the
  * state's color (amber only for what waits on you; no badges, no dots), one fact per line, and the face is the state
  * too: running at work, asleep without an AI or while its computer is away. Tapping an agent opens its profile; the
- * bar's "+" creates one (on Android the FAB over the list); an archived agent restores with a swipe. On a large screen
+ * bar's "+" creates one; an archived agent restores with a swipe. On a large screen
  * (ADR 0212: the iPhone Duo's inner display) the profile opens beside the list instead (`AgentsSplit`), each pane with
  * its own bar: the tab's bar would stand over both. A compact window shows the list alone, as before.
  */
@@ -349,17 +348,6 @@ function AgentsList() {
       ? []
       : [{ icon: "check", sf: "checkmark", label: t("mobile.common.done"), onPress: () => setPicked(null) }]
     : [
-        // On Android the FAB creates instead (`FAB_HERE`): the bar keeps no "+".
-        ...(creates && !FAB_HERE
-          ? [
-              {
-                icon: "plus",
-                sf: "plus",
-                label: t("mobile.agents.create"),
-                onPress: () => router.push("/new-agent"),
-              } satisfies HeaderAction,
-            ]
-          : header.actions),
         ...(canPick.size > 0
           ? [
               {
@@ -370,6 +358,11 @@ function AgentsList() {
               } satisfies HeaderAction,
             ]
           : []),
+        ...(creates
+          ? Platform.OS === "android" && !dir.loading && dir.agents.length === 0
+            ? [] // The first-use screen already has its own create button.
+            : [tabCreateAction({ label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") })]
+          : header.actions),
       ];
   const contextual = CONTEXTUAL && picked !== null;
   // The contextual bar's title: how many are chosen, the choice's own word before the first.
@@ -394,25 +387,8 @@ function AgentsList() {
           header.left
         )
       }
-      // Android: the workspace's mark ends the bar (`useTabHeader`), and gives way to the choice's bar while agents are
-      // being chosen.
-      trail={contextual ? undefined : header.trail}
       actions={actions}
       pull={pull}
-      // Android: the FAB over the list's foot creates (a new agent, else the tabs' "Novo"), in the screen's fixed layer
-      // over its foot, and stands aside while agents are being chosen, and while the first agent's own button says
-      // the same; the list keeps its room at its end.
-      {...(FAB_HERE && !picked && !(creates && !dir.loading && dir.agents.length === 0)
-        ? {
-            bottomInset: FAB_ROOM,
-            pastEnd: () =>
-              creates ? (
-                <Fab icon="plus" label={t("mobile.agents.create")} onPress={() => router.push("/new-agent")} />
-              ) : (
-                <Fab icon="plus" label={t("mobile.new.title")} onPress={openNew} />
-              ),
-          }
-        : {})}
     >
       {/* The rows' shape while the team loads, fading away over the rows as they come in one after the other; a team
           that didn't load is not an empty one. */}
@@ -446,7 +422,7 @@ function AgentsList() {
         </View>
       )}
       {dir.loading ? null : directory.isError && !directory.data ? (
-        <LoadFailed onRetry={() => void directory.refetch()} />
+        <LoadFailed onRetry={() => void directory.refetch()} size="page" />
       ) : dir.agents.length === 0 ? (
         <FirstUse
           place="agents"
@@ -544,6 +520,7 @@ function AgentsList() {
                         divider={i > 0}
                         leading={<AgentFace agentId={a.id} size={LIST_AVATAR} mode="rest" live={false} />}
                         title={a.name}
+                        titleLines={2}
                         sub={
                           <Text variant="small" tone="faint" numberOfLines={1} style={LIST_PREVIEW}>
                             {t("mobile.agents.state.archived")}
@@ -584,12 +561,12 @@ function ManagerRow({ working, waiting, onPress }: { working: number; waiting: n
       accessibilityLabel={[t("mobile.taskManager.title"), line].join(", ")}
       leading={<Tile icon="list" size={LIST_AVATAR} />}
       title={t("mobile.taskManager.title")}
+      titleLines={0}
       sub={
-        <Text variant="small" style={[LIST_PREVIEW, { color: waiting > 0 ? c.amber : c.muted }]} numberOfLines={1}>
+        <Text variant="small" style={[LIST_PREVIEW, { color: waiting > 0 ? c.amber : c.muted }]}>
           {line}
         </Text>
       }
-      subLines={1}
       chevron
     />
   );
@@ -865,7 +842,8 @@ const AgentRow = memo(function AgentRow({
       {/* Its status in words, as the web's lists say it, then what follows (its time, what it asks). What it asks
           alone under "Waiting on you", whose heading already says it waits (every such row is under it). */}
       {state === "asks" ? (
-        <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+        // What it asks, whole: up to two lines rather than cut mid-request.
+        <Text variant="small" tone="ink2" numberOfLines={2} style={[LIST_PREVIEW, styles.shrink]}>
           {asks}
         </Text>
       ) : state === "works" ? (
@@ -978,6 +956,8 @@ const AgentRow = memo(function AgentRow({
           )
         }
         title={a.name}
+        // A long name wraps onto a second line rather than being cut.
+        titleLines={2}
         time={time}
         // An agent with no role and nothing on has no second line, never an empty one.
         sub={(state === "free" || (state === "out" && statusText === null)) && !role && !seesFactsOnly(a) ? null : sub}

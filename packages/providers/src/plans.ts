@@ -1,3 +1,4 @@
+import { AUTO_MODEL } from "./catalog";
 /**
  * Coding plans that think through Claude Code on a computer with the key their
  * owner pastes ("key accounts", ADR 0059). Pure data, read by the runner (where
@@ -244,6 +245,7 @@ export const CODING_PLANS = {
  * 2026-11-17). Codex drops the tier without a word for any other model.
  */
 export const FAST_MODE_MODELS: readonly string[] = [
+  "gpt-6.3-astra",
   "gpt-6.2-sol",
   "gpt-6.2-astra",
   "gpt-6.1-sol",
@@ -492,19 +494,46 @@ export function autoPlanModel(
 export const planModelById = (id: string): PlanModel | undefined =>
   PLAN_IDS.flatMap((p) => planOf(p)?.claudeCode.models ?? []).find((m) => m.id === id);
 
+/**
+ * Who makes a coding plan's model, for its logo (`markOf` ids): its own maker on a plan that sells several, else the
+ * plan's id. A usage row's provider is the account's kind (`claude_code` for MiniMax M3 through Claude Code), never it.
+ */
+export function planModelMaker(id: string): string | undefined {
+  for (const plan of PLAN_IDS) {
+    const model = planOf(plan)?.claudeCode.models.find((m) => m.id === id);
+    if (model) return model.maker ?? plan;
+  }
+  return undefined;
+}
+
 /** Every coding plan's model ids: what an agent on Claude Code may store besides Claude's own. */
 export const isPlanModelId = (v: string) => planModelById(v) !== undefined;
 
 /**
+ * A one-word name Claude Code may list before our aliases know it (a new alias): never "auto", "default" (its own
+ * default, never listed as a choice) nor any plan's model, one its live list dropped included.
+ */
+export const isClaudeListedName = (v: string) =>
+  /^[a-z][a-z0-9.-]{0,40}$/.test(v) &&
+  v !== AUTO_MODEL &&
+  v !== "default" &&
+  !isPlanModelId(v) &&
+  !PLAN_IDS.some((p) => CODING_PLANS[p].claudeCode.models.some((m) => m.id === v));
+
+/**
  * The `--model` of a Claude Code turn for a stored value: an alias as is (on a plan, the plan names its model);
- * with a plan, one of its models by id; without one, `fable` or a Claude id. Anything else (another plan's model,
- * none) runs `sonnet`.
+ * with a plan, one of its models by id; without one, `fable`, a Claude id or a one-word name its CLI listed that our
+ * aliases don't know yet, each also with a context variant (`opus[1m]`), kept whole. Anything else (another plan's
+ * model, none) runs `sonnet`.
  */
 export function claudeCodeModel(plan: CodingPlan | undefined, value: unknown): string {
   if (isAlias(value)) return value;
   if (typeof value !== "string") return "sonnet";
   if (plan) return plan.claudeCode.models.some((m) => m.id === value) ? value : "sonnet";
-  return isClaudeOnlyAlias(value) || /^claude-/.test(value) ? value : "sonnet";
+  const name = value.replace(/\[\w+\]$/, "");
+  return isAlias(name) || isClaudeOnlyAlias(name) || /^claude-/.test(name) || isClaudeListedName(name)
+    ? value
+    : "sonnet";
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { ApiClient } from "@agenteschat/client";
+import { type ApiClient, ApiError } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
@@ -20,6 +20,8 @@ const meta = {
         "components/artifacts/ArtifactCard.tsx",
         "components/drive/DriveFolders.tsx",
         "components/drive/DriveItems.tsx",
+        "components/artifacts/PublicLink.tsx",
+        "components/artifacts/ShareDialog.tsx",
       ],
     },
   },
@@ -259,5 +261,65 @@ export const FileCardMenu: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
   play: async () => {
     await openMenu(/^More actions: /);
+  },
+});
+
+const showSharing = async () => {
+  await press("Share");
+  return within(await dialogOpen("Share “Drive”"));
+};
+
+export const ShareDrive: StoryObj = screen(drive, {
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("button", { name: "Create link for 24 hours" });
+  },
+});
+
+export const TooManyFilesForLink: StoryObj = screen(drive, {
+  prepare: (api) => {
+    api.artifacts.inspectLink = async () => {
+      throw new ApiError(400, "drive.too_many_files", "Share a smaller folder", { limit: 5000 });
+    };
+  },
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("alert");
+  },
+});
+
+const published = (expiresAt: string | null) => (api: ApiClient) => {
+  api.artifacts.inspectLink = async (_, target) => ({
+    title: target.artifactId ? "Most asked for in reviews" : "Drive",
+    count: target.artifactId ? 1 : 3,
+    snapshot: "reviewed",
+    link: {
+      id: "drive",
+      url: "https://example.com/s/JDPd72S0FEKc24oiE9Rf4w",
+      viewUrl: "https://example.com/api/public-drive/JDPd72S0FEKc24oiE9Rf4w/view",
+      expiresAt,
+    },
+  });
+};
+
+export const ActivePublicLink: StoryObj = screen(drive, {
+  prepare: published("2027-04-05T15:00:00.000Z"),
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByRole("button", { name: "Renew for 24 hours" });
+  },
+});
+
+export const PublicFileUntilRevoked: StoryObj = screen(drive, {
+  prepare: published(null),
+  play: async () => {
+    const name = "Most asked for in reviews";
+    await press(name);
+    const viewer = await dialogOpen(name);
+    await userEvent.click(await within(viewer).findByRole("button", { name }));
+    await press("Share", "menuitem");
+    const sheet = within(await dialogOpen(`Share “${name}”`));
+    await sheet.findByRole("switch", { name: "No expiration", checked: true });
+    await sheet.findByRole("button", { name: "Revoke link" });
   },
 });

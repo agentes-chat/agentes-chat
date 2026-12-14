@@ -22,7 +22,7 @@ import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { continuableEnd, replyThreadOf } from "./runs";
 import { standingRefusal } from "./standing";
-import { announceWork, reopenWork, updatesThreadOf } from "./works";
+import { announceWork, progressNoteText, reopenWork, updatesThreadOf } from "./works";
 
 const { agentRuns, agents, messages, channels, users } = schema;
 
@@ -144,7 +144,9 @@ export async function continueRun(
   const carried = stopped.transcript as unknown as Transcript;
   const line = skipped
     ? await answerAnywayText(db, stopped, carried, ended.closed, person?.name ?? "A person")
-    : `[${person?.name ?? "A person"} asked you to continue from where you stopped.]`;
+    : `[${person?.name ?? "A person"} asked you to continue from where you stopped.]${
+        work?.progressNote ? `\n\n${progressNoteText(work.progressNote)}` : ""
+      }`;
   const transcript = continuedTranscript(carried, line);
   const request = carried.request ?? row.request;
   if (request) transcript.request = request;

@@ -30,6 +30,9 @@ commit it sits on). [advisory]: nothing fails yet. [judgment]: a reviewer decide
 - One dialog frame (`Dialog`, `DetailsDialog`), one fold (`Disclosure`, closed by default), one settings row
   (`Section`, `SettingRow`), one bulk bar (`BulkBar`), one ⋯ (`MoreMenu`). [`test/kit-frames.test.tsx`]
 - An icon-only × anywhere in the kit is `CloseButton`. [`apps/web/test/dialog-primitive.test.ts`]
+- An icon button shows its plate on hover, held down and while on (`aria-pressed`), in a header too: never only its
+  icon's colour, but for two on purpose, a sidebar row's actions (over the row's own plate) and the toast's × (no plate
+  fits its corner). [geometry `headplate`, in a `header`, the sidebar's top and a dialog's or details' head]
 - Pending: `Locked` turns off every control inside it; `Button loading` keeps its width. Loading: `Skeleton*`. Empty:
   `EmptyState`. [`test/locked-composites.test.tsx`, `test/loading.test.tsx`]
 - Words come from the app (`KitWords`); no literal text in `src/`. [`test/kit-frames.test.tsx`,
@@ -42,8 +45,8 @@ commit it sits on). [advisory]: nothing fails yet. [judgment]: a reviewer decide
 - Tests never pin a stylesheet's values. [counter `css-value-pins`, `apps/web/test/text-pin-ratchet.test.ts`]
 - Every part and every new state gets a story in `stories/<Component>.stories.tsx` (title `Kit/<Group>/<Name>`, CSF3,
   `component` in the meta, one export per state named in plain words, no network, fixed time, made-up names).
-  [advisory: the Catalog workflow reports]
+  [advisory: the Screenshots workflow reports]
 - CI type-checks, builds and pictures every story. When a part's props change, its stories change in the same pull
   request. A part that takes its size from its parent gets a parent with the size the app gives it, or its picture is
-  blank. How stories and pictures work: `tools/catalog/README.md`. [the Catalog check fails on a story that no longer
+  blank. How stories and pictures work: `tools/catalog/README.md`. [a Screenshots check fails on a story that no longer
   compiles; a blank or broken picture is listed in its summary]

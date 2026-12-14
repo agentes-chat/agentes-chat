@@ -80,6 +80,7 @@ export function ThreadPage({
       <div className="page page--mid">
         <EmptyState
           icon="thread"
+          size={onClose ? "panel" : "page"}
           title={t("threads.view.notFoundTitle")}
           actions={
             // In the side panel its close is the way out.

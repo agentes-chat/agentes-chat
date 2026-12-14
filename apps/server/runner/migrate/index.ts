@@ -4,7 +4,16 @@ import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { brand } from "@agenteschat/i18n/brand";
-import { type Collected, expandHome, MigrateError, SOURCE_NAMES, SOURCES, type SourceId, tilde } from "./collect";
+import {
+  type Collected,
+  expandHome,
+  FILE_MAX_BYTES,
+  MigrateError,
+  SOURCE_NAMES,
+  SOURCES,
+  type SourceId,
+  tilde,
+} from "./collect";
 import { collectHermes, collectOpenClaw } from "./folders";
 import { collectOpenBot, openbotDataDir } from "./openbot";
 import { collectOpenMausBot, collectPaperclip } from "./tools";
@@ -130,7 +139,7 @@ export function leftLine(left: Collected["left"]): string {
     left.secrets
       ? `${plural(left.secrets, "file")} that ${left.secrets === 1 ? "holds" : "hold"} keys or sign-ins`
       : "",
-    left.large ? `${plural(left.large, "file")} over 50 MB` : "",
+    left.large ? `${plural(left.large, "file")} over ${FILE_MAX_BYTES / 1024 / 1024} MB` : "",
     left.links ? plural(left.links, "link") : "",
     left.over ? `${plural(left.over, "file")} past what one export carries` : "",
   ].filter(Boolean);

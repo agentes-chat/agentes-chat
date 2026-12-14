@@ -5,7 +5,7 @@ setupDom();
 
 import { type ApiClient, ApiProvider, keys, useAnalyticsPerson } from "@agenteschat/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 test("the device's snapshot of me decides nothing about analytics: only the server's answer does", async () => {
   const { promise, resolve } = Promise.withResolvers<unknown>();
@@ -25,8 +25,11 @@ test("the device's snapshot of me decides nothing about analytics: only the serv
   await waitFor(() => expect(qc.isFetching({ queryKey: keys.me })).toBe(1));
   expect(result.current.personId).toBeUndefined();
   resolve({ user: { id: "u1", productAnalytics: false, productAnalyticsAsk: true } });
+  // A loaded runner may take longer than one tick to settle the answer.
   await waitFor(() => expect(result.current).toEqual({ personId: "u1", allows: false, unasked: true }));
-  qc.setQueryData(keys.me, null);
+  await act(async () => {
+    qc.setQueryData(keys.me, null);
+  });
   await waitFor(() => expect(result.current.personId).toBeNull());
   unmount();
   qc.clear();

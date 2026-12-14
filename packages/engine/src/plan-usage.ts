@@ -6,7 +6,7 @@ import {
   type PlanWindowKind,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
-import { catalogModelOf, nanoUsdToUsd, summedCostNanoUsd } from "@agenteschat/providers";
+import { nanoUsdToUsd, pricedModelOf, summedCostNanoUsd } from "@agenteschat/providers";
 import { modelLimitOf } from "@agenteschat/providers/plans";
 import { agentIdsWithDetails, canTalkTo, personalActivityVisibleSql, speakerFor } from "./audience";
 import { sha256 } from "./crypto";
@@ -144,9 +144,12 @@ interface Counts {
 }
 export const tokensOf = (u: Counts) => u.input + u.output + u.cacheRead + u.cacheWrite;
 
-/** What these tokens (an hour's or a day's) would cost through the API, in nano-USD; null for a model without a price. */
+/**
+ * What these tokens (an hour's or a day's) would cost through the API, in nano-USD: a model newer than the catalog at
+ * its family's newest row (`pricedModelOf`); null for a model of no known maker.
+ */
 export function apiNano(model: string | null, u: Counts): number | null {
-  const id = catalogModelOf(model);
+  const id = pricedModelOf(model)?.id;
   return id
     ? summedCostNanoUsd(id, {
         inputTokens: u.input,
@@ -228,7 +231,7 @@ async function readUsage(
       and(
         eq(usageRecords.orgId, orgId),
         gte(usageRecords.createdAt, since),
-        opts.until ? lt(usageRecords.createdAt, opts.until) : undefined,
+        ...(opts.until ? [lt(usageRecords.createdAt, opts.until)] : []),
         sql`${usageRecords.agentId} is not null`,
         // A plan's aggregate and its window's denominator include all its spend. The account view filters agents.
         or(
@@ -651,6 +654,21 @@ function accountUsage(
     ...(money ? { equivalentUsd: equivalent === null ? null : nanoUsdToUsd(equivalent) } : {}),
   };
 }
+
+export type { Context as UsageContext, UsageRow };
+/** What the usage overview (`usage-overview.ts`, ADR 0296) reads the same way as these views. */
+export {
+  accountOf as usageAccountOf,
+  currentKey as currentAccountKey,
+  hourlySince as hourlyPlanRows,
+  loadContext as loadUsageContext,
+  partsOf as planWindowParts,
+  readUsage as readUsageRows,
+  usageForView as planUsageForView,
+  visibleAccountQuota as visibleUsageAccount,
+  windowRows as planWindowRows,
+  windowStart as planWindowStart,
+};
 
 // ── Configurações › Uso ──────────────────────────────────────────────────────
 

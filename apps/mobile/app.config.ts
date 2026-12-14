@@ -4,8 +4,8 @@ import shippedLocales from "../../packages/i18n/src/shipped-locales.json";
 import versions from "./versions.json";
 
 /**
- * The app's Expo config. Builds: the "Android build" and "iOS build" workflows on GitHub Actions, or EAS (see
- * README.md). The native projects are made from this file by `expo prebuild` and never committed.
+ * The app's Expo config. Builds: the "Android build" and "iOS build" workflows on GitHub Actions (see README.md).
+ * The native projects are made from this file by `expo prebuild` and never committed.
  * - `EXPO_PUBLIC_API_URL`: the server the app talks to by default (production); people can pick their own.
  * - `EAS_PROJECT_ID`: the operator's project, when building with EAS.
  * - `APP_VARIANT`: "development" | "preview" | "production" (from eas.json or the workflow), so the three install
@@ -100,20 +100,15 @@ export const APP_LINK_PATTERNS = [
 /** The app icons (ADR 0179), one folder each: packages/ui/scripts/app-icons.mjs writes them. */
 const ICONS = "./assets/app-icons";
 const projectId = process.env.EAS_PROJECT_ID;
-// expo-image-picker and expo-camera both set iOS's camera text: one text for both uses.
-const CAMERA_USE = "To take pictures for your conversations and scan QR codes.";
+// expo-image-picker and expo-camera both set iOS's camera text: one text for every use (pictures, QR codes, calls).
+const CAMERA_USE = "To take pictures for your conversations, scan QR codes and show you on camera in calls.";
 
 /**
  * Paths the app no longer has, sent where they live now so a stale link, notification or restored URL never lands on
- * "not found": the old Início and Conversas routes to Conversas (`/`), the old Threads tab (`agenteschat://threads`)
- * to its list, pushed over the tabs (the Drive took its tab: ADR 0035, addendum of 2026-11-29). expo-router applies
- * these to deep links and to in-app navigation alike. (`/search` is the search tab again.)
+ * "not found": the old Threads tab (`agenteschat://threads`) to its list, pushed over the tabs (the Drive took its
+ * tab: ADR 0035, addendum of 2026-11-29). expo-router applies these to deep links and to in-app navigation alike.
  */
-export const LEGACY_REDIRECTS = [
-  { source: "/chats", destination: "/" },
-  { source: "/home", destination: "/" },
-  { source: "/threads", destination: "/conversations/threads" },
-];
+export const LEGACY_REDIRECTS = [{ source: "/threads", destination: "/conversations/threads" }];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -231,6 +226,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Play), release builds without unused resources.
     "./plugins/with-android-baseline-profile",
     "./plugins/with-android-shrink-resources",
+    // Native early DNS/TCP/TLS preconnect at process launch (modules/app-perf), before JS evaluates.
+    "./plugins/with-native-preconnect",
     // What Android draws itself (a field's cursor and handles, a system dialog) in the app's ink, and no translucent
     // strip over the tab bar with three-button navigation.
     "./plugins/with-android-theme",
@@ -262,7 +259,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // media-playback service behind the media notification), with the system's controls (`voice/playback.ts`).
       "expo-audio",
       {
-        microphonePermission: "To record voice messages in your conversations.",
+        // Calls too (ADR 0297): one text for both uses.
+        microphonePermission: "To record voice messages and to talk in calls.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: true,
       },
@@ -283,6 +281,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // A video in the viewer goes on with the app away, in the system's controls (Now Playing, the media notification);
     // no picture in picture.
     ["expo-video", { supportsBackgroundPlayback: true, supportsPictureInPicture: false }],
+    // Calls (ADR 0297): the call library's native parts (its WebRTC build comes from its own pod source). The call's
+    // microphone and camera go on in the background through iOS's audio mode (expo-audio's) and, on Android, the
+    // call's foreground service (modules/call-service, which declares its permissions).
+    "@livekit/react-native-expo-plugin",
     // The agents at work in the Dynamic Island and on the Lock Screen (ADR 0210): a widget extension
     // (`<bundle id>.ExpoWidgetsTarget`, in the app group `group.<bundle id>`) for the Live Activity the server starts,
     // updates and ends by push; `frequentUpdates` lets those pushes come as often as an agent moves on.

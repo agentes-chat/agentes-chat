@@ -105,7 +105,7 @@ const KIND_TYPE: Record<Exclude<ArtifactKind, "file">, FileTypeKey> = {
   canvas: "canvas",
 };
 
-export { extensionOf, isCodeName } from "@agenteschat/client/lib/files";
+export { extensionOf, isCodeName, stillAt, videoClock } from "@agenteschat/client/lib/files";
 
 /** The tile's label: "MD", "PDF", "JPEG" (4 letters at most); "" → the caller shows an icon. */
 export const extLabel = (ext: string) => ext.slice(0, 4).toUpperCase();
@@ -196,15 +196,6 @@ function fileType(name: string, mime: string, view: FileView): FileTypeKey {
  * once it loads, and a box that took it then would move the rows around it.
  */
 export const videoHeight = (width: number) => Math.round((width * 9) / 16);
-
-/** "0:07", "12:05", "1:02:09": a video's time. */
-export function videoClock(seconds: number): string {
-  const s = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-}
 
 /** A lone picture's height for `width`: one box (4:3), the picture whole inside it, for the video's reason. */
 export const singleImageHeight = (width: number) => Math.round(width * 0.75);
@@ -372,6 +363,37 @@ export function pageStep(index: number, by: -1 | 1, count: number): number | nul
   return to >= 0 && to < count ? to : null;
 }
 
+interface ViewerControls {
+  zoomed: boolean;
+  chrome: boolean;
+  restore: boolean;
+}
+
+/** Start video playback without a flash of controls. A photo or an unresolved link opens with its actions. */
+export function initialViewerControls(media: MediaView | undefined): ViewerControls {
+  return { zoomed: false, chrome: media !== "video", restore: false };
+}
+
+/** Zoom hides the bars temporarily. A tap or the video's own controls make an explicit choice instead. */
+export function viewerControls(
+  state: ViewerControls,
+  action: "zoom" | "fit" | "tap" | "show" | "hide",
+): ViewerControls {
+  if (action === "zoom") return state.zoomed ? state : { zoomed: true, chrome: false, restore: state.chrome };
+  if (action === "fit")
+    return state.zoomed ? { zoomed: false, chrome: state.restore || state.chrome, restore: false } : state;
+  const chrome = action === "tap" ? !state.chrome : action === "show";
+  return state.chrome === chrome && !state.restore ? state : { zoomed: state.zoomed, chrome, restore: false };
+}
+
+/** The iOS viewer keeps the page count between the arrows if the translated text fits. Otherwise
+ * show it in the subtitle. Keep 44 points for every button, including both ends of the gallery. */
+export function pagerLabelRoom(width: number, scale: number, label: string, actions: number): number {
+  const space = width - 8 - (actions + 2) * 44;
+  const wanted = Math.ceil(Math.max(44, label.length * 8 * scale));
+  return label && space >= wanted ? wanted : 0;
+}
+
 /** `id@version` pairs for the picture viewer's route (`?files=a@2,b@1`), and back. */
 /** A picture or a video, when the place a viewer opened from knew which (`mediaViewOf`). */
 export type MediaView = "image" | "video";
@@ -402,18 +424,6 @@ export function mediaViewOf(ref: FileRef): MediaView | undefined {
   }
   const ext = extensionOf(ref.title ?? "");
   return IMAGE_EXT.has(ext) ? "image" : VIDEO_EXT.has(ext) ? "video" : undefined;
-}
-
-/** A video's cover, a fifth of the way in, never further than this (seconds). */
-const STILL_MAX_S = 2;
-const STILL_SHARE = 0.2;
-
-/**
- * Where a video's cover is taken (seconds): a moment into it, not its first frame, which is often black (a fade in,
- * a recording's first instant); 0 when its length isn't known.
- */
-export function stillAt(duration: number): number {
-  return duration > 0 ? Math.min(STILL_MAX_S, duration * STILL_SHARE) : 0;
 }
 
 /** A file as it's opened from where it shows: what's known of it before (or once) its details load. */
@@ -585,4 +595,22 @@ export function localPdfPath(uri: string): string {
   } catch {
     return path;
   }
+}
+
+/** What holding a file offers, in order. */
+export type FileHoldKey = "open" | "download" | "copy" | "photos" | "share" | "drive";
+
+/**
+ * Open and Download can start from a message's file reference while its details load. The other actions depend on
+ * the file's type and whether it lives in the Drive (ADR 0113).
+ */
+export function fileHoldKeys(view: string | null, inDrive: boolean): FileHoldKey[] {
+  if (view === null) return ["open", "download"];
+  return [
+    "open",
+    "download",
+    ...(view === "image" || view === "video" ? (["photos"] as const) : []),
+    "copy",
+    ...(inDrive ? (["share", "drive"] as const) : []),
+  ];
 }

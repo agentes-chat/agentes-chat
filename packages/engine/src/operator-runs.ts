@@ -17,8 +17,10 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { MODEL_TIERS } from "@agenteschat/providers";
 import { z } from "zod";
 import { audienceSql, personalActivityVisibleSql } from "./audience";
+import { AUTO_EFFORTS, AUTO_SOURCES } from "./auto-model";
 import { confidentialThreadSql } from "./confidential";
 import { operatorInputDigest } from "./crypto";
 import { decodeCursor, encodeCursor } from "./cursor";
@@ -65,6 +67,7 @@ import {
   usageWaitSql,
 } from "./runs";
 import { type BillingHold, isBillingHold, workRefusal } from "./standing";
+import { TOOL_GROUP_SOURCES } from "./tool-loading";
 import { monthStartUtc, orgDefaultAgentBudget } from "./usage";
 import { planOfWaitKey, USAGE_WAIT_CODES } from "./usage-pause";
 
@@ -596,6 +599,11 @@ const stepColumns = {
   messageId: sql<string | null>`case when ${KIND} = 'message' then ${DATA}->>'messageId' end`,
   records: sql<string[] | null>`case when ${KIND} = 'context'
     then (select jsonb_agg(k) from jsonb_object_keys(${DATA}) k) end`.mapWith(namesOf),
+  // How the run's start judges came out: Automático's choice and where it came from, and the tool groups'.
+  autoSource: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'autoModel'->>'source' end`,
+  autoTier: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'autoModel'->>'tier' end`,
+  autoEffort: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'autoModel'->>'effort' end`,
+  toolGroupsSource: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'toolGroups'->>'source' end`,
 };
 
 /**
@@ -680,46 +688,51 @@ export async function operatorRunTrace(
 
   const called = new Map<string, Date>();
   const trail = await Promise.all(
-    steps
-      .reverse()
-      .map(async ({ toolUseId, inputHash, pauseSource, pauseUsed, pauseWindow, pauseKey, keptMs, ...s }) => {
-        if (s.kind === "tool_call" && toolUseId) called.set(toolUseId, s.at);
-        const since = s.kind === "tool_result" && toolUseId ? called.get(toolUseId) : undefined;
-        const reason = s.kind === "context" ? listedOf(RELEASE_REASONS, s.reason) : codeOf(s.reason);
-        const paused = listedOf(PAUSE_SOURCES, pauseSource);
-        return {
-          ...s,
-          tool: codeOf(s.tool),
-          connector: s.connector ? cutText(s.connector, 100) : null,
-          refusal: codeOf(s.refusal),
-          // Why a run had nothing to think with is one of a list: any other word in its place reads as absent.
-          code: s.kind === "error" && reason === NO_AI ? listedOf(NO_AI_CARD_REASONS, s.code) : codeOf(s.code),
-          errorClass: listedOf(OPERATOR_ERROR_CLASSES, s.errorClass),
-          reason,
-          toRunId: uuidOf(s.toRunId),
-          pause: paused
-            ? {
+    steps.reverse().map(async (step) => {
+      const { toolUseId, inputHash, pauseSource, pauseUsed, pauseWindow, pauseKey, keptMs, ...rest } = step;
+      const { autoSource, autoTier, autoEffort, toolGroupsSource, ...s } = rest;
+      if (s.kind === "tool_call" && toolUseId) called.set(toolUseId, s.at);
+      const auto = listedOf(AUTO_SOURCES, autoSource);
+      const since = s.kind === "tool_result" && toolUseId ? called.get(toolUseId) : undefined;
+      const reason = s.kind === "context" ? listedOf(RELEASE_REASONS, s.reason) : codeOf(s.reason);
+      const paused = listedOf(PAUSE_SOURCES, pauseSource);
+      return {
+        ...s,
+        tool: codeOf(s.tool),
+        connector: s.connector ? cutText(s.connector, 100) : null,
+        refusal: codeOf(s.refusal),
+        // Why a run had nothing to think with is one of a list: any other word in its place reads as absent.
+        code: s.kind === "error" && reason === NO_AI ? listedOf(NO_AI_CARD_REASONS, s.code) : codeOf(s.code),
+        errorClass: listedOf(OPERATOR_ERROR_CLASSES, s.errorClass),
+        reason,
+        toRunId: uuidOf(s.toRunId),
+        pause: paused
+          ? {
+              source: paused,
+              usedPercent: await publicPercent(db, run.orgId, {
                 source: paused,
-                usedPercent: await publicPercent(db, run.orgId, {
-                  source: paused,
-                  used: pauseUsed,
-                  percentKey: pauseKey,
-                }),
-                window: listedOf(PLAN_WINDOW_KINDS, pauseWindow),
-              }
+                used: pauseUsed,
+                percentKey: pauseKey,
+              }),
+              window: listedOf(PLAN_WINDOW_KINDS, pauseWindow),
+            }
+          : null,
+        model: codeOf(s.model),
+        stopReason: codeOf(s.stopReason),
+        inputDigest: inputDigestOf(query.secret, run.orgId, inputHash),
+        durationMs: since
+          ? s.at.getTime() - since.getTime()
+          : typeof keptMs === "number" && Number.isFinite(keptMs) && keptMs >= 0
+            ? Math.round(keptMs)
             : null,
-          model: codeOf(s.model),
-          stopReason: codeOf(s.stopReason),
-          inputDigest: inputDigestOf(query.secret, run.orgId, inputHash),
-          durationMs: since
-            ? s.at.getTime() - since.getTime()
-            : typeof keptMs === "number" && Number.isFinite(keptMs) && keptMs >= 0
-              ? Math.round(keptMs)
-              : null,
-          messageId: uuidOf(s.messageId),
-          records: s.records ?? [],
-        };
-      }),
+        messageId: uuidOf(s.messageId),
+        records: s.records ?? [],
+        autoModel: auto
+          ? { source: auto, tier: listedOf(MODEL_TIERS, autoTier), effort: listedOf(AUTO_EFFORTS, autoEffort) }
+          : null,
+        toolGroupsSource: listedOf(TOOL_GROUP_SOURCES, toolGroupsSource),
+      };
+    }),
   );
   const sumOf = (field: keyof typeof spentColumns) => usage.reduce((n, u) => n + u[field], 0);
   const claims = runClaims(kept[0]?.profiles);
@@ -989,7 +1002,6 @@ const ROUTING_MARKERS: ReadonlySet<string> = new Set([
   "follow-up",
   "alone",
   "default",
-  "coordinator",
   LEAD,
   "talking to",
   "best",

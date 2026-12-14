@@ -133,13 +133,18 @@ a.dv-row__detail {
   flex: none;
   color: var(--faint);
 }
-/* A phone is drawn 23 wide in its 48 box: its row keeps only the drawing's width, so its words sit right beside it. */
-.ac-list__row.dv-row--phone {
+/* A phone drawing and a browser globe both fit a narrow column beside the name. */
+.dv-row:is(.dv-row--phone, .dv-row--browser) {
   grid-template-columns: 24px minmax(0, 1fr) var(--dv-col-status) var(--dv-col-people) var(--control-h-sm);
 }
-.dv-row--phone > .dv-pic {
+:is(.dv-row--phone, .dv-row--browser) > .dv-pic {
   width: 24px;
   overflow: hidden;
+}
+/* The globe sits on the name's first line, above the device kind. */
+.dv-row--browser > .dv-pic {
+  align-items: flex-start;
+  padding-top: var(--space-1);
 }
 /* A row's name rises to the portrait's top (`.ac-captop`) only where it leads lines under it (a phone's width, a
    computer asking to join): on a wide row it centres on its status pill's line. */
@@ -221,15 +226,22 @@ a.dv-row__detail {
     grid-column: 3;
     grid-row: 1;
   }
-  .ac-list__row.dv-row--phone {
+  .dv-row:is(.dv-row--phone, .dv-row--browser) {
     grid-template-columns: 24px minmax(0, 1fr) var(--control-h-sm);
     row-gap: 2px;
   }
+  .dv-row.dv-row--browser {
+    row-gap: var(--space-1);
+  }
+  .dv-row--browser > .dv-pic {
+    height: auto;
+    padding-top: 0;
+  }
   .dv-row--phone > .dv-pic,
-  .dv-row--phone > .dv-row__end {
+  :is(.dv-row--phone, .dv-row--browser) > .dv-row__end {
     grid-row: 1 / span 2;
   }
-  .dv-row--phone > .dv-row__status {
+  :is(.dv-row--phone, .dv-row--browser) > .dv-row__status {
     grid-column: 2;
   }
   .ac-list__row.dv-row--child {
@@ -1255,4 +1267,30 @@ html:not([data-pointer]) .dv-screen:focus-visible {
 .dv-wifi__name {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.dv-browser-step p {
+  text-wrap: balance;
+}
+/* The heading already leaves room for its description. */
+.dv-browser-description {
+  margin: 0;
+}
+/* Keep a long one-time code balanced beside Copy, without changing the bytes on the clipboard. */
+.dv-browser-step[data-private] .machine-command__code {
+  white-space: normal;
+  line-break: anywhere;
+  text-wrap: balance;
+}
+/* Keep the dialog frame steady. Only the new step enters. */
+@media (prefers-reduced-motion: no-preference) {
+  .dv-browser-step {
+    animation: dv-browser-enter 180ms var(--out);
+  }
+  @keyframes dv-browser-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1));
+    }
+  }
 }

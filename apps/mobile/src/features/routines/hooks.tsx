@@ -16,6 +16,7 @@ import {
   routineChannelOf,
   runPixels,
   sayRoutineWords,
+  WAITING_KEYS,
   type Words,
 } from "@agenteschat/client/lib/routine-view";
 import { browserTimezone, onceParts, routineHookUrl, routineZoneNote } from "@agenteschat/client/lib/routines";
@@ -106,8 +107,8 @@ export function useNextText() {
   const { t, i18n } = useTranslation();
   const say = useSay();
   return useCallback(
-    (r: Routine, now: Date): string => {
-      const n = nextLine(r, now);
+    (r: Routine, now: Date, listed?: readonly string[]): string => {
+      const n = nextLine(r, now, listed);
       switch (n.kind) {
         case "running":
           return say(atWorkWords(r));
@@ -118,11 +119,10 @@ export function useNextText() {
         case "paused":
           return t("routines.paused");
         case "email":
-          return n.week > 0 ? t("mail.routine.thisWeek", { count: n.week }) : t("mail.routine.waiting");
         case "event":
-          return n.week > 0 ? t("routines.eventThisWeek", { count: n.week }) : t("routines.waitingEvent");
         case "webhook":
-          return n.week > 0 ? t("routines.eventThisWeek", { count: n.week }) : t("routines.webhook.waiting");
+          if (n.week === 0) return t(WAITING_KEYS[n.kind]);
+          return t(n.kind === "email" ? "mail.routine.thisWeek" : "routines.eventThisWeek", { count: n.week });
         case "none":
           return "";
         case "soon":

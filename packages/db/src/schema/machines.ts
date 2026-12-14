@@ -100,6 +100,11 @@ export interface MachineExecutors {
     outSince?: string;
     /** The owner's user-scope MCP servers, names only (runner protocol 100, ADR 0032 addendum 2026-12-02). */
     mcpServers?: { name: string; type: "stdio" | "http" | "sse"; needs?: string[]; optional?: string[] }[];
+    /**
+     * The models it lists (runner protocol 110): its stream-json `initialize` answer. `resolved`: what an alias runs now;
+     * `overflow`: an older model it lists apart.
+     */
+    models?: { id: string; label?: string; resolved?: string; overflow?: boolean }[];
   };
   /**
    * `path`: the copy its runner starts, the newest it found. `loggedIn`/`authMethod`/`plan`: its own sign-in as its
@@ -115,10 +120,13 @@ export interface MachineExecutors {
     authMethod?: string;
     plan?: string;
     sandbox?: "mxc" | "unelevated" | "none";
-    /** Effort levels advertised by the installed CLI's bundled model catalog (protocol 108). */
-    models?: { id: string; efforts?: string[] }[];
     /** As Claude Code's. */
     outSince?: string;
+    /**
+     * The models it lists (`CLI_MODEL_LISTS_PROTOCOL`): its app-server's `model/list`, each with the effort levels its
+     * bundled catalog advertises (`CODEX_EFFORT_PROTOCOL`, EducUp fork; from protocol 108 the catalog alone).
+     */
+    models?: { id: string; label?: string; efforts?: string[] }[];
   };
   /** Cursor's CLI (protocol 36, ADR 0114) and the models its sign-in lists; `inPlan`: the CLI said the plan includes it. */
   cursor?: { version: string; models?: { id: string; label?: string; inPlan?: boolean }[] };
@@ -269,8 +277,11 @@ export interface MachineLoadRecord {
   diskParts?: { projects: number; apps: number; agents: number; caches: number; system: number };
   /** What the agents' temporary folders held in memory, GB (`MachineLoad.agentTmpRamGb`). */
   agentTmpRamGb?: number;
-  /** The server's own mark: its admins heard of this disk passing the line, and won't again until it drops under 80%. */
-  diskWarned?: boolean;
+  /**
+   * The server's own mark: the highest line (0.85, 0.95) its admins heard of this disk passing, so they hear each once
+   * until it drops under 80%. `true`, from before the second line: the first.
+   */
+  diskWarned?: boolean | number;
   at: string;
 }
 
@@ -421,8 +432,6 @@ export const machines = pgTable(
      * their own computer. Only whoever connected it turns it on.
      */
     spillFirst: boolean().notNull().default(false),
-    /** Retired by ADR 0233 (one switch, `spill_own`): nothing reads it. */
-    spillOthers: boolean().notNull().default(false),
     /**
      * ADR 0237, a person's computer (`connected`): its owner lets the workspace's own computer's web traffic go out
      * through this computer's internet. On for every computer: the owners of those paired before the choice was shown

@@ -52,6 +52,15 @@ export interface StoredEndpoint {
   }[];
 }
 
+/**
+ * The chat models a provider's key listed when last asked (`at`, ISO), a failed ask keeping the models before it. A model
+ * the catalog lacks runs at an estimated price (`estimatedModelInfo` in `@agenteschat/providers`).
+ */
+export interface StoredModelList {
+  at: string;
+  models: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number }[];
+}
+
 export const providerCredentials = pgTable(
   "provider_credentials",
   {
@@ -82,6 +91,7 @@ export const providerCredentials = pgTable(
         organization?: string;
         project?: string;
         endpoint?: StoredEndpoint;
+        listed?: StoredModelList;
         gateway?: {
           models?: Record<string, { only?: string[]; fallbacks?: string[] }>;
           zeroDataRetention?: boolean;
@@ -426,6 +436,10 @@ export const agents = pgTable(
     statusKind: text(),
     statusSubject: text(),
     statusAt: timestamp({ withTimezone: true }),
+    /** Its voice in calls (ADR 0298), chosen by the voice service when it first joins one. Null: none yet. */
+    voiceId: text(),
+    /** How lively its face is in calls (ADR 0298): it scales how often it nods and glances. */
+    callLook: text().$type<"calm" | "natural" | "expressive">().notNull().default("calm"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     archivedAt: timestamp({ withTimezone: true }),
@@ -454,6 +468,7 @@ export const agents = pgTable(
         and cardinality(${t.editorUserIds}) = 0 and cardinality(${t.editorRoleIds}) = 0
         and (${t.ownerUserId} is not null or ${t.archivedAt} is not null))`,
     ),
+    check("agents_call_look", sql`${t.callLook} in ('calm', 'natural', 'expressive')`),
     // Machines are only soft-deleted (and `deleteMachine` clears this column first).
     foreignKey({ columns: [t.orgId, t.machineId], foreignColumns: [machines.orgId, machines.id] }),
     // No action (a composite SET NULL would null `org_id` too): code clears it before an account row goes.

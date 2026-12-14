@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx";
 import {
   BUSINESS_DAYS,
@@ -144,6 +144,31 @@ export function RecurrencePicker({
   const modes = (["once", "daily", "weekly", "monthly", "yearly", "custom"] as const).filter(
     (m) => !(hideOnce && m === "once"),
   );
+  // The frequencies as a strip while all of them fit the picker's width, else as a select: six words from 4 to 19
+  // letters in 14 languages fit no phone's strip, and a sliding one hides a frequency under its fade. `need` is
+  // the strip's own width, measured whenever it shows; new words show it again to measure them.
+  const box = useRef<HTMLDivElement>(null);
+  const need = useRef({ words: "", width: 0 });
+  const [narrow, setNarrow] = useState(false);
+  const modeWords = modes.map((m) => labels.modes[m]).join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again each time the strip shows again
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (need.current.words !== modeWords) need.current = { words: modeWords, width: 0 };
+    const check = () => {
+      const strip = el.querySelector<HTMLElement>(".ac-recur__modes");
+      if (strip) need.current.width = strip.scrollWidth;
+      const { paddingLeft, paddingRight } = getComputedStyle(el);
+      const room = el.clientWidth - (Number.parseFloat(paddingLeft) || 0) - (Number.parseFloat(paddingRight) || 0);
+      setNarrow(need.current.width > room + 0.5);
+    };
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(check);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [modeWords, narrow]);
   // "Every [2] weeks"; with a unit select after it (Custom), the select says the unit, once.
   const intervalField = (unit: Unit, word = true) => (
     <span className="ac-recur__every">
@@ -195,20 +220,30 @@ export function RecurrencePicker({
   const ends = rule.count ? "after" : rule.until ? "on" : "never";
   const unit: Unit = rule.freq === "once" ? "daily" : rule.freq;
   return (
-    <div className={cx("ac-recur", className)}>
+    <div ref={box} className={cx("ac-recur", className)}>
       {summary && (
         <p className="ac-recur__summary" aria-live="polite">
           {summary}
         </p>
       )}
-      <Segmented
-        label={labels.frequency}
-        size="sm"
-        value={mode}
-        onValueChange={pickMode}
-        options={modes.map((m) => ({ value: m, label: labels.modes[m] }))}
-        className="ac-recur__modes"
-      />
+      {narrow ? (
+        <Select
+          size="sm"
+          aria-label={labels.frequency}
+          value={mode}
+          onValueChange={pickMode}
+          options={modes.map((m) => ({ value: m, label: labels.modes[m] }))}
+        />
+      ) : (
+        <Segmented
+          label={labels.frequency}
+          size="sm"
+          value={mode}
+          onValueChange={pickMode}
+          options={modes.map((m) => ({ value: m, label: labels.modes[m] }))}
+          className="ac-recur__modes"
+        />
+      )}
       {mode === "custom" && (
         <div className="ac-recur__row">
           {intervalField(unit, false)}

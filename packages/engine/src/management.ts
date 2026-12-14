@@ -212,7 +212,9 @@ export async function updateOrgSettings(
     for (const [tier, model] of Object.entries(tiers ?? {})) {
       if (!MODEL_TIERS.includes(tier as ModelTier)) throw new ValidationError(`autoModels has no tier ${tier}`);
       if (model === null) continue;
-      if ((await modelInfoFor(db, model, orgId))?.provider !== provider)
+      const info = await modelInfoFor(db, model, orgId);
+      // Automático picks only models with real prices: an estimated one is chosen by hand.
+      if (info?.provider !== provider || info.estimated)
         throw new ValidationError(`autoModels.${provider}.${tier} must be one of ${provider}'s models`);
     }
   }
@@ -414,61 +416,63 @@ export async function agentDetail(db: Database, actorId: string, orgId: string, 
   if (!agent) throw new NotFoundError("Agent not found");
   const seesActivity = seesAgentActivity(agent, actorId);
   const since = monthStartUtc(now);
-  const [usage] = seesActivity
-    ? await db
-        .select({
-          tokens: sql<string>`coalesce(sum(${usageRecords.inputTokens} + ${usageRecords.outputTokens} + ${usageRecords.cacheReadTokens} + ${usageRecords.cacheWriteTokens}), 0)`,
-        })
-        .from(usageRecords)
-        .where(
-          and(eq(usageRecords.orgId, orgId), eq(usageRecords.agentId, agentId), gte(usageRecords.createdAt, since)),
-        )
-    : [];
-  // Runs and failures per day of the month (UTC, like the month itself): the Atividade tab draws them.
-  const byDay = seesActivity
-    ? await db
-        .select({
-          day: sql<number>`extract(day from ${agentRuns.createdAt} at time zone 'UTC')::int`,
-          runs: sql<number>`count(*)::int`,
-          failed: sql<number>`(count(*) filter (where ${agentRuns.status} = 'failed'))::int`,
-        })
-        .from(agentRuns)
-        .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), gte(agentRuns.createdAt, since)))
-        .groupBy(sql`1`)
-        .orderBy(sql`1`)
-    : [];
-  const [last] = await db
-    .select({ at: sql<Date | null>`max(${agentRuns.createdAt})` })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId)));
-  // Who made it: the person its `agent.created` audit row names. That row is written with the agent, so the minute
-  // around its creation keeps the read on the log's (org, time) index.
-  const [made] = await db
-    .select({ userId: auditLog.actorId })
-    .from(auditLog)
-    .where(
-      and(
-        eq(auditLog.orgId, orgId),
-        gte(auditLog.createdAt, new Date(agent.createdAt.getTime() - 60_000)),
-        lt(auditLog.createdAt, new Date(agent.createdAt.getTime() + 60_000)),
-        eq(auditLog.action, "agent.created"),
-        eq(auditLog.actorType, "person"),
-        eq(auditLog.targetId, agentId),
-      ),
-    )
-    .limit(1);
-  const [pending] = seesActivity
-    ? await db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(approvals)
-        .where(and(eq(approvals.agentId, agentId), eq(approvals.status, "pending")))
-    : [];
-  const channelsOf = await listAgentChannels(db, actorId, orgId, agentId);
-  // What its budget paid (its own calls and pictures): the gateway's counter, as `agentBudgetsThisMonth` reads it.
-  const budget = seesActivity
-    ? await agentBudgetState(db, orgId, agentId, now)
-    : { spentNanoUsd: 0, reservedNanoUsd: 0 };
-  const budgetNanoUsd = await effectiveAgentBudget(db, agent);
+  // What another member may not see of someone else's personal agent (its usage, runs, waits and budget) stays unread.
+  const none = <T>(): Promise<T[]> => Promise.resolve([]);
+  const [[usage], byDay, [last], [made], [pending], channelsOf, budget, budgetNanoUsd] = await Promise.all([
+    seesActivity
+      ? db
+          .select({
+            tokens: sql<string>`coalesce(sum(${usageRecords.inputTokens} + ${usageRecords.outputTokens} + ${usageRecords.cacheReadTokens} + ${usageRecords.cacheWriteTokens}), 0)`,
+          })
+          .from(usageRecords)
+          .where(
+            and(eq(usageRecords.orgId, orgId), eq(usageRecords.agentId, agentId), gte(usageRecords.createdAt, since)),
+          )
+      : none<{ tokens: string }>(),
+    // Runs and failures per day of the month (UTC, like the month itself): the Atividade tab draws them.
+    seesActivity
+      ? db
+          .select({
+            day: sql<number>`extract(day from ${agentRuns.createdAt} at time zone 'UTC')::int`,
+            runs: sql<number>`count(*)::int`,
+            failed: sql<number>`(count(*) filter (where ${agentRuns.status} = 'failed'))::int`,
+          })
+          .from(agentRuns)
+          .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), gte(agentRuns.createdAt, since)))
+          .groupBy(sql`1`)
+          .orderBy(sql`1`)
+      : none<{ day: number; runs: number; failed: number }>(),
+    db
+      .select({ at: sql<Date | null>`max(${agentRuns.createdAt})` })
+      .from(agentRuns)
+      .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId))),
+    // Who made it: the person its `agent.created` audit row names. That row is written with the agent, so the minute
+    // around its creation keeps the read on the log's (org, time) index.
+    db
+      .select({ userId: auditLog.actorId })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.orgId, orgId),
+          gte(auditLog.createdAt, new Date(agent.createdAt.getTime() - 60_000)),
+          lt(auditLog.createdAt, new Date(agent.createdAt.getTime() + 60_000)),
+          eq(auditLog.action, "agent.created"),
+          eq(auditLog.actorType, "person"),
+          eq(auditLog.targetId, agentId),
+        ),
+      )
+      .limit(1),
+    seesActivity
+      ? db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(approvals)
+          .where(and(eq(approvals.orgId, orgId), eq(approvals.agentId, agentId), eq(approvals.status, "pending")))
+      : none<{ n: number }>(),
+    listAgentChannels(db, actorId, orgId, agentId),
+    // What its budget paid (its own calls and pictures): the gateway's counter, as `agentBudgetsThisMonth` reads it.
+    seesActivity ? agentBudgetState(db, orgId, agentId, now) : Promise.resolve({ spentNanoUsd: 0, reservedNanoUsd: 0 }),
+    effectiveAgentBudget(db, agent),
+  ]);
   const spentNanoUsd = budget.spentNanoUsd;
   const lastRunAt = last?.at ? new Date(last.at).toISOString() : null;
   return {

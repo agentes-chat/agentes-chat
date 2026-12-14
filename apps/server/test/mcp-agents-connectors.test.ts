@@ -96,7 +96,7 @@ describe("tools/list", () => {
     const names = (JSON.parse(raw) as { result: { tools: { name: string }[] } }).result.tools.map((x) => x.name);
     for (const name of AREA_TOOL_NAMES) expect(names).toContain(name);
     // The whole list with every area tool of ADR 0119 addenda of 2026-12-08: the ceiling is mcp.test.ts's 60,100 on
-    // the EducUp fork (60,000 upstream; DIVERGENCE.md).
+    // the EducUp fork (60,027 upstream; DIVERGENCE.md).
     expect(raw.length).toBeLessThan(60_100);
     const reader = await connectApp(t, b, orgId, { access: "read", name: "Reader" });
     const read = (

@@ -1,10 +1,13 @@
+import { useAuthConfig } from "@agenteschat/client";
+import { supportLineOf } from "@agenteschat/client/lib/errors";
 import { brand } from "@agenteschat/i18n/brand";
 import { DOCS_SITE } from "@agenteschat/i18n/docs";
 import { type LegalBlock, type LegalKind, legalDocument, legalInline } from "@agenteschat/i18n/legal";
-import { Logo, Select } from "@agenteschat/ui";
+import { Button, Disclosure, Logo, PHONE_QUERY, Select, useMatchMedia } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import { NoticeScreen } from "@/components/ErrorScreen";
 import { SourceCodeLink } from "@/components/SourceCodeLink";
 import { SupportLine } from "@/components/Standing";
 import { type LocaleCode, locales, savedLocale, usePageT } from "@/i18n";
@@ -25,6 +28,30 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
     new Date(`${doc.updated}T00:00:00Z`),
   );
   useDocumentTitle(`${doc.title} · ${brand.name}`);
+  // On a phone the contents take a screen and a half: folded under their name, the text starts in sight.
+  const phone = useMatchMedia(PHONE_QUERY);
+  const contents = (
+    <ol>
+      {doc.sections.map((s) => {
+        // "7. Model providers…": the number apart, so a heading that wraps hangs under its words, not its number.
+        const [, n, words] = /^(\d+\.)\s+(.+)$/.exec(s.heading) ?? [];
+        return (
+          <li key={s.id}>
+            <a href={`#${s.id}`}>
+              {n ? (
+                <>
+                  <span className="legal__toc-n tabular">{n}</span>
+                  <span>{words}</span>
+                </>
+              ) : (
+                s.heading
+              )}
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  );
 
   return (
     <div className="legal" lang={lang}>
@@ -48,13 +75,7 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
           {doc.courtesy && <p className="legal__courtesy">{doc.courtesy}</p>}
         </header>
         <nav className="legal__toc" aria-label={t("legal.contents")}>
-          <ol>
-            {doc.sections.map((s) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`}>{s.heading}</a>
-              </li>
-            ))}
-          </ol>
+          {phone ? <Disclosure summary={t("legal.contents")}>{contents}</Disclosure> : contents}
         </nav>
         <article className="md legal__doc">
           {doc.sections.map((s) => (
@@ -75,44 +96,46 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
   );
 }
 
-/** `/terms` or `/privacy` on a server with no page of its own for it, and where to ask. */
+/**
+ * `/terms` or `/privacy` on a server with no page of its own for it: an address that leads nowhere, in the not-found
+ * page's look, with where to ask and the way back.
+ */
 export function NoLegalPage({ kind }: { kind: LegalKind }) {
   const { t } = useTranslation();
+  const asks = supportLineOf(useAuthConfig().data) !== null;
   return (
-    <div className="legal">
-      <header className="legal__bar">
-        <Link to="/" aria-label={t("legal.home")}>
-          <Logo size={24} compact />
-        </Link>
-      </header>
-      <main className="page page--narrow">
-        <header className="legal__head">
-          <h1 className="page-title">{t(`legal.none.${kind}`)}</h1>
-          <p className="page-sub">
-            <SupportLine />
-          </p>
-          <p className="page-sub">
-            <a className="ac-link" href={brand.supportUrl}>
-              {brand.name}
-            </a>
-            {" · "}
-            <SourceCodeLink />
-            {" · "}
-            <Trans
-              i18nKey="settings.about.basedOn"
-              components={{
-                site: (
-                  <a className="ac-link" href={DOCS_SITE}>
-                    {brand.upstreamName}
-                  </a>
-                ),
-              }}
-            />
-            {" (AGPL-3.0)"}
-          </p>
-        </header>
-      </main>
-    </div>
+    <NoticeScreen
+      languages
+      face="notFound"
+      title={t(`legal.none.${kind}`)}
+      text={asks ? <SupportLine /> : undefined}
+      action={
+        <Button asChild variant="primary" size="lg">
+          <Link to="/">{t("empty.goHome")}</Link>
+        </Button>
+      }
+    >
+      {/* The fork's source offer (AGPL-3.0): this server's code, and the project it is based on. */}
+      <p className="page-sub">
+        <a className="ac-link" href={brand.supportUrl}>
+          {brand.name}
+        </a>
+        {" · "}
+        <SourceCodeLink />
+        {" · "}
+        <Trans
+          i18nKey="settings.about.basedOn"
+          components={{
+            site: (
+              <a className="ac-link" href={DOCS_SITE}>
+                {brand.upstreamName}
+              </a>
+            ),
+          }}
+        />
+        {" (AGPL-3.0)"}
+      </p>
+    </NoticeScreen>
   );
 }
 

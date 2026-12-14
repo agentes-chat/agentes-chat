@@ -13,6 +13,7 @@ import {
   permissionWaitText,
   policyRefusal,
   type SandboxProvider,
+  SEARCH_PROTOCOL,
   SECRET_ACTIVATE_PROTOCOL,
   SECRETS_PROTOCOL,
   VAULT_PASSWORD_PROTOCOL,
@@ -271,6 +272,11 @@ export function createMachineSandboxProvider(
     async listFiles(id, path, depth = 3) {
       const r = await guard(id, () => words(id, () => hub.call(id, { agent, op: "list", path, depth })), path);
       return r.entries;
+    },
+    async searchFiles(id, request) {
+      const status = await hub.status(id);
+      if (status && status.protocol < SEARCH_PROTOCOL) throw new Error(vaultUpdateText(status, "search files"));
+      return guard(id, () => hub.call(id, { agent, op: "search", ...request }), request.path);
     },
     async secret(id, request) {
       const status = await hub.status(id);
