@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-14
 - Builds on ADR 0085, 0125, 0151, 0240, 0251, 0295, 0298 and 0308
-- Code: engine `packages/engine/src/channel-overview.ts` (`channelOverview`); server `routes/app/channels.ts` (`GET …/channel-overview`); client `api/types.ts` (`ChannelOverviewRow`), `useChannelOverview`, `lib/channel-overview.ts`; web `components/channels/ChannelsSettings.tsx`, `pages/settings-sections.ts`, `lib/channel-details.ts` (`requestAlertRules`), `components/Alerts.tsx`; phone `features/settings/ChannelsScreen.tsx`, `features/settings/logic.ts`
+- Code: engine `packages/engine/src/channel-overview.ts` (`channelOverview`); server `routes/app/channels.ts` (`GET …/channel-overview`); client `api/types.ts` (`ChannelOverviewRow`), `useChannelOverview`, `lib/channel-overview.ts`; web `components/channels/ChannelsSettings.tsx`, `pages/settings-sections.ts`, `components/sidebar-state.ts` (`askChannel`), `lib/channel-details.ts`, `components/Alerts.tsx`, `scripts/bundle-budget.ts`; phone `features/settings/ChannelsScreen.tsx`, `features/settings/logic.ts`
 
 ## Context
 
@@ -28,8 +28,10 @@ The read grants nothing. Each action is the route the channel's own page uses, w
 - Name and topic, and who can join (public or private, asked first), through `PATCH …/channels/{channelId}` (`updateChannel`). #general keeps its name and stays public here.
 - The layout (chat, forum, alerts) through the forum's settings (`setForumSettings`), which needs read access, so it is offered only where the reader reads the channel. A voice channel keeps its layout.
 - Archiving (asked first) and restoring through `DELETE …/channels/{channelId}` and `…/unarchive`. #general is never archived.
-- Opening the channel, its members (the details' add flow, `requestChannelDetails`) and an alerts channel's rules (`requestAlertRules`, which opens the board's "Alert rules" for who manages the channel) on the channel's page.
-- "New channel" opens the usual dialog, with its layout choice.
+- Opening the channel, its members (the details' add flow) and an alerts channel's rules (the board's "Alert rules", for who manages the channel) on the channel's page. The ask waits in the sidebar's state (`askChannel`, read through `lib/channel-details.ts`) until the page shows that channel, as the sidebar's own buttons ask.
+- "New channel" opens the sidebar's usual dialog (`NEW_CHANNEL_EVENT`), with its layout choice.
+
+The section ships in the Settings page's chunk, which only Settings loads; a chunk of its own made the bundler split shared modules further and grew the start more. The start JS budget goes from 806 to 807 KiB (`next` measured 805.9, this change 807.3).
 
 The kit has no data table: each channel is a settings row whose line of facts holds the columns, with chips for its type, a private channel and an archived one, so the list fits a phone's width. Search covers the name, topic, sector and apps; filters are type, visibility and state (active by default, archived, or both).
 

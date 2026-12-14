@@ -33,8 +33,9 @@ function seeded(edit?: (state: FakeState) => void) {
 
 async function open(state: FakeState) {
   const api = createFakeApi(state);
-  await renderApp(`/org/${ORG_ID}/settings/channels`, { api });
+  const app = await renderApp(`/org/${ORG_ID}/settings/channels`, { api });
   await settle(8);
+  return app;
 }
 
 describe("Configurações › Canais", () => {
@@ -106,6 +107,26 @@ describe("Configurações › Canais", () => {
     await act(async () => fireEvent.change(dialog().getByLabelText("Nome"), { target: { value: "ops-alertas" } }));
     await click(dialog().getByRole("button", { name: "Salvar" }));
     expect(state.calls.some((c) => c.method === "chat.update" && c.args[1] === "c-ops")).toBe(true);
+  });
+
+  test("Novo canal opens the usual dialog; Gerenciar membros opens the channel at adding people", async () => {
+    await open(seeded());
+    // The settings page's own button, beside the sidebar's.
+    const fresh = screen()
+      .getAllByRole("button", { name: "Novo canal" })
+      .find((b) => b.closest(".settings"));
+    if (!fresh) throw new Error("no Novo canal on the settings page");
+    await click(fresh);
+    expect(screen().getByRole("dialog", { name: "Criar canal" })).toBeTruthy();
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await settle(4);
+    cleanup();
+    const { router } = await open(seeded());
+    await menuOf("eng");
+    await click(screen().getByRole("menuitem", { name: "Gerenciar membros" }));
+    await settle(10);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(screen().getByRole("dialog")).toBeTruthy();
   });
 
   test("whoever doesn't manage channels never sees the section", async () => {

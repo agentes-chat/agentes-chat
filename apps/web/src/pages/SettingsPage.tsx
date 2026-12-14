@@ -77,7 +77,7 @@ import {
   useScrollSides,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ComponentProps, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccessMatrixSection } from "@/components/AccessLevels";
@@ -95,6 +95,7 @@ import { WhoPicksSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorsSection } from "@/components/Connectors";
+import { ChannelsSection } from "@/components/channels/ChannelsSettings";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { DevicePage } from "@/components/devices/DevicePage";
 import { DevicesSection } from "@/components/devices/DevicesSection";
@@ -139,11 +140,6 @@ import {
   settingsNavModel,
   settingsShort,
 } from "./settings-sections";
-
-// Settings › Channels (ADR 0309): its own chunk, loaded when the section opens.
-const ChannelsSection = lazy(() =>
-  import("@/components/channels/ChannelsSettings").then((m) => ({ default: m.ChannelsSection })),
-);
 
 /**
  * Settings: a left sub-nav and one section per URL (`/settings/connectors`, …).
@@ -293,9 +289,12 @@ function Settings({
       {current === "integrations" && <IntegrationAppsSection />}
       {current === "external" && <ExternalAgentsSection />}
       {current === "channels" && (
-        <Suspense fallback={<LoadingList count={4} trailing />}>
-          <ChannelsSection />
-        </Suspense>
+        // In the Settings page's own chunk, loaded only on Settings (ADR 0309).
+        <ChannelsSection
+          openChannel={(channelId) =>
+            navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId } })
+          }
+        />
       )}
       {current === "personal_agents" && (
         <>

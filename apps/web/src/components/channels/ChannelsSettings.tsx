@@ -38,14 +38,12 @@ import {
   Textarea,
   Toolbar,
 } from "@agenteschat/ui";
-import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
-import { channelNameError, NewChannelDialog, toChannelName } from "@/components/NewChannelDialog";
 import { useOrg } from "@/components/org-context";
 import { SettingsHeadActions } from "@/components/SettingsHead";
-import { requestAlertRules, requestChannelDetails } from "@/lib/channel-details";
+import { askChannel, NEW_CHANNEL_EVENT } from "@/components/sidebar-state";
 import { useToast } from "@/lib/toast";
 import "./channels.css";
 
@@ -67,26 +65,23 @@ type Asking = { kind: "edit" | "public" | "private" | "archive"; channel: Channe
  * channel's own page has, through the same route and check: name and topic, who can join and archiving here; its
  * layout through the forum's settings; opening it, its members and an alerts channel's rules on its page.
  */
-export function ChannelsSection() {
+export function ChannelsSection({ openChannel }: { openChannel: (channelId: string) => Promise<void> | void }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const navigate = useNavigate();
   const overview = useChannelOverview(org.id);
   const archive = useArchiveChannel(org.id);
   const unarchive = useUnarchiveChannel(org.id);
   const [filters, setFilters] = useState<ChannelOverviewFilters>(CHANNEL_OVERVIEW_FILTERS);
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [creating, setCreating] = useState(false);
   const failed = (e: unknown) => toast.show(errorText(t, e), "error");
   const head = (
     <SettingsHeadActions>
-      <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
+      <Button variant="primary" icon="plus" onClick={() => window.dispatchEvent(new Event(NEW_CHANNEL_EVENT))}>
         {t("channelsAdmin.new")}
       </Button>
     </SettingsHeadActions>
   );
-  const created = <NewChannelDialog open={creating} onOpenChange={setCreating} />;
   if (!overview.data) {
     return (
       <>
@@ -96,16 +91,17 @@ export function ChannelsSection() {
         ) : (
           <LoadingList count={4} trailing />
         )}
-        {created}
       </>
     );
   }
   const rows = overview.data;
   const shown = filterChannelOverview(rows, filters);
   const counts = channelOverviewCounts(rows);
-  const goTo = (c: ChannelOverviewRow, then?: () => void) => {
-    then?.();
-    void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: c.id } });
+  // Opens the channel; an ask (its members' add flow, an alerts channel's rules) waits for its page in the sidebar's
+  // state, so this section never loads the page's code (ADR 0309).
+  const goTo = (c: ChannelOverviewRow, ask?: "add" | "rules") => {
+    if (ask) askChannel(c.id, ask);
+    void openChannel(c.id);
   };
   const restore = (c: ChannelOverviewRow) =>
     unarchive.mutate(c.id, {
@@ -206,8 +202,8 @@ export function ChannelsSection() {
                     channel={c}
                     onAsk={(kind) => setAsking({ kind, channel: c })}
                     onOpen={() => goTo(c)}
-                    onMembers={() => goTo(c, () => requestChannelDetails(c.id, "add"))}
-                    onRules={() => goTo(c, () => requestAlertRules(c.id))}
+                    onMembers={() => goTo(c, "add")}
+                    onRules={() => goTo(c, "rules")}
                     onRestore={() => restore(c)}
                     failed={failed}
                   />
@@ -254,7 +250,6 @@ export function ChannelsSection() {
           </Button>
         </DialogFooter>
       </Dialog>
-      {created}
     </>
   );
 }
@@ -356,11 +351,10 @@ function EditDialog({ channel: c, close }: { channel: ChannelOverviewRow; close:
   const general = c.name === "general";
   const [name, setName] = useState(c.name);
   const [topic, setTopic] = useState(c.topic);
-  const invalid = !general && channelNameError(name, new Set()) === "invalid";
-  const changed = (!general && name !== c.name) || topic.trim() !== c.topic;
+  const changed = (!general && name.trim() !== c.name) || topic.trim() !== c.topic;
   const save = () =>
     update.mutate(
-      { ...(!general && name !== c.name ? { name } : {}), topic: topic.trim() },
+      { ...(!general && name.trim() !== c.name ? { name: name.trim() } : {}), topic: topic.trim() },
       {
         onSuccess: (saved) => {
           close();
@@ -385,9 +379,9 @@ function EditDialog({ channel: c, close }: { channel: ChannelOverviewRow; close:
                 ? { name: t("common.about", { label: t("channel.nameLabel") }), text: t("channelsAdmin.generalName") }
                 : undefined
             }
-            error={invalid ? t("newChannel.nameInvalid") : update.error ? errorText(t, update.error) : undefined}
+            error={update.error ? errorText(t, update.error) : undefined}
           >
-            <Input value={name} disabled={general} onChange={(e) => setName(toChannelName(e.target.value))} />
+            <Input value={name} disabled={general} onChange={(e) => setName(e.target.value.toLowerCase())} />
           </Field>
           <Field label={t("channel.topicLabel")}>
             <Textarea
@@ -407,7 +401,7 @@ function EditDialog({ channel: c, close }: { channel: ChannelOverviewRow; close:
         <Button
           variant="primary"
           loading={update.isPending}
-          disabled={!changed || invalid || !name || update.isPending}
+          disabled={!changed || !name.trim() || update.isPending}
           onClick={save}
         >
           {t("common.save")}
