@@ -43605,6 +43605,9 @@
   "errors.call.agentNotMember": {
     "value": "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first."
   },
+  "errors.call.personalAgent": {
+    "value": "A personal agent doesn't join calls: it speaks only for its owner. Talk with it in its own conversation."
+  },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
   },

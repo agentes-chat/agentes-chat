@@ -42,6 +42,7 @@ const KNOWN = {
   "call.unavailable": "errors.call.unavailable",
   "call.agent_not_here": "errors.call.agentNotHere",
   "call.agent_not_member": "errors.call.agentNotMember",
+  "call.personal_agent": "errors.call.personalAgent",
   "call.not_found": "errors.said.gone",
   "call.voice_not_found": "errors.said.gone",
   "call.no_recap": "errors.said.gone",

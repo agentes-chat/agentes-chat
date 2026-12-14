@@ -18543,6 +18543,8 @@ export const ptBR = {
       agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
       agentNotMember:
         "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
+      personalAgent:
+        "Um agente pessoal não entra em chamadas: ele só fala para quem é dono dele. Converse com ele na conversa dele.",
     },
     surface: {
       off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",

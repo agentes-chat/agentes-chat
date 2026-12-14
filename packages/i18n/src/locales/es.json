@@ -18347,7 +18347,8 @@
       "ended": "Esta llamada terminó. Empieza otra para volver a hablar.",
       "unavailable": "Las llamadas no están activadas en este workspace ahora. Recarga para verlo como está ahora.",
       "agentNotHere": "Solo el agente de esta conversación entra en su llamada. Llama a otros agentes desde sus propias conversaciones.",
-      "agentNotMember": "{{agentName}} no está en este canal, y solo su dueño o un admin puede añadirlo. Pide a uno de ellos que lo añada primero."
+      "agentNotMember": "{{agentName}} no está en este canal, y solo su dueño o un admin puede añadirlo. Pide a uno de ellos que lo añada primero.",
+      "personalAgent": "Un agente personal no entra en llamadas: solo habla para su dueño. Habla con él en su propia conversación."
     },
     "surface": {
       "off": "Se desactivó la vinculación de apps de chat. Recarga para ver tu configuración como está ahora.",

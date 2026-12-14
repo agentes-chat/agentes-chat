@@ -18883,6 +18883,9 @@ export const en = {
         "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
       agentNotMember:
         "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
+      /** EducUp fork: a personal agent stays out of calls (ADR 0283 §13, R19). */
+      personalAgent:
+        "A personal agent doesn't join calls: it speaks only for its owner. Talk with it in its own conversation.",
     },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {
