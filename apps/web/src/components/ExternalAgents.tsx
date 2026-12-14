@@ -57,6 +57,7 @@ import { useOrg } from "@/components/org-context";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { useToast } from "@/lib/toast";
 import { manifestUrl } from "./agent-hub/policy";
+import { QuotaDialog } from "./QuotaDialog";
 import { T3SettingsDialog } from "./T3SettingsDialog";
 import "./ai-apps.css";
 
@@ -117,6 +118,7 @@ export function ExternalAgentsSection({
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [shown, setShown] = useState<Shown[]>([]);
   const [tested, setTested] = useState<Tested | null>(null);
+  const [quotaOf, setQuotaOf] = useState<ExternalAgent | null>(null);
   const agents = (list.data?.externalAgents ?? []).filter((x) => !agentId || x.agent.id === agentId);
   const show = (out: ExternalAgentWithToken) => {
     const name = out.externalAgent.agent.name;
@@ -215,6 +217,7 @@ export function ExternalAgentsSection({
                       onWebhook={() => setWebhookOf(x)}
                       onConfirm={setConfirm}
                       onTest={() => sendTest(x)}
+                      onQuota={() => setQuotaOf(x)}
                     />
                   </span>
                   <span className="ac-mediarow__body small muted">{externalAgentFacts(t, i18n.language, x)}</span>
@@ -294,6 +297,14 @@ export function ExternalAgentsSection({
       />
       {shown[0] && <ShownOnce key={shown[0].value} shown={shown[0]} onClose={() => setShown(shown.slice(1))} />}
       {tested && <TestedDialog tested={tested} onClose={() => setTested(null)} />}
+      {quotaOf && (
+        <QuotaDialog
+          kind="externalAgent"
+          id={quotaOf.agent.id}
+          name={quotaOf.agent.name}
+          onClose={() => setQuotaOf(null)}
+        />
+      )}
     </>
   );
 }
@@ -303,11 +314,13 @@ function RowMenu({
   onWebhook,
   onConfirm,
   onTest,
+  onQuota,
 }: {
   x: ExternalAgent;
   onWebhook: () => void;
   onConfirm: (c: Confirm) => void;
   onTest: () => void;
+  onQuota: () => void;
 }) {
   const { t } = useTranslation();
   const can = externalAgentActions(x);
@@ -322,6 +335,9 @@ function RowMenu({
             {t("externalAgents.test.action")}
           </MenuItem>
         )}
+        <MenuItem icon="chart" onSelect={onQuota}>
+          {t("quota.action")}
+        </MenuItem>
         {can.includes("rotateSecret") && (
           <MenuItem icon="key" onSelect={() => onConfirm({ kind: "rotate", x })}>
             {t("externalAgents.rotate")}

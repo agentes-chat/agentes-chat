@@ -1,5 +1,5 @@
 import { isIPv6 } from "node:net";
-import { type Database, lt, schema, sql } from "@agenteschat/db";
+import { type Database, eq, lt, schema, sql } from "@agenteschat/db";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -16,6 +16,16 @@ export interface RateLimiter {
   consume(key: string, rule: { limit: number; windowMs: number }): Promise<RateLimitResult>;
   /** Gives back one take in the current window, or only in the window named by a previous take's resetAt. */
   release(key: string, resetAt?: Date): Promise<void>;
+  /** The key's open window without taking from it: its count and when it ends; null when none is open. */
+  peek(key: string): Promise<RateLimitWindow | null>;
+  /** Ends the key's window now: its next take opens a fresh one (an admin's "Reset quota"). */
+  reset(key: string): Promise<void>;
+}
+
+/** A key's open window, as `peek` reads it. The count goes on past the limit: refused takes count too. */
+export interface RateLimitWindow {
+  count: number;
+  resetAt: Date;
 }
 
 /** Seconds until a rate limit's window opens again, at least 1. */
@@ -51,6 +61,13 @@ export function createMemoryRateLimiter(now: () => number = Date.now): RateLimit
     async release(key, resetAt) {
       const w = windows.get(key);
       if (w && w.resetAt > now() && w.count > 0 && (!resetAt || w.resetAt === resetAt.getTime())) w.count--;
+    },
+    async peek(key) {
+      const w = windows.get(key);
+      return w && w.resetAt > now() ? { count: w.count, resetAt: new Date(w.resetAt) } : null;
+    },
+    async reset(key) {
+      windows.delete(key);
     },
   };
 }
@@ -108,6 +125,18 @@ export function createPostgresRateLimiter(
         .update(rows)
         .set({ count: sql`${rows.count} - 1` })
         .where(sql`${rows.key} = ${key} and ${rows.resetAt} > now() and ${rows.count} > 0 ${sameWindow}`);
+    },
+    async peek(key) {
+      if (SOCKET_KEY.test(key)) return local.peek(key);
+      const [row] = await db
+        .select({ count: rows.count, resetAt: rows.resetAt })
+        .from(rows)
+        .where(sql`${rows.key} = ${key} and ${rows.resetAt} > now()`);
+      return row ?? null;
+    },
+    async reset(key) {
+      if (SOCKET_KEY.test(key)) return local.reset(key);
+      await db.delete(rows).where(eq(rows.key, key));
     },
     stop: () => clearInterval(sweep),
   };

@@ -47,6 +47,8 @@ beforeEach(async () => {
       return inner.consume(key, rule);
     },
     release: (key) => inner.release(key),
+    peek: (key) => inner.peek(key),
+    reset: (key) => inner.reset(key),
   };
 });
 afterEach(async () => {

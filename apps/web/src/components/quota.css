@@ -1,0 +1,59 @@
+/* "Usage limits" of an external agent or an integration app (ADR 0281 and 0251 addenda of 2026-12-14). */
+.quota-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.quota-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.quota-source__title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.quota-meters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.quota-meter {
+  --meter-fill: var(--ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+.quota-meter[data-limited="true"] {
+  --meter-fill: var(--danger);
+}
+.quota-meter__name {
+  font-size: var(--text-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quota-meter__amount {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.quota-meter__bar,
+.quota-meter__when {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.quota-meter__when {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.quota-meter[data-limited="true"] .quota-meter__when {
+  color: var(--danger);
+}

@@ -2,11 +2,27 @@
  * Test fake — integration apps (ADR 0251), same shapes as the server's `…/integration-apps` routes: a token and a
  * webhook secret come back once, only their hint stays.
  */
-import type { ApiClient, IntegrationApp, IntegrationAppInput } from "@agenteschat/client";
+import type { ApiClient, IntegrationApp, IntegrationAppInput, QuotaMeter } from "@agenteschat/client";
 
 export interface FakeIntegrationApps {
   client: ApiClient["integrationApps"];
   apps: IntegrationApp[];
+  /** Each app's limits; one not set here has used nothing. */
+  quotas: Map<string, QuotaMeter[]>;
+}
+
+/** A caller's limits as the server reads them: nothing used, or the day spent until `resetsAt`. */
+export function fakeMeters(
+  limits: { requests: [number, number]; posts: [number, number] },
+  spent?: { resetsAt: string },
+): QuotaMeter[] {
+  return (["requests", "posts"] as const).flatMap((what) =>
+    (["minute", "day"] as const).map((window, i) => {
+      const limit = limits[what][i] as number;
+      const full = spent && what === "requests" && window === "day";
+      return { what, window, used: full ? limit : 0, limit, limited: !!full, resetsAt: full ? spent.resetsAt : null };
+    }),
+  );
 }
 
 let n = 0;
@@ -17,7 +33,8 @@ export function createFakeIntegrationApps(
   log: (method: string, ...args: unknown[]) => void,
   now: () => Date,
 ): FakeIntegrationApps {
-  const fake: FakeIntegrationApps = { apps: [], client: undefined as never };
+  const fake: FakeIntegrationApps = { apps: [], quotas: new Map(), client: undefined as never };
+  const quotaOf = (id: string) => fake.quotas.get(id) ?? fakeMeters({ requests: [120, 10_000], posts: [30, 2_000] });
   const find = (id: string) => {
     const app = fake.apps.find((a) => a.id === id);
     if (!app) throw new Error(`no app ${id}`);
@@ -81,6 +98,15 @@ export function createFakeIntegrationApps(
     remove: async (orgId, appId) => {
       log("integrationApps.remove", orgId, appId);
       fake.apps = fake.apps.filter((a) => a.id !== appId);
+    },
+    quota: async (orgId, appId) => {
+      log("integrationApps.quota", orgId, appId);
+      return { meters: structuredClone(quotaOf(appId)) };
+    },
+    resetQuota: async (orgId, appId) => {
+      log("integrationApps.resetQuota", orgId, appId);
+      fake.quotas.set(appId, fakeMeters({ requests: [120, 10_000], posts: [30, 2_000] }));
+      return { meters: structuredClone(quotaOf(appId)) };
     },
   };
   return fake;

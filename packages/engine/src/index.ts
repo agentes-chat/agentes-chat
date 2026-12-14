@@ -384,6 +384,7 @@ export * from "./push-messages";
 export * from "./push-relay";
 export * from "./push-relay-client";
 export * from "./questions";
+export * from "./quota";
 export * from "./recents";
 export * from "./recovery";
 export * from "./referrals-link";

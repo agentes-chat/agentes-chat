@@ -21141,6 +21141,34 @@ export const en = {
       woken: "Woken {{when}}",
     },
   },
+  /**
+   * An external agent's or an integration app's rate limits (ADR 0281 and 0251 addenda of 2026-12-14): what it used
+   * in each window and "Reset quota".
+   */
+  quota: {
+    action: "Usage limits",
+    title: "Usage limits of {{name}}",
+    intro: "What it used in each window. A window starts with its first call and ends at its reset time.",
+    /** An external agent's own token and the messages it posts with any credential. */
+    agentSource: "Its own token and messages",
+    /** An OAuth connection made as the agent (a ChatGPT dot, an MCP client). */
+    connectionSource: "Connected as it: {{name}}",
+    meter: {
+      requests: { minute: "Requests per minute", day: "Requests per day" },
+      posts: { minute: "Messages per minute", day: "Messages per day" },
+    },
+    amount: "{{used}} of {{limit}}",
+    limited: "Limit reached",
+    idle: "Nothing used in this window",
+    resetsIn_one: "Resets in {{count}} second",
+    resetsIn_other: "Resets in {{count}} seconds",
+    resetsAt: "Resets at {{time}}",
+    reset: "Reset quota",
+    resetTitle: "Reset the quota of {{name}}?",
+    resetText:
+      "Every window starts again from zero now. What it calls from then on counts again toward the same limits.",
+    resetDone: "Quota of {{name}} reset",
+  },
   /** Integration apps (ADR 0251): programs an admin connects that post in channels as themselves, never as a person. */
   integrations: {
     /** The tag beside an app's name on its messages. */
@@ -21591,6 +21619,8 @@ export const en = {
       mergedWithoutAsking: "Merged in {{repo}} without asking",
       accentChanged: "Changed the workspace's accent color",
       personalAgentsChanged: "Changed the settings of personal agents",
+      quotaResetAgent: "Reset an external agent's quota",
+      quotaResetApp: "Reset an integration app's quota",
       pattern: "{{verb}} {{area}}",
       approval: {
         approved: "Approved a request",

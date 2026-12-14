@@ -195,6 +195,7 @@ import type {
   EndpointStyle,
   ExternalAgent,
   ExternalAgentInput,
+  ExternalAgentQuota,
   ExternalAgentsList,
   ExternalAgentWithToken,
   ExternalTestWakeResult,
@@ -233,6 +234,7 @@ import type {
   Instance,
   IntegrationApp,
   IntegrationAppInput,
+  IntegrationAppQuota,
   IntegrationAppSecrets,
   Invitation,
   InvitationPreview,
@@ -2920,6 +2922,10 @@ export interface ApiClient {
     revokeToken(orgId: string, appId: string): Promise<IntegrationApp>;
     newWebhookSecret(orgId: string, appId: string): Promise<IntegrationAppSecrets>;
     remove(orgId: string, appId: string): Promise<void>;
+    /** Its calls and posts against their limits, read without taking from them. */
+    quota(orgId: string, appId: string): Promise<IntegrationAppQuota>;
+    /** Its minute and day windows start again from zero (audited). */
+    resetQuota(orgId: string, appId: string): Promise<IntegrationAppQuota>;
   };
   /**
    * Settings › Personal agents (ADR 0283 §9), for `administrator` and `manage_agents`: every member's personal agents
@@ -2959,6 +2965,10 @@ export interface ApiClient {
     newToken(orgId: string, agentId: string): Promise<ExternalAgentWithToken>;
     revokeToken(orgId: string, agentId: string): Promise<ExternalAgent>;
     disconnect(orgId: string, agentId: string, grantId: string): Promise<ExternalAgent>;
+    /** Its `/mcp` and posting limits per credential, read without taking from them. */
+    quota(orgId: string, agentId: string): Promise<ExternalAgentQuota>;
+    /** Its own token's, its connections' and its posts' windows start again from zero (audited). */
+    resetQuota(orgId: string, agentId: string): Promise<ExternalAgentQuota>;
   };
   /** "Lembrar": one-off reminders in conversations (also routines in Rotinas). */
   reminders?: {

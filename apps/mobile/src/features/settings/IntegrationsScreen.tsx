@@ -12,6 +12,7 @@ import { openPage } from "../ai/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { errorHaptic, Loaded, successHaptic } from "../shared/parts";
 import { CommandBlock, chooseAction, confirmAction, Gap, SettingsPage } from "./parts";
+import { QuotaSection } from "./QuotaSection";
 
 /**
  * Configurações › Integrações (ADR 0251), as the web's: where apps call, the apps with their facts, a new token shown
@@ -25,6 +26,7 @@ export function IntegrationsScreen() {
   const list = useIntegrationApps(orgId);
   const actions = useIntegrationAppActions(orgId);
   const [shown, setShown] = useState<{ name: string; token: string } | null>(null);
+  const [quotaOf, setQuotaOf] = useState<IntegrationApp | null>(null);
   const title = t("settings.section.integrations");
   const addresses = integrationAddresses(serverUrl());
   const onWeb = () => openPage(integrationsSettingsUrl(serverUrl(), orgId));
@@ -44,6 +46,7 @@ export function IntegrationsScreen() {
       app.name,
       [
         { label: t("integrations.edit"), onPress: onWeb },
+        { label: t("quota.action"), onPress: () => setQuotaOf(app) },
         {
           label: t("integrations.newToken"),
           onPress: () =>
@@ -122,6 +125,15 @@ export function IntegrationsScreen() {
               <GroupedRow icon="check" label={t("apps.tokens.done")} onPress={() => setShown(null)} />
             </GroupedList>
           </>
+        ) : null}
+        {quotaOf ? (
+          <QuotaSection
+            orgId={orgId}
+            kind="integrationApp"
+            id={quotaOf.id}
+            name={quotaOf.name}
+            onClose={() => setQuotaOf(null)}
+          />
         ) : null}
         <GroupedHeader>{t("integrations.api")}</GroupedHeader>
         <CommandBlock command={addresses.api} copiedTitle={t("integrations.apiCopied")} />

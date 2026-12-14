@@ -146,6 +146,7 @@ import type {
   EndpointCheck,
   EndpointModel,
   ExternalAgent,
+  ExternalAgentQuota,
   ExternalAgentsList,
   ExternalAgentWithToken,
   ExternalTestWakeResult,
@@ -174,6 +175,7 @@ import type {
   ImportPlan,
   Instance,
   IntegrationApp,
+  IntegrationAppQuota,
   IntegrationAppSecrets,
   Invitation,
   InvitationPreview,
@@ -1851,6 +1853,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       newWebhookSecret: (orgId, appId) =>
         request<IntegrationAppSecrets>(`${org(orgId)}/integration-apps/${enc(appId)}/webhook-secret`, { json: {} }),
       remove: (orgId, appId) => request<void>(`${org(orgId)}/integration-apps/${enc(appId)}`, { method: "DELETE" }),
+      quota: (orgId, appId) => request<IntegrationAppQuota>(`${org(orgId)}/integration-apps/${enc(appId)}/quota`),
+      resetQuota: (orgId, appId) =>
+        request<IntegrationAppQuota>(`${org(orgId)}/integration-apps/${enc(appId)}/quota/reset`, { json: {} }),
     },
     personalAgents: {
       overview: (orgId) => request<PersonalAgentsOverview>(`${org(orgId)}/personal-agents`),
@@ -1894,6 +1899,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<ExternalAgent>(`${org(orgId)}/external-agents/${enc(agentId)}/connections/${enc(grantId)}`, {
           method: "DELETE",
         }),
+      quota: (orgId, agentId) => request<ExternalAgentQuota>(`${org(orgId)}/external-agents/${enc(agentId)}/quota`),
+      resetQuota: (orgId, agentId) =>
+        request<ExternalAgentQuota>(`${org(orgId)}/external-agents/${enc(agentId)}/quota/reset`, { json: {} }),
     },
     skills: {
       list: async (orgId) => (await request<{ skills: Skill[] }>(`${org(orgId)}/skills`)).skills,
