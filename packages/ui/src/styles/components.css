@@ -11533,6 +11533,13 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
 .ac-toolbar:not(:has(> .ac-toolbar__search)):has(> .ac-toolbar__filters) > .ac-toolbar__actions {
   margin-left: 0;
 }
+/* `slide`: on a phone the filters scroll sideways in the room the actions leave, on their row, instead of taking a row
+   of their own and leaving the actions alone under them. */
+@media (max-width: 760px) {
+  .ac-toolbar--slide > .ac-toolbar__filters {
+    flex: 1 1 0;
+  }
+}
 /* Buttons and selects in the row take the row's step, so "Nova issue" lines up with the search. */
 .ac-toolbar .ac-btn {
   height: var(--tool-h);

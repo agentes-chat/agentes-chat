@@ -87,12 +87,3 @@
 .forum-row.alerts-choices {
   align-items: flex-start;
 }
-/*
- * On a phone the board's toolbar has no search, so it never stacks: the tabs and filters scroll sideways in the room the
- * settings button leaves, on its row, instead of taking a row of their own and leaving the button alone under them.
- */
-@media (max-width: 760px) {
-  .alerts-view > .ac-toolbar > .ac-toolbar__filters {
-    flex: 1 1 0;
-  }
-}
