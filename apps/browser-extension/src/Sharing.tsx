@@ -1,4 +1,5 @@
 import type { BrowserAgent } from "@agenteschat/adapters/browser-device";
+import { brand } from "@agenteschat/i18n/brand";
 import { Avatar, Button, Icon, LogoMark, Menu, MenuItem, normalizeAppearance, useNow } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import type { Controls } from "./panel";
@@ -175,7 +176,7 @@ export function Sharing({
           <p>
             {t("noTab")}
             <br />
-            {t("toolbar")} <LogoMark className="toolbar-mark" size={18} label="agentes.chat" />
+            {t("toolbar")} <LogoMark className="toolbar-mark" size={18} label={brand.name} />
           </p>
           <div className="actions">{chat}</div>
         </>

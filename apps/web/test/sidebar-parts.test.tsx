@@ -177,6 +177,9 @@ describe("the parts' headers", () => {
     const dms = head("Mensagens diretas").closest(".sidebar__section") as HTMLElement;
     expect(within(dms).getByRole("button", { name: "Convidar pessoas" })).toBeTruthy();
     await click(within(dms).getByRole("button", { name: "Novo agente" }));
+    // EducUp fork (#72): one start for every way in, then the workspace's own dialog.
+    const start = screen().getByRole("dialog", { name: "Novo agente" });
+    await click(within(start).getByRole("button", { name: /^Criar em / }));
     expect(screen().getByRole("dialog", { name: "Criar agente" })).toBeTruthy();
     cleanup();
     await go(asMember());

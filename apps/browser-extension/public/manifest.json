@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "agentes.chat",
+  "name": "EducUp OS",
   "version": "0.1.0",
   "default_locale": "en",
   "description": "__MSG_description__",

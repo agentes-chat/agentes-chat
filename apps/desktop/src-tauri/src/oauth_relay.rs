@@ -321,40 +321,42 @@ enum Reply {
 }
 
 /// The page a return not armed here shows, by the browser's first language this app speaks (English otherwise): the
-/// address is the way on, pasted in agentes.chat's dialog. In the 14 languages of packages/i18n.
+/// address is the way on, pasted in the app's dialog. In the 14 languages of packages/i18n; `{app}` is this build's
+/// product name (`crate::brand::NAME`).
 const NOT_HERE: [(&str, &str); 14] = [
-    ("en", "Copy this page's address and paste it in agentes.chat to finish connecting."),
-    ("pt", "Copie o endereço desta página e cole no agentes.chat para terminar de conectar."),
-    ("de", "Kopiere die Adresse dieser Seite und füge sie in agentes.chat ein, um die Verbindung abzuschließen."),
-    ("es", "Copia la dirección de esta página y pégala en agentes.chat para terminar de conectar."),
-    ("fr", "Copie l'adresse de cette page et colle-la dans agentes.chat pour terminer la connexion."),
-    ("id", "Salin alamat halaman ini dan tempel di agentes.chat untuk menyelesaikan koneksi."),
-    ("it", "Copia l'indirizzo di questa pagina e incollalo in agentes.chat per completare la connessione."),
-    ("ja", "このページのアドレスをコピーして agentes.chat に貼り付け、接続を完了してください。"),
-    ("ko", "이 페이지의 주소를 복사해 agentes.chat에 붙여 넣으면 연결이 끝납니다."),
-    ("nl", "Kopieer het adres van deze pagina en plak het in agentes.chat om het verbinden af te ronden."),
-    ("pl", "Skopiuj adres tej strony i wklej go w agentes.chat, aby dokończyć łączenie."),
-    ("ru", "Скопируйте адрес этой страницы и вставьте его в agentes.chat, чтобы завершить подключение."),
-    ("tr", "Bağlantıyı bitirmek için bu sayfanın adresini kopyalayıp agentes.chat'e yapıştır."),
-    ("zh", "复制此页面的地址，粘贴到 agentes.chat 中以完成连接。"),
+    ("en", "Copy this page's address and paste it in {app} to finish connecting."),
+    ("pt", "Copie o endereço desta página e cole no {app} para terminar de conectar."),
+    ("de", "Kopiere die Adresse dieser Seite und füge sie in {app} ein, um die Verbindung abzuschließen."),
+    ("es", "Copia la dirección de esta página y pégala en {app} para terminar de conectar."),
+    ("fr", "Copie l'adresse de cette page et colle-la dans {app} pour terminer la connexion."),
+    ("id", "Salin alamat halaman ini dan tempel di {app} untuk menyelesaikan koneksi."),
+    ("it", "Copia l'indirizzo di questa pagina e incollalo in {app} per completare la connessione."),
+    ("ja", "このページのアドレスをコピーして {app} に貼り付け、接続を完了してください。"),
+    ("ko", "이 페이지의 주소를 복사해 {app}에 붙여 넣으면 연결이 끝납니다."),
+    ("nl", "Kopieer het adres van deze pagina en plak het in {app} om het verbinden af te ronden."),
+    ("pl", "Skopiuj adres tej strony i wklej go w {app}, aby dokończyć łączenie."),
+    ("ru", "Скопируйте адрес этой страницы и вставьте его в {app}, чтобы завершить подключение."),
+    ("tr", "Bağlantıyı bitirmek için bu sayfanın adresini kopyalayıp {app}'e yapıştır."),
+    ("zh", "复制此页面的地址，粘贴到 {app} 中以完成连接。"),
 ];
 
 /// `NOT_HERE`'s line for an `Accept-Language` value: its first language this app speaks.
-fn not_here_text(accept_language: &str) -> &'static str {
+fn not_here_text(accept_language: &str) -> String {
     accept_language
         .split(',')
         .filter_map(|tag| tag.split(';').next()?.trim().split('-').next().map(str::to_ascii_lowercase))
         .find_map(|primary| NOT_HERE.iter().find(|(code, _)| *code == primary).map(|(_, text)| *text))
         .unwrap_or(NOT_HERE[0].1)
+        .replace("{app}", crate::brand::NAME.trim())
 }
 
 impl Reply {
     fn http(&self, accept_language: &str) -> String {
         let (status, location, body) = match self {
-            Reply::Redirect(to) => ("302 Found", format!("Location: {to}\r\n"), ""),
+            Reply::Redirect(to) => ("302 Found", format!("Location: {to}\r\n"), String::new()),
             Reply::NotHere => ("404 Not Found", String::new(), not_here_text(accept_language)),
-            Reply::BadRequest => ("400 Bad Request", String::new(), ""),
-            Reply::TooLong => ("414 URI Too Long", String::new(), ""),
+            Reply::BadRequest => ("400 Bad Request", String::new(), String::new()),
+            Reply::TooLong => ("414 URI Too Long", String::new(), String::new()),
         };
         let kind = if body.is_empty() { "" } else { "Content-Type: text/plain; charset=utf-8\r\n" };
         format!(
@@ -461,11 +463,17 @@ mod tests {
         let page = Reply::NotHere.http("pt-BR,pt;q=0.9,en;q=0.8");
         assert!(page.starts_with("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\n"));
         let body = page.split("\r\n\r\n").nth(1).unwrap();
-        assert_eq!(body, NOT_HERE[1].1);
+        let line = |i: usize| NOT_HERE[i].1.replace("{app}", crate::brand::NAME.trim());
+        assert_eq!(body, line(1));
         assert!(page.contains(&format!("Content-Length: {}\r\n", body.len())));
-        assert_eq!(not_here_text("xx, de;q=0.5"), NOT_HERE[2].1);
-        assert_eq!(not_here_text("zh-Hans-CN"), NOT_HERE[13].1);
-        assert_eq!(not_here_text(""), NOT_HERE[0].1);
+        assert_eq!(not_here_text("xx, de;q=0.5"), line(2));
+        assert_eq!(not_here_text("zh-Hans-CN"), line(13));
+        assert_eq!(not_here_text(""), line(0));
+        // The build's own name, never upstream's (EducUp fork).
+        for (_, text) in NOT_HERE {
+            assert!(text.contains("{app}") && !text.contains("agentes.chat"));
+        }
+        assert!(not_here_text("en").contains(crate::brand::NAME.trim()));
         // Nothing else says more than its status.
         assert!(Reply::BadRequest.http("pt").ends_with("Content-Length: 0\r\nConnection: close\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\r\n"));
     }

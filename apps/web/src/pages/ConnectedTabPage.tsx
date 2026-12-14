@@ -1,4 +1,5 @@
 import { oauthReturnText } from "@agenteschat/client/lib/errors";
+import { brand } from "@agenteschat/i18n/brand";
 import { Button } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,7 +25,7 @@ export function ConnectedTabPage({ error }: { error?: string }) {
     <AuthShell>
       <div className="auth__form">
         <header className="auth__ask">
-          <AgentAvatar name="agentes.chat" size="lg" expression={error ? undefined : "happy"} />
+          <AgentAvatar name={brand.name} size="lg" expression={error ? undefined : "happy"} />
           <div className="auth__bubble" aria-live="polite">
             <h1 className="auth__title">{error ? oauthReturnText(t, error) : t("connectFlow.computer.tab.done")}</h1>
             {error && <p className="auth__lead">{t("connectFlow.computer.tab.back")}</p>}

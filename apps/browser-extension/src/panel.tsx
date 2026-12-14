@@ -1,4 +1,5 @@
 import type { BrowserAgent } from "@agenteschat/adapters/browser-device";
+import { brand } from "@agenteschat/i18n/brand";
 import {
   Alert,
   Avatar,
@@ -317,7 +318,7 @@ function Scene({
           <Avatar
             className="face"
             kind="agent"
-            name={agent?.name ?? "agentes.chat"}
+            name={agent?.name ?? brand.name}
             size="xl"
             state={state}
             appearance={look}

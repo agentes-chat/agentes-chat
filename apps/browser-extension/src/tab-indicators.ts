@@ -1,3 +1,4 @@
+import { brand } from "@agenteschat/i18n/brand";
 import { nearestPreset } from "@agenteschat/ui/agent/engine";
 
 type Color = chrome.tabGroups.TabGroup["color"];
@@ -22,12 +23,12 @@ function label(name: string, compact = false) {
     .replace(/\p{Bidi_Control}/gu, "")
     .replace(/\s+/gu, " ")
     .trim();
-  if (!clean) return "agentes.chat";
+  if (!clean) return brand.name;
   if (compact && clean.length > 18) {
     const letters = Array.from(new Intl.Segmenter().segment(clean), (part) => part.segment);
-    if (letters.length > 18) return `${letters.slice(0, 17).join("")}… - agentes.chat`;
+    if (letters.length > 18) return `${letters.slice(0, 17).join("")}… - ${brand.name}`;
   }
-  return `${clean} - agentes.chat`;
+  return `${clean} - ${brand.name}`;
 }
 
 function available(tab: chrome.tabs.Tab) {

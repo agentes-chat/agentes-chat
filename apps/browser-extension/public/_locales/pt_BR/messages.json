@@ -1,9 +1,9 @@
 {
   "takeOver": { "message": "Assumir controle" },
   "description": {
-    "message": "Compartilhe uma aba com seus agentes no agentes.chat e assuma o controle quando quiser."
+    "message": "Compartilhe uma aba com seus agentes no EducUp OS e assuma o controle quando quiser."
   },
   "open": {
-    "message": "Abrir agentes.chat"
+    "message": "Abrir EducUp OS"
   }
 }

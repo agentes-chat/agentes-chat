@@ -19,7 +19,7 @@ export async function agentGroup(sw: Worker, count: number) {
     const group = all[0];
     return all.length === 1 && group?.tabs.length === count && group.title ? group : undefined;
   }, `one group with ${count} agent tabs`);
-  assert.equal(group.title, "Dev - agentes.chat");
+  assert.equal(group.title, "Dev - EducUp OS");
   assert.equal(group.color, "blue");
   return group;
 }
@@ -131,7 +131,7 @@ export async function personalLayout(ctx: BrowserContext, panel: Panel, site: st
     toolbar();
     await click("Compartilhar esta aba");
     await has("Parar de compartilhar");
-    assert.equal(await title(), "Dev - agentes.chat");
+    assert.equal(await title(), "Dev - EducUp OS");
   };
   const stop = async () => {
     await click("Parar de compartilhar");

@@ -58,7 +58,7 @@ function browser() {
 
 test("concurrent shares reuse one native group per agent and window, never a matching name", async () => {
   const { add, groups, indicators, titles } = browser();
-  groups.set(7, { id: 7, windowId: 1, title: "Dev - agentes.chat", color: "blue" });
+  groups.set(7, { id: 7, windowId: 1, title: "Dev - EducUp OS", color: "blue" });
   const first = add(1);
   const second = add(2);
   const other = add(3);
@@ -66,8 +66,8 @@ test("concurrent shares reuse one native group per agent and window, never a mat
   await Promise.all([1, 2, 3, 4].map((id) => indicators.show(id, id === 3 ? "other" : "dev", dev)));
   expect(groups.size).toBe(4);
   expect(first.groupId).not.toBe(7);
-  expect(groups.get(first.groupId)).toMatchObject({ title: "Dev - agentes.chat", color: "blue" });
-  expect(titles.get(1)).toBe("Dev - agentes.chat");
+  expect(groups.get(first.groupId)).toMatchObject({ title: "Dev - EducUp OS", color: "blue" });
+  expect(titles.get(1)).toBe("Dev - EducUp OS");
   expect(second.groupId).toBe(first.groupId);
   expect(other.groupId).not.toBe(first.groupId);
   expect(separate.groupId).not.toBe(first.groupId);
@@ -84,7 +84,7 @@ test("a pinned, split or already grouped tab only gets the toolbar indicator", a
   add(3, { splitViewId: 0 });
   for (const id of [1, 2, 3]) {
     await indicators.show(id, "dev", dev);
-    expect(titles.get(id)).toBe("Dev - agentes.chat");
+    expect(titles.get(id)).toBe("Dev - EducUp OS");
     await indicators.clear(id);
   }
   expect(personal.groupId).toBe(7);
@@ -106,7 +106,7 @@ test("navigation and cleanup respect manual moves, renamed groups and shared gro
   groups.set(b.groupId, { id: b.groupId, windowId: 1, title: "Research", color: "blue" });
   await indicators.show(3, "dev", dev);
   expect(c.groupId).not.toBe(b.groupId);
-  groups.set(c.groupId, { id: c.groupId, windowId: 1, title: "Dev - agentes.chat", color: "blue", shared: true });
+  groups.set(c.groupId, { id: c.groupId, windowId: 1, title: "Dev - EducUp OS", color: "blue", shared: true });
   await indicators.show(4, "dev", dev);
   expect(d.groupId).not.toBe(c.groupId);
   await indicators.clear(1);
@@ -136,7 +136,7 @@ test("another Chromium browser can omit groups or fail to label one without brea
   const first = add(1);
   await start({ tabGroups: undefined }).show(1, "dev", dev);
   expect(first.groupId).toBe(-1);
-  expect(titles.get(1)).toBe("Dev - agentes.chat");
+  expect(titles.get(1)).toBe("Dev - EducUp OS");
   const second = add(2);
   api.tabGroups.update = async () => {
     throw new Error("Unavailable");
@@ -144,7 +144,7 @@ test("another Chromium browser can omit groups or fail to label one without brea
   await start().show(2, "dev", dev);
   expect(second.groupId).toBe(-1);
   expect(groups.size).toBe(0);
-  expect(titles.get(2)).toBe("Dev - agentes.chat");
+  expect(titles.get(2)).toBe("Dev - EducUp OS");
 });
 
 test("the session records only IDs and a worker restart cleans only tabs still in their original group", async () => {
@@ -177,6 +177,6 @@ test("long names keep whole glyphs and strip direction overrides, custom colors 
   const tab = add(1);
   const name = "👩🏾‍💻".repeat(19);
   await indicators.show(1, "agent", { ...dev, name: ` \u202e${name}\n `, color: "#555555" });
-  expect(groups.get(tab.groupId)).toMatchObject({ title: `${"👩🏾‍💻".repeat(17)}… - agentes.chat`, color: "grey" });
-  expect(titles.get(1)).toBe(`${name} - agentes.chat`);
+  expect(groups.get(tab.groupId)).toMatchObject({ title: `${"👩🏾‍💻".repeat(17)}… - EducUp OS`, color: "grey" });
+  expect(titles.get(1)).toBe(`${name} - EducUp OS`);
 });

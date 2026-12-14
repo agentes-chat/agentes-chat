@@ -16,6 +16,7 @@
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
         "@agenteschat/client": "workspace:*",
+        "@agenteschat/i18n": "workspace:*",
         "@agenteschat/tokens": "workspace:*",
         "@agenteschat/ui": "workspace:*",
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
@@ -35,7 +36,7 @@
     },
     "apps/desktop": {
       "name": "@agenteschat/desktop",
-      "version": "0.9.12",
+      "version": "0.9.13",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
         "@agenteschat/client": "workspace:*",
@@ -427,8 +428,8 @@
     },
   },
   "patchedDependencies": {
-    "expo-notifications@58.1.5": "patches/expo-notifications@58.1.5.patch",
     "@legendapp/list@3.9.2": "patches/@legendapp%2Flist@3.9.2.patch",
+    "expo-notifications@58.1.5": "patches/expo-notifications@58.1.5.patch",
     "react-native-pdf-light@3.2.1": "patches/react-native-pdf-light@3.2.1.patch",
     "react-native-screens@4.30.0": "patches/react-native-screens@4.30.0.patch",
     "expo-router@58.0.23": "patches/expo-router@58.0.23.patch",
