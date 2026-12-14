@@ -113,7 +113,7 @@ function RingDialog() {
           <span>{where}</span>
         </div>
       </div>
-      <DialogFooter className="call-ring__foot">
+      <div className="call-ring__acts">
         <Button variant="danger" icon="leave" onClick={calls.decline}>
           {t("call.ring.decline")}
         </Button>
@@ -138,7 +138,7 @@ function RingDialog() {
         >
           {t("call.ring.answer")}
         </Button>
-      </DialogFooter>
+      </div>
     </Dialog>
   );
 }

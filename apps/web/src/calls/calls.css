@@ -228,16 +228,18 @@
 
 /*
  * Decline on the left and Answer on the right share the row, Reply (an icon) between them: one row at 320 too, and on a
- * phone, where the kit stacks a dialog's buttons, the call keeps its two sides (as a phone's own call screen does).
+ * phone too, where a dialog's foot would stack its buttons (a phone's own call screen keeps the two sides). Its own
+ * row, at a dialog foot's insets.
  */
-.ac-dialog > .ac-dialog__foot.call-ring__foot:has(> .ac-btn ~ .ac-btn) {
-  flex-direction: row;
-  flex-wrap: nowrap;
+.call-ring__acts {
+  display: flex;
   align-items: center;
+  gap: var(--space-2);
+  padding: var(--dialog-part-end) var(--dialog-pad) var(--dialog-pad);
 }
 
-.call-ring__foot > :first-child,
-.call-ring__foot > :last-child {
+.call-ring__acts > :first-child,
+.call-ring__acts > :last-child {
   flex: 1 1 0;
   min-width: 0;
 }
