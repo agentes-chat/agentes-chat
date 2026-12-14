@@ -13648,6 +13648,12 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     margin-block: calc(var(--cap-top) - 0.5lh) calc(var(--cap-top) - 2 * var(--cap-mid) - 0.5lh);
   }
 }
+/* In a dialog the panel has no padding round it (`.ac-dialog .ai-panel`): a note ending it keeps its own line's foot,
+   or, trimmed to its capitals, it would stand past the panel and the dialog's body would scroll by that much (as
+   `.arrival-chat`'s in arrival.css). */
+.ac-dialog .ai-panel--plan > .ac-setnote:last-child {
+  margin-bottom: 0;
+}
 /* The computer ready, where nothing beside the panel says so: a group of its own over a hairline edge to edge, as the
    head is, its baseline 16px over it as the next group's capitals are under it. */
 .ai-panel--plan > .ai-panel__ready {
