@@ -9,6 +9,7 @@ brains/select.ts#computerBrainUnavailable resetsAt	33ef45df6f69	Internal provide
 brains/select.ts#computerBrainUnavailable resetsAt	4369bb793cbd	Internal provider and machine waits drive executor scheduling.
 brains/select.ts#computerBrainUnavailable resetsAt	8768b486747b	Internal provider and machine waits drive executor scheduling.
 brains/select.ts#refusalScope resetsAt	b1d6b91b67c2	Internal provider refusal data classifies whose limit stopped the run.
+calls/bridge.ts#applyOne nextAttemptAt	ed5eb9a37e2d	The voice bridge wakes an eligible job now.
 consultations.ts#expireConsultations resetsAt	db892cbf4d21	Consultation expiry uses the original wait to decide when to close it.
 consultations.ts#expireConsultations resetsAt	fe53a46f8e88	Consultation expiry uses the original wait to decide when to close it.
 dashboards/refresh-fire.ts#widgetRunWaits resetsAt	41ec4dd15963	Internal wait row or provider-outage retry. The widget view and conflict response project plan dates.
@@ -19,6 +20,7 @@ dashboards/refresh.ts#goOnNow resetsAt	886d0a4222d8	The plan or budget branch us
 dashboards/service.ts#widgetViews resetsAt	07d68e70c8e3	The plan or budget branch uses publicReset. The fallback is a provider-outage retry.
 dispatch.ts#kickParkedWakes nextAttemptAt	ed5eb9a37e2d	The scheduler wakes an eligible job now.
 executor.ts#backToOwnBrain resetsAt	ae6a2d075df3	Internal fallback error supplies the plan wait before projecting it.
+executor.ts#brainUnavailable resetsAt	47607b2a7738	Internal run wait from the next account's limit: `waitForUsage` shows only the publicReset projection.
 executor.ts#brainUnavailable resetsAt	94cc78977444	Internal run wait or computer availability card after the plan-limit branch.
 executor.ts#brainUnavailable resetsAt	94cc78977444	Internal run wait or computer availability card after the plan-limit branch.
 executor.ts#brainUnavailable resetsAt	fe53a46f8e88	Internal run wait or computer availability card after the plan-limit branch.

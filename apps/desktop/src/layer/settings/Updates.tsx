@@ -127,8 +127,9 @@ export function UpdateControls({ update }: { update: UpdateCheck }) {
                 {` · ${checked}`}
               </span>
             ) : available && latest ? (
+              // A new version is good news, not a warning: the line's own ink, its button the call.
               <span>
-                <span className="dk-sx__warn">{t("desktop.prefs.updates.newer", { version: latest.version })}</span>
+                {t("desktop.prefs.updates.newer", { version: latest.version })}
                 {` · ${checked}`}
               </span>
             ) : update.checkedAt ? (

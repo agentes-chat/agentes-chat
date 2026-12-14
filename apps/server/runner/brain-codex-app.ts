@@ -813,6 +813,8 @@ interface AppLive {
   modelOverridden?: boolean;
   /** Codex inherits an explicit effort on subsequent turns, including after resume. */
   effortOverridden?: boolean;
+  /** Its thread was started new (`thread/start`): its first turn reads `promptFresh` when the request has one. */
+  fresh?: boolean;
   /** The tool names its thread opened with (`mcp.tools`): what its Codex listed, once. */
   tools: Set<string> | null;
   busy: boolean;
@@ -1246,6 +1248,7 @@ export class CodexAppServers implements CodexAppRunner {
       live.threadId = id;
       if (r.model) live.model = r.model;
       live.modelOverridden = Boolean(input.model);
+      live.fresh = true;
       opts.threads.set(live.threadKey, id);
       return true;
     } catch (err) {
@@ -1644,7 +1647,11 @@ export class CodexAppServers implements CodexAppRunner {
       }
       if (opts.signal.aborted) return onAbort();
       opts.signal.addEventListener("abort", onAbort, { once: true });
-      startTurn(input.runId, [input.prompt]);
+      // A thread it had to start new reads the conversation so far, not only what's new.
+      const fresh = live.fresh ? input.promptFresh : undefined;
+      live.fresh = false;
+      if (fresh) emit({ type: "session_fresh" });
+      startTurn(input.runId, [fresh ?? input.prompt]);
     });
   }
 

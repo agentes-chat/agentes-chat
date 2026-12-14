@@ -47,8 +47,8 @@ export function menuLabels(t: TFunction): Record<string, string> {
     hereFailingBody: t("desktop.server.failingBody"),
     hereRestarted: t("desktop.server.restartedBanner"),
     hereRestartedBody: t("desktop.server.restartedBody"),
-    hereBack: t("desktop.server.updateBack", { version: "{version}" }),
-    hereBackBody: t("desktop.server.updateBackBody"),
+    hereBack: t("desktop.server.updateBack"),
+    hereBackBody: t("desktop.server.updateBackBody", { version: "{version}" }),
     setupFailed: t("desktop.here.notifyFailed"),
     setupFailedBody: t("desktop.here.notifyFailedBody"),
     // The product name in the native workspace notifications (workspaces.rs, ADR 0154).

@@ -24,7 +24,7 @@ import {
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
 import { CorrectionDialog } from "./MessageFeedback";
-import { DOWN, ReactButton, reactionOf, useEmojiLabels, useMessageReactions } from "./Reactions";
+import { DOWN, type MessageReactionState, ReactButton, reactionOf } from "./Reactions";
 import { SaveToWikiDialog } from "./SaveToWiki";
 
 /** A message's address (`messagePath`): its conversation, or a reply's thread, with `?m=` (it scrolls to it). */
@@ -67,17 +67,18 @@ export function ReplyButton({ message }: { message: Message }) {
 export function PersonMessageActions({
   message,
   authorName,
+  reactions,
   more,
 }: {
   message: Message;
   authorName: string;
+  reactions: MessageReactionState;
   more: MenuEntry[];
 }) {
   const { t } = useTranslation();
-  const reactions = useMessageReactions(message.id, message.reactions);
   return (
     <div className="ac-msg__actions" role="toolbar" aria-label={t("channel.actions", { name: authorName })}>
-      <ReactButton onPick={(emoji) => reactions.toggle(reactionOf(emoji))} />
+      <ReactButton reactions={reactions} />
       <ReplyButton message={message} />
       <ResolveButton message={message} />
       <MessageMoreMenu entries={more} />
@@ -126,26 +127,30 @@ function DeleteMessageDialog({ orgId, messageId, close }: { orgId: string; messa
 export function useMessageMenu(
   message: Message,
   channelName: string,
-  options: { feedback?: boolean; agentName?: string; readOnly?: boolean } = {},
+  options: { reactions: MessageReactionState; feedback?: boolean; agentName?: string; readOnly?: boolean },
 ) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const qc = useQueryClient();
   const toast = useToast();
   const actions = useChannelActions();
-  const reactions = useMessageReactions(message.id, message.reactions, { feedback: options.feedback });
+  const { reactions } = options;
   // What Salvar na wiki saves: the selection when it was asked, else the whole message.
   const [saving, setSaving] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const deletable = !options.readOnly && mayDeleteMessage(qc, org, me.user.id, message);
-  const labels = useEmojiLabels();
   const pin = usePinMessage(org.id);
   // An agent's chart can go on a board as a widget (ADR 0135): the first one the message has that reads as one.
+  // Fast guard: skip markdown fence scanning on the ~99% of messages that contain no fenced code block.
   const chart = useMemo(
     () =>
-      message.author.type === "agent" && message.author.id && !message.local && !options.readOnly
+      message.author.type === "agent" &&
+      message.author.id &&
+      !message.local &&
+      !options.readOnly &&
+      message.body.includes("```")
         ? (chartBlocksOf(message.body).find((b) => chartBlockToWidgetSpec(b) !== null) ?? null)
         : null,
     [message.author.type, message.author.id, message.local, message.body, options.readOnly],
@@ -280,8 +285,8 @@ export function useMessageMenu(
     ];
   };
   const onContextMenu = contextMenuHandler((e) => entries(selectedTextAt(e.target)));
-  const touch = tidy(entries("", true));
   const more = tidy(entries(""));
+  const touch = options.feedback ? tidy(entries("", true)) : more;
   const dialog = (
     <>
       {deleting && <DeleteMessageDialog orgId={org.id} messageId={message.id} close={() => setDeleting(false)} />}
@@ -315,7 +320,7 @@ export function useMessageMenu(
         <EmojiPickerPopover
           open
           onOpenChange={setPicking}
-          labels={labels}
+          labels={reactions.labels}
           onPick={(emoji) => reactions.toggle(reactionOf(emoji))}
           side="bottom"
           align="end"

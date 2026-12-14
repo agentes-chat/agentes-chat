@@ -52,7 +52,7 @@ export function registerAgentHub(api: OpenAPIHono, deps: AppDeps) {
       const result = await manageHub(
         {
           db: deps.db,
-          keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+          keyWrappers: [deps.adapters.keyWrapper],
           tools: deps.extras?.tools,
           resolveHost: deps.extras?.resolveHost,
           fetch: deps.extras?.eventsFetch,

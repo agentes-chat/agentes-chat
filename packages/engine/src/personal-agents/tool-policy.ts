@@ -75,6 +75,12 @@ const READ = [
   "web_search",
   "why_no_answer",
   "withdraw_request",
+  // Upstream's 2026-12-13 tools that write nothing: a board's columns, the wiki's page list, a call's transcript, and a
+  // search of the computer's files (its send fenced like `read_file`'s, `words` in `machine-provider.ts`).
+  "list_issue_columns",
+  "list_wiki_pages",
+  "read_call_transcript",
+  "search_files",
   "release_waiting_agent",
   "cancel_follow_up",
   "cancel_reminder",
@@ -242,6 +248,8 @@ const REFUSED = [
   "simulator_stop",
   "share_artifact",
   "share_dashboard",
+  // A public Drive link (ADR 0302): anyone with it reads the file, no audience at all.
+  "request_public_link",
   "steer_work",
   "stop_work",
   "suggest_code_session",

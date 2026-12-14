@@ -52,3 +52,8 @@ test("the fork cannot publish to the upstream image registry", async () => {
     BACKUP_IMAGE: "ghcr.io/educup/agentes-backup",
   });
 });
+
+test("upstream's model catalog bot runs only in the upstream repository", async () => {
+  const catalog = await workflow("model-catalog.yml");
+  expect(catalog.jobs.models?.if).toBe("github.repository == 'agentes-chat/agentes-chat'");
+});

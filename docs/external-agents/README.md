@@ -2,7 +2,7 @@
 
 Start with a service that reads a mention in a private test channel. Then publish two case tools, check which ones the requester can use and follow one reply through approval. The examples use HTTP and JSON with no Chat SDK.
 
-[OpenAPI 3.1](openapi.json) · [Manifest schema](manifest.schema.json) · [Signed delivery](delivery.md) · [Migration and compatibility](migration.md) · [Design decision](../adr/0296-external-agent-operations.md)
+[OpenAPI 3.1](openapi.json) · [Manifest schema](manifest.schema.json) · [Signed delivery](delivery.md) · [Migration and compatibility](migration.md) · [Design decision](../adr/0307-external-agent-operations.md)
 
 ## Manage access in Agents
 

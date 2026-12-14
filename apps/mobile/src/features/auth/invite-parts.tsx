@@ -1,5 +1,6 @@
 import { type InvitationPreview, useAuthConfig } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
+import { breaksAfterAt } from "@agenteschat/client/lib/text";
 import { useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -27,13 +28,13 @@ export function CloseIfFirst() {
   return <Quiet label={t("mobile.common.close")} onPress={() => router.replace(session.signedIn ? "/" : "/sign-in")} />;
 }
 
-/** Leaves an invitation that leads nowhere: home when signed in, else the sign-in. */
+/** Leaves an invitation that leads nowhere: home when signed in, else the sign-in. A button, often the only way on. */
 export function LeaveButton() {
   const { t } = useTranslation();
   const session = useSession();
   return (
     <Button
-      variant="ghost"
+      variant="secondary"
       wide
       label={t("mobile.invite.otherAccount")}
       onPress={() => router.replace(session.signedIn ? "/" : "/sign-in")}
@@ -136,15 +137,18 @@ export function OrgLine({ agent, strong, text }: { agent?: InvitedAgents[number]
   );
 }
 
-/** The address an invitation is locked to: no field, nothing to change. */
+/**
+ * The address an invitation is locked to: no field, nothing to change. On a plate (the sunken gray was darker than the
+ * dark page) with the mail's mark, the field's words' inset.
+ */
 export function LockedEmail({ email }: { email: string }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
   return (
-    <View style={[styles.locked, { backgroundColor: c.sunken }]} accessible accessibilityHint={t("invite.emailHelp")}>
-      <LineIcon variant="subhead" name="lock" size={15} color={c.muted} />
+    <View style={[styles.locked, { backgroundColor: c.plate }]} accessible accessibilityHint={t("invite.emailHelp")}>
+      <LineIcon variant="subhead" name="mail" size={15} color={c.muted} />
       <Text variant="subhead" tone="muted" style={styles.grow}>
-        {email}
+        {breaksAfterAt(email)}
       </Text>
     </View>
   );
@@ -192,7 +196,7 @@ export function Said({ reason }: { reason: string }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
   return (
-    <View style={[styles.said, { backgroundColor: c.sunken }]}>
+    <View style={[styles.said, { backgroundColor: c.plate }]}>
       <Text variant="body">
         {boldParts(t("invite.ask.reasonSaid", { reason: WORDS })).map((part, i) =>
           part.bold ? (
@@ -221,9 +225,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 15,
   },
   link: { fontWeight: "600" },
   pressed: { opacity: 0.6 },

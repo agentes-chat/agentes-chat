@@ -356,6 +356,26 @@ describe("a member's onboarding (ADR 0264)", () => {
     expect(box().querySelector(".onb-areas__list .ac-optrow__title")?.textContent).toBe("Vida em ordem");
   });
 
+  test("where the law asks first, the analytics question and its two answers sit in the work step's footer", async () => {
+    const state = joined();
+    state.authConfig = {
+      ...state.authConfig,
+      analytics: { cookiePrefix: "pa_", cookieDomain: null, asks: true },
+      privacyUrl: "https://example.com/privacy",
+    };
+    if (state.me) Object.assign(state.me.user, { productAnalytics: false, productAnalyticsAsk: true });
+    const r = await welcome(state);
+    expect(heading()).toBe(AREAS);
+    const note = box().querySelector(".ac-dialog__foot-note .onb-usage");
+    expect(note?.querySelectorAll(".ac-acts .ac-btn")).toHaveLength(2);
+    // Measured in German too, its answers the longest.
+    await showIn(r.services, "de");
+    await showIn(r.services, "pt-BR");
+    await click(button("Não permitir"));
+    expect(note?.textContent).toBe("Registro de uso desativado. · Ativar");
+    expect(calls(state, "account.setProductAnalytics").map((c) => c.args[0])).toEqual([false]);
+  });
+
   test("without the permission to create agents: the hello says so, and its one button opens the workspace", async () => {
     const state = joined({ makes: false });
     const r = await welcome(state);

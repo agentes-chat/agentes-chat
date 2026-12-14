@@ -145,13 +145,33 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     percent: 100,
     url: `${APP}/org/${ORG}/agents/a1?tab=settings&sec=budget`,
   },
+  "disk_full-warning.en": {
+    kind: "disk_full",
+    locale: "en",
+    level: "warning",
+    computerName: "Build box",
+    orgName: "Souza Bakery",
+    usedGb: 172.4,
+    sizeGb: 200,
+    url: `${APP}/org/${ORG}/settings/storage`,
+  },
+  "disk_full-last.pt-BR": {
+    kind: "disk_full",
+    locale: "pt-BR",
+    level: "last",
+    computerName: "Computador da Padaria",
+    orgName: "Padaria Souza",
+    usedGb: 478,
+    sizeGb: 500,
+    biggerGb: 1000,
+    url: `${APP}/org/${ORG}/settings/storage`,
+  },
   "approval_digest-one.en": {
     kind: "approval_digest",
     locale: "en",
     orgName: "Souza Bakery",
     items: [{ agentName: "Theo", title: "Merge pull request #42: new order form", ageHours: 5 }],
     url: `${APP}/org/${ORG}/approvals?open=ap_91`,
-    afterHours: 4,
   },
   "approval_digest-many.en": {
     kind: "approval_digest",
@@ -169,7 +189,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
       },
     ],
     url: `${APP}/org/${ORG}/approvals`,
-    afterHours: 4,
   },
   "approval_digest-many.pt-BR": {
     kind: "approval_digest",
@@ -180,7 +199,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
       { agentName: "Lia", agentColor: "rose", title: "Publicar o site em produção", ageHours: 4.6 },
     ],
     url: `${APP}/org/${ORG}/approvals`,
-    afterHours: 4,
   },
   "computer_ready-ai.en": {
     kind: "computer_ready",
@@ -409,14 +427,14 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     locale: "en",
     surface: "Example Chat",
     display: "12025550123",
-    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
+    url: `${APP}/org/${ORG}/settings/notifications?link=asked`,
   },
   "surface_request.pt-BR": {
     kind: "surface_request",
     locale: "pt-BR",
     surface: "Example Chat",
     display: "5511900000001",
-    url: `${APP}/org/${ORG}/settings/notifications?link=1`,
+    url: `${APP}/org/${ORG}/settings/notifications?link=asked`,
   },
   /** The account's sender was linked to another account too: "Unlink mine" ends this account's own link. */
   "surface_shared.en": {
@@ -534,16 +552,6 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     was: { mode: "owner", names: [] },
     now: { mode: "everyone", names: [] },
     url: `${APP}/org/${ORG}/settings/usage`,
-  },
-  /** An admin gave an agent a teammate's Claude plan (`use_others_plans`). */
-  "plan_lent.pt-BR": {
-    kind: "plan_lent",
-    locale: "pt-BR",
-    orgName: "Padaria Souza",
-    byName: "Carlos Souza",
-    agentName: "Ada",
-    plan: "Claude",
-    url: `${APP}/org/${ORG}/notifications`,
   },
   /** A team waits for the workspace's first plan: what is ready, and the plans. */
   "plan_waiting.pt-BR": {
@@ -742,7 +750,6 @@ export const PERSONAL_EMAIL_SAMPLES: Record<string, EmailTemplate> = Object.from
     "workspace_restored.en",
     "app_connected.en",
     "plan_opened.en",
-    "plan_lent.pt-BR",
     "plan_waiting.pt-BR",
     "plan_waiting-picked.en",
     "plan_waiting-picked-later.pt-BR",

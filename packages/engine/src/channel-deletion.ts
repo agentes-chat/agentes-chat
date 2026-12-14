@@ -32,6 +32,7 @@ const {
   agentRuns,
   approvals,
   artifacts,
+  calls,
   channelMembers,
   channelReads,
   channels,
@@ -246,6 +247,7 @@ export async function purgeChannel(
       threadReads,
       channelReads,
       channelMembers,
+      calls,
     ]) {
       await tx.delete(table).where(and(eq(table.orgId, orgId), eq(table.channelId, channelId)));
     }

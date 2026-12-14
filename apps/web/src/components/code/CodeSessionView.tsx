@@ -111,7 +111,7 @@ function SessionPage({ session: s }: { session: CodeSession }) {
     withResolver: true,
   });
 
-  // Its conversations (ADR 0215 §16): the main one, then the others by number. An older server has only the main one.
+  // Its conversations (ADR 0215 §16): the main one, then the others by number.
   const others = (s.conversations ?? []).filter((c) => c.n > 1 && !c.closed).sort((a, b) => a.n - b.n);
   const conversations = [
     { key: TALK_TAB, rootId: s.rootId, n: 1 },

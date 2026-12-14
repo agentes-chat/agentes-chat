@@ -19,8 +19,6 @@ export const STORED = {
   org: "org",
   pushToken: "push-token",
   pushAsked: "push-asked",
-  /** The last push registration every server took (`push-registration.ts`), so a launch sends it only on a change. */
-  pushRegistered: "push-registered",
   /** The person turned notifications off in the app (no silent re-registration). */
   pushOff: "push-off",
   /** "0": the agents' Live Activity is off on this phone (Você › Notificações, ADR 0210); on by default. */

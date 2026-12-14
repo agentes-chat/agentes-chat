@@ -18,7 +18,6 @@ import {
   Icon,
   type IconName,
   IconTile,
-  SideScroll,
   SkeletonList,
   Text,
   useFontScale,
@@ -48,8 +47,6 @@ import {
 const SKY = 300;
 /** The service's mark over its art. */
 const MARK = 100;
-/** One column of the facts that slide sideways. */
-const FACT = 108;
 /** The height of a fact's icon or number at the default text size; it grows with the text. */
 const FACT_VALUE = 26;
 
@@ -58,8 +55,8 @@ const FACT_VALUE = 26;
  * page's "Mais em …"): its mark in the middle of its brand's art (its mark in tilted rows, a brand color each, as the
  * web's service dialog), its name and what it is, then Conectar across the page, which goes straight to its sign-in
  * page, asking nothing (ADR 0016 addendum of 2026-12-10: a screen comes first only for a key), and, where there is
- * something to choose, "Configurações avançadas" under it (for whom, how to sign in). Under it the facts that slide
- * sideways (its category, how many tools and how many ask for approval, who connects it, how one signs in), what
+ * something to choose, "Configurações avançadas" under it (for whom, how to sign in). Under it the facts side by
+ * side (its category, how many tools and how many ask for approval, who connects it, how one signs in), what
  * agents do with it (what always asks marked), the same facts as a grouped list, and the others of its category.
  * Connected, the page says so, who uses it, and opens the connection's own screen. Whoever can't connect it reads who
  * does. Only what the catalog says: a vendor's server shows its tools once connected, so the page says they come then.
@@ -252,9 +249,9 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
           </View>
         </View>
 
-        {/* The facts, sliding sideways (a fade at the edge where more of them waits): what it is, what it brings,
-            who connects it, how one signs in. */}
-        <SideScroll fade={c.grouped} style={[styles.facts, { borderColor: c.separator }]}>
+        {/* The facts, sharing the page's width, their words wrapping (sliding sideways, the fourth was cut at the
+            screen's edge): what it is, what it brings, who connects it, how one signs in. */}
+        <View style={[styles.facts, { borderColor: c.separator }]}>
           <Fact
             label={t("mobile.connectors.page.category")}
             icon={categoryIcon(def.category) as IconName}
@@ -280,7 +277,7 @@ function Page({ def, g }: { def: ConnectorDef; g: ReturnType<typeof useGallery> 
             sub={how}
             divider
           />
-        </SideScroll>
+        </View>
 
         {/* Every section under the grouped lists' own header, one hierarchy down the page. What agents do with it, as
             grouped rows with their tiles; what always asks for approval is the orange shield's row, its words saying
@@ -357,7 +354,7 @@ export function Fact({
       accessible
       accessibilityLabel={[label, value, sub].filter(Boolean).join(", ")}
     >
-      <Text variant="caption" tone="faint" numberOfLines={1}>
+      <Text variant="caption" tone="faint" style={styles.center}>
         {label}
       </Text>
       <View style={[styles.factValue, { height: valueHeight }]}>
@@ -369,7 +366,8 @@ export function Fact({
           <Icon name={icon} size={22} color={c.muted} />
         ) : null}
       </View>
-      <Text variant="caption" tone="faint" numberOfLines={1}>
+      {/* Its words wrap, never cut: "With a bot of yo…" lost what the fact says. */}
+      <Text variant="caption" tone="faint" style={styles.center}>
         {sub}
       </Text>
     </View>
@@ -393,13 +391,14 @@ const styles = StyleSheet.create({
   over: { marginLeft: -5, borderWidth: 1.5, borderRadius: 6 },
   bold: { fontWeight: "600" },
   facts: {
-    flexGrow: 0,
-    marginLeft: 16,
+    flexDirection: "row",
+    marginHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  fact: { width: FACT, alignItems: "center", gap: 3, paddingHorizontal: 4 },
+  // Equal shares of the strip, so long words wrap inside their own column.
+  fact: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 4 },
   factLine: { borderLeftWidth: StyleSheet.hairlineWidth },
   factValue: { alignItems: "center", justifyContent: "center" },
   // The grouped lists at the screen's sides, under the strip.

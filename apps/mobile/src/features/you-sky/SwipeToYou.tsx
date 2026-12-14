@@ -39,6 +39,7 @@ import {
   armedAt,
   bandReach,
   bandState,
+  COVER_MAX_MS,
   contentShift,
   MARK_SCALE,
   type MarkGeometry,
@@ -57,7 +58,7 @@ import {
   SWIPE_TO_YOU,
   youSkyHref,
 } from "./logic";
-import { holdYouSkyOpen } from "./opener";
+import { holdYouSkyOpen, waitForYou } from "./opener";
 import { SkyCanvas, type SkyUniforms, skyBase, youSkyEffect } from "./SkyCanvas";
 
 const ANDROID = Platform.OS === "android";
@@ -125,6 +126,7 @@ function SwipeHost({ children }: { children: ReactNode }) {
   const closingRows = useSharedValue(false);
   const inFront = useRef(focused);
   const grace = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelArrival = useRef<(() => void) | undefined>(undefined);
   const full = box.width + PAST_EDGE;
   const height = box.height;
 
@@ -137,6 +139,8 @@ function SwipeHost({ children }: { children: ReactNode }) {
 
   // Back to rest at once (assigning a value stops what was running on it).
   const rest = useCallback(() => {
+    cancelArrival.current?.();
+    cancelArrival.current = undefined;
     clearTimeout(grace.current);
     opening.value = false;
     armed.value = false;
@@ -147,11 +151,15 @@ function SwipeHost({ children }: { children: ReactNode }) {
 
   // The sweep is on its way (`PUSH_AT`): push You. If Chats is still in front a while later, the push didn't happen.
   const go = useCallback(() => {
+    if (ANDROID) cancelArrival.current = waitForYou(rest);
     router.push(youSkyHref as never);
     clearTimeout(grace.current);
-    grace.current = setTimeout(() => {
-      if (inFront.current) rest();
-    }, PUSH_GRACE_MS);
+    grace.current = setTimeout(
+      () => {
+        if (inFront.current) rest();
+      },
+      ANDROID ? COVER_MAX_MS : PUSH_GRACE_MS,
+    );
   }, [rest]);
 
   // The bar's mark: the same open from bare sky, no mark to form.
@@ -285,7 +293,8 @@ function SwipeHost({ children }: { children: ReactNode }) {
       rest();
       return;
     }
-    const timer = setTimeout(rest, REST_AFTER_MS);
+    // On Android the stack signals the end. Keep an upper bound in case the transition was interrupted.
+    const timer = setTimeout(rest, cancelArrival.current ? COVER_MAX_MS : REST_AFTER_MS);
     return () => clearTimeout(timer);
   }, [focused, rest]);
   useEffect(() => {
@@ -294,7 +303,13 @@ function SwipeHost({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, [rest]);
-  useEffect(() => () => clearTimeout(grace.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(grace.current);
+      cancelArrival.current?.();
+    },
+    [],
+  );
   useEffect(() => {
     if (drawn || !focused) return;
     const timer = setTimeout(() => setDrawn(true), SKY_READY_MS);

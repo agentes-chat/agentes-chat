@@ -14,6 +14,7 @@ export function loadServerConfig(env?: Record<string, string | undefined>): Conf
     ANALYTICS_API_KEY: undefined,
     ANALYTICS_COOKIE_DOMAIN: undefined,
     ANALYTICS_COOKIE_PREFIX: undefined,
+    ANALYTICS_WEB_SCRIPT_URL: undefined,
     SENTRY_DSN: undefined,
     SENTRY_WEB_DSN: undefined,
     SENTRY_DESKTOP_DSN: undefined,

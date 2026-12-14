@@ -5,7 +5,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { holdsAll, isEveryone, peopleWith, roleLock, roleName } from "@agenteschat/client/lib/roles";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, useToast } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, rowFace, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPolicy } from "../agents/hub/PolicyScreen";
 import { Note } from "../ai/parts";
@@ -111,7 +111,7 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
     });
   return (
     <SettingsPage title={name} locked={busy}>
-      <CargoHead role={role} everyone={everyone} areas={data.areas} people={holders.length} />
+      <CargoHead role={role} people={holders.length} />
       {locked ? (
         <View style={styles.note}>
           <Note icon="lock">{t(`rolesPage.locked.${locked}`)}</Note>
@@ -127,7 +127,8 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
             key={r.key}
             icon={r.icon}
             label={r.label}
-            {...(r.value ? { value: r.value } : {})}
+            // A count at the row's end, as the settings' rows: every row one line, one height.
+            {...(r.value ? { value: r.value, figure: true } : {})}
             chevron
             onPress={r.onPress}
           />
@@ -145,7 +146,15 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
               />
             ) : null}
             {mine ? <GroupedRow icon="copy" label={t("rolesPage.duplicate")} onPress={duplicate} /> : null}
-            {mine ? <GroupedRow icon="trash" danger label={t("rolesPage.delete")} onPress={askDelete} /> : null}
+          </GroupedList>
+        </>
+      ) : null}
+      {/* Deleting stands apart from the rows that only copy or invite, as every destructive action of the settings. */}
+      {mine ? (
+        <>
+          <Gap />
+          <GroupedList>
+            <GroupedRow danger centered label={t("rolesPage.delete")} onPress={askDelete} />
           </GroupedList>
         </>
       ) : null}
@@ -235,7 +244,7 @@ function OwnerScreen({ people }: { people: Person[] }) {
         {owners.map((p) => (
           <GroupedRow
             key={p.userId}
-            leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
+            leading={<Face who={{ type: "person", id: p.userId }} size={rowFace(30)} live={false} />}
             label={p.userId === viewer.userId ? `${p.name}${t("common.youSuffix")}` : p.name}
             sub={p.email}
             subLines={2}

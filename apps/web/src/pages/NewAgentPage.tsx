@@ -244,7 +244,11 @@ export function NewAgentPage({
           <header className="page__header">
             <h1 className="page-title">{t("newAgent.title")}</h1>
           </header>
-          <EmptyState icon="agent" actions={<AskAdminButton ask={{ what: "create_agents" }} variant="primary" />}>
+          <EmptyState
+            size="page"
+            icon="agent"
+            actions={<AskAdminButton ask={{ what: "create_agents" }} variant="primary" />}
+          >
             {t(keeperKey(org, keeper, "newAgent.adminsOnly"), { org: org.name, keeper })}
           </EmptyState>
         </div>

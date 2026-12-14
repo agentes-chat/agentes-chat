@@ -11,6 +11,7 @@ import {
   agentScopeFromDb,
   authorizeStream,
   blockSpecAt,
+  type CallsEngine,
   CodexBrain,
   type ContextDeps,
   CursorBrain,
@@ -35,7 +36,6 @@ import {
   createChatToolSource,
   createClaudeCodeBrain,
   createCoAuthorToolSource,
-  createCodeSuggestionToolSource,
   createCommentToolSource,
   createConnectorToolSource,
   createContextToolSource,
@@ -45,6 +45,7 @@ import {
   createDesktopPointers,
   createDesktopToolSource,
   createDeviceToolSource,
+  createDriveLinkToolSource,
   createEgressFetch,
   createEgressRelay,
   createFeedbackToolSource,
@@ -75,6 +76,7 @@ import {
   createPassToolSource,
   createPermissionToolSource,
   createPersonAppsToolSource,
+  createPersonalBrowserToolSource,
   createProductHelpToolSource,
   createReactToolSource,
   createReleaseAsksToolSource,
@@ -113,6 +115,7 @@ import {
   EXPIRE_EXTERNAL_APPROVAL,
   EXTERNAL_WEBHOOK_JOB,
   emailArtAt,
+  endpointPricesFromUsd,
   ensureCodeSessionsOn,
   envSpeechEngines,
   expireExternalApproval,
@@ -254,7 +257,7 @@ export interface EngineOptions {
  */
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
-  const keyWrappers = [adapters.keyWrapper, ...adapters.legacyKeyWrappers];
+  const keyWrappers = [adapters.keyWrapper];
   const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
   const embeddings: GatewayEmbeddings | undefined =
     o.embeddings ??
@@ -541,8 +544,6 @@ export function buildEngine(o: EngineOptions) {
       }),
       createReactToolSource({ pubsub: adapters.pubsub }),
       createSayNowToolSource({ pubsub: adapters.pubsub }),
-      // An agent that programs on a computer suggests a code session for a change asked in the chat (ADR 0215 §11).
-      createCodeSuggestionToolSource(),
       // A GIF or the agent's sticker when asked (ADR 0091): listed by the workspace's switches and the agent's.
       createMediaToolSource({ pubsub: adapters.pubsub, gifs: adapters.gifs ?? null }),
       // Long work goes to the background and reports back by itself, on every brain (ADR 0121).
@@ -562,7 +563,12 @@ export function buildEngine(o: EngineOptions) {
       createWebhookCallToolSource(),
       // Runs nobody called by name may stay quiet (reply-policy.ts): listed only for them.
       createPassToolSource(),
-      createArtifactToolSource(artifacts),
+      createArtifactToolSource(artifacts, live),
+      createDriveLinkToolSource({
+        ...artifacts,
+        secret: config.AGENTES_SECRET,
+        publicUrl: config.DRIVE_PUBLIC_URL ?? config.PUBLIC_URL,
+      }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
       // Spreadsheets, presentations and canvases agents edit with people, and images onto a canvas (ADR 0196, 0197);
@@ -660,6 +666,7 @@ export function buildEngine(o: EngineOptions) {
         pubsub: adapters.pubsub,
         // Saved keys for one command (`run_code` with `keys`, ADR 0144).
         vault,
+        live,
       }),
       // Phones through connected computers and waiting for a device (bring your own devices).
       createDeviceToolSource({
@@ -671,6 +678,7 @@ export function buildEngine(o: EngineOptions) {
         rateLimiter: adapters.rateLimiter,
       }),
       browserTools,
+      createPersonalBrowserToolSource({ pubsub: adapters.pubsub, secret: config.AGENTES_SECRET }),
       // Reading addresses and searching with an operator-configured provider (ADR 0109).
       createWebToolSource({
         braveKey: config.BRAVE_SEARCH_API_KEY,
@@ -951,7 +959,37 @@ export function buildEngine(o: EngineOptions) {
         }
       : null,
   };
+  // Calls with agents (ADR 0298): only with a voice service; spoken answers and the recap on the server's own model
+  // when set, else the workspace's small and summary ones.
+  const calls: CallsEngine | undefined = adapters.voice
+    ? {
+        db,
+        pubsub: adapters.pubsub,
+        voice: adapters.voice,
+        gateway,
+        replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
+        recapModel: (orgId) => resolveSummaryModel(context, orgId, undefined),
+        ...(config.VOICE_REPLY_URL &&
+        config.VOICE_REPLY_API_KEY &&
+        config.VOICE_REPLY_MODEL &&
+        config.VOICE_REPLY_PRICES
+          ? {
+              serverModel: {
+                endpoint: {
+                  style: config.VOICE_REPLY_STYLE ?? "openai",
+                  baseURL: config.VOICE_REPLY_URL.replace(/\/+$/, ""),
+                },
+                apiKey: config.VOICE_REPLY_API_KEY,
+                model: config.VOICE_REPLY_MODEL,
+                prices: endpointPricesFromUsd(config.VOICE_REPLY_PRICES),
+              },
+            }
+          : {}),
+        wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
+      }
+    : undefined;
   const jobDeps: JobDeps = {
+    calls,
     feedbackBlobs: adapters.platformBlobs,
     feedbackFetch: o.http,
     feedbackRelay: config.FEEDBACK_RELAY,
@@ -1164,6 +1202,7 @@ export function buildEngine(o: EngineOptions) {
     /** The helper on this computer (null on agentes.chat's servers). */
     speechLocal,
     voice,
+    calls,
     /** A person typing where an agent on Claude Code answers: its CLI starts now (`warmWhileTyping`). */
     warmWhileTyping: (where: Parameters<typeof warmWhileTyping>[1]) => warmWhileTyping(jobDeps, where),
     /** A sign from a person's app that a message to an agent comes soon: its computer wakes on a guess. */

@@ -97,6 +97,8 @@ const NEVER = "the right hand's or the system's card: never held";
 const WRITE = "writes the card (its words are the writer's), or names it in a comment";
 const JS_READERS: Record<string, string> = {
   "admin-asks.ts": KIND,
+  // An .agentes package card (ADR 0301): Lodi's answer to the sender's own upload, written without a run.
+  "agent-packages.ts": NEVER,
   "agent-proposals.ts": CARD,
   "authority.ts": KIND,
   "brakes.ts": CARD,
@@ -133,7 +135,6 @@ const JS_READERS: Record<string, string> = {
   "right-hand-proactive.ts": NEVER,
   "right-hand-rules.ts": NEVER,
   "run-inbox.ts": KIND,
-  "run-stopped.ts": KIND,
   "run-tools.ts": KIND,
   "say-now.ts": OWN,
   "setup-tools.ts": WRITE,

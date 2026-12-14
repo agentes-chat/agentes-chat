@@ -8,6 +8,7 @@ import {
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { managesAgent } from "@agenteschat/client/lib/audience";
+import { type ConsultPairItem, workPairItem } from "@agenteschat/client/lib/consult-group";
 import { upperFirst } from "@agenteschat/client/lib/format";
 import { heldBack } from "@agenteschat/client/lib/issues";
 import {
@@ -78,16 +79,32 @@ function useWorkLine(work: WorkView, inUpdatesThread = false) {
 }
 
 /**
- * Under the reply of the agent that handed work over (`askerId`): one talk line per hand-off ("Ada ⇄ Atlas", a
+ * Under the reply of the agent that handed work over (`askerId`), or under a thread's root, every hand-off of the job
+ * handed into that thread: one talk line per hand-off, each with its own asker ("Ada ⇄ Atlas", a
  * state word only until it is done), and two or more that failed for one reason as one line ("Ada ⇄ Atlas and
  * Rio", red, why in its tip) that opens each one's line under it. Their end is said here alone: the helper's own
  * report and the answer's notice give way to it (`handedReportsShown`, `consultNoticeFolds`).
  */
-export function HandedWorkLines({ works, askerId }: { works: readonly WorkView[]; askerId: string }) {
+export function HandedWorkLines({
+  works,
+  askerId,
+  before,
+}: {
+  works: readonly WorkView[];
+  askerId: string;
+  /** The exchanges right above that the first line stands for (`ConsultPlaces.earlier`). */
+  before?: readonly ConsultPairItem[] | undefined;
+}) {
   const { t } = useTranslation();
-  return handedRows(t, works).map((row) =>
+  return handedRows(t, works).map((row, i) =>
     row.kind === "one" ? (
-      <HandedWorkLine key={row.work.id} work={row.work} askerId={askerId} />
+      <HandedWorkLine
+        key={row.work.id}
+        work={row.work}
+        earlier={row.earlier}
+        before={i === 0 ? before : undefined}
+        askerId={askerId}
+      />
     ) : (
       <HandedFailedLine key={row.works[0]?.id} works={row.works} text={row.text} askerId={askerId} />
     ),
@@ -98,7 +115,7 @@ function HandedFailedLine({ works, text, askerId }: { works: WorkView[]; text: s
   const [open, setOpen] = useState(false);
   return (
     <AgentTalkLine
-      askers={[askerId]}
+      askers={[...new Set(works.map((w) => w.handedBy?.agentId ?? askerId))]}
       asked={works.map((w) => w.agentId)}
       state={{ key: "chat.consultPair.notFinished", tone: "failed" }}
       tip={text}
@@ -115,7 +132,19 @@ function HandedFailedLine({ works, text, askerId }: { works: WorkView[]; text: s
  * agents' conversation (what was handed, how it ended, Stop while it runs); with no conversation of its own, its result.
  * `data-handoff` lets the bar above the composer leave it out while it is on screen.
  */
-export function HandedWorkLine({ work, askerId }: { work: WorkView; askerId: string }) {
+export function HandedWorkLine({
+  work,
+  earlier,
+  before = [],
+  askerId,
+}: {
+  work: WorkView;
+  /** Done hand-offs to the same agent right before it: its dialog offers each. */
+  earlier?: readonly WorkView[] | undefined;
+  /** Answered exchanges between the same two right above it: its dialog offers each too. */
+  before?: readonly ConsultPairItem[] | undefined;
+  askerId: string;
+}) {
   const actions = useChannelActions();
   const { me } = useOrg();
   const { handed } = useWorkLine(work, true);
@@ -128,9 +157,11 @@ export function HandedWorkLine({ work, askerId }: { work: WorkView; askerId: str
     else actions?.jumpTo?.(messageId);
   };
   const result = h.result?.messageId;
+  const own = [...before, ...[...(earlier ?? []), work].flatMap((w) => workPairItem(w) ?? [])];
+  const group = own.length > 1 ? own : undefined;
   const open =
     talk && actions?.openConsultation
-      ? () => actions.openConsultation?.(talk)
+      ? () => actions.openConsultation?.(talk, group)
       : result
         ? () => seeResult(result)
         : undefined;

@@ -1542,9 +1542,11 @@ describe("Conectar uma IA: one picker, plans first", () => {
     await click(within(panel).getByRole("button", { name: "Salvar chave" }));
     await settle(4);
     expect(calls(state, "agents.addCredential")).toHaveLength(1);
-    // The workspace already thinks with another key: said, with the way to switch.
-    expect(panel.textContent).toContain("Salva. Os agentes ainda pensam com Claude da Acme.");
-    expect(within(panel).getByRole("button", { name: "Usar esta chave para todos" })).toBeTruthy();
+    // The workspace already thinks with another key: said in place of the key's steps, with the way to switch.
+    expect(panel.isConnected).toBe(false);
+    expect(dialog.textContent).toContain("Chave Claude salva");
+    expect(dialog.textContent).toContain("Seus agentes ainda pensam com Claude da Acme.");
+    expect(within(dialog).getByRole("button", { name: "Usar esta chave para todos" })).toBeTruthy();
   });
 
   test("while a key saves, nothing that belongs to it moves: the way to pay, its maker, the field", async () => {
@@ -2069,6 +2071,8 @@ describe("All agents: one plan for the team, a login per agent", () => {
     expect(within(panel).queryByLabelText("Chave do GLM Coding")).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Enviar ao MacBook" })).toBeNull();
     expect(shownText(panel)).toContain("Chave enviada. O MacBook está terminando de entrar.");
+    // Opening the key's page is no next step while it lands: the link takes no main button's look back.
+    expect(within(panel).getByRole("link", { name: "Abrir z.ai" }).className).not.toContain("ac-btn--primary");
     for (const n of [2, 3]) {
       land(n);
       const poll = keys.accountLogin(ORG_ID, "machine_1", `login_${n}`);
@@ -2079,6 +2083,31 @@ describe("All agents: one plan for the team, a login per agent", () => {
     expect(shownText(dialog)).toContain("Eles já pensam com o seu GLM Coding");
     expect(calls(state, "agents.setBrain").map((c) => c.args[1])).toEqual([ADA_ID, ATLAS_ID, LIA_ID]);
     expect(calls(state, "machines.cancelAccountLogin")).toHaveLength(0);
+  });
+
+  test("GLM for all keeps the last login when AI status updates ahead of the directory", async () => {
+    const { state, api, machines, dialog, choose, services } = await connect({ crew: true });
+    const before = structuredClone(await api.agents.list(ORG_ID));
+    api.agents.list = async () => before;
+    serverMoves(state, api, GLM);
+    const land = (n: number) =>
+      machines?.endLogin(`login_${n}`, { state: "done", account: account({ id: `acct_${n}` }) });
+    land(1);
+    land(2);
+    await choose("GLM Coding");
+    const panel = within(dialog).getByRole("region", { name: "GLM Coding Plan" });
+    await type(within(panel).getByLabelText("Chave do GLM Coding"), GLM_KEY);
+    await click(within(panel).getByRole("button", { name: "Enviar ao MacBook" }));
+    await sealed(panel);
+    expect(calls(state, "agents.setBrain").map((c) => c.args[1])).toEqual([ADA_ID, ATLAS_ID]);
+    expect(calls(state, "machines.cancelAccountLogin")).toHaveLength(0);
+    land(3);
+    const poll = keys.accountLogin(ORG_ID, "machine_1", "login_3");
+    await act(() => services.queryClient.invalidateQueries({ queryKey: poll }));
+    await settle(12);
+    expect(shownText(dialog)).toContain("Eles já pensam com o seu GLM Coding");
+    expect(calls(state, "machines.beginAccountLogin")).toHaveLength(3);
+    expect(calls(state, "agents.setBrain").map((c) => c.args[1])).toEqual([ADA_ID, ATLAS_ID, LIA_ID]);
   });
 
   test("GLM for all, one login failing: that agent waits, and Try again signs in only that one", async () => {
@@ -2262,7 +2291,7 @@ describe("All agents: one plan for the team, a login per agent", () => {
     await choose("ChatGPT");
     const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
     expect(panel.textContent).toContain(
-      "walt@acme.com saiu da conta aqui. Entre de novo nela e os agentes dela continuam com ela.",
+      "walt@acme.com está desconectada aqui. Entre de novo nela e os agentes dela continuam com ela.",
     );
     await withPopup(() => click(within(panel).getByRole("button", { name: "Entrar com ChatGPT" })));
     await settle(6);

@@ -7,7 +7,8 @@
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  /* `--window-top`: the room a Mac app window keeps for its buttons and drag strip (0 in a browser). */
+  /* `--window-top`: the room the desktop app's window keeps for its buttons and drag strip, on a Mac and on Windows
+     (0 in a browser). */
   padding: calc(var(--window-top) + 96px) var(--space-4) 30vh;
   background: var(--bg);
 }
@@ -22,7 +23,8 @@
   pointer-events: none;
 }
 /* The logo and the language share one line: as tall as the select, the mark centred on it, each as far from its side,
-   both under a Mac window's buttons, whose drag strip would take the select's clicks. */
+   both under the desktop app window's buttons (a Mac's on the left, Windows' on the right), whose drag strip would
+   take the select's clicks. */
 .auth__logo {
   position: absolute;
   top: calc(var(--window-top) + 18px);
@@ -161,7 +163,7 @@
   min-height: 32px;
   padding: var(--space-1) 6px var(--space-1) 12px;
   border-radius: 10px;
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13.5px;
   line-height: 24px;
@@ -197,7 +199,7 @@
   height: var(--control-h-sm);
   padding: 0 10px;
   border-radius: var(--control-r-sm);
-  background: var(--surface-sunken);
+  background: var(--tray, var(--surface-sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
   font-weight: 500;
@@ -207,7 +209,7 @@
     transform 0.25s var(--out);
 }
 .auth__fix:hover {
-  background: var(--plate);
+  background: var(--tray-hover, var(--plate));
 }
 .auth__quiet {
   align-self: center;

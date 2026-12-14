@@ -17,18 +17,20 @@ export const BUDGET = {
    * the English words of the voice setup's choices, rebuilt with one way per option; 794: with the web's own settings
    * row gone, Notifications no longer shares a chunk with the web push code the shell loads, so the bundler splits that
    * code, the outside chat app's row and its QR code into chunks of their own, some preloaded; 796: the card an agent's
-   * question for the person's location or a choice shows in the chat).
+   * question for the person's location or a choice shows in the chat). EducUp fork: 806. Before the 2026-12-13 upstream sync
+   * `next` measured 789 and upstream (22de9cb170) 788; the merged tree measures 803.
    */
-  startJs: 796,
+  startJs: 806,
   /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
   startCss: 119,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files; 230: the legal pages' text in
    * every language, loaded by `/terms` and `/privacy` alone, with the Privacy Policy's product analytics, ADR 0274; 233:
    * and its websites' icons, ADR 0278 §9; 237: and a consumer's right to withdraw, with what the refund page uses;
-   * 247: and the Privacy Policy's WhatsApp lines, what the WhatsApp number receives and keeps, ADR 0187).
+   * 247: and the Privacy Policy's WhatsApp lines, what the WhatsApp number receives and keeps, ADR 0187; 248: and
+   * their contents folded on a phone, each number in a column of its own, and a server's missing page with its way back).
    */
-  chunk: 247,
+  chunk: 248,
   /** One shipped language's words, loaded alongside the app. Spanish rounds to 327 KiB gzip with the agent directory and bulk role editor. Mobile-only labels live in the phone catalog. */
   locale: 327,
 } as const;

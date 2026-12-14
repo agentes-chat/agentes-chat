@@ -163,7 +163,7 @@ export function externalAgentRoutes(deps: AppDeps) {
   app.use("/organizations/*", requireSession(deps.auth));
   const d = {
     db: deps.db,
-    keyWrappers: [deps.adapters.keyWrapper, ...deps.adapters.legacyKeyWrappers],
+    keyWrappers: [deps.adapters.keyWrapper],
     pubsub: deps.adapters.pubsub,
     resolveHost: deps.extras?.resolveHost,
     publicUrl: deps.config.PUBLIC_URL,

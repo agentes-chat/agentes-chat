@@ -3,10 +3,11 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { AgentStatus, StatusInput } from "@agenteschat/client";
+import { type AgentStatus, keys, type StatusInput } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { useAgentPresence, usePersonPresence } from "@/hooks/usePresence";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { renderApp, renderPage, screen, settle } from "./render";
 
 /* Presence and written status (ADR 0084): the "Definir status" dialog, and where a status shows. */
 
@@ -160,6 +161,44 @@ describe("Definir status", () => {
   });
 });
 
+test("repeated faces share the presence queries and only the changed agent redraws", async () => {
+  const row = (agentId: string): AgentStatus => ({ agentId, presence: "online", status: null, activeAt: null });
+  const api = createFakeApi(seedState({ agentStatuses: [row(ADA_ID), row(ATLAS_ID)] }));
+  const renders = new Map<string, number>();
+  function Face({ id }: { id: string }) {
+    const agent = useAgentPresence(id);
+    usePersonPresence("u-joao");
+    renders.set(id, (renders.get(id) ?? 0) + 1);
+    return <span>{agent?.presence}</span>;
+  }
+  const page = await renderPage(
+    <>
+      <Face id={ADA_ID} />
+      <Face id={ADA_ID} />
+      <Face id={ATLAS_ID} />
+    </>,
+    { org: true, api },
+  );
+  await settle();
+  const qc = page.services.queryClient;
+  const counts = () =>
+    [keys.people(ORG_ID), keys.agentStatus(ORG_ID), keys.aiStatus(ORG_ID)].map((queryKey) =>
+      qc.getQueryCache().find({ queryKey })?.getObserversCount(),
+    );
+  expect(counts()).toEqual([1, 1, 1]);
+  renders.clear();
+  await act(async () => {
+    qc.setQueryData<AgentStatus[]>(keys.agentStatus(ORG_ID), (rows) =>
+      rows?.map((r) => (r.agentId === ADA_ID ? { ...r, presence: "away" } : r)),
+    );
+  });
+  await settle();
+  expect(renders.get(ADA_ID)).toBe(2);
+  expect(renders.has(ATLAS_ID)).toBe(false);
+  page.unmount();
+  expect(counts()).toEqual([0, 0, 0]);
+});
+
 describe("where a status shows", () => {
   test("a hidden person reads offline to everyone else: the badge, the row, the card", async () => {
     const state = seedState();
@@ -191,9 +230,10 @@ describe("where a status shows", () => {
     const emoji = within(message).getByRole("img", { name: "Focado no relatório" });
     expect([emoji.textContent, emoji.getAttribute("title")]).toEqual(["🎧", "Focado no relatório"]);
     expect(badgeOf(message.querySelector(".ac-msg__avatar"))).toBe("busy");
-    // The sidebar's DM row: the emoji after the name, the words in its title.
+    // The sidebar's DM row: their line in its tip, the one thing about them it doesn't show (their name is on it, how
+    // they are on their face's badge).
     const joao = within(nav()).getByRole("link", { name: /^João/ });
-    expect(joao.getAttribute("title")).toBe("João · Ocupado · Focado no relatório");
+    expect(joao.getAttribute("title")).toBe("🎧 Focado no relatório");
     // The members column: the line under the name.
     const side = screen().getByRole("complementary", { name: "Membros de #eng" });
     expect(within(side).getByRole("button", { name: "Perfil de João" }).textContent).toContain("🎧Focado no relatório");
@@ -272,19 +312,22 @@ describe("where a status shows", () => {
     await click(screen().getAllByRole("button", { name: "Perfil de Ada" })[0] as HTMLElement);
     await settle(6);
     const card = screen().getByRole("dialog", { name: "Perfil" });
-    expect(card.querySelector(".profile-card__status")?.textContent).toBe(
-      "💬Respondendo no #engO que está fazendo agora",
-    );
+    // Our icon leads the line, never an emoji (ADR 0084, addendum of 2026-12-13).
+    const status = card.querySelector(".profile-card__status");
+    expect(status?.textContent).toBe("Respondendo no #engO que está fazendo agora");
+    expect(status?.querySelector("svg")).not.toBeNull();
     // The face's badge and the line say it: no "Presença" fact repeating them.
     expect(card.textContent).not.toContain("Presença");
     expect(card.textContent).not.toContain("Ocupado");
     expect(badgeOf(card)).toBe("working");
     cleanup();
 
-    // In the members column: its own words, as written.
+    // In the members column: its own words, as written, an older server's emoji dropped for our icon.
     await go(`c/${ENG_ID}`, seedState({ agentStatuses: statuses }));
     const side = screen().getByRole("complementary", { name: "Membros de #eng" });
-    expect(within(side).getByRole("region", { name: "Agentes" }).textContent).toContain("🛠️Deploy da v2 em staging");
+    const agents = within(side).getByRole("region", { name: "Agentes" }).textContent;
+    expect(agents).toContain("Deploy da v2 em staging");
+    expect(agents).not.toContain("🛠️");
   });
 
   test("background work on the card: Abrir a conversa where the reader reads it, private where they don't", async () => {

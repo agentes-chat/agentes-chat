@@ -362,11 +362,43 @@ describe("what a personal agent reads (ADR 0283 §5)", () => {
     expect((await run(general)).text).not.toContain("42 thousand");
   });
 
+  test("read_call_transcript reads a call only where its personal reach reads (EducUp fork, ADR 0298)", async () => {
+    f = await setup();
+    const w = await world();
+    const callIn = async (channelId: string, words: string) => {
+      const [call] = await f.db
+        .insert(schema.calls)
+        .values({ orgId: f.org.id, channelId, state: "ended", startedByUserId: w.bruno.id })
+        .returning();
+      if (!call) throw new Error("no call");
+      await f.db.insert(schema.callUtterances).values({
+        orgId: f.org.id,
+        callId: call.id,
+        speaker: `u:${w.bruno.id}`,
+        userId: w.bruno.id,
+        startMs: 0,
+        endMs: 1000,
+        text: words,
+      });
+      return call.id;
+    };
+    const there = await callIn(w.finance.id, "the finance number is 42");
+    const here = await callIn(w.withDot.id, "remind me on Friday");
+    const ctx = await runOf(w.dot.id, w.bruno.id, w.withDot.id);
+    const tool = (await createContextToolSource(f.context).tools(ctx)).find((t) => t.name === "read_call_transcript");
+    if (!tool) throw new Error("no tool");
+    // #finance is Bruno's, outside what Dot reads from its DM: nothing of that call, not even that it exists.
+    const refused = await tool.execute({ call_id: there }, ctx);
+    expect(refused.isError).toBe(true);
+    expect(JSON.stringify(refused)).not.toContain("42");
+    expect(JSON.stringify(await tool.execute({ call_id: here }, ctx))).toContain("remind me on Friday");
+  });
+
   test("every tool that reads conversations has its personal case above (the coverage list)", async () => {
     f = await setup();
     const w = await world();
     // Each one is tested above for a personal agent; a new reading tool fails here until it is.
-    const covered = new Set(["search_context", "read_conversation", "get_summary", "expand"]);
+    const covered = new Set(["search_context", "read_conversation", "get_summary", "expand", "read_call_transcript"]);
     const ctx = await runOf(w.dot.id, w.bruno.id, w.withDot.id);
     const reading = (await createContextToolSource(f.context).tools(ctx))
       .filter((t) => t.scope === "context:read")

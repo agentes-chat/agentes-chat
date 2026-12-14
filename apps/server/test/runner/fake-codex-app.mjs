@@ -15,6 +15,7 @@
 // `serviceTier: "fast"` fails as the provider's refusal comes back); anything else answers "pong".
 // `account/rateLimits/read` answers the 5 hours at 12% and the week at 55%. `account/read` answers a ChatGPT Plus
 // sign-in, or as $FAKE_CODEX_ACCOUNT says: `apiKey`, `provider` (no account, none needed) or `none` (signed out).
+// `model/list` answers only with $FAKE_CODEX_MODELS set (codex-cli 0.169's shape: a hidden one, one by `id` alone).
 // `-c windows.sandbox="<mode>" sandbox … echo <MARK>` (Codex's check of a Windows sandbox) prints the mark when
 // $FAKE_CODEX_SANDBOXES lists the mode, else fails as Codex does without it; "old" refuses the check's command line,
 // as a Codex older than the check does.
@@ -180,10 +181,18 @@ function appServer() {
       case "config/read":
         return ok({ config: { model_reasoning_effort: null } });
       case "model/list":
+        // The fork's effort tests read hidden entries (`includeHidden`); the listed ones come with FAKE_CODEX_MODELS.
         return ok({
           data: [
-            { model: "gpt-5.5", isDefault: true, defaultReasoningEffort: "medium" },
-            { model: "gpt-6.2-sol", isDefault: false, defaultReasoningEffort: "medium" },
+            ...(process.env.FAKE_CODEX_MODELS
+              ? [
+                  { id: "gpt-9-nova", model: "gpt-9-nova", displayName: "GPT-9 Nova", hidden: false, isDefault: true },
+                  { id: "gpt-9-hidden", model: "gpt-9-hidden", displayName: "Hidden", hidden: true },
+                  { id: "gpt-9-nova-mini", displayName: "GPT-9 Nova Mini" },
+                ]
+              : []),
+            { model: "gpt-5.5", hidden: true, isDefault: true, defaultReasoningEffort: "medium" },
+            { model: "gpt-6.2-sol", hidden: true, isDefault: false, defaultReasoningEffort: "medium" },
           ],
           nextCursor: null,
         });

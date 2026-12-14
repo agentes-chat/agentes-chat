@@ -576,6 +576,37 @@
             "maximum": 100000,
             "default": null,
             "description": "What vendors that bill this server per call (X) may charge for it in a UTC calendar month, in US$, as estimated from their price lists. A call that could take it past is refused (`connector.capped`), with nothing done. Null (or left out): no limit."
+          },
+          "biggerComputer": {
+            "type": ["object", "null"],
+            "properties": {
+              "cpus": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              },
+              "memoryGb": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65536
+              }
+            },
+            "default": null,
+            "required": ["cpus", "memoryGb"],
+            "description": "Not a limit: the computer another plan gives. While agents wait for room on its computer, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them; never on the phone. Null (or left out): nothing offered."
+          },
+          "biggerDisk": {
+            "type": ["object", "null"],
+            "properties": {
+              "gb": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1048576
+              }
+            },
+            "default": null,
+            "required": ["gb"],
+            "description": "Not a limit: the computer's disk another plan gives, in GB. Once its disk is almost full, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them, and the email to them says it; never on the phone. Null (or left out): nothing offered."
           }
         },
         "required": ["members", "storageBytes", "uploadBytesPerDay", "platformUsdPerMonth"],
@@ -5988,6 +6019,32 @@
                     "type": "string"
                   },
                   "description": "A `context` step's: the names of what it noted (`autoModel`, `brainFallback`, `passed`, `steeredMessageIds`…), never the notes."
+                },
+                "autoModel": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": ["judge", "timeout", "error", "none", "kept", "conversation"],
+                      "description": "`judge`: the judge chose; `conversation`: kept from the agent's earlier run in the conversation; `timeout`, `error`, `none` (no judge), `kept` (resumed without one): medium tier, medium effort."
+                    },
+                    "tier": {
+                      "type": ["string", "null"],
+                      "enum": ["small", "medium", "large", null]
+                    },
+                    "effort": {
+                      "type": ["string", "null"],
+                      "enum": ["low", "medium", "high", null],
+                      "description": "Null when the brain takes no effort setting."
+                    }
+                  },
+                  "required": ["source", "tier", "effort"],
+                  "description": "A `context` step with `autoModel`: the model tier and effort Automático chose."
+                },
+                "toolGroupsSource": {
+                  "type": ["string", "null"],
+                  "enum": ["judge", "timeout", "error", "none", null],
+                  "description": "A `context` step with `toolGroups`: `judge`, or why the run loaded its tools without the judge's answer (`timeout`, `error`, `none`)."
                 }
               },
               "required": [
@@ -6011,7 +6068,9 @@
                 "inputDigest",
                 "durationMs",
                 "messageId",
-                "records"
+                "records",
+                "autoModel",
+                "toolGroupsSource"
               ]
             },
             "description": "In order. Never a tool's input or result, a model's words or a prompt."
@@ -10553,6 +10612,12 @@
                 "properties": {
                   "hold": {
                     "$ref": "#/components/schemas/OperatorBillingHold"
+                  },
+                  "payer": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The account that paid, when lifting the first plan's hold: product analytics' `plan_started` goes under them when they are a member, else under the workspace's first owner (ADR 0274)."
                   }
                 },
                 "required": ["hold"]

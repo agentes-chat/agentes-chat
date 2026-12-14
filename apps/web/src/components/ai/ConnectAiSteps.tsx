@@ -936,14 +936,14 @@ export function PlanWithoutAgent({
             onComputer={onComputer}
           />
           {pairsOwn && onComputer && (
-            <span>
+            <span className="ai-panel__act">
               <Button size="sm" variant="primary" onClick={onComputer}>
                 {t("connectAi.connectMine")}
               </Button>
             </span>
           )}
           {elsewhere && mayAddKey && keyFitsPlan(kindOf(choice)) && (
-            <span>
+            <span className="ai-panel__act">
               <Button size="sm" onClick={onKey}>
                 {t("connectAi.wait.useKey")}
               </Button>
@@ -1901,7 +1901,7 @@ function GateWait({
     wait = onComputer ? (
       <>
         <SettingNote icon="computer">{t("aiAccounts.connect.noComputer")}</SettingNote>
-        <span>
+        <span className="ai-panel__act">
           <Button size="sm" variant="primary" onClick={onComputer}>
             {t("aiAccounts.connect.addComputer")}
           </Button>

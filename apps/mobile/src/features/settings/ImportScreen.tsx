@@ -15,7 +15,7 @@ import { IMPORT_AGENTS_HREF } from "../agents/import";
 import { Note, openPage } from "../ai/parts";
 import { successHaptic } from "../shared/parts";
 import { exportFileName } from "./logic";
-import { SettingsPage } from "./parts";
+import { ReadOnlyNote, SettingsPage } from "./parts";
 
 /**
  * Importar e exportar (who creates agents; the export, who manages them), as the web's, as far as a phone goes: this
@@ -67,11 +67,12 @@ export function ImportScreen() {
 
   return (
     <SettingsPage title={t("settings.section.import")}>
-      <GroupedFooter>{t("settings.sectionText.import")}</GroupedFooter>
+      {/* Export and Import over their rows say what the page does: the line only for who can't use them. */}
       {!allowed ? (
-        <View style={styles.note}>
-          <Note icon="lock">{t("settings.readOnly")}</Note>
-        </View>
+        <>
+          <GroupedFooter>{t("settings.sectionText.import")}</GroupedFooter>
+          <ReadOnlyNote />
+        </>
       ) : (
         <>
           {mayExport ? (

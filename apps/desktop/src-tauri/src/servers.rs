@@ -241,6 +241,7 @@ const MAIN_PERMISSIONS: &[&str] = &[
     "allow-this-mac",
     "allow-context-menu",
     "allow-page-ready",
+    "allow-window-button",
     "notification:allow-is-permission-granted",
 ];
 

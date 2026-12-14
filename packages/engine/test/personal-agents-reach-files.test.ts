@@ -11,6 +11,7 @@ import {
   getArtifact,
   indexSource,
   insertMessage,
+  inspectDriveLink,
   listArtifacts,
   type ToolContext,
   type ToolSource,
@@ -190,6 +191,19 @@ describe("round 14: files a held run wrote into (ADR 0283 §13)", () => {
     expect(found.map((h) => h.sourceId)).not.toContain(file.id);
     await f.db.update(schema.artifacts).set({ deletedAt: new Date() }).where(eq(schema.artifacts.id, file.id));
     expect(JSON.stringify(await listDeletedArtifacts(f.db, f.owner.id, f.org.id))).toContain(file.id);
+  });
+
+  test("no public Drive link carries a held file, not even from someone in its audience (EducUp fork, ADR 0302)", async () => {
+    f = await setup();
+    const w = await world();
+    const deps = { ...f.artifactDeps, secret: "s".repeat(32), publicUrl: "https://files.example.com" };
+    const held = await fileBy(w.held.runId, f.general.id, "Relatório segredo-160");
+    expect(await inspectDriveLink(deps, f.owner.id, f.org.id, { artifactId: held.id }).catch((e) => e.code)).toBe(
+      "artifact.sharing_forbidden",
+    );
+    // A file beside it that holds nothing may have one.
+    const open = await plainFile(f.general.id, "Plano aberto");
+    expect((await inspectDriveLink(deps, f.owner.id, f.org.id, { artifactId: open.id })).count).toBe(1);
   });
 
   test("a held file goes into no shared index nor embedding: its title and excerpt stay out", async () => {
