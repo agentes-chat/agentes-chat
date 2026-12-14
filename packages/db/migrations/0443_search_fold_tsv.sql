@@ -6,8 +6,9 @@
 -- No transaction holds this migration (`migrateInSteps`), the indexes being built CONCURRENTLY: each statement stands
 -- a rerun, and a cut-short build's INVALID index is dropped before the build that follows.
 ALTER TABLE "search_documents" ADD COLUMN IF NOT EXISTS "fold_tsv" tsvector;--> statement-breakpoint
--- The same expression as "search_documents_fold_idx" and `foldedTsv` in the adapters' search.ts.
-CREATE OR REPLACE FUNCTION search_documents_fold_tsv() RETURNS trigger LANGUAGE plpgsql AS $f$
+-- The same expression as "search_documents_fold_idx" and `foldedTsv` in the adapters' search.ts. Its own search_path, so
+-- a write under another one (pg_restore --data-only runs with an empty one) still finds `search_fold`.
+CREATE OR REPLACE FUNCTION search_documents_fold_tsv() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $f$
 BEGIN
   NEW.fold_tsv := to_tsvector('simple', search_fold(coalesce(NEW.title, '') || ' ' || coalesce(NEW.body, '')));
   RETURN NEW;

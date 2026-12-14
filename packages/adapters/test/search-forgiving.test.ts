@@ -88,6 +88,8 @@ test("full-text search reads the stored folded words and their index", async () 
   );
   // The trigger stores what folding the text gives, on insert and on update.
   await db.execute(sql`update ${t} set body = 'Anúncio NOVO' where body = 'novos anúncios de março'`);
+  // Writes that leave the text alone keep the stored words.
+  await db.execute(sql`update ${t} set channel_ids = channel_ids`);
   expect(rowsOf(await db.execute(sql`select bool_and(${t.foldTsv} = ${foldedTsv}) as same from ${t}`))).toEqual([
     { same: true },
   ]);
@@ -111,7 +113,7 @@ test("rows from before the stored words are found the same, before and after the
   if (!org) throw new Error("no org");
   index = await createPostgresSearchResolver(db).forOrg(org.id);
   expect(await all()).toEqual(stored);
-  expect(await backfillFoldedSearch(db, 2)).toBe(3);
+  expect(await backfillFoldedSearch(db, 2, 0)).toBe(3);
   expect(rowsOf(await db.execute(sql`select bool_and(${t.foldTsv} = ${foldedTsv}) as same from ${t}`))).toEqual([
     { same: true },
   ]);

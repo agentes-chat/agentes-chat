@@ -204,16 +204,23 @@ type HitRow = { [K in keyof typeof hitColumns]: (typeof t.$inferSelect)[K] };
 /**
  * Fills `fold_tsv` on rows from before migration 0443, a batch at a time (the trigger computes it on any write of
  * `title`). Rows written meanwhile already have it and are skipped. Returns how many it filled.
+ *
+ * Each row update re-inserts the row into every index, the HNSW vector one included (about 2 ms a row with an
+ * embedding), so it rests at least as long as each batch took: half a database core at most, and a built-in database
+ * (PGlite, one query at a time) keeps answering between batches. `order by id` keeps the pick on the partial index.
  */
-export async function backfillFoldedSearch(db: Database, batch = 500): Promise<number> {
+export async function backfillFoldedSearch(db: Database, batch = 500, minPauseMs = 250): Promise<number> {
   let filled = 0;
   for (;;) {
+    const started = Date.now();
     const rows = rowsOf(
       await db.execute(sql`update ${t} set title = title where ${t.id} in (
-        select ${t.id} from ${t} where ${t.foldTsv} is null limit ${batch}) and ${t.foldTsv} is null returning 1`),
+        select ${t.id} from ${t} where ${t.foldTsv} is null order by ${t.id} limit ${batch})
+        and ${t.foldTsv} is null returning 1`),
     );
     if (rows.length === 0) return filled;
     filled += rows.length;
+    await Bun.sleep(Math.max(minPauseMs, Date.now() - started));
   }
 }
 
