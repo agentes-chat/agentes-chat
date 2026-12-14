@@ -154,10 +154,17 @@
 
 .voice-roster__row {
   gap: var(--space-2);
-  /* 32 tall on one line, the name in its middle: the face rides the first line (`.ac-iconline`). */
-  padding-block: calc((var(--control-h-sm) - 1lh) / 2);
+  /* Browsers without the lh unit: about 32 tall on the sidebar's line. */
+  padding-block: var(--space-1);
   color: var(--ink2);
   font-size: var(--text-sm);
+}
+
+/* 32 tall on one line, the name in its middle: the face rides the first line (`.ac-iconline`). */
+@supports (top: 1lh) {
+  .voice-roster__row {
+    padding-block: calc((var(--control-h-sm) - 1lh) / 2);
+  }
 }
 
 .voice-roster__face,
