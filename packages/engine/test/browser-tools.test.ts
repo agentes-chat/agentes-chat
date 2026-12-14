@@ -175,7 +175,11 @@ test("readPage: null without a browser the agent may use, an empty page when the
   b.s.reply = { success: false, data: null, error: "www.google.com is not in the allowed domains" };
   expect(await b.readPage(b.ctx, "https://www.google.com/search?q=x")).toEqual({ text: "", url: null });
   b.s.reply = ok({ snapshot: "Resultados", origin: "https://www.bing.com/search?q=x" });
+  const sent = b.since();
   expect((await b.readPage(b.ctx, "https://www.bing.com/search?q=x"))?.text).toContain("Resultados");
+  // A cookie wall (Google's consent) is accepted, and the page it leads to loaded, before the page is read.
+  expect(sent().map((c) => c.command)).toEqual(["open", "eval", "wait", "eval", "wait", "snapshot"]);
+  expect(Buffer.from(String(sent()[3]?.args[1]), "base64").toString()).toContain("set_eom");
 });
 
 test("each tool is one agent-browser command in the agent's session, with its site allowlist", async () => {
@@ -199,7 +203,7 @@ test("each tool is one agent-browser command in the agent's session, with its si
   // An action, then the page settles and is looked at again: on protocol 12, one command at a time.
   let sent = b.since();
   const clicked = await b.call("browser_click", { target: "e1" });
-  expect(sent().map((c) => c.command)).toEqual(["click", "eval", "wait", "eval", "snapshot"]);
+  expect(sent().map((c) => c.command)).toEqual(["click", "eval", "wait", "eval", "wait", "snapshot"]);
   expect(sent()[0]).toMatchObject({
     command: "click",
     args: ["@e1"],
@@ -275,6 +279,7 @@ test("on protocol 17 an action, its settling and the look after it are one round
     ["eval", true],
     ["wait", true],
     ["eval", true],
+    ["wait", true],
     ["snapshot", false],
   ]);
   // Only what changed since the agent last read the page.

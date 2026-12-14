@@ -8,6 +8,7 @@ import {
   type ScreenObservation,
   type ScreenSurface,
 } from "../screen";
+import { consentScript } from "./consent";
 
 /**
  * The agent's browser as a screen (ADR 0054): how a plan's actions become
@@ -72,12 +73,22 @@ const loaded: BrowserBatchCommand = {
   timeoutSeconds: 10,
   tolerate: true,
 };
-const settledAgain: BrowserBatchCommand = {
-  command: "eval",
-  args: ["-b", b64(settleScript(false))],
-  timeoutSeconds: 5,
-  tolerate: true,
-};
+/**
+ * Settled again, then cookie walls accepted and, on a page just opened, pop-ups closed (`clearConsent`). A click there
+ * may send the page elsewhere (Google's consent form): the load wait after it waits for that page.
+ */
+const settledAndCleared = (interruptions: boolean): BrowserBatchCommand[] => [
+  {
+    command: "eval",
+    args: ["-b", b64(`(async () => { await ${settleScript(false)}; return ${consentScript({ interruptions })}; })()`)],
+    // The settle's 2 s, then at most three clicks, none started after 4 s, each waited on up to 3 s.
+    timeoutSeconds: 10,
+    tolerate: true,
+  },
+  loaded,
+];
+/** What runs on a page `web_search` opens before it is read: what an `open` action waits for. */
+export const OPENED_PAGE: BrowserBatchCommand[] = [settle, loaded, ...settledAndCleared(true)];
 /**
  * The look after an action: the whole page, its text and the elements' refs. Not `-c`: on a page of
  * plain paragraphs the compact tree drops the text (measured: 3 lines of 290 on a long cart page).
@@ -239,7 +250,7 @@ export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
         }
       }
       const first = LATE.has(action.kind) ? settleLate : settle;
-      const all = wait ? [...commands, first, loaded, settledAgain, LOOK] : commands;
+      const all = wait ? [...commands, first, loaded, ...settledAndCleared(action.kind === "open"), LOOK] : commands;
       const replies = await link.batch(all);
       // The action's own commands must all have gone through.
       for (let i = 0; i < commands.length; i++) {
