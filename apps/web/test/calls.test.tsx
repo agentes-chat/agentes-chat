@@ -130,13 +130,13 @@ describe("calls in a conversation", () => {
     await act(async () => fireEvent.change(search, { target: { value: "" } }));
     const atlas = within(dialog).getByRole("button", { name: /Atlas/ });
     const ada = within(dialog).getByRole("button", { name: /Ada/ });
-    const slot = atlas.querySelector(".call-invite__busy");
+    const slot = atlas.querySelector(".ac-mediarow__busy");
     expect(slot?.childElementCount).toBe(0);
     await click(atlas);
     // The same row, off, its loader in the room it kept; the other rows off with it.
     expect(within(dialog).getByRole("button", { name: /Atlas/ })).toBe(atlas);
     expect(atlas.getAttribute("aria-busy")).toBe("true");
-    expect(atlas.querySelector(".call-invite__busy")).toBe(slot);
+    expect(atlas.querySelector(".ac-mediarow__busy")).toBe(slot);
     expect(slot?.childElementCount).toBe(1);
     expect(atlas.closest("fieldset")?.disabled).toBe(true);
     expect(ada.getAttribute("aria-busy")).toBeNull();
