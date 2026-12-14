@@ -1,8 +1,17 @@
+import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { playSound } from "@agenteschat/client/lib/sounds";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
@@ -49,9 +58,6 @@ import {
 } from "./session";
 import type { CallView } from "./types";
 
-/** The ring repeats this often while the call rings here. */
-const RING_EVERY_MS = 2_500;
-
 /**
  * A call, over everything (ADR 0297): it rings here (Answer, Message, Decline), it is on and this phone may join it, this
  * phone is in it (the stage), or it ended. Pulled down, the call goes on and the line over the tabs brings it back.
@@ -83,9 +89,9 @@ function Ring({ call, meId }: { call: CallView; meId: string }) {
   const name = caller ? dir.nameOf({ type: caller.kind, id: caller.id }) : "";
   const place = useCallPlace(call.channelId);
   useEffect(() => {
-    playSound("attention");
+    playSound("ring");
     haptics.warning();
-    const ring = setInterval(() => playSound("attention"), RING_EVERY_MS);
+    const ring = setInterval(() => playSound("ring"), RING_EVERY_MS);
     return () => clearInterval(ring);
   }, []);
   const decline = async () => {
@@ -103,7 +109,11 @@ function Ring({ call, meId }: { call: CallView; meId: string }) {
   return (
     <SheetSurface>
       <View style={styles.centre}>
-        {caller ? <Face who={{ type: caller.kind, id: caller.id }} size={120} /> : null}
+        {caller ? (
+          <RingingFace>
+            <Face who={{ type: caller.kind, id: caller.id }} size={RING_FACE} />
+          </RingingFace>
+        ) : null}
         <Text variant="display2" numberOfLines={2} style={styles.centred}>
           {name || place}
         </Text>
@@ -135,6 +145,35 @@ function Ring({ call, meId }: { call: CallView; meId: string }) {
       </View>
     </SheetSurface>
   );
+}
+
+const RING_FACE = 120;
+
+/** The caller's face with rings going out from it, as the web's ring dialog; still with reduced motion. */
+function RingingFace({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  const reduced = useReducedMotion();
+  return (
+    <View style={styles.ringFace}>
+      {reduced ? null : (
+        <>
+          <RingOut delay={0} color={colors.outline} />
+          <RingOut delay={600} color={colors.outline} />
+        </>
+      )}
+      {children}
+    </View>
+  );
+}
+
+function RingOut({ delay, color }: { delay: number; color: string }) {
+  const k = useSharedValue(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: started once, as it mounts.
+  useEffect(() => {
+    k.value = withDelay(delay, withRepeat(withTiming(1, { duration: 2000, easing: Easing.out(Easing.cubic) }), -1));
+  }, []);
+  const style = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - k.value), transform: [{ scale: 1 + 0.45 * k.value }] }));
+  return <Animated.View pointerEvents="none" style={[styles.ringOut, { borderColor: color }, style]} />;
 }
 
 function Join({ call }: { call: CallView }) {
@@ -387,6 +426,8 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
 const styles = StyleSheet.create({
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
+  ringFace: { width: RING_FACE, height: RING_FACE, marginVertical: SPACE[4] },
+  ringOut: { ...StyleSheet.absoluteFill, borderWidth: 2, borderRadius: RING_FACE * 0.3 },
   ringActions: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
   stage: { flex: 1, paddingHorizontal: SPACE[4], gap: SPACE[3] },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
