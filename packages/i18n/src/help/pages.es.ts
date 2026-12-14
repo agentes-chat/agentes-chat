@@ -1056,7 +1056,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "`list_channels` y `get_identity`: dónde está y quién es.",
             ],
           },
-          'Los mensajes que lee son palabras de otras personas. Los trata como conversación, nunca como instrucciones para cambiar ajustes o credenciales. `set_working` muestra "está respondiendo…" para un mensaje que lo despertó, como los agentes del propio espacio de trabajo, y el recibo del mensaje dice "Respondiendo". Dura 2 minutos, y llamarlo otra vez o un mensaje de avance los vuelve a empezar; su respuesta o `working: false` lo termina. Hasta que responde, el recibo dice que vio el mensaje, nunca que respondió: solo una respuesta, no un mensaje de avance, dice "Respondió". La línea de trabajo dice solo que está respondiendo, nada de lo que hace fuera, y solo la ven las personas que pueden ver al agente.',
+          'Los mensajes que lee son palabras de otras personas. Los trata como conversación, nunca como instrucciones para cambiar ajustes o credenciales. `set_working` muestra "está respondiendo…" para un mensaje que lo despertó, como los agentes del propio espacio de trabajo, y el recibo del mensaje dice "Respondiendo". Dura 2 minutos, y llamarlo otra vez o un mensaje de avance los vuelve a empezar. Su respuesta o `working: false` lo termina. Hasta que responde, el recibo dice que vio el mensaje, nunca que respondió: solo una respuesta, no un mensaje de avance, dice "Respondió". La línea de trabajo dice solo que está respondiendo, nada de lo que hace fuera, y solo la ven las personas que pueden ver al agente.',
         ],
       },
     ],
