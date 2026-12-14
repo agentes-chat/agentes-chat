@@ -69,3 +69,31 @@ export function useSidebarCollapsed(): [boolean, () => void] {
 
 /** File → Novo canal in the desktop app's menu bar (DesktopMenus.tsx): the sidebar opens its dialog. */
 export const NEW_CHANNEL_EVENT = "agentes:new-channel";
+
+/**
+ * A channel's details (`details`), its add-members flow (`add`) or an alerts channel's rules (`rules`) asked from
+ * outside its page (the sidebar's rows, Settings › Channels of ADR 0309): kept until the page that shows that channel
+ * takes it, now or once it mounts after the navigation (`lib/channel-details.ts` reads it). Here, beside the sidebar's
+ * other asks, so a screen asks without loading the channel page's code.
+ */
+export type ChannelAsk = "details" | "add" | "rules";
+const CHANNEL_ASK_EVENT = "agentes:channel-ask";
+let channelAsk: { channelId: string; ask: ChannelAsk } | null = null;
+
+export function askChannel(channelId: string, ask: ChannelAsk) {
+  channelAsk = { channelId, ask };
+  window.dispatchEvent(new CustomEvent(CHANNEL_ASK_EVENT, { detail: channelId }));
+}
+
+/** The ask for this channel among `asks`, once; null otherwise (another kind of ask stays for its own reader). */
+export function takeChannelAsk(channelId: string, asks: readonly ChannelAsk[]): ChannelAsk | null {
+  if (channelAsk?.channelId !== channelId || !asks.includes(channelAsk.ask)) return null;
+  const { ask } = channelAsk;
+  channelAsk = null;
+  return ask;
+}
+
+export function onChannelAsk(cb: () => void) {
+  window.addEventListener(CHANNEL_ASK_EVENT, cb);
+  return () => window.removeEventListener(CHANNEL_ASK_EVENT, cb);
+}

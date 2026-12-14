@@ -145,6 +145,7 @@ import type {
   ChannelInput,
   ChannelMember,
   ChannelOverride,
+  ChannelOverviewRow,
   ChatRoutineFilter,
   ChatRoutinePreview,
   Choices,
@@ -1350,6 +1351,8 @@ export interface ApiClient {
     duplicate(orgId: string, channelId: string): Promise<{ channel: Channel; left: number }>;
     /** The archived channels the viewer may bring back, the latest first. */
     archived(orgId: string): Promise<ArchivedChannel[]>;
+    /** Settings › Channels (ADR 0309): every channel, archived ones too, for who manages channels; 403 otherwise. */
+    overview(orgId: string): Promise<ChannelOverviewRow[]>;
     /** Owners and admins, never #general: the channel and what it held go for good. `name`: typed to confirm. */
     deleteChannel(orgId: string, channelId: string, name: string): Promise<void>;
     /** Members with names; agents carry `autoReply`. */

@@ -20678,7 +20678,8 @@
       "about": "À propos d’agentes.chat",
       "generalPersonal": "À propos de vous",
       "keysPersonal": "IA et applications",
-      "membersPersonal": "Personnes"
+      "membersPersonal": "Personnes",
+      "channels": "Canaux"
     },
     "advanced": "Avancé",
     "tab": {

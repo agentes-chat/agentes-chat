@@ -1158,6 +1158,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Ustawienia\u00a0›\u00a0Członkowie**: Kto jest w przestrzeni roboczej.",
               "**Ustawienia\u00a0›\u00a0Zaproszenia**: Kto może wejść i co dostaje.",
               "**Ustawienia\u00a0›\u00a0Role**: Każda rola dodaje uprawnienia, kanały i agentów.",
+              "**Ustawienia\u00a0›\u00a0Kanały**: Wszystkie kanały na jednej liście, dla osób zarządzających kanałami: układ, kto może dołączyć, kto w nim jest i ostatnia aktywność.",
               "**Ustawienia\u00a0›\u00a0Vault**: Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
               "**Ustawienia\u00a0›\u00a0Agenci i dostęp**: Z czego może korzystać każdy agent: jeden poziom na konektor.",
               "**Ustawienia\u00a0›\u00a0Aplikacje**: Usługi i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",

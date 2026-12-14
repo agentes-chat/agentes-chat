@@ -27,8 +27,9 @@ import {
   Switch,
   Toolbar,
 } from "@agenteschat/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { onAlertRules, takeAlertRules } from "@/lib/channel-details";
 import { Controls, Details, SettingsFold } from "./Forum";
 import { ErrorState, LoadingList } from "./Loading";
 import "./forum.css";
@@ -174,6 +175,16 @@ export function AlertsView({
   const { f, filters, setFilters } = alerts;
   const [expanded, setExpanded] = useState<string | null>(null);
   const [rules, setRules] = useState(false);
+  // Settings › Channels' "Alert rules" (ADR 0309): opened once this board shows, for who manages the channel.
+  const manages = alerts.settings.data?.canManage === true;
+  useEffect(() => {
+    if (!manages) return;
+    const open = () => {
+      if (takeAlertRules(channel)) setRules(true);
+    };
+    open();
+    return onAlertRules(open);
+  }, [channel, manages]);
   if (f.list.isError || alerts.settings.isError)
     return (
       <ErrorState

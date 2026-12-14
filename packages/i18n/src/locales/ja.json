@@ -19397,7 +19397,8 @@
       "about": "agentes.chat について",
       "generalPersonal": "あなたについて",
       "keysPersonal": "AIとアプリ",
-      "membersPersonal": "メンバー"
+      "membersPersonal": "メンバー",
+      "channels": "チャンネル"
     },
     "advanced": "詳細設定",
     "tab": {

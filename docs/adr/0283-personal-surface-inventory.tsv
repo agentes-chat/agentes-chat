@@ -1791,6 +1791,7 @@ route	GET /api/app/organizations/{orgId}/browser-profiles	personal-safe	guard:ge
 route	GET /api/app/organizations/{orgId}/browser/handoffs/{handoffId}	personal-safe	guard:requireBrowserAccess	requireBrowserAccess and requireBrowserControl check personal ownership first
 route	GET /api/app/organizations/{orgId}/calendar	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
 route	GET /api/app/organizations/{orgId}/channel-categories	not-personal-reachable	source:1ea9e1a939ea	Deprecated endpoint returns a fixed empty categories list.
+route	GET /api/app/organizations/{orgId}/channel-overview	personal-safe	guard:visibleMessageSql	Settings › Channels reads no message words. The last activity skips personal agents' internal cards (visibleMessageSql) and held messages, and only where the reader reads the channel.
 route	GET /api/app/organizations/{orgId}/channels	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/channels/{channelId}/active-runs	personal-safe	test:active-work	The tested output boundary applies the owner and other-viewer privacy rules.
 route	GET /api/app/organizations/{orgId}/channels/{channelId}/card	personal-safe	guard:getMembership	getMembership is called on this path.

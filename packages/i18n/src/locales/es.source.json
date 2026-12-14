@@ -65826,5 +65826,140 @@
   },
   "callRecap.due": {
     "value": "Due {{date}}"
+  },
+  "channelsAdmin.list": {
+    "value": "Channels"
+  },
+  "channelsAdmin.search": {
+    "value": "Search channels"
+  },
+  "channelsAdmin.new": {
+    "value": "New channel"
+  },
+  "channelsAdmin.type": {
+    "value": "Type"
+  },
+  "channelsAdmin.anyType": {
+    "value": "Any type"
+  },
+  "channelsAdmin.types.chat": {
+    "value": "Chat"
+  },
+  "channelsAdmin.types.forum": {
+    "value": "Forum"
+  },
+  "channelsAdmin.types.alerts": {
+    "value": "Alerts"
+  },
+  "channelsAdmin.types.voice": {
+    "value": "Voice"
+  },
+  "channelsAdmin.visibility": {
+    "value": "Who can join"
+  },
+  "channelsAdmin.anyVisibility": {
+    "value": "Public and private"
+  },
+  "channelsAdmin.state": {
+    "value": "State"
+  },
+  "channelsAdmin.states.active": {
+    "value": "Active"
+  },
+  "channelsAdmin.states.archived": {
+    "value": "Archived"
+  },
+  "channelsAdmin.states.all": {
+    "value": "Active and archived"
+  },
+  "channelsAdmin.people": {
+    "value": {
+      "one": "{{count}} person",
+      "other": "{{count}} people"
+    }
+  },
+  "channelsAdmin.agents": {
+    "value": {
+      "one": "{{count}} agent",
+      "other": "{{count}} agents"
+    }
+  },
+  "channelsAdmin.apps": {
+    "value": "Apps: {{names}}"
+  },
+  "channelsAdmin.lastActivity": {
+    "value": "Active {{when}}"
+  },
+  "channelsAdmin.noActivity": {
+    "value": "No messages yet"
+  },
+  "channelsAdmin.notInside": {
+    "value": "Private, you're not in it"
+  },
+  "channelsAdmin.privacyNote": {
+    "value": "Private channels you're not in show only their name and settings. Administrators read every channel."
+  },
+  "channelsAdmin.actions": {
+    "value": "Actions for #{{name}}"
+  },
+  "channelsAdmin.open": {
+    "value": "Open channel"
+  },
+  "channelsAdmin.edit": {
+    "value": "Edit name and topic"
+  },
+  "channelsAdmin.layout": {
+    "value": "Layout"
+  },
+  "channelsAdmin.members": {
+    "value": "Manage members"
+  },
+  "channelsAdmin.makePublic": {
+    "value": "Make public"
+  },
+  "channelsAdmin.makePrivate": {
+    "value": "Make private"
+  },
+  "channelsAdmin.editTitle": {
+    "value": "Edit #{{name}}"
+  },
+  "channelsAdmin.generalName": {
+    "value": "#general keeps its name."
+  },
+  "channelsAdmin.archiveTitle": {
+    "value": "Archive #{{name}}?"
+  },
+  "channelsAdmin.archiveText": {
+    "value": "It leaves everyone's sidebar. Its messages are kept, and you can restore it here."
+  },
+  "channelsAdmin.privateTitle": {
+    "value": "Make #{{name}} private?"
+  },
+  "channelsAdmin.privateText": {
+    "value": "People already in it stay. Others can no longer find it or join it."
+  },
+  "channelsAdmin.publicTitle": {
+    "value": "Make #{{name}} public?"
+  },
+  "channelsAdmin.publicText": {
+    "value": "Everyone in the workspace can find it, join it and read it."
+  },
+  "channelsAdmin.saved": {
+    "value": "#{{name}} saved"
+  },
+  "channelsAdmin.emptyTitle": {
+    "value": "No channels match"
+  },
+  "channelsAdmin.empty": {
+    "value": "Try other words or clear the filters."
+  },
+  "channelsAdmin.clear": {
+    "value": "Clear filters"
+  },
+  "settings.section.channels": {
+    "value": "Channels"
+  },
+  "settings.sectionText.channels": {
+    "value": "Every channel of the workspace: its layout, who can join, who is in it and when it was last active."
   }
 }

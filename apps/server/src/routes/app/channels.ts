@@ -2,6 +2,7 @@ import {
   archiveChannel,
   CHANNEL_KEYS,
   channelMembersDetail,
+  channelOverview,
   deleteChannel,
   duplicateChannel,
   listArchivedChannels,
@@ -55,6 +56,32 @@ const Pin = z
     message: Message,
   })
   .openapi("Pin");
+
+const ChannelOverviewRow = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    topic: z.string(),
+    layout: z.enum(["chat", "forum", "alerts"]),
+    voice: z.boolean(),
+    visibility: z.enum(["public", "private"]),
+    audienceRoles: z.number().int().openapi({ description: "Roles a private channel is limited to (ADR 0125)." }),
+    sector: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+    createdAt: z.string(),
+    archivedAt: z.string().nullable(),
+    isMember: z.boolean(),
+    inside: z.boolean().openapi({
+      description: "The caller reads it, or may join and read it. False: the counts, apps and last activity are null.",
+    }),
+    people: z.number().int().nullable(),
+    agents: z.number().int().nullable(),
+    apps: z
+      .array(z.object({ id: z.uuid(), name: z.string(), color: z.string(), canPost: z.boolean() }))
+      .nullable()
+      .openapi({ description: "Integration apps that read it (ADR 0251)." }),
+    lastActivityAt: z.string().nullable(),
+  })
+  .openapi("ChannelOverviewRow");
 
 /** Channel management beyond chat (`chat.ts`): membership removal; open subscriptions are revoked at once. */
 export function channelRoutes(deps: AppDeps) {
@@ -218,6 +245,24 @@ export function channelRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       return c.json({ channels: await listArchivedChannels(db, c.get("user").id, orgId) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/channel-overview",
+      tags,
+      security,
+      summary: "Every channel of the workspace with its settings, for who manages channels (ADR 0309)",
+      description:
+        "Archived channels too; never a direct conversation, a task's or a file's conversation, a routine's room or a deleted channel. People, agents, integration apps and the last activity are null where the caller does not read the channel by the channel list's rules (public, a member, a role it is limited to, or an administrator). No message's words. 403 without `manage_channels`.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ channels: z.array(ChannelOverviewRow) })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json({ channels: await channelOverview(db, c.get("user").id, orgId) }, 200);
     },
   );
 

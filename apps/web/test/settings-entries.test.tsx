@@ -27,7 +27,7 @@ const tabs = () => [...document.querySelectorAll(`${STRIP} [role="tab"]`)].map((
 const chosen = () => document.querySelector(`${STRIP} [role="tab"][aria-selected="true"]`)?.textContent;
 
 describe("the list", () => {
-  test("a self-hosted team's: eight entries with no group names, then Advanced, closed, with Devices under it", async () => {
+  test("a self-hosted team's: eight entries with no group names, then Advanced, closed, with Channels and Devices under it", async () => {
     await go("settings", seedState({ authConfig: { cloud: false } }));
     expect(rows()).toEqual([
       "Sua conta",
@@ -44,7 +44,9 @@ describe("the list", () => {
     const advanced = within(nav()).getByRole("button", { name: "Avançado" });
     expect(advanced.getAttribute("aria-expanded")).toBe("false");
     await act(async () => fireEvent.click(advanced));
+    // Canais (ADR 0309) heads Advanced, for who manages channels.
     expect(rows().slice(9)).toEqual([
+      "Canais",
       "Dispositivos",
       "Armazenamento",
       "Importar e exportar",
@@ -53,7 +55,7 @@ describe("the list", () => {
     ]);
   });
 
-  test("on agentes.chat Cloud Devices is the last entry, and Advanced holds the rest", async () => {
+  test("on agentes.chat Cloud Devices is the last entry, and Advanced holds the rest, Channels first", async () => {
     await go("settings", seedState({ authConfig: { cloud: true } }));
     expect(rows()).toEqual([
       "Sua conta",
@@ -68,7 +70,7 @@ describe("the list", () => {
       "Avançado",
     ]);
     await act(async () => fireEvent.click(within(nav()).getByRole("button", { name: "Avançado" })));
-    expect(rows().slice(10)).toEqual(["Armazenamento", "Importar e exportar", "Auditoria"]);
+    expect(rows().slice(10)).toEqual(["Canais", "Armazenamento", "Importar e exportar", "Auditoria"]);
   });
 
   test("a member keeps the entries they open, each with only their tabs", async () => {
