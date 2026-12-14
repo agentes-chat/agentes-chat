@@ -15528,6 +15528,35 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 }
 
 /*
+ * An item and whose it is (a call's action item, a task's criterion, a checklist line): the item's words wrap in their
+ * own column and its owner (`.ac-itemrow__by`: an `ActorWho`, or faces) ends their first line, on its baseline, never a
+ * line of its own under the words. What else the item says (a due date) follows its words, muted.
+ *   .ac-itemrow > (a checkbox or mark), .ac-itemrow__text, .ac-itemrow__by
+ */
+.ac-itemrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ac-itemrow > .ac-itemrow__text {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ac-itemrow__by {
+  flex: none;
+  max-width: 45%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: end;
+}
+/* A long name wraps at its spaces inside its own column, never past it. */
+.ac-itemrow__by > .ac-who {
+  white-space: normal;
+}
+
+/*
  * MediaRow: the face (32, or 24 in a list row with `--row`), then the name and the role on its line, everything else
  * (the text, chips, actions) under them at the row's full width, never in a column beside the face. Classes, not a
  * component: the row is whatever its markup is (a button, a link, an `li`, a label).
