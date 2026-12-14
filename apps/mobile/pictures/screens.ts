@@ -866,6 +866,8 @@ const CALLS: Shot[] = [
   C("Chat", "Call", "On, not joined yet", "(app)/call/[callId].tsx", `/call/${CALL_LIVE_ID}`, "sheet"),
   C("Agents", "Agent access", "Voice and calls", main("agent-view/[id].tsx"), `/agent-view/${ADA_ID}?v=access`),
   C("Agents", "Agent voice", "Voices with samples", main("agent-voice/[id].tsx"), `/agent-voice/${ADA_ID}`),
+  C("Chat", "Channel members", "In a call", main("channel-members.tsx"), `/channel-members?channelId=${ENG_ID}`),
+  C("Agents", "Agent profile", "In a call", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
 ];
 
 export const SHOTS: Shot[] = [

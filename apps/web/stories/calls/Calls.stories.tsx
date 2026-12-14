@@ -19,6 +19,7 @@ const meta = {
         "calls/VoiceRoster.tsx",
         "calls/CallTile.tsx",
         "calls/CallButton.tsx",
+        "calls/presence.tsx",
       ],
     },
   },
@@ -132,6 +133,38 @@ export const Ringing: StoryObj = screen(ENG, {
       from: { kind: "agent", id: ATLAS_ID },
     });
     await dialogOpen("Atlas is calling");
+  },
+});
+
+/**
+ * Who is in a call, seen from #general: João and Ada in #eng's call ("In a call in #eng"), Atlas in a DM's call that
+ * is never named ("In a call").
+ */
+const inCalls = (s: FakeState) => {
+  standup({}, [{ kind: "person", id: "u-joao", state: "in", voice: null }], [ADA_ID])(s);
+  s.channelMembers[GENERAL_ID] = [
+    { type: "person", id: "u-walter" },
+    { type: "person", id: "u-joao" },
+    { type: "agent", id: ADA_ID },
+    { type: "agent", id: ATLAS_ID },
+  ];
+  const dm: CallView = {
+    ...call("dm-someone-else", []),
+    participants: [{ kind: "agent", id: ATLAS_ID, state: "in", voice: "on" }],
+  };
+  s.voiceCalls?.live.push(dm);
+  return s;
+};
+
+/** The members column says who is in a call and which, naming a channel only, never a DM. */
+export const InCallMembers: StoryObj = screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, { state: inCalls });
+
+/** An agent's profile card while it is in a call: the call it is in, under its name. */
+export const InCallProfile: StoryObj = screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, {
+  state: inCalls,
+  play: async () => {
+    await press("Profile of Ada");
+    await dialogOpen("Profile");
   },
 });
 
