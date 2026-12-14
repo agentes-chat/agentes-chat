@@ -26,7 +26,7 @@ import { canTalkTo, isPrivateAgent, knowsPrivateAgent, speakerFor, viaAgent } fr
 import { messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
 import { routineBriefOfRun } from "./background";
 import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
-import { type BrakeOutcome, brakeWakes, callableAgents, LATER_JOB, notCallableText } from "./brakes";
+import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidentialRun, threadIsConfidential } from "./confidential";
 import { deliverNotice, publishDelivery } from "./delivery";
@@ -1722,11 +1722,13 @@ async function settleOwed(
       if (c) closed.push(c);
       continue;
     }
-    // With no judge, or when it fails, a reply counts as one the sender needs.
+    // With no judge, or when it fails, a reply counts as one the sender needs; so does one that ends asking, which
+    // a run nobody reads leaves for the sender to take to the person (`asksThroughAsker`).
     const told =
       row.kind === "note" &&
       !row.answer &&
       reply !== null &&
+      !endsAsking(reply) &&
       Boolean(deps.judge) &&
       !(await noteReplyMatters(deps.judge as Judge, {
         orgId: run.orgId,
@@ -3282,6 +3284,41 @@ export async function consultationCardThread(db: Executor, orgId: string, runId:
 /** What a tool says when its card would land where no person reads it. */
 export const NO_PERSON_READS =
   "No person reads this conversation: you are answering another agent. Answer with what you know and say in your answer what is missing.";
+
+/**
+ * The handle of the agent that handed this run its task (`askAgentToImplement` with `by`, ADR 0137 §13) when the run
+ * works in that task's conversation and the person it works for isn't in it: nobody there reads what it asks, as in an
+ * agents' DM, so its question goes back in its answer to that agent, which talks with the person where they are (the
+ * app, or the outside chat only the right hand writes in). Null for any other run.
+ */
+export async function asksThroughAsker(
+  db: Executor,
+  run: Pick<AgentRun, "id" | "orgId" | "channelId">,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ handle: agents.handle })
+    .from(agentConsultations)
+    .innerJoin(channels, eq(channels.id, agentConsultations.channelId))
+    .innerJoin(agents, eq(agents.id, agentConsultations.askerAgentId))
+    .where(
+      and(
+        eq(agentConsultations.orgId, run.orgId),
+        eq(agentConsultations.targetRunId, run.id),
+        eq(agentConsultations.channelId, run.channelId),
+        eq(agentConsultations.status, "open"),
+        eq(channels.kind, "task"),
+        sql`not exists (select 1 from ${channelMembers} m where m.channel_id = ${agentConsultations.channelId}
+          and m.user_id = ${agentConsultations.forUserId})`,
+      ),
+    )
+    .orderBy(desc(agentConsultations.createdAt))
+    .limit(1);
+  return row?.handle ?? null;
+}
+
+/** What `ask_user` says from a run whose questions go back through the agent that handed it the work. */
+export const askThrough = (handle: string) =>
+  `Not asked: no person reads this task's conversation. @${handle} handed you this work and talks with the person. If it is a choice of taste or approach and you can recommend one, don't ask: go on with it, and say in your answer which you chose and that they can ask for another. If you really need their answer, end your turn now with your question in your answer, addressed to the person, with the choices: it goes back to @${handle}, which asks them where they are and hands you their answer.`;
 
 /**
  * Where a run's card for a person goes (a Connect card, an invite, a proposal): where it replies, or, from an agents'
