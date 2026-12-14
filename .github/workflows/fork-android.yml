@@ -6,6 +6,17 @@ on:
       release_ref:
         type: string
         default: ""
+    secrets:
+      EDUCUP_ANDROID_KEYSTORE_BASE64:
+        required: false
+      EDUCUP_ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      EDUCUP_ANDROID_KEY_ALIAS:
+        required: false
+      EDUCUP_ANDROID_KEY_PASSWORD:
+        required: false
+      EDUCUP_GOOGLE_SERVICES_JSON_BASE64:
+        required: false
     outputs:
       store_signed:
         description: Whether the APK and AAB were signed with the stable key

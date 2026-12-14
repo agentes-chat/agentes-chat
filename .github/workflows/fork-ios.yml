@@ -7,6 +7,15 @@ on:
       release_ref:
         type: string
         required: true
+    secrets:
+      EDUCUP_APPLE_TEAM_ID:
+        required: false
+      EDUCUP_ASC_API_KEY_ID:
+        required: false
+      EDUCUP_ASC_API_ISSUER_ID:
+        required: false
+      EDUCUP_ASC_API_KEY_P8:
+        required: false
 
 permissions:
   contents: read

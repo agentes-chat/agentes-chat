@@ -81,12 +81,25 @@ jobs:
     uses: ./.github/workflows/fork-android.yml
     with:
       release_ref: ${{ needs.verify.outputs.sha }}
+    # Environment secrets reach a called workflow's job only when the caller passes them by name (or inherits).
+    secrets:
+      EDUCUP_ANDROID_KEYSTORE_BASE64: ${{ secrets.EDUCUP_ANDROID_KEYSTORE_BASE64 }}
+      EDUCUP_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.EDUCUP_ANDROID_KEYSTORE_PASSWORD }}
+      EDUCUP_ANDROID_KEY_ALIAS: ${{ secrets.EDUCUP_ANDROID_KEY_ALIAS }}
+      EDUCUP_ANDROID_KEY_PASSWORD: ${{ secrets.EDUCUP_ANDROID_KEY_PASSWORD }}
+      EDUCUP_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.EDUCUP_GOOGLE_SERVICES_JSON_BASE64 }}
 
   ios:
     needs: verify
     uses: ./.github/workflows/fork-ios.yml
     with:
       release_ref: ${{ needs.verify.outputs.sha }}
+    # Environment secrets reach a called workflow's job only when the caller passes them by name (or inherits).
+    secrets:
+      EDUCUP_APPLE_TEAM_ID: ${{ secrets.EDUCUP_APPLE_TEAM_ID }}
+      EDUCUP_ASC_API_KEY_ID: ${{ secrets.EDUCUP_ASC_API_KEY_ID }}
+      EDUCUP_ASC_API_ISSUER_ID: ${{ secrets.EDUCUP_ASC_API_ISSUER_ID }}
+      EDUCUP_ASC_API_KEY_P8: ${{ secrets.EDUCUP_ASC_API_KEY_P8 }}
 
   play:
     needs: android
