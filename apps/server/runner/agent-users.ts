@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES } from "@agenteschat/adapters/command-policy";
+import { AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES, PLUGIN_BIN, PLUGIN_RUN } from "@agenteschat/adapters/command-policy";
 import { type AgentScope, isAccountId } from "@agenteschat/adapters/machine-protocol";
 import { agentTmpOnDisk, isAgentUid } from "./config";
 import { RunnerError } from "./errors";
@@ -757,8 +757,9 @@ function agentEnv(u: AgentUser, containers: boolean): Record<string, string> {
     SHELL: AGENT_SHELL,
     // The shared `bin/` is never on it: every agent can write there, and a tool found by name would run as
     // whichever agent called it, with that agent's files and sign-ins. Agents reach it by full path. Its own
-    // ~/.local/bin is (only it writes there), last: what it installs for itself its subagents find by name too.
-    PATH: `${AGENT_PATH}:${home}/.local/bin`,
+    // ~/.local/bin is (only it writes there): what it installs for itself its subagents find by name too. Then its
+    // plugins' launchers ahead of their programs (its own home's too), so a plugin runs by its name as well.
+    PATH: `${AGENT_PATH}:${home}/.local/bin:${home}/${PLUGIN_RUN}:${home}/${PLUGIN_BIN}`,
     [SHARED_BIN_ENV]: `${home}/${SHARED_LINK}/bin`,
     LANG: "C.UTF-8",
     ANDROID_ADB_SERVER_PORT: String(adbServerPort(u.uid)),
