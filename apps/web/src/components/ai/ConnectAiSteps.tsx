@@ -359,12 +359,11 @@ export function useExistingAi({
       setBusy(false);
     }
   };
-  const pickAccount = (a: MachineAccount, move: boolean) =>
+  const pickAccount = (a: MachineAccount) =>
     save(async () => {
       const next = await api.agents.setBrain(org.id, agent.id, {
         brain: a.kind,
         account: a.id,
-        ...(move ? { moveAccount: true } : {}),
         ...(toEveryone ? { onlyOwner: false } : {}),
       });
       return {
@@ -482,7 +481,7 @@ export function ExistingRows({
     if (r.kind === "key") return void pickKey(r.key);
     const a = r.choice.login;
     const choice = planOfAccount(a);
-    if (r.act === "use" || r.act === "move") void pickAccount(a, r.act === "move");
+    if (r.act === "use") void pickAccount(a);
     else if (r.act === "also") onSignIn({ choice, from: a.id, email: a.email });
     else if (r.act === "again") onSignIn({ choice, from: a.id, again: a.id, email: a.email });
   };

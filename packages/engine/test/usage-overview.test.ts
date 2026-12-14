@@ -373,7 +373,9 @@ test("the API's month by UTC day: an agent out of the viewer's sight is only par
     .set({ ownerUserId: f.owner.id, audienceMode: "people", audienceUserIds: [f.owner.id] })
     .where(eq(schema.agents.id, atlas.id));
   const now = new Date();
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 30));
+  // Earlier today and already past: 00:30, or just before now when the test runs in the day's first half hour.
+  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const today = new Date(Math.max(midnight, Math.min(midnight + 30 * 60_000, now.getTime() - 1_000)));
   await apiCall(f.agent.id, 5_000, 3, today);
   await apiCall(atlas.id, 5_000, 1, today);
   for (const [agentId, spent] of [

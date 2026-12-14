@@ -270,12 +270,47 @@ pub fn go_to(app: &AppHandle, url: Url) -> Result<(), String> {
     front(app)
 }
 
+/// Enlarges macOS `NSURLCache.sharedURLCache` (default is tiny ~4 MiB RAM / ~20 MiB disk) so WebKit keeps
+/// bundled JS chunks, fonts, avatars, and API responses hot across conversation switches.
+#[cfg(target_os = "macos")]
+fn tune_url_cache() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    // SAFETY: `NSURLCache.sharedURLCache` is standard Foundation API; null-checked before messaging.
+    unsafe {
+        let Some(cls) = AnyClass::get(c"NSURLCache") else {
+            return;
+        };
+        let cache: *mut AnyObject = msg_send![cls, sharedURLCache];
+        if cache.is_null() {
+            return;
+        }
+        let mem: usize = 64 * 1024 * 1024;
+        let disk: usize = 256 * 1024 * 1024;
+        let cur_mem: usize = msg_send![cache, memoryCapacity];
+        if cur_mem < mem {
+            let _: () = msg_send![cache, setMemoryCapacity: mem];
+        }
+        let cur_disk: usize = msg_send![cache, diskCapacity];
+        if cur_disk < disk {
+            let _: () = msg_send![cache, setDiskCapacity: disk];
+        }
+    }
+}
+
 /// Makes the window, its site web view on `page` (blank when None), the cover and its bookkeeping.
 fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     let splash = page.is_some();
     let start = match page {
         Some(page) => page,
         None => BLANK.parse().map_err(|_| "not a URL")?,
+    };
+    #[cfg(target_os = "macos")]
+    tune_url_cache();
+    let cache_preload = if matches!(start.scheme(), "http" | "https") {
+        crate::cache::preload_script(app, &start.origin().ascii_serialization())
+    } else {
+        String::new()
     };
     let on_nav = app.clone();
     let on_new = app.clone();
@@ -332,7 +367,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs);
         // nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});\n{cache_preload}",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
@@ -1309,6 +1344,20 @@ fn checked(request: &Value) -> Result<Value, String> {
             }
             Ok(out)
         }
+        Some("cacheGet") => {
+            let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
+            Ok(json!({ "kind": "cacheGet", "key": key }))
+        }
+        Some("cacheSet") => {
+            let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
+            let value = text("value").filter(|v| v.len() <= crate::cache::MAX_VALUE_BYTES).ok_or("bad cache value")?;
+            Ok(json!({ "kind": "cacheSet", "key": key, "value": value }))
+        }
+        Some("cacheRemove") => {
+            let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
+            Ok(json!({ "kind": "cacheRemove", "key": key }))
+        }
+        Some("cacheClear") => Ok(json!({ "kind": "cacheClear" })),
         _ => Err("unknown request".into()),
     }
 }
@@ -1519,6 +1568,26 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     }
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
+        Some("cacheGet") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            let value = crate::cache::get(&app, &origin, key);
+            return Ok(json!({ "value": value }));
+        }
+        Some("cacheSet") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            let value = request["value"].as_str().unwrap_or_default().to_string();
+            crate::cache::set(&app, &origin, key, value)?;
+            return Ok(json!({}));
+        }
+        Some("cacheRemove") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            crate::cache::remove(&app, &origin, key)?;
+            return Ok(json!({}));
+        }
+        Some("cacheClear") => {
+            crate::cache::clear(&app, &origin);
+            return Ok(json!({}));
+        }
         // Its opening (once) and its web view's memory, for the site's speed report.
         Some("vitals") => {
             let measurer = app.clone();

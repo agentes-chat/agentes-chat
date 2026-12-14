@@ -8040,6 +8040,10 @@ html:not([data-pointer]) .ac-hint:focus-visible {
     inset 0 0 0 1px var(--line),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
+/* Speaking in a call: on the face itself, so the ring takes its shape (round, a tile, an agent's cut corner). */
+.ac-avatar[data-speaking] {
+  box-shadow: 0 0 0 2px var(--ok);
+}
 .ac-avatar--framed .ac-avatar__canvas {
   left: 0;
   top: 0;
@@ -15691,7 +15695,19 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 /* The call's bar (CallControls): its start (the time), the toggles in the middle, leave at the end. Narrow, invite and
    leave keep only their icons, and under 400 the time goes. */
 .ac-call-controls {
-  container-type: inline-size;
+  container: call-controls / inline-size;
+}
+/* A bar's controls (sm) are no size container: one takes no width from what it holds, so in a parent that sizes to its
+   content (a strip's actions) it shrinks to nothing and stacks its buttons one per line. They are icons only, one row. */
+.ac-call-controls--sm {
+  container-type: normal;
+}
+.ac-call-controls--sm .ac-call-controls__row,
+.ac-call-controls--sm .ac-call-controls__main {
+  flex-wrap: nowrap;
+}
+.ac-call-controls--sm .ac-call-controls__start {
+  min-width: 0;
 }
 .ac-call-controls__row {
   display: flex;
@@ -15732,7 +15748,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 .ac-call-controls .ac-call-controls__leave .ac-btn__spinner {
   color: var(--on-dark);
 }
-@container (max-width: 559px) {
+@container call-controls (max-width: 559px) {
   .ac-call-controls__start,
   .ac-call-controls__end {
     flex: 0 0 auto;
@@ -15740,9 +15756,6 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
   .ac-call-controls__icon-narrow {
     width: var(--control-h-md);
     padding: 0;
-  }
-  .ac-call-controls--sm .ac-call-controls__icon-narrow {
-    width: var(--control-h-sm);
   }
   .ac-call-controls__icon-narrow .ac-btn__label {
     position: absolute;
@@ -15753,7 +15766,7 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
     white-space: nowrap;
   }
 }
-@container (max-width: 399px) {
+@container call-controls (max-width: 399px) {
   .ac-call-controls__start {
     display: none;
   }

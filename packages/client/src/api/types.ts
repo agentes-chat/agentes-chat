@@ -4995,6 +4995,10 @@ export interface ArtifactFilters {
   sort?: "recent" | "name" | "kind";
   /** In this Drive folder; null = the top level; absent = anywhere. */
   folderId?: string | null;
+  /** Page size override (defaults to 100 on the server). */
+  limit?: number;
+  /** Pass false to omit kind counts on the first page when only the rows are shown (e.g. recent files). */
+  counts?: boolean;
 }
 
 /** A page of the Drive: the next one starts at `nextCursor`; the first also counts the files per kind. */
@@ -7683,6 +7687,10 @@ export interface MachineAccount {
   keyHint: string | null;
   /** It thinks for every agent its owner gives it on that computer, with no new sign-in (absent: an older server). */
   shared?: boolean;
+  /** Not `shared`, and its owner signing in to it again makes it think for all of their agents there (absent: an older server). */
+  againShares?: boolean;
+  /** Not `shared`, and one more sign-in to the same account there makes a login for all of them (absent: an older server). */
+  moreShares?: boolean;
   /** Claude's organization it is signed in to (opaque), its owner's eyes only; null or absent: not known. */
   providerOrgId?: string | null;
   /** Who it thinks for (ADR 0059 §3): everyone in the workspace, or only its owner (absent: an older server). */

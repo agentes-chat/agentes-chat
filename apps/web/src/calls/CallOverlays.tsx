@@ -1,6 +1,9 @@
+import { useDms } from "@agenteschat/client";
 import { Button, Dialog, DialogBody, DialogFooter } from "@agenteschat/ui";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
+import { useOrg } from "@/components/org-context";
 import { useCallState, useCalls } from "./CallProvider";
 import { CallControls } from "./CallStage";
 import { CallTile, useCallName } from "./CallTile";
@@ -24,26 +27,26 @@ function MiniCall() {
           <CallTile member={other} />
         </div>
       )}
-      <div className="call-mini__bar">
-        <CallControls
-          compact
-          start={
-            <span className="call-mini__who">
-              <b>{place}</b>
-              <CallClock since={s.startedAt} />
-            </span>
-          }
-        />
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon={"expand"}
-          aria-label={t("call.back")}
-          title={t("call.back")}
-          onClick={() => s.channelId && open(s.channelId)}
-        />
-      </div>
+      <CallControls
+        compact
+        start={
+          <span className="call-mini__who">
+            <b>{place}</b>
+            <CallClock since={s.startedAt} />
+          </span>
+        }
+        end={
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={"expand"}
+            aria-label={t("call.back")}
+            title={t("call.back")}
+            onClick={() => s.channelId && open(s.channelId)}
+          />
+        }
+      />
     </aside>
   );
 }
@@ -56,10 +59,18 @@ function RingDialog() {
   const place = useConversationName();
   const open = useOpenConversation();
   const isDmOf = useIsDm();
+  const { org } = useOrg();
+  const dms = useDms(org.id);
   const ring = calls?.ringing ?? null;
+  const known = Boolean(ring && place(ring.channelId));
+  const refetchDms = dms.refetch;
+  // A DM someone opened just to call me isn't in my list yet: read the list again, so Reply opens it by its name.
+  useEffect(() => {
+    if (ring && !known) void refetchDms();
+  }, [ring, known, refetchDms]);
   if (!calls || !ring) return null;
   const who = name(ring.from.kind, ring.from.id);
-  const isDm = isDmOf(ring.channelId);
+  const isDm = isDmOf(ring.channelId) || !known;
   return (
     <Dialog
       open

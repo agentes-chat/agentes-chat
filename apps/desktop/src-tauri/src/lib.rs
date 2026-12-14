@@ -14,6 +14,7 @@ mod app_icon;
 mod app_layer;
 mod background;
 mod bench;
+mod cache;
 mod cookies;
 mod cover;
 mod deep_link;

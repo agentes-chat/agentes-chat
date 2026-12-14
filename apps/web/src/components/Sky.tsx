@@ -218,12 +218,18 @@ export function facePool(
   clear: Clear | undefined,
   at = 0.1,
 ): () => [number, number] {
+  let cached: [number, number] | null = null;
+  let cachedAt = -1;
   return () => {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (cached && now - cachedAt < 400) return cached;
     const face = clear?.()[0];
     const box = host.current?.getBoundingClientRect();
     if (!face || !box?.width || !box.height) return [at, 0.83];
     const f = face.getBoundingClientRect();
-    return [(f.left + f.width / 2 - box.left) / box.width, (f.top + f.height / 4 - box.top) / box.height];
+    cached = [(f.left + f.width / 2 - box.left) / box.width, (f.top + f.height / 4 - box.top) / box.height];
+    cachedAt = now;
+    return cached;
   };
 }
 
@@ -334,7 +340,8 @@ export function ComputerSky({ color, clear, still = false }: { color: AgentColor
           surface: "--raised",
           palette: (bg) => (isDarkSurface(bg) ? softTones(color, bg) : agentTones(color)),
           body: spriteTone(color),
-          // `still`: no agents passing, where the sky is too small to hold one whole (a DM column's cover).
+          // `still`: no agents passing, and draw once without a 30fps loop (a DM column's cover).
+          still,
           sprites: still ? 0 : { area: 1400, max: 12 },
           clear,
           light: 0,

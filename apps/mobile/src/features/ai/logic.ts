@@ -129,12 +129,13 @@ export const agentAccounts = (
 
 /**
  * What a tap on an account's row of an agent's "Thinks with" does, as the web's rows: `current`, the one it thinks with;
- * `use` it; `move`, a login another agent thinks with, taken from it; `also`, one more login of that account for this
- * agent (one login per agent); `again`, a signed-out login signed in again; `locked`, listed but not for this person
- * (someone else's, or a sign-in only its owner makes). Null: a signed-out login another agent thinks with, not listed
+ * `use` it; `also`, one more login of that account for this agent; `again`, a signed-out login signed in again, or one
+ * made for another agent alone signed in again for all of them (`widens`); `locked`, listed but not for this person
+ * (someone else's, a sign-in only its owner makes, or another agent's login no sign-in here can open: a login is never
+ * taken from an agent). Null: a signed-out login another agent thinks with, not listed
  * (it thinks for nobody until its owner signs it in again). `signs`: the person adds sign-ins on the agent's computer.
  */
-export type AccountRowAct = "current" | "use" | "move" | "also" | "again" | "locked";
+export type AccountRowAct = "current" | "use" | "also" | "again" | "locked";
 
 export function accountRowAct(o: {
   /** The agent thinks with one of its logins. */
@@ -144,6 +145,8 @@ export function accountRowAct(o: {
   reason?: string | undefined;
   /** No login of it free for this agent: it takes one more (`accountChoices`). */
   also: boolean;
+  /** Its login thinks for another agent alone and signing in to it again opens it to all (`accountChoices`). */
+  widens?: boolean | undefined;
   login: Pick<MachineAccount, "mine" | "status" | "usedBy" | "shared">;
   agentName: string;
   signs: boolean;
@@ -151,11 +154,12 @@ export function accountRowAct(o: {
   if (o.now) return "current";
   if (!o.usable && o.reason !== "signed_out") return "locked";
   const signsIt = o.signs && o.login.mine;
+  if (o.widens) return signsIt ? "again" : "locked";
   if (o.also) return signsIt ? "also" : "locked";
   // One made for all of its owner's agents there is never taken from the others.
   const taken = o.login.usedBy.some((n) => n !== o.agentName) && o.login.shared !== true;
   if (o.login.status === "signed_out") return taken ? null : signsIt ? "again" : "locked";
-  return taken ? "move" : "use";
+  return taken ? "locked" : "use";
 }
 
 /**
@@ -202,13 +206,6 @@ export function thinkingUsage(
   if (view.account === null) return view.ownSignIn ? view.ownUsage[kind] : undefined;
   return view.accounts.find((a) => a.id === view.account)?.usage ?? undefined;
 }
-
-/**
- * The other agents an account thinks for now: picking it takes it from them ("Mover para cá"). One made for all of
- * its owner's agents there (`shared`) takes it from nobody: they think with it too ("Também usada por").
- */
-export const takenFrom = (account: Pick<MachineAccount, "usedBy" | "shared">, agentName: string) =>
-  account.shared === true ? [] : account.usedBy.filter((n) => n !== agentName);
 
 export { type ModelRow, modelInput, modelRows };
 
@@ -328,7 +325,7 @@ export function existingRows(
       off: signInOf(a) === "signed_out",
       usage: a.usage,
       isKey: false,
-      signIn: row.act !== "use" && row.act !== "move",
+      signIn: row.act !== "use",
     };
   });
 }

@@ -20,7 +20,7 @@ import {
   ownSignInName,
   signInOf,
 } from "@agenteschat/client/lib/ai-accounts";
-import { type AiChoice, type AiChoiceRow, giveBackLogin, loginHolders } from "@agenteschat/client/lib/ai-choice";
+import type { AiChoice, AiChoiceRow } from "@agenteschat/client/lib/ai-choice";
 import { brainLine, thinksWith } from "@agenteschat/client/lib/brain";
 import { advancedContents, effortLevelsFor, viewSpeedFits } from "@agenteschat/client/lib/brain-advanced";
 import { computerNameOf } from "@agenteschat/client/lib/computer";
@@ -87,7 +87,6 @@ import {
   modelInput,
   modelRows,
   modelSections,
-  takenFrom,
   thinkingUsage,
 } from "./logic";
 import { openConnectAi } from "./NoAiCard";
@@ -137,8 +136,6 @@ interface Switched {
   others: (Had & { id: string; name: string })[];
   /** The ones the server kept on the old account. */
   missed: string[];
-  /** A login taken from other agents: "Undo" gives it back to them once this one lets go of it. */
-  giveBack?: () => Promise<void>;
   /** False where "Undo" couldn't put it back (a key saved for it over another key): the change is only said. */
   undoable?: boolean;
 }
@@ -314,25 +311,21 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
   const lentTo = (a: MachineAccount) => !a.mine && a.ownerId !== agent?.ownerUserId;
   // At its limit: the agent waits there until the plan renews (the row says until when, in amber).
   const full = (a: MachineAccount) => a.usage != null && planState(a.usage, Date.now(), !lentTo(a)).state === "limited";
-  // Another account picked: switched at once and said under the list with "Undo", no toast. A login made for one
-  // agent thinks for one: picking another agent's takes it from that one, and "Undo" gives it back to them.
+  // Another account picked: switched at once and said under the list with "Undo", no toast. It is added to this agent,
+  // never taken from another (`accountRowAct`), so "Undo" changes this agent alone.
   const choose = async (a: MachineAccount | null) => {
     const before = hadNow();
     if (!view || !before || pending.account !== undefined || tapped !== null) return;
     if (view.brain !== "model" && (a?.id ?? null) === view.account) return;
-    const others = a ? takenFrom(a, name) : [];
     const input = { ...(a ? { brain: a.kind } : kind ? { brain: kind } : {}), ...accountInput(view, a) };
     const left = current;
-    const giveBack =
-      a && others.length > 0 ? await giveBackLogin(api.agents, orgId, loginHolders(a, agentId)) : undefined;
-    const saved = await save(others.length > 0 ? { ...input, moveAccount: true } : input, null);
+    const saved = await save(input, null);
     if (!saved) return;
     const told = a && lentTo(a) ? t("connectAi.chat.told", { name: firstName(a.ownerName ?? "") }) : null;
     setSwitched({
       line: [accountSaved(t, i18n.language, name, a, input, saved), told].filter(Boolean).join(" "),
       said: a ? accountInLine(t, a) : "",
       before,
-      ...(giveBack ? { giveBack } : {}),
       team: teamOn(left, a),
       from: left ? accountInLine(t, left) : "",
       others: [],
@@ -383,7 +376,8 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
   };
   /** A row's sign-in, for this agent: that login signed in again, or one more login of its account. */
   const signIn = (a: MachineAccount, how: "again" | "also") => {
-    if (how === "also") arm();
+    // Not its own login (one more, or another agent's opened to all): the account it brings is said here with "Undo".
+    if (how === "also" || a.id !== view?.account) arm();
     router.push(
       agentSignInHref(agentId, {
         plan: planOfAccount(a),
@@ -466,11 +460,11 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
         names.length > 1 ? t("connectAi.doneAll", { names: namesText(t, names, 2), label: shown.said }) : shown.line,
     });
   };
-  /** "Undo": each agent the switch changed back to what it had, and a login it took back to the agents it left. */
+  /** "Undo": each agent the switch changed back to what it had. */
   const undo = async () => {
     if (!switched) return;
-    const { before, others, giveBack, undoTo } = switched;
-    // The card goes on the tap; the toast says it's back once the server has it (and the login is given back).
+    const { before, others, undoTo } = switched;
+    // The card goes on the tap; the toast says it's back once the server has it.
     setSwitched(null);
     if (undoTo) {
       await choice.save(undoTo).then(
@@ -484,9 +478,6 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
         ? { brain: "model" }
         : { brain: before.brain, account: before.account, model: before.model },
       t("agentPage.work.brain.v2.undone"),
-      undefined,
-      undefined,
-      giveBack,
     );
     for (const o of others)
       await api.agents
@@ -589,6 +580,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
       usable: r.usable,
       reason: r.reason,
       also: pick.also,
+      widens: pick.widens,
       login: a,
       agentName: name,
       signs,
@@ -611,7 +603,7 @@ function AgentAiPage({ agentId, from, adding: addingNow = false }: AgentAiProps)
         ? {}
         : {
             onPress: () => {
-              if (act === "use" || act === "move") void choose(a);
+              if (act === "use") void choose(a);
               else signIn(a, act === "also" ? "also" : "again");
             },
           }),

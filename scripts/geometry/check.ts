@@ -396,6 +396,7 @@ export const SELF_TESTED = [
   "pieceout",
   "textclip",
   "stripcut",
+  "collapse",
   "ghostedge",
   "focusring",
   "covered",

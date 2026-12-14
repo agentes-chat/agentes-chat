@@ -277,6 +277,38 @@ const invoke = <T>(request: Record<string, unknown>): Promise<T> => {
   return tauri.invoke("this_mac", { request }) as Promise<T>;
 };
 
+export const hasDesktopCache = () =>
+  inDesktopApp() && (window as { __agentesDesktop?: { cache?: unknown } }).__agentesDesktop?.cache === true;
+
+/** Reads/writes the native Rust snapshot cache (`apps/desktop/src-tauri/src/cache.rs`) over `this_mac`. */
+export const desktopCache = {
+  preload(): Record<string, string> | null {
+    if (!hasDesktopCache()) return null;
+    const w = window as { __agentesDesktopCache?: Record<string, string> };
+    if (!w.__agentesDesktopCache || typeof w.__agentesDesktopCache !== "object") {
+      w.__agentesDesktopCache = Object.create(null) as Record<string, string>;
+    }
+    return w.__agentesDesktopCache;
+  },
+  async get(key: string): Promise<string | null> {
+    if (!hasDesktopCache()) return null;
+    const res = await invoke<{ value?: string | null }>({ kind: "cacheGet", key }).catch(() => null);
+    return typeof res?.value === "string" ? res.value : null;
+  },
+  async set(key: string, value: string): Promise<void> {
+    if (!hasDesktopCache()) return;
+    await invoke({ kind: "cacheSet", key, value }).catch(() => undefined);
+  },
+  async remove(key: string): Promise<void> {
+    if (!hasDesktopCache()) return;
+    await invoke({ kind: "cacheRemove", key }).catch(() => undefined);
+  },
+  async clear(): Promise<void> {
+    if (!hasDesktopCache()) return;
+    await invoke({ kind: "cacheClear" }).catch(() => undefined);
+  },
+};
+
 /**
  * The site painted its first screen: the app's cover over the window goes and the app's opening ends (apps/desktop
  * cover.rs). The pages in the site's place (`unavailable.html`, the boot's fallback) say it without `site`: they lift
@@ -520,14 +552,39 @@ export function onPhoneAsk(listener: () => void) {
   };
 }
 
-/** The window's title in the app (and the tab's in a browser) while a screen shows; back when it goes. */
+let activeTitleOwner = 0;
+let fallbackTitle: string | null = null;
+let restoreQueued = false;
+
+/**
+ * The window's title in the app (and the tab's in a browser) while a screen shows; back when it goes.
+ * Restoring the previous title waits one microtask so switching from one conversation to the next writes
+ * `document.title` once instead of flashing back to the default title (which triggers extra AppKit title-bar
+ * relayouts and traffic-light repositions on macOS).
+ */
 export function useDocumentTitle(title: string | undefined) {
   useEffect(() => {
     if (!title) return;
-    const before = document.title;
-    document.title = title;
+    if (fallbackTitle === null) fallbackTitle = document.title;
+    const owner = ++activeTitleOwner;
+    if (document.title !== title) document.title = title;
     return () => {
-      document.title = before;
+      if (activeTitleOwner !== owner) return;
+      activeTitleOwner = 0;
+      const restore = () => {
+        restoreQueued = false;
+        if (activeTitleOwner !== 0 || fallbackTitle === null) return;
+        const prev = fallbackTitle;
+        fallbackTitle = null;
+        if (document.title !== prev) document.title = prev;
+      };
+      if (!inDesktopApp()) {
+        restore();
+        return;
+      }
+      if (restoreQueued) return;
+      restoreQueued = true;
+      queueMicrotask(restore);
     };
   }, [title]);
 }
