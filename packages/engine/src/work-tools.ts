@@ -134,7 +134,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   };
   const update: ToolDefinition = {
     name: POST_UPDATE_TOOL,
-    description: `Only in background work (after ${WORK_IN_BACKGROUND_TOOL}): post one short progress line where people follow it (what's done, what's next), at most every 5 minutes. \`next_update_minutes\` (5–20, default 10) is your next promise: keep it. \`plan\` replaces your plan's steps. \`important\` for a blocker, an early result or a changed plan (still at most one a minute). \`title\` names the work only when you were told it has no name. Plain text, no markdown, no mentions. \`progress_note\`: your own note, never shown to people, replacing the last one: what's done, what's next, and the key facts you would need if your earlier steps were gone (ids, paths, links, numbers, decisions). You read it again when this work goes on later. Send \`progress_note\` without \`text\` to save it alone, with no line for people.`,
+    description: `Only in background work (after ${WORK_IN_BACKGROUND_TOOL}): post one short progress line where people follow it (what's done, what's next), at most every 5 minutes. \`next_update_minutes\` (5–20, default 10) is your next promise: keep it. \`plan\` replaces your plan's steps. \`important\` for a blocker, an early result or a changed plan (still at most one a minute). \`title\` names the work only when you were told it has no name. Plain text, no markdown, no mentions.`,
     scope: "",
     inputSchema: {
       type: "object",
@@ -147,9 +147,8 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         important: { type: "boolean" },
         // Cut to `WORK_LIMITS.titleMax` by `postWorkUpdate`; a work that has a title keeps it.
         title: { type: "string" },
-        // Cut to `WORK_LIMITS.noteMax` (`cleanProgressNote`), never refused.
-        progress_note: { type: "string" },
       },
+      required: ["text"],
       additionalProperties: false,
     },
     describe: (input) => ({ title: "Progress update", detail: str(input.text) }),
@@ -170,6 +169,20 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
       return {
         content: `Posted.${note ? " Note saved." : ""}${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.`,
       };
+    },
+  };
+  const { required: _text, ...updateSchema } = update.inputSchema;
+  /**
+   * `post_update` once the run is background work: it also keeps the progress note. Only there, so every other turn's
+   * tools stay as they were (the list changes at the move anyway).
+   */
+  const updateInWork: ToolDefinition = {
+    ...update,
+    description: `${update.description} \`progress_note\`: your own note, never shown to people, replacing the last one: what's done, what's next, and the key facts you would need if your earlier steps were gone (ids, paths, links, numbers, decisions). You read it again when this work goes on later. Send \`progress_note\` without \`text\` to save it alone, with no line for people.`,
+    inputSchema: {
+      ...updateSchema,
+      // Cut to `WORK_LIMITS.noteMax` (`cleanProgressNote`), never refused.
+      properties: { ...(updateSchema.properties as Record<string, unknown>), progress_note: { type: "string" } },
     },
   };
   const steer: ToolDefinition = {
@@ -236,8 +249,8 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
       const run = await runOf(ctx);
       if (!run) return every ? [move, update] : [];
       const out: ToolDefinition[] = [];
-      if (every) out.push(move, update);
-      else if (run.workId) out.push(update);
+      if (every) out.push(move, run.workId ? updateInWork : update);
+      else if (run.workId) out.push(updateInWork);
       else if (await workEligible(ctx.db, run)) out.push(move, update);
       if (!run.workId && (await liveWorksHere(ctx.db, run, (await runAuthority(ctx.db, run)).personId)).length > 0)
         out.push(steer, stop);
