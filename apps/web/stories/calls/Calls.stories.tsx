@@ -240,6 +240,43 @@ export const Recap: StoryObj = screen(ENG, { state: withRecap("posted") });
 /** Tasks made: each item names its task. */
 export const RecapTasksMade: StoryObj = screen(ENG, { state: withRecap("tasks_made") });
 
+/**
+ * The worst case: a long call name, nine people (six faces then "+3"), a long owner name and long items. The faces go
+ * under the title when they don't fit beside it, the owner keeps the end of the item's first line.
+ */
+export const RecapCrowded: StoryObj = {
+  ...screen(ENG, {
+    state: (s) => {
+      withRecap("tasks_made")(s);
+      const msg = s.messages.find((m) => m.id === "m-recap");
+      const card = msg?.meta?.callRecap as CallRecapCard | undefined;
+      if (card) {
+        card.title = "Quarterly planning with the infrastructure and mobile teams";
+        card.participants = [
+          ...card.participants,
+          ...["Bartholomew Featherstonehaugh", "Chiara", "Dmitri", "Eun-ji", "Fatou"].map((name, i) => ({
+            kind: "person" as const,
+            id: `u-extra-${i}`,
+            name,
+          })),
+        ];
+        card.actionItems = [
+          ...card.actionItems,
+          {
+            id: "i4",
+            text: "Write down every step of the rollback for the payments service, with who to call at night and which dashboards to watch while it runs",
+            owner: { kind: "person", id: "u-extra-0" },
+            due: "Friday",
+            taskNumber: 130,
+          },
+        ];
+      }
+      return s;
+    },
+  }),
+  tags: ["long-text"],
+};
+
 /** The recap opened whole, on its Transcript tab. */
 export const RecapTranscript: StoryObj = screen(ENG, {
   state: withRecap("posted"),
