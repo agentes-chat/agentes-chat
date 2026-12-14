@@ -139,8 +139,13 @@ fn config_base() -> Option<std::path::PathBuf> {
 #[cfg(target_os = "linux")]
 const LEGACY_IDENTIFIER: &str = "chat.agentes.desktop";
 
-/// Older EducUp builds could write the switch in the upstream directory before Tauri started. Copy only a valid
-/// choice, and only when the EducUp file is missing. The old file can still belong to another installed app.
+/// Where a missing EducUp switch comes from, in order: the former EducUp identifier (identity.rs), then the upstream
+/// directory, where older EducUp builds could write it before Tauri started.
+#[cfg(target_os = "linux")]
+const COMPAT_SOURCES: [&str; 2] = [crate::identity::FORMER_EDUCUP_IDENTIFIER, LEGACY_IDENTIFIER];
+
+/// Copy only a valid choice, only when the EducUp file is missing, and from the first source that has one. The old
+/// files stay: an older build still reads them, and the upstream one can still belong to another installed app.
 #[cfg(target_os = "linux")]
 fn read_early_compat(base: &Path, identifier: &str) -> Option<bool> {
     use std::io::{ErrorKind, Write};
@@ -153,8 +158,9 @@ fn read_early_compat(base: &Path, identifier: &str) -> Option<bool> {
         Err(_) => return None,
     }
 
-    let old = std::fs::read_to_string(base.join(LEGACY_IDENTIFIER).join(COMPAT_FILE)).ok()?;
-    let previous = chosen(Some(&old))?;
+    let previous = COMPAT_SOURCES
+        .iter()
+        .find_map(|source| chosen(std::fs::read_to_string(base.join(source).join(COMPAT_FILE)).ok().as_deref()))?;
     if std::fs::create_dir_all(&dir).is_ok() {
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&file) {
             Ok(mut created) => {
@@ -570,6 +576,65 @@ mod tests {
         write_compat(&educup, true).unwrap();
         assert_eq!(read_early_compat(&base, educup_id), Some(true));
         assert_eq!(read_early_compat(&base, LEGACY_IDENTIFIER), Some(false));
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_missing_switch_comes_from_the_former_educup_identifier_first() {
+        let base = std::env::temp_dir().join(format!("agentes-graphics-former-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let educup_id = crate::servers::EDUCUP_IDENTIFIER;
+        let educup = base.join(educup_id);
+        let former = base.join(crate::identity::FORMER_EDUCUP_IDENTIFIER);
+        let upstream = base.join(LEGACY_IDENTIFIER);
+        write_compat(&former, true).unwrap();
+        write_compat(&upstream, false).unwrap();
+
+        // Both have a choice: the former EducUp one wins, and both originals stay.
+        assert_eq!(read_early_compat(&base, educup_id), Some(true));
+        assert_eq!(std::fs::read_to_string(educup.join(COMPAT_FILE)).unwrap(), "on");
+        assert_eq!(std::fs::read_to_string(former.join(COMPAT_FILE)).unwrap(), "on");
+        assert_eq!(std::fs::read_to_string(upstream.join(COMPAT_FILE)).unwrap(), "off");
+
+        // A garbled former choice says nothing: the upstream one is next.
+        std::fs::remove_file(educup.join(COMPAT_FILE)).unwrap();
+        std::fs::write(former.join(COMPAT_FILE), "\u{0}garbled").unwrap();
+        assert_eq!(read_early_compat(&base, educup_id), Some(false));
+        assert_eq!(std::fs::read_to_string(educup.join(COMPAT_FILE)).unwrap(), "off");
+
+        // Without the former file too, the upstream one still counts.
+        std::fs::remove_file(educup.join(COMPAT_FILE)).unwrap();
+        std::fs::remove_dir_all(&former).unwrap();
+        assert_eq!(read_early_compat(&base, educup_id), Some(false));
+
+        // With none, nothing is chosen and nothing is written.
+        std::fs::remove_file(educup.join(COMPAT_FILE)).unwrap();
+        std::fs::remove_dir_all(&upstream).unwrap();
+        assert_eq!(read_early_compat(&base, educup_id), None);
+        assert!(!educup.join(COMPAT_FILE).exists());
+
+        // The former build reads only its own file: it never migrates.
+        write_compat(&upstream, true).unwrap();
+        assert_eq!(read_early_compat(&base, crate::identity::FORMER_EDUCUP_IDENTIFIER), None);
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_former_educup_crash_marker_arrives_with_its_folder() {
+        let base = std::env::temp_dir().join(format!("agentes-graphics-marker-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let educup_id = crate::servers::EDUCUP_IDENTIFIER;
+        let former = base.join(crate::identity::FORMER_EDUCUP_IDENTIFIER);
+        write_compat(&former, false).unwrap();
+        std::fs::write(former.join(crate::cover::PENDING_FILE), GPU_LOADED).unwrap();
+
+        // The folder copy (identity.rs) runs before `choose` reads anything.
+        crate::identity::migrate_base(&base, crate::identity::FORMER_EDUCUP_IDENTIFIER, educup_id);
+        assert_eq!(read_pending(&base, educup_id).as_deref(), Some(GPU_LOADED));
+        assert_eq!(read_early_compat(&base, educup_id), Some(false));
+        assert!(former.join(crate::cover::PENDING_FILE).is_file());
         std::fs::remove_dir_all(base).unwrap();
     }
 

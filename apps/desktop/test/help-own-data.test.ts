@@ -23,7 +23,7 @@ describe("the help page on starting over and uninstalling", () => {
     expect(runners).toContain('".educup-chat-runner"');
     expect(read("FORK.md")).toContain("~/.educup-chat-runner/orgs");
     expect(JSON.parse(read("apps/desktop/src-tauri/tauri.conf.json")).identifier).toBe("chat.agentes.desktop");
-    expect(JSON.parse(read("apps/desktop/src-tauri/tauri.educup.conf.json")).identifier).toBe("io.educup.chat.desktop");
+    expect(JSON.parse(read("apps/desktop/src-tauri/tauri.educup.conf.json")).identifier).toBe("io.educup.os.desktop");
     // The login item is named after the app (`migrate_login_item` in lib.rs).
     expect(JSON.parse(read("apps/desktop/src-tauri/tauri.conf.json")).productName).toBe("EducUp OS");
     const selfHosting = read("SELF_HOSTING.md");

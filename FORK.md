@@ -64,7 +64,7 @@ Before a version without external agents (ADR 0281) serves traffic, the script h
 
 ## EducUp OS app builds
 
-The installers use the name **EducUp OS**. Desktop uses `io.educup.chat.desktop`, and mobile uses `io.educup.os` on Android and iOS. A fresh install connects to `https://os.educup.io`; the server picker still accepts other servers. The apps keep the existing `agenteschat://` scheme for sign-in handoffs and pairing with compatible servers. If both forks are installed, the operating system chooses which app opens that scheme.
+The installers use the name **EducUp OS**. Desktop uses `io.educup.os.desktop`, and mobile uses `io.educup.os` on Android and iOS. Desktop builds before the rename used `io.educup.chat.desktop`; see [Desktop identifier migration](#desktop-identifier-migration). A fresh install connects to `https://os.educup.io`; the server picker still accepts other servers. The apps keep the existing `agenteschat://` scheme for sign-in handoffs and pairing with compatible servers. If both forks are installed, the operating system chooses which app opens that scheme.
 
 - **Desktop + Android**. Once the workflow is on the default branch, run [EducUp OS installers](.github/workflows/fork-apps.yml) on `next` or a branch and choose the platforms. Windows x64 builds a per-user NSIS installer. macOS builds a universal DMG and ZIP. Linux x64 builds an AppImage and a Debian package. Select **Build Android APK and AAB** for both Android artifacts. For Android only, set Desktop to `none`. Every manual dispatch keeps outputs in that run's **Artifacts**. Android uses a fresh test certificate in manual builds. To move between test builds or switch to the release certificate, uninstall the test build first.
 - **GitHub Release**. Push an `educup-v<major>.<minor>.<patch>` tag on a reviewed commit on `next` that includes [PR #41](https://github.com/educup/educup-os/pull/41). The [tag workflow](.github/workflows/fork-release-tag.yml) signals the [release workflow](.github/workflows/fork-app-release.yml) on the default branch. The release workflow verifies the pushed tag and commit ancestry before building from that SHA. It publishes the desktop installers and, when stable Android signing is configured, the APK and checksum to [EducUp's GitHub Releases](https://github.com/educup/educup-os/releases). A suffix such as `-rc.1` marks the release as a prerelease. The AAB stays in Actions. A rerun cannot replace an existing release. The tag labels the collection. The desktop version comes from `apps/desktop/src-tauri/tauri.conf.json` and the store versions come from `apps/mobile/versions.json`.
@@ -84,7 +84,24 @@ Release operators must restrict creation of `educup-v*` tags and protect them ag
 
 EducUp OS keeps its runner homes under `~/.educup-chat-runner/orgs`. The upstream desktop and terminal tools keep their existing state under `~/.agentes-runner`. On devices with a previous EducUp test build, stop that build and pair the computer again from EducUp OS for each workspace. The embedded server recreates its own homes automatically. After confirming the new connections, remove obsolete pairings from their workspace settings. The app leaves the older directory in place because it can still contain homes used by upstream.
 
-On Linux, EducUp OS stores the Compatibility mode setting and crash marker under `io.educup.chat.desktop` in the system config directory. If the EducUp setting is missing, the app copies a valid choice from the former `chat.agentes.desktop` directory and keeps the original.
+On Linux, EducUp OS stores the Compatibility mode setting and crash marker under `io.educup.os.desktop` in the system config directory. If the EducUp setting is missing, the app copies a valid choice from the former `io.educup.chat.desktop` directory first, then from the upstream `chat.agentes.desktop` directory, and keeps both originals.
+
+### Desktop identifier migration
+
+The desktop app changed its identifier from `io.educup.chat.desktop` to `io.educup.os.desktop`. Before anything else starts, the first opening of a new build copies each folder the new identifier is missing from the former one. It copies, never moves, so an older build still opens with its own data after a rollback. A folder the new identifier already has is left as it is, and a copy that fails midway leaves no partial folder behind.
+
+- **Linux.** `~/.config`, `~/.local/share` and `~/.cache` (or their `XDG_*` locations). This carries the server list, current server, window position, Compatibility mode, crash marker, pending setup, app icon choice, offline conversation cache, logs, and the web view's local storage and cookies, so sign-ins survive.
+- **Windows.** `%APPDATA%` and `%LOCALAPPDATA%`, with the same settings and the WebView2 profile (`EBWebView`), so sign-ins survive.
+- **macOS.** `~/Library/Application Support`, `~/Library/Caches`, `~/Library/WebKit` and `~/Library/HTTPStorages` (including `<identifier>.binarycookies`), with the same settings and the web view's storage and cookies.
+
+Some state is tied to the bundle identifier and cannot be copied:
+
+- **Notifications.** macOS and Windows treat the new identifier as a new app. Allow notifications again when asked, or in System Settings → Notifications → **EducUp OS** on a Mac.
+- **macOS privacy permissions.** Screen Recording, Accessibility, Automation, Full Disk Access, Camera, Microphone and Local Network approvals belong to the old bundle identifier. The app's Prepare steps ask for them again.
+- **macOS keychain.** The app keeps no keychain items of its own, so nothing there needs moving. Sign-ins live in the web view's cookies and storage, which are copied.
+- **Logs on macOS.** `~/Library/Logs/io.educup.chat.desktop` stays where it is; new logs go to `~/Library/Logs/io.educup.os.desktop`.
+
+The upstream `chat.agentes.desktop` folders can belong to another installed app, so only the Compatibility mode choice is read from there. After confirming the new build works, the former `io.educup.chat.desktop` folders can be deleted by hand.
 
 ### EAS builds
 

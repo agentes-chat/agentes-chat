@@ -137,6 +137,7 @@ describe("the person's apps through agent-desktop (ADR 0258)", () => {
     for (const app of [
       "EducUp OS",
       "EducUp Chat",
+      "io.educup.os.desktop",
       "io.educup.chat.desktop",
       "educup-chat",
       "EducUp-Chat.exe",
@@ -187,13 +188,21 @@ describe("the person's apps through agent-desktop (ADR 0258)", () => {
     expect((await t.apps.run(dev, { command: "click", args: ["@s5abc:e1"] })).ok).toBe(true);
   });
 
-  test("drops snapshots when the CLI reports the installed EducUp app by bundle id", async () => {
-    const t = setup({ app: "io.educup.chat.desktop", snapshot: "s6abc" });
-    const shot = await t.apps.run(dev, { command: "snapshot", args: ["--app", "Mail"] });
-    expect(shot).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
-    expect(await errorCode(() => t.apps.run(dev, { command: "click", args: ["@s6abc:e1"] }))).toBe("not_allowed");
-    expect(t.calls()).toHaveLength(1);
-  });
+  for (const [id, snapshot] of [
+    ["io.educup.os.desktop", "s6abc"],
+    // Builds installed before the identifier changed.
+    ["io.educup.chat.desktop", "s7abc"],
+  ]) {
+    test(`drops snapshots when the CLI reports the installed EducUp app by bundle id ${id}`, async () => {
+      const t = setup({ app: id, snapshot });
+      const shot = await t.apps.run(dev, { command: "snapshot", args: ["--app", "Mail"] });
+      expect(shot).toMatchObject({ ok: false, error: { code: "NOT_ALLOWED" } });
+      expect(await errorCode(() => t.apps.run(dev, { command: "click", args: [`@${snapshot}:e1`] }))).toBe(
+        "not_allowed",
+      );
+      expect(t.calls()).toHaveLength(1);
+    });
+  }
 
   test("the CLI never inherits variables of its own from the runner's environment", async () => {
     const t = setup({}, {});

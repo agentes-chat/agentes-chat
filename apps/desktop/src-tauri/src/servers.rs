@@ -14,7 +14,7 @@ use tauri::{AppHandle, Manager, Url};
 
 /// agentes.chat Cloud.
 pub const CLOUD: &str = "https://app.agentes.chat";
-pub const EDUCUP_IDENTIFIER: &str = "io.educup.chat.desktop";
+pub const EDUCUP_IDENTIFIER: &str = "io.educup.os.desktop";
 const EDUCUP_SERVER: &str = "https://os.educup.io";
 const FILE: &str = "servers.json";
 
