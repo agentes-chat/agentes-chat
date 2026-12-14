@@ -1,4 +1,18 @@
-import { and, type Database, desc, type Executor, eq, inArray, lt, ne, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  inArray,
+  lt,
+  ne,
+  or,
+  rowsOf,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import type { RunAuthority } from "./authority";
 import { readableChannelIds } from "./channels";
@@ -182,6 +196,39 @@ export async function recordToolCall(
     onBehalfOfUserId: call.authority?.personId ?? null,
     outcome: call.outcome,
   }).catch(() => {});
+}
+
+/** The same refusal or failure this many times in a day, in two runs or more, is a wall, not a hiccup. */
+export const REPEATED_FAILURE_TIMES = 3;
+/**
+ * A refusal's or failure's words with what changes between two of the same (ids, numbers, times) taken out, cut to
+ * their start: two calls refused for the same reason say the same here. Over a SQL text.
+ */
+export const failureFingerprintSql = (text: SQL) =>
+  sql`left(regexp_replace(coalesce(${text}, ''), '[0-9a-f]{8,}(-[0-9a-f]{4,})*|[0-9]+', '', 'gi'), 120)`;
+
+/**
+ * What a run is told beside a refusal, or a connected app's failure, that the workspace's agents already met at least
+ * twice today in another run, with the same words (`failureFingerprintSql`): it won't change by retrying or by a
+ * teammate trying, so it says so once and goes on. Null: nothing repeated, or a confidential run's (its rows keep no
+ * reason). Read only on a failure, over the workspace's day of audit rows.
+ */
+export async function repeatedFailureNote(
+  db: Executor,
+  call: { orgId: string; runId: string | null; tool: string; reason: string },
+): Promise<string | null> {
+  const [row] = rowsOf<{ n: number; runs: number; agents: number }>(
+    await db.execute(sql`select count(*)::int as n,
+        count(distinct a.run_id) filter (where a.run_id is distinct from ${call.runId}::uuid)::int as runs,
+        count(distinct a.actor_id)::int as agents
+      from ${auditLog} a
+      where a.org_id = ${call.orgId} and a.action = ${TOOL_CALL} and a.target_type = 'tool' and a.target_id = ${call.tool}
+        and a.outcome in ('failed', 'refused') and a.created_at > now() - interval '1 day'
+        and ${failureFingerprintSql(sql`a.details->>'reason'`)} = ${failureFingerprintSql(sql`${cutText(masked(call.reason), MAX_STRING)}::text`)}`),
+  );
+  if (!row || row.n + 1 < REPEATED_FAILURE_TIMES || row.runs < 1) return null;
+  const who = row.agents > 1 ? "you and teammates" : "you";
+  return `This same answer came ${row.n + 1} times in the last day here (${who}, in ${row.runs + 1} runs): retrying won't change it, and neither will a teammate trying for you. Don't retry it and don't ask a teammate to. Say once what you couldn't get and who can give it, then go on without it.`;
 }
 
 // ── Reading it ────────────────────────────────────────────────────────────
