@@ -88,7 +88,7 @@ const failed = (stderr: string): GhResult => ({ status: 1, stdout: Buffer.alloc(
 function world(opts: {
   history: string[];
   target: string;
-  runs: MainRun[];
+  runs: (MainRun & { event?: string })[];
   gone?: number[];
   reset?: number;
   every?: number;
@@ -109,15 +109,17 @@ function world(opts: {
     asked.push(path);
     const failure = opts.fail?.(args, asked);
     if (failure) return failure;
-    const list = /\/workflows\/\w+\.yml\/runs\?.*per_page=(\d+)(?:&created=%3C%3D([^&]+))?$/.exec(path);
+    const list = /\/workflows\/\w+\.yml\/runs\?.*per_page=(\d+)(?:&created=%3C%3D([^&]+))?(&status=success)?$/.exec(
+      path,
+    );
     if (list) {
       const until = list[2] ? Date.parse(decodeURIComponent(list[2])) : Number.POSITIVE_INFINITY;
       return ok(
         JSON.stringify(
           runs
-            .filter((r) => created(r.headSha) <= until)
+            .filter((r) => created(r.headSha) <= until && (!list[3] || r.conclusion === "success"))
             .slice(0, Number(list[1]))
-            .map((r) => ({ ...r, created: new Date(created(r.headSha)).toISOString() })),
+            .map((r) => ({ event: "push", ...r, created: new Date(created(r.headSha)).toISOString() })),
         ),
       );
     }
@@ -211,10 +213,10 @@ describe("resolving main's runs", () => {
     const o = options("left-behind", { target: "c070" });
     expect(await resolve(o, w.io)).toEqual([2070, 2069, 2068, 2067, 2066, 2065, 2064, 2063, 2062, 2061, 2060]);
     expect(w.asked.slice(0, 4)).toEqual([
-      "repos/acme/app/actions/workflows/catalog.yml/runs?branch=main&event=push&per_page=40",
+      "repos/acme/app/actions/workflows/catalog.yml/runs?branch=main&per_page=40",
       "repos/acme/app/compare/c084...c070?per_page=100&page=1",
       // c070 was made on 2026-12-03 at 22:00: runs created up to half an hour later.
-      "repos/acme/app/actions/workflows/catalog.yml/runs?branch=main&event=push&per_page=40&created=%3C%3D2026-12-03T22%3A30%3A00Z",
+      "repos/acme/app/actions/workflows/catalog.yml/runs?branch=main&per_page=40&created=%3C%3D2026-12-03T22%3A30%3A00Z",
       "repos/acme/app/compare/c055...c070?per_page=100&page=1",
     ]);
     expect(JSON.parse(readFileSync(join(o.out, "manifest.json"), "utf8"))).toEqual({ run: "2070" });
@@ -395,6 +397,23 @@ describe("resolving main's runs", () => {
     expect(w.asked[0]).toStartWith("repos/acme/app/actions/workflows/phone.yml/runs?");
     expect(w.asked).toContain("repos/acme/app/actions/runs/1037/artifacts?name=phone-picture-manifest");
     expect(w.asked.some((p) => p.includes("catalog.yml") || p.endsWith("name=picture-manifest"))).toBe(false);
+  });
+
+  test("daily comparisons supply a base, manual selections and pull requests from a branch named main never do", async () => {
+    const runs = mainRuns.slice(0, 4).map((r, i) => ({
+      ...r,
+      event: ["workflow_dispatch", "pull_request", "schedule", "push"][i],
+    }));
+    const w = world({ history, target: "c39", runs });
+    expect(await resolve(options("scheduled", { target: "c39" }), w.io)).toEqual([1037, 1036]);
+  });
+
+  test("a whole page of cancelled captures cannot hide the last successful run", async () => {
+    const runs = longRuns.map((r, i) => (i < 42 ? { ...r, conclusion: "cancelled" } : r));
+    const w = world({ history: long, target: "c099", runs });
+    expect((await resolve(options("burst", { target: "c099" }), w.io))[0]).toBe(2057);
+    expect(w.asked[1]).toEndWith("&status=success");
+    expect(w.asked.filter((p) => p.includes("/compare/"))).toHaveLength(1);
   });
 
   test("GitHub answered that main has no run: none, and no other call", async () => {

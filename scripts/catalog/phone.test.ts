@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SHOTS } from "../../apps/mobile/pictures/screens";
@@ -232,15 +232,6 @@ test("the phone suite", () => {
   expect(suiteOf("phone").manifest).toBe("phone-picture-manifest");
   expect(suiteOf().name).toBe("web");
   expect(() => suiteOf("desktop")).toThrow("--suite desktop");
-});
-
-test("no store build names the made-up workspace's flag", () => {
-  const workflows = join(root, ".github/workflows");
-  const naming = readdirSync(workflows).filter((f) =>
-    readFileSync(join(workflows, f), "utf8").includes("EXPO_PUBLIC_PICTURES"),
-  );
-  // ci.yml sets it only to see it refused.
-  expect(naming.filter((f) => f !== "phone.yml" && f !== "ci.yml")).toEqual([]);
 });
 
 test("the flag is refused in a store build and in any EAS build, where a preview build goes to testers", () => {

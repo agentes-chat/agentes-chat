@@ -34,8 +34,15 @@ bun run catalog:build                              # the static site, into tools
 bun run check:catalog                              # what has no story yet, into catalog-out/coverage.json
 ```
 
-CI builds the catalog and takes the pictures on every pull request that touches the kit, the web app, the phone app,
-the desktop app, the tokens, the translations or a dependency. You never need to build it to open a pull request.
+On pull requests and pushes to main, each suite runs when a file that can affect its pictures changes. The catalog
+covers the kit, web and desktop screens, email rendering, stories and their sample data. The phone suite covers the
+Android app and its sample workspace. Shared inputs such as tokens, translations, drawings and the fake server can
+start both. The path lists live in `catalog.yml` and `phone.yml`. Keep them in sync with new inputs.
+
+New captures replace older ones on the same pull request or on main. Both suites also run in full every day,
+the catalog at 04:17 UTC and the phone at 05:47 UTC, to catch changes outside those paths such as lockfile-only
+updates. These runs and manual runs have their own concurrency groups. You never need to build the catalog to
+open a pull request.
 
 ## A kit story
 
@@ -293,8 +300,8 @@ the check's log names the story and the error.
 
 Pictures never leave CI as they are. Four jobs each picture a quarter of the stories. The run uploads text (story
 ids, hashes, counts): the whole run's as the artifact `picture-manifest`, and each quarter's as `shard-1` to `shard-4`
-(its takes' manifests and the main runs it compared with). The pictures go sealed with
-`scripts/catalog/pictures-public.pem` as `pictures-sealed-1` to `pictures-sealed-4`, one per quarter. On a pull request
+(its takes' manifests). One `main-pictures` artifact holds the reference manifests for the whole run. Each quarter
+seals its pictures with `scripts/catalog/pictures-public.pem` as `pictures-sealed-1` to `pictures-sealed-4`. On a pull request
 only the pictures that changed or were added are sealed (with a `before` or `after` taken with the sample data
 swapped, see "Sample data"), so a quarter with none has no such file, and a run with no changed picture has none at all
 (the download then says no artifact matches). Only the holder of the private key opens them:
@@ -356,8 +363,8 @@ files that open a dialog, a menu, a popover or a sheet, its looks inside the des
 windows and their states. The run's summary prints the five counts.
 
 `scripts/catalog/parity.ts` knows which components the phone app re-implements from the web (`twins.json` holds the
-pairs a shared name cannot find). A pull request that changes one side of a twin is told so. A line `Phone: <why>` or
-`Web: <why>` in its description answers it.
+pairs a shared name cannot find). CI reports one-sided changes in its check job's summary even when neither suite
+takes pictures. A line `Phone: <why>` or `Web: <why>` in the pull request description answers it.
 
 ## Not compared
 
@@ -378,8 +385,9 @@ A pull request's pictures mean something only next to main's. When a run has non
   environment (a new Chrome or font). The summary then says "Not compared with main: <why>" and lists every picture
   as added. Merge main into the branch once main's run for it has finished.
 
-Main's own runs (a push) have no one to tell: the first one, or one after a new environment, counts every picture as
-added and says "No picture changed".
+Only pushes to main and full daily comparisons can supply a reference. Manual runs may cover just a selection
+or measure the iOS Simulator. If a burst of cancelled runs fills the list, CI asks for successful runs separately.
+Main's first run, or one after a new environment, counts every picture as added.
 
 The job asks GitHub a few times per run: one list of main's runs, one compare for which of them the commit descends
 from, and two calls for each list of main's it does not have yet. A commit main has moved on from (a run started again
@@ -442,10 +450,10 @@ workspace (its source map is read) and that the flag is refused in a store build
   needs a tap or typing (a menu open, the keyboard up), a tablet's layout, the largest text size, other languages, and
   the system bars' clock, icons and home handle (hidden: they move between two runs on their own).
 
-Main's pictures to compare with are found as the catalog's are (see "Not compared"), by the same `base.ts` with
-`--suite phone`, before the device starts: main's lists are kept in the Actions cache (`phone-main-runs-<run id>`), a
-pull request waits up to 20 minutes for main's phone run of the commit it sits on, and when GitHub does not answer the
-job fails with one sentence and no picture is taken. A pull request with no phone run of main's to compare with (the
+While the APK builds, `picture-base.yml` calls `base.ts --suite phone` once. The six emulators and the final
+comparison download that run's `main-pictures` artifact. Main's lists stay in the Actions cache (`phone-main-runs-<run id>`).
+A pull request waits up to 20 minutes for main's phone run of the commit it sits on. When GitHub does not answer,
+the job fails with one sentence and no picture is taken. A pull request with no phone run of main's to compare with (the
 first ones, before main has pictured the phone) says "Not compared with main". Main's own runs send their pictures and
 manifest to the picture site under `suite: "phone"`, with main's token from the `catalog-main` environment; a site that
 refuses or is down leaves a warning and fails nothing. Pull requests' phone runs send nothing there.

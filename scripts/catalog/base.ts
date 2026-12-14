@@ -186,18 +186,34 @@ export async function resolve(
     return got.out.toString();
   };
   try {
-    const listed = async (until?: number) =>
-      JSON.parse(
+    async function listed(until?: number, successOnly = false): Promise<MainRun[]> {
+      let path = `repos/${repo}/actions/workflows/${suite.workflow}/runs?branch=main&per_page=${LISTED}`;
+      if (until) path += `&created=${encodeURIComponent(`<=${new Date(until).toISOString().slice(0, 19)}Z`)}`;
+      if (successOnly) path += "&status=success";
+      const page = JSON.parse(
         await text(
           [
             "api",
-            `repos/${repo}/actions/workflows/${suite.workflow}/runs?branch=main&event=push&per_page=${LISTED}${until ? `&created=${encodeURIComponent(`<=${new Date(until).toISOString().slice(0, 19)}Z`)}` : ""}`,
+            path,
             "--jq",
-            "[.workflow_runs[] | {databaseId: .id, headSha: .head_sha, status, conclusion, created: .created_at}]",
+            "[.workflow_runs[] | {databaseId: .id, headSha: .head_sha, event, status, conclusion, created: .created_at}]",
           ],
           "the list of main's runs",
         ),
-      ) as MainRun[];
+      ) as (MainRun & { event: string })[];
+      // Only full runs on main. A manual run may be a selection or an iOS timing walk, and a
+      // pull request can come from a fork's branch named main.
+      const runs = page.filter(
+        (r) =>
+          (r.event === "push" || r.event === "schedule") && (r.status !== "completed" || r.conclusion === "success"),
+      );
+      // A burst of superseded captures can fill the whole page. Keep any run still picturing
+      // ahead of the previous successful runs, so a pull request can still wait for it.
+      if (!successOnly && page.length === LISTED && !runs.some((r) => r.conclusion === "success")) {
+        return [...runs, ...(await listed(until, true))];
+      }
+      return runs;
+    }
     const newest = await listed();
     let runs = newest;
 

@@ -34,6 +34,7 @@ step "install" "bun install --frozen-lockfile"
 step "lint and format" "bun run lint"
 step "shell scripts" "shellcheck install.sh deploy/*.sh deploy/backup/*.sh scripts/*.sh"
 step "boundaries check's own test" "bun test scripts/check-boundaries.test.ts"
+step "CI workflows" "bun test scripts/ci.test.ts"
 step "geometry check's own test" "bun test scripts/geometry/check.test.ts"
 step "UI check's own test" "bun test scripts/ui-check.test.ts scripts/ui-counters.test.ts"
 # CI counts a pull request against main as it sits on it; here, against where this branch left origin/main.

@@ -32,7 +32,10 @@ desktop app (macOS, Windows and Linux) in the Desktop workflow (`.github/workflo
 
 ## Checks
 
-CI does not start by itself on a pull request: a maintainer runs it on the branch before merging. These must pass:
+CI starts on pull requests and selects checks from the files they change. The required check is **CI result**.
+On `main`, one push finishes while the latest push waits. The next run checks everything that changed since the
+last successful CI push, including merges whose runs were replaced. If CI cannot verify that commit, it runs all
+checks. Release tags run all checks independently. The [screenshot workflows](tools/catalog/README.md) are advisory.
 
 | Check | Command |
 | --- | --- |
