@@ -2337,6 +2337,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
  * by space. What "Show" opens goes under it.
  */
 .ac-eventpill {
+  /* Its frame's line-height, for the rules that place the sentence's line. */
+  --pill-line: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -8682,7 +8684,7 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
 /* A line with no bubble under the byline (a stopped reply with no words): its sentence where a bubble's edge would
    be, the frame's room over it left for its actions' plates. */
 .ac-msg .ac-msg__body > .ac-msg__bubble-head + .ac-eventpill:not(:has(.ac-btn), .rq-open) {
-  margin-top: calc(var(--msg-part-gap) - (var(--control-h-sm) - 18px) / 2);
+  margin-top: calc(var(--msg-part-gap) + (var(--pill-line) - var(--control-h-sm)) / 2);
 }
 .ac-msg__bubble-head {
   --msg-byline-height: max(var(--name-face), var(--msg-line-tight));
