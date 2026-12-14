@@ -7,11 +7,13 @@ import {
   buildRunContext,
   ConflictError,
   choiceReplyText,
+  choicesText,
   createAgent,
   createBlockToolSource,
   drainOutbox,
   getArtifact,
   getChoices,
+  HOW_YOU_WORK,
   listArtifacts,
   listMessages,
   MAX_MESSAGE_LENGTH,
@@ -241,4 +243,67 @@ test("the prompt says when to use a card only where the tool is", async () => {
   expect(await system(true)).toContain(ASK_CHOICES_LINE);
   expect(await system(false)).not.toContain("ask_choices");
   expect(ASK_CHOICES_LINE).toContain("Never for an open question");
+});
+
+const CONCEPTS = [
+  {
+    question: "Qual visual para a capa?",
+    options: [{ label: "Clara", recommended: true as const }, { label: "Escura" }, { label: "Colorida" }],
+  },
+];
+
+test("a card may mark the option the agent recommends, at most one per question; going on needs one in each", () => {
+  expect(validateContent({ kind: "choices", questions: CONCEPTS })).toEqual({ kind: "choices", questions: CONCEPTS });
+  expect(validateContent({ kind: "choices", questions: CONCEPTS, goOn: true })).toEqual({
+    kind: "choices",
+    questions: CONCEPTS,
+    goOn: true,
+  });
+  expect(choicesText(CONCEPTS)).toContain("1) Clara [recommended]");
+  const two = [
+    {
+      question: "X",
+      options: [
+        { label: "a", recommended: true },
+        { label: "b", recommended: true },
+      ],
+    },
+  ];
+  expect(() => validateContent({ kind: "choices", questions: two })).toThrow(ValidationError);
+  expect(() => validateContent({ kind: "choices", questions: QUESTIONS, goOn: true })).toThrow(ValidationError);
+});
+
+test("go_on: the card keeps the recommendation and the agent is told to build it now, not to wait", async () => {
+  const results: string[] = [];
+  f = await setup({
+    blockTools: true,
+    reply: (req: ModelRequest) => {
+      const text = JSON.stringify(req.messages.at(-1)?.content);
+      if (text.includes("tool_result")) {
+        results.push(text);
+        return { chunks: ["Fui com a clara; escolha outra e refaço."] };
+      }
+      return {
+        chunks: [],
+        toolUses: [{ name: "ask_choices", input: { title: "Capa", questions: CONCEPTS, go_on: true } }],
+      };
+    },
+  });
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+    body: "@dev faz a capa",
+  });
+  await drainOutbox(f.db, f.handlers);
+  const [row] = await f.db.select().from(schema.artifacts);
+  if (!row) throw new Error("no card");
+  const shown = await getArtifact(f.artifactDeps, person(f.owner.id), f.org.id, row.id);
+  expect(shown.content).toEqual({ kind: "choices", questions: CONCEPTS, goOn: true });
+  expect(results.join()).toContain("Go on with it now, in this turn");
+  expect(results.join()).not.toContain("end your turn now");
+});
+
+test("the rules: what was made goes as itself; taste work gets concepts and goes on unless the person asked first", () => {
+  expect(HOW_YOU_WORK).toContain("never a link to the conversation about it");
+  expect(ASK_CHOICES_LINE).toContain("`go_on`");
+  expect(ASK_CHOICES_LINE).toContain("asked to choose first (save that as their rule)");
+  expect(ASK_CHOICES_LINE).toContain("spends money or sends something outside");
 });

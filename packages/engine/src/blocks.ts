@@ -620,6 +620,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
                   properties: {
                     label: { type: "string", minLength: 1, maxLength: 120 },
                     description: { type: "string", maxLength: 200, description: "One short line, when it helps" },
+                    recommended: { type: "boolean", description: "Your pick, one per question at most" },
                   },
                   required: ["label"],
                   additionalProperties: false,
@@ -630,6 +631,10 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
             additionalProperties: false,
           },
         },
+        go_on: {
+          type: "boolean",
+          description: "Build the recommended now; another pick redoes it",
+        },
       },
       required: ["title", "questions"],
       additionalProperties: false,
@@ -639,10 +644,17 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
       try {
         const a = await createConversationArtifact(deps, actorOf(ctx), ctx.orgId, {
           title: str(input.title).trim(),
-          content: { kind: "choices", questions: (input.questions as ChoiceQuestion[]) ?? [] },
+          content: {
+            kind: "choices",
+            questions: (input.questions as ChoiceQuestion[]) ?? [],
+            ...(input.go_on === true ? { goOn: true } : {}),
+          },
         });
         return {
-          content: "The card is in your reply. Their pick reaches you as their next message: end your turn now.",
+          content:
+            a.content.kind === "choices" && a.content.goOn
+              ? "The card is in your reply, your recommendation marked as what you went with. Go on with it now, in this turn, and say in one line that another pick redoes it. A different pick reaches you as their next message: redo the work from there."
+              : "The card is in your reply. Their pick reaches you as their next message: end your turn now.",
           data: { artifact: { id: a.id, version: a.version, title: a.title } },
         };
       } catch (error) {
