@@ -902,7 +902,7 @@ function readersSeeSql(channelId: string) {
  * sees (shared with everyone, or in a public channel) wherever that is, any other never in the Drive (null) or a public
  * channel, which whoever joins the workspace later reads too.
  */
-async function readersSee(db: Database, ids: string[], channelId: string | null): Promise<Set<string>> {
+export async function readersSee(db: Executor, ids: string[], channelId: string | null): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const everyone = sql`(${artifactCol("share")} = 'everyone' or exists (select 1 from ${channels} oc
     where oc.id = ${artifactCol("channel_id")} and oc.kind = 'channel' and oc.visibility = 'public'))`;
