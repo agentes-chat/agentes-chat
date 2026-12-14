@@ -5,7 +5,9 @@ setupDom();
 
 import { ApiError, type WikiGraph } from "@agenteschat/client";
 import {
+  labelWidth,
   outlineOf,
+  placeLabels,
   prefixLines,
   resolveWikiLink,
   splitSection,
@@ -143,10 +145,71 @@ describe("wiki rules", () => {
     expect([...neighborsOf(g, "a")].sort()).toEqual(["b", "c"]);
   });
 
+  test("graph layout: 40 pages spread inside the padded box, no dot on another, none on the walls; 1 sits in the middle, 0 is empty", () => {
+    const nodes = Array.from({ length: 40 }, (_, i) => ({ slug: `p${i}` }));
+    const edges = [
+      ...[1, 2, 3, 4, 5, 6].map((i) => ({ from: "p0", to: `p${i}` })),
+      { from: "p7", to: "p8" },
+      { from: "p8", to: "p9" },
+      { from: "p10", to: "p11" },
+    ];
+    const pad = { top: 60, right: 48, bottom: 60, left: 48 };
+    for (const [w, h] of [
+      [560, 560],
+      [1248, 560],
+      [400, 560],
+    ] as const) {
+      const placed = layoutGraph({ nodes, edges }, w, h, 240, pad);
+      expect(placed).toHaveLength(40);
+      const xs = placed.map((p) => p.x);
+      const ys = placed.map((p) => p.y);
+      expect(Math.min(...xs)).toBeGreaterThanOrEqual(pad.left);
+      expect(Math.max(...xs)).toBeLessThanOrEqual(w - pad.right);
+      expect(Math.min(...ys)).toBeGreaterThanOrEqual(pad.top);
+      expect(Math.max(...ys)).toBeLessThanOrEqual(h - pad.bottom);
+      // The cloud uses the box: most of its width and height, not a corner or a line on one wall.
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan((w - pad.left - pad.right) * 0.6);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan((h - pad.top - pad.bottom) * 0.6);
+      // Only a few on the box's edges, as the old layout pinned every unlinked page to the walls.
+      const onWall = placed.filter((p) => p.x <= pad.left + 2 || p.x >= w - pad.right - 2).length;
+      expect(onWall).toBeLessThanOrEqual(4);
+      let closest = Number.POSITIVE_INFINITY;
+      for (const a of placed)
+        for (const b of placed) if (a !== b) closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y));
+      expect(closest).toBeGreaterThanOrEqual(18);
+    }
+    expect(layoutGraph({ nodes: [{ slug: "solo" }], edges: [] }, 600, 400, 240, pad)).toEqual([
+      { slug: "solo", x: 300, y: 200 },
+    ]);
+    expect(layoutGraph({ nodes: [], edges: [] }, 600, 400)).toEqual([]);
+  });
+
+  test("graph labels: the first ones win, none over another label or a dot, all inside the box", () => {
+    const hub = { id: "hub", x: 200, y: 100, r: 10, width: labelWidth("Product overview") };
+    const near = { id: "near", x: 250, y: 96, r: 6, width: labelWidth("Pricing and plans") };
+    const edge = { id: "edge", x: 395, y: 40, r: 6, width: labelWidth("A long page title at the edge") };
+    const out = { id: "out", x: 900, y: 40, r: 6, width: 40 };
+    const at = placeLabels([hub, near, edge, out], 400, 300);
+    expect(at.get("hub")).toBe(200);
+    // Its label would run over the hub's.
+    expect(at.has("near")).toBe(false);
+    // Its dot is outside the box.
+    expect(at.has("out")).toBe(false);
+    // Moved in from the right side, whole.
+    expect((at.get("edge") ?? 0) + edge.width / 2).toBeLessThanOrEqual(400);
+    // A dot under a label keeps it off.
+    expect(placeLabels([hub, { ...out, x: 200, y: 122 }], 400, 300).has("hub")).toBe(false);
+    // The hovered page's label shows whatever it covers.
+    expect(placeLabels([{ ...near, always: true }, hub], 400, 300).has("near")).toBe(true);
+    expect(labelWidth("页面")).toBe(24);
+  });
+
   test("the full graph draws in its box's shape: a wide box gets a wide drawing, not side bands", () => {
     expect(graphWidth(1516, 680)).toBe(1248);
     expect(graphWidth(2200, 1220)).toBe(1010);
-    expect(graphWidth(400, 560)).toBe(560);
+    // A phone's tall box: a tall drawing, never one shrunk into its middle.
+    expect(graphWidth(400, 560)).toBe(400);
+    expect(graphWidth(200, 900)).toBe(280);
     expect(graphWidth(9000, 420)).toBe(2240);
     expect(graphWidth(0, 0)).toBe(960);
     // The home's preview, drawn 200 tall in a narrow column's 248x180 box: its own shape, not a wide strip shrunk.

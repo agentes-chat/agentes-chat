@@ -134,36 +134,56 @@ export interface Placed {
   y: number;
 }
 
+/** Room a layout keeps inside its box on each side, in the box's units. */
+export interface GraphPad {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 /**
- * A small force-directed layout (no library): nodes repel, links pull,
- * everything drifts to the center. Deterministic (starts on a circle), so
- * the same graph always lands the same way.
+ * A small force-directed layout (no library): nodes repel and never overlap, links pull, a pull to the middle keeps
+ * pages with no links in the cloud instead of on the box's walls. The cloud takes the box's shape, then is fitted
+ * whole inside it, `pad` in from each side, never blown up past 1.5x (two pages stay a link apart, not a screen).
+ * Deterministic (starts on a golden-angle spiral), so the same graph always lands the same way.
  */
 export function layoutGraph(
   graph: { nodes: { slug: string }[]; edges: { from: string; to: string }[] },
   width = 720,
   height = 460,
   steps = 240,
+  pad: Partial<GraphPad> = {},
 ): Placed[] {
   const n = graph.nodes.length;
   if (n === 0) return [];
-  const pos = graph.nodes.map((node, i) => {
-    const a = (2 * Math.PI * i) / n;
-    return {
-      slug: node.slug,
-      x: width / 2 + Math.cos(a) * width * 0.3,
-      y: height / 2 + Math.sin(a) * height * 0.3,
-      vx: 0,
-      vy: 0,
-    };
-  });
-  const index = new Map(pos.map((p, i) => [p.slug, i]));
+  const { top = 24, right = 24, bottom = 24, left = 24 } = pad;
+  const w = Math.max(1, width - left - right);
+  const h = Math.max(1, height - top - bottom);
+  if (n === 1) return [{ slug: graph.nodes[0]?.slug ?? "", x: Math.round(left + w / 2), y: Math.round(top + h / 2) }];
+  const stretch = Math.sqrt(Math.min(3, Math.max(1 / 3, w / h)));
+  const index = new Map(graph.nodes.map((node, i) => [node.slug, i]));
   const edges = graph.edges
     .map((e) => [index.get(e.from), index.get(e.to)] as const)
     .filter((e): e is readonly [number, number] => e[0] !== undefined && e[1] !== undefined && e[0] !== e[1]);
-  const k = Math.sqrt((width * height) / n) * 0.6;
+  const degree = new Array<number>(n).fill(0);
+  for (const [i, j] of edges) {
+    degree[i] = (degree[i] ?? 0) + 1;
+    degree[j] = (degree[j] ?? 0) + 1;
+  }
+  /** A link's rest length: the box's room per page, so the fit lands near 1x. */
+  const link = Math.min(90, Math.max(28, Math.sqrt((w * h) / n) * 0.5));
+  /** How close two pages may sit: their dots (drawn 5 + 2.4 * sqrt(links)) and a gap. */
+  const size = degree.map((d) => 5 + Math.sqrt(d) * 2.4 + 6);
+  const pos = graph.nodes.map((node, i) => {
+    const r = link * 0.7 * Math.sqrt(i + 0.5);
+    const a = i * 2.399963;
+    return { slug: node.slug, x: Math.cos(a) * r * stretch, y: (Math.sin(a) * r) / stretch, vx: 0, vy: 0 };
+  });
+  const decay = 1 - 0.001 ** (1 / steps);
+  let alpha = 1;
   for (let step = 0; step < steps; step++) {
-    const cool = 1 - step / steps;
+    alpha *= 1 - decay;
     for (let i = 0; i < n; i++) {
       const a = pos[i] as (typeof pos)[number];
       for (let j = i + 1; j < n; j++) {
@@ -171,43 +191,115 @@ export function layoutGraph(
         let dx = a.x - b.x;
         let dy = a.y - b.y;
         let d2 = dx * dx + dy * dy;
-        if (d2 < 0.01) {
-          dx = 0.1 * (i - j);
-          dy = 0.1;
+        if (d2 < 1e-4) {
+          dx = (i - j) * 0.01;
+          dy = 0.01;
           d2 = dx * dx + dy * dy;
         }
-        const f = (k * k) / d2;
-        a.vx += dx * f * 0.02;
-        a.vy += dy * f * 0.02;
-        b.vx -= dx * f * 0.02;
-        b.vy -= dy * f * 0.02;
+        const f = ((link * link) / Math.max(d2, link * link * 0.04)) * alpha * 0.3;
+        a.vx += dx * f;
+        a.vy += dy * f;
+        b.vx -= dx * f;
+        b.vy -= dy * f;
       }
     }
     for (const [i, j] of edges) {
       const a = pos[i] as (typeof pos)[number];
       const b = pos[j] as (typeof pos)[number];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
+      const dx = b.x + b.vx - a.x - a.vx;
+      const dy = b.y + b.vy - a.y - a.vy;
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
-      const f = ((d - k) / d) * 0.06;
-      a.vx += dx * f;
-      a.vy += dy * f;
-      b.vx -= dx * f;
-      b.vy -= dy * f;
+      // A hub's links pull it less than a leaf's, as d3's link force does: hubs keep their place, leaves come in.
+      const f = ((d - link) / d) * alpha * 0.5;
+      const bias = (degree[i] ?? 1) / ((degree[i] ?? 1) + (degree[j] ?? 1));
+      b.vx -= dx * f * bias;
+      b.vy -= dy * f * bias;
+      a.vx += dx * f * (1 - bias);
+      a.vy += dy * f * (1 - bias);
     }
     for (const p of pos) {
-      p.vx += (width / 2 - p.x) * 0.004;
-      p.vy += (height / 2 - p.y) * 0.004;
-      const max = 12 * cool + 1;
-      p.x += Math.max(-max, Math.min(max, p.vx));
-      p.y += Math.max(-max, Math.min(max, p.vy));
+      p.vx -= (p.x * alpha * 0.06) / stretch;
+      p.vy -= p.y * alpha * 0.06 * stretch;
       p.vx *= 0.6;
       p.vy *= 0.6;
-      p.x = Math.max(24, Math.min(width - 24, p.x));
-      p.y = Math.max(24, Math.min(height - 24, p.y));
+      p.x += p.vx;
+      p.y += p.vy;
+    }
+    // Collisions last, so no two dots end on top of each other.
+    for (let i = 0; i < n; i++) {
+      const a = pos[i] as (typeof pos)[number];
+      for (let j = i + 1; j < n; j++) {
+        const b = pos[j] as (typeof pos)[number];
+        const min = (size[i] ?? 0) + (size[j] ?? 0);
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2) || 0.01;
+        const push = ((min - d) / d) * 0.5;
+        a.x += dx * push;
+        a.y += dy * push;
+        b.x -= dx * push;
+        b.y -= dy * push;
+      }
     }
   }
-  return pos.map(({ slug, x, y }) => ({ slug, x: Math.round(x), y: Math.round(y) }));
+  const xs = pos.map((p) => p.x);
+  const ys = pos.map((p) => p.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = Math.min(1.5, w / Math.max(x1 - x0, 1), h / Math.max(y1 - y0, 1));
+  const cx = left + w / 2 - ((x0 + x1) / 2) * scale;
+  const cy = top + h / 2 - ((y0 + y1) / 2) * scale;
+  return pos.map(({ slug, x, y }) => ({ slug, x: Math.round(cx + x * scale), y: Math.round(cy + y * scale) }));
+}
+
+/** About how wide `text` draws at 12px in the app's font: CJK and other wide scripts take a full em. */
+export const labelWidth = (text: string, px = 12) => {
+  let w = 0;
+  for (const ch of text) w += (ch.codePointAt(0) ?? 0) >= 0x2e80 ? px : px * 0.55;
+  return Math.ceil(w);
+};
+
+/** A dot that may carry a label under it: its middle, its radius and how wide its label draws. */
+export interface LabelCandidate {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  width: number;
+  /** Placed whatever it covers (the dot under the pointer): put it first. */
+  always?: boolean;
+}
+
+/**
+ * Which labels to draw, most important first (`items` in that order): each centred under its dot, kept off every
+ * label already placed and every other dot, whole inside `width` x `height` (shifted in at the sides). A dot outside
+ * the box gets none. Returns each placed label's middle x.
+ */
+export function placeLabels(items: LabelCandidate[], width: number, height: number, line = 16): Map<string, number> {
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const out = new Map<string, number>();
+  const gap = 4;
+  for (const it of items) {
+    if (it.x < 0 || it.x > width || it.y < 0 || it.y > height) continue;
+    const half = it.width / 2;
+    const x = Math.max(half + gap, Math.min(width - half - gap, it.x));
+    const box = { x0: x - half - gap, x1: x + half + gap, y0: it.y + it.r + 2, y1: it.y + it.r + 2 + line };
+    if (it.always) {
+      placed.push(box);
+      out.set(it.id, x);
+      continue;
+    }
+    if (box.y1 > height) continue;
+    if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
+    const onDot = items.some(
+      (o) => o !== it && o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1,
+    );
+    if (onDot) continue;
+    placed.push(box);
+    out.set(it.id, x);
+  }
+  return out;
 }
 
 /** What someone may do with a wiki page or folder. */
