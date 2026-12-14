@@ -146,6 +146,35 @@ describe("agents", () => {
     expect(data(await call("read_agent", { agent: "@helper" }))).toMatchObject({ department: "Support" });
   });
 
+  test("update_agent and create_agent turn skills on by name inside their transaction, on PGlite's one connection", async () => {
+    const { agentId, call } = await setup();
+    const made = await call("create_skill", {
+      markdown: "Answer support tickets in plain words.",
+      name: "plain-answers",
+      description: "When answering a support ticket",
+    });
+    expect(made.isError).toBeFalsy();
+    const [skill] = await t.db.select().from(schema.skills).where(eq(schema.skills.name, "plain-answers"));
+    // Looking the skill up outside the transaction waits on the transaction itself: the call never ends.
+    const within = <T>(work: Promise<T>) =>
+      Promise.race([
+        work,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("skills_on locked the database")), 10_000)),
+      ]);
+    const on = await within(call("update_agent", { agent: "@dev", skills_on: ["plain-answers"] }));
+    expect(on.isError).toBeFalsy();
+    expect(data(on).changed).toEqual(["skills"]);
+    const rows = await t.db.select().from(schema.agentSkills).where(eq(schema.agentSkills.agentId, agentId));
+    expect(rows).toEqual([expect.objectContaining({ skillId: skill?.id, enabled: true })]);
+    const born = await within(call("create_agent", { name: "Ticket Helper", skills_on: [skill?.id ?? ""] }));
+    expect(born.isError).toBeFalsy();
+    const bornRows = await t.db
+      .select()
+      .from(schema.agentSkills)
+      .where(eq(schema.agentSkills.agentId, String(data(born).id)));
+    expect(bornRows).toEqual([expect.objectContaining({ skillId: skill?.id, enabled: true })]);
+  }, 30_000);
+
   test("update_agent_instructions refuses with the version read before an edit made in the app", async () => {
     const { b, agentId, call, api } = await setup();
     const read = data(await call("read_agent", { agent: "@dev" })) as {
