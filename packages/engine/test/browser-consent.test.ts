@@ -35,7 +35,7 @@ test("Google's consent page is accepted in any language: the form that saves set
     <form action="https://consent.google.com/save" method="POST"><input type="hidden" name="set_eom" value="true"><button id="reject">Rechazar todo</button></form>
     <form action="https://consent.google.com/save" method="POST"><input type="hidden" name="set_eom" value="false"><button id="accept">Aceptar todo</button></form>`);
   expect(clicked).toEqual(["accept"]);
-  expect(said).toBe("accepted: aceptar todo");
+  expect(said).toBe("accepted a cookie banner");
 });
 
 test("Google's dialog on its own page, a consent platform's button, and a hidden banner left alone", async () => {
@@ -62,7 +62,7 @@ test("Google's dialog on its own page, a consent platform's button, and a hidden
 test("any banner about cookies: its accept-all button, preferred to a plain accept, in a shadow root too", async () => {
   const { clicked } = await onPage(`
     <main><a href="/a">Artigo</a></main>
-    <div class="banner" data-gone><p>Este site usa cookies para melhorar sua experiência.</p>
+    <div class="banner" style="position:fixed" data-gone><p>Este site usa cookies para melhorar sua experiência.</p>
       <button id="settings">Configurações</button><button id="one">Aceitar</button><button id="all">Aceitar todos</button></div>`);
   expect(clicked).toEqual(["all"]);
 
@@ -70,7 +70,8 @@ test("any banner about cookies: its accept-all button, preferred to a plain acce
   win.document.write(`<div id="host"></div>`);
   const host = win.document.getElementById("host");
   const root = host?.attachShadow({ mode: "open" });
-  if (root) root.innerHTML = `<div><p>Nous utilisons des cookies.</p><button>Tout accepter</button></div>`;
+  if (root)
+    root.innerHTML = `<div role="dialog"><p>Nous utilisons des cookies.</p><button>Tout accepter</button></div>`;
   let hit = "";
   root?.querySelector("button")?.addEventListener("click", () => {
     hit = "shadow";
@@ -78,7 +79,7 @@ test("any banner about cookies: its accept-all button, preferred to a plain acce
   const run = new Function("window", `return ${consentScript({ interruptions: false })};`) as (
     w: Page,
   ) => Promise<string>;
-  expect(await run(win as unknown as Page)).toBe("accepted: tout accepter");
+  expect(await run(win as unknown as Page)).toBe("accepted a cookie banner");
   expect(hit).toBe("shadow");
   await win.happyDOM.close();
 });
@@ -92,6 +93,38 @@ test("an accept that isn't about cookies is never clicked: terms, an invitation,
   expect(said).toBe("");
 });
 
+test("a page that grants, agrees to terms or pays is no cookie banner, whatever it says about cookies", async () => {
+  // An app's permissions screen: a page of its own with a cookie link in its footer.
+  expect(
+    (
+      await onPage(`
+    <main><h1>Example App wants to:</h1><ul><li>Read and write your mail</li><li>Access your contacts</li></ul>
+      <form action="/consent"><input type="submit" value="Accept"><input type="submit" value="Cancel"></form>
+      <footer><a href="/privacy">Privacy &amp; cookies</a></footer></main>`)
+    ).clicked,
+  ).toEqual([]);
+  // Terms in a dialog that also names the cookie policy.
+  expect(
+    (
+      await onPage(
+        `<div role="dialog"><p>By continuing you accept our Terms of Service, Privacy Policy and Cookie Policy.</p><button>I agree</button></div>`,
+      )
+    ).clicked,
+  ).toEqual([]);
+  // A payment confirmation over the page, its footer naming cookie settings.
+  expect(
+    (
+      await onPage(
+        `<div style="position:fixed"><p>Pay $499.00 to Example Corp now?</p><button>Accept</button><a href="/cookies">Cookie settings</a></div>`,
+      )
+    ).clicked,
+  ).toEqual([]);
+  // A plain OK is no accept word, even on a cookie banner.
+  expect((await onPage(`<div style="position:fixed"><p>We use cookies.</p><button>OK</button></div>`)).clicked).toEqual(
+    [],
+  );
+});
+
 test("a pop-up for a newsletter or an app is closed only right after a page opens, and only in a dialog", async () => {
   const page = `
     <nav><button>Close</button></nav>
@@ -99,7 +132,7 @@ test("a pop-up for a newsletter or an app is closed only right after a page open
   expect((await onPage(page, false)).clicked).toEqual([]);
   const opened = await onPage(page, true);
   expect(opened.clicked).toEqual(["no"]);
-  expect(opened.said).toBe("closed: no thanks");
+  expect(opened.said).toBe("closed a pop-up");
   // A dialog that isn't one of those (the agent's own compose window) stays open.
   expect(
     (await onPage(`<div role="dialog"><h2>New message</h2><button aria-label="Close">×</button></div>`, true)).clicked,

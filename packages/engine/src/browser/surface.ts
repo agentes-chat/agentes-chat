@@ -73,9 +73,16 @@ const loaded: BrowserBatchCommand = {
   timeoutSeconds: 10,
   tolerate: true,
 };
+const settledAgain: BrowserBatchCommand = {
+  command: "eval",
+  args: ["-b", b64(settleScript(false))],
+  timeoutSeconds: 5,
+  tolerate: true,
+};
 /**
- * Settled again, then cookie walls accepted and, on a page just opened, pop-ups closed (`clearConsent`). A click there
- * may send the page elsewhere (Google's consent form): the load wait after it waits for that page.
+ * Settled again, then cookie walls accepted and, on a page just opened, pop-ups closed (`clearConsent`); its reply
+ * (`CLEARED`) says what it did. A click there may send the page elsewhere (Google's consent form): the load wait and
+ * the settle after it wait for that page (on a page that stayed, both return at once).
  */
 const settledAndCleared = (interruptions: boolean): BrowserBatchCommand[] => [
   {
@@ -86,7 +93,15 @@ const settledAndCleared = (interruptions: boolean): BrowserBatchCommand[] => [
     tolerate: true,
   },
   loaded,
+  settledAgain,
 ];
+/** Where `clearConsent`'s reply sits in `settledAndCleared`. */
+const CLEARED = 0;
+/** What `clearConsent` answered (`accepted a cookie banner`), as the runner relays an eval: under `data.result`. */
+const clearedOf = (r: BrowserReply | undefined): string | undefined => {
+  const v = r?.ok ? (typeof r.data === "string" ? r.data : (r.data as { result?: unknown } | null)?.result) : undefined;
+  return typeof v === "string" && v ? v : undefined;
+};
 /** What runs on a page `web_search` opens before it is read: what an `open` action waits for. */
 export const OPENED_PAGE: BrowserBatchCommand[] = [settle, loaded, ...settledAndCleared(true)];
 /**
@@ -250,7 +265,8 @@ export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
         }
       }
       const first = LATE.has(action.kind) ? settleLate : settle;
-      const all = wait ? [...commands, first, loaded, ...settledAndCleared(action.kind === "open"), LOOK] : commands;
+      const after = [first, loaded];
+      const all = wait ? [...commands, ...after, ...settledAndCleared(action.kind === "open"), LOOK] : commands;
       const replies = await link.batch(all);
       // The action's own commands must all have gone through.
       for (let i = 0; i < commands.length; i++) {
@@ -262,10 +278,12 @@ export function browserSurface(options: BrowserSurfaceOptions): ScreenSurface {
       }
       if (vault) await vault.typed().catch(() => undefined);
       const last = wait ? replies[all.length - 1] : undefined;
+      const cleared = wait ? clearedOf(replies[commands.length + after.length + CLEARED]) : undefined;
       return {
         ok: true,
         observation: last?.ok ? seen(observationOf(last.data)) : null,
         ...(vault ? { typed: vault.label } : {}),
+        ...(cleared ? { cleared } : {}),
       };
     },
     capture: () => link.capture(),

@@ -3,12 +3,12 @@
  * never left to the model: run in the page after every action that waits for it (`browser/surface.ts`) and on every
  * page `web_search` reads there. Cookies are accepted (product decision: agents accept them, as a person in a hurry
  * does). Google's and YouTube's own consent (`consent.google.*`, the dialog on google.com) in every language, the
- * common consent platforms, then any button whose whole label is an "accept" word inside a block of text about
+ * common consent platforms, then any button whose whole label is an "accept" word inside a banner over the page (fixed or a dialog) about
  * cookies. A pop-up asking for a newsletter, notifications or an app is closed only right after a page opens
  * (`interruptions`): later, a dialog may be one the agent opened itself.
  *
  * It runs as the page's own script (`agent-browser eval`), so it reads no global but `win`: `consentScript` sends
- * its source. Answers what it clicked (`accepted: Aceptar todo`), or "".
+ * its source. Answers what it did in fixed words, never the page's (`accepted a cookie banner`), or "".
  */
 export async function clearConsent(win: Page, options: { interruptions: boolean }): Promise<string> {
   const doc = win.document;
@@ -29,7 +29,6 @@ export async function clearConsent(win: Page, options: { interruptions: boolean 
       "accept & close",
       "accept and continue",
       "accept & continue",
-      "allow",
       "allow all",
       "allow all cookies",
       "allow cookies",
@@ -39,9 +38,6 @@ export async function clearConsent(win: Page, options: { interruptions: boolean 
       "agree & close",
       "agree and continue",
       "i accept",
-      "consent",
-      "ok",
-      "okay",
       "got it",
       "i understand",
       "understood",
@@ -256,20 +252,26 @@ export async function clearConsent(win: Page, options: { interruptions: boolean 
     const text = el.tagName === "INPUT" ? (el.value ?? "") : (el.innerText ?? el.textContent ?? "");
     return norm(text || el.getAttribute("aria-label") || el.getAttribute("title") || "");
   };
-  /** The nearest block around `el` (at most 10 levels up, under 4,000 characters) whose text `about` matches. */
-  const within = (el: PageElement, about: RegExp, modal: boolean) => {
+  /**
+   * The text of the nearest block over the page (fixed, sticky or a dialog) around `el`, at most 10 levels up and
+   * `max` characters, that `about` matches; or null. A banner sits over the page: a page of its own that merely
+   * links to its cookie policy (an app's permissions screen, a checkout) is no banner.
+   */
+  const within = (el: PageElement, about: RegExp, max: number) => {
     let e: PageElement | null = parentOf(el);
     for (let depth = 0; e && depth < 10; depth++, e = parentOf(e)) {
       const text = e.textContent ?? "";
-      if (text.length > 4000 || e.tagName === "BODY" || e.tagName === "HTML") return false;
-      const isModal =
-        !modal ||
+      if (text.length > max || e.tagName === "BODY" || e.tagName === "HTML") return null;
+      const over =
         e.matches("[role=dialog], [role=alertdialog], [aria-modal=true], dialog") ||
         ["fixed", "sticky"].includes(win.getComputedStyle(e).position);
-      if (isModal && about.test(text)) return true;
+      if (over && about.test(text)) return text;
     }
-    return false;
+    return null;
   };
+  /** A block that grants, agrees to terms or pays is never a cookie banner, whatever it says about cookies. */
+  const GRANTS =
+    /wants to|access to your|\bpermissions?\b|authori[sz]e|terms of (service|use)|t[ée]rminos de (servicio|uso)|termos de (uso|servi[çc]o)|conditions g[ée]n[ée]rales|nutzungsbedingungen|\bpay\b|\bpagar\b|payment|pagamento|paiement|zahlung|purchase|\bcompra|place (your )?order|subscription|suscripci[oó]n|assinatura|abonnement|install|download/i;
 
   /** Google's and YouTube's own consent: the page's or the dialog's "Accept all", whatever its language. */
   const google = (): PageElement | null => {
@@ -300,17 +302,21 @@ export async function clearConsent(win: Page, options: { interruptions: boolean 
   const fresh = (el: PageElement) => !clicked.has(el) && shown(el);
   const pick = (): { el: PageElement; what: string } | null => {
     const g = google();
-    if (g && !clicked.has(g)) return { el: g, what: "accepted" };
+    if (g && !clicked.has(g)) return { el: g, what: "accepted a cookie banner" };
     const known = Array.from(doc.querySelectorAll(KNOWN)).find(fresh);
-    if (known) return { el: known, what: "accepted" };
+    if (known) return { el: known, what: "accepted a cookie banner" };
     const all = clickables();
     const accepts = all
-      .filter((el) => ACCEPT.has(label(el)) && fresh(el) && within(el, COOKIES, false))
+      .filter((el) => {
+        if (!ACCEPT.has(label(el)) || !fresh(el)) return false;
+        const block = within(el, COOKIES, 1500);
+        return block !== null && !GRANTS.test(block);
+      })
       .sort((a, b) => Number(ALL.test(label(b))) - Number(ALL.test(label(a))));
-    if (accepts[0]) return { el: accepts[0], what: "accepted" };
+    if (accepts[0]) return { el: accepts[0], what: "accepted a cookie banner" };
     if (!options.interruptions) return null;
-    const close = all.find((el) => DISMISS.has(label(el)) && fresh(el) && within(el, INTERRUPTION, true));
-    return close ? { el: close, what: "closed" } : null;
+    const close = all.find((el) => DISMISS.has(label(el)) && fresh(el) && within(el, INTERRUPTION, 4000) !== null);
+    return close ? { el: close, what: "closed a pop-up" } : null;
   };
 
   /** After a click: until the page goes (a form sent, a link) or its document has been quiet a moment. */
@@ -341,7 +347,7 @@ export async function clearConsent(win: Page, options: { interruptions: boolean 
   for (let round = 0; round < 3 && Date.now() < until; round++) {
     const hit = pick();
     if (!hit) break;
-    done.push(`${hit.what}: ${label(hit.el) || "the banner"}`);
+    if (!done.includes(hit.what)) done.push(hit.what);
     clicked.add(hit.el);
     hit.el.click();
     await settle(hit.el);
