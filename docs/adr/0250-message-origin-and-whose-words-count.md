@@ -133,3 +133,7 @@ itself, with the person's permissions (routines, instructions, approvals and the
   forwarded or unlinked outside chat's, and webhook calls (outsiders' text). Still app-only: ADR 0119 addendum of
   2026-12-08 §8 (sign-in, password, email, deleting an account or workspace, AI apps and tokens, paying, sealed
   secrets). The run keeps the person's permissions: no more, no less.
+- Known limit, accepted: what a `manage` connection posts counts as its holder's words whoever wrote the text, so a
+  script that relays others' text (a support bot) must connect with `write`. The server cannot tell such a script from
+  the person's own assistant, over OAuth or a personal token (a token is also how an AI app without OAuth connects),
+  so `manage` is never preselected (consent caps it at `write`, new tokens start at `write`).
