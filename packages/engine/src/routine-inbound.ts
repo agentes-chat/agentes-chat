@@ -39,6 +39,10 @@ export const ROUTINE_EVENT_TEXT: Record<RoutineEvent, "outside" | "team" | "hook
   "email.received": "outside",
   "webhook.received": "hook",
   "telegram.message": "outside",
+  "telegram.dm": "outside",
+  "telegram.mention": "outside",
+  "telegram.group_message": "outside",
+  "telegram.reaction": "outside",
 };
 
 /** Whether outside text fed a routine's run (`RoutineBrief.inbound`). */
