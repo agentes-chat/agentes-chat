@@ -159,14 +159,20 @@ const inCalls = (s: FakeState) => {
 /** The members column says who is in a call and which, naming a channel only, never a DM. */
 export const InCallMembers: StoryObj = screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, { state: inCalls });
 
-/** An agent's profile card while it is in a call: the call it is in, under its name. */
-export const InCallProfile: StoryObj = screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, {
-  state: inCalls,
-  play: async () => {
-    await press("Profile of Ada");
-    await dialogOpen("Profile");
-  },
-});
+/**
+ * An agent's profile card while it is in a call: the call it is in, under its name. Opened from the members column, which
+ * a phone-wide window folds into a sheet: pictured wide only.
+ */
+export const InCallProfile: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, {
+    state: inCalls,
+    play: async () => {
+      await press("Profile of Ada");
+      await dialogOpen("Profile");
+    },
+  }),
+  tags: ["fixed-size"],
+};
 
 const recap = (state: CallRecapCard["state"] = "posted"): CallRecapCard => ({
   v: 1,
