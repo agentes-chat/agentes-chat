@@ -85,6 +85,7 @@ export * from "./channel-deletion";
 export * from "./channel-duplicate";
 export * from "./channel-joins";
 export * from "./channel-lead";
+export * from "./channel-overview";
 export * from "./channel-permissions";
 export * from "./channel-sectors";
 export * from "./channels";
