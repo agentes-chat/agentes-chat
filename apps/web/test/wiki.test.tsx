@@ -196,6 +196,11 @@ describe("wiki rules", () => {
     expect(at.get("near")).toEqual({ x: 250, top: 72 });
     // Its dot is outside the box.
     expect(at.has("out")).toBe(false);
+    // Beside its own dot at the box's side, moved in, it would cover that dot: never.
+    const side = { id: "side", x: 392, y: 280, r: 6, width: 120 };
+    const sideAt = placeLabels([side], 400, 300).get("side");
+    expect(sideAt?.top).toBe(256);
+    expect(sideAt && Math.abs(sideAt.x - 392) < 6 + 60 && sideAt.top + 16 > 274 && sideAt.top < 286).toBe(false);
     // Moved in from the right side, whole.
     expect((at.get("edge")?.x ?? 0) + edge.width / 2).toBeLessThanOrEqual(400);
     // A dot under it: the label goes over.

@@ -286,13 +286,12 @@ export function placeLabels(items: LabelCandidate[], width: number, height: numb
   const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
   const out = new Map<string, LabelSpot>();
   const gap = 4;
-  const free = (box: { x0: number; x1: number; y0: number; y1: number }, self: LabelCandidate) =>
+  const free = (box: { x0: number; x1: number; y0: number; y1: number }) =>
     box.y0 >= 0 &&
     box.y1 <= height &&
     !placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) &&
-    !items.some(
-      (o) => o !== self && o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1,
-    );
+    // Its own dot too: a label beside it, moved in at the box's side, would land on it.
+    !items.some((o) => o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1);
   for (const it of items) {
     if (it.x < 0 || it.x > width || it.y < 0 || it.y > height) continue;
     const half = it.width / 2;
@@ -304,7 +303,7 @@ export function placeLabels(items: LabelCandidate[], width: number, height: numb
       { x: inside(it.x - it.r - gap - half), top: it.y - line / 2 },
     ];
     const boxOf = (s: LabelSpot) => ({ x0: s.x - half - gap, x1: s.x + half + gap, y0: s.top, y1: s.top + line });
-    const spot = it.always ? spots[0] : spots.find((s) => free(boxOf(s), it));
+    const spot = it.always ? spots[0] : spots.find((s) => free(boxOf(s)));
     if (!spot) continue;
     placed.push(boxOf(spot));
     out.set(it.id, spot);
