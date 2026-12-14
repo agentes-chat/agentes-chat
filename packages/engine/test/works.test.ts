@@ -611,9 +611,21 @@ test("the progress note: kept even when the line is too soon, never posted, and 
     new Date(t0.getTime() + 60_000),
   );
   expect(soon.ok).toBe(false);
-  const kept = await progressNoteOf(f.db, { orgId: f.org.id, workId: work.id });
+  expect(!soon.ok && soon.reason).toStartWith("Note saved. Not posted");
+  const kept = await progressNoteOf(f.db, { orgId: f.org.id, agentId: run.agentId, workId: work.id });
   expect(kept).toStartWith("feito: tabela users (id 42)\npróximo: orders");
   expect(kept).not.toContain("ghp_FAKE");
+  // A note alone is saved quietly, even once a line would be due: nothing is posted.
+  const before = (await messages()).length;
+  const alone = await postWorkUpdate(
+    deps(),
+    run.id,
+    { text: "", progressNote: cleanProgressNote("feito: orders") },
+    new Date(t0.getTime() + 10 * 60_000),
+  );
+  expect(alone).toMatchObject({ ok: false, quiet: true, reason: "Note saved; nothing posted. Keep working." });
+  expect(await progressNoteOf(f.db, { orgId: f.org.id, agentId: run.agentId, workId: work.id })).toBe("feito: orders");
+  expect(await messages()).toHaveLength(before);
   expect((await messages()).some((m) => m.body.includes("tabela users"))).toBe(false);
 });
 

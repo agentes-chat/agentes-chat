@@ -157,10 +157,13 @@ export const cleanProgressNote = (s: unknown, max: number = WORK_LIMITS.noteMax)
 export const progressNoteText = (note: string) =>
   `Your progress note on this work (you wrote it earlier; keep it current with progress_note):\n${note}`;
 
-/** The progress note a run keeps: its work's, else its thread's mission's (`missions.progress_note`); null: none. */
+/**
+ * The progress note a run keeps: its work's, else the mission's of its thread that its agent runs
+ * (`missions.progress_note`; another agent brought into the thread has none); null: none.
+ */
 export async function progressNoteOf(
   db: Database,
-  run: { orgId: string; workId?: string | null; threadRootId?: string | null },
+  run: { orgId: string; agentId: string; workId?: string | null; threadRootId?: string | null },
 ): Promise<string | null> {
   if (run.workId) {
     const [w] = await db
@@ -173,7 +176,13 @@ export async function progressNoteOf(
   const [m] = await db
     .select({ note: schema.missions.progressNote })
     .from(schema.missions)
-    .where(and(eq(schema.missions.orgId, run.orgId), eq(schema.missions.threadRootId, run.threadRootId)));
+    .where(
+      and(
+        eq(schema.missions.orgId, run.orgId),
+        eq(schema.missions.threadRootId, run.threadRootId),
+        eq(schema.missions.agentId, run.agentId),
+      ),
+    );
   return m?.note ?? null;
 }
 
@@ -953,7 +962,8 @@ export async function postWorkUpdate(
 ): Promise<UpdateOutcome> {
   const text = plainText(input.text, WORK_LIMITS.updateMax);
   const title = plainText(input.title, WORK_LIMITS.titleMax);
-  if (!text) return { ok: false, reason: "Write the update: one plain line." };
+  if (!text && !input.progressNote) return { ok: false, reason: "Write the update: one plain line." };
+  const noted = input.progressNote ? "Note saved. " : "";
   const out = await deps.db.transaction(async (tx) => {
     const work = await workOfRun(tx, runId);
     if (!work || (work.status !== "live" && work.status !== "queued"))
@@ -968,6 +978,8 @@ export async function postWorkUpdate(
     // The note is the agent's own: saved whatever happens to the line, like the plan below.
     if (input.progressNote)
       await tx.update(agentWorks).set({ progressNote: input.progressNote }).where(eq(agentWorks.id, locked.id));
+    // A note alone is saved quietly: no line for people.
+    if (!text) return { ok: false as const, quiet: true, reason: "Note saved; nothing posted. Keep working." };
     const since = now.getTime() - (locked.updateSeq > 0 ? locked.lastUpdateAt.getTime() : 0);
     const gap = input.important ? WORK_LIMITS.importantGapMs : WORK_LIMITS.minGapMs;
     if (locked.updateSeq > 0 && since < gap) {
@@ -984,7 +996,7 @@ export async function postWorkUpdate(
         ok: false as const,
         quiet: true,
         planned,
-        reason: `${planned ? "Plan saved; the line was not posted" : "Not posted"}: your last update went out ${Math.floor(since / 60_000)} min ago, which still covers it. Keep working; the next is due at ${due.toISOString().slice(11, 16)} UTC.${input.important ? "" : " A blocker or an early result can't wait: send it with important."}`,
+        reason: `${noted}${planned ? "Plan saved; the line was not posted" : "Not posted"}: your last update went out ${Math.floor(since / 60_000)} min ago, which still covers it. Keep working; the next is due at ${due.toISOString().slice(11, 16)} UTC.${input.important ? "" : " A blocker or an early result can't wait: send it with important."}`,
       };
     }
     const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));

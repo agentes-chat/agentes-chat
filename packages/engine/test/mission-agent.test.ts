@@ -18,6 +18,7 @@ import {
   machineExecutors,
   pauseMission,
   postPersonMessage,
+  progressNoteOf,
   setAgentAudience,
   setMissionExecutor,
   setParticipant,
@@ -173,6 +174,11 @@ describe("missions with executor agent (ADR 0029)", () => {
     expect(mission.planVersion).toBe(1);
     expect(mission.planTotal).toBe(2);
     expect(mission.progressNote).toBe("done: read the repo (expo, 3 screens)\nnext: tests");
+    // Only the mission's own agent reads it: another agent brought into the thread has none.
+    const noteOf = (agentId: string) =>
+      progressNoteOf(f.db, { orgId: f.org.id, agentId, threadRootId: mission.threadRootId });
+    expect(await noteOf(mission.agentId)).toBe(mission.progressNote);
+    expect(await noteOf(crypto.randomUUID())).toBeNull();
     let lines = await threadMessages(mission.threadRootId);
     expect(lines.some((m) => (m.meta.missionReport as { executor?: string } | undefined)?.executor === "agent")).toBe(
       true,

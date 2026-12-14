@@ -134,7 +134,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   };
   const update: ToolDefinition = {
     name: POST_UPDATE_TOOL,
-    description: `Only in background work (after ${WORK_IN_BACKGROUND_TOOL}): post one short progress line where people follow it (what's done, what's next), at most every 5 minutes. \`next_update_minutes\` (5–20, default 10) is your next promise: keep it. \`plan\` replaces your plan's steps. \`important\` for a blocker, an early result or a changed plan (still at most one a minute). \`title\` names the work only when you were told it has no name. Plain text, no markdown, no mentions. \`progress_note\`: your own note, never shown to people, replacing the last one: what's done, what's next, and the key facts you would need if your earlier steps were gone (ids, paths, links, numbers, decisions). Keep it current; you read it again when this work goes on later.`,
+    description: `Only in background work (after ${WORK_IN_BACKGROUND_TOOL}): post one short progress line where people follow it (what's done, what's next), at most every 5 minutes. \`next_update_minutes\` (5–20, default 10) is your next promise: keep it. \`plan\` replaces your plan's steps. \`important\` for a blocker, an early result or a changed plan (still at most one a minute). \`title\` names the work only when you were told it has no name. Plain text, no markdown, no mentions. \`progress_note\`: your own note, never shown to people, replacing the last one: what's done, what's next, and the key facts you would need if your earlier steps were gone (ids, paths, links, numbers, decisions). You read it again when this work goes on later. Send \`progress_note\` without \`text\` to save it alone, with no line for people.`,
     scope: "",
     inputSchema: {
       type: "object",
@@ -150,24 +150,26 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         // Cut to `WORK_LIMITS.noteMax` (`cleanProgressNote`), never refused.
         progress_note: { type: "string" },
       },
-      required: ["text"],
       additionalProperties: false,
     },
     describe: (input) => ({ title: "Progress update", detail: str(input.text) }),
     async execute(input, ctx) {
       const run = await runOf(ctx);
       if (!run) return { content: "Not posted: nothing runs in the background here. Say it in your reply." };
+      const note = cleanProgressNote(input.progress_note);
       const out = await postWorkUpdate({ db: ctx.db, pubsub: deps.pubsub }, run.id, {
         text: str(input.text),
         ...(typeof input.next_update_minutes === "number" ? { nextUpdateMin: input.next_update_minutes } : {}),
         plan: cleanPlan(input.plan),
         important: input.important === true,
         ...(typeof input.title === "string" ? { title: input.title } : {}),
-        progressNote: cleanProgressNote(input.progress_note),
+        progressNote: note,
       });
       if (!out.ok) return out.quiet ? { content: out.reason } : refused(out.reason);
       const due = out.work.nextUpdateAt?.toISOString().slice(11, 16);
-      return { content: `Posted.${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.` };
+      return {
+        content: `Posted.${note ? " Note saved." : ""}${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.`,
+      };
     },
   };
   const steer: ToolDefinition = {

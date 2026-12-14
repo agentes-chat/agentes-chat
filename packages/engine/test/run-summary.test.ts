@@ -2,11 +2,17 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { asc, eq, schema } from "@agenteschat/db";
 import type { ModelMessage, ModelRequest } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
-import { createJobHandlers, drainOutbox, postPersonMessage, type ToolSource } from "../src";
-import { RUN_SUMMARY_HEADING, SUMMARY_KEEP_STEPS, summarizeOlderSteps } from "../src/context-budget";
+import { createJobHandlers, drainOutbox, noteConfidentialRun, postPersonMessage, type ToolSource } from "../src";
+import { RUN_SUMMARY_HEADING, SUMMARY_KEEP_STEPS, shiftAfterSummary, summarizeOlderSteps } from "../src/context-budget";
 import { type Fixture, setup } from "./fixtures";
 
-/** History, the trigger's turn (index 1), then one call and its result per step; `said` lands after step 1. */
+const SAID = "[New message from Ana, while you were working]: skip r3, it is a draft";
+const SERVER_NOTE = "[You have 2 turns left: wrap up.]";
+
+/**
+ * History, the trigger's turn (index 1), then one call and its result per step; `said` and a server note land after
+ * step 1, and step 2 sends an email.
+ */
 function run(steps: number, said?: string): ModelMessage[] {
   const messages: ModelMessage[] = [
     { role: "user", content: "[Ana]: earlier chat" },
@@ -17,14 +23,25 @@ function run(steps: number, said?: string): ModelMessage[] {
       role: "assistant",
       content: [
         { type: "text", text: `Reading r${i}.` },
-        { type: "tool_use", id: `t${i}`, name: "read_report", input: { name: `r${i}` } },
+        i === 2
+          ? { type: "tool_use", id: `t${i}`, name: "send_email", input: { to: "ana@example.com" } }
+          : { type: "tool_use", id: `t${i}`, name: "read_report", input: { name: `r${i}` } },
       ],
     });
     messages.push({
       role: "user",
       content: [
-        { type: "tool_result", toolUseId: `t${i}`, content: `report r${i}: total ${i * 100}` },
-        ...(i === 1 && said ? [{ type: "text" as const, text: said }] : []),
+        {
+          type: "tool_result",
+          toolUseId: `t${i}`,
+          content: i === 2 ? "sent, id m_1\nqueued for delivery" : `report r${i}: total ${i * 100}`,
+        },
+        ...(i === 1 && said
+          ? [
+              { type: "text" as const, text: said },
+              { type: "text" as const, text: SERVER_NOTE },
+            ]
+          : []),
       ],
     });
   }
@@ -34,7 +51,7 @@ function run(steps: number, said?: string): ModelMessage[] {
 describe("summarizeOlderSteps", () => {
   test("the older steps become one block on the trigger's turn; the last steps, the history and the trigger stay", async () => {
     const asked: string[] = [];
-    const messages = run(10, "[Ana]: skip r3, it is a draft");
+    const messages = run(10, SAID);
     const out = await summarizeOlderSteps(
       async (_system, prompt) => {
         asked.push(prompt);
@@ -53,8 +70,14 @@ describe("summarizeOlderSteps", () => {
     const block = trigger.at(-1)?.text ?? "";
     expect(block.startsWith(RUN_SUMMARY_HEADING)).toBe(true);
     expect(block).toContain("r0 total 0, r1 total 100");
-    // What a person said meanwhile and the progress note are kept word for word, not left to the summary.
-    expect(block).toContain("- [Ana]: skip r3, it is a draft");
+    // What a person said meanwhile, the calls with an effect and the progress note are kept word for word, not left
+    // to the summary; the server's own notes and the reads are not.
+    expect(block).toContain(`- ${SAID}`);
+    expect(block).not.toContain(SERVER_NOTE);
+    expect(block).toContain(
+      '## Calls with an effect in those steps (word for word)\n- send_email {"to":"ana@example.com"} → sent, id m_1\n\n',
+    );
+    expect(block).not.toContain("- read_report");
     expect(block).toContain("## My progress note\nnext: r9");
     expect(asked[0]).toContain("Result of read_report: report r3: total 300");
     expect(asked[0]).not.toContain("report r4:");
@@ -78,7 +101,8 @@ describe("summarizeOlderSteps", () => {
       b.text.startsWith(RUN_SUMMARY_HEADING),
     );
     expect(blocks).toHaveLength(1);
-    expect(blocks[0]?.text).toContain("- [Ana]: skip r3, it is a draft");
+    expect(blocks[0]?.text).toContain(`- ${SAID}`);
+    expect(blocks[0]?.text).toContain('- send_email {"to":"ana@example.com"} → sent, id m_1');
     expect(blocks[0]?.text).toContain("r0 to r7 read");
   });
 
@@ -93,16 +117,29 @@ describe("summarizeOlderSteps", () => {
     expect(await summarizeOlderSteps(never, { ...input, messages: run(12), notesAt: undefined })).toBeNull();
     await expect(summarizeOlderSteps(async () => " ", { ...input, messages: run(12), notesAt: 1 })).rejects.toThrow();
   });
+
+  test("indexes into the messages move with them; one inside the summarized steps lands on the trigger's turn", () => {
+    // Messages 2..9 became the summary on message 1.
+    const t = { postedUpTo: 12, saidNow: [{ at: 1 }, { at: 5 }, { at: 10 }, {}] };
+    shiftAfterSummary(t, 2, 10);
+    expect(t).toEqual({ postedUpTo: 4, saidNow: [{ at: 1 }, { at: 1 }, { at: 2 }, {}] });
+    const inside = { postedUpTo: 6 };
+    shiftAfterSummary(inside, 2, 10);
+    expect(inside.postedUpTo).toBe(2);
+  });
 });
 
 describe("in a run", () => {
   let f: Fixture;
   afterEach(async () => {
+    confidential = false;
     const current = f;
     f = undefined as unknown as Fixture;
     await current?.close();
   });
 
+  /** Its tool's results mark the run as one of a confidential thread (ADR 0190). */
+  let confidential = false;
   const reader: ToolSource = {
     name: "reader",
     tools: async () => [
@@ -111,7 +148,8 @@ describe("in a run", () => {
         description: "Read a report",
         scope: "",
         inputSchema: { type: "object", properties: { name: { type: "string" } }, additionalProperties: false },
-        async execute(input) {
+        async execute(input, ctx) {
+          if (confidential) noteConfidentialRun(ctx.runId);
           return { content: `${input.name}:${"x".repeat(6000)}` };
         },
       },
@@ -148,7 +186,8 @@ describe("in a run", () => {
     const budget = steps.flatMap((s) =>
       "contextBudget" in s.data ? [s.data.contextBudget as Record<string, unknown>] : [],
     );
-    return { row, budget };
+    const summaryCalls = f.provider.calls.filter((c) => isSummary(c.request)).length;
+    return { row, budget, summaryCalls };
   }
 
   test("past the placeholders, the older steps become a summary through the gateway, recorded for the agent", async () => {
@@ -166,14 +205,33 @@ describe("in a run", () => {
     expect(JSON.stringify(sent)).toContain(RUN_SUMMARY_HEADING);
   });
 
-  test("the summary call failing: the placeholders alone, and the run still ends well", async () => {
-    const { row, budget } = await go(() => ({
+  test("the summary call failing: the placeholders alone, not asked again, and the run still ends well", async () => {
+    const { row, budget, summaryCalls } = await go(() => ({
       chunks: [],
       failMidStream: { error: "overloaded", retryable: false, inputTokens: null },
     }));
     expect(row?.status).toBe("done");
     expect(budget.some((b) => b.summary && "error" in (b.summary as object))).toBe(true);
+    expect(budget.filter((b) => b.summary)).toHaveLength(1);
+    expect(summaryCalls).toBe(1);
     const stored = (row?.transcript as unknown as { messages: ModelMessage[] } | undefined)?.messages;
     expect(JSON.stringify(stored)).not.toContain(RUN_SUMMARY_HEADING);
+  });
+
+  test("a summary cut at its token cap is a failure: the placeholders alone", async () => {
+    const { row, budget } = await go(() => ({ chunks: ["## Goal\n- read"], stopReason: "max_tokens" }));
+    expect(row?.status).toBe("done");
+    expect(budget.find((b) => b.summary)?.summary).toEqual({ error: "summary cut at its token cap" });
+    const stored = (row?.transcript as unknown as { messages: ModelMessage[] } | undefined)?.messages;
+    expect(JSON.stringify(stored)).not.toContain(RUN_SUMMARY_HEADING);
+  });
+
+  test("a confidential thread's run: no summary, its words go to no other model", async () => {
+    confidential = true;
+    const { row, budget, summaryCalls } = await go(() => ({ chunks: ["## Goal\n- read"] }));
+    expect(row?.status).toBe("done");
+    expect(budget.length).toBeGreaterThan(0);
+    expect(budget.some((b) => b.summary)).toBe(false);
+    expect(summaryCalls).toBe(0);
   });
 });

@@ -256,7 +256,9 @@ import {
   fitContextWindow,
   SUMMARIZE_ABOVE,
   SUMMARY_MAX_TOKENS,
+  SUMMARY_TIMEOUT_MS,
   sentToolSteps,
+  shiftAfterSummary,
   summarizeOlderSteps,
 } from "./context-budget";
 import {
@@ -2375,6 +2377,8 @@ async function executeRunInner(
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
   let toolChoice = null as ToolGroupChoice | null;
   const judge = deps.context?.judge;
+  /** A summary of the run's older steps failed (ADR 0051): the run goes on with placeholders and doesn't ask again. */
+  let summaryFailed = false;
   /** A turn end's checks timed out once: the run's later ones take their default at once (`withJudgeBudget`). */
   const slowChecks = { timedOut: false };
   const turnEndJudge = () => (judge ? withJudgeBudget(judge, TURN_END_CHECK_BUDGET_MS, slowChecks) : undefined);
@@ -6425,26 +6429,36 @@ async function executeRunInner(
           transcript.messages = compactToolResults(transcript.messages, fitted.removed, cutResultIds(view));
           let report: ContextBudgetReport = fitted.report;
           // Still close to the budget after the placeholders: the older steps become a summary (ADR 0051), so the
-          // run stops shaving a result at a time. On any failure the placeholders alone stay, as before.
+          // run stops shaving a result at a time. On any failure the placeholders alone stay, as before, and the run
+          // doesn't ask again. Never in a confidential thread: its words go to its own model only (ADR 0190).
           const contextDeps = deps.context;
-          if (contextDeps && report.afterTokens > report.budgetTokens * SUMMARIZE_ABOVE) {
+          if (
+            contextDeps &&
+            !summaryFailed &&
+            !ctx.confidential &&
+            !isConfidentialRun(run.id) &&
+            report.afterTokens > report.budgetTokens * SUMMARIZE_ABOVE
+          ) {
             try {
               const model = await resolveSummaryModel(contextDeps, run.orgId);
               const summed = await summarizeOlderSteps(
-                (system, prompt) =>
-                  contextDeps.gateway
-                    .complete({
-                      orgId: run.orgId,
-                      agentId: agent.id,
-                      runId: run.id,
-                      kind: "summary",
-                      model,
-                      system,
-                      messages: [{ role: "user", content: prompt }],
-                      maxTokens: SUMMARY_MAX_TOKENS,
-                      effort: "low",
-                    })
-                    .then((r) => r.text),
+                async (system, prompt) => {
+                  const r = await contextDeps.gateway.complete({
+                    orgId: run.orgId,
+                    agentId: agent.id,
+                    runId: run.id,
+                    kind: "summary",
+                    model,
+                    system,
+                    messages: [{ role: "user", content: prompt }],
+                    maxTokens: SUMMARY_MAX_TOKENS,
+                    effort: "low",
+                    signal: AbortSignal.any([signal, AbortSignal.timeout(SUMMARY_TIMEOUT_MS)]),
+                  });
+                  // Cut short, it may lack what is left to do: the placeholders are safer.
+                  if (r.stopReason === "max_tokens") throw new Error("summary cut at its token cap");
+                  return r.text;
+                },
                 {
                   messages: transcript.messages,
                   notesAt: transcript.notesAt,
@@ -6455,28 +6469,26 @@ async function executeRunInner(
               );
               if (summed) {
                 const t = transcript;
-                const cut = summed.end - summed.start;
-                // Indexes into the messages move with them; one inside the summarized steps lands on their summary.
                 t.messages = summed.messages;
-                t.postedUpTo = t.postedUpTo >= summed.end ? t.postedUpTo - cut : Math.min(t.postedUpTo, summed.start);
-                for (const said of t.saidNow ?? [])
-                  if (said.at !== undefined && said.at >= summed.start)
-                    said.at = said.at >= summed.end ? said.at - cut : summed.start - 1;
+                shiftAfterSummary(t, summed.start, summed.end);
                 report = {
                   ...report,
                   summary: {
-                    messages: cut,
+                    messages: summed.end - summed.start,
                     summaryChars: summed.summaryChars,
                     afterTokens: estimateRequestTokens({ system: t.system, messages: t.messages, tools: turnTools }),
                   },
                 };
               }
             } catch (error) {
+              summaryFailed = true;
               report = { ...report, summary: { error: error instanceof Error ? error.message : String(error) } };
             }
           }
-          await saveTranscript(db, transcript);
-          later(() => addRunStep(db, run, "context", { contextBudget: report }));
+          if (fitted.removed.size > 0 || report.summary) {
+            await saveTranscript(db, transcript);
+            later(() => addRunStep(db, run, "context", { contextBudget: report }));
+          }
         }
       }
       let result: BrainStep;
