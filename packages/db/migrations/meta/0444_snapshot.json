@@ -1,5 +1,5 @@
 {
-  "id": "6909ebd0-11c0-4ea2-ab99-20d14576fd34",
+  "id": "a2d8c15d-3410-47cf-86d4-42dd54b7d3ab",
   "prevId": "516cbe24-9ddd-467c-8e0e-6d738cebd888",
   "version": "7",
   "dialect": "postgresql",
@@ -29043,6 +29043,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "external_bytes": {
+          "name": "external_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "array_buffers_bytes": {
+          "name": "array_buffers_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "event_loop_p_99_ms": {
           "name": "event_loop_p_99_ms",
           "type": "real",
@@ -29076,12 +29088,6 @@
         "client_vitals": {
           "name": "client_vitals",
           "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "machine_hellos_busy": {
-          "name": "machine_hellos_busy",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false
         }
