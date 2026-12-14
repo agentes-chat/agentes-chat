@@ -636,8 +636,8 @@ describe("a message sent through an AI app", () => {
   });
 
   test("every look says it beside a time: my run's foot in Confortável, the name line's in Tudo à esquerda", async () => {
-    // Worst case: the longest name a connected app keeps (64 characters, `APP_LIMITS.clientNameChars`), one word.
-    const name = "Unternehmenskommunikationsautomatisierungsassistent-Pro-Max-2026";
+    // Worst case: the longest name a connected app keeps (64 characters, `APP_LIMITS.clientNameChars`), in words.
+    const name = "Northwind Industries Holdings Kommunikationsassistent für Teams";
     const via = { kind: "app", grantId: "g", name, brand: null, host: null };
     const at = new Date(Date.now() - 60_000).toISOString();
     const row = (id: string, author: Message["author"]) =>
