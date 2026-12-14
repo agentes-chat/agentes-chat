@@ -171,18 +171,41 @@ export function layoutGraph(
     degree[i] = (degree[i] ?? 0) + 1;
     degree[j] = (degree[j] ?? 0) + 1;
   }
-  /** A link's rest length: the box's room per page, so the fit lands near 1x. */
-  const link = Math.min(90, Math.max(28, Math.sqrt((w * h) / n) * 0.5));
-  /** How close two pages may sit: their dots (drawn 5 + 2.4 * sqrt(links)) and a gap. */
-  const size = degree.map((d) => 5 + Math.sqrt(d) * 2.4 + 6);
+  /** A link's rest length: the box's room per page, at least room for a name between two linked pages. */
+  const link = Math.min(90, Math.max(44, Math.sqrt((w * h) / n) * 0.5));
+  /** How close two pages may sit: their dots (drawn 5 + 2.4 * sqrt(links)) and a gap, a name's line for linked ones. */
+  const size = degree.map((d) => 5 + Math.sqrt(d) * 2.4 + (d > 0 ? 18 : 6));
   const pos = graph.nodes.map((node, i) => {
     const r = link * 0.7 * Math.sqrt(i + 0.5);
     const a = i * 2.399963;
     return { slug: node.slug, x: Math.cos(a) * r * stretch, y: (Math.sin(a) * r) / stretch, vx: 0, vy: 0 };
   });
-  const decay = 1 - 0.001 ** (1 / steps);
+  /** Pushes apart every two dots closer than their sizes, last in each step so none ends on another. */
+  const collide = () => {
+    for (let i = 0; i < n; i++) {
+      const a = pos[i] as (typeof pos)[number];
+      for (let j = i + 1; j < n; j++) {
+        const b = pos[j] as (typeof pos)[number];
+        const min = (size[i] ?? 0) + (size[j] ?? 0);
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2) || 0.01;
+        const push = ((min - d) / d) * 0.5;
+        a.x += dx * push;
+        a.y += dy * push;
+        b.x -= dx * push;
+        b.y -= dy * push;
+      }
+    }
+  };
+  // ponytail: every step is two n² passes, so past about 400 pages a wiki gets fewer (a second or two at the server's 5,000 pages, a
+  // rougher layout); a grid or Barnes-Hut pass would keep the full count if big wikis become common.
+  const rounds = Math.min(steps, Math.max(20, Math.floor(4e7 / (n * n))));
+  const decay = 1 - 0.001 ** (1 / rounds);
   let alpha = 1;
-  for (let step = 0; step < steps; step++) {
+  for (let step = 0; step < rounds; step++) {
     alpha *= 1 - decay;
     for (let i = 0; i < n; i++) {
       const a = pos[i] as (typeof pos)[number];
@@ -225,24 +248,7 @@ export function layoutGraph(
       p.x += p.vx;
       p.y += p.vy;
     }
-    // Collisions last, so no two dots end on top of each other.
-    for (let i = 0; i < n; i++) {
-      const a = pos[i] as (typeof pos)[number];
-      for (let j = i + 1; j < n; j++) {
-        const b = pos[j] as (typeof pos)[number];
-        const min = (size[i] ?? 0) + (size[j] ?? 0);
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 >= min * min) continue;
-        const d = Math.sqrt(d2) || 0.01;
-        const push = ((min - d) / d) * 0.5;
-        a.x += dx * push;
-        a.y += dy * push;
-        b.x -= dx * push;
-        b.y -= dy * push;
-      }
-    }
+    collide();
   }
   const xs = pos.map((p) => p.x);
   const ys = pos.map((p) => p.y);
@@ -250,7 +256,20 @@ export function layoutGraph(
   const scale = Math.min(1.5, w / Math.max(x1 - x0, 1), h / Math.max(y1 - y0, 1));
   const cx = left + w / 2 - ((x0 + x1) / 2) * scale;
   const cy = top + h / 2 - ((y0 + y1) / 2) * scale;
-  return pos.map(({ slug, x, y }) => ({ slug, x: Math.round(cx + x * scale), y: Math.round(cy + y * scale) }));
+  for (const p of pos) {
+    p.x = cx + p.x * scale;
+    p.y = cy + p.y * scale;
+  }
+  // A cloud bigger than the box comes in shrunk, and its dots with their room for a name: give it back at the box's
+  // scale, inside the box.
+  for (let k = 0; k < Math.min(60, rounds); k++) {
+    collide();
+    for (const p of pos) {
+      p.x = Math.max(left, Math.min(left + w, p.x));
+      p.y = Math.max(top, Math.min(top + h, p.y));
+    }
+  }
+  return pos.map(({ slug, x, y }) => ({ slug, x: Math.round(x), y: Math.round(y) }));
 }
 
 /** About how wide `text` draws at 12px in the app's font: CJK and other wide scripts take a full em. */
@@ -267,8 +286,10 @@ export interface LabelCandidate {
   y: number;
   r: number;
   width: number;
-  /** Placed whatever it covers (the dot under the pointer): put it first. */
+  /** Always labelled (the dot under the pointer, the biggest hub): a free spot if there is one, else over what it covers. */
   always?: boolean;
+  /** May take a new spot when `prior` is given (the hovered page's neighbours); the rest only keep theirs. */
+  lit?: boolean;
 }
 
 /** Where a label goes: the middle of its box, and its box's top. */
@@ -277,33 +298,63 @@ export interface LabelSpot {
   top: number;
 }
 
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
 /**
- * Which labels to draw, most important first (`items` in that order): under its dot, else over it, else beside it,
- * kept off every label already placed and every other dot, whole inside `width` x `height` (moved in at the sides). A
- * dot outside the box gets none, and one that fits nowhere goes without.
+ * Which labels to draw, most important first (`items` in that order): under its dot, else over it, beside it, or
+ * shifted to a side under or over it, kept off every label already placed and every dot in `dots`, whole inside
+ * `width` x `height` (moved in at the sides). A dot outside the box gets none, and one that fits nowhere goes without.
+ * With `prior` (the resting placement), labels stay where they were while the pointer moves: only `always` and `lit`
+ * items look for a spot, the rest keep theirs while it is free and otherwise hide.
  */
-export function placeLabels(items: LabelCandidate[], width: number, height: number, line = 16): Map<string, LabelSpot> {
-  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+export function placeLabels(
+  items: LabelCandidate[],
+  width: number,
+  height: number,
+  { line = 16, dots = items, prior }: { line?: number; dots?: LabelCandidate[]; prior?: Map<string, LabelSpot> } = {},
+): Map<string, LabelSpot> {
+  const placed: Box[] = [];
   const out = new Map<string, LabelSpot>();
   const gap = 4;
-  const free = (box: { x0: number; x1: number; y0: number; y1: number }) =>
+  const clear = (box: Box) =>
     box.y0 >= 0 &&
     box.y1 <= height &&
-    !placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) &&
-    // Its own dot too: a label beside it, moved in at the box's side, would land on it.
-    !items.some((o) => o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1);
+    !placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1);
+  // Its own dot too: a label beside it, moved in at the box's side, would land on it.
+  const free = (box: Box) =>
+    clear(box) &&
+    !dots.some((o) => o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1);
   for (const it of items) {
     if (it.x < 0 || it.x > width || it.y < 0 || it.y > height) continue;
     const half = it.width / 2;
     const inside = (x: number) => Math.max(half + gap, Math.min(width - half - gap, x));
+    const under = it.y + it.r + 2;
+    const over = it.y - it.r - 2 - line;
+    const was = prior?.get(it.id);
+    const search = !prior || it.always || it.lit;
     const spots: LabelSpot[] = [
-      { x: inside(it.x), top: it.y + it.r + 2 },
-      { x: inside(it.x), top: it.y - it.r - 2 - line },
-      { x: inside(it.x + it.r + gap + half), top: it.y - line / 2 },
-      { x: inside(it.x - it.r - gap - half), top: it.y - line / 2 },
+      ...(was ? [was] : []),
+      ...(search
+        ? [
+            { x: inside(it.x), top: under },
+            { x: inside(it.x), top: over },
+            { x: inside(it.x + it.r + gap + half), top: it.y - line / 2 },
+            { x: inside(it.x - it.r - gap - half), top: it.y - line / 2 },
+            { x: inside(it.x + half - it.r), top: under },
+            { x: inside(it.x - half + it.r), top: under },
+            { x: inside(it.x + half - it.r), top: over },
+            { x: inside(it.x - half + it.r), top: over },
+          ]
+        : []),
     ];
     const boxOf = (s: LabelSpot) => ({ x0: s.x - half - gap, x1: s.x + half + gap, y0: s.top, y1: s.top + line });
-    const spot = it.always ? spots[0] : spots.find((s) => free(boxOf(s)));
+    const spot =
+      spots.find((s) => free(boxOf(s))) ?? (it.always ? (spots.find((s) => clear(boxOf(s))) ?? spots[0]) : undefined);
     if (!spot) continue;
     placed.push(boxOf(spot));
     out.set(it.id, spot);

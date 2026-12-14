@@ -177,6 +177,11 @@ describe("wiki rules", () => {
       for (const a of placed)
         for (const b of placed) if (a !== b) closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y));
       expect(closest).toBeGreaterThanOrEqual(18);
+      // Linked pages keep a name's line between them, whatever the box's shape.
+      const linked = new Set(edges.flatMap((e) => [e.from, e.to]));
+      const hubs = placed.filter((p) => linked.has(p.slug));
+      for (const p of hubs)
+        for (const q of hubs) if (p !== q) expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(44);
     }
     expect(layoutGraph({ nodes: [{ slug: "solo" }], edges: [] }, 600, 400, 240, pad)).toEqual([
       { slug: "solo", x: 300, y: 200 },
@@ -216,6 +221,36 @@ describe("wiki rules", () => {
     // The hovered page's label shows whatever it covers.
     expect(placeLabels([{ ...hub, always: true }, ...ring], 400, 300).has("hub")).toBe(true);
     expect(labelWidth("页面")).toBe(24);
+  });
+
+  test("graph labels: the biggest hub always gets one; on hover the others stay where they were", () => {
+    const hub = { id: "hub", x: 200, y: 100, r: 10, width: 90, always: true };
+    const ring = [
+      { id: "s", x: 200, y: 122, r: 6, width: 40 },
+      { id: "n", x: 200, y: 78, r: 6, width: 40 },
+      { id: "e", x: 235, y: 100, r: 6, width: 40 },
+      { id: "w", x: 165, y: 100, r: 6, width: 40 },
+      { id: "se", x: 240, y: 125, r: 6, width: 40 },
+      { id: "sw", x: 160, y: 125, r: 6, width: 40 },
+      { id: "ne", x: 240, y: 75, r: 6, width: 40 },
+      { id: "nw", x: 160, y: 75, r: 6, width: 40 },
+    ];
+    expect(placeLabels([hub, ...ring], 400, 300).has("hub")).toBe(true);
+    expect(placeLabels([{ ...hub, always: false }, ...ring], 400, 300).has("hub")).toBe(false);
+
+    const a = { id: "a", x: 100, y: 100, r: 6, width: 60 };
+    const b = { id: "b", x: 300, y: 100, r: 6, width: 60 };
+    const c = { id: "c", x: 100, y: 200, r: 6, width: 60 };
+    const resting = placeLabels([a, b, c], 400, 300);
+    // Hovering a: b, not lit, keeps its spot; a dot lit by the hover may cover a dimmed one.
+    const lit = { ...a, always: true, lit: true };
+    const hovered = placeLabels([lit, b, c], 400, 300, { dots: [lit], prior: resting });
+    expect(hovered.get("b")).toEqual(resting.get("b"));
+    expect(hovered.get("a")).toEqual(resting.get("a"));
+    // A label that isn't lit never moves to a new spot: it hides when its own is taken.
+    const taker = { id: "t", x: 100, y: 170, r: 6, width: 200, always: true, lit: true };
+    const moved = placeLabels([taker, c], 400, 300, { dots: [taker], prior: new Map([["c", { x: 100, top: 172 }]]) });
+    expect(moved.has("c")).toBe(false);
   });
 
   test("the full graph draws in its box's shape: a wide box gets a wide drawing, not side bands", () => {
@@ -540,6 +575,32 @@ describe("the wiki", () => {
     await act(async () => fireEvent.pointerEnter(node));
     expect(within(graph).getByRole("link", { name: "Glossário" }).hasAttribute("data-lit")).toBe(true);
     expect(within(graph).getByRole("link", { name: "Onboarding" }).hasAttribute("data-lit")).toBe(true);
+    // Fitted, nothing to undo; Ctrl + wheel zooms in, Ajustar fits it again.
+    const fit = within(graph).getByRole("button", { name: "Ajustar" }) as HTMLButtonElement;
+    expect(fit.disabled).toBe(true);
+    const svg = graph.querySelector(".wiki-graph__svg") as SVGSVGElement;
+    // happy-dom's WheelEvent drops ctrlKey from its init.
+    const pinch = new WheelEvent("wheel", { deltaY: -100, cancelable: true });
+    Object.defineProperty(pinch, "ctrlKey", { value: true });
+    await act(async () => fireEvent(svg, pinch));
+    expect(fit.disabled).toBe(false);
+    expect(svg.hasAttribute("data-zoomed")).toBe(true);
+    await click(fit);
+    expect(fit.disabled).toBe(true);
+    // Fitted, the wheel alone scrolls the page: the graph stays as it is.
+    await act(async () => fireEvent.wheel(svg, { deltaY: 100 }));
+    expect(svg.hasAttribute("data-zoomed")).toBe(false);
+  });
+
+  test("Grafo of an empty wiki: its title stays, and whoever edits gets a way to start", async () => {
+    await go("wiki", seedState(), false);
+    await click(screen().getByRole("button", { name: /^Grafo/ }));
+    await settle(4);
+    const graph = screen().getByRole("region", { name: "Grafo" });
+    expect(within(graph).getByRole("heading", { name: "Grafo" })).toBeTruthy();
+    expect(within(graph).getByRole("button", { name: "Nova página" })).toBeTruthy();
+    expect(within(graph).getByRole("button", { name: "Importar" })).toBeTruthy();
+    expect(graph.textContent).not.toContain("Quem edita a wiki");
   });
 
   test("a link's hover card shows a page's ```mermaid as code: it has only the page's first lines", async () => {
