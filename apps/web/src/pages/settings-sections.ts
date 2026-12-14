@@ -28,6 +28,7 @@ export type SettingsSection =
   | "integrations"
   | "external"
   | "personal_agents"
+  | "channels"
   | "skills"
   | "storage"
   | "devices"
@@ -91,6 +92,9 @@ export const SETTINGS_SECTIONS: {
   // Personal agents (ADR 0283 §9): every member's own agents, their pause and the workspace's switches, for
   // administrators and who manages agents (a tab of Workspace for who configures it, else under Advanced).
   { id: "personal_agents", icon: "lock", allowed: (o) => can(o, "administrator") || can(o, "manage_agents") },
+  // Every channel in one place (ADR 0309), for who manages channels: a team's, first under Advanced. A personal
+  // workspace's group conversations stay in its sidebar.
+  { id: "channels", icon: "channel", allowed: (o) => !isPersonal(o) && can(o, "manage_channels") },
   // Every member sees the devices and can connect one (ADR 0025): computers and the phones they reach.
   { id: "devices", icon: "computer", allowed: (o) => can(o, "read") },
   { id: "storage", icon: "drive", allowed: (o) => can(o, "configure") },

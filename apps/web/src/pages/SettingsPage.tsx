@@ -95,6 +95,7 @@ import { WhoPicksSection } from "@/components/ai/Jev";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorsSection } from "@/components/Connectors";
+import { ChannelsSection } from "@/components/channels/ChannelsSettings";
 import type { ConnectStart } from "@/components/devices/ConnectDialog";
 import { DevicePage } from "@/components/devices/DevicePage";
 import { DevicesSection } from "@/components/devices/DevicesSection";
@@ -287,6 +288,14 @@ function Settings({
       {current === "access" && <AccessMatrixSection />}
       {current === "integrations" && <IntegrationAppsSection />}
       {current === "external" && <ExternalAgentsSection />}
+      {current === "channels" && (
+        // In the Settings page's own chunk, loaded only on Settings (ADR 0309).
+        <ChannelsSection
+          openChannel={(channelId) =>
+            navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId } })
+          }
+        />
+      )}
       {current === "personal_agents" && (
         <>
           <div className="muted">

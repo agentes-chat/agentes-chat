@@ -110,6 +110,7 @@ describe("the workspace's settings on the phone: who opens what (the web's sub-n
       "connectors:integrations",
       "connectors:external",
       "vault:vault",
+      "advanced:channels",
       "advanced:computers",
       "advanced:storage",
       "advanced:import",
@@ -139,8 +140,12 @@ describe("the workspace's settings on the phone: who opens what (the web's sub-n
       "create_agents",
       "manage_roles",
       "manage_connectors",
+      "manage_channels",
     ];
     expect(visibleSections(as("owner", all)).length).toBe(SETTINGS_SECTIONS.length);
+    // Every channel in one place (ADR 0309): only for who manages channels.
+    expect(ids(["read", "manage_channels"])).toContain("channels");
+    expect(ids(["read", "create_channels"])).not.toContain("channels");
     // Integration apps (ADR 0251): only for who manages connectors.
     expect(ids(["read", "manage_connectors"])).toContain("integrations");
     // External agents (ADR 0281): every member's, for their own personal ones (ADR 0283 §10).

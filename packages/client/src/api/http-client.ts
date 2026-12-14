@@ -107,6 +107,7 @@ import type {
   ChannelCard,
   ChannelMember,
   ChannelOverride,
+  ChannelOverviewRow,
   ChatRoutinePreview,
   Choices,
   CliFetch,
@@ -1413,6 +1414,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ channel: Channel; left: number }>(`${org(orgId)}/channels/${enc(channelId)}/duplicate`, { json: {} }),
       archived: async (orgId) =>
         (await request<{ channels: ArchivedChannel[] }>(`${org(orgId)}/archived-channels`)).channels,
+      overview: async (orgId) =>
+        (await request<{ channels: ChannelOverviewRow[] }>(`${org(orgId)}/channel-overview`)).channels,
       deleteChannel: (orgId, channelId, name) =>
         request<void>(`${org(orgId)}/channels/${enc(channelId)}/delete`, { json: { name } }),
       roster: async (orgId, channelId) =>

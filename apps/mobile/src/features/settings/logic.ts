@@ -22,6 +22,7 @@ import { type ModeSwitchLine, personalSettingsHost, personalSettingsNav } from "
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { zoneDisplayName } from "@agenteschat/client/lib/routines";
 import { skillWaitingChip } from "@agenteschat/client/lib/skills";
+import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { TFunction } from "i18next";
 import type { IconName } from "@/ui";
 
@@ -51,6 +52,7 @@ export type SettingsSection =
   | "computers"
   | "usage"
   | "import"
+  | "channels"
   | "vault";
 
 /**
@@ -140,6 +142,14 @@ export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   { id: "external", group: "connectors", icon: "agent", href: "/settings/external", allowed: () => true },
   // The Vault (ADR 0144): every member keeps their own logins and keys there and sees the team's shared with them.
   { id: "vault", group: "vault", icon: "lock", href: "/settings/vault", allowed: (o) => can(o, "read") },
+  // Every channel in one place (ADR 0309), for who manages channels in a team's workspace, as on the web.
+  {
+    id: "channels",
+    group: "advanced",
+    icon: "hash",
+    href: "/settings/channels",
+    allowed: (o) => !!o && !isPersonal(o) && can(o, "manage_channels"),
+  },
   // Dispositivos: every member sees the computers and the phones they reach, and connects their own (ADR 0025).
   { id: "computers", group: "advanced", icon: "laptop", href: "/settings/devices", allowed: (o) => can(o, "read") },
   { id: "storage", group: "advanced", icon: "archive", href: "/settings/storage", allowed: (o) => can(o, "configure") },
