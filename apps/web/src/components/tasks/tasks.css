@@ -458,13 +458,15 @@
   font-size: 12.5px;
   color: var(--faint);
 }
-/* The request it waits on, the lower half of its card: no frame of its own inside the task's (not a card in a card). */
+/* The request it waits on, part of the task: under its words from their edge (the mark's 14 and the row's gap of 10
+   past the request's own 16), no hairline and no frame of its own (not a card in a card). */
 .tm-taskcard__ask {
-  border-top: 1px solid var(--line);
+  padding-left: 24px;
 }
 .tm-taskcard__ask > .rq {
   max-width: none;
   margin: 0;
+  padding-top: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;

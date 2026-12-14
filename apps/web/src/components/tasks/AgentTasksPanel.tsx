@@ -263,7 +263,9 @@ function TaskCard({
             (a.runId === task.runId || (card !== null && a.messageId === card)),
         )
       : undefined;
-  const lead = yours && !approval ? waitLeadOf(task) : null;
+  // Until the approvals arrive, a wait on approval shows no button rather than one the request then replaces.
+  const settled = task.status !== "waiting_approval" || !approvals.isLoading;
+  const lead = yours && settled && !approval ? waitLeadOf(task) : null;
   const hasSteps = steps.data?.steps.some((s) => s.kind === "tool_call") ?? false;
   return (
     <li className="tm-taskcard ac-card" data-open={open || undefined}>
