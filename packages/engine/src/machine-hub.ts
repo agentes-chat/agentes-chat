@@ -377,6 +377,11 @@ export interface MachineHubDeps {
   heartbeatMs?: number;
   helloTimeoutMs?: number;
   /**
+   * Hellos this process works on at once (`MACHINE_HELLOS_AT_ONCE`); one more is turned away with a spread
+   * `retry-after=`, so a restart's reconnecting computers queue on their side instead of in the database pool. 0: no cap.
+   */
+  maxHellos?: number;
+  /**
    * Cross-replica callers read the `machine_rpc` row this often for a minute after the pub/sub missed events, and a
    * repeated `mcp.call` reads its first run's row this often. Its signal usually comes first. Tests set it.
    */
@@ -618,6 +623,12 @@ export interface MachineBrowserHooks {
   connected?(machineId: string): void;
 }
 
+/** Default `maxHellos`: well under the database pool, which a hello's dozen sequential queries hold one at a time. */
+export const MAX_HELLOS_AT_ONCE = 16;
+
+/** 2 to 10 seconds: computers turned away together don't all come back in the same second. */
+export const helloRetryAfterSeconds = (random = Math.random) => 2 + Math.floor(random() * 9);
+
 /** How often a cross-replica caller reads its request's row while the pub/sub delivers (its signal wakes it first). */
 export const RPC_QUIET_POLL_MS = 5_000;
 /** For how long after the pub/sub missed events (`listenResumedTopic`) callers read it every `rpcPollMs` instead. */
@@ -630,6 +641,8 @@ export function createMachineHub(deps: MachineHubDeps) {
   const replicaId = deps.replicaId ?? crypto.randomUUID();
   const heartbeatMs = deps.heartbeatMs ?? HEARTBEAT_MS;
   const helloTimeoutMs = deps.helloTimeoutMs ?? HELLO_TIMEOUT_MS;
+  const maxHellos = deps.maxHellos ?? MAX_HELLOS_AT_ONCE;
+  let hellos = 0;
   const rpcPollMs = deps.rpcPollMs ?? 500;
   // While the pub/sub delivers, the reply's signal wakes a cross-replica caller: its own read of the row only backs a
   // lost NOTIFY up, so it can wait. Once the pub/sub says events were missed, every caller reads at once, then often.
@@ -766,6 +779,16 @@ export function createMachineHub(deps: MachineHubDeps) {
    * `refused` frame would stop the runner for good, a plain close makes it dial again.
    */
   async function hello(conn: MachineConnection, frame: Extract<RunnerFrame, { type: "hello" }>) {
+    if (conn.machineId || conn.authing) return;
+    if (maxHellos > 0 && hellos >= maxHellos) {
+      // Before the token is read: turning one away costs nothing. Parsed by `retryAfterFromReason`
+      // (`@agenteschat/client` lib/backoff.ts), which the runner waits out and spreads further.
+      try {
+        conn.socket.close(MACHINE_CLOSE.busy, `busy; retry-after=${helloRetryAfterSeconds()}`);
+      } catch {}
+      return;
+    }
+    hellos++;
     try {
       await accept(conn, frame);
     } catch (error) {
@@ -774,6 +797,8 @@ export function createMachineHub(deps: MachineHubDeps) {
         conn.socket.close(1011, "server error");
       } catch {}
       await closeConn(conn, { code: 1011, reason: "server error" }).catch(() => undefined);
+    } finally {
+      hellos--;
     }
   }
 

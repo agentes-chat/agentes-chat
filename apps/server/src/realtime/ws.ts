@@ -1181,6 +1181,13 @@ export function createRealtime(deps: RealtimeDeps) {
     ...realtime,
     /** The apps' open sockets in this process (`LOAD_SHED_MAX_SOCKETS`). */
     sockets: () => browsers.size,
+    /**
+     * Shutdown: every app's socket closes as a restart (1012: it catches up over HTTP once back) and waits 1 to 3
+     * seconds of its own first (`retry-after=`, which the app spreads further), not all into the next process at once.
+     */
+    closeForRestart(random = Math.random) {
+      for (const ws of browsers) ws.close(1012, retryAfterReason(1 + Math.floor(random() * 3), "server restarting"));
+    },
     websocket: {
       ...realtime.websocket,
       open: guarded("open", open),
