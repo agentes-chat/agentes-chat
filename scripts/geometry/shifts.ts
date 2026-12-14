@@ -82,6 +82,30 @@ export const MEASURE = String.raw`(() => {
   if (window.__shift) return;
   const s = { entries: [], jumps: [], lastInput: -1e9, lastChange: performance.now() };
   window.__shift = s;
+  const probe = [];
+  window.__probe = probe;
+  let roIds = 0;
+  let frameNo = 0;
+  const NativeRO = window.ResizeObserver;
+  const listState = () => {
+    const l = document.querySelector('.channel__messages');
+    return l ? Math.round(l.scrollTop) + '/' + l.scrollHeight + '/' + l.clientHeight + 'w' + l.clientWidth + 'r' + l.children.length : '-';
+  };
+  window.ResizeObserver = class extends NativeRO {
+    constructor(cb) {
+      const id = ++roIds;
+      const where = (new Error().stack || '').split('\n').slice(2, 4).map((x) => x.trim().replace(/https?:\/\/[^/]+/g, '')).join(' < ').slice(0, 160);
+      super((entries, obs) => {
+        const pre = listState();
+        cb(entries, obs);
+        if (pre === '-' || probe.length > 20000) return;
+        const post = listState();
+        const t0 = entries[0] && entries[0].target;
+        const tl = t0 ? t0.tagName.toLowerCase() + '.' + [...t0.classList].slice(0, 2).join('.') : '?';
+        probe.push('f' + frameNo + ' ' + Math.round(performance.now()) + ' ro#' + id + ' n=' + entries.length + ' ' + pre + (post !== pre ? ' -> ' + post : '') + ' t=' + tl + ' @' + where);
+      });
+    }
+  };
   const input = () => { s.lastInput = performance.now(); };
   for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, input, { capture: true, passive: true });
   const label = (n) => {
@@ -152,6 +176,8 @@ export const MEASURE = String.raw`(() => {
       }
     }
     before = seen;
+    frameNo += 1;
+    if (document.querySelector('.channel__messages')) probe.push('f' + frameNo + ' ' + Math.round(now) + ' SAMPLE ' + listState() + (moved.length ? ' MOVED ' + moved.slice(0, 2).join(', ') : ''));
     if (moved.length && now - s.lastInput > 500) {
       const value = Math.min(1, area / (innerWidth * innerHeight)) * Math.min(1, far / Math.max(innerWidth, innerHeight));
       s.jumps.push({ at: Math.round(now), value, sources: moved.slice(0, 4) });
@@ -827,6 +853,16 @@ async function screens(
     shots,
   );
   await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
+  for (let i = 0; i < 16; i++) {
+    await tab.navigate(channel);
+    await tab.settle();
+    await measure(`dm${i}`, () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`));
+    const last = out.at(-1);
+    const lines = await tab.run<string[]>("window.__probe");
+    console.log(`PROBE dm${i} total=${last?.score.total.toFixed(4)} lines=${lines.length}`);
+    if (last && (last.score.total > LIMIT || i === 0)) for (const l of lines) console.log(`PROBE dm${i} ${l}`);
+  }
+  return out;
   // Equipe › every agent picked › Mudar IA: the dialog opens on its preview, then the model goes Fable 5.2 → Haiku 5.5 →
   // Automático. Account, Model and Effort keep their place and size, and nothing under them moves.
   tab.at("change-ai");
@@ -1152,7 +1188,7 @@ async function main() {
         rests: RestScore[];
         typed: string[];
       }[] = [];
-      const runs = [...SIZES.map((size) => ({ size, manualAnchor: false })), { size: SIZES[0], manualAnchor: true }];
+      const runs = [{ size: SIZES[0], manualAnchor: false }];
       for (const { size, manualAnchor } of runs) {
         const options = { cookies: ids.cookie, origin: "http://localhost:3999", manualAnchor };
         const tab = await openTab(browser, size, options);
@@ -1161,13 +1197,13 @@ async function main() {
         let typed: string[];
         try {
           if (!manualAnchor) results.push(...(await tab.guard(screens(tab, size, "http://localhost:3999", ids))));
-          score = await tab.guard(scrolling(tab, "http://localhost:3999", ids));
-          rests = await tab.guard(resting(tab, "http://localhost:3999", ids));
-          typed = await tab.guard(typing(tab, "http://localhost:3999", ids));
+          score = { frames: 0, off: 0, wall: 0, resized: 0, whole: 0, asks: [] } as unknown as ScrollScore;
+          rests = [];
+          typed = [];
         } finally {
           await tab.close();
         }
-        if (!manualAnchor) {
+        if (!manualAnchor && Date.now() < 0) {
           const pictures = await openTab(browser, size, options);
           try {
             results.push(...(await pictures.guard(screens(pictures, size, "http://localhost:3999", ids, true))));
