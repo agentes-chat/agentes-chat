@@ -36,5 +36,7 @@ export const ringsBack = (kind: string | null | undefined, s: CallSoundState, me
 
 /** How often a ring (mine, or the caller's) plays again. */
 export const RING_EVERY_MS = 3000;
+/** The caller's first ring waits for the call's start sound to end. */
+export const RING_BACK_FIRST_MS = 700;
 /** The server stops a ring at 45 s; a ring that heard nothing stops by itself after this. */
 export const RING_GIVE_UP_MS = 60_000;

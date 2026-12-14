@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { CallRecapCard, Message } from "@agenteschat/client";
+import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "./fakes/calls";
@@ -230,6 +231,35 @@ describe("the call's recap", () => {
   });
 });
 
+describe("the call's sounds", () => {
+  test("joining, muting and unmuting, then leaving each play their sound; a ring plays the ring", async () => {
+    const played: SoundName[] = [];
+    setSoundPlayer((name) => played.push(name));
+    try {
+      const state = withCall(seedState());
+      const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+      await settle(6);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      expect(played).toContain("callStart");
+      expect(played).not.toContain("agentJoin");
+      await click(within(stage()).getByRole("button", { name: "Silenciar" }));
+      expect(played.at(-1)).toBe("mute");
+      await click(within(stage()).getByRole("button", { name: "Silenciar" }));
+      expect(played.at(-1)).toBe("unmute");
+      await click(within(stage()).getByRole("button", { name: "Sair" }));
+      expect(played.at(-1)).toBe("callEnd");
+      const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+      await act(async () => socket.open());
+      const ring = { type: "call.ringing", callId: "call-x", channelId: ENG_ID, from: { kind: "agent", id: ATLAS_ID } };
+      await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+      await settle(6);
+      expect(played.at(-1)).toBe("ring");
+    } finally {
+      setSoundPlayer(null);
+    }
+  });
+});
+
 describe("a call ringing me", () => {
   test("the ring names who calls; Answer joins that conversation's call, Decline tells the server", async () => {
     const state = withCall(seedState());
@@ -241,6 +271,10 @@ describe("a call ringing me", () => {
     await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
     await settle(6);
     const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
+    const order = within(dialog)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(order.indexOf("Recusar")).toBeLessThan(order.indexOf("Atender"));
     await click(within(dialog).getByRole("button", { name: "Recusar" }));
     expect(state.calls.some((c) => c.method === "calls.decline" && c.args[0] === "call-eng")).toBe(true);
     await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
@@ -269,7 +303,8 @@ describe("a call ringing me from a DM I don't have yet", () => {
     await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
     await settle(6);
     const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
-    expect(dialog.textContent).not.toContain("Chamada de voz");
+    expect(dialog.textContent).not.toContain("Chamada de voz em");
+    expect(dialog.textContent).toContain("Chamada de voz");
   });
 });
 

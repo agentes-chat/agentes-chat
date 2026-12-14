@@ -135,6 +135,24 @@ export const Ringing: StoryObj = screen(ENG, {
   },
 });
 
+/** A person calls me in a DM: their face rings, "Voice call" under who calls. */
+export const RingingPerson: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.voiceCalls = fakeVoiceCalls();
+    seedDm(s, { type: "person", id: "u-joao" }, { ago: 8, body: "Got a minute for the release notes?" });
+    return s;
+  },
+  play: async (context) => {
+    serverSays(context as never, "user", {
+      type: "call.ringing",
+      callId: "call-ring-dm",
+      channelId: "dm-u-joao",
+      from: { kind: "person", id: "u-joao" },
+    });
+    await dialogOpen(/is calling/);
+  },
+});
+
 const recap = (state: CallRecapCard["state"] = "posted"): CallRecapCard => ({
   v: 1,
   callId: "call-standup",

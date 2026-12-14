@@ -45,6 +45,15 @@ const GROUP_OF: Partial<Record<SoundName, SoundGroup>> = {
   unmute: "mic",
 };
 
+/** What a group sounds like, played when the person turns it on. */
+export const SOUND_GROUP_SAMPLE: Record<SoundGroup, SoundName> = {
+  messages: "mention",
+  ringing: "ring",
+  calls: "callStart",
+  people: "personJoin",
+  mic: "unmute",
+};
+
 export const soundGroupOf = (name: SoundName): SoundGroup => GROUP_OF[name] ?? "messages";
 
 const isSoundGroup = (v: unknown): v is SoundGroup => (SOUND_GROUPS as readonly unknown[]).includes(v);
