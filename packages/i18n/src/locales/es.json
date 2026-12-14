@@ -130,6 +130,7 @@
     "layout": "Diseño del canal",
     "chat": "Conversación",
     "forum": "Foro",
+    "alerts": "Alertas",
     "new": "Nueva publicación",
     "settings": "Configuración del foro",
     "title": "Título de la publicación",
@@ -204,6 +205,69 @@
     "ai": "Llamar a un agente",
     "addAction": "Añadir acción",
     "addRule": "Añadir automatización"
+  },
+  "alerts": {
+    "title": "Alertas",
+    "sidebar": "Alertas",
+    "board": "Tablero de alertas",
+    "tabs": {
+      "open": "Abiertas",
+      "resolved": "Resueltas",
+      "all": "Todas"
+    },
+    "severity": "Gravedad",
+    "severities": {
+      "critical": "Crítica",
+      "warning": "Advertencia",
+      "info": "Info"
+    },
+    "source": "Origen",
+    "anySource": "Todos los orígenes",
+    "anySeverity": "Todas las gravedades",
+    "status": {
+      "event": "Evento",
+      "open": "Abierta",
+      "in_progress": "En curso",
+      "resolved": "Resuelta"
+    },
+    "count": "×{{n}}",
+    "lastSeen": "Vista {{time}}",
+    "empty": "No hay alertas aquí",
+    "emptyHint": "Las alertas de las integraciones conectadas aparecen aquí, una fila por alerta.",
+    "history": "Historial",
+    "event": {
+      "fired": "Se activó",
+      "reopened": "Se activó de nuevo",
+      "resolved": "Resuelta",
+      "repeated": "Se repitió"
+    },
+    "comments": "Comentarios ({{n}})",
+    "openThread": "Abrir hilo",
+    "external": "Abrir en el origen",
+    "manage": "Opciones de la alerta",
+    "assigned": "Agente: {{name}}",
+    "settings": "Reglas de alertas",
+    "rulesHint": "Avisa a personas o asigna un agente cuando una alerta coincide. Solo los miembros del canal reciben algo.",
+    "agentRules": "Permitir que las reglas asignen agentes",
+    "agentRulesHint": "Desactivado por defecto. Mientras esté desactivado, las reglas de agente no hacen nada.",
+    "addRule": "Agregar regla",
+    "rule": "Regla",
+    "name": "Nombre",
+    "enabled": "Activada",
+    "when": "Cuándo",
+    "sources": "Orígenes, separados por comas (vacío: cualquiera)",
+    "action": "Acción",
+    "notify": "Avisar a personas",
+    "agent": "Asignar un agente",
+    "agentPick": "Agente",
+    "people": "Personas",
+    "roles": "Roles",
+    "moveUp": "Subir",
+    "remove": "Quitar regla",
+    "invalidRule": "Ponle un nombre a cada regla, al menos un evento y una persona, un rol o un agente.",
+    "saved": "Reglas de alertas guardadas",
+    "notice": "Alerta: {{name}}",
+    "more": "Cargar alertas anteriores"
   },
   "app": {
     "name": "agentes",
@@ -2528,6 +2592,10 @@
       "reactions": {
         "title": "Reacciones",
         "help": "Cuando alguien reacciona a un mensaje tuyo"
+      },
+      "alerts": {
+        "title": "Alertas",
+        "help": "Cuando una regla de un canal de alertas te nombra a ti o a tu rol"
       }
     }
   },

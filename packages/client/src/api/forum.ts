@@ -19,7 +19,7 @@ export type ForumRule = {
   )[];
 };
 export type ForumSettings = {
-  layout: "chat" | "forum";
+  layout: "chat" | "forum" | "alerts";
   tags: string[];
   templates: ForumTemplate[];
   rules: ForumRule[];

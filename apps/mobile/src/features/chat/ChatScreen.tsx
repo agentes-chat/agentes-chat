@@ -43,6 +43,7 @@ import { FirstUse } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { AlertsView } from "./Alerts";
 import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
@@ -876,7 +877,12 @@ function Chat({
             onHoldPill={onHoldPill}
             leavePlace={leavePlace}
           />
-          {channel?.layout === "forum" && !isThread && member ? (
+          {channel?.layout === "alerts" && !isThread && member ? (
+            // An alerts channel (ADR 0308): its board, no composer (people comment in an alert's thread).
+            <View style={{ flex: 1, paddingTop: headerHeight }}>
+              <AlertsView key={channelId} channel={channelId} />
+            </View>
+          ) : channel?.layout === "forum" && !isThread && member ? (
             <View style={{ flex: 1, paddingTop: headerHeight }}>
               <ForumView key={channelId} channel={channelId} />
             </View>

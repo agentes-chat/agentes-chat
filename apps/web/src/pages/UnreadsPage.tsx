@@ -7,6 +7,7 @@ import {
   useNotificationAction,
   useNotifications,
 } from "@agenteschat/client";
+import { isAlertsChannel } from "@agenteschat/client/lib/alerts";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { previewBody } from "@agenteschat/client/lib/message-body";
 import { allItems, sortWaiting } from "@agenteschat/client/lib/notifications";
@@ -82,7 +83,8 @@ export function UnreadsPage() {
 
   const conversations: Unread[] = [
     ...(channels.data ?? []).flatMap((c): Unread[] =>
-      c.isMember && (looksUnread(c) || (c.mentionCount ?? 0) > 0)
+      // An alerts channel (ADR 0308) is no conversation waiting: what a rule sent me is in the inbox above.
+      c.isMember && !isAlertsChannel(c) && (looksUnread(c) || (c.mentionCount ?? 0) > 0)
         ? [
             {
               channelId: c.id,

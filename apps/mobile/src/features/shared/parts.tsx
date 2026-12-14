@@ -841,3 +841,16 @@ export function PickMark({ on }: { on: boolean }) {
   const c = useColors();
   return <Icon name={on ? "checkc" : "circle"} filled={on} size={24} color={on ? c.agent : c.label3} />;
 }
+
+/** Something new, quietly (ADR 0308): an alerts channel's dot, never bold and never a count. */
+export function QuietDot() {
+  const c = useColors();
+  const { t } = useTranslation();
+  return (
+    <View
+      accessible
+      accessibilityLabel={t("forum.unread")}
+      style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.muted }}
+    />
+  );
+}

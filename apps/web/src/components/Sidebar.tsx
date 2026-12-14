@@ -38,6 +38,7 @@ import {
 } from "@agenteschat/client";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
+import { isAlertsChannel } from "@agenteschat/client/lib/alerts";
 import {
   agentListTag,
   canTalk,
@@ -502,9 +503,14 @@ export const Sidebar = memo(function Sidebar() {
   const quietGeneral = (c: Channel) => c.name === "general" && !looksUnread(c) && !c.mentionCount && !generalOpen;
   // The channels the sidebar lists. A personal workspace (ADR 0159) leaves out #general while no one else is in it
   // (unless it is open or something new waits there).
+  // A team's alerts channels (ADR 0308) sit apart, in Alerts: never among the conversations.
   const listedChannels = (channels.data ?? []).filter(
-    (c) => !dmChannels.has(c.id) && !(personal && alone && quietGeneral(c)),
+    (c) => !dmChannels.has(c.id) && !(personal && alone && quietGeneral(c)) && (personal || !isAlertsChannel(c)),
   );
+  const alertChannels = personal
+    ? []
+    : (channels.data ?? []).filter((c) => isAlertsChannel(c) && !dmChannels.has(c.id) && !c.seenAsAdmin);
+  const alertsUnread = alertChannels.some(looksUnread);
   const isFavorite = (kind: "agent" | "channel" | "person", id: string) => !personal && favorites.isFavorite(kind, id);
   const channelRows = useChannelSections({
     channels: listedChannels.filter((c) => !isFavorite("channel", c.id)),
@@ -790,6 +796,14 @@ export const Sidebar = memo(function Sidebar() {
       <hr className="sidebar__col-line" />
       {listedChannels.filter((c) => !isFavorite("channel", c.id)).map((c) => channelRows.row(c))}
       <hr className="sidebar__col-line" />
+      {alertChannels.length > 0 && (
+        <>
+          {alertChannels.map((c) => (
+            <AlertChannelRow key={c.id} channel={c} onPrefetch={prefetch} />
+          ))}
+          <hr className="sidebar__col-line" />
+        </>
+      )}
       {mine.length > 0 && (
         <>
           {mine.map((a) => agentRow(a))}
@@ -887,6 +901,23 @@ export const Sidebar = memo(function Sidebar() {
       <div className="sidebar__block" data-section="channels">
         {channelsPart}
       </div>
+      {/* Alerts (ADR 0308): the same for everyone, closed until opened, a quiet dot for what is new. */}
+      {alertChannels.length > 0 && (
+        <div className="sidebar__block" data-section="alerts">
+          <SidebarSection
+            id="alerts"
+            label={t("alerts.sidebar")}
+            sections={sections}
+            defaultOpen={false}
+            className="sidebar__section--part"
+            summary={alertsUnread && <QuietDot />}
+          >
+            {alertChannels.map((c) => (
+              <AlertChannelRow key={c.id} channel={c} onPrefetch={prefetch} />
+            ))}
+          </SidebarSection>
+        </div>
+      )}
       {mine.length > 0 && (
         <div className="sidebar__block" data-section="mine">
           <SidebarSection
@@ -1165,7 +1196,15 @@ function CreateAgentTile({ onOpen }: { onOpen: () => void }) {
 }
 
 /** The fixed parts, one of the person's own channel sections as `section:<id>` (ADR 0260), a sector's agents as `sector:<id>`. */
-type SectionId = "favorites" | "channels" | "mine" | "agents" | "people" | `section:${string}` | `sector:${string}`;
+type SectionId =
+  | "favorites"
+  | "channels"
+  | "alerts"
+  | "mine"
+  | "agents"
+  | "people"
+  | `section:${string}`
+  | `sector:${string}`;
 
 /**
  * Which sidebar categories are closed, remembered in this browser for each person in each workspace. One closed by
@@ -1268,6 +1307,37 @@ function SidebarSection({
         {children}
       </div>
     </div>
+  );
+}
+
+/** Something new, quietly (ADR 0308): an alerts channel's dot, never bold and never a count. */
+function QuietDot() {
+  const { t } = useTranslation();
+  return <span className="sidebar__quiet-dot" role="img" aria-label={t("forum.unread")} />;
+}
+
+/** An alerts channel's row (ADR 0308): its name and a quiet dot for what is new; muted, it rests dim. */
+function AlertChannelRow({ channel: c, onPrefetch }: { channel: Channel; onPrefetch: (channelId: string) => void }) {
+  const { org } = useOrg();
+  return (
+    <Link
+      to="/org/$orgId/c/$channelId"
+      params={{ orgId: org.id, channelId: c.id }}
+      className="sidebar__item"
+      data-kind="channel"
+      data-channel-row={c.id}
+      data-muted={c.muted || undefined}
+      onMouseEnter={() => onPrefetch(c.id)}
+      onFocus={() => onPrefetch(c.id)}
+      onClick={() => markOpen(c.id)}
+    >
+      <Icon name="bell" className="sidebar__channel-icon" />
+      <span className="sidebar__channel-abbr" aria-hidden="true">
+        {channelInitials(c.name)}
+      </span>
+      <RowLabel whole={`#${c.name}`}>{c.name}</RowLabel>
+      {looksUnread(c) && <QuietDot />}
+    </Link>
   );
 }
 

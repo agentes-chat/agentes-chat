@@ -1,0 +1,87 @@
+/* An alerts channel's board (ADR 0308): one compact row per alert, its severity a bar on the left. */
+.alerts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.alerts-row {
+  --alert-tone: var(--muted);
+  background: var(--raised);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.alerts-row[data-tone="danger"] {
+  --alert-tone: var(--danger);
+}
+.alerts-row[data-tone="warn"] {
+  --alert-tone: var(--warn);
+}
+.alerts-row[data-selected="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.alerts-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.alerts-mark {
+  align-self: stretch;
+  width: var(--space-1);
+  min-height: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--alert-tone);
+}
+.alerts-sev {
+  font-size: var(--text-xs);
+  color: var(--alert-tone);
+  font-weight: 600;
+}
+.alerts-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  gap: var(--space-1);
+}
+.alerts-row[data-unread="true"] .alerts-title {
+  font-weight: 600;
+}
+.alerts-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.alerts-detail {
+  padding-inline-start: var(--space-3);
+  gap: var(--space-2);
+}
+.alerts-content {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--text-sm);
+}
+.alerts-history ol {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.alerts-choices {
+  align-items: flex-start;
+}

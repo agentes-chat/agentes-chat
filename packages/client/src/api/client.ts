@@ -2101,6 +2101,8 @@ export interface ApiClient {
   /** Boards and widgets (ADR 0135). */
   dashboards: DashboardsApi;
   forum?: ReturnType<typeof import("./forum").createForumApi>;
+  /** An alerts channel's rules (ADR 0308). */
+  alerts?: ReturnType<typeof import("./alerts").createAlertsApi>;
   /** Spreadsheets, presentations and canvases edited together (ADR 0196), their pictures and Office previews. */
   live: LiveApi;
   /** Calls with agents (ADR 0297): voice channels, DM calls, the recap and the agents' voices. */

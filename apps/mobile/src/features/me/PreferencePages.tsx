@@ -92,6 +92,7 @@ const NOTICE_ICONS: Record<NoticeCategory, IconName> = {
   routines: "clock",
   computers: "laptop",
   reactions: "smile",
+  alerts: "bell",
 };
 
 /**

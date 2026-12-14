@@ -377,6 +377,9 @@
   "forum.forum": {
     "value": "Forum"
   },
+  "forum.alerts": {
+    "value": "Alerts"
+  },
   "forum.new": {
     "value": "New post"
   },
@@ -598,6 +601,165 @@
   },
   "forum.addRule": {
     "value": "Add automation"
+  },
+  "alerts.title": {
+    "value": "Alerts"
+  },
+  "alerts.sidebar": {
+    "value": "Alerts"
+  },
+  "alerts.board": {
+    "value": "Alerts board"
+  },
+  "alerts.tabs.open": {
+    "value": "Open"
+  },
+  "alerts.tabs.resolved": {
+    "value": "Resolved"
+  },
+  "alerts.tabs.all": {
+    "value": "All"
+  },
+  "alerts.severity": {
+    "value": "Severity"
+  },
+  "alerts.severities.critical": {
+    "value": "Critical"
+  },
+  "alerts.severities.warning": {
+    "value": "Warning"
+  },
+  "alerts.severities.info": {
+    "value": "Info"
+  },
+  "alerts.source": {
+    "value": "Source"
+  },
+  "alerts.anySource": {
+    "value": "All sources"
+  },
+  "alerts.anySeverity": {
+    "value": "All severities"
+  },
+  "alerts.status.event": {
+    "value": "Event"
+  },
+  "alerts.status.open": {
+    "value": "Open"
+  },
+  "alerts.status.in_progress": {
+    "value": "In progress"
+  },
+  "alerts.status.resolved": {
+    "value": "Resolved"
+  },
+  "alerts.count": {
+    "value": "×{{n}}"
+  },
+  "alerts.lastSeen": {
+    "value": "Last seen {{time}}"
+  },
+  "alerts.empty": {
+    "value": "No alerts here"
+  },
+  "alerts.emptyHint": {
+    "value": "Alerts from connected integrations show up here, one row per alert."
+  },
+  "alerts.history": {
+    "value": "History"
+  },
+  "alerts.event.fired": {
+    "value": "Fired"
+  },
+  "alerts.event.reopened": {
+    "value": "Fired again"
+  },
+  "alerts.event.resolved": {
+    "value": "Resolved"
+  },
+  "alerts.event.repeated": {
+    "value": "Repeated"
+  },
+  "alerts.comments": {
+    "value": "Comments ({{n}})"
+  },
+  "alerts.openThread": {
+    "value": "Open thread"
+  },
+  "alerts.external": {
+    "value": "Open at the source"
+  },
+  "alerts.manage": {
+    "value": "Alert options"
+  },
+  "alerts.assigned": {
+    "value": "Agent: {{name}}"
+  },
+  "alerts.settings": {
+    "value": "Alert rules"
+  },
+  "alerts.rulesHint": {
+    "value": "Notify people or assign an agent when an alert matches. Only channel members receive anything."
+  },
+  "alerts.agentRules": {
+    "value": "Let rules assign agents"
+  },
+  "alerts.agentRulesHint": {
+    "value": "Off by default. While it is off, agent rules do nothing."
+  },
+  "alerts.addRule": {
+    "value": "Add rule"
+  },
+  "alerts.rule": {
+    "value": "Rule"
+  },
+  "alerts.name": {
+    "value": "Name"
+  },
+  "alerts.enabled": {
+    "value": "Enabled"
+  },
+  "alerts.when": {
+    "value": "When"
+  },
+  "alerts.sources": {
+    "value": "Sources, separated by commas (empty: any)"
+  },
+  "alerts.action": {
+    "value": "Action"
+  },
+  "alerts.notify": {
+    "value": "Notify people"
+  },
+  "alerts.agent": {
+    "value": "Assign an agent"
+  },
+  "alerts.agentPick": {
+    "value": "Agent"
+  },
+  "alerts.people": {
+    "value": "People"
+  },
+  "alerts.roles": {
+    "value": "Roles"
+  },
+  "alerts.moveUp": {
+    "value": "Move up"
+  },
+  "alerts.remove": {
+    "value": "Remove rule"
+  },
+  "alerts.invalidRule": {
+    "value": "Give each rule a name, at least one event, and a person, a role or an agent."
+  },
+  "alerts.saved": {
+    "value": "Alert rules saved"
+  },
+  "alerts.notice": {
+    "value": "Alert: {{name}}"
+  },
+  "alerts.more": {
+    "value": "Load older alerts"
   },
   "app.name": {
     "value": "agentes"
@@ -6121,6 +6283,12 @@
   },
   "noticePrefs.category.reactions.help": {
     "value": "When someone reacts to a message of yours"
+  },
+  "noticePrefs.category.alerts.title": {
+    "value": "Alerts"
+  },
+  "noticePrefs.category.alerts.help": {
+    "value": "When an alerts channel's rule names you or your role"
   },
   "webPushAsk.on": {
     "value": "Turn on notifications"

@@ -44,14 +44,14 @@ import { chooseAction, confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
 
-export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum") => void }) {
+export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum" | "alerts") => void }) {
   const { t } = useTranslation();
   return (
     <Segmented
       wide
       value={value}
-      onChange={(v) => change(v === "forum" ? "forum" : "chat")}
-      items={(["chat", "forum"] as const).map((key) => ({ key, label: t(`forum.${key}`) }))}
+      onChange={(v) => change(v === "forum" || v === "alerts" ? v : "chat")}
+      items={(["chat", "forum", "alerts"] as const).map((key) => ({ key, label: t(`forum.${key}`) }))}
     />
   );
 }
@@ -108,7 +108,7 @@ export function AgentDecision({ message, viewer }: { message: Message; viewer: s
 export function ActionLinks({ message }: { message: Message }) {
   return actionLinks(message).map(({ label, url }) => <External key={url} label={label} url={url} />);
 }
-function Controls({ items }: { items: Control[] }) {
+export function Controls({ items }: { items: Control[] }) {
   const { t } = useTranslation();
   return items.map((item, index) => {
     const key = item.kind + index;
@@ -276,7 +276,8 @@ function Editor({
   );
 }
 type Post = Forum["posts"][number];
-function Details({ post, f, close }: { post: Post; f: Forum; close: () => void }) {
+/** A post's triage sheet: an alert's too (ADR 0308). */
+export function PostOptions({ post, f, close }: { post: Post; f: Forum; close: () => void }) {
   const [page, setPage] = useState("");
   const { t } = useTranslation();
   const { p, m } = post;
@@ -563,7 +564,7 @@ export function ForumView({ channel }: { channel: string }) {
           />
         )}
       </ScrollView>
-      {selected && <Details key={selected.m.id} post={selected} f={f} close={() => setDetails("")} />}
+      {selected && <PostOptions key={selected.m.id} post={selected} f={f} close={() => setDetails("")} />}
       <Sheet open={filters} onClose={() => setFilters(false)}>
         <SheetBar title={t("forum.filters")} onClose={() => setFilters(false)} />
         <Controls items={fields} />

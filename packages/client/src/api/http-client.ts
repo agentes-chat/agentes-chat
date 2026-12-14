@@ -35,6 +35,7 @@ import type {
   VaultKeysImportResult,
   VaultOverview,
 } from "../vault/types";
+import { createAlertsApi } from "./alerts";
 import type { HttpApi, OpenedWorkspace } from "./client";
 import { createForumApi } from "./forum";
 import { ApiError, createFileRequester, createRequester, enc, type TransportOptions } from "./http";
@@ -2177,6 +2178,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     },
     dashboards: createDashboardsApi(request),
     forum: createForumApi(request),
+    alerts: createAlertsApi(request),
     live: createLiveApi(request, { upload: files.upload, base }),
     calls: createCallsApi(request, { base }),
     code: createCodeApi(request),

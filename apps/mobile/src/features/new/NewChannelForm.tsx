@@ -29,7 +29,7 @@ export function NewChannelForm() {
   const failed = useErrorToast();
   const c = useColors();
   const [name, setName] = useState("");
-  const [layout, setLayout] = useState<"chat" | "forum">("chat");
+  const [layout, setLayout] = useState<"chat" | "forum" | "alerts">("chat");
   const [busy, setBusy] = useState(false);
   const channels = useChannels(orgId).data;
   const grouped = isPersonal(org) && takesGroupNames(channels);
@@ -43,7 +43,7 @@ export function NewChannelForm() {
     if (!clean || busy) return;
     setBusy(true);
     api.chat
-      .createChannel(orgId, { name: clean, ...(layout === "forum" ? { layout } : {}) })
+      .createChannel(orgId, { name: clean, ...(layout !== "chat" ? { layout } : {}) })
       .then((ch) => {
         void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
         closeSheetsAndOpen(chatHref(ch.id));

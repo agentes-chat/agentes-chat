@@ -15683,3 +15683,13 @@ html:not([data-pointer]) .sidebar__section-name:focus-visible,
   gap: var(--field-gap);
   min-width: 0;
 }
+
+/* An alerts channel's new activity (ADR 0308): a quiet dot, never bold, never a count. */
+.sidebar__quiet-dot {
+  flex-shrink: 0;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-inline-start: auto;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}

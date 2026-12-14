@@ -201,7 +201,8 @@ export function buildConversations(input: {
     });
   }
   for (const c of input.channels) {
-    if (!c.isMember) continue;
+    // An alerts channel (ADR 0308) is listed apart, in Alertas, never among the conversations.
+    if (!c.isMember || c.layout === "alerts") continue;
     const last = c.lastMessage ?? null;
     // Who is in it, as its face in place of a # (ADR 0159, amendment of 2026-11-29): every channel, both modes.
     const face = groupFaceOf(c);
@@ -280,11 +281,12 @@ export const unreadConversations = (rows: ConversationRow[]) => rows.filter((r) 
  * badge (`unreadThreadCount`), so nothing is counted twice.
  */
 export function unreadConversationCount(input: {
-  channels: Pick<Channel, "isMember" | "unreadCount" | "muted">[];
+  channels: Pick<Channel, "isMember" | "unreadCount" | "muted" | "layout">[];
   dms: Pick<DirectMessage, "unread" | "with">[];
   hiddenAgents?: ReadonlySet<string>;
 }): number {
-  const channels = input.channels.filter(looksUnread).length;
+  // An alerts channel's news is a quiet dot in its own section (ADR 0308), never a count here.
+  const channels = input.channels.filter((c) => looksUnread(c) && c.layout !== "alerts").length;
   const dms = input.dms.filter((d) => d.unread > 0 && !hiddenDm(d, input.hiddenAgents)).length;
   return channels + dms;
 }
@@ -304,7 +306,8 @@ export function appBadgeCount(input: {
  * Conversas' collapsible sections, in order, remembered on the phone: "Continuar de onde parou", Início's widgets, the
  * pinned strip, Recentes, and the channels an administrator reads but isn't in.
  */
-export const HOME_SECTIONS = ["continue", "widgets", "pinned", "recent", "otherChannels"] as const;
+/** `alertsOpen`: Alertas (ADR 0308) is closed until opened, so its key marks it open. */
+export const HOME_SECTIONS = ["continue", "widgets", "pinned", "recent", "otherChannels", "alertsOpen"] as const;
 export type HomeSection = (typeof HOME_SECTIONS)[number];
 /** The kinds of rows: DMs with agents, channels, DMs with people, and threads and missions (their own tab). */
 export type RowKind = "agents" | "channels" | "people" | "threads";
