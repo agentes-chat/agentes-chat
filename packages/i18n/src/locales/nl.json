@@ -14090,7 +14090,9 @@
     "reopen": "Opnieuw tonen",
     "answeredBy": "{{name}} koos",
     "failed": "Je keuze is niet verstuurd. Probeer het opnieuw.",
-    "tooLongFix": "Maak het antwoord korter."
+    "tooLongFix": "Maak het antwoord korter.",
+    "recommended": "Aanbevolen",
+    "goingWith": "Hiermee gaat het verder"
   },
   "drive": {
     "title": "Drive",
@@ -16313,6 +16315,9 @@
       "share_dashboard": "Dashboard delen",
       "create_widget": "Widget maken",
       "update_widget": "Widget bijwerken",
+      "read_widget": "Widget lezen",
+      "edit_widget": "Widget wijzigen",
+      "refresh_widget": "Widget bijwerken",
       "load_skill": "Skill openen",
       "read_skill_file": "Skillbestand lezen",
       "update_skill": "Skill bijwerken",
@@ -16497,7 +16502,8 @@
       "picked_one": "{{count}} agent gekozen",
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
-      "levelOf": "Toegang van {{name}}"
+      "levelOf": "Toegang van {{name}}",
+      "all": "Alles selecteren"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
