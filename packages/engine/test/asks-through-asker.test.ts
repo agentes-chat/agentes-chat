@@ -3,15 +3,18 @@ import { and, eq, schema } from "@agenteschat/db";
 import {
   askAgentToImplement,
   asksThroughAsker,
+  cardPlace,
   createAskUserToolSource,
   createIssue,
   drainOutbox,
   insertMessage,
   openPersonAgentDm,
+  postPauseCards,
   RIGHT_HAND,
   setSurface,
 } from "../src";
 import { type ContinuationVerdict, decideTurnEnd, type TurnEnd } from "../src/continuation";
+import { noticeText } from "../src/notices";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -35,7 +38,7 @@ async function handOver(byLodi = true, viaSurface = false) {
     orgId: f.org.id,
     channelId: dm.id,
     author: { type: "person", userId: f.owner.id },
-    body: "prepara um vídeo de lançamento",
+    body: "prepara o relatório do trimestre",
     ...(viaSurface ? { meta: { via: { kind: "surface", linkId: "00000000-0000-4000-8000-000000000001" } } } : {}),
   });
   const [lodiRun] = await f.db
@@ -52,7 +55,7 @@ async function handOver(byLodi = true, viaSurface = false) {
     })
     .returning();
   if (!lodiRun) throw new Error("no run");
-  const made = await createIssue(deps(), { type: "person", userId: f.owner.id }, f.org.id, { title: "Vídeo" });
+  const made = await createIssue(deps(), { type: "person", userId: f.owner.id }, f.org.id, { title: "Relatório" });
   await askAgentToImplement(
     deps(),
     f.owner.id,
@@ -77,8 +80,8 @@ async function askUser(run: { id: string; orgId: string; agentId: string; channe
   if (!tool) throw new Error("no ask_user");
   return tool.execute(
     {
-      question: "Qual formato: passo a passo, comparação ou lista?",
-      choices: ["Passo a passo", "Comparação", "Lista"],
+      question: "Qual formato: tabela, gráfico ou texto?",
+      choices: ["Tabela", "Gráfico", "Texto"],
     },
     {
       db: f.db,
@@ -117,6 +120,27 @@ describe("a task Lodi handed over, in a conversation the person isn't in", () =>
     expect(await asksThroughAsker(f.db, own.run)).toBeNull();
   });
 
+  test("its other cards for the person (a location, a key, a Connect card) go where the person asked Lodi", async () => {
+    f = await setup({ rightHand: true });
+    const { dm, run } = await handOver();
+    expect(await cardPlace({ db: f.db, ...run, runId: run.id })).toEqual({ channelId: dm.id, threadId: null });
+    const posted = await postPauseCards(f.db, run, {
+      approvals: [],
+      questions: [
+        {
+          id: Bun.randomUUIDv7(),
+          toolUseId: "toolu_fake_1",
+          text: "Onde você está?",
+          choices: null,
+          requestedForUserId: f.owner.id,
+          kind: "location",
+        },
+      ],
+      secretRequestIds: [],
+    });
+    expect(posted.questions.map((q) => q.channelId)).toEqual([dm.id]);
+  });
+
   test("once the hand-off closed, it is no longer asked through it", async () => {
     f = await setup({ rightHand: true });
     const { run } = await handOver();
@@ -130,7 +154,7 @@ describe("a task Lodi handed over, in a conversation the person isn't in", () =>
 
 describe("its run told to ask by the judge", () => {
   afterEach(() => setSurface(null));
-  const relay = "Ana, qual formato: passo a passo (recomendo), comparação ou lista?";
+  const relay = "Ana, qual formato: tabela (recomendo), gráfico ou texto?";
   const consultReplies = async (channelId: string) =>
     (await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, channelId))).filter(
       (m) => (m.meta.notice as { kind?: string } | undefined)?.kind === "consult_reply",
@@ -160,6 +184,8 @@ describe("its run told to ask by the judge", () => {
     expect(note?.answer).toContain(relay);
     const home = await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, dm.id));
     expect(home.some((m) => m.authorAgentId === f.agent.id && m.body === relay)).toBe(true);
+    // Posted where the person is already: Lodi isn't woken to ask it a second time.
+    expect(await consultReplies(dm.id)).toEqual([]);
   });
 
   test("on the outside chat, which hears only Lodi, Lodi is woken to ask it there", async () => {
@@ -169,6 +195,10 @@ describe("its run told to ask by the judge", () => {
     const refs = (notice?.meta.notice as { refs?: Record<string, string> } | undefined)?.refs;
     expect(refs).toMatchObject({ wake: "1" });
     expect(refs?.home).toBeUndefined();
+    // What Lodi reads on waking: the question, and to ask it itself and hand the answer back.
+    const read = noticeText(notice?.meta, true);
+    expect(read).toContain(relay);
+    expect(read).toContain("ask it yourself, with its choices and the one it recommends, and hand their answer back");
   });
 });
 
@@ -183,7 +213,7 @@ describe("its turn end", () => {
     decided: null,
     unanswered: false,
     unreached: "",
-    judged: "Lodi, pergunta pra ela: passo a passo, comparação ou lista?",
+    judged: "Lodi, pergunta pra ela: tabela, gráfico ou texto?",
     mission: false,
     wakesLater: async () => false,
     verdict: async () => verdict,
@@ -191,8 +221,11 @@ describe("its turn end", () => {
 
   test("a need for the person ends the run as its answer to Lodi, never a question card nobody reads", async () => {
     expect(await decideTurnEnd(turn("ask", true))).toMatchObject({ outcome: "done", rule: "ask_elsewhere" });
-    expect(await decideTurnEnd(turn("secret", true))).toMatchObject({ outcome: "done", rule: "ask_elsewhere" });
     expect(await decideTurnEnd(turn("ask", false))).toMatchObject({ outcome: "continue", rule: "ask" });
+  });
+
+  test("a key it needs still goes the secure way: its answer is posted to a person", async () => {
+    expect(await decideTurnEnd(turn("secret", true))).toMatchObject({ outcome: "continue", rule: "secret" });
   });
 
   test("the ask nudge says a preference with a recommended choice goes on", async () => {

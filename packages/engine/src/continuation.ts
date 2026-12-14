@@ -903,8 +903,12 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
     return { outcome: "done", rule: "judge_error", judgeError: true };
   }
   // No person reads a routine's run, an agents' DM or a handed task's conversation the person isn't in (`relayed`):
-  // what it lacks goes out in its report or its answer, and the controller of the run that reads it can ask.
-  if ((verdict === "ask" || verdict === "secret") && (t.kind !== "conversation" || t.relayed))
+  // what it lacks goes out in its report or its answer, and the controller of the run that reads it can ask. A relayed
+  // run's answer is posted to a person, so a secret still goes the secure way (its card goes where they are).
+  if (
+    (verdict === "ask" && (t.kind !== "conversation" || t.relayed)) ||
+    (verdict === "secret" && t.kind !== "conversation")
+  )
     return { outcome: "done", rule: "ask_elsewhere", verdict };
   // A secret asked in the chat is never posted nor made a question card: once told the secure way, then as it is.
   if (verdict === "secret")

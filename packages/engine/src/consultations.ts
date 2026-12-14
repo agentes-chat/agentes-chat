@@ -1722,21 +1722,28 @@ async function settleOwed(
       if (c) closed.push(c);
       continue;
     }
-    // With no judge, or when it fails, a reply counts as one the sender needs; so does one that ends asking, which
-    // a run nobody reads leaves for the sender to take to the person (`asksThroughAsker`).
+    // A question from a run nobody reads (`asksThroughAsker`) is for the sender to take to the person, unless its work
+    // already posted it where the person is (`handedHome`): the sender asking too would ask twice. Otherwise, with no
+    // judge or when it fails, a reply counts as one the sender needs.
+    const relayedAsk =
+      row.kind === "note" &&
+      reply !== null &&
+      endsAsking(reply) &&
+      Boolean(await asksThroughAsker(deps.db, { id: run.id, orgId: run.orgId, channelId: row.channelId }));
     const told =
       row.kind === "note" &&
       !row.answer &&
       reply !== null &&
-      !endsAsking(reply) &&
-      Boolean(deps.judge) &&
-      !(await noteReplyMatters(deps.judge as Judge, {
-        orgId: run.orgId,
-        agentId: row.targetAgentId,
-        runId: run.id,
-        note: row.question,
-        reply,
-      }).catch(() => true));
+      (relayedAsk
+        ? (await handedHomeOf(deps.db, run.orgId, [row.id], false)).size > 0
+        : Boolean(deps.judge) &&
+          !(await noteReplyMatters(deps.judge as Judge, {
+            orgId: run.orgId,
+            agentId: row.targetAgentId,
+            runId: run.id,
+            note: row.question,
+            reply,
+          }).catch(() => true)));
     const c = await closeConsultation(deps, row, "answered", text, { told, owedBy: run.id });
     if (c) closed.push(c);
   }
@@ -3307,6 +3314,7 @@ export async function asksThroughAsker(
         eq(agentConsultations.channelId, run.channelId),
         eq(agentConsultations.status, "open"),
         eq(channels.kind, "task"),
+        isNotNull(agentConsultations.forUserId),
         sql`not exists (select 1 from ${channelMembers} m where m.channel_id = ${agentConsultations.channelId}
           and m.user_id = ${agentConsultations.forUserId})`,
       ),
@@ -3322,7 +3330,8 @@ export const askThrough = (handle: string) =>
 
 /**
  * Where a run's card for a person goes (a Connect card, an invite, a proposal): where it replies, or, from an agents'
- * DM, which no person reads, the conversation where the person behind the chain asked (`consultationOrigin`, as
+ * DM or a handed task's conversation the person isn't in (`asksThroughAsker`), which no person reads, the conversation
+ * where the person behind the chain asked (`consultationOrigin`, as
  * `postPauseCards` places questions). Null when no person would see it there.
  */
 export async function cardPlace(
@@ -3334,7 +3343,8 @@ export async function cardPlace(
     .select({ kind: channels.kind, dmKey: channels.dmKey })
     .from(channels)
     .where(and(eq(channels.orgId, ctx.orgId), eq(channels.id, ctx.channelId)));
-  if (!here || !isAgentOnlyDm(here))
+  const relayed = here?.kind === "task" && ctx.runId && (await asksThroughAsker(ctx.db, { ...ctx, id: ctx.runId }));
+  if (!here || (!isAgentOnlyDm(here) && !relayed))
     return { channelId: ctx.channelId, threadId: replyThreadOf({ ...ctx, replyInThread: ctx.replyInThread === true }) };
   const origin = ctx.runId ? await consultationOrigin(ctx.db, ctx.orgId, ctx.runId) : null;
   return origin ? { channelId: origin.channelId, threadId: origin.threadId } : null;
