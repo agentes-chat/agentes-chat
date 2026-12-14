@@ -23,6 +23,7 @@ import { docOf } from "./live/store";
 import { officeFormatOf } from "./office";
 import { OFFICE_LIMITS } from "./office/limits";
 import { can, requireActiveMembership } from "./organizations";
+import { heldFileAudiences } from "./personal-agents/admit";
 
 const { artifacts, artifactVersions, drivePublicLinks: links, drivePublicItems: items, liveDocs } = schema;
 type Link = typeof links.$inferSelect;
@@ -61,6 +62,13 @@ function linkView(deps: PublicLinkDeps, row: Link) {
   };
 }
 
+/**
+ * EducUp fork: a file a reached personal run wrote into keeps its words to that run's audience (ADR 0283 §13), so no
+ * public link carries it: refused for one file, left out of a folder's, and not served if it became one since.
+ */
+const heldFile = async (db: Database, artifactId: string) => (await heldFileAudiences(db, artifactId)).length > 0;
+const HELD_PUBLIC = "This file holds words kept to fewer people, so it can't have a public link";
+
 const linkExpiry = (minutes: DriveLinkMinutes) => {
   if (minutes === "never") return null;
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > DRIVE_LINK_MAX_MINUTES)
@@ -84,6 +92,7 @@ type Selection = { artifactId: string; version: number; title: string; path: str
 async function selectFiles(deps: ArtifactDeps, userId: string, orgId: string, target: DriveLinkTarget, agent?: Agent) {
   const { db } = deps;
   const file = await authorize(deps, userId, orgId, target, agent);
+  if (file && (await heldFile(db, file.id))) throw new ForbiddenError(HELD_PUBLIC, "artifact.sharing_forbidden");
   if (file) {
     const [live] = isLiveArtifactKind(file.kind)
       ? await db
@@ -134,7 +143,7 @@ async function selectFiles(deps: ArtifactDeps, userId: string, orgId: string, ta
     .limit(MAX_ITEMS + 1);
   for (const row of rows) {
     const path = row.folderId ? paths.get(row.folderId) : root ? undefined : [];
-    if (!path) continue;
+    if (!path || (await heldFile(db, row.artifactId))) continue;
     files.push({ artifactId: row.artifactId, version: row.version, title: row.title, path });
   }
   // Never offer the first part of an oversized selection as a publishable snapshot.
@@ -312,7 +321,7 @@ async function resolve(deps: PublicLinkDeps, token: string, key?: string) {
   if (key && !/^[A-Za-z0-9_-]{22}$/.test(key)) throw missing();
   const id = key ? Buffer.from(key, "base64url").toString("hex") : null;
   const folders = link.folderId ? await driveFolderTreeIds(deps.db, orgId, link.folderId) : null;
-  const rows = await deps.db
+  const found = await deps.db
     .select({
       id: items.id,
       artifactId: items.artifactId,
@@ -342,6 +351,8 @@ async function resolve(deps: PublicLinkDeps, token: string, key?: string) {
       ),
     )
     .orderBy(items.path, items.title, items.id);
+  const rows: typeof found = [];
+  for (const row of found) if (!(await heldFile(deps.db, row.artifactId))) rows.push(row);
   if (!rows.length || (key && rows.some((row) => itemKey(row.id) !== key))) throw missing();
   return { link, rows };
 }

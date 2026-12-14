@@ -63,6 +63,7 @@ const META_WRITES: Record<string, string> = {
   actionCard: "action_card.updated, agent.proposal.updated, card.delegate: the message's stored audience",
   actionNotes: "message.actions: a personal agent's notes to its owner alone",
   calendarProposal: "calendar.proposal.updated: the message's stored audience",
+  callRecap: "call_recap.updated: the call's conversation; a personal agent never joins a call, so never its words",
   canceled: "no live event of its own (run.continued names the run)",
   codeSession: "no live event (who was told)",
   codeSuggestion: "code.suggestion: the message's stored audience",

@@ -113,6 +113,7 @@ const INVENTORY: Record<string, Entry> = {
   "reader\tsrc/context/tools.ts#teamMemoryForPrompt": PREDICATE,
   "reader\tsrc/exports.ts#exportBundle": { exempt: "a workspace export, an administrator's copy of its records" },
   "reader\tsrc/search.ts#builder:context_item": PREDICATE,
+  "agentCreate\tsrc/agent-packages.ts#install": { exempt: "the sender's own decision on an .agentes package card" },
   "agentCreate\tsrc/agent-proposals.ts#createProposedAgent": CARD,
   "agentCreate\tsrc/apps/agent-tools.ts#registerAgentTools": { exempt: "a person's own action through their AI app" },
   "agentCreate\tsrc/external-agents/manage.ts#createExternalAgent": { exempt: PERSON },

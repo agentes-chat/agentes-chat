@@ -276,7 +276,7 @@ export function createMachineSandboxProvider(
     async searchFiles(id, request) {
       const status = await hub.status(id);
       if (status && status.protocol < SEARCH_PROTOCOL) throw new Error(vaultUpdateText(status, "search files"));
-      return guard(id, () => hub.call(id, { agent, op: "search", ...request }), request.path);
+      return guard(id, () => words(id, () => hub.call(id, { agent, op: "search", ...request })), request.path);
     },
     async secret(id, request) {
       const status = await hub.status(id);

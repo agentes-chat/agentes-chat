@@ -6,6 +6,7 @@ import {
   type CallsEngine,
   callRecapOf,
   callsAvailable,
+  createAgent,
   createChannel,
   declineCall,
   endCall,
@@ -200,6 +201,24 @@ test("agents come in by the rules of talking to them, and get a voice of their o
     { id: "e1", type: "agent_state", callId: call.id, agentId: f.agent.id, state: "joined", voice: "on" },
   ]);
   expect((await participants(call.id)).find((p) => p.agentId === f.agent.id)?.state).toBe("in");
+  await endCall(calls, call.id, "empty");
+});
+
+test("a personal agent never joins a call, not even its owner's (EducUp fork, ADR 0283 §13)", async () => {
+  const dot = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Dot", handle: "dot-call", scope: "personal" },
+    { model: f.agent.model },
+  );
+  const room = await channel("standup-personal");
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await expect(inviteAgent(calls, f.owner.id, f.org.id, call.id, dot.id)).rejects.toMatchObject({
+    name: "ForbiddenError",
+    code: "call.personal_agent",
+  });
+  expect((await participants(call.id)).some((p) => p.agentId === dot.id)).toBe(false);
   await endCall(calls, call.id, "empty");
 });
 

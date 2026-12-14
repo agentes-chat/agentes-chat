@@ -460,6 +460,10 @@ async function requireAgentCaller(
     .from(agents)
     .where(and(eq(agents.orgId, channel.orgId), eq(agents.id, agentId), isNull(agents.archivedAt)));
   if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
+  // EducUp fork: a personal agent's words leave only through its own runs (ADR 0283 §13, R19). A call's voice service
+  // speaks for it outside them, so a personal agent stays out of calls.
+  if (agent.scope === "personal")
+    throw new ForbiddenError("A personal agent doesn't join calls", "call.personal_agent");
   if (!canTalkTo(agent, userId, speakerOf(membership))) throw await audienceError(db, agent, userId);
   if (channel.kind === "dm") {
     const refusal = noDmRefusal(membership, agent);

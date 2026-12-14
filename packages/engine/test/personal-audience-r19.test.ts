@@ -40,6 +40,16 @@ const EXPECTED: Record<string, Counts> = {
   "browser/handoff.ts": { run: 1, unlinked: ["fixed text and names"] },
   "budget-pause.ts": { unlinked: ["fixed text and the agent's name"] },
   "calendar.ts": { run: 1 },
+  // Calls (ADR 0298): a personal agent never joins one (`requireAgentCaller`), so no reached run's words are spoken.
+  "calls/bridge.ts": {
+    unlinked: [
+      "the right hand's voice-cap line: fixed text and a date",
+      "an agent's written line in a call: the voice service's words, never a personal agent's",
+    ],
+  },
+  "calls/recap.ts": {
+    unlinked: ["a call's recap card: the voice service's transcript summary, never a personal agent"],
+  },
   "cancel.ts": { run: 1 },
   "channel-joins.ts": { unlinked: ["a join line: names", "a welcome's notice: names and the channel's own words"] },
   "channel-lead.ts": { unlinked: ["a work's report to the lead: an unheld result's body (a held one's is empty)"] },
@@ -94,6 +104,8 @@ const EXPECTED: Record<string, Counts> = {
     linked: 1,
     unlinked: ["a mission's queued texts: people's and the mission's own", "the keep-going prompt: fixed text"],
   },
+  // A typed .agentes package's card (ADR 0301): Lodi's fixed answer to the sender's own upload, never a run.
+  "messages.ts": { unlinked: ["an .agentes package's card: the sender's own upload, answered without a run"] },
   "missions.ts": {
     unlinked: [
       "a mission's post: mission tools are refused to a reached run",
