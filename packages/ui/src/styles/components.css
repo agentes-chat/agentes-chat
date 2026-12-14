@@ -8678,6 +8678,11 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
 .ac-msg .ac-msg__body > .ac-msg__bubble-head + :is(.ac-msg__text, .ac-eventpill) {
   margin-top: var(--msg-part-gap);
 }
+/* A line with no bubble under the byline (a stopped reply with no words): its sentence where a bubble's edge would
+   be, the frame's room over it left for its actions' plates. */
+.ac-msg .ac-msg__body > .ac-msg__bubble-head + .ac-eventpill:not(:has(.ac-btn)) {
+  margin-top: calc(var(--msg-part-gap) - (var(--control-h-sm) - 18px) / 2);
+}
 .ac-msg__bubble-head {
   --msg-byline-height: max(var(--name-face), var(--msg-line-tight));
   flex-wrap: nowrap;

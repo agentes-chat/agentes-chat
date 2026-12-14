@@ -1121,10 +1121,11 @@ function RowBody({
       </View>
     ) : null;
   const bubbleHead = askAlone ? { who: speaker } : null;
-  // A stopped reply with no words: its line is the first thing under the name, where the words would start.
+  // A stopped reply with no words: its line is the first thing under the name (or a bubble's byline), where the words
+  // would start.
   const stopUnderName =
     nameLine &&
-    !bubbled &&
+    !(bubbled && askAlone) &&
     !compact &&
     !inBubble &&
     !words &&
@@ -1283,7 +1284,7 @@ function RowBody({
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
                   {(stopped || atLimit || providerCut) && m.agentRunId ? (
-                    <EventPillUnderName.Provider value={stopUnderName ? rhythm.part - NAME_GAP : 0}>
+                    <EventPillUnderName.Provider value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}>
                       <StoppedLine
                         message={m}
                         runId={m.agentRunId}
