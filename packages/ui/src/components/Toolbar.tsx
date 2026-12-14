@@ -132,7 +132,6 @@ export function Toolbar({
   size = "md",
   className,
   label,
-  slide = false,
 }: {
   search?: ReactNode;
   /** The filters. */
@@ -143,8 +142,6 @@ export function Toolbar({
   className?: string;
   /** Names the filters' group for screen readers. */
   label?: string;
-  /** Without a search, on a phone the filters slide sideways beside the actions instead of taking a row of their own. */
-  slide?: boolean;
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -174,10 +171,7 @@ export function Toolbar({
     };
   }, [searched]);
   return (
-    <div
-      ref={bar}
-      className={cx("ac-toolbar", size === "sm" && "ac-toolbar--sm", slide && "ac-toolbar--slide", className)}
-    >
+    <div ref={bar} className={cx("ac-toolbar", size === "sm" && "ac-toolbar--sm", className)}>
       {search && <div className="ac-toolbar__search">{search}</div>}
       {children &&
         (label ? (

@@ -189,7 +189,6 @@ export function AlertsView({
     <div className="forum-stack forum-view alerts-view">
       <Toolbar
         label={t("alerts.board")}
-        slide
         actions={
           alerts.settings.data.canManage && (
             <Button
