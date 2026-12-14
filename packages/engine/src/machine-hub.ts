@@ -623,7 +623,10 @@ export interface MachineBrowserHooks {
   connected?(machineId: string): void;
 }
 
-/** Default `maxHellos`: well under the database pool, which a hello's dozen sequential queries hold one at a time. */
+/**
+ * Default `maxHellos`: a hello's dozen sequential queries hold one database connection at a time, so 16 leaves room
+ * in a pool of 20 (`DATABASE_POOL_MAX`'s default) for the rest of the process.
+ */
 export const MAX_HELLOS_AT_ONCE = 16;
 
 /** 2 to 10 seconds: computers turned away together don't all come back in the same second. */
@@ -642,7 +645,13 @@ export function createMachineHub(deps: MachineHubDeps) {
   const heartbeatMs = deps.heartbeatMs ?? HEARTBEAT_MS;
   const helloTimeoutMs = deps.helloTimeoutMs ?? HELLO_TIMEOUT_MS;
   const maxHellos = deps.maxHellos ?? MAX_HELLOS_AT_ONCE;
-  let hellos = 0;
+  /** Hellos holding a slot, by computer: one at a time each, so one token looping hellos can't hold them all. */
+  const helloing = new Map<string, MachineConnection>();
+  const endHello = (conn: MachineConnection) => {
+    for (const [id, c] of helloing) if (c === conn) helloing.delete(id);
+  };
+  /** Hellos turned away busy since the last `takeBusyHellos`: admission throttling, told apart from computers down. */
+  let busyHellos = 0;
   const rpcPollMs = deps.rpcPollMs ?? 500;
   // While the pub/sub delivers, the reply's signal wakes a cross-replica caller: its own read of the row only backs a
   // lost NOTIFY up, so it can wait. Once the pub/sub says events were missed, every caller reads at once, then often.
@@ -779,16 +788,6 @@ export function createMachineHub(deps: MachineHubDeps) {
    * `refused` frame would stop the runner for good, a plain close makes it dial again.
    */
   async function hello(conn: MachineConnection, frame: Extract<RunnerFrame, { type: "hello" }>) {
-    if (conn.machineId || conn.authing) return;
-    if (maxHellos > 0 && hellos >= maxHellos) {
-      // Before the token is read: turning one away costs nothing. Parsed by `retryAfterFromReason`
-      // (`@agenteschat/client` lib/backoff.ts), which the runner waits out and spreads further.
-      try {
-        conn.socket.close(MACHINE_CLOSE.busy, `busy; retry-after=${helloRetryAfterSeconds()}`);
-      } catch {}
-      return;
-    }
-    hellos++;
     try {
       await accept(conn, frame);
     } catch (error) {
@@ -798,7 +797,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       } catch {}
       await closeConn(conn, { code: 1011, reason: "server error" }).catch(() => undefined);
     } finally {
-      hellos--;
+      endHello(conn);
     }
   }
 
@@ -846,6 +845,16 @@ export function createMachineHub(deps: MachineHubDeps) {
         MACHINE_CLOSE.invalidToken,
       );
     }
+    // The slot is taken past the token's one indexed read, so a bad token never holds one.
+    if (maxHellos > 0 && (helloing.has(machine.id) || helloing.size >= maxHellos)) {
+      busyHellos++;
+      // Parsed by `retryAfterFromReason` (`@agenteschat/client` lib/backoff.ts): the runner waits it out, spread further.
+      try {
+        conn.socket.close(MACHINE_CLOSE.busy, `busy; retry-after=${helloRetryAfterSeconds()}`);
+      } catch {}
+      return;
+    }
+    helloing.set(machine.id, conn);
     // Protocol 9: a runner that says nothing about the pause isn't paused.
     const reported =
       frame.protocol >= PAUSE_PROTOCOL ? await memberPause(db, machine.orgId, pauseOf(frame.paused)) : null;
@@ -1078,6 +1087,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       });
     }
     removeAccounts(conn, removed);
+    // The slot ends with this server's own work: what follows may wait on the runner's answer.
+    endHello(conn);
     if (frame.protocol >= TASKS_PROTOCOL) {
       await reconcileMachineTasks({ db, pubsub, start: localStarter(conn) }, machine.id, frame.tasks ?? []).catch(
         (error) => deps.log?.warn("task reconcile failed", { machineId: machine.id, error: String(error) }),
@@ -1793,6 +1804,13 @@ export function createMachineHub(deps: MachineHubDeps) {
 
   const hub = {
     replicaId,
+
+    /** Hellos turned away busy (`maxHellos`) since the last call, for the process's vitals. */
+    takeBusyHellos() {
+      const n = busyHellos;
+      busyHellos = 0;
+      return n;
+    },
 
     /** A socket opened on `/api/machines/connect`: it has `HELLO_TIMEOUT_MS` to say `hello`. */
     open(socket: MachineSocket): MachineConnection {

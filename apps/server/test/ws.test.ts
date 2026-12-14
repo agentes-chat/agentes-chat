@@ -98,7 +98,7 @@ test("upgrade requires a session, our Origin and org membership", async () => {
   expect(await upgradeStatus(wsUrl(orgId), { origin: ORIGIN, cookie: stranger.cookie() })).toBe(403);
 });
 
-test("on a restart each app's socket closes as one (1012) and waits a moment of its own before it dials again", async () => {
+test("on a restart each app's socket closes as going away (1001) and waits a moment of its own before it dials again", async () => {
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
   const { orgId } = await seedOrg(owner);
@@ -108,7 +108,7 @@ test("on a restart each app's socket closes as one (1012) and waits a moment of 
     c.ws.addEventListener("close", (e) => resolve({ code: e.code, reason: e.reason })),
   );
   t.realtime.closeForRestart(() => 0.999);
-  expect(await closed).toEqual({ code: 1012, reason: "server restarting; retry-after=3" });
+  expect(await closed).toEqual({ code: 1001, reason: "server restarting; retry-after=3" });
 });
 
 test("revoked signed cookies cannot open a new realtime socket", async () => {

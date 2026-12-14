@@ -1207,6 +1207,26 @@ describe("hub", () => {
     const again = fakeRunner(hub);
     await again.hello(b.token);
     expect(again.sent[0]).toMatchObject({ type: "welcome", machineId: b.machineId });
+    expect(hub.takeBusyHellos()).toBe(1);
+    expect(hub.takeBusyHellos()).toBe(0);
+  });
+
+  test("one computer holds at most one hello slot, and a bad token holds none", async () => {
+    f = await setup({ machines: true });
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-h", maxHellos: 2 });
+    hubs.push(hub);
+    const [a, b] = [await pair(f.owner.id, "A"), await pair(f.owner.id, "B")];
+    const bad = fakeRunner(hub);
+    const twin = fakeRunner(hub);
+    const first = fakeRunner(hub);
+    const other = fakeRunner(hub);
+    const checking = first.hello(a.token);
+    await Promise.all([bad.hello("not-a-token"), twin.hello(a.token), other.hello(b.token)]);
+    expect(bad.closed()).toMatchObject({ code: 4401 });
+    expect(twin.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=/) });
+    expect(other.sent[0]).toMatchObject({ type: "welcome", machineId: b.machineId });
+    await checking;
+    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: a.machineId });
   });
 
   test("the hello retry-after spans 2 to 10 seconds", () => {
