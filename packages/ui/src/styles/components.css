@@ -2355,19 +2355,19 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 /*
  * First under the name and time (a stopped reply with no words, a request decided), its sentence's line centres where
  * the words' first line would: the frame's 32px is room for its actions' plates, not space under the name. A line
- * holding a button keeps the words' 2px, the button needs its room.
+ * holding a button keeps its place, the button needs its room. Compacta and Bolhas set their own.
  */
-.ac-msg:not([data-look="compact"])
+.ac-msg
   .ac-msg__body
   > .ac-msg__head:not(.ac-msg__bubble-head)
-  + .ac-eventpill:not(:has(.ac-btn)) {
+  + .ac-eventpill:not(:has(.ac-btn), [data-look="compact"] *) {
   margin-top: calc(2px + (var(--msg-line) - var(--control-h-sm)) / 2);
 }
 /* The same line first in a grouped row (its name hidden): where the words' first line would start. */
-.ac-msg:not([data-look="compact"], [data-look="bubbles"])
+.ac-msg
   .ac-msg__body
   > .ac-visually-hidden:first-child
-  + .ac-eventpill:not(:has(.ac-btn)) {
+  + .ac-eventpill:not(:has(.ac-btn), [data-look="compact"] *, [data-look="bubbles"] *) {
   margin-top: calc((var(--msg-line) - var(--control-h-sm)) / 2);
 }
 /* The sentence and its actions on one line while they fit, the actions under it when they don't. */
