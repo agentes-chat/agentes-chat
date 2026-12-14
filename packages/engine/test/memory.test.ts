@@ -7,6 +7,7 @@ import {
   addChannelMember,
   addReaction,
   addRunStep,
+  anchoredThreadSummary,
   applyReactionFeedback,
   archiveAgent,
   attributeSubject,
@@ -360,6 +361,11 @@ describe("a long thread's summary beside the turn", () => {
     await post(f, "@dev anything else?", root.id);
     await drainOutbox(f.db, f.handlers);
     expect(shown()).toContain("Summary of now");
+    // No version covers a history that starts after them all, and an archived current one lends no older version.
+    const head = await currentThreadSummary(f.db, f.org.id, root.id);
+    if (!head) throw new Error("no summary");
+    expect(await anchoredThreadSummary(f.db, head, new Date(Date.now() + 60_000))).toBeNull();
+    expect(await anchoredThreadSummary(f.db, { ...head, status: "archived" }, new Date(0))).toBeNull();
   });
 
   test("the turn starts without waiting for it: the one kept stands in, or the agent is told get_summary reads it", async () => {

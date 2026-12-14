@@ -193,12 +193,16 @@ export async function currentThreadSummary(db: Database, orgId: string, threadRo
 /**
  * The summary a run shows beside a thread history that starts at the reply posted at `keptFrom`: of the versions of
  * `head` (the current one), the oldest that covers every message before it, so the runs that follow read the same
- * text, and the cached history after it, until the history's anchor moves (ADR 0050). `head` itself when it is no
- * longer active, or when a message of the thread was edited or deleted after the older version was written.
+ * text, and the cached history after it, until the history's anchor moves (ADR 0050). Null when `head` is no longer
+ * active, or no version covers `keptFrom` and was written after the thread's last edit or delete: a new one is due.
  */
-export async function anchoredThreadSummary(db: Database, head: ContextItem, keptFrom: Date): Promise<ContextItem> {
+export async function anchoredThreadSummary(
+  db: Database,
+  head: ContextItem,
+  keptFrom: Date,
+): Promise<ContextItem | null> {
   const { orgId, scopeId: threadRootId } = head;
-  if (!threadRootId || head.status !== "active" || !head.coversUntil || head.coversUntil < keptFrom) return head;
+  if (!threadRootId || head.status !== "active") return null;
   const [row] = await db
     .select()
     .from(contextItems)
@@ -210,12 +214,13 @@ export async function anchoredThreadSummary(db: Database, head: ContextItem, kep
         eq(contextItems.scopeId, threadRootId),
         gte(contextItems.coversUntil, keptFrom),
         sql`${contextItems.createdAt} >= coalesce((select max(greatest(m.edited_at, m.deleted_at)) from ${messages} m
-          where m.org_id = ${orgId}::uuid and (m.thread_id = ${threadRootId}::uuid or m.id = ${threadRootId}::uuid)), '-infinity')`,
+          where m.org_id = ${orgId}::uuid and (m.thread_id = ${threadRootId}::uuid or m.id = ${threadRootId}::uuid)
+            and (m.edited_at is not null or m.deleted_at is not null)), '-infinity')`,
       ),
     )
     .orderBy(asc(contextItems.createdAt), asc(contextItems.id))
     .limit(1);
-  return row ?? head;
+  return row ?? null;
 }
 
 /** How old a channel's period summary may be and still stand in for its older messages. */
