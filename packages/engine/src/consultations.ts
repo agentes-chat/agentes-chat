@@ -1855,7 +1855,7 @@ export async function handOffFiles(db: Executor, asker: AgentRun, since: Date): 
   const at = since.toISOString();
   const rows = rowsOf<{ id: string; version: number | string; title: string }>(
     await db.execute(sql`select a.id, a.current_version as version, a.title from artifacts a
-      where a.org_id = ${asker.orgId}::uuid and a.deleted_at is null and a.in_drive
+      where a.org_id = ${asker.orgId}::uuid and a.updated_at >= ${at}::timestamptz and a.deleted_at is null and a.in_drive
         and exists (select 1 from artifact_versions v join ${agentRuns} r on r.id = v.run_id
           where v.artifact_id = a.id and v.created_at >= ${at}::timestamptz and r.org_id = a.org_id
             and r.agent_id <> ${asker.agentId}::uuid
@@ -1879,25 +1879,20 @@ export async function handOffFiles(db: Executor, asker: AgentRun, since: Date): 
 
 /**
  * The files the results this run read brought back (`handOffFiles`): on the notice that started it and on those it
- * took while at work, which name it (`refs.runId`) and land where it works (`deliverNoticeToRun`).
+ * took while at work (`read`), wherever they were addressed: a result joins whichever turn of its agent is open there.
  */
 export async function filesHandedTo(
   db: Executor,
-  run: Pick<AgentRun, "id" | "orgId" | "channelId" | "createdAt">,
+  orgId: string,
   trigger: Pick<Message, "meta"> | null | undefined,
+  read: string[],
 ): Promise<ArtifactLink[]> {
-  const taken = await db
-    .select({ meta: messages.meta })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, run.orgId),
-        eq(messages.channelId, run.channelId),
-        gte(messages.createdAt, run.createdAt),
-        sql`${messages.meta} ? 'handOffFiles'`,
-        sql`${messages.meta} -> 'notice' -> 'refs' ->> 'runId' = ${run.id}`,
-      ),
-    );
+  const taken = read.length
+    ? await db
+        .select({ meta: messages.meta })
+        .from(messages)
+        .where(and(eq(messages.orgId, orgId), inArray(messages.id, read), sql`${messages.meta} ? 'handOffFiles'`))
+    : [];
   const all = [trigger?.meta, ...taken.map((m) => m.meta)].flatMap((meta) =>
     Array.isArray(meta?.handOffFiles) ? (meta.handOffFiles as ArtifactLink[]) : [],
   );

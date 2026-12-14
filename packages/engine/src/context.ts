@@ -2952,7 +2952,7 @@ export function taskNotice(
   if (access) return access;
   // An event delivered to the agent (a routine's report, another agent's answer, a late wait result).
   const notice = noticeText(m.meta, current, personal, atWork);
-  if (notice) return `${notice}${handOffFilesLine(m.meta)}`;
+  if (notice) return current ? `${notice}${handOffFilesLine(m.meta)}` : notice;
   // A stretch's pause card (ADR 0089): the agents stopped for the people here; the run a person let go on reads it.
   const paused = stretchCardOf(m.meta);
   if (paused) {

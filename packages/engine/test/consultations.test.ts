@@ -24,6 +24,7 @@ import {
   decideApproval,
   deleteAgent,
   deleteIssue,
+  deliverNoticeToRun,
   deliverSecret,
   drainOutbox,
   endWork,
@@ -2077,6 +2078,46 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       (m) => m.body === "Aqui está o plano.",
     );
     expect((reply?.meta.artifacts as { id: string }[] | undefined)?.map((a) => a.id)).toEqual([plan.id]);
+  });
+
+  test("a result that lands in another conversation keeps only the files everyone reading there sees", async () => {
+    f = await setup({ askAgent: true });
+    const infra = await addInfra();
+    const dev = await devRun("@dev pede o plano de testes ao infra");
+    await ended(dev.id);
+    await tell(dev, "@infra", "Escreve o plano de testes.");
+    const infraRun = await runFor((await consultations())[0]);
+    const save = (title: string) =>
+      createArtifact(
+        f.artifactDeps,
+        { type: "agent", agentId: infra.id, channelId: infraRun.channelId, runId: infraRun.id },
+        f.org.id,
+        { title, content: { kind: "document", markdown: "Versão 1." } },
+      );
+    const plan = await save("Plano de testes");
+    const hidden = await save("Rascunho");
+    await f.db
+      .update(schema.artifacts)
+      .set({ channelId: infraRun.channelId })
+      .where(eq(schema.artifacts.id, hidden.id));
+    const [asker] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, dev.id));
+    if (!asker) throw new Error("no run");
+    // Checked for the agents' conversation, where both pass; it lands in the channel, where one does not.
+    const delivered = await deliverNoticeToRun(
+      f.db,
+      { ...asker, channelId: infraRun.channelId },
+      { kind: "consult_reply", text: "Plano pronto." },
+      {
+        wake: false,
+        home: { channelId: f.general.id, threadId: null },
+        files: [
+          { id: plan.id, version: 1, title: "Plano de testes" },
+          { id: hidden.id, version: 1, title: "Rascunho" },
+        ],
+      },
+    );
+    expect(delivered.message.channelId).toBe(f.general.id);
+    expect(delivered.message.meta.handOffFiles).toEqual([{ id: plan.id, version: 1, title: "Plano de testes" }]);
   });
 
   test("another agent's note to a run waiting on a person's answer waits there, kept, and its sender hears so once", async () => {

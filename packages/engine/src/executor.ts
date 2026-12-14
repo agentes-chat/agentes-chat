@@ -2801,6 +2801,8 @@ async function executeRunInner(
   };
   /** Files colleagues handed back that a reply of this run already carried (`filesHandedTo`). */
   const filesCarried = new Set<string>();
+  /** Messages this run already read (a "stop and send" for one of them has nothing to interrupt). */
+  const readIds = new Set<string>();
   /**
    * Posts as the agent where it replies, at the end of the conversation (what it writes shows whole there, once: none of
    * it went out live, ADR 0010). `note`: a line the server writes about the run (not its words).
@@ -2911,7 +2913,7 @@ async function executeRunInner(
     const handed =
       note || !channelRow || isAgentOnlyDm(channelRow)
         ? []
-        : (await filesHandedTo(tx, run, triggerMessage)).filter((f) => !filesCarried.has(f.id));
+        : (await filesHandedTo(tx, run.orgId, triggerMessage, [...readIds])).filter((f) => !filesCarried.has(f.id));
     const seenHere = handed.length
       ? await readersSee(
           tx,
@@ -3756,8 +3758,6 @@ async function executeRunInner(
     if (!standingErrorDetail(row?.error ?? "")) await redispatchPending("canceled");
   };
 
-  /** Messages this run already read (a "stop and send" for one of them has nothing to interrupt). */
-  const readIds = new Set<string>();
   /**
    * A person's message to this agent read during the run (between steps or live): the run owes them an
    * answer and can't pass anymore, and an unattended run acts for that person from then on (`steeredBy`,
