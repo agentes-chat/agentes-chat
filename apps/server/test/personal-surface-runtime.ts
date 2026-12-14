@@ -2,6 +2,7 @@ import { COMPOSED_HANDLER } from "hono/utils/constants";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
 import { createSurfaceApp } from "../src/surface/app";
+import { createVoiceBridgeApp } from "../src/voice-bridge/app";
 import { connectApp, mcp } from "./ai-apps";
 import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -51,10 +52,14 @@ export async function registeredPersonalSurfaces(): Promise<RegisteredSurface[]>
       "operator-inventory",
     );
     const bridge = createSurfaceApp(t.services, "surface-inventory", "test");
+    // The voice service's way back in (ADR 0298), served by the operator listener behind its own token: its routes
+    // only, never called here.
+    const voice = createVoiceBridgeApp({} as never, "voice-inventory", "test");
     const routes = [
       ...mountedRoutes(t.app.routes),
       ...mountedRoutes(operator.routes, "operator "),
       ...mountedRoutes(bridge.routes, "surface "),
+      ...mountedRoutes(voice.routes, "voice "),
     ];
     const b = browser(t);
     await signUp(b, "inventory@example.test");

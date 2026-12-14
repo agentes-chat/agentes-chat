@@ -430,6 +430,37 @@ test("a call hears a confidential message only as its stub", async () => {
   await endCall(calls, call.id, "empty");
 });
 
+test("a call never hears a personal agent's owner-only card, nor held words (EducUp fork, ADR 0283 §7, §13)", async () => {
+  const room = await channel("standup-private-card");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const dot = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Dot", handle: "dot-card", scope: "personal" },
+    { model: f.agent.model },
+  );
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "agent", agentId: dot.id, runId: null, hop: 1, stretchId: null },
+    body: "Approve the transfer of 9,999 to account 1234?",
+    meta: { actionCard: { kind: "approval", state: "pending" } },
+  });
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "standup in five",
+  });
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+  const context = JSON.stringify((await voiceContext(calls, call.id, f.agent.id)).recentChat);
+  expect(context).toContain("standup in five");
+  expect(context).not.toContain("9,999");
+  await endCall(calls, call.id, "empty");
+});
+
 test("the calls' own model: spoken answers and the recap go to the server's endpoint at its prices, nothing else can", async () => {
   const serverModel = {
     endpoint: { style: "anthropic" as const, baseURL: "https://api.example.com" },

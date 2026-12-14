@@ -2849,3 +2849,10 @@ event-publisher	packages/engine/src/works.ts#moveHandOffTurnToThread/publish(run
 event-publisher	packages/engine/src/works.ts#moveHandOffTurnToThread/publishChannelEvent(agent.idle):1	personal-safe	guard:channelActivityForViewers	channelActivityForViewers checks ownership and projects shared replies; private cards stay on the owner's.
 event-publisher	packages/engine/src/works.ts#moveHandOffTurnToThread/publishChannelEvent(agent.thinking):1	personal-safe	test:live-work-details	The tested output boundary applies the owner and other-viewer privacy rules.
 route	DELETE /api/app/organizations/{orgId}/channels/{channelId}/read	not-personal-reachable	source:1a4027b772be	The person's own unread mark on a conversation.
+route	voice ALL /api/voice/v1/*	personal-safe	guard:safeEqual	The bridge token (`VOICE_BRIDGE_TOKEN`) opens only these routes, checked with safeEqual.
+route	voice GET /api/voice/v1/calls/{callId}/context	personal-safe	guard:heldMessageSql	The call's recent chat leaves out held words (heldMessageSql) and personal agents' owner-only cards (visibleMessageSql); a personal agent never joins a call.
+route	voice GET /api/voice/v1/openapi.json	not-personal-reachable	source:aeabc3294caf	The bridge's own OpenAPI document: no workspace data.
+route	voice POST /api/voice/v1/chat	not-personal-reachable	source:04576c0fcbaf	Calls (ADR 0298): a personal agent never joins one (`requireAgentCaller`), so the voice service acts for no personal agent here.
+route	voice POST /api/voice/v1/events	not-personal-reachable	source:b01bfb4a1163	Calls (ADR 0298): a personal agent never joins one (`requireAgentCaller`), so the voice service acts for no personal agent here.
+route	voice POST /api/voice/v1/handoff	not-personal-reachable	source:e6d686f75b78	A person's words handed to a call's agent as their own message; calls (ADR 0298): a personal agent never joins one (`requireAgentCaller`), so the voice service acts for no personal agent here.
+route	voice POST /api/voice/v1/reply	not-personal-reachable	source:6222c897a402	Calls (ADR 0298): a personal agent never joins one (`requireAgentCaller`), so the voice service acts for no personal agent here.

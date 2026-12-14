@@ -8,6 +8,8 @@ import type { ModelGateway, ServerModel } from "../gateway";
 import { readableBody } from "../message-preview";
 import { insertMessage, messageView, postPersonMessage } from "../messages";
 import { enqueue } from "../outbox";
+import { visibleMessageSql } from "../personal-agents/activity";
+import { heldMessageSql } from "../personal-agents/admit";
 import { personLocale } from "../requester";
 import { assertCanWork } from "../standing";
 import {
@@ -260,7 +262,17 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
       createdAt: messages.createdAt,
     })
     .from(messages)
-    .where(and(eq(messages.channelId, call.channelId), isNull(messages.threadId), isNull(messages.deletedAt)))
+    .where(
+      and(
+        eq(messages.channelId, call.channelId),
+        isNull(messages.threadId),
+        isNull(messages.deletedAt),
+        // Nothing the voice service hears that the channel's people don't all read: a personal agent's owner-only card,
+        // nor a reached run's held words (ADR 0283 §7, §13).
+        visibleMessageSql(null),
+        sql`not ${heldMessageSql(sql`${messages}`)}`,
+      ),
+    )
     .orderBy(desc(messages.createdAt))
     .limit(20);
   return {
@@ -406,10 +418,23 @@ export async function sayRunAnswer(deps: CallsDeps, input: { callId: string; age
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, input.agentId)));
   if (p?.state !== "in") return;
+  // A run held to an audience (ADR 0283 §13) never speaks in a call: its words are for that audience alone.
+  const [run] = await db
+    .select({ audience: schema.agentRuns.personalAudience })
+    .from(schema.agentRuns)
+    .where(and(eq(schema.agentRuns.orgId, call.orgId), eq(schema.agentRuns.id, input.runId)));
+  if (!run || run.audience) return;
   const [answer] = await db
     .select({ body: messages.body, meta: messages.meta })
     .from(messages)
-    .where(and(eq(messages.agentRunId, input.runId), isNull(messages.deletedAt)))
+    .where(
+      and(
+        eq(messages.agentRunId, input.runId),
+        isNull(messages.deletedAt),
+        visibleMessageSql(null),
+        sql`not ${heldMessageSql(sql`${messages}`)}`,
+      ),
+    )
     .orderBy(desc(messages.createdAt))
     .limit(1);
   const meta = (answer?.meta ?? {}) as Record<string, unknown>;
