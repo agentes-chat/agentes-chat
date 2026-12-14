@@ -2259,7 +2259,10 @@
     "otherChannelsPersonal": "Andere groepsgesprekken",
     "titleBar": {
       "back": "Terug",
-      "forward": "Vooruit"
+      "forward": "Vooruit",
+      "minimize": "Minimaliseren",
+      "maximize": "Maximaliseren",
+      "restore": "Vorig formaat"
     },
     "unshown": "Kon niet worden getoond",
     "more": "Meer",

@@ -2401,7 +2401,10 @@
     "otherChannelsPersonal": "Другие групповые беседы",
     "titleBar": {
       "back": "Назад",
-      "forward": "Вперёд"
+      "forward": "Вперёд",
+      "minimize": "Свернуть",
+      "maximize": "Развернуть",
+      "restore": "Восстановить"
     },
     "unshown": "Не удалось показать",
     "more": "Ещё",

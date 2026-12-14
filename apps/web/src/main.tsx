@@ -24,6 +24,7 @@ import { createQueryClient } from "./app/query-client";
 import { backToSignIn } from "./app/unauthorized";
 import { createBetterAuthClient } from "./auth/better-auth";
 import { copyPillAddresses } from "./chat/link-pill-copy";
+import { mountWindowButtons } from "./components/DesktopWindowButtons";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { onUnknownHost, showUnknownHost } from "./components/UnknownHost";
 import { overlayEntries } from "./hooks/useBackCloses";
@@ -50,6 +51,7 @@ import {
   asksForPhone,
   desktopPlatform,
   desktopRenderer,
+  desktopWindowButtons,
   followWindowSeen,
   inDesktopApp,
 } from "./lib/desktop";
@@ -124,10 +126,15 @@ void authConfig.then(
   () => undefined,
 );
 // In the desktop app (ADR 0036): the site draws the window's title bar (desktop.css), with room for a Mac's
-// buttons only there; and "this Mac" is this computer's own name.
+// buttons there, and on Windows the window's buttons themselves (ADR 0306: `data-window-buttons`, in a root of their
+// own that no error of the app's takes away); and "this Mac" is this computer's own name.
 const platform = desktopPlatform();
 if (platform) {
   document.documentElement.dataset.desktop = platform;
+  if (desktopWindowButtons()) {
+    document.documentElement.dataset.windowButtons = "";
+    mountWindowButtons(i18n);
+  }
   applyDesktopDevice(i18n, platform);
   if (asksForPhone(window.location.search)) askForPhone();
   // Painted in software (Linux's WebKitGTK): the skies stand still, or their frames keep a core busy (holdSkies), and

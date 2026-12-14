@@ -51,6 +51,11 @@
     "prefs": "Preferensi",
     "settings": "Pengaturan"
   },
+  "windowButtons": {
+    "minimize": "Minimalkan",
+    "maximize": "Maksimalkan",
+    "restore": "Pulihkan"
+  },
   "background": {
     "title": "agentes.chat masih berjalan",
     "bodyMac": "Temukan di bar menu di bagian atas layar. Buka atau keluar dari sana.",

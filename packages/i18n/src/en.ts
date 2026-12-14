@@ -2495,7 +2495,15 @@ export const en = {
     /** A personal workspace's channels (ADR 0159). */
     otherChannelsPersonal: "Other group conversations",
     // The Mac app's own title bar (ADR 0036).
-    titleBar: { back: "Back", forward: "Forward" },
+    titleBar: {
+      back: "Back",
+      forward: "Forward",
+      /** The window's own buttons where the site draws them (the desktop app on Windows), as Windows names them. */
+      minimize: "Minimize",
+      maximize: "Maximize",
+      /** The middle button of a maximized window: back to its size before. */
+      restore: "Restore",
+    },
     unshown: "Couldn't be shown",
     more: "More",
     customizeSidebar: "Customize sidebar",

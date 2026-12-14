@@ -14086,7 +14086,7 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
   inset: 0;
   z-index: var(--z-dialog);
   overflow: auto;
-  padding: 88px 24px 56px;
+  padding: calc(88px + var(--window-corner)) 24px 56px;
   outline: none;
   font-family: var(--font-sans);
   color: var(--ink);
@@ -14111,7 +14111,7 @@ html:not([data-pointer]) .ac-msg__note:focus-visible {
 }
 .ac-mo__close {
   position: fixed;
-  top: 20px;
+  top: calc(20px + var(--window-corner));
   right: 24px;
   z-index: var(--z-lifted);
 }
@@ -15773,4 +15773,78 @@ html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
 }
 .ac-call-controls .ac-call-controls__leave:not(:disabled):hover {
   background: var(--call-end-hover);
+}
+
+/*
+ * The window's buttons where the app draws them (`WindowButtons`: the desktop app on Windows, ADR 0306): Windows' tall
+ * caption buttons, 46 by 48, flush with the window's top right corner and over everything the page lays out. The
+ * app's zoom (`--app-zoom`, Ctrl+ and Ctrl−) leaves them their size, as it leaves the title bar its 48: the app's Snap
+ * Layouts zone over the middle one is laid out in the window's own points. At rest their marks are the bar's quiet
+ * ink; under the pointer a plate fills the whole button, the close button's red with a white mark.
+ */
+.ac-winbtns {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: var(--z-window);
+  display: flex;
+  /* A modal dialog turns the pointer off for the page under it: never for the window's buttons. */
+  pointer-events: auto;
+}
+.ac-winbtn {
+  display: grid;
+  place-items: center;
+  width: calc(46px / var(--app-zoom, 1));
+  height: calc(48px / var(--app-zoom, 1));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+  transition:
+    background-color var(--dur-fast),
+    color var(--dur-fast);
+}
+.ac-winbtn > .ac-icon {
+  width: calc(16px / var(--app-zoom, 1));
+  height: calc(16px / var(--app-zoom, 1));
+}
+/* Another window has the focus: the marks rest, as Windows' own do. The pointer still lights them (the rules below). */
+.ac-winbtns--inactive .ac-winbtn {
+  color: var(--faint);
+}
+/* The app's Snap Layouts zone lies over the middle button and takes its pointer: the app says it is there
+   (`data-snap`, `hover` or `press`), and the button lights as under the page's own pointer. */
+.ac-winbtn:hover,
+html[data-snap] .ac-winbtn--max {
+  background: var(--plate);
+  color: var(--ink);
+}
+.ac-winbtn:active,
+html[data-snap="press"] .ac-winbtn--max {
+  background: var(--plate-soft);
+}
+.ac-winbtn--close:hover {
+  background: var(--window-close);
+  color: var(--on-dark);
+}
+.ac-winbtn--close:active {
+  background: var(--window-close-press);
+}
+/* Over a deep ground of the page's own (a sky): white marks on light plates, in both themes; the close stays red. */
+.ac-winbtns--on-dark .ac-winbtn {
+  color: var(--on-dark);
+}
+.ac-winbtns--on-dark.ac-winbtns--inactive .ac-winbtn {
+  color: var(--on-dark-faint);
+}
+.ac-winbtns--on-dark .ac-winbtn:not(.ac-winbtn--close):hover,
+html[data-snap] .ac-winbtns--on-dark .ac-winbtn--max {
+  background: var(--on-dark-plate);
+  color: var(--on-dark);
+}
+.ac-winbtns--on-dark .ac-winbtn:not(.ac-winbtn--close):active,
+html[data-snap="press"] .ac-winbtns--on-dark .ac-winbtn--max {
+  background: var(--on-dark-plate-strong);
 }

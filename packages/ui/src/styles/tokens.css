@@ -234,6 +234,10 @@
   /* Leave the call: filled red with white words (5.3:1), the same in both themes. */
   --call-end: #c62f25;
   --call-end-hover: #a8261d;
+  /* The window's close button under the pointer, where the app draws the window's buttons (Windows): the call's red,
+     as Windows fills its own close button red, its mark white (`--on-dark`); held down, the red's darker step. */
+  --window-close: var(--call-end);
+  --window-close-press: var(--call-end-hover);
   /* The pixel sky is the agents' world, the same blue in both themes: ink, glass and lines on it are the deep sky's. */
   --sky-ink: #04203f;
   --sky-ink2: rgba(4, 32, 63, 0.78);

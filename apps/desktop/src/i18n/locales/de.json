@@ -51,6 +51,11 @@
     "prefs": "Einstellungen",
     "settings": "Einstellungen"
   },
+  "windowButtons": {
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Wiederherstellen"
+  },
   "background": {
     "title": "agentes.chat läuft weiter",
     "bodyMac": "Du findest es in der Menüleiste oben am Bildschirm. Dort kannst du es öffnen oder beenden.",

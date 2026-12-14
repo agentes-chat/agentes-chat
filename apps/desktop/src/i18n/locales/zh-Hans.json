@@ -51,6 +51,11 @@
     "prefs": "偏好设置",
     "settings": "设置"
   },
+  "windowButtons": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "还原"
+  },
   "background": {
     "title": "agentes.chat 仍在运行",
     "bodyMac": "它在屏幕顶部的菜单栏中。可以从那里打开或退出。",

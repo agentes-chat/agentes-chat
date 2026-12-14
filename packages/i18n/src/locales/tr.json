@@ -2256,7 +2256,10 @@
     "otherChannelsPersonal": "Diğer grup sohbetleri",
     "titleBar": {
       "back": "Geri",
-      "forward": "İleri"
+      "forward": "İleri",
+      "minimize": "Simge durumuna küçült",
+      "maximize": "Ekranı kapla",
+      "restore": "Geri yükle"
     },
     "unshown": "Gösterilemedi",
     "more": "Daha fazla",

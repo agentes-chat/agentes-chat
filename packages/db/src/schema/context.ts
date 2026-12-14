@@ -130,6 +130,11 @@ export const contextItems = pgTable(
     subjectKey: text().notNull().default(""),
     title: text().notNull().default(""),
     content: text().notNull(),
+    /**
+     * Where the full, current version lives (an issue, a doc, a ticket, a Drive file): a URL or the id its reading tool
+     * takes. The item then keeps only the fact that matters, not a copy that goes stale.
+     */
+    link: text(),
     sourceIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     channelIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     trust: trustEnum().notNull().default("high"),

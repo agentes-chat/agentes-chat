@@ -257,3 +257,4 @@ Short records of decisions that shape the backend. One file per decision, number
 | [0303](0303-personal-browser-devices.md) | A personal Chromium browser profile as a device, paired by its owner and shared with selected agents in direct conversations (proposed) |
 | [0304](0304-browser-autonomy.md) | Autonomous work in a shared tab and local review of critical actions (proposed) |
 | [0305](0305-browser-tab-groups.md) | Native Chromium groups and toolbar indicators for an agent's tabs (proposed) |
+| [0306](0306-windows-title-bar.md) | The desktop app draws its own title bar on Windows: no frame of the system's, the kit's window buttons on each page of the main window (`window_button`, how the window is on `<html>`), Snap Layouts through a window of the app's over the maximize button, the system's bar back for a page that draws none (proposed) |

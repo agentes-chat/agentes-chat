@@ -2394,7 +2394,13 @@ export const ptBR = {
     otherChannels: "Outros canais",
     otherChannelsPersonal: "Outras conversas em grupo",
     // The Mac app's own title bar (ADR 0036).
-    titleBar: { back: "Voltar", forward: "Avançar" },
+    titleBar: {
+      back: "Voltar",
+      forward: "Avançar",
+      minimize: "Minimizar",
+      maximize: "Maximizar",
+      restore: "Restaurar",
+    },
     /** In place of a sidebar row (an agent, a person) that failed to draw. */
     unshown: "Não pôde ser exibido",
     more: "Mais",

@@ -56,6 +56,7 @@ export const desktopPtBR = {
   device: { mac: "Mac", windows: "PC", linux: "computador" },
   /** O nome das janelas do próprio app (a lista do Dock, o menu Janela, o Mission Control). */
   windowTitle: { welcome: "Boas-vindas", prefs: "Preferências", settings: "Configurações" },
+  windowButtons: { minimize: "Minimizar", maximize: "Maximizar", restore: "Restaurar" },
   background: {
     title: "O agentes.chat continua aberto",
     bodyMac: "Ele fica na barra de menus, no alto da tela. É por lá que você abre o app ou sai dele.",

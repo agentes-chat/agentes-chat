@@ -312,12 +312,32 @@ export const desktopCache = {
 /**
  * The site painted its first screen: the app's cover over the window goes and the app's opening ends (apps/desktop
  * cover.rs). The pages in the site's place (`unavailable.html`, the boot's fallback) say it without `site`: they lift
- * the cover and end no opening. Older apps don't have it; nothing happens there.
+ * the cover and end no opening. `frame`: the site draws the window's buttons (`desktopWindowButtons`); a page that
+ * doesn't say so gets the system's title bar back. Older apps don't have it; nothing happens there.
  */
 export function pageReady() {
   const tauri = (window as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__;
   if (!inDesktopApp() || typeof tauri?.invoke !== "function") return;
-  void tauri.invoke("page_ready", { site: true }).catch(() => {});
+  void tauri.invoke("page_ready", { site: true, frame: desktopWindowButtons() }).catch(() => {});
+}
+
+/**
+ * The window has no title bar of the system's and the site draws its minimize, maximize and close (Windows, ADR 0306):
+ * the app says so (`windowButtons`, apps/desktop title_bar.rs). Apps from before keep the system's bar, and the site
+ * draws no buttons there.
+ */
+export function desktopWindowButtons(): boolean {
+  if (desktopPlatform() !== "windows") return false;
+  return (window as { __agentesDesktop?: { windowButtons?: unknown } }).__agentesDesktop?.windowButtons === true;
+}
+
+export type WindowButton = "minimize" | "maximize" | "close";
+
+/** One of the window's buttons, pressed in the site: the app minimizes, maximizes or restores, or closes the window. */
+export function windowButton(button: WindowButton) {
+  const tauri = (window as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__;
+  if (!inDesktopApp() || typeof tauri?.invoke !== "function") return;
+  void tauri.invoke("window_button", { button }).catch(() => {});
 }
 
 /**

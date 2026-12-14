@@ -2402,7 +2402,10 @@
     "otherChannelsPersonal": "Inne rozmowy grupowe",
     "titleBar": {
       "back": "Wstecz",
-      "forward": "Dalej"
+      "forward": "Dalej",
+      "minimize": "Minimalizuj",
+      "maximize": "Maksymalizuj",
+      "restore": "Przywróć"
     },
     "unshown": "Nie udało się wyświetlić",
     "more": "Więcej",

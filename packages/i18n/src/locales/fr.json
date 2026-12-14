@@ -2332,7 +2332,10 @@
     "otherChannelsPersonal": "Autres conversations de groupe",
     "titleBar": {
       "back": "Retour",
-      "forward": "Suivant"
+      "forward": "Suivant",
+      "minimize": "Réduire",
+      "maximize": "Agrandir",
+      "restore": "Restaurer"
     },
     "unshown": "Affichage impossible",
     "more": "Plus",

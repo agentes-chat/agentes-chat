@@ -7,7 +7,8 @@
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  /* `--window-top`: the room a Mac app window keeps for its buttons and drag strip (0 in a browser). */
+  /* `--window-top`: the room the desktop app's window keeps for its buttons and drag strip, on a Mac and on Windows
+     (0 in a browser). */
   padding: calc(var(--window-top) + 96px) var(--space-4) 30vh;
   background: var(--bg);
 }
@@ -22,7 +23,8 @@
   pointer-events: none;
 }
 /* The logo and the language share one line: as tall as the select, the mark centred on it, each as far from its side,
-   both under a Mac window's buttons, whose drag strip would take the select's clicks. */
+   both under the desktop app window's buttons (a Mac's on the left, Windows' on the right), whose drag strip would
+   take the select's clicks. */
 .auth__logo {
   position: absolute;
   top: calc(var(--window-top) + 18px);

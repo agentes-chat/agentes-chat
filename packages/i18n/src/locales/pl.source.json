@@ -5522,6 +5522,15 @@
   "shell.titleBar.forward": {
     "value": "Forward"
   },
+  "shell.titleBar.minimize": {
+    "value": "Minimize"
+  },
+  "shell.titleBar.maximize": {
+    "value": "Maximize"
+  },
+  "shell.titleBar.restore": {
+    "value": "Restore"
+  },
   "shell.unshown": {
     "value": "Couldn't be shown"
   },

@@ -2262,7 +2262,10 @@
     "otherChannelsPersonal": "Weitere Gruppenunterhaltungen",
     "titleBar": {
       "back": "Zurück",
-      "forward": "Vorwärts"
+      "forward": "Vorwärts",
+      "minimize": "Minimieren",
+      "maximize": "Maximieren",
+      "restore": "Wiederherstellen"
     },
     "unshown": "Konnte nicht angezeigt werden",
     "more": "Mehr",

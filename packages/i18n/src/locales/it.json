@@ -2329,7 +2329,10 @@
     "otherChannelsPersonal": "Altre conversazioni di gruppo",
     "titleBar": {
       "back": "Indietro",
-      "forward": "Avanti"
+      "forward": "Avanti",
+      "minimize": "Riduci a icona",
+      "maximize": "Ingrandisci",
+      "restore": "Ripristina"
     },
     "unshown": "Impossibile mostrarlo",
     "more": "Altro",

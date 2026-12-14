@@ -381,6 +381,8 @@ fn ensure_layer(app: &AppHandle) -> Result<tauri::Webview, String> {
         .on_page_load(move |_, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 lock(&on_load).loaded = true;
+                // It draws the window's buttons on Windows: it hears how the window is (title_bar.rs).
+                crate::title_bar::page_loaded(&on_load, LABEL);
             }
         });
     window

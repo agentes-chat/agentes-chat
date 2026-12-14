@@ -2185,7 +2185,10 @@
     "otherChannelsPersonal": "Percakapan grup lain",
     "titleBar": {
       "back": "Kembali",
-      "forward": "Maju"
+      "forward": "Maju",
+      "minimize": "Minimalkan",
+      "maximize": "Maksimalkan",
+      "restore": "Pulihkan"
     },
     "unshown": "Tidak bisa ditampilkan",
     "more": "Lainnya",

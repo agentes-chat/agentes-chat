@@ -1,5 +1,5 @@
 {
-  "id": "cd308fe8-63f2-418c-8f24-86ea76a31d1b",
+  "id": "9c531494-6a39-4f98-8676-a1d5f2398fc6",
   "prevId": "b3caa627-a7fa-4d3b-8d14-f79cd4f599f6",
   "version": "7",
   "dialect": "postgresql",
@@ -8582,6 +8582,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "link": {
+          "name": "link",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "source_ids": {
           "name": "source_ids",
@@ -17443,12 +17449,6 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "progress_note": {
-          "name": "progress_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "mission_status",
@@ -20895,12 +20895,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
-        },
-        "progress_note": {
-          "name": "progress_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "issue_id": {
           "name": "issue_id",
