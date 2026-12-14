@@ -93,8 +93,8 @@ const OWN_KINDS: readonly MachineAccountKind[] = [
   "opencode",
 ];
 
-/** What picking a row does: it is the one in use, it thinks at once, it is taken from another agent, it signs in. */
-export type RowAct = "current" | "use" | "move" | "also" | "again" | "locked";
+/** What picking a row does: it is the one in use, it thinks at once, it signs in first, or it can't be picked. */
+export type RowAct = "current" | "use" | "also" | "again" | "locked";
 
 /** One way the agent can think, as the account lists draw it (`HaveItem`) with what saving it needs. */
 export interface BrainRow extends HaveItem {
@@ -261,12 +261,13 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     let act: RowAct;
     if (current) act = "current";
     else if (!may) act = "locked";
+    else if (c.widens) act = hold ? "locked" : "again";
     else if (c.also) act = signs && a.mine ? "also" : "locked";
     else if (a.status === "signed_out") {
       // A signed-out login another agent thinks with thinks for nobody until its owner signs it in again.
       if (taken) return null;
       act = signs && a.mine ? "again" : "locked";
-    } else act = taken ? "move" : "use";
+    } else act = taken ? "locked" : "use";
     const whose = a.mine
       ? t("connectAi.chat.yours")
       : t("agentPage.work.brain.accountOf", { name: firstName(a.ownerName ?? "") });
@@ -458,7 +459,7 @@ export function useBrainState(view: AgentBrain, opts: { added: readonly MachineA
     waitsAtLimit && kind !== "model"
       ? limitOffers(listed, kind, view.account).flatMap(({ account }) => {
           const r = accountRow({ login: account, usedBy: account.usedBy, also: false });
-          return r && !r.off && (r.act === "use" || r.act === "move") ? [r] : [];
+          return r && !r.off && r.act === "use" ? [r] : [];
         })
       : [];
   const signedOut = currentAccount != null && signInOf(currentAccount) === "signed_out" && currentAccount.mine;

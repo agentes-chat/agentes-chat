@@ -630,11 +630,12 @@ export async function suggestAgentAi(
           eq(machineAccounts.createdBy, userId),
           eq(machineAccounts.status, "active"),
           inArray(machineAccounts.kind, ["claude_code", "codex", "cursor", "opencode", "grok", "antigravity", "devin"]),
+          isNull(machineAccounts.providerHold),
           // Room for one more agent, as "Criar agente" counts it: a sign-in made for all its owner's agents, or idle.
           or(eq(machineAccounts.shared, true), notInArray(machineAccounts.id, used)),
         ),
       )
-      .orderBy(asc(machineAccounts.createdAt))
+      .orderBy(asc(inArray(machineAccounts.id, used)), asc(machineAccounts.createdAt))
       .limit(1);
     if (free) {
       return {

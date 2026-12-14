@@ -11,11 +11,14 @@ import {
   keys,
   type Me,
   meQuery,
+  notifyOncePerFrame,
   outbox,
+  readSnapshot,
 } from "@agenteschat/client";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { holdSkies, installTitleTips, trackInput, watchSight } from "@agenteschat/ui";
+import { notifyManager } from "@tanstack/react-query";
 import { AppProviders, type AppServices } from "./app/providers";
 import { createQueryClient } from "./app/query-client";
 import { backToSignIn } from "./app/unauthorized";
@@ -58,7 +61,7 @@ import { rememberPublicUrl } from "./lib/public-origin";
 import { forgetEndedSignIn } from "./lib/relay-retry";
 import { showReturnNotices } from "./lib/return-notices";
 import { holdSelectionsToWords } from "./lib/selection-words";
-import { snapshotStore } from "./lib/snapshot-store";
+import { registerChatHydrator, snapshotStore } from "./lib/snapshot-store";
 import { installSounds } from "./lib/sounds";
 import { STORAGE_KEYS, sessionStore } from "./lib/storage";
 import { createToastStore } from "./lib/toast";
@@ -149,6 +152,9 @@ startAppIcon();
 
 const onUnauthorized = () => backToSignIn({ router, queryClient, toasts, i18n });
 
+// Batch all TanStack Query notifications (prefetches, boot seeds, realtime events) into one render per animation frame.
+notifyManager.setScheduler(notifyOncePerFrame());
+
 const queryClient = createQueryClient({
   onUnauthorized,
   onMutationError: (message) => toasts.show(message, "error"),
@@ -164,9 +170,10 @@ void queryClient.prefetchQuery({ ...instanceQuery(api), queryFn: () => earlyInst
 if (earlyMe) void queryClient.prefetchQuery({ ...meQuery(api), queryFn: () => earlyMe });
 
 // The last lists and chats saved on this device show at once; everything revalidates as usual.
-// Saved at most every 30 s while things change (each save turns the kept lists into one string on this thread), and
-// in full whenever the tab is hidden or closed.
-const snapshot = createSnapshot(queryClient, snapshotStore, { saveAfterMs: 30_000 });
+// Tier-2 per-chat snapshots (backed by Rust RAM+disk in the desktop app, IndexedDB in browsers) keep up to 40
+// conversations ready for sub-millisecond synchronous hydration on switch.
+const snapshot = createSnapshot(queryClient, snapshotStore, { saveAfterMs: 15_000, maxChats: 40 });
+registerChatHydrator((orgId, channelId) => snapshot.hydrateChat(orgId, channelId));
 snapshot.start();
 // Another of the browser's accounts took this tab (ADR 0183), by the workspace menu or by the address the desktop app
 // opened (`?as=`): what the one before saved or left waiting to send stays behind.
@@ -194,7 +201,7 @@ const router = createRouter({
   routeTree,
   context: { queryClient, api },
   defaultPreload: "intent",
-  defaultPreloadStaleTime: 0,
+  defaultPreloadStaleTime: 10_000,
   scrollRestoration: true,
   scrollToTopSelectors: pageScroll.selectors,
   // No View Transitions: they freeze the whole page while the next one renders (the sidebar's pill
@@ -294,7 +301,18 @@ if (asAccount) {
 const arrived =
   asAccount && inDesktopApp() ? api.account.switchDeviceAccount(asAccount).catch(() => {}) : Promise.resolve();
 const restored = arrived
-  .then(() => (accountMoved || asAccount ? snapshotStore.remove().then(() => false) : snapshot.restore()))
+  .then(() => {
+    if (accountMoved || asAccount) return snapshotStore.remove().then(() => false);
+    // In the desktop app, Rust injects the cached shell snapshot synchronously before line 1 of JS runs:
+    // restore immediately without waiting on async storage I/O.
+    const syncRaw = snapshotStore.readNow?.() ?? null;
+    const syncSaved = readSnapshot(syncRaw);
+    if (syncSaved) {
+      snapshot.restoreSaved(syncSaved);
+      return true;
+    }
+    return snapshot.restore();
+  })
   .catch(() => false)
   .then((found) => {
     // The saved `me` let the app open without asking: ask now (no session: sign-in, and the snapshot goes).

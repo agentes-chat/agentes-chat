@@ -44,6 +44,11 @@ const EVER_ASKED = {
     // An MCP sign-in that returns to this computer (ADR 0299).
     "relayArm",
     "relayOpen",
+    // Native in-memory + atomic disk cache for conversation snapshots.
+    "cacheGet",
+    "cacheSet",
+    "cacheRemove",
+    "cacheClear",
   ],
   prefsTabs: ["folders", "tools", "updates", "servers"],
   privacyPanes: ["microphone", "camera", "network"],

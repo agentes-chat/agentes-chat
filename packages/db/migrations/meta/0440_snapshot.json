@@ -1,5 +1,5 @@
 {
-  "id": "f3da9555-11be-413c-acde-47cbbfd6cc23",
+  "id": "b3caa627-a7fa-4d3b-8d14-f79cd4f599f6",
   "prevId": "21fb0ef0-3f79-4a47-a5c4-1273fbb013a0",
   "version": "7",
   "dialect": "postgresql",
@@ -8583,12 +8583,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "link": {
-          "name": "link",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "source_ids": {
           "name": "source_ids",
           "type": "uuid[]",
@@ -8836,6 +8830,21 @@
           "isUnique": false,
           "concurrently": false,
           "method": "btree",
+          "with": {}
+        },
+        "context_items_source_ids_gin_idx": {
+          "name": "context_items_source_ids_gin_idx",
+          "columns": [
+            {
+              "expression": "source_ids",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
           "with": {}
         }
       },
@@ -20506,6 +20515,28 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "agent_runs_org_channel_active_idx": {
+          "name": "agent_runs_org_channel_active_idx",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "channel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_runs\".\"status\" in ('queued', 'running', 'waiting_approval', 'waiting_input')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -21699,6 +21730,55 @@
           ],
           "isUnique": false,
           "where": "\"approvals\".\"run_at\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "approvals_org_agent_status_idx": {
+          "name": "approvals_org_agent_status_idx",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "agent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "approvals_org_thread_pending_idx": {
+          "name": "approvals_org_thread_pending_idx",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "thread_root_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"approvals\".\"status\" = 'pending' and \"approvals\".\"thread_root_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -26349,6 +26429,34 @@
             }
           ],
           "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "artifacts_org_channel_recent_idx": {
+          "name": "artifacts_org_channel_recent_idx",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "channel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"artifacts\".\"deleted_at\" is null and \"artifacts\".\"in_drive\" = true",
           "concurrently": false,
           "method": "btree",
           "with": {}

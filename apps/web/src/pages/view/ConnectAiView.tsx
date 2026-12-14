@@ -145,11 +145,7 @@ function ConnectAiForm({
     const r = rows.find((x) => haveId(x) === id);
     if (!r || use.isPending) return;
     setHaveRefused(null);
-    use.mutate(
-      r.kind === "key"
-        ? { credentialId: r.key.id }
-        : { account: r.choice.login.id, ...(r.act === "move" ? { move: true } : {}) },
-    );
+    use.mutate(r.kind === "key" ? { credentialId: r.key.id } : { account: r.choice.login.id });
   };
   // The page's one computer, read by the app's own gate: what can sign in there, and what doesn't run on its system.
   const { computer } = data;

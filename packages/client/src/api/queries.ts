@@ -1319,10 +1319,13 @@ export const useCredentials = (orgId: string, enabled = true) => {
   return useQuery({ queryKey: keys.credentials(orgId), queryFn: () => api.agents.credentials(orgId), enabled });
 };
 
+export const usageQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({ queryKey: keys.usage(orgId), queryFn: () => api.agents.usage(orgId), staleTime: 30_000 });
+
 /** `data` is null when the person can't see usage (members). */
 export const useUsage = (orgId: string) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.usage(orgId), queryFn: () => api.agents.usage(orgId), staleTime: 30_000 });
+  return useQuery(usageQuery(api, orgId));
 };
 
 export function useCreateAgent(orgId: string) {
@@ -2633,6 +2636,18 @@ export async function catchUpChannel(
   { recent, heard }: { recent?: number; heard?: ReadonlySet<string> } = {},
 ): Promise<Message[]> {
   const prefix = ["org", orgId, "channel", channelId];
+  // Remember message lists that already had a fresh network fetch in flight before we awaited them below:
+  // on initial subscribe (`recent`), awaiting that in-flight read already brings fresh messages, so firing a
+  // second `messages?after=...` call right after it finishes would be redundant.
+  const inFlightLists = recent
+    ? new Set(
+        qc
+          .getQueryCache()
+          .findAll({ queryKey: prefix, fetchStatus: "fetching" })
+          .filter((q) => isMessageList(q.queryKey))
+          .map((q) => q.queryHash),
+      )
+    : null;
   await qc.refetchQueries({ queryKey: prefix, fetchStatus: "fetching" }, { cancelRefetch: false });
   const held = recent ? idsInLists(qc, prefix) : null;
   const read = (rootId: string | null, page: number) => {
@@ -2654,13 +2669,15 @@ export async function catchUpChannel(
   const reads = qc
     .getQueryCache()
     .findAll({ queryKey: prefix, type: "active" })
-    .flatMap(({ queryKey: [, , , , list, rootId] }) =>
-      list === "messages"
+    .flatMap((q) => {
+      if (inFlightLists?.has(q.queryHash) && q.state.status === "success") return [];
+      const [, , , , list, rootId] = q.queryKey;
+      return list === "messages"
         ? [read(null, MESSAGES_PAGE)]
         : list === "thread" && typeof rootId === "string"
           ? [read(rootId, THREAD_PAGE)]
-          : [],
-    );
+          : [];
+    });
   const settled = await Promise.allSettled(reads);
   // A read that failed (a deploy, a dropped connection) would leave its list without what it came for until a
   // reload: the lists read again through the query client, which tries again.
@@ -2777,8 +2794,15 @@ export function openConversation(qc: QueryClient, orgId: string, channelId: stri
     const conversation = ["org", orgId, "channel", channelId];
     // A read still on its way would be joined by the next showing, which would take an answer older than itself.
     void qc.cancelQueries({ queryKey: conversation, predicate: (q) => q.getObserversCount() === 0 });
-    void qc.invalidateQueries({ queryKey: conversation, refetchType: "none" });
-    void qc.invalidateQueries({ queryKey: keys.threads(orgId), refetchType: "none" });
+    // Only invalidate message lists and active thread lines on close; members, consultations, follow-ups, pins,
+    // and archived threads have their own staleTime and realtime invalidations, so revisiting a conversation
+    // stays fast without firing a 6-endpoint metadata storm.
+    void qc.invalidateQueries({
+      queryKey: conversation,
+      predicate: (q) => isMessageList(q.queryKey),
+      refetchType: "none",
+    });
+    void qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all"), refetchType: "none" });
   };
 }
 
@@ -5048,14 +5072,16 @@ export function useRemoveCredentialCopies(orgId: string) {
   });
 }
 
-export const useAgentDetail = (orgId: string, agentId: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
+export const agentDetailQuery = (api: ApiClient, orgId: string, agentId: string) =>
+  queryOptions({
     queryKey: keys.agentDetail(orgId, agentId),
     queryFn: () => api.agents.detail(orgId, agentId),
     staleTime: 15_000,
-    enabled,
   });
+
+export const useAgentDetail = (orgId: string, agentId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({ ...agentDetailQuery(api, orgId, agentId), enabled });
 };
 
 /** An agent's runs this month (newest first). */
@@ -6174,8 +6200,8 @@ export const useArtifact = (orgId: string, id: string | null, version?: number) 
     queryKey: keys.artifact(orgId, id ?? "", version),
     queryFn: () => api.artifacts.get(orgId, id ?? "", version),
     enabled: Boolean(id),
-    // Old versions never change.
-    staleTime: version ? Number.POSITIVE_INFINITY : 0,
+    // Old versions never change; head artifacts are seeded by `messages?include=cards` and invalidated by realtime.
+    staleTime: version ? Number.POSITIVE_INFINITY : 30_000,
   });
 };
 
@@ -7555,7 +7581,7 @@ export const useSetupPreview = (orgId: string, setup: AgentSetup | null, agentId
     // Another model or account keeps the last preview on screen until the new one comes (`isPlaceholderData`, shown
     // dimmed): the list never unmounts and the dialog never shrinks under the pointer.
     placeholderData: (prev) => prev,
-    // Each run walks every agent through its rules: once per opening is enough.
+    // Each run walks every agent through its rules: once per opening, and when an account changes, is enough.
     refetchOnWindowFocus: false,
   });
 };
@@ -9285,30 +9311,45 @@ export function addDm(qc: QueryClient, orgId: string, dm: DirectMessage) {
  */
 function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastReadAt?: string): boolean {
   let after = false;
-  const read = lastReadAt ? { lastReadAt } : {};
   const past = (line: { id: string; createdAt: string } | null | undefined) =>
     Boolean(lastReadAt && line && landedAfter(line, Date.parse(lastReadAt)));
-  patchList<Channel[]>(qc, keys.channels(orgId), (list) =>
-    list?.map((c) => {
+  patchList<Channel[]>(qc, keys.channels(orgId), (list) => {
+    if (!list) return list;
+    let changed = false;
+    const next = list.map((c) => {
       if (c.id !== channelId) return c;
+      const nextRead = lastReadAt ?? c.lastReadAt;
       if (past(c.lastMessage)) {
         after = true;
-        return { ...c, ...read };
+        if (nextRead === c.lastReadAt) return c;
+        changed = true;
+        return { ...c, lastReadAt: nextRead };
       }
-      return { ...c, unreadCount: 0, mentionCount: 0, ...read };
-    }),
-  );
-  patchList<DirectMessage[]>(qc, keys.dms(orgId), (list) =>
-    list?.map((d) => {
+      if ((c.unreadCount ?? 0) === 0 && (c.mentionCount ?? 0) === 0 && nextRead === c.lastReadAt) return c;
+      changed = true;
+      return { ...c, unreadCount: 0, mentionCount: 0, ...(lastReadAt ? { lastReadAt } : {}) };
+    });
+    return changed ? next : list;
+  });
+  patchList<DirectMessage[]>(qc, keys.dms(orgId), (list) => {
+    if (!list) return list;
+    let changed = false;
+    const next = list.map((d) => {
       if (d.channelId !== channelId) return d;
-      const marked = lastReadAt ? { lastReadAt, everRead: true } : {};
+      const nextRead = lastReadAt ?? d.lastReadAt;
+      const nextEver = lastReadAt ? true : d.everRead;
       if (past(d.lastMessage)) {
         after = true;
-        return { ...d, ...marked };
+        if (nextRead === d.lastReadAt && nextEver === d.everRead) return d;
+        changed = true;
+        return { ...d, ...(lastReadAt ? { lastReadAt, everRead: true } : {}) };
       }
-      return { ...d, unread: 0, ...marked };
-    }),
-  );
+      if ((d.unread ?? 0) === 0 && nextRead === d.lastReadAt && nextEver === d.everRead) return d;
+      changed = true;
+      return { ...d, unread: 0, ...(lastReadAt ? { lastReadAt, everRead: true } : {}) };
+    });
+    return changed ? next : list;
+  });
   return after;
 }
 
@@ -9726,14 +9767,16 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
  * The returns agents set in a conversation, still to come, the soonest first (ADR 0037): the bar above the composer
  * holds them. Live: a `follow_up` line's `message.created` refreshes it (`isReturnLine`).
  */
-export function useFollowUps(orgId: string, channelId: string, enabled = true) {
-  const api = useApi();
-  return useQuery({
+export const followUpsQuery = (api: ApiClient, orgId: string, channelId: string) =>
+  queryOptions({
     queryKey: keys.followUps(orgId, channelId),
     queryFn: () => api.chat.followUps(orgId, channelId),
-    enabled,
     staleTime: 30_000,
   });
+
+export function useFollowUps(orgId: string, channelId: string, enabled = true) {
+  const api = useApi();
+  return useQuery({ ...followUpsQuery(api, orgId, channelId), enabled });
 }
 
 /**
@@ -9769,14 +9812,19 @@ export function useCancelFollowUp(orgId: string) {
   });
 }
 
+export const pinsQuery = (api: ApiClient, orgId: string, channelId: string) =>
+  queryOptions({
+    queryKey: keys.pins(orgId, channelId),
+    queryFn: () => part(api, "pins").list(orgId, channelId),
+    staleTime: 30_000,
+  });
+
 /** A channel's pinned messages, newest pin first (live: `message.pinned` / `message.unpinned`). */
 export function usePins(orgId: string, channelId: string, enabled = true) {
   const api = useApi();
   return useQuery({
-    queryKey: keys.pins(orgId, channelId),
-    queryFn: () => part(api, "pins").list(orgId, channelId),
+    ...pinsQuery(api, orgId, channelId),
     enabled: enabled && Boolean(api.pins),
-    staleTime: 30_000,
   });
 }
 
@@ -9867,7 +9915,7 @@ export const TASK_MANAGER_POLL_MS = 3_000;
  */
 export function useTaskManager(
   orgId: string,
-  options: { since?: string; enabled?: boolean; pollMs?: number | false; doneToday?: boolean } = {},
+  options: { since?: string; enabled?: boolean; pollMs?: number | false; doneToday?: boolean; staleTime?: number } = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
@@ -9885,7 +9933,7 @@ export function useTaskManager(
       ? undefined
       : () => qc.getQueryData<TaskManagerView>([...keys.taskManager(orgId), since, true]),
     enabled: (options.enabled ?? true) && Boolean(api.working?.taskManager),
-    staleTime: 1_000,
+    staleTime: options.staleTime ?? 1_000,
     refetchInterval: options.pollMs ?? TASK_MANAGER_POLL_MS,
   });
 }

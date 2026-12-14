@@ -380,6 +380,8 @@ const artifactQuery = (f: ArtifactFilters) => ({
   who: f.who,
   sort: f.sort && f.sort !== "recent" ? f.sort : undefined,
   folder: f.folderId === null ? "root" : f.folderId,
+  limit: f.limit,
+  counts: f.counts === false ? "0" : undefined,
 });
 
 /**

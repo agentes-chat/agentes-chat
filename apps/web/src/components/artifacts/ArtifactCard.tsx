@@ -69,8 +69,11 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
   const a = full ?? quickFile(ref);
   const openLive = useOpenLive();
   // A live file is the file as it is now (ADR 0196 §7), whichever version the message named: its head's preview.
+  // When the seeded/loaded artifact is already at head (`shownVersion === version`), avoid subscribing to a second
+  // query for the exact same data.
   const live = Boolean(a && isLiveFileKind(a.kind));
-  const head = useArtifact(org.id, live && ref.version ? ref.id : null).data;
+  const needsHead = Boolean(live && ref.version && (!full || full.shownVersion !== full.version));
+  const head = useArtifact(org.id, needsHead ? ref.id : null).data;
   // Deleted (to the trash): a quiet placeholder, never a broken card.
   if (ref.deleted) {
     return (

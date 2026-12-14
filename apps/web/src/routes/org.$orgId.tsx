@@ -3,7 +3,7 @@ import { membershipIn, settingUp } from "@agenteschat/client/lib/guards";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useToolLabelSource } from "@agenteschat/client/lib/tool-labels";
 import { MorphRoom } from "@agenteschat/ui";
-import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { requireUserIn } from "@/app/guards";
@@ -18,6 +18,7 @@ import { FeedbackHost } from "@/components/arrival/FeedbackDialog";
 import { ArtifactViewerProvider } from "@/components/artifacts/viewer-context";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ConfirmEmailBanner } from "@/components/ConfirmEmail";
+import { ConversationOutlet } from "@/components/ConversationPool";
 import { ComputerDialogProvider } from "@/components/computer/provider";
 import { ConnectAiProvider } from "@/components/connect-ai-context";
 import { DesktopDragStrip } from "@/components/DesktopDragStrip";
@@ -79,19 +80,41 @@ export const Route = createFileRoute("/org/$orgId")({
   pendingComponent: BootSplash,
 });
 
+/** Leaf route tracker so remembering the last place doesn't re-render the entire OrgLayout on every conversation switch. */
+function RoutePlaceTracker({ membershipId }: { membershipId: string | undefined }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const href = useRouterState({ select: (s) => s.location.href });
+  useEffect(() => {
+    if (!membershipId) return;
+    storage.set(STORAGE_KEYS.lastOrg, membershipId);
+    // Where "Onde você parou" opens, and the workspace on screen: its bare address now means Início (ADR 0108).
+    showWorkspace(membershipId);
+    rememberPlace(membershipId, path);
+  }, [membershipId, path]);
+  // Where "Criar agente" and the other flows go back to when left.
+  useEffect(() => notePlace(href), [href]);
+  return null;
+}
+
 function OrgLayout() {
   const loaded = Route.useRouteContext();
   const { orgId } = Route.useParams();
   // The cached person, so a new logo or workspace name shows at once, not at the next navigation.
   const me = useMe().data ?? loaded.me;
   const membership = membershipIn(me, orgId);
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const href = useRouterState({ select: (s) => s.location.href });
+  const mayCreateAgents = can(membership, "create_agents");
   // "Criar agente" is a focused flow with its own rail: no sidebar while it's open (admins only; others see why not).
   // A live file's page is a page of the app with the sidebar (ADR 0199), but presenting takes the whole window.
-  const focused =
-    (/\/agents\/new\/?$/.test(path) && can(membership, "create_agents")) ||
-    (LIVE_FILE_PATH.test(path) && PRESENTING.test(href));
+  // Selected as a boolean so switching between conversations never re-renders the entire OrgLayout tree.
+  const focused = useRouterState({
+    select: (s) =>
+      (mayCreateAgents && /\/agents\/new\/?$/.test(s.location.pathname)) ||
+      (LIVE_FILE_PATH.test(s.location.pathname) && PRESENTING.test(s.location.href)),
+  });
+  const needsRestart = Boolean(membership && settingUp(membership));
+  const restart = useRouterState({
+    select: (s) => needsRestart && s.location.pathname !== `/org/${orgId}/onboarding`,
+  });
   const bannerWaits = useHoldBannerWaits();
   // Notifications in this browser (ADR 0071), when already on: the server hears of them again, quietly.
   useWebPushRefresh(me.user.id);
@@ -109,15 +132,6 @@ function OrgLayout() {
   // load: their code comes in the background once this page is up, so opening one doesn't wait for it either.
   useEffect(() => preloadDialogs(), []);
   useEffect(() => followKeyboard(), []);
-  useEffect(() => {
-    if (!membership) return;
-    storage.set(STORAGE_KEYS.lastOrg, membership.id);
-    // Where "Onde você parou" opens, and the workspace on screen: its bare address now means Início (ADR 0108).
-    showWorkspace(membership.id);
-    rememberPlace(membership.id, path);
-  }, [membership, path]);
-  // Where "Criar agente" and the other flows go back to when left.
-  useEffect(() => notePlace(href), [href]);
   // A workspace shown as being deleted that leaves `GET /me` was deleted for good: on to the person's start.
   const closing = useRef<string | null>(null);
   if (membership) closing.current = membership.deletion ? orgId : null;
@@ -131,7 +145,6 @@ function OrgLayout() {
     if (gone) void navigate({ to: "/", replace: true });
   }, [gone, navigate]);
   // A workspace its owner reset (`org.reset` reads `GET /me` again) is theirs to set up again, as opening it would be.
-  const restart = Boolean(membership && settingUp(membership)) && path !== `/org/${orgId}/onboarding`;
   useEffect(() => {
     if (restart) void navigate({ to: "/onboarding", replace: true });
   }, [restart, navigate]);
@@ -156,6 +169,7 @@ function OrgLayout() {
   return (
     <OrgProvider org={membership} me={me}>
       <RealtimeProvider orgId={membership.id}>
+        <RoutePlaceTracker membershipId={membership.id} />
         <CallProvider orgId={membership.id}>
           <HeaderSearchProvider>
             <ArtifactViewerProvider>
@@ -211,7 +225,7 @@ function OrgLayout() {
                                     <FeedbackHost />
                                     <SupportChatHost />
                                     <ServerUpdateNotice />
-                                    <Outlet />
+                                    <ConversationOutlet orgId={membership.id} />
                                   </AgentBrainPanelHost>
                                 </DetailsHost>
                               </ComputerDialogProvider>
