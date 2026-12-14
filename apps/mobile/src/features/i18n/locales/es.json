@@ -1167,7 +1167,7 @@
       "invites": "invitar, invitación, enlace",
       "roles": "permisos, roles",
       "usage": "costos, gastos, plan, tokens, presupuesto, gráficos de uso de IA, consumo, modelos",
-      "connectors": "integraciones, MCP, servicios",
+      "connectors": "integraciones, MCP, servicios, conectores, tienda de apps",
       "skills": "habilidades",
       "vault": "contraseñas, claves, inicios de sesión, secretos, accesos, vault, cofre, password, login, key, senha",
       "access": "permisos, acceso de los agentes",
@@ -1230,7 +1230,7 @@
     "issuesWithMe_one": "{{count}} contigo",
     "issuesWithMe_many": "{{count}} contigo",
     "issuesWithMe_other": "{{count}} contigo",
-    "connectors": "Conectores y MCP",
+    "connectors": "Aplicaciones",
     "preferences": "Preferencias",
     "yourAgents": "Tus agentes",
     "newAgent": "Nuevo",
@@ -2258,14 +2258,14 @@
     }
   },
   "connectors": {
-    "title": "Conectores",
+    "title": "Aplicaciones",
     "nonePicked": "Ninguno elegido aún",
     "search": "Busca o pega una dirección",
     "connected": "Conectados",
     "seeAll": "Ver todos",
-    "noResults": "No hay ningún servicio con ese nombre. Prueba con su dirección.",
+    "noResults": "No hay ninguna app con ese nombre. Prueba con su dirección.",
     "soon": "Pronto",
-    "adminsOnly": "Solo un admin de {{org}} conecta servicios. Pídeselo a alguno.",
+    "adminsOnly": "Solo un admin de {{org}} conecta apps. Pídeselo a alguno.",
     "adminsOnlyPersonal": "Solo quien gestiona este espacio de trabajo conecta apps. Pídeselo.",
     "asks": "{{text}} · pide tu aprobación",
     "connect": "Conectar",
@@ -2280,7 +2280,7 @@
     "failed": "No se pudo conectar. Inténtalo de nuevo.",
     "refused": "{{name}} no lo autorizó. No se conectó nada.",
     "connectedTitle": "{{name}} conectado",
-    "connectedDone": "Servicio conectado.",
+    "connectedDone": "App conectada.",
     "levelFailed": "No se pudo cambiar el acceso de {{name}}. Inténtalo de nuevo.",
     "everyoneFailed": "No se pudo cambiar el acceso de todos. Inténtalo de nuevo.",
     "disconnectFailed": "No se pudo desconectar {{name}}. Inténtalo de nuevo.",
@@ -2328,7 +2328,7 @@
       "host": "Se conecta a",
       "more": "Más en {{category}}"
     },
-    "fromAgent": "Conectar un servicio",
+    "fromAgent": "Conectar una app",
     "githubApp": {
       "createInBrowser": "Crear en el navegador"
     },
@@ -2490,7 +2490,7 @@
       "members": "Miembros",
       "roles": "Roles",
       "access": "Acceso de los agentes",
-      "connectors": "Conectores"
+      "connectors": "Aplicaciones"
     },
     "mediaAgents": "Agentes que los envían",
     "ofOnline": "{{online}} de {{count}} en línea",
@@ -3148,10 +3148,10 @@
     },
     "access": {
       "title": "Elige lo que puede usar cada agente",
-      "text": "Conecta un servicio y define aquí el acceso de cada agente.",
+      "text": "Conecta una app y define aquí el acceso de cada agente.",
       "viewerTitle": "El acceso de cada agente aparece aquí",
-      "viewerText": "Quien gestiona los conectores conecta el primer servicio.",
-      "action": "Conectar un servicio"
+      "viewerText": "Quien gestiona las aplicaciones conecta la primera app.",
+      "action": "Conectar una app"
     },
     "board": {
       "title": "Ve lo que importa en un solo panel",
@@ -3167,9 +3167,9 @@
     },
     "connectors": {
       "title": "Dales herramientas a tus agentes",
-      "text": "Conecta un servicio y empezarán a leer y actuar en él.",
+      "text": "Conecta una app y empezarán a leer y actuar en ella.",
       "viewerTitle": "Las herramientas de tus agentes aparecen aquí",
-      "viewerText": "Quien gestiona los conectores conecta los servicios de abajo."
+      "viewerText": "Quien administra las aplicaciones conecta las apps, y aparecen aquí."
     },
     "audit": {
       "title": "Nada que revisar",
@@ -3456,7 +3456,8 @@
       "workspaceSub": "Clave de API del workspace",
       "key": "Clave de API",
       "keyDefault": "predeterminada del workspace",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} deja de usarla."
     },
     "missionAi": "IA",
     "missionLocked": "Quién hace el trabajo se elige antes de Iniciar. El modelo se puede cambiar en cualquier momento."

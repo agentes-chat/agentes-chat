@@ -1089,7 +1089,7 @@
       "invites": "einladen, Einladung, Link",
       "roles": "Berechtigungen, Rollen",
       "usage": "Kosten, Ausgaben, Plan, Tokens, Budget, Diagramme zur KI-Nutzung, Verbrauch, Modelle",
-      "connectors": "Integrationen, MCP, Dienste",
+      "connectors": "Integrationen, MCP, Dienste, Konnektoren, App-Store",
       "skills": "Fähigkeiten",
       "vault": "Passwörter, Passwort, Schlüssel, Logins, Geheimnisse, vault, cofre, password, login, key, senha",
       "access": "Berechtigungen, Zugriff der Agenten",
@@ -1151,7 +1151,7 @@
     "issues": "Aufgaben",
     "issuesWithMe_one": "{{count}} bei dir",
     "issuesWithMe_other": "{{count}} bei dir",
-    "connectors": "Konnektoren und MCP",
+    "connectors": "Apps",
     "preferences": "Einstellungen",
     "yourAgents": "Deine Agenten",
     "newAgent": "Neu",
@@ -2159,14 +2159,14 @@
     }
   },
   "connectors": {
-    "title": "Konnektoren",
+    "title": "Apps",
     "nonePicked": "Noch keiner ausgewählt",
     "search": "Suchen oder Adresse einfügen",
     "connected": "Verbunden",
     "seeAll": "Alle anzeigen",
-    "noResults": "Kein Dienst mit diesem Namen. Versuch es mit seiner Adresse.",
+    "noResults": "Keine App mit diesem Namen. Versuch es mit ihrer Adresse.",
     "soon": "Bald",
-    "adminsOnly": "Nur ein Admin von {{org}} verbindet Dienste. Frag einen von ihnen.",
+    "adminsOnly": "Nur ein Admin von {{org}} verbindet Apps. Frag einen von ihnen.",
     "adminsOnlyPersonal": "Nur wer diesen Workspace betreut, verbindet Apps. Frag diese Person.",
     "asks": "{{text}} · bittet um deine Freigabe",
     "connect": "Verbinden",
@@ -2181,7 +2181,7 @@
     "failed": "Verbinden hat nicht geklappt. Versuch es noch einmal.",
     "refused": "{{name}} hat nicht autorisiert. Es wurde nichts verbunden.",
     "connectedTitle": "{{name}} verbunden",
-    "connectedDone": "Dienst verbunden.",
+    "connectedDone": "App verbunden.",
     "levelFailed": "Der Zugriff auf {{name}} ließ sich nicht ändern. Versuch es noch einmal.",
     "everyoneFailed": "Der Zugriff für alle ließ sich nicht ändern. Versuch es noch einmal.",
     "disconnectFailed": "{{name}} ließ sich nicht trennen. Versuch es noch einmal.",
@@ -2227,7 +2227,7 @@
       "host": "Verbindet mit",
       "more": "Mehr in {{category}}"
     },
-    "fromAgent": "Dienst verbinden",
+    "fromAgent": "App verbinden",
     "githubApp": {
       "createInBrowser": "Im Browser erstellen"
     },
@@ -2386,7 +2386,7 @@
       "members": "Mitglieder",
       "roles": "Rollen",
       "access": "Zugriff der Agenten",
-      "connectors": "Konnektoren"
+      "connectors": "Apps"
     },
     "mediaAgents": "Agenten, die sie senden",
     "ofOnline": "{{online}} von {{count}} online",
@@ -3034,10 +3034,10 @@
     },
     "access": {
       "title": "Wähle, was jeder Agent nutzen darf",
-      "text": "Verbinde einen Dienst und lege hier den Zugriff jedes Agenten fest.",
+      "text": "Verbinde eine App und lege hier den Zugriff jedes Agenten fest.",
       "viewerTitle": "Der Zugriff jedes Agenten erscheint hier",
-      "viewerText": "Wer die Konnektoren verwaltet, verbindet den ersten Dienst.",
-      "action": "Dienst verbinden"
+      "viewerText": "Wer die Apps verwaltet, verbindet die erste.",
+      "action": "App verbinden"
     },
     "board": {
       "title": "Sieh das Wichtige auf einem Dashboard",
@@ -3053,9 +3053,9 @@
     },
     "connectors": {
       "title": "Gib deinen Agenten Werkzeuge",
-      "text": "Verbinde einen Dienst, und sie können darin lesen und handeln.",
+      "text": "Verbinde eine App, und sie können darin lesen und handeln.",
       "viewerTitle": "Die Werkzeuge deiner Agenten erscheinen hier",
-      "viewerText": "Wer die Konnektoren verwaltet, verbindet die Dienste unten."
+      "viewerText": "Wer die Apps verwaltet, verbindet sie, und sie erscheinen hier."
     },
     "audit": {
       "title": "Nichts zu prüfen",
@@ -3329,7 +3329,8 @@
       "workspaceSub": "API-Schlüssel des Workspaces",
       "key": "API-Schlüssel",
       "keyDefault": "Standard des Workspaces",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} nutzt es dann nicht mehr."
     },
     "missionAi": "KI",
     "missionLocked": "Wer die Arbeit macht, wird vor dem Start gewählt. Das Modell lässt sich jederzeit ändern."

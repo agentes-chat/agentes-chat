@@ -5032,6 +5032,10 @@ html:not([data-pointer]) .settings__link:focus-visible {
   width: 12px;
   height: 12px;
 }
+/* A monogram keeps its tile there: a bare letter before the service's name reads as part of it ("NNotion"). */
+.ac-chip > .connector-icon--mono {
+  background: var(--tray, var(--sunken));
+}
 
 /* Settings → Conectores: one line per connected service (the kit's FoldRow: the tile, the name, its pill, who uses
    it), opening to its details and its actions. The details wrap whole, never cut. */
@@ -9676,12 +9680,16 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
     0 0 0 2px var(--stack-ring, var(--raised)),
     0 0 0 4px var(--ink);
 }
+/* Every tile as wide as the row's longest name and its room (`--newag-name`, set by ChoiceRow in the names' type, which
+   is why the type is set here), never under 72px: a name keeps one line in every language. */
 .newag__opts {
+  --newag-tile: max(var(--newag-tile-min, 72px), calc(var(--newag-name, 0em) + 2 * var(--space-2)));
   gap: 6px;
+  font-size: 11.5px;
 }
 .newag__opts--acc {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--newag-tile), 1fr));
 }
 .newag__opt {
   display: flex;
@@ -9689,7 +9697,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  width: 72px;
+  width: var(--newag-tile, 72px);
   height: 82px;
   padding: 4px 4px 7px;
   border: 0;
@@ -9699,7 +9707,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--muted);
   font: inherit;
-  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -9708,6 +9715,9 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 }
 .newag__opts--acc .newag__opt {
   width: auto;
+}
+.newag__opt-name {
+  white-space: nowrap;
 }
 .newag__opt:hover {
   color: var(--ink);
@@ -14442,9 +14452,8 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
 }
 
 /*
- * Conectores as a store (Settings → Conectores): a title line with the search, the categories as a line of tabs,
- * the suggestions as features on their brand's pixel sky, then services as lines on hairlines (no card in a card),
- * each with its one button. A state is plain text in its color.
+ * The app store (`AppStore`, a dialog) and Settings › Apps: the suggestions as features on their brand's pixel sky, then
+ * services as lines on hairlines (no card in a card), each with its one button. A state is plain text in its color.
  */
 .store {
   display: flex;
@@ -14452,81 +14461,15 @@ html:not([data-pointer]) .rh-set__face-edit:focus-visible {
   gap: 28px;
   min-width: 0;
 }
-.store-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+/* The app store keeps one height whichever category shows, so switching never makes it jump: the list beside the page
+   stays, the page scrolls. */
+.app-store {
+  height: min(760px, calc(100vh - 48px - var(--window-top)));
+  /* biome-ignore lint/suspicious/noDuplicateProperties: dvh with a vh fallback for older browsers */
+  height: min(760px, calc(100dvh - 48px - var(--window-top)));
 }
-.store-title {
-  margin: 0 auto 0 0;
-  font: 650 28px / 34px var(--font-display, var(--font-sans));
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  outline: none;
-}
-.store-search {
-  width: 260px;
-}
-/*
- * The categories run past the edge on a narrow page: they scroll sideways and fade out there. The strip clips what it
- * holds, so it keeps the rings' room on every side, its margins giving it back, and draws its hairline (and its fade)
- * where its edges were before that room: nothing moves. Its border stays, clear, for the hairline's own pixel.
- */
-.store-cats {
-  display: flex;
-  gap: 20px;
-  margin: calc(-12px - var(--ring-room)) calc(-1 * var(--ring-room)) calc(-1 * var(--ring-room));
-  padding: var(--ring-room);
-  border-bottom: 1px solid transparent;
-  background:
-    linear-gradient(var(--line), var(--line)) no-repeat left var(--ring-room) bottom calc(var(--ring-room) - 1px) /
-    calc(100% - 2 * var(--ring-room)) 1px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 calc(100% - 48px - var(--ring-room)),
-    transparent calc(100% - var(--ring-room))
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(100% - 48px - var(--ring-room)),
-    transparent calc(100% - var(--ring-room))
-  );
-}
-.store-cats::-webkit-scrollbar {
-  display: none;
-}
-.store-cats button {
-  all: unset;
-  cursor: pointer;
-  flex: none;
-  padding: 8px 0 10px;
-  font-size: 14px;
-  white-space: nowrap;
-  color: var(--muted);
-}
-.store-cats button:last-child {
-  padding-right: 48px;
-}
-.store-cats button:hover {
-  color: var(--ink);
-}
-html:not([data-pointer]) .store-cats button:focus-visible {
-  outline: none;
-  border-radius: 6px;
-  box-shadow: var(--focus-ring);
-}
-.store-cats button[aria-pressed="true"] {
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--ink);
-}
-.store-cats button small {
-  margin-left: 5px;
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--faint);
+.app-store__search {
+  flex: 1 1 auto;
 }
 .store-feats {
   display: flex;
@@ -14639,6 +14582,7 @@ html:not([data-pointer]) .store-open:focus-visible {
   gap: 12px;
   min-height: 128px;
   padding: 16px 18px;
+  container: store-role / inline-size;
 }
 .store-role__text {
   min-width: 0;
@@ -14668,10 +14612,19 @@ html:not([data-pointer]) .store-open:focus-visible {
 .store-role:hover .store-role__chev {
   color: var(--ink);
 }
+/* Narrow (three side by side in the app store's dialog), a feature's words stand under its logo instead of running
+   under it, and its chevron stays at the end of their line. */
+@container store-role (max-width: 279px) {
+  .store-role__text {
+    flex-basis: 0;
+    margin-top: calc(var(--space-8) * 2);
+  }
+}
+/* A section's heading 8 over its rows, as every list's. */
 .store-sec {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .store-sec__head {
   display: flex;
@@ -15027,12 +14980,6 @@ html:not([data-pointer]) .store-back:focus-visible {
   justify-content: center;
 }
 @media (max-width: 760px) {
-  .store-top {
-    flex-wrap: wrap;
-  }
-  .store-search {
-    width: 100%;
-  }
   .store-feat[data-side],
   .store-trio,
   .store-rows {
@@ -15053,11 +15000,6 @@ html:not([data-pointer]) .store-back:focus-visible {
   .store-who {
     display: none;
   }
-}
-/* The store as a page of its own (`/connectors`): full width, as Settings, where it opens from. */
-.store-wrap {
-  max-width: none;
-  padding-bottom: 96px;
 }
 .store-sec__head h3:focus {
   outline: none;

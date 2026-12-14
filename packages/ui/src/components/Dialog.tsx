@@ -71,7 +71,8 @@ export interface DialogProps {
   closable?: boolean;
   /**
    * One width per kind: `sm` 440 (a confirm, a short form), `md` 600 (a form or a list, the default), `lg` 960 (an
-   * editor, a dialog with `DialogSections`), `full` the window less a margin.
+   * editor, a dialog with `DialogSections`), `xl` 1200 (a store of many things beside its sections, the app store),
+   * `full` the window less a margin.
    */
   size?: DialogSize;
   children: ReactNode;
@@ -105,7 +106,7 @@ export interface DialogProps {
   unsaved?: boolean;
 }
 
-export type DialogSize = "sm" | "md" | "lg" | "full";
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "full";
 
 export interface DialogShellProps {
   open: boolean;
@@ -451,7 +452,7 @@ export interface DialogSection<V extends string> {
 
 /**
  * A dialog of several pages (an app's settings): their list beside the chosen one's body, which scrolls under the
- * dialog's fixed head. On a phone the list is a row over the body. Use it in a `size="lg"` `Dialog`.
+ * dialog's fixed head. On a phone the list is a row over the body. Use it in a `size="lg"` (or `"xl"`) `Dialog`.
  */
 export function DialogSections<V extends string>({
   label,

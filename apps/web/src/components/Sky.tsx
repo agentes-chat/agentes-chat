@@ -256,10 +256,21 @@ export const agentCoverGround = (color: AgentColor) => (agentLightGround(color) 
  * last tone is that color and it ends with no seam. On a dark surface it is the window's surface rising into its
  * color, as the app's other skies are there (`softTones`): the color near the top and as a glow behind the face, the
  * rest melting into the dark below. The light theme's sky is the same as before.
+ *
+ * `stage`: a sky taller than wide with the agent in its middle ("Criar agente", ADR 0164): level from side to side,
+ * its color at the top fading to the surface at the bottom, and a pool of light the agent's size around its face, not
+ * one that washes most of a tall sky out.
  */
 export function agentCoverOptions(
   color: AgentColor,
-  o: { busy?: boolean; clear?: Clear; pool: () => [number, number]; night?: () => number; surface?: string },
+  o: {
+    busy?: boolean;
+    clear?: Clear;
+    pool: () => [number, number];
+    night?: () => number;
+    surface?: string;
+    stage?: boolean;
+  },
 ): SkyOptions {
   const busy = o.busy ?? false;
   // Read with the tones on each frame (the theme can change), before the field is drawn.
@@ -289,12 +300,16 @@ export function agentCoverOptions(
     // Light: lighter toward the bottom and the right, where the page's text starts. Dark: the color at the top, the
     // surface at the bottom (the pool lifts the face's glow back toward the color).
     base: (u, v, tt) =>
-      dark
-        ? 0.86 - 0.16 * u - 0.82 * v + 0.05 * S(u * 4 + tt * 0.5)
-        : 0.28 + 0.3 * u + 0.62 * v * v + 0.05 * S(u * 4 + tt * 0.5),
+      o.stage
+        ? dark
+          ? 0.92 - 0.9 * v + 0.05 * S(u * 4 + tt * 0.5)
+          : 0.1 + 0.82 * v ** 1.4 + 0.05 * S(u * 4 + tt * 0.5)
+        : dark
+          ? 0.86 - 0.16 * u - 0.82 * v + 0.05 * S(u * 4 + tt * 0.5)
+          : 0.28 + 0.3 * u + 0.62 * v * v + 0.05 * S(u * 4 + tt * 0.5),
     blobs: () => {
       const [x, y] = o.pool();
-      return [[x, y, 0.3, dark ? 0.55 : 0.75]];
+      return [[x, y, o.stage ? 0.05 : 0.3, dark ? 0.55 : o.stage ? 0.6 : 0.75]];
     },
   };
 }

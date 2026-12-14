@@ -301,7 +301,7 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     expect(can.textContent).not.toContain("Fazer as mudanças");
     await click(within(page()).getByRole("radio", { name: /Tudo o que você pode fazer/ }));
     expect(can.textContent).toContain(
-      "Fazer as mudanças que você pode fazer no agentes.chat, como você: agentes, rotinas, canais, conectores e configurações",
+      "Fazer as mudanças que você pode fazer no agentes.chat, como você: agentes, rotinas, canais, aplicativos e configurações",
     );
     await click(within(page()).getByRole("button", { name: "Permitir" }));
     expect(calls(state, "apps.decide")).toEqual([[REQ, { decision: "allow", orgId: ORG_ID, access: "manage" }]]);

@@ -374,7 +374,7 @@ function useReadyRows(hand: Agent | undefined, run: ReturnType<typeof useRun>) {
               text: t(modeKey(org, "arrival.welcome.ready.rows.appsTodo")),
               action: {
                 label: t("arrival.welcome.ready.rows.appsAction"),
-                onPress: leave(() => router.push("/connectors")),
+                onPress: leave(() => router.push("/connectors/store")),
               },
             },
       );

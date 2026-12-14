@@ -1245,7 +1245,7 @@
       "invites": "zaproś, zaproszenie, link",
       "roles": "uprawnienia, role",
       "usage": "koszty, wydatki, plan, tokeny, budżet, wykresy użycia AI, zużycie, modele",
-      "connectors": "integracje, MCP, usługi",
+      "connectors": "integracje, MCP, usługi, konektory, sklep z aplikacjami",
       "skills": "umiejętności",
       "vault": "hasła, hasło, klucze, loginy, sekrety, vault, cofre, password, login, key, senha",
       "access": "uprawnienia, dostęp agentów",
@@ -1309,7 +1309,7 @@
     "issuesWithMe_few": "{{count}} z tobą",
     "issuesWithMe_many": "{{count}} z tobą",
     "issuesWithMe_other": "{{count}} z tobą",
-    "connectors": "Konektory i MCP",
+    "connectors": "Aplikacje",
     "preferences": "Preferencje",
     "yourAgents": "Twoi agenci",
     "newAgent": "Nowy",
@@ -2365,14 +2365,14 @@
     }
   },
   "connectors": {
-    "title": "Konektory",
+    "title": "Aplikacje",
     "nonePicked": "Jeszcze nikogo nie wybrano",
     "search": "Szukaj albo wklej adres",
     "connected": "Połączone",
     "seeAll": "Zobacz wszystkie",
-    "noResults": "Brak usługi o tej nazwie. Spróbuj jej adresu.",
+    "noResults": "Brak aplikacji o tej nazwie. Spróbuj jej adresu.",
     "soon": "Wkrótce",
-    "adminsOnly": "Usługi łączy tylko administrator {{org}}. Poproś któregoś z nich.",
+    "adminsOnly": "Aplikacje łączy tylko administrator {{org}}. Poproś któregoś z nich.",
     "adminsOnlyPersonal": "Aplikacje łączy tylko osoba, która prowadzi tę przestrzeń roboczą. Poproś ją.",
     "asks": "{{text}} · prosi o twoje zatwierdzenie",
     "connect": "Połącz",
@@ -2387,7 +2387,7 @@
     "failed": "Nie udało się połączyć. Spróbuj ponownie.",
     "refused": "Brak autoryzacji w {{name}}. Nic nie zostało połączone.",
     "connectedTitle": "Połączono z {{name}}",
-    "connectedDone": "Usługa połączona.",
+    "connectedDone": "Aplikacja połączona.",
     "levelFailed": "Nie udało się zmienić dostępu do {{name}}. Spróbuj ponownie.",
     "everyoneFailed": "Nie udało się zmienić dostępu dla wszystkich. Spróbuj ponownie.",
     "disconnectFailed": "Nie udało się odłączyć {{name}}. Spróbuj ponownie.",
@@ -2437,7 +2437,7 @@
       "host": "Łączy się z",
       "more": "Więcej w kategorii {{category}}"
     },
-    "fromAgent": "Połącz usługę",
+    "fromAgent": "Połącz aplikację",
     "githubApp": {
       "createInBrowser": "Utwórz w przeglądarce"
     },
@@ -2602,7 +2602,7 @@
       "members": "Członkowie",
       "roles": "Role",
       "access": "Dostęp agentów",
-      "connectors": "Konektory"
+      "connectors": "Aplikacje"
     },
     "mediaAgents": "Agenci, którzy je wysyłają",
     "ofOnline": "{{online}} z {{count}} online",
@@ -3282,10 +3282,10 @@
     },
     "access": {
       "title": "Wybierz, czego może używać każdy agent",
-      "text": "Połącz usługę i ustaw tutaj dostęp każdego agenta.",
+      "text": "Połącz aplikację i ustaw tutaj dostęp każdego agenta.",
       "viewerTitle": "Tutaj pojawia się dostęp każdego agenta",
-      "viewerText": "Osoba zarządzająca konektorami połączy pierwszą usługę.",
-      "action": "Połącz usługę"
+      "viewerText": "Osoba zarządzająca aplikacjami połączy pierwszą aplikację.",
+      "action": "Połącz aplikację"
     },
     "board": {
       "title": "Zobacz to, co ważne, na jednym panelu",
@@ -3301,9 +3301,9 @@
     },
     "connectors": {
       "title": "Daj agentom narzędzia",
-      "text": "Połącz usługę, a zaczną w niej czytać i działać.",
+      "text": "Połącz aplikację, a zaczną w niej czytać i działać.",
       "viewerTitle": "Tutaj pojawiają się narzędzia agentów",
-      "viewerText": "Osoba zarządzająca konektorami połączy usługi poniżej."
+      "viewerText": "Aplikacje łączy osoba, która nimi zarządza, a one pojawią się tutaj."
     },
     "audit": {
       "title": "Nic do sprawdzenia",
@@ -3603,7 +3603,8 @@
       "workspaceSub": "Klucz API workspace'u",
       "key": "Klucz API",
       "keyDefault": "domyślny workspace'u",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} przestaje z niego korzystać."
     },
     "missionAi": "AI",
     "missionLocked": "Kto wykonuje pracę, wybiera się przed startem. Model można zmienić w każdej chwili."

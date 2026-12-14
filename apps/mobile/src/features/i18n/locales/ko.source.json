@@ -2637,7 +2637,7 @@
     "value": "costs, spend, plan, tokens, budget, AI usage charts, consumption, models"
   },
   "settingsSearch.words.connectors": {
-    "value": "integrations, MCP, services"
+    "value": "integrations, MCP, services, connectors, app store"
   },
   "settingsSearch.words.skills": {
     "value": "abilities"
@@ -2802,7 +2802,7 @@
     }
   },
   "me.connectors": {
-    "value": "Connectors and MCPs"
+    "value": "Apps"
   },
   "me.preferences": {
     "value": "Preferences"
@@ -5294,7 +5294,7 @@
     "value": "No longer waiting for {{device}}."
   },
   "connectors.title": {
-    "value": "Connectors"
+    "value": "Apps"
   },
   "connectors.nonePicked": {
     "value": "None picked yet"
@@ -5309,13 +5309,13 @@
     "value": "See all"
   },
   "connectors.noResults": {
-    "value": "No service by that name. Try its address."
+    "value": "No app by that name. Try its address."
   },
   "connectors.soon": {
     "value": "Soon"
   },
   "connectors.adminsOnly": {
-    "value": "Only an admin of {{org}} connects services. Ask one of them."
+    "value": "Only an admin of {{org}} connects apps. Ask one of them."
   },
   "connectors.adminsOnlyPersonal": {
     "value": "Only whoever runs this workspace connects apps. Ask them."
@@ -5360,7 +5360,7 @@
     "value": "{{name}} connected"
   },
   "connectors.connectedDone": {
-    "value": "Service connected."
+    "value": "App connected."
   },
   "connectors.levelFailed": {
     "value": "Couldn't change {{name}}'s access. Try again."
@@ -5481,7 +5481,7 @@
     "value": "More in {{category}}"
   },
   "connectors.fromAgent": {
-    "value": "Connect a service"
+    "value": "Connect an app"
   },
   "connectors.githubApp.createInBrowser": {
     "value": "Create in the browser"
@@ -5836,7 +5836,7 @@
     "value": "Agents' access"
   },
   "settings.section.connectors": {
-    "value": "Connectors"
+    "value": "Apps"
   },
   "settings.mediaAgents": {
     "value": "Agents who send them"
@@ -7376,16 +7376,16 @@
     "value": "Choose what each agent can use"
   },
   "empty.access.text": {
-    "value": "Connect a service and set each agent's access here."
+    "value": "Connect an app and set each agent's access here."
   },
   "empty.access.viewerTitle": {
     "value": "Each agent's access shows up here"
   },
   "empty.access.viewerText": {
-    "value": "Whoever manages connectors connects the first service."
+    "value": "Whoever manages apps connects the first one."
   },
   "empty.access.action": {
-    "value": "Connect a service"
+    "value": "Connect an app"
   },
   "empty.board.title": {
     "value": "See what matters on one board"
@@ -7415,13 +7415,13 @@
     "value": "Give your agents tools"
   },
   "empty.connectors.text": {
-    "value": "Connect a service and they start reading and acting in it."
+    "value": "Connect an app and they start reading and acting in it."
   },
   "empty.connectors.viewerTitle": {
     "value": "Your agents' tools show up here"
   },
   "empty.connectors.viewerText": {
-    "value": "Whoever manages connectors connects the services below."
+    "value": "Whoever manages apps connects them, and they show up here."
   },
   "empty.audit.title": {
     "value": "Nothing to review"

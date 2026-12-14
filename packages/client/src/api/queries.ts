@@ -1273,6 +1273,23 @@ export const formerAgentsQuery = (api: ApiClient, orgId: string) =>
 /** Agents no longer in the team: the directories name their old messages with these (fresh with `useAgents`). */
 export const useFormerAgents = (orgId: string) => useQuery(formerAgentsQuery(useApi(), orgId));
 
+/**
+ * "Arquivar agente" from its right click or long press: out of the team's lists at once; a refusal puts it back. The
+ * caller's Desfazer is `useUnarchiveAgent`.
+ */
+export function useArchiveAgent(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (agentId: string) => api.agents.archive(orgId, agentId),
+    ...optimistic(qc, (agentId: string) => [edit<Agent[]>(keys.agents(orgId), without<Agent>(agentId))]),
+    onSuccess: () => {
+      for (const key of [keys.agents(orgId), keys.formerAgents(orgId), keys.team(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 /** Restaurar on an archived agent (Equipe, the phone's Agentes): back in the team and its lists. */
 export function useUnarchiveAgent(orgId: string) {
   const api = useApi();
@@ -7581,7 +7598,7 @@ export const useSetupPreview = (orgId: string, setup: AgentSetup | null, agentId
     // Another model or account keeps the last preview on screen until the new one comes (`isPlaceholderData`, shown
     // dimmed): the list never unmounts and the dialog never shrinks under the pointer.
     placeholderData: (prev) => prev,
-    // Each run walks every agent through its rules: once per opening, and when an account changes, is enough.
+    // Each run walks every agent through its rules: once per opening is enough.
     refetchOnWindowFocus: false,
   });
 };

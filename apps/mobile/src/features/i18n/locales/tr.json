@@ -1089,7 +1089,7 @@
       "invites": "davet et, davet, bağlantı",
       "roles": "izinler, roller",
       "usage": "maliyet, harcama, plan, token, bütçe, yapay zekâ kullanım grafikleri, tüketim, modeller",
-      "connectors": "entegrasyonlar, MCP, hizmetler",
+      "connectors": "entegrasyonlar, MCP, hizmetler, bağlayıcılar, uygulama mağazası",
       "skills": "beceriler",
       "vault": "şifreler, parola, anahtarlar, girişler, sırlar, vault, cofre, password, login, key, senha",
       "access": "izinler, ajan erişimi",
@@ -1151,7 +1151,7 @@
     "issues": "Görevler",
     "issuesWithMe_one": "{{count}} tanesi sizde",
     "issuesWithMe_other": "{{count}} tanesi sizde",
-    "connectors": "Bağlayıcılar ve MCP'ler",
+    "connectors": "Uygulamalar",
     "preferences": "Tercihler",
     "yourAgents": "Ajanlarınız",
     "newAgent": "Yeni",
@@ -2159,14 +2159,14 @@
     }
   },
   "connectors": {
-    "title": "Bağlayıcılar",
+    "title": "Uygulamalar",
     "nonePicked": "Henüz seçilen yok",
     "search": "Arayın veya bir adres yapıştırın",
     "connected": "Bağlı",
     "seeAll": "Tümünü gör",
-    "noResults": "Bu adla bir hizmet yok. Adresini deneyin.",
+    "noResults": "Bu adla bir uygulama yok. Adresini deneyin.",
     "soon": "Yakında",
-    "adminsOnly": "Hizmetleri yalnızca {{org}} yöneticileri bağlayabilir. Birinden isteyin.",
+    "adminsOnly": "Uygulamaları yalnızca {{org}} yöneticileri bağlayabilir. Birinden isteyin.",
     "adminsOnlyPersonal": "Uygulamaları yalnızca bu çalışma alanını yöneten kişi bağlayabilir. Ondan isteyin.",
     "asks": "{{text}} · onayınızı ister",
     "connect": "Bağlan",
@@ -2181,7 +2181,7 @@
     "failed": "Bağlanılamadı. Tekrar deneyin.",
     "refused": "{{name}} yetki vermedi. Hiçbir şey bağlanmadı.",
     "connectedTitle": "{{name}} bağlandı",
-    "connectedDone": "Hizmet bağlandı.",
+    "connectedDone": "Uygulama bağlandı.",
     "levelFailed": "{{name}} erişimi değiştirilemedi. Tekrar deneyin.",
     "everyoneFailed": "Herkesin erişimi değiştirilemedi. Tekrar deneyin.",
     "disconnectFailed": "{{name}} bağlantısı kesilemedi. Tekrar deneyin.",
@@ -2227,7 +2227,7 @@
       "host": "Bağlandığı adres",
       "more": "{{category}} kategorisinde daha fazlası"
     },
-    "fromAgent": "Bir hizmet bağla",
+    "fromAgent": "Bir uygulama bağla",
     "githubApp": {
       "createInBrowser": "Tarayıcıda oluştur"
     },
@@ -2386,7 +2386,7 @@
       "members": "Üyeler",
       "roles": "Roller",
       "access": "Ajanların erişimi",
-      "connectors": "Bağlayıcılar"
+      "connectors": "Uygulamalar"
     },
     "mediaAgents": "Gönderen ajanlar",
     "ofOnline": "{{online}} / {{count}} çevrimiçi",
@@ -3034,10 +3034,10 @@
     },
     "access": {
       "title": "Her ajanın neyi kullanacağını seçin",
-      "text": "Bir hizmet bağlayın ve her ajanın erişimini burada ayarlayın.",
+      "text": "Bir uygulama bağlayın ve her ajanın erişimini burada ayarlayın.",
       "viewerTitle": "Her ajanın erişimi burada görünür",
-      "viewerText": "Bağlayıcıları yöneten kişi ilk hizmeti bağlar.",
-      "action": "Hizmet bağla"
+      "viewerText": "Uygulamaları yöneten kişi ilk uygulamayı bağlar.",
+      "action": "Uygulama bağla"
     },
     "board": {
       "title": "Önemli olanı tek panoda görün",
@@ -3053,9 +3053,9 @@
     },
     "connectors": {
       "title": "Ajanlarınıza araçlar verin",
-      "text": "Bir hizmet bağlayın, orada okumaya ve işlem yapmaya başlasınlar.",
+      "text": "Bir uygulama bağlayın, orada okumaya ve işlem yapmaya başlasınlar.",
       "viewerTitle": "Ajanlarınızın araçları burada görünür",
-      "viewerText": "Bağlayıcıları yöneten kişi aşağıdaki hizmetleri bağlar."
+      "viewerText": "Uygulamaları yöneten kişi onları bağlar ve burada görünürler."
     },
     "audit": {
       "title": "İncelenecek bir şey yok",
@@ -3329,7 +3329,8 @@
       "workspaceSub": "Çalışma alanının API anahtarı",
       "key": "API anahtarı",
       "keyDefault": "çalışma alanı varsayılanı",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} artık bunu kullanmaz."
     },
     "missionAi": "Yapay zeka",
     "missionLocked": "İşi kimin yapacağı Başlat'tan önce seçilir. Model her zaman değiştirilebilir."

@@ -20,7 +20,7 @@ const click = async (el: Element, rounds = 4) => {
   await settle(rounds);
 };
 const type = (el: Element, value: string) => act(async () => fireEvent.change(el, { target: { value } }));
-/** Settings › Connectors: the split, the band, what is connected and the way in by address. */
+/** Settings › Apps: the split, the band, what is connected and the way in by address. */
 const section = () => document.querySelector(".store") as HTMLElement;
 /** "Connected": one line per connection of the side shown. */
 const connectedList = () => screen().queryByRole("region", { name: "Conectados" });
@@ -28,7 +28,7 @@ const connectedList = () => screen().queryByRole("region", { name: "Conectados" 
 const rowLines = (list: HTMLElement, words: RegExp) =>
   [...list.querySelectorAll<HTMLElement>(".ac-foldrow__head")].filter((line) => words.test(line.textContent ?? ""));
 /** "Team | Personal": over the band and the list. */
-const ownerTabs = () => screen().getByRole("radiogroup", { name: "Conectores" });
+const ownerTabs = () => screen().getByRole("radiogroup", { name: "Aplicativos" });
 /** "Connect by address", under the list: any MCP server, in the connect dialog. */
 const byAddress = () => within(section()).getByRole("button", { name: "Conectar pelo endereço" });
 const flow = () => screen().getAllByRole("dialog").at(-1) as HTMLElement;
@@ -68,7 +68,7 @@ const openConnectors = async (api: Api) => {
   await settle(8);
 };
 
-describe("Conectores: Equipe | Pessoal", () => {
+describe("Aplicativos: Equipe | Pessoal", () => {
   test("a member opens on Pessoal and adds a server as their own: nothing asks for whom, and how it ends", async () => {
     const state = seedState({ connections: [] });
     asMember(state);
@@ -82,7 +82,7 @@ describe("Conectores: Equipe | Pessoal", () => {
     ).toBe("true");
     expect(section().textContent).toContain("Conecte suas próprias contas");
     // Every member adds on Personal; the team's side has no way in for them.
-    expect(within(section()).getAllByRole("button", { name: "Ver conectores" }).length).toBeGreaterThan(0);
+    expect(within(section()).getAllByRole("button", { name: "Abrir a loja de apps" }).length).toBeGreaterThan(0);
     await click(byAddress());
     // Only who manages connectors adds the team's: a member's is their own, with nothing to choose.
     await click(within(flow()).getByRole("button", { name: "Configurações avançadas" }), 2);
@@ -104,7 +104,7 @@ describe("Conectores: Equipe | Pessoal", () => {
     expect(within(tabs).getByRole("radio", { name: /Pessoal/ }).textContent).toContain("1");
     expect(within(connectedList() as HTMLElement).getByRole("button", { name: /mcp\.example\.com/ })).toBeTruthy();
     await click(within(tabs).getByRole("radio", { name: /Equipe/ }));
-    expect(within(section()).queryByRole("button", { name: "Ver conectores" })).toBeNull();
+    expect(within(section()).queryByRole("button", { name: "Abrir a loja de apps" })).toBeNull();
     expect(within(section()).queryByRole("button", { name: "Conectar pelo endereço" })).toBeNull();
   });
 
@@ -233,7 +233,7 @@ describe("Conectores: Equipe | Pessoal", () => {
   });
 });
 
-describe("Conectores: the split covers the band and the list", () => {
+describe("Aplicativos: the split covers the band and the list", () => {
   test("Pessoal with only a server by address: its note shows, no empty state says there is nothing", async () => {
     const state = seedState({ connections: [] });
     asMember(state);
@@ -319,7 +319,7 @@ describe("an agent's page: the team's connections, then the viewer's own, and ot
     const theirs = await personalServer(state, api, "u-joao", "https://crm.example.com/mcp", "CRM do João");
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(8);
-    const list = screen().getByRole("list", { name: "Conectores" });
+    const list = screen().getByRole("list", { name: "Aplicativos" });
     const names = [...list.querySelectorAll(".level-row__name")].map((el) => el.textContent ?? "");
     const at = (n: string) => names.findIndex((x) => x.includes(n));
     expect(at("Equipe MCP")).toBeLessThan(at("Minhas notas"));
@@ -333,7 +333,7 @@ describe("an agent's page: the team's connections, then the viewer's own, and ot
     expect(within(other).queryByRole("radiogroup")).toBeNull();
     await click(within(other).getByRole("button", { name: "Desligar CRM do João neste agente" }), 6);
     expect(state.calls.find((c) => c.method === "connectors.takeOffAgent")?.args).toEqual([ORG_ID, theirs.id, ADA_ID]);
-    expect(screen().getByRole("list", { name: "Conectores" }).textContent).not.toContain("CRM do João");
+    expect(screen().getByRole("list", { name: "Aplicativos" }).textContent).not.toContain("CRM do João");
   });
 
   test("another person's connection shows with no team connection at all, follows the search and counts as on", async () => {
@@ -342,16 +342,16 @@ describe("an agent's page: the team's connections, then the viewer's own, and ot
     await personalServer(state, api, "u-joao", "https://crm.example.com/mcp", "CRM do João");
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(8);
-    const list = screen().getByRole("list", { name: "Conectores" });
+    const list = screen().getByRole("list", { name: "Aplicativos" });
     expect(list.textContent).toContain("CRM do João");
     // It is on (the agent holds it): "Com acesso" keeps it.
     await click(
       within(screen().getByRole("radiogroup", { name: /Filtrar|Mostrar/ })).getByRole("radio", { name: /Com acesso/ }),
     );
-    expect(screen().getByRole("list", { name: "Conectores" }).textContent).toContain("CRM do João");
+    expect(screen().getByRole("list", { name: "Aplicativos" }).textContent).toContain("CRM do João");
     await type(screen().getByRole("searchbox", { name: /Buscar/ }), "zzz");
     await settle(2);
-    expect(screen().queryByRole("list", { name: "Conectores" })?.textContent ?? "").not.toContain("CRM do João");
+    expect(screen().queryByRole("list", { name: "Aplicativos" })?.textContent ?? "").not.toContain("CRM do João");
   });
 
   test("a member who doesn't own the agent sees no one else's personal connection on it", async () => {

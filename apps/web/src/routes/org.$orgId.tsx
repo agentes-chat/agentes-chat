@@ -13,6 +13,7 @@ import { usePageTextSize } from "@/chat/look";
 import { ServerUpdateNotice } from "@/components/AboutSettings";
 import { AgentBrainPanelHost } from "@/components/AgentBrainPanel";
 import { useFollowPickedAgent } from "@/components/AppIconPicker";
+import { AppStoreProvider } from "@/components/app-store-context";
 import { Arrival } from "@/components/arrival/Arrival";
 import { FeedbackHost } from "@/components/arrival/FeedbackDialog";
 import { ArtifactViewerProvider } from "@/components/artifacts/viewer-context";
@@ -21,6 +22,7 @@ import { ConfirmEmailBanner } from "@/components/ConfirmEmail";
 import { ConversationOutlet } from "@/components/ConversationPool";
 import { ComputerDialogProvider } from "@/components/computer/provider";
 import { ConnectAiProvider } from "@/components/connect-ai-context";
+import { DeleteAgentProvider } from "@/components/DeleteAgentDialog";
 import { DesktopDragStrip } from "@/components/DesktopDragStrip";
 import { MenuBarActions } from "@/components/DesktopMenus";
 import { DesktopTitleBar } from "@/components/DesktopTitleBar";
@@ -179,61 +181,67 @@ function OrgLayout() {
                 {/* One invite dialog for the workspace (ADR 0090): the menu, ⌘K, Members and a channel open it. */}
                 <InviteDialogProvider>
                   <RemoveMemberProvider>
-                    {/* Connect AI for every page, and over the new agent's dialog (ADR 0164), which sits under it. */}
-                    <ConnectAiProvider>
-                      {/* One new agent's dialog for every way in (ADR 0164): the sidebar, the pages and the menus. */}
-                      <NewAgentProvider>
-                        <div className="shell">
-                          <CommandMenu />
-                          <LodiCursor />
-                          <LeaveChannelDialog />
-                          <ReconnectPill />
-                          <CallOverlays />
-                          {!focused && (
-                            <>
-                              <NavScrim />
-                              <Sidebar />
-                              <ShellBar />
-                            </>
-                          )}
-                          {/* The work area: notices on top (agents paused, the workspace's computer on its way, a computer
+                    {/* "Apagar agente" from any agent's right click: one dialog for the workspace. */}
+                    <DeleteAgentProvider>
+                      {/* The app store over any page (ADR 0016 addendum of 2026-12-13), the new agent's dialog's too. */}
+                      <AppStoreProvider>
+                        {/* Connect AI for every page, and over the new agent's dialog (ADR 0164), which sits under it. */}
+                        <ConnectAiProvider>
+                          {/* One new agent's dialog for every way in (ADR 0164): the sidebar, the pages and the menus. */}
+                          <NewAgentProvider>
+                            <div className="shell">
+                              <CommandMenu />
+                              <LodiCursor />
+                              <LeaveChannelDialog />
+                              <ReconnectPill />
+                              <CallOverlays />
+                              {!focused && (
+                                <>
+                                  <NavScrim />
+                                  <Sidebar />
+                                  <ShellBar />
+                                </>
+                              )}
+                              {/* The work area: notices on top (agents paused, the workspace's computer on its way, a computer
                     the agents run on went offline), then the page. Being deleted, it reads as ever under one line that
                     says so (ADR 0088 §7), in the Criar agente flow too: its work stopped, nothing else is news. */}
-                          <div className={focused ? "shell__work shell__work--bare" : "shell__work"}>
-                            {membership.deletion && <DeletingBanner />}
-                            {/* Coming or going, the page glides under them: nothing pushes it in one frame. */}
-                            {!focused && !membership.deletion && (
-                              <MorphRoom pace="panel" className="shell__notices">
-                                <ConfirmEmailBanner />
-                                <InvitedBanner />
-                                {/* Lodi's cursor shows a new team land first, then the page glides under the banner. */}
-                                {!bannerWaits && <HoldBanner />}
-                                <ComputerSetupNotice />
-                                <OutageNotices />
-                              </MorphRoom>
-                            )}
-                            <div className="shell__pages">
-                              <ComputerDialogProvider>
-                                <DetailsHost>
-                                  {/* An agent's "Who thinks" over a page with no conversation's panel (a no-AI notice). */}
-                                  <AgentBrainPanelHost>
-                                    <PushOpens />
-                                    {/* What reaches me while I'm here, at the top of the work area (ADR 0071 §9). */}
-                                    {!focused && <NoticeIsland />}
-                                    <Arrival />
-                                    <WereAt />
-                                    <FeedbackHost />
-                                    <SupportChatHost />
-                                    <ServerUpdateNotice />
-                                    <ConversationOutlet orgId={membership.id} />
-                                  </AgentBrainPanelHost>
-                                </DetailsHost>
-                              </ComputerDialogProvider>
+                              <div className={focused ? "shell__work shell__work--bare" : "shell__work"}>
+                                {membership.deletion && <DeletingBanner />}
+                                {/* Coming or going, the page glides under them: nothing pushes it in one frame. */}
+                                {!focused && !membership.deletion && (
+                                  <MorphRoom pace="panel" className="shell__notices">
+                                    <ConfirmEmailBanner />
+                                    <InvitedBanner />
+                                    {/* Lodi's cursor shows a new team land first, then the page glides under the banner. */}
+                                    {!bannerWaits && <HoldBanner />}
+                                    <ComputerSetupNotice />
+                                    <OutageNotices />
+                                  </MorphRoom>
+                                )}
+                                <div className="shell__pages">
+                                  <ComputerDialogProvider>
+                                    <DetailsHost>
+                                      {/* An agent's "Who thinks" over a page with no conversation's panel (a no-AI notice). */}
+                                      <AgentBrainPanelHost>
+                                        <PushOpens />
+                                        {/* What reaches me while I'm here, at the top of the work area (ADR 0071 §9). */}
+                                        {!focused && <NoticeIsland />}
+                                        <Arrival />
+                                        <WereAt />
+                                        <FeedbackHost />
+                                        <SupportChatHost />
+                                        <ServerUpdateNotice />
+                                        <ConversationOutlet orgId={membership.id} />
+                                      </AgentBrainPanelHost>
+                                    </DetailsHost>
+                                  </ComputerDialogProvider>
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      </NewAgentProvider>
-                    </ConnectAiProvider>
+                          </NewAgentProvider>
+                        </ConnectAiProvider>
+                      </AppStoreProvider>
+                    </DeleteAgentProvider>
                   </RemoveMemberProvider>
                 </InviteDialogProvider>
               </NavDrawerProvider>

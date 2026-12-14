@@ -3498,6 +3498,9 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 .ac-dialog--lg {
   --ac-dialog-width: var(--dialog-lg);
 }
+.ac-dialog--xl {
+  --ac-dialog-width: var(--dialog-xl);
+}
 .ac-dialog--full {
   --ac-dialog-width: 100vw;
   width: calc(100% - 48px);
@@ -13893,14 +13896,10 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   .ac-setrow:not(:has(> .ac-setrow__text > :is(.ac-setrow__sub, .ac-setrow__status))) {
     align-items: center;
   }
-  /* A title alone and a wide end share the line while both fit, as wide as the title says: only a longer title sends
-     the end under it (a 220 basis for any title sends a short one's value and button under it). */
-  .ac-setrow:not(
-    .ac-setrow--toggle,
-    .ac-setrow--open,
-    .ac-setrow--lead,
-    :has(> .ac-setrow__text > :is(.ac-setrow__sub, .ac-setrow__status))
-  ) > .ac-setrow__text {
+  /* The words and a wide end share the line while both fit, as wide as the words say: only a longer title, or a longer
+     line under it, sends the end under them. A 220 basis for any words sends a short title's value and button under it,
+     and kept a long state line beside a button, squeezed to three lines and more (a full workspace's, in a 390 sheet). */
+  .ac-setrow:not(.ac-setrow--toggle, .ac-setrow--open, .ac-setrow--lead) > .ac-setrow__text {
     flex-basis: content;
   }
 }
@@ -15064,6 +15063,12 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 }
 .ac-tailrow > .ac-tail ~ * {
   order: 3;
+}
+/* Nothing in it is wider than the row: what comes before the tail and is wider (a name longer than a narrow popover's
+   line) sits alone on its line, and the spring after it then wraps to the next one, pushing the tail to that line's
+   end. No weight, so a part's own max-width wins. */
+:where(.ac-tailrow > :not(.ac-tail)) {
+  max-width: 100%;
 }
 
 /*

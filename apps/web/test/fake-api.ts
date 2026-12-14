@@ -474,6 +474,8 @@ export interface FakeState {
   agentGroups?: AgentGroup[];
   /** Agents no longer in the team (`agents.former`); a purge moves one here. */
   former?: FormerAgent[];
+  /** Agents archived here, as they were: `agents.unarchive` puts them back in the team. */
+  archivedAgents?: Agent[];
   /** The archived channels the viewer may bring back (`chat.archived`). */
   archivedChannels?: ArchivedChannel[];
   channels: Channel[];
@@ -3488,10 +3490,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("agents.mailLoss", orgId, agentId, audience);
         return state.mailLoss?.[agentId] ?? [];
       },
-      archive: async (orgId, agentId) => log("agents.archive", orgId, agentId),
+      // Out of the team, kept to come back: Desfazer puts it back where it was.
+      archive: async (orgId, agentId) => {
+        log("agents.archive", orgId, agentId);
+        const was = state.agents.find((a) => a.id === agentId);
+        if (!was) return;
+        state.archivedAgents = [...(state.archivedAgents ?? []).filter((a) => a.id !== agentId), was];
+        state.agents = state.agents.filter((a) => a.id !== agentId);
+        state.former = [
+          ...(state.former ?? []).filter((a) => a.id !== agentId),
+          { id: was.id, name: was.name, role: was.role, appearance: was.appearance ?? null, deleted: false },
+        ];
+      },
       unarchive: async (orgId, agentId) => {
         log("agents.unarchive", orgId, agentId);
         state.former = (state.former ?? []).filter((a) => a.id !== agentId || a.deleted);
+        const back = state.archivedAgents?.find((a) => a.id === agentId);
+        if (back && !state.agents.some((a) => a.id === agentId)) state.agents = [...state.agents, back];
+        state.archivedAgents = state.archivedAgents?.filter((a) => a.id !== agentId);
       },
       purge: async (orgId, agentId) => {
         log("agents.purge", orgId, agentId);

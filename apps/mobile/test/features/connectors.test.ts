@@ -148,15 +148,19 @@ describe("connectors gallery", () => {
     expect(shelfColumns([])).toEqual([]);
   });
 
-  test("the gallery: what is connected a grouped list, the catalog in shelves of rows that open the service", () => {
-    const gallery = readFileSync(join(import.meta.dir, "../../src/features/connectors/ConnectorsScreen.tsx"), "utf8");
+  test("Apps: what is connected a grouped list; the app store: the catalog in shelves of rows that open the service", () => {
+    // Apps and the app store (ADR 0016, addendum of 2026-12-13): the catalog left Apps for the store, read together.
+    const [gallery = "", store = ""] = ["ConnectorsScreen.tsx", "AppStoreScreen.tsx"].map((file) =>
+      readFileSync(join(import.meta.dir, "../../src/features/connectors", file), "utf8"),
+    );
     expect(gallery).toMatch(/<GroupedHeader>\{`\$\{t\("mobile\.connectors\.connected"\)\} · \$\{connectedCount\}`\}/);
-    expect(gallery).toContain("const shelves = useMemo(() => catalogShelves(offered), [offered]);");
-    // The suggested services are featured cards above what is connected: those that open here, six at most, each
-    // opening its page (no button of their own).
-    expect(gallery).toContain("return suggestionsOf(list, items, FEATURED * 2, plugins)");
-    expect(gallery).toContain(".filter((d) => opens.has(d.id))");
-    expect(gallery).toMatch(/<FeaturedCards\s+defs=\{featured\}[\s\S]*?onOpen=\{open\}/);
+    expect(gallery).not.toContain("catalogShelves(");
+    expect(store).toContain("const shelves = useMemo(() => catalogShelves(offered), [offered]);");
+    // The suggested services are featured cards at the store's top: those that open here, six at most, each opening
+    // its page (no button of their own).
+    expect(store).toContain("return suggestionsOf(list, items, FEATURED * 2, plugins)");
+    expect(store).toContain(".filter((d) => opens.has(d.id))");
+    expect(store).toMatch(/<FeaturedCards\s+defs=\{featured\}[\s\S]*?onOpen=\{open\}/);
     const cards = readFileSync(join(import.meta.dir, "../../src/features/connectors/FeaturedCards.tsx"), "utf8");
     expect(cards).toContain("snapToInterval={card + GAP}");
     // Each card on its brand's art, as the web's features: the brand's light, its mark huge behind.
@@ -171,8 +175,10 @@ describe("connectors gallery", () => {
     expect(row).toContain("<Disclosure />");
     expect(row).not.toContain("<Button");
     // No filter chips and no flat list of every service under them: the shelves are the catalog.
-    expect(gallery).not.toContain("<Filters");
-    expect(gallery).not.toContain("mobile.connectors.allServices");
+    for (const screen of [gallery, store]) {
+      expect(screen).not.toContain("<Filters");
+      expect(screen).not.toContain("mobile.connectors.allServices");
+    }
   });
 
   test("'Em breve': a vendor that hasn't approved agentes.chat yet is last, greyed with a lock, and opens nothing", () => {

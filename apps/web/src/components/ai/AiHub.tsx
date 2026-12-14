@@ -37,7 +37,6 @@ import {
   orderAccounts,
   orderPlaces,
   removableLogins,
-  widenLogin,
 } from "@agenteschat/client/lib/ai-accounts";
 import { accountShortName, aiChoiceSetup, hubAccountsInOrder } from "@agenteschat/client/lib/ai-choice";
 import { brainLine } from "@agenteschat/client/lib/brain";
@@ -550,7 +549,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
   const account = groupPlans(logins)[0];
   // Signed out, the account thinks for nobody: what it needs is the way back in, never its last limits.
   const signedOut = a.status !== "active";
-  const mayAgain = a.mine && (logins.some(offersSignInAgain) || !!widenLogin(logins));
+  const mayAgain = a.mine && logins.some(offersSignInAgain);
   // Who used it, from the usage views: the same split the Usage tab showed, now here with its account.
   const ai = useAiAccounts(org.id);
   const planUsage = usePlanUsage(org.id);

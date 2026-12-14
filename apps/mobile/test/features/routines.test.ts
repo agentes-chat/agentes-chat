@@ -657,8 +657,8 @@ test("Nova rotina's templates: one row pushes the search, by area, and picking o
   expect(picker).toContain('router.push("/option-pick")');
   expect(picker).toContain("group: o.group");
   expect(picker).not.toContain("<Sheet");
-  // An app not connected yet has its way there, as a mailbox does.
-  expect(picker).toContain('router.push("/connectors")');
+  // An app not connected yet has its way there, the app store, as a mailbox does.
+  expect(picker).toContain('router.push("/connectors/store")');
 });
 
 test('a routine\'s runs line shows its words whole: it wraps, never ends in a "…" that hides them', async () => {

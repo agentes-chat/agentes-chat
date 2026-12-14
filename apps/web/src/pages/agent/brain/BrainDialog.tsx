@@ -336,7 +336,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
       brain: row.brain,
       ...(row.choice !== s.savedCard ? { model: auto ? AUTO : null } : {}),
       ...(row.kind === "account" && row.account
-        ? { account: row.account.id }
+        ? { account: row.account.id, ...(row.act === "move" ? { moveAccount: true } : {}) }
         : row.kind === "own"
           ? { account: null }
           : {}),

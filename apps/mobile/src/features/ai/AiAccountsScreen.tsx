@@ -551,7 +551,7 @@ function OrderSection({
 }
 
 /**
- * AI and apps in a personal workspace (ADR 0159 §3): Connectors and MCPs and Skills at the foot of the AI accounts,
+ * AI and apps in a personal workspace (ADR 0159 §3): Apps and Skills at the foot of the AI accounts,
  * those this person opens, each a row to its own screen as in Settings. Nothing in a team's workspace.
  */
 function PersonalParts() {

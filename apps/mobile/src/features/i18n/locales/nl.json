@@ -1089,7 +1089,7 @@
       "invites": "uitnodigen, uitnodiging, link",
       "roles": "rechten, rollen",
       "usage": "kosten, uitgaven, abonnement, tokens, budget, grafieken van AI-gebruik, verbruik, modellen",
-      "connectors": "integraties, MCP, diensten",
+      "connectors": "integraties, MCP, diensten, connectors, appwinkel",
       "skills": "vaardigheden",
       "vault": "wachtwoorden, sleutels, logins, geheimen, vault, cofre, password, login, key, senha",
       "access": "rechten, toegang van agents",
@@ -1151,7 +1151,7 @@
     "issues": "Taken",
     "issuesWithMe_one": "{{count}} bij jou",
     "issuesWithMe_other": "{{count}} bij jou",
-    "connectors": "Connectors en MCP's",
+    "connectors": "Apps",
     "preferences": "Voorkeuren",
     "yourAgents": "Je agents",
     "newAgent": "Nieuw",
@@ -2159,14 +2159,14 @@
     }
   },
   "connectors": {
-    "title": "Connectors",
+    "title": "Apps",
     "nonePicked": "Nog geen gekozen",
     "search": "Zoek of plak een adres",
     "connected": "Verbonden",
     "seeAll": "Alles bekijken",
-    "noResults": "Geen dienst met die naam. Probeer het adres.",
+    "noResults": "Geen app met die naam. Probeer het adres.",
     "soon": "Binnenkort",
-    "adminsOnly": "Alleen een beheerder van {{org}} koppelt diensten. Vraag het een van hen.",
+    "adminsOnly": "Alleen een beheerder van {{org}} koppelt apps. Vraag het een van hen.",
     "adminsOnlyPersonal": "Alleen wie deze werkruimte beheert, koppelt apps. Vraag het aan die persoon.",
     "asks": "{{text}} · vraagt om je goedkeuring",
     "connect": "Verbinden",
@@ -2181,7 +2181,7 @@
     "failed": "Verbinden lukte niet. Probeer het opnieuw.",
     "refused": "{{name}} heeft geen toestemming gegeven. Er is niets gekoppeld.",
     "connectedTitle": "{{name}} gekoppeld",
-    "connectedDone": "Dienst gekoppeld.",
+    "connectedDone": "App gekoppeld.",
     "levelFailed": "De toegang van {{name}} kon niet worden gewijzigd. Probeer het opnieuw.",
     "everyoneFailed": "De toegang van iedereen kon niet worden gewijzigd. Probeer het opnieuw.",
     "disconnectFailed": "{{name}} kon niet worden losgekoppeld. Probeer het opnieuw.",
@@ -2227,7 +2227,7 @@
       "host": "Verbindt met",
       "more": "Meer in {{category}}"
     },
-    "fromAgent": "Een dienst koppelen",
+    "fromAgent": "Een app koppelen",
     "githubApp": {
       "createInBrowser": "Maken in de browser"
     },
@@ -2386,7 +2386,7 @@
       "members": "Leden",
       "roles": "Rollen",
       "access": "Toegang van agents",
-      "connectors": "Connectors"
+      "connectors": "Apps"
     },
     "mediaAgents": "Agents die ze sturen",
     "ofOnline": "{{online}} van {{count}} online",
@@ -3034,10 +3034,10 @@
     },
     "access": {
       "title": "Kies wat elke agent mag gebruiken",
-      "text": "Koppel een dienst en stel hier de toegang van elke agent in.",
+      "text": "Koppel een app en stel hier de toegang van elke agent in.",
       "viewerTitle": "De toegang van elke agent verschijnt hier",
-      "viewerText": "Wie de connectors beheert, koppelt de eerste dienst.",
-      "action": "Een dienst koppelen"
+      "viewerText": "Wie de apps beheert, koppelt de eerste.",
+      "action": "Een app koppelen"
     },
     "board": {
       "title": "Zie wat telt op één dashboard",
@@ -3053,9 +3053,9 @@
     },
     "connectors": {
       "title": "Geef je agents gereedschap",
-      "text": "Koppel een dienst en ze kunnen daarin lezen en handelen.",
+      "text": "Koppel een app en ze kunnen daarin lezen en handelen.",
       "viewerTitle": "Het gereedschap van je agents verschijnt hier",
-      "viewerText": "Wie de connectors beheert, koppelt de diensten hieronder."
+      "viewerText": "Wie de apps beheert, koppelt ze, en ze verschijnen hier."
     },
     "audit": {
       "title": "Niets te controleren",
@@ -3329,7 +3329,8 @@
       "workspaceSub": "API-sleutel van de workspace",
       "key": "API-sleutel",
       "keyDefault": "standaard van de workspace",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} gebruikt het dan niet meer."
     },
     "missionAi": "AI",
     "missionLocked": "Wie het werk doet kies je vóór Start. Het model kan altijd veranderen."
