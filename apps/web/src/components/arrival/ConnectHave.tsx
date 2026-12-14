@@ -82,7 +82,7 @@ const offOf = (r: ExistingAi, dims: (choice: PlanChoice) => boolean) =>
 const rankOf = (r: ExistingAi, dims: (choice: PlanChoice) => boolean): Rankable => ({
   usage: r.kind === "account" ? r.choice.login.usage : null,
   off: offOf(r, dims),
-  signIn: r.kind === "account" && r.act !== "use",
+  signIn: r.kind === "account" && r.act !== "use" && r.act !== "move",
   isKey: r.kind === "key",
 });
 

@@ -11791,7 +11791,6 @@
       "none": "Konto wählen",
       "search": "Nach Name, KI, Abo oder Besitzer suchen",
       "noMatch": "Kein Konto gefunden.",
-      "oneAgent": "Nur für {{agent}} angemeldet",
       "noModel": "Kein Modell gefunden.",
       "empty": "Noch kein Konto.",
       "add": "Konto hinzufügen",
@@ -11880,9 +11879,7 @@
       "held": "Gesperrt",
       "owner_left": "{{owner}} hat den Workspace verlassen",
       "owner_only": "Nur {{owner}} nutzt es",
-      "not_allowed": "Nicht für deine Agenten freigegeben",
-      "one_agent": "Nur für {{agent}}",
-      "one_agentUntil": "Nur für {{agent}}, bis {{owner}} sich erneut anmeldet"
+      "not_allowed": "Nicht für deine Agenten freigegeben"
     },
     "unnamed": "Konto ohne Namen",
     "rename": {
@@ -11986,7 +11983,6 @@
       "refusedReasonHttp": "die Anmeldung wurde abgelehnt (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} ist abgemeldet.",
       "signedOutFor_other": "{{agents}} sind abgemeldet.",
-      "oneAgent": "Denkt nur für {{agent}}. Melde dich erneut an, um es für alle deine Agenten zu nutzen.",
       "keyRefused": "Der Schlüssel wurde abgelehnt: Ersetze ihn durch einen neuen.",
       "statusUnknown": "Der Computer konnte die Anmeldung diesmal nicht bestätigen. Er prüft sie von selbst erneut.",
       "identityUnknown": "Konto nicht erkannt",
@@ -17485,7 +17481,7 @@
       "storageDown": "Der Dateispeicher hat nicht geantwortet. Versuche es gleich noch einmal.",
       "notInConversation": "Nicht in dieser Unterhaltung.",
       "accountStart": "Der Computer konnte die Anmeldung nicht starten. Prüf, ob er an ist, und versuch es noch einmal.",
-      "accountInUse": "Dieses Konto gilt noch für nur einen Agenten. Melde dich unter KI-Konten erneut damit an oder füge es noch einmal hinzu.",
+      "accountInUse": "Dieses Konto denkt schon für einen anderen Agenten.",
       "noAiYet": "Es ist noch keine KI verbunden.",
       "filePurged": "Diese Datei wurde vor mehr als 30 Tagen gelöscht und kann nicht zurückkommen.",
       "looksSecret": "Das sieht nach einem Passwort oder Schlüssel aus, und alle hier würden es sehen. Sag dem Agenten lieber, er soll dich privat darum bitten.",

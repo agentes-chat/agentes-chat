@@ -35,7 +35,6 @@ import {
   defaultAccountLabel,
   listMachineAccounts,
   type MachineAccountView,
-  otherLogin,
 } from "./machine-accounts";
 import { getMachine } from "./machines";
 import { setAgentMissionApproval } from "./mission-settings";
@@ -280,23 +279,19 @@ export async function applyAgentSetup(
   ]);
   const ownById = new Map(owns.map((o) => [o.id, o]));
   const computerName = new Map(computers.map((c) => [c.id, c.name]));
-  const plan = (t: Agent) => {
-    // That login is another agent's alone: the account's login that can think for this one, as `setAgentBrain` picks it.
-    const taken = account && !account.shared && account.usedByIds.some((id) => id !== t.id);
-    const login = taken ? otherLogin(theirs, account.id, t.id) : undefined;
-    return planFor(t, {
-      setup: login ? { ...setup, account: login.id } : setup,
+  const plan = (t: Agent) =>
+    planFor(t, {
+      setup,
       admin: admin(t),
       owns: ownsIt(t),
       userId,
       machine,
-      account: login ?? account,
+      account,
       ownById,
       computerName,
       sourcePlan: account?.provider ?? null,
       pairerName: paired?.name ?? null,
     });
-  };
 
   const results = new Map<string, SetupResult>();
   const applied: string[] = [];
