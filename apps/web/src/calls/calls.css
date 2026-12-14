@@ -1,6 +1,8 @@
 /* Calls (ADR 0297): the stage, the bar over a conversation, the small window, the recap card, the voice list. */
 
 .call-stage {
+  /* Over a conversation's messages, which take the room left: the call never shrinks to make them room. */
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -19,6 +21,9 @@
 
 .call-stage__tiles {
   display: grid;
+  /* Many tiles scroll in their own box: the messages under the call keep room on a short window. */
+  max-height: 55dvh;
+  overflow-y: auto;
   /* Room for a long name to wrap at its spaces and hyphens, not inside its words. */
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--space-3);
@@ -27,6 +32,8 @@
 .call-tile-slot {
   display: grid;
   min-width: 0;
+  /* A tile's own shape: the face inside is a share of the tile's height, which nothing else gives it. */
+  aspect-ratio: 16 / 9;
 }
 
 .call-tile-slot__sky {
@@ -52,6 +59,7 @@
 
 .call-strip,
 .call-notice {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
