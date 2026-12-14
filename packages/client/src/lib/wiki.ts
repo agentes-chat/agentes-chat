@@ -271,33 +271,43 @@ export interface LabelCandidate {
   always?: boolean;
 }
 
+/** Where a label goes: the middle of its box, and its box's top. */
+export interface LabelSpot {
+  x: number;
+  top: number;
+}
+
 /**
- * Which labels to draw, most important first (`items` in that order): each centred under its dot, kept off every
- * label already placed and every other dot, whole inside `width` x `height` (shifted in at the sides). A dot outside
- * the box gets none. Returns each placed label's middle x.
+ * Which labels to draw, most important first (`items` in that order): under its dot, else over it, else beside it,
+ * kept off every label already placed and every other dot, whole inside `width` x `height` (moved in at the sides). A
+ * dot outside the box gets none, and one that fits nowhere goes without.
  */
-export function placeLabels(items: LabelCandidate[], width: number, height: number, line = 16): Map<string, number> {
+export function placeLabels(items: LabelCandidate[], width: number, height: number, line = 16): Map<string, LabelSpot> {
   const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
-  const out = new Map<string, number>();
+  const out = new Map<string, LabelSpot>();
   const gap = 4;
+  const free = (box: { x0: number; x1: number; y0: number; y1: number }, self: LabelCandidate) =>
+    box.y0 >= 0 &&
+    box.y1 <= height &&
+    !placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) &&
+    !items.some(
+      (o) => o !== self && o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1,
+    );
   for (const it of items) {
     if (it.x < 0 || it.x > width || it.y < 0 || it.y > height) continue;
     const half = it.width / 2;
-    const x = Math.max(half + gap, Math.min(width - half - gap, it.x));
-    const box = { x0: x - half - gap, x1: x + half + gap, y0: it.y + it.r + 2, y1: it.y + it.r + 2 + line };
-    if (it.always) {
-      placed.push(box);
-      out.set(it.id, x);
-      continue;
-    }
-    if (box.y1 > height) continue;
-    if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
-    const onDot = items.some(
-      (o) => o !== it && o.x + o.r > box.x0 && o.x - o.r < box.x1 && o.y + o.r > box.y0 && o.y - o.r < box.y1,
-    );
-    if (onDot) continue;
-    placed.push(box);
-    out.set(it.id, x);
+    const inside = (x: number) => Math.max(half + gap, Math.min(width - half - gap, x));
+    const spots: LabelSpot[] = [
+      { x: inside(it.x), top: it.y + it.r + 2 },
+      { x: inside(it.x), top: it.y - it.r - 2 - line },
+      { x: inside(it.x + it.r + gap + half), top: it.y - line / 2 },
+      { x: inside(it.x - it.r - gap - half), top: it.y - line / 2 },
+    ];
+    const boxOf = (s: LabelSpot) => ({ x0: s.x - half - gap, x1: s.x + half + gap, y0: s.top, y1: s.top + line });
+    const spot = it.always ? spots[0] : spots.find((s) => free(boxOf(s), it));
+    if (!spot) continue;
+    placed.push(boxOf(spot));
+    out.set(it.id, spot);
   }
   return out;
 }

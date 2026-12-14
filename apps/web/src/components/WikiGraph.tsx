@@ -1,6 +1,13 @@
 import type { WikiGraph } from "@agenteschat/client";
 import { useWikiGraph } from "@agenteschat/client";
-import { isImportedPage, labelWidth, layoutGraph, type Placed, placeLabels } from "@agenteschat/client/lib/wiki";
+import {
+  isImportedPage,
+  type LabelSpot,
+  labelWidth,
+  layoutGraph,
+  type Placed,
+  placeLabels,
+} from "@agenteschat/client/lib/wiki";
 import { isZoomed, panBy, stepZoom, type ZoomView, zoomAt } from "@agenteschat/client/lib/zoom";
 import { appearanceStyle, Button, EmptyState, PageHeader, Segmented } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -157,7 +164,7 @@ export function WikiGraphView({ onOpen, mini = false }: { onOpen?: () => void; m
   const font = 12 / unit;
   // Labels that fit, the hovered page's first, then its neighbours', then the most linked: none over another or a dot.
   const labels = useMemo(() => {
-    if (mini || !filtered) return new Map<string, number>();
+    if (mini || !filtered) return new Map<string, LabelSpot>();
     const lit = hover ? neighborsOf(filtered, hover) : null;
     const rank = (slug: string) => (slug === hover ? 2 : lit?.has(slug) ? 1 : 0);
     const order = [...filtered.nodes].sort(
@@ -245,7 +252,7 @@ export function WikiGraphView({ onOpen, mini = false }: { onOpen?: () => void; m
         const agent = node.agentId ? dir.agentById.get(node.agentId) : undefined;
         const r = dotRadius(degree.get(node.slug) ?? 0);
         const kind = isImportedPage(node.sourceType) ? "obsidian" : agent ? "agent" : "person";
-        const labelX = labels.get(node.slug);
+        const label = labels.get(node.slug);
         if (mini) {
           return (
             <circle
@@ -283,8 +290,9 @@ export function WikiGraphView({ onOpen, mini = false }: { onOpen?: () => void; m
             }}
           >
             <circle r={r} />
-            {labelX !== undefined && (
-              <text x={labelX - p.x} y={r + font * 1.15} fontSize={font} textAnchor="middle">
+            {label && (
+              // Its baseline: the box's top, then a line's ascent (12 px type on a 16 px line).
+              <text x={label.x - p.x} y={label.top - p.y + font * 1.05} fontSize={font} textAnchor="middle">
                 {node.title}
               </text>
             )}

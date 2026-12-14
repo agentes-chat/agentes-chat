@@ -184,23 +184,32 @@ describe("wiki rules", () => {
     expect(layoutGraph({ nodes: [], edges: [] }, 600, 400)).toEqual([]);
   });
 
-  test("graph labels: the first ones win, none over another label or a dot, all inside the box", () => {
+  test("graph labels: the first ones win, under, over or beside the dot, never over a label or a dot, inside the box", () => {
     const hub = { id: "hub", x: 200, y: 100, r: 10, width: labelWidth("Product overview") };
     const near = { id: "near", x: 250, y: 96, r: 6, width: labelWidth("Pricing and plans") };
     const edge = { id: "edge", x: 395, y: 40, r: 6, width: labelWidth("A long page title at the edge") };
     const out = { id: "out", x: 900, y: 40, r: 6, width: 40 };
     const at = placeLabels([hub, near, edge, out], 400, 300);
-    expect(at.get("hub")).toBe(200);
-    // Its label would run over the hub's.
-    expect(at.has("near")).toBe(false);
+    // Under the hub.
+    expect(at.get("hub")).toEqual({ x: 200, top: 112 });
+    // Under it would cross the hub's label: over its dot instead.
+    expect(at.get("near")).toEqual({ x: 250, top: 72 });
     // Its dot is outside the box.
     expect(at.has("out")).toBe(false);
     // Moved in from the right side, whole.
-    expect((at.get("edge") ?? 0) + edge.width / 2).toBeLessThanOrEqual(400);
-    // A dot under a label keeps it off.
-    expect(placeLabels([hub, { ...out, x: 200, y: 122 }], 400, 300).has("hub")).toBe(false);
+    expect((at.get("edge")?.x ?? 0) + edge.width / 2).toBeLessThanOrEqual(400);
+    // A dot under it: the label goes over.
+    expect(placeLabels([hub, { ...out, x: 200, y: 122 }], 400, 300).get("hub")).toEqual({ x: 200, top: 72 });
+    // Boxed in on every side: none.
+    const ring = [
+      { ...out, id: "s", x: 200, y: 122 },
+      { ...out, id: "n", x: 200, y: 78 },
+      { ...out, id: "e", x: 260, y: 100 },
+      { ...out, id: "w", x: 140, y: 100 },
+    ];
+    expect(placeLabels([hub, ...ring], 400, 300).has("hub")).toBe(false);
     // The hovered page's label shows whatever it covers.
-    expect(placeLabels([{ ...near, always: true }, hub], 400, 300).has("near")).toBe(true);
+    expect(placeLabels([{ ...hub, always: true }, ...ring], 400, 300).has("hub")).toBe(true);
     expect(labelWidth("页面")).toBe(24);
   });
 
