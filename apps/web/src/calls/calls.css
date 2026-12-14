@@ -226,9 +226,14 @@
   font-size: var(--text-sm);
 }
 
-/* Decline on the left and Answer on the right share the row; Reply, an icon, between them. One row at 320 too. */
-.call-ring__foot {
+/*
+ * Decline on the left and Answer on the right share the row, Reply (an icon) between them: one row at 320 too, and on a
+ * phone, where the kit stacks a dialog's buttons, the call keeps its two sides (as a phone's own call screen does).
+ */
+.ac-dialog > .ac-dialog__foot.call-ring__foot:has(> .ac-btn ~ .ac-btn) {
+  flex-direction: row;
   flex-wrap: nowrap;
+  align-items: center;
 }
 
 .call-ring__foot > :first-child,

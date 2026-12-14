@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type FakeState, seedDm } from "../../test/fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "../../test/fakes/calls";
 import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, goTo, NOW, ORG_ID, screen, serverSays } from "../app";
-import { dialogOpen, press } from "../plays";
+import { dialogOpen, onPage, press } from "../plays";
 
 const meta = {
   title: "Web/Calls/Calls",
@@ -125,6 +125,8 @@ export const Ringing: StoryObj = screen(ENG, {
     return s;
   },
   play: async (context) => {
+    // The page behind first: rung before it loaded, a take showed the dialog over an empty page.
+    await onPage(".ac-msg");
     serverSays(context as never, "user", {
       type: "call.ringing",
       callId: "call-ring",
@@ -143,6 +145,7 @@ export const RingingPerson: StoryObj = screen(ENG, {
     return s;
   },
   play: async (context) => {
+    await onPage(".ac-msg");
     serverSays(context as never, "user", {
       type: "call.ringing",
       callId: "call-ring-dm",
