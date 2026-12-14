@@ -253,6 +253,27 @@ describe("a call ringing me", () => {
   });
 });
 
+describe("a call ringing me from a DM I don't have yet", () => {
+  test("the ring says a voice call, never a place with no name", async () => {
+    const state = withCall(seedState());
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const ring = {
+      type: "call.ringing",
+      callId: "call-new",
+      channelId: "dm-just-opened",
+      from: { kind: "agent", id: ATLAS_ID },
+    };
+    const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
+    expect(dialog.textContent).toContain("Chamada de voz");
+    expect(dialog.textContent).not.toContain("Chamada de voz em");
+  });
+});
+
 describe("worst-case data", () => {
   test("long names, a long recap and many in the call keep every control reachable", async () => {
     const state = withCall(seedState(), {
