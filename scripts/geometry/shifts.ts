@@ -860,10 +860,10 @@ async function screens(
     shots,
   );
   await measure("dm", () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`), shots);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 40; i++) {
     await tab.navigate(channel);
     await tab.settle();
-    probeDelay.ms = 150 + (i % 12) * 120;
+    probeDelay.ms = 0;
     console.log(`PROBE dm${i} agents delayed ${probeDelay.ms} ms`);
     await measure(`dm${i}`, () => tab.navigate(`${app}/org/${ids.orgId}/dm/agent/${ids.ninaId}`));
     const last = out.at(-1);
