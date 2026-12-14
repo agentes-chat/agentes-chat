@@ -2,6 +2,7 @@ import { cleanDescription, DEVICE_DESCRIPTION_MAX } from "@agenteschat/client/li
 import { SettingRow, Textarea } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTextLimit } from "@/hooks/useTextLimit";
 
 /**
  * A device's description ("the build Mac for the iOS app"), which its agents read with its name. Whoever may change
@@ -19,6 +20,7 @@ export function DescriptionRow({
   onSave: (description: string) => void;
 }) {
   const { t } = useTranslation();
+  const limit = useTextLimit(DEVICE_DESCRIPTION_MAX);
   const [draft, setDraft] = useState(description);
   // Saved here or elsewhere (another tab, a phone): the field follows unless it is being typed in.
   const [typing, setTyping] = useState(false);
@@ -46,7 +48,7 @@ export function DescriptionRow({
             id={fieldId}
             rows={2}
             autoGrow
-            limit={DEVICE_DESCRIPTION_MAX}
+            limit={limit}
             value={draft}
             placeholder={t("devices.description.placeholder")}
             onFocus={() => setTyping(true)}

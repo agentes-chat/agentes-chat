@@ -1197,6 +1197,12 @@ async function workMade(api: ApiClient): Promise<Record<string, string | undefin
   };
 }
 
+/** Two descriptions of 280 characters, the most one holds. */
+const MAC_ABOUT =
+  "Build Mac for the iOS and Android apps. Xcode 27 and the Android SDK are set up here, with signing keys in the login keychain. Use it for all release builds, store uploads and test videos on the 2 phones plugged in. Ask Walter before updating Xcode or macOS, keep the sims running";
+const PIXEL_ABOUT =
+  "Test phone for the Android app, on Android 16 with a clean test account. It holds the staging build only, never the store one. Agents record the release videos here, so keep the screen at full brightness, notifications muted and the language set to English. Charge it every night.";
+
 const workWorld: World = { signedIn: true, state: work, prepare: workApi, made: workMade };
 
 /** A live file of each kind in the team's Drive (the fake's live server answers their sockets), as Ada wrote them. */
@@ -1797,6 +1803,29 @@ export const WORLDS: Record<string, World> = {
   },
   /** The work world's, the Studio Mac with no phone plugged in. */
   "no-phone": { ...workWorld, prepare: (api) => workApi(api, false) },
+  /** The work world's, the Studio Mac and its Pixel each described at the most a description holds (280 characters). */
+  described: {
+    ...workWorld,
+    prepare: (api) => {
+      workApi(api);
+      const devices = api.devices.list.bind(api.devices);
+      api.devices.list = async (orgId) => {
+        const list = await devices(orgId);
+        return {
+          ...list,
+          devices: list.devices.map((d) =>
+            d.id === MACHINE_ID
+              ? {
+                  ...d,
+                  description: MAC_ABOUT,
+                  phones: d.phones.map((p) => (p.id === PHONE_ID ? { ...p, description: PIXEL_ABOUT } : p)),
+                }
+              : d,
+          ),
+        };
+      };
+    },
+  },
   /**
    * The team's, Walter's Studio Mac offline with work waiting for it (`OUTAGES`). Nothing waits on Walter, so the
    * agents' rows say which computer they wait for (a request to him would take its place).
