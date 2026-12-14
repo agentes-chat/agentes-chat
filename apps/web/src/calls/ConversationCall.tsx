@@ -71,10 +71,11 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
   const { members, joining } = useStageMembers(channelId);
   const name = useCallName();
   if (!calls) return null;
+  // The conversation's header above already names it: the bar says how many are in the call.
   return (
     <section className="call-strip" aria-label={title} data-channel={channelId}>
       <span className="call-strip__who">
-        <b>{title}</b>
+        <b>{t("call.people", { count: members.length + joining.length })}</b>
         {status === "connected" ? (
           <CallClock since={startedAt} />
         ) : (
@@ -164,7 +165,7 @@ export function ConversationCall({ channelId, voice = false }: { channelId: stri
   return (
     <section className="call-strip" aria-label={title}>
       <span className="call-strip__who">
-        <b>{live ? t("call.inProgress") : title}</b>
+        <b>{live ? t("call.inProgress") : t("call.nobody")}</b>
         {live && <CallClock since={live.startedAt} />}
         <span className="call-strip__faces">
           {inLive.slice(0, 5).map((p) => (

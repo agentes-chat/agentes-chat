@@ -74,7 +74,10 @@ describe("calls in a conversation", () => {
     expect(room.textContent).toContain("Ada");
     expect(room.textContent).not.toContain("Ouvindo");
     expect(room.textContent).toContain("Você");
-    expect(within(room).getByRole("region", { name: "Legendas" }).textContent).toContain("falhou na migração");
+    const captions = within(room).getByRole("region", { name: "Legendas" });
+    expect(captions.textContent).toContain("falhou na migração");
+    // Each line leads with its speaker's face, beside the name that says who it is.
+    expect(captions.querySelector(".call-captions__line > .ac-avatar")).not.toBeNull();
     await click(within(room).getByRole("button", { name: "Sair" }));
     expect(screen().getByText("Você saiu da chamada.")).toBeTruthy();
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
@@ -101,6 +104,10 @@ describe("calls in a conversation", () => {
     const state = voiceChannel(seedState());
     state.voiceCalls = fakeVoiceCalls();
     await open(state);
+    // The voice channel's card says who is in the call, never the channel's name again under its header.
+    const idle = document.querySelector<HTMLElement>(".call-strip");
+    expect(idle?.textContent).toContain("Ninguém está na chamada");
+    expect(idle?.textContent).not.toContain("eng");
     await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
     expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === ENG_ID)).toBe(true);
     await click(within(stage()).getByRole("button", { name: "Convidar um agente" }));
@@ -119,6 +126,7 @@ describe("calls in a conversation", () => {
     if (!bar) throw new Error("no call bar");
     const faces = [...bar.querySelectorAll<HTMLElement>(".call-strip__faces .call-face")];
     expect(faces).toHaveLength(2);
+    expect(bar.querySelector(".call-strip__who b")?.textContent).toBe("2 na chamada");
     const speaking = faces.filter((f) => f.querySelector<HTMLElement>(".ac-avatar")?.dataset.speaking !== undefined);
     expect(speaking.map((f) => f.getAttribute("aria-label"))).toEqual(["Ada"]);
     // The kit lays out its controls and what sits after leave in one row, icons only.
