@@ -845,6 +845,7 @@ function workApi(api: ApiClient, phone = true) {
                     platform: "android" as const,
                     phoneKind: "device" as const,
                     name: "Pixel 9",
+                    description: "",
                     model: "Pixel 9",
                     osVersion: "16",
                     hostMachineId: MACHINE_ID,
