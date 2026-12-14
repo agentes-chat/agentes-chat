@@ -40,6 +40,8 @@ const behaviors: Record<string, Behavior> = {
       [`POST ${externalRoutes}`]: "assertMayCreatePersonalAgent",
       [`GET ${externalRoutes}`]: "managesExternalAgent",
       [`GET ${externalRoutes}/{agentId}`]: "managedExternalAgent",
+      [`GET ${externalRoutes}/{agentId}/quota`]: "managedExternalAgent",
+      [`POST ${externalRoutes}/{agentId}/quota/reset`]: "managedExternalAgent",
       [`POST ${externalRoutes}/{agentId}/token`]: "managedExternalAgent",
       [`DELETE ${externalRoutes}/{agentId}/token`]: "managedExternalAgent",
       [`PUT ${externalRoutes}/{agentId}/webhook`]: "managedExternalAgent",

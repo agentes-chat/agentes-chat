@@ -5,12 +5,14 @@ import {
   createExternalAgent,
   disconnectExternalConnection,
   EXTERNAL_LIMITS,
+  externalAgentQuota,
   ForbiddenError,
   finishT3,
   getExternalAgent,
   listExternalAgents,
   listedTemplates,
   NotFoundError,
+  resetExternalAgentQuota,
   revokeExternalToken,
   rotateExternalToken,
   rotateExternalWebhookSecret,
@@ -24,6 +26,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { QuotaMeter } from "./quota-schemas";
 import { Agent } from "./schemas";
 
 const ExternalAgent = z
@@ -145,6 +148,22 @@ const Template = z
     help: z.object({ slug: z.string(), anchor: z.string().optional() }),
   })
   .openapi("ExternalAgentTemplate");
+
+const ExternalQuota = z
+  .object({
+    sources: z.array(
+      z.object({
+        kind: z.enum(["agent", "connection"]).openapi({
+          description:
+            "`agent`: its own token's `/mcp` calls and its posts; `connection`: an OAuth connection made as it.",
+        }),
+        id: z.string().nullable().openapi({ description: "The connection's id; null for the agent itself." }),
+        name: z.string().nullable().openapi({ description: "The connection's app name; null for the agent itself." }),
+        meters: z.array(QuotaMeter),
+      }),
+    ),
+  })
+  .openapi("ExternalAgentQuota");
 
 const TestResult = z.object({
   via: z.enum(["webhook", "event"]),
@@ -414,6 +433,39 @@ export function externalAgentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       return c.json(await revokeExternalToken(d, c.get("user").id, orgId, agentId), 200);
+    },
+  );
+  const quotaDeps = { db: deps.db, rateLimiter: deps.adapters.rateLimiter };
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/external-agents/{agentId}/quota",
+      tags,
+      security,
+      summary:
+        "How much of its `/mcp` and posting limits it used, per credential, and when each window resets (nothing is taken by reading)",
+      request: { params: AgentParams },
+      responses: { 200: json(ExternalQuota), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      return c.json(await externalAgentQuota(quotaDeps, c.get("user").id, orgId, agentId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/external-agents/{agentId}/quota/reset",
+      tags,
+      security,
+      summary:
+        "Reset its limits: its own token's, its connections' and its posts' windows start again from zero (audited)",
+      request: { params: AgentParams },
+      responses: { 200: json(ExternalQuota), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      return c.json(await resetExternalAgentQuota(quotaDeps, c.get("user").id, orgId, agentId), 200);
     },
   );
   app.openapi(

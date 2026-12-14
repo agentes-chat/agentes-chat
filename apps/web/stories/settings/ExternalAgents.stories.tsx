@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { fakeExternalAgentsOf } from "../../test/fake-api";
+import { fakeMeters } from "../../test/fakes/integration-apps";
 import { ORG_ID } from "../app";
 import { dialogOpen, openMenu, press } from "../plays";
 import { asMember, settingsScreen } from "./page";
@@ -7,7 +9,10 @@ import { asMember, settingsScreen } from "./page";
 const meta = {
   title: "Web/Settings/External agents",
   parameters: {
-    covers: { route: "/org/$orgId/settings/$section", files: ["components/ExternalAgents.tsx"] },
+    covers: {
+      route: "/org/$orgId/settings/$section",
+      files: ["components/ExternalAgents.tsx", "components/QuotaDialog.tsx"],
+    },
   },
 } satisfies Meta;
 export default meta;
@@ -112,6 +117,40 @@ export const TestWake: StoryObj = settingsScreen(path, {
   play: async () => {
     await openMenu("Actions for Grok Bot");
     await press("Send test wake", "menuitem");
+    await dialogOpen();
+  },
+});
+
+/**
+ * Its usage limits (ADR 0281 addendum of 2026-12-14): its own token's day spent, a connection made as it, and "Reset
+ * quota" to start every window again.
+ */
+export const UsageLimits: StoryObj = settingsScreen(path, {
+  prepare: async (api) => {
+    const made = await api.externalAgents.create(ORG_ID, { name: "Nicole", handle: "nicole" });
+    const id = made.externalAgent.agent.id;
+    const fake = fakeExternalAgentsOf.get(api);
+    const resetsAt = new Date(Date.now() + 5 * 3600_000).toISOString();
+    fake?.quotas.set(id, {
+      sources: [
+        {
+          kind: "agent",
+          id: null,
+          name: null,
+          meters: fakeMeters({ requests: [120, 5_000], posts: [30, 2_000] }, { resetsAt }),
+        },
+        {
+          kind: "connection",
+          id: "grant-1",
+          name: "ChatGPT",
+          meters: fakeMeters({ requests: [120, 5_000], posts: [0, 0] }).filter((m) => m.what === "requests"),
+        },
+      ],
+    });
+  },
+  play: async () => {
+    await openMenu("Actions for Nicole");
+    await press("Usage limits", "menuitem");
     await dialogOpen();
   },
 });

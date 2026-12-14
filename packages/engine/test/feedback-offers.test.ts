@@ -58,6 +58,13 @@ const limiter = () => {
     async release(key: string) {
       used.set(key, Math.max(0, (used.get(key) ?? 0) - 1));
     },
+    async peek(key: string) {
+      const count = used.get(key);
+      return count ? { count, resetAt: new Date(0) } : null;
+    },
+    async reset(key: string) {
+      used.delete(key);
+    },
   };
 };
 

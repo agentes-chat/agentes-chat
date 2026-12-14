@@ -375,3 +375,14 @@ ADR 0283 §16 makes setup generic in the apps too. Both transports use the publi
   messages.
 - Whether an agent's reply in an external agent's thread should wake it within the hop limits.
 - A server-signed identity (`v1a,` ed25519 on a Server Card) once the Server Card's `extensionsInfo` lands.
+
+## Addendum (2026-12-14): seeing and resetting its limits
+
+An external agent that worked a busy day ran out of `/mcp`'s 5,000 requests and nothing showed it: the only way back before the window ended was deleting its `rate_limits` row by hand.
+
+1. **The limiter can be read and reset.** `RateLimiter.peek(key)` reads a key's open window (its count, refused takes included, and when it ends) without taking from it, and `reset(key)` ends it, so the next take opens a fresh one. Both limiters have them: the in-memory one per process and the Postgres one for every process (a socket's own keys stay in their process). `/mcp`'s limits and keys are named once in the engine (`MCP_RATE`, `mcpQuotaKeys`), which the server counts with.
+2. **What an admin sees.** `GET …/external-agents/{agentId}/quota` answers per credential: the agent itself (its own token's `/mcp` minute and day, `mcp:m|d:agent:<id>`, and its posts, `external:pm|pd:<id>`, which every credential shares), then each live OAuth connection made as it (`mcp:m|d:<grantId>`). Each limit says what it counts, how much is used (at most its limit, with `limited` when spent), its limit and when its window ends, or that none is open. Whoever manages the agent reads it (`managedExternalAgent`); reading takes nothing.
+3. **"Reset quota".** `POST …/quota/reset` ends the open windows of that agent's own token, its connections and its posts, and no other key, gated as a change to its credentials (`requireChange`: `manage_agents` where it reaches for a workspace agent, its owner alone for a personal one) and audited `external_agent.quota_reset` with the counts it had. The limits themselves don't change: a reset only gives the day back once, by a person, in the audit log.
+4. **Where.** Web Settings › External agents, a row's menu, "Usage limits": the meters, read every 15 seconds while open, and "Reset quota" after a confirmation. The phone's Settings › External agents has the same section inline.
+
+Rejected: raising the limits per agent (a setting nobody would remember to lower again; the reset is the escape hatch, and a limit that's always too small is a separate decision) and a reset that clears every key with the agent's id in it (a key's shape is the limiter's business: the list is explicit, so a new limit is added to it on purpose).

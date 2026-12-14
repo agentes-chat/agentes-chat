@@ -20,6 +20,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { agentLook } from "../shared/logic";
 import { errorHaptic, Loaded, successHaptic } from "../shared/parts";
 import { CommandBlock, chooseAction, confirmAction, SettingsPage } from "./parts";
+import { QuotaSection } from "./QuotaSection";
 
 /**
  * Configurações › Agentes externos (ADR 0281), as the web's: where they connect, each one with how it is reached, a new
@@ -36,6 +37,7 @@ export function ExternalAgentsScreen() {
   const actions = useExternalAgentActions(orgId);
   const [shown, setShown] = useState<{ name: string; token: string; secret?: boolean } | null>(null);
   const [tested, setTested] = useState<{ name: string; results: ExternalTestWakeResult[] } | null>(null);
+  const [quotaOf, setQuotaOf] = useState<ExternalAgent | null>(null);
   const title = t("settings.section.external");
   const onWeb = () => openPage(externalAgentsSettingsUrl(serverUrl(), orgId));
   if (!list.data) {
@@ -56,6 +58,7 @@ export function ExternalAgentsScreen() {
       [
         { label: t("mobile.agentHubMobile.tools"), onPress: () => openPolicy(x.agent.id) },
         { label: t("externalAgents.webhook"), onPress: onWeb },
+        { label: t("quota.action"), onPress: () => setQuotaOf(x) },
         ...(can(x).includes("testWake")
           ? [
               {
@@ -174,6 +177,15 @@ export function ExternalAgentsScreen() {
             </GroupedList>
             <GroupedFooter>{t("externalAgents.test.text")}</GroupedFooter>
           </>
+        ) : null}
+        {quotaOf ? (
+          <QuotaSection
+            orgId={orgId}
+            kind="externalAgent"
+            id={quotaOf.agent.id}
+            name={quotaOf.agent.name}
+            onClose={() => setQuotaOf(null)}
+          />
         ) : null}
         <GroupedHeader>{t("externalAgents.server")}</GroupedHeader>
         <CommandBlock command={list.data.mcpUrl} copiedTitle={t("externalAgents.serverCopied")} />

@@ -20333,6 +20333,34 @@
       "woken": "Avisado {{when}}"
     }
   },
+  "quota": {
+    "action": "Límites de uso",
+    "title": "Límites de uso de {{name}}",
+    "intro": "Lo que usó en cada ventana. Una ventana empieza con su primera llamada y termina a su hora de reinicio.",
+    "agentSource": "Su propio token y sus mensajes",
+    "connectionSource": "Conectado como este agente: {{name}}",
+    "meter": {
+      "requests": {
+        "minute": "Solicitudes por minuto",
+        "day": "Solicitudes por día"
+      },
+      "posts": {
+        "minute": "Mensajes por minuto",
+        "day": "Mensajes por día"
+      }
+    },
+    "amount": "{{used}} de {{limit}}",
+    "limited": "Límite alcanzado",
+    "idle": "Sin uso en esta ventana",
+    "resetsIn_one": "Se reinicia en {{count}} segundo",
+    "resetsIn_many": "Se reinicia en {{count}} segundos",
+    "resetsIn_other": "Se reinicia en {{count}} segundos",
+    "resetsAt": "Se reinicia a las {{time}}",
+    "reset": "Reiniciar cupo",
+    "resetTitle": "¿Reiniciar el cupo de {{name}}?",
+    "resetText": "Todas las ventanas vuelven a cero ahora. Lo que llame desde entonces cuenta de nuevo para los mismos límites.",
+    "resetDone": "Cupo de {{name}} reiniciado"
+  },
   "integrations": {
     "badge": "App",
     "unknownApp": "Una app",
@@ -20748,6 +20776,8 @@
       "mergedWithoutAsking": "Hizo merge en {{repo}} sin preguntar",
       "accentChanged": "Cambió el color de acento del espacio de trabajo",
       "personalAgentsChanged": "Cambió la configuración de los agentes personales",
+      "quotaResetAgent": "Reinició el cupo de un agente externo",
+      "quotaResetApp": "Reinició el cupo de una app de integración",
       "pattern": "{{verb}} {{area}}",
       "approval": {
         "approved": "Aprobó una solicitud",

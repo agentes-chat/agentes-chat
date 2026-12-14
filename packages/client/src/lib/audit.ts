@@ -93,6 +93,9 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (row.action === OPERATOR_DISCLOSED) return t("audit.operatorReview.sentence", { who: operatorWho(t, row) });
   if (row.action === "organization.accent_changed") return t("audit.change.accentChanged");
   if (row.action === "organization.personal_agents_changed") return t("audit.change.personalAgentsChanged");
+  // "Reset quota" (ADR 0281 and 0251 addenda of 2026-12-14): whose rate limits started again from zero.
+  if (row.action === "external_agent.quota_reset") return t("audit.change.quotaResetAgent");
+  if (row.action === "integration_app.quota_reset") return t("audit.change.quotaResetApp");
   if (row.action === "agent.merged_without_asking") {
     return t("audit.change.mergedWithoutAsking", { repo: row.target.id ?? "" });
   }

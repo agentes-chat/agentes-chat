@@ -32,6 +32,7 @@ import { useOrg } from "@/components/org-context";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { publicOrigin } from "@/lib/public-origin";
 import { useToast } from "@/lib/toast";
+import { QuotaDialog } from "./QuotaDialog";
 import "./ai-apps.css";
 
 type Access = "none" | "read" | "post";
@@ -51,6 +52,7 @@ export function IntegrationAppsSection() {
   const [editing, setEditing] = useState<IntegrationApp | "new" | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [shown, setShown] = useState<Shown[]>([]);
+  const [quotaOf, setQuotaOf] = useState<IntegrationApp | null>(null);
   const addresses = integrationAddresses(publicOrigin());
   const show = (name: string, out: IntegrationAppSecrets) =>
     setShown([
@@ -108,7 +110,12 @@ export function IntegrationAppsSection() {
                 </span>
               </span>
               <span className="ac-mediarow__end">
-                <RowMenu app={app} onEdit={() => setEditing(app)} onConfirm={(kind) => setConfirm({ kind, app })} />
+                <RowMenu
+                  app={app}
+                  onEdit={() => setEditing(app)}
+                  onConfirm={(kind) => setConfirm({ kind, app })}
+                  onQuota={() => setQuotaOf(app)}
+                />
               </span>
               <span className="ac-mediarow__body small muted">{integrationFacts(t, i18n.language, app)}</span>
             </div>
@@ -130,6 +137,9 @@ export function IntegrationAppsSection() {
       )}
       <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} onShown={show} />
       {shown[0] && <ShownOnce shown={shown[0]} onClose={() => setShown(shown.slice(1))} />}
+      {quotaOf && (
+        <QuotaDialog kind="integrationApp" id={quotaOf.id} name={quotaOf.name} onClose={() => setQuotaOf(null)} />
+      )}
     </>
   );
 }
@@ -138,10 +148,12 @@ function RowMenu({
   app,
   onEdit,
   onConfirm,
+  onQuota,
 }: {
   app: IntegrationApp;
   onEdit: () => void;
   onConfirm: (kind: Confirm["kind"]) => void;
+  onQuota: () => void;
 }) {
   const { t } = useTranslation();
   const label = t("integrations.actions", { name: app.name });
@@ -150,6 +162,9 @@ function RowMenu({
       <MoreMenu label={label}>
         <MenuItem icon="edit" onSelect={onEdit}>
           {t("integrations.edit")}
+        </MenuItem>
+        <MenuItem icon="chart" onSelect={onQuota}>
+          {t("quota.action")}
         </MenuItem>
         <MenuItem icon="key" onSelect={() => onConfirm("newToken")}>
           {t("integrations.newToken")}

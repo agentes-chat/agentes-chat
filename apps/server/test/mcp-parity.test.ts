@@ -386,6 +386,8 @@ const COVERED: Record<string, string> = {
 const AGENT_PACKAGES = "only the sender can decide on the package in Lodi's preview (ADR 0301)";
 const ANALYTICS = "the person's consent to the app's own analytics, given in the app";
 const APPS_AND_TOKENS = "an app could mint itself more access or outlive its revocation";
+/** ADR 0281 and 0251 addenda of 2026-12-14. */
+const QUOTA_RESET = "an agent or app could lift its own rate limits; a person resets them in Settings, audited";
 const AT_THE_DEVICE = "needs the person at the screen or the device";
 const BILLING = "payment and plan changes stay on the billing pages; workspace_admin billing_link opens them";
 const EDITOR_HELP =
@@ -464,6 +466,8 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /external-agents/:agentId/connections/:grantId": APPS_AND_TOKENS,
   "POST /external-agents/:agentId/token": APPS_AND_TOKENS,
   "DELETE /external-agents/:agentId/token": APPS_AND_TOKENS,
+  "POST /external-agents/:agentId/quota/reset": QUOTA_RESET,
+  "POST /integration-apps/:appId/quota/reset": QUOTA_RESET,
   "PUT /external-agents/:agentId/webhook":
     "sets where the agent's wake payload and webhook credentials are sent (ADR 0281)",
   "POST /external-agents/:agentId/webhook/secret": APPS_AND_TOKENS,

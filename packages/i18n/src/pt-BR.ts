@@ -20640,6 +20640,27 @@ export const ptBR = {
       woken: "Chamado {{when}}",
     },
   },
+  quota: {
+    action: "Limites de uso",
+    title: "Limites de uso de {{name}}",
+    intro: "O que usou em cada janela. Uma janela começa com a primeira chamada e termina na hora em que renova.",
+    agentSource: "O próprio token e as mensagens",
+    connectionSource: "Conectado como ele: {{name}}",
+    meter: {
+      requests: { minute: "Requisições por minuto", day: "Requisições por dia" },
+      posts: { minute: "Mensagens por minuto", day: "Mensagens por dia" },
+    },
+    amount: "{{used}} de {{limit}}",
+    limited: "Limite atingido",
+    idle: "Nada usado nesta janela",
+    resetsIn_one: "Renova em {{count}} segundo",
+    resetsIn_other: "Renova em {{count}} segundos",
+    resetsAt: "Renova às {{time}}",
+    reset: "Zerar cota",
+    resetTitle: "Zerar a cota de {{name}}?",
+    resetText: "Todas as janelas voltam a zero agora. O que chamar a partir daí conta de novo para os mesmos limites.",
+    resetDone: "Cota de {{name}} zerada",
+  },
   integrations: {
     /** The tag beside an app's name on its messages. */
     badge: "App",
@@ -21057,6 +21078,8 @@ export const ptBR = {
     change: {
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
       accentChanged: "Mudou a cor de destaque do workspace",
+      quotaResetAgent: "Zerou a cota de um agente externo",
+      quotaResetApp: "Zerou a cota de um app de integração",
       pattern: "{{verb}} {{area}}",
       approval: {
         approved: "Aprovou um pedido",
