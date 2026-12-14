@@ -664,6 +664,25 @@ describe("prompt cache: a stable prefix whatever tools load", () => {
     expect((plain.body.system as Record<string, unknown>[])[0]?.cache_control).toEqual({ type: "ephemeral" });
   });
 
+  test("promptCache false: no breakpoint anywhere, the rest as usual", async () => {
+    const { body } = await send({
+      promptCache: false,
+      cacheTtl: "1h",
+      tools: [tool("a", true), tool("b")],
+      system: [{ text: "org", cache: true }, { text: "turn" }],
+      messages: [{ role: "user", content: [{ type: "text", text: "oi", cache: true }] }],
+    });
+    expect(JSON.stringify(body)).not.toContain("cache_control");
+    expect(body.system).toEqual([
+      { type: "text", text: "org" },
+      { type: "text", text: "turn" },
+    ]);
+    expect((body.tools as { name: string }[]).map((t) => t.name)).toEqual(["a", "b"]);
+    expect(JSON.stringify((await send({ promptCache: false })).body)).not.toContain("cache_control");
+    // An agent's turn keeps them.
+    expect(breakpoints((await send({ tools: [tool("a", true)] })).body)).toBe(3);
+  });
+
   test("another company's endpoint: the stable tools first all the same, no tool breakpoint or 1h", async () => {
     const { fetcher, requests } = scripted(
       sse([start(1), { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } }]),
