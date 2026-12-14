@@ -67,7 +67,8 @@
   font-size: var(--text-xs);
   color: var(--muted);
 }
-.alerts-detail {
+/* Over the forum's stack gap (forum.css), a sheet in another chunk. */
+.forum-stack.alerts-detail {
   padding-inline-start: var(--space-3);
   gap: var(--space-2);
 }
@@ -82,6 +83,16 @@
   font-size: var(--text-xs);
   color: var(--muted);
 }
-.alerts-choices {
+/* Over the forum row's centring (forum.css), a sheet in another chunk. */
+.forum-row.alerts-choices {
   align-items: flex-start;
+}
+/*
+ * On a phone the board's toolbar has no search, so it never stacks: the tabs and filters scroll sideways in the room the
+ * settings button leaves, on its row, instead of taking a row of their own and leaving the button alone under them.
+ */
+@media (max-width: 760px) {
+  .alerts-view > .ac-toolbar > .ac-toolbar__filters {
+    flex: 1 1 0;
+  }
 }
