@@ -18,6 +18,7 @@ import {
   consultationsIn,
   createAgent,
   createAgentRuns,
+  createArtifact,
   createChannel,
   createIssue,
   decideApproval,
@@ -49,6 +50,7 @@ import {
   startOrJoinRun,
   stretchCardOf,
   type ToolContext,
+  taskNotice,
   wakesLater,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
@@ -2033,6 +2035,48 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(first.flatMap((d) => d.runs)).toHaveLength(1);
     expect(second).toEqual([]);
     expect(await notesBack()).toHaveLength(2);
+  });
+
+  test("files a colleague saved quietly come back with the result, and the sender's reply carries those the person sees", async () => {
+    f = await setup({ askAgent: true, reply: () => answer("Aqui está o plano.") });
+    const infra = await addInfra();
+    const dev = await devRun("@dev pede o plano de testes ao infra");
+    await ended(dev.id);
+    await tell(dev, "@infra", "Escreve o plano de testes.");
+    const [note] = await consultations();
+    const infraRun = await runFor(note);
+    const save = (title: string) =>
+      createArtifact(
+        f.artifactDeps,
+        { type: "agent", agentId: infra.id, channelId: infraRun.channelId, runId: infraRun.id },
+        f.org.id,
+        { title, content: { kind: "document", markdown: "Versão 1." } },
+      );
+    // Filed in a Drive folder, on no message: one where the person reads, one left in the agents' conversation.
+    const plan = await save("Plano de testes");
+    const hidden = await save("Rascunho");
+    await f.db
+      .update(schema.artifacts)
+      .set({ channelId: infraRun.channelId })
+      .where(eq(schema.artifacts.id, hidden.id));
+    await f.db
+      .update(schema.agentConsultations)
+      .set({ status: "answered", answer: "Plano pronto, na pasta Relatórios.", answeredAt: new Date() });
+    await ended(infraRun.id);
+    const [asker] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, dev.id));
+    if (!asker) throw new Error("no run");
+
+    const [delivered] = await reportHandOffs({ db: f.db, pubsub: f.pubsub }, asker);
+    expect(delivered?.message.meta.handOffFiles).toEqual([{ id: plan.id, version: 1, title: "Plano de testes" }]);
+    // The sender reads them by name and id, and that they go with its reply.
+    expect(delivered && taskNotice(delivered.message, true)).toContain(`"Plano de testes" (artifact ${plan.id})`);
+    expect(delivered?.runs).toHaveLength(1);
+    await drainOutbox(f.db, f.handlers);
+
+    const reply = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id, { threadId: dev.threadRootId })).find(
+      (m) => m.body === "Aqui está o plano.",
+    );
+    expect((reply?.meta.artifacts as { id: string }[] | undefined)?.map((a) => a.id)).toEqual([plan.id]);
   });
 
   test("another agent's note to a run waiting on a person's answer waits there, kept, and its sender hears so once", async () => {

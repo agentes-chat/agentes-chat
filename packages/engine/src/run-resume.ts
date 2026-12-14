@@ -11,6 +11,7 @@ import { enqueue } from "./outbox";
 import { missStaleRoutineRun } from "./routine-firing";
 import { holdsMessages } from "./run-hold";
 import { runState } from "./run-state";
+import type { ArtifactLink } from "./run-tools";
 import { type AgentRun, replyThreadOf } from "./runs";
 import { runStretchOf } from "./stretch";
 
@@ -198,6 +199,8 @@ export async function deliverNoticeToRun(
     home?: { channelId: string; threadId: string | null };
     /** It relays outside content (`meta.readOutside`, ADR 0117). */
     readOutside?: boolean;
+    /** Files colleagues saved for what came back (`meta.handOffFiles`). */
+    files?: ArtifactLink[];
   } = {},
 ): Promise<{ message: Message; runs: AgentRun[] }> {
   const wake = options.wake !== false;
@@ -229,6 +232,7 @@ export async function deliverNoticeToRun(
     trigger: run.trigger === "dm" ? ("dm" as const) : ("mention" as const),
     forRunId: run.id,
     ...(options.readOutside ? { readOutside: true } : {}),
+    ...(options.files?.length ? { files: options.files } : {}),
     // Where the run answered, the agent goes on where it did (ADR 0214); elsewhere, as a request made there.
     ...(report ? {} : { after: run }),
   };

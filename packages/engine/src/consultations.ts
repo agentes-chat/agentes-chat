@@ -51,6 +51,7 @@ import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
 import { inChannelRun } from "./run-scope";
 import { runState } from "./run-state";
 import { tellAgentStopped } from "./run-stopped";
+import { type ArtifactLink, REPLY_FILES_MAX } from "./run-tools";
 import {
   type AgentRun,
   continuableEnd,
@@ -1770,6 +1771,8 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
   // are still claimed and written.
   const unsure = Boolean(deps.judge) && !asker.background;
   const goesOn = await senderGoesOn(deps, asker, candidates).catch(() => unsure);
+  const since = candidates.reduce<Date | null>((a, c) => (a && a <= c.createdAt ? a : c.createdAt), null);
+  const files = since ? await handOffFiles(deps.db, asker, since).catch(() => []) : [];
   const judged = new Set(candidates.map((c) => c.id));
   const delivered = await deps.db.transaction(async (tx) => {
     const claimed = await tx.update(agentConsultations).set({ reportedAt: new Date() }).where(ready).returning();
@@ -1813,7 +1816,10 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
         readOutside: await answerReadOutside(tx, row),
       });
       // A routine's run never reads them itself: all of them land where it reports, so none is lost when it ends unread.
-      out.push(await deliverNoticeToRun(tx, asker, notice, { wake, joinRun: !asker.background }));
+      const last = i === claimed.length - 1;
+      out.push(
+        await deliverNoticeToRun(tx, asker, notice, { wake, joinRun: !asker.background, ...(last ? { files } : {}) }),
+      );
     }
     const last = out.at(-1)?.message.id;
     const earlier = out.slice(0, -1).map((d) => sql`${d.message.id}::uuid`);
@@ -1837,6 +1843,65 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
   });
   for (const d of delivered) await publishDelivery(deps.pubsub, d).catch(() => {});
   return delivered;
+}
+
+/**
+ * The files colleagues saved while on what `asker` handed off: a version written since `since` by another agent's run
+ * of the same stretch (ADR 0089), that everyone reading the asker's conversation sees and no message of it there
+ * carries yet. They go back with the results (`meta.handOffFiles`) and on the reply that reads them, so the person gets
+ * the file itself: one filed quietly in a Drive folder otherwise reaches them only as a path in words.
+ */
+export async function handOffFiles(db: Executor, asker: AgentRun, since: Date): Promise<ArtifactLink[]> {
+  const at = since.toISOString();
+  const rows = rowsOf<{ id: string; version: number | string; title: string }>(
+    await db.execute(sql`select a.id, a.current_version as version, a.title from artifacts a
+      where a.org_id = ${asker.orgId}::uuid and a.deleted_at is null and a.in_drive
+        and exists (select 1 from artifact_versions v join ${agentRuns} r on r.id = v.run_id
+          where v.artifact_id = a.id and v.created_at >= ${at}::timestamptz and r.org_id = a.org_id
+            and r.agent_id <> ${asker.agentId}::uuid
+            and coalesce(r.stretch_id, r.trigger_message_id) = ${runStretchOf(asker)}::uuid)
+        and not exists (select 1 from ${messages} m where m.org_id = a.org_id and m.channel_id = ${asker.channelId}::uuid
+          and m.created_at >= ${at}::timestamptz
+          and m.meta -> 'artifacts' @> jsonb_build_array(jsonb_build_object('id', a.id::text)))
+      order by a.updated_at
+      limit ${REPLY_FILES_MAX}`),
+  );
+  if (rows.length === 0) return [];
+  // Imported on use: `artifacts.ts` imports this file.
+  const { readersSee } = await import("./artifacts");
+  const seen = await readersSee(
+    db,
+    rows.map((r) => r.id),
+    asker.channelId,
+  );
+  return rows.filter((r) => seen.has(r.id)).map((r) => ({ id: r.id, version: Number(r.version), title: r.title }));
+}
+
+/**
+ * The files the results this run read brought back (`handOffFiles`): on the notice that started it and on those it
+ * took while at work, which name it (`refs.runId`) and land where it works (`deliverNoticeToRun`).
+ */
+export async function filesHandedTo(
+  db: Executor,
+  run: Pick<AgentRun, "id" | "orgId" | "channelId" | "createdAt">,
+  trigger: Pick<Message, "meta"> | null | undefined,
+): Promise<ArtifactLink[]> {
+  const taken = await db
+    .select({ meta: messages.meta })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, run.orgId),
+        eq(messages.channelId, run.channelId),
+        gte(messages.createdAt, run.createdAt),
+        sql`${messages.meta} ? 'handOffFiles'`,
+        sql`${messages.meta} -> 'notice' -> 'refs' ->> 'runId' = ${run.id}`,
+      ),
+    );
+  const all = [trigger?.meta, ...taken.map((m) => m.meta)].flatMap((meta) =>
+    Array.isArray(meta?.handOffFiles) ? (meta.handOffFiles as ArtifactLink[]) : [],
+  );
+  return all.filter((f, i) => all.findIndex((o) => o.id === f.id) === i);
 }
 
 /**

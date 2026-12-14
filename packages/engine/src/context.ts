@@ -2650,6 +2650,14 @@ export function attachedLine(m: Pick<Message, "meta">): string {
   return `${files}${liveRefLine(m.meta)}`;
 }
 
+/** The files colleagues saved for a result that came back (`meta.handOffFiles`), and that they go with the reply. */
+function handOffFilesLine(meta: Message["meta"] | undefined): string {
+  const list = fileList({ artifacts: meta?.handOffFiles });
+  return list
+    ? `\n(files saved for it: ${list}. Their cards go with your next reply here, so the person opens each file itself: name them, don't write a Drive path for them)`
+    : "";
+}
+
 /**
  * The files the agent attached to its own message, told on the people's side like `ownMediaNote` (so it never
  * learns to write the line in a reply): "send it to Ana" then names that file, not the Drive's newest one.
@@ -2944,7 +2952,7 @@ export function taskNotice(
   if (access) return access;
   // An event delivered to the agent (a routine's report, another agent's answer, a late wait result).
   const notice = noticeText(m.meta, current, personal, atWork);
-  if (notice) return notice;
+  if (notice) return `${notice}${handOffFilesLine(m.meta)}`;
   // A stretch's pause card (ADR 0089): the agents stopped for the people here; the run a person let go on reads it.
   const paused = stretchCardOf(m.meta);
   if (paused) {
