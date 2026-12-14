@@ -111,6 +111,16 @@ describe("calls in a conversation", () => {
 
   test("invite an agent: a search over the rows, and the inviting row stays, off, with the loader after its words", async () => {
     const state = voiceChannel(seedState());
+    // The worst case the rows must hold: a long name and a long role, whole.
+    const like = state.agents.find((a) => a.id === ADA_ID);
+    if (like)
+      state.agents.push({
+        ...like,
+        id: "00000000-0000-4000-8000-0000000000d9",
+        name: "Maximiliano Bartholomew Fitzgerald",
+        handle: "maximiliano",
+        role: "Suporte para as contas corporativas na Europa e na Ásia",
+      });
     state.voiceCalls = fakeVoiceCalls();
     const api = createFakeApi(state);
     let answer = () => {};
