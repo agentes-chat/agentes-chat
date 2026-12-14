@@ -325,6 +325,29 @@ describe("feedback", () => {
     const again = screen().getByRole("dialog", { name: "O que faltou, quebrou ou incomodou?" });
     expect(within(again).getByRole("textbox")).toHaveProperty("value", "");
   });
+
+  test("a screenshot dropped on the Beta mark opens the form with it, under the form's limits", async () => {
+    const { state } = await open(seedState({ authConfig: { feedback: true } }));
+    const mark = screen().getByRole("button", { name: "Enviar feedback" });
+    const carrying = (...files: File[]) => ({ dataTransfer: { types: ["Files"], files, dropEffect: "none" } });
+    const shot = new File(["x"], "print.png", { type: "image/png" });
+    await act(async () => fireEvent.dragEnter(mark, carrying(shot)));
+    expect(mark.hasAttribute("data-over")).toBe(true);
+    await act(async () =>
+      fireEvent.drop(mark, carrying(shot, new File(["x"], "notas.pdf", { type: "application/pdf" }))),
+    );
+    await settle(4);
+    expect(mark.hasAttribute("data-over")).toBe(false);
+    const form = screen().getByRole("dialog", { name: "O que faltou, quebrou ou incomodou?" });
+    expect(within(form).getByText("print.png")).toBeTruthy();
+    expect(within(form).queryByText("notas.pdf")).toBeNull();
+    expect(state.calls.filter((c) => c.method === "system.uploadFeedbackFile")).toHaveLength(1);
+    await type(within(form).getByRole("textbox"), "Olha a tela");
+    await click(within(form).getByRole("button", { name: /^Enviar/ }));
+    await settle(4);
+    const sent = state.calls.findLast((c) => c.method === "system.sendFeedback")?.args[0] as FeedbackInput;
+    expect(sent.files).toHaveLength(1);
+  });
 });
 
 describe("feedback about what was clicked", () => {

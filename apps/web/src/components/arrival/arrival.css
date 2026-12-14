@@ -1098,6 +1098,12 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
 .sidebar__feedback .ac-chip {
   margin-left: auto;
 }
+/* A file dragged over the row: where it lands is lit, as a task's files are. */
+.sidebar__feedback > .sidebar__item[data-over] {
+  color: var(--ink);
+  background: var(--plate);
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
 /* Chat with us (SupportChat.tsx) stands over Send feedback: the first of the two rows takes the room above them. */
 .sidebar__feedback + .sidebar__feedback {
   margin-top: 0;

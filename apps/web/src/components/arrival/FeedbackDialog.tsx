@@ -24,6 +24,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { matchesNow, TOUCH } from "@/hooks/useMatchMedia";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { contextMenusOn, keepsSystemMenu, openContextMenu, selectedTextAt, setMenuReporter } from "@/lib/context-menu";
@@ -104,7 +105,16 @@ interface Added {
  * right hand stands on the sky with an envelope: it takes notes while the person types, and the envelope flies once
  * it is sent. It only illustrates: no agent reads or sends anything.
  */
-export function FeedbackDialog({ reported, onClose }: { reported: Reported | null; onClose: () => void }) {
+export function FeedbackDialog({
+  reported,
+  dropped = [],
+  onClose,
+}: {
+  reported: Reported | null;
+  /** Files dropped on the way to the form (its row in the sidebar): added as it opens, as if picked. */
+  dropped?: File[];
+  onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const api = useApi();
@@ -202,6 +212,14 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
       );
     }
   };
+  // Once per form: a second mount of the same form (React's checks in development) uploads nothing twice.
+  const took = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the files it opened with, once
+  useEffect(() => {
+    if (took.current || dropped.length === 0) return;
+    took.current = true;
+    add(dropped);
+  }, []);
   const remove = (file: Added) => {
     setFiles((all) => all.filter((f) => f.key !== file.key));
     if (file.preview) URL.revokeObjectURL(file.preview);
@@ -470,23 +488,32 @@ export function FeedbackHost() {
   // Leaving the workspace leaves the form: it never opens by itself in the next one.
   useEffect(() => closeFeedback, []);
   if (!on || !open) return null;
-  return <FeedbackDialog key={open.n} reported={open.reported} onClose={closeFeedback} />;
+  return <FeedbackDialog key={open.n} reported={open.reported} dropped={open.files} onClose={closeFeedback} />;
 }
 
 /**
  * The way to the feedback form: a quiet row at the bottom of the sidebar, marked Beta. Only where the server takes
- * feedback (`FEEDBACK_EMAIL`): elsewhere there is no row.
+ * feedback (`FEEDBACK_EMAIL`): elsewhere there is no row. A screenshot dragged onto it opens the form with it added,
+ * under the form's own limits.
  */
 export function FeedbackMark({ lead }: { lead?: ReactNode }) {
   const { t } = useTranslation();
   const on = useAuthConfig().data?.feedback === true;
+  const drop = useFileDrop((files) => openFeedback(null, files), on);
   // `lead` (a personal workspace's Settings gear) keeps the line where this server takes no feedback.
   if (!on && !lead) return null;
   return (
     <div className="sidebar__feedback">
       {lead}
       {on && (
-        <button type="button" className="sidebar__item" aria-label={t("feedback.open")} onClick={() => openFeedback()}>
+        <button
+          type="button"
+          className="sidebar__item"
+          aria-label={t("feedback.open")}
+          data-over={drop.over || undefined}
+          onClick={() => openFeedback()}
+          {...drop.props}
+        >
           <Icon name="message" />
           <RowLabel>{t("feedback.open")}</RowLabel>
           <Chip>{t("feedback.mark")}</Chip>
