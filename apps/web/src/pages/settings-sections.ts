@@ -12,6 +12,7 @@ import type { TFunction } from "i18next";
 
 export type SettingsSection =
   | "account"
+  | "appearance"
   | "notifications"
   | "download"
   | "approvals"
@@ -46,6 +47,9 @@ export const SETTINGS_SECTIONS: {
 }[] = [
   // Mine, not the workspace's: my profile here and what this device keeps (the nav shows my face for it).
   { id: "account", icon: "person", allowed: () => true },
+  // Mine too: how the app and conversations look to me, every choice of it in one place (ADR 0159 addendum of
+  // 2026-12-13), as the phone's Você › Aparência.
+  { id: "appearance", icon: "eye", allowed: () => true },
   // What reaches my devices as a notification here (ADR 0071 §8).
   { id: "notifications", icon: "bell", allowed: () => true },
   // The desktop app for this computer and the phone apps, for everyone: a tab of Your account.

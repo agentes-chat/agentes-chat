@@ -1973,6 +1973,8 @@
     "copyId": "ID kopiëren",
     "idCopied": "ID gekopieerd.",
     "editAgent": "Agent bewerken",
+    "archiveAgent": "Agent archiveren",
+    "deleteAgent": "Agent verwijderen",
     "openPage": "Volledige pagina openen",
     "moveUp": "Omhoog",
     "moveDown": "Omlaag",
@@ -2259,11 +2261,15 @@
     "otherChannelsPersonal": "Andere groepsgesprekken",
     "titleBar": {
       "back": "Terug",
-      "forward": "Vooruit"
+      "forward": "Vooruit",
+      "minimize": "Minimaliseren",
+      "maximize": "Maximaliseren",
+      "restore": "Vorig formaat"
     },
     "unshown": "Kon niet worden getoond",
     "more": "Meer",
     "customizeSidebar": "Zijbalk aanpassen",
+    "appStore": "Appwinkel",
     "sidebarMenu": {
       "title": "Zijbalk",
       "newChannel": "Nieuw kanaal",
@@ -2486,8 +2492,8 @@
     "label": "Tools",
     "settings": "Instellingen",
     "settingsWorkspace": "Instellingen van {{org}}",
-    "settingsWorkspaceDesc": "Mensen, agents, connectors en het abonnement.",
-    "settingsPersonalDesc": "Je account, agents, connectors en het abonnement.",
+    "settingsWorkspaceDesc": "Mensen, agents, apps en het abonnement.",
+    "settingsPersonalDesc": "Je account, agents, apps en het abonnement.",
     "find": "Zoeken",
     "settingsServer": "Deze server",
     "settingsDevice": "Deze {{device}}",
@@ -4131,10 +4137,6 @@
       "forAll": "Elke agent zonder abonnement denkt ermee.",
       "forAgent": "{{agent}} denkt er straks mee.",
       "saved": "Opgeslagen. Elke agent zonder abonnement denkt ermee.",
-      "savedFor": "Opgeslagen. {{agent}} denkt nu met {{label}}.",
-      "savedAll": "Opgeslagen. Agents zonder eigen AI denken ermee.",
-      "savedMade": "Opgeslagen. Je agents denken er nu mee in plaats van met {{other}}.",
-      "savedOther": "Opgeslagen. Je agents denken nog met {{other}}.",
       "useForAll": "Deze sleutel voor iedereen gebruiken",
       "untested": "Nog geen model van {{name}} is door een test gekomen.",
       "testModels": "Modellen testen",
@@ -4143,6 +4145,16 @@
       "notPlan": "De sleutel van een codeerabonnement hoort bij die eigen optie hierboven.",
       "billing": "Zet facturering aan voor het project van de sleutel. Zonder facturering mag Google gebruiken wat je agents versturen.",
       "privacy": "{{provider}} geeft wat je agents sturen door aan het bedrijf dat het model maakt of host, volgens de privacyvoorwaarden en -instellingen van {{provider}}."
+    },
+    "result": {
+      "thinks": "{{name}} denkt nu met {{label}}",
+      "thinksAll": "Je agents denken nu met {{label}}",
+      "saved": "{{label}}-sleutel opgeslagen",
+      "allLine": "Hij geldt voor elke agent zonder eigen AI.",
+      "madeLine": "Hij neemt de plaats in van {{other}}.",
+      "otherLine": "Je agents denken nog met {{other}}.",
+      "unchecked": "{{provider}} gaf geen antwoord, dus we konden de sleutel niet controleren. Als hij faalt, staat de reden in het gesprek.",
+      "refused": "De sleutel werkte niet"
     },
     "wait": {
       "signIn": "Je logt hier in zodra de computer klaar is.",
@@ -4200,7 +4212,7 @@
     },
     "reuse": {
       "active": "Je hebt {{label}} hier al. Log er opnieuw op in, of gebruik een ander account.",
-      "signedOut": "{{label}} is hier uitgelogd. Log opnieuw in en de agents ervan houden het."
+      "signedOut": "{{label}} is hier losgekoppeld. Log opnieuw in en de agents ervan houden het."
     },
     "signInFor": "Inloggen voor {{name}}",
     "signInFor_female": "Inloggen voor {{name}}",
@@ -6422,7 +6434,7 @@
       "close": "Sluiten",
       "exact": "De exacte actie",
       "builtIn": "Tool van agentes.chat",
-      "orgConnector": "Connector van je werkruimte",
+      "orgConnector": "App van je werkruimte",
       "bound": "Alleen voor deze waarden: elke wijziging vraagt een nieuwe goedkeuring.",
       "why": "Waarom",
       "trail": "Hoe het zover kwam",
@@ -6521,7 +6533,7 @@
     "tokensCount": "{{tokens}} tokens",
     "usageHidden": "Alleen beheerders zien wat agents uitgeven.",
     "viewRuns": "Runs bekijken",
-    "permissionsNone": "{{org}} heeft nog geen connector gekoppeld. Zodra dat gebeurt, zie je hier de rechten.",
+    "permissionsNone": "{{org}} heeft nog geen app gekoppeld. Zodra dat gebeurt, zie je hier de rechten.",
     "noPermission": "Geen recht",
     "asksApproval": "{{scopes}} vraagt om goedkeuring",
     "viewMemory": "Geheugen bekijken",
@@ -6617,7 +6629,7 @@
         "planModel": "Model",
         "account": "Account",
         "accountWho": "Alleen accounts van {{owner}}, verantwoordelijk voor {{name}}: een abonnement denkt alleen voor de agents van de eigenaar.",
-        "accountSignedOut": "Uitgelogd, log opnieuw in",
+        "accountSignedOut": "Losgekoppeld, log opnieuw in",
         "accountUnknown": "Login niet bevestigd, wordt binnenkort opnieuw gecontroleerd",
         "thisComputer": "Account van {{computer}}",
         "accountMove": "In gebruik door {{agents}} · Hierheen verplaatsen",
@@ -7052,7 +7064,7 @@
       "levelWrite": "{{name}} · kijkt en wijzigt, vraagt eerst bij gevoelige acties",
       "levelCustom": "{{name}} · sommige acties",
       "seeAccess": "Toegang bekijken",
-      "noConnectors": "Geen connectors toegestaan.",
+      "noConnectors": "Geen apps toegestaan.",
       "andMore": "en nog {{count}}",
       "who": "Wie voor hem verantwoordelijk is",
       "who_female": "Wie voor haar verantwoordelijk is",
@@ -7073,7 +7085,7 @@
       "diff": "Wat er veranderde in de instructies"
     },
     "access": {
-      "search": "Zoek een connector of onderdeel",
+      "search": "Zoek een app of onderdeel",
       "filter": "Filter",
       "filters": {
         "all": "Alle",
@@ -7081,11 +7093,11 @@
         "ask": "Vraagt om goedkeuring"
       },
       "setAll": "Alles wijzigen",
-      "connectorsPersonal": "Je connectors",
+      "connectorsPersonal": "Je apps",
       "builtin": "Ingebouwd in agentes",
       "noMatch": "Niets gevonden voor “{{q}}”",
       "noneHere": "Niets in dit filter",
-      "fineTune": "Fijnafstemming per tool doe je in de connector. Hier is het één niveau per app.",
+      "fineTune": "Fijnafstemming per tool doe je bij Apps. Hier is het één niveau per app.",
       "always": {
         "title": "Altijd goedgekeurd",
         "help": "Wordt uitgevoerd zonder te vragen, met elke waarde.",
@@ -8035,7 +8047,7 @@
     "connectedCount_one": "{{count}} gekoppeld door de werkruimte",
     "connectedCount_other": "{{count}} gekoppeld door de werkruimte",
     "all": "Alle:",
-    "connectorsLabel": "Connectors en niveaus",
+    "connectorsLabel": "Apps en niveaus",
     "connectOther": "Een andere app koppelen",
     "approvalsNote": "Merge, deploy en rollback vragen om goedkeuring in de chat, tenzij de agent nooit vraagt.",
     "approverOwner": "{{name}} keurt goed.",
@@ -8255,15 +8267,32 @@
     }
   },
   "newAgentCard": {
-    "title": "Nieuwe agent",
-    "lead": "Kies links en pas rechts aan. Je kunt later alles wijzigen.",
+    "title": "Agent maken",
+    "stepOf": "Stap {{n}} van {{total}} · {{step}}",
+    "steps": {
+      "start": "Hoe te beginnen",
+      "setup": "AI en apps",
+      "card": "Personaliseren"
+    },
     "list": "Startpunten",
-    "zero": "Vanaf nul",
-    "zeroSub": "Jij zegt wat hij doet",
+    "zero": "Nieuwe agent",
+    "zeroSub": "Vanaf nul: jij zegt wat hij doet",
+    "orTemplate": "Of begin met een sjabloon",
     "import": "Agents uit een andere app halen",
     "hi": "Hoi, ik ben",
     "hiBlank": "Hoi, ik ben",
+    "hiNew": "Hoi, ik ben je nieuwe agent.",
+    "tipsHi": "Een tip",
+    "tips": {
+      "what": "Begin met wat hij gaat doen. De naam komt later wel.",
+      "one": "Eén agent per taak werkt beter dan één die alles doet.",
+      "template": "Een sjabloon heeft al instructies en apps om mee te beginnen.",
+      "apps": "Geef hem alleen de apps die hij nodig heeft, met de juiste toegang.",
+      "mention": "Is hij gemaakt, roep hem dan in de chat met zijn @.",
+      "later": "Dit kun je later allemaal wijzigen, op de pagina van de agent."
+    },
     "name": "Naam",
+    "rolePlaceholder": "Bijv. Persoonlijke assistent",
     "namePlaceholder": "naam",
     "what": "Wat hij doet",
     "whatPlaceholder": "Wat ga ik voor je doen?",
@@ -8283,7 +8312,7 @@
     "worksIn": "Werkt in",
     "how": "Hoe {{name}} werkt",
     "howBlank": "Hoe hij werkt",
-    "instructionsPlaceholder": "Wat hij doet, wat hij vermijdt, wie hij om hulp vraagt",
+    "instructionsPlaceholder": "Regels, wat hij vermijdt, wie hij om hulp vraagt",
     "picker": {
       "title": "Apps van {{name}}",
       "titleBlank": "Apps van de agent",
@@ -8787,7 +8816,7 @@
     },
     "settings": {
       "title": "Instellingen van de werkruimte",
-      "text": "De naam, context, sleutels en connectors van de werkruimte komen hier."
+      "text": "De naam, context, sleutels en apps van de werkruimte komen hier."
     },
     "soon": "Binnenkort",
     "goToChannel": "Naar #{{channel}}",
@@ -9574,7 +9603,7 @@
         "sentry": "Sentry belde met een ander geheim. Plak het Client Secret van de integratie opnieuw."
       },
       "timeout": "Er kwam niets binnen in 3 minuten. Controleer de URL en het geheim en test opnieuw.",
-      "adminOnly": "Wie connectors beheert, zet de {{provider}}-webhook aan. Vraag een admin om deze routine te openen.",
+      "adminOnly": "Wie apps beheert, zet de {{provider}}-webhook aan. Vraag een admin om deze routine te openen.",
       "test": "Testen",
       "retest": "Opnieuw testen",
       "copied": "Gekopieerd.",
@@ -10006,7 +10035,7 @@
       "frequency": "Frequentie",
       "timezone": "Tijdzone",
       "event": "Gebeurtenis",
-      "eventHelp": "Komt binnen via de connectors van {{org}}. De agent krijgt de gebeurtenis als context.",
+      "eventHelp": "Komt binnen via de apps van {{org}}. De agent krijgt de gebeurtenis als context.",
       "cancel": "Annuleren",
       "create": "Routine maken",
       "created": "Routine gemaakt.",
@@ -11434,9 +11463,9 @@
       "lead": "{{repo}} lijkt privé of bestaat niet.",
       "connect": "Verbind GitHub om privérepositories te lezen.",
       "connectButton": "GitHub koppelen",
-      "ask": "Vraag wie de connectors beheert om GitHub te koppelen.",
+      "ask": "Vraag wie de apps beheert om GitHub te koppelen.",
       "unreached": "De gekoppelde GitHub kan er ook niet bij. Geef het gekoppelde account toegang op GitHub.",
-      "askAccess": "De gekoppelde GitHub kan er ook niet bij. Vraag wie de connectors beheert om toegang te geven.",
+      "askAccess": "De gekoppelde GitHub kan er ook niet bij. Vraag wie de apps beheert om toegang te geven.",
       "refused": "GitHub weigerde de verbinding van de werkruimte. Verbind GitHub opnieuw.",
       "app": "De GitHub App kan er niet bij. Voeg de repository toe aan de app op {{owner}} of verbind GitHub."
     },
@@ -11849,7 +11878,7 @@
       "tip": "Welk account agents eerst gebruiken",
       "sub": "Bij een limiet gaan agents door naar het volgende account.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Afgemeld · overgeslagen",
+      "signedOut": "Losgekoppeld · overgeslagen",
       "skipped": "Overgeslagen",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
       "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
@@ -11917,7 +11946,7 @@
       "retried": "Het volgende bericht probeert dit account opnieuw."
     },
     "useReason": {
-      "signed_out": "Afgemeld",
+      "signed_out": "Losgekoppeld",
       "held": "Geblokkeerd",
       "owner_left": "{{owner}} heeft de workspace verlaten",
       "owner_only": "Alleen {{owner}} gebruikt het",
@@ -12026,8 +12055,8 @@
       "usedBy_other": "{{agents}} denken ermee",
       "noAgent": "Nog geen agent",
       "ownOn": "Ingelogd op {{computer}} · de agents daar denken ermee",
-      "signedOut": "Uitgelogd. Log opnieuw in zodat je agents het kunnen gebruiken.",
-      "signedOutWhy": "Uitgelogd {{when}}: {{reason}}. Log opnieuw in zodat je agents het kunnen gebruiken.",
+      "signedOut": "Losgekoppeld. Log opnieuw in zodat je agents het kunnen gebruiken.",
+      "signedOutWhy": "Losgekoppeld {{when}}: {{reason}}. Log opnieuw in zodat je agents het kunnen gebruiken.",
       "refusedReason": "de aanmelding is geweigerd",
       "refusedReasonHttp": "de aanmelding is geweigerd (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} is uitgelogd.",
@@ -12572,6 +12601,7 @@
     "accountKeywords": "thema uiterlijk licht donker nachtmodus taal theme language",
     "newChannel": "Nieuw kanaal",
     "createKeywords": "maken nieuw toevoegen create new",
+    "appsKeywords": "app apps applicatie winkel appwinkel koppelen connector connectors integratie integraties mcp dienst",
     "empty": "Niets voor “{{q}}”."
   },
   "recents": {
@@ -12658,7 +12688,7 @@
       "closeDirty_other": "{{count}} geopende bestanden hebben wijzigingen die je niet hebt opgeslagen. Die gaan verloren bij het sluiten.",
       "failed": "De worktree kon niet worden voorbereid.",
       "retry": "Opnieuw proberen",
-      "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind hem in Instellingen › Connectoren."
+      "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind hem in Instellingen › Apps."
     },
     "leave": {
       "title": "Weggaan zonder op te slaan?",
@@ -13966,12 +13996,12 @@
   },
   "access": {
     "matrixTitle": "Toegang van agents",
-    "matrixHint": "Standaard vragen gevoelige acties (merge, deploy, delen, betalen) om goedkeuring. Wil je het per tool instellen? Open dan de connector.",
+    "matrixHint": "Standaard vragen gevoelige acties (merge, deploy, delen, betalen) om goedkeuring. Wil je het per tool instellen? Open dan de app bij Apps.",
     "matrixHow": "Klik op een cel om het niveau te wijzigen.",
-    "openConnectors": "Connectors openen",
+    "openConnectors": "Apps openen",
     "kindLabel": "Toon",
     "kind": {
-      "connectors": "Connectors",
+      "connectors": "Apps",
       "builtin": "Ingebouwd"
     },
     "agentCol": "Agent",
@@ -14006,7 +14036,7 @@
     "noConnectors": "Verbind de apps van de werkruimte één keer en stel hier de toegang van elke agent in.",
     "noConnectorsTitle": "Kies wat elke agent mag gebruiken",
     "noConnectorsViewerTitle": "Zie wat agents kunnen gebruiken",
-    "noConnectorsViewer": "Wie de connectors beheert, voegt de apps toe, en ze verschijnen hier.",
+    "noConnectorsViewer": "Wie de apps beheert, koppelt ze, en ze verschijnen hier.",
     "unavailable": "Toegangsbeheer is nog niet beschikbaar op deze server.",
     "area": {
       "context": "Context en geheugen",
@@ -14632,14 +14662,14 @@
     "notUninstalled": "App hier verwijderd, maar GitHub heeft het deïnstalleren van {{account}} niet bevestigd. Deïnstalleer hem daar.",
     "openPage": "Openen",
     "installed": "agentes.chat-app geïnstalleerd.",
-    "requested": "Alleen de eigenaar van het GitHub-account kan de app installeren. Vraag die persoon de app te installeren via Connectors › GitHub in deze werkruimte.",
+    "requested": "Alleen de eigenaar van het GitHub-account kan de app installeren. Vraag die persoon de app te installeren via Apps › GitHub in deze werkruimte.",
     "notVisible": "Je GitHub-account kan die installatie niet zien. Installeer hem met een account dat er toegang toe heeft.",
     "otherWorkspace": "Dat GitHub-account is al gekoppeld aan een andere werkruimte. Verwijder de app daar voordat je hem hier installeert.",
-    "installedOutside": "De app is buiten agentes.chat op dat GitHub-account geïnstalleerd. Verwijder hem op GitHub en installeer hem opnieuw via Connectors › GitHub.",
+    "installedOutside": "De app is buiten agentes.chat op dat GitHub-account geïnstalleerd. Verwijder hem op GitHub en installeer hem opnieuw via Apps › GitHub.",
     "ownerUnknown": "GitHub zei niet wie eigenaar is van die organisatie. Wie de server beheert, moet de organisatiemachtiging Members (alleen lezen) aan de GitHub-app toevoegen, daarna installeer je hem opnieuw.",
     "misconfigured": "De GitHub-app heeft op de server de verkeerde geheime sleutel, dus de installatie kan niet worden afgerond. Wie de server beheert, moet de sleutel vervangen in de instellingen van de app.",
     "connectAccount": "Een GitHub-account koppelen",
-    "ownerHint": "De eigenaar van deze server kan de GitHub-app hier bij Connectors maken.",
+    "ownerHint": "De eigenaar van deze server kan de GitHub-app hier bij Apps maken.",
     "polled": "GitHub kan zijn gebeurtenissen niet naar deze server sturen, dus agents kijken elke minuut op GitHub, in de repository's waarin ze hebben gewerkt. Vermeldingen van de app in andere repository's komen niet aan.",
     "viaApp": "Via de agentes.chat-app op {{accounts}}",
     "disconnectApp": "De agentes.chat-app wordt op GitHub ook van {{accounts}} gedeïnstalleerd.",
@@ -14744,8 +14774,8 @@
   },
   "oauthReturn": {
     "cancelled": "Het koppelen is geannuleerd. Er is niets veranderd.",
-    "expired": "Die link is verlopen. Begin opnieuw bij Connectors.",
-    "used": "Die link is al gebruikt. Is er niets gekoppeld, begin dan opnieuw bij Connectors.",
+    "expired": "Die link is verlopen. Begin opnieuw bij Apps.",
+    "used": "Die link is al gebruikt. Is er niets gekoppeld, begin dan opnieuw bij Apps.",
     "otherAccount": "Rond het af met het account waarmee je begon. Deze browser is ingelogd met een ander account.",
     "failed": "Kon niet koppelen. Probeer het zo opnieuw."
   },
@@ -14805,6 +14835,10 @@
     "deniedRun": "{{repo}} is geen repository van {{name}}.",
     "added": "{{repo}} komt in de lijst als je opslaat."
   },
+  "appStore": {
+    "title": "Appwinkel",
+    "manage": "Apps beheren"
+  },
   "connectors": {
     "store": {
       "featured": "Uitgelicht",
@@ -14812,8 +14846,8 @@
       "more": "Meer bekijken",
       "moreName": "Meer over {{name}}",
       "connected": "Gekoppeld",
-      "browse": "Connectors bekijken",
-      "notListed": "Mist er een dienst in de store?",
+      "browse": "Appwinkel openen",
+      "notListed": "Mist er een app in de winkel?",
       "howLabel": "Zo koppel je",
       "whoAll": "Alle agents",
       "whoChoose": "Kies je later",
@@ -14830,8 +14864,8 @@
       "account": "Account",
       "toolsText": "Wat agents ermee kunnen doen, en wat het jou vraagt.",
       "addressesText": "Met wie agents via deze mailbox kunnen praten.",
-      "bandTitle_one": "{{count}} dienst om te koppelen",
-      "bandTitle_other": "{{count}} diensten om te koppelen",
+      "bandTitle_one": "{{count}} app om te koppelen",
+      "bandTitle_other": "{{count}} apps om te koppelen",
       "appMissing": "Nog niet gemaakt",
       "appEvents": "De app mist gebeurtenissen",
       "appLine": "App van deze server",
@@ -14844,8 +14878,8 @@
       "appPassword": "App-wachtwoord",
       "addressPassword": "Adres en wachtwoord"
     },
-    "title": "Connectors",
-    "add": "Connector toevoegen",
+    "title": "Apps",
+    "add": "App toevoegen",
     "personal": {
       "note": "Alleen jij opent deze verbindingen. Je agenten gebruiken ze alleen als je erom vraagt.",
       "noteOne": "Alleen jij opent deze verbinding. Je agenten gebruiken ze alleen als je erom vraagt.",
@@ -14891,16 +14925,16 @@
       "social": "Sociale media",
       "email": "E-mail",
       "messaging": "Berichten",
-      "appStores": "Appstores"
+      "appStores": "Apps publiceren"
     },
-    "emptyCategory": "Nog geen connectors in deze categorie",
+    "emptyCategory": "Nog geen apps in deze categorie",
     "soon": "Binnenkort",
     "connectName": "{{name}} koppelen",
     "reconnectName": "{{name}} opnieuw koppelen",
     "addAccountName": "Nog een {{name}}-account toevoegen",
-    "search": "Connectors zoeken",
+    "search": "Apps zoeken",
     "searchPlaceholder": "Zoek op naam of op wat het doet",
-    "empty": "Geen connector gevonden voor “{{q}}”",
+    "empty": "Geen app gevonden voor “{{q}}”",
     "emptyText": "Je kunt elke dienst koppelen via zijn adres.",
     "none": "Agents gaan in je tools werken, met alleen de toegang die jij geeft.",
     "noneTitle": "Verbind de apps van je team",
@@ -16512,7 +16546,7 @@
     "clearSearch": "Zoekopdracht wissen",
     "noMatch": "Niets gevonden voor “{{q}}”.",
     "noTools": "De server bood geen tools aan.",
-    "unreadable": "De tools van de connector konden niet worden gelezen: {{reason}}",
+    "unreadable": "De tools van de app konden niet worden gelezen: {{reason}}",
     "refresh": "Zoeken naar nieuwe tools",
     "new": "Nieuw",
     "newCount_one": "{{count}} nieuwe",
@@ -16587,7 +16621,7 @@
     "see": "Bekijken",
     "seeAsks": "Bekijk wat om goedkeuring vraagt",
     "agentTitle": "Wat {{name}} kan gebruiken",
-    "agentSub": "Per connector en onderwerp. Standaard vragen gevoelige acties om goedkeuring.",
+    "agentSub": "Per app en onderwerp. Standaard vragen gevoelige acties om goedkeuring.",
     "instructions": {
       "title": "Serverinstructies",
       "hint": "Agents die deze tools gebruiken, krijgen deze tekst na hun eigen instructies.",
@@ -17256,13 +17290,13 @@
       "fromHelp": "Adressen of @domein.nl. Leeg = van iedereen.",
       "subject": "Onderwerp bevat",
       "text": "Tekst bevat",
-      "noMailbox": "Koppel eerst een mailbox bij Connectors.",
+      "noMailbox": "Koppel eerst een mailbox.",
       "readsNone": "{{name}} leest nog geen enkele mailbox.",
       "cantRead": "{{name}} leest deze mailbox niet.",
       "connectorReadsNone": "{{name}} leest {{connector}} nog niet.",
       "connectorCantRead": "{{name}} leest {{connector}} niet.",
       "giveAccess": "Toegang geven",
-      "openConnectors": "Connectors openen",
+      "openConnectors": "Appwinkel openen",
       "when": "Als er een mail binnenkomt op {{address}}",
       "whenFolder": "Als er een mail binnenkomt op {{address}} ({{folder}})",
       "whenMillionSend": "Als er een mail binnenkomt op MillionSend",
@@ -17621,7 +17655,7 @@
       "audienceEmpty": "Kies wie het ziet."
     },
     "connector": {
-      "labelTaken": "Een andere connector heeft deze naam al.",
+      "labelTaken": "Een andere app heeft deze naam al.",
       "labelInvalid": "De naam moet 1 tot 80 tekens hebben.",
       "otherAccount": "Je bent ingelogd met een ander account. Gebruik Nog een account toevoegen om het te koppelen.",
       "accountUnknown": "We konden niet bevestigen met welk account je bent ingelogd. Probeer het opnieuw.",
@@ -17711,7 +17745,7 @@
       "alwaysUnavailable": "Dit verzoek kan niet voorgoed goedgekeurd worden. Keur alleen dit verzoek goed."
     },
     "mail": {
-      "accountNotFound": "Deze mailbox is niet meer gekoppeld. Koppel hem opnieuw bij Connectors.",
+      "accountNotFound": "Deze mailbox is niet meer gekoppeld. Koppel hem opnieuw bij Apps.",
       "fromNotMailbox": "“Versturen als” moet een van de adressen van deze mailbox zijn. Kies een ander.",
       "ownerOnly": "Alleen {{ownerName}} kan een agent toegang geven tot {{address}}: die heeft het gekoppeld.",
       "ownerOnlyUnknown": "Alleen de persoon die {{address}} heeft gekoppeld, kan een agent er toegang toe geven."
@@ -19471,7 +19505,7 @@
       "canSend": "Berichten namens jou sturen, gemarkeerd met via {{app}}.",
       "canSendNameless": "Berichten namens jou sturen.",
       "canRead": "De antwoorden lezen en zien wat agents doen.",
-      "canManage": "Namens jou de wijzigingen doen die jij in agentes.chat kunt doen: agents, routines, kanalen, connectors en instellingen, elk vastgelegd met de naam van deze app.",
+      "canManage": "Namens jou de wijzigingen doen die jij in agentes.chat kunt doen: agents, routines, kanalen, apps en instellingen, elk vastgelegd met de naam van deze app.",
       "never": "Nooit",
       "neverApprove": "Een goedkeuring beslissen die jij zelf niet zou kunnen beslissen.",
       "neverSettings": "Iets wijzigen wat jouw rechten niet toestaan.",
@@ -19692,7 +19726,7 @@
         "agent": "een agent",
         "machine": "een computer",
         "sandbox": "de instellingen van Code uitvoeren",
-        "connector": "een connector",
+        "connector": "een app",
         "database": "een database",
         "mail_account": "een e-mailaccount",
         "mail": "een e-mail",
@@ -19778,6 +19812,7 @@
     },
     "section": {
       "account": "Je account",
+      "appearance": "Weergave",
       "notifications": "Meldingen",
       "download": "Apps van agentes.chat",
       "general": "Algemeen",
@@ -19787,7 +19822,7 @@
       "roles": "Rollen",
       "vault": "Vault",
       "access": "Agents en toegang",
-      "connectors": "Connectors en MCP's",
+      "connectors": "Apps",
       "skills": "Skills",
       "storage": "Opslag",
       "computers": "Computers",
@@ -19811,7 +19846,8 @@
       "account": "Profiel"
     },
     "sectionText": {
-      "account": "Je profiel en hoe de app er voor jou uitziet.",
+      "account": "Je profiel, e-mail, tijdzone en taal.",
+      "appearance": "Hoe de app en je gesprekken er voor jou uitzien.",
       "notifications": "Wat je hier als melding bereikt. De inbox bewaart alles.",
       "download": "Dezelfde workspace op je computer en je telefoon, met je account.",
       "general": "Naam, tijdzone en wat elke agent over de werkruimte weet.",
@@ -19820,8 +19856,8 @@
       "invites": "Wie erin kan en wat diegene krijgt.",
       "roles": "Elke rol voegt rechten, kanalen en agents toe.",
       "vault": "Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
-      "access": "Wat elke agent kan gebruiken: één niveau per connector.",
-      "connectors": "Diensten en MCP-servers, gekoppeld voor het team of alleen voor jou.",
+      "access": "Wat elke agent kan gebruiken: één niveau per app.",
+      "connectors": "Apps en MCP-servers, gekoppeld voor het team of alleen voor jou.",
       "skills": "Instructies die agents openen als ze ze nodig hebben.",
       "storage": "Waar de bestanden van de werkruimte staan.",
       "usage": "De AI-accounts van de werkruimte, en hoeveel elke persoon en elke agent gebruikt.",
@@ -19879,6 +19915,10 @@
         "channels": "Kanalen",
         "channelsPersonal": "Groepen",
         "dms": "Directe berichten",
+        "styleChannels": "Stijl in kanalen",
+        "styleChannelsPersonal": "Stijl in groepen",
+        "styleDms": "Stijl in directe berichten",
+        "sidebar": "Zijbalk",
         "comfortable": "Comfortabel",
         "left": "Alles links",
         "bubbles": "Ballonnen",
@@ -20463,7 +20503,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Uitgelogd",
+    "signedOut": "Losgekoppeld",
     "whose": "Van {{name}}",
     "order": {
       "title": "{{plan}} · Gebruiksvolgorde",
@@ -21406,7 +21446,7 @@
       "work_end_canceledBy": "Gestopt door {{name}} na {{minutes}} min.",
       "no_ai": "Ik kan nog niet antwoorden: ik heb geen AI gekoppeld.",
       "person_limit": "Wie het vroeg, heeft de gebruikslimiet voor deze maand bereikt.",
-      "no_ai_signed_out": "Ik kan nog niet antwoorden: mijn AI is uitgelogd.",
+      "no_ai_signed_out": "Ik kan nog niet antwoorden: mijn AI is losgekoppeld.",
       "no_ai_not_signed_in": "Ik kan nog niet antwoorden: {{brain}} is niet ingelogd op mijn computer.",
       "no_ai_computer_away": "Ik kan nu niet antwoorden: de computer van mijn abonnement is niet bereikbaar.",
       "no_ai_computer_failed": "Ik kan nu niet antwoorden: de computer van mijn abonnement had een probleem.",
@@ -22437,7 +22477,7 @@
       "text": "Wist alles wat erin is gemaakt en begint opnieuw, met dezelfde mensen."
     },
     "goes": "Agents, gesprekken, privéberichten, bestanden, taken, routines en geheugen",
-    "stays": "Mensen, rollen, uitnodigingen, AI-accounts, computers en connectors",
+    "stays": "Mensen, rollen, uitnodigingen, AI-accounts, computers en apps",
     "fresh": "Daarna opent hij als een nieuwe werkruimte, met de eerste inrichting",
     "plan": "Het abonnement blijft hetzelfde, zonder nieuwe afschrijving",
     "now": "Dit gebeurt meteen en kan niet ongedaan worden gemaakt.",
@@ -22458,7 +22498,7 @@
       "peopleQuiet": "Iedereen kan hem vanaf nu alleen nog lezen",
       "computer": "De computer stopt nu en wordt gewist",
       "computers": "Gekoppelde computers worden ontkoppeld. De mappen van de agents blijven erop staan tot agentes.chat ervan verwijderd wordt.",
-      "connectors": "Connectors en mailboxen worden ontkoppeld"
+      "connectors": "Apps en mailboxen worden ontkoppeld"
     },
     "undo": "Elke eigenaar kan hem herstellen tot {{date}} om {{time}}. Daarna kan het niet meer ongedaan gemaakt worden.",
     "export": "Wil je de agents houden? <export>Exporteer ze eerst</export>. Het bestand bevat agents, skills en routines, geen gesprekken of bestanden.",
@@ -23520,7 +23560,7 @@
     "search": "Agents zoeken",
     "list": "Agents",
     "empty": "Geen agent past bij “{{q}}”",
-    "noConnectors": "Geen connectors",
+    "noConnectors": "Geen apps",
     "more": "+{{count}}"
   },
   "dashboards": {
@@ -23680,7 +23720,7 @@
       "stillWorking": "Nog bezig. Echte gegevens kunnen een minuut of twee duren.",
       "failedTitle": "{{name}} kon hem niet bouwen",
       "whoButton": "Wie ervoor zorgt: {{name}}",
-      "whoHint": "Wie ervoor zorgt, bouwt de widget met wat hij via zijn connectors leest.",
+      "whoHint": "Wie ervoor zorgt, bouwt de widget met wat hij via zijn apps leest.",
       "alert": "Melding",
       "alertOn": "Melding aan",
       "alertDone": "Klaar",
@@ -26131,7 +26171,7 @@
       "notice": {
         "title": "Gebruikt de tegoeden van je X-account",
         "text": "X rekent elke leesactie en elke post af op je ontwikkelaarsaccount, los van agentes.chat.",
-        "other": "Bekijk de X-connector, met gebruik inbegrepen"
+        "other": "Bekijk X via MCP, met gebruik inbegrepen"
       },
       "done": "{{name}} gebruikt X als {{account}}, op de tegoeden van je app. Plaatsen, reageren en DM's sturen gaan via jou."
     },
@@ -26298,7 +26338,7 @@
       "computer_update": "{{computer}} heeft een update nodig om plugins te kunnen krijgen.",
       "computer_taken": "{{agent}} heeft deze plugin al op {{computer}}. Agents delen daar één gebruiker, dus elke plugin kan maar op één agent.",
       "no_vault": "De Vault is hier niet beschikbaar.",
-      "no_connectors": "Connectors zijn hier niet beschikbaar.",
+      "no_connectors": "Apps zijn hier niet beschikbaar.",
       "telegram_taken": "Deze werkruimte heeft al een Telegram-bot gekoppeld.",
       "token_refused": "Telegram heeft dat token geweigerd. Controleer het en plak het opnieuw.",
       "configure_refused": "Het programma heeft de sleutel geweigerd. Controleer wat je hebt ingevuld en probeer het opnieuw.",

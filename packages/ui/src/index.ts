@@ -453,6 +453,7 @@ export {
   type VoiceTake,
   voiceRecordingSupported,
 } from "./components/voice-recorder";
+export { WindowButtons, type WindowButtonsProps, type WindowButtonsWords } from "./components/WindowButtons";
 export { Reaction, Reactions } from "./components/Work";
 export { WorkLine, WorkLineAction, type WorkLineTone, WorkPlan } from "./components/WorkLine";
 export { COMPUTER_GRID, COMPUTER_KINDS, COMPUTER_STATES, drawComputer, PHONE_KINDS } from "./computer/portrait.js";
@@ -645,3 +646,4 @@ export {
   type WidgetOrganize,
 } from "./widgets/WidgetCard";
 export { WidgetGlyph, WidgetSizeGlyph } from "./widgets/WidgetGlyph";
+export { useWindowLook, type WindowLook } from "./window-look";

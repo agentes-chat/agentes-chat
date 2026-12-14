@@ -119,6 +119,15 @@
   "windowTitle.settings": {
     "value": "Settings"
   },
+  "windowButtons.minimize": {
+    "value": "Minimize"
+  },
+  "windowButtons.maximize": {
+    "value": "Maximize"
+  },
+  "windowButtons.restore": {
+    "value": "Restore"
+  },
   "background.title": {
     "value": "agentes.chat is still running"
   },

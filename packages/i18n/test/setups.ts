@@ -57,7 +57,11 @@ export const PHRASES: Record<Condition, Record<Locale, readonly RegExp[]>> = {
     en: [/\bwithout a mention\b/i, /\bno @ needed\b/i],
     "pt-BR": [/\bsem menção\b/i, /\bsem precisar de @/i],
   },
-  /** One system's words: say {{device}} or {{system}}, or list the key with the code that checks the system. */
+  /**
+   * One system's words: say {{device}} or {{system}}, or list the key with the code that checks the system. In
+   * Portuguese "Aplicativos" alone is also Settings › Apps (ADR 0016, addendum of 2026-12-13), so the Mac's folder is
+   * the one dragged to or named a folder there, and English's "Applications" still catches the rest of its keys.
+   */
   system: {
     en: [/\b(this|the) Mac\b/i, /\bfor (the )?Mac\b/i, /\bmenu bar\b/i, /\bFinder\b/, /\bApplications\b/, /\bsudo\b/],
     "pt-BR": [
@@ -65,7 +69,7 @@ export const PHRASES: Record<Condition, Record<Locale, readonly RegExp[]>> = {
       /\bpara (o )?Mac\b/i,
       /\bbarra de menus\b/i,
       /\bFinder\b/,
-      /\bAplicativos\b/,
+      /\b(pasta|para) Aplicativos\b/,
       /\bsudo\b/,
     ],
   },

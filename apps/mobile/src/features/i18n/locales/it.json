@@ -1167,7 +1167,7 @@
       "invites": "invita, invito, link",
       "roles": "permessi, ruoli",
       "usage": "costi, spesa, piano, token, budget, grafici di utilizzo dell'IA, consumo, modelli",
-      "connectors": "integrazioni, MCP, servizi",
+      "connectors": "integrazioni, MCP, servizi, connettori, store di app",
       "skills": "abilità",
       "vault": "password, chiavi, accessi, segreti, vault, cofre, password, login, key, senha",
       "access": "permessi, accesso degli agenti",
@@ -1230,7 +1230,7 @@
     "issuesWithMe_one": "{{count}} con te",
     "issuesWithMe_many": "{{count}} con te",
     "issuesWithMe_other": "{{count}} con te",
-    "connectors": "Connettori e MCP",
+    "connectors": "App",
     "preferences": "Preferenze",
     "yourAgents": "I tuoi agenti",
     "newAgent": "Nuovo",
@@ -2258,14 +2258,14 @@
     }
   },
   "connectors": {
-    "title": "Connettori",
+    "title": "App",
     "nonePicked": "Ancora nessuno scelto",
     "search": "Cerca o incolla un indirizzo",
     "connected": "Connessi",
     "seeAll": "Vedi tutti",
-    "noResults": "Nessun servizio con quel nome. Prova con il suo indirizzo.",
+    "noResults": "Nessuna app con quel nome. Prova con il suo indirizzo.",
     "soon": "Presto",
-    "adminsOnly": "Solo un admin di {{org}} collega i servizi. Chiedi a uno di loro.",
+    "adminsOnly": "Solo un admin di {{org}} collega le app. Chiedi a uno di loro.",
     "adminsOnlyPersonal": "Solo chi gestisce questo spazio di lavoro collega le app. Chiedi a questa persona.",
     "asks": "{{text}} · chiede la tua approvazione",
     "connect": "Collega",
@@ -2280,7 +2280,7 @@
     "failed": "Collegamento non riuscito. Riprova.",
     "refused": "{{name}} non ha dato l'autorizzazione. Non è stato connesso nulla.",
     "connectedTitle": "{{name}} connesso",
-    "connectedDone": "Servizio connesso.",
+    "connectedDone": "App collegata.",
     "levelFailed": "Non è stato possibile cambiare l'accesso di {{name}}. Riprova.",
     "everyoneFailed": "Non è stato possibile cambiare l'accesso di tutti. Riprova.",
     "disconnectFailed": "Impossibile scollegare {{name}}. Riprova.",
@@ -2328,7 +2328,7 @@
       "host": "Si connette a",
       "more": "Altro in {{category}}"
     },
-    "fromAgent": "Collega un servizio",
+    "fromAgent": "Collega un'app",
     "githubApp": {
       "createInBrowser": "Crea nel browser"
     },
@@ -2490,7 +2490,7 @@
       "members": "Membri",
       "roles": "Ruoli",
       "access": "Accesso degli agenti",
-      "connectors": "Connettori"
+      "connectors": "App"
     },
     "mediaAgents": "Agenti che li inviano",
     "ofOnline": "{{online}} di {{count}} online",
@@ -3148,10 +3148,10 @@
     },
     "access": {
       "title": "Scegli cosa può usare ogni agente",
-      "text": "Collega un servizio e imposta qui l'accesso di ogni agente.",
+      "text": "Collega un'app e imposta qui l'accesso di ogni agente.",
       "viewerTitle": "L'accesso di ogni agente compare qui",
-      "viewerText": "Chi gestisce i connettori collega il primo servizio.",
-      "action": "Collega un servizio"
+      "viewerText": "Chi gestisce le app collega la prima.",
+      "action": "Collega un'app"
     },
     "board": {
       "title": "Vedi ciò che conta in un solo pannello",
@@ -3167,9 +3167,9 @@
     },
     "connectors": {
       "title": "Dai strumenti ai tuoi agenti",
-      "text": "Collega un servizio e inizieranno a leggere e agire lì.",
+      "text": "Collega un'app e inizieranno a leggere e agire lì.",
       "viewerTitle": "Gli strumenti dei tuoi agenti compaiono qui",
-      "viewerText": "Chi gestisce i connettori collega i servizi qui sotto."
+      "viewerText": "Chi gestisce le app le collega, e compaiono qui."
     },
     "audit": {
       "title": "Niente da controllare",

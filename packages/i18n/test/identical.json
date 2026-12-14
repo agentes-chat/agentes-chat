@@ -1791,7 +1791,10 @@
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
       "live.conversation.what.element",
-      "settings.kinds.video"
+      "settings.kinds.video",
+      "access.kind.connectors",
+      "connectors.title",
+      "settings.section.connectors"
     ],
     "it": [
       "artifacts.versionShort",
@@ -4947,7 +4950,10 @@
       "aiHub.choice.api",
       "voice.nowPlayingFile",
       "taskManager.routine",
-      "settings.machine.version"
+      "settings.machine.version",
+      "me.connectors",
+      "connectors.title",
+      "settings.section.connectors"
     ],
     "it": [
       "dashboards.example.rank3",

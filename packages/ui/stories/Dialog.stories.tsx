@@ -44,6 +44,7 @@ export const Open: Story = {};
 export const Small: Story = { args: { size: "sm" } };
 export const Medium: Story = { args: { size: "md" } };
 export const Large: Story = { args: { size: "lg" } };
+export const ExtraLarge: Story = { name: "Extra large", args: { size: "xl" } };
 export const Full: Story = { args: { size: "full" } };
 export const FooterNote: Story = {
   name: "Footer with a note",

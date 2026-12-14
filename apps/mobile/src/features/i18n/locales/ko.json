@@ -1011,7 +1011,7 @@
       "invites": "초대, 초대장, 링크",
       "roles": "권한, 역할",
       "usage": "비용, 지출, 요금제, 토큰, 예산, AI 사용량 차트, 소비량, 모델",
-      "connectors": "연동, MCP, 서비스",
+      "connectors": "연동, MCP, 서비스, 커넥터, 앱 스토어",
       "skills": "스킬",
       "vault": "비밀번호, 키, 로그인, 비밀, vault, cofre, password, login, key, senha",
       "access": "권한, 에이전트 접근",
@@ -1072,7 +1072,7 @@
     "accountSub": "@{{handle}} · 사진, 이름, 계정",
     "issues": "작업",
     "issuesWithMe_other": "나와 관련된 작업 {{count}}개",
-    "connectors": "커넥터와 MCP",
+    "connectors": "앱",
     "preferences": "환경설정",
     "yourAgents": "내 에이전트",
     "newAgent": "새로 만들기",
@@ -2056,14 +2056,14 @@
     }
   },
   "connectors": {
-    "title": "커넥터",
+    "title": "앱",
     "nonePicked": "아직 선택하지 않음",
     "search": "검색하거나 주소 붙여넣기",
     "connected": "연결됨",
     "seeAll": "모두 보기",
-    "noResults": "그런 이름의 서비스가 없어요. 주소로 시도해 보세요.",
+    "noResults": "그런 이름의 앱이 없어요. 주소로 시도해 보세요.",
     "soon": "곧 지원",
-    "adminsOnly": "{{org}}의 관리자만 서비스를 연결할 수 있어요. 관리자에게 요청하세요.",
+    "adminsOnly": "{{org}}의 관리자만 앱을 연결할 수 있어요. 관리자에게 요청하세요.",
     "adminsOnlyPersonal": "이 워크스페이스를 관리하는 사람만 앱을 연결할 수 있어요. 그 사람에게 요청하세요.",
     "asks": "{{text}} · 승인을 요청해요",
     "connect": "연결",
@@ -2078,7 +2078,7 @@
     "failed": "연결하지 못했어요. 다시 시도해 주세요.",
     "refused": "{{name}}이(가) 승인하지 않았어요. 아무것도 연결되지 않았어요.",
     "connectedTitle": "{{name}} 연결됨",
-    "connectedDone": "서비스가 연결됐어요.",
+    "connectedDone": "앱이 연결됐어요.",
     "levelFailed": "{{name}}의 접근 권한을 바꾸지 못했어요. 다시 시도해 주세요.",
     "everyoneFailed": "모두의 접근 권한을 바꾸지 못했어요. 다시 시도해 주세요.",
     "disconnectFailed": "{{name}} 연결을 해제하지 못했어요. 다시 시도해 주세요.",
@@ -2122,7 +2122,7 @@
       "host": "연결 대상",
       "more": "{{category}}의 다른 서비스"
     },
-    "fromAgent": "서비스 연결",
+    "fromAgent": "앱 연결",
     "githubApp": {
       "createInBrowser": "브라우저에서 만들기"
     },
@@ -2278,7 +2278,7 @@
       "members": "멤버",
       "roles": "역할",
       "access": "에이전트 접근 권한",
-      "connectors": "커넥터"
+      "connectors": "앱"
     },
     "mediaAgents": "보내는 에이전트",
     "ofOnline": "{{count}}대 중 {{online}}대 온라인",
@@ -2910,10 +2910,10 @@
     },
     "access": {
       "title": "각 에이전트가 쓸 수 있는 것을 정하세요",
-      "text": "서비스를 연결하고 각 에이전트의 접근 권한을 여기서 정하세요.",
+      "text": "앱을 연결하고 각 에이전트의 접근 권한을 여기서 정하세요.",
       "viewerTitle": "각 에이전트의 접근 권한이 여기에 나타나요",
-      "viewerText": "커넥터를 관리하는 사람이 첫 서비스를 연결해요.",
-      "action": "서비스 연결"
+      "viewerText": "앱을 관리하는 사람이 첫 앱을 연결해요.",
+      "action": "앱 연결"
     },
     "board": {
       "title": "중요한 것을 대시보드 하나로 보세요",
@@ -2929,9 +2929,9 @@
     },
     "connectors": {
       "title": "에이전트에게 도구를 주세요",
-      "text": "서비스를 연결하면 그 안에서 읽고 움직일 수 있어요.",
+      "text": "앱을 연결하면 그 안에서 읽고 움직일 수 있어요.",
       "viewerTitle": "에이전트의 도구가 여기에 나타나요",
-      "viewerText": "커넥터를 관리하는 사람이 아래 서비스를 연결해요."
+      "viewerText": "앱 관리자가 앱을 연결하면 여기에 표시돼요."
     },
     "audit": {
       "title": "확인할 것이 없어요",

@@ -51,6 +51,11 @@
     "prefs": "Preferencje",
     "settings": "Ustawienia"
   },
+  "windowButtons": {
+    "minimize": "Minimalizuj",
+    "maximize": "Maksymalizuj",
+    "restore": "Przywróć"
+  },
   "background": {
     "title": "agentes.chat nadal działa",
     "bodyMac": "Znajdziesz go na pasku menu u góry ekranu. Stamtąd go otworzysz lub zakończysz.",

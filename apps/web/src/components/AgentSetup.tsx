@@ -100,6 +100,7 @@ import { ModelSelect, modelOptions, NO_OWNER, OwnerSelect } from "@/components/A
 import { useOpenAgentPanel } from "@/components/agent-panel-context";
 import { PlanReplies } from "@/components/ai/PlanReplies";
 import { usePlanHold } from "@/components/ai/plan-hold";
+import { useOpenAppStore } from "@/components/app-store-context";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
@@ -782,7 +783,6 @@ function AppsDialog({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const navigate = useNavigate();
   const items = useConnectedById();
   const setLevels = useSetLevels();
   const g = agentGrammar(agent.name);
@@ -811,8 +811,8 @@ function AppsDialog({
       }
       if (Object.keys(changes).length > 0) await setLevels.mutateAsync({ agentId: agent.id, changes });
     });
-  const toConnectors = () =>
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "connectors" } });
+  // Every other app: the app store, over this dialog.
+  const toConnectors = useOpenAppStore();
   // The card's apps not connected here yet (ADR 0164): each connects right here, then shows above at its level.
   const catalog = useCatalog();
   const [flow, setFlow] = useState<FlowState | null>(null);
@@ -878,7 +878,7 @@ function AppsDialog({
             })}
           </ul>
         )}
-        <Button variant="ghost" size="sm" icon="plus" className="setup-dlg__add" onClick={toConnectors}>
+        <Button variant="ghost" size="sm" icon="plus" className="setup-dlg__add" onClick={() => toConnectors()}>
           {t("agentSetup.apps.connectOther")}
         </Button>
       </StepDialog>

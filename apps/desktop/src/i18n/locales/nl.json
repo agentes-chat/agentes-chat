@@ -51,6 +51,11 @@
     "prefs": "Voorkeuren",
     "settings": "Instellingen"
   },
+  "windowButtons": {
+    "minimize": "Minimaliseren",
+    "maximize": "Maximaliseren",
+    "restore": "Vorig formaat"
+  },
   "background": {
     "title": "agentes.chat blijft actief",
     "bodyMac": "Je vindt het in de menubalk boven aan het scherm. Open of sluit het daar af.",

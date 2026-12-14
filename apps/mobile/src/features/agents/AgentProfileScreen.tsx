@@ -857,13 +857,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               />
             ) : null}
             {decides ? (
-              // A new service for this agent starts in Conectores (who uses it is chosen there).
+              // A new app for this agent starts in the app store (who uses it is chosen as it connects).
               <GroupedRow
                 key="connect"
                 icon="plus"
                 label={t("mobile.connectors.fromAgent")}
                 chevron
-                onPress={() => router.push("/connectors")}
+                onPress={() => router.push("/connectors/store")}
               />
             ) : null}
           </GroupedList>

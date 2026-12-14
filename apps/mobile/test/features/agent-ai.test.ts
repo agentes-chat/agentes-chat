@@ -22,6 +22,7 @@ import {
   existingRows,
   flowStep,
   haveLayout,
+  keyEnding,
   modelInput,
   modelRows,
   modelSections,
@@ -239,13 +240,14 @@ describe("the agent's AI", () => {
       read("ai/ConnectScene.tsx"),
       read("agents/NewAgentScreen.tsx"),
     ]);
-    // Over the first page only: the steps after it keep the screen for their own fields.
+    // Over the first page and a key's result only (`keyEnding`): the steps between keep the screen for their fields.
     expect(sheet).toContain('const home = view.page === "home" && !done;');
-    expect(sheet.indexOf("<ConnectScene ")).toBeGreaterThan(sheet.indexOf("  if (home)\n"));
-    expect(sheet.match(/<ConnectScene /g)).toHaveLength(1);
+    expect(sheet.match(/<ConnectScene /g)).toHaveLength(2);
+    expect(sheet.indexOf("<ConnectScene ")).toBeGreaterThan(sheet.indexOf("  if (ending) {\n"));
+    expect(sheet.lastIndexOf("<ConnectScene ")).toBeGreaterThan(sheet.indexOf("  if (home)\n"));
     // Decoration, as every sky is: asleep until an AI is there, hidden from screen readers.
     expect(scene).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
-    expect(scene).toContain('mode="sleep"');
+    expect(scene).toContain('mode={day ? "idle" : "sleep"}');
     expect(scene).toContain("sceneTeam(agents, lead).slice(0, 2)");
     // No team yet: no trail ending in the air beside the computer.
     expect(scene).toContain("{team.length > 0 ? trail : null}");
@@ -1443,6 +1445,62 @@ describe("Connect an AI's steps line", () => {
       expect(flowStep(view, false)).toBe(2);
     expect(flowStep({ page: "key" }, true)).toBe(3);
     expect(flowStep({ page: "home" }, true)).toBe(3);
+  });
+});
+
+describe("Connect an AI's key result (ADR 0160, addendum of 2026-12-13)", () => {
+  test("a saved key that thinks is a screen of its own under the day, a refused one under the night with its fix, and anything else stays on the key's page", async () => {
+    const t = await translator("pt-BR");
+    const key = (over: Partial<Credential> = {}): Credential => ({
+      id: "k1",
+      provider: "anthropic",
+      label: "Claude",
+      keyHint: "0000",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      revokedAt: null,
+      ...over,
+    });
+    // For everyone while another key stays the workspace's: saved, and a button that offers it to everyone.
+    expect(
+      keyEnding(t, { page: "key" }, { key: key(), outcome: { kind: "other", other: "Claude da Acme" } }, null),
+    ).toEqual({
+      title: "Chave Claude salva",
+      line: "Seus agentes ainda pensam com Claude da Acme.",
+      day: true,
+      forAll: true,
+      fix: null,
+    });
+    // On the one agent the flow was for: its name in the title, nothing under it.
+    expect(keyEnding(t, { page: "key" }, { key: key(), outcome: { kind: "agent", agent: "Lodi" } }, null)).toEqual({
+      title: "O Lodi já pensa com Claude",
+      line: "",
+      day: true,
+      forAll: false,
+      fix: null,
+    });
+    // Refused: why, and the page that fixes it.
+    const refused = {
+      text: "O provedor não aceitou esta chave.",
+      href: "https://platform.claude.com/settings/keys",
+      site: "platform.claude.com",
+    };
+    expect(keyEnding(t, { page: "key" }, undefined, refused)).toEqual({
+      title: "A chave não funcionou",
+      line: "O provedor não aceitou esta chave.",
+      day: false,
+      forAll: false,
+      fix: { href: "https://platform.claude.com/settings/keys", label: "Abrir platform.claude.com" },
+    });
+    expect(keyEnding(t, { page: "key" }, undefined, { ...refused, href: "", site: "" })?.fix).toBeNull();
+    // An endpoint none of whose models passed a test: its own page says so. Nothing saved, or another page: no result.
+    const endpoint = key({
+      provider: "custom",
+      label: "Gateway Sul",
+      endpoint: { style: "openai", baseURL: "https://api.example.com/v1", models: [{ id: "m1" }] },
+    });
+    expect(keyEnding(t, { page: "key" }, { key: endpoint, outcome: { kind: "all" } }, null)).toBeNull();
+    expect(keyEnding(t, { page: "key" }, undefined, null)).toBeNull();
+    expect(keyEnding(t, { page: "home" }, undefined, refused)).toBeNull();
   });
 });
 

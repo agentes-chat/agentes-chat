@@ -218,6 +218,14 @@ html:not([data-pointer]) .pins-pop__item:has(> .thread-pop__row:focus-visible) {
   min-width: 0;
   padding-right: 8px;
   background: transparent;
+  /* No column after the name: its time ends the row's words, 16 before the ×. */
+  grid-template-columns: auto minmax(0, 1fr);
+}
+/* Who and when on one line that wraps (`.ac-tailrow`): the time ends the name's line while the name fits there, else it
+   starts the next one, so a long name in a narrow popover takes the line instead of breaking a word a line. */
+.pins-pop__item .thread-pop__name {
+  --tail-gap: var(--space-3);
+  column-gap: var(--tail-gap);
 }
 .pins-pop__time {
   font-size: 12px;

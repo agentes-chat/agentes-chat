@@ -218,6 +218,11 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             ],
             "type": "string",
           },
+          "link": {
+            "description": "Link, don't copy: for what lives in an issue, doc, ticket or Drive file, content keeps the one fact and this its URL or id.",
+            "maxLength": 500,
+            "type": "string",
+          },
           "title": {
             "description": "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).",
             "maxLength": 200,
@@ -312,6 +317,11 @@ Beyond this, you can't. Never say you did or can do, offer or promise something 
             "type": "string",
           },
           "item_id": {
+            "type": "string",
+          },
+          "link": {
+            "description": "Its URL or id; left out keeps it, empty removes it.",
+            "maxLength": 500,
             "type": "string",
           },
           "title": {

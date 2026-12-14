@@ -31,7 +31,7 @@ const between = (source: string, from: string, to: string) => {
 };
 
 describe("the approval card in a conversation", () => {
-  test("the first line: the agent's face where the row has none beside the card, then what it asks in words, no icon", () => {
+  test("the first line: the wait mark in a conversation, the agent's face away from one, then what it asks in words, no icon", () => {
     const cards = src("chat/cards.tsx");
     // The card of one request and the card of several say it ("Asks for your approval"), in the past once decided:
     // "your" for whom it's asked, or who decided it.
@@ -51,11 +51,14 @@ describe("the approval card in a conversation", () => {
       "<View style={[styles.head, face && !headless ? null : styles.onBaseline]}>",
       "{lead ? (",
     );
-    // The face where the row doesn't draw it beside the card (a DM's bubbles, a screen of its own), the message's name
-    // in bubbles, then the words.
-    expect(card).toContain("const face = !inRow || !look.faces;");
+    // In a conversation the row says who asks: no face, and while it waits on the person the wait mark leads the line
+    // (ADR 0273, addendum of 2026-12-13). Away from one (a screen of its own) the face. Then the message's name in
+    // bubbles, then the words.
+    expect(card).toContain("const face = !inRow;");
+    expect(card).toContain('const waiting = inRow && !ended && waitsFor === "you";');
     expect(head).toContain("{face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}");
-    expect(head.indexOf("<AgentFace")).toBeLessThan(
+    expect(head.indexOf("<AgentFace")).toBeLessThan(head.indexOf("<WaitMark />"));
+    expect(head.indexOf("<WaitMark />")).toBeLessThan(
       head.indexOf("{who ? <View style={styles.who}>{who}</View> : null}"),
     );
     expect(head.indexOf("{who ? <View")).toBeLessThan(head.indexOf("{headless ? null : ("));

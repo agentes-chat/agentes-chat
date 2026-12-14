@@ -1793,24 +1793,32 @@ describe("Onboarding: the first question, then a team's name, which make the wor
     }
   });
 
-  test("the onboarding clears the desktop app's title bar: its top bar under the Mac's buttons, no strip elsewhere", () => {
+  test("the onboarding clears the desktop app's title bar: its top bar under the window's buttons, no strip under the system's", () => {
     const sheet = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
     const css = sheet("pages/onboarding/shell.css");
     const desktop = sheet("desktop.css");
-    const rule = (from: string, selector: string) => from.slice(from.indexOf(`${selector} {`)).split("}")[0] ?? "";
+    // A rule by one of its selectors, the first of a list or the only one: up to its end.
+    const rule = (from: string, selector: string) => {
+      const at = [`${selector} {`, `${selector},\n`].map((s) => from.indexOf(s)).filter((i) => i >= 0);
+      return at.length ? (from.slice(Math.min(...at)).split("}")[0] ?? "") : "";
+    };
     // The logo and the account in a bar of their own, 56px tall.
     expect(rule(css, "\n.onbw__top")).toContain("height: 56px");
-    // Under the Mac's buttons the bar grows by the title bar's height and keeps its 56px under it; a new agent's rail
-    // moves down too.
+    // Under the window's buttons (a Mac's, and Windows' that the page draws, ADR 0306) the bar grows by the title bar's
+    // height and keeps its 56px under it; a new agent's rail moves down too.
     const mac = 'html[data-desktop="mac"]:not([data-fullscreen])';
+    const windows = "html[data-window-buttons]:not([data-system-bar], [data-fullscreen])";
     const top = rule(desktop, `\n${mac} .onbw__top`);
+    expect(top).toContain(`${windows} .onbw__top`);
     expect(top).toContain("height: calc(56px + var(--titlebar-h))");
     expect(top).toContain("padding-top: var(--titlebar-h)");
-    expect(rule(desktop, `\n${mac} .onb__rail`)).toContain("padding-top: calc(var(--titlebar-h) + 8px)");
-    // Where the window isn't dragged from the page (full screen, Windows' and Linux's own title bars), no drag strip
-    // lies over the bar.
+    const rail = rule(desktop, `\n${mac} .onb__rail`);
+    expect(rail).toContain(`${windows} .onb__rail`);
+    expect(rail).toContain("padding-top: calc(var(--titlebar-h) + 8px)");
+    // Where the window isn't dragged from the page (full screen, Linux's own title bar, Windows' when the system's bar
+    // is back), no drag strip lies over the bar.
     expect(
-      rule(desktop, '\nhtml:is([data-fullscreen], [data-desktop="windows"], [data-desktop="linux"]) .titlebar-strip'),
+      rule(desktop, '\nhtml:is([data-fullscreen], [data-desktop="linux"], [data-system-bar]) .titlebar-strip'),
     ).toContain("display: none");
   });
 

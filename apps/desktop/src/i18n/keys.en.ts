@@ -52,6 +52,16 @@ export const desktopEn = {
   device: { mac: "Mac", windows: "PC", linux: "computer" },
   /** The app's own windows by name (the Dock's list, the Window menu, Mission Control). */
   windowTitle: { welcome: "Welcome", prefs: "Preferences", settings: "Settings" },
+  /**
+   * The window's own buttons where the app draws them (Windows: the cover while a page loads, the app's own screens),
+   * as Windows names them; close is `common.close`.
+   */
+  windowButtons: {
+    minimize: "Minimize",
+    maximize: "Maximize",
+    /** The middle button of a maximized window: back to its size before. */
+    restore: "Restore",
+  },
   /** The notification the first time someone closes the main window: the app keeps running (background.rs). */
   background: {
     title: "agentes.chat is still running",

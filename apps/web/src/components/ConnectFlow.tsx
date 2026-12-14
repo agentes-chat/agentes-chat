@@ -73,6 +73,7 @@ import {
   Segmented,
   Skeleton,
 } from "@agenteschat/ui";
+import { useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { BrandArt } from "@/components/BrandArt";
@@ -1408,9 +1409,11 @@ function KeyGuide({ id, name }: { id: KeyGuideId; name: string }) {
 
 /**
  * Back from a service's page (`?connected=github` or `custom:{id}`, `?outcome`, `?review=1` from older returns), on
- * Conectores or the store: a new account the person may change ends as connecting does (`{ step: "done" }`: the app's
- * routine and one notice with Ajustar); any other ending is a notice. GitHub signed in again by who manages connectors
- * reopens its form, which says the organizations it reaches now. `onPersonal`: the connection is the person's own.
+ * Settings › Apps or over the page the app store was on: a new account the person may change ends as connecting does
+ * (`{ step: "done" }`: the app's routine and one notice with Ajustar); any other ending is a notice. GitHub signed in
+ * again by who manages apps reopens its form, which says the organizations it reaches now. `onPersonal`: the connection
+ * is the person's own. A connect the store started comes back marked (`?apps=back`): only the store's own return reads
+ * it (`store`), Settings › Apps under it never does.
  */
 export function useConnectorReturn({
   connected,
@@ -1418,14 +1421,17 @@ export function useConnectorReturn({
   review,
   onFlow,
   onPersonal,
+  store = false,
 }: {
   connected?: string;
   outcome?: string;
   review?: boolean;
   onFlow: (flow: FlowState) => void;
   onPersonal?: () => void;
+  store?: boolean;
 }) {
   const { t } = useTranslation();
+  const theStores = useRouterState({ select: (s) => (s.location.search as Record<string, unknown>).apps === "back" });
   const { org, me } = useOrg();
   const admin = can(org, "manage_connectors");
   const toast = useToast();
@@ -1457,11 +1463,15 @@ export function useConnectorReturn({
     else if (item && connected) toast.show(outcomeText(t, done, item));
     if (item?.def?.id === "github" && admin && done === "reconnected")
       onFlow({ step: 0, def: item.def, mode: "reconnect", item, dialog: true });
-    window.history.replaceState(null, "", window.location.pathname);
+    // Only the return's own marks leave the address: the page's own stay.
+    const url = new URL(window.location.href);
+    for (const mark of ["connected", "outcome", "review"]) url.searchParams.delete(mark);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   };
   const ready = Boolean(connections.data && servers.data && catalog.data) && !fetching;
+  const mine = store || !theStores;
   useEffect(() => {
-    if (returned.current || (!connected && !review) || !ready) return;
+    if (returned.current || (!connected && !review) || !ready || !mine) return;
     settle.current();
-  }, [connected, review, ready]);
+  }, [connected, review, ready, mine]);
 }

@@ -2116,6 +2116,8 @@
     "copyId": "Kopiuj ID",
     "idCopied": "Skopiowano ID.",
     "editAgent": "Edytuj agenta",
+    "archiveAgent": "Zarchiwizuj agenta",
+    "deleteAgent": "Usuń agenta",
     "openPage": "Otwórz na pełnej stronie",
     "moveUp": "Przenieś wyżej",
     "moveDown": "Przenieś niżej",
@@ -2402,11 +2404,15 @@
     "otherChannelsPersonal": "Inne rozmowy grupowe",
     "titleBar": {
       "back": "Wstecz",
-      "forward": "Dalej"
+      "forward": "Dalej",
+      "minimize": "Minimalizuj",
+      "maximize": "Maksymalizuj",
+      "restore": "Przywróć"
     },
     "unshown": "Nie udało się wyświetlić",
     "more": "Więcej",
     "customizeSidebar": "Dostosuj pasek boczny",
+    "appStore": "Sklep z aplikacjami",
     "sidebarMenu": {
       "title": "Pasek boczny",
       "newChannel": "Nowy kanał",
@@ -2651,8 +2657,8 @@
     "label": "Narzędzia",
     "settings": "Ustawienia",
     "settingsWorkspace": "Ustawienia: {{org}}",
-    "settingsWorkspaceDesc": "Osoby, agenci, konektory i plan.",
-    "settingsPersonalDesc": "Twoje konto, agenci, konektory i plan.",
+    "settingsWorkspaceDesc": "Osoby, agenci, aplikacje i plan.",
+    "settingsPersonalDesc": "Twoje konto, agenci, aplikacje i plan.",
     "find": "Szukaj",
     "settingsServer": "Ten serwer",
     "settingsDevice": "Ten {{device}}",
@@ -4451,10 +4457,6 @@
       "forAll": "Myślą z nim wszyscy agenci bez planu.",
       "forAgent": "{{agent}} będzie z nim myśleć.",
       "saved": "Zapisano. Myślą z nim wszyscy agenci bez planu.",
-      "savedFor": "Zapisano. {{agent}} myśli teraz z {{label}}.",
-      "savedAll": "Zapisano. Agenci bez własnej AI myślą z nim.",
-      "savedMade": "Zapisano. Twoi agenci myślą teraz z nim zamiast z {{other}}.",
-      "savedOther": "Zapisano. Twoi agenci wciąż myślą z {{other}}.",
       "useForAll": "Użyj tego klucza dla wszystkich",
       "untested": "Żaden model {{name}} nie przeszedł jeszcze testu.",
       "testModels": "Przetestuj modele",
@@ -4463,6 +4465,16 @@
       "notPlan": "Klucz planu do kodowania wpisz w jego własnej opcji powyżej.",
       "billing": "Włącz rozliczenia dla projektu tego klucza. Bez rozliczeń Google może wykorzystywać to, co wysyłają twoi agenci.",
       "privacy": "{{provider}} przekazuje to, co wysyłają twoi agenci, firmie, która tworzy lub hostuje model, zgodnie z warunkami i ustawieniami prywatności {{provider}}."
+    },
+    "result": {
+      "thinks": "{{name}} myśli teraz z {{label}}",
+      "thinksAll": "Twoi agenci myślą teraz z {{label}}",
+      "saved": "Klucz {{label}} zapisany",
+      "allLine": "Działa dla każdego agenta bez własnej AI.",
+      "madeLine": "Zastępuje {{other}}.",
+      "otherLine": "Twoi agenci wciąż myślą z {{other}}.",
+      "unchecked": "{{provider}} nie odpowiedział, więc nie mogliśmy sprawdzić klucza. Jeśli zawiedzie, rozmowa powie dlaczego.",
+      "refused": "Klucz nie zadziałał"
     },
     "wait": {
       "signIn": "Zalogujesz się tutaj, gdy tylko komputer będzie gotowy.",
@@ -4519,7 +4531,7 @@
     },
     "reuse": {
       "active": "Masz już tu {{label}}. Zaloguj się na nie ponownie albo użyj innego konta.",
-      "signedOut": "{{label}} jest tu wylogowane. Zaloguj się ponownie, a jego agenci dalej z niego korzystają."
+      "signedOut": "{{label}} jest tu rozłączone. Zaloguj się ponownie, a jego agenci dalej z niego korzystają."
     },
     "signInFor": "Zaloguj się dla: {{name}}",
     "doneAll": "{{names}} myślą teraz z {{label}}.",
@@ -6893,7 +6905,7 @@
       "close": "Zamknij",
       "exact": "Dokładna akcja",
       "builtIn": "Narzędzie agentes.chat",
-      "orgConnector": "Konektor twojej przestrzeni roboczej",
+      "orgConnector": "Aplikacja twojej przestrzeni roboczej",
       "bound": "Tylko dla tych wartości: każda zmiana wymaga nowego zatwierdzenia.",
       "why": "Dlaczego",
       "trail": "Jak do tego doszło",
@@ -6994,7 +7006,7 @@
     "tokensCount": "{{tokens}} tokenów",
     "usageHidden": "Tylko administratorzy widzą wydatki agentów.",
     "viewRuns": "Zobacz uruchomienia",
-    "permissionsNone": "{{org}} nie połączyła jeszcze żadnego konektora. Gdy to zrobi, uprawnienia pojawią się tutaj.",
+    "permissionsNone": "{{org}} nie połączyła jeszcze żadnej aplikacji. Gdy to zrobi, uprawnienia pojawią się tutaj.",
     "noPermission": "Brak uprawnień",
     "asksApproval": "{{scopes}} prosi o zatwierdzenie",
     "viewMemory": "Zobacz pamięć",
@@ -7090,7 +7102,7 @@
         "planModel": "Model",
         "account": "Konto",
         "accountWho": "Tylko konta {{owner}}, osoby odpowiedzialnej za {{name}}: plan myśli tylko dla agentów swojego właściciela.",
-        "accountSignedOut": "Wylogowano, zaloguj się ponownie",
+        "accountSignedOut": "Rozłączono, zaloguj się ponownie",
         "accountUnknown": "Logowanie niepotwierdzone, wkrótce sprawdzimy ponownie",
         "thisComputer": "Konto komputera {{computer}}",
         "accountMove": "Używane przez: {{agents}} · Przenieś tutaj",
@@ -7561,7 +7573,7 @@
       "levelWrite": "{{name}} · przegląda i zmienia, pyta przed wrażliwymi akcjami",
       "levelCustom": "{{name}} · niektóre akcje",
       "seeAccess": "Zobacz dostęp",
-      "noConnectors": "Brak dozwolonych konektorów.",
+      "noConnectors": "Brak dozwolonych aplikacji.",
       "andMore": "i jeszcze {{count}}",
       "who": "Kto za niego odpowiada",
       "who_female": "Kto za nią odpowiada",
@@ -7582,7 +7594,7 @@
       "diff": "Co się zmieniło w instrukcjach"
     },
     "access": {
-      "search": "Szukaj konektora lub obszaru",
+      "search": "Szukaj aplikacji lub obszaru",
       "filter": "Filtr",
       "filters": {
         "all": "Wszystkie",
@@ -7590,11 +7602,11 @@
         "ask": "Proszą o zatwierdzenie"
       },
       "setAll": "Zmień wszystkie",
-      "connectorsPersonal": "Twoje konektory",
+      "connectorsPersonal": "Twoje aplikacje",
       "builtin": "Wbudowane w agentes",
       "noMatch": "Nic nie pasuje do „{{q}}”",
       "noneHere": "Nic w tym filtrze",
-      "fineTune": "Dokładne ustawienia, narzędzie po narzędziu, są w konektorze. Tutaj jest jeden poziom na aplikację.",
+      "fineTune": "Dokładne ustawienia, narzędzie po narzędziu, są w Aplikacjach. Tutaj jest jeden poziom na aplikację.",
       "always": {
         "title": "Zawsze zatwierdzone",
         "help": "Działa bez pytania, z dowolnymi wartościami.",
@@ -8569,7 +8581,7 @@
     "connectedCount_many": "{{count}} podłączonych przez przestrzeń roboczą",
     "connectedCount_other": "{{count}} podłączonego przez przestrzeń roboczą",
     "all": "Wszystkie:",
-    "connectorsLabel": "Konektory i poziomy",
+    "connectorsLabel": "Aplikacje i poziomy",
     "connectOther": "Podłącz inną aplikację",
     "approvalsNote": "Merge, wdrożenie i rollback wymagają zatwierdzenia na czacie, chyba że agent nigdy nie pyta.",
     "approverOwner": "Zatwierdza {{name}}.",
@@ -8789,15 +8801,32 @@
     }
   },
   "newAgentCard": {
-    "title": "Nowy agent",
-    "lead": "Wybierz po lewej i dopasuj po prawej. Wszystko zmienisz później.",
+    "title": "Utwórz agenta",
+    "stepOf": "Krok {{n}} z {{total}} · {{step}}",
+    "steps": {
+      "start": "Jak zacząć",
+      "setup": "AI i aplikacje",
+      "card": "Dostosuj"
+    },
     "list": "Punkty wyjścia",
-    "zero": "Od zera",
-    "zeroSub": "Ty mówisz, co robi",
+    "zero": "Nowy agent",
+    "zeroSub": "Od zera: ty mówisz, co robi",
+    "orTemplate": "Albo zacznij od szablonu",
     "import": "Przenieś agentów z innej aplikacji",
     "hi": "Cześć, jestem",
     "hiBlank": "Cześć, jestem",
+    "hiNew": "Cześć, jestem twoim nowym agentem.",
+    "tipsHi": "Wskazówka",
+    "tips": {
+      "what": "Zacznij od tego, co ma robić. Nazwa może poczekać.",
+      "one": "Jeden agent do jednej pracy sprawdza się lepiej niż jeden od wszystkiego.",
+      "template": "Szablon ma już instrukcje i aplikacje na start.",
+      "apps": "Daj mu tylko te aplikacje, których potrzebuje, z odpowiednim dostępem.",
+      "mention": "Gdy już powstanie, wołaj go w czacie przez @.",
+      "later": "Wszystko to zmienisz później na stronie agenta."
+    },
     "name": "Imię",
+    "rolePlaceholder": "Np. Osobisty asystent",
     "namePlaceholder": "imię",
     "what": "Co robi",
     "whatPlaceholder": "Co mam dla ciebie robić?",
@@ -8818,7 +8847,7 @@
     "worksIn": "Pracuje w",
     "how": "Jak pracuje {{name}}",
     "howBlank": "Jak pracuje",
-    "instructionsPlaceholder": "Co robi, czego unika, kogo prosi o pomoc",
+    "instructionsPlaceholder": "Zasady, czego unika, kogo prosi o pomoc",
     "picker": {
       "title": "Aplikacje: {{name}}",
       "titleBlank": "Aplikacje agenta",
@@ -9374,7 +9403,7 @@
     },
     "settings": {
       "title": "Ustawienia przestrzeni roboczej",
-      "text": "Tu będą nazwa, kontekst, klucze i konektory przestrzeni roboczej."
+      "text": "Tu będą nazwa, kontekst, klucze i aplikacje przestrzeni roboczej."
     },
     "soon": "Już wkrótce",
     "goToChannel": "Przejdź do #{{channel}}",
@@ -10176,7 +10205,7 @@
         "sentry": "Sentry wywołał z innym sekretem. Wklej ponownie Client Secret integracji."
       },
       "timeout": "Przez 3 minuty nic nie przyszło. Sprawdź URL i sekret, potem przetestuj ponownie.",
-      "adminOnly": "Webhook {{provider}} włącza osoba, która zarządza konektorami. Poproś admina, żeby otworzył tę rutynę.",
+      "adminOnly": "Webhook {{provider}} włącza osoba, która zarządza aplikacjami. Poproś admina, żeby otworzył tę rutynę.",
       "test": "Testuj",
       "retest": "Testuj ponownie",
       "copied": "Skopiowano.",
@@ -10618,7 +10647,7 @@
       "frequency": "Częstotliwość",
       "timezone": "Strefa czasowa",
       "event": "Zdarzenie",
-      "eventHelp": "Przychodzi przez konektory {{org}}. Agent dostaje zdarzenie jako kontekst.",
+      "eventHelp": "Przychodzi przez aplikacje {{org}}. Agent dostaje zdarzenie jako kontekst.",
       "cancel": "Anuluj",
       "create": "Utwórz rutynę",
       "created": "Rutyna utworzona.",
@@ -12216,9 +12245,9 @@
       "lead": "{{repo}} wygląda na prywatne albo nie istnieje.",
       "connect": "Podłącz GitHub, aby czytać prywatne repozytoria.",
       "connectButton": "Podłącz GitHub",
-      "ask": "Poproś osobę zarządzającą konektorami o podłączenie GitHuba.",
+      "ask": "Poproś osobę zarządzającą aplikacjami o podłączenie GitHuba.",
       "unreached": "Podłączony GitHub też nie ma do niego dostępu. Daj podłączonemu kontu dostęp na GitHubie.",
-      "askAccess": "Podłączony GitHub też nie ma do niego dostępu. Poproś osobę zarządzającą konektorami o nadanie dostępu.",
+      "askAccess": "Podłączony GitHub też nie ma do niego dostępu. Poproś osobę zarządzającą aplikacjami o nadanie dostępu.",
       "refused": "GitHub odrzucił połączenie przestrzeni roboczej. Podłącz GitHub ponownie.",
       "app": "Aplikacja GitHub nie ma do niego dostępu. Dodaj repozytorium do aplikacji na koncie {{owner}} albo podłącz GitHub."
     },
@@ -12665,7 +12694,7 @@
       "tip": "Którego konta agenci używają najpierw",
       "sub": "Po osiągnięciu limitu agenci przechodzą na kolejne konto.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Wylogowano · pominięte",
+      "signedOut": "Rozłączono · pominięte",
       "skipped": "Pominięte",
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
       "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
@@ -12737,7 +12766,7 @@
       "retried": "Następna wiadomość znowu spróbuje tego konta."
     },
     "useReason": {
-      "signed_out": "Wylogowane",
+      "signed_out": "Rozłączono",
       "held": "Wstrzymane",
       "owner_left": "{{owner}} opuścił(a) workspace",
       "owner_only": "Używa go tylko {{owner}}",
@@ -12848,8 +12877,8 @@
       "usedBy_other": "{{agents}} z nim myślą",
       "noAgent": "Nie ma jeszcze agenta",
       "ownOn": "Zalogowano na komputerze {{computer}} · jego agenci z tym myślą",
-      "signedOut": "Wylogowano. Zaloguj się ponownie, żeby twoi agenci mogli z niego korzystać.",
-      "signedOutWhy": "Wylogowano {{when}}: {{reason}}. Zaloguj się ponownie, żeby twoi agenci mogli z niego korzystać.",
+      "signedOut": "Rozłączono. Zaloguj się ponownie, żeby twoi agenci mogli z niego korzystać.",
+      "signedOutWhy": "Rozłączono {{when}}: {{reason}}. Zaloguj się ponownie, żeby twoi agenci mogli z niego korzystać.",
       "refusedReason": "logowanie zostało odrzucone",
       "refusedReasonHttp": "logowanie zostało odrzucone (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} jest wylogowany.",
@@ -13407,6 +13436,7 @@
     "accountKeywords": "motyw wygląd jasny ciemny tryb nocny język theme language",
     "newChannel": "Nowy kanał",
     "createKeywords": "utwórz nowy dodaj create new",
+    "appsKeywords": "aplikacja aplikacje sklep połącz konektor konektory integracja integracje mcp usługa app",
     "empty": "Brak wyników dla „{{q}}”."
   },
   "recents": {
@@ -13495,7 +13525,7 @@
       "closeDirty_other": "{{count}} otwartego pliku ma niezapisane zmiany. Po zamknięciu przepadną.",
       "failed": "Nie udało się przygotować worktree.",
       "retry": "Spróbuj ponownie",
-      "githubAccess": "Ten workspace nie ma dostępu do tego repozytorium. Połącz je w Ustawieniach › Konektory."
+      "githubAccess": "Ten workspace nie ma dostępu do tego repozytorium. Połącz je w Ustawieniach › Aplikacje."
     },
     "leave": {
       "title": "Wyjść bez zapisywania?",
@@ -14936,12 +14966,12 @@
   },
   "access": {
     "matrixTitle": "Dostęp agentów",
-    "matrixHint": "Domyślnie wrażliwe akcje (merge, deploy, udostępnianie, płatności) proszą o zatwierdzenie. Aby ustawić to narzędzie po narzędziu, otwórz konektor.",
+    "matrixHint": "Domyślnie wrażliwe akcje (merge, deploy, udostępnianie, płatności) proszą o zatwierdzenie. Aby ustawić to narzędzie po narzędziu, otwórz aplikację w Aplikacjach.",
     "matrixHow": "Kliknij komórkę, aby zmienić poziom.",
-    "openConnectors": "Otwórz Konektory",
+    "openConnectors": "Otwórz Aplikacje",
     "kindLabel": "Pokaż",
     "kind": {
-      "connectors": "Konektory",
+      "connectors": "Aplikacje",
       "builtin": "Wbudowane"
     },
     "agentCol": "Agent",
@@ -14980,7 +15010,7 @@
     "noConnectors": "Połącz aplikacje przestrzeni roboczej raz i ustaw tutaj dostęp każdego agenta.",
     "noConnectorsTitle": "Wybierz, czego może używać każdy agent",
     "noConnectorsViewerTitle": "Zobacz, czego mogą używać agenci",
-    "noConnectorsViewer": "Aplikacje dodaje osoba zarządzająca konektorami, a one pojawią się tutaj.",
+    "noConnectorsViewer": "Aplikacje łączy osoba, która nimi zarządza, a one pojawią się tutaj.",
     "unavailable": "Kontrola dostępu nie jest jeszcze dostępna na tym serwerze.",
     "area": {
       "context": "Kontekst i pamięć",
@@ -15650,14 +15680,14 @@
     "notUninstalled": "Usunięto aplikację tutaj, ale GitHub nie potwierdził odinstalowania z konta {{account}}. Odinstaluj ją tam.",
     "openPage": "Otwórz",
     "installed": "Aplikacja agentes.chat zainstalowana.",
-    "requested": "Tylko właściciel konta GitHub może zainstalować aplikację. Poproś go, aby zainstalował ją w Konektory › GitHub w tej przestrzeni roboczej.",
+    "requested": "Tylko właściciel konta GitHub może zainstalować aplikację. Poproś go, aby zainstalował ją w Aplikacje › GitHub w tej przestrzeni roboczej.",
     "notVisible": "Twoje konto GitHub nie widzi tej instalacji. Zainstaluj ją z konta, które ma do niej dostęp.",
     "otherWorkspace": "To konto GitHub jest już połączone z inną przestrzenią roboczą. Usuń tam aplikację, zanim zainstalujesz ją tutaj.",
-    "installedOutside": "Aplikacja została zainstalowana na tym koncie GitHub poza agentes.chat. Usuń ją w GitHub i zainstaluj ponownie w Konektory › GitHub.",
+    "installedOutside": "Aplikacja została zainstalowana na tym koncie GitHub poza agentes.chat. Usuń ją w GitHub i zainstaluj ponownie w Aplikacje › GitHub.",
     "ownerUnknown": "GitHub nie podał, kto jest właścicielem tej organizacji. Osoba zarządzająca serwerem musi dodać do aplikacji GitHub uprawnienie organizacji Members (tylko odczyt), a potem instalujesz ją ponownie.",
     "misconfigured": "Aplikacja GitHub ma na serwerze zły klucz tajny, więc instalacja nie może się zakończyć. Osoba zarządzająca serwerem musi zmienić klucz w ustawieniach aplikacji.",
     "connectAccount": "Połącz konto GitHub",
-    "ownerHint": "Właściciel tego serwera może utworzyć aplikację GitHub tutaj, w Konektorach.",
+    "ownerHint": "Właściciel tego serwera może utworzyć aplikację GitHub tutaj, w Aplikacjach.",
     "polled": "GitHub nie może wysyłać zdarzeń do tego serwera, więc agenci sprawdzają GitHuba co minutę, w repozytoriach, w których pracowali. Wzmianki o aplikacji w innych repozytoriach nie docierają.",
     "viaApp": "Przez aplikację agentes.chat na kontach {{accounts}}",
     "disconnectApp": "Aplikacja agentes.chat zostanie też odinstalowana z kont {{accounts}} w GitHub.",
@@ -15762,8 +15792,8 @@
   },
   "oauthReturn": {
     "cancelled": "Połączenie anulowano. Nic się nie zmieniło.",
-    "expired": "Ten link wygasł. Zacznij od nowa w Konektorach.",
-    "used": "Ten link został już użyty. Jeśli połączenie się nie udało, zacznij od nowa w Konektorach.",
+    "expired": "Ten link wygasł. Zacznij od nowa w Aplikacjach.",
+    "used": "Ten link został już użyty. Jeśli połączenie się nie udało, zacznij od nowa w Aplikacjach.",
     "otherAccount": "Dokończ na koncie, które to rozpoczęło. Ta przeglądarka jest zalogowana na inne.",
     "failed": "Nie udało się połączyć. Spróbuj ponownie za chwilę."
   },
@@ -15831,6 +15861,10 @@
     "deniedRun": "{{repo}} nie należy do repozytoriów: {{name}}.",
     "added": "{{repo}} trafi na listę po zapisaniu."
   },
+  "appStore": {
+    "title": "Sklep z aplikacjami",
+    "manage": "Zarządzaj aplikacjami"
+  },
   "connectors": {
     "store": {
       "featured": "Wyróżnione",
@@ -15838,8 +15872,8 @@
       "more": "Zobacz więcej",
       "moreName": "Zobacz więcej: {{name}}",
       "connected": "Połączono",
-      "browse": "Przeglądaj konektory",
-      "notListed": "Brakuje usługi w sklepie?",
+      "browse": "Otwórz sklep z aplikacjami",
+      "notListed": "Brakuje aplikacji w sklepie?",
       "howLabel": "Jak się łączy",
       "whoAll": "Wszyscy agenci",
       "whoChoose": "Wybierzesz później",
@@ -15862,10 +15896,10 @@
       "account": "Konto",
       "toolsText": "Co agenci mogą z tym zrobić i o co pytają ciebie.",
       "addressesText": "Z kim agenci mogą pisać przez tę skrzynkę.",
-      "bandTitle_one": "{{count}} usługa do połączenia",
-      "bandTitle_few": "{{count}} usługi do połączenia",
-      "bandTitle_many": "{{count}} usług do połączenia",
-      "bandTitle_other": "{{count}} usługi do połączenia",
+      "bandTitle_one": "{{count}} aplikacja do połączenia",
+      "bandTitle_few": "{{count}} aplikacje do połączenia",
+      "bandTitle_many": "{{count}} aplikacji do połączenia",
+      "bandTitle_other": "{{count}} aplikacji do połączenia",
       "appMissing": "Jeszcze nie utworzona",
       "appEvents": "Aplikacji brakuje zdarzeń",
       "appLine": "Aplikacja tego serwera",
@@ -15878,8 +15912,8 @@
       "appPassword": "Hasło do aplikacji",
       "addressPassword": "Adres i hasło"
     },
-    "title": "Konektory",
-    "add": "Dodaj konektor",
+    "title": "Aplikacje",
+    "add": "Dodaj aplikację",
     "personal": {
       "note": "Te połączenia otwierasz tylko ty. Twoi agenci używają ich tylko wtedy, gdy o to poprosisz.",
       "noteOne": "To połączenie otwierasz tylko ty, a twoi agenci używają go tylko wtedy, gdy o to poprosisz.",
@@ -15925,16 +15959,16 @@
       "social": "Media społecznościowe",
       "email": "E-mail",
       "messaging": "Komunikatory",
-      "appStores": "Sklepy z aplikacjami"
+      "appStores": "Publikowanie aplikacji"
     },
-    "emptyCategory": "W tej kategorii nie ma jeszcze konektorów",
+    "emptyCategory": "W tej kategorii nie ma jeszcze aplikacji",
     "soon": "Wkrótce",
     "connectName": "Połącz {{name}}",
     "reconnectName": "Połącz ponownie {{name}}",
     "addAccountName": "Dodaj kolejne konto {{name}}",
-    "search": "Szukaj konektorów",
+    "search": "Szukaj aplikacji",
     "searchPlaceholder": "Szukaj po nazwie lub po tym, co robi",
-    "empty": "Żaden konektor nie pasuje do „{{q}}”",
+    "empty": "Żadna aplikacja nie pasuje do „{{q}}”",
     "emptyText": "Możesz połączyć dowolną usługę po jej adresie.",
     "none": "Agenci zaczną pracować w twoich narzędziach, tylko z dostępem, na który pozwolisz.",
     "noneTitle": "Połącz aplikacje swojego zespołu",
@@ -17558,7 +17592,7 @@
     "clearSearch": "Wyczyść wyszukiwanie",
     "noMatch": "Nic nie znaleziono dla „{{q}}”.",
     "noTools": "Serwer nie udostępnił żadnych narzędzi.",
-    "unreadable": "Nie udało się odczytać narzędzi konektora: {{reason}}",
+    "unreadable": "Nie udało się odczytać narzędzi aplikacji: {{reason}}",
     "refresh": "Poszukaj nowych narzędzi",
     "new": "Nowe",
     "newCount_one": "{{count}} nowe",
@@ -17655,7 +17689,7 @@
     "see": "Zobacz",
     "seeAsks": "Zobacz, co prosi o zatwierdzenie",
     "agentTitle": "Z czego może korzystać {{name}}",
-    "agentSub": "Według konektora i tematu. Domyślnie akcje wrażliwe proszą o zatwierdzenie.",
+    "agentSub": "Według aplikacji i tematu. Domyślnie akcje wrażliwe proszą o zatwierdzenie.",
     "instructions": {
       "title": "Instrukcje serwera",
       "hint": "Agenci, którzy używają tych narzędzi, dostają ten tekst po swoich własnych instrukcjach.",
@@ -18356,13 +18390,13 @@
       "fromHelp": "Adresy lub @domena.com. Puste = od każdego.",
       "subject": "Temat zawiera",
       "text": "Treść zawiera",
-      "noMailbox": "Najpierw podłącz skrzynkę w Konektorach.",
+      "noMailbox": "Najpierw podłącz skrzynkę.",
       "readsNone": "{{name}} nie czyta jeszcze żadnej skrzynki.",
       "cantRead": "{{name}} nie czyta tej skrzynki.",
       "connectorReadsNone": "{{name}} nie czyta jeszcze {{connector}}.",
       "connectorCantRead": "{{name}} nie czyta {{connector}}.",
       "giveAccess": "Daj dostęp",
-      "openConnectors": "Otwórz Konektory",
+      "openConnectors": "Otwórz sklep z aplikacjami",
       "when": "Gdy przyjdzie e-mail na {{address}}",
       "whenFolder": "Gdy przyjdzie e-mail na {{address}} ({{folder}})",
       "whenMillionSend": "Gdy przyjdzie e-mail do MillionSend",
@@ -18741,7 +18775,7 @@
       "audienceEmpty": "Wybierz, kto to widzi."
     },
     "connector": {
-      "labelTaken": "Inny konektor ma już tę nazwę.",
+      "labelTaken": "Inna aplikacja ma już tę nazwę.",
       "labelInvalid": "Nazwa musi mieć od 1 do 80 znaków.",
       "otherAccount": "Zalogowano na inne konto. Aby je połączyć, użyj opcji Dodaj kolejne konto.",
       "accountUnknown": "Nie udało się potwierdzić, na które konto się zalogowano. Spróbuj ponownie.",
@@ -18831,7 +18865,7 @@
       "alwaysUnavailable": "Tej prośby nie można zatwierdzić na stałe. Zatwierdź tylko tę jedną."
     },
     "mail": {
-      "accountNotFound": "Ta skrzynka pocztowa nie jest już połączona. Połącz ją ponownie w Konektorach.",
+      "accountNotFound": "Ta skrzynka pocztowa nie jest już połączona. Połącz ją ponownie w Aplikacjach.",
       "fromNotMailbox": "„Wyślij jako” musi być jednym z adresów tej skrzynki. Wybierz inny.",
       "ownerOnly": "Tylko {{ownerName}} może dać agentowi dostęp do {{address}}, bo to ta osoba ją połączyła.",
       "ownerOnlyUnknown": "Tylko osoba, która połączyła {{address}}, może dać agentowi do niej dostęp."
@@ -20640,7 +20674,7 @@
       "canSend": "Wysyłać wiadomości w twoim imieniu, oznaczone jako wysłane przez {{app}}.",
       "canSendNameless": "Wysyłać wiadomości w twoim imieniu.",
       "canRead": "Czytać odpowiedzi i to, co robią agenci.",
-      "canManage": "Wprowadzać w twoim imieniu zmiany, które możesz wprowadzić w agentes.chat: agenci, rutyny, kanały, konektory i ustawienia, każda zapisana z nazwą tej aplikacji.",
+      "canManage": "Wprowadzać w twoim imieniu zmiany, które możesz wprowadzić w agentes.chat: agenci, rutyny, kanały, aplikacje i ustawienia, każda zapisana z nazwą tej aplikacji.",
       "never": "Nigdy",
       "neverApprove": "Rozstrzygać zatwierdzeń, których ty sam nie mógłbyś rozstrzygnąć.",
       "neverSettings": "Zmieniać tego, na co nie pozwalają twoje uprawnienia.",
@@ -20867,7 +20901,7 @@
         "agent": "agenta",
         "machine": "komputer",
         "sandbox": "ustawienia Uruchamiania kodu",
-        "connector": "konektor",
+        "connector": "aplikację",
         "database": "bazę danych",
         "mail_account": "konto e-mail",
         "mail": "e-mail",
@@ -20955,6 +20989,7 @@
     },
     "section": {
       "account": "Twoje konto",
+      "appearance": "Wygląd",
       "notifications": "Powiadomienia",
       "download": "Aplikacje agentes.chat",
       "general": "Ogólne",
@@ -20964,7 +20999,7 @@
       "roles": "Role",
       "vault": "Vault",
       "access": "Agenci i dostęp",
-      "connectors": "Konektory i MCP",
+      "connectors": "Aplikacje",
       "skills": "Umiejętności",
       "storage": "Miejsce na dane",
       "computers": "Komputery",
@@ -20988,7 +21023,8 @@
       "account": "Profil"
     },
     "sectionText": {
-      "account": "Twój profil i wygląd aplikacji dla ciebie.",
+      "account": "Twój profil, e-mail, strefa czasowa i język.",
+      "appearance": "Jak aplikacja i twoje rozmowy wyglądają dla ciebie.",
       "notifications": "Co dociera do ciebie tutaj jako powiadomienie. Skrzynka zachowuje wszystko.",
       "download": "Ten sam workspace na komputerze i telefonie, z twoim kontem.",
       "general": "Nazwa, strefa czasowa i to, co każdy agent wie o przestrzeni roboczej.",
@@ -20997,8 +21033,8 @@
       "invites": "Kto może wejść i co dostaje.",
       "roles": "Każda rola dodaje uprawnienia, kanały i agentów.",
       "vault": "Hasła, klucze i kontakty twoich agentów. Haseł nigdy nie widzą.",
-      "access": "Z czego może korzystać każdy agent: jeden poziom na konektor.",
-      "connectors": "Usługi i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
+      "access": "Z czego może korzystać każdy agent: jeden poziom na aplikację.",
+      "connectors": "Aplikacje i serwery MCP, podłączone dla zespołu albo tylko dla ciebie.",
       "skills": "Instrukcje, które agenci otwierają, gdy ich potrzebują.",
       "storage": "Gdzie są przechowywane pliki przestrzeni roboczej.",
       "usage": "Konta AI przestrzeni roboczej oraz ile zużywa każda osoba i każdy agent.",
@@ -21058,6 +21094,10 @@
         "channels": "Kanały",
         "channelsPersonal": "Grupy",
         "dms": "Wiadomości bezpośrednie",
+        "styleChannels": "Styl na kanałach",
+        "styleChannelsPersonal": "Styl w grupach",
+        "styleDms": "Styl w wiadomościach bezpośrednich",
+        "sidebar": "Pasek boczny",
         "comfortable": "Wygodna",
         "left": "Wszystko po lewej",
         "bubbles": "Dymki",
@@ -21670,7 +21710,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Wylogowane",
+    "signedOut": "Rozłączono",
     "whose": "Należy do: {{name}}",
     "order": {
       "title": "{{plan}} · Kolejność użycia",
@@ -22644,7 +22684,7 @@
       "work_end_canceledBy": "Zatrzymane przez: {{name}} po {{minutes}} min.",
       "no_ai": "Nie mogę jeszcze odpowiadać: nie mam połączonego AI.",
       "person_limit": "Osoba, która prosiła, osiągnęła limit użycia w tym miesiącu.",
-      "no_ai_signed_out": "Nie mogę jeszcze odpowiadać: moje AI jest wylogowane.",
+      "no_ai_signed_out": "Nie mogę jeszcze odpowiadać: moje AI jest rozłączone.",
       "no_ai_not_signed_in": "Nie mogę jeszcze odpowiadać: {{brain}} nie jest zalogowany na moim komputerze.",
       "no_ai_computer_away": "Nie mogę teraz odpowiedzieć: komputer mojego planu jest niedostępny.",
       "no_ai_computer_failed": "Nie mogę teraz odpowiedzieć: komputer mojego planu miał problem.",
@@ -23689,7 +23729,7 @@
       "text": "Usuwa wszystko, co w niej powstało, i zaczyna od nowa, z tymi samymi osobami."
     },
     "goes": "Agenci, rozmowy, wiadomości prywatne, pliki, zadania, rutyny i pamięć",
-    "stays": "Osoby, role, zaproszenia, konta AI, komputery i konektory",
+    "stays": "Osoby, role, zaproszenia, konta AI, komputery i aplikacje",
     "fresh": "Potem otwiera się jak nowa przestrzeń robocza, z początkową konfiguracją",
     "plan": "Plan zostaje ten sam, bez nowej opłaty",
     "now": "Dzieje się od razu i nie da się tego cofnąć.",
@@ -23710,7 +23750,7 @@
       "peopleQuiet": "Wszyscy od razu mogą już tylko czytać",
       "computer": "Jej komputer zostaje od razu zatrzymany i wyczyszczony",
       "computers": "Podłączone komputery zostaną odłączone. Foldery agentów zostaną na nich, dopóki agentes.chat nie zostanie z nich usunięty.",
-      "connectors": "Konektory i skrzynki pocztowe zostaną odłączone"
+      "connectors": "Aplikacje i skrzynki pocztowe zostaną odłączone"
     },
     "undo": "Każdy właściciel może ją przywrócić do {{date}}, godz. {{time}}. Potem nie da się tego cofnąć.",
     "export": "Chcesz zachować jej agentów? <export>Najpierw ich wyeksportuj</export>. Plik zawiera agentów, umiejętności i rutyny, ale nie rozmowy ani pliki.",
@@ -24798,7 +24838,7 @@
     "search": "Szukaj agentów",
     "list": "Agenci",
     "empty": "Żaden agent nie pasuje do „{{q}}”",
-    "noConnectors": "Brak konektorów",
+    "noConnectors": "Brak aplikacji",
     "more": "+{{count}}"
   },
   "dashboards": {
@@ -24966,7 +25006,7 @@
       "stillWorking": "Nadal pracuje. Prawdziwe dane mogą zająć minutę lub dwie.",
       "failedTitle": "{{name}}: nie udało się zbudować",
       "whoButton": "Kto się nim zajmuje: {{name}}",
-      "whoHint": "Ten, kto się nim zajmuje, buduje widżet z tego, co czyta przez swoje konektory.",
+      "whoHint": "Ten, kto się nim zajmuje, buduje widżet z tego, co czyta przez swoje aplikacje.",
       "alert": "Alert",
       "alertOn": "Alert włączony",
       "alertDone": "Gotowe",
@@ -27489,7 +27529,7 @@
       "notice": {
         "title": "Korzysta z kredytów twojego konta X",
         "text": "X nalicza każdy odczyt i każdy post na twoje konto dewelopera, osobno od agentes.chat.",
-        "other": "Zobacz konektor X z wliczonym użyciem"
+        "other": "Zobacz X przez MCP z wliczonym użyciem"
       },
       "done": "{{name}} używa X jako {{account}}, z kredytów waszej aplikacji. Publikowanie, odpowiadanie i wiadomości prywatne pytają ciebie."
     },
@@ -27661,7 +27701,7 @@
       "computer_update": "{{computer}} wymaga aktualizacji, żeby przyjmować wtyczki.",
       "computer_taken": "{{agent}} ma już tę wtyczkę na komputerze {{computer}}. Agenci dzielą tam jednego użytkownika, więc każda wtyczka może być tylko u jednego z nich.",
       "no_vault": "Vault nie jest tu dostępny.",
-      "no_connectors": "Konektory nie są tu dostępne.",
+      "no_connectors": "Aplikacje nie są tu dostępne.",
       "telegram_taken": "Ta przestrzeń robocza ma już połączonego bota Telegram.",
       "token_refused": "Telegram odrzucił ten token. Sprawdź go i wklej ponownie.",
       "configure_refused": "Program odrzucił klucz. Sprawdź wpisane dane i spróbuj ponownie.",

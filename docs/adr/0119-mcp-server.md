@@ -217,3 +217,10 @@ like an attack, which no other app's consent screen does for a program on the pe
    the browser returns when the page hasn't already said it (a verified app's host is the address it returns to). The
    access options carry their titles only, since the "can" list under them says what the chosen one gives, and the
    line about disconnecting in Settings went: the "App connected" email links to the list.
+
+## Addendum (2026-12-13): a `manage` connection's messages are the person's words (changes §7)
+
+`send_to_agent` and `send_message` through a connection holding `manage` no longer carry `meta.readOutside`: they are
+the person's own words, as if typed in the app (ADR 0250, amendment of 2026-12-13), so an agent may set a routine, a
+rule or a memory from them as from the app. A `write`-only connection's messages stay outside content as §7 says.
+`meta.via` and the "sent through" line are unchanged. `add_memory` (addendum of 2026-11-02 §5) is unchanged.

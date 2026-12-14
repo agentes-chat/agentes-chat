@@ -1194,7 +1194,7 @@ export const featureKeysEn = {
       invites: "invite, link",
       roles: "permissions",
       usage: "costs, spend, plan, tokens, budget, AI usage charts, consumption, models",
-      connectors: "integrations, MCP, services",
+      connectors: "integrations, MCP, services, connectors, app store",
       skills: "abilities",
       vault: "passwords, keys, logins, secrets, vault, cofre, senha",
       access: "permissions, agents' access",
@@ -1263,7 +1263,7 @@ export const featureKeysEn = {
     issues: "Tasks",
     issuesWithMe_one: "{{count}} with you",
     issuesWithMe_other: "{{count}} with you",
-    connectors: "Connectors and MCPs",
+    connectors: "Apps",
     preferences: "Preferences",
     yourAgents: "Your agents",
     newAgent: "New",
@@ -2396,7 +2396,7 @@ export const featureKeysEn = {
     },
   },
   connectors: {
-    title: "Connectors",
+    title: "Apps",
     /** "Pick agents" under Specific agents while none is picked. */
     nonePicked: "None picked yet",
     /** The gallery's search: a pasted address connects that server. */
@@ -2404,9 +2404,9 @@ export const featureKeysEn = {
     connected: "Connected",
     /** A category's shelf: its whole list, on a screen of its own. */
     seeAll: "See all",
-    noResults: "No service by that name. Try its address.",
+    noResults: "No app by that name. Try its address.",
     soon: "Soon",
-    adminsOnly: "Only an admin of {{org}} connects services. Ask one of them.",
+    adminsOnly: "Only an admin of {{org}} connects apps. Ask one of them.",
     /** In a personal workspace (ADR 0159): its owner and whoever helps run it, never "an admin of Personal". */
     adminsOnlyPersonal: "Only whoever runs this workspace connects apps. Ask them.",
     asks: "{{text}} · asks for your approval",
@@ -2422,7 +2422,7 @@ export const featureKeysEn = {
     failed: "Couldn't connect. Try again.",
     refused: "{{name}} didn't authorize. Nothing was connected.",
     connectedTitle: "{{name}} connected",
-    connectedDone: "Service connected.",
+    connectedDone: "App connected.",
     levelFailed: "Couldn't change {{name}}'s access. Try again.",
     everyoneFailed: "Couldn't change everyone's access. Try again.",
     disconnectFailed: "Couldn't disconnect {{name}}. Try again.",
@@ -2475,7 +2475,7 @@ export const featureKeysEn = {
       host: "Connects to",
       more: "More in {{category}}",
     },
-    fromAgent: "Connect a service",
+    fromAgent: "Connect an app",
     /** GitHub with the agentes.chat app (ADR 0156): the app first, an account as the other way. */
     githubApp: {
       /** The server's owner makes the app on the web (GitHub's manifest flow needs the browser's session). */
@@ -2666,7 +2666,7 @@ export const featureKeysEn = {
       members: "Members",
       roles: "Roles",
       access: "Agents' access",
-      connectors: "Connectors",
+      connectors: "Apps",
     },
     /** Over the agents' own switches on GIFs and stickers: each row is the agent. */
     mediaAgents: "Agents who send them",
@@ -3365,10 +3365,10 @@ export const featureKeysEn = {
     },
     access: {
       title: "Choose what each agent can use",
-      text: "Connect a service and set each agent's access here.",
+      text: "Connect an app and set each agent's access here.",
       viewerTitle: "Each agent's access shows up here",
-      viewerText: "Whoever manages connectors connects the first service.",
-      action: "Connect a service",
+      viewerText: "Whoever manages apps connects the first one.",
+      action: "Connect an app",
     },
     board: {
       title: "See what matters on one board",
@@ -3384,9 +3384,9 @@ export const featureKeysEn = {
     },
     connectors: {
       title: "Give your agents tools",
-      text: "Connect a service and they start reading and acting in it.",
+      text: "Connect an app and they start reading and acting in it.",
       viewerTitle: "Your agents' tools show up here",
-      viewerText: "Whoever manages connectors connects the services below.",
+      viewerText: "Whoever manages apps connects them, and they show up here.",
     },
     audit: {
       title: "Nothing to review",

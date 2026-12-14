@@ -32,6 +32,7 @@ import {
 import {
   agentOutputTokens,
   type ContentBlock,
+  contextWindowOf,
   ensureOpenRouterModels,
   isAutoModel,
   type ModelMessage,
@@ -188,7 +189,7 @@ import {
   loseCodeWorktree,
   recordCodeSessionPlan,
 } from "./code-sessions";
-import { type CodeSuggestion, codeSuggestionApplies, SUGGEST_CODE_SESSION_TOOL } from "./code-suggestions";
+import { type CodeSuggestion, SUGGEST_CODE_SESSION_TOOL } from "./code-suggestions";
 import {
   fullSignIns,
   kickRoomQueue,
@@ -243,15 +244,23 @@ import {
   currentPeriodSummary,
   currentThreadSummary,
   ensureThreadSummary,
+  resolveSummaryModel,
 } from "./context/summaries";
 import { EXPAND_TOOL, GET_SUMMARY_TOOL, itemLabel, retrieveForRun } from "./context/tools";
 import {
+  type ContextBudgetReport,
   compactToolResults,
   cutOldToolSteps,
   cutResultIds,
   dropOldImages,
+  estimateRequestTokens,
   fitContextWindow,
+  SUMMARIZE_ABOVE,
+  SUMMARY_MAX_TOKENS,
+  SUMMARY_TIMEOUT_MS,
   sentToolSteps,
+  shiftAfterSummary,
+  summarizeOlderSteps,
 } from "./context-budget";
 import {
   advance as advanceContinuation,
@@ -568,6 +577,7 @@ import {
   liveWorksHere,
   moveToBackground,
   pauseWorkTimer,
+  progressNoteOf,
   resumeWorkTimer,
   takeLocalMove,
   WORK_AUTO_AFTER_CALLS,
@@ -2368,6 +2378,8 @@ async function executeRunInner(
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
   let toolChoice = null as ToolGroupChoice | null;
   const judge = deps.context?.judge;
+  /** A summary of the run's older steps failed (ADR 0051): the run goes on with placeholders and doesn't ask again. */
+  let summaryFailed = false;
   /** A turn end's checks timed out once: the run's later ones take their default at once (`withJudgeBudget`). */
   const slowChecks = { timedOut: false };
   const turnEndJudge = () => (judge ? withJudgeBudget(judge, TURN_END_CHECK_BUDGET_MS, slowChecks) : undefined);
@@ -3015,7 +3027,7 @@ async function executeRunInner(
         )
       : undefined;
     const queryEmbedding = embedQuery ? () => embedQuery.then((embed) => embed()) : undefined;
-    const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, codeHere, voiceNow] =
+    const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, voiceNow] =
       await Promise.all([
         deps.tools
           ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name))).catch(() => [])
@@ -3038,10 +3050,6 @@ async function executeRunInner(
         every ? someoneAnswers(ctx) : true,
         // Listed in every run with an id: the line before slow work is spoken of only where people read it as it goes.
         tools.some((t) => t.name === SAY_NOW_TOOL) ? sayNowApplies(db, run, sealedAtClaim).catch(() => false) : false,
-        // A session is suggested to a person's request outside one (ADR 0215 §11): spoken of only there.
-        tools.some((t) => t.name === SUGGEST_CODE_SESSION_TOOL)
-          ? codeSuggestionApplies(db, run).catch(() => false)
-          : false,
         deps.voiceStatus ? deps.voiceStatus(run.orgId).catch(() => null) : null,
       ]);
     // What its servers connected by address say on using their tools: granted, like the repositories above.
@@ -3055,7 +3063,6 @@ async function executeRunInner(
         followUp: tools.some((t) => t.name === FOLLOW_UP_TOOL),
         work: workApplies && tools.some((t) => t.name === WORK_IN_BACKGROUND_TOOL),
         sayNow: sayNowHere,
-        codeSessions: codeHere,
         blocks: tools.some((t) => t.name === SHOW_BLOCK_TOOL),
         // Granted is enough: on demand their group is one `use_tool` away (ADR 0196 §6). `image_search` is every
         // agent's (no scope), so it says nothing about the Drive's.
@@ -6419,9 +6426,68 @@ async function executeRunInner(
         }).catch(() => null);
         if (fitted) {
           transcript.messages = compactToolResults(transcript.messages, fitted.removed, cutResultIds(view));
-          await saveTranscript(db, transcript);
-          const report = fitted.report;
-          later(() => addRunStep(db, run, "context", { contextBudget: report }));
+          let report: ContextBudgetReport = fitted.report;
+          // Still close to the budget after the placeholders: the older steps become a summary (ADR 0051), so the
+          // run stops shaving a result at a time. On any failure the placeholders alone stay, as before, and the run
+          // doesn't ask again. Never in a confidential thread: its words go to its own model only (ADR 0190).
+          const contextDeps = deps.context;
+          if (
+            contextDeps &&
+            !summaryFailed &&
+            !ctx.confidential &&
+            !isConfidentialRun(run.id) &&
+            report.afterTokens > report.budgetTokens * SUMMARIZE_ABOVE
+          ) {
+            try {
+              const model = await resolveSummaryModel(contextDeps, run.orgId);
+              const summed = await summarizeOlderSteps(
+                async (system, prompt) => {
+                  const r = await contextDeps.gateway.complete({
+                    orgId: run.orgId,
+                    agentId: agent.id,
+                    runId: run.id,
+                    kind: "summary",
+                    model,
+                    system,
+                    messages: [{ role: "user", content: prompt }],
+                    maxTokens: SUMMARY_MAX_TOKENS,
+                    effort: "low",
+                    signal: AbortSignal.any([signal, AbortSignal.timeout(SUMMARY_TIMEOUT_MS)]),
+                  });
+                  // Cut short, it may lack what is left to do: the placeholders are safer.
+                  if (r.stopReason === "max_tokens") throw new Error("summary cut at its token cap");
+                  return r.text;
+                },
+                {
+                  messages: transcript.messages,
+                  notesAt: transcript.notesAt,
+                  task: triggerText,
+                  note: await progressNoteOf(db, run).catch(() => null),
+                  summaryWindowTokens: contextWindowOf(model),
+                },
+              );
+              if (summed) {
+                const t = transcript;
+                t.messages = summed.messages;
+                shiftAfterSummary(t, summed.start, summed.end);
+                report = {
+                  ...report,
+                  summary: {
+                    messages: summed.end - summed.start,
+                    summaryChars: summed.summaryChars,
+                    afterTokens: estimateRequestTokens({ system: t.system, messages: t.messages, tools: turnTools }),
+                  },
+                };
+              }
+            } catch (error) {
+              summaryFailed = true;
+              report = { ...report, summary: { error: error instanceof Error ? error.message : String(error) } };
+            }
+          }
+          if (fitted.removed.size > 0 || report.summary) {
+            await saveTranscript(db, transcript);
+            later(() => addRunStep(db, run, "context", { contextBudget: report }));
+          }
         }
       }
       let result: BrainStep;

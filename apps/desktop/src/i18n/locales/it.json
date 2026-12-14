@@ -51,6 +51,11 @@
     "prefs": "Preferenze",
     "settings": "Impostazioni"
   },
+  "windowButtons": {
+    "minimize": "Riduci a icona",
+    "maximize": "Ingrandisci",
+    "restore": "Ripristina"
+  },
   "background": {
     "title": "agentes.chat è ancora aperto",
     "bodyMac": "Lo trovi nella barra dei menu, in alto sullo schermo. Da lì puoi aprirlo o uscire.",

@@ -403,6 +403,22 @@ export const extraIcons = {
     ["rect", { x: "3", y: "4", width: "14", height: "12", rx: "2.5" }],
     ["path", { d: "M12.5 4v12" }],
   ],
+  /*
+   * The window's own buttons where the app draws them (`WindowButtons`: the desktop app on Windows), the four marks
+   * Windows draws on its caption buttons, redrawn on our grid and stroke: all four as wide, the square and the × as
+   * tall as the line is wide.
+   */
+  /** Minimize the window: a line. */
+  windowMinimize: [["path", { d: "M4.5 10h11" }]],
+  /** Maximize the window: a square. */
+  windowMaximize: [["rect", { x: "4.5", y: "4.5", width: "11", height: "11", rx: "2" }]],
+  /** Restore a maximized window: the square, and a second one behind it, up and to the right. */
+  windowRestore: [
+    ["rect", { x: "4.5", y: "7", width: "8.5", height: "8.5", rx: "1.75" }],
+    ["path", { d: "M7 7v-.5a2 2 0 0 1 2-2h4.5a2 2 0 0 1 2 2V11a2 2 0 0 1-2 2H13" }],
+  ],
+  /** Close the window: a × as large as the square. */
+  windowClose: [["path", { d: "m4.5 4.5 11 11M15.5 4.5l-11 11" }]],
   /** "Ativa", "Rodar agora". */
   play: [["path", { d: "M7 4.8v10.4a.6.6 0 0 0 .9.5l8-5.2a.6.6 0 0 0 0-1L7.9 4.3a.6.6 0 0 0-.9.5z" }]],
   /** "Pausada". */
@@ -565,6 +581,13 @@ export const extraIcons = {
   shield: [["path", { d: "M10 3 4 5.5v4.5c0 3.6 2.6 6.4 6 7 3.4-.6 6-3.4 6-7V5.5z" }]],
   /** Criar agente: "Conectar outro app". */
   plug: [["path", { d: "M7.5 3v4M12.5 3v4M5 7h10v2.5a5 5 0 0 1-10 0zM10 14.5V17" }]],
+  /** The app store: three apps and the place of one more (a plus), on the grid view's squares. */
+  apps: [
+    ["rect", { x: "3.5", y: "3.5", width: "5.5", height: "5.5", rx: "1.6" }],
+    ["rect", { x: "3.5", y: "11", width: "5.5", height: "5.5", rx: "1.6" }],
+    ["rect", { x: "11", y: "11", width: "5.5", height: "5.5", rx: "1.6" }],
+    ["path", { d: "M13.75 3.5v5.5M11 6.25h5.5" }],
+  ],
   /** Criar agente: "Voltar ao original". */
   undo: [["path", { d: "M7.5 11.5 3.5 7.5l4-4M3.5 7.5h8a5 5 0 0 1 0 10H9" }]],
   /** Live files: redo, undo's mirror. */

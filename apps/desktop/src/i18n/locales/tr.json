@@ -51,6 +51,11 @@
     "prefs": "Tercihler",
     "settings": "Ayarlar"
   },
+  "windowButtons": {
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Geri yükle"
+  },
   "background": {
     "title": "agentes.chat çalışmaya devam ediyor",
     "bodyMac": "Ekranın üstündeki menü çubuğunda. Oradan açabilir veya çıkabilirsin.",

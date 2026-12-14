@@ -244,13 +244,6 @@ export const WORK_IN_BACKGROUND_LINE =
 export const SAY_NOW_LINE =
   "- Before work that takes more than a few seconds, make say_now your very first call: one short line on what you'll do, in the same response as your first work call, then work: your final message brings the result. Once per request, once when they correct or add to it mid-work, and per new phase of long work; never for a quick answer, nor with work_in_background (its `say` is that line).";
 
-/**
- * A code session suggested in the chat (ADR 0215 §11): the line of "How you work" for an agent that programs on a
- * computer, answering a person outside a session, with `suggest_code_session` listed.
- */
-export const CODE_SESSION_LINE =
-  "- When someone asks you to change code in a project (fix a bug, build or refactor something), suggest a code session with suggest_code_session before changing anything here or calling work_in_background, and say in a sentence or two why it fits; wait for their choice. Questions, explanations and quick looks you answer here, as usual.";
-
 export const finishWhatYouStart = (followUp: boolean) =>
   `- Before you end your turn, reread your reply. A promise or something left to check ('I'll send the numbers', 'vou checar de novo', 'I'll keep an eye on it'): do it now; a command of yours still running (tests, a build): wait for it. ${
     followUp
@@ -519,10 +512,10 @@ export interface ContextBlock extends SystemBlock {
 export const isConversationBlock = (block: SystemBlock) => (block as ContextBlock).conversation === true;
 
 /**
- * "How you work"'s lines a run gets by where it runs and who asked (`sayNowApplies`, `codeSuggestionApplies`,
- * `workMayStart`): a computer brain reads them in "# This conversation", not in its system text (`agentSystemText`).
+ * "How you work"'s lines a run gets by where it runs and who asked (`sayNowApplies`, `workMayStart`): a computer brain
+ * reads them in "# This conversation", not in its system text (`agentSystemText`).
  */
-const RUN_LINES = [SAY_NOW_LINE, CODE_SESSION_LINE, WORK_IN_BACKGROUND_LINE].map((line) => `\n${line}`);
+const RUN_LINES = [SAY_NOW_LINE, WORK_IN_BACKGROUND_LINE].map((line) => `\n${line}`);
 
 const agentBlocks = (system: readonly SystemBlock[]) =>
   system.filter((b) => !isComputerTurnBlock(b) && !isConversationBlock(b));
@@ -862,8 +855,6 @@ export async function buildRunContext(
     work?: boolean;
     /** `say_now` is available and people read this conversation as it goes (ADR 0207): one line before slow work. */
     sayNow?: boolean;
-    /** `suggest_code_session` applies (ADR 0215 §11): a change to a project's code gets a session suggested first. */
-    codeSessions?: boolean;
     /** `show_block` and `start_poll` are available: when to use them (a routine's run is refused them). */
     blocks?: boolean;
     /**
@@ -1514,7 +1505,7 @@ export async function buildRunContext(
     {
       text: [
         options.toolsAvailable
-          ? `${howYouWork(agent.approvalsLevel, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${options.sayNow ? `\n${SAY_NOW_LINE}` : ""}${options.codeSessions ? `\n${CODE_SESSION_LINE}` : ""}${options.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
+          ? `${howYouWork(agent.approvalsLevel, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${options.sayNow ? `\n${SAY_NOW_LINE}` : ""}${options.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
           : "",
         [
           "# How to reply",
@@ -1766,7 +1757,7 @@ export async function buildRunContext(
               )}`
             : `# Where you are\n${channel.kind === "file" ? "A live file's own conversation (# This conversation says which)" : `Channel #${channel.name}${channel.topic ? ` (topic: ${channel.topic})` : ""}`}, replying ${flat ? "in the channel" : "in a thread"}. Members: ${memberList}.${
                 otherAgents
-                  ? `\nOther agents here and what they can do: ${otherAgents}. Never answer for another agent or guess its permissions: say what this list shows, or ask it yourself (ask_agent) when you need its answer, or hand it work (tell_agent): what comes of either reaches you here by itself. News another agent only needs to know goes with \`heads_up: true\`, to the one it concerns, never to every agent. Never relay to another agent what the person asked that agent directly: it got the message and answers it itself. Ask another agent with ask_agent and hand it work with tell_agent, not with an @mention here: a mention is credit or a reference, and wakes it only when it plainly asks it to act${options.followUp ? " (to wait for something use follow_up, not a mention)" : ""}. Never restate or confirm another agent's answer to the person: add only what is new, linking its message, and tell an agent whose answer is wrong privately (tell_agent), not here. Never name your tools to people.`
+                  ? `\nOther agents here and what they can do: ${otherAgents}. Never answer for another agent or guess its permissions: say what this list shows, or ask it yourself (ask_agent) when you need its answer, or hand it work (tell_agent): what comes of either reaches you here by itself. News another agent only needs to know goes with \`heads_up: true\`, to the one it concerns, never to every agent. Never relay to another agent what the person asked that agent directly: it got the message and answers it itself. Only a message that reached you while you worked ("[New message from …, while you were working]") and plainly asks another agent here without @mentioning it is the exception: only you got it, so hand it to that agent (tell_agent) and say so in a few words, never that it already has it. Ask another agent with ask_agent and hand it work with tell_agent, not with an @mention here: a mention is credit or a reference, and wakes it only when it plainly asks it to act${options.followUp ? " (to wait for something use follow_up, not a mention)" : ""}. Never restate or confirm another agent's answer to the person: add only what is new, linking its message, and tell an agent whose answer is wrong privately (tell_agent), not here. Never name your tools to people.`
                   : ""
               }${
                 alsoAnswering.length > 0

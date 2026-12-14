@@ -268,7 +268,7 @@ function FirstRunAppsStep() {
           icon="plus"
           label={t("agentSetup.firstRun.apps.all")}
           chevron
-          onPress={() => router.push("/connectors")}
+          onPress={() => router.push("/connectors/store")}
         />
       </GroupedList>
     </SettingsPage>
@@ -396,7 +396,7 @@ function AppsStep({ agent }: { agent: Agent }) {
           icon="plus"
           label={t("agentSetup.apps.connectOther")}
           chevron
-          onPress={() => router.push("/connectors")}
+          onPress={() => router.push("/connectors/store")}
         />
       </GroupedList>
     </SettingsPage>

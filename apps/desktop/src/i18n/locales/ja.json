@@ -51,6 +51,11 @@
     "prefs": "環境設定",
     "settings": "設定"
   },
+  "windowButtons": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "元のサイズに戻す"
+  },
   "background": {
     "title": "agentes.chatは実行中です",
     "bodyMac": "画面上部のメニューバーにあります。そこから開くか終了できます。",
