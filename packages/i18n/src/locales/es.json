@@ -14457,7 +14457,9 @@
     "reopen": "Mostrar de nuevo",
     "answeredBy": "{{name}} eligió",
     "failed": "Tu elección no se envió. Inténtalo de nuevo.",
-    "tooLongFix": "Acorta la respuesta."
+    "tooLongFix": "Acorta la respuesta.",
+    "recommended": "Recomendada",
+    "goingWith": "Siguiendo con esta"
   },
   "drive": {
     "title": "Drive",
@@ -16710,6 +16712,9 @@
       "share_dashboard": "Compartir panel",
       "create_widget": "Crear widget",
       "update_widget": "Actualizar widget",
+      "read_widget": "Leer widget",
+      "edit_widget": "Cambiar widget",
+      "refresh_widget": "Actualizar widget",
       "load_skill": "Abrir habilidad",
       "read_skill_file": "Leer archivo de habilidad",
       "update_skill": "Actualizar habilidad",
@@ -16909,7 +16914,8 @@
       "picked_many": "{{count}} agentes elegidos",
       "picked_other": "{{count}} agentes elegidos",
       "done": "Listo",
-      "levelOf": "Acceso de {{name}}"
+      "levelOf": "Acceso de {{name}}",
+      "all": "Seleccionar todos"
     },
     "adjust": "Ajustar",
     "opening": "Abriendo la página de {{name}}…",

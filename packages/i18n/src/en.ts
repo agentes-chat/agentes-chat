@@ -15152,6 +15152,10 @@ export const en = {
     failed: "Your pick didn't go through. Try again.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Shorten the answer.",
+    /** Before an option's own line: the one the agent recommends. */
+    recommended: "Recommended",
+    /** Before an option's own line: the one the agent already went on with; picking another makes it redo the work. */
+    goingWith: "Going with this",
   },
   drive: {
     title: "Drive",
@@ -17244,6 +17248,9 @@ export const en = {
       share_dashboard: "Share dashboard",
       create_widget: "Create widget",
       update_widget: "Change widget",
+      read_widget: "Read widget",
+      edit_widget: "Change widget",
+      refresh_widget: "Update widget",
       load_skill: "Open skill",
       read_skill_file: "Read skill file",
       update_skill: "Change skill",
@@ -17422,6 +17429,8 @@ export const en = {
       done: "Done",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "{{name}}'s access",
+      /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
+      all: "Select all",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",

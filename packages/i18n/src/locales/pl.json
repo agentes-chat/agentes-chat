@@ -15072,7 +15072,9 @@
     "reopen": "Pokaż ponownie",
     "answeredBy": "Wybór: {{name}}",
     "failed": "Twój wybór nie został wysłany. Spróbuj ponownie.",
-    "tooLongFix": "Skróć odpowiedź."
+    "tooLongFix": "Skróć odpowiedź.",
+    "recommended": "Polecana",
+    "goingWith": "Kontynuujemy z tą"
   },
   "drive": {
     "title": "Drive",
@@ -17347,6 +17349,9 @@
       "share_dashboard": "Udostępnij dashboard",
       "create_widget": "Utwórz widżet",
       "update_widget": "Zaktualizuj widżet",
+      "read_widget": "Odczytaj widżet",
+      "edit_widget": "Zmień widżet",
+      "refresh_widget": "Odśwież widżet",
       "load_skill": "Otwórz umiejętność",
       "read_skill_file": "Przeczytaj plik umiejętności",
       "update_skill": "Zaktualizuj umiejętność",
@@ -17561,7 +17566,8 @@
       "picked_many": "Wybrano {{count}} agentów",
       "picked_other": "Wybrano {{count}} agenta",
       "done": "Gotowe",
-      "levelOf": "Dostęp: {{name}}"
+      "levelOf": "Dostęp: {{name}}",
+      "all": "Zaznacz wszystkie"
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",

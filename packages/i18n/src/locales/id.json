@@ -13509,7 +13509,9 @@
     "reopen": "Tampilkan lagi",
     "answeredBy": "{{name}} memilih",
     "failed": "Pilihanmu tidak terkirim. Coba lagi.",
-    "tooLongFix": "Persingkat jawabannya."
+    "tooLongFix": "Persingkat jawabannya.",
+    "recommended": "Disarankan",
+    "goingWith": "Lanjut dengan ini"
   },
   "drive": {
     "title": "Drive",
@@ -15710,6 +15712,9 @@
       "share_dashboard": "Bagikan dasbor",
       "create_widget": "Buat widget",
       "update_widget": "Ubah widget",
+      "read_widget": "Baca widget",
+      "edit_widget": "Ubah widget",
+      "refresh_widget": "Perbarui widget",
       "load_skill": "Buka skill",
       "read_skill_file": "Baca file skill",
       "update_skill": "Ubah skill",
@@ -15879,7 +15884,8 @@
       "pick": "Pilih agen",
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
-      "levelOf": "Akses {{name}}"
+      "levelOf": "Akses {{name}}",
+      "all": "Pilih semua"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",

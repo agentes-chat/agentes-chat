@@ -1,5 +1,5 @@
 {
-  "id": "730c8bf9-50b8-4a05-b9c7-c71db061341d",
+  "id": "d56bd3f1-ed73-461f-bf88-5cffb9176dbe",
   "prevId": "a2d8c15d-3410-47cf-86d4-42dd54b7d3ab",
   "version": "7",
   "dialect": "postgresql",
@@ -14694,13 +14694,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "model": {
           "name": "model",
           "type": "text",
@@ -15118,13 +15111,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "kind": {
           "name": "kind",
@@ -29102,6 +29088,12 @@
         "client_vitals": {
           "name": "client_vitals",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "machine_hellos_busy": {
+          "name": "machine_hellos_busy",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         }
