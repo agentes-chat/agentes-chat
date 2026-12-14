@@ -3,8 +3,10 @@ import { and, eq, schema } from "@agenteschat/db";
 import {
   askAgentToImplement,
   createIssue,
+  drainOutbox,
   getIssue,
   listIssueActivity,
+  postPersonMessage,
   queueAfterMerged,
   startWaitingTasks,
   TASK_AFTER_JOB,
@@ -132,4 +134,28 @@ describe('"Depois de": a task that waits on another', () => {
       "does not exist",
     );
   });
+
+  test("an agent's run makes a task that waits on another, in the name of who asked, on PGlite's one connection", async () => {
+    f = await setup({ reply: () => ({ chunks: ["ok"] }) });
+    const first = await createIssue(deps(), person(f.owner.id), f.org.id, { title: "Part 1" });
+    const ask = await postPersonMessage(deps(), f.owner.id, f.org.id, f.general.id, { body: "@dev make part 2" });
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, ask.id));
+    // Who asked the run is read outside the task's transaction: inside it, that read waits on the transaction itself.
+    const made = await Promise.race([
+      createIssue(
+        deps(),
+        { type: "agent", agentId: f.agent.id, channelId: f.general.id, runId: run?.id ?? "" },
+        f.org.id,
+        {
+          title: "Part 2",
+          afterIssueId: first.id,
+        },
+      ),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("createIssue locked the database")), 10_000)),
+    ]);
+    expect(made.after?.id).toBe(first.id);
+    const [row] = await f.db.select().from(schema.issues).where(eq(schema.issues.id, made.id));
+    expect(row?.afterBy).toBe(f.owner.id);
+  }, 30_000);
 });
