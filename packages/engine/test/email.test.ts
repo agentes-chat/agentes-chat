@@ -414,7 +414,7 @@ describe("the look", () => {
     );
   });
 
-  test("a self-hosted server's sign-up and password emails name it, not agentes.chat, as the place", () => {
+  test("a self-hosted server's sign-up and password emails name it, not EducUp OS, as the place", () => {
     const reset = EMAIL_SAMPLES["password_reset.en"] as EmailTemplate;
     const box = emailArtAt("https://chat.acme.com");
     expect(renderEmail(verify, box).text).toContain(
@@ -427,7 +427,7 @@ describe("the look", () => {
       "weil mit dieser Adresse ein Konto auf chat.acme.com erstellt wurde.",
     );
     expect(renderEmail(verify, emailArtAt("https://agentes.chat")).text).toContain(
-      "You got this email because this address was used to sign up for agentes.chat.\n",
+      "You got this email because this address was used to sign up for EducUp OS.\n",
     );
   });
 

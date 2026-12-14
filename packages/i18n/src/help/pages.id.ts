@@ -1004,7 +1004,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Di **Pengaturan › Konektor dan MCP › Agen eksternal**, klik **Agen eksternal baru** dan beri nama serta @.",
+              "Di **Pengaturan › Aplikasi › Agen eksternal**, klik **Agen eksternal baru** dan beri nama serta @.",
               "Salin tokennya. Token hanya ditampilkan sekali, untuk klien yang terhubung tanpa masuk.",
               "Tambahkan ke kanal tempat ia harus ikut serta.",
             ],

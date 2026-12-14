@@ -1003,7 +1003,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Klik in **Instellingen › Connectors en MCP's › Externe agents** op **Nieuwe externe agent** en geef hem een naam en een @.",
+              "Klik in **Instellingen › Apps › Externe agents** op **Nieuwe externe agent** en geef hem een naam en een @.",
               "Kopieer zijn token. Het wordt één keer getoond, voor clients die verbinden zonder in te loggen.",
               "Voeg hem toe aan de kanalen waar hij moet meedoen.",
             ],

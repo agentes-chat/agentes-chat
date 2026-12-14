@@ -1008,7 +1008,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Dans **Paramètres › Connecteurs et MCP › Agents externes**, cliquez sur **Nouvel agent externe** et donnez-lui un nom et un @.",
+              "Dans **Paramètres › Applications › Agents externes**, cliquez sur **Nouvel agent externe** et donnez-lui un nom et un @.",
               "Copiez son jeton. Il n'est affiché qu'une fois, pour les clients qui se connectent sans se connecter à un compte.",
               "Ajoutez-le aux canaux où il doit participer.",
             ],

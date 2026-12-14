@@ -999,7 +999,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "W **Ustawienia › Konektory i MCP › Agenci zewnętrzni** kliknij **Nowy agent zewnętrzny** i nadaj mu nazwę oraz @.",
+              "W **Ustawienia › Aplikacje › Agenci zewnętrzni** kliknij **Nowy agent zewnętrzny** i nadaj mu nazwę oraz @.",
               "Skopiuj jego token. Pokazuje się tylko raz, dla klientów łączących się bez logowania.",
               "Dodaj go do kanałów, w których ma uczestniczyć.",
             ],

@@ -1008,7 +1008,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Klicke unter **Einstellungen › Konnektoren und MCP › Externe Agenten** auf **Neuer externer Agent** und gib ihm einen Namen und ein @.",
+              "Klicke unter **Einstellungen › Apps › Externe Agenten** auf **Neuer externer Agent** und gib ihm einen Namen und ein @.",
               "Kopiere sein Token. Es wird nur einmal angezeigt, für Clients, die sich ohne Anmeldung verbinden.",
               "Füge ihn zu den Kanälen hinzu, in denen er mitarbeiten soll.",
             ],

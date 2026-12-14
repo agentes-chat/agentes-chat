@@ -1005,7 +1005,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "**Ayarlar › Bağlayıcılar ve MCP'ler › Harici ajanlar** bölümünde **Yeni harici ajan**'a tıklayın ve ona bir ad ve bir @ verin.",
+              "**Ayarlar › Uygulamalar › Harici ajanlar** bölümünde **Yeni harici ajan**'a tıklayın ve ona bir ad ve bir @ verin.",
               "Belirtecini kopyalayın. Oturum açmadan bağlanan istemciler için yalnızca bir kez gösterilir.",
               "Katılması gereken kanallara ekleyin.",
             ],

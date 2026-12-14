@@ -1000,7 +1000,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "Em **Configurações\u00a0›\u00a0Conectores e MCPs\u00a0›\u00a0Agentes externos**, clique em **Novo agente externo** e dê a ele um nome e um @.",
+              "Em **Configurações\u00a0›\u00a0Aplicativos\u00a0›\u00a0Agentes externos**, clique em **Novo agente externo** e dê a ele um nome e um @.",
               "Copie o token dele. Ele aparece uma vez só, para clientes que se conectam sem fazer login.",
               "Adicione o agente aos canais em que ele deve participar.",
             ],

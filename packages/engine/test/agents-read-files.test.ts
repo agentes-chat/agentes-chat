@@ -783,7 +783,7 @@ describe("a file the person sees elsewhere, asked about where others read", () =
     expect(read.content).toContain("offer: share it here, or continue in your DM with ana");
     expect(read.content).toContain("(or attached it here), call share_artifact");
     const listed = await bridged(run, "list_artifacts", { query: "precos" });
-    expect(listed.content).toContain(`${file.id} "precos.html" (file) — from: DM with ana and @lodi; private`);
+    expect(listed.content).toContain(`${file.id} "precos.html" (file) · from: DM with ana and @lodi; private`);
     expect(listed.content).toContain("continue in your DM with ana");
     const saved = await bridged(run, "update_artifact", { artifact_id: file.id, note: "x", title: "outro" });
     expect(saved.isError).toBe(true);
@@ -888,7 +888,8 @@ describe("a file the person sees elsewhere, asked about where others read", () =
     const read = await bridged(run, "read_artifact", { artifact_id: file.id });
     expect(read.isError).toBe(true);
     const listed = await bridged(run, "list_artifacts", { query: "precos" });
-    expect(listed.content).toContain('No file you can list here matches "precos"');
+    // EducUp fork: an empty search never repeats its words (DIVERGENCE.md, Drive and personal agents).
+    expect(listed.content).toContain("No file you can list here matches that search.");
     for (const said of [read.content, listed.content]) {
       expect(said).toContain("continue in your DM with carla.");
       for (const hidden of ["bento", "dave", "precos.html", "Plano Ouro"]) expect(said).not.toContain(hidden);

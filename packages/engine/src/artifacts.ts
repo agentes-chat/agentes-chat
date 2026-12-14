@@ -1534,6 +1534,12 @@ async function agentRefusal(
     );
   }
   const a = await loadArtifact(db, orgId, id);
+  const unknown = () =>
+    new NotFoundError(
+      `File not found: ${id} is no file you or the person who asked can open. The id may be wrong, or the file is in a conversation neither of you is in. Copy the whole id from list_artifacts or an "(attached files: …)" line, never from memory. If that isn't it, say so and ask someone who sees the file to attach it here or share it with the people here. This id won't work again.`,
+    );
+  // A file a held run wrote into (ADR 0283 §13): a run it doesn't admit hears nothing of it, not even its name.
+  if (a && !(await filesAdmissible(db, orgId, actor.runId ?? null, [a.id])).has(a.id)) return unknown();
   if (a && (await personCanRead(db, person, orgId, a))) {
     const verb = bringing ? "bring" : "open";
     if (closedTo(a, actor.agentId)) {
@@ -1553,9 +1559,7 @@ async function agentRefusal(
       `You can't ${verb} this file here: "${a.title}" (from: ${where}) ${PRIVATE_HERE}. Don't open it or tell what it holds. In one short sentence, say where it is private and offer: ${waysOut(name, true)}.`,
     );
   }
-  return new NotFoundError(
-    `File not found: ${id} is no file you or the person who asked can open. The id may be wrong, or the file is in a conversation neither of you is in. Copy the whole id from list_artifacts or an "(attached files: …)" line, never from memory. If that isn't it, say so and ask someone who sees the file to attach it here or share it with the people here. This id won't work again.`,
-  );
+  return unknown();
 }
 
 /**

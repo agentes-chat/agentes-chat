@@ -261,7 +261,7 @@ test("a plan on a laptop that is away: the chat and its routines answer on the k
     standIn: { via: "main", plan: "Claude · Max", why: "away" },
   });
   expect(JSON.stringify((await lines(dm.id))[0]?.meta)).not.toContain(laptop);
-  expect(JSON.stringify(pushed)).toContain("Answered with main");
+  expect(JSON.stringify(pushed)).toContain("so I answered with the workspace's API key");
   expect(JSON.stringify(pushed)).not.toContain(laptop);
   expect((await lines(dm.id)).map((m) => m.body)).toEqual([
     "The computer the Claude · Max account is on is away, so I answered with the workspace's API key (billed by use).",

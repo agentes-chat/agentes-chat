@@ -995,7 +995,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "In **Settings\u00a0›\u00a0Connectors and MCPs\u00a0›\u00a0External agents**, click **New external agent** and give it a name and an @.",
+              "In **Settings\u00a0›\u00a0Apps\u00a0›\u00a0External agents**, click **New external agent** and give it a name and an @.",
               "Copy its token. It's shown once, for clients that connect without signing in.",
               "Add it to the channels where it should take part.",
             ],

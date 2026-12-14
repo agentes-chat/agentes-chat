@@ -1005,7 +1005,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "In **Impostazioni › Connettori e MCP › Agenti esterni**, fai clic su **Nuovo agente esterno** e dagli un nome e una @.",
+              "In **Impostazioni › App › Agenti esterni**, fai clic su **Nuovo agente esterno** e dagli un nome e una @.",
               "Copia il suo token. Viene mostrato una sola volta, per i client che si collegano senza accedere.",
               "Aggiungilo ai canali in cui deve partecipare.",
             ],
