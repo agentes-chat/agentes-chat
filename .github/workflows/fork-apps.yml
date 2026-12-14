@@ -145,7 +145,11 @@ jobs:
           esac
           checksum=(sha256sum)
           if [[ "$PLATFORM" == macos ]]; then checksum=(shasum -a 256); fi
-          (cd out && for file in *; do "${checksum[@]}" "$file" > "$file.sha256"; done)
+          # One format on every runner: Git Bash's sha256sum on Windows marks binary mode ("hash *name").
+          (cd out && for file in *; do
+            digest=$("${checksum[@]}" "$file" | cut -d' ' -f1)
+            printf '%s  %s\n' "$digest" "$file" > "$file.sha256"
+          done)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: educup-desktop-${{ matrix.platform }}
