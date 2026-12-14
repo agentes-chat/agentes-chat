@@ -696,13 +696,13 @@ describe("a message written on the outside chat app", () => {
     ];
     return state;
   };
-  const marks = () => [...document.querySelectorAll<HTMLElement>(".msg-via")];
+  const marks = () => [...document.querySelectorAll<HTMLElement>(".ac-msg__via")];
 
   test("its glyph and words before the time say via the app, forwarded ones say so, the name falling back to the id", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seeded("bubbles")) });
     await settle(8);
     const tags = marks();
-    expect(tags.map((tag) => tag.querySelector(".msg-via__label")?.textContent)).toEqual([
+    expect(tags.map((tag) => tag.querySelector(".ac-msg__via-label")?.textContent)).toEqual([
       "via Example Chat",
       "encaminhada via Example Chat",
       "via Otherchat",

@@ -27,13 +27,13 @@ import {
   EventPillMore,
   Icon,
   type IconName,
+  MessageVia,
   PixelStop,
   ProviderLogo,
   RoleMark,
-  Tip,
   WAVE_SECONDS,
 } from "@agenteschat/ui";
-import { createContext, type ReactNode, useContext, useId, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { MessageBody } from "@/chat/MessageBody";
@@ -533,7 +533,7 @@ export function AppViaMark({ via, person }: { via: AppVia; person: string }) {
   const { t } = useTranslation();
   const mark = via.brand ? APP_BRANDS[via.brand] : undefined;
   return (
-    <ViaLine
+    <MessageVia
       glyph={mark ? <ProviderLogo id={mark} size="xs" /> : <Icon name="link" size={14} />}
       label={t("apps.via", { name: via.name })}
       tip={t("apps.viaTip", { person, name: via.name })}
@@ -564,25 +564,11 @@ export function SurfaceViaMark({ via, person }: { via: SurfaceVia; person: strin
   const surface = surfaceViaName(via.surface, useSurfaceLinks().data?.surface?.name, i18n.language);
   const kind = via.forwarded ? "forwarded" : "via";
   return (
-    <ViaLine
+    <MessageVia
       glyph={via.forwarded ? <Icon name="quote" size={14} /> : <SurfaceMark name={via.surface} size={14} />}
       label={t(`surface.${kind}`, { surface })}
       tip={t(`surface.${kind}Tip`, { person, surface })}
     />
-  );
-}
-
-/** What a message came through, before its time: the glyph and "via X", the whole sentence in the kit's tip. */
-function ViaLine({ glyph, label, tip }: { glyph: ReactNode; label: string; tip: string }) {
-  const id = useId();
-  return (
-    <Tip className="msg-via" tip={tip} look="ac-msg__tip" tabIndex={0} aria-describedby={id}>
-      {glyph}
-      <span className="msg-via__label">{label}</span>
-      <span id={id} hidden>
-        {tip}
-      </span>
-    </Tip>
   );
 }
 

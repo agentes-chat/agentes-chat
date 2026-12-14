@@ -613,8 +613,8 @@ describe("a message sent through an AI app", () => {
     ];
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(8);
-    const tags = [...document.querySelectorAll(".msg-via")] as HTMLElement[];
-    expect(tags.map((tag) => tag.querySelector(".msg-via__label")?.textContent)).toEqual([
+    const tags = [...document.querySelectorAll(".ac-msg__via")] as HTMLElement[];
+    expect(tags.map((tag) => tag.querySelector(".ac-msg__via-label")?.textContent)).toEqual([
       "via Claude",
       "via Script do Blender",
     ]);
@@ -660,7 +660,7 @@ describe("a message sent through an AI app", () => {
       ];
       await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
       await settle(8);
-      const line = (id: string) => document.querySelector(`[data-message-id="${id}"] .msg-via`);
+      const line = (id: string) => document.querySelector(`[data-message-id="${id}"] .ac-msg__via`);
       // Someone else's: on their name line, right before its time.
       expect(line("joao")?.closest(".ac-msg__mark")?.nextElementSibling?.classList.contains("ac-msg__time")).toBe(true);
       // Mine: before the time under my row in Confortável, where my name never shows; on the name line in the other.
