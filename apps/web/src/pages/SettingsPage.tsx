@@ -77,7 +77,7 @@ import {
   useScrollSides,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentProps, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccessMatrixSection } from "@/components/AccessLevels";
@@ -139,6 +139,11 @@ import {
   settingsNavModel,
   settingsShort,
 } from "./settings-sections";
+
+// Settings › Channels (ADR 0309): its own chunk, loaded when the section opens.
+const ChannelsSection = lazy(() =>
+  import("@/components/channels/ChannelsSettings").then((m) => ({ default: m.ChannelsSection })),
+);
 
 /**
  * Settings: a left sub-nav and one section per URL (`/settings/connectors`, …).
@@ -287,6 +292,11 @@ function Settings({
       {current === "access" && <AccessMatrixSection />}
       {current === "integrations" && <IntegrationAppsSection />}
       {current === "external" && <ExternalAgentsSection />}
+      {current === "channels" && (
+        <Suspense fallback={<LoadingList count={4} trailing />}>
+          <ChannelsSection />
+        </Suspense>
+      )}
       {current === "personal_agents" && (
         <>
           <div className="muted">

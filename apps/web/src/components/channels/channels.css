@@ -1,0 +1,9 @@
+/* Settings › Channels (ADR 0309): a row's chips wrap beside its menu, its topic on a line above its facts. */
+.channels-admin__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.channels-admin__topic {
+  display: block;
+}

@@ -24,3 +24,27 @@ export function onChannelDetails(cb: () => void) {
   window.addEventListener(EVENT, cb);
   return () => window.removeEventListener(EVENT, cb);
 }
+
+/**
+ * "Alert rules" from Settings › Channels (ADR 0309): an alerts channel's board opens its rules when it shows that
+ * channel, now or once it mounts after the navigation. Only who manages the channel sees the dialog's button anyway.
+ */
+const RULES_EVENT = "agentes:alert-rules";
+let rulesFor: string | null = null;
+
+export function requestAlertRules(channelId: string) {
+  rulesFor = channelId;
+  window.dispatchEvent(new CustomEvent(RULES_EVENT, { detail: channelId }));
+}
+
+/** Whether the rules were asked for this channel, once. */
+export function takeAlertRules(channelId: string): boolean {
+  if (rulesFor !== channelId) return false;
+  rulesFor = null;
+  return true;
+}
+
+export function onAlertRules(cb: () => void) {
+  window.addEventListener(RULES_EVENT, cb);
+  return () => window.removeEventListener(RULES_EVENT, cb);
+}

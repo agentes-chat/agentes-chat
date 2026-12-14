@@ -29,6 +29,7 @@ import type {
   Channel,
   ChannelMember,
   ChannelOverride,
+  ChannelOverviewRow,
   ComposioUsage,
   Connection,
   ConnectorCatalog,
@@ -487,6 +488,8 @@ export interface FakeState {
   archivedAgents?: Agent[];
   /** The archived channels the viewer may bring back (`chat.archived`). */
   archivedChannels?: ArchivedChannel[];
+  /** Settings › Channels (ADR 0309): its rows; by default made from `channels` and `archivedChannels`. */
+  channelOverview?: ChannelOverviewRow[];
   channels: Channel[];
   channelMembers: Record<string, ChannelMember[]>;
   messages: Message[];
@@ -4572,6 +4575,51 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.archivedChannels = (state.archivedChannels ?? []).filter((c) => c.id !== channelId);
       },
       archived: async () => state.archivedChannels ?? [],
+      overview: async (orgId) => {
+        log("chat.overview", orgId);
+        if (state.channelOverview) return structuredClone(state.channelOverview);
+        const live: ChannelOverviewRow[] = state.channels.map((c) => {
+          const inside = c.visibility === "public" || c.isMember;
+          const members = state.channelMembers[c.id] ?? [];
+          return {
+            id: c.id,
+            name: c.name,
+            topic: c.topic ?? "",
+            layout: c.layout ?? "chat",
+            voice: c.voice ?? false,
+            visibility: c.visibility,
+            audienceRoles: c.audienceRoleIds?.length ?? 0,
+            sector: null,
+            createdAt: c.createdAt ?? "2026-01-01T00:00:00.000Z",
+            archivedAt: null,
+            isMember: c.isMember,
+            inside,
+            people: inside ? members.filter((m) => m.type === "person").length : null,
+            agents: inside ? members.filter((m) => m.type === "agent").length : null,
+            apps: inside ? [] : null,
+            lastActivityAt: inside ? (c.lastMessage?.createdAt ?? null) : null,
+          };
+        });
+        const gone: ChannelOverviewRow[] = (state.archivedChannels ?? []).map((c) => ({
+          id: c.id,
+          name: c.name,
+          topic: c.topic,
+          layout: "chat",
+          voice: false,
+          visibility: c.visibility,
+          audienceRoles: 0,
+          sector: null,
+          createdAt: c.archivedAt,
+          archivedAt: c.archivedAt,
+          isMember: true,
+          inside: true,
+          people: 0,
+          agents: 0,
+          apps: [],
+          lastActivityAt: null,
+        }));
+        return [...live, ...gone];
+      },
       duplicate: async (orgId, channelId) => {
         log("chat.duplicate", orgId, channelId);
         const c = state.channels.find((x) => x.id === channelId);
