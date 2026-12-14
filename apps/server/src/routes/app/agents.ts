@@ -93,6 +93,7 @@ import { learnedPlanModels } from "@agenteschat/providers/plans";
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   type AppDeps,
+  aiCheckOf,
   aiStatusDeps,
   body,
   createAppRouter,
@@ -2160,7 +2161,8 @@ export function agentRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, agentId } = c.req.valid("param");
       const input = c.req.valid("json");
-      const view = await setAgentBrain({ db }, c.get("user").id, orgId, agentId, {
+      const ai = aiCheckOf(deps);
+      const view = await setAgentBrain({ db, ...(ai ? { ai } : {}) }, c.get("user").id, orgId, agentId, {
         ...input,
         scope: input.scope ?? "mine",
       });
