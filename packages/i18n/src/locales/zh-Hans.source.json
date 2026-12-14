@@ -64755,5 +64755,8 @@
   },
   "callRecap.due": {
     "value": "Due {{date}}"
+  },
+  "settings.section.channels": {
+    "value": "Channels"
   }
 }
