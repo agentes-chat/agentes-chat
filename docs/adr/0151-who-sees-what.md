@@ -81,4 +81,4 @@ Some administrators want the peace of mind of not seeing what they don't take pa
 
 **A link still opens.** The channel reads as §5 says, and where the composer goes it says "You're viewing a private channel you're not a member of", with Entrar and Voltar.
 
-**Management views keep everything.** Who manages channels sees them all where they are managed (Configurações › Canais, Cargos), whatever the filter: it is a choice of what one browses, not of what one administers. Unread counts don't move: those channels never had any for a non-member (§5).
+**Management views keep everything.** Who manages channels sees them all where they are managed (Configurações › Canais of ADR 0309, which reads `channel-overview` and never the filter, and Cargos), whatever the filter: it is a choice of what one browses, not of what one administers. Unread counts don't move: those channels never had any for a non-member (§5).

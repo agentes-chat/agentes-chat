@@ -104,3 +104,13 @@ test("on, permissions don't change: the list still marks it, it still opens and 
   const after = (await (await api(adm, "/channels")).json()) as { channels: Listed[] };
   expect(after.channels.find((c) => c.id === secret)).toMatchObject({ isMember: true, seenAsAdmin: false });
 });
+
+test("on, Settings › Channels (ADR 0309) still lists every channel: a management view, not a browsing one", async () => {
+  const { adm, api, secret, shared, team, open } = await workspace();
+  await api(adm, "/me/chat", { method: "PUT", json: { hideAdminChannels: true } });
+  const res = await api(adm, "/channel-overview");
+  expect(res.status).toBe(200);
+  const { channels } = (await res.json()) as { channels: { id: string }[] };
+  const ids = new Set(channels.map((c) => c.id));
+  for (const id of [secret, shared, team, open]) expect(ids.has(id)).toBe(true);
+});
