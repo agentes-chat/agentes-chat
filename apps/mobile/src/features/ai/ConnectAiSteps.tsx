@@ -80,7 +80,7 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { paysHere } from "@/lib/store";
 import {
   Button,
@@ -93,6 +93,7 @@ import {
   InfoHint,
   Locked,
   ProviderLogo,
+  rowFace,
   SkeletonList,
   Text,
   useTheme,
@@ -110,16 +111,7 @@ import { AddAccount } from "./AddAccount";
 import type { ConnectKey } from "./ConnectAi";
 import { type ConnectAiFlow, connectAiNow, type PushedPage, patchConnectAi } from "./connect-flow";
 import { EndpointForm } from "./EndpointForm";
-import {
-  existingNotes,
-  existingRows,
-  type FlowView,
-  haveLayout,
-  offersKeyNow,
-  PLAN_POLL_MS,
-  pollsPlan,
-  takenFrom,
-} from "./logic";
+import { existingNotes, existingRows, type FlowView, haveLayout, offersKeyNow, PLAN_POLL_MS, pollsPlan } from "./logic";
 import { useAiOrg } from "./org";
 import {
   AiRow,
@@ -210,8 +202,11 @@ export function usePlanGates(orgId: string, agentId: string | undefined, poll: n
 
 export type PlanGates = ReturnType<typeof usePlanGates>;
 
-/** `usePlanGates` for a person who owns no agent yet: each plan's gate on the computer it would sign in on. */
-export function useGatesWithoutAgent(orgId: string, on: boolean) {
+/**
+ * `usePlanGates` for a person who owns no agent yet: each plan's gate on the computer it would sign in on (`machineId`
+ * only, when given).
+ */
+export function useGatesWithoutAgent(orgId: string, on: boolean, machineId?: string) {
   const { org } = useAiOrg();
   const ai = useAiAccounts(orgId, on);
   const machines = useMachines(orgId, on);
@@ -225,6 +220,7 @@ export function useGatesWithoutAgent(orgId: string, on: boolean) {
       setup,
       computers: ai.data?.computers,
       machines: machines.data,
+      ...(machineId ? { machineId } : {}),
       standing: org?.standing,
     });
   return { at, edition, accounts: ai.data?.accounts };
@@ -269,6 +265,8 @@ export interface ConnectAiFlowProps {
   bare?: boolean;
   /** With `bare`: one more account ("Add another"), a new sign-in even where one of that plan is already there. */
   more?: boolean;
+  /** With `more`: the computer it signs in on, an agent's (`ConnectAiAsk.machine`). */
+  machine?: string;
   onAccount?: () => void;
   /** Someone else's agent the flow is for, to an admin: its owner's accounts shown locked, and the workspace's keys. */
   theirs?: { id: string; name: string };
@@ -314,7 +312,7 @@ export function ConnectAiPage(props: ConnectAiFlowProps) {
   const forAgent = agents.find((a) => a.id === agentId) ?? theirs;
   const [polls, setPolls] = useState(false);
   const gates = usePlanGates(orgId, forAgent?.id, polls ? PLAN_POLL_MS : false);
-  const bareGates = useGatesWithoutAgent(orgId, props.bare === true);
+  const bareGates = useGatesWithoutAgent(orgId, props.bare === true, props.machine);
   const machines = useMachines(orgId);
   const gateAt = (choice: PlanChoice) => (agentId !== undefined ? gates.gateOf(choice) : bareGates.at(choice).gate);
   const machineAt = (choice: PlanChoice) => {
@@ -424,31 +422,14 @@ export function ConnectAiPage(props: ConnectAiFlowProps) {
     }
     const a = row.choice.login;
     const choice = planOfAccount(a);
-    const take = (moveAccount: boolean) =>
-      void save(
+    if (row.act === "use")
+      return void save(
         forAgent,
         accountTitle(t, a),
-        () =>
-          api.agents.setBrain(orgId, forAgent.id, {
-            brain: a.kind,
-            account: a.id,
-            ...(moveAccount ? { moveAccount } : {}),
-          }),
+        () => api.agents.setBrain(orgId, forAgent.id, { brain: a.kind, account: a.id }),
         gates.view?.scope,
         saved,
       );
-    if (row.act === "use") return take(false);
-    if (row.act === "move") {
-      // One account thinks for one agent: picking another agent's takes it from that one.
-      return Alert.alert(
-        accountTitle(t, a),
-        t("agentPage.work.brain.accountMove", { agents: takenFrom(a, forAgent.name).join(", ") }),
-        [
-          { text: t("common.cancel"), style: "cancel" },
-          { text: t("mobile.ai.moveHere"), onPress: () => take(true) },
-        ],
-      );
-    }
     if (row.act === "also" || row.act === "again") {
       // That account's page, for this agent: the row's sign-in goes with it.
       patchConnectAi(flowId, {
@@ -624,8 +605,11 @@ function Home({
         <GroupedRow
           icon="sparkle"
           label={t("mobile.ai.planRow")}
-          sub={t("mobile.ai.planRowSub")}
-          faint={noPlan}
+          // Off here: why, in its own row, in place of what it does (a footer under the list said it apart), at the
+          // row's full width under the tile and the name, the two rows alike.
+          sub={noPlan ? dimmedWhy("claude") : t("mobile.ai.planRowSub")}
+          subLines={noPlan ? 0 : 1}
+          media={noPlan}
           chevron
           onPress={() => onView({ page: "plans" })}
         />
@@ -633,11 +617,11 @@ function Home({
           icon="key"
           label={t("mobile.ai.keyRow")}
           sub={t("mobile.ai.keyRowSub")}
+          media={noPlan}
           chevron
           onPress={() => onView({ page: "key" })}
         />
       </GroupedList>
-      {noPlan ? <GroupedFooter>{dimmedWhy("claude")}</GroupedFooter> : null}
       {noPlan ? dimmedOut("claude") : null}
     </View>
   );
@@ -734,6 +718,8 @@ function Makers({ form, onDone }: { form: ConnectKey; onDone: () => void }) {
           value: CUSTOM_PROVIDER as string,
           label: t("endpoint.option"),
           description: t("endpoint.optionSub"),
+          // Whole: the servers it names are how a person knows it's theirs.
+          subLines: 0,
           mark: CUSTOM_PROVIDER as string,
           keywords: "",
         },
@@ -997,7 +983,7 @@ function InfoCard({
       <Text variant="subhead" tone="muted">
         {children}
       </Text>
-      {action ? <View style={styles.start}>{action}</View> : null}
+      {action ?? null}
     </View>
   );
 }
@@ -1120,7 +1106,7 @@ function PlanPage(
           <GroupedHeader>{t("connectAi.agent")}</GroupedHeader>
           <GroupedList>
             <GroupedRow
-              leading={<AgentFace agentId={agent.id} size={30} live={false} />}
+              leading={<AgentFace agentId={agent.id} size={rowFace(30)} live={false} />}
               label={agent.name}
               // Another of the person's agents is a choice on the agent picker's screen, pushed: the row's chevron.
               {...(agents.length > 1 ? { chevron: true, onPress: pick } : {})}
@@ -1264,7 +1250,12 @@ function PlanWithoutAgent({
   );
 }
 
-function PlanSteps({
+/**
+ * A plan's sign-in for one agent on its computer (Connect an AI's plan page, and the agent's own sign-in from its
+ * "Add account"): why it waits, or the accounts of that plan the person has there for all of their agents and the
+ * steps of a new one; once signed in, the agent thinks with it at once.
+ */
+export function PlanSteps({
   choice,
   gates,
   agentId,
@@ -1275,6 +1266,7 @@ function PlanSteps({
   repliesRow,
   email,
   login,
+  fresh = false,
   onKey,
   onComputer,
   onDone,
@@ -1294,6 +1286,11 @@ function PlanSteps({
   email?: string;
   /** A row of what the person already has: one more login of that account, or a free login of it signed back in. */
   login?: ExistingSignIn;
+  /**
+   * A new account ("Add account" over the agent's own list, which already offers the ones it has and the computer's
+   * own sign-in): straight to its steps, no account of that plan offered first.
+   */
+  fresh?: boolean;
   onKey: () => void;
   onComputer: () => void;
   onDone: (account: MachineAccount | null) => void;
@@ -1403,7 +1400,7 @@ function PlanSteps({
   const steps = ready || gate.state === "preparing" || (gate.state === "offline" && signingIn);
   // The sign-in asked for: a row's, or one more login of the account with `email`; never the agent's own then.
   const hint: Pick<ExistingSignIn, "again" | "email"> | undefined = login ?? (email ? { email } : undefined);
-  const ownable = ready && !hint && ownSignInFor(choice, view, gates.row);
+  const ownable = ready && !hint && !fresh && ownSignInFor(choice, view, gates.row);
   // The shared sign-in's plan, where the computer says it ("Claude Max").
   const ownPlan = planWordOf(gates.row?.own?.[kind]?.plan ?? null);
   const current = view?.accounts.find(
@@ -1416,7 +1413,7 @@ function PlanSteps({
   // The accounts of this plan the person already has there for all of their agents (ADR 0059 §2): one tap each,
   // before another account.
   const existing =
-    ready && !hint
+    ready && !hint && !fresh
       ? groupPlans(
           (view?.accounts ?? []).filter(
             (a) =>
@@ -1465,7 +1462,7 @@ function PlanSteps({
             return (
               <GroupedRow
                 key={a.id}
-                leading={<ProviderLogo id={a.provider ?? a.kind} size="sm" />}
+                leading={<ProviderLogo id={a.provider ?? a.kind} size="row" />}
                 label={accountTitle(t, a)}
                 faint={unnamedAccount(a)}
                 {...(sub ? { sub } : {})}
@@ -1506,7 +1503,7 @@ function PlanSteps({
             : signInProviderOf(againLogin?.provider)
               ? { provider: signInProviderOf(againLogin?.provider) }
               : {})}
-          fresh={existing.length > 0 && other}
+          fresh={fresh || (existing.length > 0 && other)}
           again={hint ? hint.again : signedOut?.id}
           email={hint ? hint.email : signedOut?.email}
           local={view?.ownSignIn}
@@ -1624,7 +1621,7 @@ function GateWait({
         <InfoCard
           icon="laptop"
           action={
-            <Button size="sm" variant="primary" label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
+            <Button size="sm" variant="primary" wide label={t("aiAccounts.connect.addComputer")} onPress={onComputer} />
           }
         >
           {t("aiAccounts.connect.noComputer")}
@@ -1710,7 +1707,7 @@ function KeyPage({
       <Locked when={form.saving}>
         <GroupedList>
           <GroupedRow
-            leading={<ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="sm" />}
+            leading={<ProviderLogo id={custom ? CUSTOM_PROVIDER : form.provider} size="row" />}
             label={custom ? t("endpoint.option") : providerLabel(form.provider)}
             chevron
             onPress={onMakers}
@@ -1741,6 +1738,7 @@ function KeyPage({
                 <OpenPage
                   href={site.href}
                   primary={!clean}
+                  wide
                   label={t("aiAccounts.add.openKeys", { site: site.host })}
                   onOpened={() => setOpened(true)}
                 />
@@ -1823,7 +1821,6 @@ function KeyPage({
 
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
-  start: { alignSelf: "flex-start" },
   // Under a grouped list's footer, on its edge.
   footerOut: { paddingTop: 8, paddingHorizontal: 16 },
   gap: { gap: 10 },

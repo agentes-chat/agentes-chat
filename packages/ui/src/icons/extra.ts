@@ -205,6 +205,8 @@ export const extraIcons = {
   ],
   /** A text tool: a T. */
   textTool: [["path", { d: "M4.5 6V4.5h11V6M10 4.5v11M7.5 15.5h5" }]],
+  /** A subheading: the text tool's T, smaller, standing on the same line. */
+  subheading: [["path", { d: "M6.5 9V7.5h7V9M10 7.5v8M8.25 15.5h3.5" }]],
   /** The select tool: the classic arrow pointer. */
   pointerTool: [["path", { d: "M5.5 3.5v12.2l3.2-3 2.2 4.8 2-.9-2.1-4.7h4.4z" }]],
   /** The hand: drag the view around. */
@@ -352,8 +354,8 @@ export const extraIcons = {
   ],
   /** "Sons": a speaker and its waves. */
   sound: [
-    ["path", { d: "M3.5 8v4h3l4 3.5v-11L6.5 8z" }],
-    ["path", { d: "M13.5 7.5a3.5 3.5 0 0 1 0 5M15.75 5.25a6.75 6.75 0 0 1 0 9.5" }],
+    ["path", { d: "M3 7.5v5h3.2l4.8 4v-13l-4.8 4z" }],
+    ["path", { d: "M13.2 7.4a3.8 3.8 0 0 1 0 5.2M15.2 5a7 7 0 0 1 0 10" }],
   ],
   /** The inbox: a tray, what arrives resting in it. */
   inbox: [
@@ -408,19 +410,12 @@ export const extraIcons = {
     ["rect", { x: "5.5", y: "4.5", width: "3", height: "11", rx: "1" }],
     ["rect", { x: "11.5", y: "4.5", width: "3", height: "11", rx: "1" }],
   ],
-  /** Voice messages: record. */
-  mic: [
-    ["rect", { x: "7.5", y: "3", width: "5", height: "9", rx: "2.5" }],
-    ["path", { d: "M4.8 9.8a5.2 5.2 0 0 0 10.4 0M10 15v2.5" }],
-  ],
   /** A voice message's words, opened on demand. */
   note: [["path", { d: "M4.5 6h11M4.5 10h11M4.5 14h6.5" }]],
   /** "Ver de novo": a video that ended. */
   replay: [["path", { d: "M4.5 10a5.5 5.5 0 1 0 1.7-4M5.5 3v3.5H9" }]],
-  /** "Tirar o som": a speaker with its sound. */
-  volume: [["path", { d: "M3.5 8v4h3l4 3.5v-11l-4 3.5zM13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.3 6.3 0 0 1 0 9" }]],
   /** "Ligar o som": the speaker crossed. */
-  mute: [["path", { d: "M3.5 8v4h3l4 3.5v-11l-4 3.5zM13.5 8l4 4M17.5 8l-4 4" }]],
+  mute: [["path", { d: "M3 7.5v5h3.2l4.8 4v-13l-4.8 4zM13.5 8l4 4M17.5 8l-4 4" }]],
   /** "Tela cheia": four corners pointing out. */
   fullscreen: [["path", { d: "M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" }]],
   /** "Sair da tela cheia": four corners pointing in. */

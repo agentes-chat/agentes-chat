@@ -5,8 +5,9 @@ import {
   type SitePill as SitePillOf,
 } from "@agenteschat/client/lib/link-pills";
 import { Icon, type IconName } from "@agenteschat/ui";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { SiteIcon } from "@/components/browser/SiteIcon";
 
 const KIND_ICON: Record<NonNullable<Pill["kind"]>, IconName> = {
   pull: "gitPull",
@@ -51,13 +52,11 @@ export function LinkPill({ href, pill }: { href: string; pill: Pill }) {
 }
 
 /**
- * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's own icon (its
- * `/favicon.ico`, asked without a referrer; a globe when it has none) and a few words ("tiktok.com/@trips/…"). It stays
- * an ordinary link: the same new tab, the full address on hover, in its context menu and when copied.
+ * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's icon as this server keeps
+ * it (a globe when it has none) and a few words ("tiktok.com/@trips/…"). It stays an ordinary link: the same new tab,
+ * the full address on hover, in its context menu and when copied.
  */
 export function SitePill({ href, pill }: { href: string; pill: SitePillOf }) {
-  // Keyed by the host it failed for: a pill reused for another site tries again.
-  const [failed, setFailed] = useState<string | null>(null);
   return (
     <a
       href={href}
@@ -66,20 +65,9 @@ export function SitePill({ href, pill }: { href: string; pill: SitePillOf }) {
       className="channel-ref link-pill link-pill--site"
       title={href}
     >
-      {failed === pill.host ? (
-        <span className="link-pill__favicon" aria-hidden="true">
-          <Icon name="globe" size={14} />
-        </span>
-      ) : (
-        <img
-          className="link-pill__favicon"
-          src={`https://${pill.host}/favicon.ico`}
-          alt=""
-          referrerPolicy="no-referrer"
-          draggable={false}
-          onError={() => setFailed(pill.host)}
-        />
-      )}
+      <span className="link-pill__globe" aria-hidden="true">
+        <SiteIcon host={new URL(href).hostname} fallback={<Icon name="globe" size={14} />} />
+      </span>
       {pill.text}
     </a>
   );

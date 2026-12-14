@@ -253,7 +253,7 @@ test("OpenCode's free tier and accounts: free ids, named OpenCode, a key thinks 
   expect(loginPerAgent("opencode", "zen")).toBe(true);
 });
 
-test("an OpenCode key is kept for all agents where each is its own OS user from protocol 104, Cursor's and Devin's sign-ins from 107", () => {
+test("an OpenCode key is kept for all agents where each is its own OS user from protocol 104, Cursor's and Devin's sign-ins from 114", () => {
   expect(sharedSignIn("opencode", "zen")).toBe(true);
   expect(sharedSignIn("opencode")).toBe(false);
   const system = (protocol: number) => ({ protocol, executors: { mode: "system" as const } });

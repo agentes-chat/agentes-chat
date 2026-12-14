@@ -1,6 +1,5 @@
 import { type LinkPill, linkPillLabel, linkPillText, type SitePill } from "@agenteschat/client/lib/link-pills";
 import { Image } from "expo-image";
-import { useState } from "react";
 import { Text as RNText, StyleSheet } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { Icon, type IconName } from "@/ui";
@@ -9,7 +8,18 @@ import { weightOn, weights } from "@/ui/type-scale";
 import { brandOf, iconUri } from "../connectors/logic";
 import { openLink } from "../links/open-link";
 import { useColors } from "../shared/hooks";
+import { SiteIcon } from "../shared/SiteIcon";
+import { useRowLook } from "./look";
 import { useRowEnv } from "./row-env";
+
+/**
+ * The plate behind a pill: none on a bubble, where the sunken gray made a third gray on the bubble's (ADR 0259), but
+ * on a solid bubble, whose dark words a pill keeps on its plate; the plate everywhere else.
+ */
+function usePillPlate(sunken: string): string {
+  const look = useRowLook();
+  return look.style === "bubbles" && look.tone !== "strong" ? "transparent" : sunken;
+}
 
 const KIND_ICON: Record<NonNullable<LinkPill["kind"]>, IconName> = {
   pull: "gitPull",
@@ -25,13 +35,14 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
   const { t } = useRowEnv();
   const c = useColors();
   const uri = iconUri(serverUrl(), pill.iconUrl);
+  const plate = usePillPlate(c.sunken);
   return (
     <RNText
       accessibilityRole="link"
       accessibilityLabel={linkPillLabel(t, pill)}
       accessibilityHint={href}
       onPress={() => openLink(href)}
-      style={[styles.pill, { backgroundColor: c.sunken, color: c.ink }]}
+      style={[styles.pill, { backgroundColor: plate, color: c.ink }]}
     >
       {uri ? (
         <Image
@@ -55,33 +66,22 @@ export function LinkPillText({ href, pill }: { href: string; pill: LinkPill }) {
 }
 
 /**
- * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's own icon (its
- * `/favicon.ico`, a globe when it has none) and a few words ("tiktok.com/@trips/…"); a tap opens the page in the in-app
- * browser's sheet. The full address is its hint and stays in "Copiar texto".
+ * A bare address of any other site (`sitePill`), drawn as a known service's pill: the site's icon as the server keeps it
+ * (a globe without one) and a few words ("tiktok.com/@trips/…"); a tap opens the page in the in-app browser's sheet. The
+ * full address is its hint and stays in "Copiar texto".
  */
 export function SitePillText({ href, pill }: { href: string; pill: SitePill }) {
   const c = useColors();
-  // Keyed by the host it failed for: a pill reused for another site tries again.
-  const [failed, setFailed] = useState<string | null>(null);
+  const plate = usePillPlate(c.sunken);
   return (
     <RNText
       accessibilityRole="link"
       accessibilityLabel={pill.text}
       accessibilityHint={href}
       onPress={() => openLink(href)}
-      style={[styles.pill, styles.site, { backgroundColor: c.sunken, color: c.ink }]}
+      style={[styles.pill, styles.site, { backgroundColor: plate, color: c.ink }]}
     >
-      {failed === pill.host ? (
-        <Icon name="globe" size={14} color={c.muted} />
-      ) : (
-        <Image
-          source={{ uri: `https://${pill.host}/favicon.ico` }}
-          cachePolicy="memory-disk"
-          contentFit="contain"
-          onError={() => setFailed(pill.host)}
-          style={styles.mark}
-        />
-      )}{" "}
+      <SiteIcon host={new URL(href).hostname} size={14} fallback={<Icon name="globe" size={14} color={c.muted} />} />{" "}
       {pill.text}
     </RNText>
   );

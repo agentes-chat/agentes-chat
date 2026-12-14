@@ -5,7 +5,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import type { CommandProfile } from "@agenteschat/adapters/command-policy";
 import type { AgentScope } from "@agenteschat/adapters/machine-protocol";
-import { isAccountId } from "@agenteschat/adapters/machine-protocol";
+import { freshPromptOf, isAccountId } from "@agenteschat/adapters/machine-protocol";
 import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import {
   ACCOUNT_MISSING_MESSAGE,
@@ -72,7 +72,7 @@ import { turnZoneEnv } from "./turn-zone";
  *   the turn's end (`brain.steer` answers `unsupported`).
  * - ADR 0041/0059: a turn with an `account` runs with that account's folder as
  *   Cursor's config folder (`accountEnv`), or its sealed `CURSOR_API_KEY`. On one root keeps for all agents (protocol
- *   107) the agent's own folder for it is that config folder, and root hands the turn its key or its access token
+ *   114) the agent's own folder for it is that config folder, and root hands the turn its key or its access token
  *   (`CURSOR_AUTH_TOKEN`, which the CLI uses as it is and never refreshes), kept in no file there.
  */
 
@@ -100,6 +100,8 @@ export interface CursorBrainTurnRequest {
   model?: string;
   system: string;
   prompt: string;
+  /** `FRESH_PROMPT_PROTOCOL`: the turn as a new session reads it (`freshPromptOf`). */
+  promptFresh?: string;
   mcp: { token: string; url?: string; tools?: string };
   agent?: AgentScope;
   account?: string;
@@ -442,6 +444,8 @@ export interface CursorTurnInput {
   model?: string;
   system: string;
   prompt: string;
+  /** The whole conversation (`freshPromptOf`): what a new session reads instead of `prompt`, when resume was asked. */
+  promptFresh?: string;
   mcp: { token: string; url?: string };
   /**
    * The account (its chats are its own): its folder, and its key when it was made with one. `granted`: root keeps it
@@ -492,9 +496,11 @@ export async function runCursorTurn(input: CursorTurnInput, opts: CursorTurnOpti
     input.account && `${input.account.id}${input.account.granted ? "+" : ""}`,
   );
   const chat = opts.chats.get(chatKey);
+  const fresh = chat ? undefined : input.promptFresh;
+  if (fresh) opts.emit({ type: "session_fresh" });
   const args = cursorTurnArgs({
     cwd: input.cwd,
-    prompt: cursorPrompt(input.system, input.prompt, !chat, promptMaxOn(platform)),
+    prompt: cursorPrompt(input.system, fresh ?? input.prompt, !chat, promptMaxOn(platform)),
     ...(chat ? { chat } : {}),
     ...(input.model ? { model: input.model } : {}),
     profile: input.profile ?? "work",
@@ -682,6 +688,7 @@ export async function handleCursorBrainTurn(
       ...(typeof req.model === "string" && req.model ? { model: req.model } : {}),
       system: typeof req.system === "string" ? req.system : "",
       prompt: typeof req.prompt === "string" ? req.prompt : "",
+      promptFresh: freshPromptOf(req),
       mcp: { token: req.mcp.token, ...(typeof req.mcp.url === "string" && req.mcp.url ? { url: req.mcp.url } : {}) },
       ...(account ? { account } : {}),
       profile: codexProfileOf(req),

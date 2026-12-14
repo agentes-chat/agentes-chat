@@ -49,7 +49,7 @@ describe("You in a personal workspace", () => {
   test("no workspace name after the handle, and its own words under the workspace", () => {
     expect(me).toContain("personal ? null : org.org?.name]");
     expect(me).toContain("t(modeKey(org.org, `mobile.me.role.");
-    expect(me).toContain("<WorkspaceMark org={org.org} size={36} />");
+    expect(me).toContain("<WorkspaceMark org={org.org} size={ROW_TILE} />");
   });
 
   test("Work leads with Routines and ends with Team, then the archived channels; a team's leads with Threads", () => {
@@ -66,7 +66,6 @@ describe("You in a personal workspace", () => {
       "issues",
       "code",
       "threads",
-      "proposals",
       "connectors",
       "skills",
       "wiki",
@@ -78,7 +77,6 @@ describe("You in a personal workspace", () => {
     expect(list("TEAM_WORK")).toEqual([
       "threads",
       "issues",
-      "proposals",
       "routines",
       "calendar",
       "members",

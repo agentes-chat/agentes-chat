@@ -13,10 +13,8 @@ import { autonomyWords, type NewAgentStart } from "@agenteschat/client/lib/agent
 import {
   type AccountChoice,
   accountAbout,
-  accountChain,
   accountInLine,
   accountTitle,
-  chainHasRoom,
   type ExistingAi,
   existingAi,
   groupPlans,
@@ -25,7 +23,9 @@ import {
   lendable,
   lockedByOwner,
   lockedText,
+  nextAccounts,
   orderStep,
+  ownSignInGoesFirst,
   ownSignInLower,
   pickable,
   signInOf,
@@ -128,24 +128,74 @@ export const agentAccounts = (
   );
 
 /**
- * Where its runs go at a limit (ADR 0041 §6, as the web's "Quem pensa"): `moves`, another account follows its own in
- * the order; `waits`, its own is at its limit and none of the others has room, so it is the agent that waits.
+ * What a tap on an account's row of an agent's "Thinks with" does, as the web's rows: `current`, the one it thinks with;
+ * `use` it; `also`, one more login of that account for this agent; `again`, a signed-out login signed in again, or one
+ * made for another agent alone signed in again for all of them (`widens`); `locked`, listed but not for this person
+ * (someone else's, a sign-in only its owner makes, or another agent's login no sign-in here can open: a login is never
+ * taken from an agent). Null: a signed-out login another agent thinks with, not listed
+ * (it thinks for nobody until its owner signs it in again). `signs`: the person adds sign-ins on the agent's computer.
+ */
+export type AccountRowAct = "current" | "use" | "also" | "again" | "locked";
+
+export function accountRowAct(o: {
+  /** The agent thinks with one of its logins. */
+  now: boolean;
+  /** The server says it may think for the agent (`usable`), else why not. */
+  usable: boolean;
+  reason?: string | undefined;
+  /** No login of it free for this agent: it takes one more (`accountChoices`). */
+  also: boolean;
+  /** Its login thinks for another agent alone and signing in to it again opens it to all (`accountChoices`). */
+  widens?: boolean | undefined;
+  login: Pick<MachineAccount, "mine" | "status" | "usedBy" | "shared">;
+  agentName: string;
+  signs: boolean;
+}): AccountRowAct | null {
+  if (o.now) return "current";
+  if (!o.usable && o.reason !== "signed_out") return "locked";
+  const signsIt = o.signs && o.login.mine;
+  if (o.widens) return signsIt ? "again" : "locked";
+  if (o.also) return signsIt ? "also" : "locked";
+  // One made for all of its owner's agents there is never taken from the others.
+  const taken = o.login.usedBy.some((n) => n !== o.agentName) && o.login.shared !== true;
+  if (o.login.status === "signed_out") return taken ? null : signsIt ? "again" : "locked";
+  return taken ? "locked" : "use";
+}
+
+/**
+ * Where its runs go at a limit (ADR 0041 §6, as the web's "Quem pensa"): `next`, the accounts after its own in the order
+ * (`nextAccounts`: null where none ever takes its runs), its computer's own sign-in's included; `moves`, one follows its
+ * own; `goesOnWith`, the first with room while its own is at its limit; `waits`, its own is at its limit and none of the
+ * others has room, so it is the agent that waits; `ownFirst`, alone on an added account, its computer's own sign-in
+ * would go first instead with this one after it (`ownSignInGoesFirst`), as that sign-in thinks for it and, with this one
+ * at its limit, has room.
  */
 export function agentChain(
-  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope">,
-  agentId: string,
+  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage">,
   ownerUserId: string | null | undefined,
 ) {
-  const chain = accountChain(view.accounts, {
-    id: agentId,
+  const kind = accountKindOf(view.brain);
+  const order = {
     ownerId: ownerUserId ?? null,
     account: view.account,
+    kind,
     pinned: view.accountPinned === true,
     ...(view.scope ? { scope: view.scope } : {}),
-  });
-  const limited = (a: MachineAccount) => (a.usage ? planState(a.usage).state === "limited" : false);
-  const own = chain[0];
-  return { moves: chain.length > 1, waits: own !== undefined && limited(own) && !chainHasRoom(chain, limited) };
+  };
+  // The computer's own sign-in only while it can think for it.
+  const next = view.account === null && !view.ownSignIn ? null : nextAccounts(view.accounts, order);
+  const full = (usage: PlanUsage | null | undefined, ownerId: string | null | undefined) =>
+    usage ? planState(usage, Date.now(), ownerId === ownerUserId).state === "limited" : false;
+  const own = kind ? thinkingUsage(view, kind) : undefined;
+  const goesOnWith = full(own, ownerUserId) ? next?.find((a) => !full(a.usage, a.ownerId)) : undefined;
+  const signInFull = full(own, ownerUserId) && kind !== null && full(view.ownUsage[kind], ownerUserId);
+  return {
+    next,
+    moves: (next?.length ?? 0) > 0,
+    goesOnWith,
+    waits: full(own, ownerUserId) && !goesOnWith,
+    ownFirst: view.ownSignIn && ownSignInGoesFirst(view.accounts, order) && !signInFull,
+  };
 }
 
 /** The plan usage of what it thinks with: its account's, or the computer's own sign-in's where that thinks for it. */
@@ -156,13 +206,6 @@ export function thinkingUsage(
   if (view.account === null) return view.ownSignIn ? view.ownUsage[kind] : undefined;
   return view.accounts.find((a) => a.id === view.account)?.usage ?? undefined;
 }
-
-/**
- * The other agents an account thinks for now: picking it takes it from them ("Mover para cá"). One made for all of
- * its owner's agents there (`shared`) takes it from nobody: they think with it too ("Também usada por").
- */
-export const takenFrom = (account: Pick<MachineAccount, "usedBy" | "shared">, agentName: string) =>
-  account.shared === true ? [] : account.usedBy.filter((n) => n !== agentName);
 
 export { type ModelRow, modelInput, modelRows };
 
@@ -227,7 +270,7 @@ export function accountSaved(
  */
 export const accountRow = (t: TFunction, choice: AccountChoice<MachineAccount>, agentName: string, locale: string) => {
   const usage = choice.login.usage;
-  const word = planWord(t, locale, usage ? planState(usage, Date.now()) : null);
+  const word = planWord(t, locale, usage ? planState(usage, Date.now(), choice.login.mine) : null);
   return {
     label: accountTitle(t, choice.login),
     unnamed: unnamedAccount(choice.login),
@@ -268,7 +311,7 @@ export function existingRows(
       };
     }
     const a = row.choice.login;
-    const state = a.usage ? planState(a.usage, Date.now()) : null;
+    const state = a.usage ? planState(a.usage, Date.now(), a.mine) : null;
     const word = a.mine ? planWord(t, locale, state) : roomWord(t, locale, state);
     return {
       key: a.id,
@@ -282,7 +325,7 @@ export function existingRows(
       off: signInOf(a) === "signed_out",
       usage: a.usage,
       isKey: false,
-      signIn: row.act !== "use" && row.act !== "move",
+      signIn: row.act !== "use",
     };
   });
 }

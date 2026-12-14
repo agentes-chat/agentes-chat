@@ -22,6 +22,12 @@ export const BILLING_FROM = [
   "invite_full",
   "upload_full",
   "storage",
+  /** A plan view opened from the outside chat (ADR 0187 §12): the person comes back to that page, `/v`. */
+  "surface",
+  /** Agents waited for room on the workspace's computer: the billing service offers the plan with a bigger one. */
+  "computer_full",
+  /** The workspace's computer's disk is almost full: the billing service offers the plan with a bigger one. */
+  "disk_full",
 ] as const;
 export type BillingFrom = (typeof BILLING_FROM)[number];
 
@@ -163,6 +169,7 @@ export function linkUrl(baseUrl: string, token: string, path = "link") {
 const RETURN_TO: Partial<Record<BillingFrom, string>> = {
   settings: "/settings/billing",
   storage: "/settings/storage",
+  disk_full: "/settings/storage",
   invite_full: "/members",
   onboarding: "/onboarding",
 };
@@ -419,7 +426,7 @@ export async function mintBillingLink(
     locale: appLocale([user.locale], true) ?? "en",
     from,
     ...(input.plan && PLAN_CLAIM.test(input.plan) ? { plan: input.plan } : {}),
-    return: placeIn(orgId, input.returnTo) ?? `/org/${orgId}${RETURN_TO[from] ?? ""}`,
+    return: from === "surface" ? "/v" : (placeIn(orgId, input.returnTo) ?? `/org/${orgId}${RETURN_TO[from] ?? ""}`),
     usage: {
       members: org.counts.members,
       agents: org.counts.agents,

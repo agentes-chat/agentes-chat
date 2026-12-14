@@ -58,9 +58,13 @@ import {
   atWorkWords,
   busyOnComputer,
   eventWebhook,
+  hasFired,
   healthWords,
+  isEventDriven,
   isRunAtWork,
+  isRunning,
   isStoppable,
+  nextLine,
   pausedFix,
   type RoutineFix,
   type RunStatus,
@@ -76,18 +80,23 @@ import {
   usageContinueBlock,
   usageContinueOffered,
   usageParts,
+  WAITING_KEYS,
   type Words,
   whereItRuns,
 } from "@agenteschat/client/lib/routine-view";
 import { runCallText } from "@agenteschat/client/lib/routine-webhooks";
 import {
   browserTimezone,
+  canChangeHookTrust,
   GROUP_BY_EXAMPLE,
+  hookAccessKey,
   hookCurl,
   isRefusedHookCall,
   onceParts,
   routineHookUrl,
+  routineZoneNote,
   timezoneName,
+  zoneOf,
 } from "@agenteschat/client/lib/routines";
 import { formatDuration } from "@agenteschat/client/lib/work";
 import {
@@ -129,6 +138,7 @@ import {
   SearchField,
   Segmented,
   Select,
+  SettingRow,
   Switch,
   TabPanel,
   Tabs,
@@ -194,21 +204,15 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "telegram.message",
 ];
 
-/** Started by something happening (an event, an email, a webhook call), not by the clock. */
-const isEventDriven = (r: Routine) => r.trigger.type !== "schedule" && r.trigger.type !== "once";
 /** An email routine whose mailbox needs reconnecting (or whose watch fails, or that MillionSend refused). */
 const mailTrouble = (r: Routine) =>
   (r.trigger.type === "email" || r.trigger.type === "connector") && r.trigger.status && r.trigger.status !== "active"
     ? r.trigger.status
     : null;
 
-/** A run of it is working now (Parar stops it). */
-const isRunning = (r: Routine) => r.state === "running";
 /** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
 const isAtWork = (r: Routine) =>
   isRunning(r) || r.state === "waiting_person" || r.state === "waiting_computer" || r.state === "usage_paused";
-/** A one-off that already fired (or was cancelled): no switch, no "Rodar agora", nothing left to run. */
-export const hasFired = (r: Routine) => r.trigger.type === "once" && !r.active;
 /** A one-off that fired and whose run ended: shown muted, under "Concluídos" (while its run works, it is live). */
 export const isDoneOnce = (r: Routine) => hasFired(r) && !isAtWork(r);
 /** Paused: inactive and not a one-off (a fired one-off is done, or live while its run works). */
@@ -282,19 +286,17 @@ function useLook() {
   };
 }
 
-/** "Quando" in words, in the routine's zone (the zone shows only when it isn't mine). */
+/** "Quando" in words, in the routine's zone (named when it isn't the device's, the zone next runs are drawn in). */
 export function useWhen() {
   const { t, i18n } = useTranslation();
-  const { me, org } = useOrg();
-  const actors = useActors();
+  const { org } = useOrg();
   const mailboxes = useMailAccounts(org.id);
-  const myZone = actors.dir.memberById.get(me.user.id)?.timezone || browserTimezone() || "UTC";
   return (r: Routine) => {
     if (r.trigger.type === "email") return emailWhen(t, r, mailboxes.data);
     if (r.trigger.type === "connector") return connectorWhen(t, r);
     if (r.trigger.type === "webhook") return t("routines.webhook.when");
     const zone = r.trigger.type === "event" ? "" : r.trigger.timezone || "UTC";
-    const zoneNote = zone && zone !== myZone ? ` (${timezoneName(zone, i18n.language)})` : "";
+    const zoneNote = routineZoneNote(zone, i18n.language);
     if (r.trigger.type === "schedule")
       return `${
         r.trigger.rule
@@ -634,32 +636,34 @@ function useNextText() {
   const { t, i18n } = useTranslation();
   const say = useSay();
   return (r: Routine, now: Date) => {
-    if (isRunning(r)) return say(atWorkWords(r));
-    if (hasFired(r))
-      return r.lastRun
-        ? t("routines.firedAt", { when: whenAt(t, i18n.language, r.lastRun.at) })
-        : t("routines.canceled");
-    if (!r.active) return t("routines.paused");
-    if (isEventDriven(r)) {
-      const week = r.recentRuns.filter((x) => now.getTime() - new Date(x.at).getTime() < 7 * 86_400_000).length;
-      if (r.trigger.type === "email" || r.trigger.type === "connector")
-        return week > 0 ? t("mail.routine.thisWeek", { count: week }) : t("mail.routine.waiting");
-      if (week > 0) return t("routines.eventThisWeek", { count: week });
-      return t(r.trigger.type === "webhook" ? "routines.webhook.waiting" : "routines.waitingEvent");
+    const n = nextLine(r, now);
+    switch (n.kind) {
+      case "running":
+        return say(atWorkWords(r));
+      case "fired":
+        return t("routines.firedAt", { when: whenAt(t, i18n.language, n.at) });
+      case "canceled":
+        return t("routines.canceled");
+      case "paused":
+        return t("routines.paused");
+      case "email":
+      case "event":
+      case "webhook":
+        if (n.week === 0) return t(WAITING_KEYS[n.kind]);
+        return t(n.kind === "email" ? "mail.routine.thisWeek" : "routines.eventThisWeek", { count: n.week });
+      case "none":
+        return "";
+      case "soon":
+        return t("routines.nextSoon");
+      case "minutes":
+        return t("routines.nextIn", { when: t("format.inMinutes", { count: n.minutes }) });
+      case "hours":
+        return t("routines.nextIn", {
+          when: n.m ? t("routines.hoursMinutes", { h: n.h, m: n.m }) : t("format.inHours", { count: n.h }),
+        });
+      case "at":
+        return t("routines.next", { when: nextLabel(i18n.language, n.iso, zoneOf(r)) });
     }
-    if (!r.nextRunAt) return "";
-    const ms = new Date(r.nextRunAt).getTime() - now.getTime();
-    if (ms <= 60_000) return t("routines.nextSoon");
-    if (ms < 3_600_000)
-      return t("routines.nextIn", { when: t("format.inMinutes", { count: Math.floor(ms / 60_000) }) });
-    if (ms < 20 * 3_600_000) {
-      const h = Math.floor(ms / 3_600_000);
-      const m = Math.floor((ms % 3_600_000) / 60_000);
-      return t("routines.nextIn", {
-        when: m ? t("routines.hoursMinutes", { h, m }) : t("format.inHours", { count: h }),
-      });
-    }
-    return t("routines.next", { when: nextLabel(i18n.language, r.nextRunAt) });
   };
 }
 
@@ -994,14 +998,9 @@ function RoutineRow({
         <span className="routine-row__sub">
           <span className="routine-row__to ac-iconline">
             <Icon name={triggerIcon(r, Boolean(widget), reminder)} size={14} />
-            <span>
+            <span className="routine-row__when">
               <span>{when(r)}</span>
-              {nextText(r, now) && (
-                <>
-                  {" · "}
-                  <span className={cx(running && "is-live")}>{nextText(r, now)}</span>
-                </>
-              )}
+              {nextText(r, now) && <span className={cx(running && "is-live")}>{nextText(r, now)}</span>}
             </span>
           </span>
           {mailTrouble(r) && (
@@ -1171,7 +1170,7 @@ function RoutineHorizon({
   const later = scheduled.filter((r) => futureOf(r).length === 0).length;
   const hours = HORIZON_AHEAD / 3_600_000;
   const pos = (d: Date) => ((d.getTime() - from.getTime()) / (to.getTime() - from.getTime())) * 100;
-  const scale: { at: Date; label: string; day: boolean }[] = [];
+  const scale: { at: Date; label: string; day: boolean; minor: boolean }[] = [];
   const first = new Date(from);
   first.setMinutes(0, 0, 0);
   first.setHours(Math.ceil(first.getHours() / 3) * 3);
@@ -1182,6 +1181,8 @@ function RoutineHorizon({
     scale.push({
       at: d,
       day: midnight,
+      // Every 6 hours stays where 3-hourly labels would run into each other (a phone).
+      minor: d.getHours() % 6 !== 0,
       label: midnight
         ? new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(d).replace(/\./g, "")
         : formatTime(i18n.language, d.toISOString()),
@@ -1201,7 +1202,11 @@ function RoutineHorizon({
       <span />
       <div className="routines-horizon__scale" aria-hidden="true">
         {scale.map((s) => (
-          <span key={s.at.getTime()} style={{ left: `${pos(s.at)}%` }} className={cx(s.day && "is-day")}>
+          <span
+            key={s.at.getTime()}
+            style={{ left: `${pos(s.at)}%` }}
+            className={cx(s.day && "is-day", s.minor && "is-minor")}
+          >
             {s.label}
           </span>
         ))}
@@ -1489,10 +1494,15 @@ function RoutineDetails({
           <span className="routine-page__line">
             <AgentAvatar agentId={r.agentId} name={name} size="xs" running={isRunning(r)} />
             <b>{name}</b>
-            <span className="routine-page__dot" aria-hidden="true">
-              ·
-            </span>
-            {done ? <Chip icon="check">{t("routines.panel.state.done")}</Chip> : <RoutineStateChip routine={r} />}
+            {/* Plainly on, for who manages it: the strip's Live switch under the head says so. */}
+            {(done || !r.canManage || r.state !== "active") && (
+              <>
+                <span className="routine-page__dot" aria-hidden="true">
+                  ·
+                </span>
+                {done ? <Chip icon="check">{t("routines.panel.state.done")}</Chip> : <RoutineStateChip routine={r} />}
+              </>
+            )}
             {r.state === "usage_paused" && (
               <InfoHint name={t("routines.panel.waitingWhy")}>
                 {t(usageContinueOffered(r) ? "routines.usagePause.line" : "routines.usagePause.lineLimit")}
@@ -1556,7 +1566,7 @@ function RoutineDetails({
                 !done && (
                   <div className="routine-details__nexts">
                     {nexts.map((iso) => (
-                      <span key={iso}>{nextLabel(i18n.language, iso)}</span>
+                      <span key={iso}>{nextLabel(i18n.language, iso, zoneOf(r))}</span>
                     ))}
                   </div>
                 )
@@ -1582,7 +1592,7 @@ function RoutineDetails({
                   <WebhookPanel routine={r} runs={list} />
                 ) : (
                   <p className="small muted">
-                    {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t("routines.webhook.nobody") })}
+                    {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t(hookAccessKey(r)) })}
                   </p>
                 )}
               </DetailsSection>
@@ -1606,7 +1616,7 @@ function RoutineDetails({
                         </Link>
                         <small>
                           {t(a.status === "approved" ? "routines.ahead.approved" : "routines.ahead.pending", {
-                            when: nextLabel(i18n.language, a.runAt),
+                            when: nextLabel(i18n.language, a.runAt, zoneOf(r)),
                           })}
                         </small>
                       </span>
@@ -1637,7 +1647,7 @@ function RoutineDetails({
                   {t("routines.noRuns")}
                   {nexts[0] &&
                     !done &&
-                    ` ${t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0]) })}`}
+                    ` ${t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0], zoneOf(r)) })}`}
                 </p>
               )}
             </DetailsSection>
@@ -2231,7 +2241,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
     });
   return (
     <div className="routine-hook">
-      <p className="small muted">{t("routines.webhook.nobody")}</p>
+      <p className="small muted">{t(hookAccessKey(r))}</p>
       <div className="routine-hook__part">
         <span className="ac-hintline">
           <span className="ac-field__label">{t("routines.webhook.address")}</span>
@@ -2312,6 +2322,7 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
           />
         )}
       </div>
+      <HookTrusted routine={r} trusted={data.trusted} />
       <HookMethods routine={r} methods={data.methods} />
       <HookGroupBy routine={r} groupBy={data.groupBy} />
       <div className="routine-hook__part">
@@ -2350,6 +2361,37 @@ function WebhookPanel({ routine: r, runs }: { routine: Routine; runs: RoutineRun
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * "Comes from one of our systems": its runs then act as any routine's, with its creator's mail, Vault and memory.
+ * Only the creator turns it on; whoever manages the routine turns it off.
+ */
+function HookTrusted({ routine: r, trusted }: { routine: Routine; trusted: boolean }) {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const toast = useToast();
+  const save = useRoutineAction(org.id);
+  const allowed = canChangeHookTrust(r, me.user.id);
+  return (
+    <SettingRow
+      id={`hook-trusted-${r.id}`}
+      title={t("routines.webhook.trustedSwitch")}
+      hint={t("routines.webhook.trustedSwitchHelp")}
+      status={allowed ? undefined : t("routines.webhook.trustedCreatorOnly")}
+    >
+      <Switch
+        checked={trusted}
+        disabled={!allowed || save.isPending}
+        onCheckedChange={(on) =>
+          save.mutate(
+            { type: "update", id: r.id, patch: { trigger: { type: "webhook", trusted: on } } },
+            { onError: (error) => toast.show(errorText(t, error), "error") },
+          )
+        }
+      />
+    </SettingRow>
   );
 }
 
@@ -2597,8 +2639,6 @@ function ruleOf(r: Routine | undefined, zone: string): RecurrenceRule {
     count: null,
   };
 }
-const zoneOf = (r: Routine | undefined) =>
-  r && (r.trigger.type === "schedule" || r.trigger.type === "once") ? r.trigger.timezone || "UTC" : "";
 
 /** The email trigger a routine has (new, or another kind: none picked yet, the inbox). */
 const emailDraftOf = (r: Routine | undefined): EmailTriggerDraft =>
@@ -2881,7 +2921,9 @@ function RoutineDialog({
             const next = (saved as Routine | undefined)?.nextRunAt;
             toast.show(
               next
-                ? t("routines.form.saved", { next: t("routines.next", { when: nextLabel(i18n.language, next) }) })
+                ? t("routines.form.saved", {
+                    next: t("routines.next", { when: nextLabel(i18n.language, next, zoneOf(saved as Routine)) }),
+                  })
                 : t("routines.form.savedNoNext"),
             );
             onSaved?.();
@@ -3043,6 +3085,7 @@ function RoutineDialog({
                     <div className="routine-when__head">
                       <span className="routine-when__sentence" aria-live="polite">
                         {ruleSentence(t, i18n.language, rule, new Date(), false)}
+                        {routineZoneNote(rule.timezone, i18n.language)}
                       </span>
                       <Button
                         type="button"
@@ -3054,8 +3097,8 @@ function RoutineDialog({
                       </Button>
                     </div>
                     {!pickerOpen && upcoming.length > 0 && (
-                      <div className="ac-recur__upcoming">
-                        <span className="ac-recur__label">{t("routines.form.next")}</span>
+                      <div className="ac-recur__group ac-recur__upcoming">
+                        <span className="ac-field__label">{t("routines.form.next")}</span>
                         <ol>
                           {upcoming.map((label) => (
                             <li key={label} className="tabular">

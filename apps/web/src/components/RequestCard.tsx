@@ -29,6 +29,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { lookOf } from "@/lib/look";
 import { inlineWords } from "@/lib/markdown";
+import { softBreaks } from "@/lib/soft-breaks";
 import { AgentAvatar } from "./AgentAvatar";
 import { CardSky, colorOf } from "./Sky";
 import "./request-card.css";
@@ -67,7 +68,7 @@ const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
 
 /**
  * What a decided request asked, in the past tense ("Asked for your approval"): of the viewer only when it was theirs
- * to answer, else said of no one ("Asked for approval"). A kind with no past of its own (a proposal) keeps its words.
+ * to answer, else said of no one ("Asked for approval"). A kind with no past of its own (a first task) keeps its words.
  */
 const askedWords = (t: TFunction, kind: RequestKind, theirs: boolean) =>
   (t as unknown as (keys: string[]) => string)(
@@ -213,6 +214,14 @@ export type RequestAnswer = {
   /** What can still be done about it (Desfazer, Cancelar): small ghost buttons. */
   action?: ReactNode;
 };
+
+/**
+ * A person's answer in its line ("question.answered"'s `<b>`): `Trans` hands it the interpolated words, it draws its
+ * own, so an address in it wraps after its slashes, never inside a name.
+ */
+export function AnswerWords({ text }: { text: string }) {
+  return <b className="rq__answer">{softBreaks(text)}</b>;
+}
 
 /**
  * One card for every request an agent makes in the conversation, read as one of its messages, so each reads the same
@@ -566,14 +575,14 @@ function RequestResult({ answer }: { answer: RequestAnswer }) {
           <span className="rq__result-text">{answer.text}</span>
           {answer.time && (
             <>
-              {" · "}
-              <span className="rq__result-time">{answer.time}</span>
+              {" "}
+              <span className="rq__result-time">· {answer.time}</span>
             </>
           )}
         </span>
       </p>
       {answer.note && <div className="rq__result-note">{answer.note}</div>}
-      {answer.action && <div className="rq__result-acts">{answer.action}</div>}
+      {answer.action && <div className="rq__result-acts ac-acts">{answer.action}</div>}
     </div>
   );
 }
@@ -739,19 +748,26 @@ export function RequestOpen({
 }
 
 /**
- * A card that says one thing and offers its way out, with no request behind it (a plan to pick, an AI to connect): the
- * request card's surface with a title, its detail behind the ⓘ beside it, one sentence, and the footer's buttons, the
- * main one first.
+ * A card that says one thing and offers its way out, with no request behind it (a plan to pick, an AI to connect, a
+ * screen to open): the request card's surface with a title and its detail behind the ⓘ beside it, or the agent's own
+ * words leading it (`lead`), one sentence, and the footer's buttons, the main one first.
  */
 export function RequestNote({
   agent,
   title,
+  lead,
+  label = title,
   hint,
   actions,
   children,
 }: {
   agent: Agent | undefined;
-  title: string;
+  /** In the app's words. */
+  title?: string;
+  /** The agent's own words at a message's size (an offer's why): what a card with no title leads with. */
+  lead?: string;
+  /** The group's accessible name: its title by default. */
+  label?: string;
   /** Behind the ⓘ beside the title: plain sentences only. */
   hint?: ReactNode;
   /** The footer's kit buttons: one primary, the others ghosts. */
@@ -762,14 +778,17 @@ export function RequestNote({
   const { t } = useTranslation();
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
-    <div className="rq rq--note" role="group" aria-label={title}>
+    <div className="rq rq--note" role="group" aria-label={label}>
       <CardSky color={colorOf(agent)} seeThrough />
-      <p className="rq__title">
-        <span className="ac-hintline">
-          <b>{title}</b>
-          {hint && <InfoHint name={t("common.about", { label: title })}>{hint}</InfoHint>}
-        </span>
-      </p>
+      {title && (
+        <p className="rq__title">
+          <span className="ac-hintline">
+            <b>{title}</b>
+            {hint && <InfoHint name={t("common.about", { label: title })}>{hint}</InfoHint>}
+          </span>
+        </p>
+      )}
+      {lead && <p className="rq__lead">{inlineWords(lead, "rq")}</p>}
       {children && <p className="rq__note">{children}</p>}
       {actions && <div className="rq__foot">{actions}</div>}
     </div>
@@ -808,7 +827,8 @@ export function RequestChoices({
   other,
   words = (text) => text,
 }: {
-  choices: readonly { label: string; description?: string; busy?: boolean; picked?: boolean }[];
+  /** `id`: where two may read the same. */
+  choices: readonly { id?: string; label: string; description?: string; busy?: boolean; picked?: boolean }[];
   onPick: (index: number) => void;
   disabled?: boolean;
   /** The last line, writing an answer of one's own; none while that field is open. */
@@ -835,7 +855,7 @@ export function RequestChoices({
       })}
     >
       {choices.map((c, i) => (
-        <li key={c.label}>
+        <li key={c.id ?? c.label}>
           <button
             type="button"
             className="rq__choice"

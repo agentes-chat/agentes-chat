@@ -46,11 +46,15 @@ describe("the approval card in a conversation", () => {
     expect(asks).not.toContain("ASK_ICON");
     expect(fn(asks, "askWords")).toContain("if (!ended) return askKindWords(t, kind, mine);");
     const card = fn(asks, "AskCard");
-    const head = between(card, "<View style={styles.head}>", "{lead ? (");
+    const head = between(
+      card,
+      "<View style={[styles.head, face && !headless ? null : styles.onBaseline]}>",
+      "{lead ? (",
+    );
     // The face where the row doesn't draw it beside the card (a DM's bubbles, a screen of its own), the message's name
     // in bubbles, then the words.
     expect(card).toContain("const face = !inRow || !look.faces;");
-    expect(head).toContain("{face && !headless ? <AgentFace agentId={agentId} size={FACE} live={false} /> : null}");
+    expect(head).toContain("{face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}");
     expect(head.indexOf("<AgentFace")).toBeLessThan(
       head.indexOf("{who ? <View style={styles.who}>{who}</View> : null}"),
     );
@@ -120,12 +124,12 @@ describe("the approval card in a conversation", () => {
       levels.map((level) => [tr("approvalsLevel.whenAsks"), tr(`approvalsLevel.${level}.when`)]);
     expect(said(pt)).toEqual([
       ["Perguntar antes de agir", "Sempre"],
-      ["Perguntar antes de agir", "Só no arriscado"],
+      ["Perguntar antes de agir", "Só o arriscado"],
       ["Perguntar antes de agir", "Nunca"],
     ]);
     expect(said(en)).toEqual([
       ["Ask before acting", "Always"],
-      ["Ask before acting", "Only when risky"],
+      ["Ask before acting", "Only what is risky"],
       ["Ask before acting", "Never"],
     ]);
     for (const [tr, verb] of [
@@ -155,8 +159,8 @@ describe("the approval card in a conversation", () => {
     expect(src("ai/OfferApprovals.tsx")).toContain("{oneAgent ? <WhenAsksLink approval={oneAgent} /> : null}");
     const pt = await translator("pt-BR");
     const en = await translator("en");
-    expect(pt("approvalsLevel.whenAsksLine", { level: "Só no arriscado · como o workspace" })).toBe(
-      "Perguntar antes de agir: Só no arriscado · como o workspace",
+    expect(pt("approvalsLevel.whenAsksLine", { level: "Só o arriscado · como o workspace" })).toBe(
+      "Perguntar antes de agir: Só o arriscado · como o workspace",
     );
     expect(en("approvalsLevel.whenAsksLine", { level: "Never" })).toBe("Ask before acting: Never");
   });
@@ -165,9 +169,11 @@ describe("the approval card in a conversation", () => {
     const card = fn(src("chat/asks.tsx"), "AskCard");
     // The first line holds no time: the name line over the card keeps the message's, a bubble's is on the pull.
     expect(card).not.toContain("bubbleHead.time");
-    expect(between(card, "<View style={styles.head}>", "{lead ? (")).not.toContain(".time");
+    expect(
+      between(card, "<View style={[styles.head, face && !headless ? null : styles.onBaseline]}>", "{lead ? ("),
+    ).not.toContain(".time");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
-    expect(fn(src("chat/asks.tsx"), "AskResult")).toContain("`${answer.words} · ${answer.time}`");
+    expect(fn(src("chat/asks.tsx"), "AskResult")).toContain("`${answer.words} ${when}`");
     // A decision's own time, or an expired one's deadline (expiring records no decision), as the web dates it.
     const answer = fn(src("chat/cards.tsx"), "useApprovalAnswer");
     expect(answer).toContain("const endedAt = approvalEndedAt(a);");
@@ -205,7 +211,7 @@ describe("the approval card in a conversation", () => {
     // How it ended where the buttons were: after what it did.
     expect(card.indexOf("{answer ? (")).toBeGreaterThan(card.indexOf("{see ? ("));
     const folded = card.slice(card.indexOf("{answer ? ("), card.indexOf(") : waits && !foot ? ("));
-    expect(folded).toContain("<AskResult answer={answer} />");
+    expect(folded).toContain("<AskResult answer={answer} column={marked || (face && !headless)} />");
     expect(folded).not.toContain("styles.edge");
     // The sky goes fainter once decided.
     expect(fn(asks, "CardSky")).toContain("const opacity = SKY_OPACITY[scheme] * (ended ? SKY_ENDED : 1);");
@@ -304,9 +310,42 @@ describe("the approval card in a conversation", () => {
       expect([a.id, line]).toEqual([a.id, whereOnCard(approvalPlace(a), title, github).card]);
       expect([a.id, /: |=/.test(line)]).toEqual([a.id, false]);
     }
-    // The one-line list of values is gone, and only these lists read a request's line: a task's screen draws a
-    // connector's where as the conversation's card does (its mark, the place in words), the right hand's digest names
-    // where each acts, and the request's details screen reads it for the app's own tools only, over all its values.
+    // The Drive permission notice also appears in the conversation. It names the public audience and duration
+    // without exposing the identifiers or approval snapshot that the server needs to run the request.
+    const permission = approvalDetail(
+      {
+        tool: "request_public_link",
+        detail: "internal description",
+        params: {
+          file_id: "private-id",
+          minutes: 90,
+          snapshot: { title: "Reel.mp4", count: 1, digest: "private-hash" },
+        },
+      },
+      { t: pt },
+    );
+    expect(permission).toContain("Reel.mp4");
+    expect(permission).toContain("sem login");
+    expect(permission).toContain("90 min");
+    expect(permission).not.toMatch(/private-|internal description/);
+    for (const [snapshot, duration] of [
+      [{ title: "Reel.mp4" }, "60 min"], // already pending under the old default
+      [{ name: "Reel.mp4", minutes: 1440 }, "24 horas"],
+      [{ name: "Reel.mp4", minutes: "never" }, "Sem expiração"],
+    ] as const) {
+      const line = approvalDetail(
+        {
+          tool: "request_public_link",
+          detail: "internal description",
+          params: { snapshot: { ...snapshot, count: 1, digest: "private-hash", replaces: true } },
+        },
+        { t: pt },
+      );
+      expect(line).toContain(duration);
+      expect(line).toContain("sem login");
+      expect(line).toContain("substitui");
+      expect(line).not.toMatch(/private-|internal description/);
+    }
     const root = join(import.meta.dir, "../../src");
     const sources = (readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
     const read = (f: string) => readFileSync(join(root, f), "utf8");
@@ -314,15 +353,16 @@ describe("the approval card in a conversation", () => {
     expect(sources.filter((f) => read(f).includes("approvalDetail(")).sort()).toEqual([
       "features/ai/OfferApprovals.tsx",
       "features/approvals/RequestScreens.tsx",
+      "features/approvals/parts.tsx",
       "features/task-manager/TaskScreen.tsx",
     ]);
     const ask = fn(src("task-manager/TaskScreen.tsx"), "AskOk");
     expect(ask).toContain("const where = useApprovalWhere(a, title);");
-    expect(ask).toContain("const detail = a.connector ? null : approvalDetail(a);");
+    expect(ask).toContain("const detail = a.connector ? null : approvalDetail(a, { t });");
     expect(ask).toContain("mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}");
     expect(ask.indexOf("<WhereLine")).toBeLessThan(ask.indexOf("{detail}"));
     const details = src("approvals/RequestScreens.tsx");
-    expect(details).toContain("const detail = !a.connector && !a.email ? approvalDetail(a) : null;");
+    expect(details).toContain("const detail = !a.connector && !a.email ? approvalDetail(a, { t }) : null;");
     expect(details).toContain("const facts = approvalTable(a, Number.POSITIVE_INFINITY, nameOf, true);");
   });
 
@@ -332,14 +372,22 @@ describe("the approval card in a conversation", () => {
     expect(style(asks, "head")).toContain('flexWrap: "wrap"');
     expect(style(asks, "who")).toContain("flexShrink: 1");
     // The words are never cut (they wrap at a large text size).
-    const words = between(card, '<Text variant="cardKind" tone="ink2" style={styles.shrink}>', "</Text>");
+    const words = between(
+      card,
+      '<Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>',
+      "</Text>",
+    );
     expect(words).not.toContain("numberOfLines");
     for (const gone of ["headRest", "headEnd"]) expect([gone, asks.includes(gone)]).toEqual([gone, false]);
   });
 
   test("who else decides is said where the buttons would be, never on the top line beside a long name", () => {
     const card = fn(src("chat/asks.tsx"), "AskCard");
-    const top = between(card, "<View style={styles.head}>", "{lead ? (");
+    const top = between(
+      card,
+      "<View style={[styles.head, face && !headless ? null : styles.onBaseline]}>",
+      "{lead ? (",
+    );
     // The first line holds the face, the name and the words only.
     expect(top).not.toContain("{waits");
     // In the buttons' place, at the card's left, the first letter up ("Esperando Rui").

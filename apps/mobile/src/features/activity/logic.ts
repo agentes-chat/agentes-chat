@@ -1,9 +1,9 @@
-import type { AppNotification, MediaKind, NotificationActor, Routine } from "@agenteschat/client";
+import type { AppNotification, MediaKind, NotificationActor, Proposal, Routine } from "@agenteschat/client";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
-import { namesText, upperFirst } from "@agenteschat/client/lib/format";
+import { daysBetween, namesText, upperFirst } from "@agenteschat/client/lib/format";
 import { upcomingRoutines } from "@agenteschat/client/lib/home";
 import { mediaKindOf } from "@agenteschat/client/lib/media";
-import { askersOf, runFailedGroupOf } from "@agenteschat/client/lib/notifications";
+import { askersOf, type InboxFilter, runFailedGroupOf } from "@agenteschat/client/lib/notifications";
 import { routineNotificationWords, type Words } from "@agenteschat/client/lib/routine-view";
 import type { TFunction } from "i18next";
 import { latestFirst } from "../chats/logic";
@@ -16,12 +16,25 @@ import { daysAgo } from "../shared/logic";
  * says who and how many.
  */
 
-/**
- * The inbox's filters, the web's own: `requests`, the requests already decided (the approvals' list, not the
- * notifications'); `done`, what I marked done (the last 30 days), by when.
- */
-export type ActivityFilter = "all" | "waiting" | "mentions" | "unread" | "requests" | "done";
-export const ACTIVITY_FILTERS: readonly ActivityFilter[] = ["all", "waiting", "mentions", "unread", "requests", "done"];
+/** The phone's inbox menu and the filters an incoming link may select. */
+export const ACTIVITY_FILTERS = [
+  "all",
+  "waiting",
+  "mentions",
+  "unread",
+  "requests",
+  "proposals",
+  "done",
+] as const satisfies readonly InboxFilter[];
+export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
+export const activityFilter = (value: unknown): ActivityFilter => ACTIVITY_FILTERS.find((f) => f === value) ?? "all";
+
+/** When the last thing happened to a change: put back, applied or left out, or proposed. */
+const lastAt = (p: Proposal) => p.undoneAt ?? p.decidedAt ?? p.createdAt;
+
+/** A stale proposal never changed anything. Keep the rest newest first, including changes still under review. */
+export const improvementHistory = (rows: readonly Proposal[]) =>
+  rows.filter((p) => !p.stale).sort((a, b) => latestFirst(lastAt(a), lastAt(b)));
 
 /**
  * Waiting ones in this order: an agent stuck in its browser or waiting for a secret (both expire in minutes), an
@@ -216,9 +229,9 @@ export const nextRoutine = <T extends Pick<Routine, "active" | "nextRunAt">>(
   now = Date.now(),
 ) => upcomingRoutines(routines, now, 1)[0] ?? null;
 
-/** How "when" is said for the next event: today, tomorrow, or a later day. */
-export function upcomingDay(iso: string, now = new Date()): "today" | "tomorrow" | "later" {
-  const days = -daysAgo(iso, now);
+/** How "when" is said for the next event: today, tomorrow, or a later day (in `timeZone`'s days when given). */
+export function upcomingDay(iso: string, now = new Date(), timeZone?: string): "today" | "tomorrow" | "later" {
+  const days = -daysBetween(iso, now, timeZone);
   if (days <= 0) return "today";
   return days === 1 ? "tomorrow" : "later";
 }

@@ -30,6 +30,7 @@ import {
   WithPresence,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
+import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { openPage } from "../ai/parts";
@@ -66,7 +67,6 @@ import { useWorkspacesAcross, WorkspaceMark } from "./WorkspacesPages";
 /** The rows of Você's Work group. */
 type WorkRow =
   | "issues"
-  | "proposals"
   | "routines"
   | "calendar"
   | "members"
@@ -89,7 +89,6 @@ type WorkRow =
 const TEAM_WORK: WorkRow[] = [
   "threads",
   "issues",
-  "proposals",
   "routines",
   "calendar",
   "members",
@@ -111,7 +110,6 @@ const PERSONAL_WORK: WorkRow[] = [
   "issues",
   "code",
   "threads",
-  "proposals",
   "connectors",
   "skills",
   "wiki",
@@ -289,16 +287,6 @@ function MePage() {
         {...(tasksUnread.mentions > 0 ? { valueLeading: <MentionCount count={tasksUnread.mentions} /> } : {})}
         chevron
         onPress={() => open("/issues")}
-      />
-    ),
-    // What agents changed on their own (ADR 0219): a history, nothing waiting, so no count.
-    proposals: (
-      <GroupedRow
-        key="proposals"
-        icon="flag"
-        label={t("mobile.proposals.title")}
-        chevron
-        onPress={() => open("/proposals")}
       />
     ),
     routines: (
@@ -500,7 +488,8 @@ function MePage() {
             {org.org ? (
               <GroupedRow
                 key="workspace"
-                leading={<WorkspaceMark org={org.org} size={36} />}
+                // The size of the other rows' tiles, so the workspace's mark lines up with them.
+                leading={<WorkspaceMark org={org.org} size={ROW_TILE} />}
                 label={org.org.name}
                 sub={workspaceSub}
                 // What's unread in the other workspaces (ADR 0154).
@@ -564,8 +553,7 @@ function MePage() {
                 onPress={() => open("/me/approvals")}
               />
             )}
-            {/* A server from before the choice sends none and can't keep one (`PUT …/me/start` answers 404). */}
-            {org.org?.start !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="start"
                 icon="home"
@@ -576,8 +564,7 @@ function MePage() {
                 onPress={() => open("/me/start")}
               />
             ) : null}
-            {/* Likewise: a server from before the choice sends no `showActivity`. */}
-            {org.org?.showActivity !== undefined ? (
+            {org.org ? (
               <GroupedRow
                 key="activity"
                 icon="eye"
@@ -629,6 +616,21 @@ function MePage() {
               />
             ) : null}
           </GroupedList>
+
+          {server?.supportChat ? (
+            <>
+              <View style={styles.gapBig} />
+              <GroupedList>
+                <GroupedRow
+                  key="supportChat"
+                  icon="comment"
+                  label={t("supportChat.open")}
+                  chevron
+                  onPress={() => pushScreen("/me/support-chat")}
+                />
+              </GroupedList>
+            </>
+          ) : null}
 
           <View style={styles.gapBig} />
           <GroupedList>
