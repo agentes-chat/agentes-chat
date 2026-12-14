@@ -105,6 +105,13 @@ const apiCall = (agentId: string, input: number, usd: number, at?: Date, model =
     ...(at ? { createdAt: at } : {}),
   });
 
+/**
+ * Every use recorded so far moved to `at`, the instant the overview is then read at: rows stamped by the database's
+ * clock and a "now" read apart from them can fall on two sides of midnight (or of an hour, or a month).
+ */
+const pinUsage = (at: Date) =>
+  f.db.update(schema.usageRecords).set({ createdAt: at }).where(eq(schema.usageRecords.orgId, f.org.id));
+
 test("a period's span, its chart's last day, and the span before it to compare with", () => {
   const now = new Date("2026-12-11T15:00:00Z");
   const iso = (s: { from: number; until: number }) => [new Date(s.from).toISOString(), new Date(s.until).toISOString()];
@@ -145,9 +152,11 @@ test("the month by model, agent, day and kind; what the API charged and the plan
   await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 20_000, 2_000);
   await spend(atlas.id, null, "claude-sonnet-5-5", 10_000);
   await apiCall(f.agent.id, 1_000, 2);
+  const now = new Date();
+  await pinUsage(now);
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
-  const today = new Date().toISOString().slice(0, 10);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
+  const today = now.toISOString().slice(0, 10);
   expect(view).toMatchObject({ period: "month", money: true, tokens: 33_000, today, responses: 2, billedUsd: 2 });
   expect(view.kinds).toEqual({ input: 31_000, output: 2_000, cacheRead: 0, cacheWrite: 0 });
   expect(view.from.endsWith("-01")).toBe(true);
@@ -168,7 +177,7 @@ test("the month by model, agent, day and kind; what the API charged and the plan
 
   // A member: the same tokens, no money anywhere.
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
-  const seen = await orgUsageOverview(f.db, bia.id, f.org.id);
+  const seen = await orgUsageOverview(f.db, bia.id, f.org.id, "month", now);
   expect(seen).toMatchObject({ money: false, tokens: 33_000 });
   expect(JSON.stringify(seen)).not.toMatch(/usd|cost|ana@example/i);
 });
@@ -178,8 +187,10 @@ test("a model only a plan lists has that plan's name and maker; one a brain didn
   // MiniMax M3 on a plan through Claude Code: the row's provider is the account's kind, never the maker.
   await spend(f.agent.id, PESSOAL, "minimax-m3", 3_000);
   await spend(f.agent.id, PESSOAL, "opencode", 1_000);
+  const now = new Date();
+  await pinUsage(now);
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
   expect(view.models.map((m) => [m.key, m.label, m.provider])).toEqual([
     ["minimax-m3", "MiniMax M3", "minimax"],
     ["opencode", null, "claude_code"],
@@ -228,17 +239,18 @@ test("on the API alone the answer is the month's spend against the agents' budge
     .update(schema.agents)
     .set({ brain: "model", monthlyBudgetNanoUsd: 10_000_000_000 })
     .where(eq(schema.agents.id, f.agent.id));
-  await apiCall(f.agent.id, 5_000, 4);
+  const now = new Date();
+  await apiCall(f.agent.id, 5_000, 4, now);
   // What the gateway counts against the budget as it records the call.
   await f.db
     .insert(schema.agentBudgetPeriods)
-    .values({ orgId: f.org.id, agentId: f.agent.id, periodStart: budgetPeriodOf(new Date()), spentNanoUsd: 4e9 })
+    .values({ orgId: f.org.id, agentId: f.agent.id, periodStart: budgetPeriodOf(now), spentNanoUsd: 4e9 })
     .onConflictDoUpdate({
       target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
       set: { spentNanoUsd: 4e9 },
     });
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
   expect(view.outlook).toMatchObject({ kind: "api", account: null, window: null, spentUsd: 4 });
   const budget = view.outlook?.budgetUsd ?? 0;
   expect(budget).toBeGreaterThanOrEqual(10);
@@ -250,7 +262,7 @@ test("on the API alone the answer is the month's spend against the agents' budge
   expect(view.api).toBeNull();
 
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
-  const seen = await orgUsageOverview(f.db, bia.id, f.org.id);
+  const seen = await orgUsageOverview(f.db, bia.id, f.org.id, "month", now);
   expect(seen.outlook).toMatchObject({ kind: "api" });
   expect(seen.outlook?.spentUsd).toBeUndefined();
   expect(seen.outlook?.budgetUsd).toBeUndefined();
@@ -263,15 +275,16 @@ test("with a plan as the answer, the API's line says where its month ends at thi
     .update(schema.agents)
     .set({ brain: "model", machineId: null, brainAccountId: null, monthlyBudgetNanoUsd: 10_000_000_000 })
     .where(eq(schema.agents.id, atlas.id));
+  const now = new Date();
   await f.db
     .insert(schema.agentBudgetPeriods)
-    .values({ orgId: f.org.id, agentId: atlas.id, periodStart: budgetPeriodOf(new Date()), spentNanoUsd: 1e9 })
+    .values({ orgId: f.org.id, agentId: atlas.id, periodStart: budgetPeriodOf(now), spentNanoUsd: 1e9 })
     .onConflictDoUpdate({
       target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
       set: { spentNanoUsd: 1e9 },
     });
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
   expect(view.outlook).toMatchObject({ kind: "plan" });
   const api = view.api;
   expect(api?.agents.map((a) => a.name)).toEqual(["Atlas"]);
@@ -340,8 +353,10 @@ test("who used the window when: each agent's steps add up to its part, by hour o
   const { atlas, spend } = await scene(30);
   await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 30_000);
   await spend(atlas.id, PESSOAL, "claude-opus-5-5", 10_000);
+  const now = new Date();
+  await pinUsage(now);
 
-  const outlook = (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook;
+  const outlook = (await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now)).outlook;
   expect(outlook?.parts.map((p) => [p.name, p.percent])).toEqual([
     ["Dev", 22.5],
     ["Atlas", 7.5],
@@ -372,12 +387,10 @@ test("the API's month by UTC day: an agent out of the viewer's sight is only par
     .update(schema.agents)
     .set({ ownerUserId: f.owner.id, audienceMode: "people", audienceUserIds: [f.owner.id] })
     .where(eq(schema.agents.id, atlas.id));
-  const now = new Date();
-  // Earlier today and already past: 00:30, or just before now when the test runs in the day's first half hour.
-  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const today = new Date(Math.max(midnight, Math.min(midnight + 30 * 60_000, now.getTime() - 1_000)));
-  await apiCall(f.agent.id, 5_000, 3, today);
-  await apiCall(atlas.id, 5_000, 1, today);
+  const now = new Date("2026-12-11T15:00:00Z");
+  const earlier = new Date("2026-12-11T10:00:00Z");
+  await apiCall(f.agent.id, 5_000, 3, earlier);
+  await apiCall(atlas.id, 5_000, 1, earlier);
   for (const [agentId, spent] of [
     [f.agent.id, 3e9],
     [atlas.id, 1e9],
@@ -390,14 +403,14 @@ test("the API's month by UTC day: an agent out of the viewer's sight is only par
         set: { spentNanoUsd: spent },
       });
 
-  const owner = (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook;
+  const owner = (await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now)).outlook;
   expect(owner?.kind).toBe("api");
   expect(owner?.steps).toHaveLength(1);
-  expect(owner?.steps[0]?.at).toBe(`${today.toISOString().slice(0, 10)}T00:00:00.000Z`);
+  expect(owner?.steps[0]?.at).toBe("2026-12-11T00:00:00.000Z");
   for (const p of owner?.parts ?? []) expect(owner?.steps[0]?.agents[p.agentId]).toBeCloseTo(p.percent, 1);
 
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
-  const member = (await orgUsageOverview(f.db, bia.id, f.org.id)).outlook;
+  const member = (await orgUsageOverview(f.db, bia.id, f.org.id, "month", now)).outlook;
   expect(member?.parts.map((p) => p.agentId)).toEqual([f.agent.id]);
   expect(Object.keys(member?.steps[0]?.agents ?? {})).toEqual([f.agent.id]);
   expect(member?.steps[0]?.others).toBeCloseTo(owner?.parts.find((p) => p.agentId === atlas.id)?.percent ?? -1, 1);
