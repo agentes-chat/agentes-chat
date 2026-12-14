@@ -2,7 +2,14 @@
  * Test fake — external agents (ADR 0281), same shapes as the server's `…/external-agents` routes: a token comes back
  * once, only its hint stays; a webhook's key never comes back, only its last four characters.
  */
-import type { ApiClient, ExternalAgent, ExternalAgentTemplate, ExternalTestWakeResult } from "@agenteschat/client";
+import type {
+  ApiClient,
+  ExternalAgent,
+  ExternalAgentQuota,
+  ExternalAgentTemplate,
+  ExternalTestWakeResult,
+} from "@agenteschat/client";
+import { fakeMeters } from "./integration-apps";
 
 export interface FakeExternalAgents {
   client: ApiClient["externalAgents"];
@@ -11,6 +18,8 @@ export interface FakeExternalAgents {
   testResults?: ExternalTestWakeResult[];
   /** While set, creating an agent and saving a webhook wait for it (a slow server). */
   gate?: Promise<void>;
+  /** Each agent's limits; one not set here has used nothing. */
+  quotas: Map<string, ExternalAgentQuota>;
 }
 
 export const FAKE_MCP_URL = "https://chat.example.com/mcp";
@@ -55,7 +64,18 @@ export function createFakeExternalAgents(
   log: (method: string, ...args: unknown[]) => void,
   now: () => Date,
 ): FakeExternalAgents {
-  const fake: FakeExternalAgents = { agents: [], client: undefined as never };
+  const fake: FakeExternalAgents = { agents: [], quotas: new Map(), client: undefined as never };
+  const unused = (id: string): ExternalAgentQuota => ({
+    sources: [
+      { kind: "agent", id: null, name: null, meters: fakeMeters({ requests: [120, 5_000], posts: [30, 2_000] }) },
+      ...(fake.agents.find((a) => a.agent.id === id)?.connections ?? []).map((c) => ({
+        kind: "connection" as const,
+        id: c.id,
+        name: c.name,
+        meters: fakeMeters({ requests: [120, 5_000], posts: [0, 0] }).filter((m) => m.what === "requests"),
+      })),
+    ],
+  });
   const find = (id: string) => {
     const x = fake.agents.find((a) => a.agent.id === id);
     if (!x) throw new Error(`no external agent ${id}`);
@@ -180,6 +200,17 @@ export function createFakeExternalAgents(
       x.connections = x.connections.filter((c) => c.id !== grantId);
       x.subscriptions = [];
       return copy(x);
+    },
+    quota: async (orgId, agentId) => {
+      log("externalAgents.quota", orgId, agentId);
+      find(agentId);
+      return structuredClone(fake.quotas.get(agentId) ?? unused(agentId));
+    },
+    resetQuota: async (orgId, agentId) => {
+      log("externalAgents.resetQuota", orgId, agentId);
+      find(agentId);
+      fake.quotas.delete(agentId);
+      return unused(agentId);
     },
   };
   return fake;

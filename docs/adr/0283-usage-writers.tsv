@@ -72,6 +72,7 @@ plugins/installs.ts#recheckPlugin checkedAt	ed5eb9a37e2d	Plugin connection check
 plugins/installs.ts#recheckPlugin checkedAt	ed5eb9a37e2d	Plugin connection check time is independent of plan quota.
 plugins/installs.ts#runStep checkedAt	ed5eb9a37e2d	Plugin setup completion time is independent of plan quota.
 plugins/installs.ts#viewOf checkedAt	c49ad5758534	Displays the plugin check timestamp.
+quota.ts#readQuota resetsAt	df47d16da1fb	A rate-limit window of an external agent or an integration app (ADR 0281 addendum of 2026-12-14), not a provider usage reset: read only by who manages that agent or app.
 right-hand-proactive.ts#saidOnce nextAttemptAt	ed5eb9a37e2d	Records a one-time notification ledger entry at the current time.
 routines.ts#runDetails resetsAt	3fe6c46f2e8a	Raw wait timestamp is passed as input to publicReset.
 routines.ts#runDetails resetsAt	publicReset	The value flows from publicReset.
@@ -89,6 +90,7 @@ server/routes/app/agents.ts#agentRoutes resetsAt	e3337a3039d5	Declares an API sc
 server/routes/app/dashboard-schemas.ts#- resetsAt	7be188fccbd8	Declares an API schema. The value is projected before serialization.
 server/routes/app/management.ts#- resetsAt	e3337a3039d5	Declares an API schema. The value is projected before serialization.
 server/routes/app/plugins.ts#- checkedAt	e3337a3039d5	Declares an API schema. The value is projected before serialization.
+server/routes/app/quota-schemas.ts#- resetsAt	b4c1e5d6de63	Declares an API schema for rate-limit windows (ADR 0281 addendum of 2026-12-14), not a provider usage reset.
 server/routes/app/routines.ts#- resetsAt	dfc1f908534f	Declares an API schema. The value is projected before serialization.
 server/routes/app/routines.ts#- usagePause	32105a125898	Declares an API schema. The value is projected before serialization.
 server/routes/app/schemas.ts#- resetsAt	240bf9275a0b	Declares an API schema. The value is projected before serialization.

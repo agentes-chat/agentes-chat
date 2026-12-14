@@ -237,6 +237,7 @@ import type {
   ProblemReportPreviewInput,
   ProblemReportSendInput,
   Proposal,
+  QuotaSource,
   ReactionCount,
   Reminder,
   ReminderInput,
@@ -10775,6 +10776,34 @@ export function useExternalAgentActions(orgId: string) {
       ...silent,
     }),
   };
+}
+
+/**
+ * An external agent's or an integration app's limits (ADR 0281 and 0251 addenda of 2026-12-14): what each used, read
+ * every 15 seconds while shown, and "Reset quota", whose answer is the fresh reading. `kind` picks which.
+ */
+export function useQuota(orgId: string, kind: "externalAgent" | "integrationApp", id: string, enabled = true) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const queryKey = kind === "externalAgent" ? keys.externalAgentQuota(orgId, id) : keys.integrationAppQuota(orgId, id);
+  const read = useQuery({
+    queryKey,
+    queryFn: async (): Promise<QuotaSource[]> =>
+      kind === "externalAgent"
+        ? (await api.externalAgents.quota(orgId, id)).sources
+        : [{ kind: "app", id, name: null, meters: (await api.integrationApps.quota(orgId, id)).meters }],
+    enabled,
+    refetchInterval: 15_000,
+  });
+  const reset = useMutation({
+    mutationFn: async (): Promise<QuotaSource[]> =>
+      kind === "externalAgent"
+        ? (await api.externalAgents.resetQuota(orgId, id)).sources
+        : [{ kind: "app", id, name: null, meters: (await api.integrationApps.resetQuota(orgId, id)).meters }],
+    meta: { silent: true },
+    onSuccess: (fresh) => qc.setQueryData(queryKey, fresh),
+  });
+  return { read, reset };
 }
 
 /** Desconectar an app, Revogar a token, Criar token: both lists refresh. */

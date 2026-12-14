@@ -180,6 +180,8 @@ export const keys = {
   /** Settings › Integrations (ADR 0251). */
   integrationApps: (orgId: string) => ["org", orgId, "integration-apps"] as const,
   externalAgents: (orgId: string) => ["org", orgId, "external-agents"] as const,
+  externalAgentQuota: (orgId: string, agentId: string) => ["org", orgId, "external-agents", agentId, "quota"] as const,
+  integrationAppQuota: (orgId: string, appId: string) => ["org", orgId, "integration-apps", appId, "quota"] as const,
   /** Settings › Personal agents (ADR 0283 §9): the admins' list, switches and usage. */
   personalAgentsAdmin: (orgId: string) => ["org", orgId, "personal-agents-admin"] as const,
   /** An app's consent (`/autorizar?req=`): not under an organization, it is picked on that page. */

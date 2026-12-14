@@ -34,6 +34,8 @@ const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, ne
 // EducUp fork (DIVERGENCE.md): an administrator's hold on a member's personal agent (ADR 0283 §9).
 const OWNER_PRIVATE =
   "another member's personal agent: the right hand never reads or acts on it, an admin does it in the app";
+// EducUp fork (DIVERGENCE.md): an external agent's or integration app's rate-limit reset.
+const QUOTA_RESET = "lifts an agent's or app's rate limits: a person resets them in Settings, audited";
 
 const LODI_APP_ONLY: Record<string, string> = {
   "POST /agent-hub/:agentId": PLUMBING, // Shared route registration rejects POST without an action.
@@ -59,6 +61,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /tokens/:grantId": PROVES_WHO,
   "POST /external-agents/:agentId/t3": PROVIDER_PAGE,
   "POST /external-agents/:agentId/token": SECRET,
+  "POST /external-agents/:agentId/quota/reset": QUOTA_RESET,
   "DELETE /external-agents/:agentId/token": PROVES_WHO,
   "POST /external-agents/:agentId/webhook/secret": SECRET,
   "PUT /external-agents/:agentId/webhook": SECRET,
@@ -105,6 +108,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /mail/accounts/imap": SECRET,
   "POST /integration-apps": SECRET,
   "POST /integration-apps/:appId/token": SECRET,
+  "POST /integration-apps/:appId/quota/reset": QUOTA_RESET,
   "DELETE /integration-apps/:appId/token": SECRET,
   "POST /integration-apps/:appId/webhook-secret": SECRET,
   "POST /routines/:routineId/hook/secret": SECRET,

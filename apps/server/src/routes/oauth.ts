@@ -20,6 +20,8 @@ import {
   isAgentesCloud,
   isExternalAgentBearer,
   isIntegrationBearer,
+  MCP_RATE,
+  mcpQuotaKeys,
   mcpRequestHeaders,
   type OauthDeps,
   refreshTokens,
@@ -68,8 +70,6 @@ const LIMITS = {
   registerTotal: { limit: 2000, windowMs: 3600_000 },
   tokenFailures: { limit: 30, windowMs: 60_000 },
   refreshes: { limit: 60, windowMs: 3600_000 },
-  mcpMinute: { limit: 120, windowMs: 60_000 },
-  mcpDay: { limit: 5000, windowMs: 86_400_000 },
 };
 
 /** Open to any origin, without credentials: MCP Inspector and vscode.dev call from a browser. `x-agentes-client` is never allowed. */
@@ -185,11 +185,12 @@ export function registerAppsRoot(app: OpenAPIHono, deps: AppDeps, options: AppsR
         const id = parsed && typeof parsed === "object" ? ((parsed as { id?: unknown }).id ?? null) : null;
         /** Seconds to wait when `key` is past `/mcp`'s minute or day limit; null within them. */
         const overLimit = async (key: string) => {
-          for (const [suffix, rule] of [
-            ["m", LIMITS.mcpMinute],
-            ["d", LIMITS.mcpDay],
+          const keys = mcpQuotaKeys(key);
+          for (const [limited, rule] of [
+            [keys.minute, MCP_RATE.minute],
+            [keys.day, MCP_RATE.day],
           ] as const) {
-            const r = await deps.adapters.rateLimiter.consume(`mcp:${suffix}:${key}`, rule);
+            const r = await deps.adapters.rateLimiter.consume(limited, rule);
             if (!r.allowed) return retryInSeconds(r.resetAt);
           }
           return null;

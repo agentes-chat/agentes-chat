@@ -112,6 +112,11 @@ credential, its own name on its messages, and the permissions an admin gave it, 
   a new one; an app's avatar is a color and its initial (an uploaded picture is the upgrade); creating an app and
   choosing its channels on the phone opens the web.
 
+
+## Addendum (2026-12-14): seeing and resetting its limits
+
+As for an external agent (ADR 0281, addendum of the same day): `GET …/integration-apps/{appId}/quota` reads the app's four windows without taking from them (`integration:m|d:<appId>` for its calls to `/api/v1` and `/mcp`, `integration:pm|pd:<appId>` for its posts), for who may `manage_connectors`; `POST …/quota/reset` ends them and no other app's, gated by `requireChangePermission` and audited `integration_app.quota_reset` with the counts they had. Web Settings › Integrations shows them from a row's menu, "Usage limits", with "Reset quota" after a confirmation; the phone's Integrations screen has the same section inline.
+
 ## Rejected
 
 - Posting as a person with `meta.via` (the old way): the words show as the person's and the person stays behind the

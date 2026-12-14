@@ -160,6 +160,8 @@ beforeAll(async () => {
   const unlimited = {
     consume: async () => ({ allowed: true, remaining: 1, resetAt: new Date(0) }),
     release: async () => {},
+    peek: async () => null,
+    reset: async () => {},
   };
   deps = { db, config: t.config, version: "test", log: createLogger("error"), rateLimiter: unlimited };
   app = createOperatorApp(deps, TOKEN, READ, REVEAL);

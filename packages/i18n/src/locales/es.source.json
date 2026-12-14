@@ -48578,6 +48578,63 @@
   "externalAgents.facts.woken": {
     "value": "Woken {{when}}"
   },
+  "quota.action": {
+    "value": "Usage limits"
+  },
+  "quota.title": {
+    "value": "Usage limits of {{name}}"
+  },
+  "quota.intro": {
+    "value": "What it used in each window. A window starts with its first call and ends at its reset time."
+  },
+  "quota.agentSource": {
+    "value": "Its own token and messages"
+  },
+  "quota.connectionSource": {
+    "value": "Connected as it: {{name}}"
+  },
+  "quota.meter.requests.minute": {
+    "value": "Requests per minute"
+  },
+  "quota.meter.requests.day": {
+    "value": "Requests per day"
+  },
+  "quota.meter.posts.minute": {
+    "value": "Messages per minute"
+  },
+  "quota.meter.posts.day": {
+    "value": "Messages per day"
+  },
+  "quota.amount": {
+    "value": "{{used}} of {{limit}}"
+  },
+  "quota.limited": {
+    "value": "Limit reached"
+  },
+  "quota.idle": {
+    "value": "Nothing used in this window"
+  },
+  "quota.resetsIn": {
+    "value": {
+      "one": "Resets in {{count}} second",
+      "other": "Resets in {{count}} seconds"
+    }
+  },
+  "quota.resetsAt": {
+    "value": "Resets at {{time}}"
+  },
+  "quota.reset": {
+    "value": "Reset quota"
+  },
+  "quota.resetTitle": {
+    "value": "Reset the quota of {{name}}?"
+  },
+  "quota.resetText": {
+    "value": "Every window starts again from zero now. What it calls from then on counts again toward the same limits."
+  },
+  "quota.resetDone": {
+    "value": "Quota of {{name}} reset"
+  },
   "integrations.badge": {
     "value": "App"
   },
@@ -49573,6 +49630,12 @@
   },
   "audit.change.personalAgentsChanged": {
     "value": "Changed the settings of personal agents"
+  },
+  "audit.change.quotaResetAgent": {
+    "value": "Reset an external agent's quota"
+  },
+  "audit.change.quotaResetApp": {
+    "value": "Reset an integration app's quota"
   },
   "audit.change.pattern": {
     "value": "{{verb}} {{area}}"

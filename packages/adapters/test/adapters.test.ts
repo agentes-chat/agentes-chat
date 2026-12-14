@@ -104,6 +104,24 @@ test("memory rate limiter uses fixed windows; a take given back counts no more, 
   expect((await rl.consume("k", rule)).remaining).toBe(1);
 });
 
+test("memory rate limiter: peek reads a window without taking from it; reset opens a fresh one", async () => {
+  let t = 0;
+  const rl = createMemoryRateLimiter(() => t);
+  const rule = { limit: 2, windowMs: 1000 };
+  expect(await rl.peek("k")).toBeNull();
+  for (let i = 0; i < 3; i++) await rl.consume("k", rule);
+  // Refused takes count too: the window says 3, past its limit of 2.
+  expect(await rl.peek("k")).toEqual({ count: 3, resetAt: new Date(1000) });
+  expect(await rl.peek("k")).toEqual({ count: 3, resetAt: new Date(1000) });
+  await rl.consume("other", rule);
+  await rl.reset("k");
+  expect(await rl.peek("k")).toBeNull();
+  expect(await rl.peek("other")).toMatchObject({ count: 1 });
+  expect(await rl.consume("k", rule)).toMatchObject({ allowed: true, remaining: 1 });
+  t = 1000;
+  expect(await rl.peek("other")).toBeNull();
+});
+
 test("postgres pub/sub: publish doesn't wait for the database; a tick's events go out in one statement, in order", async () => {
   const { createPostgresPubSub } = await import("../src");
   let listener: ((p: string) => void) | null = null;

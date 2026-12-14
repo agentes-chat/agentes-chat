@@ -10795,6 +10795,41 @@ export interface ExternalTestWakeResult {
   error: string | null;
 }
 
+/** One rate limit as an admin reads it (ADR 0281 addendum of 2026-12-14): used, its limit, when its window ends. */
+export interface QuotaMeter {
+  /** `requests`: calls to `/mcp` or the public API; `posts`: messages written. */
+  what: "requests" | "posts";
+  window: "minute" | "day";
+  /** Used in the open window, at most `limit`. */
+  used: number;
+  limit: number;
+  /** Spent: calls are refused until `resetsAt`. */
+  limited: boolean;
+  /** When the open window ends; null: none is open. */
+  resetsAt: string | null;
+}
+
+/**
+ * One caller's limits: an external agent itself (`agent`: its own token and its posts), an OAuth connection made as
+ * it (`connection`, with the app's `name`), or an integration app (`app`).
+ */
+export interface QuotaSource {
+  kind: "agent" | "connection" | "app";
+  id: string | null;
+  name: string | null;
+  meters: QuotaMeter[];
+}
+
+/** An external agent's limits, per credential: `agent` first, then each OAuth connection. */
+export interface ExternalAgentQuota {
+  sources: (QuotaSource & { kind: "agent" | "connection" })[];
+}
+
+/** An integration app's limits: its calls and posts, per minute and per day. */
+export interface IntegrationAppQuota {
+  meters: QuotaMeter[];
+}
+
 /** An integration app (ADR 0251) as Settings › Integrations lists it. Its token is never shown again. */
 export interface IntegrationApp {
   id: string;

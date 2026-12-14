@@ -6,6 +6,7 @@ export * from "./events";
 export * from "./manage";
 export * from "./mcp";
 export * from "./principal";
+export * from "./quota";
 export * from "./reach";
 export * from "./t3";
 export * from "./t3-worker";

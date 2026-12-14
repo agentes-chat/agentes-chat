@@ -3,7 +3,9 @@ import {
   deleteIntegrationApp,
   INTEGRATION_LIMITS,
   type IntegrationDeps,
+  integrationAppQuota,
   listIntegrationApps,
+  resetIntegrationAppQuota,
   revokeIntegrationToken,
   rotateIntegrationToken,
   rotateWebhookSecret,
@@ -21,6 +23,7 @@ import {
   requireSession,
   security,
 } from "./context";
+import { QuotaMeter } from "./quota-schemas";
 
 const App = z
   .object({
@@ -59,6 +62,10 @@ const Secrets = z.object({
   token: z.string().optional(),
   webhookSecret: z.string().nullable().optional(),
 });
+
+const AppQuota = z
+  .object({ meters: z.array(QuotaMeter).openapi({ description: "Its calls and posts, per minute and per day." }) })
+  .openapi("IntegrationAppQuota");
 
 /** What integration apps need from the server: their routes' and the MCP tools' (`connect`). */
 export const integrationDepsOf = (deps: AppDeps): IntegrationDeps => ({
@@ -163,6 +170,37 @@ export function integrationAppRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, appId } = c.req.valid("param");
       return c.json(await rotateWebhookSecret(d, c.get("user").id, orgId, appId), 200);
+    },
+  );
+  const quotaDeps = { db: deps.db, rateLimiter: deps.adapters.rateLimiter };
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/integration-apps/{appId}/quota",
+      tags,
+      security,
+      summary: "How much of its rate limits the app used, and when each window resets (nothing is taken by reading)",
+      request: { params: AppParams },
+      responses: { 200: json(AppQuota), ...errors },
+    }),
+    async (c) => {
+      const { orgId, appId } = c.req.valid("param");
+      return c.json(await integrationAppQuota(quotaDeps, c.get("user").id, orgId, appId), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/integration-apps/{appId}/quota/reset",
+      tags,
+      security,
+      summary: "Reset the app's rate limits: its minute and day windows start again from zero (audited)",
+      request: { params: AppParams },
+      responses: { 200: json(AppQuota), ...errors },
+    }),
+    async (c) => {
+      const { orgId, appId } = c.req.valid("param");
+      return c.json(await resetIntegrationAppQuota(quotaDeps, c.get("user").id, orgId, appId), 200);
     },
   );
   app.openapi(

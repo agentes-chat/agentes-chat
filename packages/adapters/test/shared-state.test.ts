@@ -61,3 +61,30 @@ test("a limit is counted across processes; a socket's own frames are counted whe
   expect((await b.consume("ws:c1", rule)).allowed).toBe(true);
   expect(await db.select().from(schema.rateLimits).where(eq(schema.rateLimits.key, "ws:c1"))).toEqual([]);
 });
+
+test("peek reads a key's window from any process without taking; reset ends it for every process", async () => {
+  const a = createPostgresRateLimiter(db);
+  const b = createPostgresRateLimiter(db);
+  stops.push(a.stop, b.stop);
+  const rule = { limit: 2, windowMs: 60_000 };
+  expect(await b.peek("mcp:d:agent:1")).toBeNull();
+  for (let i = 0; i < 3; i++) await a.consume("mcp:d:agent:1", rule);
+  await a.consume("mcp:d:agent:2", rule);
+  const seen = await b.peek("mcp:d:agent:1");
+  expect(seen?.count).toBe(3);
+  expect(seen?.resetAt.getTime()).toBeGreaterThan(Date.now());
+  expect((await b.peek("mcp:d:agent:1"))?.count).toBe(3);
+  await b.reset("mcp:d:agent:1");
+  expect(await a.peek("mcp:d:agent:1")).toBeNull();
+  expect((await a.peek("mcp:d:agent:2"))?.count).toBe(1);
+  expect(await a.consume("mcp:d:agent:1", rule)).toMatchObject({ allowed: true, remaining: 1 });
+  // An ended window reads as none.
+  await db.update(schema.rateLimits).set({ resetAt: new Date(Date.now() - 1) });
+  expect(await a.peek("mcp:d:agent:2")).toBeNull();
+  // A socket's own frames stay in the process that counts them.
+  await a.consume("ws:c1", rule);
+  expect((await a.peek("ws:c1"))?.count).toBe(1);
+  expect(await b.peek("ws:c1")).toBeNull();
+  await a.reset("ws:c1");
+  expect(await a.peek("ws:c1")).toBeNull();
+});
