@@ -4,7 +4,7 @@ import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { nearBottom } from "@agenteschat/client/lib/chat";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { dateFormat } from "@agenteschat/client/lib/format";
-import { Button, Dialog, DialogBody, CallControls as KitCallControls, Locked } from "@agenteschat/ui";
+import { Button, Dialog, DialogBody, CallControls as KitCallControls, Locked, ScrollArea } from "@agenteschat/ui";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
@@ -50,7 +50,7 @@ export function useStageMembers(channelId: string): { members: CallMember[]; joi
 
 /**
  * The captions under the tiles: each line the speaker's face, name and words, the newest at the bottom. A long call's
- * lines scroll in their box, which follows the newest unless the person scrolled up to read.
+ * lines scroll in their box, which fades at a cut edge and follows the newest unless the person scrolled up to read.
  */
 export function CallCaptions() {
   const { t } = useTranslation();
@@ -67,7 +67,8 @@ export function CallCaptions() {
   }, [captions]);
   if (!on || captions.length === 0) return null;
   return (
-    <section
+    <ScrollArea
+      as="section"
       ref={box}
       className="call-captions"
       aria-label={t("call.captions")}
@@ -89,7 +90,7 @@ export function CallCaptions() {
           </p>
         );
       })}
-    </section>
+    </ScrollArea>
   );
 }
 
