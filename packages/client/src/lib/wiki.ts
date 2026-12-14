@@ -263,6 +263,21 @@ export function layoutGraph(
   // A cloud bigger than the box comes in shrunk, and its dots with their room for a name: give it back at the box's
   // scale, inside the box.
   for (let k = 0; k < Math.min(60, rounds); k++) {
+    // Links stay short: a page pushed out by a collision brings its linked pages along instead of stretching the line.
+    for (const [i, j] of edges) {
+      const a = pos[i] as (typeof pos)[number];
+      const b = pos[j] as (typeof pos)[number];
+      const rest = ((size[i] ?? 0) + (size[j] ?? 0)) * 1.2;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d <= rest) continue;
+      const f = ((d - rest) / d) * 0.1;
+      a.x += dx * f;
+      a.y += dy * f;
+      b.x -= dx * f;
+      b.y -= dy * f;
+    }
     collide();
     for (const p of pos) {
       p.x = Math.max(left, Math.min(left + w, p.x));
