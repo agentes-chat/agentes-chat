@@ -10723,6 +10723,11 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 .agp-card > .ac-card__foot {
   margin-bottom: -12px;
 }
+/* Settings rows ending the card (the right hand's learning) meet its edge as the foot does: pulled by the card's 12px,
+   not --card-pad, so the last row's control keeps the row's own --row-py from the edge. */
+.agp-card > .ac-setrows:last-child {
+  margin-bottom: calc(-1 * var(--agp-card-py));
+}
 /*
  * The overview. Wide: what it does and its recent work on the left, the Ficha as a column on the right (its rows
  * put the label over the value there). The last row takes what the Ficha needs past the left column, so the
