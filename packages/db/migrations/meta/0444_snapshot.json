@@ -1,5 +1,5 @@
 {
-  "id": "05df539c-c637-440f-bb8e-496a25bae129",
+  "id": "a2d8c15d-3410-47cf-86d4-42dd54b7d3ab",
   "prevId": "516cbe24-9ddd-467c-8e0e-6d738cebd888",
   "version": "7",
   "dialect": "postgresql",
@@ -14694,13 +14694,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "model": {
           "name": "model",
           "type": "text",
@@ -15118,13 +15111,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "kind": {
           "name": "kind",
@@ -29056,6 +29042,18 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": true
+        },
+        "external_bytes": {
+          "name": "external_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "array_buffers_bytes": {
+          "name": "array_buffers_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         },
         "event_loop_p_99_ms": {
           "name": "event_loop_p_99_ms",
