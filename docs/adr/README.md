@@ -272,3 +272,4 @@ Short records of decisions that shape the backend. One file per decision, number
 | [0305](0305-browser-tab-groups.md) | Native Chromium groups and toolbar indicators for an agent's tabs (proposed) |
 | [0306](0306-windows-title-bar.md) | The desktop app draws its own title bar on Windows: no frame of the system's, the kit's window buttons on each page of the main window (`window_button`, how the window is on `<html>`), Snap Layouts through a window of the app's over the maximize button, the system's bar back for a page that draws none (proposed) |
 | [0307](0307-external-agent-operations.md) | Opt-in tool catalogs, operation approvals and execution receipts for external agents (proposed) |
+| [0308](0308-alerts-layout.md) | Alerts layout: one row per integration alert, a quiet sidebar block, push and agent rules |
