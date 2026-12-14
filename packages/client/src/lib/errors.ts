@@ -713,6 +713,7 @@ const KNOWN = {
   "url.invalid": "errors.said.checkAddress",
   "url.not_found": "errors.said.checkAddress",
   "database.too_long": "errors.said.tooLong",
+  "device.description_too_long": "errors.said.tooLong",
   "right_hand_approvals.guidance": "errors.said.tooLong",
   "status.too_long": "errors.said.tooLong",
   "wiki.body_too_long": "errors.said.tooLong",
