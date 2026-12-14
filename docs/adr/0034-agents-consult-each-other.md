@@ -166,3 +166,9 @@ for one line, nothing about what was asked.
   step whole under it ("Respondendo ao Theo", amber "Espera sua aprovação", "Escrevendo, o Atlas respondeu"), its face
   a little larger, no face inside the words.
 - **The web keeps its line** for now: the change answers how the phone read, where the row has the whole width alone.
+
+## Addendum (2026-12-09): a question in a thread of its own
+
+`ask_agent` takes the same `thread` as `tell_agent` (ADR 0095 addendum of 2026-12-09): `"new"` asks in a thread of the
+two agents' DM opened for it, an id asks again in that open thread. The asked agent's run there reads that thread only,
+and its answer comes back as any answer does.

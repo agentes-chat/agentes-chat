@@ -35,6 +35,35 @@ export const placeAfter = (
     : { threadRootId: message.threadId ?? message.id, replyInThread: false };
 
 /**
+ * A thread an agent opened in two agents' DM for one hand-off (`tell_agent`/`ask_agent` with `thread: "new"`, ADR 0095
+ * addendum of 2026-12-09): kept on its root as `meta.handOffThread`. Its run answers in the thread under it and reads
+ * only that thread. `by`: the agent that opened it; `title`: what it is about, as that agent named it.
+ */
+export interface HandOffThread {
+  by: string;
+  title?: string;
+}
+
+/** The hand-off thread a message opens, or null. */
+export function handOffThreadOf(meta: Record<string, unknown> | null | undefined): HandOffThread | null {
+  const t = meta?.handOffThread as { by?: unknown; title?: unknown } | undefined;
+  if (!t || typeof t.by !== "string") return null;
+  return { by: t.by, ...(typeof t.title === "string" ? { title: t.title } : {}) };
+}
+
+/** SQL: the message `m` opens a hand-off thread. */
+export const opensHandOffThread = (m: SQL) => sql`(${m}.meta ? 'handOffThread')`;
+
+/**
+ * SQL: the message `m` of an agents' DM belongs to a hand-off thread (its root, or a reply under one). The root is read
+ * by its org, channel and id: `messages` is partitioned by time (ADR 0009).
+ */
+export const inHandOffThread = (m: SQL) =>
+  sql`(${opensHandOffThread(m)} or (${m}.thread_id is not null and exists (select 1 from messages ho
+    where ho.org_id = ${m}.org_id and ho.channel_id = ${m}.channel_id and ho.id = ${m}.thread_id
+      and ${opensHandOffThread(sql`ho`)})))`;
+
+/**
  * SQL: `userId` asked the run `r`: they wrote the message its conversation started from (`thread_root_id`). For a run
  * that answers in the channel itself that is its trigger; for one that answers under a message of the main timeline
  * (ADR 0214) it is that message, however the run went on from it. Under the agent's own first message (ADR 0261) it is

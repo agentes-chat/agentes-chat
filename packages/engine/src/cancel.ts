@@ -40,6 +40,9 @@ import { endWork } from "./works";
 const { agentRuns, agents, approvals, agentQuestions, outbox, messages, channels, machines, users } = schema;
 
 /** Cross-instance: the worker running the run aborts it (LISTEN/NOTIFY with the Postgres pub/sub). */
+/** A stop because the run's conversation closed: a code session's (ADR 0215 §17) or a hand-off thread's. */
+const closesPlace = (error: string) => error === "code_session_closed" || error === "hand_off_thread_closed";
+
 export const RUN_CANCEL_TOPIC = "system:run-cancel";
 
 /** Runs executing in this process, by id: canceling aborts the model stream, tools and code. */
@@ -440,9 +443,10 @@ export async function stopRun(
       for (const r of closedSecrets) await syncSecretMessage(tx, r);
       // Jobs of this run that haven't started never will.
       await tx.delete(outbox).where(and(jobsOfRun(run.id), eq(outbox.status, "pending")));
-      // Its code session closed (ADR 0215 §17): nothing runs there any more, so what it was sent and didn't read goes
-      // with it. Left in its inbox, its worker's stop or the ended-inbox sweep would hand it on to a run there.
-      if (error === "code_session_closed")
+      // Its code session closed (ADR 0215 §17), or its hand-off thread (ADR 0095 addendum of 2026-12-09): nothing runs
+      // there any more, so what it was sent and didn't read goes with it. Left in its inbox, its worker's stop or the
+      // ended-inbox sweep would hand it on to a run there.
+      if (closesPlace(error))
         await tx.update(agentRuns).set({ pendingMessageIds: [], afterMessageIds: [] }).where(eq(agentRuns.id, run.id));
       await recordAudit(tx, {
         orgId,
@@ -589,12 +593,7 @@ export async function stopRun(
     // Nobody executes it: what was sent to it and not read gets a run of its own now, unless its workspace
     // or its agent's end stopped it (that run would only fail too), a person said not to run its catch-up, or its
     // code session closed (ADR 0215 §17: nothing runs in a closed session).
-    if (
-      !standingErrorDetail(error) &&
-      dropped !== "all" &&
-      error !== "agent_archived" &&
-      error !== "code_session_closed"
-    ) {
+    if (!standingErrorDetail(error) && dropped !== "all" && error !== "agent_archived" && !closesPlace(error)) {
       const exclude = [...(options.stopMessageId ? [options.stopMessageId] : []), ...dropped];
       await releaseInbox(db, deps.pubsub, run, { reason: "canceled", ...(exclude.length ? { exclude } : {}) }).catch(
         () => null,
