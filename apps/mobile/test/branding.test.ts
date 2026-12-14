@@ -49,8 +49,8 @@ test("the iOS notification service extension carries the app's own display name"
   const config = appConfig({ config: {} } as never);
   const name = notificationService.displayNameOf(config);
   expect(name).toBe(config.name);
-  expect(notificationService.extensionInfo("io.educup.chat", name).CFBundleDisplayName).toBe(config.name);
-  expect(notificationService.extensionInfo("io.educup.chat").CFBundleDisplayName).toBe(brand.shortName);
+  expect(notificationService.extensionInfo("io.educup.os", name).CFBundleDisplayName).toBe(config.name);
+  expect(notificationService.extensionInfo("io.educup.os").CFBundleDisplayName).toBe(brand.shortName);
   expect(notificationService.displayNameOf({})).toBe(brand.shortName);
   expect(notificationService.plist({ CFBundleDisplayName: "A & B <c>" })).toContain(
     "<string>A &amp; B &lt;c&gt;</string>",

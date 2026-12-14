@@ -23,6 +23,7 @@ mod discover;
 mod dock;
 mod graphics;
 mod health;
+mod identity;
 mod host_sync;
 mod local_server;
 mod main_window;
@@ -775,6 +776,8 @@ pub fn run() {
     // The opening's start (vitals.rs).
     vitals::started();
     let context = tauri::generate_context!();
+    // First: an EducUp install of the former identifier brings its folders along (identity.rs).
+    identity::migrate(&context.config().identifier);
     // Before any thread starts: WebKitGTK reads how to draw once.
     graphics::choose(&context.config().identifier);
     // Taken once: a later reopen for an update keeps a start at login in the background.

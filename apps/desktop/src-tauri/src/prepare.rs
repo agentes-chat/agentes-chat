@@ -510,7 +510,7 @@ mod tests {
         );
         assert_eq!(
             pane_url("notifications", crate::servers::EDUCUP_IDENTIFIER).as_deref(),
-            Some("x-apple.systempreferences:com.apple.preference.notifications?id=io.educup.chat.desktop")
+            Some("x-apple.systempreferences:com.apple.preference.notifications?id=io.educup.os.desktop")
         );
         assert_eq!(
             pane("app_management").as_deref(),

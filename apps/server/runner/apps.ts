@@ -101,6 +101,8 @@ const READS: ReadonlySet<AppsCommand> = new Set(["list-apps", "list-windows", "s
 const ownDesktopIds = new Set(
   [
     educupDesktop.identifier,
+    // EducUp OS's identifier before `io.educup.os.desktop`: installed builds still report it.
+    "io.educup.chat.desktop",
     educupDesktop.mainBinaryName,
     `${educupDesktop.mainBinaryName}.exe`,
     `${educupDesktop.mainBinaryName}.desktop`,
