@@ -16495,8 +16495,7 @@
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
       "levelOf": "Toegang van {{name}}",
-      "selectAll": "Alles selecteren",
-      "clear": "Wissen"
+      "selectAll": "Alles selecteren"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",

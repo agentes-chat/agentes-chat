@@ -99,6 +99,21 @@ export function whoCanUseText(t: TFunction, chosen: { names: readonly string[]; 
     : t("connectFlow.done.some", { names: joinNames(said.names, t), count: said.names.length });
 }
 
+/**
+ * Who has a team connection after its connect's last step: the agents checked there, and every agent the person
+ * couldn't change, which keep what connecting gave them (every agent). `null` when every agent still has it: the notice
+ * then says what it says with no question.
+ */
+export function connectChosen<A extends { id: string }>(
+  all: readonly A[],
+  mine: readonly A[],
+  has: (id: string) => boolean,
+): { agents: A[]; total: number } | null {
+  const changeable = new Set(mine.map((a) => a.id));
+  const agents = all.filter((a) => !changeable.has(a.id) || has(a.id));
+  return agents.length < all.length ? { agents, total: all.length } : null;
+}
+
 /** The mark a server by address shows in its art: it has no brand of its own (a plug, the web's public `connectors/`). */
 export const MCP_MARK = "/connectors/mcp.svg";
 export const MCP_ICON = { iconUrl: MCP_MARK, brandColor: null };

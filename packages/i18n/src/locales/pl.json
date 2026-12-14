@@ -17562,8 +17562,7 @@
       "picked_other": "Wybrano {{count}} agenta",
       "done": "Gotowe",
       "levelOf": "Dostęp: {{name}}",
-      "selectAll": "Zaznacz wszystkich",
-      "clear": "Wyczyść"
+      "selectAll": "Zaznacz wszystkich"
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",

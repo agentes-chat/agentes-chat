@@ -13,10 +13,11 @@ import {
 import { type Level, type LevelState, levelIn, resourcesOf, saveLevels } from "@agenteschat/client/lib/access-levels";
 import { canEditAudience, managesAgent } from "@agenteschat/client/lib/audience";
 import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/client/lib/connected";
-import { levelChoices, topLevel } from "@agenteschat/client/lib/connector-use";
+import { connectChosen, levelChoices, topLevel } from "@agenteschat/client/lib/connector-use";
 import { githubDisconnectNote } from "@agenteschat/client/lib/github-app";
 import { connectorBrand } from "@agenteschat/client/lib/scopes";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
@@ -25,7 +26,6 @@ import {
   Button,
   EmptyState,
   GroupedFooter,
-  GroupedHeader,
   GroupedList,
   GroupedRow,
   rowFace,
@@ -185,6 +185,7 @@ export function useWhoAccess(item: ConnectedItem) {
   const known = tree !== undefined && resourcesOf(tree).some((r) => r.id === resourceId);
   return {
     list,
+    agents: dir.agents,
     level,
     levels,
     set,
@@ -419,16 +420,28 @@ function WhoPickList({ item, fresh }: { item: ConnectedItem; fresh: boolean }) {
   const who = useWhoAccess(item);
   const say = useSayConnected();
   const [query, setQuery] = useState("");
+  // Only the first read is waited for: each check reads the agents' access again too, and the list stays up meanwhile.
   const [read, setRead] = useState(!fresh);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (fresh) void qc.invalidateQueries({ queryKey: keys.access(orgId) }).finally(() => setRead(true));
   }, [fresh, qc, orgId]);
-  const ready = read && !who.loading && !who.fetching;
-  const chosen = who.list.filter((a) => who.level(a.id) !== "none");
+  if (!ready && read && !who.loading && !(fresh && who.fetching)) setReady(true);
   const leave = useRef(() => {});
-  leave.current = () => void say(item.id, {}, ready && who.known ? { agents: chosen, total: who.list.length } : null);
-  useEffect(() => (fresh ? () => leave.current() : undefined), [fresh]);
-  const nothing = ready && (who.list.length === 0 || !who.known);
+  leave.current = () =>
+    void say(
+      item.id,
+      {},
+      ready && who.known ? connectChosen(who.agents, who.list, (id) => who.level(id) !== "none") : null,
+    );
+  const navigation = useNavigation();
+  // Once the screen is gone (Done, back, a swipe): its unsubscribing waits a microtask, as `removed` comes after cleanup.
+  useEffect(() => {
+    if (!fresh) return;
+    const off = navigation.addListener("removed", () => leave.current());
+    return () => queueMicrotask(off);
+  }, [fresh, navigation]);
+  const nothing = ready && (who.list.length === 0 || (fresh && !who.known));
   useEffect(() => {
     if (fresh && nothing) goBack("/connectors");
   }, [fresh, nothing]);
@@ -440,8 +453,7 @@ function WhoPickList({ item, fresh }: { item: ConnectedItem; fresh: boolean }) {
     );
   const q = query.trim();
   const shown = agentsMatching(who.list, q);
-  const ids = shown.map((a) => a.id);
-  const on = shown.filter((a) => who.level(a.id) !== "none").length;
+  const on = who.list.filter((a) => who.level(a.id) !== "none").length;
   return (
     <>
       {searchesAgents(who.list.length) ? (
@@ -456,32 +468,22 @@ function WhoPickList({ item, fresh }: { item: ConnectedItem; fresh: boolean }) {
       ) : (
         <Gap />
       )}
-      {shown.length > 0 && who.list.length > 1 ? (
-        <GroupedHeader
-          aside={
-            <View style={styles.bulk}>
-              <Button
-                variant="text"
-                size="sm"
-                label={t("connectorUse.who.selectAll")}
-                disabled={who.busy || on === shown.length}
-                onPress={() => void who.set(ids, true)}
-              />
-              <Button
-                variant="text"
-                size="sm"
-                label={t("connectorUse.who.clear")}
-                disabled={who.busy || on === 0}
-                onPress={() => void who.set(ids, false)}
-              />
-            </View>
-          }
-        >
-          {t("connectorUse.who.picked", { count: chosen.length })}
-        </GroupedHeader>
-      ) : null}
       {shown.length > 0 ? (
         <GroupedList>
+          {who.list.length > 1 && !q ? (
+            <GroupedRow
+              label={t("connectorUse.who.selectAll")}
+              checked={on === who.list.length}
+              many
+              disabled={who.busy}
+              onPress={() =>
+                void who.set(
+                  who.list.map((a) => a.id),
+                  on < who.list.length,
+                )
+              }
+            />
+          ) : null}
           {shown.map((a) => {
             const l = who.level(a.id);
             return (
@@ -581,7 +583,6 @@ export function DisconnectSheet({
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
   search: { paddingTop: 4, paddingBottom: 4 },
-  bulk: { flexDirection: "row", gap: 16 },
   faces: { flexDirection: "row", alignItems: "center" },
   // Each face over the one before it, cut out of it by a ring of the color under them.
   over: { marginLeft: -4, borderWidth: 1.5 },

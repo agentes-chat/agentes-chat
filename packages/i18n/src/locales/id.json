@@ -15880,8 +15880,7 @@
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
       "levelOf": "Akses {{name}}",
-      "selectAll": "Pilih semua",
-      "clear": "Hapus pilihan"
+      "selectAll": "Pilih semua"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",

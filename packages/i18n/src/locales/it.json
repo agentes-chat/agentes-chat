@@ -17008,8 +17008,7 @@
       "picked_other": "{{count}} agenti scelti",
       "done": "Fatto",
       "levelOf": "Accesso di {{name}}",
-      "selectAll": "Seleziona tutti",
-      "clear": "Cancella"
+      "selectAll": "Seleziona tutti"
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",

@@ -16910,8 +16910,7 @@
       "picked_other": "{{count}} agentes elegidos",
       "done": "Listo",
       "levelOf": "Acceso de {{name}}",
-      "selectAll": "Seleccionar todos",
-      "clear": "Borrar"
+      "selectAll": "Seleccionar todos"
     },
     "adjust": "Ajustar",
     "opening": "Abriendo la página de {{name}}…",

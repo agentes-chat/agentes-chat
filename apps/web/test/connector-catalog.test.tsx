@@ -519,9 +519,7 @@ describe("the app store: a dialog", () => {
       `/org/${ORG_ID}/notifications`,
       {},
     ]);
-    expect(toasts()).toEqual([
-      "GitHub conectado.Todos os agentes podem usar. Ada já começou a rotina PRs esperando revisão.Ajustar",
-    ]);
+    expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     await toastAction("Ajustar");
     expect(conn().querySelector(".ac-dialog__title")?.textContent).toBe("GitHubMCP");
     expect(conn().textContent).toContain("Conectado como acme");
@@ -648,9 +646,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
 
     // Connected: back on the store, one notice with the routine Linear brings already started, and Ajustar.
     expect(openDialogs()).toEqual(["store"]);
-    expect(toasts()).toEqual([
-      "Linear conectado.Todos os agentes podem usar. Ada já começou a rotina Tarefas atrasadas.Ajustar",
-    ]);
+    expect(toasts()).toEqual(["Linear conectado.Ada já começou a rotina Tarefas atrasadas.Ajustar"]);
     await toastAction("Ajustar");
     expect(conn().textContent).toContain("Conectado como mcp.linear.app");
     expect(within(conn()).getByRole("button", { name: /^Quem usa/ }).textContent).toContain("Todos os 2 agentes usam.");
@@ -1176,9 +1172,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
       apiKey: "[redacted]",
     });
     expect(connectForm()).toBeNull();
-    expect(toasts()).toEqual([
-      "GitHub conectado.Todos os agentes podem usar. Ada já começou a rotina PRs esperando revisão.Ajustar",
-    ]);
+    expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     await toastAction("Ajustar");
     await openRow("O que podem fazer");
     // A catalog connector's tools: as its scopes class them, nothing to pick.
@@ -1249,9 +1243,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(10);
     await finishWho();
     expect(openDialogs()).toEqual([]);
-    expect(toasts()).toEqual([
-      "GitHub conectado.Todos os agentes podem usar. Ada já começou a rotina PRs esperando revisão.Ajustar",
-    ]);
+    expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     await toastAction("Ajustar");
     await openRow("Quem usa");
     expect(whoChoice("Todos os agentes").getAttribute("aria-checked")).toBe("true");
@@ -1715,9 +1707,7 @@ describe("the notice that ends connecting", () => {
     await finishWho();
     // Back on the store, to connect another app; the notice says this one is in.
     expect(openDialogs()).toEqual(["store"]);
-    expect(toasts()).toEqual([
-      "GitHub conectado.Todos os agentes podem usar. Ada já começou a rotina PRs esperando revisão.Ajustar",
-    ]);
+    expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     expect(state.calls.filter((c) => c.method === "access.set" || c.method === "customConnectors.saveTools")).toEqual(
       [],
     );
@@ -1735,7 +1725,7 @@ describe("the notice that ends connecting", () => {
     expect(toasts()).toEqual(["Notion conectado.Todos os agentes podem usar.Ajustar"]);
   });
 
-  test("connecting ends on who uses it: every agent checked, Limpar and Selecionar todos at once, the notice says who", async () => {
+  test("connecting ends on who uses it: every agent checked, a Selecionar todos row, the notice says who", async () => {
     const api = createFakeApi(seedState());
     const res = await api.customConnectors.connect(ORG_ID, {
       serverUrl: "https://oauth.suporte.example.com",
@@ -1750,19 +1740,23 @@ describe("the notice that ends connecting", () => {
     expect(step.querySelector(".ac-dialog__title")?.textContent).toContain("Suporte conectado");
     expect(toasts()).toEqual([]);
     expect([checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["true", "true"]);
-    const selectAll = within(step).getByRole("button", { name: "Selecionar todos" }) as HTMLButtonElement;
-    expect(selectAll.disabled).toBe(true);
+    const all = () => within(step).getByRole("checkbox", { name: "Selecionar todos" });
+    expect(all().getAttribute("aria-checked")).toBe("true");
 
-    await click(within(step).getByRole("button", { name: "Limpar" }));
+    await click(all());
     await settle(4);
     expect([checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["false", "false"]);
+    expect(all().getAttribute("aria-checked")).toBe("false");
 
-    await click(selectAll);
+    await click(all());
     await settle(4);
     expect([checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["true", "true"]);
 
     await click(whoCheck(ATLAS_ID));
     await settle(4);
+    expect(all().getAttribute("aria-checked")).toBe("mixed");
+    // The step stayed up through each save: the same dialog, never drawn again.
+    expect(connectedWho()).toBe(step);
     await finishWho();
     expect(connectedWho()).toBeNull();
     expect(toasts().at(-1)).toStartWith("Suporte conectado.Ada pode usar.");

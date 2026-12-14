@@ -17163,9 +17163,8 @@ export const ptBR = {
       done: "Pronto",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "Acesso de {{name}}",
-      /** Over the pick list: checks every agent listed, or none. */
+      /** The pick list's first row: checks every agent listed, or none. */
       selectAll: "Selecionar todos",
-      clear: "Limpar",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",

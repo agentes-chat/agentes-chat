@@ -16358,8 +16358,7 @@
       "picked_other": "{{count}} ajan seçildi",
       "done": "Tamam",
       "levelOf": "{{name}} erişimi",
-      "selectAll": "Tümünü seç",
-      "clear": "Temizle"
+      "selectAll": "Tümünü seç"
     },
     "adjust": "Ayarla",
     "opening": "{{name}} sayfası açılıyor…",

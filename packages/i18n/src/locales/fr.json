@@ -16984,8 +16984,7 @@
       "picked_other": "{{count}} agents choisis",
       "done": "Terminé",
       "levelOf": "Accès de {{name}}",
-      "selectAll": "Tout sélectionner",
-      "clear": "Effacer"
+      "selectAll": "Tout sélectionner"
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",

@@ -17422,9 +17422,8 @@ export const en = {
       done: "Done",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "{{name}}'s access",
-      /** Over the pick list: checks every agent listed, or none. */
+      /** The pick list's first row: checks every agent listed, or none. */
       selectAll: "Select all",
-      clear: "Clear",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",

@@ -34,6 +34,7 @@ import {
 } from "@agenteschat/client/lib/connected";
 import {
   checkedLevel,
+  connectChosen,
   levelChoices,
   levelOfUse,
   MCP_MARK,
@@ -434,7 +435,7 @@ function useWho(item: ConnectedItem) {
     const to = on ? checkedLevel(levels, level(id)) : "none";
     if (to !== "custom") void save([{ id, to }]);
   };
-  /** "Selecionar todos" gives each of `ids` without it the top level; "Limpar" takes it from each. */
+  /** "Selecionar todos" on gives each of `ids` without it the top level; off takes it from each. */
   const checkAll = (ids: readonly string[], on: boolean) =>
     void save(
       ids
@@ -460,7 +461,22 @@ function useWho(item: ConnectedItem) {
   const loaded = agents.isSuccess && !access.loading;
   // An agent's access doesn't list the connection yet (no tools read from it): no check would say what it gives.
   const known = resource !== undefined;
-  return { list, loaded, fetching: access.fetching, known, level, levels, busy, save, check, checkAll, tail, line };
+  const all = agents.data ?? [];
+  return {
+    list,
+    all,
+    loaded,
+    fetching: access.fetching,
+    known,
+    level,
+    levels,
+    busy,
+    save,
+    check,
+    checkAll,
+    tail,
+    line,
+  };
 }
 
 /**
@@ -704,7 +720,8 @@ function AgentCheck({
 
 /**
  * A check per agent the person may give the connection to, a search once the list is long, each check saved at once,
- * and "Selecionar todos" and "Limpar" over the agents in sight. "Escolher agentes" and connecting's last step show it.
+ * and a "Selecionar todos" row over them, as the app's other pick lists have. "Escolher agentes" and connecting's last
+ * step show it.
  */
 function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
   const { t } = useTranslation();
@@ -712,8 +729,7 @@ function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
   const q = query.trim().toLocaleLowerCase();
   const { list, level, busy } = who;
   const shown = q ? list.filter((a) => `${a.name} ${a.role}`.toLocaleLowerCase().includes(q)) : list;
-  const ids = shown.map((a) => a.id);
-  const on = shown.filter((a) => level(a.id) !== "none").length;
+  const on = list.filter((a) => level(a.id) !== "none").length;
   return (
     <DialogSearchList
       search={list.length >= PICK_SEARCH_FROM}
@@ -724,25 +740,30 @@ function WhoChecks({ who }: { who: ReturnType<typeof useWho> }) {
       listLabel={t("agentPicker.list")}
       isEmpty={shown.length === 0}
       emptyText={t("agentPicker.empty", { q: query.trim() })}
-      bulk={
-        list.length > 1 && shown.length > 0 ? (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy || on === shown.length}
-              onClick={() => who.checkAll(ids, true)}
-            >
-              {t("connectorUse.who.selectAll")}
-            </Button>
-            <Button variant="ghost" size="sm" disabled={busy || on === 0} onClick={() => who.checkAll(ids, false)}>
-              {t("connectorUse.who.clear")}
-            </Button>
-          </>
-        ) : undefined
-      }
     >
       <div className="conn-who">
+        {list.length > 1 && !q ? (
+          <div className="scope-row conn-who__row conn-who__row--check">
+            <span className="conn-who__check">
+              <Checkbox
+                id="conn-who-all"
+                checked={on === list.length ? true : on > 0 ? "indeterminate" : false}
+                disabled={busy}
+                onCheckedChange={(all) =>
+                  who.checkAll(
+                    list.map((a) => a.id),
+                    all,
+                  )
+                }
+              />
+            </span>
+            <label htmlFor="conn-who-all" className="conn-who__pick ac-mediarow ac-mediarow--row ac-mediarow--control">
+              {/* An empty face: the words start where the agents' names do. */}
+              <span className="ac-mediarow__face" aria-hidden="true" />
+              <span className="ac-mediarow__head">{t("connectorUse.who.selectAll")}</span>
+            </label>
+          </div>
+        ) : null}
         {shown.map((a) => (
           <AgentCheck
             key={a.id}
@@ -799,8 +820,9 @@ export function asksWho(item: ConnectedItem, me: string, admin: boolean) {
 
 /**
  * Connecting's last step, under the service's art: who uses it, as "Escolher agentes" shows it. Connecting gave it to
- * every agent, so each starts checked; a change saves at once. "Pronto", the × or Esc end it with the agents that have
- * it (`null` without showing it when there is nobody to choose, or the agents' access doesn't list it yet).
+ * every agent, so each starts checked; a change saves at once. It opens at once, loading while the agents' access is read.
+ * "Pronto", the × or Esc end it with the agents that have it (`connectChosen`: `null` when every agent still has it); it
+ * ends with `null` by itself when there is nobody to choose, or the agents' access doesn't list it yet.
  */
 export function ConnectedWho({
   item,
@@ -813,21 +835,25 @@ export function ConnectedWho({
   const { org } = useOrg();
   const qc = useQueryClient();
   const who = useWho(item);
-  // The agents' access, read again: trees cached from before connecting don't list the new connection.
+  // The agents' access, read again: trees cached from before connecting don't list the new connection. Only the first
+  // read is waited for: each check reads them again too, and the list stays up meanwhile.
   const [fresh, setFresh] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: keys.access(org.id) }).finally(() => setFresh(true));
   }, [qc, org.id]);
-  const ready = fresh && who.loaded && !who.fetching;
+  if (!ready && fresh && who.loaded && !who.fetching) setReady(true);
   const none = ready && (who.list.length === 0 || !who.known);
   const finish = useRef(onDone);
   finish.current = onDone;
   useEffect(() => {
     if (none) finish.current(null);
   }, [none]);
-  if (!ready || none) return null;
-  const chosen = who.list.filter((a) => who.level(a.id) !== "none");
-  const end = () => !who.busy && onDone({ agents: chosen, total: who.list.length });
+  if (none) return null;
+  const count = who.list.filter((a) => who.level(a.id) !== "none").length;
+  // Left before it loaded, nothing changed: every agent has it.
+  const end = () =>
+    !who.busy && onDone(ready ? connectChosen(who.all, who.list, (id) => who.level(id) !== "none") : null);
   const name = itemName(t, item);
   return (
     <Dialog
@@ -843,8 +869,14 @@ export function ConnectedWho({
       className="store-dialog conn-pick conn-connected"
       cover={<BrandArt look={connectionLook(item)} template="pattern" surface="--surface-raised" />}
     >
-      <WhoChecks who={who} />
-      <DialogFooter bar note={t("connectorUse.who.picked", { count: chosen.length })}>
+      {ready ? (
+        <WhoChecks who={who} />
+      ) : (
+        <DialogBody>
+          <LoadingList count={3} />
+        </DialogBody>
+      )}
+      <DialogFooter bar note={ready ? t("connectorUse.who.picked", { count }) : undefined}>
         <Button variant="primary" disabled={who.busy} onClick={end}>
           {t("connectFlow.done.ok")}
         </Button>

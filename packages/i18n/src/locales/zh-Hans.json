@@ -15891,8 +15891,7 @@
       "picked_other": "已选 {{count}} 个智能体",
       "done": "完成",
       "levelOf": "{{name}} 的权限",
-      "selectAll": "全选",
-      "clear": "清除"
+      "selectAll": "全选"
     },
     "adjust": "调整",
     "opening": "正在打开{{name}}的页面…",
