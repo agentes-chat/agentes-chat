@@ -17422,6 +17422,9 @@ export const en = {
       done: "Done",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "{{name}}'s access",
+      /** Over the pick list: checks every agent listed, or none. */
+      selectAll: "Select all",
+      clear: "Clear",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",
@@ -17644,6 +17647,12 @@ export const en = {
     done: {
       title: "{{name}} connected",
       everyone: "Every agent can use it.",
+      /** Only the agents picked on connecting's last step have it: their names, said as a list. */
+      some_one: "{{names}} can use it.",
+      some_other: "{{names}} can use it.",
+      /** More agents than the sentence names: `count` is how many more (always 2 or more). */
+      someMore: "{{names}} and {{count}} more can use it.",
+      nobody: "No agent can use it yet.",
       asks_one: "{{count}} action asks for approval in the chat.",
       asks_other: "{{count}} actions ask for approval in the chat.",
       adjust: "Adjust",

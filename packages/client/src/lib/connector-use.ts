@@ -1,6 +1,8 @@
+import type { TFunction } from "i18next";
 import type { ConnectorDef, ToolDecision } from "../api/types";
 import type { Level, LevelState } from "./access-levels";
 import { personalAllowed } from "./connected";
+import { joinNames } from "./format";
 import { SENSITIVE_LEVELS } from "./tool-review";
 
 /**
@@ -82,6 +84,19 @@ export const NAMES_SAID = 4;
 export function namesAndMore(names: readonly string[], said = NAMES_SAID) {
   if (names.length <= said + 1) return { names: [...names], more: 0 };
   return { names: names.slice(0, said), more: names.length - said };
+}
+
+/**
+ * Who can use a connection, as its connect's last step left it: every agent, a few by name, or none ("Ana e Bia
+ * podem usar."). `names`: the agents that have it; `total`: how many the person could give it to.
+ */
+export function whoCanUseText(t: TFunction, chosen: { names: readonly string[]; total: number }) {
+  if (chosen.names.length >= chosen.total) return t("connectFlow.done.everyone");
+  if (chosen.names.length === 0) return t("connectFlow.done.nobody");
+  const said = namesAndMore(chosen.names);
+  return said.more > 0
+    ? t("connectFlow.done.someMore", { names: said.names.join(", "), count: said.more })
+    : t("connectFlow.done.some", { names: joinNames(said.names, t), count: said.names.length });
 }
 
 /** The mark a server by address shows in its art: it has no brand of its own (a plug, the web's public `connectors/`). */

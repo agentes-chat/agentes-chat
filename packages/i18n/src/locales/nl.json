@@ -16494,7 +16494,9 @@
       "picked_one": "{{count}} agent gekozen",
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
-      "levelOf": "Toegang van {{name}}"
+      "levelOf": "Toegang van {{name}}",
+      "selectAll": "Alles selecteren",
+      "clear": "Wissen"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -16676,6 +16678,10 @@
     "done": {
       "title": "{{name}} gekoppeld",
       "everyone": "Elke agent kan het gebruiken.",
+      "some_one": "{{names}} kan het gebruiken.",
+      "some_other": "{{names}} kunnen het gebruiken.",
+      "someMore": "{{names}} en nog {{count}} kunnen het gebruiken.",
+      "nobody": "Nog geen agent kan het gebruiken.",
       "asks_one": "{{count}} actie vraagt om goedkeuring in de chat.",
       "asks_other": "{{count}} acties vragen om goedkeuring in de chat.",
       "adjust": "Aanpassen",

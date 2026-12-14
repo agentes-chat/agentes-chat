@@ -15879,7 +15879,9 @@
       "pick": "Pilih agen",
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
-      "levelOf": "Akses {{name}}"
+      "levelOf": "Akses {{name}}",
+      "selectAll": "Pilih semua",
+      "clear": "Hapus pilihan"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",
@@ -16056,6 +16058,9 @@
     "done": {
       "title": "{{name}} terhubung",
       "everyone": "Semua agen bisa memakainya.",
+      "some_other": "{{names}} bisa memakainya.",
+      "someMore": "{{names}} dan {{count}} lainnya bisa memakainya.",
+      "nobody": "Belum ada agen yang bisa memakainya.",
       "asks_other": "{{count}} tindakan meminta persetujuan di chat.",
       "adjust": "Sesuaikan",
       "ok": "Selesai"

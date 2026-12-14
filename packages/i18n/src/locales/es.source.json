@@ -40113,6 +40113,12 @@
   "connectorUse.who.levelOf": {
     "value": "{{name}}'s access"
   },
+  "connectorUse.who.selectAll": {
+    "value": "Select all"
+  },
+  "connectorUse.who.clear": {
+    "value": "Clear"
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },
@@ -40559,6 +40565,18 @@
   },
   "connectFlow.done.everyone": {
     "value": "Every agent can use it."
+  },
+  "connectFlow.done.some": {
+    "value": {
+      "one": "{{names}} can use it.",
+      "other": "{{names}} can use it."
+    }
+  },
+  "connectFlow.done.someMore": {
+    "value": "{{names}} and {{count}} more can use it."
+  },
+  "connectFlow.done.nobody": {
+    "value": "No agent can use it yet."
   },
   "connectFlow.done.asks": {
     "value": {

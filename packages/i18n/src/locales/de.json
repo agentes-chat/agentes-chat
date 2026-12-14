@@ -16430,7 +16430,9 @@
       "picked_one": "{{count}} Agent ausgewählt",
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
-      "levelOf": "Zugriff von {{name}}"
+      "levelOf": "Zugriff von {{name}}",
+      "selectAll": "Alle auswählen",
+      "clear": "Leeren"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
@@ -16612,6 +16614,10 @@
     "done": {
       "title": "{{name}} verbunden",
       "everyone": "Jeder Agent kann ihn nutzen.",
+      "some_one": "{{names}} kann ihn nutzen.",
+      "some_other": "{{names}} können ihn nutzen.",
+      "someMore": "{{names}} und {{count}} weitere können ihn nutzen.",
+      "nobody": "Noch kann ihn kein Agent nutzen.",
       "asks_one": "{{count}} Aktion fragt im Chat nach Freigabe.",
       "asks_other": "{{count}} Aktionen fragen im Chat nach Freigabe.",
       "adjust": "Anpassen",

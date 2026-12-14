@@ -403,6 +403,8 @@ export interface DialogSearchListProps {
   focusableList?: boolean;
   /** False hides the search field (a short list doesn't need one). */
   search?: boolean;
+  /** At the line's end, beside the search: what acts on every row at once ("Selecionar todos", "Limpar"). */
+  bulk?: ReactNode;
 }
 
 /** The searchable-list variant: search box on top, scrolling list, empty message. */
@@ -417,18 +419,22 @@ export function DialogSearchList({
   listLabel,
   focusableList,
   search = true,
+  bulk,
 }: DialogSearchListProps) {
   return (
     <>
-      {search && (
+      {(search || bulk) && (
         <div className="ac-dialog__tools">
-          <SearchField
-            size="sm"
-            aria-label={searchLabel}
-            placeholder={searchPlaceholder}
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-          />
+          {search && (
+            <SearchField
+              size="sm"
+              aria-label={searchLabel}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+            />
+          )}
+          {bulk && <div className="ac-dialog__bulk">{bulk}</div>}
         </div>
       )}
       {/* With a search the list keeps a floor, so a search that narrows it never shrinks the dialog under the field. */}

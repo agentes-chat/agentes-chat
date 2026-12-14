@@ -3802,9 +3802,20 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 }
 /* A search and its filters share the line; anything else here (a form, a note) takes the dialog's width. A form goes in
    `DialogBody`. */
-.ac-dialog__tools > :not(.ac-searchfield, .ac-select, .ac-seg, .ac-filter, .ac-btn) {
+.ac-dialog__tools > :not(.ac-searchfield, .ac-select, .ac-seg, .ac-filter, .ac-btn, .ac-dialog__bulk) {
   flex: 1 1 100%;
   min-width: 0;
+}
+/* What acts on every row at once ends the line, after the search, or alone on it. */
+.ac-dialog__bulk {
+  display: flex;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+/* Beside it the search gives up the room, down to a width that still reads; narrower, the two take a line each. */
+.ac-dialog__tools:has(> .ac-dialog__bulk) > .ac-searchfield {
+  flex: 1 1 12rem;
+  width: auto;
 }
 .ac-dialog__body {
   /* The scroll area: never pushes the footer out of the dialog. */
