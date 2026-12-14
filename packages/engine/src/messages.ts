@@ -1878,6 +1878,9 @@ export async function postPersonMessage(
   if (closed) throw closed;
   if (!can(membership, "post")) throw postRefusal(workspace);
   await requireDmWriter(deps.db, orgId, membership, channel);
+  // An alerts channel (ADR 0308): its top level holds the integrations' alerts; people comment in an alert's thread.
+  if (channel.layout === "alerts" && !input.threadId)
+    throw new ValidationError("Comment in an alert's thread: an alerts channel has no top-level posts");
   const mentions = await resolveActiveMentions(
     deps.db,
     orgId,

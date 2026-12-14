@@ -28,7 +28,7 @@ export type ForumScope = { orgId: string; channelId: string };
 type Person = ForumScope & { userId: string };
 const whereSettings = ({ orgId, channelId }: ForumScope) =>
   and(eq(forumSettings.orgId, orgId), eq(forumSettings.channelId, channelId));
-async function forumAccess(db: Database, { userId, orgId, channelId }: Person, write = false) {
+export async function forumAccess(db: Database, { userId, orgId, channelId }: Person, write = false) {
   const { channel, membership, workspace } = await requireChannelAccess(db, userId, orgId, channelId);
   if (channel.kind !== "channel") throw new NotFoundError();
   if (write) {
@@ -55,7 +55,7 @@ export async function getForumSettings(db: Database, s: Person) {
   const { settings } = await config(db, s, channel.layout);
   return { ...settings, rules: canManage ? settings.rules : [], canManage };
 }
-async function agentHandle(db: Database, s: ForumScope, id: string) {
+export async function agentHandle(db: Database, s: ForumScope, id: string) {
   const [agent] = await db
     .select({ handle: agents.handle })
     .from(agents)
@@ -235,7 +235,8 @@ export async function patchForumPost(deps: Deps, s: Person, id: string, patch: z
   const { orgId, channelId, userId } = s;
   const result = await deps.db.transaction(async (tx) => {
     const { channel, canCall } = await forumAccess(tx, s, true);
-    if (channel.layout !== "forum") throw new NotFoundError();
+    // An alerts channel's rows (ADR 0308) are triaged as forum posts: assign, in progress, pin, resolve.
+    if (channel.layout !== "forum" && channel.layout !== "alerts") throw new NotFoundError();
     const { root, post } = await lockForumPost(tx, s, id);
     if (patch.assigneeId && !(await isChannelMember(tx, orgId, channelId, patch.assigneeId)))
       throw new ValidationError("Choose a channel member");

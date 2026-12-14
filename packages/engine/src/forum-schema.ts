@@ -26,7 +26,7 @@ const rule = z.strictObject({
   actions: z.array(action).min(1).max(8),
 });
 export const ForumSettingsSchema = z.strictObject({
-  layout: z.enum(["chat", "forum"]),
+  layout: z.enum(["chat", "forum", "alerts"]),
   tags: z.array(tag).max(128),
   templates: z.array(template).max(20).refine(unique),
   rules: z.array(rule).max(32).refine(unique),

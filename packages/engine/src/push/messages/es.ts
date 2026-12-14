@@ -53,6 +53,18 @@ export const strings: Partial<PushStrings> = {
   secretTitle: (a) => `${a} necesita un secreto tuyo`,
   secretBody: "Toca para enviarlo de forma segura.",
   widgetAlertTitle: (a, w) => (w ? `${a}: ${w}` : `${a} marcó un widget`),
+  alertTitle: (e, sev, t) =>
+    e === "resolved"
+      ? `Resuelta: ${t}`
+      : e === "reopened"
+        ? `Se activó de nuevo: ${t}`
+        : e === "repeated"
+          ? `Sigue activa: ${t}`
+          : sev === "critical"
+            ? `Crítica: ${t}`
+            : sev === "warning"
+              ? `Advertencia: ${t}`
+              : t,
   widgetFailedTitle: (w) => (w ? `“${w}” no se actualizó` : "Un widget no se actualizó"),
   widgetFailedReasons: {
     no_update: "La última actualización terminó sin datos.",

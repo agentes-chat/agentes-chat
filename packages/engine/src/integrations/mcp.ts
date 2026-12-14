@@ -1,6 +1,8 @@
 import { brand } from "@agenteschat/i18n/brand";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { upsertAlert } from "../alerts";
+import { ALERT_KEY_MAX, ALERT_SEVERITIES } from "../alerts-schema";
 import { errorResult, listed, toolError, toolResult } from "../apps/tools";
 import { appsUrls } from "../apps/urls";
 import { TooManyError } from "../errors";
@@ -8,7 +10,7 @@ import { INTEGRATION_LIMITS, type IntegrationPrincipal } from "./apps";
 import { type AppMessage, appChannels, assertAppMayWork, postAsApp, readAsApp, type TrafficDeps } from "./traffic";
 
 /** The tools an integration app gets on `/mcp` (ADR 0251): its channels, posting as itself, reading what came since. */
-export const INTEGRATION_TOOL_NAMES = ["list_channels", "post_message", "read_messages"] as const;
+export const INTEGRATION_TOOL_NAMES = ["list_channels", "post_message", "read_messages", "upsert_alert"] as const;
 
 export interface IntegrationMcpDeps extends TrafficDeps {
   publicUrl: string;
@@ -33,6 +35,23 @@ const readInput = z
     channel_id: z.uuid().optional().describe("Only this channel (default: every channel of the app)"),
     after: z.uuid().optional().describe("next_cursor of the previous read: only messages written since"),
     limit: z.number().int().min(1).max(100).optional().describe("Messages, 1 to 100 (default 50)"),
+  })
+  .strict();
+
+const alertInput = z
+  .object({
+    channel_id: z.uuid().describe("A channel with the alerts layout, from list_channels with can_post true"),
+    key: z.string().trim().min(1).max(ALERT_KEY_MAX).describe("The alert's stable key: one row per key"),
+    title: z.string().trim().min(1).max(200),
+    content: z.string().trim().min(1).max(8000),
+    severity: z.enum(ALERT_SEVERITIES).optional().describe("critical, warning or info (default)"),
+    status: z
+      .enum(["firing", "resolved"])
+      .optional()
+      .describe("Omit for a one-off event; firing opens or repeats; resolved resolves"),
+    source: z.string().trim().min(1).max(60).optional().describe("Where it comes from, e.g. cloudwatch or stripe"),
+    external_url: z.string().max(2048).optional().describe("An https link to the alert at its source"),
+    occurred_at: z.string().optional().describe("ISO time it happened; makes retries safe"),
   })
   .strict();
 
@@ -133,6 +152,17 @@ export function buildIntegrationMcpServer(deps: IntegrationMcpDeps, p: Integrati
       });
       return { messages: read.messages.map(fenced), next_cursor: read.next_cursor };
     },
+  );
+  tool(
+    "upsert_alert",
+    {
+      title: "Fire, repeat or resolve an alert",
+      description:
+        "Upserts one row per key in an alerts channel: without status a one-off event, firing opens or counts a repeat in place, resolved resolves (an unknown key changes nothing). No agent reads it unless a channel rule assigns one.",
+      input: alertInput,
+      readOnly: false,
+    },
+    async ({ channel_id, key, ...alert }) => ({ ...(await upsertAlert(deps, p, channel_id, key, alert)) }),
   );
   return server;
 }

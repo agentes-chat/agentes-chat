@@ -185,12 +185,17 @@ describe("the public API, as the app", () => {
 });
 
 describe("/mcp, as the app", () => {
-  test("its own three tools, never a person's; post_message posts as the app", async () => {
+  test("its own four tools, never a person's; post_message posts as the app", async () => {
     const { made, channelId } = await setup();
     const list = (await (await mcp(t, made.token, { jsonrpc: "2.0", id: 1, method: "tools/list" })).json()) as {
       result: { tools: { name: string }[] };
     };
-    expect(list.result.tools.map((x) => x.name).sort()).toEqual(["list_channels", "post_message", "read_messages"]);
+    expect(list.result.tools.map((x) => x.name).sort()).toEqual([
+      "list_channels",
+      "post_message",
+      "read_messages",
+      "upsert_alert",
+    ]);
     const out = await callTool(t, made.token, "post_message", { channel_id: channelId, text: "hello from Discord" });
     expect(out.isError).toBeFalsy();
     const [row] = await t.db.select().from(schema.messages).where(eq(schema.messages.authorType, "app"));

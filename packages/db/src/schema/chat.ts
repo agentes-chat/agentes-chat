@@ -41,7 +41,7 @@ export const channels = pgTable(
     /** Lower-case, unique per organization, e.g. `engineering`. */
     name: text().notNull(),
     topic: text().notNull().default(""),
-    layout: text().$type<"chat" | "forum">().notNull().default("chat"),
+    layout: text().$type<"chat" | "forum" | "alerts">().notNull().default("chat"),
     visibility: channelVisibilityEnum().notNull().default("public"),
     /**
      * A private channel limited to departments or roles (ADR 0125): whoever holds one of these roles at the time
@@ -452,6 +452,23 @@ export const messageClientIds = pgTable(
 
 export const forumSettings = pgTable(
   "forum_settings",
+  {
+    orgId: uuid().notNull(),
+    channelId: uuid().primaryKey(),
+    settings: jsonb().$type<Record<string, unknown>>().notNull(),
+    configuredBy: text().references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * An alerts channel's rules (ADR 0308): who is notified, and which agent looks, when an integration's alert fires,
+ * repeats, reopens or resolves. `configuredBy` is the manager whose authority the rules run with.
+ */
+export const alertSettings = pgTable(
+  "alert_settings",
   {
     orgId: uuid().notNull(),
     channelId: uuid().primaryKey(),

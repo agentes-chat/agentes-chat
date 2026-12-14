@@ -1,5 +1,7 @@
 import { retryInSeconds } from "@agenteschat/adapters";
 import {
+  ALERT_KEY_MAX,
+  AlertUpsertSchema,
   appChannels,
   assertAppMayWork,
   authenticateIntegrationApp,
@@ -13,6 +15,7 @@ import {
   postAsApp,
   readAsApp,
   TooManyError,
+  upsertAlert,
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
@@ -272,6 +275,40 @@ export function registerIntegrationApi(api: OpenAPIHono, deps: AppDeps) {
     async (c) => {
       const { channelId, externalId } = c.req.valid("param");
       return c.json(await importForum(traffic, c.get("app"), channelId, externalId, c.req.valid("json")), 200);
+    },
+  );
+  // An alerts channel's rows (ADR 0308): one per key, updated in place, never routed to an agent.
+  v1.openapi(
+    createRoute({
+      method: "put",
+      path: "/channels/{channelId}/alerts/{key}",
+      tags: ["Integration apps"],
+      security,
+      summary: "Fire, repeat or resolve an alert, or record an event",
+      description:
+        "One row per key in a channel with the alerts layout. Without `status` it records a one-off event (a sale, a sign-up). `firing` opens a new alert, counts a repeat of an open one in place (no new thread line) or reopens a resolved one. `resolved` resolves it; resolving an unknown key changes nothing and returns `resolved: false`. A retry with the same body and `occurred_at` changes nothing. No agent reads it unless a channel rule assigns one.",
+      request: {
+        params: z.object({ channelId: z.uuid(), key: z.string().trim().min(1).max(ALERT_KEY_MAX) }),
+        body: { required: true, content: { "application/json": { schema: AlertUpsertSchema } } },
+      },
+      responses: {
+        200: json(
+          z
+            .object({
+              alert_id: z.uuid().nullable(),
+              channel_id: z.uuid(),
+              status: z.enum(["firing", "resolved", "event"]).nullable(),
+              count: z.number().int(),
+              resolved: z.boolean(),
+            })
+            .openapi("IntegrationAlert"),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { channelId, key } = c.req.valid("param");
+      return c.json(await upsertAlert(traffic, c.get("app"), channelId, key, c.req.valid("json")), 200);
     },
   );
   api.route("/v1", v1);

@@ -19,6 +19,7 @@ export const NOTICE_CATEGORIES = [
   "routines",
   "computers",
   "reactions",
+  "alerts",
 ] as const;
 export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
 
@@ -48,6 +49,8 @@ export const NOTICE_KINDS: Record<NoticeCategory, readonly NotificationKind[]> =
     "computer_disk_full",
   ],
   reactions: ["reaction"],
+  // An alerts channel's rule that names the person (ADR 0308).
+  alerts: ["alert"],
 };
 
 export const NOTICE_DEFAULTS: Record<NoticeCategory, boolean> = {
@@ -59,6 +62,7 @@ export const NOTICE_DEFAULTS: Record<NoticeCategory, boolean> = {
   routines: true,
   computers: true,
   reactions: false,
+  alerts: true,
 };
 
 type NoticePrefKey = NoticeCategory | "mentionsAndRequestsOnly";
@@ -96,8 +100,16 @@ export function noticeOn(
   waiting: boolean,
   latest?: Record<string, unknown>,
 ): boolean {
+  // An alert a channel's rule sends to the person by name or role (ADR 0308) is addressed to them, like a mention: it
+  // still reaches them in this mode, unless they turned Alerts off.
   if (prefs.mentionsAndRequestsOnly)
-    return waiting || kind === "mention" || kind === "issue_assigned" || latest?.mentioned === true;
+    return (
+      waiting ||
+      kind === "mention" ||
+      kind === "issue_assigned" ||
+      latest?.mentioned === true ||
+      (kind === "alert" && (prefs.alerts ?? NOTICE_DEFAULTS.alerts))
+    );
   if (latest?.focusOnly === true) return false;
   const category = noticeCategoryOf(kind, waiting);
   return category !== null && (prefs[category] ?? NOTICE_DEFAULTS[category]);

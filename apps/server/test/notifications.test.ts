@@ -287,6 +287,7 @@ test("notification prefs: every category with its default, one switched per call
     ["routines", true],
     ["computers", true],
     ["reactions", false],
+    ["alerts", true],
   ]);
   const res = await api("/notification-prefs", { method: "PUT", json: { category: "threads", on: true } });
   expect(res.status).toBe(200);
