@@ -127,7 +127,10 @@ describe("agents' tool calls in the audit log", () => {
         connectionId,
         connectorLabel: "Sentry",
         async execute() {
-          return { content: `Refused (outside_caller): request ${crypto.randomUUID()} came from outside`, isError: true };
+          return {
+            content: `Refused (outside_caller): request ${crypto.randomUUID()} came from outside`,
+            isError: true,
+          };
         },
       }),
     ];
