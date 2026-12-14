@@ -6231,7 +6231,9 @@
       "leavesPersonal": "Trafia do innej osoby · nie da się cofnąć",
       "noUndo": "Nie da się cofnąć",
       "revert": "Można cofnąć przez revert",
-      "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane"
+      "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane",
+      "computer": "Może zmieniać pliki na komputerze agenta",
+      "reads": "Tylko odczyt: niczego nie zmienia"
     },
     "seeWholeText": "Zobacz cały tekst",
     "requestDetails": "Szczegóły prośby",
@@ -6251,9 +6253,9 @@
       "unapproved": "Nikt nie zatwierdził tego na czas, więc nic nie zrobiono."
     },
     "titles": {
-      "run_code": "Uruchom kod {{language}}",
+      "run_code": "Uruchomić polecenie na swoim komputerze",
       "upload_file": "Wyślij {{path}} na Drive",
-      "run_skill_script": "Uruchom skrypt {{path}} umiejętności {{skill}}",
+      "run_skill_script": "Użyć skilla {{skill}} na swoim komputerze",
       "post_message": "Opublikuj na #{{channel}}",
       "request_permission": "Włącz: {{permission}}",
       "delete_branches_one": "Usuń {{count}} gałąź w {{repo}}",

@@ -17,10 +17,10 @@ import {
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
 import { nextLabel, upperFirst, whenAt } from "@agenteschat/client/lib/format";
-import { Button, Icon, Locked } from "@agenteschat/ui";
+import { Button, Locked } from "@agenteschat/ui";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { ApprovalChange, useApprovalGlance, useOwnerName } from "@/components/ApprovalAsk";
+import { ApprovalChange, ApprovalWarningLine, useApprovalGlance, useOwnerName } from "@/components/ApprovalAsk";
 import { AheadLine, ApprovalMore, CancelAhead } from "@/components/ApprovalItem";
 import { EmailLetter } from "@/components/EmailLetter";
 import { useOrg } from "@/components/org-context";
@@ -107,12 +107,7 @@ export function ApprovalRead({
           )}
         </p>
       )}
-      {pending && glance.warning && (
-        <p className="rq__warning rqp__warning ac-iconline" data-tone={glance.warning.tone}>
-          <Icon name={glance.warning.icon} size={14} />
-          <span>{glance.warning.text}</span>
-        </p>
-      )}
+      {pending && <ApprovalWarningLine warning={glance.warning} className="rqp__warning" />}
       {why && <p className="ib-read__say">{inlineWords(why, "rqp")}</p>}
       <AheadLine approval={approval} className="rqp__ahead" />
       {approval.email ? (
@@ -126,7 +121,7 @@ export function ApprovalRead({
       ) : null}
       <section className="rqp__sec rqp__sec--rows">
         <RequestMore open={open} onClick={() => setOpen((o) => !o)}>
-          {t("approval.requestDetails")}
+          {t("approval.seeDetails")}
         </RequestMore>
         {open && (
           <div className="rqp__details">

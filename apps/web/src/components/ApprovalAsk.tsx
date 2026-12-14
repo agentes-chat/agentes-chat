@@ -74,6 +74,8 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   noUndo: "alert",
   revert: "undo",
   unsent: "mail",
+  computer: "computer",
+  reads: "eye",
 };
 
 /**
@@ -119,6 +121,23 @@ export function useApprovalGlance(approval: Approval) {
   // Only production and an action that leaves the company say so on the approve button itself (its tip).
   const risk = found && (found.warning === "production" || found.warning === "leaves") ? warning?.text : undefined;
   return { title, where, card, warning, risk, change: approvalChange(approval) };
+}
+
+/** A request's one warning (`approvalWarning`): its mark and its words, amber for what can't be taken back. */
+export function ApprovalWarningLine({
+  warning,
+  className,
+}: {
+  warning: ReturnType<typeof useApprovalGlance>["warning"];
+  className?: string;
+}) {
+  if (!warning) return null;
+  return (
+    <p className={cx("rq__warning ac-iconline", className)} data-tone={warning.tone}>
+      <Icon name={warning.icon} size={14} />
+      <span>{warning.text}</span>
+    </p>
+  );
 }
 
 /** The text a request will write, as the conversation draws it, under what it is ("New description"). */
@@ -265,12 +284,7 @@ function ApprovalDetails({
   return (
     <>
       {why && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
-      {glance.warning && (
-        <p className="rq__warning ac-iconline" data-tone={glance.warning.tone}>
-          <Icon name={glance.warning.icon} size={14} />
-          <span>{glance.warning.text}</span>
-        </p>
-      )}
+      <ApprovalWarningLine warning={glance.warning} />
       <ApprovalPreview approval={approval} />
       {glance.change && <ApprovalChange change={glance.change} />}
       <ExactAction approval={approval} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />

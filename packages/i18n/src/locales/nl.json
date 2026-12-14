@@ -5822,7 +5822,9 @@
       "leavesPersonal": "Gaat naar iemand anders · kan niet ongedaan worden gemaakt",
       "noUndo": "Kan niet ongedaan worden gemaakt",
       "revert": "Kan ongedaan worden gemaakt met een revert",
-      "unsent": "Blijft bij de concepten: er wordt niets verstuurd"
+      "unsent": "Blijft bij de concepten: er wordt niets verstuurd",
+      "computer": "Kan bestanden op de computer van de agent wijzigen",
+      "reads": "Leest alleen: verandert niets"
     },
     "seeWholeText": "Hele tekst bekijken",
     "requestDetails": "Details van het verzoek",
@@ -5842,9 +5844,9 @@
       "unapproved": "Niemand keurde het op tijd goed, dus er is niets gedaan."
     },
     "titles": {
-      "run_code": "{{language}}-code uitvoeren",
+      "run_code": "Een opdracht uitvoeren op zijn computer",
       "upload_file": "{{path}} naar Drive sturen",
-      "run_skill_script": "Script {{path}} van de skill {{skill}} uitvoeren",
+      "run_skill_script": "De skill {{skill}} gebruiken op zijn computer",
       "post_message": "Posten in #{{channel}}",
       "request_permission": "Aanzetten: {{permission}}",
       "delete_branches_one": "{{count}} branch verwijderen in {{repo}}",

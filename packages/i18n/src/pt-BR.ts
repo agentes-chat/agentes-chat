@@ -6326,6 +6326,9 @@ export const ptBR = {
       noUndo: "Não dá para desfazer",
       revert: "Dá para desfazer com um revert",
       unsent: "Fica nos rascunhos: nada é enviado",
+      /** Code the agent runs: where it acts, never the person's own files. */
+      computer: "Pode mudar arquivos no computador do agente",
+      reads: "Só lê: não muda nada",
     },
     seeWholeText: "Ver o texto inteiro",
     requestDetails: "Detalhes do pedido",
@@ -6347,9 +6350,9 @@ export const ptBR = {
       unapproved: "Ninguém aprovou antes da hora, então nada foi feito.",
     },
     titles: {
-      run_code: "Rodar código {{language}}",
+      run_code: "Executar um comando no computador dele",
       upload_file: "Enviar {{path}} para o Drive",
-      run_skill_script: "Rodar o script {{path}} da skill {{skill}}",
+      run_skill_script: "Usar a skill {{skill}} no computador dele",
       post_message: "Postar em #{{channel}}",
       request_permission: "Ligar: {{permission}}",
       delete_branches_one: "Apagar {{count}} branch em {{repo}}",

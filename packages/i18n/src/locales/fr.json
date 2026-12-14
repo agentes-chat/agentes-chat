@@ -6006,7 +6006,9 @@
       "leavesPersonal": "Part chez quelqu'un d'autre · irréversible",
       "noUndo": "Irréversible",
       "revert": "Annulable avec un revert",
-      "unsent": "Reste dans les brouillons : rien n'est envoyé"
+      "unsent": "Reste dans les brouillons : rien n'est envoyé",
+      "computer": "Peut modifier des fichiers sur l’ordinateur de l’agent",
+      "reads": "Lecture seule : ne change rien"
     },
     "seeWholeText": "Voir tout le texte",
     "requestDetails": "Détails de la demande",
@@ -6026,9 +6028,9 @@
       "unapproved": "Personne ne l'a approuvée à temps, donc rien n'a été fait."
     },
     "titles": {
-      "run_code": "Exécuter du code {{language}}",
+      "run_code": "Exécuter une commande sur son ordinateur",
       "upload_file": "Envoyer {{path}} vers le Drive",
-      "run_skill_script": "Exécuter le script {{path}} de la compétence {{skill}}",
+      "run_skill_script": "Utiliser le skill {{skill}} sur son ordinateur",
       "post_message": "Publier dans #{{channel}}",
       "request_permission": "Activer : {{permission}}",
       "delete_branches_one": "Supprimer {{count}} branche dans {{repo}}",

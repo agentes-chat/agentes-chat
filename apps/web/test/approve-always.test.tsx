@@ -412,7 +412,7 @@ describe("git requests", () => {
     const card = opened();
     expect(card.textContent).toContain("Apagar 7 branches em acme/app");
     // The batch is in the request's details.
-    await click(within(card).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(card).getByRole("button", { name: "Ver detalhes" }));
     expect(card.textContent).toContain("old-1, old-2, old-3");
     expect(await entries(card)).not.toContain("Aprovar sempre");
     expect(within(card).getByRole("button", { name: "Aprovar exclusão: segure para confirmar" })).toBeTruthy();

@@ -6013,7 +6013,9 @@
       "leavesPersonal": "Va a un'altra persona · non si può annullare",
       "noUndo": "Non si può annullare",
       "revert": "Si può annullare con un revert",
-      "unsent": "Resta nelle bozze: non viene inviato nulla"
+      "unsent": "Resta nelle bozze: non viene inviato nulla",
+      "computer": "Può modificare file sul computer dell’agente",
+      "reads": "Legge soltanto: non cambia nulla"
     },
     "seeWholeText": "Vedi tutto il testo",
     "requestDetails": "Dettagli della richiesta",
@@ -6033,9 +6035,9 @@
       "unapproved": "Nessuno l'ha approvata in tempo, quindi non è stato fatto nulla."
     },
     "titles": {
-      "run_code": "Esegui codice {{language}}",
+      "run_code": "Eseguire un comando sul suo computer",
       "upload_file": "Invia {{path}} a Drive",
-      "run_skill_script": "Esegui lo script {{path}} della skill {{skill}}",
+      "run_skill_script": "Usare la skill {{skill}} sul suo computer",
       "post_message": "Pubblica in #{{channel}}",
       "request_permission": "Attiva: {{permission}}",
       "delete_branches_one": "Elimina {{count}} branch in {{repo}}",

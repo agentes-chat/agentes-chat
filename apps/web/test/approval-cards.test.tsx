@@ -208,7 +208,7 @@ describe("The inbox: the request beside the list", () => {
     // The trash keeps them 30 days: no "can't be undone", and a click approves (no hold).
     expect(read().querySelector(".rqp__warning")).toBeNull();
     expect(read().querySelector(".ap-hold")).toBeNull();
-    await click(within(read()).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(read()).getByRole("button", { name: "Ver detalhes" }));
     // Its files by title, never by id (the technical details keep the call as it was sent).
     expect(read().querySelector(".ap-exact__rows")?.textContent).toBe(
       "FilesRascunho do 3º trimestre, relatorio_final_consolidado_campanha_black_friday_2026_versao_revisada.pngFoldersRascunhos antigos",

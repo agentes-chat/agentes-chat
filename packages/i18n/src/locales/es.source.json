@@ -14255,6 +14255,12 @@
   "approval.warning.unsent": {
     "value": "Stays in drafts: nothing is sent"
   },
+  "approval.warning.computer": {
+    "value": "Can change files on the agent's computer"
+  },
+  "approval.warning.reads": {
+    "value": "Only reads: changes nothing"
+  },
   "approval.seeWholeText": {
     "value": "See the whole text"
   },
@@ -14301,13 +14307,13 @@
     "value": "Nobody approved it before its time, so nothing was done."
   },
   "approval.titles.run_code": {
-    "value": "Run {{language}} code"
+    "value": "Run a command on its computer"
   },
   "approval.titles.upload_file": {
     "value": "Send {{path}} to the Drive"
   },
   "approval.titles.run_skill_script": {
-    "value": "Run script {{path}} of the skill {{skill}}"
+    "value": "Use the {{skill}} skill on its computer"
   },
   "approval.titles.post_message": {
     "value": "Post in #{{channel}}"

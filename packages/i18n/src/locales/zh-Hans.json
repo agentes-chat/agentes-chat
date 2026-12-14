@@ -5593,7 +5593,9 @@
       "leavesPersonal": "会发给其他人 · 无法撤销",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
-      "unsent": "留在草稿中：不会发送任何内容"
+      "unsent": "留在草稿中：不会发送任何内容",
+      "computer": "可能会修改智能体电脑上的文件",
+      "reads": "只读取：不做任何更改"
     },
     "seeWholeText": "查看完整文本",
     "requestDetails": "请求详情",
@@ -5613,9 +5615,9 @@
       "unapproved": "到时间前没有人批准，所以什么都没做。"
     },
     "titles": {
-      "run_code": "运行 {{language}} 代码",
+      "run_code": "在自己的电脑上运行一条命令",
       "upload_file": "将 {{path}} 发送到 Drive",
-      "run_skill_script": "运行技能 {{skill}} 的脚本 {{path}}",
+      "run_skill_script": "在自己的电脑上使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",

@@ -6000,7 +6000,9 @@
       "leavesPersonal": "Va a otra persona · no se puede deshacer",
       "noUndo": "No se puede deshacer",
       "revert": "Se puede deshacer con un revert",
-      "unsent": "Queda en borradores: no se envía nada"
+      "unsent": "Queda en borradores: no se envía nada",
+      "computer": "Puede cambiar archivos en el ordenador del agente",
+      "reads": "Solo lee: no cambia nada"
     },
     "seeWholeText": "Ver el texto completo",
     "requestDetails": "Detalles de la solicitud",
@@ -6020,9 +6022,9 @@
       "unapproved": "Nadie la aprobó antes de su hora, así que no se hizo nada."
     },
     "titles": {
-      "run_code": "Ejecutar código {{language}}",
+      "run_code": "Ejecutar un comando en su ordenador",
       "upload_file": "Enviar {{path}} al Drive",
-      "run_skill_script": "Ejecutar el script {{path}} de la habilidad {{skill}}",
+      "run_skill_script": "Usar el skill {{skill}} en su ordenador",
       "post_message": "Publicar en #{{channel}}",
       "request_permission": "Activar: {{permission}}",
       "delete_branches_one": "Eliminar {{count}} rama en {{repo}}",

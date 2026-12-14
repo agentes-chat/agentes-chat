@@ -208,15 +208,19 @@ export function approvalChange(
 }
 
 /** The one warning a request carries, when it has one worth saying: production, leaving the company, no way back. */
-export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "unsent";
+export type ApprovalWarning = "production" | "leaves" | "noUndo" | "revert" | "unsent" | "computer" | "reads";
+
+/** The app's tools that run code on the agent's own computer, never the person's. */
+const ON_COMPUTER = new Set(["run_code", "run_skill_script"]);
 
 /**
  * Its warning line (ADR 0273): what approving does that can't be taken back or reaches outside, from what the request
- * says (`approvalTraits`), never guessed. A merge says it can be reverted; a request with nothing to warn of says
- * nothing. `tone`: "warn" for what can't be taken back or goes to production.
+ * says (`approvalTraits`), never guessed. A merge says it can be reverted, code on the agent's computer says where it
+ * runs, a read says it changes nothing; a request with nothing to warn of says nothing. `tone`: "warn" for what can't
+ * be taken back or goes to production.
  */
 export function approvalWarning(
-  a: Pick<Approval, "tool" | "scope" | "params">,
+  a: Pick<Approval, "tool" | "scope" | "params" | "connector">,
 ): { warning: ApprovalWarning; tone: "warn" | "quiet" } | null {
   const traits = approvalTraits(a);
   const action = approvalAction(a);
@@ -225,5 +229,7 @@ export function approvalWarning(
   if (traits.includes("irreversible")) return { warning: "noUndo", tone: "warn" };
   if (action === "merge") return { warning: "revert", tone: "quiet" };
   if (traits.includes("unsent")) return { warning: "unsent", tone: "quiet" };
+  if (!a.connector && ON_COMPUTER.has(a.tool)) return { warning: "computer", tone: "quiet" };
+  if (approvalReadsOnly(a)) return { warning: "reads", tone: "quiet" };
   return null;
 }
