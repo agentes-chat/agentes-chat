@@ -2,9 +2,14 @@ import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
+import { PHONE_QUERY, useMatchMedia, useSideWithRoom } from "../hooks/useMatchMedia";
+import { usePullToFit } from "../hooks/usePullToFit";
 import { Icon, type IconName } from "../icons/Icon";
 import { Button } from "./Button";
 import { useKitWords } from "./KitWords";
+
+/** The room Radix leaves a dropdown on its side: `.ac-menu--dropdown`'s height cap. */
+const ROOM = "--radix-dropdown-menu-content-available-height";
 
 /** Dropdown menu (Radix DropdownMenu: arrow keys, typeahead, Esc, focus return). */
 export function Menu({
@@ -26,15 +31,20 @@ export function Menu({
   /** Once it has closed, just before focus goes back to the trigger. */
   onClosed?: () => void;
 }) {
+  const placed = useSideWithRoom(side);
+  // Taller than the room on its side: on the other side if that holds it, else over its trigger, whole, as far as the
+  // window holds it (it scrolls only past that).
+  const fit = usePullToFit(ROOM);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          ref={fit.ref}
           className={cx("ac-menu ac-menu--dropdown", className)}
           align={align}
-          side={side}
-          sideOffset={4}
+          side={fit.side ?? placed}
+          sideOffset={4 - fit.pull}
           collisionPadding={EDGE_ROOM}
           aria-label={label}
           onCloseAutoFocus={(e) => {
@@ -212,8 +222,31 @@ export function MenuRadioGroup({
   );
 }
 
-/** An item that opens a menu of its own beside it (→, Enter or the pointer). ← goes back to the item. */
+/**
+ * An item that opens a menu of its own beside it (→, Enter or the pointer). ← goes back to the item. A phone has no
+ * room beside a menu: there the item unfolds its choices under it, in the same menu.
+ */
 export function MenuSub({ icon, label, children }: { icon?: IconName; label: ReactNode; children: ReactNode }) {
+  const phone = useMatchMedia(PHONE_QUERY);
+  const [open, setOpen] = useState(false);
+  if (phone)
+    return (
+      <DropdownMenu.Group>
+        <DropdownMenu.Item
+          className="ac-menu__item"
+          aria-expanded={open}
+          onSelect={(e) => {
+            e.preventDefault();
+            setOpen(!open);
+          }}
+        >
+          {icon && <Icon name={icon} />}
+          <span className="ac-menu__label">{label}</span>
+          <Icon name={open ? "chevronDown" : "chevronRight"} size={16} className="ac-menu__chevron" />
+        </DropdownMenu.Item>
+        {open && children}
+      </DropdownMenu.Group>
+    );
   return (
     <DropdownMenu.Sub>
       <DropdownMenu.SubTrigger className="ac-menu__item">
@@ -375,6 +408,8 @@ export function MenuAt({
 }) {
   // Read before the menu takes focus (the first render), put back when it goes.
   const [kept] = useState(selectedRanges);
+  // Taller than the room beside the point: above it if that holds it, else over it, whole, as the system's menus open.
+  const fit = usePullToFit(ROOM);
   useEffect(() => (kept ? keepSelection(kept) : undefined), [kept]);
   useEffect(() => {
     const close = () => onClose();
@@ -411,10 +446,11 @@ export function MenuAt({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
+          ref={fit.ref}
           className="ac-menu ac-menu--dropdown ac-menu--at"
           align={align}
-          side="bottom"
-          sideOffset={2}
+          side={fit.side ?? "bottom"}
+          sideOffset={2 - fit.pull}
           collisionPadding={EDGE_ROOM}
           // Following, placed again each frame: Radix can't see a point (0 by 0) move.
           updatePositionStrategy={follows ? "always" : "optimized"}

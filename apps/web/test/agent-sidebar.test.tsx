@@ -6,7 +6,7 @@ setupDom();
 import {
   type ActiveRun,
   type ApiClient,
-  asksPicture,
+  type DesktopPictureView,
   PICTURE_IDLE_MS,
   PICTURE_WORKING_MS,
   pictureRefreshMs,
@@ -63,22 +63,34 @@ interface Options {
   state?: FakeState;
   desktop?: { available: boolean; reason: string | null; running: boolean; canControl?: boolean };
   forbidden?: boolean;
+  /** What `GET …/desktop/picture` gives instead of the fake's own. */
+  picture?: DesktopPictureView["picture"];
   agentId?: string;
   prepare?: (api: ApiClient) => Promise<void>;
+  machine?: { online: boolean; lastSeenAt: string };
 }
 
-const openDm = async ({ state = seedState(), desktop, forbidden, agentId = ADA_ID, prepare }: Options = {}) => {
+const openDm = async ({
+  state = seedState(),
+  desktop,
+  forbidden,
+  picture,
+  agentId = ADA_ID,
+  prepare,
+  machine,
+}: Options = {}) => {
   const api = createFakeApi(state);
   await prepare?.(api);
   const fake = fakeBrowserOf.get(api);
   const machines = fakeMachinesOf.get(api);
   if (!fake || !machines) throw new Error("no fakes");
-  const m = machines.pair({ name: "Box", os: "linux" });
+  const m = machines.pair({ name: "Box", os: "linux", ...machine });
   // The right hand's computer is the workspace's own: the server names it, as a target does for any agent here.
   for (const id of new Set([ADA_ID, agentId])) await api.sandbox.setTarget(ORG_ID, id, m.id);
   for (const id of new Set([ADA_ID, agentId]))
     fake.desktops.set(id, desktop ?? { available: true, reason: null, running: true, canControl: true });
   if (forbidden) fake.forbidden.add(ADA_ID);
+  if (picture !== undefined) api.desktop.picture = async () => ({ picture, reason: picture ? null : "stopped" });
   const calls = spyOn(api.desktop, "picture");
   await renderApp(`/org/${ORG_ID}/dm/agent/${agentId}`, { api });
   await settle(12);
@@ -86,6 +98,29 @@ const openDm = async ({ state = seedState(), desktop, forbidden, agentId = ADA_I
 };
 
 describe("the computer section", () => {
+  test("offline with no picture kept: the agent on its sky, dimmed, and since when under it", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    const seen = new Date(Date.now() - 30 * 60_000).toISOString();
+    await openDm({
+      machine: { online: false, lastSeenAt: seen },
+      desktop: { available: false, reason: "offline", running: false },
+      picture: null,
+    });
+    const computer = section("Computador") as HTMLElement;
+    expect(computer.querySelector(".dm-side__cover")).toBeNull();
+    expect(computer.querySelector(".ac-computer")).toBeNull();
+    const frame = computer.querySelector(".dm-side__screen") as HTMLElement;
+    expect(frame.hasAttribute("data-away")).toBe(true);
+    expect(frame.querySelector(".dm-side__face")).toBeTruthy();
+    expect(computer.querySelector(".dm-side__using")?.textContent).toMatch(/^Offline desde /);
+  });
+
+  test("an agent that uses neither a screen nor a browser has no computer section", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    await openDm({ desktop: { available: false, reason: "no_desktop", running: false } });
+    expect(section("Computador")).toBeNull();
+  });
+
   test("a computer with nothing to show: its one line saying why, the way to it, and the computer at rest", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     await openDm({ desktop: { available: false, reason: "desktop_unavailable", running: false } });
@@ -197,7 +232,7 @@ describe("the toggle", () => {
 });
 
 describe("what the viewer sees", () => {
-  test("no head: who it is, how it is and what it thinks with are the header's, said once", async () => {
+  test("its head says who it is (its sky, its face in its aura while it works, its name and role); how it thinks is the header's", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const state = seedState();
     state.agentStatuses = [{ agentId: ADA_ID, presence: "online", status: null, activeAt: null }];
@@ -220,11 +255,58 @@ describe("what the viewer sees", () => {
     };
     await openDm({ state });
     const aside = side() as HTMLElement;
-    expect(within(aside).queryByRole("heading", { name: "Ada" })).toBeNull();
-    expect(aside.querySelector(".ac-avatar, .agp-cover")).toBeNull();
+    const head = aside.querySelector(".dm-side__head") as HTMLElement;
+    expect(within(head).getByRole("heading", { name: "Ada" })).toBeTruthy();
+    expect(head.querySelector(".dm-side__role")?.textContent).toBe("Dev");
+    expect(head.querySelector(".agp-cover .agp-cover__sky")).toBeTruthy();
+    // At work, its face wears its aura (the one sign of it): no badge on it, and nothing said in words.
+    expect(head.querySelector(".ac-avatar--agent > .ac-aura")).toBeTruthy();
+    expect(head.querySelector(".ac-presence")).toBeNull();
+    expect(head.textContent).toBe("AdaDev");
+    // The face opens its page beside the conversation.
+    expect(within(head).getByRole("button", { name: "Perfil de Ada" })).toBeTruthy();
     expect(section("Como pensa")).toBeNull();
-    // It starts with its computer.
+    // Under it, its computer first.
     expect(aside.querySelector(".side-sec .side-sec__title")?.textContent).toBe("Computador");
+  });
+
+  test("its own line takes the role's place under its name, as in the members column: a wait on its plan, its pause first", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    const state = seedState();
+    state.agentStatuses = [
+      {
+        agentId: ADA_ID,
+        presence: "online",
+        status: { by: "auto", text: null, kind: "waiting_plan", subject: null, emoji: null, until: null },
+        activeAt: null,
+      },
+    ];
+    await openDm({ state });
+    const head = (side() as HTMLElement).querySelector(".dm-side__head") as HTMLElement;
+    const line = head.querySelector(".dm-side__role") as HTMLElement;
+    expect(line.classList.contains("status-line")).toBe(true);
+    expect(line.querySelector(".status-line__icon")).toBeTruthy();
+    expect(line.textContent).toBe("Esperando o plano");
+    expect(head.textContent).toBe("AdaEsperando o plano");
+    expect(head.querySelector(".dm-side__ident")?.getAttribute("title")).toBe("Esperando o plano");
+  });
+
+  test("a long line of its own stays on its line at the column's edge, whole on hover (CI's geometry measures it)", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    const text = "De férias até segunda, me chamem só para algo urgente sobre o deploy de produção da semana";
+    const state = seedState();
+    state.agentStatuses = [
+      {
+        agentId: ADA_ID,
+        presence: "online",
+        status: { by: "self", text, kind: null, subject: null, emoji: "🌴", until: null },
+        activeAt: null,
+      },
+    ];
+    await openDm({ state });
+    const head = (side() as HTMLElement).querySelector(".dm-side__head") as HTMLElement;
+    expect(head.querySelector(".dm-side__role .status-line__text")?.textContent).toBe(text);
+    expect(head.querySelector(".dm-side__ident")?.getAttribute("title")).toBe(text);
   });
 
   test("whoever may watch: the picture, Assistir and Assumir o controle as its frame's edge, nothing said at rest", async () => {
@@ -262,11 +344,10 @@ describe("what the viewer sees", () => {
     expect(within(computer).getByRole("button", { name: "Assistir" }).textContent).toContain("Assistir");
   });
 
-  test("a stopped screen is never asked for: the computer at rest, no word of it being off, and watching turns it on", async () => {
+  test("no picture yet: the computer at rest, no word of it being off, and watching the way in", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
-    const { calls } = await openDm({ desktop: { available: true, reason: null, running: false } });
+    await openDm({ desktop: { available: true, reason: null, running: false }, picture: null });
     const computer = section("Computador") as HTMLElement;
-    expect(calls).not.toHaveBeenCalled();
     // The frame shows the computer at rest (its wallpaper and dock), no picture over it.
     expect(computer.querySelector(".dm-side__screen .dm-side__rest")?.getAttribute("src")).toBe(
       "/computer/desktop-rest.png",
@@ -275,6 +356,17 @@ describe("what the viewer sees", () => {
     expect(computer.querySelector(".dm-side__using")).toBeNull();
     expect(computer.textContent).not.toContain("desligada");
     expect(within(computer).getByRole("button", { name: "Assistir" })).toBeTruthy();
+  });
+
+  test("a computer without screens shows the last picture kept of the agent's browser, with no age on it", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    await openDm({
+      desktop: { available: false, reason: "desktop_unavailable", running: false },
+      picture: { data: "a2VwdA==", width: 640, height: 400, capturedAt: "2026-11-05T12:00:00Z", kept: true },
+    });
+    const computer = section("Computador") as HTMLElement;
+    expect(computer.querySelector(".dm-side__screen .dm-side__shot")?.getAttribute("src")).toContain("a2VwdA==");
+    expect(computer.querySelector(".dm-side__sub")).toBeNull();
   });
 
   test("the public card's viewer: only the conversation's files, which say where they will show", async () => {
@@ -298,7 +390,7 @@ describe("what the viewer sees", () => {
     expect(within(head).queryByRole("button", { name: "Computador" })).toBeTruthy();
   });
 
-  test("its right hand: its computer as any agent's, and the viewer's own plan for it", async () => {
+  test("Lodi keeps its computer in Details and its personal model picker in the DM header", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const state = withRightHand(seedState());
     const lodi = state.agents.find((a) => a.builtin === "right_hand");
@@ -306,12 +398,15 @@ describe("what the viewer sees", () => {
     const computer = section("Computador") as HTMLElement;
     expect(computer).toBeTruthy();
     expect(within(computer).getByRole("button", { name: "Assistir" })).toBeTruthy();
-    // Each person's AI for it (ADR 0137 §11): its header names no model, so its column keeps Como pensa.
-    expect(section("Como pensa")?.textContent).toContain("Sua IA");
+    const picker = screen().getByRole("button", { name: "Mudar o modelo de Lodi" });
+    expect(picker.closest(".channel__header")).toBeTruthy();
+    expect(section("Como pensa")).toBeNull();
+    expect(within(side() as HTMLElement).queryByRole("button", { name: /^Sua IA/ })).toBeNull();
     expect(section("Uso no mês")).toBeNull();
     expect(side()?.textContent).not.toContain("Assistente do workspace");
     // The sidebar closed, its header keeps the way in, as for any agent.
     await act(async () => fireEvent.click(toggle() as HTMLElement));
+    expect(screen().getByRole("button", { name: "Mudar o modelo de Lodi" })).toBeTruthy();
     expect(screen().getByRole("button", { name: "Computador" })).toBeTruthy();
   });
 
@@ -441,12 +536,13 @@ describe("what the viewer sees", () => {
     const rows = [...files.querySelectorAll<HTMLButtonElement>("button.side-row")];
     const titles = rows.map((r) => r.querySelector(".side-row__title")?.textContent);
     expect(titles).toEqual(["Resumo", "Orçamento", "Faltas"]);
-    // Its name on one line with when it last changed at its end, who changed it (the viewer: "Você") under it; its
-    // kind's mark before it, the whole name on hover.
+    // Its name on one line with when it last changed at its end, who changed it (the viewer: "Você") under it; the
+    // file itself in small before it (the Drive's preview, a face's size), the whole name on hover.
     expect(rows[0]?.querySelector(".side-row__line > .side-row__title + time.side-row__time")).toBeTruthy();
     expect(rows[0]?.querySelector(".side-row__sub")?.textContent).toBe("Você");
     expect(rows[0]?.getAttribute("title")).toBe("Resumo");
-    expect(rows[0]?.querySelector(".ac-kindmark")).toBeTruthy();
+    expect(rows[0]?.querySelector(":scope > .drive-pv.drive-pv--xs")).toBeTruthy();
+    expect(rows[0]?.querySelector(".ac-kindmark")).toBeNull();
     const all = within(files).getByRole("link", { name: "Ver todos" }).getAttribute("href") ?? "";
     expect(all).toContain("/drive");
     expect(all).toContain(`in=${dm}`);
@@ -489,21 +585,14 @@ describe("a picture of one colour", () => {
 });
 
 describe("the picture's refresh", () => {
-  test("only while the sidebar shows in a focused window, of a screen that runs", () => {
-    const on = { available: true, running: true };
-    expect(asksPicture(true, on)).toBe(true);
-    expect(asksPicture(false, on)).toBe(false);
-    expect(asksPicture(true, { available: true, running: false })).toBe(false);
-    expect(asksPicture(true, { available: false, running: false })).toBe(false);
-    expect(asksPicture(true, null)).toBe(false);
-  });
-
   test("every few seconds while it works there, backed off when idle or when it shows no picture", () => {
     const picture = { data: "x", width: 1, height: 1, capturedAt: "2026-11-05T12:00:00Z" };
     expect(pictureRefreshMs(true, { picture, reason: null })).toBe(PICTURE_WORKING_MS);
     expect(pictureRefreshMs(false, { picture, reason: null })).toBe(PICTURE_IDLE_MS);
     expect(pictureRefreshMs(true, { picture: null, reason: "hidden" })).toBe(PICTURE_IDLE_MS);
     expect(pictureRefreshMs(true, undefined)).toBe(PICTURE_IDLE_MS);
+    // The last one kept changes only when a turn ends.
+    expect(pictureRefreshMs(true, { picture: { ...picture, kept: true }, reason: null })).toBe(PICTURE_IDLE_MS);
   });
 
   test("a window out of focus asks nothing more", async () => {

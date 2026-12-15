@@ -93,7 +93,7 @@ export function useConversationActions({
   selecting: SelectingStore;
   openNewMission: (goal?: string, homeThreadId?: string | null) => void;
   openRemind: (input?: { text?: string; message?: Message }) => void;
-  follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "shownRows" | "toEnd">;
+  follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "movement" | "shownRows" | "toEnd">;
   data: Pick<
     ChatData,
     | "channel"
@@ -101,6 +101,7 @@ export function useConversationActions({
     | "dmAgent"
     | "dmAgentId"
     | "isThread"
+    | "keepShown"
     | "linkThreads"
     | "member"
     | "mission"
@@ -112,13 +113,14 @@ export function useConversationActions({
   >;
 }) {
   const qc = useQueryClient();
-  const { aimAt, letGo, listRef, shownRows, toEnd } = follow;
+  const { aimAt, letGo, listRef, movement, shownRows, toEnd } = follow;
   const {
     channel,
     dm,
     dmAgent,
     dmAgentId,
     isThread,
+    keepShown,
     linkThreads,
     member,
     mission,
@@ -179,13 +181,15 @@ export function useConversationActions({
     if (index >= 0) {
       if (!listUp) return;
       setSeek(null);
+      // Found in a saved copy being read again: its rows stay, or the message would leave with them.
+      if (!isThread && seekRefreshing) keepShown();
       letGo();
       if (quietSeek.current === seek) {
         quietSeek.current = null;
         void listRef.current?.scrollToIndex({ index, animated: false, ...aimAt(index, 0, "start") });
         return;
       }
-      void listRef.current?.scrollToIndex({ index, animated: true, ...aimAt(index, 0.4, "start") });
+      void listRef.current?.scrollToIndex({ index, ...movement, ...aimAt(index, 0.4, "start") });
       setFlashId(seek);
       return;
     }
@@ -243,7 +247,9 @@ export function useConversationActions({
     orgId,
     channelId,
     showAround,
+    keepShown,
     letGo,
+    movement,
     aimAt,
     t,
     toast,
@@ -322,10 +328,11 @@ export function useConversationActions({
       const key = rowsRef.current.find((r) => r.kind === "message" && r.message.id === messageId)?.key;
       const index = key === undefined ? undefined : listRef.current?.getState().indexByKey(key);
       if (index === undefined) return false;
-      void listRef.current?.scrollToIndex({ index, animated: true, ...aimAt(index, 0.4, "start") });
+      letGo();
+      void listRef.current?.scrollToIndex({ index, ...movement, ...aimAt(index, 0.4, "start") });
       return true;
     },
-    [aimAt, listRef],
+    [aimAt, letGo, listRef, movement],
   );
   // Who is in the channel: managing it is a screen pushed over the conversation (its place kept for the way back).
   const openMembers = () => {
