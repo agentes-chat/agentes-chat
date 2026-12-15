@@ -22,9 +22,10 @@ export const BUDGET = {
    * which `next` met at 805.9 and takes to 807.3: the routes' preload lists name the shared chunks the bundler splits for
    * its section, and the sidebar's state keeps a channel's asks for it. 808: one sidebar panel (ADR 0310), which `next`
    * met at 807.4 and takes to 807.8: Agentes as a tool and a missing tool back in its default place, in the shared
-   * client code the shell loads (the panel itself is in the sidebar's own chunk).
+   * client code the shell loads (the panel itself is in the sidebar's own chunk). 812: headroom the owner chose on
+   * 2026-12-15 so small fork features stop failing on fractions of a KiB; `next` measures 807.8 at this raise.
    */
-  startJs: 808,
+  startJs: 812,
   /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
   startCss: 119,
   /**
