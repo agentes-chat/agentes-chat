@@ -34,7 +34,15 @@ const RIPPLE_MODES: readonly RippleMode[] = ["quiet", "listening", "speaking", "
  * color from the sunken surface, rings travelling out from behind the face while it speaks, three pixel motes circling
  * it while it thinks. The phone hears no voice level, so a speaking agent's rings keep one middle strength.
  */
-export function RippleSky({ color, mode, style }: { color: AgentColorName; mode: RippleMode; style?: StyleProp<ViewStyle> }) {
+export function RippleSky({
+  color,
+  mode,
+  style,
+}: {
+  color: AgentColorName;
+  mode: RippleMode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const { colors } = useTheme();
   const tones = softTones(color, colors.sunken);
   return (
