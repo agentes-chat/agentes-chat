@@ -181,11 +181,13 @@ describe("the agent's look", () => {
       lookSetByUser: false,
     });
     expect(results[0]).toContain("Added widget");
-    // Its reply draws it (ADR 0310 §6): ids only, the apps read it for whoever sees its board.
+    // Its reply draws it (ADR 0310 §6): its ids, the apps read it for whoever sees its board, and the size it was made
+    // at, the room its reply holds while it loads.
     const replies = await f.db.select().from(schema.messages).where(eq(schema.messages.authorType, "agent"));
     expect(replies.map((m) => (m.meta as { widgets?: unknown }).widgets).filter(Boolean)).toEqual([
-      [{ id: made, dashboardId: row?.dashboardId }],
+      [{ id: made, dashboardId: row?.dashboardId, w: row?.w, h: row?.h }],
     ]);
+    expect([row?.w, row?.h]).toEqual([4, 2]);
 
     await ask("me mostra o widget");
     expect(results[1]).toContain("Kind: custom. Look: night ground, dots voice, dots texture.");

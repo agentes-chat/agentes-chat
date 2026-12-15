@@ -553,7 +553,10 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
         return {
           content: `Added widget ${row.id} «${row.title}» to ${where}, updated ${SCHEDULE_WORDS[schedule]}. ${shows}${alertText} Tell ${person.name} where it is.`,
           // The reply draws it (`meta.widgets`, ADR 0310 §6) for whoever sees its board.
-          data: { widget: { id: row.id, dashboardId: board.id }, madeWidget: { id: row.id, dashboardId: board.id } },
+          data: {
+            widget: { id: row.id, dashboardId: board.id },
+            madeWidget: { id: row.id, dashboardId: board.id, w: row.w, h: row.h },
+          },
         };
       } catch (error) {
         if (explained(error)) return failed(error);

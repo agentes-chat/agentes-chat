@@ -170,10 +170,15 @@ export interface StartedRoutineRun {
   runId: string;
 }
 
-/** A widget an agent made in a conversation, as its reply carries it (`meta.widgets`): ids only, read again by the apps. */
+/**
+ * A widget an agent made in a conversation, as its reply carries it (`meta.widgets`): its ids, read again by the apps,
+ * and the size it was made at, so the reply holds its room while the widget loads.
+ */
 export interface MadeWidget {
   id: string;
   dashboardId: string;
+  w?: number;
+  h?: number;
 }
 
 /** The most widgets one reply draws. */
@@ -386,7 +391,11 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   }
   const made = data.madeWidget as Partial<MadeWidget> | undefined;
   if (typeof made?.id === "string" && typeof made.dashboardId === "string") {
-    const ref = { id: made.id, dashboardId: made.dashboardId };
+    const ref: MadeWidget = {
+      id: made.id,
+      dashboardId: made.dashboardId,
+      ...(typeof made.w === "number" && typeof made.h === "number" ? { w: made.w, h: made.h } : {}),
+    };
     t.widgets = [...(t.widgets ?? []).filter((w) => w.id !== ref.id), ref].slice(-REPLY_WIDGETS_MAX);
   }
   const offer = pendingFeedbackOfferOf(data.feedbackOffer);
