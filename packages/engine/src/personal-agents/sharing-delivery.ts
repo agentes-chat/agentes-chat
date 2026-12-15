@@ -113,6 +113,7 @@ async function sendSharedText(
     threadId,
     author: { type: "agent", agentId: run.agentId, runId: null, hop: run.hop, stretchId: null },
     body: content,
+    meta: { producerRunIds: [run.id] },
     audience: readers,
     exactText: true,
   });
@@ -138,13 +139,15 @@ async function sendSharingNotice(
   const load = loadStrings[await personLocale(tx, owner)] ?? loadStrings.en;
   if (!load) throw new ForbiddenError();
   const strings = (await load()).dataSharing as Record<string, string>;
-  return sendSharedText(
-    tx,
-    run,
+  return insertMessage(tx, {
+    orgId: run.orgId,
+    channelId: run.channelId,
     threadId,
-    (pending ? strings.askPending : strings.privateSent) ?? "Private reply",
-    readers,
-  );
+    author: { type: "agent", agentId: run.agentId, runId: null, hop: run.hop, stretchId: null },
+    body: (pending ? strings.askPending : strings.privateSent) ?? "Private reply",
+    audience: readers,
+    exactText: true,
+  });
 }
 async function auditSharing(tx: Executor, r: Request, status: string, person = false) {
   await recordAudit(tx, {
