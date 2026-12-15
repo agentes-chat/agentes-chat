@@ -355,6 +355,29 @@ const withRecap = (state: CallRecapCard["state"]) => (s: FakeState) => {
 /** The recap card: action items with owners first, decisions, Make tasks. */
 export const Recap: StoryObj = screen(ENG, { state: withRecap("posted") });
 
+/**
+ * The moment the call ends: the card is there at once, writing (who was in it and for how long), and fills in where it
+ * stands. Its end is now: a card writing long after its call reads as failed.
+ */
+export const RecapWriting: StoryObj = screen(ENG, {
+  state: (s) => {
+    withRecap("writing")(s);
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as CallRecapCard | undefined;
+    if (card) Object.assign(card, { endedAt: new Date().toISOString(), actionItems: [], decisions: [], sections: [] });
+    return s;
+  },
+});
+
+/** The recap couldn't be written: it says so, and its button opens the transcript. */
+export const RecapFailed: StoryObj = screen(ENG, {
+  state: (s) => {
+    withRecap("failed")(s);
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as CallRecapCard | undefined;
+    if (card) Object.assign(card, { actionItems: [], decisions: [], sections: [] });
+    return s;
+  },
+});
+
 /** Tasks made: each item names its task. */
 export const RecapTasksMade: StoryObj = screen(ENG, { state: withRecap("tasks_made") });
 

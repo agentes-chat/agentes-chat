@@ -316,6 +316,51 @@ describe("the call's recap", () => {
     expect(panel.textContent).toContain("O login foi corrigido.");
   });
 
+  test("the card is there as the call ends, writing, and fills in where it stands", async () => {
+    const state = seedState();
+    state.voiceCalls = fakeVoiceCalls();
+    const writing = recap({ state: "writing", endedAt: new Date().toISOString(), actionItems: [], decisions: [] });
+    state.messages.push(recapMessage(writing));
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const card = screen().getByRole("region", { name: "Abrir o resumo" });
+    expect(within(card).getByRole("status").textContent).toContain("Escrevendo o resumo");
+    expect((within(card).getByRole("button", { name: "Abrir o resumo" }) as HTMLButtonElement).disabled).toBe(true);
+    // Its job wrote it: the same message, now the recap.
+    const socket = r.sockets.last();
+    await act(async () => socket.open());
+    const event = {
+      type: "call_recap.updated",
+      channelId: ENG_ID,
+      threadId: null,
+      messageId: "m-recap",
+      recap: recap(),
+    };
+    await act(async () => socket.push({ type: "event", channelId: ENG_ID, event }));
+    await settle(4);
+    expect(within(card).queryByRole("status")).toBeNull();
+    expect(card.textContent).toContain("Tentar a migração de novo");
+    expect((within(card).getByRole("button", { name: "Abrir o resumo" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test("a recap that couldn't be written says so, and opens on the transcript", async () => {
+    const state = seedState();
+    state.voiceCalls = fakeVoiceCalls({
+      transcripts: {
+        "call-eng": [
+          { speaker: `a:${ADA_ID}`, startMs: 3000, endMs: 6000, text: "O login foi corrigido.", lang: "pt" },
+        ],
+      },
+    });
+    state.messages.push(recapMessage(recap({ state: "failed", actionItems: [], decisions: [] })));
+    await open(state);
+    const card = screen().getByRole("region", { name: "Abrir o resumo" });
+    expect(within(card).getByRole("status").textContent).toContain("Não foi possível escrever o resumo");
+    await click(within(card).getByRole("button", { name: "Ler a transcrição" }));
+    await settle(8);
+    expect(screen().getByRole("dialog", { name: "Standup" }).textContent).toContain("O login foi corrigido.");
+  });
+
   test("tasks made: the button stays, done and disabled", async () => {
     const state = seedState();
     state.voiceCalls = fakeVoiceCalls();

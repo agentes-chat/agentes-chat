@@ -301,6 +301,12 @@
   margin-top: var(--space-2);
 }
 
+/* "Writing the recap" and "couldn't be written": one quiet line where the items will be. */
+.call-recap__state {
+  margin: 0;
+  color: var(--muted);
+}
+
 .call-recap__sec {
   display: flex;
   flex-direction: column;

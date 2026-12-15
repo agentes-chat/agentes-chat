@@ -1,9 +1,10 @@
 import type { Message } from "@agenteschat/client";
+import { recapStateOf } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, MESSAGE_CARD_X, Text, useTheme, useToast } from "@/ui";
+import { Button, MESSAGE_CARD_X, PixelOrbit, Text, useTheme, useToast } from "@/ui";
 import { ACT_LINE } from "@/ui/ActLine";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
@@ -110,8 +111,9 @@ export function ownerName(
 }
 
 /**
- * A call's recap in its conversation (ADR 0297, Lodi's message): action items with who they are for first, the call's
- * length and who was in it, "Make tasks" once for everyone, and the whole recap with its transcript a tap away.
+ * A call's recap in its conversation (ADR 0297, Lodi's message): there the moment the call ends, writing, then action
+ * items with who they are for first, the call's length and who was in it, "Make tasks" once for everyone, and the
+ * whole recap with its transcript a tap away. A recap that couldn't be written opens on the transcript.
  */
 export function RecapCard({ message }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -122,6 +124,7 @@ export function RecapCard({ message }: { message: Message }) {
   // "Make tasks" answers with the card as it is now (its task numbers): shown at once, before the message's update.
   const card = (make.data ? callRecapOf({ callRecap: make.data }) : null) ?? posted;
   if (!card) return null;
+  const state = recapStateOf(card);
   const items = card.actionItems.slice(0, ITEMS_ON_CARD);
   const rest = card.actionItems.length - items.length;
   const open = () => {
@@ -145,6 +148,18 @@ export function RecapCard({ message }: { message: Message }) {
         </View>
         <RecapFaces card={card} ground={colors.raised} />
       </View>
+      {state === "writing" ? (
+        <View style={styles.state} accessibilityRole="progressbar" accessibilityLiveRegion="polite">
+          <PixelOrbit color="sky" size={14} />
+          <Text variant="subhead" tone="muted">
+            {t("mobile.phoneCall.recap.writing")}
+          </Text>
+        </View>
+      ) : state === "failed" ? (
+        <Text variant="subhead" tone="muted" accessibilityLiveRegion="polite">
+          {t("mobile.phoneCall.recap.failed")}
+        </Text>
+      ) : null}
       {items.length > 0 ? (
         <View style={styles.items}>
           <Text variant="label" tone="muted">
@@ -176,7 +191,8 @@ export function RecapCard({ message }: { message: Message }) {
       <Button
         variant={mayMakeTasks(card) ? "text" : "secondary"}
         wide
-        label={t("mobile.phoneCall.recap.open")}
+        label={state === "failed" ? t("mobile.phoneCall.recap.readTranscript") : t("mobile.phoneCall.recap.open")}
+        disabled={state === "writing"}
         onPress={open}
       />
     </View>
@@ -198,6 +214,7 @@ const styles = StyleSheet.create({
   // Each face over the one before it, cut out of it by a ring of the card under them.
   over: { marginLeft: -4, borderWidth: 1.5 },
   items: { gap: SPACE[2] },
+  state: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   item: { flexDirection: "row", gap: SPACE[3], alignItems: "flex-start" },
   itemText: { flex: 1, minWidth: 0, gap: SPACE[1] },
   by: { flexDirection: "row", alignItems: "center", gap: SPACE[1], maxWidth: "45%", minHeight: 20 },
