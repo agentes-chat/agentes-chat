@@ -1,0 +1,77 @@
+import { describe, expect, test } from "bun:test";
+import {
+  contrast,
+  groundTones,
+  isDarkGround,
+  restTone,
+  sameLook,
+  validateWidgetLook,
+  WIDGET_GROUNDS,
+  widgetLookOf,
+} from "../src/widgets/look";
+
+describe("validateWidgetLook", () => {
+  test("null, absent or standard is the standard look", () => {
+    expect(validateWidgetLook(null)).toEqual({ ok: true, look: null });
+    expect(validateWidgetLook(undefined)).toEqual({ ok: true, look: null });
+    expect(validateWidgetLook("standard")).toEqual({ ok: true, look: null });
+  });
+
+  test("a ground alone takes the app's font and no texture, and drops what it doesn't know", () => {
+    expect(validateWidgetLook({ ground: "sun", color: "#ff0000" })).toEqual({
+      ok: true,
+      look: { ground: "sun", voice: "sans", texture: "plain" },
+    });
+    expect(validateWidgetLook({ ground: "night", voice: "dots", texture: "dots" })).toEqual({
+      ok: true,
+      look: { ground: "night", voice: "dots", texture: "dots" },
+    });
+  });
+
+  test("refuses a ground, voice or texture of its own", () => {
+    expect(validateWidgetLook({ ground: "#ffd84a" }).ok).toBe(false);
+    expect(validateWidgetLook({ ground: "sun", voice: "comic" }).ok).toBe(false);
+    expect(validateWidgetLook({ ground: "sun", texture: "stripes" }).ok).toBe(false);
+    expect(validateWidgetLook("sun").ok).toBe(false);
+    expect(validateWidgetLook([{ ground: "sun" }]).ok).toBe(false);
+  });
+
+  test("stored data reads back as a look or as none", () => {
+    expect(widgetLookOf({ ground: "sea", voice: "mono" })).toEqual({ ground: "sea", voice: "mono", texture: "plain" });
+    expect(widgetLookOf({ ground: "pink" })).toBeNull();
+    expect(sameLook(null, undefined)).toBe(true);
+    expect(sameLook(widgetLookOf({ ground: "sea" }), { ground: "sea", voice: "sans", texture: "plain" })).toBe(true);
+    expect(sameLook(widgetLookOf({ ground: "sea" }), null)).toBe(false);
+  });
+});
+
+describe("every ground stays legible", () => {
+  for (const ground of WIDGET_GROUNDS) {
+    for (const dark of [false, true]) {
+      const theme = dark ? "dark" : "light";
+      test(`${ground}, ${theme}: its text, its numbers and its main button`, () => {
+        const t = groundTones(ground, dark);
+        expect(contrast(t.ink, t.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(t.muted, t.ground)).toBeGreaterThanOrEqual(4.5);
+        // Large numbers: 3:1 for large text.
+        expect(contrast(t.accent, t.ground)).toBeGreaterThanOrEqual(3);
+        expect(contrast(t.goInk, t.go)).toBeGreaterThanOrEqual(4.5);
+        // The main button stands out from the card.
+        expect(contrast(t.go, t.ground)).toBeGreaterThanOrEqual(3);
+        expect(contrast(t.good, t.ground)).toBeGreaterThanOrEqual(3);
+        expect(contrast(t.bad, t.ground)).toBeGreaterThanOrEqual(3);
+      });
+      test(`${ground}, ${theme}: at rest its charts' tone reads on the standard card`, () => {
+        const card = dark ? "#1c1c1b" : "#ffffff";
+        expect(contrast(restTone(ground, dark), card)).toBeGreaterThanOrEqual(4.3);
+      });
+    }
+  }
+
+  test("dark grounds are the ones light ink is written on", () => {
+    expect(isDarkGround("night", false)).toBe(true);
+    expect(isDarkGround("sun", false)).toBe(false);
+    expect(isDarkGround("sun", true)).toBe(true);
+    expect(isDarkGround("paper", false)).toBe(false);
+  });
+});

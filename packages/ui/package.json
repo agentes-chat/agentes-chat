@@ -56,6 +56,7 @@
     "./timezones": "./src/timezones.ts",
     "./brand/flags": "./src/brand/flags.ts",
     "./blocks/spec": "./src/blocks/spec.ts",
+    "./widgets/look": "./src/widgets/look.ts",
     "./widgets/spec": "./src/widgets/spec.ts"
   },
   "scripts": {
