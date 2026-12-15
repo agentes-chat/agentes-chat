@@ -109,11 +109,13 @@ export function planName(kind: BrainKind, provider?: string): string {
 /** The account a computer brain runs with (ADR 0041): a folder on the agent's machine. */
 export interface BrainAccount {
   id: string;
-  /** What people call it, for messages. */
+  /** What people call it, for messages anyone may read (`accountDisplayName`): never the automatic "Claude 2". */
   label: string;
   status: "active" | "signed_out";
   /** A key account's coding plan (`zai`…), which names the models it runs. */
   provider?: string;
+  /** Its provider holds it (`machine_accounts.provider_hold`): no turn goes to it, with the appeal link if any. */
+  hold?: { appealUrl?: string };
 }
 
 /** A tool as the engine offers it to a brain (same data the Tool Gateway lists for the run). */
@@ -150,6 +152,11 @@ export interface BrainSession {
   partsRead?: string | null;
   /** With `partsRead`: that run's blocks of what it can do here, so the turn says only their changed lines. */
   refreshRead?: string[];
+  /**
+   * A new session where the conversation had a recent one: why that one wasn't picked up, `size`, and the names of
+   * the parts of its prompt key that changed (`Transcript.promptParts`), else `prompt`.
+   */
+  notPickedUp?: string[];
 }
 
 export interface BrainTurn {
@@ -286,6 +293,8 @@ export type BrainEvent =
       /** Claude Code (runner protocol 50): why the provider refused or failed it, and its HTTP status. */
       cause?: ProviderFailureCause;
       httpStatus?: number;
+      /** How the turn went until it failed (`done.timings`), from a newer runner. */
+      timings?: BrainTurnTimings;
     }
   /** Messages handed mid-turn (`BrainIO.steerable`) that the turn read, by their `uuid`. */
   | { type: "steer_read"; uuids: string[] }
@@ -296,11 +305,15 @@ export type BrainEvent =
   | { type: "answer"; text: string }
   /** Fast failed (`message`: the provider's words) and this turn answered at standard speed. */
   | { type: "speed_fallback"; message: string }
+  /** Resume was asked, but the computer's CLI started a new session, given the whole conversation (`promptFresh`). */
+  | { type: "session_fresh" }
   /**
    * A computer brain started a call of its own: shown only, its `tool_call` with `executed` follows. `input`: what it
    * was given, from a newer runner (a code session shows its line while it runs, ADR 0215).
    */
   | { type: "tool_started"; id: string; name: string; input?: unknown }
+  /** What a command of the brain's own prints while it runs (Codex's), by its call: shown live in a code session. */
+  | { type: "tool_output"; id: string; stream: "stdout" | "stderr"; text: string }
   /** A file a tool of the brain's own made, in the agent's folder (Codex's image generation): shown with the reply. */
   | { type: "file"; path: string }
   /**
