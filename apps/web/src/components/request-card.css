@@ -1175,7 +1175,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   min-width: 0;
 }
 .rq-trigger__head {
-  font-size: 12.5px;
+  font-size: var(--text-xs);
   line-height: 18px;
   color: var(--muted);
 }
@@ -1187,11 +1187,11 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 }
 /* At the details' size, as a connector's message there: never the conversation's. */
 .rq-trigger__text .md {
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   line-height: 20px;
 }
 .rq-trigger__open {
-  font-size: 12.5px;
+  font-size: var(--text-xs);
   line-height: 18px;
 }
 .rqp > .rq-trigger {
