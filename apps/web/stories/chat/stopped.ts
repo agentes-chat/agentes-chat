@@ -4,7 +4,8 @@ import { lineOf } from "./open-page";
 /**
  * Stopped replies, the same on the phone and the web: Atlas stopped after a few words by a teammate with a long name
  * (its line wraps under them), Ada stopped before she wrote (her line right under her name and time, where her words
- * would start), then again in the same group (no name over it).
+ * would start, past her closed work on the name's line), then again in the same group (no name over it) before she
+ * called anything.
  */
 export function stoppedReplies(state: FakeState) {
   const me = { type: "person", id: "u-walter" } as const;
@@ -20,7 +21,10 @@ export function stoppedReplies(state: FakeState) {
       meta: { canceled: { byUserId: "u-joao" } },
     }),
     lineOf("st-ada", ENG_ID, { type: "agent", id: ADA_ID }, "", 5, { agentRunId: "r-st-ada", meta: stop }),
-    lineOf("st-ada-2", ENG_ID, { type: "agent", id: ADA_ID }, "", 4.8, { agentRunId: "r-st-ada-2", meta: stop }),
+    lineOf("st-ada-2", ENG_ID, { type: "agent", id: ADA_ID }, "", 4.8, {
+      agentRunId: "r-st-ada-2",
+      meta: { ...stop, work: { steps: 0, calls: [] } },
+    }),
   ];
   return state;
 }

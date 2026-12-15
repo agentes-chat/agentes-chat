@@ -274,6 +274,12 @@ test("a line first under the name (a stopped reply with no words) puts its sente
   const underName = rule((s) => s.includes(`>.ac-msg__head:not(.ac-msg__bubble-head)+.ac-eventpill${plain}`));
   const grouped = rule((s) => s.includes(`>.ac-visually-hidden:first-child+.ac-eventpill${plain}`));
   const byline = rule((s) => s.includes(`>.ac-msg__bubble-head+.ac-eventpill${plain}`));
+  // The same past a closed work fold on the name's line, as the words are.
+  const away = "+.ac-tools--away:not([data-open])+.ac-eventpill";
+  expect(rule((s) => s.includes(`>.ac-msg__head:not(.ac-msg__bubble-head)+.ac-tools--away`) && s.includes(away))).toBe(
+    underName,
+  );
+  expect(rule((s) => s.includes(`>.ac-msg__bubble-head+.ac-tools--away`) && s.includes(away))).toBe(byline);
   // The sentence's line is the frame's, its room over it the main's padding: the 32px frame is for the actions' plates.
   expect(last(".ac-eventpill__frame", "line-height")).toBe("var(--pill-line)");
   expect(last(".ac-eventpill__frame", "min-height")).toBe("var(--control-h-sm)");
