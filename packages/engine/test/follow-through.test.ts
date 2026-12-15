@@ -974,6 +974,14 @@ describe("between agents (ADR 0095)", () => {
       .where(eq(schema.messages.id, woken?.triggerMessageId ?? ""));
     expect(woken?.channelId).toBe(dm.id);
     expect(trigger?.meta.notice).toMatchObject({ kind: "follow_up", refs: { wake: "1", followUpId: lines[0]?.id } });
+    // What it says then reaches the agent that handed it the work, in the person's conversation.
+    const heard = (await fx.db.select().from(schema.messages)).find(
+      (m) =>
+        (m.meta.notice as { kind?: string; refs?: { runId?: string } } | undefined)?.kind === "agent_note" &&
+        (m.meta.notice as { refs?: { runId?: string } }).refs?.runId === woken?.id,
+    );
+    expect(heard?.channelId).not.toBe(dm.id);
+    expect(heard?.meta.notice).toMatchObject({ from: "@infra", text: "Fila limpa." });
   });
 });
 

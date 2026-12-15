@@ -2,6 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import {
   and,
   type Database,
+  desc,
   type Executor,
   eq,
   gt,
@@ -567,12 +568,16 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
         await publishLine(deps.pubsub, line);
         // The lists say "retorno às …" for it now (`pendingReturns`).
         await announceAgentStatus(deps.pubsub, run.orgId, run.agentId);
+        const betweenAgents = place.channelId === run.channelId && !personId;
         const where =
           place.channelId === run.channelId
             ? "here"
             : "where the person behind this asked, which they read: answer the agent that asked now, with where it stands,";
+        const after = betweenAgents
+          ? "What you say then goes to the agent that asked."
+          : "People see when on its line: don't write the time.";
         return {
-          content: `Follow-up ${line.id} set for ${at}: you'll be woken ${where} then with your note. People see when on its line: don't write the time.`,
+          content: `Follow-up ${line.id} set for ${at}: you'll be woken ${where} then with your note. ${after}`,
           data: { followUp: { id: line.id, at } },
         };
       },
@@ -663,13 +668,32 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
     }
     const settled = await settle(tx, line, here ? "done" : "canceled");
     if (!settled || !run || !here) return settled ? { line: settled, delivered: null } : null;
+    // Woken in an agents' DM no person reads: what it says then goes to the agent that handed it the work
+    // (`noteReply`), which would otherwise never hear it.
+    const lineDm = !home && !run.background ? await getChannelCached(tx, orgId, line.channelId) : null;
+    const [asker] =
+      lineDm && isAgentOnlyDm(lineDm)
+        ? await tx
+            .select({ runId: schema.agentConsultations.askerRunId })
+            .from(schema.agentConsultations)
+            .where(and(eq(schema.agentConsultations.orgId, orgId), eq(schema.agentConsultations.targetRunId, run.id)))
+            .orderBy(desc(schema.agentConsultations.createdAt))
+            .limit(1)
+        : [];
     const delivered = await deliverNoticeToRun(
       tx,
       run,
       {
         kind: "follow_up",
         text: str((line.meta.notice as { text?: unknown }).text) || line.body,
-        refs: { runId: run.id, followUpId: line.id, at: refs.at ?? "", about: refs.about ?? "", wake: "1" },
+        refs: {
+          runId: run.id,
+          followUpId: line.id,
+          at: refs.at ?? "",
+          about: refs.about ?? "",
+          wake: "1",
+          ...(asker ? { askerRunId: asker.runId } : {}),
+        },
       },
       home ? { home } : {},
     );
