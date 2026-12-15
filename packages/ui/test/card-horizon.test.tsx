@@ -18,7 +18,7 @@ const card = (spec: WidgetSpec | null, over: Partial<Parameters<typeof WidgetCar
       spec={spec}
       status="ok"
       color="green"
-      size={{ w: 2, h: 1 }}
+      size={{ w: 4, h: 2 }}
       locale="en"
       agent={{ face: <span>R</span>, name: "Rui" }}
       onOpen={() => {}}
@@ -61,12 +61,12 @@ describe("a card's horizon", () => {
 });
 
 describe("a widget on a board", () => {
-  test("is capped, and no horizon under its text: its agent's foot closes it (ADR 0135 §21)", () => {
+  test("is capped, and no horizon under its text: its agent's face and name close it (ADR 0135 §22)", () => {
     const { container } = card({ kind: "text", items: ["All orders shipped."] }, { board: labels });
     const el = container.querySelector(".wg");
     expect(el?.hasAttribute("data-capped")).toBe(true);
     expect(container.querySelector(".ac-card-horizon")).toBeNull();
-    expect(container.querySelector(".wg__say .wg__line")?.textContent).toBe("Rui");
+    expect(container.querySelector(".wg__rest .wg__name")?.textContent).toBe("Rui");
   });
 
   test("off a board (a panel, a preview) and in Organize: neither cap nor horizon", () => {
@@ -80,7 +80,9 @@ describe("a widget on a board", () => {
         board: labels,
         organize: {
           sizeLabel: "Size",
-          sizeText: "M",
+          size: "4x2",
+          sizeText: "4 × 2",
+          sizes: [{ value: "4x2", label: "4 × 2", w: 4, h: 2 }],
           removeLabel: "Remove",
           dragLabel: "Drag",
           onSize: () => {},

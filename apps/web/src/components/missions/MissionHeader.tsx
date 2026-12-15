@@ -11,16 +11,16 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
-  formatSpan,
   isOpenMission,
   missionCells,
   missionCellTitles,
+  missionSince,
   missionTasks,
   planCells,
   planCellTitles,
 } from "@agenteschat/client/lib/missions";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import { AvatarStack, Button, Icon, Menu, MenuItem, MenuSeparator } from "@agenteschat/ui";
+import { AvatarStack, Button, Icon, Menu, MenuItem, MenuSeparator, MoreMenu } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -32,6 +32,7 @@ import { useOrg } from "@/components/org-context";
 import { useThreadWhere } from "@/components/threads/ThreadView";
 import { useComputerEdition } from "@/components/WorkspaceComputer";
 import { useDirectory } from "@/hooks/useDirectory";
+import { queryVisible } from "@/lib/activity-dom";
 import { useToast } from "@/lib/toast";
 import {
   ExecutorChip,
@@ -50,7 +51,7 @@ import { MissionSettingsDialog } from "./MissionSettings";
  * Row 1: back, the agent, the title once, the state, who programs and where,
  * "Missão · DM com Theo" / "Missão · #canal", then who takes part, Arquivos
  * and ⋯ (actions only: Pausar / Retomar, Parar agora, Compartilhar, Fechar
- * missão; then "Configurações da missão…" with the autonomy on the right). Row 2: the plan strip ("4 de 12 itens"), what runs (the
+ * missão; then "Configurações da missão" with the autonomy on the right). Row 2: the plan strip ("4 de 12 itens"), what runs (the
  * words, the face wearing its aura; nothing when nothing runs), what waits for you, how long, and
  * "N sessões ›" (the sessions dialog). Reading back through the conversation
  * folds it into one compact row (title, state, strip). It is the column's
@@ -200,19 +201,16 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
                 <span className="mh__files-label">{t("missions.pinned.files")}</span>
               </Button>
             )}
-            <Menu
-              align="end"
-              label={t("missions.menu.label")}
-              trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={t("missions.pinned.more")} />}
-            >
-              {/* Actions only, each saying what it does; the settings are in their own dialog. */}
+            <MoreMenu label={t("missions.pinned.more")}>
+              {/* Actions only, their names enough but Stop now's, which says what it cuts; the settings are in their own
+                  dialog. */}
               {menu && m.canAct && (m.status === "active" || m.status === "awaiting_close") && (
-                <MenuItem icon="pause" description={t("missions.menu.pauseHint")} onSelect={() => act("pause")}>
+                <MenuItem icon="pause" onSelect={() => act("pause")}>
                   {t("missions.menu.pause")}
                 </MenuItem>
               )}
               {menu && m.canAct && m.status === "paused" && (
-                <MenuItem icon="play" description={t("missions.menu.resumeHint")} onSelect={() => act("resume")}>
+                <MenuItem icon="play" onSelect={() => act("resume")}>
                   {t("missions.menu.resume")}
                 </MenuItem>
               )}
@@ -221,16 +219,11 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
                   {t("missions.menu.stop")}
                 </MenuItem>
               )}
-              <MenuItem icon="members" description={t("missions.menu.shareHint")} onSelect={() => setDialog("share")}>
+              <MenuItem icon="members" onSelect={() => setDialog("share")}>
                 {t("missions.menu.share")}
               </MenuItem>
               {open && m.canManage && (
-                <MenuItem
-                  icon="archive"
-                  danger
-                  description={t("missions.menu.closeHint")}
-                  onSelect={() => setDialog("close")}
-                >
+                <MenuItem icon="check" onSelect={() => setDialog("close")}>
                   {t("missions.menu.close")}
                 </MenuItem>
               )}
@@ -246,7 +239,7 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
                   </MenuItem>
                 </>
               )}
-            </Menu>
+            </MoreMenu>
           </div>
         </div>
       </div>
@@ -275,13 +268,13 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
           </span>
         )}
         {open && (
-          <span className="mi-pill">
+          <span className="mi-pill mh__since">
             <Icon name="clock" size={14} />
-            {t("missions.pinned.since", { span: formatSpan(t, (now - Date.parse(since)) / 1000) })}
+            {missionSince(t, (now - Date.parse(since)) / 1000)}
           </span>
         )}
-        {/* The computer is in the executor chip; only a missing one gets its own. */}
-        {!m.machine && <MachineChip machine={m.machine} />}
+        {/* The computer is in the executor chip; only a missing one gets its own, unless the note under says so. */}
+        {!m.machine && !m.needsComputer && <MachineChip machine={m.machine} />}
         {open && m.canAct && m.pending.provisional > 0 && (
           <Button
             size="sm"
@@ -340,7 +333,7 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
 export function useCompactOnScroll(fold = 240, unfold = 48) {
   const [compact, setCompact] = useState(false);
   useEffect(() => {
-    const scroller = document.querySelector<HTMLElement>(".channel__messages");
+    const scroller = queryVisible<HTMLElement>(".channel__messages");
     if (!scroller) return;
     let frame = 0;
     const read = () => {

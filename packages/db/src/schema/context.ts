@@ -46,6 +46,12 @@ export const searchDocuments = pgTable(
     title: text().notNull().default(""),
     body: text().notNull(),
     tsv: tsvector().generatedAlwaysAs(sql`to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(body, ''))`),
+    /**
+     * The words search matches and ranks on, accents folded (`search_fold`), stored so a search reads them instead of
+     * folding every matching document's text again. Kept by a trigger (migration 0443) rather than generated: adding a
+     * generated column rewrites the table. Null only on rows from before it, until the boot backfill reaches them.
+     */
+    foldTsv: tsvector(),
     embedding: vector({ dimensions: 1024 }),
     embeddingModel: text(),
     /** When the source was created (recency ranking). */
@@ -58,6 +64,14 @@ export const searchDocuments = pgTable(
     // Searches listed by date (ADR 0123): a filter with no words, or newest/oldest first.
     index().on(t.orgId, t.kind, t.sourceCreatedAt),
     index("search_documents_tsv_idx").using("gin", t.tsv),
+    // Accent-folded words (`search_fold`, migration 0421), matched here only for rows whose `fold_tsv` the backfill has
+    // yet to fill. `foldedTsv` in the adapters' search.ts must stay this exact expression, or the index goes unused.
+    index("search_documents_fold_idx")
+      .using("gin", sql`to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, '')))`)
+      .concurrently(),
+    index("search_documents_fold_tsv_idx").using("gin", t.foldTsv).concurrently(),
+    // The rows the backfill has yet to reach: empty once it is done, which is how search knows it is.
+    index("search_documents_fold_pending_idx").on(t.id).where(sql`fold_tsv is null`).concurrently(),
     index("search_documents_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
   ],
 );
@@ -124,6 +138,11 @@ export const contextItems = pgTable(
     subjectKey: text().notNull().default(""),
     title: text().notNull().default(""),
     content: text().notNull(),
+    /**
+     * Where the full, current version lives (an issue, a doc, a ticket, a Drive file): a URL or the id its reading tool
+     * takes. The item then keeps only the fact that matters, not a copy that goes stale.
+     */
+    link: text(),
     sourceIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     channelIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     trust: trustEnum().notNull().default("high"),
@@ -161,6 +180,8 @@ export const contextItems = pgTable(
     index().on(t.orgId, t.scopeType, t.scopeId),
     index().on(t.agentId, t.status),
     index().on(t.orgId, t.subjectKey),
+    // Speeds up `source_ids && $ids` (`memoriesFor`) on every conversation message list load.
+    index("context_items_source_ids_gin_idx").using("gin", t.sourceIds),
   ],
 );
 
@@ -187,12 +208,30 @@ export const proposalTargetEnum = pgEnum("proposal_target", [
 /** `undone`: applied, then put back by a person (ADR 0219). */
 export const proposalStatusEnum = pgEnum("proposal_status", ["pending", "accepted", "rejected", "stale", "undone"]);
 
-/** An app turned on or off for an agent: `request_permission`'s unit (a built-in scope or `connector:<connectionId>`). */
+/**
+ * An app turned on or off for an agent: `request_permission`'s unit (a built-in scope or `connector:<connectionId>`),
+ * or a built-in area at a level (`area:<area>`, its scopes in `scopes`).
+ */
 export interface ProposedAccessLine {
   id: string;
   /** Its name when proposed (the connection's label, the scope's English label). */
   label: string;
   on: boolean;
+  /** A connection turned on at a level: "read" grants `scopes`, "write" the whole connection. None: as "write". */
+  level?: "read" | "write";
+  /** With level "read": the connection's read scopes when proposed. */
+  scopes?: string[];
+  /**
+   * A connection's grants before the change (denials aside; with `tools`, denials too), or a built-in area's (`area:`
+   * lines), so Undo puts back exactly those.
+   */
+  before?: string[];
+  /** A connection's tools turned on or off one by one (the Access tab's "Personalizado"), after its level. */
+  tools?: { name: string; on: boolean }[];
+  /** With `tools` and no level: the connection keeps its level, only those tools change. */
+  keepLevel?: boolean;
+  /** `scopes` become every grant on the connection, denials included (the Undo of a line with `tools`). */
+  exact?: boolean;
 }
 
 /**
@@ -218,6 +257,11 @@ export interface ProposedSettingLine {
     | "look"
     | "group"
     | "reports_to"
+    | "handle"
+    | "owner_role"
+    | "editors"
+    | "media_replies"
+    | "learns_skills"
     | "archive"
     | "delete";
   from: unknown;
@@ -326,6 +370,32 @@ export const outcomes = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.orgId, t.agentId, t.createdAt), index().on(t.orgId, t.subject)],
+);
+
+/**
+ * One agent's week as the weekly quality pass measured it, with no model call (`packages/engine/src/agent-quality.ts`):
+ * its numbers, and the one measure far off its own usual of the four weeks before (`flag`), which its owner's next card
+ * from the right hand shows once.
+ */
+export const agentQualityWeeks = pgTable(
+  "agent_quality_weeks",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    agentId: uuid()
+      .notNull()
+      .references(() => agents.id, { onDelete: "cascade" }),
+    /** The UTC Monday the measured week ended on: one row per agent and week. */
+    week: date({ mode: "string" }).notNull(),
+    numbers: jsonb().$type<Record<string, number | null>>().notNull(),
+    flag: jsonb().$type<Record<string, unknown>>(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.agentId, t.week), index().on(t.orgId, t.createdAt)],
 );
 
 /** Reactions on messages (thumbs up/down on agent replies feed agent lessons and relevance). */

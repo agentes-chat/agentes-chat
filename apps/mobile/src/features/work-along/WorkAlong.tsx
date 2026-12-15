@@ -10,10 +10,12 @@ import { AppState, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
-import { haptics, SCREEN_X, Text, useReducedMotion, useTheme, weights } from "@/ui";
+import { haptics, Text, useReducedMotion, useTheme, weights } from "@/ui";
 import { Glass } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
+import { TOOLBAR_MARGIN } from "@/ui/toolbar-glass";
+import { CallLine, useCallOn } from "../calls/CallLine";
 import { useWaitingItems } from "../chats/useWaitingItems";
 import { chooseAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
@@ -115,7 +117,10 @@ export function useWorkAlong() {
  */
 export function useHasWorkAlong(): boolean {
   const pool = useAlongPool();
-  return useSyncExternalStore(alongClock.subscribe, () => workAlong(pool, alongClock.now()) !== null);
+  // A call this phone is in takes the line (ADR 0297): it goes with you across the tabs too.
+  const call = useCallOn() !== null;
+  const line = useSyncExternalStore(alongClock.subscribe, () => workAlong(pool, alongClock.now()) !== null);
+  return call || line;
 }
 
 /**
@@ -188,6 +193,8 @@ export function WorkAlongLine({ lead, others, inline = false }: { lead: WorkItem
 export function AccessoryLine() {
   const placement = NativeTabs.BottomAccessory.usePlacement();
   const along = useWorkAlong();
+  const call = useCallOn();
+  if (call) return <CallLine session={call} inline={placement === "inline"} />;
   if (!along) return null;
   return <WorkAlongLine lead={along.lead} others={along.others} inline={placement === "inline"} />;
 }
@@ -203,7 +210,8 @@ export function AlongStrip() {
   const reduced = useReducedMotion();
   const safe = useSafeAreaInsets();
   const along = useWorkAlong();
-  if (!along) return null;
+  const call = useCallOn();
+  if (!along && !call) return null;
   return (
     <View pointerEvents="box-none" style={[styles.room, { bottom: alongStripBottom(Platform.OS, safe.bottom) }]}>
       <Animated.View
@@ -216,7 +224,7 @@ export function AlongStrip() {
             : { backgroundColor: colors.raised, borderTopColor: colors.line },
         ]}
       >
-        <WorkAlongLine lead={along.lead} others={along.others} />
+        {call ? <CallLine session={call} /> : along ? <WorkAlongLine lead={along.lead} others={along.others} /> : null}
       </Animated.View>
     </View>
   );
@@ -224,7 +232,8 @@ export function AlongStrip() {
 
 /**
  * On the iPhone where the system's bottom toolbar stands in the tab bar's place (`features/dock/SectionBar`): the same
- * line in a capsule of the system's glass over the toolbar, the screen's width less its margins. It is simply there,
+ * line in a capsule of the system's glass over the toolbar, as wide as the toolbar's items (its margins,
+ * `TOOLBAR_MARGIN`), so its ends line up with the places button and the search field under it. It is simply there,
  * with no fade: the system's glass is not drawn at all under a view that starts at no opacity. It stands over the
  * toolbar's glass by the screen's bottom edge, as the system places the toolbar (`TOOLBAR_RISE`), not by the bottom
  * safe area. It reads the line itself, so its clock redraws only it; the lists keep its room at their end
@@ -232,11 +241,12 @@ export function AlongStrip() {
  */
 export function AlongOverToolbar() {
   const along = useWorkAlong();
-  if (!along) return null;
+  const call = useCallOn();
+  if (!along && !call) return null;
   return (
     <View pointerEvents="box-none" style={[styles.over, { bottom: TOOLBAR_RISE }]}>
       <Glass liquid interactive={false} style={styles.capsule}>
-        <WorkAlongLine lead={along.lead} others={along.others} />
+        {call ? <CallLine session={call} /> : along ? <WorkAlongLine lead={along.lead} others={along.others} /> : null}
       </Glass>
     </View>
   );
@@ -301,6 +311,6 @@ const styles = StyleSheet.create({
   strip: ANDROID
     ? { height: STRIP_HEIGHT, flexDirection: "row" }
     : { height: STRIP_HEIGHT, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: "row" },
-  over: { position: "absolute", left: SCREEN_X, right: SCREEN_X },
+  over: { position: "absolute", left: TOOLBAR_MARGIN, right: TOOLBAR_MARGIN },
   capsule: { height: ALONG_LINE, borderRadius: ALONG_LINE / 2, flexDirection: "row", overflow: "hidden" },
 });

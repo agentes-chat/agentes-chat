@@ -34,7 +34,7 @@ import { useDeleteArtifact } from "@/components/artifacts/ArtifactActions";
 import { useFileShare } from "@/components/artifacts/ShareDialog";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
-import { useDocumentTitle } from "@/lib/desktop";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import { Canvas } from "./canvas";
 import { canvasShortcuts } from "./canvas/tools";
@@ -139,9 +139,9 @@ export function LiveFilePage({
   const remover = useDeleteArtifact(() =>
     panel ? panel.onClose() : void navigate({ to: "/org/$orgId/drive", params: { orgId: org.id } }),
   );
-  // The window's title in the desktop app (its Window menu, Mission Control) and the browser's tab: the file's name,
-  // on its own page (beside a conversation, the conversation keeps the title).
-  useDocumentTitle(panel ? undefined : artifact?.title);
+  // The tab's title, the window's in the desktop app (its Window menu, Mission Control): the file's name, on its own
+  // page (beside a conversation, the conversation keeps the title).
+  usePageTitle(panel ? null : [artifact?.title, t("drive.title")]);
 
   // Not a live file (an old link, a file that changed kind): the Drive's viewer shows it, a picture's, a video's or a
   // PDF's comments open at the message named (ADR 0208).
@@ -712,7 +712,7 @@ function ShortcutsDialog({ open, kind, onClose }: { open: boolean; kind: LiveKin
       onOpenChange={(o) => !o && onClose()}
       title={t("live.shell.shortcuts.title")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       {/* The dialog's body: its padding, and the one part that scrolls when the list is taller than the window. */}
       <DialogBody className="lf-keys">
