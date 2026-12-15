@@ -73,6 +73,19 @@ const speaking: FakeRoom = {
 /** A voice channel before I join: the call's people under it in the sidebar, Join over the chat. */
 export const VoiceChannel: StoryObj = screen(ENG, { state: standup() });
 
+/** Many in the call: the bar's faces overlap as every group of faces does, five then "+N". */
+export const VoiceChannelCrowded: StoryObj = screen(ENG, {
+  state: standup(
+    {},
+    ["u-walter", "u-joao", "u-guest-1", "u-guest-2", "u-guest-3", "u-guest-4"].map((id) => ({
+      kind: "person" as const,
+      id,
+      state: "in" as const,
+      voice: null,
+    })),
+  ),
+});
+
 /** A voice channel with no call going on: the card says no one is in it, with Start a call (the header names it). */
 export const VoiceChannelEmpty: StoryObj = screen(ENG, {
   state: (s) => {
