@@ -13,6 +13,7 @@ import { alwaysRoutineName, approvalWaitsFor, approveAlwaysWords } from "@agente
 import { capitalize, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { plainLine } from "@agenteschat/client/lib/markdown";
 import { LinearGradient } from "expo-linear-gradient";
+import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
@@ -164,12 +165,11 @@ function HeadWords({ approval: a, name }: { approval: Approval; name: string }) 
   return <>{t(key, { name })}</>;
 }
 
+type Trigger = NonNullable<Approval["trigger"]>;
+type Directory = ReturnType<typeof useDirectory>;
+
 /** "Em resposta a Ana": who wrote the message a request's run answers, by name when there is one to show. */
-function triggerHead(
-  t: ReturnType<typeof useTranslation>["t"],
-  trigger: NonNullable<Approval["trigger"]>,
-  dir: ReturnType<typeof useDirectory>,
-) {
+function triggerHead(t: TFunction, trigger: Trigger, dir: Directory) {
   const { type, id } = trigger.author;
   const name = !id
     ? undefined
