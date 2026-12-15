@@ -213,6 +213,8 @@ const WORK: Shot[] = [
   W("Work", "New routine", "Editing", main("routines/new.tsx"), `/routines/new?edit=${FIXED.routine}`),
   W("Work", "Routine time zone", "Loaded", main("routines/zone.tsx"), "/routines/zone"),
   W("Work", "Calendar", "This week", main("calendar/index.tsx"), "/calendar"),
+  { ...W("Work", "Calendar", "Month", main("calendar/index.tsx"), "/calendar?view=month"), cold: true },
+  W("Work", "Routines", "Selected day", main("routines/index.tsx"), "/routines?day=2026-10-14&scheduled=1"),
   W("Work", "Event", "Standup", main("calendar/event.tsx"), `/calendar/event?key=${FIXED.event}`),
   W("Work", "New event", "Blank", main("calendar/new.tsx"), "/calendar/new"),
   W("Work", "Edit event", "Standup", main("calendar/edit.tsx"), `/calendar/edit?key=${FIXED.event}`),
@@ -1365,6 +1367,8 @@ export const SHOTS: Shot[] = [
   ...CALLS,
   ...STATUS,
   ...DAY_GREETING,
+  inWorld("notice")("Shell", "Notice island", "Mention", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("notice-question")("Shell", "Notice island", "Question", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
 ];
 
 const WELCOME_SHEET =
@@ -1380,6 +1384,7 @@ export const NOT_PICTURED: Record<string, string> = {
     "opens from its recap card with the card in hand, never from a link alone",
   "(app)/(main,sheet)/settings/computers/index.tsx": "sends on to Devices (an old link)",
   "(app)/(main,sheet)/handoff/[id].tsx": "sends on to the conversation of a browser request",
+  "(app)/(main,sheet)/home-widget/[key].tsx": "opens the widget chosen on this phone or the dashboards list",
   "(app)/(main,sheet)/link.tsx": "sends on to the screen a web link names",
   "(app)/(main,sheet)/connectors/oauth.tsx": "sends on to the connector once its sign-in returns",
   "(app)/(main,sheet)/connectors/plugin-return.tsx": "sends on to the plugin once its sign-in returns",

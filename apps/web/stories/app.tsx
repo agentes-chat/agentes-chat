@@ -41,7 +41,7 @@ type ScreenOptions = {
   notice?: boolean;
   /** Writes the play leaves in flight (a row's loader while it invites), which the screen settles around. */
   writes?: number;
-  /** Agents' desktops show a still picture (`agent-screen.ts`); without it their sockets never answer. */
+  /** Agents' desktops show a still picture, their browsers a still page (`agent-screen.ts`); else neither answers. */
   agentScreen?: boolean;
   /** The page inside the desktop app's main window (`desktop.ts`), on a Mac with `{}`. */
   desktop?: DesktopApp;
