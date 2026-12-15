@@ -228,7 +228,13 @@ html[data-desktop] :is(.sidebar, .titlebar, nav, button, [role="button"], [role=
   -webkit-user-select: none;
   user-select: none;
 }
-html[data-desktop] :is(button, [role="button"], [role="tab"], [role="menuitem"], summary) {
+/* Link actions retain their own hand. Leave editable and draggable controls to their interaction styles. */
+html[data-desktop]
+:is(button, [role="button"], [role="tab"], [role="menuitem"], summary):not(
+  :where(.ac-link, [data-link-action], [draggable="true"], [contenteditable]:not([contenteditable="false"]))
+),
+html[data-desktop] :is(.ac-link, [data-link-action])[aria-disabled="true"],
+html[data-desktop] [data-link-action]:disabled {
   cursor: default;
 }
 /* The rows that drag to reorder stay out: `draggable` is only a style hint (-webkit-user-drag: element) that this

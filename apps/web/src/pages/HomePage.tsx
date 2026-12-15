@@ -403,7 +403,7 @@ function Continue({ now }: { now: number }) {
         horizon={false}
         action={
           places.length > CONTINUE_ROWS ? (
-            <button type="button" className="home-sec__more" onClick={openPalette}>
+            <button type="button" data-link-action className="home-sec__more" onClick={openPalette}>
               {t("home.seeAll")}
             </button>
           ) : null
