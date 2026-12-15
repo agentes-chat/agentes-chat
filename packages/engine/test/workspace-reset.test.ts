@@ -97,6 +97,20 @@ describe("workspace reset", () => {
         hop: 1,
       })
       .returning();
+    if (!run) throw new Error("missing test run");
+    const scope = { orgId: f.org.id, agentId: f.agent.id };
+    const sharing = { ...scope, runId: run.id, readers: [f.owner.id], revision: 1 };
+    await f.db.insert(schema.sharingPolicies).values({ ...scope, revision: 1 });
+    await f.db.insert(schema.sharingSources).values({ ...sharing, sources: ["computer"] });
+    await f.db.insert(schema.sharingDecisions).values({
+      ...sharing,
+      ownerId: f.owner.id,
+      channelId: f.general.id,
+      content: "private preview",
+      digest: "test",
+      status: "pending",
+      expiresAt: new Date(Date.now() + 60_000),
+    });
     const [routine] = await f.db
       .insert(schema.routines)
       .values({
@@ -133,6 +147,9 @@ describe("workspace reset", () => {
     expect(left.map((j) => j.kind)).toEqual(["email.send"]);
     const ctx = { finalAttempt: false, owned: async () => true, failed: () => {} };
     for (const job of jobs.filter((j: OutboxJob) => j.kind in erased)) await f.handlers[job.kind]?.(job, ctx);
+    expect(await count("sharing_decisions")).toBe(0);
+    expect(await count("sharing_sources")).toBe(0);
+    expect(await count("sharing_policies")).toBe(0);
     expect(await count("agent_runs")).toBe(0);
     expect(await count("routine_runs")).toBe(0);
     expect(await orgMessages()).toBe(0);
