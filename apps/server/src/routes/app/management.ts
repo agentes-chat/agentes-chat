@@ -64,6 +64,7 @@ import {
   resendInvitation,
   rotateCredential,
   runErrorDetail,
+  SIDEBAR_BLOCKS,
   SIDEBAR_DM_SHOWS,
   SIDEBAR_FAVORITE_LIMIT,
   SIDEBAR_ITEMS,
@@ -73,6 +74,7 @@ import {
   SIDEBAR_SECTION_LIMIT,
   SIDEBAR_SECTION_NAME_MAX,
   SIDEBAR_SECTIONS,
+  SIDEBAR_TOOLS_MODES,
   type SidebarItem,
   SPEECH_STATES,
   START_PAGES,
@@ -1310,6 +1312,19 @@ export function managementRoutes(deps: AppDeps) {
       dms: z.enum(SIDEBAR_DM_SHOWS).optional().openapi({
         description: "Mensagens diretas lists everyone (`all`) or only who you talked to (`recent`). Left out: kept.",
       }),
+      toolsMode: z.enum(SIDEBAR_TOOLS_MODES).optional().openapi({
+        description:
+          "How the tools show on top of the sidebar (ADR 0310): a row each with its name (`list`, the default), a row of icon tiles (`compact`) or a block that opens and closes (`section`). Left out: kept.",
+      }),
+      blocks: z
+        .array(z.enum(SIDEBAR_BLOCKS))
+        .max(SIDEBAR_BLOCKS.length * 2)
+        .nullable()
+        .optional()
+        .openapi({
+          description:
+            "The order of a team's sidebar blocks (ADR 0310): `tools`, `favorites`, `channels`, `alerts`, `dms`, `others`, each once; one left out goes back to its default place. `null`: the default order. Left out: kept.",
+        }),
     })
     .openapi("SidebarView");
 

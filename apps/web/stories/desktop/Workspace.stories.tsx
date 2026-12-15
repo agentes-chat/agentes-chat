@@ -38,7 +38,6 @@ const meta = {
         "css/(min-width: 761px) html[data-desktop] .shell .sidebar :is(.sidebar__col, .sidebar__main)",
         "css/(min-width: 761px) html[data-desktop] .shell .workspace-sky--side",
         "css/(min-width: 761px) html[data-desktop] .shell .workspace-sky--side > .ac-sky, :root:has(.sidebar[data-layout=column][data-rail=true]) .workspace-sky--bar > .ac-sky",
-        "css/(min-width: 761px) html[data-desktop] .shell .sidebar[data-layout=column] .workspace-sky--side",
         "css/(min-width: 761px) html[data-desktop] .shell .sidebar[data-layout=column] > .sidebar__col",
         "css/.workspace-sky--bar",
         "css/.workspace-sky--bar.workspace-sky--rail",

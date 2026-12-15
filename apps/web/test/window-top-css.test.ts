@@ -126,10 +126,11 @@ test("in the app, the sidebar's sky runs on from the bar's with no seam under th
   // It starts where the bar's ends and fades out past the workspace's name.
   expect(value(wide, side, "top")).toEqual(["0"]);
   expect(value(wide, `${side}>.ac-sky`, "mask-image")).toEqual(["linear-gradient(to bottom, #000, transparent)"]);
-  // A team's sidebar: over the tool column too, as wide as the bar's, and the column has no hairline.
-  expect(value(wide, 'html[data-desktop] .shell .sidebar[data-layout="column"] .workspace-sky--side', "left")).toEqual([
-    "calc(-12px - 64px)",
-  ]);
+  // A team's sidebar is one panel (ADR 0310): its sky starts at its own edge, as a personal one's; the collapsed
+  // strip has no hairline.
+  expect(value(wide, 'html[data-desktop] .shell .sidebar[data-layout="column"] .workspace-sky--side', "left")).toEqual(
+    [],
+  );
   const col = 'html[data-desktop] .shell .sidebar[data-layout="column"]>.sidebar__col';
   expect(value(wide, col, "border-right")).toEqual(["0"]);
   expect(value(wide, col, "z-index")).toEqual(["2"]);

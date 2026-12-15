@@ -165,7 +165,7 @@ describe("a personal workspace's sidebar", () => {
     cleanup();
     // A thread I follow has a reply I haven't read: Threads has something, the app store still last.
     await go({ ...personal(), sidebarItems: { threads: "auto" }, unreadThreads: 1 });
-    expect(rows()).toEqual(["Caixa de entrada", "Threads", "Agentes", "Loja de apps"]);
+    expect(rows()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Loja de apps"]);
   });
 
   test("the agents have no header; New agent sits right under them and opens Criar agente, in three steps (ADR 0164)", async () => {
@@ -582,10 +582,12 @@ describe("a personal workspace's sidebar", () => {
     expect(document.querySelector(".channel__empty")).toBeNull();
   });
 
-  test("a team's sidebar is its own (ADR 0260): the tool column, the workspace on top of the list, me at the foot", async () => {
+  test("a team's sidebar is its own (ADR 0260, ADR 0310): one panel, the workspace on top of the list, me at the foot", async () => {
     await go(seedState());
     expect(nav().querySelector(".sidebar__end")).toBeNull();
-    expect(nav().querySelector(".sidebar__col")).not.toBeNull();
+    // Its tools head the list, with Início and More; the column shows only collapsed.
+    expect(nav().querySelector(".sidebar__col")).toBeNull();
+    expect(nav().querySelector('.sidebar__block[data-section="tools"] .sidebar__more')).not.toBeNull();
     expect(nav().querySelector(".sidebar__foot .sidebar__me")).not.toBeNull();
     expect(nav().querySelector(".sidebar__bell")).toBeNull();
     expect(blocks()).toEqual(["tools", "channels", "people"]);
@@ -593,5 +595,29 @@ describe("a personal workspace's sidebar", () => {
     // A personal workspace keeps its own: no column.
     await go(personal());
     expect(nav().querySelector(".sidebar__col")).toBeNull();
+  });
+});
+
+describe("a personal workspace's tools, each person's way (ADR 0310)", () => {
+  test("compact: its tools in sight as a row of tiles over its parts; Início and More stay at its end", async () => {
+    const state = personal();
+    state.sidebarView = { agentSort: "workspace", pins: null, toolsMode: "compact" };
+    await go(state);
+    const row = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
+    expect(row.closest(".sidebar__block")?.getAttribute("data-section")).toBe("tools");
+    expect(within(row).getByRole("link", { name: /^Caixa de entrada/ })).toBeTruthy();
+    expect(within(row).queryByRole("link", { name: "Início" })).toBeNull();
+    expect(nav().querySelector(".sidebar__end .sidebar__more")).not.toBeNull();
+  });
+
+  test("section: its tools a block that closes, like its other parts", async () => {
+    const state = personal();
+    state.sidebarView = { agentSort: "workspace", pins: null, toolsMode: "section" };
+    await go(state);
+    const toggle = within(nav()).getByRole("button", { name: "Ferramentas" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => fireEvent.click(toggle));
+    await settle(2);
+    expect(toggle.closest(".sidebar__section")?.getAttribute("data-open")).toBe("false");
   });
 });

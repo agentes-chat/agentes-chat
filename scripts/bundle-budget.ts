@@ -20,9 +20,11 @@ export const BUDGET = {
    * question for the person's location or a choice shows in the chat). EducUp fork: 806. Before the 2026-12-13 upstream sync
    * `next` measured 789 and upstream (22de9cb170) 788; the merged tree measures 803. 807: Settings › Channels (ADR 0309),
    * which `next` met at 805.9 and takes to 807.3: the routes' preload lists name the shared chunks the bundler splits for
-   * its section, and the sidebar's state keeps a channel's asks for it.
+   * its section, and the sidebar's state keeps a channel's asks for it. 808: one sidebar panel (ADR 0310), which `next`
+   * met at 807.4 and takes to 807.8: Agentes as a tool and a missing tool back in its default place, in the shared
+   * client code the shell loads (the panel itself is in the sidebar's own chunk).
    */
-  startJs: 807,
+  startJs: 808,
   /** The stylesheets index.html loads (119: the widgets' six kinds and their agent's foot, ADR 0135). */
   startCss: 119,
   /**

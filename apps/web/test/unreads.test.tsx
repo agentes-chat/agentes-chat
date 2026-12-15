@@ -56,7 +56,7 @@ const withUnreadEng = (state: State = calm(), mentions = 0) => {
 };
 
 describe("the sidebar", () => {
-  test("no Não lidas row: the inbox heads the list with what waits counted, Threads is the column's", async () => {
+  test("no Não lidas row: the inbox heads the tools with what waits counted, Threads right after them (ADR 0310)", async () => {
     const state = withUnreadEng();
     state.notifications = [notification({ id: "n1", kind: "approval", waiting: true })];
     await go(state);
@@ -67,10 +67,11 @@ describe("the sidebar", () => {
     const count = inbox.querySelector(".ac-count") as HTMLElement;
     expect(count.textContent).toBe("1");
     expect(count.getAttribute("aria-label")).toBe("1 coisa esperando você");
-    const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-    expect(within(column).queryByRole("link", { name: /Caixa de entrada/ })).toBeNull();
+    // One panel: the inbox is the first of the tools, under Início, and Threads one of them.
+    const rows = [...tools.querySelectorAll(".sidebar__tools > a.sidebar__item")];
+    expect(rows[1]).toBe(inbox);
     expect(
-      within(column)
+      within(tools)
         .getByRole("link", { name: /^Threads/ })
         .getAttribute("href"),
     ).toBe(`/org/${ORG_ID}/threads`);

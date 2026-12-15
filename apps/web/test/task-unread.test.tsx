@@ -38,14 +38,29 @@ async function mentioned(state = seedState()) {
   return { api, state, issue, at, marked };
 }
 
-/** Tarefas' tile in the tool column (ADR 0260): a count, red for mentions of me, ink for tasks with something unread. */
+/**
+ * Tarefas' tile, in the compact tools' row (ADR 0310; the collapsed strip has the same tile): a count, red for mentions
+ * of me, ink for tasks with something unread.
+ */
 const tasksRow = () => document.querySelector<HTMLElement>(".sidebar__tile[href$='/issues']") as HTMLElement;
+/** Tarefas' row in the panel's list of tools: the red count for mentions of me, bold for the rest. */
+const tasksListRow = () =>
+  document.querySelector<HTMLElement>(".sidebar__tools > a.sidebar__item[href$='/issues']") as HTMLElement;
+const compact = (state: ReturnType<typeof seedState>) => {
+  state.sidebarView = { agentSort: "workspace", pins: null, toolsMode: "compact" };
+};
 const mentionsIn = (el: Element | null) => el?.querySelector('[aria-label="1 menção a você"]')?.textContent ?? null;
 
 describe("mentions of me in a task's conversation (ADR 0145)", () => {
   test("Tarefas' tile carries the red count, the task's card and its row in the list too", async () => {
     const state = seedState();
     const { api } = await mentioned(state);
+    await renderApp(`/org/${ORG_ID}/issues`, { api });
+    await settle(8);
+    // As a row with its name (the panel's default), the red count at its end.
+    expect(mentionsIn(tasksListRow())).toBe("1");
+    cleanup();
+    compact(state);
     await renderApp(`/org/${ORG_ID}/issues`, { api });
     await settle(8);
     expect(tasksRow().dataset.mark).toBe("you");
@@ -67,6 +82,12 @@ describe("mentions of me in a task's conversation (ADR 0145)", () => {
     const { api } = await mentioned(state);
     const [first] = state.unreadTasks ?? [];
     state.unreadTasks = first ? [{ ...first, mentions: 0 }] : [];
+    await renderApp(`/org/${ORG_ID}/issues`, { api });
+    await settle(8);
+    expect(tasksListRow().getAttribute("data-unread")).toBe("true");
+    expect(mentionsIn(tasksListRow())).toBeNull();
+    cleanup();
+    compact(state);
     await renderApp(`/org/${ORG_ID}/issues`, { api });
     await settle(8);
     expect(tasksRow().dataset.mark).toBe("unread");

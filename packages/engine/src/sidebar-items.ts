@@ -15,6 +15,7 @@ const { organizationMembers } = schema;
  */
 export const SIDEBAR_ITEMS = [
   "waiting",
+  "agents",
   "threads",
   "issues",
   "wiki",
@@ -29,11 +30,12 @@ export const SIDEBAR_ITEMS = [
 ] as const;
 export type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
 /**
- * The tools' default order in a personal workspace (ADR 0159): what waits for the person first, then Routines and
- * Drive, then what starts in More. Mirrors `PERSONAL_SIDEBAR_ITEMS` in packages/client/src/lib/sidebar-items.ts.
+ * The tools' default order in a personal workspace (ADR 0159): what waits for the person first, then the agents'
+ * directory, Routines and Drive, then what starts in More. Mirrors `PERSONAL_SIDEBAR_ITEMS` in packages/client/src/lib/sidebar-items.ts.
  */
 export const PERSONAL_SIDEBAR_ITEMS: readonly SidebarItem[] = [
   "waiting",
+  "agents",
   "routines",
   "drive",
   "calendar",
@@ -213,13 +215,30 @@ export async function setMySidebarOrder(
 const TOOLS_KEY = "tools";
 
 /**
- * The tools in the person's order (`tools` in the same `sidebar_items` row): the known ones as stored, each once, then
- * any tool the app gained since in the default order (`base`, the workspace's mode's). Where each shows (list or More)
- * is its place, not this.
+ * `order` with every tool of `base` it lacks in its default place: right after the tool it follows in `base`, or first
+ * when it follows none. A tool the app gained since the person saved their order (Agents, after the inbox) shows where
+ * it would for someone who never moved anything, not at the end. Mirrors `withMissingTools` in
+ * packages/client/src/lib/sidebar-items.ts.
+ */
+export function withMissingTools<T extends string>(order: readonly T[], base: readonly T[]): T[] {
+  const out = [...new Set(order)];
+  let after = -1;
+  for (const id of base) {
+    const at = out.indexOf(id);
+    if (at < 0) out.splice(++after, 0, id);
+    else after = at;
+  }
+  return out;
+}
+
+/**
+ * The tools in the person's order (`tools` in the same `sidebar_items` row): the known ones as stored, each once, with
+ * any tool the app gained since in its default place (`withMissingTools`, `base` the workspace's mode's order). Where
+ * each shows (list or More) is its place, not this.
  */
 export function sidebarToolOrderOf(raw: unknown, base: readonly SidebarItem[] = SIDEBAR_ITEMS): SidebarItem[] {
   const stored = Array.isArray(raw) ? raw.filter((x): x is SidebarItem => typeof x === "string" && isItem(x)) : [];
-  return [...new Set([...stored, ...base])];
+  return withMissingTools(stored, base);
 }
 
 /** The person's order of the tools in this workspace. */
@@ -286,6 +305,32 @@ export const SIDEBAR_SECTION_NAME_MAX = 40;
 export const SIDEBAR_DM_SHOWS = ["all", "recent"] as const;
 export type SidebarDmShow = (typeof SIDEBAR_DM_SHOWS)[number];
 
+/**
+ * How the tools show on top of the one sidebar panel (ADR 0310): `list`, a row each with its icon and name, as the
+ * conversations' rows (the default); `compact`, a row of icon tiles, the names in their tips; `section`, a block that
+ * opens and closes, as Favoritos and Canais do.
+ */
+export const SIDEBAR_TOOLS_MODES = ["list", "compact", "section"] as const;
+export type SidebarToolsMode = (typeof SIDEBAR_TOOLS_MODES)[number];
+/**
+ * The blocks of a team's sidebar panel in their default order (ADR 0310): the tools, Favoritos, Canais with the
+ * person's sections, Alertas, Mensagens diretas (with "Seus agentes" and, apart, the agents), Outros canais. Mirrors
+ * `SIDEBAR_BLOCKS` in packages/client/src/lib/sidebar-view.ts.
+ */
+export const SIDEBAR_BLOCKS = ["tools", "favorites", "channels", "alerts", "dms", "others"] as const;
+export type SidebarBlock = (typeof SIDEBAR_BLOCKS)[number];
+
+/**
+ * A stored block order as this build can show it: the known blocks, each once, with any it lacks in its default place
+ * (`withMissingTools`), so a block the app gains later shows where it would for someone who never moved anything.
+ * Null (never saved, or not a list): the default.
+ */
+export function sidebarBlocksOf(raw: unknown): SidebarBlock[] | null {
+  if (!Array.isArray(raw)) return null;
+  const known = raw.filter((x): x is SidebarBlock => (SIDEBAR_BLOCKS as readonly unknown[]).includes(x));
+  return withMissingTools(known, SIDEBAR_BLOCKS);
+}
+
 /** A channel section of one person's sidebar (ADR 0260): its name and its channels, in order. */
 export interface SidebarChannelSection {
   id: string;
@@ -298,7 +343,8 @@ export interface SidebarChannelSection {
  * the old per-section pins (ADR 0080's "Fixar no
  * topo", read only to start `favorites`); `favorites`, Favoritos in order (`null`: never saved, the apps start it from
  * the pins); `sections`, the person's own channel sections (`null`: never saved, none); `dms`, who Mensagens diretas
- * lists.
+ * lists; `toolsMode`, how the tools show (ADR 0310); `blocks`, the order of a team's blocks (`null`: never saved, the
+ * default).
  */
 export interface SidebarView {
   agentSort: AgentSort;
@@ -306,6 +352,8 @@ export interface SidebarView {
   favorites: string[] | null;
   sections: SidebarChannelSection[] | null;
   dms: SidebarDmShow;
+  toolsMode: SidebarToolsMode;
+  blocks: SidebarBlock[] | null;
 }
 
 const isId = (x: unknown): x is string => typeof x === "string" && x.length > 0 && x.length <= 64;
@@ -353,12 +401,17 @@ export function sidebarViewOf(raw: unknown): SidebarView {
     ? [...new Set(v.favorites.filter(favoriteOk))].slice(0, SIDEBAR_FAVORITE_LIMIT)
     : null;
   const dms = (SIDEBAR_DM_SHOWS as readonly unknown[]).includes(v.dms) ? (v.dms as SidebarDmShow) : "all";
+  const toolsMode = (SIDEBAR_TOOLS_MODES as readonly unknown[]).includes(v.toolsMode)
+    ? (v.toolsMode as SidebarToolsMode)
+    : "list";
   return {
     agentSort: sort,
     pins,
     favorites,
     sections: sectionsOf(v.sections),
     dms,
+    toolsMode,
+    blocks: sidebarBlocksOf(v.blocks),
   };
 }
 

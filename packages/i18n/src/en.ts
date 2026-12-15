@@ -2821,6 +2821,18 @@ export const en = {
       orderHint: "Drag or use the arrows. Agents first, for example.",
       moveSection: "Drag to move the {{name}} section, or click for options",
       moveTool: "Drag to move {{name}}",
+      toolsMode: "How the tools show",
+      toolsModes: {
+        list: "List",
+        compact: "Compact",
+        section: "Section",
+      },
+      toolsModeHints: {
+        list: "Icon and name, one row each, like the conversations.",
+        compact: "Icons in a row at the top. The names show on hover.",
+        section: "A Tools block you can close, like the others.",
+      },
+      blocksHint: "Move a block up or down with the arrows. The tools are on top by default.",
     },
     profileHint: "Name, photo and @",
     email: {

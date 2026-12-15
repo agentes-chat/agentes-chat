@@ -2710,6 +2710,18 @@ export const ptBR = {
       orderHint: "Arraste ou use as setas. Agentes primeiro, por exemplo.",
       moveSection: "Arraste para mover a seção {{name}} ou clique para ver as opções",
       moveTool: "Arraste para mover {{name}}",
+      toolsMode: "Como as ferramentas aparecem",
+      toolsModes: {
+        list: "Lista",
+        compact: "Compacta",
+        section: "Seção",
+      },
+      toolsModeHints: {
+        list: "Ícone e nome, uma linha cada, como as conversas.",
+        compact: "Ícones em uma linha no topo. Os nomes aparecem ao passar o cursor.",
+        section: "Um bloco Ferramentas que você pode fechar, como os outros.",
+      },
+      blocksHint: "Mova um bloco para cima ou para baixo com as setas. As ferramentas ficam no topo por padrão.",
     },
     profileHint: "Nome, foto e @",
     /** Sua conta › E-mail: the same account under a new address, confirmed by a link to it. */
