@@ -103,6 +103,13 @@ import {
 /** The card's corners: three round ones and the design system's cut one (bottom left). */
 const CARD_ROUND = 20;
 const CARD_CUT = 6;
+/** The card's corners as a style, for what stands around it (a reply's shadow and ring, ADR 0310 §6). */
+export const WIDGET_CORNERS = {
+  borderTopLeftRadius: CARD_ROUND,
+  borderTopRightRadius: CARD_ROUND,
+  borderBottomRightRadius: CARD_ROUND,
+  borderBottomLeftRadius: CARD_CUT,
+} as const;
 /** With a look, its agent's face in the title line's corner (ADR 0310 §1). */
 const CORNER_FACE = 20;
 /** The room between a card's parts, on a board and on the strip. */
@@ -1607,10 +1614,7 @@ function RestFoot({
 
 const styles = StyleSheet.create({
   card: {
-    borderTopLeftRadius: CARD_ROUND,
-    borderTopRightRadius: CARD_ROUND,
-    borderBottomRightRadius: CARD_ROUND,
-    borderBottomLeftRadius: CARD_CUT,
+    ...WIDGET_CORNERS,
     paddingHorizontal: PAD_X,
     paddingTop: PAD_Y,
     paddingBottom: PAD_Y,
