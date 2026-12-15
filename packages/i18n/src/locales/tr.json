@@ -5702,16 +5702,16 @@
     "always": {
       "button": "Her zaman onayla",
       "reads": "Okumaları her zaman onayla",
-      "note": "Bundan sonra {{actions}} için, her değerle geçerli. Geri almak için: {{name}} sayfasındaki Araçlar ve erişim.",
-      "noteTarget": "Bundan sonra {{actions}} için geçerli. Geri almak için: {{name}} sayfasındaki Araçlar ve erişim.",
-      "noteCommand": "Bundan sonra bilgisayardaki {{actions}} için her argümanla geçerli. Geri almak için: {{name}} sayfasındaki Araçlar ve erişim.",
+      "note": "Bundan sonra {{actions}} için, her değerle geçerli. Geri almak için: {{name}} sayfasındaki Uygulamalar.",
+      "noteTarget": "Bundan sonra {{actions}} için geçerli. Geri almak için: {{name}} sayfasındaki Uygulamalar.",
+      "noteCommand": "Bundan sonra bilgisayardaki {{actions}} için her argümanla geçerli. Geri almak için: {{name}} sayfasındaki Uygulamalar.",
       "computer": "Bilgisayardaki komutlar",
-      "noteReads": "Bundan sonra yalnızca bu projede ({{target}}) {{actions}} ile yapılan okumalar için geçerli. Veriyi değiştiren her şey yine onay ister. Geri almak için: {{name}} sayfasındaki Araçlar ve erişim.",
-      "noteReadsAll": "Bundan sonra yalnızca bu bağlantıda {{actions}} ile yapılan okumalar için geçerli. Veriyi değiştiren her şey yine onay ister. Geri almak için: {{name}} sayfasındaki Araçlar ve erişim.",
+      "noteReads": "Bundan sonra yalnızca bu projede ({{target}}) {{actions}} ile yapılan okumalar için geçerli. Veriyi değiştiren her şey yine onay ister. Geri almak için: {{name}} sayfasındaki Uygulamalar.",
+      "noteReadsAll": "Bundan sonra yalnızca bu bağlantıda {{actions}} ile yapılan okumalar için geçerli. Veriyi değiştiren her şey yine onay ister. Geri almak için: {{name}} sayfasındaki Uygulamalar.",
       "readsRule": "{{tool}} okumaları",
       "pushTo": "{{repo}} içinde {{branch}} dalına gönder",
       "done": "Onaylandı. {{name}} bunu bir daha sormayacak.",
-      "undoHere": "Geri almak için {{name}} sayfasındaki Araçlar ve erişim bölümüne gidin.",
+      "undoHere": "Geri almak için {{name}} sayfasındaki Uygulamalar bölümüne gidin.",
       "open": "Aç",
       "routine": "Bu rutinde her zaman",
       "thisRoutine": "Bu rutin",
@@ -6800,7 +6800,7 @@
     "tabs": {
       "overview": "Genel bakış",
       "instructions": "Talimatlar",
-      "access": "Araçlar ve erişim",
+      "access": "Uygulamalar",
       "skills": "Beceriler",
       "memory": "Bellek",
       "files": "Dosyalar",
@@ -7652,8 +7652,8 @@
         "lead": "Yeni bir iş arkadaşına yazar gibi yazın: ne yapmalı, nelerden kaçınmalı, kimden yardım istemeli."
       },
       "tools": {
-        "name": "Araçlar ve erişim",
-        "title": "Araçlar ve erişim",
+        "name": "Uygulamalar",
+        "title": "Uygulamalar",
         "leadNoAccess": "{{name}}, çalışma alanının uygulamalarına erişimi olmadan başlar."
       },
       "where": {
@@ -10266,7 +10266,7 @@
       "deniedBy": "Reddeden: {{name}} · {{time}}",
       "alwaysBy": "Bu misyonda izin veren: {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Bu ajan için her zaman onayla",
-      "alwaysAgentHint": "Bu ajan için her zaman onayla, her görevde ve sohbette {{kind}} komutuna her argümanla izin verir. Geri almak için: ajanın sayfasındaki Araçlar ve erişim.",
+      "alwaysAgentHint": "Bu ajan için her zaman onayla, her görevde ve sohbette {{kind}} komutuna her argümanla izin verir. Geri almak için: ajanın sayfasındaki Uygulamalar.",
       "alwaysAgentBy": "Bu ajan için {{name}} izin verdi · {{time}}: {{kind}}",
       "state": {
         "allowed": "Onaylandı",
@@ -13952,7 +13952,9 @@
     "reopen": "Yeniden göster",
     "answeredBy": "{{name}} seçti",
     "failed": "Seçiminiz gönderilemedi. Tekrar deneyin.",
-    "tooLongFix": "Cevabı kısalt."
+    "tooLongFix": "Cevabı kısalt.",
+    "recommended": "Önerilen",
+    "goingWith": "Bununla devam ediliyor"
   },
   "drive": {
     "title": "Drive",
@@ -16175,6 +16177,9 @@
       "share_dashboard": "Panoyu paylaş",
       "create_widget": "Widget oluştur",
       "update_widget": "Widget'ı güncelle",
+      "read_widget": "Widget'ı oku",
+      "edit_widget": "Widget'ı değiştir",
+      "refresh_widget": "Widget'ı güncelle",
       "load_skill": "Beceriyi aç",
       "read_skill_file": "Beceri dosyasını oku",
       "update_skill": "Beceriyi güncelle",
@@ -16359,7 +16364,8 @@
       "picked_one": "{{count}} ajan seçildi",
       "picked_other": "{{count}} ajan seçildi",
       "done": "Tamam",
-      "levelOf": "{{name}} erişimi"
+      "levelOf": "{{name}} erişimi",
+      "all": "Tümünü seç"
     },
     "adjust": "Ayarla",
     "opening": "{{name}} sayfası açılıyor…",
@@ -21366,7 +21372,7 @@
     },
     "request_public_link": {
       "label": "Herkese açık bağlantı iste",
-      "description": "Drive’daki bir dosya, klasör veya ortak Drive için herkese açık bağlantıyı onaylamanızı ister."
+      "description": "Drive’daki tek bir dosya için herkese açık bağlantı oluşturmayı onaylamanızı ister."
     },
     "list_issues": {
       "label": "Görevleri gör",
@@ -22627,14 +22633,14 @@
       "screensMissing": "{{computer}} henüz ekran gösteremiyor. İlgileniyoruz:",
       "outdated": "{{name}} ajanının ekranını görmek için {{computer}} üzerindeki agentes uygulamasını güncelleyin.",
       "noScreen": "{{name}} ajanının burada gösterilecek bir ekranı yok",
-      "noScreenHelp": "Araçlar ve erişim bölümünden ekrana veya tarayıcıya izin verin.",
+      "noScreenHelp": "Uygulamalar bölümünden ekrana veya tarayıcıya izin verin.",
       "noComputer": "{{name}} için bir bilgisayar seçin.",
       "browserOff": "{{name}} ajanının tarayıcısı {{computer}} üzerinde kapalı",
       "forbidden": "Bu bilgisayarı göremezsiniz.",
       "noRole": "Rolünüz ajanların bilgisayarlarına erişim vermiyor."
     },
     "closeAsk": "{{name}}, geri dönmeniz için 2 dakika bekler.",
-    "openAccess": "Araçlar ve erişimi aç",
+    "openAccess": "Uygulamalari aç",
     "kept": {
       "title": "Çalışır tutuluyor",
       "meta": "{{name}} · {{since}} itibarıyla · {{until}}",
@@ -23505,14 +23511,9 @@
     "never": "Süresiz",
     "day": "24 saat",
     "file": "Bağlantıya sahip herkes oturum açmadan bu sürümü görüntüleyebilir ve indirebilir.",
-    "files": "Bağlantıya sahip herkes oturum açmadan kayıtlı sürümleri görüntüleyebilir ve indirebilir. Özel dosyalar, konuşmalar ve sonraki yüklemeler dahil edilmez.",
-    "countLabel": "Paylaşılacak dosyalar · {{total}}",
-    "empty": "Burada tüm çalışma alanıyla paylaşılan dosya yok.",
-    "tooMany": "Bağlantıyla paylaşmak için en fazla {{limit}} dosya içeren bir klasör seçin.",
     "loading": "Bağlantı kontrol ediliyor",
     "failed": "Bağlantı kontrol edilemedi. Tekrar deneyin.",
-    "review": "Seçim değişti. Yeni bir bağlantı oluşturmadan önce dosyaları kontrol edin.",
-    "shared": "Ortak Drive",
+    "review": "Dosya veya bağlantısı değişti. Yeni bir bağlantı oluşturmadan önce kontrol edin.",
     "unavailable": "Bu bağlantı kullanılamıyor",
     "unavailableText": "Süresi dolmuş veya iptal edilmiş olabilir. Yeni bir bağlantı isteyin.",
     "noPreview": "Cihazınızda açmak için dosyayı indirin.",
