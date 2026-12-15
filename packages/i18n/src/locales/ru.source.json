@@ -8940,33 +8940,6 @@
       "other": "{{count}} suggestions"
     }
   },
-  "teamWeek.stat.done": {
-    "value": "runs finished"
-  },
-  "teamWeek.stat.stuck": {
-    "value": "got stuck"
-  },
-  "teamWeek.stat.waiting": {
-    "value": "wait for you"
-  },
-  "teamWeek.stat.budget": {
-    "value": "of {{budget}} this month"
-  },
-  "teamWeek.worked": {
-    "value": "Worked"
-  },
-  "teamWeek.workedRuns": {
-    "value": {
-      "one": "{{name}} did {{count}} job in #{{channel}}",
-      "other": "{{name}} did {{count}} jobs in #{{channel}}"
-    }
-  },
-  "teamWeek.workedTasks": {
-    "value": {
-      "one": "{{name}} closed {{count}} task",
-      "other": "{{name}} closed {{count}} tasks"
-    }
-  },
   "teamWeek.improve": {
     "value": "To improve"
   },
@@ -14609,6 +14582,30 @@
       "other": "{{names}} are offline with agents waiting."
     }
   },
+  "notifications.teamWatch.access_gap": {
+    "value": {
+      "one": "Your agents keep hitting the same refusal from {{names}}. Retrying won't change it, so give access or tell them who can.",
+      "other": "Your agents keep hitting the same refusals from {{names}}. Retrying won't change them, so give access or tell them who can."
+    }
+  },
+  "notifications.teamWatch.always_candidate": {
+    "value": {
+      "one": "This week you approved every request from {{names}} and refused none.",
+      "other": "This week you approved every request from {{names}} and refused none."
+    }
+  },
+  "notifications.teamWatch.routines_orphaned": {
+    "value": {
+      "one": "{{names}} was archived and its dashboard updates stopped. Hand them to another agent.",
+      "other": "{{names}} were archived and their dashboard updates stopped. Hand them to other agents."
+    }
+  },
+  "notifications.teamWatch.plan_limit": {
+    "value": {
+      "one": "{{names}} hit its limit today with several agents waiting on it.",
+      "other": "{{names}} hit their limits today with several agents waiting on them."
+    }
+  },
   "notifications.teamWatch.ownSignIn": {
     "value": "{{cli}} on {{computer}}"
   },
@@ -14626,6 +14623,18 @@
   },
   "notifications.teamWatch.act.computer": {
     "value": "Switch computer"
+  },
+  "notifications.teamWatch.act.access": {
+    "value": "See access"
+  },
+  "notifications.teamWatch.act.approvals": {
+    "value": "Approval settings"
+  },
+  "notifications.teamWatch.act.routines": {
+    "value": "See routines"
+  },
+  "notifications.teamWatch.act.plan": {
+    "value": "See AI accounts"
   },
   "notifications.docTitleUnread": {
     "value": "({{count}}) Inbox"
@@ -34079,6 +34088,12 @@
   "choices.tooLongFix": {
     "value": "Shorten the answer."
   },
+  "choices.recommended": {
+    "value": "Recommended"
+  },
+  "choices.goingWith": {
+    "value": "Going with this"
+  },
   "drive.title": {
     "value": "Drive"
   },
@@ -39636,6 +39651,15 @@
   "toolNames.label.update_widget": {
     "value": "Change widget"
   },
+  "toolNames.label.read_widget": {
+    "value": "Read widget"
+  },
+  "toolNames.label.edit_widget": {
+    "value": "Change widget"
+  },
+  "toolNames.label.refresh_widget": {
+    "value": "Update widget"
+  },
   "toolNames.label.load_skill": {
     "value": "Open skill"
   },
@@ -40112,6 +40136,9 @@
   },
   "connectorUse.who.levelOf": {
     "value": "{{name}}'s access"
+  },
+  "connectorUse.who.all": {
+    "value": "Select all"
   },
   "connectorUse.adjust": {
     "value": "Adjust"
@@ -52499,7 +52526,7 @@
     "value": "Request a public link"
   },
   "builtinTools.request_public_link.description": {
-    "value": "Asks you to confirm a public link for a Drive file, a folder or the shared Drive."
+    "value": "Asks you to confirm a public link to a single Drive file."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"
@@ -57441,18 +57468,6 @@
   "publicLink.file": {
     "value": "Anyone with the link can view and download this version without signing in."
   },
-  "publicLink.files": {
-    "value": "Anyone with this link can view and download the saved versions without signing in. Private files, conversations and future uploads stay out."
-  },
-  "publicLink.countLabel": {
-    "value": "Files to share · {{total}}"
-  },
-  "publicLink.empty": {
-    "value": "There are no workspace-wide files here to share."
-  },
-  "publicLink.tooMany": {
-    "value": "Choose a folder with up to {{limit}} files to share by link."
-  },
   "publicLink.loading": {
     "value": "Checking the link"
   },
@@ -57460,10 +57475,7 @@
     "value": "Couldn’t check this link. Try again."
   },
   "publicLink.review": {
-    "value": "The selection changed. Review the files before creating a new link."
-  },
-  "publicLink.shared": {
-    "value": "Shared Drive"
+    "value": "The file or its link changed. Review it before creating a new link."
   },
   "publicLink.unavailable": {
     "value": "This link is unavailable"

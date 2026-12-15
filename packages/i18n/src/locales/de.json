@@ -3610,17 +3610,6 @@
     "dayTitle": "Tageszusammenfassung",
     "suggestions_one": "{{count}} Vorschlag",
     "suggestions_other": "{{count}} Vorschläge",
-    "stat": {
-      "done": "Durchläufe beendet",
-      "stuck": "hängen geblieben",
-      "waiting": "warten auf dich",
-      "budget": "von {{budget}} diesen Monat"
-    },
-    "worked": "Hat geklappt",
-    "workedRuns_one": "{{name}} hat {{count}} Auftrag in #{{channel}} erledigt",
-    "workedRuns_other": "{{name}} hat {{count}} Aufträge in #{{channel}} erledigt",
-    "workedTasks_one": "{{name}} hat {{count}} Aufgabe geschlossen",
-    "workedTasks_other": "{{name}} hat {{count}} Aufgaben geschlossen",
     "improve": "Zu verbessern",
     "needsYou": "Braucht dich",
     "approvals": {
@@ -5990,13 +5979,25 @@
       "budget_low_other": "Die Budgets von {{names}} sind fast aufgebraucht.",
       "computer_one": "{{names}} ist offline, Agenten warten.",
       "computer_other": "{{names}} sind offline, Agenten warten.",
+      "access_gap_one": "Deine Agenten bekommen von {{names}} immer wieder dieselbe Ablehnung. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "access_gap_other": "Deine Agenten bekommen von {{names}} immer wieder dieselben Ablehnungen. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "always_candidate_one": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "always_candidate_other": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "routines_orphaned_one": "{{names}} wurde archiviert, und die Updates seiner Dashboards haben aufgehört. Gib sie einem anderen Agenten.",
+      "routines_orphaned_other": "{{names}} wurden archiviert, und die Updates ihrer Dashboards haben aufgehört. Gib sie anderen Agenten.",
+      "plan_limit_one": "{{names}} hat heute sein Limit erreicht, während mehrere Agenten darauf warten.",
+      "plan_limit_other": "{{names}} haben heute ihre Limits erreicht, während mehrere Agenten darauf warten.",
       "ownSignIn": "{{cli}} auf {{computer}}",
       "act": {
         "sign_in": "Erneut anmelden",
         "held": "Konto ansehen",
         "reconnect": "Neu verbinden",
         "budget": "Budget erhöhen",
-        "computer": "Computer wechseln"
+        "computer": "Computer wechseln",
+        "access": "Zugriff ansehen",
+        "approvals": "Freigaben einstellen",
+        "routines": "Routinen ansehen",
+        "plan": "KI-Konten ansehen"
       }
     },
     "docTitleUnread": "({{count}}) Posteingang",
@@ -14019,7 +14020,9 @@
     "reopen": "Wieder anzeigen",
     "answeredBy": "{{name}} hat gewählt",
     "failed": "Deine Auswahl wurde nicht gesendet. Versuch es noch einmal.",
-    "tooLongFix": "Kürze die Antwort."
+    "tooLongFix": "Kürze die Antwort.",
+    "recommended": "Empfohlen",
+    "goingWith": "Damit geht es weiter"
   },
   "drive": {
     "title": "Drive",
@@ -16246,6 +16249,9 @@
       "share_dashboard": "Dashboard teilen",
       "create_widget": "Widget erstellen",
       "update_widget": "Widget ändern",
+      "read_widget": "Widget lesen",
+      "edit_widget": "Widget ändern",
+      "refresh_widget": "Widget aktualisieren",
       "load_skill": "Skill öffnen",
       "read_skill_file": "Skill-Datei lesen",
       "update_skill": "Skill ändern",
@@ -16430,7 +16436,8 @@
       "picked_one": "{{count}} Agent ausgewählt",
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
-      "levelOf": "Zugriff von {{name}}"
+      "levelOf": "Zugriff von {{name}}",
+      "all": "Alle auswählen"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
@@ -21458,7 +21465,7 @@
     },
     "request_public_link": {
       "label": "Öffentlichen Link anfordern",
-      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer Drive-Datei, einem Ordner oder der gemeinsamen Ablage."
+      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer einzelnen Drive-Datei."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",
@@ -23597,14 +23604,9 @@
     "never": "Ohne Ablaufdatum",
     "day": "24 Stunden",
     "file": "Alle mit dem Link können diese Version ohne Anmeldung ansehen und herunterladen.",
-    "files": "Alle mit dem Link können die gespeicherten Versionen ohne Anmeldung ansehen und herunterladen. Private Dateien, Gespräche und spätere Uploads bleiben ausgeschlossen.",
-    "countLabel": "Zu teilende Dateien · {{total}}",
-    "empty": "Hier gibt es keine mit dem ganzen Arbeitsbereich geteilten Dateien.",
-    "tooMany": "Wähle zum Teilen per Link einen Ordner mit höchstens {{limit}} Dateien.",
     "loading": "Link wird geprüft",
     "failed": "Der Link konnte nicht geprüft werden. Versuche es erneut.",
-    "review": "Die Auswahl hat sich geändert. Prüfe die Dateien, bevor du einen neuen Link erstellst.",
-    "shared": "Gemeinsamer Drive",
+    "review": "Die Datei oder ihr Link hat sich geändert. Prüfe beides, bevor du einen neuen Link erstellst.",
     "unavailable": "Dieser Link ist nicht verfügbar",
     "unavailableText": "Der Link ist möglicherweise abgelaufen oder wurde widerrufen. Bitte um einen neuen Link.",
     "noPreview": "Lade die Datei herunter, um sie auf deinem Gerät zu öffnen.",

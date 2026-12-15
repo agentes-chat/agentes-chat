@@ -3888,17 +3888,6 @@ export const ptBR = {
     dayTitle: "Resumo do dia",
     suggestions_one: "{{count}} sugestão",
     suggestions_other: "{{count}} sugestões",
-    stat: {
-      done: "execuções concluídas",
-      stuck: "travaram",
-      waiting: "esperam você",
-      budget: "de {{budget}} no mês",
-    },
-    worked: "Funcionou",
-    workedRuns_one: "{{name}} fez {{count}} trabalho em #{{channel}}",
-    workedRuns_other: "{{name}} fez {{count}} trabalhos em #{{channel}}",
-    workedTasks_one: "{{name}} fechou {{count}} tarefa",
-    workedTasks_other: "{{name}} fechou {{count}} tarefas",
     improve: "Para melhorar",
     needsYou: "Precisa de você",
     approvals: {
@@ -6487,6 +6476,18 @@ export const ptBR = {
       budget_low_other: "Os orçamentos de {{names}} estão quase no fim.",
       computer_one: "{{names}} está offline com agentes esperando.",
       computer_other: "{{names}} estão offline com agentes esperando.",
+      access_gap_one:
+        "Seus agentes continuam recebendo a mesma recusa de {{names}}. Tentar de novo não muda nada, então dê o acesso ou diga a eles quem pode.",
+      access_gap_other:
+        "Seus agentes continuam recebendo as mesmas recusas de {{names}}. Tentar de novo não muda nada, então dê o acesso ou diga a eles quem pode.",
+      always_candidate_one: "Nesta semana você aprovou todos os pedidos de {{names}} e não recusou nenhum.",
+      always_candidate_other: "Nesta semana você aprovou todos os pedidos de {{names}} e não recusou nenhum.",
+      routines_orphaned_one:
+        "{{names}} foi arquivado e as atualizações dos painéis dele pararam. Passe para outro agente.",
+      routines_orphaned_other:
+        "{{names}} foram arquivados e as atualizações dos painéis deles pararam. Passe para outros agentes.",
+      plan_limit_one: "{{names}} chegou ao limite hoje com vários agentes esperando.",
+      plan_limit_other: "{{names}} chegaram ao limite hoje com vários agentes esperando.",
       /** A computer's own sign-in of a coding CLI, as one of the names a sign-in row lists. */
       ownSignIn: "{{cli}} no {{computer}}",
       /** The notice's one button: the way out, where the notice opens. */
@@ -6496,6 +6497,10 @@ export const ptBR = {
         reconnect: "Reconectar",
         budget: "Aumentar orçamento",
         computer: "Trocar computador",
+        access: "Ver acesso",
+        approvals: "Ajustar aprovações",
+        routines: "Ver rotinas",
+        plan: "Ver contas de IA",
       },
     },
     docTitleUnread: "({{count}}) Caixa de entrada",
@@ -14933,6 +14938,8 @@ export const ptBR = {
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
+    recommended: "Recomendada",
+    goingWith: "Seguindo com esta",
   },
   drive: {
     title: "Drive",
@@ -16985,6 +16992,9 @@ export const ptBR = {
       share_dashboard: "Compartilhar painel",
       create_widget: "Criar widget",
       update_widget: "Alterar widget",
+      read_widget: "Ler widget",
+      edit_widget: "Alterar widget",
+      refresh_widget: "Atualizar widget",
       load_skill: "Abrir skill",
       read_skill_file: "Ler arquivo da skill",
       update_skill: "Alterar skill",
@@ -17162,6 +17172,8 @@ export const ptBR = {
       done: "Pronto",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "Acesso de {{name}}",
+      /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
+      all: "Selecionar todos",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -22507,7 +22519,7 @@ export const ptBR = {
     list_issue_columns: { label: "Listar colunas do quadro", description: "Mostra a ordem e a etapa de cada coluna." },
     request_public_link: {
       label: "Solicitar link público",
-      description: "Pede sua confirmação para criar um link público de arquivo, pasta ou Drive compartilhado.",
+      description: "Pede sua confirmação para criar um link público de um único arquivo do Drive.",
     },
     list_issues: {
       label: "Ver tarefas",
@@ -24902,15 +24914,9 @@ export const ptBR = {
     never: "Sem expiração",
     day: "24 horas",
     file: "Quem tiver o link poderá ver e baixar esta versão sem entrar na conta.",
-    files:
-      "Quem tiver o link poderá ver e baixar as versões salvas sem entrar na conta. Arquivos privados, conversas e novos envios ficam de fora.",
-    countLabel: "Arquivos para compartilhar · {{total}}",
-    empty: "Aqui não há arquivos compartilhados com todo o espaço.",
-    tooMany: "Para compartilhar por link, escolha uma pasta com até {{limit}} arquivos.",
     loading: "Verificando o link",
     failed: "Não foi possível verificar o link. Tente de novo.",
-    review: "A seleção mudou. Confira os arquivos antes de criar um novo link.",
-    shared: "Drive compartilhado",
+    review: "O arquivo ou o link mudou. Confira antes de criar um novo link.",
     unavailable: "Este link está indisponível",
     unavailableText: "Ele pode ter expirado ou sido revogado. Peça um novo link.",
     noPreview: "Baixe o arquivo para abrir no seu dispositivo.",

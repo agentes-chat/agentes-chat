@@ -3748,19 +3748,6 @@
     "suggestions_one": "{{count}} suggerimento",
     "suggestions_many": "{{count}} suggerimenti",
     "suggestions_other": "{{count}} suggerimenti",
-    "stat": {
-      "done": "esecuzioni concluse",
-      "stuck": "si sono bloccate",
-      "waiting": "ti aspettano",
-      "budget": "su {{budget}} questo mese"
-    },
-    "worked": "Ha funzionato",
-    "workedRuns_one": "{{name}} ha fatto {{count}} lavoro in #{{channel}}",
-    "workedRuns_many": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
-    "workedRuns_other": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
-    "workedTasks_one": "{{name}} ha chiuso {{count}} attività",
-    "workedTasks_many": "{{name}} ha chiuso {{count}} attività",
-    "workedTasks_other": "{{name}} ha chiuso {{count}} attività",
     "improve": "Da migliorare",
     "needsYou": "Ha bisogno di te",
     "approvals": {
@@ -6194,13 +6181,29 @@
       "computer_one": "{{names}} è offline con agenti in attesa.",
       "computer_many": "{{names}} sono offline con agenti in attesa.",
       "computer_other": "{{names}} sono offline con agenti in attesa.",
+      "access_gap_one": "I tuoi agenti continuano a ricevere lo stesso rifiuto da {{names}}. Riprovare non cambia nulla, quindi dai l'accesso o di' loro chi può farlo.",
+      "access_gap_many": "I tuoi agenti continuano a ricevere gli stessi rifiuti da {{names}}. Riprovare non cambia nulla, quindi dai l'accesso o di' loro chi può farlo.",
+      "access_gap_other": "I tuoi agenti continuano a ricevere gli stessi rifiuti da {{names}}. Riprovare non cambia nulla, quindi dai l'accesso o di' loro chi può farlo.",
+      "always_candidate_one": "Questa settimana hai approvato tutte le richieste di {{names}} e non ne hai rifiutata nessuna.",
+      "always_candidate_many": "Questa settimana hai approvato tutte le richieste di {{names}} e non ne hai rifiutata nessuna.",
+      "always_candidate_other": "Questa settimana hai approvato tutte le richieste di {{names}} e non ne hai rifiutata nessuna.",
+      "routines_orphaned_one": "{{names}} è stato archiviato e gli aggiornamenti delle sue dashboard si sono fermati. Passali a un altro agente.",
+      "routines_orphaned_many": "{{names}} sono stati archiviati e gli aggiornamenti delle loro dashboard si sono fermati. Passali ad altri agenti.",
+      "routines_orphaned_other": "{{names}} sono stati archiviati e gli aggiornamenti delle loro dashboard si sono fermati. Passali ad altri agenti.",
+      "plan_limit_one": "{{names}} ha raggiunto il limite oggi con diversi agenti in attesa.",
+      "plan_limit_many": "{{names}} hanno raggiunto i limiti oggi con diversi agenti in attesa.",
+      "plan_limit_other": "{{names}} hanno raggiunto i limiti oggi con diversi agenti in attesa.",
       "ownSignIn": "{{cli}} su {{computer}}",
       "act": {
         "sign_in": "Accedi di nuovo",
         "held": "Vedi l’account",
         "reconnect": "Ricollega",
         "budget": "Aumenta il budget",
-        "computer": "Cambia computer"
+        "computer": "Cambia computer",
+        "access": "Vedi accesso",
+        "approvals": "Imposta approvazioni",
+        "routines": "Vedi routine",
+        "plan": "Vedi account IA"
       }
     },
     "docTitleUnread": "({{count}}) Posta in arrivo",
@@ -14559,7 +14562,9 @@
     "reopen": "Mostra di nuovo",
     "answeredBy": "{{name}} ha scelto",
     "failed": "La tua scelta non è stata inviata. Riprova.",
-    "tooLongFix": "Accorcia la risposta."
+    "tooLongFix": "Accorcia la risposta.",
+    "recommended": "Consigliata",
+    "goingWith": "Si procede con questa"
   },
   "drive": {
     "title": "Drive",
@@ -16808,6 +16813,9 @@
       "share_dashboard": "Condividi dashboard",
       "create_widget": "Crea widget",
       "update_widget": "Modifica widget",
+      "read_widget": "Leggi widget",
+      "edit_widget": "Modifica widget",
+      "refresh_widget": "Aggiorna widget",
       "load_skill": "Apri skill",
       "read_skill_file": "Leggi file della skill",
       "update_skill": "Modifica skill",
@@ -17007,7 +17015,8 @@
       "picked_many": "{{count}} agenti scelti",
       "picked_other": "{{count}} agenti scelti",
       "done": "Fatto",
-      "levelOf": "Accesso di {{name}}"
+      "levelOf": "Accesso di {{name}}",
+      "all": "Seleziona tutti"
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -22124,7 +22133,7 @@
     },
     "request_public_link": {
       "label": "Richiedi un link pubblico",
-      "description": "Ti chiede di confermare un link pubblico per un file di Drive, una cartella o il Drive condiviso."
+      "description": "Ti chiede di confermare un link pubblico a un solo file di Drive."
     },
     "list_issues": {
       "label": "Vedi attività",
@@ -24412,14 +24421,9 @@
     "never": "Senza scadenza",
     "day": "24 ore",
     "file": "Chiunque abbia il link può vedere e scaricare questa versione senza accedere.",
-    "files": "Chiunque abbia il link può vedere e scaricare le versioni salvate senza accedere. Sono esclusi i file privati, le conversazioni e i nuovi caricamenti.",
-    "countLabel": "File da condividere · {{total}}",
-    "empty": "Qui non ci sono file condivisi con tutto lo spazio di lavoro.",
-    "tooMany": "Per condividere tramite link, scegli una cartella con al massimo {{limit}} file.",
     "loading": "Verifica del link",
     "failed": "Impossibile verificare il link. Riprova.",
-    "review": "La selezione è cambiata. Controlla i file prima di creare un nuovo link.",
-    "shared": "Drive condiviso",
+    "review": "Il file o il suo link è cambiato. Controlla il file prima di creare un nuovo link.",
     "unavailable": "Questo link non è disponibile",
     "unavailableText": "Potrebbe essere scaduto o essere stato revocato. Chiedi un nuovo link.",
     "noPreview": "Scarica il file per aprirlo sul tuo dispositivo.",

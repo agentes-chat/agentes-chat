@@ -40,6 +40,7 @@ import {
   viewerOf,
 } from "./access";
 import { publishDashboardChanged, publishWidgetChanged, widgetEvent } from "./events";
+import { forgetWidgetRecipe } from "./recipe-store";
 import { dropWidgetRoutine, refreshWidgetNow, syncWidgetRoutine } from "./refresh";
 import { mayContinueWidgetWait, widgetRunWaits } from "./refresh-fire";
 import {
@@ -1149,8 +1150,9 @@ export async function updateWidget(
   if (patch.prompt !== undefined) {
     const prompt = widgetPrompt(patch.prompt);
     if (prompt !== widget.prompt) {
-      // New instructions are words to its agent: only from someone who may talk to it (ADR 0085).
-      await requireReachableAgent(deps.db, orgId, widget.agentId, actorId, membership);
+      // New instructions are words to its agent (the one it goes to, when it changes hands): only from someone who may
+      // talk to it (ADR 0085).
+      await requireReachableAgent(deps.db, orgId, patch.agentId ?? widget.agentId, actorId, membership);
       set.prompt = prompt;
       routineChanged = true;
     }
@@ -1175,6 +1177,11 @@ export async function updateWidget(
     set.w = layout.w;
     set.h = layout.h;
   }
+  if (patch.agentId !== undefined && patch.agentId !== widget.agentId) {
+    await requireReachableAgent(deps.db, orgId, patch.agentId, actorId, membership);
+    set.agentId = patch.agentId;
+    routineChanged = true;
+  }
   let target: DashboardRow | null = null;
   if (patch.dashboardId !== undefined && patch.dashboardId !== widget.dashboardId) {
     target = (await requireDashboard(deps.db, actorId, orgId, patch.dashboardId, "edit")).board;
@@ -1187,16 +1194,40 @@ export async function updateWidget(
   if (Object.keys(set).length === 0) return widgetView(deps.db, widget, viewer);
   // New instructions, or a board its people may not see, are this person's: the widget is theirs from now on, so its
   // right hand builds think with their AI, never with the AI of who made it (ADR 0137 §11).
-  if ((set.prompt !== undefined || target) && widget.createdByUserId !== actorId) set.createdByUserId = actorId;
+  if ((set.prompt !== undefined || set.agentId !== undefined || target) && widget.createdByUserId !== actorId)
+    set.createdByUserId = actorId;
   const at = nowOf(deps);
-  const [updated] = await deps.db
-    .update(dashboardWidgets)
-    .set({ ...set, updatedAt: at })
-    .where(eq(dashboardWidgets.id, widget.id))
-    .returning();
+  const updated = await deps.db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(dashboardWidgets)
+      .set({ ...set, updatedAt: at })
+      .where(and(eq(dashboardWidgets.orgId, orgId), eq(dashboardWidgets.id, widget.id)))
+      .returning();
+    if (set.prompt !== undefined || set.agentId !== undefined || target) await forgetWidgetRecipe(tx, widget);
+    else if (
+      patch.alert &&
+      (set.alertEnabled !== widget.alertEnabled ||
+        set.alertCondition !== widget.alertCondition ||
+        set.alertUserId !== widget.alertUserId)
+    ) {
+      // Turning a rule off and on between readings starts a new watch, keeping the same measurements.
+      const recipes = schema.dashboardWidgetRecipes;
+      await tx
+        .update(recipes)
+        .set({ activeAlert: null })
+        .where(and(eq(recipes.orgId, orgId), eq(recipes.widgetId, widget.id)));
+    }
+    return row;
+  });
   let row = updated ?? widget;
   if (routineChanged && (row.routineId || row.schedule !== "manual")) {
-    const routineId = await syncWidgetRoutine(deps, orgId, row.id);
+    // A new agent's routine is the person's who handed it over: its runs answer to them, as a new widget's would.
+    const routineId = await syncWidgetRoutine(
+      deps,
+      orgId,
+      row.id,
+      set.agentId !== undefined ? { creatorUserId: actorId } : undefined,
+    );
     if (routineId !== row.routineId) {
       const [synced] = await deps.db
         .update(dashboardWidgets)

@@ -3462,15 +3462,6 @@
     "title": "チームの1週間",
     "dayTitle": "今日のまとめ",
     "suggestions_other": "{{count}}件の提案",
-    "stat": {
-      "done": "完了した実行",
-      "stuck": "止まった",
-      "waiting": "あなたを待っています",
-      "budget": "今月の予算 {{budget}} のうち"
-    },
-    "worked": "うまくいったこと",
-    "workedRuns_other": "{{name}} が #{{channel}} で {{count}} 件の仕事をしました",
-    "workedTasks_other": "{{name}} がタスクを {{count}} 件完了しました",
     "improve": "改善できること",
     "needsYou": "あなたの対応が必要",
     "approvals": {
@@ -5744,13 +5735,21 @@
       "budget_out_other": "{{names}}の予算を使い切りました。",
       "budget_low_other": "{{names}}の予算がまもなくなくなります。",
       "computer_other": "{{names}} がオフラインで、エージェントが待っています。",
+      "access_gap_other": "エージェントが {{names}} から同じ拒否を何度も受けています。やり直しても変わりません。アクセスを与えるか、誰ならできるかを伝えてください。",
+      "always_candidate_other": "今週、{{names}} からの依頼をすべて承認し、一度も却下しませんでした。",
+      "routines_orphaned_other": "{{names}} がアーカイブされ、ダッシュボードの更新が止まりました。別のエージェントに引き継いでください。",
+      "plan_limit_other": "{{names}} が今日上限に達し、複数のエージェントが待っています。",
       "ownSignIn": "{{computer}} の {{cli}}",
       "act": {
         "sign_in": "もう一度サインイン",
         "held": "アカウントを見る",
         "reconnect": "再接続",
         "budget": "予算を増やす",
-        "computer": "コンピューターを切り替える"
+        "computer": "コンピューターを切り替える",
+        "access": "アクセスを見る",
+        "approvals": "承認を設定",
+        "routines": "ルーティンを見る",
+        "plan": "AIアカウントを見る"
       }
     },
     "docTitleUnread": "({{count}}) 受信トレイ",
@@ -13452,7 +13451,9 @@
     "reopen": "もう一度表示",
     "answeredBy": "{{name}}が選びました",
     "failed": "選択を送信できませんでした。もう一度お試しください。",
-    "tooLongFix": "回答を短くしてください。"
+    "tooLongFix": "回答を短くしてください。",
+    "recommended": "おすすめ",
+    "goingWith": "これで進めています"
   },
   "drive": {
     "title": "Drive",
@@ -15653,6 +15654,9 @@
       "share_dashboard": "ダッシュボードを共有",
       "create_widget": "ウィジェットを作成",
       "update_widget": "ウィジェットを更新",
+      "read_widget": "ウィジェットを読む",
+      "edit_widget": "ウィジェットを変更",
+      "refresh_widget": "ウィジェットを更新",
       "load_skill": "スキルを開く",
       "read_skill_file": "スキルのファイルを読み取り",
       "update_skill": "スキルを更新",
@@ -15822,7 +15826,8 @@
       "pick": "エージェントを選ぶ",
       "picked_other": "{{count}} 体を選択中",
       "done": "完了",
-      "levelOf": "{{name}} のアクセス"
+      "levelOf": "{{name}} のアクセス",
+      "all": "すべて選択"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",
@@ -20766,7 +20771,7 @@
     },
     "request_public_link": {
       "label": "公開リンクをリクエスト",
-      "description": "Drive のファイル、フォルダー、共有 Drive の公開リンクを作成する前に確認を求めます。"
+      "description": "Drive のファイル 1 件の公開リンクを作成する前に確認を求めます。"
     },
     "list_issues": {
       "label": "タスクを見る",
@@ -22861,14 +22866,9 @@
     "never": "有効期限なし",
     "day": "24 時間",
     "file": "リンクを知っている人は誰でもログインせずにこのバージョンを閲覧、ダウンロードできます。",
-    "files": "リンクを知っている人は誰でもログインせずに保存済みのバージョンを閲覧、ダウンロードできます。非公開ファイル、会話、今後のアップロードは除外されます。",
-    "countLabel": "共有するファイル · {{total}} 件",
-    "empty": "ワークスペース全体に共有されたファイルはありません。",
-    "tooMany": "リンクで共有するには、ファイル数が {{limit}} 個以下のフォルダを選んでください。",
     "loading": "リンクを確認中",
     "failed": "リンクを確認できませんでした。もう一度お試しください。",
-    "review": "選択内容が変更されました。新しいリンクを作成する前にファイルを確認してください。",
-    "shared": "共有 Drive",
+    "review": "ファイルまたはリンクが変更されました。新しいリンクを作成する前に確認してください。",
     "unavailable": "このリンクは利用できません",
     "unavailableText": "期限切れか、無効になった可能性があります。新しいリンクをリクエストしてください。",
     "noPreview": "ファイルをダウンロードして端末で開いてください。",
