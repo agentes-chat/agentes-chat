@@ -141,6 +141,8 @@ export const externalAgentWakes = pgTable(
      */
     workingSince: timestamp({ withTimezone: true }),
     workingUntil: timestamp({ withTimezone: true }),
+    requesterUserId: text(),
+    cancelledAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

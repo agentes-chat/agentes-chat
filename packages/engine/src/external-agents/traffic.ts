@@ -443,6 +443,15 @@ export async function postAsExternalAgent(
   await consumePost(deps.rateLimiter, p.agentId);
   const conversationId = channelId;
   const posted = await deps.db.transaction(async (tx) => {
+    if (input.replyTo) {
+      const w = externalAgentWakes;
+      const [wake] = await tx
+        .select({ cancelled: w.cancelledAt })
+        .from(w)
+        .where(and(eq(w.orgId, p.orgId), eq(w.agentId, p.agentId), eq(w.messageId, input.replyTo)))
+        .for("update");
+      if (wake?.cancelled) throw new ForbiddenError();
+    }
     // The question it answers is held from here to the commit, as the expiry sweep holds it (ADR 0283 §13): a post that
     // is being written is never expired under it, and one written after an expiry is late. The workspace's audience
     // lock comes first (ADR 0283 §5), the order the sweep and every close keep: never a row, then the audience.

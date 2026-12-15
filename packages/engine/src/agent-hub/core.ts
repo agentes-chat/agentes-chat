@@ -238,7 +238,11 @@ export async function availableForWake(
   )
     throw new NotFoundError();
   const access = await getRequestAccess(db, p, input.message_id);
-  if (access.actor_id !== wake.view.author.id || access.channel_id !== wake.view.conversation_id)
+  if (
+    ("cancelled" in access && access.cancelled) ||
+    access.actor_id !== wake.view.author.id ||
+    access.channel_id !== wake.view.conversation_id
+  )
     throw new ForbiddenError();
   const items = await availableBindings(db, p, {
     userId: access.actor_id,

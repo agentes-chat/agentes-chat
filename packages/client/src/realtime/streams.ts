@@ -177,10 +177,11 @@ export interface LiveRun {
   /** Messages sent with "Parar e mandar" it hasn't read yet. */
   steerNow?: string[];
   /**
-   * An external agent saying it is answering (`set_working`, ADR 0281 §6): `runId` is its wake's id. Nothing to stop, and
+   * An external agent saying it is answering (`set_working`, ADR 0281 §6): `runId` is its wake's id. Only the named requester may stop it, and
    * its line reads "is answering…" (`answeringStep`).
    */
   external?: true;
+  requesterUserId?: string;
 }
 
 export interface LiveStep {
@@ -854,7 +855,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       return upsert(
         s,
         { ...event, runId: event.runId },
-        { status: "thinking", ...(event.external ? { external: true } : {}) },
+        { status: "thinking", ...(event.external ? { external: true, requesterUserId: event.requesterUserId } : {}) },
       );
     }
     case "agent.browser.waiting": {
@@ -1041,7 +1042,7 @@ export function reconcileRuns(
             ...(startedAt ? { startedAt } : {}),
             ...(workingSince !== undefined ? { workingSince } : {}),
             ...(lastEventAt ? { lastEventAt } : {}),
-            ...(a.external ? { external: true as const } : {}),
+            ...(a.external ? { external: true as const, requesterUserId: a.requesterUserId } : {}),
           },
         },
       };
@@ -1057,7 +1058,7 @@ export function reconcileRuns(
       lastEventAt: now,
       ...(a.triggerMessageId ? { triggerMessageId: a.triggerMessageId } : {}),
       ...(a.replyInThread !== undefined ? { replyInThread: a.replyInThread } : {}),
-      ...(a.external ? { external: true as const } : {}),
+      ...(a.external ? { external: true as const, requesterUserId: a.requesterUserId } : {}),
     });
   }
   return s;

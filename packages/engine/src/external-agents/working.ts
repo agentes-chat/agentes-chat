@@ -43,6 +43,7 @@ export const wakeAnsweredSql = (
       and not ${interimPostSql(sql`xa.meta`)})`;
 
 interface WakePlace {
+  requesterUserId?: string | null;
   id: string;
   messageId: string;
   channelId: string;
@@ -55,7 +56,13 @@ async function announceWorking(pubsub: PubSub | undefined, agentId: string, rows
   for (const w of rows) {
     const where = { channelId: w.channelId, agentId, runId: w.id };
     await publishChannelEvent(pubsub, { type: "message.claimed", ...where, messageId: w.messageId });
-    await publishChannelEvent(pubsub, { type: "agent.thinking", ...where, threadId: w.place, external: true });
+    await publishChannelEvent(pubsub, {
+      type: "agent.thinking",
+      ...where,
+      threadId: w.place,
+      external: true,
+      ...(w.requesterUserId ? { requesterUserId: w.requesterUserId } : {}),
+    });
   }
 }
 
@@ -75,6 +82,7 @@ async function announceStopped(pubsub: PubSub | undefined, agentId: string, rows
 }
 
 const placeColumns = {
+  requesterUserId: externalAgentWakes.requesterUserId,
   id: externalAgentWakes.id,
   messageId: externalAgentWakes.messageId,
   channelId: externalAgentWakes.channelId,
@@ -107,21 +115,30 @@ async function markWorking(
   deps: { db: Database; pubsub?: PubSub },
   p: Pick<ExternalAgentPrincipal, "orgId" | "agentId">,
   wakes: WakePlace[],
+  requesterUserId?: string,
 ): Promise<Date> {
   const now = new Date();
   const until = new Date(now.getTime() + EXTERNAL_WORKING_MS);
   if (wakes.length === 0) return until;
   const ids = wakes.map((w) => w.id);
-  await deps.db.transaction(async (tx) => {
-    await tx
+  const active = await deps.db.transaction(async (tx) => {
+    const updated = await tx
       .update(externalAgentWakes)
       .set({
         workingSince: sql`case when ${externalAgentWakes.workingUntil} > ${now.toISOString()}::timestamptz
           then ${externalAgentWakes.workingSince} else ${now.toISOString()}::timestamptz end`,
         workingUntil: until,
+        ...(requesterUserId ? { requesterUserId } : {}),
       })
-      .where(and(eq(externalAgentWakes.agentId, p.agentId), inArray(externalAgentWakes.id, ids)));
-    for (const id of ids)
+      .where(
+        and(
+          eq(externalAgentWakes.agentId, p.agentId),
+          inArray(externalAgentWakes.id, ids),
+          sql`${externalAgentWakes.cancelledAt} is null`,
+        ),
+      )
+      .returning({ id: externalAgentWakes.id, requesterUserId: externalAgentWakes.requesterUserId });
+    for (const { id } of updated)
       await enqueue(tx, {
         orgId: p.orgId,
         kind: EXTERNAL_WORKING_JOB,
@@ -129,8 +146,17 @@ async function markWorking(
         dedupeKey: `${EXTERNAL_WORKING_JOB}:${id}:${until.getTime()}`,
         runAt: until,
       });
+    return updated;
   });
-  await announceWorking(deps.pubsub, p.agentId, wakes);
+  if (!active.length && requesterUserId) throw new NotFoundError();
+  await announceWorking(
+    deps.pubsub,
+    p.agentId,
+    wakes.flatMap((w) => {
+      const row = active.find((a) => a.id === w.id);
+      return row ? [{ ...w, ...row }] : [];
+    }),
+  );
   return until;
 }
 
@@ -161,6 +187,7 @@ export async function setExternalWorking(
   p: Pick<ExternalAgentPrincipal, "orgId" | "agentId">,
   target: { id: string },
   working: boolean,
+  cancellable = false,
 ) {
   const [wake] = await deps.db
     .select({ id: externalAgentWakes.id })
@@ -175,7 +202,13 @@ export async function setExternalWorking(
   if (!wake) throw new NotFoundError("This message did not wake this agent", "external_agent.wake");
   const rows = await wakesById(deps.db, p, [wake.id]);
   if (working) {
-    const until = await markWorking(deps, p, rows);
+    const [author] = cancellable
+      ? await deps.db
+          .select({ id: messages.authorUserId })
+          .from(messages)
+          .where(and(eq(messages.id, target.id), eq(messages.orgId, p.orgId), eq(messages.authorType, "person")))
+      : [];
+    const until = await markWorking(deps, p, rows, author?.id ?? undefined);
     return { message_id: target.id, working: true, until: until.toISOString() };
   }
   const cleared = await clearWorking(deps.db, p.agentId, [wake.id]);
@@ -300,7 +333,7 @@ export async function expireExternalWorking(deps: { db: Database; pubsub?: PubSu
 
 /**
  * External agents "answering" in a conversation (`set_working`), as active runs for the apps' working rows: the wake's
- * id stands for the run (there is none: the run handed off at once), `external` so nobody offers to stop it. Only
+ * id stands for the run (there is none: the run handed off at once), `requesterUserId` for opt-in Stop. Only
  * agents the viewer may see (a personal one: its owner), as `activeRunsIn` lists runs.
  */
 export async function externalWorkingIn(db: Database, orgId: string, channelId: string, viewerId: string | null) {
@@ -343,6 +376,37 @@ export async function externalWorkingIn(db: Database, orgId: string, channelId: 
       // Asked in a channel's timeline it answers under the message; in a DM, in the conversation itself.
       replyInThread: r.place !== null,
       external: true as const,
+      ...(r.requesterUserId ? { requesterUserId: r.requesterUserId } : {}),
     };
   });
+}
+
+/** Providers opt in to checking get_request_access between steps. Only the person who asked can stop. */
+export async function stopExternalWork(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  userId: string,
+  id: string,
+) {
+  const [wake] = await deps.db
+    .update(externalAgentWakes)
+    .set({ cancelledAt: new Date(), workingSince: null, workingUntil: null })
+    .where(
+      and(
+        eq(externalAgentWakes.orgId, orgId),
+        eq(externalAgentWakes.id, id),
+        eq(externalAgentWakes.requesterUserId, userId),
+        sql`${externalAgentWakes.workingUntil} > now()`,
+        sql`exists(select 1 from ${messages} m where m.id=${externalAgentWakes.messageId} and m.author_user_id=${userId} and m.deleted_at is null)`,
+      ),
+    )
+    .returning({ agentId: externalAgentWakes.agentId });
+  if (!wake) throw new NotFoundError("Run not found");
+  await announceStopped(
+    deps.pubsub,
+    wake.agentId,
+    await wakesById(deps.db, { orgId, agentId: wake.agentId }, [id]),
+    false,
+  );
+  return { id, status: "canceled" as const, previousStatus: "running" as const };
 }

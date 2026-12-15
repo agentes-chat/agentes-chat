@@ -3319,6 +3319,13 @@
       "when": 1797355149528,
       "tag": "0478_right_hand_no_computer",
       "breakpoints": true
+    },
+    {
+      "idx": 479,
+      "version": "7",
+      "when": 1797361517630,
+      "tag": "0479_external_stop",
+      "breakpoints": true
     }
   ]
 }

@@ -47,6 +47,16 @@ When the answer takes more than a moment, call `set_working` as soon as you star
 {"name":"reply_to_message","arguments":{"message_id":"11111111-1111-4111-8111-111111111111","text":"Checking the ticket…","interim":true}}
 ```
 
+### Let the requester stop an investigation
+
+A provider that can stop between steps may opt in on a human request. Check the advertised input schema for `cancellable` first. Keep the working indicator alive by calling the tool again within two minutes.
+
+```json
+{"name":"set_working","arguments":{"message_id":"11111111-1111-4111-8111-111111111111","working":true,"cancellable":true}}
+```
+
+Only the requester sees Stop for that work. Call `get_request_access` with the same `message_id` before each step, on resume and before delivery. When `cancelled` is true, discard queued work and stop. If access cannot be verified, pause. The server rejects late direct replies and new managed actions on cancelled requests. Never switch to an unrelated post to bypass cancellation. An in-flight external call can still finish. Cancellation cannot reverse completed actions.
+
 ## 2. Publish a complete catalog
 
 Continue only on a server offering v1, with explicit enrollment by an authorized manager and agent read and write access. Use a new test installation. The following PUT **replaces the entire agent catalog**. Check the [sample manifest](examples/manifest.json) first. It declares two operations your service must implement itself. For this exercise use a local fake case and a fake sender.

@@ -451,6 +451,29 @@ describe("set_working and interim posts (ADR 0281 §6)", () => {
       }
     ).runs;
 
+  test("a requester can stop opted-in external work, preventing late replies", async () => {
+    const { b, orgId, agentId, made, post, channelId } = await setup();
+    const { id: message_id } = await post("@grok check");
+    await t.drain();
+    const { id } = await wakeOf(agentId, message_id);
+    const stop = () => b(`/api/app/organizations/${orgId}/runs/${id}/cancel`, { json: {} });
+    expect((await stop()).status).toBe(404);
+    const work = () => call(made.token, "set_working", { message_id, working: true, cancellable: true });
+    expect((await work()).isError).toBe(false);
+    const access = () => call(made.token, "get_request_access", { message_id });
+    const before = (await access()).data;
+    expect(before.cancelled).toBe(false);
+    const other = await joinByInvitation(t, b, orgId, "bia@example.com");
+    expect((await other(`/api/app/organizations/${orgId}/runs/${id}/cancel`, { json: {} })).status).toBe(404);
+    expect(await activeRuns(b, orgId, channelId)).toContainEqual(
+      expect.objectContaining({ runId: id, requesterUserId: before.actor_id }),
+    );
+    expect((await stop()).status).toBe(200);
+    expect((await access()).data.cancelled).toBe(true);
+    expect((await work()).isError).toBe(true);
+    expect((await call(made.token, "reply_to_message", { message_id, text: "late" })).isError).toBe(true);
+    expect(await activeRuns(b, orgId, channelId)).toEqual([]);
+  });
   test("handed off reads seen; set_working reads answering, an interim post keeps it, the answer ends it", async () => {
     const { b, orgId, channelId, agentId, made, post } = await setup();
     const heard = listen(channelId);

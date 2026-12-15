@@ -119,6 +119,12 @@ const postInput = z
 const workingInput = z
   .object({
     message_id: z.uuid().describe("A message that woke you (from read_inbox or an agent.wake event)"),
+    cancellable: z
+      .boolean()
+      .optional()
+      .describe(
+        "Enable Stop for the requester only if you check get_request_access.cancelled before each step and stop when true.",
+      ),
     working: z.boolean().describe("true: you are answering it now; false: you stopped without answering"),
   })
   .strict();
@@ -398,7 +404,8 @@ export function buildExternalAgentMcpServer(deps: ExternalMcpDeps, p: ExternalAg
         readOnly: false,
         idempotent: true,
       },
-      async (args) => setExternalWorking(deps, p, await replyTargetOf(deps.db, p, args.message_id), args.working),
+      async (args) =>
+        setExternalWorking(deps, p, await replyTargetOf(deps.db, p, args.message_id), args.working, args.cancellable),
     );
   }
   return server;
