@@ -4,11 +4,11 @@ import {
   customActionKind,
   fillText,
   initialsOf,
-  mergeCustomData,
   parseGoTarget,
   pressCustom,
   primaryIndex,
   safeOpenUrl,
+  withKeptData,
 } from "../src/widgets/custom";
 import { specHeadline, validateWidgetSpec, WIDGET_KINDS } from "../src/widgets/spec";
 
@@ -199,9 +199,20 @@ describe("a press", () => {
     expect(customActionKind({ add: { n: 1 } })).toBe("change");
   });
 
-  test("a refresh keeps the values its agent leaves out", () => {
-    const next: CustomWidgetSpec = { ...custom, data: { record: 42 } };
-    expect(mergeCustomData(next, { ...custom, data: { days: 3, record: 41 } })).toEqual({ record: 42, days: 3 });
+  test("a refresh keeps the values its agent leaves out, while its parts still read them", () => {
+    const before: CustomWidgetSpec = { ...custom, data: { days: 3, record: 41, gone: "x" } };
+    const next = withKeptData({ ...days, data: { record: 42 } }, before);
+    expect(next).toEqual({ ...days, data: { record: 42, days: 3 } });
+    expect(check(next).ok).toBe(true);
+    // Not a custom spec, or nothing kept: as it came.
+    const kpi = { kind: "kpi", value: 1 };
+    expect(withKeptData(kpi, before)).toBe(kpi);
+    expect(withKeptData(days, null)).toBe(days);
+    // What the agent gives wins.
+    expect(withKeptData({ ...days, data: { days: 9, record: 42 } }, before)).toEqual({
+      ...days,
+      data: { days: 9, record: 42 },
+    });
   });
 });
 

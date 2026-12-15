@@ -682,21 +682,47 @@ export function pressCustom(
   return { ok: false, error: "not_a_change" };
 }
 
-/**
- * The data a refresh hands in, over the data people left (ADR 0310 §5): what the agent gives wins, what it leaves out
- * keeps what people made of it, as long as the new parts still read it.
- */
-export function mergeCustomData(
-  next: CustomWidgetSpec,
-  before: CustomWidgetSpec | null,
-): Record<string, CustomValue> | undefined {
-  const kept = before?.data ?? {};
-  const given = next.data ?? {};
-  const merged: Record<string, CustomValue> = { ...given };
-  for (const [key, v] of Object.entries(kept)) {
-    if (merged[key] === undefined && Object.keys(merged).length < CUSTOM_LIMITS.values) merged[key] = v;
+/** The keys of `data` a raw spec's parts and buttons read, its texts' `{key}` included: loosely, before any check. */
+function keysRead(raw: Record<string, unknown>): Set<string> {
+  const keys = new Set<string>();
+  const key = (v: unknown) => {
+    if (typeof v === "string") keys.add(v);
+  };
+  const texts = (v: unknown) => {
+    if (typeof v === "string") for (const k of textKeys(v)) keys.add(k);
+  };
+  for (const p of Array.isArray(raw.parts) ? raw.parts : []) {
+    if (!isObject(p)) continue;
+    key(p.key);
+    texts(p.text);
+    texts(p.caption);
   }
-  return Object.keys(merged).length > 0 ? merged : undefined;
+  for (const b of Array.isArray(raw.buttons) ? raw.buttons : []) {
+    if (!isObject(b)) continue;
+    texts(b.label);
+    const a = b.action;
+    if (!isObject(a)) continue;
+    for (const changes of [a.set, a.add]) if (isObject(changes)) for (const k of Object.keys(changes)) keys.add(k);
+    key(a.pick);
+    key(a.into);
+  }
+  return keys;
+}
+
+/**
+ * A refresh's raw spec over the data people left (ADR 0310 §5), before it is checked: what the agent gives wins, and a
+ * value it leaves out keeps what people made of it, as long as the new parts or buttons still read it. Anything that
+ * isn't a custom spec with data to keep comes back as it was.
+ */
+export function withKeptData(raw: unknown, before: CustomWidgetSpec | null): unknown {
+  if (!isObject(raw) || raw.kind !== "custom" || !before?.data) return raw;
+  if (raw.data !== undefined && raw.data !== null && !isObject(raw.data)) return raw;
+  const data: Record<string, unknown> = { ...(isObject(raw.data) ? raw.data : {}) };
+  const read = keysRead(raw);
+  for (const [key, v] of Object.entries(before.data)) {
+    if (data[key] === undefined && read.has(key) && Object.keys(data).length < CUSTOM_LIMITS.values) data[key] = v;
+  }
+  return { ...raw, data };
 }
 
 /** One line for a history row or a notification: its first number or word, with its first caption. */
