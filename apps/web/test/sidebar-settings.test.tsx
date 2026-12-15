@@ -10,24 +10,32 @@ import { renderApp, screen, settle } from "./render";
 type DesktopWindow = { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
 const win = () => window as unknown as DesktopWindow;
 const nav = () => document.getElementById("app-nav") as HTMLElement;
-const gear = () => nav().querySelector<HTMLElement>(".sidebar__col .sidebar__settings");
+/** The open panel's gear, at the start of Send feedback's line (ADR 0310); collapsed, the strip's, under Agora. */
+const gear = () => nav().querySelector<HTMLElement>(".sidebar__feedback .sidebar__gear");
+const stripGear = () => nav().querySelector<HTMLElement>(".sidebar__col .sidebar__settings");
 
-afterEach(() => {
+afterEach(async () => {
+  const expand = document.querySelector<HTMLElement>('#app-nav[data-rail="true"] [data-sidebar-toggle]');
+  if (expand) await act(async () => fireEvent.click(expand));
   cleanup();
   delete win().__agentesDesktop;
   delete win().__TAURI_INTERNALS__;
 });
 
-describe("Settings at the tool column's foot (ADR 0260, ADR 0265 §6)", () => {
-  test("in a browser: a tile under Agora that opens the workspace's settings", async () => {
+describe("Settings in a team's panel (ADR 0310, ADR 0265 §6)", () => {
+  test("in a browser: a gear at the start of Send feedback's line; collapsed, a tile under Agora", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(8);
     const tile = gear();
     expect(tile?.tagName).toBe("A");
     expect(tile?.getAttribute("aria-label")).toBe("Configurações");
     expect(tile?.getAttribute("href")).toBe(`/org/${ORG_ID}/settings`);
-    // Right under Agora.
-    expect(tile?.previousElementSibling?.getAttribute("aria-label")).toBe("Agora");
+    expect(tile?.parentElement?.firstElementChild).toBe(tile);
+    await act(async () => fireEvent.click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" })));
+    await settle(3);
+    expect(gear()).toBeNull();
+    expect(stripGear()?.getAttribute("href")).toBe(`/org/${ORG_ID}/settings`);
+    expect(stripGear()?.previousElementSibling?.getAttribute("aria-label")).toBe("Agora");
   });
 
   const inTheApp = (local: boolean) => {

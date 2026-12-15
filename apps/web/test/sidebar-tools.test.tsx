@@ -9,7 +9,10 @@ import { act, cleanup, createEvent, fireEvent, within } from "@testing-library/r
 import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
-afterEach(() => {
+afterEach(async () => {
+  // The collapse is kept beside the sidebar (sidebar-state.ts), past a test: a test that collapsed it expands it back.
+  const expand = document.querySelector<HTMLElement>('#app-nav[data-rail="true"] [data-sidebar-toggle]');
+  if (expand) await act(async () => fireEvent.click(expand));
   cleanup();
   localStorage.clear();
 });
@@ -26,13 +29,22 @@ const click = async (el: Element) => {
 };
 // The page behind an open dialog is hidden from roles: the sidebar by its element.
 const nav = () => document.getElementById("app-nav") as HTMLElement;
-/** The column's tiles (ADR 0260), by name: a tile says it in its label, before what its dot means. */
-const rows = () =>
+/** The tools on top of the panel (ADR 0310), as rows with their names: Início, then the tools in sight. */
+const toolLinks = () => [
+  ...nav().querySelectorAll<HTMLElement>(
+    '.sidebar__block[data-section="tools"] .sidebar__tools > a.sidebar__item:not(.sidebar__store)',
+  ),
+];
+const rows = () => toolLinks().map((l) => l.querySelector(".sidebar__item-label")?.textContent);
+/** The tools in sight, in order (More keeps the rest), under Início, which always heads them. */
+const listed = () => rows().slice(1);
+/** The rail's column (ADR 0310: the icon strip a collapsed panel leaves). */
+const column = () => within(nav()).getByRole("toolbar", { name: "Ferramentas" });
+const tiles = () =>
   [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings):not(.sidebar__store)")].map(
     (l) => l.getAttribute("aria-label")?.split(",")[0],
   );
-/** The tools in the column, in order (More keeps the rest), after the fixed Home and Agents tiles. */
-const listed = () => rows().slice(2);
+const collapse = () => click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
 const openMore = async () => {
   await click(within(nav()).getByRole("button", { name: "Mais" }));
   return screen().getByRole("dialog", { name: "Mais" });
@@ -65,55 +77,76 @@ const noneWaiting = (over: Parameters<typeof seedState>[0] = {}) => {
 };
 
 describe("the tools on top", () => {
-  test("the tools are a column of tiles: each drags (a click on its grip opens nothing), Início stays first", async () => {
+  test("the tools are rows of the panel, icon and name, the first block: each drags (its grip opens nothing), Início first", async () => {
     const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(8);
     const before = router.state.location.pathname;
-    const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-    expect(column.getAttribute("aria-orientation")).toBe("vertical");
-    const tasks = within(column).getByRole("link", { name: /^Tarefas/ });
+    // One panel (ADR 0310): no column beside it while it is open.
+    expect(nav().querySelector(".sidebar__col")).toBeNull();
+    expect(nav().querySelector(".sidebar__scroll > .sidebar__block")?.getAttribute("data-section")).toBe("tools");
+    const tasks = toolLinks().find((l) => l.textContent?.startsWith("Tarefas")) as HTMLElement;
+    expect(tasks.querySelector(".sidebar__item-label")?.textContent).toBe("Tarefas");
     expect(tasks.getAttribute("draggable")).toBe("true");
     const grip = tasks.querySelector(".sidebar__tool-grip") as HTMLElement;
     await click(grip);
     expect(router.state.location.pathname).toBe(before);
-    const home = within(column).getByRole("link", { name: "Início" });
-    expect(home.getAttribute("draggable")).toBeNull();
-    // No grip of a part: a team's list keeps its fixed order (ADR 0260).
-    expect(within(nav()).queryByRole("button", { name: /seção Ferramentas/ })).toBeNull();
+    expect(rows()[0]).toBe("Início");
+    expect(toolLinks()[0]?.getAttribute("draggable")).toBeNull();
+    // Ir para is over the list, and Agora and the collapse beside the workspace.
+    expect(
+      within(nav())
+        .getByRole("button", { name: /Buscar/ })
+        .getAttribute("aria-keyshortcuts"),
+    ).toContain("Control+K");
+    expect(nav().querySelector(".sidebar__org .sidebar__head-collapse")).not.toBeNull();
+    expect(nav().querySelector(".sidebar__org .sidebar__agora")).not.toBeNull();
   });
 
-  test("a tile is named by its label, its tip on its right; collapsing keeps the column and hides the list", async () => {
+  test("collapsed, the panel leaves its icon strip: tiles named by their label, tips on their right, the faces under them", async () => {
     await go();
-    const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-    expect(column.getAttribute("data-tip-side")).toBe("right");
-    const tile = within(column).getByRole("link", { name: /^Tarefas/ });
+    await collapse();
+    expect(nav().getAttribute("data-rail")).toBe("true");
+    expect(column().getAttribute("data-tip-side")).toBe("right");
+    expect(column().getAttribute("aria-orientation")).toBe("vertical");
+    const tile = within(column()).getByRole("link", { name: /^Tarefas/ });
     expect(tile.querySelector(".sidebar__item-label")).toBeNull();
-    expect(within(column).getByRole("button", { name: "Ir para" }).getAttribute("aria-keyshortcuts")).toContain(
+    expect(within(column()).getByRole("button", { name: "Ir para" }).getAttribute("aria-keyshortcuts")).toContain(
       "Control+K",
     );
-    await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
-    expect(nav().getAttribute("data-rail")).toBe("true");
-    expect(within(nav()).getByRole("toolbar", { name: "Ferramentas" })).toBeTruthy();
+    expect(tiles().slice(0, 3)).toEqual(["Início", "Caixa de entrada", "Agentes"]);
+    // The conversations stay as faces and initials, their marks on them; Mais, Agora and the expand at its foot.
+    expect(column().querySelector(".sidebar__col-list")).not.toBeNull();
+    expect(within(column()).getByRole("button", { name: "Mais" })).toBeTruthy();
+    expect(within(column()).getByRole("button", { name: "Expandir barra lateral" })).toBeTruthy();
     await click(within(nav()).getByRole("button", { name: "Expandir barra lateral" }));
+    expect(nav().querySelector(".sidebar__col")).toBeNull();
   });
 
   test("Threads counts only what waits on me in red; followed threads with unread replies are a dot alone", async () => {
-    const threads = () => within(nav()).getByRole("link", { name: /^Threads/ });
+    const threads = () => within(column()).getByRole("link", { name: /^Threads/ });
     await go({ ...seedState(), unreadThreads: 7 });
+    // The row: bold for what is only unread, no count.
+    const row = toolLinks().find((l) => l.textContent?.startsWith("Threads")) as HTMLElement;
+    expect(row.getAttribute("data-unread")).toBe("true");
+    expect(row.querySelector(".ac-count")).toBeNull();
+    await collapse();
     expect(threads().getAttribute("data-mark")).toBe("dot");
     expect(threads().querySelector(".sidebar__tile-dot")).toBeTruthy();
     expect(threads().querySelector(".sidebar__tile-count")).toBeNull();
+    await click(within(column()).getByRole("button", { name: "Expandir barra lateral" }));
     cleanup();
     await go({ ...seedState(), unreadThreads: 7, waitingThreads: 2 });
+    expect((toolLinks().find((l) => l.textContent?.startsWith("Threads")) as HTMLElement).textContent).toContain("2");
+    await collapse();
     expect(threads().getAttribute("data-mark")).toBe("you");
     expect(threads().querySelector(".sidebar__tile-count")?.textContent).toBe("2");
     expect(threads().getAttribute("aria-label")).toContain("2 para você");
   });
 
-  test("↑ and ↓ move between the column's tiles, Home and End to its ends", async () => {
+  test("↑ and ↓ move between the strip's tiles, Home and End to its ends", async () => {
     await go();
-    const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-    const search = within(column).getByRole("button", { name: "Ir para" });
+    await collapse();
+    const search = within(column()).getByRole("button", { name: "Ir para" });
     search.focus();
     await act(async () => fireEvent.keyDown(search, { key: "ArrowDown" }));
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Início");
@@ -121,41 +154,38 @@ describe("the tools on top", () => {
     expect(document.activeElement?.getAttribute("data-sidebar-toggle")).toBe("");
   });
 
-  test("the app store is a tile right above More that no choice moves, not a row of the list; it opens over the page", async () => {
+  test("the app store is a row right above More that no choice moves; collapsed, a tile; it opens over the page", async () => {
     const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(8);
     const before = router.state.location.pathname;
-    const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-    const store = within(column).getByRole("link", { name: "Loja de apps" });
-    // ADR 0016, addendum of 2026-12-13: in a team's sidebar, the tile after the tools in sight and right above More,
-    // which keeps the tool it opened under it (ADR 0260). Its icon is the store's (three apps and a plus), not a plug.
-    expect(store.previousElementSibling?.getAttribute("aria-label")).toBe("Equipe");
-    expect(store.nextElementSibling).toBe(within(column).getByRole("button", { name: "Mais" }));
+    const tools = nav().querySelector('.sidebar__block[data-section="tools"] .sidebar__tools') as HTMLElement;
+    const store = within(tools).getByRole("link", { name: "Loja de apps" });
+    // ADR 0016, addendum of 2026-12-13: after the tools in sight and right above More, which keeps the tool it opened
+    // under it. Its icon is the store's (three apps and a plus), not a plug.
+    expect(store.previousElementSibling?.textContent).toBe("Equipe");
+    expect(store.nextElementSibling).toBe(within(tools).getByRole("button", { name: "Mais" }));
     expect(store.nextElementSibling?.nextElementSibling?.className).toBe("sidebar__more-active");
     expect(store.querySelector("path")?.getAttribute("d")).toBe(icons.apps[3]?.[1].d);
-    expect(store.querySelector(".sidebar__item-label")).toBeNull();
-    // The list beside the column has the inbox alone at its head.
-    const list = nav().querySelector(".sidebar__main") as HTMLElement;
-    expect(within(list).queryByRole("link", { name: /Loja de apps/ })).toBeNull();
-    expect([...list.querySelectorAll(".sidebar__tools .sidebar__item-label")].map((l) => l.textContent)).toEqual([
-      "Caixa de entrada",
-    ]);
     // Not a tool: Personalizar has no choice for it.
     const setup = await openSetup();
     expect(within(setup).queryByRole("radiogroup", { name: /Loja de apps/ })).toBeNull();
     await act(async () => fireEvent.keyDown(setup, { key: "Escape" }));
     await settle(3);
-    await click(within(nav()).getByRole("link", { name: "Loja de apps" }));
+    await collapse();
+    const tile = within(column()).getByRole("link", { name: "Loja de apps" });
+    expect(tile.nextElementSibling).toBe(within(column()).getByRole("button", { name: "Mais" }));
+    expect(tile.querySelector(".sidebar__item-label")).toBeNull();
+    await click(tile);
     await settle(6);
     expect(document.querySelector(".app-store")).not.toBeNull();
     expect(router.state.location.pathname).toBe(before);
   });
 
-  test("by default Threads, Tarefas, Drive and Equipe; the rest in More, then Personalizar; the inbox in neither", async () => {
+  test("by default the inbox, Agentes, Threads, Tarefas, Drive and Equipe; the rest in More, then Personalizar", async () => {
     await go();
-    expect(rows().slice(0, 2)).toEqual(["Início", "Agentes"]);
+    expect(rows()[0]).toBe("Início");
     expect(rows()).not.toContain("Painéis");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
     const more = await openMore();
     expect(inMore(more)).toEqual(["Wiki", "Rotinas", "Calendário", "Skills", "Painéis", "Gerenciador de tarefas"]);
     expect(
@@ -170,17 +200,17 @@ describe("the tools on top", () => {
     ).toBe(`/org/${ORG_ID}/task-manager`);
     expect(within(more).getByRole("button", { name: "Personalizar a barra lateral" })).toBeTruthy();
     cleanup();
-    // With nothing waiting Threads stays in the column (its place is "always"); the inbox heads the list.
+    // With nothing waiting Threads stays in sight (its place is "always").
     await go(noneWaiting());
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
   });
 
   test("Personalizar: each choice moves the tool at once and is saved for me; Restaurar o padrão undoes them", async () => {
     const state = await go(noneWaiting());
     const dialog = await openSetup();
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
-    // The inbox heads the list, never moved; Threads is one of the column's tools.
-    expect(within(dialog).queryByRole("radiogroup", { name: "Caixa de entrada" })).toBeNull();
+    // The inbox is one of the tools (ADR 0310), in sight by default, and so is Threads.
+    expect(chosen(dialog, "Caixa de entrada")).toBe("Sempre");
     expect(chosen(dialog, "Threads")).toBe("Sempre");
     const offered = (tool: string) =>
       within(within(dialog).getByRole("radiogroup", { name: tool }))
@@ -193,10 +223,10 @@ describe("the tools on top", () => {
     expect(reset.disabled).toBe(true);
 
     await choose(dialog, "Wiki", "Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Wiki", "Drive", "Equipe"]);
     await choose(dialog, "Drive", "Em Mais");
     await choose(dialog, "Rotinas", "Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Rotinas", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Wiki", "Rotinas", "Equipe"]);
     // One tool each time: what another device chose meanwhile stays.
     expect(sent(state)).toEqual([
       ["wiki", "always"],
@@ -211,7 +241,7 @@ describe("the tools on top", () => {
 
     expect(reset.disabled).toBe(false);
     await click(reset);
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
     expect(sent(state).at(-1)).toEqual([{}]);
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
   });
@@ -221,10 +251,10 @@ describe("the tools on top", () => {
     state.sidebarItems = { wiki: "always" };
     const dialog = await openSetup();
     expect(chosen(dialog, "Wiki")).toBe("Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Wiki", "Drive", "Equipe"]);
     await choose(dialog, "Drive", "Em Mais");
     expect(state.sidebarItems).toEqual({ wiki: "always", drive: "more" });
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Wiki", "Equipe"]);
   });
 
   test("Painéis and the task manager are tools like the rest: Sempre brings them into the list, each line one row", async () => {
@@ -288,7 +318,7 @@ describe("the tools on top", () => {
     await choose(dialog, "Drive", "Em Mais");
     expect(state.sidebarItems).toEqual({ wiki: "always", routines: "always", drive: "more" });
     expect(chosen(dialog, "Wiki")).toBe("Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Rotinas", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Wiki", "Rotinas", "Equipe"]);
   });
 
   test("improvements add no waiting count and a saved shortcut cannot bring the old tool back", async () => {
@@ -300,7 +330,8 @@ describe("the tools on top", () => {
       sidebarToolOrder: ["drive", "proposals", "threads"],
     });
     await go(state);
-    expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Wiki", "Equipe"]);
+    // The tools the old order lacks go in their default places: Equipe after Calendário, after Rotinas, after Drive.
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Drive", "Equipe", "Threads", "Tarefas", "Wiki"]);
     expect(
       within(nav())
         .getByRole("link", { name: /^Caixa de entrada/ })
@@ -311,9 +342,11 @@ describe("the tools on top", () => {
   });
 
   test("the choices are the server's: the same sidebar on every device", async () => {
+    // The inbox is a tool like the rest (ADR 0310): put in More, it waits there.
     await go(seedState({ sidebarItems: { drive: "more", routines: "always", waiting: "more" } }));
-    expect(listed()).toEqual(["Threads", "Tarefas", "Rotinas", "Equipe"]);
+    expect(listed()).toEqual(["Agentes", "Threads", "Tarefas", "Rotinas", "Equipe"]);
     expect(inMore(await openMore())).toEqual([
+      "Caixa de entrada",
       "Wiki",
       "Drive",
       "Calendário",
@@ -330,7 +363,7 @@ describe("the tools on top", () => {
     const dialog = await openSetup();
     await choose(dialog, "Wiki", "Sempre");
     await settle(3);
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
   });
 
@@ -354,11 +387,11 @@ describe("the tools on top", () => {
     await choose(dialog, "Wiki", "Sempre");
     // The second waits for the first, and shows at once.
     await choose(dialog, "Drive", "Em Mais");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Wiki", "Equipe"]);
     await act(async () => release());
     await settle(6);
     expect(calls).toBe(2);
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
   });
 
@@ -366,9 +399,7 @@ describe("the tools on top", () => {
     const toolOrder = (state: State) =>
       state.calls.filter((c) => c.method === "orgs.setSidebarToolOrder").map((c) => c.args[1]);
     const tool = (name: string) =>
-      [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings):not(.sidebar__store)")].find(
-        (a) => a.getAttribute("aria-label")?.split(",")[0] === name,
-      ) as HTMLElement;
+      toolLinks().find((a) => a.querySelector(".sidebar__item-label")?.textContent === name) as HTMLElement;
     const dataTransfer = { setData: () => {}, getData: () => "", effectAllowed: "", dropEffect: "" };
 
     test("the server's order: the same list on every device", async () => {
@@ -377,19 +408,21 @@ describe("the tools on top", () => {
           sidebarToolOrder: ["drive", "issues", "waiting", "threads", "wiki", "routines", "calendar"],
         }),
       );
-      expect(listed()).toEqual(["Drive", "Tarefas", "Threads", "Equipe"]);
+      // Agentes, which the saved order lacks, goes right after the inbox, where it is by default.
+      expect(listed()).toEqual(["Drive", "Tarefas", "Caixa de entrada", "Agentes", "Threads", "Equipe"]);
     });
 
     test("Alt+Shift+↑/↓ moves a tool past its neighbour in the list, over the ones in More, and saves it", async () => {
       const state = await go(seedState({ sidebarItems: { wiki: "more" } }));
-      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+      expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
       await act(async () => fireEvent.keyDown(tool("Drive"), { key: "ArrowUp", altKey: true, shiftKey: true }));
       await settle(3);
       // Wiki waits in More between Tarefas and Drive: one press is one step in the column.
-      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Drive", "Tarefas", "Equipe"]);
       expect(toolOrder(state)).toEqual([
         [
           "waiting",
+          "agents",
           "threads",
           "drive",
           "issues",
@@ -404,8 +437,10 @@ describe("the tools on top", () => {
         ],
       ]);
       expect(tool("Drive").getAttribute("aria-keyshortcuts")).toBe("Alt+Shift+ArrowUp Alt+Shift+ArrowDown");
-      // At the top, up does nothing; an arrow alone moves the focus in the column.
-      await act(async () => fireEvent.keyDown(tool("Threads"), { key: "ArrowUp", altKey: true, shiftKey: true }));
+      // At the top, up does nothing; an arrow alone moves nothing.
+      await act(async () =>
+        fireEvent.keyDown(tool("Caixa de entrada"), { key: "ArrowUp", altKey: true, shiftKey: true }),
+      );
       await act(async () => fireEvent.keyDown(tool("Tarefas"), { key: "ArrowDown" }));
       await settle(3);
       expect(toolOrder(state)).toHaveLength(1);
@@ -421,17 +456,18 @@ describe("the tools on top", () => {
       expect(tool("Tarefas").getAttribute("data-drop")).toBe("before");
       await act(async () => fireEvent.drop(tool("Tarefas"), { dataTransfer }));
       await settle(3);
-      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Drive", "Tarefas", "Equipe"]);
       expect(tool("Tarefas").getAttribute("data-drop")).toBeNull();
 
       await act(async () => fireEvent.keyDown(tool("Drive"), { key: "ArrowDown", altKey: true, shiftKey: true }));
       await settle(3);
-      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+      expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
       // Moved down, its node is re-inserted: the focus comes back to it.
       expect(document.activeElement === tool("Drive")).toBe(true);
       // Wiki stays where the steps left it, in More: the order is Drive's own spot now, not the default's.
       expect(toolOrder(state).at(-1)).toEqual([
         "waiting",
+        "agents",
         "threads",
         "issues",
         "drive",
@@ -451,28 +487,88 @@ describe("the tools on top", () => {
       const dialog = await openSetup();
       const names = () =>
         [...dialog.querySelectorAll(".sidebar-setup__row .sidebar-setup__name")].map((n) => n.textContent);
-      expect(names().slice(0, 3)).toEqual(["Threads", "Tarefas", "Wiki"]);
+      // The inbox is one of them (ADR 0310), first by default.
+      expect(names().slice(0, 3)).toEqual(["Caixa de entrada", "Agentes", "Threads"]);
       expect(
-        (within(dialog).getByRole("button", { name: "Mover para cima: Threads" }) as HTMLButtonElement).disabled,
+        (within(dialog).getByRole("button", { name: "Mover para cima: Caixa de entrada" }) as HTMLButtonElement)
+          .disabled,
       ).toBe(true);
-      await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
-      await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
-      expect(names().slice(0, 4)).toEqual(["Threads", "Drive", "Tarefas", "Wiki"]);
+      const up = () => click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
+      await up();
+      await up();
+      expect(names().slice(0, 5)).toEqual(["Caixa de entrada", "Agentes", "Threads", "Drive", "Tarefas"]);
+      await up();
+      await up();
       // At the top its up arrow turns off: the focus goes to the row's down arrow, not out of the dialog.
-      await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
+      await up();
       expect(document.activeElement === within(dialog).getByRole("button", { name: "Mover para baixo: Drive" })).toBe(
         true,
       );
-      expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Drive", "Caixa de entrada", "Agentes", "Threads", "Tarefas", "Equipe"]);
       await click(within(dialog).getByRole("button", { name: "Mover para baixo: Drive" }));
-      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Caixa de entrada", "Drive", "Agentes", "Threads", "Tarefas", "Equipe"]);
       const reset = within(dialog).getByRole("button", { name: "Restaurar o padrão" }) as HTMLButtonElement;
       expect(reset.disabled).toBe(false);
       await click(reset);
-      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+      expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
       expect(toolOrder(state).at(-1)).toBeNull();
       expect(state.sidebarToolOrder).toBeUndefined();
     });
+  });
+});
+
+describe("Agentes, a tool like the rest", () => {
+  test("in sight right after the inbox by default; Personalizar offers it, Em Mais takes it out of sight", async () => {
+    const state = await go(noneWaiting());
+    expect(rows().slice(0, 3)).toEqual(["Início", "Caixa de entrada", "Agentes"]);
+    expect(within(nav()).getByRole("link", { name: "Agentes" }).getAttribute("href")).toBe(`/org/${ORG_ID}/agents`);
+    const dialog = await openSetup();
+    expect(chosen(dialog, "Agentes")).toBe("Sempre");
+    // No count, so no "Quando tiver algo".
+    expect(
+      within(within(dialog).getByRole("radiogroup", { name: "Agentes" }))
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["Sempre", "Em Mais"]);
+    await choose(dialog, "Agentes", "Em Mais");
+    expect(sent(state)).toEqual([["agents", "more"]]);
+    expect(listed()).toEqual(["Caixa de entrada", "Threads", "Tarefas", "Drive", "Equipe"]);
+    await click(within(dialog).getByRole("button", { name: "Restaurar o padrão" }));
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
+  });
+
+  test("in More it opens the agents' directory from there", async () => {
+    await go(noneWaiting({ sidebarItems: { agents: "more" } }));
+    expect(listed()).not.toContain("Agentes");
+    const more = await openMore();
+    expect(inMore(more)[0]).toBe("Agentes");
+    expect(
+      within(more)
+        .getByRole("link", { name: /Agentes/ })
+        .getAttribute("href"),
+    ).toBe(`/org/${ORG_ID}/agents`);
+  });
+
+  test("an order saved before Agentes was a tool shows it in its default place, right after the inbox", async () => {
+    await go(
+      noneWaiting({
+        sidebarToolOrder: [
+          "waiting",
+          "drive",
+          "threads",
+          "issues",
+          "wiki",
+          "routines",
+          "calendar",
+          "team",
+          "skills",
+          "dashboards",
+          "code",
+          "taskManager",
+        ],
+      }),
+    );
+    expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Drive", "Threads", "Tarefas", "Equipe"]);
   });
 });
 
@@ -494,5 +590,114 @@ describe("the sidebar's parts", () => {
     const canais = within(nav()).getByRole("button", { name: "Canais" }).closest(".sidebar__section") as HTMLElement;
     expect(within(canais).getByRole("link", { name: /eng/ })).toBeTruthy();
     expect(nav().querySelector(".ac-rolemark")).toBeNull();
+  });
+});
+
+describe("one panel, each person's way (ADR 0310)", () => {
+  const view = (over: Record<string, unknown>) =>
+    ({ agentSort: "workspace", pins: null, ...over }) as unknown as NonNullable<State["sidebarView"]>;
+  const blocks = () =>
+    [...nav().querySelectorAll(".sidebar__scroll > .sidebar__block")].map((b) => b.getAttribute("data-section"));
+
+  test("compact: the tools are a row of tiles on top, their names in their tips; ← and → move between them", async () => {
+    await go(noneWaiting({ sidebarView: view({ toolsMode: "compact" }) }));
+    const row = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
+    expect(row.className).toBe("sidebar__tiles");
+    expect(row.getAttribute("aria-orientation")).toBe("horizontal");
+    expect(row.closest(".sidebar__block")?.getAttribute("data-section")).toBe("tools");
+    const names = [...row.querySelectorAll(":scope > a.sidebar__tile:not(.sidebar__store)")].map(
+      (a) => a.getAttribute("aria-label")?.split(",")[0],
+    );
+    expect(names).toEqual(["Início", "Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(row.querySelector(".sidebar__item-label")).toBeNull();
+    expect(within(row).getByRole("link", { name: "Loja de apps" })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "Mais" })).toBeTruthy();
+    const home = within(row).getByRole("link", { name: "Início" });
+    home.focus();
+    await act(async () => fireEvent.keyDown(home, { key: "ArrowRight" }));
+    expect(document.activeElement?.getAttribute("aria-label")?.split(",")[0]).toBe("Caixa de entrada");
+    await act(async () => fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" }));
+    expect(document.activeElement === home).toBe(true);
+    await act(async () => fireEvent.keyDown(home, { key: "End" }));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mais");
+    // Still no column: the panel is one.
+    expect(nav().querySelector(".sidebar__col")).toBeNull();
+  });
+
+  test("section: the tools are a block that closes like the others, saying how many wait on me", async () => {
+    await go({ ...seedState({ sidebarView: view({ toolsMode: "section" }) }), waitingThreads: 2 });
+    const toggle = within(nav()).getByRole("button", { name: "Ferramentas" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const part = toggle.closest(".sidebar__section") as HTMLElement;
+    expect(part.closest(".sidebar__block")?.getAttribute("data-section")).toBe("tools");
+    expect(within(part).getByRole("link", { name: /^Tarefas/ })).toBeTruthy();
+    expect(part.querySelector(".sidebar__section-head .ac-count")).toBeNull();
+    await click(toggle);
+    expect(part.getAttribute("data-open")).toBe("false");
+    // Closed, its header counts what waits on me in all the tools (here the threads waiting on me).
+    expect(part.querySelector(".sidebar__section-head .ac-count")?.getAttribute("aria-label")).toContain("2");
+  });
+
+  test("the blocks follow my order: Mensagens diretas first, for example", async () => {
+    await go(
+      seedState({ sidebarView: view({ blocks: ["dms", "channels", "tools", "favorites", "alerts", "others"] }) }),
+    );
+    expect(blocks()).toEqual(["people", "channels", "tools"]);
+  });
+
+  test("Outros canais is a block of its own, last by default: one row with the count, its menu lists them", async () => {
+    const state = seedState();
+    state.channels.push({
+      id: "ch-hidden",
+      name: "board",
+      topic: "",
+      visibility: "private",
+      isMember: false,
+      seenAsAdmin: true,
+      createdAt: "2026-09-01T10:00:00Z",
+    });
+    await go(state);
+    expect(blocks()).toEqual(["tools", "channels", "people", "others"]);
+    const block = nav().querySelector('.sidebar__block[data-section="others"]') as HTMLElement;
+    const row = within(block).getByRole("button", { name: /Outros canais/ });
+    expect(row.textContent).toContain("1");
+    const canais = within(nav()).getByRole("button", { name: "Canais" }).closest(".sidebar__section") as HTMLElement;
+    expect(within(canais).queryByRole("button", { name: /Outros canais/ })).toBeNull();
+    await act(async () => fireEvent.pointerDown(row, { button: 0, ctrlKey: false }));
+    await settle(4);
+    expect(screen().getAllByRole("menu")[0]?.textContent).toContain("board");
+  });
+
+  test("Personalizar: how the tools show and the blocks' order, saved in my view; Restaurar ordem padrão", async () => {
+    const state = await go(noneWaiting());
+    const dialog = await openSetup();
+    const mode = within(dialog).getByRole("radiogroup", { name: "Como as ferramentas aparecem" });
+    expect(
+      within(mode)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["Lista", "Compacta", "Seção"]);
+    expect(chosen(dialog, "Como as ferramentas aparecem")).toBe("Lista");
+    await click(within(mode).getByRole("radio", { name: "Compacta" }));
+    expect(state.sidebarView?.toolsMode).toBe("compact");
+    expect(nav().querySelector(".sidebar__tiles")).not.toBeNull();
+
+    const order = () =>
+      [...dialog.querySelectorAll(".sidebar-setup--order .sidebar-setup__name")].map((n) => n.textContent);
+    expect(order()).toEqual(["Ferramentas", "Favoritos", "Canais", "Alertas", "Mensagens diretas", "Outros canais"]);
+    const restore = within(dialog).getByRole("button", { name: "Restaurar ordem padrão" }) as HTMLButtonElement;
+    expect(restore.disabled).toBe(true);
+    expect(
+      (within(dialog).getByRole("button", { name: "Mover para cima: Ferramentas" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    await click(within(dialog).getByRole("button", { name: "Mover para cima: Canais" }));
+    await click(within(dialog).getByRole("button", { name: "Mover para cima: Canais" }));
+    expect(order().slice(0, 3)).toEqual(["Canais", "Ferramentas", "Favoritos"]);
+    expect(state.sidebarView?.blocks).toEqual(["channels", "tools", "favorites", "alerts", "dms", "others"]);
+    expect(blocks()).toEqual(["channels", "tools", "people"]);
+    expect(restore.disabled).toBe(false);
+    await click(restore);
+    expect(state.sidebarView?.blocks).toBeNull();
+    expect(blocks()).toEqual(["tools", "channels", "people"]);
   });
 });

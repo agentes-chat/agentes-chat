@@ -111,7 +111,7 @@ html[data-desktop] {
     padding-top: 0;
   }
   /* Nothing starts or stops under the window's buttons: the sidebar's sky goes on from the bar's over the sidebar's
-     whole width, the tool column included, and fades out past the workspace's name. The tool column has no hairline
+     whole width and fades out past the workspace's name. The tool column has no hairline
      (its tiles' plates and the room around them set it apart) and stays over the sky. A collapsed team sidebar is the
      column alone, with no sky under the bar: the bar's own fades out instead. */
   html[data-desktop] .shell .workspace-sky--side {
@@ -122,9 +122,6 @@ html[data-desktop] {
   :root:has(.sidebar[data-layout="column"][data-rail="true"]) .workspace-sky--bar > .ac-sky {
     -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
     mask-image: linear-gradient(to bottom, #000, transparent);
-  }
-  html[data-desktop] .shell .sidebar[data-layout="column"] .workspace-sky--side {
-    left: calc(-12px - 64px);
   }
   html[data-desktop] .shell .sidebar[data-layout="column"] > .sidebar__col {
     z-index: 2;

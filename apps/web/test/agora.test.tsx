@@ -184,12 +184,11 @@ async function go(state: FakeState) {
 }
 
 describe("the button", () => {
-  test("at the tool column's foot, over the collapse: a line of activity at rest, its tip says nobody works", async () => {
+  test("beside the workspace on top, before the collapse (ADR 0310): a line of activity at rest, its tip says nobody works", async () => {
     await go(seedState());
-    const column = nav().querySelector(".sidebar__col") as HTMLElement;
-    expect([...column.children].slice(-3).map((c) => c.getAttribute("aria-label"))).toEqual([
+    const top = nav().querySelector(".sidebar__org") as HTMLElement;
+    expect([...top.children].slice(-2).map((c) => c.getAttribute("aria-label"))).toEqual([
       "Agora",
-      "Configurações",
       "Minimizar barra lateral",
     ]);
     expect(agora().dataset.mark).toBe("idle");
@@ -199,7 +198,7 @@ describe("the button", () => {
     expect(agora().querySelector(".agora-btn__count, .ac-count, .ac-badge")).toBeNull();
   });
 
-  test("work running: how many work under the icon, who in its tip; the wait tone once something waits on you", async () => {
+  test("work running: how many work under the strip's tile, who in its tip; the wait tone once something waits on you", async () => {
     const state = seedState();
     state.agentStatuses = [
       status(ADA_ID, { working: true, work: work({ since: ago(5) }) }),
@@ -207,6 +206,9 @@ describe("the button", () => {
     ];
     await go(state);
     expect(agora().dataset.mark).toBe("working");
+    // On top of the open panel a 32px button has no room for the number: the collapsed strip's 40px tile has.
+    expect(agora().querySelector(".agora-btn__count")).toBeNull();
+    await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
     // A line of activity, never faces or a loader in the column (ADR 0128 addendum of 2026-12-05).
     expect(agora().querySelector(".ac-avatar, .ac-pixspin")).toBeNull();
     expect(agora().querySelector(".ac-icon")).not.toBeNull();
@@ -215,6 +217,7 @@ describe("the button", () => {
     expect(agora().getAttribute("title")).toBe("Atlas · Trabalhando · 30 min\nAda · Trabalhando · 5 min");
     expect(agora().getAttribute("aria-description")).toBe("2 agentes trabalhando");
     cleanup();
+    // Still collapsed: the choice is kept beside the sidebar (sidebar-state.ts).
 
     state.agentStatuses = [
       status(ADA_ID, { work: work({ state: "you", ask: "approval", since: ago(3) }) }),
@@ -228,6 +231,7 @@ describe("the button", () => {
     expect(agora().getAttribute("title")).toBe("Ada · Esperando você · 3 min\nAtlas · Trabalhando · 30 min");
     // Screen readers hear the state off the keys' focus too.
     expect(agora().getAttribute("aria-description")).toBe("1 agente trabalhando. 1 coisa espera você");
+    await click(within(nav()).getByRole("button", { name: "Expandir barra lateral" }));
   });
 });
 
@@ -546,7 +550,7 @@ describe("the rail and the Mac app", () => {
     }
   });
 
-  test("in the Mac app, Ir para and Agora stay in the tool column: the title bar holds the toggle, back and forward alone", async () => {
+  test("in the Mac app, Buscar over the list and Agora beside the workspace: the title bar holds the toggle, back and forward alone", async () => {
     const w = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
     w.__agentesDesktop = { version: "0.6.0" };
     w.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === "this_mac" ? { orgs: [] } : {}) };
@@ -558,9 +562,13 @@ describe("the rail and the Mac app", () => {
         "Voltar",
         "Avançar",
       ]);
-      const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
-      expect(within(column).getByRole("button", { name: "Ir para" })).toBeTruthy();
-      expect(within(column).getByRole("button", { name: "Agora" })).toBeTruthy();
+      expect(
+        within(nav())
+          .getByRole("button", { name: /Buscar/ })
+          .getAttribute("aria-keyshortcuts"),
+      ).toContain("Control+K");
+      const top = nav().querySelector(".sidebar__org") as HTMLElement;
+      expect(within(top).getByRole("button", { name: "Agora" })).toBeTruthy();
     } finally {
       delete w.__agentesDesktop;
       delete w.__TAURI_INTERNALS__;

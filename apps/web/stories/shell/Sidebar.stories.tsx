@@ -21,8 +21,29 @@ export default meta;
 const path = `/org/${ORG_ID}/home`;
 const page = () => within(document.body);
 
-/** The sidebar of a team workspace: tools column, channels, agents, people. */
+/** The sidebar of a team workspace, one panel (ADR 0310): the tools as rows on top, channels, people and agents. */
 export const Team: StoryObj = screen(path, { play: openNav });
+
+/** How the person shows the sidebar (ADR 0310), kept in their view. */
+const viewed = (over: Partial<NonNullable<FakeState["sidebarView"]>>) =>
+  edited((s: FakeState) => {
+    s.sidebarView = { agentSort: "workspace", pins: null, ...over };
+  });
+
+/** The tools as a row of icon tiles on top of the panel, their names in their tips. */
+export const CompactTools: StoryObj = screen(path, { state: viewed({ toolsMode: "compact" }), play: openNav });
+CompactTools.name = "Compact tools";
+
+/** The tools as a block that opens and closes, like the others. */
+export const ToolsSection: StoryObj = screen(path, { state: viewed({ toolsMode: "section" }), play: openNav });
+ToolsSection.name = "Tools as a section";
+
+/** The blocks in the person's order: direct messages first, the tools under the channels. */
+export const BlocksReordered: StoryObj = screen(path, {
+  state: viewed({ blocks: ["dms", "channels", "tools", "favorites", "alerts", "others"] }),
+  play: openNav,
+});
+BlocksReordered.name = "Blocks reordered";
 
 const personal = edited((s: FakeState) => {
   const org = s.me?.organizations[0];

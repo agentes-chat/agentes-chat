@@ -13042,9 +13042,14 @@ html:not([data-pointer]) .sidebar__grip:focus-visible {
   font-size: 14px;
   font-weight: 650;
 }
-/* Its heading's line, and the list it speaks of, closer to it than the form's gap. */
+/* A heading, its line and what it speaks of (ADR 0310): one part of the dialog, closer together than the form's gap. */
+.sidebar-setup__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
 .sidebar-setup__hint {
-  margin: calc(var(--field-gap) - var(--form-gap)) 0 calc(var(--space-1) - var(--form-gap));
+  margin: 0;
 }
 .sidebar-setup.sidebar-setup--order {
   grid-template-columns: auto 1fr auto;
@@ -15248,10 +15253,10 @@ html:not([data-pointer]) .store-back:focus-visible {
 }
 
 /*
- * A team's sidebar (ADR 0260): a 64px tool column at its left edge and the list beside it. The column has Ir para…
- * on top, a line, the tools as 40px tiles (icon only, the name in a tip on their right), and Agora and the collapse at
- * its foot. Collapsed, the list goes and the column stays: one picture of the sidebar in both states. A tablet keeps
- * the column and its toggle opens the list over the page; a phone's drawer holds both.
+ * A team's sidebar (ADR 0260, ADR 0310): one panel, the tools on top of the list as the person shows them. Collapsed
+ * (or a tablet at rest) it is a 64px column alone, its icon strip: Ir para… on top, a line, the tools as 40px tiles
+ * (icon only, the name in a tip on their right), the conversations' faces, and Agora and the expand at its foot. A
+ * tablet's toggle opens the panel over the page; a phone's drawer holds the panel.
  */
 .sidebar[data-layout="column"] {
   flex: 0 0 var(--sidebar-w, 320px);
@@ -15399,6 +15404,20 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   gap: 0;
 }
 .sidebar[data-layout="column"][data-rail="true"] .sidebar__main {
+  display: none;
+}
+/* The panel's top row (ADR 0310): the workspace's menu, then Agora and the collapse, bare icons 8 apart as a personal
+   workspace's are. Not clipped, so their focus rings show. */
+.sidebar__org--bar {
+  overflow: visible;
+}
+/* The compact tools (ADR 0310): the column's tiles in a row that wraps, their names in their tips. */
+.sidebar__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.sidebar__tiles .sidebar__tool-grip {
   display: none;
 }
 /* Shrunk, the column keeps the conversations under the tools (`railList`): the rail's faces and channel initials, the

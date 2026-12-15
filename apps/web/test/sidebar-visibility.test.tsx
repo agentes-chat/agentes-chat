@@ -209,9 +209,12 @@ test("a private channel shows a lock where a public one shows #, in the sidebar 
   expect(document.querySelector(".channel__title-hash")?.innerHTML).toBe(glyph("lock"));
 });
 
-describe("Equipe, a tile of the tool column", () => {
+describe("Equipe, one of the tools (ADR 0310)", () => {
+  /** Its row on top of the open panel, or its tile in the collapsed strip. */
   const team = () =>
-    within(within(nav()).getByRole("toolbar", { name: "Ferramentas" })).getByRole("link", { name: "Equipe" });
+    within(
+      nav().querySelector<HTMLElement>('.sidebar__col, .sidebar__block[data-section="tools"]') as HTMLElement,
+    ).getByRole("link", { name: "Equipe" });
 
   test("among the tools, marked while the page is open", async () => {
     await go(acme("owner"));
@@ -222,7 +225,7 @@ describe("Equipe, a tile of the tool column", () => {
     expect(team().getAttribute("data-status")).toBe("active");
   });
 
-  test("collapsed, the column keeps it with the other tools", async () => {
+  test("collapsed, the strip keeps it with the other tools", async () => {
     await go(acme("owner"));
     const toggle = () => within(nav()).getByRole("button", { name: /barra lateral$/ });
     await act(async () => fireEvent.click(toggle()));

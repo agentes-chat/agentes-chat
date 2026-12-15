@@ -65961,5 +65961,29 @@
   },
   "settings.sectionText.channels": {
     "value": "Every channel of the workspace: its layout, who can join, who is in it and when it was last active."
+  },
+  "shell.sidebarSetup.toolsMode": {
+    "value": "How the tools show"
+  },
+  "shell.sidebarSetup.toolsModes.list": {
+    "value": "List"
+  },
+  "shell.sidebarSetup.toolsModes.compact": {
+    "value": "Compact"
+  },
+  "shell.sidebarSetup.toolsModes.section": {
+    "value": "Section"
+  },
+  "shell.sidebarSetup.toolsModeHints.list": {
+    "value": "Icon and name, one row each, like the conversations."
+  },
+  "shell.sidebarSetup.toolsModeHints.compact": {
+    "value": "Icons in a row at the top. The names show on hover."
+  },
+  "shell.sidebarSetup.toolsModeHints.section": {
+    "value": "A Tools block you can close, like the others."
+  },
+  "shell.sidebarSetup.blocksHint": {
+    "value": "Move a block up or down with the arrows. The tools are on top by default."
   }
 }

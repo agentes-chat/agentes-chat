@@ -201,11 +201,10 @@ describe("one + per part", () => {
     expect(labels(await openPlus("Novo canal"))).toEqual(["Novo canal"]);
   });
 
-  test("Equipe is a tile of the column of its own", async () => {
+  test("Equipe is one of the tools on top of the panel (ADR 0310)", async () => {
     await go();
-    expect(
-      within(within(nav()).getByRole("toolbar", { name: "Ferramentas" })).getByRole("link", { name: "Equipe" }),
-    ).toBeTruthy();
+    const tools = nav().querySelector('.sidebar__block[data-section="tools"]') as HTMLElement;
+    expect(within(tools).getByRole("link", { name: "Equipe" })).toBeTruthy();
   });
 
   test("Mensagens diretas' + is Nova mensagem, opening Ir para", async () => {

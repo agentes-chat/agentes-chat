@@ -58,7 +58,7 @@ describe("the sidebar's toggle stays in one place at every width", () => {
     ["a team's workspace", seedState],
     ["a personal workspace", personal],
   ] as const) {
-    test(`${mode}: beside ⌘K expanded, under it in the rail, the same on a desktop and a tablet`, async () => {
+    test(`${mode}: on top expanded, in the rail's own place collapsed, the same on a desktop and a tablet`, async () => {
       widthIs(DESKTOP_QUERY);
       await open(state());
       const expanded = place();
@@ -67,10 +67,11 @@ describe("the sidebar's toggle stays in one place at every width", () => {
       await click(button);
       expect(nav().dataset.rail).toBe("true");
       const railed = place();
-      // The same button where it was: focus stays on it for the next press.
-      expect(toggle()).toBe(button);
-      expect(button.getAttribute("aria-label")).toBe("Expandir barra lateral");
-      await click(button);
+      // The focus goes with it (a team's moves from the panel's top to the strip's foot, ADR 0310), for the next press.
+      expect(document.activeElement).toBe(toggle());
+      expect(toggle().getAttribute("aria-label")).toBe("Expandir barra lateral");
+      await click(toggle());
+      expect(document.activeElement).toBe(toggle());
       cleanup();
       media?.mockRestore();
 

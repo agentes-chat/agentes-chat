@@ -6,9 +6,11 @@ import type {
   DirectMessage,
   Member,
   SidebarSection as SectionKey,
+  SidebarBlock,
   SidebarChannelSection,
   SidebarDmShow,
   SidebarItem,
+  SidebarToolsMode,
 } from "@agenteschat/client";
 import {
   agentStateIn,
@@ -70,6 +72,7 @@ import { SERVER_PLACE_ICON } from "@agenteschat/client/lib/server";
 import { inSidebarList, offeredTools, sidebarItemOrder, sidebarPlace } from "@agenteschat/client/lib/sidebar-items";
 import {
   addSection,
+  blocksOf,
   moveChannelBy,
   moveSectionBy,
   placeInSection,
@@ -79,6 +82,7 @@ import {
   sectionOfChannel,
   sortAgents,
   splitPinned,
+  toolsModeOf,
 } from "@agenteschat/client/lib/sidebar-view";
 import { badgeCount, looksUnread } from "@agenteschat/client/lib/unread";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -245,11 +249,12 @@ export function channelInitials(name: string) {
 }
 
 /**
- * The workspace sidebar. A team's (ADR 0260) is a tool column at its left edge (Ir para, Início, the tools in sight,
- * the app store, Mais; Agora and the collapse at its foot) and the list beside it: Inbox, Favoritos, Canais with the
- * person's own sections, Mensagens diretas with people and agents together. A personal workspace (ADR 0159) has the
- * person on top (their menu, the bell and the collapse beside it), Go to as the list's first row and no foot; what
- * sits in sight changes, never what can be reached.
+ * The workspace sidebar. A team's (ADR 0260, ADR 0310) is one panel: the workspace with Agora and the collapse on top,
+ * the search, then its blocks in the person's order (the tools, as rows, tiles or a block of their own; Favoritos;
+ * Canais with the person's own sections; Alertas; Mensagens diretas with people and agents together; Outros canais).
+ * Collapsed, it leaves an icon strip: the tools as tiles, the conversations' faces and marks, Agora and the expand. A
+ * personal workspace (ADR 0159) has the person on top (their menu, the bell and the collapse beside it), Go to as the
+ * list's first row and no foot; what sits in sight changes, never what can be reached.
  */
 /**
  * Leaf route watcher for the sidebar: closes a floating tablet drawer on navigation and scrolls an off-screen active
@@ -333,11 +338,9 @@ export const Sidebar = memo(function Sidebar() {
     waiting: waitingOnMe,
     threads: threadsWaiting + unreadThreads,
   };
-  // The mode's defaults and order (ADR 0159). Code only where it has anything for me (ADR 0215 §12). A team's column
-  // holds every tool but the inbox, the first row of its list.
-  const toolOrder = offeredTools(sidebarItemOrder(personal), overview.data?.code, sidebarItems).filter(
-    (id) => personal || id !== "waiting",
-  );
+  // The mode's defaults and order (ADR 0159). Code only where it has anything for me (ADR 0215 §12). The inbox is one
+  // of the tools, first by default (ADR 0310).
+  const toolOrder = offeredTools(sidebarItemOrder(personal), overview.data?.code, sidebarItems);
   const listed = toolOrder.filter((id) => inSidebarList(sidebarPlace(sidebarItems, id, personal), counts[id] ?? 0));
   const inMore = toolOrder.filter((id) => !listed.includes(id));
   const countOf = (id: SidebarItem) =>
@@ -574,14 +577,25 @@ export const Sidebar = memo(function Sidebar() {
   // would stop an agent; an open menu closes first), a press outside it and focus leaving it (Tab past its end would
   // land on the page under it).
   const sideRef = useRef<HTMLElement>(null);
+  // The toggle sits on top of the open panel and at the foot of the collapsed strip (ADR 0310): after it (or Esc) folds
+  // or opens the sidebar, the focus goes to the toggle now in sight, not to the page.
+  const refocus = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the sidebar folds or opens
+  useLayoutEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    sideRef.current?.querySelector<HTMLElement>("[data-sidebar-toggle]")?.focus();
+  }, [rail]);
   useEffect(() => {
     if (!float) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || document.querySelector(OPEN_LAYER)) return;
       e.preventDefault();
-      // Focus on a row the rail hides would be lost: back to the toggle (the title bar's, in the Mac app).
+      // Focus on a row the rail hides would be lost: back to the toggle (the title bar's, in the Mac app; the strip's,
+      // once it shows).
       if (sideRef.current?.contains(document.activeElement)) {
         document.querySelector<HTMLElement>("[data-sidebar-toggle]")?.focus();
+        refocus.current = !document.activeElement?.closest("header");
       }
       closeTabletSidebar();
     };
@@ -652,8 +666,64 @@ export const Sidebar = memo(function Sidebar() {
       onNewChannel={() => setCreatingChannel(true)}
       headProps={personal ? sectionMenu("channels") : undefined}
       addEntries={[...newChannelItem, ...archivedItem]}
+      withOthers={personal}
     />
   );
+
+  // ── The tools on top of the panel (ADR 0310), each person's way: a row each, a row of tiles or a block ──
+  // The rail lays its tools out alone, as rows without their words.
+  const toolsMode: SidebarToolsMode = rail ? "list" : toolsModeOf(view);
+  const customize = () => setCustomizing(true);
+  // A team's panel holds Início and More with its tools; a personal workspace keeps them at its end (ADR 0159).
+  const toolRows = (
+    <>
+      {!personal && (
+        <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__item">
+          <Icon name="home" />
+          <RowLabel>{t("shell.home")}</RowLabel>
+        </Link>
+      )}
+      {listed.length > 0 && <ToolList items={listed} row={toolRow} />}
+      <AppStoreRow />
+      {!personal && <MoreTools items={inMore} row={toolRow} countOf={countOf} onCustomize={customize} />}
+    </>
+  );
+  // Closed, the tools' block says how many wait on the person in all of them, as a closed part does.
+  const toolsForYou = toolOrder.reduce((n, id) => {
+    const mark = markOf(id);
+    return mark?.kind === "you" ? n + mark.count : n;
+  }, 0);
+  const toolsPart =
+    toolsMode === "compact" ? (
+      <div
+        className="sidebar__tiles"
+        role="toolbar"
+        aria-orientation="horizontal"
+        aria-label={t("sidebarColumn.label")}
+        onKeyDown={toolbarKeys}
+      >
+        {!personal && (
+          <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.home")}>
+            <Icon name="home" />
+          </Link>
+        )}
+        <ToolList items={listed} row={toolTile} />
+        <AppStoreTile />
+        {!personal && <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={customize} tile />}
+      </div>
+    ) : toolsMode === "section" ? (
+      <SidebarSection
+        id="tools"
+        label={t("shell.sidebarSetup.tools")}
+        sections={sections}
+        className="sidebar__section--part sidebar__tools"
+        summary={toolsForYou > 0 && <UnreadCount count={toolsForYou} mentions />}
+      >
+        {toolRows}
+      </SidebarSection>
+    ) : (
+      <div className="sidebar__group sidebar__tools">{toolRows}</div>
+    );
 
   // ── A personal workspace's list (ADR 0159): its tools in sight, its agents and its group conversations ──
   const ownAgents = (() => {
@@ -661,17 +731,8 @@ export const Sidebar = memo(function Sidebar() {
     return { top, rest: sortAgents(rest, view.agentSort, me.user.id, busy) };
   })();
   const personalBlocks: Record<SectionKey, ReactNode> = {
-    // The tools in sight, the app store's row after them (with the inbox alone, right under it).
-    tools: (
-      <div className="sidebar__group sidebar__tools">
-        {listed.length > 0 && <ToolList items={listed} row={toolRow} />}
-        <Link to="/org/$orgId/agents" params={{ orgId }} className="sidebar__item" aria-label={t("shell.agents")}>
-          <Icon name="agent" />
-          <span className="sidebar__item-label">{t("shell.agents")}</span>
-        </Link>
-        <AppStoreRow />
-      </div>
-    ),
+    // The tools in sight, the app store's row after them (with the inbox alone, right under it), as the person shows them.
+    tools: toolsPart,
     channels: channelsPart,
     agents: (dir.loading || rightHand || team.length > 0 || createAgentItem.length > 0) && (
       <div className="sidebar__group sidebar__agents-plain">
@@ -879,99 +940,114 @@ export const Sidebar = memo(function Sidebar() {
       ))}
     </>
   );
-  const teamList = (
-    <>
-      {/* The inbox heads the list: what waits on me, counted, then the conversations (the app store is in the column). */}
-      <div className="sidebar__block" data-section="tools">
-        <div className="sidebar__group sidebar__tools">{toolRow("waiting")}</div>
+  // ── A team's panel (ADR 0260, ADR 0310): its blocks in the person's order, each where they put it ──
+  const teamBlocks: Record<SidebarBlock, ReactNode> = {
+    // The tools on top by default; the rail has them in its column.
+    tools: !rail && (
+      <div className="sidebar__block" data-section="tools" data-tools={toolsMode}>
+        {toolsPart}
       </div>
-      {favoriteRows.length > 0 && (
-        <div className="sidebar__block" data-section="favorites">
-          <SidebarSection
-            id="favorites"
-            label={t("sidebarFavorites.title")}
-            sections={sections}
-            className="sidebar__section--part"
-            summary={favoritesUnread > 0 && <UnreadCount count={favoritesUnread} mentions />}
-          >
-            {favoriteRows}
-          </SidebarSection>
-        </div>
-      )}
+    ),
+    favorites: favoriteRows.length > 0 && (
+      <div className="sidebar__block" data-section="favorites">
+        <SidebarSection
+          id="favorites"
+          label={t("sidebarFavorites.title")}
+          sections={sections}
+          className="sidebar__section--part"
+          summary={favoritesUnread > 0 && <UnreadCount count={favoritesUnread} mentions />}
+        >
+          {favoriteRows}
+        </SidebarSection>
+      </div>
+    ),
+    channels: (
       <div className="sidebar__block" data-section="channels">
         {channelsPart}
       </div>
-      {/* Alerts (ADR 0308): the same for everyone, closed until opened, a quiet dot for what is new. */}
-      {alertChannels.length > 0 && (
-        <div className="sidebar__block" data-section="alerts">
-          <SidebarSection
-            id="alerts"
-            label={t("alerts.sidebar")}
-            sections={sections}
-            defaultOpen={false}
-            className="sidebar__section--part"
-            summary={alertsUnread && <QuietDot />}
-          >
-            {alertChannels.map((c) => (
-              <AlertChannelRow key={c.id} channel={c} onPrefetch={prefetch} />
-            ))}
-          </SidebarSection>
-        </div>
-      )}
-      {mine.length > 0 && (
-        <div className="sidebar__block" data-section="mine">
-          <SidebarSection
-            id="mine"
-            label={t("personalAgents.yours")}
-            sections={sections}
-            className="sidebar__section--part"
-            summary={mineUnread > 0 && <UnreadCount count={mineUnread} />}
-          >
-            {mine.map((a) => agentRow(a))}
-          </SidebarSection>
-        </div>
-      )}
-      {agentParts}
-      <div className="sidebar__block" data-section="people">
+    ),
+    // Alerts (ADR 0308): the same for everyone, closed until opened, a quiet dot for what is new.
+    alerts: alertChannels.length > 0 && (
+      <div className="sidebar__block" data-section="alerts">
         <SidebarSection
-          id="people"
-          label={t("shell.directMessages")}
+          id="alerts"
+          label={t("alerts.sidebar")}
           sections={sections}
+          defaultOpen={false}
           className="sidebar__section--part"
-          summary={dmsUnread > 0 && <UnreadCount count={dmsUnread} />}
-          action={
-            <>
-              {listMenu(t("sidebarDms.options"))}
-              {/* "Nova mensagem" is Ir para, which finds anyone (people and agents). */}
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="plus"
-                className="sidebar__section-add"
-                aria-label={t("shell.sidebarMenu.newMessage")}
-                onClick={openPalette}
-              />
-            </>
-          }
+          summary={alertsUnread && <QuietDot />}
         >
-          {(dir.loading || dms.isLoading) && dmRows.length === 0 && (
-            <SidebarSkeleton count={3} avatar label={t("common.loadingList")} />
-          )}
-          {dmRows.map(dmRowOf)}
-          {pendingInvites.map((i) => (
-            <InviteRow key={i.id} email={i.email} />
+          {alertChannels.map((c) => (
+            <AlertChannelRow key={c.id} channel={c} onPrefetch={prefetch} />
           ))}
-          {invites && <AddRow icon="plus" label={t("sidebarDms.invite")} onClick={() => invite?.open()} />}
-          {!agentsApart && newAgentRow}
-          {!agentsApart && seeAllAgents}
         </SidebarSection>
       </div>
-    </>
-  );
+    ),
+    // Mensagens diretas, after "Seus agentes" and, apart (`agentsApart`), the agents.
+    dms: (
+      <>
+        {mine.length > 0 && (
+          <div className="sidebar__block" data-section="mine">
+            <SidebarSection
+              id="mine"
+              label={t("personalAgents.yours")}
+              sections={sections}
+              className="sidebar__section--part"
+              summary={mineUnread > 0 && <UnreadCount count={mineUnread} />}
+            >
+              {mine.map((a) => agentRow(a))}
+            </SidebarSection>
+          </div>
+        )}
+        {agentParts}
+        <div className="sidebar__block" data-section="people">
+          <SidebarSection
+            id="people"
+            label={t("shell.directMessages")}
+            sections={sections}
+            className="sidebar__section--part"
+            summary={dmsUnread > 0 && <UnreadCount count={dmsUnread} />}
+            action={
+              <>
+                {listMenu(t("sidebarDms.options"))}
+                {/* "Nova mensagem" is Ir para, which finds anyone (people and agents). */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon="plus"
+                  className="sidebar__section-add"
+                  aria-label={t("shell.sidebarMenu.newMessage")}
+                  onClick={openPalette}
+                />
+              </>
+            }
+          >
+            {(dir.loading || dms.isLoading) && dmRows.length === 0 && (
+              <SidebarSkeleton count={3} avatar label={t("common.loadingList")} />
+            )}
+            {dmRows.map(dmRowOf)}
+            {pendingInvites.map((i) => (
+              <InviteRow key={i.id} email={i.email} />
+            ))}
+            {invites && <AddRow icon="plus" label={t("sidebarDms.invite")} onClick={() => invite?.open()} />}
+            {!agentsApart && newAgentRow}
+            {!agentsApart && seeAllAgents}
+          </SidebarSection>
+        </div>
+      </>
+    ),
+    // Outros canais (ADR 0151 §5): one row, its menu lists them.
+    others: channelRows.others.length > 0 && (
+      <div className="sidebar__block" data-section="others">
+        <OtherChannels channels={channelRows.others} />
+      </div>
+    ),
+  };
+  const teamList = blocksOf(view).map((id) => <Fragment key={id}>{teamBlocks[id]}</Fragment>);
 
-  // The sidebar's toggle, in one place at every width: the column's foot in a team's, beside the bell in a personal
-  // one. In a phone's drawer it closes the drawer.
+  // The sidebar's toggle, on top beside Agora (in a team's panel and a personal one alike), at the column's foot on a
+  // team's rail. In a phone's drawer it closes the drawer.
   const collapseLabel = compact ? t("shell.closeNav") : collapsed ? t("shell.expandNav") : t("shell.collapseNav");
   const collapseProps = {
     variant: "ghost",
@@ -981,7 +1057,12 @@ export const Sidebar = memo(function Sidebar() {
     "aria-label": collapseLabel,
     title: collapseLabel,
     "aria-expanded": compact || !collapsed,
-    onClick: compact ? () => drawer?.close({ restoreFocus: true }) : toggleCollapsed,
+    onClick: compact
+      ? () => drawer?.close({ restoreFocus: true })
+      : () => {
+          refocus.current = true;
+          toggleCollapsed();
+        },
   } as const;
   // The workspace header's line. Each count with its own plural: one summary string followed the people's, so
   // "1 agentes".
@@ -991,28 +1072,6 @@ export const Sidebar = memo(function Sidebar() {
         t("sidebarAgents.count", { count: overview.data.agents }),
       ].join(" · ")
     : null;
-  // The column's tiles move the focus with ↑ and ↓ (a vertical toolbar), Home and End to its ends.
-  const columnKeys = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return;
-    const tiles = [...e.currentTarget.querySelectorAll<HTMLElement>(".sidebar__tile, .sidebar__col .ac-btn")].filter(
-      (el) => el.offsetParent !== null || el === document.activeElement,
-    );
-    const at = tiles.indexOf(document.activeElement as HTMLElement);
-    const to =
-      e.key === "ArrowDown"
-        ? at + 1
-        : e.key === "ArrowUp"
-          ? at - 1
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? -1
-              : null;
-    if (to === null || at < 0) return;
-    e.preventDefault();
-    tiles.at(to === -1 ? tiles.length - 1 : Math.min(to, tiles.length - 1))?.focus();
-  };
-
   const main = (
     <>
       <div className="sidebar__top">
@@ -1027,13 +1086,16 @@ export const Sidebar = memo(function Sidebar() {
             <Button {...collapseProps} size="sm" className="sidebar__head-collapse" />
           </div>
         ) : (
-          <div className="sidebar__org">
+          // A team's panel (ADR 0310): the workspace's menu, then Agora and the collapse; the rail has them at its foot.
+          <div className={cx("sidebar__org", !rail && "sidebar__org--bar")}>
             <WorkspaceMenu summary={summary} />
+            {!rail && <AgoraButton below={compact} className="sidebar__agora" />}
+            {!rail && <Button {...collapseProps} size="sm" className="sidebar__head-collapse" />}
           </div>
         )}
       </div>
-      {/* A personal workspace's search, over the list; the rail keeps ⌘K and More's Go to. */}
-      {personal && !rail && <SidebarFind />}
+      {/* The search, over the list (ADR 0159, ADR 0310); the rail keeps ⌘K and its own tile. */}
+      {!rail && <SidebarFind />}
 
       {/* A right click on the space between the rows (not on a row or a header, which have their own) opens the
           sidebar's menu; a link with no menu of its own (a tool) keeps the browser's. */}
@@ -1056,7 +1118,7 @@ export const Sidebar = memo(function Sidebar() {
       {/* A personal workspace's end (ADR 0159): one More, holding Início, Go to and every tool not in sight. */}
       {personal && (
         <div className="sidebar__end">
-          <MoreTools items={inMore} row={toolRow} countOf={countOf} onCustomize={() => setCustomizing(true)} home />
+          <MoreTools items={inMore} row={toolRow} countOf={countOf} onCustomize={customize} home />
         </div>
       )}
 
@@ -1066,10 +1128,10 @@ export const Sidebar = memo(function Sidebar() {
 
       {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
           the person's name, which it would leave no room for; the rail has no room for a row's words. */}
-      {/* A personal workspace's Settings, a gear at the start of Send feedback's line; on the rail, the person's menu has
-          them. */}
+      {/* Settings, a gear at the start of Send feedback's line; on a personal workspace's rail, the person's menu has
+          them, and on a team's, the column's foot. */}
       {!rail && <SupportChatRow />}
-      {!rail && <FeedbackMark lead={personal ? <SettingsEntry inline /> : undefined} />}
+      {!rail && <FeedbackMark lead={<SettingsEntry inline />} />}
       {/* No foot in a personal workspace (ADR 0159): the person, the bell and the collapse are on top. */}
       {!personal && (
         <div className="sidebar__foot">
@@ -1097,41 +1159,41 @@ export const Sidebar = memo(function Sidebar() {
         main
       ) : (
         <>
-          {/* The tools (ADR 0260): a vertical toolbar, each tile's name in a tip on its right. */}
-          <div
-            className="sidebar__col"
-            role="toolbar"
-            aria-orientation="vertical"
-            aria-label={t("sidebarColumn.label")}
-            data-tip-side="right"
-            onKeyDown={columnKeys}
-          >
-            <button
-              type="button"
-              className="sidebar__tile"
-              aria-label={t("palette.jump")}
-              aria-keyshortcuts="Control+K Meta+K"
-              title={`${t("palette.jump")} (${modKey()} K)`}
-              onClick={openPalette}
+          {/* Collapsed, the panel leaves its icon strip (ADR 0310, ADR 0260 §1): the tools as a vertical toolbar, each
+              tile's name in a tip on its right, then the conversations' faces and marks. */}
+          {rail && (
+            <div
+              className="sidebar__col"
+              role="toolbar"
+              aria-orientation="vertical"
+              aria-label={t("sidebarColumn.label")}
+              data-tip-side="right"
+              onKeyDown={toolbarKeys}
             >
-              <Icon name="search" />
-            </button>
-            <hr className="sidebar__col-line" />
-            <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.home")}>
-              <Icon name="home" />
-            </Link>
-            <Link to="/org/$orgId/agents" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.agents")}>
-              <Icon name="agent" />
-            </Link>
-            <ToolList items={listed} row={toolTile} />
-            <AppStoreTile />
-            <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={() => setCustomizing(true)} tile />
-            {railList}
-            <span className="sidebar__col-gap" />
-            <AgoraButton className="sidebar__agora" align="end" />
-            <SettingsEntry />
-            <Button {...collapseProps} className="sidebar__collapse" />
-          </div>
+              <button
+                type="button"
+                className="sidebar__tile"
+                aria-label={t("palette.jump")}
+                aria-keyshortcuts="Control+K Meta+K"
+                title={`${t("palette.jump")} (${modKey()} K)`}
+                onClick={openPalette}
+              >
+                <Icon name="search" />
+              </button>
+              <hr className="sidebar__col-line" />
+              <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.home")}>
+                <Icon name="home" />
+              </Link>
+              <ToolList items={listed} row={toolTile} />
+              <AppStoreTile />
+              <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={customize} tile />
+              {railList}
+              <span className="sidebar__col-gap" />
+              <AgoraButton className="sidebar__agora" align="end" />
+              <SettingsEntry />
+              <Button {...collapseProps} className="sidebar__collapse" />
+            </div>
+          )}
           <div className="sidebar__main">{main}</div>
         </>
       )}
@@ -1142,13 +1204,13 @@ export const Sidebar = memo(function Sidebar() {
 });
 
 /**
- * The app store under the inbox of a personal workspace's list (ADR 0016 addendum of 2026-12-13): a row like a tool's, a
- * link to the page it is on with the store open over it (`AppStoreLink`).
+ * The app store after the tools in sight (ADR 0016 addendum of 2026-12-13, ADR 0310): a row like a tool's, right above
+ * More in a team's panel, a link to the page it is on with the store open over it (`AppStoreLink`).
  */
 function AppStoreRow() {
   const { t } = useTranslation();
   return (
-    <AppStoreLink className="sidebar__item">
+    <AppStoreLink className="sidebar__item sidebar__store">
       <Icon name="apps" />
       <RowLabel>{t("shell.appStore")}</RowLabel>
     </AppStoreLink>
@@ -1156,8 +1218,8 @@ function AppStoreRow() {
 }
 
 /**
- * The app store in a team's tool column (ADR 0016 addendum of 2026-12-13): a tile of its own right above More, after the
- * tools in sight, where no choice of tools moves it; its name in the tip, as every tile's.
+ * The app store as a tile (ADR 0016 addendum of 2026-12-13): in the rail's column and the compact tools' row, right above
+ * More, after the tools in sight, where no choice of tools moves it; its name in the tip, as every tile's.
  */
 function AppStoreTile() {
   const { t } = useTranslation();
@@ -1197,6 +1259,7 @@ function CreateAgentTile({ onOpen }: { onOpen: () => void }) {
 
 /** The fixed parts, one of the person's own channel sections as `section:<id>` (ADR 0260), a sector's agents as `sector:<id>`. */
 type SectionId =
+  | "tools"
   | "favorites"
   | "channels"
   | "alerts"
@@ -1441,6 +1504,35 @@ function useListDrag(
         onDragEnd: end,
       }) as HTMLAttributes<HTMLAnchorElement> & { "data-drop"?: string },
   };
+}
+
+/**
+ * The tiles of a toolbar (the rail's column, the compact tools' row) move the focus with the arrows of its
+ * orientation (↑ and ↓ in the column, ← and → in the row), Home and End to its ends.
+ */
+function toolbarKeys(e: ReactKeyboardEvent<HTMLDivElement>) {
+  if (e.altKey || e.shiftKey || e.metaKey || e.ctrlKey) return;
+  const across = e.currentTarget.getAttribute("aria-orientation") === "horizontal";
+  // More keeps the tool opened from it under it, the rest hidden (`.sidebar__more-active`): not a stop.
+  const tiles = [...e.currentTarget.querySelectorAll<HTMLElement>(".sidebar__tile, .sidebar__col .ac-btn")].filter(
+    (el) =>
+      !el.matches('.sidebar__more-active > :not([data-status="active"])') &&
+      (el.offsetParent !== null || el === document.activeElement),
+  );
+  const at = tiles.indexOf(document.activeElement as HTMLElement);
+  const to =
+    e.key === (across ? "ArrowRight" : "ArrowDown")
+      ? at + 1
+      : e.key === (across ? "ArrowLeft" : "ArrowUp")
+        ? at - 1
+        : e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? -1
+            : null;
+  if (to === null || at < 0) return;
+  e.preventDefault();
+  tiles.at(to === -1 ? tiles.length - 1 : Math.min(Math.max(to, 0), tiles.length - 1))?.focus();
 }
 
 const SECTION_KEY = "section:";
@@ -1804,6 +1896,7 @@ function SidebarChannels({
   onNewChannel,
   headProps,
   addEntries,
+  withOthers,
 }: {
   rows: ReturnType<typeof useChannelSections>;
   all: Channel[];
@@ -1814,12 +1907,12 @@ function SidebarChannels({
   headProps?: HTMLAttributes<HTMLDivElement>;
   /** What "Canais"' + creates. */
   addEntries: MenuEntry[];
+  /** Outros canais closes the part (a personal workspace); a team's panel has it as a block of its own (ADR 0310). */
+  withOthers: boolean;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const navigate = useNavigate();
   const mayCreate = can(org, "create_channels");
-  const others = rows.others;
   const mentions = rows.channels.reduce((n, c) => n + (c.isMember ? (c.mentionCount ?? 0) : 0), 0);
   return (
     <>
@@ -1845,30 +1938,7 @@ function SidebarChannels({
             <RowLabel>{t("shell.sidebarMenu.newChannelPersonal")}</RowLabel>
           </button>
         )}
-        {others.length > 0 && (
-          <Menu
-            label={t(modeKey(org, "shell.otherChannels"))}
-            trigger={
-              <button type="button" className="sidebar__item" data-kind="channel">
-                <Icon name="lock" />
-                <RowLabel>{t(modeKey(org, "shell.otherChannels"))}</RowLabel>
-                <CountChip className="sidebar__count">{others.length}</CountChip>
-              </button>
-            }
-          >
-            {others.map((c) => (
-              <MenuItem
-                key={c.id}
-                icon="lock"
-                onSelect={() =>
-                  void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: c.id } })
-                }
-              >
-                {c.name}
-              </MenuItem>
-            ))}
-          </Menu>
-        )}
+        {withOthers && rows.others.length > 0 && <OtherChannels channels={rows.others} />}
       </SidebarSection>
       {rows.sections.map((s) => {
         const id = `section:${s.id}` as const;
@@ -1895,6 +1965,38 @@ function SidebarChannels({
         );
       })}
     </>
+  );
+}
+
+/**
+ * Outros canais (ADR 0151 §5): the channels an administrator reads but isn't in, off the list, one row with their count
+ * whose menu opens each.
+ */
+function OtherChannels({ channels }: { channels: Channel[] }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  return (
+    <Menu
+      label={t(modeKey(org, "shell.otherChannels"))}
+      trigger={
+        <button type="button" className="sidebar__item" data-kind="channel">
+          <Icon name="lock" />
+          <RowLabel>{t(modeKey(org, "shell.otherChannels"))}</RowLabel>
+          <CountChip className="sidebar__count">{channels.length}</CountChip>
+        </button>
+      }
+    >
+      {channels.map((c) => (
+        <MenuItem
+          key={c.id}
+          icon="lock"
+          onSelect={() => void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: c.id } })}
+        >
+          {c.name}
+        </MenuItem>
+      ))}
+    </Menu>
   );
 }
 

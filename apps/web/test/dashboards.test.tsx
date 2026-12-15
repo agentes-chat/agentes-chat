@@ -52,13 +52,15 @@ describe("Dashboards: in the sidebar's More, and the list (ADR 0135 §14)", () =
     const { router } = await open(`/org/${ORG_ID}/home`, (fake) => {
       fake.addBoard({ id: "dash-m", title: "Metas", audience: "workspace" });
     });
-    const tools = [
-      ...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings):not(.sidebar__store)"),
-    ].map((l) => l.getAttribute("aria-label"));
+    // The tools in sight, rows on top of the panel (ADR 0310).
+    const tools = [...nav().querySelectorAll('.sidebar__block[data-section="tools"] .sidebar__tools > a')].map(
+      (l) => l.textContent,
+    );
+    expect(tools).toContain("Drive");
     expect(tools).not.toContain("Painéis");
     const active = () =>
-      [...nav().querySelectorAll('.sidebar__more-active > [data-status="active"]')].map((l) =>
-        l.getAttribute("aria-label"),
+      [...nav().querySelectorAll('.sidebar__more-active > [data-status="active"]')].map(
+        (l) => l.querySelector(".sidebar__item-label")?.textContent,
       );
     expect(active()).toEqual([]);
     await click(within(nav()).getByRole("button", { name: "Mais" }));
