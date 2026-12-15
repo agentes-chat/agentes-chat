@@ -2136,6 +2136,60 @@ test.if(posix)("uploads and screenshots stay in the agent's folder", async () =>
   expect(await errorCode(() => t.act("screenshot", ["/tmp/out.png"]))).toBe("outside_workspace");
 });
 
+test.if(posix)(
+  "an upload through a button that opens the file picker sets the files on the picker's input",
+  async () => {
+    const pages: FakePage[] = [];
+    const t = setup({
+      fetch: (async () =>
+        Response.json([
+          { id: "AB12CD34", type: "page", url: "https://studio.example.com/" },
+        ])) as unknown as typeof fetch,
+      connectPage: (url) => {
+        const p = new FakePage(url);
+        const send = p.send.bind(p);
+        p.send = (data: string) => {
+          const msg = JSON.parse(data) as { id: number; method: string; params: Record<string, unknown> };
+          if (msg.method === "DOM.describeNode") {
+            p.calls.push({ method: msg.method, params: msg.params });
+            queueMicrotask(() => p.push({ id: msg.id, result: { node: { nodeName: "INPUT" } } }));
+            return;
+          }
+          send(data);
+          if (msg.method === "Input.dispatchMouseEvent" && msg.params.type === "mouseReleased") {
+            queueMicrotask(() => p.push({ method: "Page.fileChooserOpened", params: { backendNodeId: 7 } }));
+          }
+        };
+        pages.push(p);
+        queueMicrotask(() => p.onopen?.());
+        return p;
+      },
+    });
+    const folder = await t.folder();
+    writeFileSync(path.join(folder, "clip.mp4"), "x");
+    t.page({ uploadNoInput: true, boxes: { "@e2": { x: 100, y: 200, width: 40, height: 20 } } });
+    expect(await t.act("upload", ["@e2", "clip.mp4"])).toMatchObject({ success: true });
+    const calls = pages.flatMap((p) => p.calls);
+    expect(calls.find((c) => c.method === "Input.dispatchMouseEvent")?.params).toMatchObject({ x: 120, y: 210 });
+    expect(calls.find((c) => c.method === "DOM.setFileInputFiles")?.params).toEqual({
+      files: [path.join(folder, "clip.mp4")],
+      backendNodeId: 7,
+    });
+    expect((pages[0] as FakePage).closed).toBe(true);
+
+    // No page to watch for a picker: the upload's own failure is the answer.
+    const none = setup({
+      fetch: (async () => Response.json([])) as unknown as typeof fetch,
+    });
+    none.page({ uploadNoInput: true });
+    writeFileSync(path.join(await none.folder(), "clip.mp4"), "x");
+    expect(await none.act("upload", ["@e2", "clip.mp4"])).toMatchObject({
+      success: false,
+      error: "Element is not a file input",
+    });
+  },
+);
+
 test.if(posix)("the per-machine cap refuses one browser too many", async () => {
   const t = setup({ maxSessions: 1 });
   await t.act("open", ["https://a.example"]);
