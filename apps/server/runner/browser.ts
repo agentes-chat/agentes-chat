@@ -58,7 +58,7 @@ import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
-import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
+import { type Cdp, layoutPage, layoutRequestProblem, openCdp, snapshotPage } from "./browser-layout";
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
 import { type CrashedPage, countChromeTraffic, emulationCommands, type TrafficCounter } from "./browser-traffic";
@@ -251,6 +251,9 @@ const UPDATE_IDLE_MS = 10 * 60_000;
 const KEPT_UPDATE_WAIT_MS = 24 * 3600_000;
 const DOWNLOAD_TIMEOUT_MS = 5 * 60_000;
 const QUICK_TIMEOUT_MS = 15_000;
+/** An upload through the file chooser: all of it, and the wait for the chooser after the click. */
+const CHOOSER_TIMEOUT_MS = 30_000;
+const CHOOSER_WAIT_MS = 5_000;
 /** One input command on the relay: a click or a key answers in milliseconds. */
 const INPUT_TIMEOUT_MS = 5_000;
 /**
@@ -1796,6 +1799,8 @@ export interface BrowserManagerOptions {
   frameRoom?: (agentId: string) => boolean;
   /** Tests: how long one input command waits for the relay (`INPUT_TIMEOUT_MS`). */
   inputTimeoutMs?: number;
+  /** Tests: how long an upload waits for the file chooser after its click (`CHOOSER_WAIT_MS`). */
+  chooserWaitMs?: number;
   /** Tests: how long a frame waits for `room` at most (`SOURCE_ACK_MS`). */
   sourceAckMs?: number;
   /** Tests: starts the agent's Chrome (default: `launchChrome`). */
@@ -3121,7 +3126,13 @@ export class BrowserManager {
           ...(stops ? { signal: stops } : {}),
         },
       ));
-    const answer = taken?.aborted && !plain.success ? TOOK_OVER : plain;
+    // A button that opens the system's file chooser instead of a file field (the input is made at the click, as on
+    // ChatGPT's "Add sources"): the click happens with the chooser intercepted and the files go to the input it opened.
+    const uploaded =
+      command === "upload" && !plain.success && !taken?.aborted
+        ? await this.uploadThroughChooser(session, args, stops)
+        : null;
+    const answer = taken?.aborted && !plain.success ? TOOK_OVER : (uploaded ?? plain);
     // agent-browser sizes the page for a full-page shot and leaves it at the window's pixel ratio after (measured on
     // Chrome for Testing 156): the emulated size goes back.
     if (session.viewport && command === "screenshot" && (args.includes("--full") || args.includes("-f"))) {
@@ -3136,6 +3147,68 @@ export class BrowserManager {
       if (left) return { success: false, data: null, error: left };
     }
     return answer;
+  }
+
+  /**
+   * `upload` aimed at a button that opens the system's file chooser (there is no file field before the click): the
+   * tab's own DevTools socket intercepts the chooser (`Page.setInterceptFileChooserDialog`), `agent-browser` clicks the
+   * button, and the files go to the input the page opened (`DOM.setFileInputFiles` on the chooser's node), even one
+   * the page never put in its document. Null when that isn't what happened (no page, the click failed), so the first
+   * answer stands; an error when the click opened no chooser.
+   */
+  private async uploadThroughChooser(
+    session: Session,
+    args: string[],
+    stops?: AbortSignal,
+  ): Promise<BrowserAnswer | null> {
+    const [target, ...files] = args.filter((a) => !a.startsWith("-"));
+    if (!target || files.length === 0) return null;
+    const chrome = session.chrome;
+    const targetId = chrome ? await this.activeTab(session, chrome, stops).catch(() => null) : null;
+    if (!chrome || !targetId || !TARGET_ID.test(targetId)) return null;
+    const timeout = AbortSignal.timeout(CHOOSER_TIMEOUT_MS);
+    const signal = stops ? AbortSignal.any([stops, timeout]) : timeout;
+    let cdp: Cdp | null = null;
+    try {
+      cdp = await openCdp(
+        `ws://127.0.0.1:${chrome.port}/devtools/page/${targetId}`,
+        this.opts.connectPage ?? ((url) => new WebSocket(url) as unknown as StreamSocket),
+        signal,
+      );
+      const link = cdp;
+      const opened = new Promise<{ backendNodeId: number; mode: string } | null>((resolve) => {
+        link.on((method, params) => {
+          if (method === "Page.fileChooserOpened" && typeof params.backendNodeId === "number") {
+            resolve({ backendNodeId: params.backendNodeId, mode: String(params.mode ?? "") });
+          }
+        });
+        const wait = setTimeout(() => resolve(null), this.opts.chooserWaitMs ?? CHOOSER_WAIT_MS);
+        signal.addEventListener("abort", () => (clearTimeout(wait), resolve(null)), { once: true });
+      });
+      await link.call("Page.enable");
+      await link.call("Page.setInterceptFileChooserDialog", { enabled: true });
+      const clicked = await this.run(session, ["click", target], { timeoutMs: QUICK_TIMEOUT_MS, signal });
+      if (!clicked.success) return null;
+      const chooser = await opened;
+      if (!chooser) {
+        return {
+          success: false,
+          data: null,
+          error:
+            "That isn't a file field, and clicking it opened no file chooser. Give the page's file field, or the button that opens the file chooser (read the page first: a menu or dialog may have to be open).",
+        };
+      }
+      const sent = chooser.mode === "selectSingle" ? files.slice(0, 1) : files;
+      await link.call("DOM.setFileInputFiles", { files: sent, backendNodeId: chooser.backendNodeId });
+      return { success: true, data: { uploaded: sent.length, through: "file chooser" } };
+    } catch {
+      return null;
+    } finally {
+      if (cdp) {
+        await cdp.call("Page.setInterceptFileChooserDialog", { enabled: false }, undefined, true).catch(() => undefined);
+        cdp.close();
+      }
+    }
   }
 
   /**
