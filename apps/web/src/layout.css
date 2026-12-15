@@ -14461,7 +14461,7 @@ html:not([data-pointer]) .store-back:focus-visible {
 }
 /* A service's dialog in the store: its mark sits on the art's lower edge, bigger, with the name under it. With no art
    (a service with no mark) the head keeps the dialog's own top and the mark sits in it. */
-.store-dialog:has(> .ac-dialog__cover) .ac-dialog__head {
+.store-dialog:has(.brand-art) .ac-dialog__head {
   padding-top: 0;
 }
 /* The name's line is 30px: the head's actions end it (`--title-line`, the kit's dialog under a cover). */
@@ -14485,7 +14485,7 @@ html:not([data-pointer]) .store-back:focus-visible {
     inset 0 0 0 1px var(--line2),
     var(--e1);
 }
-.store-dialog:has(> .ac-dialog__cover) .cflow__title > .connector-icon {
+.store-dialog:has(.brand-art) .cflow__title > .connector-icon {
   margin-top: -34px;
   box-shadow:
     0 0 0 4px var(--surface-raised),
