@@ -35,20 +35,39 @@ describe("the live picture's edge on the phone", () => {
       read("features/browser/HandoffCard.tsx"),
       read("features/browser/parts.tsx"),
     ]);
-    // The closed card's thumbnail keeps its own border: no picture runs under it.
-    expect(style(card, "thumb")).toContain(HAIRLINE);
+    // The conversation's page has no thumbnail any more: it is always in view, in the agent's frame, which clips it.
+    expect(card).not.toContain("styles.thumb");
+    expect(style(card, "framePage")).not.toContain("borderWidth");
+    expect(style(card, "framePage")).not.toContain("borderRadius");
     expect(style(card, "page")).not.toContain("borderWidth");
     expect(card).not.toMatch(/styles\.page,\s*\{ borderColor/);
     expect(card).toContain("edge={styles.page.borderRadius}");
     expect(style(handoff, "peek")).not.toContain("borderWidth");
     expect(style(handoff, "peek")).toContain("borderRadius: 12");
-    expect(handoff).toContain("<View style={[styles.peek, { backgroundColor: c.sunken }]}>");
+    // On a message's card its well, as everything the card holds (`useCardWell`: the page's color in bubbles).
+    expect(handoff).toContain("<View style={[styles.peek, { backgroundColor: well }]}>");
+    expect(handoff).toContain("const well = useCardWell();");
     expect(handoff).toContain("edge={styles.peek.borderRadius}");
     // The picture's own view draws it: over the picture, under the agent's pointer and the touch hint.
     const LINE = "{edge === undefined ? null : <PictureEdge radius={edge} />}";
     expect(parts).toContain(LINE);
-    expect(before(parts, "source={{ uri: browserFrameDataUrl(frame)", LINE)).toBe(true);
+    expect(before(parts, "source={picture ? { uri: picture } : null}", LINE)).toBe(true);
     expect(before(parts, LINE, "<AgentPointer {...cursor}")).toBe(true);
+  });
+
+  test("the live page's frames never blank between them: expo-image, no cache, no fade, no recycling key", async () => {
+    const parts = await read("features/browser/parts.tsx");
+    // React Native's image reset its view to empty at every new frame on Android until that frame was decoded, and
+    // kept every frame's text in its cache.
+    expect(parts).toContain('import { Image } from "expo-image";');
+    expect(parts).not.toMatch(/import \{[^}]*\bImage\b[^}]*\} from "react-native";/);
+    expect(parts).toContain("const picture = browserFrameDataUrl(frame);");
+    const image = parts.slice(parts.indexOf("<Image"), parts.indexOf("/>", parts.indexOf("<Image")));
+    expect(image).toContain('cachePolicy="none"');
+    expect(image).toContain('contentFit="contain"');
+    expect(image).toContain("transition={0}");
+    expect(image).not.toContain("recyclingKey");
+    expect(image).not.toContain("fadeDuration");
   });
 
   test("the card's whole screen: the picture fills the box at the screen's ratio, the line over it", async () => {
@@ -66,8 +85,9 @@ describe("the live picture's edge on the phone", () => {
     expect(before(watch, "<ScreenPage", "<PictureEdge radius={radius} />")).toBe(true);
     expect(before(watch, "<PictureEdge radius={radius} />", "<DesktopAgentPointer")).toBe(true);
     expect(watch).toContain("{ backgroundColor: c.sunken, borderRadius: radius }");
-    expect(card).toContain("radius={CARD - PAGE_INSET}");
-    expect(style(card, "screen")).not.toContain("borderRadius");
+    // In the conversation's frame the inner box rounds and clips it: the screen has no corners of its own.
+    expect(card).toContain("radius={0}");
+    expect(style(card, "screenRoom")).not.toContain("borderRadius");
   });
 
   test("the computer's own view: the line while the screen is the rounded box, under the pointer and the covers", async () => {

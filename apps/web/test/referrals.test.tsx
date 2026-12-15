@@ -32,11 +32,11 @@ const names = (menu: HTMLElement) =>
 const minted = (state: ReturnType<typeof seedState>) =>
   state.calls.filter((c) => c.method === "account.referralsLink").map((c) => c.args);
 
-describe("Indique e ganhe in the account menu", () => {
+describe("Afiliados in the account menu", () => {
   test("only where the server has a referral service, right under Configurações", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
     await settle(6);
-    expect(names(await openMenu())).not.toContain("Indique e ganhe");
+    expect(names(await openMenu())).not.toContain("Afiliados");
   });
 
   test("mints the link on the choice and leaves for it", async () => {
@@ -47,9 +47,9 @@ describe("Indique e ganhe in the account menu", () => {
     await settle(6);
     const menu = await openMenu();
     const items = names(menu);
-    expect(items[items.indexOf("Configurações") + 1]).toBe("Indique e ganhe");
+    expect(items[items.indexOf("Configurações") + 1]).toBe("Afiliados");
     expect(minted(state)).toEqual([]);
-    within(menu).getByRole("menuitem", { name: "Indique e ganhe" }).focus();
+    within(menu).getByRole("menuitem", { name: "Afiliados" }).focus();
     await press("Enter");
     expect(minted(state)).toEqual([[`/org/${ORG_ID}/c/${ENG_ID}`]]);
     expect(left).toEqual(["https://refer.example.com/link?t=v1"]);
@@ -57,13 +57,13 @@ describe("Indique e ganhe in the account menu", () => {
 });
 
 describe("/refer", () => {
-  test("signed in: leaves for the referral service at once", async () => {
-    const left: string[] = [];
-    setNavigateAway((url) => left.push(url));
+  test("signed in: leaves for the referral service at once, /refer left out of the history", async () => {
+    const left: [string, boolean][] = [];
+    setNavigateAway((url, options) => left.push([url, options?.replace === true]));
     const state = seedState({ authConfig: REFERRALS });
     await renderApp("/refer", { api: createFakeApi(state) });
     expect(minted(state)).toEqual([["/"]]);
-    expect(left).toEqual(["https://refer.example.com/link?t=v1"]);
+    expect(left).toEqual([["https://refer.example.com/link?t=v1", true]]);
   });
 
   test("no referral service: the page that doesn't exist, with its way back", async () => {

@@ -25,13 +25,15 @@ import { File } from "expo-file-system";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import {
   ACT_LINE,
   AgentAvatar,
   Button,
   CARD_PAD,
   Card,
+  Disclosure,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -39,6 +41,7 @@ import {
   Icon,
   Locked,
   LogoMark,
+  RowPressable,
   Segmented,
   Text,
   useTheme,
@@ -427,19 +430,21 @@ function Arrivals({ imp }: { imp: AgentImport }) {
         {t("onboarding.import.aiApp.arrived", { count: arrived.length })}
       </Text>
       {arrived.map((a) => (
-        <Pressable
+        <RowPressable
+          radius={8}
+          hold
           key={a.id}
           onPress={() => router.push(`/agent/${a.id}`)}
           accessibilityRole="link"
           accessibilityLabel={a.name}
-          style={({ pressed }) => [styles.arrived, pressed && { backgroundColor: c.sunken }]}
+          style={styles.arrived}
         >
           <AgentAvatar agent={fullLook(a.appearance)} size={32} name={a.name} live={false} />
           <Text variant="body" style={styles.fill}>
             {a.name}
           </Text>
-          <Icon name="right" size={16} color={c.faint} />
-        </Pressable>
+          <Disclosure />
+        </RowPressable>
       ))}
     </View>
   );
@@ -529,16 +534,20 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
           const status = a.status === "create" ? "" : t(`onboarding.import.status.${a.status}`);
           const why = a.reason ? t(`onboarding.import.why.${a.reason}`) : "";
           const renamed = a.wanted ? t("onboarding.import.renamed", { handle: a.handle, wanted: a.wanted }) : "";
-          const note = [status, why, renamed].filter(Boolean).join(" · ");
+          const asks = a.asks ? t(`onboarding.import.asks.${a.asks}`) : "";
+          const note = [status, why, renamed, asks].filter(Boolean).join(" · ");
           const sub = [a.role, !a.wanted && a.handle && `@${a.handle}`].filter(Boolean).join(" · ");
           return (
             <GroupedRow
               key={a.id}
-              leading={<AgentAvatar agent={fullLook(a.appearance)} size={36} name={a.name} live={false} />}
+              leading={
+                <AgentAvatar agent={fullLook(a.appearance)} size={GROUPED_ROW.lead} name={a.name} live={false} />
+              }
               label={a.name}
               {...(sub ? { sub, subLines: 2 } : {})}
               {...(note ? { belowText: note } : {})}
               checked={a.free && a.on}
+              many
               faint={!a.free}
               disabled={!a.free || applying}
               onPress={() => {
@@ -584,10 +593,11 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
                   labelLines={0}
                   {...(href
                     ? {
-                        value: t(`onboarding.import.needDo.${todo.kind as "connection" | "app" | "file"}`),
+                        value: t(`onboarding.import.needDo.${todo.kind as "connection" | "app" | "file" | "computer"}`),
                         chevron: true,
                         disabled: applying,
-                        onPress: () => router.push(href),
+                        // Navigated to: the Drive is a tab, never pushed as a second copy of the tabs.
+                        onPress: () => router.navigate(href),
                       }
                     : {})}
                 />

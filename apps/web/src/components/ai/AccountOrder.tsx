@@ -1,8 +1,8 @@
 import type { AccountOrderGroup } from "@agenteschat/client";
 import { useMoveAccountInOrder } from "@agenteschat/client";
-import { orderPlaces, orderStep, runMayMoveTo } from "@agenteschat/client/lib/ai-accounts";
+import { orderAccounts, orderDrop, orderMover, orderPlaces, orderStep } from "@agenteschat/client/lib/ai-accounts";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { HintLine, Icon, ProviderLogo } from "@agenteschat/ui";
+import { Icon } from "@agenteschat/ui";
 import { type DragEvent, type HTMLAttributes, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openContextMenu } from "@/lib/context-menu";
@@ -16,31 +16,6 @@ import { useToast } from "@/lib/toast";
 
 const ACCOUNT_DRAG = "application/x-agentes-account";
 
-/** The group's heading: its plan's order with what happens at a limit behind the ⓘ, and the plan's terms on a quiet line. */
-export function OrderHead({ group, computer }: { group: AccountOrderGroup; computer: string | null }) {
-  const { t } = useTranslation();
-  const plan = t(`aiAccounts.connect.${group.kind}`);
-  const title = t("usageViews.order.title", { plan });
-  return (
-    <div className="plan-order__head">
-      {/* The plan's mark leads its heading: its rows start with their places instead. */}
-      <div className="plan-order__title ac-iconline">
-        <ProviderLogo id={group.kind} size="xs" />
-        <HintLine name={t("common.about", { label: title })} hint={t("usageViews.order.hint")}>
-          {computer ? `${title} ${t("aiAccounts.page.on", { computer })}` : title}
-        </HintLine>
-      </div>
-      <HintLine
-        className="plan-order__terms"
-        name={t("common.about", { label: t("usageViews.order.termsLabel", { plan }) })}
-        hint={t("usageViews.order.termsHint", { plan })}
-      >
-        {t("usageViews.order.terms", { plan })}
-      </HintLine>
-    </div>
-  );
-}
-
 /**
  * Moving the accounts of `group`: `place` is a row's number (a grip for whoever may move it), blank for an account a
  * run never moves to, `drop` what makes a row with a place take a dragged account before or after it.
@@ -51,12 +26,16 @@ export function useOrderMoves(orgId: string, group: AccountOrderGroup) {
   const move = useMoveAccountInOrder(orgId);
   const dragging = useRef<string | null>(null);
   const [mark, setMark] = useState<{ id: string; where: "before" | "after" } | null>(null);
-  const ids = group.accounts.filter(runMayMoveTo).map((a) => a.id);
+  // A place is an account's: the logins of one signed in once per agent move together, under one number.
+  const accounts = orderAccounts(group.accounts);
   const places = orderPlaces(group.accounts);
+  const blockOf = (accountId: string) => accounts.findIndex((b) => b.some((a) => a.id === accountId));
+  const placeOf = (accountId: string) => places[blockOf(accountId)] ?? null;
   const put = (accountId: string, index: number | null) => {
-    if (index === null || ids[index] === accountId) return;
+    const n = placeOf(accountId);
+    if (index === null || n === null || n - 1 === index) return;
     move.mutate(
-      { accountId, index },
+      { accountId: orderMover(group.accounts, accountId), index },
       {
         onError: (e) => toast.show(errorText(t, e), "error"),
         // Back on the moved account's grip, whose name carries its new place: a keyboard or a screen reader stays there.
@@ -73,9 +52,8 @@ export function useOrderMoves(orgId: string, group: AccountOrderGroup) {
   };
 
   const place = (accountId: string, name: string): ReactNode => {
-    const index = group.accounts.findIndex((a) => a.id === accountId);
-    const account = group.accounts[index];
-    const n = places[index] ?? null;
+    const account = group.accounts.find((a) => a.id === accountId);
+    const n = placeOf(accountId);
     // No place: the slot stays, so its row starts where the numbered ones do.
     if (n === null) return <span className="plan-row__place" aria-hidden="true" />;
     if (!account?.canMove) return <span className="plan-row__place">{n}</span>;
@@ -137,7 +115,7 @@ export function useOrderMoves(orgId: string, group: AccountOrderGroup) {
 
   /** A row's own box: it takes an account of this order dragged onto it. */
   const drop = (accountId: string): HTMLAttributes<HTMLDivElement> & { "data-drop"?: string } =>
-    !ids.includes(accountId)
+    placeOf(accountId) === null
       ? {}
       : {
           "data-drop": mark?.id === accountId ? mark.where : undefined,
@@ -159,8 +137,7 @@ export function useOrderMoves(orgId: string, group: AccountOrderGroup) {
             end();
             if (!from || !m) return;
             e.preventDefault();
-            const rest = ids.filter((id) => id !== from);
-            put(from, rest.indexOf(m.id) + (m.where === "after" ? 1 : 0));
+            put(from, orderDrop(group.accounts, from, m.id, m.where));
           },
         };
 

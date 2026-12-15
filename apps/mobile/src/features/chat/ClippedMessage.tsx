@@ -1,19 +1,110 @@
-import { clippedHeight, LONG_MESSAGE } from "@agenteschat/client/lib/message-length";
+import { clippedHeight, LONG_MESSAGE, shownWhole } from "@agenteschat/client/lib/message-length";
+import { File, Paths } from "expo-file-system";
 import { LinearGradient } from "expo-linear-gradient";
+import i18n from "i18next";
 import { type ComponentRef, createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Pressable, StyleSheet, View } from "react-native";
-import Animated, { Easing, LinearTransition } from "react-native-reanimated";
-import { useOrg } from "@/providers/org";
-import { motion, Text, useReducedMotion } from "@/ui";
-import { keepSize, keptHeightAfter, keptSize, PAST_RULE } from "./kept-sizes";
+import { AccessibilityInfo, AppState, Pressable, StyleSheet, View } from "react-native";
+import { Easing, LinearTransition } from "react-native-reanimated";
+import { afterLaunch } from "@/lib/after-launch";
+import { Icon, motion, Text, useTheme } from "@/ui";
+import { keepSize, keptHeightAfter, keptSize, keptWordHeights, PAST_RULE, restoreWordHeights } from "./kept-sizes";
 import { useLayoutKey } from "./look";
+import { useRowFullMessages } from "./row-data";
+import { useRowEnv } from "./row-env";
+import { useSelectingThis } from "./selecting";
 import { withOpacity } from "./turn";
 
-/** How much of the clipped words fades out at their end. */
-const FADE = 96;
+/** How much of the clipped words fades out at their end (the web's `.msg-clip--cut` mask). */
+const FADE = 128;
+/** The fade's clear end, where "Ver mais" sits: the words show continuing right above it. */
+const CLEAR = 20;
 
-/** Folded words growing down to their whole height once "Ver mais" opens them: what is above them stays still. */
+/** How many of the words' heights outlive the app (`readSavedHeights`): the latest measured. */
+const HEIGHTS_SAVED = 1000;
+/** The language the words show in; null until the saved heights are first asked for (and the file is read). */
+let heightsLang: string | null = null;
+/** The saved heights are in (or there were none): nothing waits for the file any more. */
+let heightsIn = false;
+const heightsFile = (lang: string) => new File(Paths.cache, `chat-word-heights-${lang}.json`);
+
+/** Heights an earlier launch saved, put with the ones kept (one measured in this run wins). */
+function restoreSaved(text: string) {
+  heightsIn = true;
+  try {
+    restoreWordHeights(JSON.parse(text));
+  } catch {
+    // Unreadable: the heights are measured again.
+  }
+}
+
+/** From now on the heights measured are saved each time the app goes to the background, in the language shown last. */
+function saveOnLeaving() {
+  AppState.addEventListener("change", (state) => {
+    if (state !== "background" || heightsLang === null) return;
+    try {
+      const file = heightsFile(heightsLang);
+      file.write(JSON.stringify(keptWordHeights(HEIGHTS_SAVED))).catch(() => {});
+    } catch {
+      // Not saved: the next launch measures them again.
+    }
+  });
+}
+
+/**
+ * The words' heights an earlier launch measured, and kept for the next launch each time the app goes to the
+ * background: after a launch a conversation draws its long messages cut from their first frame, and its short ones
+ * without a second layout. In the app's cache folder (the system may clear it: then they are measured again), a file
+ * per language (a server's line reads longer in some): ids and heights, no content. Read off the JS thread at an idle
+ * moment after the launch (`preloadSavedHeights`); a message's words showing before the file came in read it then, as
+ * they always did, so no row draws without them.
+ */
+function readSavedHeights(lang: string) {
+  const first = heightsLang === null;
+  heightsLang = lang;
+  if (first) saveOnLeaving();
+  if (heightsIn) return;
+  heightsIn = true;
+  try {
+    const file = heightsFile(lang);
+    if (file.exists) restoreSaved(file.textSync());
+  } catch {
+    // Unreadable: the heights are measured again.
+  }
+}
+
+/** The saved heights read ahead, off the JS thread (the file system's own queue), before any message's words show. */
+function preloadSavedHeights(lang: string) {
+  if (heightsLang !== null) return;
+  heightsLang = lang;
+  saveOnLeaving();
+  try {
+    const file = heightsFile(lang);
+    if (!file.exists) {
+      heightsIn = true;
+      return;
+    }
+    file
+      .text()
+      .then((text) => {
+        // A message's words that showed meanwhile read the file already.
+        if (!heightsIn) restoreSaved(text);
+      })
+      .catch(() => {
+        heightsIn = true;
+      });
+  } catch {
+    heightsIn = true;
+  }
+}
+
+// Read once the app is in front and the JS thread has a moment (`afterLaunch`): reading it inside the first message's
+// render made that render wait for the file and its parse.
+afterLaunch(() => preloadSavedHeights(i18n.language || "en"));
+
+/**
+ * Folded words growing down to their whole height once "Ver mais" opens them, on a page (`FoldedBody`): what is above
+ * them stays still. Never in a conversation's list, where the words open at once (`ClippedMessage`).
+ */
 export const REVEAL = LinearTransition.duration(motion.base).easing(Easing.bezier(...motion.out));
 
 /**
@@ -24,13 +115,18 @@ export const REVEAL = LinearTransition.duration(motion.base).easing(Easing.bezie
 export interface OpenedMessages {
   has: (id: string) => boolean;
   open: (id: string) => void;
+  /** The newest message, the reader's answer (`answerIds`) and the ones that mention them: whole however long. */
+  answer: (id: string) => boolean;
 }
 export const OpenedMessagesContext = createContext<OpenedMessages | null>(null);
 
+/** The message whose "See more" was just tapped: its words take the screen reader's focus once they show open. */
+let focusOnOpen: string | null = null;
+
 /**
- * A message's words in a conversation (the web's `ClippedBody`, the same heights): one taller than the shared rule
- * shows its start, fading into what is behind it, with "Ver mais", and so does an agent's long message to another
- * agent, folded to its `lead` (ADR 0034). "Ver mais" opens the words in place, for good: they grow down from the fold.
+ * A message's words in a conversation (the web's `ClippedBody`, the same heights and answers): one taller than the
+ * shared rule shows its start, fading into what is behind it, with "Ver mais", and so does an agent's long message to
+ * another agent, folded to its `lead` (ADR 0034). "Ver mais" opens the words in place, at once and for good.
  * `behind`: the colours painted behind the words, bottom layer first (a tint over the screen's colour is two), so the
  * fade ends on exactly what is there.
  */
@@ -39,8 +135,11 @@ export function ClippedMessage({
   behind,
   ink,
   lead,
+  onEnd,
   children,
 }: {
+  /** Where the words end in what holds them (their top plus their height), after each layout (`useBubbleCap`). */
+  onEnd?: ((end: number) => void) | undefined;
   /** The message's id: the screen keeps it open by that. */
   id: string;
   behind: readonly string[];
@@ -50,13 +149,19 @@ export function ClippedMessage({
   lead?: ReactNode;
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
-  const reduced = useReducedMotion();
+  const { t, language } = useRowEnv();
+  const { colors } = useTheme();
   const screen = useContext(OpenedMessagesContext);
-  // Opened from this row: it grows. One the screen kept open comes back open, still.
+  readSavedHeights(language);
+  // Opened from this row, or one the screen kept open coming back, or shown whole before this session (an answer,
+  // never cut under the reader as newer messages arrive): open, whole. An agent's message to another folded to its
+  // lead is not the reader's answer: only "Ver mais" opens it.
   const [tapped, setTapped] = useState(false);
-  const fullMessages = useOrg().org?.chatPrefs?.fullMessages === true;
-  const open = fullMessages || tapped || Boolean(screen?.has(id));
+  const fullMessages = useRowFullMessages();
+  if (lead == null && screen?.answer(id)) shownWhole.add(id);
+  // Its words open to select ("Select text") are whole: the passage may be anywhere in them.
+  const selecting = useSelectingThis(id);
+  const open = fullMessages || tapped || selecting || Boolean(screen?.has(id)) || shownWhole.has(id);
   // How tall the words are whole, kept across the list's unmounts (`kept-sizes.ts`): a row coming back is cut from its
   // first frame. Never measured yet, they show no taller than a whole message may, a point past it (`PAST_RULE`: a long
   // paragraph under the cap reads the cap): a long one drew whole for a frame and then shrank, moving every row under
@@ -73,14 +178,19 @@ export function ClippedMessage({
   // folded and whole on every layout, covering the next message each time it opened (seen on a phone).
   const folded = shows !== null || unmeasured;
   const words = useRef<ComponentRef<typeof View>>(null);
+  // The screen reader goes to the words "See more" opened, here or in the row drawn anew for them (`MessageRow`).
   useEffect(() => {
-    if (tapped && words.current) AccessibilityInfo.sendAccessibilityEvent(words.current, "focus");
-  }, [tapped]);
+    if (!open || focusOnOpen !== id || !words.current) return;
+    focusOnOpen = null;
+    AccessibilityInfo.sendAccessibilityEvent(words.current, "focus");
+  }, [open, id]);
   return (
     // One tree whether it clips or not: the words never remount when their height is first known.
-    <View>
-      <Animated.View
-        layout={tapped && !reduced ? REVEAL : undefined}
+    <View onLayout={onEnd ? (e) => onEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height) : undefined}>
+      {/* Opened at once, never with a layout transition: inside the conversation's list an animated height left the
+          words' frame at the fold while the bubble already took their whole height, an empty bubble under the cut
+          words (seen on a phone). */}
+      <View
         style={
           foldable
             ? [styles.clip, shows === null ? undefined : { maxHeight: shows }]
@@ -95,6 +205,9 @@ export function ClippedMessage({
             const next = keptHeightAfter(height, e.nativeEvent.layout.height, folded);
             if (next === null) return;
             keepSize(sizeKey, next);
+            // Under the fold before and after, the words look the same at either height (the first frame's cap stands
+            // past the rule, so it cuts nothing): no second render for them, which is most messages.
+            if (cut === null && clippedHeight(next) === null) return;
             setHeight(next);
           }}
         >
@@ -105,25 +218,28 @@ export function ClippedMessage({
             // biome-ignore lint/suspicious/noArrayIndexKey: the layers behind one text, in order
             key={i}
             pointerEvents="none"
-            colors={[withOpacity(color, 0), color]}
+            colors={[withOpacity(color, 0), color, color]}
+            locations={[0, 1 - CLEAR / FADE, 1]}
             style={styles.fade}
           />
         ))}
-      </Animated.View>
+      </View>
       {foldable && !open ? (
         // A 20-point line: 12 of slop around it gives the 44-point target.
         <Pressable
           accessibilityRole="button"
           hitSlop={12}
           onPress={() => {
+            focusOnOpen = id;
             setTapped(true);
             screen?.open(id);
           }}
-          style={({ pressed }) => [styles.more, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.more, shows !== null && styles.overFade, pressed && styles.pressed]}
         >
-          <Text variant="subhead" style={[styles.moreText, ink ? { color: ink } : undefined]}>
+          <Text variant="label" tone="ink2" style={ink ? { color: ink } : undefined}>
             {t("channel.long.more")}
           </Text>
+          <Icon name="chev" size={14} color={ink ?? colors.ink2} />
         </Pressable>
       ) : null}
     </View>
@@ -134,7 +250,7 @@ const styles = StyleSheet.create({
   clip: { overflow: "hidden" },
   unmeasured: { maxHeight: LONG_MESSAGE.over + PAST_RULE, overflow: "hidden" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: FADE },
-  more: { alignSelf: "flex-start", marginTop: 4 },
-  moreText: { fontWeight: "600", textDecorationLine: "underline" },
+  more: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  overFade: { marginTop: -CLEAR },
   pressed: { opacity: 0.6 },
 });

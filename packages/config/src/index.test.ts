@@ -1,6 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
-import { ConfigError, envVars, loadConfig, mcpCallerIdentity, redactConfig, testConfig } from "./index";
+import {
+  ConfigError,
+  envVars,
+  loadConfig,
+  mcpCallerIdentity,
+  productAnalyticsOf,
+  redactConfig,
+  referralsLinkSecret,
+  testConfig,
+  unusedAnalyticsSettings,
+} from "./index";
 import { parseFirebaseServiceAccount, parsePemKey } from "./pem";
 
 const valid = {
@@ -32,6 +42,44 @@ describe("loadConfig", () => {
     expect(config.MILLIONSEND_API_URL).toBe("https://api.millionsend.com");
     // Unset: the email senders use ping@ on the host of PUBLIC_URL.
     expect(config.EMAIL_FROM).toBeUndefined();
+  });
+
+  test("a public Drive host is a web origin and does not change the app's trusted origins", () => {
+    const config = loadConfig({ ...valid, DRIVE_PUBLIC_URL: "https://files.example.com/" });
+    expect(config.DRIVE_PUBLIC_URL).toBe("https://files.example.com");
+    expect(config.PUBLIC_URL).toBe("http://localhost:3000");
+    expect(config.EXTRA_TRUSTED_ORIGINS).toBeUndefined();
+    expect(loadConfig(valid).DRIVE_PUBLIC_URL).toBeUndefined();
+    for (const url of [
+      "https://example.com/app",
+      "https://name@example.com",
+      "https://example.com?x",
+      "ftp://example.com",
+    ])
+      expect(() => loadConfig({ ...valid, DRIVE_PUBLIC_URL: url })).toThrow(/DRIVE_PUBLIC_URL/);
+  });
+
+  test("OUTBOUND_ALLOW_HOSTS and OUTBOUND_ALLOW_CIDRS are lists of names and ranges", () => {
+    const unset = loadConfig(valid);
+    expect(unset.OUTBOUND_ALLOW_HOSTS).toEqual([]);
+    expect(unset.OUTBOUND_ALLOW_CIDRS).toEqual([]);
+    const set = loadConfig({
+      ...valid,
+      OUTBOUND_ALLOW_HOSTS: " *.Tail1234.ts.net , nas.example.com,LocalHost",
+      OUTBOUND_ALLOW_CIDRS: "100.64.0.0/10, fd7a:115c:a1e0::/48,192.168.1.20,127.0.0.1,::1",
+    });
+    expect(set.OUTBOUND_ALLOW_HOSTS).toEqual(["*.tail1234.ts.net", "nas.example.com", "localhost"]);
+    expect(set.OUTBOUND_ALLOW_CIDRS).toEqual([
+      "100.64.0.0/10",
+      "fd7a:115c:a1e0::/48",
+      "192.168.1.20",
+      "127.0.0.1",
+      "::1",
+    ]);
+    for (const hosts of ["*", "*.net*", "10.0.0.5", "https://nas.example.com", "*.com", "intranet", "*.localhost"])
+      expect(() => loadConfig({ ...valid, OUTBOUND_ALLOW_HOSTS: hosts })).toThrow(/OUTBOUND_ALLOW_HOSTS/);
+    for (const cidrs of ["100.64.0.0/33", "fd7a::/129", "tailnet", "100.64.0.0/", "10.0.0.0/8x"])
+      expect(() => loadConfig({ ...valid, OUTBOUND_ALLOW_CIDRS: cidrs })).toThrow(/OUTBOUND_ALLOW_CIDRS/);
   });
 
   test("FILES_DIR must be absolute; SMTP_URL must be smtp:// or smtps://", () => {
@@ -153,6 +201,111 @@ describe("loadConfig", () => {
     );
   });
 
+  test("calls: the voice service's address and both tokens go together, and the bridge token is its own", () => {
+    const voice = {
+      VOICE_SERVICE_URL: "http://voice.example.com:7890",
+      VOICE_SERVICE_TOKEN: "v".repeat(32),
+      VOICE_BRIDGE_TOKEN: "w".repeat(32),
+    };
+    const on = loadConfig({ ...valid, ...voice });
+    expect(redactConfig(on).VOICE_SERVICE_TOKEN).toBe("********");
+    expect(redactConfig(on).VOICE_BRIDGE_TOKEN).toBe("********");
+    expect(loadConfig(valid).VOICE_SERVICE_URL).toBeUndefined();
+    expect(() => loadConfig({ ...valid, VOICE_SERVICE_URL: voice.VOICE_SERVICE_URL })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...voice, VOICE_BRIDGE_TOKEN: undefined })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...voice, VOICE_BRIDGE_TOKEN: voice.VOICE_SERVICE_TOKEN })).toThrow(
+      /VOICE_BRIDGE_TOKEN must differ from VOICE_SERVICE_TOKEN/,
+    );
+    expect(() => loadConfig({ ...valid, ...voice, OPERATOR_API_TOKEN: voice.VOICE_BRIDGE_TOKEN })).toThrow(
+      /VOICE_BRIDGE_TOKEN must differ from OPERATOR_API_TOKEN/,
+    );
+  });
+
+  test("calls' reply model: all four settings or none, its prices two numbers", () => {
+    const reply = {
+      VOICE_REPLY_URL: "https://api.example.com/v1",
+      VOICE_REPLY_API_KEY: "test-key-not-real",
+      VOICE_REPLY_MODEL: "small-model",
+      VOICE_REPLY_PRICES: "0.1, 0.4",
+    };
+    const on = loadConfig({ ...valid, ...reply });
+    expect(on.VOICE_REPLY_PRICES).toEqual({ input: 0.1, output: 0.4 });
+    expect(redactConfig(on).VOICE_REPLY_API_KEY).toBe("********");
+    expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_PRICES: undefined })).toThrow(/go together/);
+    expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_PRICES: "cheap" })).toThrow(/two prices/);
+    expect(on.VOICE_REPLY_STYLE).toBeUndefined();
+    expect(loadConfig({ ...valid, ...reply, VOICE_REPLY_STYLE: "anthropic" }).VOICE_REPLY_STYLE).toBe("anthropic");
+    expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_STYLE: "other" })).toThrow();
+    expect(() => loadConfig({ ...valid, VOICE_REPLY_STYLE: "anthropic" })).toThrow(/VOICE_REPLY_STYLE needs/);
+  });
+
+  test("the chat surface bridge: its token needs a name and an address, the rest need the token, never an operator token", () => {
+    const token = "b".repeat(32);
+    const surface = {
+      SURFACE_BRIDGE_TOKEN: token,
+      SURFACE_NAME: "Example Chat",
+      SURFACE_OPEN_URL: "https://chat.example.com/open?text={text}",
+    };
+    const on = loadConfig({ ...valid, ...surface, SURFACE_ONLY: " A@Example.com, b@example.com ," });
+    expect(on.SURFACE_ONLY).toEqual(["a@example.com", "b@example.com"]);
+    expect(redactConfig(on).SURFACE_BRIDGE_TOKEN).toBe("********");
+    expect(loadConfig(valid).SURFACE_BRIDGE_TOKEN).toBeUndefined();
+    expect(() => loadConfig({ ...valid, SURFACE_BRIDGE_TOKEN: token })).toThrow(
+      /SURFACE_BRIDGE_TOKEN needs SURFACE_NAME and SURFACE_OPEN_URL/,
+    );
+    expect(() => loadConfig({ ...valid, ...surface, SURFACE_NAME: "" })).toThrow(/needs SURFACE_NAME/);
+    for (const alone of [
+      { SURFACE_NAME: "Example Chat" },
+      { SURFACE_OPEN_URL: surface.SURFACE_OPEN_URL },
+      { SURFACE_ONLY: "a@example.com" },
+    ]) {
+      expect(() => loadConfig({ ...valid, ...alone })).toThrow(/need SURFACE_BRIDGE_TOKEN/);
+    }
+    expect(() => loadConfig({ ...valid, ...surface, OPERATOR_API_TOKEN: token })).toThrow(
+      /SURFACE_BRIDGE_TOKEN must differ/,
+    );
+    expect(() =>
+      loadConfig({ ...valid, ...surface, OPERATOR_API_TOKEN: "o".repeat(32), OPERATOR_API_READ_TOKEN: token }),
+    ).toThrow(/SURFACE_BRIDGE_TOKEN must differ/);
+    expect(() =>
+      loadConfig({ ...valid, ...surface, OPERATOR_API_TOKEN: "o".repeat(32), OPERATOR_API_REVEAL_TOKEN: token }),
+    ).toThrow(/SURFACE_BRIDGE_TOKEN must differ from OPERATOR_API_REVEAL_TOKEN/);
+    for (const url of [
+      "https://chat.example.com/open",
+      "https://chat.example.com/{text}?text={text}",
+      "http://chat.example.com/open?text={text}",
+    ]) {
+      expect(() => loadConfig({ ...valid, ...surface, SURFACE_OPEN_URL: url })).toThrow(/SURFACE_OPEN_URL/);
+    }
+    expect(() => loadConfig({ ...valid, ...surface, SURFACE_BRIDGE_TOKEN: "short" })).toThrow(
+      /SURFACE_BRIDGE_TOKEN: must be at least 32 characters/,
+    );
+    expect(() => loadConfig({ ...valid, ...surface, SURFACE_ONLY: "not-an-email" })).toThrow(/SURFACE_ONLY/);
+  });
+
+  test("the operator API's reveal token: optional, long, secret, only with the full token and equal to neither of the others", () => {
+    const full = "o".repeat(32);
+    const read = "r".repeat(32);
+    const reveal = "v".repeat(32);
+    const base = { ...valid, OPERATOR_API_TOKEN: full, OPERATOR_API_READ_TOKEN: read };
+    expect(loadConfig(base).OPERATOR_API_REVEAL_TOKEN).toBeUndefined();
+    const all = loadConfig({ ...base, OPERATOR_API_REVEAL_TOKEN: reveal });
+    expect(all.OPERATOR_API_REVEAL_TOKEN).toBe(reveal);
+    expect(redactConfig(all).OPERATOR_API_REVEAL_TOKEN).toBe("********");
+    expect(() => loadConfig({ ...base, OPERATOR_API_REVEAL_TOKEN: full })).toThrow(
+      /OPERATOR_API_REVEAL_TOKEN must differ from OPERATOR_API_TOKEN/,
+    );
+    expect(() => loadConfig({ ...base, OPERATOR_API_REVEAL_TOKEN: read })).toThrow(
+      /OPERATOR_API_REVEAL_TOKEN must differ from OPERATOR_API_READ_TOKEN/,
+    );
+    expect(() => loadConfig({ ...valid, OPERATOR_API_REVEAL_TOKEN: reveal })).toThrow(
+      /OPERATOR_API_REVEAL_TOKEN needs OPERATOR_API_TOKEN/,
+    );
+    expect(() => loadConfig({ ...base, OPERATOR_API_REVEAL_TOKEN: "short" })).toThrow(
+      /OPERATOR_API_REVEAL_TOKEN: must be at least 32 characters/,
+    );
+  });
+
   test("MCP_CALLER_IDENTITY: host=secret pairs, a bare lower-case host and a long secret, each host once, never shown", () => {
     const secret = "s".repeat(32);
     const padded = `${"p".repeat(30)}==`;
@@ -215,14 +368,20 @@ describe("loadConfig", () => {
     expect(redactConfig(loadConfig(billing)).BILLING_LINK_SECRET).toBe("********");
   });
 
-  test("referrals: an https address, only with the link's secret", () => {
+  test("referrals: an https address, with its own secret or the billing link's", () => {
     expect(loadConfig(valid).REFERRALS_URL).toBeUndefined();
     const billing = { ...valid, BILLING_URL: "https://billing.example.com", BILLING_LINK_SECRET: "b".repeat(32) };
-    expect(loadConfig({ ...billing, REFERRALS_URL: "https://refer.example.com" }).REFERRALS_URL).toBe(
-      "https://refer.example.com",
-    );
+    const borrowed = loadConfig({ ...billing, REFERRALS_URL: "https://refer.example.com" });
+    expect(borrowed.REFERRALS_URL).toBe("https://refer.example.com");
+    expect(referralsLinkSecret(borrowed)).toBe("b".repeat(32));
+    // No billing service: its own secret is enough, and signs even beside the billing link's.
+    const own = { ...valid, REFERRALS_URL: "https://refer.example.com", REFERRALS_LINK_SECRET: "r".repeat(32) };
+    expect(referralsLinkSecret(loadConfig(own))).toBe("r".repeat(32));
+    expect(referralsLinkSecret(loadConfig({ ...billing, ...own }))).toBe("r".repeat(32));
+    expect(redactConfig(loadConfig(own)).REFERRALS_LINK_SECRET).toBe("********");
+    expect(() => loadConfig({ ...own, REFERRALS_LINK_SECRET: "short" })).toThrow(/REFERRALS_LINK_SECRET/);
     expect(() => loadConfig({ ...valid, REFERRALS_URL: "https://refer.example.com" })).toThrow(
-      /REFERRALS_URL needs BILLING_LINK_SECRET/,
+      /REFERRALS_URL needs REFERRALS_LINK_SECRET/,
     );
     expect(() => loadConfig({ ...billing, REFERRALS_URL: "http://refer.example.com" })).toThrow(/REFERRALS_URL/);
   });
@@ -245,6 +404,71 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...valid, TELEMETRY: "sometimes" })).toThrow(/TELEMETRY/);
     expect(loadConfig(valid).INSTALL_MODE).toBeUndefined();
     expect(() => loadConfig({ ...valid, INSTALL_MODE: "kubernetes" })).toThrow(/INSTALL_MODE/);
+  });
+
+  test("product analytics: off unless a collector is named, its key redacted, the web script passed on", () => {
+    expect(loadConfig(valid).ANALYTICS_API_URL).toBeUndefined();
+    expect(productAnalyticsOf(loadConfig(valid))).toBeNull();
+    const on = loadConfig({
+      ...valid,
+      ANALYTICS_API_URL: "https://collector.example/v1/analytics",
+      ANALYTICS_API_KEY: "collector-key",
+      ANALYTICS_COOKIE_PREFIX: "site_",
+      ANALYTICS_COOKIE_DOMAIN: ".example.com",
+    });
+    expect(productAnalyticsOf(on)).toEqual({
+      url: "https://collector.example/v1/analytics",
+      key: "collector-key",
+      cookiePrefix: "site_",
+      cookieDomain: ".example.com",
+      webScriptUrl: null,
+    });
+    expect(redactConfig(on).ANALYTICS_API_KEY).toBe("********");
+    expect(productAnalyticsOf(loadConfig({ ...valid, ANALYTICS_API_URL: "https://collector.example" }))).toEqual({
+      url: "https://collector.example",
+      key: null,
+      cookiePrefix: "pa_",
+      cookieDomain: null,
+      webScriptUrl: null,
+    });
+    const script = "https://scripts.example/analytics.js";
+    const collector = { ...valid, ANALYTICS_API_URL: "https://collector.example" };
+    const withScript = loadConfig({ ...collector, ANALYTICS_WEB_SCRIPT_URL: script });
+    expect(productAnalyticsOf(withScript)?.webScriptUrl).toBe(script);
+  });
+
+  test("product analytics is optional: no ANALYTICS_* value stops the server, an unused one is named for a warning", () => {
+    // Set without a collector: off.
+    for (const alone of [
+      { ANALYTICS_API_KEY: "collector-key" },
+      { ANALYTICS_COOKIE_DOMAIN: ".example.com" },
+      { ANALYTICS_WEB_SCRIPT_URL: "https://scripts.example/analytics.js" },
+      { ANALYTICS_API_URL: "not an address" },
+    ]) {
+      const env = { ...valid, ...alone };
+      expect(productAnalyticsOf(loadConfig(env))).toBeNull();
+      expect(unusedAnalyticsSettings(env, loadConfig(env))).toEqual(Object.keys(alone));
+    }
+    // Not valid, with a collector: as if unset, never a cookie written with what the value carried.
+    const env = {
+      ...valid,
+      ANALYTICS_API_URL: "https://collector.example",
+      ANALYTICS_COOKIE_PREFIX: "a b",
+      ANALYTICS_COOKIE_DOMAIN: "example.com; path=/",
+      ANALYTICS_WEB_SCRIPT_URL: "http://scripts.example/analytics.js",
+    };
+    expect(productAnalyticsOf(loadConfig(env))).toMatchObject({
+      cookiePrefix: "pa_",
+      cookieDomain: null,
+      webScriptUrl: null,
+    });
+    expect(unusedAnalyticsSettings(env, loadConfig(env))).toEqual([
+      "ANALYTICS_COOKIE_PREFIX",
+      "ANALYTICS_COOKIE_DOMAIN",
+      "ANALYTICS_WEB_SCRIPT_URL",
+    ]);
+    const used = { ...valid, ANALYTICS_API_URL: "https://collector.example", ANALYTICS_COOKIE_PREFIX: "site_" };
+    expect(unusedAnalyticsSettings(used, loadConfig(used))).toEqual([]);
   });
 
   test("the bot check's two keys go together, and unset there is none", () => {
