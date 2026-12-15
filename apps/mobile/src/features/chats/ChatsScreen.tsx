@@ -120,16 +120,16 @@ const ACCESSORY = alongInAccessory(Platform.OS, Platform.Version);
 const VIEW_ICON = Platform.OS === "android" ? "filter" : "list";
 
 /**
- * How Conversas lists the conversations (`HomeView`), remembered on this phone: Recentes, or Seções, the person's own
- * sections as the web's sidebar has them (ADR 0260). The workspace's mode picks no look: a personal one chooses too.
+ * How Conversas lists a team's conversations (`HomeView`), remembered on this phone: Recentes, or Seções, the person's
+ * own sections as the web's sidebar has them (ADR 0260). A personal workspace has none: always Recentes.
  */
-function useHomeView(): [HomeView, (next: HomeView) => void] {
+function useHomeView(personal: boolean): [HomeView, (next: HomeView) => void] {
   const [view, setView] = useState<HomeView>(() => homeViewOf(readValueSync(STORED.homeView)));
   const choose = useCallback((next: HomeView) => {
     setView(next);
     void writeValue(STORED.homeView, next === "recent" ? null : next);
   }, []);
-  return [view, choose];
+  return [personal ? "recent" : view, choose];
 }
 
 /** Você › Personalizar Conversas, pushed from a section's hold or the view's menu. */
@@ -264,16 +264,18 @@ function Home() {
   // A swipe to the right opens You through the workspace's sky (ADR 0035); the bar's mark plays the same.
   const swipeToYou = useSwipeToYouFrame();
   const dir = useDirectory();
-  // Conversas lists its conversations by latest activity or by the person's sections: the choice is a glass button beside
+  // A team's Conversas lists its conversations by latest activity or by the person's sections: the choice is a glass button beside
   // "+" that opens the system's menu (Android: the app's picker). Its icon stays
   // the same whichever view is on (one that changed with the choice read as a different button each time); the menu's
   // check says which.
-  const [view, setView] = useHomeView();
+  const personal = isPersonal(org);
+  const [view, setView] = useHomeView(personal);
   const viewTitle = t("mobile.chats.view.title");
   const recentLabel = t("mobile.chats.recent");
   const sectorsLabel = t("mobile.chats.view.sections");
   const arrangeLabel = t("mobile.homeLayout.title");
   const header = useMemo(() => {
+    if (personal) return tabHeader;
     const viewAction: HeaderAction = {
       icon: VIEW_ICON,
       sf: "line.3.horizontal.decrease",
@@ -313,7 +315,7 @@ function Home() {
       ],
     };
     return { ...tabHeader, actions: [viewAction, ...tabHeader.actions] };
-  }, [tabHeader, view, viewTitle, recentLabel, sectorsLabel, arrangeLabel, setView]);
+  }, [personal, tabHeader, view, viewTitle, recentLabel, sectorsLabel, arrangeLabel, setView]);
   // Each row kept while nothing in it changes, and what it says worked out here once for all of them: a row redraws
   // only when its own changed.
   const list = useConversationRows();
