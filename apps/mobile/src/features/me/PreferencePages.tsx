@@ -1,15 +1,11 @@
 import {
   type NoticeCategory,
-  type StartPage as StartPageId,
   useApi,
-  useChannels,
-  useDms,
   useNoticePrefs,
   useSetAgentStyle,
   useSetMentionsAndRequestsOnly,
   useSetNoticePref,
   useSetShowActivity,
-  useSetStart,
 } from "@agenteschat/client";
 import { type AppLocale, readyLocales } from "@agenteschat/i18n/locale";
 import type { SoundStyle } from "@agenteschat/ui/sfx";
@@ -200,66 +196,7 @@ export function NotificationsPage() {
   );
 }
 
-/** My channels (not DMs), and what opens when the app starts among Conversas, where I left off and one of them. */
-function useStartChoice() {
-  const { orgId, org } = useOrg();
-  const channels = useChannels(orgId);
-  const dms = useDms(orgId);
-  const dmIds = new Set((dms.data ?? []).map((d) => d.channelId));
-  const mine = (channels.data ?? []).filter((c) => c.isMember && !dmIds.has(c.id));
-  const start = org?.start;
-  // A channel I'm no longer in opens Conversas: the choice says so.
-  const channel = start?.page === "channel" ? mine.find((c) => c.id === start.channelId) : undefined;
-  const page: StartPageId = start?.page === "last" ? "last" : channel ? "channel" : "home";
-  return { mine, page, channel };
-}
-
-/** "Ao abrir o app"'s value on Você's row. */
-export function useStartLabel() {
-  const { t } = useTranslation();
-  const { page, channel } = useStartChoice();
-  if (channel) return `#${channel.name}`;
-  return page === "last" ? t("mobile.me.startLast") : t("mobile.me.startHome");
-}
-
-/** Ao abrir o app (ADR 0108): Conversas, where I left off, or one of my channels, the same on every device. */
-export function StartPage() {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const { orgId } = useOrg();
-  const set = useSetStart(orgId);
-  const { mine, page, channel } = useStartChoice();
-  const choose = (next: StartPageId, channelId: string | null = null) =>
-    set.mutate({ page: next, channelId }, { onError: () => toast({ title: t("mobile.me.startFailed"), icon: "x" }) });
-  return (
-    <Page title={t("mobile.me.start")}>
-      <View style={styles.gap} />
-      <GroupedList>
-        <GroupedRow label={t("mobile.me.startHome")} checked={page === "home"} onPress={() => choose("home")} />
-        <GroupedRow label={t("mobile.me.startLast")} checked={page === "last"} onPress={() => choose("last")} />
-      </GroupedList>
-      {mine.length > 0 ? (
-        <>
-          <GroupedHeader>{t("mobile.me.startChannels")}</GroupedHeader>
-          <GroupedList>
-            {mine.map((c) => (
-              <GroupedRow
-                key={c.id}
-                icon="hash"
-                label={c.name}
-                checked={channel?.id === c.id}
-                onPress={() => choose("channel", c.id)}
-              />
-            ))}
-          </GroupedList>
-        </>
-      ) : null}
-      <GroupedFooter>{t("mobile.me.startHint")}</GroupedFooter>
-    </Page>
-  );
-}
-
-/** Respostas dos agentes: whether each reply shows what the agent did, the same on every device. */
+export { StartPage, useStartLabel } from "../workspace/Customize";
 export function ActivityPage() {
   const { t } = useTranslation();
   const toast = useToast();

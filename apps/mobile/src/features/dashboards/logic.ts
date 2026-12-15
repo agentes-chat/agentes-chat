@@ -492,6 +492,7 @@ export const pickMenuLabel = (label: string, hint?: string | null): string => (h
 // ── Who sees, who edits ──────────────────────────────────────────────────────
 
 export interface AudienceDraft {
+  userIds?: string[];
   audience: DashboardAudience;
   roleIds: string[];
   editPolicy: DashboardEditPolicy;
@@ -501,11 +502,12 @@ export interface AudienceDraft {
 
 /** Share's starting point: the board as it is (a new board starts for the whole workspace, edited by who sees it). */
 export function audienceDraftOf(
-  board?: Pick<DashboardSummary, "audience" | "roleIds" | "editPolicy" | "editRoleIds"> | null,
+  board?: Pick<DashboardSummary, "audience" | "userIds" | "roleIds" | "editPolicy" | "editRoleIds"> | null,
 ): AudienceDraft {
   if (!board) return { audience: "workspace", roleIds: [], editPolicy: "viewers", editRoleIds: [] };
   return {
     audience: board.audience,
+    ...(board.userIds ? { userIds: [...board.userIds] } : {}),
     roleIds: [...board.roleIds],
     editPolicy: board.editPolicy,
     editRoleIds: board.editPolicy === "roles" ? [...(board.editRoleIds ?? [])] : [],
@@ -537,24 +539,27 @@ export const withEditors = (draft: AudienceDraft, choice: "viewers" | "owner"): 
 });
 
 /** Roles need at least one picked. */
-export const audienceReady = (draft: AudienceDraft) => draft.audience !== "roles" || draft.roleIds.length > 0;
+export const audienceReady = (draft: AudienceDraft) =>
+  draft.audience !== "roles" || draft.roleIds.length > 0 || Boolean(draft.userIds?.length);
 
 /** What Share sends: the roles only for a `roles` audience. */
 export const shareInputOf = (draft: AudienceDraft): ShareDashboardInput => ({
   audience: draft.audience,
+  ...(draft.userIds ? { userIds: draft.audience === "roles" ? draft.userIds : [] } : {}),
   roleIds: draft.audience === "roles" ? draft.roleIds : [],
   ...editorsInput(draft),
 });
 
 /** Whether the draft changes who sees or edits the board. */
 export function audienceChanged(
-  board: Pick<Dashboard, "audience" | "roleIds" | "editPolicy" | "editRoleIds">,
+  board: Pick<Dashboard, "audience" | "userIds" | "roleIds" | "editPolicy" | "editRoleIds">,
   draft: AudienceDraft,
 ): boolean {
   const roles = (ids: readonly string[]) => [...ids].sort().join(",");
   return (
     board.audience !== draft.audience ||
     board.editPolicy !== draft.editPolicy ||
+    (draft.audience === "roles" && roles(board.userIds ?? []) !== roles(draft.userIds ?? [])) ||
     (draft.audience === "roles" && roles(board.roleIds) !== roles(draft.roleIds)) ||
     (draft.editPolicy === "roles" && roles(board.editRoleIds ?? []) !== roles(draft.editRoleIds))
   );

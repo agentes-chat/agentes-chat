@@ -9,6 +9,7 @@ import type { SFSymbolName } from "@/ui/icons.sf";
 import { type TabGlyph, tabGlyphKey } from "@/ui/tabGlyphs";
 import { tabGlyphFamily } from "@/ui/tabIcons";
 import { useTheme } from "@/ui/theme";
+import { usePreferences } from "../workspace/preferences";
 import { androidTabLabels } from "./logic";
 
 /**
@@ -30,9 +31,7 @@ export const TABS: {
     // The app's chat bubble, the same symbol as the iPhone bar's button for this section (`SectionBar`).
     sf: { default: "bubble.left", selected: "bubble.left.fill" },
   },
-  // The workspace's files, named as the Drive is everywhere, in the folder the system's Files app draws. Threads gave
-  // it this place: their list is pushed from You › Work (ADR 0035, addendum of 2026-11-29).
-  { name: "drive", glyph: "drive", label: "mobile.drive.title", sf: { default: "folder", selected: "folder.fill" } },
+  { name: "home", glyph: "home", label: "mobile.workspace.home", sf: { default: "house", selected: "house.fill" } },
   { name: "agents", glyph: "agents", label: "mobile.tabs.agents" },
   {
     name: "activity",
@@ -40,14 +39,11 @@ export const TABS: {
     label: "mobile.tabs.activity",
     sf: { default: "tray", selected: "tray.fill" },
   },
-  // The search role: on iOS 26 the round button apart at the bar's end (like Music); a plain tab on Android. The
-  // magnifier never fills, as the system's search tab.
   {
-    name: "search",
-    glyph: "search",
-    label: "mobile.tabs.search",
-    sf: { default: "magnifyingglass", selected: "magnifyingglass" },
-    role: "search",
+    name: "more",
+    glyph: "more",
+    label: "mobile.workspace.more",
+    sf: { default: "ellipsis.circle", selected: "ellipsis.circle.fill" },
   },
 ];
 
@@ -88,6 +84,7 @@ export interface SystemTabBarProps {
  * it numbers of its own).
  */
 export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTabBarProps) {
+  const { tabs } = usePreferences();
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -141,7 +138,9 @@ export function SystemTabBar({ chats, waiting, along, hidden = false }: SystemTa
           <AccessoryLine />
         </NativeTabs.BottomAccessory>
       ) : null}
-      {TABS.map((tab) => {
+      {tabs.map((name) => {
+        const tab = TABS.find((t) => t.glyph === name);
+        if (!tab) return null;
         const label = t(tab.label);
         const count = counts[tab.name] ?? 0;
         const badge = tabBadge(count);

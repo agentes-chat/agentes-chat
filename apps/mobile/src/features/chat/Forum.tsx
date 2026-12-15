@@ -21,7 +21,7 @@ import {
 import { useMessageApproval } from "@agenteschat/client/lib/message-approval";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import {
   Button,
   EmptyState,
@@ -35,15 +35,16 @@ import {
   SheetBar,
   SkeletonList,
   Text,
-  Toggle,
+  useFieldText,
 } from "@/ui";
-import { LabeledInput } from "@/ui/LabeledInput";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { chooseAction, confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
 import { roleIdsOf } from "../shared/owner";
+import { Choices, ForumControls, Selected } from "./ForumChoices";
+import { addTags } from "./forum-options";
 import { useRowDirectory, useRowRoles } from "./row-data";
 
 export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum" | "alerts") => void }) {
@@ -119,59 +120,43 @@ export function ActionLinks({ message }: { message: Message }) {
   return actionLinks(message).map(({ label, url }) => <External key={url} label={label} url={url} />);
 }
 export function Controls({ items }: { items: Control[] }) {
-  const { t } = useTranslation();
-  return items.map((item, index) => {
-    const key = item.kind + index;
-    switch (item.kind) {
-      case "heading":
-        return (
-          <Text key={key} variant="cardTitle">
-            {item.label}
+  const c = useColors();
+  const font = useFieldText("body");
+  const groups: Control[][] = [];
+  for (const item of items) {
+    const group = groups[groups.length - 1];
+    if (
+      !group ||
+      item.kind === "heading" ||
+      item.kind === "text" ||
+      (item.kind === "action" && item.mode === "remove") ||
+      group[0]?.kind === "text" ||
+      (group[0]?.kind === "action" && group[0].mode === "remove")
+    )
+      groups.push([item]);
+    else group.push(item);
+  }
+  return groups.map((group, i) => {
+    const first = group[0];
+    const key = `${first?.kind}-${first?.label}-${i}`;
+    if (first?.kind === "text")
+      return (
+        <View key={key} style={styles.field}>
+          <Text variant="label" tone="muted">
+            {first.label}
           </Text>
-        );
-      case "action":
-        if (item.mode === "toggle")
-          return <Toggle key={key} label={item.label} value={item.active} onChange={item.run} />;
-        return (
-          <Button
-            key={key}
-            size="sm"
-            wrap
-            variant={item.active ? "primary" : "secondary"}
-            label={item.label}
-            onPress={item.run}
+          <TextInput
+            accessibilityLabel={first.label}
+            value={first.value}
+            onChangeText={first.change}
+            multiline={first.long}
+            style={[font, styles.input, first.long && styles.long, { color: c.ink, backgroundColor: c.chip }]}
           />
-        );
-      case "text":
-        return (
-          <LabeledInput
-            key={key}
-            label={item.label}
-            value={item.value}
-            multiline={item.long}
-            onChangeText={item.change}
-          />
-        );
-      case "select":
-        return (
-          <GroupedList key={key}>
-            <GroupedRow
-              label={item.label}
-              sub={item.options.find((o) => o.value === item.value)?.label ?? t("forum.none")}
-              chevron
-              onPress={() =>
-                chooseAction(
-                  item.label,
-                  item.options.map((o) => ({ label: o.label, onPress: () => item.change(o.value) })),
-                  t("common.cancel"),
-                )
-              }
-            />
-          </GroupedList>
-        );
-      default:
-        return null;
-    }
+        </View>
+      );
+    if (first?.kind === "action" && first.mode === "remove")
+      return <Button key={key} size="sm" variant="text" label={first.label} onPress={first.run} />;
+    return <ForumControls key={key} items={group} />;
   });
 }
 function Item({ item, rule }: { item: SettingsItem; rule: boolean }) {
@@ -215,31 +200,74 @@ function Item({ item, rule }: { item: SettingsItem; rule: boolean }) {
     </View>
   );
 }
-function Settings({ config }: { config: ReturnType<typeof useSettingsDraft> }) {
+function Settings({
+  config,
+  input,
+  change,
+}: {
+  config: ReturnType<typeof useSettingsDraft>;
+  input: string;
+  change: (v: string) => void;
+}) {
   const { t } = useTranslation();
+  const [section, setSection] = useState("tags");
+  const next = addTags(config.tags, input);
+  const rule = section === "rules";
+  const items = rule ? config.rules : config.templates;
   return (
     <>
-      <Text variant="title3">{t("forum.tags")}</Text>
-      <Text tone="muted">{t("forum.tagsHint")}</Text>
-      <LabeledInput multiline={false} label={t("forum.tagList")} value={config.raw} onChangeText={config.setRaw} />
-      {(["templates", "rules"] as const).map((kind) => {
-        const rule = kind === "rules";
-        return (
-          <View style={styles.stack} key={kind}>
-            <Text variant="title3">{t(rule ? "forum.rules" : "forum.templates")}</Text>
-            <Text tone="muted">{t(rule ? "forum.rulesHint" : "forum.templatesHint")}</Text>
-            {config[kind].map((item) => (
-              <Item key={item.id} item={item} rule={rule} />
-            ))}
+      <Segmented
+        wide
+        items={["tags", "templates", "rules"].map((key) => ({ key, label: t(`forum.${key}`) }))}
+        value={section}
+        onChange={setSection}
+      />
+      {section === "tags" ? (
+        <>
+          <Text variant="subhead" tone="muted">
+            {t("forum.tagsHint")}
+          </Text>
+          <Controls items={[{ kind: "text", label: t("forum.tagList"), long: false, value: input, change }]} />
+          <View style={styles.head}>
+            <Text variant="label" tone="muted" style={styles.indicators}>
+              {config.tags.length} / 128
+            </Text>
             <Button
               variant="secondary"
-              label={t(rule ? "forum.addRule" : "forum.addTemplate")}
-              disabled={config[kind].length >= (rule ? 32 : 20)}
-              onPress={rule ? config.addRule : config.addTemplate}
+              size="sm"
+              label={t("common.add")}
+              disabled={!next}
+              onPress={() => {
+                if (next) config.setRaw(next.join(", "));
+                change("");
+              }}
             />
           </View>
-        );
-      })}
+          <Selected
+            items={config.tags.map((label) => ({
+              label,
+              active: true,
+              run: () => config.setRaw(config.tags.filter((x) => x !== label).join(", ")),
+            }))}
+          />
+        </>
+      ) : (
+        <>
+          <Text variant="subhead" tone="muted">
+            {t(rule ? "forum.rulesHint" : "forum.templatesHint")}
+          </Text>
+          {items.map((item) => (
+            <Item key={item.id} item={item} rule={rule} />
+          ))}
+          <Button
+            size="sm"
+            variant="secondary"
+            label={t(rule ? "forum.addRule" : "forum.addTemplate")}
+            disabled={items.length >= (rule ? 32 : 20)}
+            onPress={rule ? config.addRule : config.addTemplate}
+          />
+        </>
+      )}
       {config.error && (
         <Text tone="danger" accessibilityLiveRegion="polite">
           {config.error}
@@ -264,25 +292,37 @@ function Editor({
     close();
     open(id);
   });
+  const [input, change] = useState("");
   const config = useSettingsDraft(t, f, close);
   const form = settings ? config : draft;
   const mutation = settings ? f.save : f.create;
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-      <Text variant="title">{t(settings ? "forum.settings" : "forum.new")}</Text>
+    <Sheet
+      open
+      onClose={close}
+      detents={[0.92]}
+      header={
+        <SheetBar
+          title={t(settings ? "forum.settings" : "forum.new")}
+          onClose={close}
+          trailing={
+            <Button
+              size="sm"
+              variant="text"
+              label={t(settings ? "common.save" : "forum.publish")}
+              loading={mutation.isPending}
+              disabled={!form.valid || !!input.trim()}
+              onPress={form.submit}
+            />
+          }
+        />
+      }
+    >
       <Locked when={mutation.isPending} style={styles.stack}>
-        {settings ? <Settings config={config} /> : <Controls items={draft.controls} />}
+        {settings ? <Settings config={config} input={input} change={change} /> : <Controls items={draft.controls} />}
       </Locked>
       {mutation.error && <Text tone="danger">{errorText(t, mutation.error)}</Text>}
-      <Button
-        variant="primary"
-        label={t(settings ? "common.save" : "forum.publish")}
-        loading={mutation.isPending}
-        disabled={!form.valid}
-        onPress={form.submit}
-      />
-      <Button variant="text" label={t("common.cancel")} onPress={close} />
-    </ScrollView>
+    </Sheet>
   );
 }
 type Post = Forum["posts"][number];
@@ -316,36 +356,36 @@ export function PostOptions({ post, f, close }: { post: Post; f: Forum; close: (
   const pickingTags = page === "tags";
   const back = () => setPage("");
   return (
-    <Sheet open onClose={close}>
-      <SheetBar
-        title={picker?.label ?? t(pickingTags ? "forum.tags" : "forum.manage")}
-        icon={picker || pickingTags ? "back" : "x"}
-        onClose={picker || pickingTags ? back : close}
-      />
+    <Sheet
+      open
+      onClose={close}
+      header={
+        <SheetBar
+          title={picker?.label ?? t(pickingTags ? "forum.tags" : "forum.manage")}
+          icon={picker || pickingTags ? "back" : "x"}
+          onClose={picker || pickingTags ? back : close}
+          trailing={pickingTags ? <Button size="sm" variant="text" label={t("forum.done")} onPress={back} /> : null}
+        />
+      }
+    >
       <Text variant="cardTitle" numberOfLines={2}>
         {p.title}
       </Text>
       <Locked when={f.patch.isPending || follow.isPending} style={styles.stack}>
         {picker ? (
-          <GroupedList>
-            {picker.options.map((option) => (
-              <GroupedRow
-                key={option.value}
-                label={option.label}
-                checked={picker.value === option.value}
-                onPress={() => {
-                  back();
-                  if (picker.value !== option.value) picker.change(option.value);
-                }}
-              />
-            ))}
-          </GroupedList>
+          <Choices
+            key={page}
+            items={picker.options.map((o) => ({
+              label: o.label,
+              active: o.value === picker.value,
+              run: () => {
+                back();
+                if (picker.value !== o.value) picker.change(o.value);
+              },
+            }))}
+          />
         ) : pickingTags ? (
-          <GroupedList>
-            {tags.map((tag) => (
-              <GroupedRow key={tag.label} label={tag.label} toggle={tag.active} onPress={tag.run} />
-            ))}
-          </GroupedList>
+          <Choices multi items={tags} />
         ) : (
           <>
             {p.resolvePending && <Text tone="muted">{t("forum.pending")}</Text>}
@@ -393,7 +433,6 @@ export function PostOptions({ post, f, close }: { post: Post; f: Forum; close: (
         {follow.error && <Text tone="danger">{errorText(t, follow.error)}</Text>}
         {f.patch.error && <Text tone="danger">{errorText(t, f.patch.error)}</Text>}
       </Locked>
-      {pickingTags && <Button variant="primary" label={t("forum.done")} onPress={back} />}
     </Sheet>
   );
 }
@@ -477,11 +516,7 @@ export function ForumView({ channel }: { channel: string }) {
   });
   return (
     <>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        style={editor ? styles.hidden : undefined}
-        contentContainerStyle={styles.page}
-      >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
         <View style={styles.row}>
           <Button
             variant="primary"
@@ -499,9 +534,8 @@ export function ForumView({ channel }: { channel: string }) {
             onPress={() => setFilters(true)}
           />
           {f.settings.data.canManage && (
-            <Button
-              variant="text"
-              size="sm"
+            <IconButton
+              icon="pen"
               label={t("forum.settings")}
               onPress={() => {
                 f.save.reset();
@@ -575,11 +609,19 @@ export function ForumView({ channel }: { channel: string }) {
         )}
       </ScrollView>
       {selected && <PostOptions key={selected.m.id} post={selected} f={f} close={() => setDetails("")} />}
-      <Sheet open={filters} onClose={() => setFilters(false)}>
-        <SheetBar title={t("forum.filters")} onClose={() => setFilters(false)} />
+      <Sheet
+        open={filters}
+        onClose={() => setFilters(false)}
+        header={
+          <SheetBar
+            title={t("forum.filters")}
+            onClose={() => setFilters(false)}
+            trailing={<Button variant="text" size="sm" label={t("forum.done")} onPress={() => setFilters(false)} />}
+          />
+        }
+      >
         <Controls items={fields} />
         <Button variant="text" label={t("forum.clear")} disabled={!chips.length} onPress={clear} />
-        <Button variant="primary" label={t("forum.done")} onPress={() => setFilters(false)} />
       </Sheet>
       {editor && <Editor f={f} settings={editor === "settings"} close={() => setEditor(null)} open={open} />}
     </>
@@ -594,5 +636,7 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   board: { gap: 16 },
   lane: { width: 272 },
-  hidden: { display: "none" },
+  field: { gap: 4 },
+  input: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  long: { minHeight: 96, textAlignVertical: "top" },
 });

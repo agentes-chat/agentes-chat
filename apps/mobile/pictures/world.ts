@@ -5,6 +5,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
+import { demoChannels, demoForums } from "./forum";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, pageCards, timingDm, WORLDS, type World } from "./worlds";
 
@@ -77,10 +78,12 @@ export function current(): Built {
   if (interactive || tour === DM_ADA_ID) timingDm(state);
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   if (!world.signedIn) state.me = null;
+  if (shot?.world === "work") demoChannels(state, new Date().toISOString());
   const api = createFakeApi(state, { seed: world.samples ?? true });
   englishAnswers(api);
   pageCards(api);
   world.prepare?.(api);
+  if (shot?.world === "work") demoForums(api, state);
   if (interactive) {
     void demoAttachment(api);
     void demoGallery(api);

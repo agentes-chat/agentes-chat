@@ -58,7 +58,10 @@ export function useTabHeader(): { left: ReactNode; actions: HeaderAction[] } {
   const c = useColors();
   const face = useMyFace();
   const inSheet = useContext(InSectionSheet);
-  const actions = [tabCreateAction({ label: t("mobile.new.title"), onPress: openNew })];
+  const actions: HeaderAction[] = [
+    { icon: "search", sf: "magnifyingglass", label: t("mobile.tabs.search"), onPress: () => router.push("/search") },
+    tabCreateAction({ label: t("mobile.new.title"), onPress: openNew }),
+  ];
   const mark = personal ? (
     <PersonAvatar name={face.name || "?"} size={ORG} photo={face.photo} />
   ) : (

@@ -20,6 +20,7 @@ import { upcomingAt, whenAt } from "@agenteschat/client/lib/format";
 import { plainInline } from "@agenteschat/client/lib/markdown";
 import { WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import { LinearGradient } from "expo-linear-gradient";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Platform, StyleSheet, TextInput, View } from "react-native";
@@ -54,6 +55,7 @@ import { FocusLive, goBack, PushedHeader, successHaptic } from "../shared/parts"
 import { useAgentLook, useWidgetAiWay, useWidgetWords } from "./hooks";
 import { HOME, shownWidgetTitle } from "./logic";
 import { usePickMenu } from "./menu";
+import { PlacementActions } from "./PlacementActions";
 import { MissingScreen } from "./parts";
 import { widgetEditHref } from "./WidgetEditScreen";
 import { WidgetCard } from "./WidgetView";
@@ -108,6 +110,8 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
   const aiWay = useWidgetAiWay(needsAi ? w.agentId : null, w.failure?.detail);
   const pick = usePickMenu();
   const home = w.dashboard.kind === "home";
+  const { board: from } = useLocalSearchParams<{ board?: string }>();
+  const original = !from || from === w.dashboardId || (home && from === HOME);
   // A refresh that waits stands still: Update now on it goes on now, or says why it can't.
   const waiting = widgetWaiting(w, words.now);
   const status = widgetCardStatus(w, words.now);
@@ -295,6 +299,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               ) : null
             ) : null}
 
+            <PlacementActions widget={w} from={from} />
             {w.canEdit ? (
               <>
                 <View style={styles.gap} />
@@ -375,13 +380,15 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               <>
                 <View style={styles.gap} />
                 <GroupedList>
-                  <GroupedRow
-                    icon="trash"
-                    label={home ? t("widgets.menu.removeHome") : t("widgets.menu.removeBoard")}
-                    danger
-                    disabled={remove.isPending}
-                    onPress={confirmRemove}
-                  />
+                  {original ? (
+                    <GroupedRow
+                      icon="trash"
+                      label={t("mobile.workspace.permanent")}
+                      danger
+                      disabled={remove.isPending}
+                      onPress={confirmRemove}
+                    />
+                  ) : null}
                 </GroupedList>
               </>
             ) : null}

@@ -1,22 +1,40 @@
-import { type ThreadInfo, useApi, useMarkAllThreadsRead, useThreadList, useThreadMutation } from "@agenteschat/client";
+import {
+  type ThreadFilters,
+  type ThreadInfo,
+  useAllAgents,
+  useApi,
+  useChannels,
+  useDms,
+  useMarkAllThreadsRead,
+  useThreadList,
+  useThreadMutation,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { stopThreadWork } from "@agenteschat/client/lib/threads";
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { Fragment, useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { STORED } from "@/lib/storage";
-import { Button, type HeaderAction, RefreshControl, SkeletonList, Text, useToast } from "@/ui";
+import { Button, type HeaderAction, RefreshControl, SearchField, Segmented, SkeletonList, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
-import { THREAD_LIST } from "../shared/queries";
 import { TeamSkyEmpty } from "../shared/TeamSkyEmpty";
 import { ConversationItem } from "./ConversationRowView";
 import { CollapsibleSection, useCollapsedSections } from "./HomeSection";
-import { type ConversationRow, THREAD_SECTIONS, threadRows, threadSections, unreadThreadCount } from "./logic";
+import {
+  buildConversations,
+  type ConversationRow,
+  THREAD_SECTIONS,
+  threadRows,
+  threadSections,
+  unreadThreadCount,
+} from "./logic";
 import { askThreadWork } from "./thread-work";
-import { useConversationRows, useRowFacts } from "./useRows";
+import { useRowFacts } from "./useRows";
 
 /** Rows whose agent moves (a long list stays light). */
 const LIVE_ROWS = 8;
@@ -39,14 +57,57 @@ export function ThreadsScreen() {
   const orgId = useOrgId();
   const markAllRead = useMarkAllThreadsRead(orgId);
   // Rows kept while nothing in them changes, their words worked out once here: a row redraws only when its own did.
-  const list = useConversationRows();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<NonNullable<ThreadFilters["tab"]>>(
+    params.tab === "missions" ? "missions" : "following",
+  );
+  const [query, search] = useState("");
+  const [channelId, setChannel] = useState("");
+  const [agentId, setAgent] = useState("");
+  const [mine, setMine] = useState(false);
+  const q = useDeferredValue(query.trim());
+  const result = useThreadList(orgId, {
+    tab,
+    ...(q ? { q } : {}),
+    ...(agentId ? { agentId } : {}),
+    ...(channelId ? { channelId } : {}),
+    ...(mine ? { mine } : {}),
+    limit: 50,
+  });
+  const threadData = result.data;
+  const channels = useChannels(orgId);
+  const agents = useAllAgents(orgId);
+  const dms = useDms(orgId);
+  const list = {
+    loading: result.isLoading,
+    failed: result.isError,
+    refetch: result.refetch,
+    rows: buildConversations({
+      dms: dms.data ?? [],
+      channels: [],
+      threads: threadData?.pages.flatMap((x) => x.threads) ?? [],
+      includeAllThreads: true,
+    }),
+  };
+  const filter = (title: string, options: { id: string; name: string }[], value: string, apply: (v: string) => void) =>
+    void pickOne({
+      title,
+      value,
+      search: true,
+      options: [
+        { key: "", label: t("mobile.workspace.all") },
+        ...options.map(({ id, name }) => ({ key: id, label: name })),
+      ],
+    }).then((next) => {
+      if (next !== null) apply(next);
+    });
   const factsOf = useRowFacts();
   const { collapsed, toggle } = useCollapsedSections(STORED.threadsCollapsed, THREAD_SECTIONS);
   const rows = threadRows(list.rows);
   const pull = usePullRefresh(() => list.refetch());
   const bulk = useBulkClose();
   // The rows' threads as the server sent them: who may close each, and whether work runs there.
-  const threadData = useThreadList(orgId, THREAD_LIST).data;
+
   const infos = useMemo(
     () => new Map((threadData?.pages.flatMap((p) => p.threads) ?? []).map((x) => [x.id, x])),
     [threadData],
@@ -104,6 +165,45 @@ export function ThreadsScreen() {
       {...(actions.length > 0 ? { actions } : {})}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
+      {!picked && (
+        <>
+          <SearchField
+            value={query}
+            onChangeText={search}
+            placeholder={t("mobile.tabs.search")}
+            accessibilityLabel={t("mobile.tabs.search")}
+          />
+          <Segmented
+            value={tab}
+            wide
+            items={["following", "all", "closed", "archived"].map((key) => ({
+              key,
+              label: t(`mobile.workspace.${key}`),
+            }))}
+            onChange={(key) => setTab(key as typeof tab)}
+          />
+          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+            <Button
+              size="sm"
+              variant={mine ? "primary" : "secondary"}
+              label={t("mobile.workspace.mine")}
+              onPress={() => setMine(!mine)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              label={channels.data?.find((c) => c.id === channelId)?.name || t("mobile.workspace.channel")}
+              onPress={() => filter(t("mobile.workspace.channel"), channels.data ?? [], channelId, setChannel)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              label={agents.data?.find((c) => c.id === agentId)?.name || t("mobile.workspace.agent")}
+              onPress={() => filter(t("mobile.workspace.agent"), agents.data ?? [], agentId, setAgent)}
+            />
+          </View>
+        </>
+      )}
       {list.loading ? (
         // The sections as they will stand (closed if closed, no count until known): nothing moves when rows land.
         <>
@@ -193,6 +293,14 @@ export function ThreadsScreen() {
             );
           })}
         </>
+      )}
+      {result.hasNextPage && (
+        <Button
+          variant="text"
+          label={t("mobile.proposals.more")}
+          disabled={result.isFetchingNextPage}
+          onPress={() => void result.fetchNextPage()}
+        />
       )}
     </PushedLargeTitle>
   );

@@ -2,18 +2,31 @@ import { type DashboardSummary, dashboardGroups, useDashboards } from "@agentesc
 import { mayAsk } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, GroupedHeader, GroupedList, RefreshControl, SkeletonList } from "@/ui";
+import {
+  Button,
+  EmptyState,
+  GroupedHeader,
+  GroupedList,
+  IconButton,
+  RefreshControl,
+  SearchField,
+  Segmented,
+  SkeletonList,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { boardHref } from "../links/logic";
 import { useOpenDm } from "../new/useOpenDm";
 import { LoadFailed, useEmptyLook } from "../shared/FirstUse";
-import { useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { HOME } from "./logic";
 import { BoardRow, useBoardByline } from "./parts";
+import { filteredBoards } from "./placements";
 
 /** Opens "New dashboard". */
 export const openNewBoard = () => router.push("/board-new");
@@ -32,23 +45,50 @@ export function DashboardsScreen() {
   const list = useDashboards(orgId);
   const pull = usePullRefresh(list.refetch);
   const byline = useBoardByline();
-  const groups = dashboardGroups(list.data?.dashboards ?? []);
+  const [filter, setFilter] = useState("all");
+  const [query, search] = useState("");
+  const scope = `${orgId}.${useMeId()}`;
+  const [allStars, store] = useState<Record<string, string[]>>(() => {
+    try {
+      return JSON.parse(readValueSync(STORED.boardStars) || "{}") ?? {};
+    } catch {
+      return {};
+    }
+  });
+  const stars = Array.isArray(allStars[scope]) ? (allStars[scope] ?? []) : [];
+  const toggle = (id: string) => {
+    const next = { ...allStars, [scope]: stars.includes(id) ? stars.filter((x) => x !== id) : [...stars, id] };
+    store(next);
+    writeValueSync(STORED.boardStars, JSON.stringify(next));
+  };
+  const groups = dashboardGroups(filteredBoards(list.data?.dashboards ?? [], query, filter, stars));
+
   // The board on Início ("Use on Home", ADR 0135 §18) says so first on its line.
   const onHome = list.data?.homeDashboardId ?? null;
   const any = groups.workspace.length + groups.roles.length + groups.mine.length > 0;
-  const first = list.data !== undefined && !any;
+  const first = list.data !== undefined && !list.data.dashboards.length;
   const look = useEmptyLook();
   const lodi = rightHandOf(useDirectory().agents);
   const { org } = useOrg();
   const openDm = useOpenDm();
   const row = (board: DashboardSummary) => (
-    <BoardRow
-      key={board.id}
-      board={board}
-      title={board.title}
-      sub={board.id === onHome ? [t("dashboards.onHome"), byline(board)].filter(Boolean).join(" · ") : byline(board)}
-      onPress={() => router.push(boardHref(board.id))}
-    />
+    <View style={{ flexDirection: "row", alignItems: "center" }} key={board.id}>
+      <View style={{ flex: 1 }}>
+        <BoardRow
+          board={board}
+          title={(stars.includes(board.id) ? "★ " : "") + board.title}
+          sub={
+            board.id === onHome ? [t("dashboards.onHome"), byline(board)].filter(Boolean).join(" · ") : byline(board)
+          }
+          onPress={() => router.push(boardHref(board.id))}
+        />
+      </View>
+      <IconButton
+        icon="star"
+        label={t(stars.includes(board.id) ? "sidebarFavorites.remove" : "sidebarFavorites.add")}
+        onPress={() => toggle(board.id)}
+      />
+    </View>
   );
   const group = (title: string, boards: DashboardSummary[]) =>
     boards.length > 0 ? (
@@ -65,6 +105,18 @@ export function DashboardsScreen() {
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
       <View style={styles.in}>
+        <SearchField
+          value={query}
+          onChangeText={search}
+          placeholder={t("mobile.tabs.search")}
+          accessibilityLabel={t("mobile.tabs.search")}
+        />
+        <Segmented
+          wide
+          value={filter}
+          items={["all", "stars", "mine", "shared"].map((key) => ({ key, label: t(`mobile.workspace.${key}`) }))}
+          onChange={setFilter}
+        />
         <GroupedList>
           <BoardRow
             board={{ thumbs: list.data?.home?.thumbs ?? [] }}

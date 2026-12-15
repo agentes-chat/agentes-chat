@@ -1,14 +1,13 @@
-import { useBuildOnceAi, useRefreshWidget, useRemoveWidget, type Widget, widgetNeedsAi } from "@agenteschat/client";
+import { useBuildOnceAi, useHomeDashboard, useRefreshWidget, type Widget, widgetNeedsAi } from "@agenteschat/client";
 import { Link } from "expo-router";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { widgetHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { useOrgId } from "../shared/hooks";
-import { successHaptic } from "../shared/parts";
 import { useAgentLook } from "./hooks";
 import { shownWidgetTitle } from "./logic";
 import { useWidgetSurface, WidgetCard, type WidgetCardData } from "./WidgetView";
@@ -42,9 +41,10 @@ export const WidgetPeek = memo(function WidgetPeek({
   const look = useAgentLook(w.agentId);
   const surface = useWidgetSurface();
   const refresh = useRefreshWidget(orgId);
-  const remove = useRemoveWidget(orgId);
-  useBuildOnceAi(orgId, w, canEdit);
-  const href = widgetHref(w.id);
+  const home = useHomeDashboard(orgId, board.home);
+  const owns = canEdit && w.dashboardId === (board.home ? home.data?.id : board.id);
+  useBuildOnceAi(orgId, w, owns);
+  const href = `${widgetHref(w.id)}?board=${encodeURIComponent(board.id)}` as const;
   // The card's data, one object while the widget stays.
   const data = useMemo<WidgetCardData>(
     () => ({
@@ -68,35 +68,13 @@ export const WidgetPeek = memo(function WidgetPeek({
   if (Platform.OS !== "ios") {
     return <WidgetCard widget={data} compact={compact} onPress={() => router.push(href)} />;
   }
-  const shown = shownWidgetTitle(w.title, w.kind, (k) => t(k));
+  const _shown = shownWidgetTitle(w.title, w.kind, (k) => t(k));
   const updateNow = () =>
     refresh.mutate(w.id, {
       onSuccess: () => toast({ title: t("mobile.dashboards.widget.refreshing", { name: look.name }) }),
       onError: failed,
     });
   // The same words as the widget's own screen (ADR 0135): its routine stops and its history goes.
-  const confirmRemove = () =>
-    Alert.alert(
-      t("widgets.removeConfirm.title", { title: shown }),
-      w.schedule === "manual"
-        ? t("widgets.removeConfirm.textManual")
-        : t("widgets.removeConfirm.textRoutine", { name: look.name || t("channel.unknownAgent") }),
-      [
-        { text: t("mobile.common.cancel"), style: "cancel" },
-        {
-          text: t("widgets.removeConfirm.confirm"),
-          style: "destructive",
-          onPress: () =>
-            remove.mutate(w.id, {
-              onSuccess: () => {
-                successHaptic();
-                toast({ title: t("mobile.dashboards.widget.removed") });
-              },
-              onError: failed,
-            }),
-        },
-      ],
-    );
   return (
     <Link href={href} asChild>
       <Link.Trigger withAppleZoom>
@@ -111,14 +89,13 @@ export const WidgetPeek = memo(function WidgetPeek({
       {/* Only for whoever edits the board: someone who only sees it gets the preview alone. */}
       {canEdit ? (
         <Link.Menu>
-          <Link.MenuAction icon="arrow.clockwise" onPress={updateNow}>
-            {t("widgets.menu.refresh")}
-          </Link.MenuAction>
+          {owns ? (
+            <Link.MenuAction icon="arrow.clockwise" onPress={updateNow}>
+              {t("widgets.menu.refresh")}
+            </Link.MenuAction>
+          ) : null}
           <Link.MenuAction icon="square.grid.2x2" onPress={() => router.push(`/board-organize/${board.id}`)}>
             {t("widgets.organize.start")}
-          </Link.MenuAction>
-          <Link.MenuAction icon="trash" destructive onPress={confirmRemove}>
-            {board.home ? t("widgets.menu.removeHome") : t("widgets.menu.removeBoard")}
           </Link.MenuAction>
         </Link.Menu>
       ) : null}

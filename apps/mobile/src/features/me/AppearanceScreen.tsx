@@ -6,6 +6,7 @@ import { GroupedList, GroupedRow, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AppIconPicture, useAppIconName } from "./AppIconPage";
 import { useAppIcon } from "./app-icon";
+import { useStartLabel } from "./PreferencePages";
 import { Page } from "./parts";
 import { useMePickers } from "./pickers";
 
@@ -14,6 +15,7 @@ import { useMePickers } from "./pickers";
  * Você's preferences stay a short list. Theme and Sounds change in their row's menu; the others push their page.
  */
 export function AppearancePage() {
+  const start = useStartLabel();
   const { t } = useTranslation();
   const org = useOrg();
   const theme = useTheme();
@@ -25,6 +27,7 @@ export function AppearancePage() {
     <Page title={t("mobile.me.appearance")}>
       <View style={styles.gap} />
       <GroupedList>
+        <GroupedRow icon="home" label={t("mobile.workspace.start")} value={start} chevron onPress={push("/me/start")} />
         <GroupedRow
           icon={theme.scheme === "dark" ? "moon" : "sun"}
           label={t("shell.theme")}
