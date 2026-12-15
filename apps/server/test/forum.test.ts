@@ -144,6 +144,9 @@ test("bearer upsert, durable replies and signed pending resolution stay scoped t
     body: "Edited",
     meta: { forum: { status: "in_progress", assigneeId: user.id } },
   });
+  // A re-import mirrors the source: nobody edited the post, so it never reads as edited (ADR 0295).
+  const [mirrored] = await t.db.select().from(schema.messages).where(eq(schema.messages.id, id));
+  expect(mirrored?.editedAt).toBeNull();
   const reply = () => send({ content: "One reply", idempotency_key: "a" }, app.token, true);
   const answers = await Promise.all([reply(), reply()]);
   expect(await answers[0].json()).toEqual(await answers[1].json());
