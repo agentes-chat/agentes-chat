@@ -5765,12 +5765,9 @@
       "budget_low_other": "Anggaran {{names}} hampir habis.",
       "computer_other": "{{names}} offline dan agen menunggu.",
       "access_gap_other": "Agenmu terus mendapat penolakan yang sama dari {{names}}. Mencoba lagi tidak akan mengubahnya, jadi berikan akses atau beri tahu mereka siapa yang bisa.",
-      "ask_loop_other": "{{names}} terus bertanya lagi ke rekan yang sama alih-alih menunggu jawabannya.",
-      "polling_other": "{{names}} terus kembali untuk memeriksa hal yang sama alih-alih menyerahkan penantiannya.",
-      "always_candidate_other": "Kamu menyetujui {{names}} setiap kali minggu ini. Ini bisa berjalan tanpa bertanya padamu.",
+      "always_candidate_other": "Minggu ini kamu menyetujui semua permintaan dari {{names}} dan tidak menolak satu pun.",
       "routines_orphaned_other": "{{names}} diarsipkan dan pembaruan dasbornya berhenti. Serahkan ke agen lain.",
       "plan_limit_other": "{{names}} mencapai batasnya hari ini dengan beberapa agen menunggu.",
-      "mention_nowhere_other": "{{names}} menyebut rekan yang tidak ada di percakapan itu, jadi tidak ada yang menerimanya.",
       "ownSignIn": "{{cli}} di {{computer}}",
       "act": {
         "sign_in": "Masuk lagi",
@@ -5779,7 +5776,6 @@
         "budget": "Naikkan anggaran",
         "computer": "Ganti komputer",
         "access": "Lihat akses",
-        "instructions": "Edit instruksi",
         "approvals": "Atur persetujuan",
         "routines": "Lihat rutinitas",
         "plan": "Lihat akun AI"

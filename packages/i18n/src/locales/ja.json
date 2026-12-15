@@ -5745,12 +5745,9 @@
       "budget_low_other": "{{names}}の予算がまもなくなくなります。",
       "computer_other": "{{names}} がオフラインで、エージェントが待っています。",
       "access_gap_other": "エージェントが {{names}} から同じ拒否を何度も受けています。やり直しても変わりません。アクセスを与えるか、誰ならできるかを伝えてください。",
-      "ask_loop_other": "{{names}} が返事を待たずに同じチームメイトに何度も尋ねています。",
-      "polling_other": "{{names}} が待つ作業を任せずに、同じことを何度も確認しに戻っています。",
-      "always_candidate_other": "今週 {{names}} を毎回承認しました。確認なしで進めてもかまいません。",
+      "always_candidate_other": "今週、{{names}} からの依頼をすべて承認し、一度も却下しませんでした。",
       "routines_orphaned_other": "{{names}} がアーカイブされ、ダッシュボードの更新が止まりました。別のエージェントに引き継いでください。",
       "plan_limit_other": "{{names}} が今日上限に達し、複数のエージェントが待っています。",
-      "mention_nowhere_other": "{{names}} がその会話にいないチームメイトをメンションしたため、誰にも届きませんでした。",
       "ownSignIn": "{{computer}} の {{cli}}",
       "act": {
         "sign_in": "もう一度サインイン",
@@ -5759,7 +5756,6 @@
         "budget": "予算を増やす",
         "computer": "コンピューターを切り替える",
         "access": "アクセスを見る",
-        "instructions": "指示を編集",
         "approvals": "承認を設定",
         "routines": "ルーティンを見る",
         "plan": "AIアカウントを見る"

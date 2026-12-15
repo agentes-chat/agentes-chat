@@ -14615,22 +14615,10 @@
       "other": "Your agents keep hitting the same refusals from {{names}}. Retrying won't change them, so give access or tell them who can."
     }
   },
-  "notifications.teamWatch.ask_loop": {
-    "value": {
-      "one": "{{names}} keeps asking the same teammate again instead of waiting for the answer.",
-      "other": "{{names}} keep asking the same teammate again instead of waiting for the answer."
-    }
-  },
-  "notifications.teamWatch.polling": {
-    "value": {
-      "one": "{{names}} keeps coming back to check the same thing instead of handing the wait on.",
-      "other": "{{names}} keep coming back to check the same thing instead of handing the wait on."
-    }
-  },
   "notifications.teamWatch.always_candidate": {
     "value": {
-      "one": "You approved {{names}} every time this week. It can go ahead without asking you.",
-      "other": "You approved {{names}} every time this week. They can go ahead without asking you."
+      "one": "This week you approved every request from {{names}} and refused none.",
+      "other": "This week you approved every request from {{names}} and refused none."
     }
   },
   "notifications.teamWatch.routines_orphaned": {
@@ -14643,12 +14631,6 @@
     "value": {
       "one": "{{names}} hit its limit today with several agents waiting on it.",
       "other": "{{names}} hit their limits today with several agents waiting on them."
-    }
-  },
-  "notifications.teamWatch.mention_nowhere": {
-    "value": {
-      "one": "{{names}} mentioned a teammate who isn't in that conversation, so nobody got it.",
-      "other": "{{names}} mentioned teammates who aren't in those conversations, so nobody got it."
     }
   },
   "notifications.teamWatch.ownSignIn": {
@@ -14671,9 +14653,6 @@
   },
   "notifications.teamWatch.act.access": {
     "value": "See access"
-  },
-  "notifications.teamWatch.act.instructions": {
-    "value": "Edit instructions"
   },
   "notifications.teamWatch.act.approvals": {
     "value": "Approval settings"

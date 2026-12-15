@@ -128,21 +128,20 @@ test("where the team trips over itself: plain rows that say what rubs and open w
         source: { agentId: ADA_ID },
         latest: {
           reason: "access_gap",
-          names: ["ops_get_deploys"],
-          text: "Your agents keep hitting the same refusal from ops_get_deploys.",
+          names: ["Sentry"],
+          text: "Your agents keep hitting the same refusal from Sentry.",
         },
       }),
       notification({
-        id: "n-loop",
+        id: "n-always",
         kind: "team_watch",
         actors: [{ type: "agent", id: ADA_ID }],
-        count: 2,
-        latest: { reason: "ask_loop", names: ["Ada", "Atlas"], text: "Ada and Atlas keep asking the same teammate." },
+        source: { agentId: ADA_ID },
+        latest: { reason: "always_candidate", names: ["Ada"], text: "This week you approved every request from Ada." },
       }),
       notification({
         id: "n-limit",
         kind: "team_watch",
-        waiting: true,
         actors: [{ type: "agent", id: ADA_ID }],
         latest: { reason: "plan_limit", names: ["Claude da Ana"], text: "Claude da Ana hit its limit." },
       }),
@@ -164,23 +163,24 @@ test("where the team trips over itself: plain rows that say what rubs and open w
     return within(document.querySelector("section.ib-read .ib-decide") as HTMLElement).getAllByRole("button");
   };
   expect(headline("n-gap")).toBe(
-    "Seus agentes continuam recebendo a mesma recusa de ops_get_deploys. Tentar de novo não muda nada, então dê o acesso ou diga a eles quem pode.",
+    "Seus agentes continuam recebendo a mesma recusa de Sentry. Tentar de novo não muda nada, então dê o acesso ou diga a eles quem pode.",
   );
-  expect(headline("n-loop")).toBe("Ada e Atlas perguntam de novo ao mesmo colega em vez de esperar a resposta.");
+  expect(headline("n-always")).toBe("Nesta semana você aprovou todos os pedidos de Ada e não recusou nenhum.");
   expect(headline("n-limit")).toBe("Claude da Ana chegou ao limite hoje com vários agentes esperando.");
   expect(headline("n-orphan")).toBe(
     "Atlas foi arquivado e as atualizações dos painéis dele pararam. Passe para outro agente.",
   );
-  // The line under says only where it is fixed: an agent's own habit has none (the face says whose).
+  // The line under says only where it is fixed: an agent's own wall has none (the face says whose).
   const sub = (id: string) => row(id).querySelector(".ib-row__sub")?.textContent ?? null;
-  expect([sub("n-gap"), sub("n-loop"), sub("n-limit"), sub("n-orphan")]).toEqual([null, null, "IA e uso", "Rotina"]);
-  // Only what stops work now waits on the person.
-  const waiting = screen().getByRole("region", { name: "Esperando você" });
-  expect(waiting.contains(row("n-limit"))).toBe(true);
-  expect(waiting.contains(row("n-gap"))).toBe(false);
+  expect([sub("n-gap"), sub("n-always"), sub("n-limit"), sub("n-orphan")]).toEqual([
+    null,
+    "Aprovações",
+    "IA e uso",
+    "Rotina",
+  ]);
   expect((await open("n-orphan")).map((b) => b.textContent)).toEqual(["Ver rotinas"]);
   expect((await open("n-limit")).map((b) => b.textContent)).toEqual(["Ver contas de IA"]);
-  expect((await open("n-loop")).map((b) => b.textContent)).toEqual(["Editar instruções"]);
+  expect((await open("n-always")).map((b) => b.textContent)).toEqual(["Ajustar aprovações"]);
   const [see] = await open("n-gap");
   expect(see?.textContent).toBe("Ver acesso");
   await act(async () => fireEvent.click(see as HTMLElement));

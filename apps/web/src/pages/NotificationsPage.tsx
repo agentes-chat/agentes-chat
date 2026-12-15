@@ -229,8 +229,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
     else if (cause === "computer") [icon, label] = ["computer", t("notifications.source.machine")];
     else if (cause === "routines_orphaned") [icon, label] = ["routines", t("notifications.source.routine")];
     else if (cause === "always_candidate") [icon, label] = ["approve", t("settings.section.approvals")];
-    // An agent's own habit opens that agent: the face on the row already says whose.
-    else if (cause === "ask_loop" || cause === "polling" || cause === "mention_nowhere") return null;
+    // One agent's wall opens that agent: the face on the row already says whose.
     else if (cause === "access_gap" && n.source.agentId) return null;
     else if (cause) [icon, label] = ["plug", t("settings.section.connectors")];
   } else if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "budget_paused")

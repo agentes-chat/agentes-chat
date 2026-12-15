@@ -8,8 +8,8 @@ import { type Fixture, setup } from "./fixtures";
 import { notificationsOf } from "./routine-fixtures";
 
 /**
- * "Atritos da equipe" (`team-friction.ts`): what makes the team trip over itself, from stored rows only, told once to
- * the one person who can fix it as a plain row (no device rings) unless work is stuck on it now.
+ * "Atritos da equipe" (`team-friction.ts`): where the team trips over itself in a way only a person can fix, from stored
+ * rows only, told once to the one person who can fix it as a plain row (no device rings).
  */
 
 let f: Fixture;
@@ -83,7 +83,7 @@ const appRefused = async (agentId: string, runId: string, at: Date, extra: Recor
 };
 
 describe("what it finds", () => {
-  test("access_gap: the same app refusal in two runs or more today; never a gateway refusal or a confidential run's", async () => {
+  test("access_gap: the same app refusal in two runs or more today; never a hiccup, a gateway refusal or a confidential run's", async () => {
     f = await setup({ rightHand: true });
     const one = await runOf(f.agent.id);
     const two = await runOf(f.agent.id);
@@ -91,9 +91,14 @@ describe("what it finds", () => {
     await appRefused(f.agent.id, one.id, ago(3 * HOUR));
     // One run retrying alone is its own business.
     expect(await causes()).toEqual([]);
+    // Server errors, rate limits and another input are no wall.
+    for (const reason of ["HTTP 503 Service Unavailable", "429 Too Many Requests"])
+      for (const r of [one, two, two]) await appRefused(f.agent.id, r.id, ago(2 * HOUR), { reason });
+    await appRefused(f.agent.id, two.id, ago(HOUR), { input: { title: "another" } });
+    expect(await causes()).toEqual([]);
     await appRefused(f.agent.id, two.id, ago(HOUR));
     const [gap] = await problems();
-    expect(gap).toMatchObject({ cause: "access_gap", name: "ops_get_deploys", source: { agentId: f.agent.id } });
+    expect(gap).toMatchObject({ cause: "access_gap", name: "Ops", source: { agentId: f.agent.id } });
     expect(gap?.to).toEqual([f.owner.id]);
 
     // The gateway's own refusals say their way out; a confidential run's rows keep no reason.
@@ -103,66 +108,6 @@ describe("what it finds", () => {
     for (const r of runs.slice(0, 2)) await appRefused(f.agent.id, r.id, ago(HOUR), { refusal: "policy" });
     await appRefused(f.agent.id, runs[2]?.id ?? "", ago(HOUR), { confidential: true });
     expect(await causes()).toEqual([]);
-  });
-
-  test("ask_loop: the same teammate asked three times within 15 minutes; spread over the day, it isn't", async () => {
-    f = await setup({ rightHand: true });
-    const ops = await teammate("Ops");
-    const ask = async (at: Date) => {
-      const run = await runOf(f.agent.id);
-      const m = await insertMessage(f.db, {
-        orgId: f.org.id,
-        channelId: f.general.id,
-        author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
-        body: "pode olhar?",
-      });
-      await f.db.insert(schema.agentConsultations).values({
-        orgId: f.org.id,
-        askerRunId: run.id,
-        askerAgentId: f.agent.id,
-        targetAgentId: ops.id,
-        channelId: f.general.id,
-        messageId: m.id,
-        waitId: crypto.randomUUID(),
-        question: "pode olhar?",
-        chain: [],
-        expiresAt: NOW,
-        createdAt: at,
-      });
-    };
-    for (const h of [9, 6, 3]) await ask(ago(h * HOUR));
-    expect(await causes()).toEqual([]);
-    for (const m of [12, 6]) await ask(ago(HOUR + m * MIN));
-    await ask(ago(HOUR));
-    expect(await problems()).toMatchObject([{ cause: "ask_loop", id: f.agent.id, name: "Dev" }]);
-  });
-
-  test("polling and mention_nowhere: from the agent's own lines of the day", async () => {
-    f = await setup({ rightHand: true });
-    const ops = await teammate("Ops");
-    const line = (meta: Record<string, unknown>, at: Date, threadId?: string) =>
-      insertMessage(f.db, {
-        orgId: f.org.id,
-        channelId: f.general.id,
-        ...(threadId ? { threadId } : {}),
-        author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
-        body: "linha",
-        meta,
-        createdAt: at,
-      });
-    const root = await line({}, ago(5 * HOUR));
-    const followUp = { notice: { kind: "follow_up", text: "ver o CI", refs: { state: "done" } } };
-    for (const m of [170, 120, 60]) await line(followUp, ago(m * MIN), root.id);
-    expect(await causes()).toEqual([]);
-    await line(followUp, ago(10 * MIN), root.id);
-    expect(await causes()).toEqual(["polling"]);
-
-    // A teammate named where it isn't, just now: its note tells it to hand it on; half an hour later, nobody got it.
-    await line({ unreachedAgents: ["ops"] }, ago(10 * MIN));
-    expect(await causes()).toEqual(["polling"]);
-    await line({ unreachedAgents: ["ops"] }, ago(HOUR));
-    expect((await causes()).sort()).toEqual(["mention_nowhere", "polling"]);
-    void ops;
   });
 
   test("routines_orphaned: an archived agent's dashboard routines still paused by the archive", async () => {
@@ -222,14 +167,14 @@ describe("approvals and plans", () => {
     expect(await causes()).toEqual([]);
     await approval("approved");
     expect(await problems()).toMatchObject([
-      { cause: "always_candidate", name: "Dev (run_code)", to: f.owner.id, needs: "approve_actions" },
+      { cause: "always_candidate", name: "Dev", to: f.owner.id, needs: "approve_actions" },
     ]);
     // Refused once this week: the person still weighs each one.
     await approval("refused");
     expect(await causes()).toEqual([]);
   });
 
-  test("plan_limit: one account holding two agents at its limit today; it rings only while one still waits", async () => {
+  test("plan_limit: one account holding two agents at its limit today, as a plain row even while one still waits", async () => {
     f = await setup({ rightHand: true });
     const ops = await teammate("Ops");
     const [machine] = await f.db
@@ -263,35 +208,18 @@ describe("approvals and plans", () => {
     expect(await causes()).toEqual([]);
     await waited(ops.id);
     expect(await problems()).toMatchObject([{ cause: "plan_limit", id: accountId, to: f.owner.id }]);
-    expect((await problems())[0]?.blocking).toBeUndefined();
+    await runOf(ops.id, { status: "waiting_input", transcript: { waitingForBrain: { code: "plan_limit" } } });
     await watch();
     expect(await rows()).toMatchObject([{ waiting: false, latest: { reason: "plan_limit" } }]);
-
-    // Still holding an agent now: it rings.
-    f.close();
-    f = await setup({ rightHand: true });
-    const ops2 = await teammate("Ops");
-    const [m2] = await f.db
-      .insert(schema.machines)
-      .values({ orgId: f.org.id, name: "Mac", pairedByUserId: f.owner.id, lastSeenAt: NOW, online: true })
-      .returning();
-    const acc = crypto.randomUUID();
-    await f.db.insert(schema.machineAccounts).values({
-      id: acc,
-      orgId: f.org.id,
-      machineId: m2?.id ?? "",
-      kind: "claude_code",
-      label: "Time",
-      status: "active",
-      shared: true,
-      createdBy: f.owner.id,
-    });
-    await f.db.update(schema.agents).set({ brainAccountId: acc }).where(eq(schema.agents.orgId, f.org.id));
+    // The next day's limit is the same week's: no second row.
+    await f.db
+      .update(schema.notifications)
+      .set({ doneAt: NOW, doneByUser: true })
+      .where(eq(schema.notifications.orgId, f.org.id));
     await waited(f.agent.id);
-    await waited(ops2.id);
-    await runOf(ops2.id, { status: "waiting_input", transcript: { waitingForBrain: { code: "plan_limit" } } });
-    await watch();
-    expect(await rows()).toMatchObject([{ waiting: true, latest: { reason: "plan_limit" } }]);
+    await waited(ops.id);
+    await watch(new Date(NOW.getTime() + 10 * MIN));
+    expect((await rows()).filter((r) => !r.doneAt)).toEqual([]);
   });
 });
 
@@ -307,9 +235,10 @@ describe("how it tells", () => {
       userId: f.owner.id,
       waiting: false,
       source: { agentId: f.agent.id },
-      latest: { reason: "access_gap", names: ["ops_get_deploys"] },
+      latest: { reason: "access_gap", names: ["Ops"] },
     });
-    expect(String(row?.latest.text)).toContain("ops_get_deploys");
+    expect(String(row?.latest.text)).toContain("Ops");
+    expect(String(row?.latest.text)).not.toContain("ops_get_deploys");
     // No message or call text in it.
     expect(JSON.stringify(row?.latest)).not.toContain("outside_caller");
     await watch(new Date(NOW.getTime() + 10 * MIN));
@@ -319,21 +248,34 @@ describe("how it tells", () => {
     expect((await rows())[0]?.doneAt).not.toBeNull();
   });
 
-  test("a cause its reader put away by hand twice is not told to them again", async () => {
+  test("the team rubbing has its own day's limit: it never holds back a row about something broken, nor is held by one", async () => {
     f = await setup({ rightHand: true });
-    for (const n of [1, 2])
-      await f.db.insert(schema.notifications).values({
-        orgId: f.org.id,
-        userId: f.owner.id,
-        kind: "team_watch",
-        groupKey: `team_watch:access_gap:old${n}`,
-        latest: { reason: "access_gap" },
-        doneAt: ago(2 * HOUR),
-        doneByUser: true,
-      });
+    const told = (reasons: string[]) =>
+      f.db.insert(schema.notifications).values(
+        reasons.map((reason, n) => ({
+          orgId: f.org.id,
+          userId: f.owner.id,
+          kind: "team_watch",
+          groupKey: `team_watch:${reason}:old${n}`,
+          latest: { reason },
+          doneAt: NOW,
+          doneByUser: true,
+        })),
+      );
+    // Three broken things told today: a wall is still told.
+    await told(["computer", "budget_out", "sign_in"]);
     const one = await runOf(f.agent.id);
     const two = await runOf(f.agent.id);
     for (const r of [one, one, two]) await appRefused(f.agent.id, r.id, ago(HOUR));
+    await watch();
+    expect((await rows()).filter((r) => !r.doneAt)).toMatchObject([{ latest: { reason: "access_gap" } }]);
+    // Three of the team rubbing told today: the next waits for tomorrow.
+    f.close();
+    f = await setup({ rightHand: true });
+    await told(["plan_limit", "always_candidate", "routines_orphaned"]);
+    const three = await runOf(f.agent.id);
+    const four = await runOf(f.agent.id);
+    for (const r of [three, three, four]) await appRefused(f.agent.id, r.id, ago(HOUR));
     await watch();
     expect((await rows()).filter((r) => !r.doneAt)).toEqual([]);
   });
