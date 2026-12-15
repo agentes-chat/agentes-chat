@@ -43,7 +43,6 @@ import {
   parseWikiLinks,
   syncWikiLinks,
   visibleWikiPageIds,
-  wikiPageAgentVisibleSql,
   wikiPageRunVisibleSql,
   wikiPageVisibleSql,
   wikiSlug,
@@ -2979,8 +2978,9 @@ export async function wikiPageHeld(db: Database, actor: WikiActor, orgId: string
 
 /**
  * Whether a page (`ref`), or any page in `folder`, exists that this run may not read only because of its conversation:
- * the person behind the run may read it (with nobody behind it, the agent), so it opens in a conversation whose
- * members are all in its audience. Never says which page.
+ * the same run away from it (the agent and the person behind it) may read it, so it opens in a conversation whose
+ * members are all in its audience. With nobody behind the run no page limited to people opens anywhere, so those
+ * never count. Never says which page.
  */
 export async function wikiHiddenHere(
   db: Database,
@@ -2989,9 +2989,7 @@ export async function wikiHiddenHere(
   where: { ref: string } | { folder: string },
 ) {
   if (actor.type !== "agent" || !actor.channelId) return false;
-  const elsewhere = actor.requestedByUserId
-    ? visibleTo(withoutConversation(actor))
-    : wikiPageAgentVisibleSql(actor.agentId);
+  const elsewhere = visibleTo({ ...actor, channelId: null });
   const row = "ref" in where ? await findAnyPage(db, orgId, where.ref).catch(() => null) : null;
   if ("ref" in where && !row) return false;
   const filter = row ? eq(wikiPages.id, row.id) : inFolder(cleanFolder("folder" in where ? where.folder : ""));

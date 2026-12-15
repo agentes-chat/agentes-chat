@@ -372,13 +372,17 @@ describe("agents with a restricted page", () => {
       body: "Margem mínima de 40%.",
     });
     await setWikiFolderAudience(deps, f.owner.id, f.org.id, "Financeiro", { roleIds: [], userIds: [] }, null);
-    const runIn = async (channelId: string, author: "owner" | "bia" | "agent"): Promise<ToolContext> => {
+    const runIn = async (
+      channelId: string,
+      author: "owner" | "bia" | "agent",
+      byRun?: string,
+    ): Promise<ToolContext> => {
       const trigger = await insertMessage(f.db, {
         orgId: f.org.id,
         channelId,
         author:
           author === "agent"
-            ? { type: "agent", agentId: f.agent.id, runId: crypto.randomUUID(), hop: 0 }
+            ? { type: "agent", agentId: f.agent.id, runId: byRun ?? crypto.randomUUID(), hop: 0 }
             : { type: "person", userId: author === "owner" ? f.owner.id : bia.id },
         body: "@dev o que diz a pasta Financeiro?",
       });
@@ -417,14 +421,18 @@ describe("agents with a restricted page", () => {
     const listed = await call(ownerHere, "list_wiki_pages", { folder: "Financeiro" });
     expect(listed.content).toBe(WIKI_FOLDER_HIDDEN_HERE);
     expect((await call(ownerHere, "list_wiki_pages", {})).content).toContain(WIKI_FOLDER_HIDDEN_HERE);
-    // With no person behind it (another agent asked), the run hears the page exists, without its title or text.
-    const agentHere = await runIn(f.general.id, "agent");
-    const read = await call(agentHere, "read_wiki_page", { page: "margens" });
+    // A run the owner's request led to through another agent hears the page exists, without its title or text.
+    const relayedHere = await runIn(f.general.id, "agent", ownerHere.runId);
+    const read = await call(relayedHere, "read_wiki_page", { page: "margens" });
     expect(read.content).toBe(WIKI_PAGE_HIDDEN_HERE);
     expect(read.content).not.toContain("40%");
     expect(read.content).not.toContain("Margens");
     // A page that doesn't exist anywhere is still just missing.
-    expect((await call(agentHere, "read_wiki_page", { page: "nada" })).content).not.toBe(WIKI_PAGE_HIDDEN_HERE);
+    expect((await call(relayedHere, "read_wiki_page", { page: "nada" })).content).not.toBe(WIKI_PAGE_HIDDEN_HERE);
+    // With no person behind the run (another agent asked), a page limited to people opens nowhere: nothing is said.
+    const agentHere = await runIn(f.general.id, "agent");
+    expect((await call(agentHere, "read_wiki_page", { page: "margens" })).content).not.toBe(WIKI_PAGE_HIDDEN_HERE);
+    expect((await call(agentHere, "list_wiki_pages", { folder: "Financeiro" })).content).toBe("No wiki pages here.");
     // Someone outside the audience asking: nothing is said to exist.
     const biaHere = await runIn(f.general.id, "bia");
     expect((await call(biaHere, "list_wiki_pages", { folder: "Financeiro" })).content).toBe("No wiki pages here.");
