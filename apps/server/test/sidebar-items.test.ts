@@ -50,6 +50,7 @@ test("a personal workspace's defaults (ADR 0159): the engine and the apps agree,
 test("a stored tools' order is never trusted as is: unknown tools dropped, repeats once, new tools in their default place", () => {
   // Each tool the order lacks goes right after the one it follows by default (`withMissingTools`).
   expect(sidebarToolOrderOf(["calendar", "nope", "calendar", "drive"])).toEqual([
+    "home",
     "waiting",
     "agents",
     "threads",
@@ -61,10 +62,39 @@ test("a stored tools' order is never trusted as is: unknown tools dropped, repea
     "dashboards",
     "code",
     "taskManager",
+    "appStore",
     "drive",
     "routines",
   ]);
   expect(sidebarToolOrderOf("drive")).toEqual([...SIDEBAR_ITEMS]);
+});
+
+test("an order saved before Início and the app store were tools: Início first, the app store after the task manager", () => {
+  const before: SidebarItem[] = [
+    "waiting",
+    "agents",
+    "threads",
+    "issues",
+    "wiki",
+    "drive",
+    "routines",
+    "calendar",
+    "team",
+  ];
+  const saved: SidebarItem[] = [
+    "drive",
+    ...before.filter((id) => id !== "drive"),
+    "skills",
+    "dashboards",
+    "code",
+    "taskManager",
+  ];
+  expect(sidebarToolOrderOf(saved)).toEqual(["home", ...saved, "appStore"]);
+  const personal = PERSONAL_SIDEBAR_ITEMS.filter((id) => id !== "home" && id !== "appStore");
+  expect(sidebarToolOrderOf(personal, PERSONAL_SIDEBAR_ITEMS)).toEqual([...PERSONAL_SIDEBAR_ITEMS]);
+  // Places like the others' (never `auto`: they have no count).
+  expect(sidebarItemsOf({ home: "more", appStore: "more" })).toEqual({ home: "more", appStore: "more" });
+  expect(sidebarItemsOf({ home: "auto", appStore: "auto" })).toEqual({});
 });
 
 test("a saved layout holding a removed tool and an unknown one reads as the tools this build knows", () => {
@@ -74,7 +104,7 @@ test("a saved layout holding a removed tool and an unknown one reads as the tool
     wiki: "always",
   });
   expect(sidebarToolOrderOf(["approvals", "drive", "proposals", "from_a_newer_server"])).toEqual([
-    ...SIDEBAR_ITEMS.filter((i) => i !== "drive" && i !== "routines" && i !== "calendar" && i !== "team").slice(0, 5),
+    ...SIDEBAR_ITEMS.filter((i) => i !== "drive" && i !== "routines" && i !== "calendar" && i !== "team").slice(0, 6),
     "drive",
     "routines",
     "calendar",
@@ -260,6 +290,7 @@ test("the tools' order: each person's own, per workspace, every tool once, besid
 
   const driveFirst = [
     "drive",
+    "home",
     "waiting",
     "agents",
     "threads",
@@ -272,6 +303,7 @@ test("the tools' order: each person's own, per workspace, every tool once, besid
     "dashboards",
     "code",
     "taskManager",
+    "appStore",
   ];
   const saved = await put({ order: driveFirst });
   expect(saved.status).toBe(200);

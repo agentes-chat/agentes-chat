@@ -37,8 +37,10 @@ import {
   Segmented,
   type SegmentedOption,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import {
+  type AnchorHTMLAttributes,
   cloneElement,
   type DragEvent,
   type KeyboardEvent,
@@ -51,11 +53,17 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { moveStep } from "@/lib/keys";
+import { AppStoreLink } from "./app-store-context";
 import { useOrg } from "./org-context";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 
-/** The tools at the top of the sidebar: the page each opens and its icon. */
+/**
+ * The tools at the top of the sidebar: the page each opens and its icon. The app store has no page: it opens over the
+ * page it is on (`ToolLink`).
+ */
 export const SIDEBAR_TOOLS = {
+  // Início (ADR 0108): the person's own board.
+  home: { to: "/org/$orgId/home", icon: "home" },
   // The inbox: what waits on me, what is new and what I decided, in one place.
   waiting: { to: "/org/$orgId/notifications", icon: "inbox" },
   // The agents' directory: every agent, and the way to make one.
@@ -71,7 +79,20 @@ export const SIDEBAR_TOOLS = {
   dashboards: { to: "/org/$orgId/dashboards", icon: "chart" },
   taskManager: { to: "/org/$orgId/task-manager", icon: "stageProgress" },
   code: { to: "/org/$orgId/code", icon: "code" },
-} as const satisfies Record<SidebarItem, { to: string; icon: IconName }>;
+  // The app store (ADR 0016 addendum of 2026-12-13): three apps and a plus, not a plug.
+  appStore: { to: null, icon: "apps" },
+} as const satisfies Record<SidebarItem, { to: string | null; icon: IconName }>;
+
+/**
+ * A tool's link, wherever it shows (a row, a tile, a line in More): its page, or for the app store the page it is on
+ * with the store open over it (`AppStoreLink`). Every other attribute goes on the link, so `ToolList` can make it
+ * draggable.
+ */
+export function ToolLink({ id, ...rest }: { id: SidebarItem } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
+  const { org } = useOrg();
+  const to = SIDEBAR_TOOLS[id].to;
+  return to === null ? <AppStoreLink {...rest} /> : <Link {...rest} to={to} params={{ orgId: org.id }} />;
+}
 
 /**
  * The person's order of the tools in this workspace (`…/me/sidebar/tools`), saved as `null` when it is the default of

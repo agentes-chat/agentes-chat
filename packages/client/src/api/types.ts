@@ -9167,6 +9167,7 @@ export interface NoticePrefs {
 
 /** A tool at the top of the sidebar (`SIDEBAR_ITEMS` in packages/engine/src/sidebar-items.ts). */
 export type SidebarItem =
+  | "home"
   | "waiting"
   | "agents"
   | "threads"
@@ -9179,7 +9180,8 @@ export type SidebarItem =
   | "skills"
   | "dashboards"
   | "taskManager"
-  | "code";
+  | "code"
+  | "appStore";
 /** `always` in the list, `more` only in the More menu, `auto` in the list while its count is above zero. */
 export type SidebarPlace = "always" | "more" | "auto";
 /** Where I put each tool I moved, in one workspace (`GET …/me/sidebar`); the others keep their default. */

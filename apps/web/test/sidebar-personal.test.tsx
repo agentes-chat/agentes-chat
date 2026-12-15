@@ -87,7 +87,12 @@ describe("a personal workspace's sidebar", () => {
     // My row, not the workspace's: my name on one line beside my face, said whole in its tip when cut.
     expect(me.classList.contains("sidebar__org-button--me")).toBe(true);
     expect(me.querySelector(".sidebar__org-name")?.hasAttribute("data-tip-whole")).toBe(true);
-    expect(within(top()).queryAllByRole("link")).toHaveLength(0);
+    // Its one link is Settings' gear, between the bell and the collapse (ADR 0310).
+    expect(
+      within(top())
+        .queryAllByRole("link")
+        .map((l) => l.getAttribute("aria-label")),
+    ).toEqual(["Configurações"]);
     expect(within(nav()).getByRole("link", { name: "Caixa de entrada" }).getAttribute("href")).toBe(
       `/org/${ORG_ID}/notifications`,
     );
@@ -153,9 +158,28 @@ describe("a personal workspace's sidebar", () => {
       "Painéis",
       "Gerenciador de tarefas",
     ]);
-    expect(within(menu).getByRole("button", { name: /Ir para/ })).toBeTruthy();
+    // Início, a tool in More by default (first there), then Go to, which is no tool, then the rest.
+    const lines = [...menu.querySelectorAll(".sidebar__more-item")];
+    expect(lines[0]?.getAttribute("href")).toBe(`/org/${ORG_ID}/home`);
+    expect(lines[1]).toBe(within(menu).getByRole("button", { name: /Ir para/ }));
     // One line a tool, its name alone: every row of More one height, none wrapping a line under its name.
     expect(menu.querySelector(".ac-menu__desc")).toBeNull();
+  });
+
+  test("Início and the app store are tools like the rest: Início in sight with Sempre, the store in More with Em Mais", async () => {
+    await go({ ...personal(), sidebarItems: { home: "always", appStore: "more" } });
+    const inSight = [...nav().querySelectorAll(".sidebar__tools .sidebar__item-label")].map((l) => l.textContent);
+    expect(inSight).toEqual(["Início", "Caixa de entrada", "Agentes"]);
+    await click(nav().querySelector(".sidebar__end .sidebar__more") as HTMLElement);
+    const menu = screen().getByRole("dialog", { name: "Mais" });
+    const lines = [...menu.querySelectorAll(".sidebar__more-item")];
+    // Go to heads More once Início has left it; the store is its last tool.
+    expect(lines[0]).toBe(within(menu).getByRole("button", { name: /Ir para/ }));
+    const store = within(menu).getByRole("link", { name: /Loja de apps/ });
+    expect(lines.at(-2)).toBe(store);
+    await click(store);
+    await settle(6);
+    expect(document.querySelector(".app-store")).not.toBeNull();
   });
 
   test("a tool set to show when there's something comes into sight beside the inbox while something waits", async () => {

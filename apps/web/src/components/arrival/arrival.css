@@ -1078,8 +1078,8 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
   line-height: 18px;
 }
 
-/* The way to the feedback form: a quiet row at the sidebar's bottom, over its foot when it has one. In a personal
-   workspace Settings' gear (a tile, as under Agora in a team's column) starts the line, and the row fills the rest. */
+/* The way to the feedback form: a quiet row at the sidebar's bottom, over its foot when it has one. Settings is on top,
+   beside Agora (ADR 0310). */
 .sidebar__feedback {
   flex: none;
   display: flex;

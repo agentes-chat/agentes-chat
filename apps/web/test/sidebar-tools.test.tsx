@@ -29,19 +29,19 @@ const click = async (el: Element) => {
 };
 // The page behind an open dialog is hidden from roles: the sidebar by its element.
 const nav = () => document.getElementById("app-nav") as HTMLElement;
-/** The tools on top of the panel (ADR 0310), as rows with their names: Início, then the tools in sight. */
+/** The tools on top of the panel (ADR 0310), as rows with their names: Início first and the app store last by default. */
 const toolLinks = () => [
-  ...nav().querySelectorAll<HTMLElement>(
-    '.sidebar__block[data-section="tools"] .sidebar__tools > a.sidebar__item:not(.sidebar__store)',
-  ),
+  ...nav().querySelectorAll<HTMLElement>('.sidebar__block[data-section="tools"] .sidebar__tools > a.sidebar__item'),
 ];
 const rows = () => toolLinks().map((l) => l.querySelector(".sidebar__item-label")?.textContent);
-/** The tools in sight, in order (More keeps the rest), under Início, which always heads them. */
-const listed = () => rows().slice(1);
+/** Início and the app store: tools like the rest, in sight first and last by default (their own tests place them). */
+const ENDS = ["Início", "Loja de apps"];
+/** The tools in sight, in order (More keeps the rest), between Início and the app store. */
+const listed = () => rows().filter((r) => !ENDS.includes(r ?? ""));
 /** The rail's column (ADR 0310: the icon strip a collapsed panel leaves). */
 const column = () => within(nav()).getByRole("toolbar", { name: "Ferramentas" });
 const tiles = () =>
-  [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings):not(.sidebar__store)")].map(
+  [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings)")].map(
     (l) => l.getAttribute("aria-label")?.split(",")[0],
   );
 const collapse = () => click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
@@ -90,8 +90,9 @@ describe("the tools on top", () => {
     const grip = tasks.querySelector(".sidebar__tool-grip") as HTMLElement;
     await click(grip);
     expect(router.state.location.pathname).toBe(before);
+    // Início is a tool like the rest (first by default): it drags too.
     expect(rows()[0]).toBe("Início");
-    expect(toolLinks()[0]?.getAttribute("draggable")).toBeNull();
+    expect(toolLinks()[0]?.getAttribute("draggable")).toBe("true");
     // Ir para is over the list, and Agora and the collapse beside the workspace.
     expect(
       within(nav())
@@ -152,33 +153,6 @@ describe("the tools on top", () => {
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Início");
     await act(async () => fireEvent.keyDown(document.activeElement as HTMLElement, { key: "End" }));
     expect(document.activeElement?.getAttribute("data-sidebar-toggle")).toBe("");
-  });
-
-  test("the app store is a row right above More that no choice moves; collapsed, a tile; it opens over the page", async () => {
-    const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
-    await settle(8);
-    const before = router.state.location.pathname;
-    const tools = nav().querySelector('.sidebar__block[data-section="tools"] .sidebar__tools') as HTMLElement;
-    const store = within(tools).getByRole("link", { name: "Loja de apps" });
-    // ADR 0016, addendum of 2026-12-13: after the tools in sight and right above More, which keeps the tool it opened
-    // under it. Its icon is the store's (three apps and a plus), not a plug.
-    expect(store.previousElementSibling?.textContent).toBe("Equipe");
-    expect(store.nextElementSibling).toBe(within(tools).getByRole("button", { name: "Mais" }));
-    expect(store.nextElementSibling?.nextElementSibling?.className).toBe("sidebar__more-active");
-    expect(store.querySelector("path")?.getAttribute("d")).toBe(icons.apps[3]?.[1].d);
-    // Not a tool: Personalizar has no choice for it.
-    const setup = await openSetup();
-    expect(within(setup).queryByRole("radiogroup", { name: /Loja de apps/ })).toBeNull();
-    await act(async () => fireEvent.keyDown(setup, { key: "Escape" }));
-    await settle(3);
-    await collapse();
-    const tile = within(column()).getByRole("link", { name: "Loja de apps" });
-    expect(tile.nextElementSibling).toBe(within(column()).getByRole("button", { name: "Mais" }));
-    expect(tile.querySelector(".sidebar__item-label")).toBeNull();
-    await click(tile);
-    await settle(6);
-    expect(document.querySelector(".app-store")).not.toBeNull();
-    expect(router.state.location.pathname).toBe(before);
   });
 
   test("by default the inbox, Agentes, Threads, Tarefas, Drive and Equipe; the rest in More, then Personalizar", async () => {
@@ -421,6 +395,7 @@ describe("the tools on top", () => {
       expect(listed()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Drive", "Tarefas", "Equipe"]);
       expect(toolOrder(state)).toEqual([
         [
+          "home",
           "waiting",
           "agents",
           "threads",
@@ -434,13 +409,12 @@ describe("the tools on top", () => {
           "dashboards",
           "code",
           "taskManager",
+          "appStore",
         ],
       ]);
       expect(tool("Drive").getAttribute("aria-keyshortcuts")).toBe("Alt+Shift+ArrowUp Alt+Shift+ArrowDown");
-      // At the top, up does nothing; an arrow alone moves nothing.
-      await act(async () =>
-        fireEvent.keyDown(tool("Caixa de entrada"), { key: "ArrowUp", altKey: true, shiftKey: true }),
-      );
+      // At the top (Início, first by default), up does nothing; an arrow alone moves nothing.
+      await act(async () => fireEvent.keyDown(tool("Início"), { key: "ArrowUp", altKey: true, shiftKey: true }));
       await act(async () => fireEvent.keyDown(tool("Tarefas"), { key: "ArrowDown" }));
       await settle(3);
       expect(toolOrder(state)).toHaveLength(1);
@@ -466,6 +440,7 @@ describe("the tools on top", () => {
       expect(document.activeElement === tool("Drive")).toBe(true);
       // Wiki stays where the steps left it, in More: the order is Drive's own spot now, not the default's.
       expect(toolOrder(state).at(-1)).toEqual([
+        "home",
         "waiting",
         "agents",
         "threads",
@@ -479,6 +454,7 @@ describe("the tools on top", () => {
         "dashboards",
         "code",
         "taskManager",
+        "appStore",
       ]);
     });
 
@@ -486,17 +462,23 @@ describe("the tools on top", () => {
       const state = await go(noneWaiting());
       const dialog = await openSetup();
       const names = () =>
-        [...dialog.querySelectorAll(".sidebar-setup__row .sidebar-setup__name")].map((n) => n.textContent);
-      // The inbox is one of them (ADR 0310), first by default.
-      expect(names().slice(0, 3)).toEqual(["Caixa de entrada", "Agentes", "Threads"]);
+        [...dialog.querySelectorAll(".sidebar-setup:not(.sidebar-setup--order) .sidebar-setup__name")].map(
+          (n) => n.textContent,
+        );
+      // Início and the inbox are of them (ADR 0310), first by default, and the app store last.
+      expect(names().slice(0, 3)).toEqual(["Início", "Caixa de entrada", "Agentes"]);
+      expect(names().at(-1)).toBe("Loja de apps");
       expect(
-        (within(dialog).getByRole("button", { name: "Mover para cima: Caixa de entrada" }) as HTMLButtonElement)
-          .disabled,
+        (within(dialog).getByRole("button", { name: "Mover para cima: Início" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(
+        (within(dialog).getByRole("button", { name: "Mover para baixo: Loja de apps" }) as HTMLButtonElement).disabled,
       ).toBe(true);
       const up = () => click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       await up();
       await up();
-      expect(names().slice(0, 5)).toEqual(["Caixa de entrada", "Agentes", "Threads", "Drive", "Tarefas"]);
+      expect(names().slice(0, 6)).toEqual(["Início", "Caixa de entrada", "Agentes", "Threads", "Drive", "Tarefas"]);
+      await up();
       await up();
       await up();
       // At the top its up arrow turns off: the focus goes to the row's down arrow, not out of the dialog.
@@ -504,9 +486,18 @@ describe("the tools on top", () => {
       expect(document.activeElement === within(dialog).getByRole("button", { name: "Mover para baixo: Drive" })).toBe(
         true,
       );
-      expect(listed()).toEqual(["Drive", "Caixa de entrada", "Agentes", "Threads", "Tarefas", "Equipe"]);
+      expect(rows()).toEqual([
+        "Drive",
+        "Início",
+        "Caixa de entrada",
+        "Agentes",
+        "Threads",
+        "Tarefas",
+        "Equipe",
+        "Loja de apps",
+      ]);
       await click(within(dialog).getByRole("button", { name: "Mover para baixo: Drive" }));
-      expect(listed()).toEqual(["Caixa de entrada", "Drive", "Agentes", "Threads", "Tarefas", "Equipe"]);
+      expect(rows().slice(0, 3)).toEqual(["Início", "Drive", "Caixa de entrada"]);
       const reset = within(dialog).getByRole("button", { name: "Restaurar o padrão" }) as HTMLButtonElement;
       expect(reset.disabled).toBe(false);
       await click(reset);
@@ -572,6 +563,138 @@ describe("Agentes, a tool like the rest", () => {
   });
 });
 
+describe("Início and the app store, tools like the rest", () => {
+  const storeOpen = () => document.querySelector(".app-store") !== null;
+
+  test("in sight by default, Início first and the app store last, right above More; the store opens over the page", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(noneWaiting()) });
+    await settle(8);
+    const before = router.state.location.pathname;
+    expect(rows()).toEqual([
+      "Início",
+      "Caixa de entrada",
+      "Agentes",
+      "Threads",
+      "Tarefas",
+      "Drive",
+      "Equipe",
+      "Loja de apps",
+    ]);
+    const home = within(nav()).getByRole("link", { name: "Início" });
+    expect(home.getAttribute("href")).toBe(`/org/${ORG_ID}/home`);
+    const store = within(nav()).getByRole("link", { name: "Loja de apps" });
+    // ADR 0016, addendum of 2026-12-13: right above More. Its icon is the store's (three apps and a plus), not a plug.
+    expect(store.nextElementSibling).toBe(within(nav()).getByRole("button", { name: "Mais" }));
+    expect(store.querySelector("path")?.getAttribute("d")).toBe(icons.apps[3]?.[1].d);
+    expect(store.getAttribute("draggable")).toBe("true");
+    await click(store);
+    await settle(6);
+    expect(storeOpen()).toBe(true);
+    expect(router.state.location.pathname).toBe(before);
+  });
+
+  test("Personalizar offers both, Sempre or Em Mais; from More the store opens over the page and Início opens its page; Restaurar o padrão brings them back", async () => {
+    const state = noneWaiting();
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const dialog = await openSetup();
+    for (const tool of ["Início", "Loja de apps"]) {
+      expect(chosen(dialog, tool)).toBe("Sempre");
+      // No count, so no "Quando tiver algo".
+      expect(
+        within(within(dialog).getByRole("radiogroup", { name: tool }))
+          .getAllByRole("radio")
+          .map((r) => r.textContent),
+      ).toEqual(["Sempre", "Em Mais"]);
+    }
+    await choose(dialog, "Início", "Em Mais");
+    await choose(dialog, "Loja de apps", "Em Mais");
+    expect(sent(state)).toEqual([
+      ["home", "more"],
+      ["appStore", "more"],
+    ]);
+    expect(rows()).toEqual(["Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
+    await act(async () => fireEvent.keyDown(dialog, { key: "Escape" }));
+    await settle(3);
+
+    // In More, in their default order: Início first, the app store last.
+    const before = router.state.location.pathname;
+    let more = await openMore();
+    const lines = inMore(more);
+    expect(lines[0]).toBe("Início");
+    expect(lines.at(-1)).toBe("Loja de apps");
+    await click(within(more).getByRole("link", { name: /Loja de apps/ }));
+    await settle(6);
+    expect(storeOpen()).toBe(true);
+    expect(screen().queryByRole("dialog", { name: "Mais" })).toBeNull();
+    expect(router.state.location.pathname).toBe(before);
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await settle(4);
+
+    more = await openMore();
+    const home = within(more).getByRole("link", { name: /Início/ });
+    expect(home.getAttribute("href")).toBe(`/org/${ORG_ID}/home`);
+    await click(home);
+    await settle(4);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
+    // Its page open, More keeps its row in sight under it, as any tool's.
+    expect(nav().querySelector(".sidebar__more-active > a")?.getAttribute("href")).toBe(`/org/${ORG_ID}/home`);
+
+    const setup = await openSetup();
+    await click(within(setup).getByRole("button", { name: "Restaurar o padrão" }));
+    expect(sent(state).at(-1)).toEqual([{}]);
+    expect(rows()[0]).toBe("Início");
+    expect(rows().at(-1)).toBe("Loja de apps");
+  });
+
+  test("collapsed, both are tiles of the strip where the person puts them; the store's opens over the page", async () => {
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await settle(8);
+    const before = router.state.location.pathname;
+    await collapse();
+    expect(tiles()[0]).toBe("Início");
+    const tile = within(column()).getByRole("link", { name: "Loja de apps" });
+    expect(tile.nextElementSibling).toBe(within(column()).getByRole("button", { name: "Mais" }));
+    expect(tile.querySelector(".sidebar__item-label")).toBeNull();
+    await click(tile);
+    await settle(6);
+    expect(storeOpen()).toBe(true);
+    expect(router.state.location.pathname).toBe(before);
+  });
+
+  test("an order saved before they were tools shows them where their fixed rows were", async () => {
+    await go(
+      noneWaiting({
+        sidebarToolOrder: [
+          "drive",
+          "waiting",
+          "agents",
+          "threads",
+          "issues",
+          "wiki",
+          "routines",
+          "calendar",
+          "team",
+          "skills",
+          "dashboards",
+          "code",
+          "taskManager",
+        ],
+      }),
+    );
+    expect(rows()).toEqual([
+      "Início",
+      "Drive",
+      "Caixa de entrada",
+      "Agentes",
+      "Threads",
+      "Tarefas",
+      "Equipe",
+      "Loja de apps",
+    ]);
+  });
+});
+
 describe("the sidebar's parts", () => {
   test("the fixed order, each part in a block of its own; sectors show nowhere in the list (ADR 0260)", async () => {
     const state = seedState();
@@ -605,12 +728,20 @@ describe("one panel, each person's way (ADR 0310)", () => {
     expect(row.className).toBe("sidebar__tiles");
     expect(row.getAttribute("aria-orientation")).toBe("horizontal");
     expect(row.closest(".sidebar__block")?.getAttribute("data-section")).toBe("tools");
-    const names = [...row.querySelectorAll(":scope > a.sidebar__tile:not(.sidebar__store)")].map(
+    const names = [...row.querySelectorAll(":scope > a.sidebar__tile")].map(
       (a) => a.getAttribute("aria-label")?.split(",")[0],
     );
-    expect(names).toEqual(["Início", "Caixa de entrada", "Agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(names).toEqual([
+      "Início",
+      "Caixa de entrada",
+      "Agentes",
+      "Threads",
+      "Tarefas",
+      "Drive",
+      "Equipe",
+      "Loja de apps",
+    ]);
     expect(row.querySelector(".sidebar__item-label")).toBeNull();
-    expect(within(row).getByRole("link", { name: "Loja de apps" })).toBeTruthy();
     expect(within(row).getByRole("button", { name: "Mais" })).toBeTruthy();
     const home = within(row).getByRole("link", { name: "Início" });
     home.focus();
