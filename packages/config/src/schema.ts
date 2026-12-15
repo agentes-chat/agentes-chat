@@ -493,14 +493,51 @@ export const envVars = {
       "Timeout for each Jev call: picking who answers and its judgments (memory, stops, hand-offs, the tools a turn loads). Screen judgments wait at least 6 s. After it, the next step decides, as without Jev.",
     section: "Agents",
   },
+  JEV_PROVIDER: {
+    schema: z.enum(["typesafe", "cloudflare", "local"]).default("typesafe"),
+    description:
+      "Who answers Jev's questions (ADR 0310): `typesafe` (TypeSafe's Jev, with `TYPESAFE_API_KEY` or the key in Settings), `cloudflare` (Cloudflare's Clef on Workers AI, which speaks Jev's API: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`) or `local` (Clef on a server of your own that answers `POST /v1/systemone`, such as Ollama: `JEV_BASE_URL`, no key, nothing leaves your network).",
+    section: "Agents",
+  },
+  JEV_BASE_URL: {
+    schema: z.url().optional(),
+    description:
+      "With `JEV_PROVIDER=local`, the server that answers (default `http://localhost:11434`, Ollama on the same machine; from the compose file's container, `http://host.docker.internal:11434`). With `typesafe`, another address for TypeSafe's API.",
+    section: "Agents",
+    example: "http://host.docker.internal:11434",
+  },
+  JEV_MODEL: {
+    schema: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/)
+      .optional(),
+    description:
+      "The decision model: `jev-latest` on TypeSafe, `clef-flash` on Cloudflare and `clef` on a local server by default (`clef-flash` is the smaller, faster one; on Ollama, the tag you pulled).",
+    section: "Agents",
+  },
   JEV_VISION_MODEL: {
     schema: z
       .string()
-      .regex(/^[a-z0-9][a-z0-9._-]{0,63}$/)
-      .default("jev-preview"),
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/)
+      .optional(),
     description:
-      "Jev model for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images.",
+      "The model for judgments over images (an agent finding a target on a screenshot of its browser or desktop). Needs a release that takes images: `jev-preview` on TypeSafe by default, `JEV_MODEL` on Clef, which reads images itself.",
     section: "Agents",
+  },
+  CLOUDFLARE_ACCOUNT_ID: {
+    schema: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/, "must be a Cloudflare account ID (32 hex characters)")
+      .optional(),
+    description: "With `JEV_PROVIDER=cloudflare`, the Cloudflare account whose Workers AI runs Clef.",
+    section: "Agents",
+  },
+  CLOUDFLARE_API_TOKEN: {
+    schema: z.string().optional(),
+    description:
+      "With `JEV_PROVIDER=cloudflare`, a Cloudflare API token with Workers AI read and edit. Never sent to a browser. Calls are billed to that Cloudflare account.",
+    section: "Agents",
+    secret: true,
   },
   OPENAI_CHEAP_MODEL: {
     schema: modelId.default("gpt-6-luna"),

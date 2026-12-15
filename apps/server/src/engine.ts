@@ -133,6 +133,7 @@ import {
   isAgentesCloud,
   type JobDeps,
   type Judge,
+  jevEndpoint,
   keepAgentPicture,
   type LiveDeps,
   type MailDeps,
@@ -302,12 +303,22 @@ export function buildEngine(o: EngineOptions) {
       skillAfter: config.LEARN_SKILL_AFTER,
     },
   };
-  // The installation's Jev key (ADR 0073): `TYPESAFE_API_KEY`, else the one its owner adds in Settings.
+  // Who answers Jev's questions (ADR 0310): TypeSafe's Jev, or Cloudflare's Clef on Workers AI or a local server.
+  const jev = jevEndpoint({
+    provider: config.JEV_PROVIDER,
+    baseURL: config.JEV_BASE_URL,
+    accountId: config.CLOUDFLARE_ACCOUNT_ID,
+    model: config.JEV_MODEL,
+    visionModel: config.JEV_VISION_MODEL,
+  });
+  // The installation's Jev key (ADR 0073): `TYPESAFE_API_KEY`, else the one its owner adds in Settings. Clef's is
+  // Cloudflare's token, and a local server needs none.
   const jevKey = createJevKey({
     db,
     keyWrapper: adapters.keyWrapper,
     keyWrappers,
-    envKey: config.TYPESAFE_API_KEY,
+    envKey: jev.provider === "cloudflare" ? config.CLOUDFLARE_API_TOKEN : config.TYPESAFE_API_KEY,
+    endpoint: jev,
     fetch: o.jevFetch,
   });
   // The small model that routes and judges on an organization's keys (ADR 0074): the deployment's own on a
@@ -326,8 +337,8 @@ export function buildEngine(o: EngineOptions) {
         createJevJudge({
           key: jevKey,
           gateway,
+          endpoint: jev,
           timeoutMs: config.JEV_TIMEOUT_MS,
-          visionModel: config.JEV_VISION_MODEL,
           fetch: o.jevFetch,
         }),
       ),
@@ -1089,7 +1100,7 @@ export function buildEngine(o: EngineOptions) {
       quietMs: o.routerQuietMs ?? ROUTER_QUIET_MS,
       // Jev first whenever the installation has its key, unless ROUTER_STRATEGY=llm.
       ...((config.ROUTER_STRATEGY ?? "jev") === "jev"
-        ? { jev: { key: jevKey, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
+        ? { jev: { key: jevKey, endpoint: jev, timeoutMs: config.JEV_TIMEOUT_MS, fetch: o.jevFetch } }
         : {}),
     },
   };

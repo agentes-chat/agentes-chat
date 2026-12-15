@@ -149,6 +149,12 @@ test("with TYPESAFE_API_KEY set: shown read-only, 409 on save and remove", async
   expect((await owner("/api/app/jev", { method: "DELETE" })).status).toBe(409);
 });
 
+test("with Clef answering (JEV_PROVIDER=local): no TypeSafe card, and nothing to save", async () => {
+  const { owner } = await server({ env: { JEV_PROVIDER: "local" } });
+  expect((await owner("/api/app/jev")).status).toBe(404);
+  expect((await owner("/api/app/jev", { method: "PUT", json: { apiKey: SECRET_KEY } })).status).toBe(404);
+});
+
 test("ten saves or checks a minute, then 429", async () => {
   const { owner } = await server();
   for (let i = 0; i < 10; i++) {

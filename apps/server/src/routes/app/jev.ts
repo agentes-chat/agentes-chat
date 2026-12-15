@@ -56,7 +56,8 @@ const ApiKey = z.union([
 /** Limits checking keys through this server, so it can't test keys in bulk. */
 const WRITES = { limit: 10, windowMs: 60_000 };
 
-const notFound = "404 for everyone but the installation's pinned owner (ADR 0073), and on agentes.chat itself.";
+const notFound =
+  "404 for everyone but the installation's pinned owner (ADR 0073), on agentes.chat itself, and where Clef answers instead (`JEV_PROVIDER`, ADR 0310).";
 const tooMany = { 429: errorResponse("Too many tries (`rate_limited`)") };
 
 /** The installation's Jev key (ADR 0073): only its pinned owner, and never on agentes.chat's own servers. */
@@ -68,7 +69,9 @@ export function jevRoutes(deps: AppDeps) {
 
   const ownerOnly = async (userId: string): Promise<JevKey> => {
     const jev = deps.extras?.jevKey;
-    if (!jev || isAgentesCloud(config.PUBLIC_URL) || (await pinnedOwner(db)) !== userId) throw new NotFoundError();
+    // Clef (ADR 0310) is set up only in the server's settings: no TypeSafe key to show or change here.
+    if (!jev || config.JEV_PROVIDER !== "typesafe" || isAgentesCloud(config.PUBLIC_URL)) throw new NotFoundError();
+    if ((await pinnedOwner(db)) !== userId) throw new NotFoundError();
     return jev;
   };
   const allowed = async (userId: string) => (await deps.adapters.rateLimiter.consume(`jev:${userId}`, WRITES)).allowed;

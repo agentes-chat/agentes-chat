@@ -126,6 +126,9 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       "HOST_COMPUTER_TOKEN can't be set with MACHINE_PROVISIONING=external: every workspace gets its own computer, and no other computer joins it",
     ]);
   }
+  if (config.JEV_PROVIDER === "cloudflare" && !(config.CLOUDFLARE_ACCOUNT_ID && config.CLOUDFLARE_API_TOKEN)) {
+    throw new ConfigError(["JEV_PROVIDER=cloudflare needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN"]);
+  }
   if (Boolean(config.BILLING_URL) !== Boolean(config.BILLING_LINK_SECRET)) {
     throw new ConfigError(["BILLING_URL and BILLING_LINK_SECRET go together: set both or neither"]);
   }

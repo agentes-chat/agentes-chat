@@ -140,6 +140,15 @@ describe("loadConfig", () => {
     }
   });
 
+  test("Clef on Workers AI needs its account and token; a local server needs nothing", () => {
+    expect(() => loadConfig({ ...valid, JEV_PROVIDER: "cloudflare" })).toThrow(/CLOUDFLARE_ACCOUNT_ID/);
+    const cf = { JEV_PROVIDER: "cloudflare", CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), CLOUDFLARE_API_TOKEN: "t" };
+    expect(loadConfig({ ...valid, ...cf }).JEV_PROVIDER).toBe("cloudflare");
+    expect(loadConfig({ ...valid, JEV_PROVIDER: "local", JEV_MODEL: "clef:27b-q4_K_M" }).JEV_MODEL).toBe(
+      "clef:27b-q4_K_M",
+    );
+  });
+
   test("rejects a short secret and a non-postgres URL", () => {
     expect(() => loadConfig({ ...valid, AGENTES_SECRET: "short" })).toThrow(/AGENTES_SECRET/);
     expect(() => loadConfig({ ...valid, DATABASE_URL: "mysql://x" })).toThrow(/DATABASE_URL/);
