@@ -54707,9 +54707,6 @@
   "billing.shareUsed": {
     "value": "{{share}} used"
   },
-  "billing.files": {
-    "value": "Files"
-  },
   "referrals.open": {
     "value": "Affiliates"
   },
@@ -56220,6 +56217,9 @@
   "widgets.kinds.share": {
     "value": "Parts of a whole"
   },
+  "widgets.kinds.custom": {
+    "value": "Custom"
+  },
   "widgets.schedules.half": {
     "value": "Every 30 min"
   },
@@ -56312,6 +56312,105 @@
   },
   "widgets.kindWords.more": {
     "value": "more"
+  },
+  "widgets.kindWords.leftDays": {
+    "value": "{{d}} d {{h}} h"
+  },
+  "widgets.kindWords.leftHours": {
+    "value": "{{h}} h {{m}} min"
+  },
+  "widgets.kindWords.leftMinutes": {
+    "value": "{{m}} min"
+  },
+  "widgets.kindWords.leftSeconds": {
+    "value": "{{s}} s"
+  },
+  "widgets.kindWords.leftDone": {
+    "value": "Now"
+  },
+  "widgets.kindWords.stars": {
+    "value": "{{value}} of 5"
+  },
+  "widgets.kindWords.checked": {
+    "value": "{{done}} of {{total}}"
+  },
+  "widgets.look.label": {
+    "value": "Look"
+  },
+  "widgets.look.standard": {
+    "value": "Standard"
+  },
+  "widgets.look.hint": {
+    "value": "On a dashboard it rests in the standard colors and shows its own when you point at it or open it."
+  },
+  "widgets.look.ground": {
+    "value": "Background"
+  },
+  "widgets.look.voice": {
+    "value": "Type"
+  },
+  "widgets.look.texture": {
+    "value": "Texture"
+  },
+  "widgets.look.grounds.paper": {
+    "value": "Paper"
+  },
+  "widgets.look.grounds.graphite": {
+    "value": "Graphite"
+  },
+  "widgets.look.grounds.night": {
+    "value": "Night"
+  },
+  "widgets.look.grounds.sea": {
+    "value": "Sea"
+  },
+  "widgets.look.grounds.leaf": {
+    "value": "Leaf"
+  },
+  "widgets.look.grounds.lime": {
+    "value": "Lime"
+  },
+  "widgets.look.grounds.sun": {
+    "value": "Sun"
+  },
+  "widgets.look.grounds.clay": {
+    "value": "Clay"
+  },
+  "widgets.look.grounds.plum": {
+    "value": "Plum"
+  },
+  "widgets.look.grounds.sand": {
+    "value": "Sand"
+  },
+  "widgets.look.voices.sans": {
+    "value": "Sans"
+  },
+  "widgets.look.voices.display": {
+    "value": "Display"
+  },
+  "widgets.look.voices.mono": {
+    "value": "Mono"
+  },
+  "widgets.look.voices.dots": {
+    "value": "Dots"
+  },
+  "widgets.look.textures.plain": {
+    "value": "Plain"
+  },
+  "widgets.look.textures.dots": {
+    "value": "Dithered"
+  },
+  "widgets.press.button": {
+    "value": "{{name}} pressed “{{label}}”"
+  },
+  "widgets.press.ticked": {
+    "value": "{{name}} ticked “{{item}}”"
+  },
+  "widgets.press.unticked": {
+    "value": "{{name}} unticked “{{item}}”"
+  },
+  "widgets.press.someone": {
+    "value": "Someone"
   },
   "widgets.failure.resolve": {
     "value": "Resolve"
@@ -57216,6 +57315,9 @@
   "dashboards.newWidget.formatHints.share": {
     "value": "The parts of a whole"
   },
+  "dashboards.newWidget.formatHints.custom": {
+    "value": "Its own parts and buttons, the way you ask"
+  },
   "dashboards.pinTop": {
     "value": "Pin to the top"
   },
@@ -57305,6 +57407,15 @@
   },
   "dashboards.errors.needsAi": {
     "value": "{{agentName}} can't update this widget yet. The widget says why."
+  },
+  "dashboards.errors.invalidLook": {
+    "value": "That look isn't one a widget has."
+  },
+  "dashboards.errors.pressInvalid": {
+    "value": "This widget changed meanwhile. Try again."
+  },
+  "dashboards.errors.pressNotReady": {
+    "value": "Wait for the widget to be ready, then press it again."
   },
   "teamPlan.start.templates": {
     "value": "See team templates"

@@ -23010,7 +23010,8 @@
       "days": "Günler",
       "status": "Durum",
       "funnel": "Huni",
-      "share": "Bütünün parçaları"
+      "share": "Bütünün parçaları",
+      "custom": "Serbest"
     },
     "schedules": {
       "half": "30 dakikada bir",
@@ -23057,7 +23058,50 @@
     "kindWords": {
       "went": "{{pct}} devam etti",
       "fewer": "az",
-      "more": "çok"
+      "more": "çok",
+      "leftDays": "{{d}} g {{h}} sa",
+      "leftHours": "{{h}} sa {{m}} dk",
+      "leftMinutes": "{{m}} dk",
+      "leftSeconds": "{{s}} sn",
+      "leftDone": "Şimdi",
+      "stars": "5 üzerinden {{value}}",
+      "checked": "{{done}}/{{total}}"
+    },
+    "look": {
+      "label": "Görünüm",
+      "standard": "Standart",
+      "hint": "Panoda standart renklerde durur, üzerine geldiğinizde ya da açtığınızda kendi renklerini gösterir.",
+      "ground": "Arka plan",
+      "voice": "Yazı tipi",
+      "texture": "Doku",
+      "grounds": {
+        "paper": "Kâğıt",
+        "graphite": "Grafit",
+        "night": "Gece",
+        "sea": "Deniz",
+        "leaf": "Yaprak",
+        "lime": "Misket limonu",
+        "sun": "Güneş",
+        "clay": "Kil",
+        "plum": "Erik",
+        "sand": "Kum"
+      },
+      "voices": {
+        "sans": "Sans",
+        "display": "Display",
+        "mono": "Mono",
+        "dots": "Noktalar"
+      },
+      "textures": {
+        "plain": "Düz",
+        "dots": "Noktalı"
+      }
+    },
+    "press": {
+      "button": "{{name}}, “{{label}}” düğmesine bastı",
+      "ticked": "{{name}}, “{{item}}” öğesini işaretledi",
+      "unticked": "{{name}}, “{{item}}” öğesinin işaretini kaldırdı",
+      "someone": "Biri"
     },
     "failure": {
       "resolve": "Çöz",
@@ -23419,7 +23463,8 @@
         "days": "Haftalar boyunca günde bir kare",
         "status": "Her hizmetin durumu ve son kontrolleri",
         "funnel": "Yolda insan kaybeden adımlar",
-        "share": "Bir bütünün parçaları"
+        "share": "Bir bütünün parçaları",
+        "custom": "İstediğiniz gibi kendi parçaları ve düğmeleri"
       }
     },
     "pinTop": "En üste sabitle",
@@ -23454,7 +23499,10 @@
       "notAgentMessage": "Yalnızca bir ajanın grafiği sabitlenebilir.",
       "promptRequired": "Widget'ın ne göstermesi gerektiğini yazın.",
       "notTested": "Önce test edin: widget, testi başarılı olunca oluşturulur.",
-      "needsAi": "{{agentName}} bu widget'ı henüz güncelleyemiyor. Nedeni widget'ta yazıyor."
+      "needsAi": "{{agentName}} bu widget'ı henüz güncelleyemiyor. Nedeni widget'ta yazıyor.",
+      "invalidLook": "Widget'larda böyle bir görünüm yok.",
+      "pressInvalid": "Bu widget bu arada değişti. Yeniden deneyin.",
+      "pressNotReady": "Widget hazır olana kadar bekleyin, sonra yeniden basın."
     }
   },
   "teamPlan": {
