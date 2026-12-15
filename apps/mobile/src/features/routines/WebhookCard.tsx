@@ -10,7 +10,13 @@ import {
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { runMessageLink } from "@agenteschat/client/lib/routine-view";
-import { GROUP_BY_EXAMPLE, hookCurl, isRefusedHookCall } from "@agenteschat/client/lib/routines";
+import {
+  canChangeHookTrust,
+  GROUP_BY_EXAMPLE,
+  hookAccessKey,
+  hookCurl,
+  isRefusedHookCall,
+} from "@agenteschat/client/lib/routines";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -28,7 +34,7 @@ import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { CommandBlock, confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useOrgId } from "../shared/hooks";
+import { useColors, useMeId, useOrgId } from "../shared/hooks";
 import { useFailed } from "./hooks";
 
 /** The changes that break the services calling the address, each asked first: what stops working. */
@@ -63,7 +69,9 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
   const hook = useRoutineHook(orgId, r.id);
   const action = useRoutineHookAction(orgId, r.id);
   const save = useRoutineAction(orgId);
+  const meId = useMeId();
   const [secret, setSecret] = useState<string | null>(null);
+  const [pasting, setPasting] = useState(false);
   const data = hook.data;
   // While the address loads, its rows' shape; if it can't, why, with Retry.
   if (!data) {
@@ -93,6 +101,8 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
       { onError: failed },
     );
   };
+  // Only its creator turns trust on (the server's `requireTrustSetter`); whoever manages it turns it off.
+  const trustable = canChangeHookTrust(r, meId);
   const ask = (what: keyof typeof QUESTIONS) =>
     confirmAction({
       title: t(QUESTIONS[what].title),
@@ -105,7 +115,9 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
     <>
       <GroupedHeader>{t("routines.webhook.address")}</GroupedHeader>
       <CommandBlock command={data.url} copiedTitle={t("routines.webhook.copied")} />
-      <GroupedFooter>{t("routines.webhook.addressHelp")}</GroupedFooter>
+      <GroupedFooter>
+        {t("common.joinSentences", { a: t("routines.webhook.addressHelp"), b: t(hookAccessKey(r)) })}
+      </GroupedFooter>
       <View style={styles.gap} />
       <GroupedList>
         <GroupedRow
@@ -131,6 +143,12 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
           disabled={action.isPending}
           onPress={() => (data.signed ? ask("secret") : run("secret"))}
         />
+        <GroupedRow
+          icon="key"
+          label={t("routines.webhook.pasteSecret")}
+          disabled={action.isPending}
+          onPress={() => setPasting(!pasting)}
+        />
         {data.signed ? (
           <GroupedRow
             icon="x"
@@ -140,13 +158,44 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
           />
         ) : null}
       </GroupedList>
+      {pasting ? (
+        <PasteSecret
+          routine={r}
+          onDone={() => {
+            setPasting(false);
+            setSecret(null);
+          }}
+        />
+      ) : null}
       <GroupedFooter>{t(data.signed ? "routines.webhook.signedOn" : "routines.webhook.signedOff")}</GroupedFooter>
       {secret && data.signed ? (
         <>
           <GroupedFooter>{t("routines.webhook.secretOnce")}</GroupedFooter>
-          <CommandBlock command={secret} copiedTitle={t("routines.webhook.secretCopied")} />
+          <CommandBlock command={secret} copiedTitle={t("routines.webhook.secretCopied")} sensitive />
         </>
       ) : null}
+
+      <View style={styles.gap} />
+      <GroupedList>
+        <GroupedRow
+          label={t("routines.webhook.trustedSwitch")}
+          labelLines={0}
+          hint={{
+            name: t("common.about", { label: t("routines.webhook.trustedSwitch") }),
+            text: t("routines.webhook.trustedSwitchHelp"),
+          }}
+          {...(trustable ? {} : { status: t("routines.webhook.trustedCreatorOnly") })}
+          subLines={0}
+          toggle={data.trusted}
+          disabled={save.isPending || !trustable}
+          onPress={() =>
+            save.mutate(
+              { type: "update", id: r.id, patch: { trigger: { type: "webhook", trusted: !data.trusted } } },
+              { onError: failed },
+            )
+          }
+        />
+      </GroupedList>
 
       <GroupedHeader
         hint={{
@@ -162,6 +211,7 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
             key={m}
             label={m}
             checked={data.methods.includes(m)}
+            many
             disabled={save.isPending || (data.methods.length === 1 && data.methods.includes(m))}
             onPress={() => toggleMethod(m)}
           />
@@ -178,6 +228,8 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
           data.methods,
         )}
         copiedTitle={t("routines.webhook.exampleCopied")}
+        // The example carries the secret itself while it is shown.
+        sensitive={Boolean(data.signed && secret)}
       />
       <View style={styles.gap} />
       <GroupedList>
@@ -255,6 +307,56 @@ function GroupBy({ routine: r, groupBy }: { routine: Routine; groupBy: string | 
       <GroupedFooter>
         {groupBy ? t("routines.webhook.groupByOn", { path: groupBy }) : t("routines.webhook.groupByOff")}
       </GroupedFooter>
+    </>
+  );
+}
+
+/** The service's own signing secret (Linear makes its own), the web's field for the phone: never shown back. */
+function PasteSecret({ routine: r, onDone }: { routine: Routine; onDone: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const orgId = useOrgId();
+  const toast = useToast();
+  const failed = useFailed();
+  const action = useRoutineHookAction(orgId, r.id);
+  const [value, setValue] = useState("");
+  const submit = () => {
+    if (!value.trim() || action.isPending) return;
+    action.mutate(
+      { paste: value.trim() },
+      {
+        onSuccess: () => {
+          toast({ title: t("routines.webhook.secretPasted"), icon: "check" });
+          onDone();
+        },
+        onError: failed,
+      },
+    );
+  };
+  return (
+    <>
+      <GroupedHeader>{t("routines.webhook.pasteLabel")}</GroupedHeader>
+      <GroupedList>
+        <TextInput
+          value={value}
+          onChangeText={setValue}
+          onSubmitEditing={submit}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={512}
+          returnKeyType="done"
+          editable={!action.isPending}
+          accessibilityLabel={t("routines.webhook.pasteLabel")}
+          style={[fieldText("callout"), styles.input, { color: c.ink }]}
+        />
+        <GroupedRow
+          icon="check"
+          label={t("common.save")}
+          disabled={!value.trim() || action.isPending}
+          onPress={submit}
+        />
+      </GroupedList>
     </>
   );
 }

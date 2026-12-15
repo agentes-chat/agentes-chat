@@ -7,6 +7,7 @@ import {
   applyLiveEvent,
   applyMachineEvent,
   applyNotificationEvent,
+  applyTalkAskEvent,
   applyUnreadEvent,
   applyWorkspaceEvent,
   cacheApproval,
@@ -18,10 +19,12 @@ import {
   type ThreadFollowEvent,
   type ThreadInfo,
 } from "@agenteschat/client";
+import { hearRelay } from "@agenteschat/client/lib/relay";
 import { playSound, soundForEvent } from "@agenteschat/client/lib/sounds";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { AppState } from "react-native";
+import { countReconnect } from "@/lib/perf";
 import { feedIsland, island } from "../island/island";
 import { useConnection, useOrgId } from "./hooks";
 
@@ -38,6 +41,8 @@ export function useUserEvents() {
   useEffect(() => {
     if (!connection) return;
     const offUser = connection.onUserEvent((event) => {
+      // Who answered a sign-in through the computer, for the screen that hands it to one (ADR 0299).
+      hearRelay(event);
       if ((event.type === "approval.created" || event.type === "approval.decided") && "approval" in event) {
         cacheApproval(qc, orgId, event.approval as Approval);
         void qc.invalidateQueries({ queryKey: keys.approvals(orgId) });
@@ -46,11 +51,11 @@ export function useUserEvents() {
         applyNotificationEvent(qc, orgId, event);
         // The island at the top (ADR 0071 §9): what reaches me while the app is open, and what I settled elsewhere.
         feedIsland(event);
-        // Something new reached you somewhere: the conversation list's unread and last lines, at once. A fetch under
-        // way serves a burst (the undo of "Clear all" restores row by row); a new one stands for the burst read
-        // the message's own `channel.activity` queued.
+        // Something new reached you somewhere: the conversation list's unread and last lines, at once, unless its
+        // message's `channel.activity` already put them in. A fetch under way serves a burst (the undo of "Clear all"
+        // restores row by row); a new one stands for the burst read the message's own `channel.activity` queued.
         if (event.type === "notification.upserted") {
-          readConversationListsNow(qc, orgId);
+          readConversationListsNow(qc, orgId, event.notification.source.messageId);
           // Its sound (ADR 0070); the push covers the app in the background.
           const sound = soundForEvent(event, AppState.currentState !== "active");
           if (sound) playSound(sound);
@@ -58,6 +63,8 @@ export function useUserEvents() {
       }
       // Unread marks: a message where you are, and your reads and mutes from any device.
       applyUnreadEvent(qc, orgId, event);
+      // "Pedir para falar": an ask of mine, or one I may decide, changed in that conversation.
+      applyTalkAskEvent(qc, orgId, event);
       // "Seguir" changed on one of your devices.
       if (event.type === "thread.follow" && "threadId" in event) {
         const follow = event as ThreadFollowEvent;
@@ -96,9 +103,12 @@ export function useUserEvents() {
         refreshMission(qc, orgId, event.missionId);
     });
     // Missed while offline (the inbox, the requests, the standing, the computers, the lists): `RealtimeProvider` reads
-    // everything again on a reconnect; reading them here too would only start those reads over.
+    // everything again on a reconnect; reading them here too would only start those reads over. Counted for the app's
+    // vitals.
+    const offReconnect = connection.onReconnect(countReconnect);
     return () => {
       offUser();
+      offReconnect();
       // In the background, or another workspace: its notices go (the inbox keeps them).
       island.clear();
     };

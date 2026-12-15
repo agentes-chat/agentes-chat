@@ -1,3 +1,4 @@
+import { notifyManager } from "@tanstack/react-query";
 import type { ChannelEvent, UserEvent } from "../api/types";
 import { decodeBrowserFrameBytes } from "../browser/frame-bytes";
 import { type BrowserWatcher, createBrowserWatches } from "../browser/watches";
@@ -21,7 +22,9 @@ import type { TypingKind } from "./typing";
  *   stayed up `RECONNECT_HEALTHY_MS` (a server that takes the socket and drops it at once doesn't get a dial every
  *   second); waits at least what a close reason's `retry-after=` asks; keeps one socket at a time; in a hidden tab
  *   (`hidden`) waits from the longest step; shown again or back online (`checkAlive`), dials within the first step;
- * - tells listeners so they catch up over HTTP (real-time is best effort, the database is the source of truth);
+ * - tells listeners so they catch up over HTTP (real-time is best effort, the database is the source of truth), at a
+ *   random point within a few seconds; at once when the app started it again after a `stop()` (the phone back in
+ *   front: that app's own moment, not a restart's wave);
  * - pings to keep the connection alive through proxies, and drops a socket whose pong doesn't come back
  *   (`pongTimeoutMs`): after a network change or a sleep the browser can keep a dead socket "open" for
  *   minutes while HTTP still works, so messages send and nothing arrives live;
@@ -80,7 +83,7 @@ export interface SocketLike {
   onerror: ((ev: unknown) => void) | null;
 }
 
-export type SocketFactory = (url: string) => SocketLike;
+export type SocketFactory = (url: string, protocols?: string[]) => SocketLike;
 
 export interface Timers {
   setTimeout(fn: () => void, ms: number): unknown;
@@ -238,11 +241,17 @@ export class RealtimeConnection {
   private pongTimer: unknown = null;
   /** Channels the server confirmed on this socket. */
   private readonly confirmed = new Set<string>();
+  /** `open` frames waiting for their channel's confirmation (`sendOpen`), by channel. */
+  private readonly opening = new Map<string, { type: "open"; channelId: string; threadId?: string }>();
   private readonly retries = new Map<string, { timer: unknown; attempt: number }>();
   /** Recent `message.created` ids, oldest first. */
   private readonly heard = new Set<string>();
+  /** Started again after a `stop()`, its first socket not open nor lost yet. */
+  private restarted = false;
   private everOpened = false;
   private stopped = true;
+  /** This connection's id on the server (`?tab=`): its new socket replaces one it left behind there. */
+  private readonly tab = Math.random().toString(36).slice(2, 12);
   status: ConnectionStatus = "idle";
 
   constructor(
@@ -284,6 +293,7 @@ export class RealtimeConnection {
   start() {
     if (!this.stopped) return;
     this.stopped = false;
+    this.restarted = this.everOpened;
     this.open();
   }
 
@@ -319,6 +329,7 @@ export class RealtimeConnection {
       if (current.size === 0) {
         this.listeners.delete(channelId);
         this.confirmed.delete(channelId);
+        this.opening.delete(channelId);
         this.send({ type: "unsubscribe", channelId });
       }
     };
@@ -334,6 +345,32 @@ export class RealtimeConnection {
       channelId,
       ...(threadId ? { threadId } : {}),
       ...(kind === "voice" ? { kind } : {}),
+    });
+  }
+
+  /**
+   * A DM or a thread is open on screen: the agent that answers there gets its CLI ready (the server's `open`). The
+   * server takes it only in a channel it confirmed on this socket, so it waits for that.
+   */
+  sendOpen(channelId: string, threadId?: string | null) {
+    const frame = { type: "open" as const, channelId, ...(threadId ? { threadId } : {}) };
+    if (this.confirmed.has(channelId)) this.send(frame);
+    else this.opening.set(channelId, frame);
+  }
+
+  /**
+   * A sign that a message to an agent comes soon, in a channel this socket reads: the composer focused (`focus`), or an
+   * agent picked after `@` (`mention`, with its id). The server may wake the agents' computer for it. Older servers
+   * answer `bad_frame`, which nothing reads.
+   */
+  sendIntent(channelId: string, threadId: string | null | undefined, signal: "focus" | "mention", agentId?: string) {
+    if (!this.confirmed.has(channelId)) return;
+    this.send({
+      type: "intent",
+      channelId,
+      ...(threadId ? { threadId } : {}),
+      signal,
+      ...(agentId ? { agentId } : {}),
     });
   }
 
@@ -354,8 +391,9 @@ export class RealtimeConnection {
 
   /**
    * Read again over HTTP what may have been missed, at a random point within `CATCH_UP_SPREAD_MS`: after a reconnect,
-   * or when the server says it missed events (`resync`). `full`: anything cached may be old; otherwise the socket was
-   * back within `BRIEF_GAP_MS` and what is on screen reading again is enough.
+   * or when the server says it missed events (`resync`); at once after a `start()` that followed a `stop()`, if its
+   * first socket opens. `full`: anything cached may be old; otherwise the socket was back within `BRIEF_GAP_MS` and
+   * what is on screen reading again is enough.
    */
   onCatchUp(listener: (full: boolean) => void) {
     this.catchUpListeners.add(listener);
@@ -364,11 +402,11 @@ export class RealtimeConnection {
     };
   }
 
-  private queueCatchUp(full: boolean) {
+  private queueCatchUp(full: boolean, atOnce = false) {
     if (this.catchUpListeners.size === 0) return;
     this.catchUpFull ||= full;
     if (this.catchUpTimer !== null) return;
-    const spread = this.options.catchUpSpreadMs ?? CATCH_UP_SPREAD_MS;
+    const spread = atOnce ? 0 : (this.options.catchUpSpreadMs ?? CATCH_UP_SPREAD_MS);
     const delay = Math.floor((this.options.random ?? Math.random)() * spread);
     this.catchUpTimer = this.timers.setTimeout(() => {
       this.catchUpTimer = null;
@@ -657,7 +695,8 @@ export class RealtimeConnection {
     this.dropSocket(1000, "replaced");
     let socket: SocketLike;
     try {
-      socket = this.options.createSocket(this.options.url);
+      const url = this.options.url;
+      socket = this.options.createSocket(`${url}${url.includes("?") ? "&" : "?"}tab=${this.tab}`);
     } catch {
       this.scheduleReconnect();
       return;
@@ -679,16 +718,18 @@ export class RealtimeConnection {
       this.browserWatches.resumeAll();
       this.startPing();
       if (reconnected) {
-        this.queueCatchUp(full);
+        this.queueCatchUp(full, this.restarted);
         for (const l of this.reconnectListeners) l();
       }
+      this.restarted = false;
     };
     socket.onmessage = (ev) => {
       // Anything heard proves the socket alive.
       this.lastHeardAt = this.now();
       if (this.pongTimer !== null) this.timers.clearTimeout(this.pongTimer);
       this.pongTimer = null;
-      this.handle(parseServerFrame(ev.data));
+      // What one frame changes in the caches (a message, its thread's line, the run's state) tells the screens once.
+      notifyManager.batch(() => this.handle(parseServerFrame(ev.data)));
     };
     socket.onerror = () => {
       // `onclose` follows and schedules the retry.
@@ -704,6 +745,8 @@ export class RealtimeConnection {
       this.downSince = ping > 0 ? Math.min(this.now(), due) : this.now();
     }
     if (code !== undefined && MISSED_CLOSE_CODES.has(code)) this.missedOnClose = true;
+    // A restart whose first dial failed (the server restarting) comes back with everyone else: spread out.
+    this.restarted = false;
     const now = this.now();
     if (this.openedAt !== null && now - this.openedAt >= RECONNECT_HEALTHY_MS) this.attempt = 0;
     this.openedAt = null;
@@ -785,6 +828,9 @@ export class RealtimeConnection {
     } else if (frame.type === "subscribed") {
       this.confirmed.add(frame.channelId);
       this.clearRetry(frame.channelId);
+      const opened = this.opening.get(frame.channelId);
+      this.opening.delete(frame.channelId);
+      if (opened) this.send(opened);
       for (const l of this.subscribedListeners) l(frame.channelId);
     } else if (frame.type === "unsubscribed") {
       // Dropped by the server (archived, membership recheck), or the answer to an unsubscribe overtaken by a new
@@ -883,7 +929,14 @@ export class RealtimeConnection {
 
   private setStatus(status: ConnectionStatus) {
     if (this.status === status) return;
+    if (status === "open") openSockets++;
+    else if (this.status === "open") openSockets--;
     this.status = status;
     for (const l of this.statusListeners) l(status);
   }
 }
+
+let openSockets = 0;
+
+/** Whether any of this app's realtime sockets is open: polls that only back events up may wait longer then. */
+export const realtimeOpen = () => openSockets > 0;

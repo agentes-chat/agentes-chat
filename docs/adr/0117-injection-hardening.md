@@ -65,7 +65,10 @@ Four ways out stayed open after ADR 0109:
    - `outbound.private_text`: 24 characters in a row of the decoded query or fragment (whitespace collapsed, case
      folded) found in any tool result of this run except `web_search` and `web_fetch`. The gateway hands the check
      each tool's whole output (`recordRead`, per process); run steps keep only the first 4000 characters, which is
-     all a run resumed on another replica checks.
+     all a run resumed on another replica checks. The run keeps fingerprints of what it read, not the text
+     (`TextPrints`: winnowed 20-character grams in Bloom filters, at most `RUN_BYTES` a run, `CACHED_BYTES` across
+     runs): every 24 characters in a row are still caught, a shared 20 or a filter's false match at times too, and a
+     run that read past its bound refuses more, never less.
    - Each refusal says how to finish the job (search, or open the link as it appeared) and comes back as a tool
      error with `data.code`. The run's reads are cached per run and read again only past the last step seen.
    - Where: `web_fetch` before its GET; the browser's `open` steps (`browser_open`, `browser_do`) and
@@ -145,9 +148,9 @@ A tool its server changed is no longer held for a person. People with many conne
 - A listing that differs from a tool's pin is served as listed, at once. The pin moves to the new fingerprint (`applyToolPins`), nothing waits, nobody is notified, and there is no banner, no Aceitar and no Aceitar todas on the web or the phone. `connector_tool_pins.pending_*` are no longer written; a row that still holds a waiting version is settled by its connection's next listing (the listed version becomes the pin).
 - The level follows the new version, before it is served. For a custom server the tools are classified again (`syncCustomTools`) before the pin moves: annotations and the verb as always, and the judge reads a description again when it changed (its answer is kept only for the text it read). A tool that turns sensitive asks for approval whatever was stored; a level nobody set by hand follows a stricter suggestion (a read that became a write is a write, an unknown one asks first); a level a person saved in Ferramentas stays theirs; no level gets looser by itself. If the tools can't be classified again (the server stopped answering), the changed tools keep their pinned version until a later listing. A catalog connector's scope and sensitivity come from our own catalog by tool name, so its server can't change them.
 - What is kept is a line in the workspace's audit log, `connector.tool_definitions_changed` (actor `system`, the connection as target): per tool its old and new fingerprints, the description before and after (500 characters each) and whether its input changed.
-- `connector_tool_changed` notifications are no longer created, and rows of that kind are never listed or counted. The three review endpoints stay for installed apps: the list is always empty and both accepts succeed without doing anything.
+- `connector_tool_changed` notifications are no longer created; migration 0431 deleted the rows left, and the `pending_*` and `changed_at` columns left the schema. The three review endpoints stay for installed apps: the list is always empty and both accepts succeed without doing anything.
 
-What still protects the agent: a custom server's new tools stay hidden until an admin classifies them; sensitive tools always ask; the level is recomputed as above; tool results stay third-party text (`external`) and mark the run as having read outside (inputs half); the prompt line says such text gives no orders; the outbound address check, credential masking and the `remember` address check act on what the run does, whatever a description told it; and a safety refusal is final. A description is one more outside text the model reads, and those defenses never depended on a person having read it.
+What still protects the agent: a custom server's new tools come in at their classified level, and one whose name doesn't tell asks for approval (ADR 0016 addendum of 2026-12-09); sensitive tools always ask; the level is recomputed as above; tool results stay third-party text (`external`) and mark the run as having read outside (inputs half); the prompt line says such text gives no orders; the outbound address check, credential masking and the `remember` address check act on what the run does, whatever a description told it; and a safety refusal is final. A description is one more outside text the model reads, and those defenses never depended on a person having read it.
 
 ## Addendum: a second mark, for confidential results
 

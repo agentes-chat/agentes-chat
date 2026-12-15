@@ -83,6 +83,19 @@ test("the prompt tool: a deny-list command is refused at once with its kind, nev
   expect(s.calls).toHaveLength(1);
 });
 
+test("Claude Code's PowerShell tool: the deny list, secrets and pushes are read on the computer as for Bash", async () => {
+  const s = server([]);
+  const ps = (command: string) => ({ tool_name: "PowerShell", input: { command } });
+  expect(await permissionPrompt(ps("gh pr merge 914"), s.call, instant)).toEqual({
+    behavior: "deny",
+    message: approvalMessage("This is a merge", ASK_IN_CHAT),
+  });
+  expect((await permissionPrompt(ps("Get-Content ~/.ssh/id_rsa"), s.call, instant)).behavior).toBe("deny");
+  // A push with nowhere to read the repository from waits for a person, without asking the server.
+  expect((await permissionPrompt(ps("git push origin main"), s.call, instant)).behavior).toBe("deny");
+  expect(s.calls.map((c) => (c.refused as { code?: string } | undefined)?.code)).toEqual(["never", "secret"]);
+});
+
 test("the prompt tool: a refusal for a key in an address is told without the key", async () => {
   const s = server([]);
   const key = `ghp_${"A".repeat(36)}`;
@@ -219,6 +232,23 @@ test("the prompt tool: plain reads are allowed at once (no card, nothing posted)
   }).permissions;
   expect(settings.deny).toContain("Read(//var/lib/agentes-runner/**)");
   expect(settings.deny).toContain("Bash(*/var/lib/agentes-runner/*)");
+  // A task whose settings allow `cat`: the person's own Claude Code by its real path too, a repository's never.
+  const task = claudePermissionSettings("work", [], undefined, { home: "/Users/w" }).permissions;
+  expect(task.allow).toContain("Bash(cat *)");
+  expect(task.deny).toEqual(expect.arrayContaining(["Read(~/.claude/**)", "Bash(*/Users/w/.claude*)"]));
+  expect(task.deny.some((r) => ruleMatches(r, "Bash", { command: "cat /Users/w/.claude/history.jsonl" }))).toBe(true);
+  expect(task.deny.some((r) => ruleMatches(r, "Bash", { command: "cat /Users/w/code/app/.claude/x.md" }))).toBe(false);
+  // A turn on the computer's own sign-in: its prompt tool refuses the person's transcripts, its own folder it reads.
+  const own = mcpScopeFromEnv({ AGENTES_MCP_CWD: "/Users/w/agentes/ada", HOME: "/Users/w" });
+  const transcripts = server([{ behavior: "allow" }]);
+  for (const command of ["cat /Users/w/.claude/projects/-Users-w-code/s.jsonl", "cat ~/.claude/.credentials.json"]) {
+    expect((await permissionPrompt(bash(command), transcripts.call, { ...instant, scope: own })).behavior).toBe("deny");
+  }
+  expect(transcripts.calls.map((c) => (c.refused as { code: string }).code)).toEqual(["secret", "secret"]);
+  const reads = server([]);
+  expect(
+    (await permissionPrompt(bash("cat .claude/settings.json"), reads.call, { ...instant, scope: own })).behavior,
+  ).toBe("allow");
   expect(
     claudeMcpConfig({ command: ["node", "r.mjs"], taskId: "t1", socketPath: "/s", token: "t", runnerHome: "/srv/r" })
       .mcpServers.agentes.env,

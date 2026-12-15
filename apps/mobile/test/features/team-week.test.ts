@@ -11,6 +11,7 @@ import {
   teamWeekGroups,
   teamWeekGroupTitle,
   teamWeekRowText,
+  teamWeekSectionKey,
 } from "@agenteschat/client/lib/team-week";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
@@ -44,7 +45,12 @@ test("suggestions sit under their agent's face, a line each with no button; the 
   expect(card).not.toContain('variant="secondary"');
   expect(card).not.toContain('size="sm"');
   // What opens a place leads the section, then the rest by agent, in the order each agent first shows.
-  expect(card).toContain("const places = card.rows.filter(opensPlace);");
+  expect(card).toContain('const places = card.rows.filter((row) => opensPlace(row) && row.kind !== "kpi");');
+  // The numbers the reader named lead the card, above its rows; no card draws counts of work done (any card's, old
+  // ones holding them too).
+  expect(card.indexOf("{kpis.map((row, i) => {")).toBeLessThan(card.indexOf("{places.map((row, i) => {"));
+  expect(card).not.toContain("teamWeek.stat.");
+  expect(card).not.toContain("teamWeek.worked");
   expect(card).toContain("const groups = teamWeekGroups(card.rows);");
   // One face per group with its title beside it; under it each row's words leave out the agent's name.
   expect(card).toContain("<AgentFace agentId={group.agentId} size={FACE} live={false} />");
@@ -56,8 +62,6 @@ test("suggestions sit under their agent's face, a line each with no button; the 
   expect(card).toContain("{lead ? <LineIcon name={kindIcon(row)}");
   // A hairline between groups, as between the rows that open a place; none inside a group.
   expect(card).toContain("places.length + i > 0 && [styles.divided, { borderTopColor: c.line2 }]");
-  // Three numbers share one line. With the workspace's money they are four, two by two.
-  expect(card).toContain("stats.budgetNanoUsd > 0 ? styles.statOfFour : styles.statOfThree");
   expect(card).toContain("onPress={openRightHandSettings}");
   // Approvals open the phone's own approval screen, as the approvals card does.
   expect(card).toContain("router.push(`/approval/");
@@ -105,7 +109,7 @@ test("each suggestion is a line to mark: marked as the card shows, flipped by a 
   expect(mark).toContain("{!marked && onSkip ? (");
   expect(card).toContain("skipsAlone(row)");
   // The mark: filled in ink with the check in the page's color, a ring in faint unmarked, the check in ok once applied.
-  const tick = card.slice(card.indexOf("function Tick("), card.indexOf("function UndoAction("));
+  const tick = card.slice(card.indexOf("function Tick("));
   expect(tick).toContain('look === "on" && { backgroundColor: c.ink }');
   expect(tick).toContain('look === "off" && { borderWidth: 1.5, borderColor: c.faint }');
   expect(tick).toContain('<Icon name="check" size={13} weight="bold" color={c.bg} />');
@@ -189,8 +193,8 @@ test("Configurações › Lodi: Resumo do dia and its hour for anyone, the week'
   expect(screen).toContain('t("teamWeek.settings.dayLabel")');
   // The hour and the day are one row each that opens the app's picker, as "Your AI" does: no wall of 24 small pills.
   expect(screen).not.toContain("<Pills");
-  // Three of them, and "Your AI" itself, which opens its choice the same way.
-  expect(screen.match(/\bmenu\n/g)).toHaveLength(4);
+  // Three of them ("Your AI" opens its lists the same way, from the one choice's own fields).
+  expect(screen.match(/\bmenu\n/g)).toHaveLength(3);
   expect(screen).toContain("value={hourText(locale, prefs.dayHour)}");
   expect(screen).toContain("value={dayText(locale, prefs.day)}");
   expect(screen).toContain("(weekHour) => save({ weekHour })");
@@ -203,7 +207,7 @@ test("the other switches show only for a feature the server lists, the workspace
   expect(screen).toContain(".filter((r) => shows(r.id))");
   expect(screen).toContain('can(org, "configure") && settings');
   // A workspace switch says who it is for under its name, and saves through the workspace's settings.
-  expect(screen).toContain('sub={t("rightHand.settings.groupWorkspace")}');
+  expect(screen).toContain('status={t("rightHand.settings.groupWorkspace")}');
   expect(screen).toContain(".mutateAsync({ [id]: next })");
   // A switch flips on the tap; only the row whose save is on its way waits for it, every other one stays live.
   expect(screen).not.toMatch(/disabled=\{(set|setSettings)\.isPending\}/);
@@ -282,7 +286,6 @@ test("the day's card: what waits opens Atividade, what is stuck its conversation
   // Still open only while the inbox says so, and the head counts suggestions alone.
   expect(card).toContain("waiting: waiting.data?.items.map((i) => i.id),");
   expect(card).toContain('t("teamWeek.suggestions", { count: suggested.length })');
-  expect(card).toContain('t(card.period === "day" ? "teamWeek.needsYou" : "teamWeek.improve")');
   const meta = {
     actionCard: {
       kind: "team_week",
@@ -301,6 +304,9 @@ test("the day's card: what waits opens Atividade, what is stuck its conversation
   };
   const parsed = teamWeekCardOf(meta);
   expect(parsed?.rows.map((r) => r.kind)).toEqual(["waiting", "stuck"]);
+  if (!parsed) throw new Error("Expected a daily summary");
+  expect(teamWeekSectionKey(parsed)).toBe("teamWeek.needsYou");
+  expect(teamWeekSectionKey({ ...parsed, rows: parsed.rows.slice(0, 1) })).toBeNull();
   const names = {
     agent: () => "Ada",
     handle: () => null,
@@ -316,11 +322,20 @@ test("the day's card: what waits opens Atividade, what is stuck its conversation
   });
 });
 
-test("suggestions: a row with a proposal applies it, and the ones that can be put away alone have Dismiss", () => {
+test("suggestions: Lodi's own fixes are its review's, and the ones that can be put away alone have Dismiss", () => {
   const card = src("right-hand/TeamWeekCard.tsx");
+  // A fix is a proposal its review applies or leaves out (ADR 0219): never marked, applied or accepted from the card.
+  expect(card).toContain('const isFix = (row: TeamWeekRow): row is FixRowData => "proposalId" in row;');
   expect(card).toContain(
-    'else if ("proposalId" in row) await decide.mutateAsync({ id: row.proposalId, decision: "accept" });',
+    'const open = rows.filter((r) => r.state === "open" && !isFix(r.row) && r.row.kind !== "kpi");',
   );
+  expect(card).not.toContain('decision: "accept"');
+  // "Reviewing…" until the review ends, then how it ended, its why and Undo while the reader may put it back.
+  const fix = card.slice(card.indexOf("function FixRow("), card.indexOf("function Tick("));
+  expect(fix).toContain("const outcome = proposal ? proposalOutcome(t, proposal, meId) : null;");
+  expect(fix).toContain("(outcome?.words ?? line)");
+  expect(fix).toContain('{proposal?.undoable && !back && state !== "skipped" ? (');
+  expect(fix).toContain("<UndoProposal id={proposal.id} row />");
   expect(card).toContain("skipsAlone(row)");
   expect(card).toContain("act: { rowId: row.id, skip: true }");
   expect(card).toContain('label={t("teamWeek.skip")}');
@@ -328,8 +343,42 @@ test("suggestions: a row with a proposal applies it, and the ones that can be pu
   // Nothing takes a second tap while one is on its way, and the marks hold still while the button applies them.
   expect(card).toContain("disabled={busy || skipping}");
   expect(card).toContain("disabled={applying}");
-  // Applied: what was done in the line's place, and Undo beside it while the receipt allows.
-  expect(card).toContain('label={t("teamWeek.undo")}');
-  expect(card).toContain('receipt?.undoneAt ? t("rightHand.card.undone") : doneText');
-  expect(card).toContain("<UndoAction message={message} actionId={receipt.id} />");
+  // One put back from its receipt (an older card's Undo) reads undone, with nothing left to undo.
+  expect(fix).toContain("const back = Boolean(receipt?.undoneAt);");
+  expect(fix).toContain('? t("rightHand.card.undone")');
+});
+
+test("a number the reader named: its value and how it moved, in their language, opening where it comes from", () => {
+  const row = {
+    id: "kpi:k",
+    kind: "kpi",
+    kpiId: "k",
+    name: "Sales",
+    value: 3600,
+    prefix: "$",
+    before: 4000,
+    change: -10,
+    higherIsBetter: true,
+    place: { to: "board", dashboardId: "d" },
+  } as TeamWeekRow;
+  const names = {
+    agent: () => "",
+    handle: () => null,
+    channel: () => "",
+    usd: () => "",
+    join: (l: string[]) => l.join(", "),
+    since: () => "",
+  };
+  expect(teamWeekRowText(tOf("en"), "en", row, names)).toEqual({
+    title: "Sales: $3,600",
+    line: "Down 10% on last week",
+    action: "Open where it comes from",
+  });
+  expect(teamWeekRowText(tOf("pt-BR"), "pt-BR", { ...row, before: null, change: null }, names).line).toBe(
+    "Ainda nada da semana passada para comparar",
+  );
+  expect(opensPlace(row)).toBe(true);
+  const card = src("right-hand/TeamWeekCard.tsx");
+  expect(card).toContain('place.to === "board"');
+  expect(card).toContain("lessLabel={t(teamWeekLessOf(row).key)}");
 });

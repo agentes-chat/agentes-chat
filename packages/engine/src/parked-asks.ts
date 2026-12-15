@@ -39,6 +39,7 @@ import { withdrawQuestion } from "./questions";
 import { releaseInbox } from "./run-inbox";
 import { resumeRunWithResult } from "./run-resume";
 import { joinsRun, placeAfter } from "./run-scope";
+import { runState } from "./run-state";
 import { type AgentRun, addRunStep, computerWaitOf, replyThreadOf, transitionRun, usageWaitOf } from "./runs";
 import { withdrawSecretRequest } from "./secrets";
 import type { ToolDefinition, ToolSource } from "./tools/types";
@@ -56,7 +57,7 @@ const { agentRuns, agents, messages, outbox, users } = schema;
  */
 
 /** A wait no message can move (`parkedWaitOf`). */
-export type ParkedWait = "plan" | "budget" | "queued" | "away";
+export type ParkedWait = "plan" | "budget" | "queued" | "away" | "offline" | "reconnecting";
 
 /** What a waiting run waits on when a message can't move it: its plan, its budget or its computer. */
 export const parkedWaitOf = (run: Pick<AgentRun, "status" | "waitingMachineId" | "transcript">): ParkedWait | null =>
@@ -646,7 +647,7 @@ async function parkedOn(
         eq(agentRuns.background, false),
         sql`${agentRuns.workId} is null`,
         sql`(${agentRuns.waitingMachineId} is not null
-          or ${agentRuns.transcript}->'waitingForBrain'->>'code' in ('plan_limit', 'budget', 'usage_pause'))`,
+          or ${runState}->'waitingForBrain'->>'code' in ('plan_limit', 'budget', 'usage_pause'))`,
         sql`(${agentRuns.triggerMessageId} = any(${list}::uuid[]) or ${agentRuns.pendingMessageIds} && ${list}::uuid[])`,
       ),
     )
@@ -664,6 +665,7 @@ function waitWords(p: ParkedOn, now = Date.now()) {
   if (p.wait === "plan") return `is waiting for its plan's limit to reset${when}`;
   if (p.wait === "budget") return `is waiting for its monthly budget to renew${when}`;
   if (p.wait === "queued") return "is in line for its computer";
+  if (p.wait === "offline" || p.wait === "reconnecting") return "has no internet and answers when it's back";
   return "is waiting for its computer to come back";
 }
 

@@ -127,7 +127,7 @@ export const FIELD_PLACE: Record<Field, { tab: AgentTab; sec?: AgentSection }> =
   instructions: { tab: "instructions" },
   levels: { tab: "access" },
   repos: { tab: "access" },
-  skills: { tab: "access" },
+  skills: { tab: "skills" },
   model: { tab: "settings", sec: "brain" },
   key: { tab: "settings", sec: "brain" },
   budget: { tab: "settings", sec: "budget" },

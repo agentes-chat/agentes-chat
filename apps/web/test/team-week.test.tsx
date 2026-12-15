@@ -15,6 +15,7 @@ import {
   ORG_ID,
   seedDm,
   seedState,
+  withChatPrefs,
   withRightHand,
 } from "./fake-api";
 import { notification } from "./fakes/notifications";
@@ -77,6 +78,12 @@ const proposal = (id: string, over: Partial<Proposal> = {}): Proposal => ({
   decider: { type: "admins" },
   createdAt: new Date().toISOString(),
   decidedBy: null,
+  decidedByAgent: null,
+  review: null,
+  reviewed: false,
+  undoable: false,
+  undoneBy: null,
+  undoneAt: null,
   decidedAt: null,
   ...over,
 });
@@ -94,7 +101,7 @@ function lodiWeek(c: TeamWeekCard, extra: Partial<Message> = {}) {
     mentionedAgentIds: [],
     agentRunId: null,
     createdAt: new Date().toISOString(),
-    meta: { bodyCode: "team_week", bodyParams: { from: c.from, to: c.to }, actionCard: c },
+    meta: { bodyCode: "team_week", bodyParams: { from: c.from, to: c.to, period: c.period }, actionCard: c },
     ...extra,
   } as Message);
   return s;
@@ -109,20 +116,22 @@ const click = async (el: HTMLElement) => {
 
 const checked = (el: HTMLElement) => el.getAttribute("aria-checked") === "true";
 
-test("the week's card: its numbers, what worked, the suggestions marked under their agent's face, and the schedule", async () => {
+test("the week's card: no counts of work done, the suggestions marked under their agent's face, and the schedule", async () => {
   const s = lodiWeek(card());
   await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
   await settle(8);
   const group = screen.getByRole("group", { name: "Semana da equipe" });
-  expect(group.textContent).toContain("46");
-  expect(group.textContent).toContain("tarefas feitas");
+  // A card that still holds counts (one from before) draws none of them: they ask nothing of the reader.
+  expect(group.querySelector(".tw__stats")).toBeNull();
+  expect(group.textContent).not.toContain("46");
+  expect(group.textContent).not.toContain("Funcionou");
   expect(group.textContent).toContain("2 sugestões");
-  expect(group.textContent).toContain("trabalhos em #");
   expect(group.textContent).toContain("Os passos #12, #13 e #14 estão parados há 4 h esperando o #11.");
   expect(group.textContent).toContain("Toda sexta às 17:00");
   // Its week is the message's words, in a bubble in a DM, with the card under them: never a line of the card's own.
   const week = screen.getAllByRole("article").find((a) => a.contains(group)) as HTMLElement;
   expect(week.querySelector(".ac-msg__text")?.textContent).toContain("Como foi a semana do time");
+  expect(week.querySelector(".ac-msg__body > .ac-msg__text + .ac-msgcard")).toBe(group);
   expect(group.textContent).not.toContain("Como foi a semana do time");
   // Both rows are Ada's: one face over them, then a round check each, marked from the start, its title without her
   // name (the face says it).
@@ -144,7 +153,7 @@ test("the week's card: its numbers, what worked, the suggestions marked under th
   expect(freed.text).toContain("#12, #13 e #14");
 });
 
-test("applied rows read how they ended, and a card put away keeps only its numbers", async () => {
+test("applied rows read how they ended, and a card can be put away", async () => {
   const at = new Date().toISOString();
   const s = lodiWeek(
     card({ done: { "routine:ada": { byUserId: "u-walter", at, routineId: "r1" } }, dismissedAt: null }),
@@ -184,9 +193,11 @@ test("the day's card: what is stuck opens where it is from a row with a chevron;
       ],
     }),
   );
+  withChatPrefs(s, { dmStyle: "compact" });
   const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
   await settle(8);
   const group = screen.getByRole("group", { name: "Resumo do dia" });
+  expect(group.matches(".ac-msg__body > .ac-msgcard:not(.ac-msgcard--bubble)")).toBe(true);
   expect(group.textContent).toContain("Precisa de você");
   expect(group.textContent).toContain("O plano chegou ao limite.");
   // Nothing here is a suggestion to mark: no check, no count of them, no "Apply", and no money on a day's card.
@@ -195,9 +206,9 @@ test("the day's card: what is stuck opens where it is from a row with a chevron;
   expect(within(group).queryByRole("button", { name: /Aplicar/ })).toBeNull();
   expect(group.textContent).not.toContain("no mês");
   // What waited is answered by now (the inbox holds nothing): the ok check and the done line, nothing left to open.
-  expect(within(group).queryByRole("button", { name: /coisa espera você/ })).toBeNull();
+  expect(within(group).queryByRole("button", { name: /pendência/ })).toBeNull();
   const answered = group.querySelector(".tw__go[data-ended]") as HTMLElement;
-  expect(answered.textContent).toContain("1 coisa espera você");
+  expect(answered.textContent).toContain("1 pendência");
   expect(answered.querySelector(".tw__line[data-ok] svg")).toBeTruthy();
   expect(answered.querySelector(".tw__line[data-ok]")?.textContent).toBe("Nada mais esperando");
   expect(answered.querySelector(".tw__chev")).toBeNull();
@@ -221,11 +232,25 @@ test("what still waits on the person is a row with the agent's face and a chevro
       ],
     }),
   );
-  s.notifications = [notification({ id: "n-1", kind: "join_request", waiting: true })];
+  s.notifications = [
+    notification({
+      id: "n-1",
+      kind: "agent_question",
+      actors: [{ type: "agent", id: ADA_ID }],
+      latest: { text: "Quando envio o relatório?" },
+      waiting: true,
+    }),
+  ];
   const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
   await settle(8);
   const group = screen.getByRole("group", { name: "Resumo do dia" });
-  const waits = within(group).getByRole("button", { name: /1 coisa espera você/ });
+  expect(group.matches(".ac-msg__body > .ac-msg__text + .rq.ac-msgcard.ac-msgcard--bubble")).toBe(true);
+  expect(group.previousElementSibling?.textContent).toContain("Como foi o dia do time");
+  expect(group.textContent).not.toContain("Precisa de você");
+  expect(group.textContent).not.toContain("Quando envio o relatório?");
+  expect(within(group).getByRole("button", { name: "Menos disso" })).toBeTruthy();
+  expect(group.textContent).toContain("Todo dia às 9:00");
+  const waits = within(group).getByRole("button", { name: /Ada espera uma resposta/ });
   expect(waits.querySelector(".ac-avatar")).toBeTruthy();
   expect(waits.querySelector(".tw__chev")).toBeTruthy();
   expect(waits.hasAttribute("aria-expanded")).toBe(false);
@@ -329,53 +354,120 @@ test("each agent's suggestions under one face, in the order it first shows; the 
   ]);
 });
 
-test("archiving starts unmarked and goes only when marked; Dismiss is on an unmarked one that can be put away", async () => {
-  const s = lodiWeek(
-    card({
-      stats: { done: 12, stuck: 0, waiting: 0, spentNanoUsd: 0, budgetNanoUsd: 0 },
-      worked: [],
-      proposalIds: ["p-retire", "p-model"],
-      rows: [
-        { id: "unanswered:g", kind: "unanswered", channelId: GENERAL_ID, count: 4 },
-        { id: `retire:${ADA_ID}`, kind: "retire", agentId: ADA_ID, proposalId: "p-retire" },
-        { id: `model:${ADA_ID}`, kind: "model", agentId: ADA_ID, proposalId: "p-model", from: "big-1", to: "mid-1" },
-      ],
-      skipped: { "unanswered:g": { byUserId: "u-walter", at: new Date().toISOString() } },
-    }),
-  );
+test("Lodi's own fixes are its review's: never marked or applied here; Reviewing…, then how each ended and Undo", async () => {
+  const week = () =>
+    lodiWeek(
+      card({
+        stats: { done: 12, stuck: 0, waiting: 0, spentNanoUsd: 0, budgetNanoUsd: 0 },
+        worked: [],
+        proposalIds: ["p-retire", "p-model"],
+        rows: [
+          { id: "unanswered:g", kind: "unanswered", channelId: GENERAL_ID, count: 4 },
+          { id: `retire:${ADA_ID}`, kind: "retire", agentId: ADA_ID, proposalId: "p-retire" },
+          { id: `model:${ADA_ID}`, kind: "model", agentId: ADA_ID, proposalId: "p-model", from: "big-1", to: "mid-1" },
+        ],
+        skipped: { "unanswered:g": { byUserId: "u-walter", at: new Date().toISOString() } },
+      }),
+    );
+  /** Each of Ada's rows: its title, then its lines. */
+  const adaRows = (group: HTMLElement) =>
+    [...within(group).getByRole("group", { name: "Ada" }).querySelectorAll(".tw__item")].map((item) =>
+      [...item.querySelectorAll(".tw__title, .tw__line")].map((l) => l.textContent),
+    );
+  const s = week();
   s.proposals.push(proposal("p-retire"), proposal("p-model"));
   await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
   await settle(8);
   const group = screen.getByRole("group", { name: "Semana da equipe" });
-  expect(group.textContent).toContain("Sem trabalho há 4 semanas, sem rotina e sem tarefa aberta.");
-  expect(group.textContent).toContain("Hoje usa o big-1.");
   // The one already put away says so, with nothing left to mark.
   expect(group.textContent).toContain("Dispensada");
-  expect(within(group).queryByRole("checkbox", { name: /perguntas de #general/ })).toBeNull();
-  expect(group.textContent).toContain("2 sugestões");
-  const ada = within(group).getByRole("group", { name: "Ada" });
-  const archive = within(ada).getByRole("checkbox", { name: "Arquivar" });
-  const model = within(ada).getByRole("checkbox", { name: "Pode usar o mid-1" });
-  expect(checked(archive)).toBe(false);
-  expect(checked(model)).toBe(true);
-  // Only the unmarked one that can be put away has "Dismiss"; the button applies the model alone.
-  expect(within(group).getAllByRole("button", { name: "Dispensar" })).toHaveLength(1);
-  expect(within(group).getByRole("button", { name: "Aplicar a sugestão" })).toBeTruthy();
-  await click(within(group).getByRole("button", { name: "Dispensar" }));
-  expect(s.calls.find((c) => c.method === "orgs.actOnTeamWeek")?.args).toEqual([
-    ORG_ID,
-    "m-week",
-    { rowId: `retire:${ADA_ID}`, skip: true },
-  ]);
-  // Nothing marked, no button; each unmarked one can be put away.
-  await click(model);
+  // The fixes are weighed by the review (ADR 0219): no mark, no count of suggestions, nothing to apply or dismiss.
+  expect(within(group).queryByRole("checkbox")).toBeNull();
+  expect(group.textContent).not.toContain("sugest");
   expect(within(group).queryByRole("button", { name: /Aplicar/ })).toBeNull();
-  expect(within(group).getAllByRole("button", { name: "Dispensar" })).toHaveLength(2);
-  expect(within(group).getByRole("button", { name: "Agora não" })).toBeTruthy();
-  // Marked by the reader, archiving is what the button applies, and nothing else.
-  await click(archive);
-  await click(within(group).getByRole("button", { name: "Aplicar a sugestão" }));
-  expect(s.calls.filter((c) => c.method === "proposals.accept").map((c) => c.args[1])).toEqual(["p-retire"]);
+  expect(within(group).queryByRole("button", { name: "Dispensar" })).toBeNull();
+  expect(within(group).queryByRole("button", { name: "Agora não" })).toBeNull();
+  expect(adaRows(group)).toEqual([
+    ["Arquivar", "Avaliando…"],
+    ["Pode usar o mid-1", "Avaliando…"],
+  ]);
+  cleanup();
+
+  // Left out and applied by Lodi's review: each says so and why; only the applied one can be put back.
+  const lodi = { agentId: LODI_ID, name: "Lodi" };
+  const ended = week();
+  ended.proposals.push(
+    proposal("p-retire", {
+      status: "refused",
+      reviewed: true,
+      decidedByAgent: lodi,
+      review: "A Ada ainda responde em #eng.",
+      reviewLocale: "pt-BR",
+      applicable: true,
+    }),
+    proposal("p-model", {
+      status: "accepted",
+      reviewed: true,
+      decidedByAgent: lodi,
+      review: "Custa menos e dá conta.",
+      reviewLocale: "pt-BR",
+      undoable: true,
+    }),
+  );
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(ended) });
+  await settle(8);
+  const done = screen.getByRole("group", { name: "Semana da equipe" });
+  expect(adaRows(done)).toEqual([
+    ["Arquivar", "Não aplicado pelo Lodi", "A Ada ainda responde em #eng."],
+    ["Pode usar o mid-1", "Aplicado pelo Lodi", "Custa menos e dá conta."],
+  ]);
+  // Each action starts the line under its row's words ("Fazer a mudança", Desfazer), never beside them.
+  const items = [...within(done).getByRole("group", { name: "Ada" }).querySelectorAll(".tw__item")];
+  expect(items.map((i) => i.hasAttribute("data-stack"))).toEqual([true, true]);
+  expect(items.map((i) => i.querySelector(".tw__ends")?.textContent)).toEqual(["Fazer a mudança", "Desfazer"]);
+  expect(items.map((i) => i.querySelector(".tw__why")?.getAttribute("title"))).toEqual([
+    "A Ada ainda responde em #eng.",
+    "Custa menos e dá conta.",
+  ]);
+  expect(within(done).getAllByRole("button", { name: "Desfazer" })).toHaveLength(1);
+  await click(within(done).getByRole("button", { name: "Desfazer" }));
+  expect(ended.calls.filter((c) => c.method === "proposals.undo").map((c) => c.args[1])).toEqual(["p-model"]);
+  expect(adaRows(screen.getByRole("group", { name: "Semana da equipe" }))[1]?.[1]).toBe("Desfeito por você");
+  expect(ended.calls.some((c) => c.method === "proposals.accept")).toBe(false);
+});
+
+test("a fix's line from before the review wrote for people (English, a setting's id) reads only how it ended", async () => {
+  const s = lodiWeek(
+    card({
+      stats: { done: 3, stuck: 0, waiting: 0, spentNanoUsd: 0, budgetNanoUsd: 0 },
+      worked: [],
+      proposalIds: ["p-channel"],
+      rows: [
+        { id: `channel:${ADA_ID}`, kind: "channel", agentId: ADA_ID, proposalId: "p-channel", channelId: GENERAL_ID },
+      ],
+    }),
+  );
+  s.proposals.push(
+    proposal("p-channel", {
+      status: "refused",
+      reviewed: true,
+      decidedByAgent: { agentId: LODI_ID, name: "Lodi" },
+      review: "Turning on channel_add for Ada is a settings change no person asked for, so it is left out.",
+      applicable: true,
+    }),
+  );
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Semana da equipe" });
+  expect(group.textContent).not.toContain("channel_add");
+  expect(group.querySelector(".tw__why")).toBeNull();
+  const item = within(group).getByRole("group", { name: "Ada" }).querySelector(".tw__item");
+  expect([...(item?.querySelectorAll(".tw__title, .tw__line") ?? [])].map((l) => l.textContent)).toEqual([
+    "Colocar em #general",
+    "Não aplicado pelo Lodi",
+  ]);
+  // Whoever may make it still applies it, from under the words.
+  expect(item?.querySelector(".tw__ends")?.textContent).toBe("Fazer a mudança");
 });
 
 test("a suggestion applied from the card: the ok check, how it ended, and Undo while its receipt allows", async () => {
@@ -415,4 +507,72 @@ test("a suggestion applied from the card: the ok check, how it ended, and Undo w
   expect(within(group).queryByRole("button", { name: /Aplicar|Agora não/ })).toBeNull();
   await click(within(applied).getByRole("button", { name: "Desfazer" }));
   expect(s.calls.some((c) => c.method === "actions.undo" && c.args[1] === "act-1")).toBe(true);
+});
+
+test("the day's card shows no counts and no list of what finished; every row has Menos disso, and the week's lead leads", async () => {
+  const s = lodiWeek(card({ period: "day" }));
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Resumo do dia" });
+  expect(group.querySelector(".tw__stats")).toBeNull();
+  expect(group.textContent).not.toContain("Funcionou");
+  const less = within(group).getAllByRole("button", { name: "Menos disso" });
+  expect(less).toHaveLength(2);
+  await click(less[0] as HTMLElement);
+  expect(s.calls.filter((c) => c.method === "orgs.actOnTeamWeek").map((c) => c.args[2])).toEqual([
+    { rowId: "routine:ada", less: true },
+  ]);
+  cleanup();
+
+  // Put away by "Menos disso", the row says it, and how to bring it back.
+  const after = lodiWeek(
+    card({
+      period: "day",
+      skipped: { "routine:ada": { byUserId: "u-walter", at: "2026-11-06T12:00:00Z" } },
+      less: { "routine:ada": { byUserId: "u-walter", at: "2026-11-06T12:00:00Z" } },
+    }),
+  );
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(after) });
+  await settle(8);
+  expect(screen.getByRole("group", { name: "Resumo do dia" }).textContent).toContain(
+    "Sem mais avisos assim. Para voltar, me peça.",
+  );
+  cleanup();
+
+  const week = lodiWeek(card({ lead: "A Ada ficou sem canal, então ninguém falou com ela." }));
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(week) });
+  await settle(8);
+  const lead = screen.getByRole("group", { name: "Semana da equipe" }).querySelector(".tw__lead");
+  expect(lead?.textContent).toBe("A Ada ficou sem canal, então ninguém falou com ela.");
+});
+
+test("the numbers the reader named lead the week's card, open where they come from, and stop alone", async () => {
+  const kpi = {
+    id: "kpi:k-1",
+    kind: "kpi",
+    kpiId: "k-1",
+    name: "Vendas",
+    value: 18400,
+    prefix: "R$",
+    before: 16000,
+    change: 15,
+    higherIsBetter: true,
+    place: { to: "board", dashboardId: "d-1" },
+  };
+  const s = lodiWeek({ ...card(), moreRows: [kpi] } as TeamWeekCard);
+  const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Semana da equipe" });
+  const row = within(group).getByRole("button", { name: /Vendas: R\$ 18\.400/ });
+  expect(row.textContent).toContain("15% acima da semana passada");
+  // Above the week's rows, and never one of the suggestions to mark.
+  const first = within(group).getByRole("checkbox", { name: "Rotina todo dia às 18:00" });
+  expect(row.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(group).queryByRole("checkbox", { name: /Vendas/ })).toBeNull();
+  await click(within(group).getByRole("button", { name: "Parar de acompanhar" }));
+  expect(s.calls.filter((c) => c.method === "orgs.actOnTeamWeek").map((c) => c.args[2])).toEqual([
+    { rowId: "kpi:k-1", skip: true },
+  ]);
+  await click(row);
+  expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/dashboards/d-1`);
 });

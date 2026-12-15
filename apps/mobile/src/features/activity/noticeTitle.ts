@@ -1,5 +1,6 @@
 import type { AppNotification } from "@agenteschat/client";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
+import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
@@ -14,6 +15,13 @@ import { runFailedLines, whoOf } from "./logic";
 
 /** Stands in for the names in the translated title, so they can be drawn bold. */
 const NAMES = "⁣names⁣";
+
+/**
+ * What agents applied today (ADR 0219), by who applied it: one agent ("Ada applied 2 improvements"), several (the
+ * verb agrees with them), or none (a workspace-wide lesson, applied automatically).
+ */
+const proposalAppliedKind = (who: { first: string; second: string | null }) =>
+  !who.first ? "proposal_applied_auto" : who.second ? "proposal_applied_agents" : "proposal_applied";
 
 /**
  * Who did what, as Atividade and the island (ADR 0071 §9) say it: the sentence's pieces around the names (drawn
@@ -46,7 +54,9 @@ export function useNoticeTitle(n: AppNotification) {
             ? `approval_cover_${n.latest.statusTo}`
             : n.kind === "admin_ask"
               ? `admin_ask_${n.latest.reason ?? "create_agents"}`
-              : n.kind;
+              : n.kind === "proposal_applied"
+                ? proposalAppliedKind(who)
+                : n.kind;
   const device = deviceNoticeOf(n);
   const person = useNoticePerson(n);
   const orgName = useOrg().org?.name ?? "";
@@ -57,7 +67,14 @@ export function useNoticeTitle(n: AppNotification) {
     problem ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
-      : null);
+      : n.kind === "new_sign_in"
+        ? newSignInLine(t, n)
+        : n.kind === "talk_request"
+          ? t("talkAsk.requestTitle", {
+              person: NAMES,
+              name: (n.source.agentId && dir.nameOf({ type: "agent", id: n.source.agentId })) || n.source.label || "",
+            })
+          : null);
   // A widget's alert or failure, an agent asking to publish a dashboard (ADR 0135): the dashboards' own words.
   const template = held
     ? t("standing.notification.agentHold", { name: NAMES })
@@ -69,12 +86,12 @@ export function useNoticeTitle(n: AppNotification) {
           ? appCreatedLine(t, n)
           : isDashboardNotice(n.kind)
             ? t(`mobile.dashboards.notice.${n.kind}`, { names: NAMES, count: who.total, defaultValue: NAMES })
-            : n.kind === "skill_update"
+            : n.kind === "skill_update" || n.kind === "agents_no_internet"
               ? t(workspaceHeadline(n) ?? "skills.notice.updated", { name: n.source.label ?? "" })
               : t(`mobile.activity.kind.${kind}`, {
                   names: NAMES,
-                  // `catch_up_closed`: the conversations it skipped.
-                  count: n.kind === "catch_up_closed" ? n.count : who.total,
+                  // `catch_up_closed`: the conversations it skipped; `proposal_applied`: the changes applied.
+                  count: n.kind === "catch_up_closed" || n.kind === "proposal_applied" ? n.count : who.total,
                   // `plan_reset_unknown`: the plan's name (`plan_lent`, `plan_model_dropped`: in `plan`).
                   plan:
                     (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_model_dropped"

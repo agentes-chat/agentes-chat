@@ -17,8 +17,10 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { MODEL_TIERS } from "@agenteschat/providers";
 import { z } from "zod";
 import { audienceSql } from "./audience";
+import { AUTO_EFFORTS, AUTO_SOURCES } from "./auto-model";
 import { confidentialThreadSql } from "./confidential";
 import { operatorInputDigest } from "./crypto";
 import { decodeCursor, encodeCursor } from "./cursor";
@@ -28,7 +30,7 @@ import { PLATFORM_CAP } from "./limits";
 import { machineOnline } from "./machines";
 import { type Message, parseMentionHandles, receiptsFor } from "./messages";
 import { NO_AI_CARD_REASONS } from "./no-ai";
-import { jobOf, jobsOfRun, OPERATOR_JOB_ERROR_MAX, selectJobs, spentColumns, spentOf } from "./operator-jobs";
+import { jobOf, OPERATOR_JOB_ERROR_MAX, selectJobs, spentColumns, spentOf } from "./operator-jobs";
 import {
   CODE,
   codeOf,
@@ -43,10 +45,13 @@ import {
   uuidOf,
   wordOf,
 } from "./operator-paging";
+import { jobsOfRun } from "./outbox";
+import { LEAD } from "./reply-policy";
 import { rightHandReaches } from "./right-hand";
 import { DEFAULT_CAP, UNDER_NEED_GATE } from "./router";
 import { RELEASE_REASONS } from "./run-inbox";
-import { runClaims } from "./run-timings";
+import { runState } from "./run-state";
+import { runClaims, runWaterfall } from "./run-timings";
 import {
   computerWaitSql,
   KEPT_ON_HOLD,
@@ -59,6 +64,7 @@ import {
   usageWaitSql,
 } from "./runs";
 import { type BillingHold, isBillingHold, workRefusal } from "./standing";
+import { TOOL_GROUP_SOURCES } from "./tool-loading";
 import { monthStartUtc, orgDefaultAgentBudget } from "./usage";
 import { planOfWaitKey } from "./usage-pause";
 
@@ -132,7 +138,7 @@ export const runShownSql = sql<(typeof OPERATOR_RUN_SHOWN)[number]>`(case when $
   when ${outageParkedSql} then 'waiting_outage'
   else ${agentRuns.status}::text end)`;
 
-const WAIT = sql`${agentRuns.transcript}->'waitingForBrain'`;
+const WAIT = sql`${runState}->'waitingForBrain'`;
 
 const runColumns = {
   id: agentRuns.id,
@@ -154,7 +160,7 @@ const runColumns = {
   waitCode: sql<string | null>`coalesce(${WAIT}->>'code', case when ${outageParkedSql} then 'provider_outage' end)`,
   waitSource: sql<string | null>`${WAIT}->>'source'`,
   waitResetsAt: sql<string | null>`${WAIT}->>'resetsAt'`,
-  accountId: sql<string | null>`${agentRuns.transcript}->'accountMove'->>'to'`,
+  accountId: sql<string | null>`${runState}->'accountMove'->>'to'`,
   // Which plan it waits on: only what `planOfWaitKey` reads out of it is returned.
   waitPlan: sql<string | null>`${WAIT}->>'waitKey'`,
   waitingMachineId: agentRuns.waitingMachineId,
@@ -534,9 +540,11 @@ const stepColumns = {
     when ${KIND} = 'tool_result' then ${DATA}->'data'->>'code' end`,
   errorClass: sql<ErrorClass | null>`case when ${KIND} = 'tool_result' then ${errorClassSql(sql`${DATA}`)} end`,
   errorStatus: sql<number | null>`case when ${KIND} = 'tool_result' then ${errorStatusSql(sql`${DATA}`)} end`,
-  // A context step's: why a run's unread messages were handed on (`handOn`).
+  // A context step's: why a run's unread messages were handed on (`handOn`), how the triage said the agent takes a
+  // message sent while it works (`steerTriage`), what the fast reply decided about one (`talkerDecision`).
   reason: sql<string | null>`case when ${KIND} = 'error'
-    or (${KIND} = 'context' and ${DATA} ? 'redispatchedMessageIds') then ${DATA}->>'reason' end`,
+    or (${KIND} = 'context' and ${DATA} ?| array['redispatchedMessageIds', 'steerTriage', 'talkerDecision'])
+    then ${DATA}->>'reason' end`,
   // The run a hand-on or a closed catch-up sent its messages to.
   toRunId: sql<string | null>`case when ${KIND} = 'context'
     then coalesce(${DATA}->>'toRunId', ${DATA}->'released'->>'toRunId') end`,
@@ -558,6 +566,11 @@ const stepColumns = {
   messageId: sql<string | null>`case when ${KIND} = 'message' then ${DATA}->>'messageId' end`,
   records: sql<string[] | null>`case when ${KIND} = 'context'
     then (select jsonb_agg(k) from jsonb_object_keys(${DATA}) k) end`.mapWith(namesOf),
+  // How the run's start judges came out: Automático's choice and where it came from, and the tool groups'.
+  autoSource: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'autoModel'->>'source' end`,
+  autoTier: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'autoModel'->>'tier' end`,
+  autoEffort: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'autoModel'->>'effort' end`,
+  toolGroupsSource: sql<string | null>`case when ${KIND} = 'context' then ${DATA}->'toolGroups'->>'source' end`,
 };
 
 /**
@@ -641,8 +654,11 @@ export async function operatorRunTrace(
     : [];
 
   const called = new Map<string, Date>();
-  const trail = steps.reverse().map(({ toolUseId, inputHash, pauseSource, pauseUsed, pauseWindow, keptMs, ...s }) => {
+  const trail = steps.reverse().map((step) => {
+    const { toolUseId, inputHash, pauseSource, pauseUsed, pauseWindow, keptMs, ...rest } = step;
+    const { autoSource, autoTier, autoEffort, toolGroupsSource, ...s } = rest;
     if (s.kind === "tool_call" && toolUseId) called.set(toolUseId, s.at);
+    const auto = listedOf(AUTO_SOURCES, autoSource);
     const since = s.kind === "tool_result" && toolUseId ? called.get(toolUseId) : undefined;
     const reason = s.kind === "context" ? listedOf(RELEASE_REASONS, s.reason) : codeOf(s.reason);
     const paused = listedOf(PAUSE_SOURCES, pauseSource);
@@ -669,9 +685,14 @@ export async function operatorRunTrace(
           : null,
       messageId: uuidOf(s.messageId),
       records: s.records ?? [],
+      autoModel: auto
+        ? { source: auto, tier: listedOf(MODEL_TIERS, autoTier), effort: listedOf(AUTO_EFFORTS, autoEffort) }
+        : null,
+      toolGroupsSource: listedOf(TOOL_GROUP_SOURCES, toolGroupsSource),
     };
   });
   const sumOf = (field: keyof typeof spentColumns) => usage.reduce((n, u) => n + u[field], 0);
+  const claims = runClaims(kept[0]?.profiles);
   return {
     run: runOf(run),
     steps: trail,
@@ -690,7 +711,8 @@ export async function operatorRunTrace(
       }),
       byModel: usage.map(spentOf),
     },
-    claims: runClaims(kept[0]?.profiles),
+    claims,
+    waterfall: runWaterfall(claims),
     machine:
       tied && computer
         ? {
@@ -936,7 +958,7 @@ const ROUTING_MARKERS: ReadonlySet<string> = new Set([
   "follow-up",
   "alone",
   "default",
-  "coordinator",
+  LEAD,
   "talking to",
   "best",
   "last talked to",

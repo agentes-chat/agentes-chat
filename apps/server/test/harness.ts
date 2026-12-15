@@ -11,6 +11,7 @@ import {
   createMemoryPubSub,
   createMemoryRateLimiter,
   createPostgresSearchResolver,
+  createProductAnalyticsSender,
   type DatabaseDriver,
   type ErrorReporter,
   type GifProvider,
@@ -20,9 +21,10 @@ import {
   noPlatformCredentials,
   type S3Fetch,
   TURNSTILE_SCRIPT_URL,
+  type VoiceService,
   type WebPushSender,
 } from "@agenteschat/adapters";
-import { testConfig } from "@agenteschat/config";
+import { productAnalyticsOf, testConfig } from "@agenteschat/config";
 import { eq, isNotNull, like, rowsOf, schema, sql, tracingLogger } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
@@ -134,6 +136,14 @@ export async function createTestServer(
      * addendum 2026-11-22), and most tests are about what comes after.
      */
     unconfirmedSignUps?: boolean;
+    /** The built web app to serve, as `WEB_DIR` does (`scripts/geometry/shifts.ts` opens it in Chrome). */
+    webDir?: string;
+    /** Whether the process counts as overloaded (`watchLoad`); absent = never. */
+    overloaded?: () => string | null;
+    /** Product analytics' collector (`ANALYTICS_API_URL` in `env`): a fake fetch; absent = every call fails. */
+    analyticsFetch?: typeof fetch;
+    /** The voice service for calls (ADR 0298), as `createFakeVoiceService`; absent = no calls. */
+    voice?: VoiceService;
   } = {},
 ) {
   const { db, close } = await createTestDatabase();
@@ -168,7 +178,6 @@ export async function createTestServer(
     presence: createMemoryPresence(),
     rateLimiter: createMemoryRateLimiter(),
     keyWrapper,
-    legacyKeyWrappers: [],
     platformCredentials: noPlatformCredentials,
     email,
     platformBlobs,
@@ -178,6 +187,14 @@ export async function createTestServer(
     databases: options.databases ?? null,
     humanCheck: options.humanCheck ?? null,
     gifs,
+    voice: options.voice ?? null,
+    productAnalytics: createProductAnalyticsSender(
+      productAnalyticsOf(config),
+      options.analyticsFetch ??
+        ((async () => {
+          throw new Error("no network in tests");
+        }) as unknown as typeof fetch),
+    ),
   };
   const provider = createFakeProvider(options.reply);
   const embeddings = createFakeEmbeddings();
@@ -240,7 +257,9 @@ export async function createTestServer(
       gifKey,
       githubApp: engine.githubApp,
       speech: engine.speech,
+      speechLocal: engine.speechLocal,
       voice: engine.voice,
+      calls: engine.calls,
       live: engine.live,
       liveDeps: engine.liveDeps,
     },
@@ -251,6 +270,7 @@ export async function createTestServer(
     version: "test",
     modules: [],
     pingDatabase: async () => {},
+    overloaded: options.overloaded,
     appsFetchDocument:
       options.appsFetchDocument ??
       (async () => {
@@ -258,6 +278,7 @@ export async function createTestServer(
       }),
     services,
     log,
+    webDir: options.webDir,
   });
   const live = createLiveSockets({
     db,
@@ -279,6 +300,10 @@ export async function createTestServer(
     browserLive: engine.browserLive,
     streams: createStreamSockets({ db, auth, config, broker: engine.streams }),
     live,
+    overloaded: options.overloaded,
+    // Read at each frame, so a test can spy on it.
+    onTyping: (where) => engine.warmWhileTyping(where),
+    onIntent: (signal, where) => engine.noteWakeIntent(signal, where),
   });
   return {
     db,
@@ -369,7 +394,7 @@ const CONFIRMED_SIGN_UPS = [
   "create trigger test_confirmed_sign_up before insert on users for each row execute function test_confirmed_sign_up()",
 ];
 
-export function browser(t: TestServer) {
+export function browser(t: TestServer, origin = ORIGIN) {
   let cookie = "";
   const request = async (
     path: string,
@@ -385,7 +410,7 @@ export function browser(t: TestServer) {
     // The tests' people read Portuguese, as before English became the default (a browser that says none reads English).
     if (!headers.has("accept-language")) headers.set("accept-language", "pt-BR");
     if (cookie) headers.set("cookie", cookie);
-    if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
+    if (init.origin !== null) headers.set("origin", init.origin ?? origin);
     if (init.json !== undefined) headers.set("content-type", "application/json");
     const res = await t.app.request(path, {
       method: init.method ?? (init.json !== undefined ? "POST" : "GET"),

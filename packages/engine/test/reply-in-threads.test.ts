@@ -1,5 +1,6 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, schema, sql } from "@agenteschat/db";
+import { runMigration } from "@agenteschat/db/testing";
 import { type ModelRequest, ProviderError } from "@agenteschat/providers";
 import {
   activeRunsIn,
@@ -128,7 +129,7 @@ test("asked in the main timeline: the reply goes under the message, which stays 
   expect(view).toMatchObject({ replyCount: 1, openedByReplyAt: reply?.createdAt.toISOString() });
 });
 
-test("off, as by default: the reply stays in the main timeline and no thread opens", async () => {
+test("off: the reply stays in the main timeline and no thread opens", async () => {
   f = await setup({ reply: () => ({ chunks: ["Conferi."] }) });
   const asking = await say("@dev confere as lojas");
   await drainOutbox(f.db, f.handlers);
@@ -138,6 +139,28 @@ test("off, as by default: the reply stays in the main timeline and no thread ope
   const [reply] = await postsOf();
   expect(reply?.threadId).toBeNull();
   expect(await threadRow(asking.id)).toBeUndefined();
+});
+
+test("off by default, for existing channels too; a channel turns it on with its switch", async () => {
+  f = await setup({ reply: () => ({ chunks: ["Conferi."] }) });
+  const row = async (id: string) => (await f.db.select().from(schema.channels).where(eq(schema.channels.id, id)))[0];
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  const vendas = await createChannel(f.db, f.owner.id, f.org.id, {
+    name: "vendas",
+    members: [{ userId: bia.id }, { agentId: f.agent.id }],
+  });
+  expect(vendas.replyInThreads).toBe(false);
+  const asking = await say("@dev confere as lojas", { channelId: vendas.id });
+  await drainOutbox(f.db, f.handlers);
+  expect((await postsOf()).at(-1)).toMatchObject({ channelId: vendas.id, threadId: null });
+  expect(asking.threadId).toBeNull();
+
+  // A channel that had them on (the default from migration 0325 on) answers in the channel again.
+  await threadsOn(true, vendas.id);
+  await runMigration(f.db, "channels_reply_in_channel_by_default");
+  expect((await row(vendas.id))?.replyInThreads).toBe(false);
+  await threadsOn(true, vendas.id);
+  expect((await row(vendas.id))?.replyInThreads).toBe(true);
 });
 
 test("its cards, files, question cards and live events land in the thread too", async () => {
@@ -710,7 +733,11 @@ for (const on of [false, true]) {
   test(`a notice for a run that ended, after the channel was turned ${on ? "off" : "on"}, goes on where it answered`, async () => {
     const { asking, ended } = await answeredThenSwitched(on);
     const { runs: woken } = await f.db.transaction((tx) =>
-      deliverNoticeToRun(tx, ended, { kind: "follow_up", text: "Hora de conferir de novo." }),
+      deliverNoticeToRun(tx, ended, {
+        kind: "follow_up",
+        text: "Hora de conferir de novo.",
+        refs: { runId: ended.id },
+      }),
     );
     await wentOnWhereItAnswered(on, asking, woken[0]);
   });
