@@ -22,6 +22,7 @@ import {
   approvalChange,
   approvalDetail,
   approvalPlace,
+  approvalSaidKeys,
   approvalWarning,
   whereOnCard,
 } from "@agenteschat/client/lib/approval-review";
@@ -75,7 +76,6 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   revert: "undo",
   unsent: "mail",
   computer: "computer",
-  reads: "eye",
 };
 
 /**
@@ -207,7 +207,7 @@ export function ApprovalAsk({
   if (!pending) return <ApprovalDecided approval={approval} members={members} />;
   const details = (
     <>
-      <ApprovalDetails approval={approval} glance={glance} why={why} />
+      <ApprovalDetails approval={approval} glance={glance} why={why} face />
       {approval.canDecide && <ApprovalMore approval={approval} agent={agent} inline />}
     </>
   );
@@ -226,8 +226,9 @@ export function ApprovalAsk({
         where: glance.card.card ?? undefined,
         mark: glance.card.marked ? <ConnectorMark approval={approval} /> : undefined,
       }}
-      // At most one line of the agent's why, under what it will do; the whole of it in its details.
+      // One line of the agent's why under what it will do, whole while its details are open; then its one risk.
       lead={summary ? undefined : (why ?? undefined)}
+      warning={summary ? undefined : glance.warning}
       headless={summary}
       details={details}
       open={open}
@@ -251,8 +252,8 @@ export function ApprovalAsk({
           tail
         ) : (
           <>
-            <RequestMore open={open} onClick={() => setOpen(!open)} name={t("approval.requestDetails")}>
-              {t("common.details")}
+            <RequestMore open={open} onClick={() => setOpen(!open)}>
+              {t(open ? "approval.hideDetails" : "approval.seeDetails")}
             </RequestMore>
             {tail}
           </>
@@ -265,17 +266,20 @@ export function ApprovalAsk({
 }
 
 /**
- * What "Detalhes" opens on a waiting request: the agent's whole why, the one warning worth saying, what it will write
+ * What "Ver detalhes" opens on a waiting request: the agent's whole why and the one warning worth saying where the
+ * card's face doesn't already say them (`face`: its lead opens whole and its warning is on it), what it will write
  * (an email as it goes out), the exact action, where it came from and who else may decide.
  */
 function ApprovalDetails({
   approval,
   glance,
   why,
+  face = false,
 }: {
   approval: Approval;
   glance: ReturnType<typeof useApprovalGlance>;
   why: string | null;
+  face?: boolean;
 }) {
   const { t } = useTranslation();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -283,11 +287,14 @@ function ApprovalDetails({
   const requester = requesterDecidesLine(t, approval);
   return (
     <>
-      {why && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
-      <ApprovalWarningLine warning={glance.warning} />
+      {why && !face && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
+      {!face && <ApprovalWarningLine warning={glance.warning} />}
       <ApprovalPreview approval={approval} />
       {glance.change && <ApprovalChange change={glance.change} />}
-      <ExactAction approval={approval} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
+      <ExactAction
+        approval={approval}
+        without={[glance.change?.key, ...approvalLetterKeys(approval), ...approvalSaidKeys(approval)]}
+      />
       {origin && <p className="rq__origin">{tt(origin.key, origin.values)}</p>}
       {requester && <p className="rq__origin">{requester}</p>}
     </>
@@ -610,8 +617,8 @@ function GroupItem({
           )}
         </span>
       </div>
-      <RequestMore open={open} onClick={() => setOpen(!open)} name={t("approval.requestDetails")}>
-        {t("common.details")}
+      <RequestMore open={open} onClick={() => setOpen(!open)}>
+        {t(open ? "approval.hideDetails" : "approval.seeDetails")}
       </RequestMore>
       {open && (
         <div className="rq__details">

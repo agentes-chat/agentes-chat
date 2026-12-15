@@ -4478,7 +4478,6 @@
   "teamChecks": {
     "group": "Wat de agent niet herhaalde",
     "teammate": "Niet herhaald: <b>{{who}}</b> deed dit al {{when}} met {{target}}",
-    "self": "Niet herhaald: ik deed dit al {{when}} met {{target}}",
     "someone": "Niet herhaald: iemand in het team deed dit al {{when}} met {{target}}",
     "someonePersonal": "Niet herhaald: dit was al {{when}} gedaan met {{target}}",
     "inChannel": "in #{{channel}}",
@@ -5708,6 +5707,9 @@
     "askPlain": "Ik heb je akkoord nodig om door te gaan:",
     "askPlainOther": "Ik heb een akkoord nodig om door te gaan:",
     "seeDetails": "Details bekijken",
+    "hideDetails": "Details verbergen",
+    "command": "Opdracht",
+    "commandIn": "Opdracht in {{language}}",
     "notNow": "Niet nu",
     "askMany_one": "Ik heb je akkoord nodig om hiermee door te gaan:",
     "askMany_other": "Ik heb je akkoord nodig om met deze {{count}} door te gaan:",
@@ -5823,8 +5825,7 @@
       "noUndo": "Kan niet ongedaan worden gemaakt",
       "revert": "Kan ongedaan worden gemaakt met een revert",
       "unsent": "Blijft bij de concepten: er wordt niets verstuurd",
-      "computer": "Kan bestanden op de computer van de agent wijzigen",
-      "reads": "Leest alleen: verandert niets"
+      "computer": "Kan bestanden wijzigen op de computer waarop hij werkt"
     },
     "seeWholeText": "Hele tekst bekijken",
     "requestDetails": "Details van het verzoek",
@@ -5844,9 +5845,9 @@
       "unapproved": "Niemand keurde het op tijd goed, dus er is niets gedaan."
     },
     "titles": {
-      "run_code": "Een opdracht uitvoeren op zijn computer",
+      "run_code": "Een opdracht uitvoeren",
       "upload_file": "{{path}} naar Drive sturen",
-      "run_skill_script": "De skill {{skill}} gebruiken op zijn computer",
+      "run_skill_script": "De skill {{skill}} gebruiken",
       "post_message": "Posten in #{{channel}}",
       "request_permission": "Aanzetten: {{permission}}",
       "delete_branches_one": "{{count}} branch verwijderen in {{repo}}",

@@ -68,7 +68,7 @@ describe("The inbox: requests sharing a card", () => {
     expect(items.map((li) => ids(li))).toEqual([[], []]);
     expect(items.map((li) => li.querySelector(".rq__wt small")?.textContent ?? null)).toEqual([null, null]);
     expect(group.textContent).not.toContain("month=");
-    await click(within(items[0] as HTMLElement).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(items[0] as HTMLElement).getByRole("button", { name: "Ver detalhes" }));
     expect(ids(card().querySelector(".rq__items > .rq__item") as HTMLElement)).toEqual(["ap-g1"]);
     // Its two buttons over them all are one group, in the card's footer.
     const foot = group.querySelector(".rq__foot") as HTMLElement;

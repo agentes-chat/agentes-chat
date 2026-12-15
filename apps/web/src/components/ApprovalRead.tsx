@@ -10,13 +10,14 @@ import {
 import { approvalLine } from "@agenteschat/client/lib/approval-card";
 import { aheadPhase } from "@agenteschat/client/lib/approval-kind";
 import { approvalOriginShort, approvalWords } from "@agenteschat/client/lib/approval-origin";
+import { approvalSaidKeys } from "@agenteschat/client/lib/approval-review";
 import {
   aheadEndLine,
   approvalWaitsFor,
   decisionOutcome,
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
-import { nextLabel, upperFirst, whenAt } from "@agenteschat/client/lib/format";
+import { nextLabel, upcomingAt, upperFirst, whenAt } from "@agenteschat/client/lib/format";
 import { Button, Locked } from "@agenteschat/ui";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -121,16 +122,16 @@ export function ApprovalRead({
       ) : null}
       <section className="rqp__sec rqp__sec--rows">
         <RequestMore open={open} onClick={() => setOpen((o) => !o)}>
-          {t("approval.seeDetails")}
+          {t(open ? "approval.hideDetails" : "approval.seeDetails")}
         </RequestMore>
         {open && (
           <div className="rqp__details">
-            <ExactAction approval={approval} without={glance.change?.key} />
+            <ExactAction approval={approval} without={[glance.change?.key, ...approvalSaidKeys(approval)]} />
             {origin && <p className="rq__origin">{tt(origin.key, origin.values)}</p>}
             {requester && <p className="rq__origin">{requester}</p>}
             {pending && (
               <p className="rq__origin">
-                {t("approval.validUntil", { when: whenAt(t, i18n.language, approval.expiresAt) })}
+                {t("approval.validUntil", { when: upcomingAt(t, i18n.language, approval.expiresAt) })}
               </p>
             )}
             {!pending && approval.reason && (

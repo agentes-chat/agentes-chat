@@ -174,7 +174,9 @@ describe("Requests in the inbox (ADR 0218)", () => {
     ]);
     expect(values).toContainEqual(["Name", "get_event_stacktrace"]);
     expect(values).toContainEqual(["Issue", "ACME-177"]);
-    expect(details.querySelector(".ap-exact__via code")?.textContent).toBe("sentry_execute_sentry_tool");
+    // The tool's id only in the technical details.
+    expect(details.querySelector(".ap-exact__via code")).toBeNull();
+    expect(details.querySelector(".ap-exact__tech pre")?.textContent).toContain("sentry_execute_sentry_tool");
     expect(details.querySelector(".ap-exact__tech pre")?.textContent).toContain("get_event_stacktrace");
   });
 

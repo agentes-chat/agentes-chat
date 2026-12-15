@@ -4286,7 +4286,6 @@
   "teamChecks": {
     "group": "에이전트가 반복하지 않은 일",
     "teammate": "반복하지 않음: <b>{{who}}</b>이(가) {{when}} {{target}}에 이미 했어요",
-    "self": "반복하지 않음: 제가 {{when}} {{target}}에 이미 했어요",
     "someone": "반복하지 않음: 팀의 누군가가 {{when}} {{target}}에 이미 했어요",
     "someonePersonal": "반복하지 않음: {{when}} {{target}}에 이미 한 일이에요",
     "inChannel": "#{{channel}}",
@@ -5482,6 +5481,9 @@
     "askPlain": "계속하려면 확인이 필요해요:",
     "askPlainOther": "계속하려면 확인이 필요해요:",
     "seeDetails": "자세히 보기",
+    "hideDetails": "자세히 숨기기",
+    "command": "명령",
+    "commandIn": "{{language}} 명령",
     "notNow": "나중에",
     "askMany_other": "계속하려면 이 {{count}}개에 대한 확인이 필요해요:",
     "askManyOther_other": "계속하려면 이 {{count}}개에 대한 확인이 필요해요:",
@@ -5592,8 +5594,7 @@
       "noUndo": "되돌릴 수 없어요",
       "revert": "revert로 되돌릴 수 있어요",
       "unsent": "임시 보관함에 남아요: 아무것도 보내지 않아요",
-      "computer": "에이전트의 컴퓨터에 있는 파일을 바꿀 수 있어요",
-      "reads": "읽기만 해요: 아무것도 바꾸지 않아요"
+      "computer": "작업하는 컴퓨터의 파일을 바꿀 수 있어요"
     },
     "seeWholeText": "텍스트 전체 보기",
     "requestDetails": "요청 세부 정보",
@@ -5613,9 +5614,9 @@
       "unapproved": "시간 전에 아무도 승인하지 않아서 아무것도 하지 않았어요."
     },
     "titles": {
-      "run_code": "자기 컴퓨터에서 명령 실행",
+      "run_code": "명령 실행",
       "upload_file": "{{path}}을(를) Drive로 보내기",
-      "run_skill_script": "자기 컴퓨터에서 {{skill}} 스킬 사용",
+      "run_skill_script": "{{skill}} 스킬 사용",
       "post_message": "#{{channel}}에 게시",
       "request_permission": "켜기: {{permission}}",
       "delete_branches_other": "{{repo}}의 브랜치 {{count}}개 삭제",
