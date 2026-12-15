@@ -67,9 +67,9 @@ function ReplyWidgetCard({ widget: w }: { widget: WidgetDetail }) {
       agentId: w.agentId,
       refreshedAt: w.refreshedAt,
       schedule: w.schedule,
-      // The message's cards' width is a whole row's card, two of a board's rows high, as the web's reply draws it.
+      // The message's cards' width is a whole row's card, as high as on its board, as the web's reply draws it.
       w: 8,
-      h: 2,
+      h: w.layout.h,
       needsAi: widgetNeedsAi(w),
       wait: w.wait,
       step: w.step ?? null,
