@@ -41,10 +41,12 @@ function stripStops(widgets: readonly Widget[]): number[] {
  */
 export const HomeWidgets = memo(function HomeWidgets({
   collapsed,
+  limit,
   onToggle,
   hold,
 }: {
   collapsed: boolean;
+  limit?: number;
   onToggle: () => void;
   /** Its header's hold: Conversas' menu for this part (hide it, arrange them), given the title it shows. */
   hold?: (title: string) => SectionHold;
@@ -58,8 +60,9 @@ export const HomeWidgets = memo(function HomeWidgets({
   if (home.loading && !home.board) return null;
   const board = home.board && frozenBoard(home.board, org);
   const title = home.chosenId ? (board?.title ?? home.chosenTitle ?? "") : t("dashboards.home");
-  const widgets: Widget[] = board ? widgetsInOrder(board.widgets) : [];
+  const widgets: Widget[] = board ? widgetsInOrder(board.widgets).slice(0, limit) : [];
   const canAdd = Boolean(board?.canEdit);
+  if (limit && !widgets.length) return null;
   const add = () => router.push(newWidgetHref(home.chosenId ?? HOME));
   // A section of Conversas like the others: its header hides the widgets (remembered on this phone) and shows them.
   return (

@@ -21,6 +21,7 @@ export const ACTIVITY_FILTERS = [
   "all",
   "waiting",
   "mentions",
+  "updates",
   "unread",
   "requests",
   "proposals",

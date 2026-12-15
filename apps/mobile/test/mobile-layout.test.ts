@@ -1,0 +1,18 @@
+import { expect, test } from "bun:test";
+import { initialPage, move, parsePreferences, sections, tabs } from "../src/features/workspace/layout";
+
+test("mobile defaults, invalid preferences and stable reorder", () => {
+  expect(parsePreferences(null)).toEqual({ tabs, sections, start: "chats", hidden: [] });
+  const loaded = parsePreferences('{"tabs":["agents","invalid","agents"],"hidden":["working"],"start":"__proto__"}');
+  expect(loaded.tabs).toEqual(["agents", "home", "chats", "activity", "more"]);
+  expect(move(loaded.tabs, 0, 1)[0]).toEqual("home");
+  expect(loaded.hidden).toEqual(["working"]);
+  expect(loaded.start).toEqual("chats");
+});
+test("never redirect a notification or deep link, or restore specific customer content", () => {
+  expect(initialPage("home", null, "/chat/abc", false)).toBeNull();
+  expect(initialPage("home", null, "/", true)).toBeNull();
+  expect(initialPage("last", "/chat/abc", "/", false)).toBeNull();
+  expect(initialPage("last", "/dashboards", "/", false)).toBe("/dashboards");
+  expect(initialPage("chats", null, "/", false)).toBeNull();
+});

@@ -1,17 +1,19 @@
-import { busyWidgets, type Widget } from "@agenteschat/client";
-import { type ReactNode, useEffect, useState } from "react";
+import { busyWidgets, useRefreshWidget, type Widget } from "@agenteschat/client";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { RefreshControl } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useFailed } from "../routines/hooks";
 import { FirstUse } from "../shared/FirstUse";
-import { usePullRefresh } from "../shared/hooks";
+import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useBoard } from "./hooks";
 import { mosaicRuns, snapHeight } from "./kinds";
 import { HOME, widgetsInOrder } from "./logic";
 import { useBoardMenu } from "./menu";
 import { AudienceLine, MissingScreen, ProposalBanner, useBoardByline } from "./parts";
+import { refreshIds } from "./placements";
 import { WidgetPeek } from "./WidgetPeek";
 
 /** While a widget is being built or updated, the board is asked again this often (events usually come first). */
@@ -32,7 +34,21 @@ export function BoardScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const { board, loading, failed, refetch } = useBoard(id);
   const menu = useBoardMenu(board);
-  const pull = usePullRefresh(refetch);
+  const refreshing = useRef(false);
+  const refresh = useRefreshWidget(useOrgId());
+  const fail = useFailed();
+  const pull = usePullRefresh(async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      if (board) {
+        for (const id of refreshIds(board)) await refresh.mutateAsync(id).catch(fail);
+      }
+      await refetch();
+    } finally {
+      refreshing.current = false;
+    }
+  });
   const byline = useBoardByline();
   const busy = board ? busyWidgets(board.widgets).length > 0 : false;
   useEffect(() => {

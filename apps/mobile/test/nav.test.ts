@@ -131,8 +131,8 @@ describe("cover parallax", () => {
 });
 
 describe("tab glyphs", () => {
-  test("five tabs: Conversas, Drive, Agentes, Caixa and Buscar", () => {
-    expect([...TAB_GLYPHS]).toEqual(["chats", "drive", "agents", "activity", "search"]);
+  test("primary navigation and secondary destination glyphs", () => {
+    expect([...TAB_GLYPHS]).toEqual(["chats", "drive", "agents", "activity", "search", "home", "more"]);
   });
 
   test("every glyph in both states is a 24×24 SVG with finite numbers", () => {

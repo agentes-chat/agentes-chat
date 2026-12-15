@@ -566,13 +566,13 @@ describe("dashboards in links, notifications and routines", () => {
     ).toBe("/widget/w1");
   });
 
-  test("Dashboards is a screen pushed from the home, never a tab; the tab bar stays as it was", () => {
+  test("Dashboards is a screen pushed from the home, never a tab; navigation glyphs stay available", () => {
     const app = join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)");
     expect(existsSync(join(app, "dashboards.tsx"))).toBe(true);
     expect(existsSync(join(app, "(tabs)", "dashboards"))).toBe(false);
     expect(pushedByDefault("dashboards")).toBe(true);
     expect(readFileSync(join(app, "(tabs)", "_layout.tsx"), "utf8")).not.toContain("dashboards");
-    expect([...TAB_GLYPHS]).toEqual(["chats", "drive", "agents", "activity", "search"]);
+    expect([...TAB_GLYPHS]).toEqual(["chats", "drive", "agents", "activity", "search", "home", "more"]);
   });
 
   test("an alert or a failure opens its widget; a request to publish, its board", () => {

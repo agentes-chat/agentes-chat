@@ -840,6 +840,10 @@ const CALLS: Shot[] = [
 ];
 
 export const SHOTS: Shot[] = [
+  W("Work", "Home", "Overview", main("(tabs)/home/index.tsx"), "/home"),
+  W("Work", "More", "Sections", main("(tabs)/more/index.tsx"), "/more"),
+  W("Chat", "Forum", "Many tags", main("chat/[channelId].tsx"), "/chat/demo-forum"),
+  W("Chat", "Alerts", "Example", main("chat/[channelId].tsx"), "/chat/demo-alerts"),
   {
     area: "Chat",
     screen: "Chats",
@@ -901,7 +905,7 @@ export const SHOTS: Shot[] = [
     screen: "Drive",
     state: "Loaded",
     world: "team",
-    route: "(app)/(main,sheet)/(tabs)/drive/index.tsx",
+    route: "(app)/(main,sheet)/drive/index.tsx",
     path: "/drive",
   },
   {
@@ -909,7 +913,7 @@ export const SHOTS: Shot[] = [
     screen: "Search",
     state: "Start",
     world: "team",
-    route: "(app)/(main,sheet)/(tabs)/search/index.tsx",
+    route: "(app)/(main,sheet)/search/index.tsx",
     path: "/search",
   },
   {
@@ -1178,7 +1182,7 @@ export const SHOTS: Shot[] = [
     screen: "Drive",
     state: "Empty",
     world: "first-day",
-    route: "(app)/(main,sheet)/(tabs)/drive/index.tsx",
+    route: "(app)/(main,sheet)/drive/index.tsx",
     path: "/drive",
   },
   ...EMPTY,
@@ -1393,6 +1397,8 @@ const WELCOME_SHEET =
  * on to another screen, what the Android device cannot show, and what the made-up workspace cannot answer yet.
  */
 export const NOT_PICTURED: Record<string, string> = {
+  [main("agent-sharing/[id].tsx")]:
+    "An authenticated private source policy requires an owner and a service-backed personal agent.",
   "(app)/(main,sheet)/proposals.tsx": "sends old links to the inbox's improvements filter",
   "(app)/(main,sheet)/call-recap/[callId].tsx":
     "opens from its recap card with the card in hand, never from a link alone",

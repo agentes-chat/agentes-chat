@@ -71,6 +71,7 @@ function Form({ board }: { board: Dashboard }) {
       access: dashboardAccessOf(accessPerson(m, roleList), {
         kind: board.kind,
         audience: draft.audience,
+        userIds: draft.userIds ?? [],
         roleIds: draft.roleIds,
         editPolicy: draft.editPolicy,
         editRoleIds: draft.editRoleIds,
@@ -134,6 +135,29 @@ function Form({ board }: { board: Dashboard }) {
           <>
             <Locked when={share.isPending}>
               <AudienceFields draft={draft} onChange={setDraft} members={members.data?.length ?? 0} />
+              {draft.audience === "roles" ? (
+                <GroupedList>
+                  {people
+                    .filter((x) => x.member.userId !== board.ownerUserId)
+                    .map(({ member: m }) => {
+                      const ids = draft.userIds ?? [];
+                      const selected = ids.includes(m.userId);
+                      return (
+                        <GroupedRow
+                          key={m.userId}
+                          label={m.name}
+                          toggle={selected}
+                          onPress={() =>
+                            setDraft({
+                              ...draft,
+                              userIds: selected ? ids.filter((id) => id !== m.userId) : [...ids, m.userId],
+                            })
+                          }
+                        />
+                      );
+                    })}
+                </GroupedList>
+              ) : null}
             </Locked>
             <GroupedHeader>{t("dashboards.share.access")}</GroupedHeader>
             <GroupedList>

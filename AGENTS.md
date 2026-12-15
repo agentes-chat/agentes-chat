@@ -43,3 +43,9 @@ A web change has a phone twin and the other way round: change both, or say why i
 
 Conventional Commits with a scope (`feat(web): …`, `fix(engine): …`). Keep pull requests focused, with tests where
 behaviour changes. Outside contributions come in under the CLA (`CLA.md`).
+
+## Mobile parity
+
+Classify changes to web behavior in the PR with a single `Mobile: Core`, `Mobile: Adaptive` or `Mobile: Desktop-first` line. Core means the same task and permissions must work on Android and iOS. Adaptive preserves the outcome with mobile patterns, for example a sheet in place of a hover menu. Desktop-first covers experiences that depend on desktop capabilities, such as a monitor wall or a complex layout editor. Keep essential reading and actions accessible on a phone.
+
+For Desktop-first or a change with no mobile implementation, add `Phone: <reason>` explaining the equivalent path or why it cannot apply. Test the affected flows on both platforms with synthetic data, including deep links, authorization and empty or failure states. Report any untested platform. The mobile parity check inspects web and mobile source changes, while review verifies the justification and functional equivalence.

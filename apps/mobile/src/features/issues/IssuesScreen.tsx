@@ -94,7 +94,8 @@ export function IssuesScreen() {
   // A project deleted while it was picked: every task again.
   const shown = liveProjectFilter(projects, filter);
   const project = projects.find((p) => p.id === shown);
-  const issues = useIssues(orgId, "", shown);
+  const [scope, setScope] = useState("mine");
+  const issues = useIssues(orgId, "", shown, { mine: scope === "mine" });
   const columns = useIssueColumns(orgId);
   const pull = usePullRefresh(() => Promise.all([issues.refetch(), columns.refetch()]));
   const mayNew = mayCreate(useOrg().org, "task");
@@ -115,6 +116,15 @@ export function IssuesScreen() {
       {...(mayNew ? { actions: [{ icon: "plus", sf: "plus", label: t("mobile.issues.new"), onPress: openNew }] } : {})}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
+      <Segmented
+        wide
+        items={["mine", "team", "missions"].map((key) => ({
+          key,
+          label: t(`mobile.workspace.${key === "mine" ? "tasks" : key}`),
+        }))}
+        value={scope}
+        onChange={(k) => (k === "missions" ? router.push("/conversations/threads?tab=missions") : setScope(k))}
+      />
       {all.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />

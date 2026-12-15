@@ -131,6 +131,8 @@ export function buildConversations(input: {
   channels: Channel[];
   dms: DirectMessage[];
   threads: ThreadInfo[];
+  includeAllThreads?: boolean;
+  includeAlerts?: boolean;
   workingChannels?: ReadonlySet<string>;
   hiddenAgents?: ReadonlySet<string>;
   /** A personal workspace (ADR 0159): its channels are group conversations, shown by their agents. */
@@ -139,7 +141,7 @@ export function buildConversations(input: {
   const rows: ConversationRow[] = [];
   const dmWith = new Map(input.dms.map((d) => [d.channelId, d.with]));
   for (const t of input.threads) {
-    if (!isListedThread(t)) continue;
+    if (!input.includeAllThreads && !isListedThread(t)) continue;
     const m = t.mission ?? null;
     rows.push({
       kind: m ? "mission" : "thread",
@@ -202,7 +204,7 @@ export function buildConversations(input: {
   }
   for (const c of input.channels) {
     // An alerts channel (ADR 0308) is listed apart, in Alertas, never among the conversations.
-    if (!c.isMember || c.layout === "alerts") continue;
+    if (!c.isMember || (!input.includeAlerts && c.layout === "alerts")) continue;
     const last = c.lastMessage ?? null;
     // Who is in it, as its face in place of a # (ADR 0159, amendment of 2026-11-29): every channel, both modes.
     const face = groupFaceOf(c);

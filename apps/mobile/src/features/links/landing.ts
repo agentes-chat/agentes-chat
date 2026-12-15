@@ -4,7 +4,7 @@
  */
 
 /** The tabs' roots: Conversas, Drive, Agentes, Caixa and Buscar. */
-export const TAB_ROOTS = ["/", "/drive", "/agents", "/activity", "/search"] as const;
+export const TAB_ROOTS = ["/", "/home", "/agents", "/activity", "/more"] as const;
 
 /** The signed-out side's start: like the tabs, it sits at the bottom of its stack. */
 export const SIGN_IN = "/sign-in";

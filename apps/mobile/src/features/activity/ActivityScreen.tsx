@@ -55,12 +55,14 @@ import {
   PersonAvatar,
   Refreshing,
   SectionHeader,
+  Segmented,
   SkeletonList,
   SwipeRow,
   useReducedMotion,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SharingInbox } from "../agents/Sharing";
 import { ApproveAllByAgent } from "../approvals/parts";
 import { TalkRequestActions } from "../chat/TalkAsks";
 import { latestFirst } from "../chats/logic";
@@ -217,6 +219,16 @@ export function ActivityScreen() {
     );
   return (
     <LargeTitleScreen title={t("mobile.activity.title")} {...header} pull={pull}>
+      <Segmented
+        wide
+        value={filter}
+        items={["all", "waiting", "mentions", "updates"].map((key) => ({
+          key,
+          label: t(inboxFilterKey(activityFilter(key))),
+        }))}
+        onChange={(key) => setFilter(activityFilter(key))}
+      />
+      {filter === "all" || filter === "waiting" ? <SharingInbox /> : null}
       {/* Which filter the list is on, when it isn't everything: the menu's own word, once, over the list. */}
       {filter !== "all" && filter !== "waiting" ? <SectionHeader title={t(`notifications.filter.${filter}`)} /> : null}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
@@ -326,6 +338,7 @@ const FILTER_ICON: Record<ActivityFilter, { icon: IconName; sf: HeaderMenuItem["
   all: { icon: "list", sf: "tray" },
   waiting: { icon: "wait", sf: "hourglass" },
   mentions: { icon: "message", sf: "at" },
+  updates: { icon: "bell", sf: "bell" },
   unread: { icon: "bell", sf: "circle.fill" },
   requests: { icon: "shield", sf: "checkmark.shield" },
   proposals: { icon: "bulb", sf: "lightbulb" },

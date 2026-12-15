@@ -23,6 +23,7 @@ import { Platform, View } from "react-native";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
+import { serverUrl } from "@/lib/server";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { readValueSync, STORED, writeValue } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
@@ -54,10 +55,11 @@ import { OutageNotices } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
 import { RightHandAsk } from "../right-hand/Pin";
 import { teamArrivals } from "../right-hand/team-arrivals";
+import { chooseAction } from "../settings/parts";
 import { FirstUse } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { ChannelTile, QuietDot } from "../shared/parts";
+import { ChannelTile, copyText, QuietDot } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useTabHeader } from "../shared/tabHeader";
@@ -85,6 +87,7 @@ import { holdChatsHome } from "./home-push";
 import { InvitedNotice } from "./InvitedNotice";
 import {
   agentStarters,
+  buildConversations,
   type ConversationRow,
   closedUnread,
   favoriteKeyOf,
@@ -371,6 +374,36 @@ function Home() {
   // Beside the open conversation (ADR 0212) a conversation opens in the split's pane rather than pushed.
   const opener = useChatOpener();
   const menus = useRowMenus();
+  const alertRows = buildConversations({ channels: alertChannels, dms: [], threads: [], includeAlerts: true });
+  const alertMenu = (id: string) => {
+    const row = alertRows.find((r) => r.channelId === id);
+    if (row?.kind !== "channel") return;
+    chooseAction(
+      `#${row.name}`,
+      [
+        ...menus
+          .rowActionsOf(row)
+          .filter((a) => a.key === "pin" || a.key === "read" || a.key === "mute")
+          .map((a) => ({ label: a.label, icon: a.icon, onPress: a.run })),
+        { label: t("mobile.me.notifications"), icon: "bell", onPress: () => router.push("/me/notifications") },
+        {
+          label: t("contextMenu.copyLink"),
+          icon: "copy",
+          onPress: () =>
+            void copyText(`${serverUrl()}/org/${orgId}/c/${id}`, {
+              confirm: () => toast({ title: t("contextMenu.linkCopied"), icon: "copy" }),
+            }),
+        },
+        {
+          label: t("alerts.settings"),
+          icon: "pen",
+          onPress: () => router.push({ pathname: "/chat/[channelId]", params: { channelId: id, alertSettings: "1" } }),
+        },
+      ],
+      t("mobile.common.cancel"),
+    );
+  };
+
   const { mutate: muteChannel } = useMuteChannel(orgId);
   const muteRow = useCallback(
     (r: ConversationRow) => {
@@ -494,12 +527,14 @@ function Home() {
   // The faces that move: the pinned ones at work first (the strip leads the list), then the first rows; none of a
   // closed section.
   let live = 0;
-  const strip = (pinsShown ? pinnedRows(pinned.rows, starters, pins.favorites) : []).map((r): PinnedItem => {
-    const facts = factsOf(r, agentStateOf(r));
-    const moves = !collapsed.includes("pinned") && facts.face === "run" && live < LIVE_ROWS;
-    if (moves) live++;
-    return { row: r, facts, live: moves };
-  });
+  const strip = (pinsShown ? pinnedRows([...pinned.rows, ...alertRows], starters, pins.favorites) : []).map(
+    (r): PinnedItem => {
+      const facts = factsOf(r, agentStateOf(r));
+      const moves = !collapsed.includes("pinned") && facts.face === "run" && live < LIVE_ROWS;
+      if (moves) live++;
+      return { row: r, facts, live: moves };
+    },
+  );
   // Conversas' parts, each keyed, in the order the person chose (Você › Personalizar Conversas); a part turned off
   // isn't drawn at all (collapsing only folds it under its title).
   const parts: Record<HomePart, ReactNode> = {
@@ -644,6 +679,7 @@ function Home() {
       frame={swipeToYou}
       {...(peekers ? { pastEnd: (scroll) => <TeamPeek scroll={scroll} agents={peekers} /> } : {})}
     >
+      <SeeAllRow label={t("mobile.threads.title")} onPress={() => router.push("/conversations/threads")} />
       <HomeFocus
         onFresh={setFresh}
         recent={
@@ -701,6 +737,7 @@ function Home() {
           {alertChannels.map((o, i) => (
             <ListRow
               key={o.id}
+              onLongPress={() => alertMenu(o.id)}
               divider={i > 0}
               leading={<ChannelTile channelId={o.id} icon="bell" size={LIST_AVATAR} />}
               title={`#${o.name}`}

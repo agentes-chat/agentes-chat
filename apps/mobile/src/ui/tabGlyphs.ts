@@ -13,7 +13,7 @@ import { MATERIAL_VIEWBOX, materialTabPathOf } from "./icons.material";
  * Pure: `tabIcons.ts` rasterizes them with Skia.
  */
 
-export const TAB_GLYPHS = ["chats", "drive", "agents", "activity", "search"] as const;
+export const TAB_GLYPHS = ["chats", "drive", "agents", "activity", "search", "home", "more"] as const;
 export type TabGlyph = (typeof TAB_GLYPHS)[number];
 
 /** A glyph and its state, as one name (the icon "family" of the tab bar takes a single name). */
@@ -106,11 +106,23 @@ const SEARCH_SELECTED_STROKE = 2.3;
  * Agentes keeps ours, at the symbols' weight.
  */
 export function tabGlyphSvg(glyph: TabGlyph, selected: boolean, color = "#000000", material = false): string {
-  const symbol = material ? materialTabPathOf(glyph, selected) : null;
+  const symbol = material && glyph !== "home" && glyph !== "more" ? materialTabPathOf(glyph, selected) : null;
   if (symbol)
     return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${MATERIAL_VIEWBOX}"><path d="${symbol}" fill="${color}"/></svg>`;
   let body: string;
   switch (glyph) {
+    case "home":
+      body = (selected ? solid : line)("M3 10L12 3L21 10V21H15V14H9V21H3Z", color);
+      break;
+    case "more":
+      body = [5, 12, 19]
+        .map((x) =>
+          selected
+            ? `<circle cx="${x}" cy="12" r="2.4" fill="${color}"/>`
+            : `<circle cx="${x}" cy="12" r="1.7" stroke="${color}" stroke-width="1.5" fill="none"/>`,
+        )
+        .join("");
+      break;
     case "chats":
       body = selected ? solid(pathD("chat"), color) : line(pathD("chat"), color);
       break;

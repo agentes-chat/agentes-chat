@@ -15,6 +15,9 @@ import { createCacheStore, createValueStore } from "./value-store";
 
 /** Names of the remembered values (one place, so sign-out can clear them all). */
 export const STORED = {
+  mobileLayout: "mobile-layout",
+  lastPage: "mobile-last-page",
+  boardStars: "mobile-board-stars",
   updatePrompt: "update-prompt",
   theme: "theme",
   org: "org",

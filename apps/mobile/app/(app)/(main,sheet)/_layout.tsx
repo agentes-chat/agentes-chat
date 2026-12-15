@@ -8,6 +8,7 @@ import { SectionSheetStack, useSectionOptions } from "@/features/dock/SectionShe
 import { noteBaseStack, type StackState } from "@/features/dock/sheets";
 import { noteScreenMove } from "@/features/lightbox/screen";
 import { isStill, STILL_PARAM } from "@/features/links/landing";
+import { useLastPage } from "@/features/me/useStart";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { isFromSky, YOU_SKY_PARAM, YOU_SKY_PUSH } from "@/features/you-sky/logic";
 import { youArrived } from "@/features/you-sky/opener";
@@ -105,6 +106,7 @@ const CODING_GROUPED_ROUTES = [
  * screens under the sheets also tell the app's router what is in front of them (`mainListeners`).
  */
 export default function AppScreens({ segment }: { segment?: string }) {
+  useLastPage();
   return segment === SHEET_GROUP ? <SheetCopy /> : <MainStack />;
 }
 

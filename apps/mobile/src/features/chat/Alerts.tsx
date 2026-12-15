@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/client/lib/alerts";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { safeLink } from "@agenteschat/client/lib/forum";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
@@ -41,13 +42,13 @@ function Rules({ alerts, close }: { alerts: Alerts; close: () => void }) {
             <Text variant="cardTitle">{item.name.trim() || t("alerts.rule")}</Text>
             {item.error && <Text tone="danger">{item.error}</Text>}
             <Controls items={item.rows} />
-            <View style={styles.row}>
+            <View style={styles.stack}>
               <Controls items={item.conditions} />
             </View>
-            <View style={styles.row}>
+            <View style={styles.stack}>
               <Controls items={item.action} />
             </View>
-            <View style={styles.row}>
+            <View style={styles.stack}>
               {item.moveUp && <Button size="sm" variant="text" label={t("alerts.moveUp")} onPress={item.moveUp} />}
               <Button size="sm" variant="text" label={t("alerts.remove")} onPress={item.remove} />
             </View>
@@ -118,7 +119,8 @@ export function AlertsView({ channel }: { channel: string }) {
   const { f, filters, setFilters } = alerts;
   const [expanded, setExpanded] = useState("");
   const [options, setOptions] = useState("");
-  const [rules, setRules] = useState(false);
+  const { alertSettings } = useLocalSearchParams<{ alertSettings?: string }>();
+  const [rules, setRules] = useState(alertSettings === "1");
   if (f.list.isError || alerts.settings.isError)
     return (
       <LoadFailed
@@ -129,7 +131,7 @@ export function AlertsView({ channel }: { channel: string }) {
       />
     );
   if (f.list.isPending || alerts.settings.isPending) return <SkeletonList rows={4} />;
-  if (rules) return <Rules alerts={alerts} close={() => setRules(false)} />;
+  if (rules && alerts.settings.data.canManage) return <Rules alerts={alerts} close={() => setRules(false)} />;
   const chosen = alerts.rows.find((r) => r.m.id === options);
   const pick = (label: string, items: { value: string; label: string }[], change: (value: string) => void) =>
     chooseAction(

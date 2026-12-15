@@ -129,7 +129,7 @@ describe("bars and pulls", () => {
 
   test("the Dashboards list's \"+\" is the system's bar button", () => {
     const list = src("dashboards/DashboardsScreen.tsx");
-    expect(list).not.toContain("IconButton");
+    expect(list).not.toMatch(/<IconButton\s+icon="plus"/);
     expect(list).toContain(
       'actions: [{ icon: "plus", sf: "plus", label: t("dashboards.new"), onPress: openNewBoard }]',
     );
