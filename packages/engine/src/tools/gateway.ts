@@ -1643,6 +1643,7 @@ export function createToolGateway(deps: {
         const wall =
           ran &&
           tool?.connectionId &&
+          !tool.ownerUserId &&
           ctx.confidential !== true &&
           !confidential &&
           (outcome === "refused" || outcome === "failed")
@@ -1650,6 +1651,7 @@ export function createToolGateway(deps: {
                 orgId: ctx.orgId,
                 runId: ctx.runId || null,
                 tool: tool.name,
+                input: call.input,
                 reason: shown(given.content),
               }).catch(() => null)
             : null;

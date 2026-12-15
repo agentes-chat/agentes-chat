@@ -133,6 +133,14 @@ describe("agents' tool calls in the audit log", () => {
           };
         },
       }),
+      // A connected app having a bad moment: no wall, however often.
+      tool("sentry_list_projects", "sentry:issues.read", {
+        connectionId,
+        connectorLabel: "Sentry",
+        async execute() {
+          return { content: "HTTP 503 Service Unavailable", isError: true };
+        },
+      }),
     ];
     const source: ToolSource = { name: "fake", tools: async () => tools };
     return createToolGateway({ sources: [source] });
@@ -238,25 +246,29 @@ describe("agents' tool calls in the audit log", () => {
   test("a connected app's refusal met again in another run today is said to be a wall: no retry, no teammate asked", async () => {
     f = await setup();
     const tools = await team(f);
-    const said = async (ctx: ToolContext, name = "sentry_get_event") => {
-      const r = await tools.invoke(ctx, { toolUseId: `tu_${Math.random()}`, name, input: {} });
+    const said = async (ctx: ToolContext, name = "sentry_get_event", input: Record<string, unknown> = {}) => {
+      const r = await tools.invoke(ctx, { toolUseId: `tu_${Math.random()}`, name, input });
       return r.type === "result" ? r.output.content : "";
     };
     const first = await runIn(f);
-    expect(await said(first)).not.toContain("This same answer came");
+    expect(await said(first)).not.toContain("This same call was refused");
     // Twice in one run is that run's own retry: not yet a wall.
-    expect(await said(first)).not.toContain("This same answer came");
+    expect(await said(first)).not.toContain("This same call was refused");
     const second = await runIn(f);
     const third = await said(second);
     expect(third).toStartWith("Refused (outside_caller): request");
-    expect(third).toContain("This same answer came 3 times in the last day here (you, in 2 runs)");
+    expect(third).toContain("This same call was refused the same way 3 times in the last day here (you, in 2 runs)");
     expect(third).toContain("don't ask a teammate");
     // The audit keeps the app's own words.
     const rows = await toolRows(f);
-    expect(rows.at(-1)?.details.reason).not.toContain("This same answer came");
+    expect(rows.at(-1)?.details.reason).not.toContain("This same call was refused");
     // The gateway's own refusals say their way out already.
     for (const ctx of [first, first, second, await runIn(f)])
-      expect(await said(ctx, "drive_delete")).not.toContain("This same answer came");
+      expect(await said(ctx, "drive_delete")).not.toContain("This same call was refused");
+    // Another input is another call; a server error passes by itself.
+    expect(await said(second, "sentry_get_event", { title: "another event" })).not.toContain("This same call");
+    for (const ctx of [first, first, second, await runIn(f)])
+      expect(await said(ctx, "sentry_list_projects")).not.toContain("This same call");
   });
 
   test("admins read it, newest first, with names, filters and pages; members can't", async () => {
