@@ -339,6 +339,69 @@ prune() {
   done <"$work/deploys"
 }
 
+# After a successful forward deploy, remove old sha-tagged fork images (FORK.md, "Image cleanup"). It keeps the live
+# and previous (rollback) SHAs' app and backup images, newer SHAs up to AGENTES_KEEP_IMAGES, every image a container
+# uses and everything outside the two fork repositories. It runs in a subshell and never changes the deploy's outcome.
+prune_images() {
+  keep=${AGENTES_KEEP_IMAGES-$(sed -n 's/^AGENTES_KEEP_IMAGES=//p' .env | tail -n 1 | tr -d "\"'")}
+  keep=${keep:-2}
+  case $keep in
+    off | 0) say "image cleanup is off (AGENTES_KEEP_IMAGES=$keep)"; return 0 ;;
+    *[!0-9]* | ????*) say "invalid AGENTES_KEEP_IMAGES=$keep; skipped image cleanup" >&2; return 1 ;;
+  esac
+  containers=$(docker ps -aq --no-trunc) || return 1
+  : >"$work/keep.ids"
+  if [ -n "$containers" ]; then
+    # Container IDs from Docker. Word splitting passes each as an argument.
+    # shellcheck disable=SC2086
+    docker inspect --format '{{.Image}}' $containers >"$work/keep.ids" || return 1
+  fi
+  previous_backup=$(jq -r '.services.backup.image // empty' "$work/old.config") || return 1
+  printf '%s\n' "$app_id" "$previous_id" >>"$work/keep.ids"
+  printf '%s\n' "$sha" >"$work/keep.shas"
+  for ref in "$app" "$backup" "$previous" "$previous_backup"; do
+    [ -z "$ref" ] || image_id "$ref" >>"$work/keep.ids" 2>/dev/null || :
+    case $ref in
+      ghcr.io/educup/agentes:sha-* | ghcr.io/educup/agentes-backup:sha-*) printf '%s\n' "${ref##*:sha-}" >>"$work/keep.shas" ;;
+    esac
+  done
+  # Newest first: the app repository's tags pick any extra SHAs to keep.
+  : >"$work/fork.images"
+  for repo in ghcr.io/educup/agentes ghcr.io/educup/agentes-backup; do
+    docker image ls --no-trunc --format '{{.Repository}} {{.Tag}} {{.ID}}' "$repo" >"$work/listed" || return 1
+    while read -r name tag id; do
+      tag_sha=${tag#sha-}
+      if [ "$name" != "$repo" ] || [ "$tag" = "$tag_sha" ] || [ "${#tag_sha}" -ne 40 ]; then continue; fi
+      case $tag_sha in *[!0-9a-f]*) continue ;; esac
+      printf '%s %s %s %s\n' "$name" "$tag" "$id" "$tag_sha" >>"$work/fork.images"
+    done <"$work/listed"
+  done
+  while read -r name tag id tag_sha; do
+    [ "$(sort -u "$work/keep.shas" | wc -l)" -lt "$keep" ] || break
+    printf '%s\n' "$tag_sha" >>"$work/keep.shas"
+  done <"$work/fork.images"
+  removed=
+  failed=0
+  while read -r name tag id tag_sha; do
+    if grep -Fxq "$tag_sha" "$work/keep.shas" || grep -Fxq "$id" "$work/keep.ids"; then continue; fi
+    if docker rmi "$name:$tag" >/dev/null </dev/null; then
+      removed="$removed ${name##*/}:$(printf '%.16s' "$tag")"
+    else
+      say "could not remove $name:$tag" >&2
+      failed=1
+    fi
+  done <"$work/fork.images"
+  # A dangling image can't be the rollback target while its reference still names it.
+  if [ "$(image_id "$previous")" = "$previous_id" ]; then
+    docker image prune -f >/dev/null || failed=1
+  else
+    say "$previous no longer names $previous_id; skipped removing dangling images" >&2
+  fi
+  say "removed old images:${removed:- none}"
+  say "disk after image cleanup: $(df -h / | awk 'NR == 2 { print $3 " used of " $2 " (" $5 "), " $4 " free" }')"
+  return "$failed"
+}
+
 loopback_port() {
   jq -er '.services.agentes.ports | select(length == 1) | .[0] |
     select(.host_ip == "127.0.0.1" and .target == 3000 and .protocol == "tcp") |
@@ -912,4 +975,7 @@ close_attempt
 prune || say "could not finish archive retention" >&2
 say "live: $app"
 report=0
+if [ "$restore" = 0 ]; then
+  (prune_images) || say "image cleanup did not finish; the deploy stands" >&2
+fi
 [ "$backup_failed" = 0 ] || exit 1

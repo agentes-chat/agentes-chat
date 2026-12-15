@@ -293,7 +293,7 @@ jobs:
           bun run check:migrations
       - name: Deploy and backup scripts
         if: success() || failure()
-        run: bun test ./deploy/deploy.test.ts
+        run: bun test ./deploy/deploy.test.ts ./deploy/fork/agentes-deploy.test.ts
       # Its logic with fake models: routing by the language heard, the queue and busy answers, OpenAI's shape.
       - name: Speech server
         if: success() || failure()

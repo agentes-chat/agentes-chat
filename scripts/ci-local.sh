@@ -45,7 +45,7 @@ step "build web and server" "bun run build"
 step "migrations up to date with the schema" \
   "bun run db:generate ci-drift-check < /dev/null; s=\$(git status --porcelain -- packages/db/migrations); echo \"\$s\"; if [ -n \"\$s\" ]; then git checkout -- packages/db/migrations; git clean -fdq -- packages/db/migrations; exit 1; fi"
 step "migrations keep the running version working" "bun test scripts/check-migrations.test.ts && bun run check:migrations"
-step "deploy and backup scripts" "bun test ./deploy/deploy.test.ts"
+step "deploy and backup scripts" "bun test ./deploy/deploy.test.ts ./deploy/fork/agentes-deploy.test.ts"
 # Isolate each backend and web file as CI does. A shared process keeps mocks, timers, DOM state
 # and single-use WebAssembly modules (resvg) alive across files. Leave some CPU for the rest of the machine.
 workers=$(( $(getconf _NPROCESSORS_ONLN) * 3 / 4 ))
