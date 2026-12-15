@@ -393,8 +393,17 @@ describe("who is in a call", () => {
   test("another channel's members name the call's channel, never a DM", async () => {
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(inCalls()) });
     await settle(8);
-    expect(screen().getByText("Em chamada em #eng")).toBeTruthy();
-    expect(screen().getByText("Em chamada")).toBeTruthy();
+    const column = document.querySelector(".members-side") as HTMLElement;
+    expect(within(column).getByText("Em chamada em #eng")).toBeTruthy();
+    expect(within(column).getByText("Em chamada")).toBeTruthy();
+  });
+
+  test("an agent's sidebar row says its call over its work", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(inCalls()) });
+    await settle(8);
+    const row = (id: string) => document.querySelector(`[data-agent-row="${id}"] .sidebar__preview`)?.textContent;
+    expect(row(ADA_ID)).toBe("Em chamada em #eng");
+    expect(row(ATLAS_ID)).toBe("Em chamada");
   });
 
   test("the call's own channel says the call", async () => {
