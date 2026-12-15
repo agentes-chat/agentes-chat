@@ -1,9 +1,11 @@
 import { type Message, useApi } from "@agenteschat/client";
+import { callRecapOf } from "@agenteschat/client/lib/call-card";
 import type { ConsultNoticeFold } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
-import { joinLineOf, noticeOf, stoppedNoticeOf } from "@agenteschat/client/lib/notices";
+import { serverBody } from "@agenteschat/client/lib/message-body";
+import { isSystemLine, joinLineOf, noticeOf, stoppedNoticeOf } from "@agenteschat/client/lib/notices";
 import { type TalkNotice, talkNoticeOf, talkSides } from "@agenteschat/client/lib/talk-line";
 import { WAVE_SECONDS } from "@agenteschat/ui/agent/stickers";
 import { memo, useState } from "react";
@@ -12,6 +14,7 @@ import { StyleSheet, View } from "react-native";
 import { StickerCanvas } from "@/agent/StickerCanvas";
 import { EventPill, EventPillAction, EventPillText, ProviderLogo, useReducedMotion, useToast } from "@/ui";
 import { fullLook } from "../agents/edit";
+import { RecapCard } from "../calls/RecapCard";
 import { Face } from "../shared/Face";
 import { useOrgId, useWhen } from "../shared/hooks";
 import { ConsultPairRow } from "./ConsultGroup";
@@ -50,6 +53,8 @@ export const EventLine = memo(function EventLine({
   const keep = `event:${message.id}`;
   const [open, setOpen] = useState(() => keptOpen(keep));
   const inset = useQuietInset();
+  // What the workspace posts itself (a call's recap, the voice time used up): no sender, whoever it is stored as.
+  if (isSystemLine(message.meta)) return <SystemLine message={message} inset={inset} gap={gap} />;
   // A person stopped one of the agent's tasks (ADR 0128): its own line, with the reason, or a way to give one.
   const stopped = stoppedNoticeOf(message.meta);
   if (stopped) return <StoppedLine message={message} notice={stopped} gap={gap} />;
@@ -149,6 +154,29 @@ export const EventLine = memo(function EventLine({
     </View>
   );
 });
+
+/**
+ * A line the workspace posts itself (the web's `SystemLine`): a call's recap is its card, its time in the card's facts;
+ * the month's voice time used up is a pill with its time.
+ */
+function SystemLine({ message, inset, gap }: { message: Message; inset: number; gap: number }) {
+  const { t, i18n } = useTranslation();
+  const when = useWhen();
+  const time = when.time(message.createdAt);
+  if (callRecapOf(message.meta))
+    return (
+      <View style={{ paddingLeft: inset, marginTop: gap }}>
+        <RecapCard message={message} time={time} />
+      </View>
+    );
+  return (
+    <View style={[styles.line, { paddingLeft: inset, marginTop: gap }]}>
+      <EventPill mark="micOff" time={time}>
+        {serverBody(t, message.body, message.meta, i18n.language)}
+      </EventPill>
+    </View>
+  );
+}
 
 /** How long after a join its line still arrives with the newcomer waving. */
 const JUST_JOINED_MS = 15_000;

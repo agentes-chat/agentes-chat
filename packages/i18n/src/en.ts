@@ -28100,7 +28100,6 @@ export const en = {
       /** Under "{{name}} is calling", in a DM. */
       dm: "Voice call",
       decline: "Decline",
-      reply: "Reply",
       answer: "Answer",
     },
     stillHere: {

@@ -123,8 +123,6 @@ import { StretchCard } from "../ai/StretchCard";
 import { UsagePauseCard, UsageWaitCancel } from "../ai/UsagePauseCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { TrailCard } from "../browser/TrailCard";
-import { callRecapOf } from "../calls/logic";
-import { RecapCard } from "../calls/RecapCard";
 import { CodeSuggestionCard } from "../coding/SuggestionCard";
 import { iconUri } from "../connectors/logic";
 import { DeviceWait } from "../devices/DeviceWait";
@@ -1417,7 +1415,6 @@ function RowBody({
                   {isAgent && messageProposalCards(meta).length > 0 ? <InstructionProposals message={m} /> : null}
                   {isAgent && settingsCard ? <SettingsProposals message={m} /> : null}
                   {isAgent && teamWeekCardOf(meta) ? <TeamWeek message={m} /> : null}
-                  {isAgent && callRecapOf(meta) ? <RecapCard message={m} /> : null}
                   {approvalId ? cardAt(<ApprovalInline approvalId={approvalId} messageId={m.id} />, workCount) : null}
                   {handoff ? <HandoffCard handoff={handoff} /> : null}
                   {question
