@@ -13,7 +13,7 @@ export const ptBR = {
       linked: "Conversa vinculada",
       setup: "Configuração pendente",
       expired: "Conexão expirada",
-      offline: "Offline",
+      offline: "Sem conexão",
       waiting: "Aguardando resposta",
       uncertain: "Entrega incerta",
       unresolved: "Resposta indisponível",

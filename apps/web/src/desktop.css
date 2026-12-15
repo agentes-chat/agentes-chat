@@ -231,9 +231,9 @@ html[data-desktop] :is(.sidebar, .titlebar, nav, button, [role="button"], [role=
 /* Link actions retain their own hand. Leave editable and draggable controls to their interaction styles. */
 html[data-desktop]
 :is(button, [role="button"], [role="tab"], [role="menuitem"], summary):not(
-  :where(.ac-link, [data-link-action], [draggable="true"], [contenteditable]:not([contenteditable="false"]))
+  :where([data-link-action], [draggable="true"], [contenteditable]:not([contenteditable="false"]))
 ),
-html[data-desktop] :is(.ac-link, [data-link-action])[aria-disabled="true"],
+html[data-desktop] [data-link-action][aria-disabled="true"],
 html[data-desktop] [data-link-action]:disabled {
   cursor: default;
 }

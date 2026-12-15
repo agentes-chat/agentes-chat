@@ -192,7 +192,7 @@ describe("the session's conversation", () => {
     expect(header).toContain("const threadExtra = channelExtra + (codeComputer ? 1 : 0);");
     expect(header).toContain("codeMore ?? {");
     // On iOS's own bar, "…" alone: its agent's computer leads the session's own menu, in a section of its own.
-    expect(header).toContain("computer: Boolean((dmAgentId && !isThread && computerWords) || codeComputer),");
+    expect(header).toContain("computer: Boolean((nativeDm && !isThread && computerWords) || codeComputer),");
     expect(header).toContain("session={codeMore?.menu}");
     expect(header).toContain('session.map((m) => ({ ...m, section: "session" }))');
     // Its agent's live run says "working" at once (the session is read every 15 s).

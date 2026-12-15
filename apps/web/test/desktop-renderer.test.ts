@@ -112,7 +112,7 @@ test("desktop keeps the hand for See all and link actions without overriding int
   expect(source("pages/HomePage.tsx")).toMatch(/<button[^>]*data-link-action[^>]*home-sec__more/);
   expect(source("pages/home.css")).toMatch(/\.home-sec__more\s*\{[^}]*cursor: pointer/);
   expect(css).toMatch(
-    /html\[data-desktop\]\s+:is\(button,[^)]*summary\):not\(\s*:where\(\.ac-link, \[data-link-action\], \[draggable="true"\], \[contenteditable\]/,
+    /html\[data-desktop\]\s+:is\(button,[^)]*summary\):not\(\s*:where\(\[data-link-action\], \[draggable="true"\], \[contenteditable\]/,
   );
   expect(css).toContain('[aria-disabled="true"]');
   expect(css).toMatch(/\[data-link-action\]:disabled\s*\{\s*cursor: default/);
