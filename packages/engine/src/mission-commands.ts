@@ -1,11 +1,13 @@
 import {
   ASK_IN_CHAT,
   ASK_WITH_WRITE_FILE,
+  absolutePath,
   allowedBy,
   approvalMessage,
   badActorReason,
   badActorRefusal,
   type CommandScope,
+  commandCall,
   commandKind,
   commandOf,
   deniedMessage,
@@ -17,8 +19,8 @@ import {
   PERMISSION_WAIT_MS,
   readOnlyCall,
   rulesFor,
-  SECRET_MESSAGE,
   secretRead,
+  secretRefusal,
   TASK_LIMITS,
 } from "@agenteschat/adapters";
 import { type Executor, rowsOf, schema, sql } from "@agenteschat/db";
@@ -91,11 +93,14 @@ export const LOW_RISK_THRESHOLD = 0.85;
 /** The judge answers within this, or it is the card. */
 export const COMMAND_JUDGE_TIMEOUT_MS = 8000;
 
-/** Where the task runs, from the runner (absolute paths only); without it code allows no writes. */
+/**
+ * Where the task runs, from the runner (absolute paths only, POSIX or Windows: a drive's or a share's); without it
+ * code allows no writes.
+ */
 function scopeOf(value: unknown): CommandScope | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
-  const abs = (p: unknown): p is string => typeof p === "string" && p.startsWith("/") && p.length < 1000;
+  const abs = (p: unknown): p is string => typeof p === "string" && absolutePath(p) && p.length < 1000;
   if (!abs(v.cwd)) return null;
   const folders = Array.isArray(v.folders) ? v.folders.filter(abs).slice(0, 4) : [];
   return {
@@ -356,7 +361,7 @@ export async function handlePermissionPrompt(
   if (outbound) return deny(outbound.message, outbound.code);
   const scope = scopeOf(args.scope);
   // Secrets, with any tool that reads: refused the same way (ADR 0053 §3).
-  if (secretRead(tool, input, scope ?? undefined)) return deny(SECRET_MESSAGE, "secret");
+  if (secretRead(tool, input, scope ?? undefined)) return deny(secretRefusal(input), "secret");
   // Plain reads (`ls` of any folder, read-only git, a GET): allowed, nothing posted.
   if (scope && readOnlyCall(tool, input, scope)) return allow();
   if (mission.status !== "active" && mission.status !== "awaiting_close")
@@ -618,6 +623,8 @@ export function runPermissionPrompt(
     canRun: boolean;
     /** The agent always asks (ADR 0173): what isn't a plain read is sent to `run_code`, whose call asks a person. */
     asksFirst?: boolean;
+    /** "Files only": the CLI edits in its folders by itself; anything else that reaches here is outside them. */
+    filesOnly?: boolean;
   },
 ): string {
   const refused = refusedOnComputer(args);
@@ -635,8 +642,18 @@ export function runPermissionPrompt(
   const outbound = outboundCallProblem(tool, input);
   if (outbound) return deny(outbound.message, outbound.code);
   const scope = scopeOf(args.scope);
-  if (secretRead(tool, input, scope ?? undefined)) return deny(SECRET_MESSAGE, "secret");
+  if (secretRead(tool, input, scope ?? undefined)) return deny(secretRefusal(input), "secret");
   if (scope && readOnlyCall(tool, input, scope)) return allow();
+  if (!opts.canRun && opts.filesOnly) {
+    // Edits in its folders pass on the computer by themselves; with an agent that always asks, each comes here.
+    if (opts.asksFirst && !commandCall(tool, input)) {
+      return deny(approvalMessage("This agent is set to ask before every change", ASK_WITH_WRITE_FILE), "asks");
+    }
+    return deny(
+      `You may edit files only in your own folders and the ones people gave you, and running commands is turned off for you. For another folder, ask with request_folder_access; for commands, ask with request_permission (sandbox:run). ${NO_TERMINAL_COMMANDS}`,
+      "off",
+    );
+  }
   if (!opts.canRun) {
     return deny(
       `Running commands on this computer is turned off for you. If the request needs it, ask for it with request_permission (sandbox:run). ${NO_TERMINAL_COMMANDS}`,
@@ -649,12 +666,12 @@ export function runPermissionPrompt(
       ? deny(
           approvalMessage(
             "This agent is set to ask before every change",
-            tool === "Bash" ? ASK_IN_CHAT : ASK_WITH_WRITE_FILE,
+            commandCall(tool, input) ? ASK_IN_CHAT : ASK_WITH_WRITE_FILE,
           ),
           "asks",
         )
       : allow();
   }
-  const refusal = badActorRefusal(reason);
+  const refusal = badActorRefusal(reason, input);
   return deny(refusal.message, refusal.code);
 }

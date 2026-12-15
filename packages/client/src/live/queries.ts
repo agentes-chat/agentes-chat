@@ -4,7 +4,7 @@ import { useApi } from "../api/context";
 import { keys } from "../api/keys";
 import type { Artifact, ArtifactPage } from "../api/types";
 import { type CacheEdit, editAll, optimistic, patchIn } from "../lib/optimistic";
-import type { AskAgentInput, CreateLiveFileInput, LiveAssetSource, PresenceSummary } from "./types";
+import type { CreateLiveFileInput, PresenceSummary } from "./types";
 
 /**
  * React Query hooks around live files (ADR 0196, 0197, 0198): making one, who is in which file (the Drive's and
@@ -25,6 +25,8 @@ export const liveKeys = {
   presence: (orgId: string, ids: readonly string[]) =>
     ["org", orgId, "live", "presence", [...new Set(ids)].sort().join(",")] as const,
   imageModels: (orgId: string) => ["org", orgId, "live", "image-models"] as const,
+  /** A file's own fonts (its font lists). */
+  fileFonts: (orgId: string, fileId: string) => ["org", orgId, "live", "fonts", fileId] as const,
   /** Under the Drive's: a new upload of the file refreshes its preview with the rest. */
   officePreview: (orgId: string, fileId: string, version?: number) =>
     [...keys.artifacts(orgId), "office-preview", fileId, version ?? "latest"] as const,
@@ -170,14 +172,6 @@ export function useRestoreLiveVersion(orgId: string, fileId: string) {
   });
 }
 
-/** "Perguntar a um agente": the message goes where the file lives, carrying it and what is selected. */
-export function useAskAgentAbout(orgId: string, fileId: string) {
-  const api = useApi();
-  return useMutation({
-    mutationFn: (input: AskAgentInput) => api.live.ask(orgId, fileId, input),
-  });
-}
-
 /** A picture dropped or picked into the file: its asset (the screen then places it in the document). */
 export function useUploadAsset(orgId: string, fileId: string) {
   const api = useApi();
@@ -186,10 +180,25 @@ export function useUploadAsset(orgId: string, fileId: string) {
   });
 }
 
-/** A picture copied in from the Drive or another live file: its asset here. */
-export function useCopyAsset(orgId: string, fileId: string) {
+/** A file's own fonts, for its font lists; brought ones show once `useBringFont` adds them. */
+export function useFileFonts(orgId: string, fileId: string) {
   const api = useApi();
+  return useQuery({
+    queryKey: liveKeys.fileFonts(orgId, fileId),
+    queryFn: () => api.live.fileFonts(orgId, fileId),
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * A font brought from the Drive into the file (ADR 0220 §2): its asset, and the file's font list asked again. The
+ * server refuses a file that isn't a font it can read (`live.font_invalid`).
+ */
+export function useBringFont(orgId: string, fileId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (from: LiveAssetSource) => api.live.copyAsset(orgId, fileId, from),
+    mutationFn: (artifactId: string) => api.live.copyAsset(orgId, fileId, { artifactId }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: liveKeys.fileFonts(orgId, fileId) }),
   });
 }

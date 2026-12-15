@@ -18,12 +18,14 @@ import { recordAgentActions } from "../agent-actions";
 import { handleOf } from "../agents";
 import { othersEditAgent } from "../audience";
 import { steeredByOthers } from "../authority";
+import { cliWorkCall, runCliWork } from "../cli-work";
 import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { cutText, cutTextEnd } from "../format";
+import { ownTyped } from "../message-origin";
 import { enqueue } from "../outbox";
-import { runReadOutsideById } from "../outside";
-import { personBehindCall } from "../requester";
+import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
+import { lineLocale, personBehindCall, typedPersonBehindCall } from "../requester";
 import { isRightHand } from "../right-hand";
 import { lodiPrefsOf } from "../right-hand-prefs";
 import { addRunStep } from "../runs";
@@ -140,16 +142,20 @@ export const readsOutside = (c: RunCall) =>
   OUTSIDE_MARK.test(c.result?.content ?? "");
 
 /**
- * How far what a run learns is trusted (ADR 0120): high only with a person behind it (`personBehindCall`) and no
- * outside content read so far (the web, a page, mail, a connected app, a computer brain's own fetches, a screen, or
+ * How far what a run learns is trusted (ADR 0120): high only with a person behind it whose request they typed in our
+ * apps (`typedPersonBehindCall`, ADR 0250: not one posted with a token or bridged in) and no outside content read so far (the web, a page, mail, a connected app, a computer brain's own fetches, a screen, or
  * a conversation relaying any of these: `runReadOutside`, ADR 0117). Everything else stays low: data, never shared,
  * never promoted.
  */
-export async function learnTrust(ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database }) {
+export async function learnTrust(
+  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+  conversation = true,
+) {
+  const readOutside = conversation ? runReadOutsideById : runItselfReadOutside;
   const [person, calls, relayed] = await Promise.all([
-    personBehindCall(ctx),
+    typedPersonBehindCall(ctx),
     ctx.runId ? runCalls(ctx.db, { id: ctx.runId, orgId: ctx.orgId }) : Promise.resolve([] as RunCall[]),
-    ctx.runId ? runReadOutsideById(ctx.db, ctx.orgId, ctx.runId) : Promise.resolve(false),
+    ctx.runId ? readOutside(ctx.db, ctx.orgId, ctx.runId) : Promise.resolve(false),
   ]);
   const outside = relayed || calls.some(readsOutside);
   return { trust: person && !outside ? ("high" as const) : ("low" as const), person, outside };
@@ -163,13 +169,30 @@ export async function learnTrust(ctx: Pick<ToolContext, "orgId" | "runId" | "tri
 const OTHERS_WORDS = new Set([
   "team_status",
   "list_issues",
+  "list_issue_columns",
   "list_artifacts",
   "list_routines",
   "get_summary",
   "expand",
   "search_wiki",
+  "list_wiki_pages",
   "read_wiki_page",
   "ask_agent",
+  "read_conversation",
+  "read_call_transcript",
+  "search_context",
+  "read_artifact",
+  "read_document",
+  "read_file",
+  "search_files",
+  "read_spreadsheet",
+  "read_presentation",
+  "read_canvas",
+  "read_call",
+  "notebook_read",
+  "list_tasks",
+  "task_status",
+  "list_events",
 ]);
 
 /** A teammate's instructions this run read (`read_agent`) that someone besides `person` may have written. */
@@ -193,20 +216,31 @@ async function readOthersInstructions(db: Database, orgId: string, person: strin
 /**
  * The person whose own words this run answers, when it may act on them with no card (ADR 0092 §5, amended): it is high
  * trust, the message that started it is theirs (not a colleague's or a notice's), nobody else wrote into it or answered
- * it while it worked, and it read nothing others wrote (`OTHERS_WORDS`). Null otherwise. Only says whose words: what
+ * it while it worked, it read nothing others wrote (`OTHERS_WORDS`), and its conversation holds only their words and
+ * the agent's own (`conversationHasOthers`). Null otherwise. Only says whose words: what
  * that person may decide is the caller's to check.
+ *
+ * `conversation: false` for a card the person still confirms themselves: what the conversation relayed before their
+ * message doesn't count, since every agent reply after one outside read carries the mark and would keep the card away
+ * for good. The run's own outside reads, its trigger and anyone else writing into it still do.
  */
 export async function ownWords(
-  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+  ctx: Pick<ToolContext, "orgId" | "agentId" | "runId" | "triggerMessageId"> & { db: Database },
+  conversation = true,
 ): Promise<string | null> {
   if (!ctx.runId) return null;
-  const { trust, person } = await learnTrust(ctx);
+  const { trust, person } = await learnTrust(ctx, conversation);
   if (trust !== "high" || !person) return null;
   const [trigger] = await ctx.db
-    .select({ authorUserId: messages.authorUserId })
+    .select({
+      authorType: messages.authorType,
+      authorUserId: messages.authorUserId,
+      origin: messages.origin,
+      meta: messages.meta,
+    })
     .from(messages)
     .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, ctx.triggerMessageId)));
-  if (trigger?.authorUserId !== person) return null;
+  if (!trigger || !ownTyped(trigger) || trigger.authorUserId !== person) return null;
   const calls = await runCalls(ctx.db, { id: ctx.runId, orgId: ctx.orgId });
   if (calls.some((c) => OTHERS_WORDS.has(c.name))) return null;
   if (await readOthersInstructions(ctx.db, ctx.orgId, person, calls)) return null;
@@ -216,7 +250,22 @@ export async function ownWords(
     .where(and(eq(agentQuestions.runId, ctx.runId), ne(agentQuestions.answeredByUserId, person)))
     .limit(1);
   if (answered) return null;
+  if (conversation && (await conversationHasOthers(ctx.db, ctx, person, ctx.agentId))) return null;
   return (await steeredByOthers(ctx.db, ctx.orgId, person, [ctx.runId])) ? null : person;
+}
+
+/**
+ * Whether what the run itself read is why `ownWords` found nobody: outside content, or others' words read in the
+ * workspace. A next message the person types works then, if the run reads nothing first; any other cause (a message
+ * not typed by them, someone else's words in the run) is no such promise.
+ */
+export async function ownReadsBlockOwnWords(
+  ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Database },
+): Promise<boolean> {
+  if (!ctx.runId) return false;
+  if ((await learnTrust(ctx, false)).outside) return true;
+  const calls = await runCalls(ctx.db, { id: ctx.runId, orgId: ctx.orgId });
+  return calls.some((c) => OTHERS_WORDS.has(c.name) || c.name === "read_agent");
 }
 
 // ── At turn end ──────────────────────────────────────────────────────────────
@@ -258,7 +307,8 @@ export async function afterTurnDone(
       ? input.signal !== undefined && input.signal !== "none"
       : fixedAfterFailing(calls, cfg.minToolCalls) || (repeatedTask(calls) && usedHowTos.length === 0);
     if (!learn) return false;
-    if ((await jobsToday(db, run.agentId)) >= cfg.maxPerAgentDay) return false;
+    // A person's correction is never crowded out by the day's other learning (a routine every 15 minutes).
+    if (input.signal !== "correction" && (await jobsToday(db, run.agentId)) >= cfg.maxPerAgentDay) return false;
     await enqueue(db, {
       orgId: run.orgId,
       kind: LEARN_JOB,
@@ -321,10 +371,11 @@ const LEARN_SYSTEM = [
   "You keep the memory of an AI agent that works in a team of people and agents. Read one finished turn of its work and extract what is worth keeping for next time, as JSON.",
   'Kinds: how_to (a way it worked out and will reuse: the exact address, command, parameters, script path; steps first), preference (how a person wants things done), fact (a lasting fact about the company, its business or its people), decision, lesson (what to do differently, or keep doing), term (a word or name the team uses, and what it means), access (who in the team holds which access: an agent signed in to a service in its browser, given a login, a key, a connector or a mailbox, or a person or agent named as who handles a service; key: the holder\'s @handle or name, then the service, as in "@ana stripe dashboard"; content: who holds it and how, as in "@ana is signed in to the Stripe dashboard in its browser as ana@example.com"; one that was lost is an access too, saying so; how this agent reaches a system is an access too: host, port, user and the path of a key file on its own computer, key "@its-handle ssh host", as in "@ana reaches vps.example.com over SSH on port 2222 as deploy with the key at ~/.ssh/vps").',
   "How its systems work (where code lives, which file does what, how a tool behaves) is a how_to or a lesson, never a fact.",
-  'title: one plain line a person who doesn\'t code understands, in the language the people in the conversation write, with no paths, code or ids ("Como gravar senhas no Supabase sem expô-las"); content holds the technical detail. key: a short stable name for what it is about, in English, technical words welcome ("supabase secrets storage"; for a term, the term itself): the same thing learned again gets the same key, two different things never share one.',
+  'title: one plain line a person who doesn\'t code understands, with no paths, code or ids ("How to store passwords in Supabase without exposing them"); content holds the technical detail. Write title and content in the language the people in the conversation write; when their messages do not show it, in the app language the input names, never the language of the notes already in memory. key: a short stable name for what it is about, in English, technical words welcome ("supabase secrets storage"; for a term, the term itself): the same thing learned again gets the same key, two different things never share one.',
   "Scope: own (only this agent), team (how the team works), workspace (everyone should know), person (one person's own preference: give their name as it appears in the messages in about_person).",
   "Ground everything: cite refs (m1… messages, s1… tool calls) for each item. Never infer traits, roles, moods or preferences. A one-off request is not a standing preference. If unsure, leave it out.",
   'Write each item as a statement of fact ("Ana prefers reports in Portuguese"), never as an order ("Always write in Portuguese").',
+  "Link, don't copy: what lives in an issue, a doc, a ticket or a Drive file (and changes there) is kept as the one fact worth knowing, with its URL or id in link, never a copy of its text. link is empty otherwise.",
   "Do not keep: environment failures, negative claims about tools, errors that resolved, one-off stories, a failure that was never solved written up as a method, a secret's value (a password, a token, a key's contents). How to reach a system is not a secret: keep its host, port, user and the path of a key file on the agent's own computer as an access. For a setup failure, keep the fix. A how-to that needs a credential says only which key it needs from a person (request_secret).",
   "Lessons: steps first; a pitfall is a general rule plus a short why; no ids or dates; the same lesson twice is one rule.",
   "skill_fixes: only for a skill listed as loaded in this turn that was wrong, missing a step or hit a pitfall the turn worked around; the full corrected body.",
@@ -378,9 +429,10 @@ const LEARN_SCHEMA = {
           title: { type: "string" },
           key: { type: "string" },
           content: { type: "string" },
+          link: { type: "string" },
           refs: { type: "array", items: { type: "string" } },
         },
-        required: ["kind", "scope", "about_person", "title", "key", "content", "refs"],
+        required: ["kind", "scope", "about_person", "title", "key", "content", "link", "refs"],
         additionalProperties: false,
       },
     },
@@ -406,6 +458,8 @@ interface LearnedItem {
   /** What it is about, stable across languages and conversations: the identity, apart from the plain title. */
   key?: string;
   content: string;
+  /** Where the full, current version lives, when it lives elsewhere ("" or absent: none). */
+  link?: string;
   refs: string[];
 }
 
@@ -454,11 +508,14 @@ const ACTIVE = ["queued", "running", "waiting_approval", "waiting_input"] as con
  * with the agent, through the Model Gateway) reads the turn (its messages, its tool calls, its reply) and proposes
  * what to keep. Code decides the rest: refs must exist, trust comes from the run (`learnTrust`) and from the refs,
  * scopes beyond the agent's own need high trust (a person's also a message of theirs), and it only adds: an item a
- * person wrote is never replaced (both stay, disputed). Bounded per agent and day, skipped while the agent works
+ * person wrote is never replaced (both stay, disputed). Bounded per agent and day (a person's correction aside), skipped while the agent works
  * in the same conversation. Posts nothing; what a person told it is a quiet receipt with Undo, the rest none
  * (`learnedQuietly`).
  */
-export async function learnRun(deps: ContextDeps, input: { orgId: string; runId: string }): Promise<LearnResult> {
+export async function learnRun(
+  deps: ContextDeps,
+  input: { orgId: string; runId: string; signal?: string },
+): Promise<LearnResult> {
   const { db } = deps;
   const out: LearnResult = { saved: [], rejected: [], skills: [] };
   const cfg = learnConfig(deps);
@@ -515,7 +572,7 @@ export async function learnRun(deps: ContextDeps, input: { orgId: string; runId:
       set: { jobs: sql`${agentLearningDays.jobs} + 1` },
     })
     .returning({ jobs: agentLearningDays.jobs });
-  if ((day?.jobs ?? 0) > cfg.maxPerAgentDay) return { ...out, skipped: "cap_reached" };
+  if ((day?.jobs ?? 0) > cfg.maxPerAgentDay && input.signal !== "correction") return { ...out, skipped: "cap_reached" };
 
   const ctx = {
     db,
@@ -529,6 +586,9 @@ export async function learnRun(deps: ContextDeps, input: { orgId: string; runId:
   const runTrust = await learnTrust(ctx);
   const conversation = await conversationOf(db, run);
   const calls = await runCalls(db, run);
+  // A computer brain's own calls (ADR 0215 §7) come after the tool calls, one line of work each: it learns from them
+  // too, a fetch as read from outside.
+  const listed = [...calls, ...(await runCliWork(db, run, 40)).map(cliWorkCall)];
   const loaded = [
     ...new Set(
       calls
@@ -557,11 +617,12 @@ export async function learnRun(deps: ContextDeps, input: { orgId: string; runId:
     (m, i) =>
       `m${i + 1} ${isTrustedMessage(m) ? "" : "[untrusted] "}[${conversation.names.get(m.id) ?? "?"}]: ${cutText(m.body, 1500)}`,
   );
-  const steps = calls.map(
+  const steps = listed.map(
     (c, i) => `s${i + 1} ${readsOutside(c) ? "[outside] " : ""}${callLine(c.name, c.input, c.result)}`,
   );
   const text = [
     `Agent: @${agent.handle} (${agent.role})`,
+    `App language of the person this turn was for: ${await lineLocale(db, run.orgId, null, run.id)}`,
     "Messages:",
     ...lines,
     "Tool calls:",
@@ -636,7 +697,7 @@ export async function learnRun(deps: ContextDeps, input: { orgId: string; runId:
       }),
       calls: refs.flatMap((r) => {
         const m = /^s(\d+)$/.exec(r);
-        const call = m ? calls[Number(m[1]) - 1] : undefined;
+        const call = m ? listed[Number(m[1]) - 1] : undefined;
         return call ? [call] : [];
       }),
     };
@@ -664,12 +725,12 @@ export async function learnRun(deps: ContextDeps, input: { orgId: string; runId:
     }
     if (cited.calls.some((c) => !readsOutside(c) && c.result && !c.result.isError))
       evidence.push({ type: "self", ref: run.id, agentId: agent.id, at: now });
-    // A person's preference only from a message of theirs, never inferred.
+    // A person's preference only from a message they typed themselves (`ownTyped`), never inferred.
     const person =
       item.scope === "person"
         ? (cited.messages.find(
             (m) =>
-              m.authorType === "person" &&
+              ownTyped(m) &&
               m.authorUserId &&
               (conversation.names.get(m.id) ?? "").toLowerCase() === item.about_person.trim().toLowerCase(),
           )?.authorUserId ?? null)
@@ -721,6 +782,8 @@ export async function learnRun(deps: ContextDeps, input: { orgId: string; runId:
               : key || undefined,
       // A pointer, not a page's say: short.
       content: item.kind === "access" ? cutText(item.content.trim(), 300) : item.content.trim(),
+      // A credential in the link would refuse the whole item: the fact is kept without it.
+      link: looksLikeSecret(item.link ?? "") ? null : item.link,
       sourceIds: [...new Set(cited.messages.map((m) => m.id))],
       channelIds: rightHand
         ? [run.channelId]

@@ -1,8 +1,19 @@
 import type { DeviceJoinRequest } from "@agenteschat/client";
-import { defaultLinkAudience, joinFacts } from "@agenteschat/client/lib/devices";
+import { defaultLinkAudience, joinFacts, joinLends } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { newName } from "@agenteschat/client/lib/format";
 import { computerKind } from "@agenteschat/client/lib/machines";
-import { Button, ComputerPortrait, Dialog, DialogBody, DialogFooter, Field, Input, Locked } from "@agenteschat/ui";
+import {
+  Button,
+  ComputerPortrait,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Field,
+  Icon,
+  Input,
+  Locked,
+} from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,14 +45,14 @@ export function RenameDeviceDialog({
     setValue(name);
     setError(null);
   }, [open, name]);
-  const clean = value.trim();
+  const clean = newName(value, name);
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title={t("devices.renameTitle")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -112,7 +123,7 @@ export function RemoveDeviceDialog({
             : t(phone ? "devices.forgetText" : "devices.removeText")
       }
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -151,6 +162,8 @@ export function JoinRequestForm({
   const toast = useToast();
   const approve = useApproveRequest(org.id);
   const deny = useDenyRequest(org.id);
+  // Where computers lend their internet, this one will too, but a server box (ADR 0237).
+  const lends = joinLends(useDevices(org.id).data, request.os);
   const [name, setName] = useState(request.name);
   const busy = approve.isPending || deny.isPending;
   const clean = name.trim();
@@ -184,6 +197,12 @@ export function JoinRequestForm({
           <Field label={t("devices.name")} id={`join-${request.id}-name`} example={t("devices.nameHelp")}>
             <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
           </Field>
+          {lends && (
+            <p className="setup-line ac-iconline small muted">
+              <Icon name="globe" size={14} />
+              <span>{t("devices.shareInternetJoin")}</span>
+            </p>
+          )}
         </DialogBody>
       </Locked>
       {footer && (
@@ -220,7 +239,6 @@ export function JoinRequestDialog({ request, onClose }: { request: DeviceJoinReq
             : ""
       }
       closeLabel={t("common.close")}
-      width={520}
     >
       {joined ? (
         <Joined joined={joined} server={false} onClose={onClose} />
@@ -273,7 +291,10 @@ export function Joined({
           </span>
         </div>
         <ComputerShareSwitch machineId={joined.machineId} server={server} />
-        <p className="small muted">
+      </DialogBody>
+      {/* Its page beside Done, on the footer's line: not a row of its own under the switch. */}
+      <DialogFooter
+        note={
           <Link
             to="/org/$orgId/settings/devices/$deviceId"
             params={{ orgId: org.id, deviceId: joined.machineId }}
@@ -282,9 +303,8 @@ export function Joined({
           >
             {t("devices.link.openPage")}
           </Link>
-        </p>
-      </DialogBody>
-      <DialogFooter>
+        }
+      >
         <Button variant="primary" onClick={onClose}>
           {t("devices.done")}
         </Button>

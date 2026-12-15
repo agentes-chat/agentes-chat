@@ -1,4 +1,4 @@
-import type { CodeChangeStatus, CodeSession } from "@agenteschat/client";
+import { type CodeChangeStatus, type CodeSession, isLocalPlace } from "@agenteschat/client";
 import { chatHref } from "../links/logic";
 
 /*
@@ -33,8 +33,15 @@ export const sessionDiffHref = (sessionId: string, d: DiffOpen) =>
  */
 export const shortBranch = (branch: string) => branch.replace(/^agentes\/[^/]+\//, "");
 
+/**
+ * The branch a session's bars say (`shortBranch`), once its worktree stands: one that is being prepared or failed has
+ * no branch to show yet.
+ */
+export const sessionBranch = (s: Pick<CodeSession, "branch" | "worktree">) =>
+  s.branch && s.worktree.state === "ready" ? shortBranch(s.branch) : null;
+
 /** A project only on the agent's computer: a name with no owner. */
-export const isLocalRepo = (repo: string) => repo !== "" && !repo.includes("/");
+export const isLocalRepo = (repo: string) => repo !== "" && isLocalPlace(repo);
 
 /** The sessions by project, as the web's list groups them: the project of the newest first, each newest first. */
 export function sessionsByRepo(

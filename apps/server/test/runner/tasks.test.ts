@@ -12,17 +12,19 @@ import {
   TASKS_PROTOCOL,
 } from "@agenteschat/adapters/machine-protocol";
 import { ACCOUNT_MISSING_MESSAGE, ACCOUNT_SIGNED_OUT, ACCOUNT_TRANSCRIPT_DAYS } from "../../runner/accounts";
-import { cpuBusyNow, pressureLevelBytes } from "../../runner/desktop-session";
+import { type CpuMark, cpuBusySince, pressureLevelBytes } from "../../runner/desktop-session";
 import { handleRequest } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
 import {
   claudeSessionFile,
   executorCommand,
+  itemFolder,
   parseOutputLine,
   roomNews,
   TASK_ROOM_QUIET_MS,
   TaskManager,
   type TaskManagerOptions,
+  WRONG_SESSION_FLAG,
 } from "../../runner/tasks";
 import { errorCode, gitRepo, hasGit, removeDirs, tempDir, waitFor, withContainersClient } from "./helpers";
 
@@ -136,6 +138,30 @@ test("executor commands: Claude Code with stream-json and its session; prompts n
   expect(claudeSessionFile("/h/.claude", "/Users/me/agentes/dev-0193aaaa", "abc")).toBe(
     "/h/.claude/projects/-Users-me-agentes-dev-0193aaaa/abc.jsonl",
   );
+});
+
+test("a long line of `session ` is read in time for Claude Code's wrong-flag answer, which reads as before", () => {
+  // It took seconds when every `session ` of the line read on to its end.
+  const line = "session ".repeat(40_000);
+  const started = performance.now();
+  expect(WRONG_SESSION_FLAG.test(line)).toBe(false);
+  expect(WRONG_SESSION_FLAG.test(`${line}x not found`)).toBe(true);
+  expect(performance.now() - started).toBeLessThan(1000);
+  // One space is never both the end of `session ` and the start of ` not found`.
+  expect(WRONG_SESSION_FLAG.test("Error: session not found")).toBe(false);
+  expect(WRONG_SESSION_FLAG.test("Error: session 0193aaaa not found")).toBe(true);
+  // A line of ten million characters is read whole (a loop over it gives up in Bun and runs out of stack in Node).
+  expect(WRONG_SESSION_FLAG.test(`${"x".repeat(10_000_000)}session 0193aaaa not found`)).toBe(true);
+});
+
+test("a mission item's branch with a long run of dashes is read in time, its folder named as before", () => {
+  // It took seconds when every `-` of the run read on to its end.
+  const repo = tempDir("items-");
+  dirs.push(repo);
+  const started = performance.now();
+  expect(path.basename(itemFolder(repo, `a${"-".repeat(100_000)}b`, id(1)))).toBe(`a${"-".repeat(59)}`);
+  expect(path.basename(itemFolder(repo, `c${"-".repeat(100_000)}`, id(2)))).toBe("c");
+  expect(performance.now() - started).toBeLessThan(1000);
 });
 
 test("Claude Code's stream-json becomes a human line, edited files and the final result", () => {
@@ -661,6 +687,7 @@ test.skipIf(!posix)(
       settingsEnv: { ANTHROPIC_BASE_URL: "https://api.anthropic.com" },
       cleanupDays: ACCOUNT_TRANSCRIPT_DAYS,
       autoMemoryOff: "1",
+      mcpResultFiles: "false",
     });
 
     // One root keeps (protocol 29): the agent's own folder for it, and root's token on descriptor 3 only.
@@ -725,6 +752,7 @@ test.skipIf(!posix)(
       configDir: path.join(cli.own, ".claude"),
       oauthToken: null,
       autoMemoryOff: "1",
+      mcpResultFiles: "false",
     });
     const failed = done(id(43));
     expect(failed?.exitCode).toBe(1);
@@ -1021,12 +1049,15 @@ test.skipIf(!posix)(
       free = 0.4 * GIB;
       expect(await errorCode(() => sleep(7))).toBe("no_slot");
 
-      // A processor near full holds the next one, unless pushing harder.
+      // A busy processor holds nothing and closes nothing: it is only told.
       tasks.setLimits({ pushHarder: false });
       free = 10 * GIB;
       cpuBusy = true;
-      expect(await errorCode(() => sleep(8))).toBe("no_slot");
-      await run(9, { pushHarder: true });
+      closed = 0;
+      await run(9);
+      expect(closed).toBe(0);
+      expect(tasks.room()).toMatchObject({ cpuBusy: true });
+      expect(tasks.room()?.more).toBeGreaterThan(0);
 
       // Memory it can't read (an old setup): the count decides again.
       free = null;
@@ -1040,12 +1071,26 @@ test.skipIf(!posix)(
   20_000,
 );
 
-test("free memory on a Mac is its memory-pressure level, not os.freemem(); a full processor is a minute's load", () => {
+test("free memory on a Mac is its memory-pressure level, not os.freemem()", () => {
   expect(pressureLevelBytes("42\n", 16 * GIB)).toBe(0.42 * 16 * GIB);
   expect(pressureLevelBytes("0", 16 * GIB)).toBe(0);
   for (const bad of ["", "abc", "101", "-1", "4.5"]) expect(pressureLevelBytes(bad, 16 * GIB)).toBeNull();
-  expect(cpuBusyNow(7.3, 8)).toBe(true);
-  expect(cpuBusyNow(7.1, 8)).toBe(false);
+});
+
+test("a busy processor is its CPU time over the last minute: disk wait is not busy, steal is", () => {
+  // user nice system idle iowait irq softirq steal
+  const stat = (user: number, idle: number, iowait: number, steal = 0) =>
+    `cpu  ${user} 0 0 ${idle} ${iowait} 0 0 ${steal} 0 0\ncpu0 1 2 3\n`;
+  const marks: CpuMark[] = [];
+  expect(cpuBusySince(marks, stat(100, 1000, 0), 0)).toBe(false);
+  // Waiting on a slow disk (the load average reads full): 15% busy, 45% disk wait.
+  expect(cpuBusySince(marks, stat(1600, 5000, 4500), 60_000)).toBe(false);
+  // 95% busy over the minute since: user time and steal.
+  expect(cpuBusySince(marks, stat(1600 + 7000, 5000 + 500, 4500, 2500), 120_000)).toBe(true);
+  expect(marks.length).toBeLessThanOrEqual(3);
+  // A window of a few ticks reads nothing.
+  expect(cpuBusySince([{ at: 0, busy: 0, total: 10 }], stat(100, 0, 0), 5_000)).toBe(false);
+  expect(cpuBusySince([], "", 0)).toBe(false);
 });
 
 test("the room is told at once when the computer fills or frees up, its numbers alone only every few minutes", () => {

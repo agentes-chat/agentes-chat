@@ -8,9 +8,16 @@ import {
   type AiChoiceTarget,
   accountShortName,
   aiChoiceOf,
+  keyChosen,
   reasonText,
 } from "@agenteschat/client/lib/ai-choice";
-import { type EffortLevel, effortOf } from "@agenteschat/client/lib/brain-advanced";
+import {
+  type EffortChoice,
+  effortChoiceOf,
+  effortChoices,
+  effortToSave,
+  effortWithModel,
+} from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
@@ -22,7 +29,6 @@ import {
   Icon,
   matchesWords,
   ProviderLogo,
-  planLevel,
   planLine,
   SearchSelect,
   Select,
@@ -52,7 +58,7 @@ export function rowOfChoice(rows: readonly AiChoiceRow[], c: AiChoice | null | u
   return rows.find((r) => {
     if (r.type === "plan")
       return c.brain !== "model" && !!c.account && (r.account?.id === c.account || r.account?.sameAs === c.account);
-    if (r.type === "key") return c.brain === "model" && (c.key ? r.apiKey?.id === c.key : r.apiKey?.isDefault === true);
+    if (r.type === "key") return c.brain === "model" && !!r.apiKey && keyChosen(c, r.apiKey);
     if (r.type === "workspace") return c.brain === "model";
     return r.brain === c.brain;
   });
@@ -60,9 +66,9 @@ export function rowOfChoice(rows: readonly AiChoiceRow[], c: AiChoice | null | u
 
 /** A row's name: the account's, the key's, a brain's maker, "A do workspace". */
 export function rowName(t: TFunction, row: AiChoiceRow): string {
+  if (row.type === "workspace") return t("aiHub.choice.workspace");
   if (row.account) return accountShortName(t, row.account);
   if (row.apiKey) return row.apiKey.label;
-  if (row.type === "workspace") return t("aiHub.choice.workspace");
   return row.brain === "model" ? t("aiHub.apiKey") : t(`aiAccounts.connect.${row.brain}`);
 }
 
@@ -86,6 +92,8 @@ function rowMeta(t: TFunction, row: AiChoiceRow, withOwner: boolean): string {
       .filter(Boolean)
       .join(" · ");
   }
+  // "A do workspace": which key it is.
+  if (row.type === "workspace") return row.apiKey?.label ?? t("aiHub.apiKey");
   if (row.apiKey) return row.apiKey.endpoint ? row.apiKey.endpoint.baseURL : t("aiHub.apiKey");
   // A plan through its computer's own sign-in.
   if (row.type === "brain" && row.brain !== "model") return t("brain.picker.ownSignIn");
@@ -111,9 +119,8 @@ function Room({ usage }: { usage: PlanUsage | null | undefined }) {
       </span>
     );
   if (!line.top) return null;
-  const level = planLevel(line.top.used, false);
   return (
-    <span className="aa-room" data-level={level} title={line.title}>
+    <span className="aa-room" data-level={line.level} title={line.title}>
       <span className="aa-room__bar" aria-hidden="true">
         <i style={{ width: `${Math.max(line.top.used, 4)}%` }} />
       </span>
@@ -164,8 +171,9 @@ function AccountOption({ row, chosen, again }: { row: AiChoiceRow; chosen: boole
       </span>
       <span className="aa-row__end">
         {again ? (
-          // The whole row signs in again (an option holds no button of its own): drawn as the button it acts as.
-          <span className="ac-btn ac-btn--sm aa-row__again">{t("aiAccounts.page.signInAgain")}</span>
+          // The whole row signs in again (an option holds no button of its own): its words in the link's look, so the
+          // row stays one line tall like every other option.
+          <span className="ac-link aa-row__again">{t("aiAccounts.page.signInAgain")}</span>
         ) : (
           <RowEnd row={row} />
         )}
@@ -346,37 +354,44 @@ export function AiChoiceFields({
   ];
   const pickModel = (v: string) => {
     if (!row || !shown || v === model) return;
-    // Automático picks the effort too; a fixed model after it starts on Médio.
-    const effort = isAuto(v) ? AUTO : isAuto(shown.effort) ? "medium" : shown.effort;
+    const effort = effortWithModel(v, shown.effort);
     commit({ ...shown, model: v, ...(effort !== undefined ? { effort } : {}) }, row);
   };
 
-  const levels = row ? state.efforts(row) : [];
   const autoModel = isAuto(model);
-  const effort = row ? effortOf(row.brain, shown?.effort) : null;
-  const effortOptions: SelectOption<string>[] = autoModel
-    ? [{ value: AUTO, label: t("brain.auto.label") }]
-    : [
-        // On a key no level is the model's own default: a choice of its own, never an empty field.
-        ...(row?.brain === "model" ? [{ value: "", label: t("agentPage.work.brain.efforts.none") }] : []),
-        ...levels.map((e) => ({ value: e, label: t(`agentPage.work.brain.efforts.${e}`) })),
-      ];
+  const levels = row ? state.efforts(row, autoModel ? null : (shown?.model ?? null)) : [];
+  const choices = effortChoices(row?.brain, autoModel, levels);
+  const effort = row ? effortChoiceOf(row.brain, autoModel, levels, shown?.effort) : state.loading ? null : AUTO;
+  const effortName = (c: EffortChoice) => t(`agentPage.work.brain.efforts.${c || "none"}`);
+  const effortOptions: SelectOption<string>[] = choices.map((c) => ({ value: c, label: effortName(c) }));
   const pickEffort = (v: string) => {
-    if (!row || !shown || autoModel || v === (effort ?? "")) return;
-    commit({ ...shown, effort: v ? (v as EffortLevel) : AUTO }, row);
+    if (!row || !shown || v === effort) return;
+    commit({ ...shown, effort: effortToSave(v as EffortChoice) }, row);
   };
 
   const showAccount = parts.includes("account");
-  const showModel = parts.includes("model") && models.length > 0;
-  const showEffort = parts.includes("effort") && levels.length > 0;
+  // While the accounts load or before one is picked, Modelo and Esforço hold their place (read-only), so the dialog never
+  // grows under the pointer.
+  const showModel = parts.includes("model") && (models.length > 0 || !row);
+  // Esforço stays beside Modelo whatever the model takes, so switching models never moves the fields.
+  const showEffort = parts.includes("effort") && (showModel || levels.length > 0);
   // Nothing to show (a model of its own on a plan without a list, no levels): no empty block in the dialog's rhythm.
   if (!showAccount && !showModel && !showEffort) return null;
+  // Codex on a Windows computer without MXC: what its own sandbox holds there, behind Conta's ⓘ.
+  const accountHint =
+    row && state.sandboxPartial(row)
+      ? { name: t("common.about", { label: t("agentPage.work.brain.account") }), text: t("brain.sandboxPartial") }
+      : undefined;
   const groupLabel = (g: string) =>
     g === "yours" || g === "others" || g === "keys" ? t(`aiHub.choice.groups.${g}`) : g;
   return (
     <div className={cx("aa-picker", className)} aria-busy={state.loading || undefined}>
       {showAccount && (
-        <Field label={t("agentPage.work.brain.account")} id={`${id}-account`}>
+        <Field
+          label={t("agentPage.work.brain.account")}
+          id={`${id}-account`}
+          {...(accountHint ? { hint: accountHint } : {})}
+        >
           <SearchSelect<string, RowOption>
             className="aa-account"
             value={row?.key}
@@ -469,7 +484,8 @@ export function AiChoiceFields({
                 value={model}
                 onValueChange={pickModel}
                 options={modelOptions}
-                disabled={locked}
+                disabled={locked || models.length === 0}
+                placeholder={state.loading ? t("common.loading") : t("brain.auto.label")}
                 labels={{
                   search: t("models.search"),
                   searchPlaceholder: t("models.search"),
@@ -482,11 +498,11 @@ export function AiChoiceFields({
           {showEffort && (
             <Field label={t("agentPage.work.brain.effort")} id={`${id}-effort`}>
               <Select
-                value={autoModel ? AUTO : (effort ?? (row?.brain === "model" ? "" : undefined))}
+                value={effort ?? undefined}
                 onValueChange={pickEffort}
                 options={effortOptions}
-                placeholder={t("agentPage.work.brain.efforts.none")}
-                disabled={locked || autoModel}
+                placeholder={state.loading ? t("common.loading") : t("agentPage.work.brain.efforts.none")}
+                disabled={locked || choices.length < 2}
               />
             </Field>
           )}

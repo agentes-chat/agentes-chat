@@ -1,4 +1,4 @@
-import { useCodeSessions, useCodeStart, useCreateCodeSession } from "@agenteschat/client";
+import { isLocalPlace, looksLikeRepo, useCodeSessions, useCodeStart, useCreateCodeSession } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Button, cx, Icon, Popover, SearchField, Select } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { usePageTitle } from "@/lib/page-title";
 import { CodeHomeAgent } from "./CodeHomeAgent";
 import { CodeHomeSky } from "./CodeSky";
 import { takeCodeKey, useCodeKey } from "./shortcuts";
@@ -35,6 +36,7 @@ function saveLastPick(orgId: string, pick: { agentId: string; repo: string }) {
 export function CodeHome() {
   const { t } = useTranslation();
   const { org } = useOrg();
+  usePageTitle([t("codeSessions.title")]);
   const dir = useDirectory(org.id);
   const navigate = useNavigate();
   const start = useCodeStart(org.id);
@@ -119,7 +121,12 @@ export function CodeHome() {
           </span>
           <span className="code-mid__beta">{t("codeSessions.home.beta")}</span>
         </div>
-        {agents.length === 0 && start.isSuccess ? (
+        {start.isError ? (
+          // Who can code wasn't read: the field would offer no agent to pick.
+          <p className="code-mid__error" role="alert">
+            {errorText(t, start.error)}
+          </p>
+        ) : agents.length === 0 && start.isSuccess ? (
           <p className="code-mid__none">{t("codeSessions.home.noAgents")}</p>
         ) : (
           <div className="ac-composer code-start">
@@ -138,6 +145,7 @@ export function CodeHome() {
                 size="sm"
                 className="code-select"
                 aria-label={t("codeSessions.home.agent")}
+                placeholder={t("codeSessions.home.agent")}
                 value={agentId ?? undefined}
                 onValueChange={pickAgent}
                 options={agents.map((a) => ({
@@ -172,8 +180,7 @@ export function CodeHome() {
   );
 }
 
-/** The shapes the server takes (ADR 0215 §1): a GitHub repository, or a local project's name (no owner). */
-const GITHUB_REPO = /^[\w.-]+\/[\w.-]+$/;
+/** The shapes the server takes (ADR 0215 §1): a repository on a git host (`looksLikeRepo`), or a local project's name. */
 const LOCAL_NAME = /^(?!\.)[A-Za-z0-9._-]{1,64}$/;
 
 /**
@@ -206,13 +213,13 @@ function RepoPicker({
   const shown = all.filter((r) => !query || r.value.toLowerCase().includes(query.toLowerCase()));
   const listed = all.some((r) => r.value.toLowerCase() === query.toLowerCase());
   const creates =
-    !query || listed ? null : LOCAL_NAME.test(query) ? "local" : any && GITHUB_REPO.test(query) ? "repo" : null;
+    !query || listed ? null : LOCAL_NAME.test(query) ? "local" : any && looksLikeRepo(query) ? "repo" : null;
   const pick = (value: string) => {
     onRepo(value);
     setOpen(false);
     setQ("");
   };
-  const local = Boolean(repo) && !repo.includes("/");
+  const local = Boolean(repo) && isLocalPlace(repo);
   const shownValue = repo || t("codeSessions.home.repoPlaceholder");
   return (
     <div className="ac-select ac-select--sm code-select">
@@ -295,7 +302,6 @@ function RepoPicker({
             )}
           </div>
         )}
-        <p className="code-repopop__note">{t("codeSessions.home.repoNote")}</p>
       </Popover>
     </div>
   );

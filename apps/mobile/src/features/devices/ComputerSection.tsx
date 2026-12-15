@@ -1,5 +1,15 @@
-import { type ComputerDevice, useWifiIphones } from "@agenteschat/client";
-import { mayChangeTasks, taskChoices, tasksAutoText } from "@agenteschat/client/lib/devices";
+import { type ComputerDevice, useAuthConfig, useWifiIphones } from "@agenteschat/client";
+import {
+  lendingDevice,
+  mayChangeTasks,
+  SPILL_USES,
+  type SpillUse,
+  shareInternetHint,
+  shareInternetText,
+  spillOfUse,
+  spillUseOf,
+  taskChoices,
+} from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { computerKind } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -11,7 +21,7 @@ import { chooseAction, Gap } from "../settings/parts";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { openPhone } from "./DevicesScreen";
 import { DevicePortrait, StatusLine, useAudienceText } from "./parts";
-import { useDeviceMutation } from "./queries";
+import { useDeviceMutation, useDevices } from "./queries";
 
 /**
  * On a computer's page, what bringing devices adds: who can use it (its owner changes it, an admin narrows it), the
@@ -23,19 +33,31 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
   const toast = useToast();
   const { org } = useOrg();
   const meId = useMeId();
+  const auth = useAuthConfig();
   const audienceText = useAudienceText();
   const mark = useDeviceMutation((api, orgId, on: boolean) =>
     api.devices.updateComputer(orgId, d.id, { belongsToWorkspace: on }),
   );
-  const spill = useDeviceMutation((api, orgId, input: { own?: boolean; others?: boolean }) =>
-    api.devices.updateComputer(orgId, d.id, { spill: input }),
+  const spill = useDeviceMutation((api, orgId, own: boolean) =>
+    api.devices.updateComputer(orgId, d.id, { spill: { own } }),
   );
+  const use = useDeviceMutation((api, orgId, next: SpillUse) =>
+    api.devices.updateComputer(orgId, d.id, { spill: spillOfUse(next) }),
+  );
+  const helpOff = useDevices().data?.devicesHelp === false;
   const tasks = useDeviceMutation((api, orgId, maxTasks: number) =>
     api.devices.updateComputer(orgId, d.id, { maxTasks }),
   );
   const push = useDeviceMutation((api, orgId, on: boolean) =>
     api.devices.updateComputer(orgId, d.id, { pushHarder: on }),
   );
+  const share = useDeviceMutation((api, orgId, on: boolean) =>
+    api.devices.updateComputer(orgId, d.id, { shareInternet: on }),
+  );
+  const shareOnly = useDeviceMutation((api, orgId, on: boolean) =>
+    api.devices.updateComputer(orgId, d.id, { internetOnly: on }),
+  );
+  const lending = lendingDevice(useDevices().data?.devices);
   const brought = d.machineKind === "connected";
   const admin = can(org, "configure");
   const maxTasks = (tasks.isPending ? tasks.variables : undefined) ?? d.maxTasks;
@@ -51,12 +73,38 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
       })),
       t("common.cancel"),
     );
+  const askUse = () =>
+    chooseAction(
+      t("devices.helpUse"),
+      SPILL_USES.map((next) => ({
+        label: t(`devices.helpUses.${next}`),
+        checked: next === helpUse,
+        onPress: () => {
+          if (next !== helpUse) use.mutate(next, { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) });
+        },
+      })),
+      t("common.cancel"),
+    );
   // What is being saved shows at once: a switch moves as it is tapped. Each change stays pending until the computers
   // are read again (`useDeviceMutation`), so the saved value takes over with no flicker.
-  const spillOn = (key: "own" | "others") => (spill.isPending ? spill.variables?.[key] : undefined) ?? d.spill[key];
+  const spillOn = (spill.isPending ? spill.variables : undefined) ?? d.spill.own;
+  const helpUse = (use.isPending ? use.variables : undefined) ?? spillUseOf(d);
   const belongs = (mark.isPending ? mark.variables : undefined) ?? d.belongsToWorkspace;
   const pushing = (push.isPending ? push.variables : undefined) ?? d.taskRoom?.pushHarder ?? false;
+  const sharing = (share.isPending ? share.variables : undefined) ?? d.shareInternet?.on ?? false;
+  const onlyLent = (shareOnly.isPending ? shareOnly.variables : undefined) ?? d.shareInternet?.only ?? false;
+  const mine = d.ownerUserId === meId;
+  // Someone else's lends now: its owner may pick this one instead (on again moves it first).
+  const mayPick = sharing && !share.isPending && !d.shareInternet?.inUse && lending !== null && mine;
+  const shareFailed = (err: unknown) => toast({ title: errorText(t, err), icon: "x" });
   const tasksEditable = mayChangeTasks(d, meId ?? "", admin);
+  // Where tasks start on room: what runs and what still fits, in one line under the row's name.
+  const running = d.status.kind === "busy" ? d.status.running : 0;
+  const tasksLine = d.taskRoom
+    ? d.taskRoom.more > 0
+      ? t("mobile.settings.machine.tasksRoom", { running, more: d.taskRoom.more })
+      : t("mobile.settings.machine.tasksFull", { running })
+    : undefined;
   const wifi = useWifiIphones(
     useOrgId(),
     d.id,
@@ -83,8 +131,7 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
               <GroupedRow
                 label={t("devices.maxTasks")}
                 hint={{ name: t("common.about", { label: t("devices.maxTasks") }), text: t("devices.tasksAutoHint") }}
-                sub={tasksAutoText(t, d) ?? undefined}
-                subLines={2}
+                status={tasksLine}
               />
             ) : null}
             {d.taskRoom && tasksEditable && brought ? (
@@ -118,36 +165,86 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
                   : {})}
               />
             ) : null}
-            {/* Spill-over: its owner turns these on; an admin may only turn them off. */}
-            {brought && d.mayManage && !d.systemMode
-              ? (["own", "others"] as const).map((key) => {
-                  const label = t(key === "own" ? "devices.spillOwn" : "devices.spillOthers");
-                  const on = spillOn(key);
-                  return (
-                    <GroupedRow
-                      key={key}
-                      label={label}
-                      labelLines={2}
-                      hint={{
-                        name: t("common.about", { label }),
-                        text: t(key === "own" ? "devices.spillOwnHint" : "devices.spillOthersHint"),
-                      }}
-                      toggle={on}
-                      disabled={d.ownerUserId !== meId && !on}
-                      onPress={() =>
-                        spill.mutate(
-                          { [key]: !on },
-                          { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) },
-                        )
-                      }
-                    />
-                  );
-                })
-              : null}
+            {/* Its help, its owner's one choice: never, only as backup, or first for their own agents' work, said under
+                its name (beside it the two did not fit one line). The workspace's switch off wins, its ⓘ says so. */}
+            {brought && mine && !d.systemMode ? (
+              <GroupedRow
+                label={t("devices.helpUse")}
+                hint={{
+                  name: t("common.about", { label: t("devices.helpUse") }),
+                  text: helpOff
+                    ? t("devices.spillWorkspaceOff")
+                    : t(d.belongsToWorkspace ? "devices.helpUseTeamHint" : "devices.helpUseHint"),
+                }}
+                status={helpOff ? t("mobile.settings.machine.helpOffWorkspace") : t(`devices.helpUses.${helpUse}`)}
+                menu
+                disabled={helpOff}
+                onPress={askUse}
+              />
+            ) : null}
+            {/* Someone else's computer: an admin may only turn its help off. */}
+            {brought && !mine && d.mayManage && !d.systemMode ? (
+              <GroupedRow
+                label={t("mobile.settings.machine.helpTeam")}
+                hint={{
+                  name: t("common.about", { label: t("mobile.settings.machine.helpTeam") }),
+                  text: helpOff
+                    ? t("devices.spillWorkspaceOff")
+                    : t(d.belongsToWorkspace ? "devices.spillTeamHint" : "devices.spillOwnHint"),
+                }}
+                {...(helpOff ? { status: t("mobile.settings.machine.helpOffWorkspace") } : {})}
+                toggle={spillOn && !helpOff}
+                disabled={helpOff || !spillOn}
+                onPress={() =>
+                  spill.mutate(!spillOn, { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) })
+                }
+              />
+            ) : null}
+            {/* Its owner lends its internet to the workspace's computer; an admin may only stop it (ADR 0237). */}
+            {d.shareInternet && (d.mayManage || sharing) ? (
+              <GroupedRow
+                label={t("mobile.settings.machine.lendInternet")}
+                hint={{
+                  name: t("common.about", { label: t("mobile.settings.machine.lendInternet") }),
+                  text: shareInternetHint(t, auth.data),
+                }}
+                status={shareInternetText(t, d, lending) ?? undefined}
+                toggle={sharing}
+                disabled={!d.mayManage || (!mine && !sharing)}
+                onPress={() => share.mutate(!sharing, { onError: shareFailed })}
+                {...(mayPick
+                  ? {
+                      below: (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          label={t("devices.shareInternetPick")}
+                          onPress={() => share.mutate(true, { onError: shareFailed })}
+                        />
+                      ),
+                    }
+                  : {})}
+              />
+            ) : null}
+            {/* Under the switch while it lends: nothing goes the usual way, AI included. Its owner's to turn on. */}
+            {sharing && d.shareInternet?.only !== undefined && (d.mayManage || onlyLent) ? (
+              <GroupedRow
+                depth={1}
+                label={t("mobile.settings.machine.lendOnly")}
+                hint={{
+                  name: t("common.about", { label: t("mobile.settings.machine.lendOnly") }),
+                  text: t("devices.shareInternetOnlyHint"),
+                }}
+                toggle={onlyLent}
+                disabled={!d.mayManage || (!mine && !onlyLent)}
+                // Online and carrying nothing: the agents have no internet, and this switch is the way out.
+                {...(onlyLent && d.shareInternet?.stalled ? { status: t("machines.egress.lenderStalled") } : {})}
+                onPress={() => shareOnly.mutate(!onlyLent, { onError: shareFailed })}
+              />
+            ) : null}
             {brought && admin ? (
               <GroupedRow
                 label={t("mobile.devices.page.belongs")}
-                labelLines={2}
                 hint={{
                   name: t("common.about", { label: t("mobile.devices.page.belongs") }),
                   text: t("mobile.devices.page.belongsHint"),
@@ -174,12 +271,12 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
               <GroupedRow
                 key={p.serial}
                 icon="wifi"
-                label={t("mobile.devices.iphone.wifi.also", { host: name, name: p.name ?? p.model })}
-                labelLines={3}
+                label={p.name ?? p.model}
                 hint={{
                   name: t("common.about", { label: t("mobile.devices.iphone.wifi.use") }),
                   text: t("mobile.devices.iphone.wifi.hint"),
                 }}
+                status={t("mobile.settings.machine.wifiNear")}
                 below={
                   <Button
                     size="sm"
@@ -199,7 +296,6 @@ export function ComputerSection({ device: d, name }: { device: ComputerDevice; n
                 key={p.id}
                 leading={<DevicePortrait phone={p} />}
                 label={p.name}
-                labelLines={2}
                 below={<StatusLine status={p.status} hostName={name} />}
                 chevron
                 onPress={() => openPhone(p.id)}
