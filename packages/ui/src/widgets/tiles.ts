@@ -4,16 +4,22 @@
  * the building sweep and the dashboards' thumbnails share one tile.
  */
 import type { CSSProperties } from "react";
-import type { AgentColorName } from "../agent/engine.js";
+import type { AgentColorName, SkyPair } from "../agent/engine.js";
 import { chartAreaTones, chartInk } from "../sky/chart";
 import { bayerAt } from "../sky/math";
+
+/**
+ * A widget's tone: its agent's color (a name or a hex, as `AgentAvatar` takes it), or a [top, bottom] pair drawn as is,
+ * as a look's ground gives its charts (ADR 0310).
+ */
+export type WidgetColor = string | SkyPair;
 
 /** Points per cell of a widget's building wave (`BuildingDither`). */
 export const WIDGET_CELL = 2;
 
-/** The stroke and the fill of an agent color (the color as `AgentAvatar` takes it: a name or a hex). */
-export function widgetTones(color: string, dark: boolean): { stroke: string; fill: string } {
-  const c = color as AgentColorName;
+/** The stroke and the fill of a widget's tone (an agent's color, or a look's pair). */
+export function widgetTones(color: WidgetColor, dark: boolean): { stroke: string; fill: string } {
+  const c = color as AgentColorName | SkyPair;
   return { stroke: chartInk(c, dark), fill: chartAreaTones(c, dark)[0] };
 }
 
@@ -40,7 +46,7 @@ export function ditherTile(color: string, density = 0.5): string {
  * CSS variables for a widget in an agent's tones: `--wg-s` the stroke (and `--wg-c`, the update's flash), `--wg-f`
  * the fill, `--wg-tile` the dither tile (`background: var(--wg-tile) 0 0 / 8px 8px`).
  */
-export function widgetTileVars(color: string, dark: boolean): CSSProperties {
+export function widgetTileVars(color: WidgetColor, dark: boolean): CSSProperties {
   const { stroke, fill } = widgetTones(color, dark);
   return {
     "--wg-s": stroke,

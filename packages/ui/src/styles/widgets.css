@@ -1470,6 +1470,297 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   height: 170px;
 }
 
+/*
+ * ── A widget's look (ADR 0310) ─────────────────────────────────────────
+ * Its ground lies under everything the card draws (`.wg__ground`, under the content in the card's own layer) and comes
+ * in by `useGroundDither`: 2px cells in a Bayer order, its mask written on it step by step. Once lit, the kit's tones in
+ * the card are the ground's: its ink, its muted words, its lines, its plates, its main action. On a board at rest
+ * (`data-calm` without `data-lit`) the card is the standard one, its ground's tone only in its charts
+ * (`--wg-s`, `--wg-tile`) and its main button plated.
+ */
+.wg[data-look] {
+  isolation: isolate;
+}
+.wg__ground {
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--wl-ground);
+  box-shadow: inset 0 0 0 1px var(--wl-ring);
+  -webkit-mask-size: 8px 8px;
+  mask-size: 8px 8px;
+  pointer-events: none;
+}
+.wg__ground[data-step="0"] {
+  visibility: hidden;
+}
+/* The dotted texture: the kit's 2px dither in the ground's line tone, whole in the top corner and thinning from it. */
+.wg[data-texture="dots"] .wg__ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: conic-gradient(var(--wl-line) 25%, transparent 0 50%, var(--wl-line) 0 75%, transparent 0);
+  background-size: 2px 2px;
+  -webkit-mask-image: linear-gradient(to bottom left, #000, transparent 62%);
+  mask-image: linear-gradient(to bottom left, #000, transparent 62%);
+}
+.wg[data-lit] {
+  --ink: var(--wl-ink);
+  --ink2: var(--wl-ink);
+  --muted: var(--wl-muted);
+  --faint: var(--wl-muted);
+  --ink-muted: var(--wl-muted);
+  --line: var(--wl-line);
+  --line2: var(--wl-line);
+  --line-strong: var(--wl-line);
+  --plate: var(--wl-plate);
+  --sunken: var(--wl-plate);
+  --tray: var(--wl-plate);
+  --ok: var(--wl-good);
+  --warn: var(--wl-bad);
+  --danger: var(--wl-bad);
+  --action: var(--wl-go);
+  --on-action: var(--wl-go-ink);
+  --wg-bg: var(--wl-ground);
+  color: var(--wl-ink);
+}
+/* Its voice: its large numbers and words in the app's own face (as every card's), a display face, a monospace or
+   dots. A wider face shrinks a long figure sooner (`--wk-fit` is measured in the app's face). */
+.wg[data-voice="display"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word, .wc-count) {
+  font-family: var(--font-brand, var(--font-sans));
+  font-size-adjust: none;
+  letter-spacing: -0.035em;
+}
+.wg[data-voice="mono"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word, .wc-count) {
+  font-family: var(--font-mono);
+  font-size-adjust: none;
+  letter-spacing: -0.05em;
+}
+.wg[data-voice="dots"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word, .wc-count) {
+  font-family: var(--font-dot, var(--font-mono));
+  font-size-adjust: none;
+  font-weight: 800;
+  font-variation-settings: "ROND" 100;
+  letter-spacing: 0;
+}
+.wg[data-voice="mono"] .wk-num > span {
+  font-size: min(1em, calc(var(--wk-fit, 1em) * 0.9));
+}
+.wg[data-voice="dots"] .wk-num > span {
+  font-size: min(1em, calc(var(--wk-fit, 1em) * 0.8));
+}
+/* At rest on a board, its main button is plated like the other: the card is the standard one until it is lit. */
+.wg[data-calm]:not([data-lit]) .wc-btn[data-primary] {
+  background: var(--plate);
+  color: var(--ink);
+}
+
+/*
+ * ── The custom kind (ADR 0310 §4) ──────────────────────────────────────
+ * Its parts top to bottom, 8 apart, its buttons at the body's end. A number is a number widget's; a word, a caption and
+ * a countdown wrap; its charts are drawn in the card's tone like every kind's.
+ */
+.wg[data-kind="custom"] > .wg__body {
+  display: flex;
+  flex-direction: column;
+}
+.wc {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.wc-word,
+.wc-count {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.wc-count {
+  color: var(--wg-s);
+  font-variant-numeric: tabular-nums;
+}
+.wc-cap {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.wc .wk-goal__track {
+  margin: 0;
+}
+.wc-bars__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 56px;
+}
+.wc-bar {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--radius-cut) var(--radius-cut) 0 0;
+  background: var(--wg-tile) 0 0 / 8px 8px;
+  box-shadow: inset 0 2px 0 var(--wg-s);
+  image-rendering: pixelated;
+}
+.wc-bar[data-top] {
+  background: var(--wg-s);
+}
+.wc-bars .wk-axis {
+  margin-top: var(--space-1);
+}
+.wc-dots {
+  display: grid;
+  grid-template-columns: repeat(var(--wc-cols), minmax(0, 14px));
+  gap: var(--space-1);
+}
+.wc-dots > span {
+  aspect-ratio: 1;
+  border-radius: 1px;
+  background: var(--line);
+  image-rendering: pixelated;
+}
+.wc-dots > span[data-level="full"] {
+  background: var(--wg-s);
+}
+.wc-checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wc-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: 22px;
+}
+.wc-checks label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.wc-checks li[data-done] label {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.wc-people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.wc-faces,
+.wc-who {
+  display: inline-flex;
+  flex: none;
+}
+.wc-face {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--plate);
+  box-shadow: 0 0 0 2px var(--wg-bg);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+.wc-faces > .wc-face + .wc-face {
+  margin-left: calc(-1 * var(--space-1));
+}
+.wc-stars {
+  display: flex;
+  gap: var(--space-1);
+  color: var(--line-strong);
+}
+.wc-stars > [data-on] {
+  color: var(--wg-s);
+}
+.wc-stars > [data-on] path {
+  fill: currentColor;
+}
+/* A warning's striped band along the card's foot, in the card's tone. */
+.wc-tape {
+  position: absolute;
+  inset: auto 0 0;
+  height: 10px;
+  border-radius: 0 0 var(--radius-section) var(--radius-xs);
+  background: repeating-linear-gradient(-45deg, var(--wg-s) 0 7px, transparent 7px 14px);
+  pointer-events: none;
+}
+.wc-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-1);
+}
+.wc-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--icon-gap);
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--control-r-sm);
+  background: var(--plate);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--control-fs-sm);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.18s var(--spring);
+}
+.wc-btn[data-primary] {
+  background: var(--action);
+  color: var(--on-action);
+}
+.wc-btn:not([data-primary]):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, var(--plate));
+}
+.wc-btn[data-primary]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--action) 88%, var(--on-action));
+}
+.wc-btn:active:not(:disabled) {
+  transform: scale(0.97) translateY(0.5px);
+}
+.wc-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+html:not([data-pointer]) .wc-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.wc-btn .ac-icon {
+  flex: none;
+}
+
 /* The format's small drawing, in chips and lists. */
 .ac-wglyph {
   flex: none;
@@ -1499,7 +1790,8 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   .wk-bar,
   .wk-bar__b,
   .wk-goal__fill,
-  .chart-tip {
+  .chart-tip,
+  .wc-btn {
     transition: none;
   }
 }

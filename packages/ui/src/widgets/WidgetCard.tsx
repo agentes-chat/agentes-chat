@@ -1,9 +1,12 @@
 import {
   type ButtonHTMLAttributes,
+  type CSSProperties,
+  type FocusEvent,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -11,12 +14,15 @@ import { CardMore, useCardCut } from "../components/CardMore";
 import { CloseButton } from "../components/CloseButton";
 import { Menu, MenuRadioGroup } from "../components/Menu";
 import { cx } from "../cx";
-import { useDarkTheme } from "../hooks/useDarkTheme";
+import { DarkSurface, useDarkTheme } from "../hooks/useDarkTheme";
 import { Icon } from "../icons/Icon";
 import { DitherLine } from "./ChartPieces";
+import type { CustomHandlers } from "./CustomBody";
 import { formatWidgetNumber, seriesTip } from "./format";
+import { useGroundDither } from "./ground";
+import { type GroundTones, groundTones, isDarkGround, restTone, type WidgetLook } from "./look";
 import { type KpiWidgetSpec, kpiText, noteOfSpec, type WidgetSpec, type WidgetStatus } from "./spec";
-import { widgetTileVars } from "./tiles";
+import { type WidgetColor, widgetTileVars } from "./tiles";
 import { WidgetBody, type WidgetWords } from "./WidgetBody";
 import { WidgetSizeGlyph } from "./WidgetGlyph";
 
@@ -83,6 +89,17 @@ export type WidgetCardProps = {
    * "See more", which opens the widget (`onOpen`).
    */
   board?: CardBoardLabels;
+  /** Its look (ADR 0310 §1): a ground, a voice and a texture. Null or absent, the standard card. */
+  look?: WidgetLook | null | undefined;
+  /**
+   * On a board (ADR 0310 §3): with a look, it rests in the standard card, its ground's tone only in its charts, and
+   * shows its look under the pointer, on the keyboard's focus, while pressed and while `on`.
+   */
+  calm?: boolean;
+  /** Open beside the board (its side panel): a calm card shows its look. */
+  on?: boolean;
+  /** A custom widget's buttons and ticks (ADR 0310 §5): without them, they wait. */
+  custom?: CustomHandlers | undefined;
   className?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title" | "color">;
 
@@ -102,7 +119,9 @@ const FLASH_MS = 1200;
  * light in the agent's tone runs round the card's edge and the balloon says what the agent is doing, its face in its
  * aura; the last data stays readable. New data flashes once in the agent's tone and a number counts up to it. Under the
  * pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A failure greys the last
- * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it.
+ * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it. With a look (ADR 0310) the
+ * card takes its ground, voice and texture; on a board (`calm`) it rests in the standard card and its ground dithers in
+ * under the pointer, on the keyboard's focus and while it is open (`on`), its ink turning halfway.
  */
 export function WidgetCard({
   title,
@@ -122,13 +141,29 @@ export function WidgetCard({
   onOpen,
   organize,
   board,
+  look,
+  calm = false,
+  on = false,
+  custom,
   className,
   style,
   onPointerEnter,
+  onPointerLeave,
+  onFocus,
+  onBlur,
   ...rest
 }: WidgetCardProps) {
   const dark = useDarkTheme();
   const flash = useFlash(spec);
+  const ground = useRef<HTMLSpanElement>(null);
+  // A calm card shows its look while the pointer is on it (a finger pressing it too) or the keyboard is in it.
+  const [near, setNear] = useState(false);
+  const [keyed, setKeyed] = useState(false);
+  const resting = Boolean(look) && calm;
+  const lit = useGroundDither(ground, Boolean(look), Boolean(look) && (!calm || near || keyed || on));
+  const shade = look ? lookShade(look, lit, dark) : null;
+  const chart = shade?.chart;
+  const tone = useMemo<WidgetColor>(() => (chart ? [chart, chart] : color), [chart, color]);
   const body = useRef<HTMLDivElement>(null);
   const capped = Boolean(board) && !organize;
   const cut = useCardCut(body, capped && Boolean(onOpen));
@@ -165,121 +200,189 @@ export function WidgetCard({
       data-capped={capped || undefined}
       data-cut={cut.cut || undefined}
       data-peek={peek === "on" || undefined}
+      data-look={look?.ground}
+      data-voice={look?.voice}
+      data-texture={look?.texture}
+      data-calm={resting || undefined}
+      data-lit={lit || undefined}
       aria-label={title}
       aria-busy={busy || undefined}
-      style={{ ...widgetTileVars(color, dark), ...style }}
+      style={{ ...widgetTileVars(tone, shade?.dark ?? dark), ...(shade ? lookVars(shade.tones) : null), ...style }}
       onPointerEnter={(e) => {
         if (peek === "none" && !organize && e.pointerType === "mouse") setPeek("mounted");
+        if (resting) setNear(true);
         onPointerEnter?.(e);
+      }}
+      onPointerLeave={(e) => {
+        if (resting) setNear(false);
+        onPointerLeave?.(e);
+      }}
+      onFocus={(e) => {
+        if (resting && focusVisible(e)) setKeyed(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        if (resting && !e.currentTarget.contains(e.relatedTarget as Node | null)) setKeyed(false);
+        onBlur?.(e);
       }}
       {...rest}
     >
-      {peek !== "none" && !organize && (
-        <span className="wg__peek" aria-hidden="true">
-          <span>{agent.peek ?? agent.face}</span>
-        </span>
-      )}
-      <div className="wg__head">
-        {onOpen && !organize ? (
-          <button type="button" className="wg__title" onClick={onOpen}>
-            {title}
-          </button>
-        ) : (
-          <span className="wg__title">{title}</span>
+      {look && <span ref={ground} className="wg__ground" aria-hidden="true" />}
+      <DarkSurface.Provider value={shade?.dark ?? null}>
+        {peek !== "none" && !organize && (
+          <span className="wg__peek" aria-hidden="true">
+            <span>{agent.peek ?? agent.face}</span>
+          </span>
         )}
-        {when && status === "ok" && !organize && <span className="wg__time">{when}</span>}
-        {organize ? (
-          <span className="wg__arr">
-            <Menu
-              label={organize.sizeLabel}
-              align="end"
-              className="wg-sizes"
-              trigger={
+        <div className="wg__head">
+          {onOpen && !organize ? (
+            <button type="button" className="wg__title" onClick={onOpen}>
+              {title}
+            </button>
+          ) : (
+            <span className="wg__title">{title}</span>
+          )}
+          {when && status === "ok" && !organize && <span className="wg__time">{when}</span>}
+          {organize ? (
+            <span className="wg__arr">
+              <Menu
+                label={organize.sizeLabel}
+                align="end"
+                className="wg-sizes"
+                trigger={
+                  <button
+                    type="button"
+                    className="wg__size"
+                    aria-label={`${organize.sizeLabel}: ${organize.sizeText}`}
+                    title={organize.sizeLabel}
+                  >
+                    {organize.sizeText}
+                  </button>
+                }
+              >
+                <MenuRadioGroup
+                  label={organize.sizeLabel}
+                  value={organize.size}
+                  onValueChange={organize.onSize}
+                  options={organize.sizes.map((s) => ({
+                    value: s.value,
+                    label: s.label,
+                    leading: <WidgetSizeGlyph w={s.w} h={s.h} />,
+                  }))}
+                />
+              </Menu>
+              <CloseButton label={organize.removeLabel} onClick={organize.onRemove} />
+              {organize.onMove || organize.grip ? (
                 <button
                   type="button"
-                  className="wg__size"
-                  aria-label={`${organize.sizeLabel}: ${organize.sizeText}`}
-                  title={organize.sizeLabel}
+                  className="wg__grip"
+                  aria-label={organize.dragLabel}
+                  title={organize.dragLabel}
+                  {...organize.grip}
+                  onKeyDown={organize.grip?.onKeyDown ?? grip}
                 >
-                  {organize.sizeText}
+                  <Icon name="grip" size={16} />
                 </button>
-              }
-            >
-              <MenuRadioGroup
-                label={organize.sizeLabel}
-                value={organize.size}
-                onValueChange={organize.onSize}
-                options={organize.sizes.map((s) => ({
-                  value: s.value,
-                  label: s.label,
-                  leading: <WidgetSizeGlyph w={s.w} h={s.h} />,
-                }))}
-              />
-            </Menu>
-            <CloseButton label={organize.removeLabel} onClick={organize.onRemove} />
-            {organize.onMove || organize.grip ? (
-              <button
-                type="button"
-                className="wg__grip"
-                aria-label={organize.dragLabel}
-                title={organize.dragLabel}
-                {...organize.grip}
-                onKeyDown={organize.grip?.onKeyDown ?? grip}
-              >
-                <Icon name="grip" size={16} />
-              </button>
-            ) : (
-              <span className="wg__grip" title={organize.dragLabel}>
-                <Icon name="grip" size={16} />
-              </span>
-            )}
-          </span>
-        ) : (
-          actions && <span className="wg__acts">{actions}</span>
-        )}
-      </div>
-      <div ref={body} className={cx("wg__body", flash && "wg__flash")}>
-        <WidgetBody
-          spec={spec}
-          status={status}
-          color={color}
+              ) : (
+                <span className="wg__grip" title={organize.dragLabel}>
+                  <Icon name="grip" size={16} />
+                </span>
+              )}
+            </span>
+          ) : (
+            actions && <span className="wg__acts">{actions}</span>
+          )}
+        </div>
+        <div ref={body} className={cx("wg__body", flash && "wg__flash")}>
+          <WidgetBody
+            spec={spec}
+            status={status}
+            color={tone}
+            size={size}
+            locale={locale}
+            sparkApart
+            label={title}
+            withNote={false}
+            words={words}
+            custom={custom}
+          />
+          {board && cut.cut && onOpen && (
+            <CardMore
+              label={board.seeMore}
+              hiddenLabel={cut.hidden ? board.hidden(cut.hidden) : undefined}
+              hidden={cut.hidden}
+              onOpen={onOpen}
+            />
+          )}
+        </div>
+        {!footer && line ? (
+          <div className="wg__say" role={busy || failed ? "status" : undefined} data-busy={busy || undefined}>
+            <p className="wg__saybub" title={failed ? (failed.detail ?? failed.line) : busy ? undefined : line}>
+              <span className="wg__sayface">{agent.face}</span>
+              <span className="ac-visually-hidden">{`${agent.name}: `}</span>
+              <span className="wg__line">{line}</span>
+            </p>
+            {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
+          </div>
+        ) : null}
+        <WidgetBleed
+          spec={status === "building" ? null : spec}
+          color={tone}
           size={size}
           locale={locale}
-          sparkApart
           label={title}
-          withNote={false}
-          words={words}
         />
-        {board && cut.cut && onOpen && (
-          <CardMore
-            label={board.seeMore}
-            hiddenLabel={cut.hidden ? board.hidden(cut.hidden) : undefined}
-            hidden={cut.hidden}
-            onOpen={onOpen}
-          />
-        )}
-      </div>
-      {!footer && line ? (
-        <div className="wg__say" role={busy || failed ? "status" : undefined} data-busy={busy || undefined}>
-          <p className="wg__saybub" title={failed ? (failed.detail ?? failed.line) : busy ? undefined : line}>
+        {footer ? (
+          <div className="wg__foot wg__foot--note">{footer}</div>
+        ) : line ? null : (
+          <div className="wg__foot wg__rest">
             <span className="wg__sayface">{agent.face}</span>
-            <span className="ac-visually-hidden">{`${agent.name}: `}</span>
-            <span className="wg__line">{line}</span>
-          </p>
-          {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
-        </div>
-      ) : null}
-      <WidgetBleed spec={status === "building" ? null : spec} color={color} size={size} locale={locale} label={title} />
-      {footer ? (
-        <div className="wg__foot wg__foot--note">{footer}</div>
-      ) : line ? null : (
-        <div className="wg__foot wg__rest">
-          <span className="wg__sayface">{agent.face}</span>
-          <b className="wg__name">{agent.name}</b>
-        </div>
-      )}
+            <b className="wg__name">{agent.name}</b>
+          </div>
+        )}
+      </DarkSurface.Provider>
     </article>
   );
+}
+
+/**
+ * What a look gives the card now (ADR 0310 §3): its ground's tones in the reader's theme, whether what is drawn on it
+ * draws as on a dark card, and its charts' tone: the ground's own once lit, else the tone it keeps on the standard
+ * card.
+ */
+function lookShade(look: WidgetLook, lit: boolean, dark: boolean) {
+  const tones = groundTones(look.ground, dark);
+  return {
+    tones,
+    dark: lit ? isDarkGround(look.ground, dark) : dark,
+    chart: lit ? tones.accent : restTone(look.ground, dark),
+  };
+}
+
+/** The ground's tones as the card's variables (`--wl-*`), read once it is lit. */
+function lookVars(t: GroundTones): CSSProperties {
+  return {
+    "--wl-ground": t.ground,
+    "--wl-ink": t.ink,
+    "--wl-muted": t.muted,
+    "--wl-accent": t.accent,
+    "--wl-ring": t.ring,
+    "--wl-plate": t.plate,
+    "--wl-go": t.go,
+    "--wl-go-ink": t.goInk,
+    "--wl-line": t.line,
+    "--wl-good": t.good,
+    "--wl-bad": t.bad,
+  } as CSSProperties;
+}
+
+/** Whether focus came by the keyboard (a click's focus leaves a calm card at rest once the pointer goes). */
+function focusVisible(e: FocusEvent<HTMLElement>): boolean {
+  try {
+    return e.target.matches(":focus-visible");
+  } catch {
+    return false;
+  }
 }
 
 /** A number whose trend line is drawn apart from its body (`sparkApart`): null for anything else. */
@@ -301,7 +404,7 @@ export function WidgetBleed({
   label,
 }: {
   spec: WidgetSpec | null;
-  color: string;
+  color: WidgetColor;
   size: { w: number; h: number };
   locale: string;
   /** The widget's title: the trend's name for a screen reader. */

@@ -239,6 +239,46 @@ export function initialsOf(name: string): string {
   return `${first}${last}`.toUpperCase();
 }
 
+/** The words a custom widget draws with, in the reader's language (the apps fill them from `widgets.kindWords.*`). */
+export interface CustomWords {
+  /** The time a countdown has left, by its two largest units: "2 d 4 h", "3 h 12 min", "8 min", "40 s". */
+  left: (time: TimeLeft) => string;
+  /** A countdown whose time came, when its agent wrote nothing for it. */
+  leftDone: string;
+  /** Stars, for a screen reader: "4 of 5". */
+  stars: (value: string) => string;
+  /** A checklist, for a screen reader: "2 of 4". */
+  checked: (done: number, total: number) => string;
+}
+
+/** A countdown's time left in whole days, hours, minutes and seconds. */
+export interface TimeLeft {
+  d: number;
+  h: number;
+  m: number;
+  s: number;
+}
+
+export function timeLeft(ms: number): TimeLeft {
+  const all = Math.max(0, Math.floor(ms / 1000));
+  return {
+    d: Math.floor(all / 86_400),
+    h: Math.floor((all % 86_400) / 3600),
+    m: Math.floor((all % 3600) / 60),
+    s: all % 60,
+  };
+}
+
+/** A countdown's words now: the time left, or once it came its agent's words (else the reader's "Now"). */
+export function countdownText(ms: number, done: string | undefined, words: CustomWords | undefined): string {
+  if (ms <= 0) return done ?? words?.leftDone ?? "";
+  const t = timeLeft(ms);
+  if (words) return words.left(t);
+  // Without words: a clock, which every language reads.
+  const two = (n: number) => String(n).padStart(2, "0");
+  return t.d > 0 ? `${t.d}:${two(t.h)}:${two(t.m)}` : `${t.h}:${two(t.m)}:${two(t.s)}`;
+}
+
 // ── Checking a spec ──────────────────────────────────────────────────────────
 
 type Check<T> = { ok: true; value: T } | { ok: false; error: string };
