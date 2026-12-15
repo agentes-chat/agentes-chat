@@ -22,7 +22,9 @@ conversation, open on its own, on the phone's Home Screen) and gets in the way w
    (`sans`, the app's own font; `display`; `mono`; `dots`); two textures (`plain` and `dots`, the kit's 2 px dither
    thinning from a corner). Data names only these words. The palettes are the apps', in one table every surface
    reads (`@agenteschat/ui/widgets/look`), so a ground stays legible in both themes and an agent can't pick an
-   unreadable pair of colours.
+   unreadable pair of colours. A card with a look keeps the standard card's corners and title; its agent's face sits
+   in its top corner (no name at its foot, no time: its panel says when), what its agent says reads as a caption, its
+   large numbers grow to fill the card's width, and a countdown speaks in dots, as a clock under a day.
 2. **Who chooses it.** Whoever edits the board sets or clears a widget's look in its Visual (the web's side panel,
    the phone's widget screen). It applies at once and stays (`dashboard_widgets.look_set_by_user`): an agent never
    changes a look a person chose. An agent gives one with `look` on `create_widget` and `edit_widget`, the second
