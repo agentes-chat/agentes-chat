@@ -81,10 +81,12 @@ describe("agent groups", () => {
       code: "agent_group.name_taken",
       params: { name: "Financeiro", id: financeiro?.id },
     };
-    expect(createAgentGroup(w.deps, w.owner.id, w.org.id, { name: " financeiro  " })).rejects.toMatchObject(taken);
+    await expect(createAgentGroup(w.deps, w.owner.id, w.org.id, { name: " financeiro  " })).rejects.toMatchObject(
+      taken,
+    );
     const groups = await createAgentGroup(w.deps, w.owner.id, w.org.id, { name: "Vendas" });
     const vendas = groups[1]?.id ?? "";
-    expect(updateAgentGroup(w.deps, w.owner.id, w.org.id, vendas, { name: "FINANCEIRO" })).rejects.toBeInstanceOf(
+    await expect(updateAgentGroup(w.deps, w.owner.id, w.org.id, vendas, { name: "FINANCEIRO" })).rejects.toBeInstanceOf(
       ConflictError,
     );
     // Its own name in another case is a rename, not a clash.
