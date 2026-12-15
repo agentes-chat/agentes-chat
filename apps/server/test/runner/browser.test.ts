@@ -2136,6 +2136,96 @@ test.if(posix)("uploads and screenshots stay in the agent's folder", async () =>
   expect(await errorCode(() => t.act("screenshot", ["/tmp/out.png"]))).toBe("outside_workspace");
 });
 
+/** A tab's DevTools socket for uploads: records each call, and opens the file chooser when `choose` is called. */
+class ChooserPage extends FakeSocket {
+  calls: { method: string; params: Record<string, unknown> }[] = [];
+  override send(data: string) {
+    const msg = JSON.parse(data) as { id: number; method: string; params?: Record<string, unknown> };
+    this.calls.push({ method: msg.method, params: msg.params ?? {} });
+    queueMicrotask(() => this.push({ id: msg.id, result: {} }));
+  }
+  choose(mode: "selectSingle" | "selectMultiple") {
+    this.push({ method: "Page.fileChooserOpened", params: { frameId: "F1", mode, backendNodeId: 42 } });
+  }
+}
+
+function chooserSetup() {
+  const pages: ChooserPage[] = [];
+  const t = setup({
+    chooserWaitMs: 300,
+    connectPage: (url) => {
+      const p = new ChooserPage(url);
+      pages.push(p);
+      queueMicrotask(() => p.onopen?.());
+      return p;
+    },
+    fetch: (async (input: string | URL | Request) =>
+      String(input).endsWith("/json/list")
+        ? Response.json([{ id: "AB12CD34", type: "page", url: "https://chat.example.com/" }])
+        : new Response(null, { status: 404 })) as unknown as typeof fetch,
+  });
+  const clicked = () => t.logged().some((l) => l.args.includes("click") || l.stdin.includes('"click"'));
+  return { t, pages, clicked };
+}
+
+test.if(posix)("an upload aimed at a button goes through the file chooser it opens", async () => {
+  const { t, pages, clicked } = chooserSetup();
+  const folder = await t.folder();
+  writeFileSync(path.join(folder, "a.png"), "a");
+  writeFileSync(path.join(folder, "b.png"), "b");
+  await t.act("open", ["https://chat.example.com/"]);
+  // A real file field: agent-browser sets it, and the tab's socket is never opened.
+  expect(await t.act("upload", ["@e2", "a.png"])).toMatchObject({ success: true });
+  expect(pages).toHaveLength(0);
+
+  // A button that makes its input at the click (ChatGPT's "Add sources"): agent-browser's upload fails.
+  t.page({ noFileField: true });
+  const answer = t.act("upload", ["@e5", "a.png", "b.png"]);
+  await waitFor(() => clicked() && pages.length === 1);
+  const tab = pages[0] as ChooserPage;
+  expect(tab.url).toBe(`ws://127.0.0.1:${t.chromes[0]?.port}/devtools/page/AB12CD34`);
+  tab.choose("selectSingle");
+  expect(await answer).toEqual({ success: true, data: { uploaded: 1, through: "file chooser" } });
+  // Intercepted before the click, the single input gets the first file only, and the page's own chooser is back after.
+  expect(tab.calls.map((c) => c.method)).toEqual([
+    "Page.enable",
+    "Page.setInterceptFileChooserDialog",
+    "DOM.setFileInputFiles",
+    "Page.setInterceptFileChooserDialog",
+  ]);
+  expect(tab.calls[1]?.params).toEqual({ enabled: true });
+  expect(tab.calls[2]?.params).toEqual({ files: [path.join(folder, "a.png")], backendNodeId: 42 });
+  expect(tab.calls[3]?.params).toEqual({ enabled: false });
+  expect(tab.closed).toBe(true);
+
+  // A multiple chooser takes every file.
+  const both = t.act("upload", ["@e5", "a.png", "b.png"]);
+  await waitFor(() => pages.length === 2);
+  await waitFor(() => t.logged().filter((l) => l.args.includes("click") || l.stdin.includes('"click"')).length >= 2);
+  (pages[1] as ChooserPage).choose("selectMultiple");
+  expect(await both).toMatchObject({ success: true, data: { uploaded: 2 } });
+  expect((pages[1] as ChooserPage).calls.find((c) => c.method === "DOM.setFileInputFiles")?.params).toEqual({
+    files: [path.join(folder, "a.png"), path.join(folder, "b.png")],
+    backendNodeId: 42,
+  });
+});
+
+test.if(posix)("an upload aimed at something that opens no file chooser says so", async () => {
+  const { t, pages } = chooserSetup();
+  const folder = await t.folder();
+  writeFileSync(path.join(folder, "a.png"), "a");
+  await t.act("open", ["https://chat.example.com/"]);
+  t.page({ noFileField: true });
+  expect(await t.act("upload", ["@e7", "a.png"])).toMatchObject({
+    success: false,
+    error: expect.stringContaining("opened no file chooser"),
+  });
+  const tab = pages[0] as ChooserPage;
+  expect(tab.calls.some((c) => c.method === "DOM.setFileInputFiles")).toBe(false);
+  expect(tab.calls.at(-1)).toEqual({ method: "Page.setInterceptFileChooserDialog", params: { enabled: false } });
+  expect(tab.closed).toBe(true);
+});
+
 test.if(posix)("the per-machine cap refuses one browser too many", async () => {
   const t = setup({ maxSessions: 1 });
   await t.act("open", ["https://a.example"]);

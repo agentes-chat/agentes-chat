@@ -12,6 +12,7 @@
 // `mouse down` focuses that `ref`; `frames` (`[[width, height]]`) are the page's iframes.
 // `hang`: `{ command, ms }` makes that command take that long; `orphan`: `{ command, ms }` leaves a process holding
 // the output open that long, and never answers.
+// `noFileField`: `upload` fails as it does on a button that isn't a file field.
 // `typingMs`: a batch that presses keys or moves the pointer takes that long (a person can step in meanwhile).
 // `onScreen`: what an `eval` reading `screenX` answers, `[width, height, cornerX, cornerY]` (a headed window's page on
 // its desktop); without it, the page's size alone.
@@ -296,6 +297,12 @@ switch (command) {
     });
     break;
   case "upload":
+    // `noFileField`: the target isn't an <input type=file> (a button that opens the file chooser), as the real one says.
+    if (state.noFileField) {
+      out({ success: false, data: null, error: `Element is not a file input: ${args[0]}` });
+      process.exitCode = 1;
+      break;
+    }
     out({ success: true, data: { files: args.slice(1) } });
     break;
   case "wait":
