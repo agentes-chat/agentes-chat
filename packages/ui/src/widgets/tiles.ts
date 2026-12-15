@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 import type { AgentColorName, SkyPair } from "../agent/engine.js";
 import { chartAreaTones, chartInk } from "../sky/chart";
 import { bayerAt } from "../sky/math";
+import { goalCells } from "./look";
 
 /**
  * A widget's tone: its agent's color (a name or a hex, as `AgentAvatar` takes it), or a [top, bottom] pair drawn as is,
@@ -61,9 +62,6 @@ export function widgetTileVars(color: WidgetColor, dark: boolean): CSSProperties
  * (`--wk-cells`, the last one dithered when it is reached only in part: `part`).
  */
 export function goalFill(pct: number): { style: CSSProperties; part: boolean } {
-  const cells = Math.ceil(pct / 10);
-  return {
-    style: { "--wk-pct": `${pct}%`, "--wk-cells": cells } as CSSProperties,
-    part: cells > 0 && cells * 10 - pct > 0.5,
-  };
+  const { cells, part } = goalCells(pct);
+  return { style: { "--wk-pct": `${pct}%`, "--wk-cells": cells } as CSSProperties, part };
 }

@@ -4,6 +4,8 @@
  * the colours from this one table, so a ground stays legible in both themes and no agent picks colours of its own.
  */
 
+import { bayerAt } from "../sky/math";
+
 /** The card's colour: each one with a light and a dark version. */
 export const WIDGET_GROUNDS = [
   "paper",
@@ -487,4 +489,39 @@ export function luminance(hex: string): number {
 export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
+}
+
+// ── Drawing a look, on every surface ─────────────────────────────────────────
+
+/** Steps from the standard card to the look on a calm board (ADR 0310 §3): each lights two of the sixteen cells. */
+export const GROUND_STEPS = 8;
+/** One step's time: eight make 240 ms. */
+export const GROUND_STEP_MS = 30;
+
+/** The ground's 4 × 4 order at `step` (0 to `GROUND_STEPS`): its sixteen cells row by row, lit or not. */
+export function groundCells(step: number): boolean[] {
+  const out: boolean[] = [];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) out.push(bayerAt(x, y) < step / GROUND_STEPS);
+  return out;
+}
+
+/** A figure's separators: thousands and decimals, as a locale writes them. */
+const SEPARATOR = /([.,'\u2019\u00a0\u202f ])/;
+
+/**
+ * A large number's text in pieces, its separators apart (`sep`): in the dots voice Doto's own marks read as crosses at
+ * its weight, so the apps draw a round dot of their own in their place.
+ */
+export function figurePieces(text: string): { text: string; sep: boolean }[] {
+  return text
+    .split(SEPARATOR)
+    .filter(Boolean)
+    .map((piece) => ({ text: piece, sep: SEPARATOR.test(piece) }));
+}
+
+/** A share (0 to 100) in a look's ten cells: how many it reaches, and whether it reaches the last only in part. */
+export function goalCells(pct: number): { cells: number; part: boolean } {
+  const share = Math.max(0, Math.min(100, pct));
+  const cells = Math.ceil(share / 10);
+  return { cells, part: cells > 0 && cells * 10 - share > 0.5 };
 }

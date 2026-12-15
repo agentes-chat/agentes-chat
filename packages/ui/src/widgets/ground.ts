@@ -6,12 +6,9 @@
  * again only when its ink turns.
  */
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { bayerAt } from "../sky/math";
+import { GROUND_STEP_MS, GROUND_STEPS, groundCells } from "./look";
 
-/** Steps from the standard card to the look: each lights two of the sixteen cells. */
-export const GROUND_STEPS = 8;
-/** One step's time: eight make 240 ms. */
-export const GROUND_STEP_MS = 30;
+export { GROUND_STEP_MS, GROUND_STEPS };
 
 const masks = new Map<number, string>();
 
@@ -23,10 +20,10 @@ export function groundMask(step: number): string | null {
   if (step <= 0 || step >= GROUND_STEPS) return null;
   const hit = masks.get(step);
   if (hit) return hit;
+  const lit = groundCells(step);
   let cells = "";
-  for (let y = 0; y < 4; y++)
-    for (let x = 0; x < 4; x++)
-      if (bayerAt(x, y) < step / GROUND_STEPS) cells += `<rect x="${x * 2}" y="${y * 2}" width="2" height="2"/>`;
+  for (let i = 0; i < 16; i++)
+    if (lit[i]) cells += `<rect x="${(i % 4) * 2}" y="${Math.floor(i / 4) * 2}" width="2" height="2"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" shape-rendering="crispEdges">${cells}</svg>`;
   const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   masks.set(step, url);

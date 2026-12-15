@@ -12,6 +12,8 @@ import {
   type CustomWidgetSpec,
   type CustomWords,
   checksOf,
+  clockOf,
+  countdownDelay,
   countdownText,
   customActionKind,
   fillText,
@@ -19,9 +21,7 @@ import {
   namesOf,
   numberOf,
   primaryIndex,
-  type TimeLeft,
   textOf,
-  timeLeft,
 } from "./custom";
 import { Figure } from "./Figure";
 import { formatWidgetNumber, isMarkUnit, useCountUp, widgetDigits } from "./format";
@@ -303,13 +303,14 @@ function Countdown({ to, done, words }: { to: string; done?: string | undefined;
   const [now, setNow] = useState(() => Date.now());
   const left = Number.isNaN(at) ? 0 : at - now;
   useEffect(() => {
-    if (Number.isNaN(at) || left <= 0) return;
-    const timer = setTimeout(() => setNow(Date.now()), left < DAY_MS + 1000 ? 1000 : Math.min(10_000, left - DAY_MS));
+    const delay = Number.isNaN(at) ? null : countdownDelay(left);
+    if (delay === null) return;
+    const timer = setTimeout(() => setNow(Date.now()), delay);
     return () => clearTimeout(timer);
   }, [at, left]);
   const text = countdownText(left, done, words);
   if (!text) return null;
-  const clock = left > 0 && left < DAY_MS ? clockOf(timeLeft(left)) : null;
+  const clock = clockOf(left);
   // How wide it reads, in digits: a clock's colon and a unit's letter take less than a digit.
   const chars = clock
     ? clock.join("").length + (clock.length - 1) * 0.3
@@ -353,14 +354,6 @@ function Countdown({ to, done, words }: { to: string; done?: string | undefined;
       </time>
     </p>
   );
-}
-
-const DAY_MS = 86_400_000;
-
-/** A clock's groups under a day: hours, minutes and seconds, or minutes and seconds under an hour. */
-function clockOf(t: TimeLeft): string[] {
-  const two = (n: number) => String(n).padStart(2, "0");
-  return t.h > 0 ? [String(t.h), two(t.m), two(t.s)] : [two(t.m), two(t.s)];
 }
 
 /** Bars of their own: dithered in the widget's tone, the highest one solid, the labels under them. */

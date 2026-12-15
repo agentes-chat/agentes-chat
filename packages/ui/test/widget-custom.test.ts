@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   type CustomWidgetSpec,
+  clockOf,
+  countdownDelay,
   customActionKind,
+  DAY_MS,
   fillText,
   initialsOf,
   parseGoTarget,
@@ -238,5 +241,22 @@ describe("reading a custom widget", () => {
     expect(safeOpenUrl("https://localhost")).toBeNull();
     expect(initialsOf("Walter Lima")).toBe("WL");
     expect(initialsOf("ana")).toBe("A");
+  });
+});
+
+describe("a countdown", () => {
+  test("is a clock under a day: hours, minutes and seconds, or minutes and seconds under an hour", () => {
+    expect(clockOf(((4 * 60 + 12) * 60 + 9) * 1000)).toEqual(["4", "12", "09"]);
+    expect(clockOf((25 * 60 + 40) * 1000)).toEqual(["25", "40"]);
+    expect(clockOf(DAY_MS)).toBeNull();
+    expect(clockOf(0)).toBeNull();
+  });
+
+  test("draws again each second as a clock, sparingly further off, never once its time came", () => {
+    expect(countdownDelay(90_000)).toBe(1000);
+    expect(countdownDelay(DAY_MS + 500)).toBe(1000);
+    expect(countdownDelay(DAY_MS + 4000)).toBe(4000);
+    expect(countdownDelay(3 * DAY_MS)).toBe(10_000);
+    expect(countdownDelay(0)).toBeNull();
   });
 });

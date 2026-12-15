@@ -279,6 +279,29 @@ export function countdownText(ms: number, done: string | undefined, words: Custo
   return t.d > 0 ? `${t.d}:${two(t.h)}:${two(t.m)}` : `${t.h}:${two(t.m)}:${two(t.s)}`;
 }
 
+/** A day: under it a countdown is a clock. */
+export const DAY_MS = 86_400_000;
+
+/**
+ * A countdown's clock under a day (ADR 0310 §1): hours, minutes and seconds ("4", "12", "09"), or minutes and seconds
+ * under an hour ("25", "40"). Null a day or more away and once its time came: its words say it then.
+ */
+export function clockOf(ms: number): string[] | null {
+  if (ms <= 0 || ms >= DAY_MS) return null;
+  const t = timeLeft(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return t.h > 0 ? [String(t.h), two(t.m), two(t.s)] : [two(t.m), two(t.s)];
+}
+
+/**
+ * How long a countdown waits before it draws again: a second once it is a clock (and in its last second as words),
+ * else until a day is left, ten seconds at most. Null once its time came.
+ */
+export function countdownDelay(ms: number): number | null {
+  if (ms <= 0) return null;
+  return ms < DAY_MS + 1000 ? 1000 : Math.min(10_000, ms - DAY_MS);
+}
+
 // ── Checking a spec ──────────────────────────────────────────────────────────
 
 type Check<T> = { ok: true; value: T } | { ok: false; error: string };

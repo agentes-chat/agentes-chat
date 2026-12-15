@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
   contrast,
+  figurePieces,
+  GROUND_STEPS,
+  goalCells,
+  groundCells,
   groundTones,
   isDarkGround,
   restTone,
@@ -73,5 +77,38 @@ describe("every ground stays legible", () => {
     expect(isDarkGround("sun", false)).toBe(false);
     expect(isDarkGround("sun", true)).toBe(true);
     expect(isDarkGround("paper", false)).toBe(false);
+  });
+});
+
+describe("drawing a look, the same on every surface", () => {
+  test("the ground comes in two cells a step, keeping the ones before, all sixteen at the last step", () => {
+    const lit = (step: number) => groundCells(step).filter(Boolean).length;
+    expect(lit(0)).toBe(0);
+    expect(lit(GROUND_STEPS)).toBe(16);
+    for (let step = 1; step <= GROUND_STEPS; step++) {
+      expect(lit(step)).toBe(step * 2);
+      const before = groundCells(step - 1);
+      expect(groundCells(step).filter((on, i) => before[i] && !on)).toEqual([]);
+    }
+  });
+
+  test("a figure's separators come apart, in every locale's marks", () => {
+    expect(figurePieces("18,420.5")).toEqual([
+      { text: "18", sep: false },
+      { text: ",", sep: true },
+      { text: "420", sep: false },
+      { text: ".", sep: true },
+      { text: "5", sep: false },
+    ]);
+    expect(figurePieces("1\u202f234").map((p) => p.sep)).toEqual([false, true, false]);
+    expect(figurePieces("312")).toEqual([{ text: "312", sep: false }]);
+  });
+
+  test("a share fills the cells it reaches, the last dithered when it reaches it only in part", () => {
+    expect(goalCells(0)).toEqual({ cells: 0, part: false });
+    expect(goalCells(62)).toEqual({ cells: 7, part: true });
+    expect(goalCells(70)).toEqual({ cells: 7, part: false });
+    expect(goalCells(100)).toEqual({ cells: 10, part: false });
+    expect(goalCells(130)).toEqual({ cells: 10, part: false });
   });
 });
