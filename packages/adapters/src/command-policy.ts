@@ -3459,8 +3459,15 @@ function commandProblem(s: Loose, scope: CommandScope, opts: BadActorOptions = {
   if (PRIVILEGE.test(cmd)) {
     // Elevated, `sudo` is read through: the command it runs meets every other rule. A root shell stays refused.
     const inner = opts.elevated && cmd === "sudo" ? sudoCommand(args) : null;
-    if (inner === null || rootShell(inner)) return PRIVILEGE_REASON;
-    return inner.length === 0 ? null : commandProblem({ ...s, argv: inner }, scope, opts);
+    if (inner === null) return PRIVILEGE_REASON;
+    // Read as at the head, wrappers and launchers too: `sudo env rm -rf /` and `sudo nohup bash` are what they run.
+    const argv = looseArgv(inner);
+    for (const run of [{ ...s, raw: inner, argv }, ...launched(inner, argv)]) {
+      if (rootShell(run.argv)) return PRIVILEGE_REASON;
+      const why = run.argv.length === 0 ? null : commandProblem(run, scope, opts);
+      if (why) return why;
+    }
+    return null;
   }
   if (opts.elevated && neverElevated(cmd, args)) return SYSTEM_REASON;
   if (WIPE_TOOLS.test(cmd)) return WIPE;
@@ -3771,7 +3778,9 @@ function argvKind(argv: readonly string[], command: string, held: boolean): stri
   const [program = "", ...rest] = argv;
   if (program === "sudo") {
     const inner = held ? sudoCommand(rest) : null;
-    const kind = inner?.length && inner[0] !== "sudo" && !rootShell(inner) ? argvKind(inner, command, true) : null;
+    // A launcher's kind (`sudo screen`, `sudo tmux`) would cover whatever it runs as root.
+    const plain = inner?.length && inner[0] !== "sudo" && !LAUNCHERS.test(inner[0] ?? "") && !rootShell(inner);
+    const kind = plain && inner ? argvKind(inner, command, true) : null;
     return kind ? `sudo ${kind}` : null;
   }
   if (!KIND_WORD.test(program) || WRAPPERS.has(program) || SHELL_NAMES.test(program) || PASS_THROUGH.has(program))

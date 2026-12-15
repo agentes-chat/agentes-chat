@@ -873,6 +873,14 @@ const ELEVATED_REFUSED: Array<[string, string]> = [
   ["sudo -i", "privilege"],
   ["sudo -s", "privilege"],
   ["sudo bash", "privilege"],
+  ["sudo env bash", "privilege"],
+  ["sudo nohup bash", "privilege"],
+  ["sudo setsid bash", "privilege"],
+  ["sudo env rm -rf /", "destroy"],
+  ["sudo nice -n 5 rm -rf /", "destroy"],
+  ["sudo xargs rm -rf /", "destroy"],
+  ["sudo env reboot", "system"],
+  ["sudo timeout 5 reboot", "system"],
   ["sudo sudo -i", "privilege"],
   ["sudo -e /etc/hosts", "privilege"],
   ["sudoedit /etc/hosts", "privilege"],
@@ -930,5 +938,7 @@ describe("sudo and system changes, elevated: the approvals level decides", () =>
     expect(commandKind("sudo", true)).toBeNull();
     expect(commandKind("sudo -v", true)).toBeNull();
     expect(commandKind("sudo bash -c 'id'", true)).toBeNull();
+    expect(commandKind("sudo tmux", true)).toBeNull();
+    expect(commandKind("sudo screen", true)).toBeNull();
   });
 });
