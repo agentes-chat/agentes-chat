@@ -227,6 +227,12 @@ describe("a failed request in the person's words (errorText)", () => {
     expect(errorText(pt, new ApiError(503, "machine.internal", "ENOENT: no such file"))).toBe("common.ourSide");
   });
 
+  test("a stale message edit tells the author to refresh before trying again", () => {
+    const error = new ApiError(409, "version_conflict", "Message changed.");
+    expect(saveErrorText(pt, error)).toBe("errors.said.changed");
+    expect(saveErrorText(en, error)).toBe("errors.said.changed");
+  });
+
   test("a 4xx the app doesn't know: the server's own words in English, a plain line in any other language", () => {
     const error = new ApiError(409, "thing.busy", "That thing is busy right now.");
     expect(errorText(en, error)).toBe("That thing is busy right now.");

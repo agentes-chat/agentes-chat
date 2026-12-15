@@ -7,6 +7,7 @@ import {
   useMessageHistory,
   useUploadFile,
 } from "@agenteschat/client";
+import { saveErrorText } from "@agenteschat/client/lib/errors";
 import { Button, Checkbox, Dialog, DialogBody, DialogFooter, Textarea } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -191,7 +192,9 @@ export function MessageHistoryDialog({
         )}
       </DialogBody>
       {editing && (
-        <DialogFooter note={edit.isError || upload.isError ? t("messageHistory.error") : undefined}>
+        <DialogFooter
+          note={edit.isError ? saveErrorText(t, edit.error) : upload.isError ? t("messageHistory.error") : undefined}
+        >
           <Button disabled={busy} onClick={close}>
             {t("common.cancel")}
           </Button>

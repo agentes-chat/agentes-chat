@@ -28,6 +28,7 @@ const KNOWN = {
   not_enrolled: "errors.said.offHere",
   operation_conflict: "errors.said.conflict",
   revision_conflict: "errors.said.changed",
+  version_conflict: "errors.said.changed",
   // A saved provider key this server can't open: saved under another AGENTES_SECRET.
   credential_unreadable: "agentPage.activity.errors.credential_unreadable",
   // An agent's own image the server can't decode (ADR 0282).

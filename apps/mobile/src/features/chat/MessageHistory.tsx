@@ -1,4 +1,5 @@
 import { type Message, messageEditFiles, useApi, useMessageHistory } from "@agenteschat/client";
+import { saveErrorText } from "@agenteschat/client/lib/errors";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -61,7 +62,9 @@ export function HistorySheet({ message, editing }: { message: Message; editing: 
           <GroupedList>
             <GroupedRow label={t("messageHistory.notify")} toggle={notify} onPress={() => setNotify(!notify)} />
           </GroupedList>
-          {edit.isError || upload === "error" ? <Text>{t("messageHistory.error")}</Text> : null}
+          {edit.isError || upload === "error" ? (
+            <Text>{edit.isError ? saveErrorText(t, edit.error) : t("messageHistory.error")}</Text>
+          ) : null}
           <Button
             variant="primary"
             wide
