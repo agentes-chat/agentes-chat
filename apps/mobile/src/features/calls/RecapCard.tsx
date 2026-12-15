@@ -4,7 +4,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, MESSAGE_CARD_X, PixelOrbit, Text, useTheme, useToast } from "@/ui";
+import { Button, FacePile, MESSAGE_CARD_X, PixelOrbit, Text, useTheme, useToast } from "@/ui";
 import { ACT_LINE } from "@/ui/ActLine";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
@@ -60,7 +60,7 @@ export function ActionItemRow({
 /** Faces the card's head shows before "+N". */
 const FACES_ON_CARD = 5;
 
-/** Who was in the call, each face over the one before it, cut out of it by a ring of `ground` (what is under them). */
+/** Who was in the call, as a face pile on `ground` (what is under them). */
 export function RecapFaces({
   card,
   ground,
@@ -73,24 +73,12 @@ export function RecapFaces({
   max?: number;
 }) {
   const shown = card.participants.slice(0, max);
-  const more = card.participants.length - shown.length;
-  if (shown.length === 0) return null;
   return (
-    <View style={styles.faces} accessible={false}>
-      {shown.map((p, i) => (
-        <View
-          key={`${p.kind}:${p.id}`}
-          style={i > 0 ? [styles.over, { borderColor: ground, borderRadius: size / 3 }] : null}
-        >
-          <Face who={{ type: p.kind, id: p.id }} size={size} live={false} />
-        </View>
+    <FacePile size={size} ground={ground} more={card.participants.length - shown.length}>
+      {shown.map((p) => (
+        <Face key={`${p.kind}:${p.id}`} who={{ type: p.kind, id: p.id }} size={size} live={false} />
       ))}
-      {more > 0 ? (
-        <Text variant="footnote" tone="muted">
-          {` +${more}`}
-        </Text>
-      ) : null}
-    </View>
+    </FacePile>
   );
 }
 
@@ -210,9 +198,6 @@ const styles = StyleSheet.create({
   },
   headLine: { alignItems: "center", gap: SPACE[2] },
   head: { gap: SPACE[1] },
-  faces: { flexDirection: "row", alignItems: "center" },
-  // Each face over the one before it, cut out of it by a ring of the card under them.
-  over: { marginLeft: -4, borderWidth: 1.5 },
   items: { gap: SPACE[2] },
   state: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   item: { flexDirection: "row", gap: SPACE[3], alignItems: "flex-start" },

@@ -203,10 +203,11 @@ describe("calls in a conversation", () => {
     await click(screen().getByRole("button", { name: "Entrar" }));
     const bar = document.querySelector<HTMLElement>(".call-strip[data-channel]");
     if (!bar) throw new Error("no call bar");
-    const faces = [...bar.querySelectorAll<HTMLElement>(".call-strip__faces .call-face")];
+    // The kit's face pile: each face over the one before it.
+    const faces = [...bar.querySelectorAll<HTMLElement>(".call-strip__faces.ac-avatar-stack > .ac-avatar")];
     expect(faces).toHaveLength(2);
     expect(bar.querySelector(".call-strip__who b")?.textContent).toBe("2 na chamada");
-    const speaking = faces.filter((f) => f.querySelector<HTMLElement>(".ac-avatar")?.dataset.speaking !== undefined);
+    const speaking = faces.filter((f) => f.dataset.speaking !== undefined);
     expect(speaking.map((f) => f.getAttribute("aria-label"))).toEqual(["Ada"]);
     // The kit lays out its controls and what sits after leave in one row, icons only.
     const row = bar.querySelector(".ac-call-controls--sm .ac-call-controls__row");
@@ -560,7 +561,8 @@ describe("worst-case data", () => {
     await click(screen().getByRole("button", { name: "Entrar" }));
     const bar = document.querySelector<HTMLElement>(".call-strip[data-channel]");
     if (!bar) throw new Error("no call bar");
-    expect(bar.querySelectorAll(".call-face")).toHaveLength(5);
+    expect(bar.querySelectorAll(".call-strip__faces.ac-avatar-stack > .ac-avatar")).toHaveLength(5);
+    expect(bar.querySelector(".ac-avatar-stack__more")?.textContent).toBe("+9");
     for (const name of ["Silenciar", "Legendas", "Sair", "Abrir a chamada"])
       expect(within(bar).getByRole("button", { name })).toBeTruthy();
   });

@@ -3,6 +3,7 @@ import { createFakeVoiceService, type FakeVoiceService, userTopic } from "@agent
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   applyVoiceEvents,
+  type CallRecapCard,
   type CallsEngine,
   callPresence,
   callRecapOf,
@@ -317,9 +318,8 @@ test("the recap: the right hand posts the card once, and Make tasks makes them o
   // Filled in where it stands, never a second message.
   expect(messageId).toBe(writing?.id as string);
   expect(await recapMessages()).toHaveLength(1);
-  expect(
-    events.filter((e) => e.type === "call_recap.updated").map((e) => (e as { recap: { state: string } }).recap.state),
-  ).toEqual(["posted"]);
+  const updates = events.filter((e) => e.type === "call_recap.updated") as unknown as { recap: CallRecapCard }[];
+  expect(updates.map((e) => e.recap.state)).toEqual(["posted"]);
   expect(await postCallRecap({ ...calls, resolveModel: calls.recapModel }, call.id)).toBeNull();
   const [posted] = await f.db
     .select()

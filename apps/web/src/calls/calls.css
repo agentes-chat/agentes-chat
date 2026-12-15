@@ -79,6 +79,8 @@
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   box-shadow: var(--e2);
+  /* The faces' rings are cut out of this floating card, not the page under it. */
+  --stack-ring: var(--surface-raised);
 }
 
 .call-notice p {
@@ -93,11 +95,6 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.call-strip__faces {
-  display: inline-flex;
-  gap: var(--space-2);
 }
 
 .call-strip__acts,
@@ -275,11 +272,6 @@
 }
 
 .voice-roster__face,
-.call-face {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
 .voice-roster__row[data-joining] {
   color: var(--muted);
 }
