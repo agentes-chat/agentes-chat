@@ -191,7 +191,7 @@ export function SlideToolbar(props: SlideToolbarProps) {
   return (
     <div
       ref={bar}
-      className="sl-tools"
+      className="sl-tools ac-rings-inside"
       data-more={sides}
       role="toolbar"
       aria-label={t("live.slides.tools.label")}

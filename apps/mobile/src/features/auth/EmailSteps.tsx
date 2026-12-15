@@ -192,11 +192,8 @@ export function EmailSteps({
       by ? t(modeKey(preview, "invite.hello"), { name: by, org }) : t(modeKey(preview, "invite.helloNoName"), { org }),
       t(modeKey(preview, "invite.nameLead")),
     ],
-    password: wrong ? [t("auth.flow.wrong")] : [calledYou, t("mobile.invite.join.passwordLead")],
-    social:
-      linked.length > 0
-        ? [calledYou, t("invite.socialLead", { providers: providerNames })]
-        : [calledYou, t("auth.flow.socialLead")],
+    password: wrong ? [t("auth.flow.wrong")] : [calledYou, t("invite.passwordLead")],
+    social: linked.length > 0 ? [calledYou, t("invite.socialLead", { providers: providerNames })] : [calledYou],
   };
   const [title, lead] = bubble[step];
   const expression = wrong ? "cross" : wink ? "wink" : secret ? "closed" : undefined;
@@ -209,19 +206,22 @@ export function EmailSteps({
       body = (
         <>
           <LockedEmail email={invited} />
-          <OrgLine
-            agent={preview.agents?.[0]}
-            strong={
-              isPersonal(preview)
-                ? preview.invitedBy
-                  ? t("invite.personalName", { name: preview.invitedBy })
-                  : t("invite.personalNameNoName")
-                : preview.invitedBy
-                  ? t("invite.from", { name: preview.invitedBy })
+          {/* Who works there, beside the workspace; with nobody to show, the title names the workspace already (alone
+              between the address and the field, its name read as a stray label). */}
+          {crew ? (
+            <OrgLine
+              agent={preview.agents?.[0]}
+              // The workspace: who invited is the title's to say, never this line's too.
+              strong={
+                isPersonal(preview)
+                  ? preview.invitedBy
+                    ? t("invite.personalName", { name: preview.invitedBy })
+                    : t("invite.personalNameNoName")
                   : org
-            }
-            text={crew ?? undefined}
-          />
+              }
+              text={crew}
+            />
+          ) : null}
           <AuthField
             value={name}
             onChangeText={(value) => {

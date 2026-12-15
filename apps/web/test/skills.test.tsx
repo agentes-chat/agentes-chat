@@ -8,7 +8,7 @@ import { activityText, toolActivity } from "@agenteschat/client/lib/activity";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createI18n } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
-import { connectorDialog, toastAction, toasts } from "./catalog";
+import { connectorDialog, finishWho, toastAction, toasts } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { SEVERAL_SKILLS } from "./fakes/skills";
 import { proceed, startAs } from "./new-agent-flow";
@@ -342,7 +342,9 @@ describe("a skill's page", () => {
     const { router } = await page(`/${review.id}`, state, api);
     expect(one().querySelector("h1")?.textContent).toBe("Revisão de PR");
     const body = one().querySelector(".sk-one__body") as HTMLElement;
-    expect(within(body).getByRole("heading", { name: "Revisão de PR" })).toBeTruthy();
+    // Its text's first heading only said its name again, under the page's own title: it isn't shown twice.
+    expect(within(body).queryByRole("heading", { name: "Revisão de PR" })).toBeNull();
+    expect(body.textContent).toContain("Leia o diff inteiro.");
     expect(body.querySelector("pre.code-card__code code")?.textContent).toBe("bun test");
     // Its files, scripts too for who manages it; one an older import only listed isn't one it uses.
     const files = [...one().querySelectorAll(".sk-files__one")].map((f) => f.textContent);
@@ -659,7 +661,7 @@ describe("installing a skill from a link or a .zip", () => {
     let dialog = screen().getByRole("dialog", { name: "Enviar um .zip" });
     await pick(dialog, "repositorio-inteiro.zip", 150 * 1024 * 1024);
     expect(within(dialog).getByRole("alert").textContent).toBe(
-      "repositorio-inteiro.zip tem 150 MB. O .zip de uma skill pode ter até 56 MB.",
+      "repositorio-inteiro.zip tem 150 MB. O .zip de uma skill pode ter até 144 MB.",
     );
     expect((within(dialog).getByRole("button", { name: "Instalar" }) as HTMLButtonElement).disabled).toBe(true);
     // The way out is a button: a GitHub link, which reads only the skill's folder.
@@ -707,7 +709,7 @@ describe("installing a skill from a link or a .zip", () => {
     dialog = screen().getByRole("dialog", { name: "Enviar um .zip" });
     // What the .zip holds, nothing about its scripts: they can run on the agent's computer, as its page says.
     expect(within(dialog).getByText(/^Um \.zip/).textContent).toStartWith(
-      "Um .zip com a pasta de uma skill, ou de várias, até 56 MB.",
+      "Um .zip com a pasta de uma skill, ou de várias, até 144 MB.",
     );
     expect(within(dialog).getByText(/^Um \.zip/).textContent).not.toContain("script");
     expect(dialog.querySelector('input[type="file"]')?.className).toContain("ac-visually-hidden");
@@ -858,7 +860,7 @@ describe("installing from GitHub: private repositories", () => {
     const { dialog } = await openInstall(none);
     await install(dialog(), CONTOSO);
     expect(dialog().textContent).toContain(
-      "contoso/skills parece privado ou não existe. Peça a quem administra os conectores para conectar o GitHub.",
+      "contoso/skills parece privado ou não existe. Peça a quem administra os aplicativos para conectar o GitHub.",
     );
     expect(within(dialog()).queryByRole("button", { name: "Conectar o GitHub" })).toBeNull();
     cleanup();
@@ -867,7 +869,7 @@ describe("installing from GitHub: private repositories", () => {
     const { dialog: again } = await openInstall(asMember());
     await install(again(), "https://github.com/acme/secret");
     expect(again().textContent).toContain(
-      "acme/secret parece privado ou não existe. O GitHub conectado também não chega a ele. Peça a quem administra os conectores para liberar o acesso.",
+      "acme/secret parece privado ou não existe. O GitHub conectado também não chega a ele. Peça a quem administra os aplicativos para liberar o acesso.",
     );
     expect(within(again()).queryByRole("button", { name: "Conectar o GitHub" })).toBeNull();
   });
@@ -949,7 +951,8 @@ describe("installing from GitHub: private repositories", () => {
     });
     await settle(8);
     expect(calls(state, "skills.import").map((c) => c[0])).toEqual([{ url: folder, list: true }]);
-    // Signing in ends as anywhere else: one notice, its Adjust there for what GitHub does and who uses it.
+    // Signing in ends as anywhere else: who uses it, then one notice, its Adjust there for what GitHub does.
+    await finishWho();
     expect(toasts().some((t) => t.startsWith("GitHub conectado."))).toBe(true);
     await finishConnecting();
     const dialog = screen().getByRole("dialog", { name: "Trazer de um link do GitHub" });
@@ -1028,7 +1031,7 @@ describe("agent skills", () => {
   test("Skills for one agent: what it already knows, and Ensinar for the rest", async () => {
     const { state, api, weekly } = await seeded();
     await page(`?for=${ADA_ID}`, state, api);
-    expect(skillsPage().textContent).toContain("O que a Ada sabe, e o que o time pode ensinar a ela.");
+    expect(skillsPage().textContent).toContain("O que a Ada sabe.");
     expect(within(skillsPage()).getByRole("combobox", { name: "Para" }).textContent).toContain("Ada");
     expect(row("Revisão de PR").textContent).toContain("Já sabe");
     await click(within(row("Relatório semanal")).getByRole("button", { name: "Ensinar" }));
