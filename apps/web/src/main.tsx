@@ -11,16 +11,20 @@ import {
   keys,
   type Me,
   meQuery,
+  notifyOncePerFrame,
   outbox,
+  readSnapshot,
 } from "@agenteschat/client";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { holdSkies, installTitleTips, trackInput, watchSight } from "@agenteschat/ui";
+import { notifyManager } from "@tanstack/react-query";
 import { AppProviders, type AppServices } from "./app/providers";
 import { createQueryClient } from "./app/query-client";
 import { backToSignIn } from "./app/unauthorized";
 import { createBetterAuthClient } from "./auth/better-auth";
 import { copyPillAddresses } from "./chat/link-pill-copy";
+import { mountWindowButtons } from "./components/DesktopWindowButtons";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { onUnknownHost, showUnknownHost } from "./components/UnknownHost";
 import { overlayEntries } from "./hooks/useBackCloses";
@@ -47,6 +51,8 @@ import {
   asksForPhone,
   desktopPlatform,
   desktopRenderer,
+  desktopWindowButtons,
+  followWindowSeen,
   inDesktopApp,
 } from "./lib/desktop";
 import { dropKeylessKeyEvents, tolerateForeignDomEdits } from "./lib/dom-guard";
@@ -54,8 +60,10 @@ import { announceConfirmation, emailConfirmedToast } from "./lib/email-confirmat
 import { catchEarlyErrors, reportError, setErrorScope, startErrorReports } from "./lib/error-reports";
 import { pageScrollReset } from "./lib/page-scroll";
 import { rememberPublicUrl } from "./lib/public-origin";
+import { forgetEndedSignIn } from "./lib/relay-retry";
 import { showReturnNotices } from "./lib/return-notices";
-import { snapshotStore } from "./lib/snapshot-store";
+import { holdSelectionsToWords } from "./lib/selection-words";
+import { registerChatHydrator, snapshotStore } from "./lib/snapshot-store";
 import { installSounds } from "./lib/sounds";
 import { STORAGE_KEYS, sessionStore } from "./lib/storage";
 import { createToastStore } from "./lib/toast";
@@ -118,10 +126,15 @@ void authConfig.then(
   () => undefined,
 );
 // In the desktop app (ADR 0036): the site draws the window's title bar (desktop.css), with room for a Mac's
-// buttons only there; and "this Mac" is this computer's own name.
+// buttons there, and on Windows the window's buttons themselves (ADR 0306: `data-window-buttons`, in a root of their
+// own that no error of the app's takes away); and "this Mac" is this computer's own name.
 const platform = desktopPlatform();
 if (platform) {
   document.documentElement.dataset.desktop = platform;
+  if (desktopWindowButtons()) {
+    document.documentElement.dataset.windowButtons = "";
+    mountWindowButtons(i18n);
+  }
   applyDesktopDevice(i18n, platform);
   if (asksForPhone(window.location.search)) askForPhone();
   // Painted in software (Linux's WebKitGTK): the skies stand still, or their frames keep a core busy (holdSkies), and
@@ -130,8 +143,9 @@ if (platform) {
   if (renderer) document.documentElement.dataset.desktopRenderer = renderer;
   if (renderer === "cpu") holdSkies();
 }
-// Nobody looking (hidden, in the background with the pointer elsewhere, or no input for a while): skies, agents and
-// the stylesheets' loops stand still (`data-sight`, ADR 0228).
+// Out of sight, skies, agents and the stylesheets' loops stand still; behind another window or with no input for a
+// while, only decoration does (`data-sight`, ADR 0228).
+followWindowSeen();
 watchSight();
 // Focus rings only while the keys move the focus (`data-pointer` on <html>, read by the stylesheet).
 trackInput();
@@ -144,6 +158,9 @@ installSounds();
 startAppIcon();
 
 const onUnauthorized = () => backToSignIn({ router, queryClient, toasts, i18n });
+
+// Batch all TanStack Query notifications (prefetches, boot seeds, realtime events) into one render per animation frame.
+notifyManager.setScheduler(notifyOncePerFrame());
 
 const queryClient = createQueryClient({
   onUnauthorized,
@@ -160,9 +177,10 @@ void queryClient.prefetchQuery({ ...instanceQuery(api), queryFn: () => earlyInst
 if (earlyMe) void queryClient.prefetchQuery({ ...meQuery(api), queryFn: () => earlyMe });
 
 // The last lists and chats saved on this device show at once; everything revalidates as usual.
-// Saved at most every 30 s while things change (each save turns the kept lists into one string on this thread), and
-// in full whenever the tab is hidden or closed.
-const snapshot = createSnapshot(queryClient, snapshotStore, { saveAfterMs: 30_000 });
+// Tier-2 per-chat snapshots (backed by Rust RAM+disk in the desktop app, IndexedDB in browsers) keep up to 40
+// conversations ready for sub-millisecond synchronous hydration on switch.
+const snapshot = createSnapshot(queryClient, snapshotStore, { saveAfterMs: 15_000, maxChats: 40 });
+registerChatHydrator((orgId, channelId) => snapshot.hydrateChat(orgId, channelId));
 snapshot.start();
 // Another of the browser's accounts took this tab (ADR 0183), by the workspace menu or by the address the desktop app
 // opened (`?as=`): what the one before saved or left waiting to send stays behind.
@@ -190,7 +208,7 @@ const router = createRouter({
   routeTree,
   context: { queryClient, api },
   defaultPreload: "intent",
-  defaultPreloadStaleTime: 0,
+  defaultPreloadStaleTime: 10_000,
   scrollRestoration: true,
   scrollToTopSelectors: pageScroll.selectors,
   // No View Transitions: they freeze the whole page while the next one renders (the sidebar's pill
@@ -242,9 +260,12 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("online", () => void checkAppVersion());
 document.addEventListener("copy", copyPillAddresses);
+holdSelectionsToWords();
 setInterval(() => void checkAppVersion(), VERSION_CHECK_MS);
 
-// Back from a provider's sign-in that didn't connect (a connector, the GitHub App, a mailbox): why, once.
+// Back from a provider's sign-in that didn't connect (a connector, the GitHub App, a mailbox): why, once. A sign-in
+// that ended so offers no other way in afterwards (read before the address loses its words).
+forgetEndedSignIn(window.location.search);
 showReturnNotices(i18n.t, toasts.show);
 
 const services: AppServices = {
@@ -287,7 +308,18 @@ if (asAccount) {
 const arrived =
   asAccount && inDesktopApp() ? api.account.switchDeviceAccount(asAccount).catch(() => {}) : Promise.resolve();
 const restored = arrived
-  .then(() => (accountMoved || asAccount ? snapshotStore.remove().then(() => false) : snapshot.restore()))
+  .then(() => {
+    if (accountMoved || asAccount) return snapshotStore.remove().then(() => false);
+    // In the desktop app, Rust injects the cached shell snapshot synchronously before line 1 of JS runs:
+    // restore immediately without waiting on async storage I/O.
+    const syncRaw = snapshotStore.readNow?.() ?? null;
+    const syncSaved = readSnapshot(syncRaw);
+    if (syncSaved) {
+      snapshot.restoreSaved(syncSaved);
+      return true;
+    }
+    return snapshot.restore();
+  })
   .catch(() => false)
   .then((found) => {
     // The saved `me` let the app open without asking: ask now (no session: sign-in, and the snapshot goes).
