@@ -1,11 +1,13 @@
 import {
   ASK_IN_CHAT,
   ASK_WITH_WRITE_FILE,
+  absolutePath,
   allowedBy,
   approvalMessage,
   badActorReason,
   badActorRefusal,
   type CommandScope,
+  commandCall,
   commandKind,
   commandOf,
   deniedMessage,
@@ -17,8 +19,8 @@ import {
   PERMISSION_WAIT_MS,
   readOnlyCall,
   rulesFor,
-  SECRET_MESSAGE,
   secretRead,
+  secretRefusal,
   TASK_LIMITS,
 } from "@agenteschat/adapters";
 import { type Executor, rowsOf, schema, sql } from "@agenteschat/db";
@@ -91,11 +93,14 @@ export const LOW_RISK_THRESHOLD = 0.85;
 /** The judge answers within this, or it is the card. */
 export const COMMAND_JUDGE_TIMEOUT_MS = 8000;
 
-/** Where the task runs, from the runner (absolute paths only); without it code allows no writes. */
+/**
+ * Where the task runs, from the runner (absolute paths only, POSIX or Windows: a drive's or a share's); without it
+ * code allows no writes.
+ */
 function scopeOf(value: unknown): CommandScope | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
-  const abs = (p: unknown): p is string => typeof p === "string" && p.startsWith("/") && p.length < 1000;
+  const abs = (p: unknown): p is string => typeof p === "string" && absolutePath(p) && p.length < 1000;
   if (!abs(v.cwd)) return null;
   const folders = Array.isArray(v.folders) ? v.folders.filter(abs).slice(0, 4) : [];
   return {
@@ -103,6 +108,7 @@ function scopeOf(value: unknown): CommandScope | null {
     folders: folders.length ? folders : [v.cwd],
     ...(abs(v.home) ? { home: v.home } : {}),
     ...(abs(v.runnerHome) ? { runnerHome: v.runnerHome } : {}),
+    ...(v.rootlessContainers === true ? { rootlessContainers: true } : {}),
   };
 }
 const NO_SCOPE: CommandScope = { cwd: "/nonexistent", folders: [] };
@@ -296,6 +302,22 @@ const allow = () => JSON.stringify({ behavior: "allow" });
 const deny = (message: string, code: string) => JSON.stringify({ behavior: "deny", message, code });
 
 /**
+ * A call the runner's command policy already refused (`refused`: `localVerdict`'s code and words), told only so the
+ * run keeps its step: answered with that refusal as it was, never judged, asked or shown as a card.
+ */
+function refusedOnComputer(args: Record<string, unknown>): string | null {
+  const r = args.refused;
+  if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+  const { code, message } = r as Record<string, unknown>;
+  return JSON.stringify({
+    behavior: "deny",
+    message: cutText(str(message), 500) || "Refused on the computer.",
+    code: str(code).slice(0, 40) || "policy",
+    refusal: "policy",
+  });
+}
+
+/**
  * `permission_prompt` from the runner: a new prompt (`tool_name`, `input`),
  * or the state of one it made (`request_id`). Answers JSON: `{behavior}`
  * when decided, `{status: "pending", request_id}` while it waits.
@@ -313,6 +335,8 @@ export async function handlePermissionPrompt(
   task: PromptAsker,
   args: Record<string, unknown>,
 ): Promise<string> {
+  const refused = refusedOnComputer(args);
+  if (refused) return refused;
   const requestId = str(args.request_id);
   if (requestId) {
     const [p] = await readPrompts(deps.db, mission.id, requestId);
@@ -337,7 +361,7 @@ export async function handlePermissionPrompt(
   if (outbound) return deny(outbound.message, outbound.code);
   const scope = scopeOf(args.scope);
   // Secrets, with any tool that reads: refused the same way (ADR 0053 §3).
-  if (secretRead(tool, input, scope ?? undefined)) return deny(SECRET_MESSAGE, "secret");
+  if (secretRead(tool, input, scope ?? undefined)) return deny(secretRefusal(input), "secret");
   // Plain reads (`ls` of any folder, read-only git, a GET): allowed, nothing posted.
   if (scope && readOnlyCall(tool, input, scope)) return allow();
   if (mission.status !== "active" && mission.status !== "awaiting_close")
@@ -452,7 +476,7 @@ export async function decideCommand(
     // Only who decides the agent's approvals keeps something for it everywhere (its owner, `approve_actions`).
     const agent = p.agentKind ? await getAgent(deps.db, orgId, mission.agentId) : null;
     if (!agent) throw new ConflictError("This command can't be approved for good", "approval.always_unavailable");
-    if (!(await decidesAgentApprovals(deps.db, orgId, userId, agent.ownerUserId))) {
+    if (!(await decidesAgentApprovals(deps.db, orgId, userId, agent))) {
       throw new ForbiddenError("Only the agent's owner or an admin can approve this for good");
     }
   }
@@ -599,8 +623,12 @@ export function runPermissionPrompt(
     canRun: boolean;
     /** The agent always asks (ADR 0173): what isn't a plain read is sent to `run_code`, whose call asks a person. */
     asksFirst?: boolean;
+    /** "Files only": the CLI edits in its folders by itself; anything else that reaches here is outside them. */
+    filesOnly?: boolean;
   },
 ): string {
+  const refused = refusedOnComputer(args);
+  if (refused) return refused;
   if (str(args.request_id)) return deny("That request is unknown.", "unknown");
   const tool = str(args.tool_name).slice(0, 64);
   const input =
@@ -614,8 +642,18 @@ export function runPermissionPrompt(
   const outbound = outboundCallProblem(tool, input);
   if (outbound) return deny(outbound.message, outbound.code);
   const scope = scopeOf(args.scope);
-  if (secretRead(tool, input, scope ?? undefined)) return deny(SECRET_MESSAGE, "secret");
+  if (secretRead(tool, input, scope ?? undefined)) return deny(secretRefusal(input), "secret");
   if (scope && readOnlyCall(tool, input, scope)) return allow();
+  if (!opts.canRun && opts.filesOnly) {
+    // Edits in its folders pass on the computer by themselves; with an agent that always asks, each comes here.
+    if (opts.asksFirst && !commandCall(tool, input)) {
+      return deny(approvalMessage("This agent is set to ask before every change", ASK_WITH_WRITE_FILE), "asks");
+    }
+    return deny(
+      `You may edit files only in your own folders and the ones people gave you, and running commands is turned off for you. For another folder, ask with request_folder_access; for commands, ask with request_permission (sandbox:run). ${NO_TERMINAL_COMMANDS}`,
+      "off",
+    );
+  }
   if (!opts.canRun) {
     return deny(
       `Running commands on this computer is turned off for you. If the request needs it, ask for it with request_permission (sandbox:run). ${NO_TERMINAL_COMMANDS}`,
@@ -628,12 +666,12 @@ export function runPermissionPrompt(
       ? deny(
           approvalMessage(
             "This agent is set to ask before every change",
-            tool === "Bash" ? ASK_IN_CHAT : ASK_WITH_WRITE_FILE,
+            commandCall(tool, input) ? ASK_IN_CHAT : ASK_WITH_WRITE_FILE,
           ),
           "asks",
         )
       : allow();
   }
-  const refusal = badActorRefusal(reason);
+  const refusal = badActorRefusal(reason, input);
   return deny(refusal.message, refusal.code);
 }

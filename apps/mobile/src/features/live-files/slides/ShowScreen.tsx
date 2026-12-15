@@ -7,7 +7,17 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "re
 import PagerView from "react-native-pager-view";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Icon, type IconName, motion, PressScale, Text, useReducedMotion } from "@/ui";
+import {
+  Button,
+  Icon,
+  type IconName,
+  motion,
+  PressScale,
+  sidesPastFold,
+  Text,
+  useFoldRoom,
+  useReducedMotion,
+} from "@/ui";
 import { goBack } from "@/ui/navigation";
 import { useSideways } from "../../computer/useSideways";
 import { liveClosed } from "../logic";
@@ -75,6 +85,9 @@ function Show({
   const { t } = useTranslation();
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
+  // Folded like a book (ADR 0212), ‹, the notes and › keep together to the half past the fold, out of its curve; the
+  // top bar's buttons are at the screen's edges already.
+  const bottomSides = sidesPastFold(insets, useFoldRoom());
   const { width, height } = useWindowDimensions();
   const deck = useDeck(room);
   const picture = useFilePictures(room.orgId, fileId);
@@ -163,6 +176,11 @@ function Show({
 
   const box = { width: width - insets.left - insets.right, height: height - insets.top - insets.bottom };
   const fit = fitSlide(box, deck);
+  // The buttons keep inside the slide's sides, never astride its edge (sideways, the slide stands between black bands).
+  const slideSide = Math.max(0, (width - fit.width) / 2);
+  // Above and under it likewise, unless the band there holds a row of buttons whole (a phone held upright).
+  const slideTop = Math.max(0, (height - fit.height) / 2);
+  const offEdge = (inset: number) => (slideTop - inset >= ROUND + 16 ? inset : Math.max(inset, slideTop));
 
   if (shown.length === 0)
     return (
@@ -234,7 +252,11 @@ function Show({
         <View
           style={[
             styles.top,
-            { paddingTop: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 },
+            {
+              paddingTop: offEdge(insets.top) + 8,
+              paddingLeft: Math.max(insets.left, slideSide) + 12,
+              paddingRight: Math.max(insets.right, slideSide) + 12,
+            },
           ]}
         >
           <Round icon="x" label={t("live.slides.present.exit")} onPress={() => goBack()} />
@@ -259,7 +281,11 @@ function Show({
         <View
           style={[
             styles.bottom,
-            { paddingBottom: insets.bottom + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 },
+            {
+              paddingBottom: offEdge(insets.bottom) + 8,
+              paddingLeft: Math.max(bottomSides.left, slideSide) + 12,
+              paddingRight: Math.max(bottomSides.right, slideSide) + 12,
+            },
           ]}
         >
           <Round

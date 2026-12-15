@@ -92,6 +92,36 @@ describe("steerHandling", () => {
     expect(offered(unasked.seen[0])).not.toContain("elsewhere");
   });
 
+  test("knowing who else is in the channel, a request to a colleague by name leaves at the usual bar", async () => {
+    const others = [
+      { name: "Sofia", handle: "sofia", agent: true },
+      { name: "Maria Souza", handle: "maria", agent: false },
+    ];
+    const toSofia = { ...input, text: "sofia faz a capa do relatório", shared: { fromAsker: true, others } };
+    const leaning: JudgeAnswer = { choice: "elsewhere", probabilities: { elsewhere: STEER_SURE + 0.05, add: 0.3 } };
+    const asked = asking(leaning);
+    expect(await steerHandling(asked.judge, toSofia)).toBe("elsewhere");
+    expect(asked.seen[0]?.state).toMatchObject({
+      others_in_channel: "Sofia (AI agent), Maria Souza (person)",
+      message_names: "Sofia (AI agent)",
+    });
+    // A person called, a colleague named further on (someone to ask), or this agent named too: the higher bar stands.
+    for (const text of [
+      "maria, viu o e-mail do cliente?",
+      "pergunta pra sofia se a capa ficou pronta",
+      "sofia já mandou a capa, dev, usa ela",
+    ]) {
+      const named = asking(leaning);
+      expect(await steerHandling(named.judge, { ...toSofia, text })).toBe("add");
+      expect(named.seen[0]?.state.message_names).toBeDefined();
+    }
+    // Naming nobody here, nothing is said to be named.
+    const none = asking(leaning);
+    expect(await steerHandling(none.judge, { ...toSofia, text: "pessoal, almoço?" })).toBe("add");
+    expect(none.seen[0]?.state.others_in_channel).toBe("Sofia (AI agent), Maria Souza (person)");
+    expect(none.seen[0]?.state.message_names).toBeUndefined();
+  });
+
   test("without the task it says the agent is at work; nothing written asks nothing", async () => {
     const bare = asking({ choice: "stop", probabilities: { stop: 0.9 } });
     expect(await steerHandling(bare.judge, { ...input, text: "para", task: null })).toBe("stop");
@@ -122,6 +152,22 @@ test("the fast reply answers a quick question or a separate request at once, eve
     "rate_limited",
   );
   expect(talkerPolicy({ ...base, run: { ...base.run, background: true }, handling: "answer" })).toBe("background");
+});
+
+test("the fast reply leaves a message the agent answers itself, with its own line on the way", () => {
+  const now = new Date("2026-11-24T12:00:00Z");
+  const before = new Date(now.getTime() - 60_000);
+  const busy = {
+    run: { status: "running" as const, background: false, startedAt: before, createdAt: before },
+    brain: "claude_code",
+    message: { body: "não é outubro, é setembro", createdAt: now },
+    waited: null,
+    lastActivityAt: before,
+    lastReplyAt: null,
+    now,
+  };
+  expect(talkerPolicy(busy)).toBeNull();
+  expect(talkerPolicy({ ...busy, ownLine: true })).toBe("own_line");
 });
 
 describe("a message sent while the agent works", () => {
@@ -249,6 +295,27 @@ describe("a message sent while the agent works", () => {
     expect(talked.map((t) => t.handling)).toEqual(["add"]);
   });
 
+  test("what the triage said stays on the run's trail; a correction or an addition it was sure of is the agent's own to answer", async () => {
+    const { run, threadId } = await working();
+    const judge = triage({ "não é outubro, é setembro": "interrupt", "tá funcionando?": "answer" });
+    const fixed = await send(threadId, "não é outubro, é setembro", judge);
+    const asked = await send(threadId, "tá funcionando?", judge);
+    const unsure = await send(threadId, "inclui o gráfico por região", judge);
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, run.id));
+    const noted = steps.filter((s) => s.kind === "context" && s.data.steerTriage !== undefined).map((s) => s.data);
+    expect(noted).toEqual([
+      // People read this thread as it goes: the agent says in a line of its own how it takes the correction.
+      { steerTriage: { messageId: fixed.sent.id, sure: true, line: true }, reason: "interrupt" },
+      { steerTriage: { messageId: asked.sent.id, sure: true, line: false }, reason: "answer" },
+      // Read at the next pause only because the judge said nothing: no line for it.
+      { steerTriage: { messageId: unsure.sent.id, sure: false, line: false }, reason: "add" },
+    ]);
+    // Nothing speaks for the agent about the message it answers itself.
+    expect(fixed.talked.map((t) => t.ownLine)).toEqual([true]);
+    expect(asked.talked.map((t) => t.ownLine)).toEqual([false]);
+    expect(unsure.talked.map((t) => t.ownLine)).toEqual([false]);
+  });
+
   test("in a channel, a line for someone else never reaches the task: the router decides who answers it", async () => {
     const { run, threadId } = await working();
     const events = f.listen(f.general.id);
@@ -346,6 +413,41 @@ describe("a message sent while the agent works", () => {
       .from(schema.routingDecisions)
       .where(eq(schema.routingDecisions.messageId, named.sent.id));
     expect(routed?.selectedAgentIds).toEqual([other.id]);
+  });
+
+  test("the triage knows who works here: a request to another agent by name leaves the task for that agent", async () => {
+    const { run, threadId } = await working();
+    const other = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Sofia", handle: "sofia" },
+      {
+        model: "claude-sonnet-5-5",
+      },
+    );
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: other.id });
+    const seen: JudgeRequest[] = [];
+    // Leaning that way, short of the bar for a line that names no colleague (`ELSEWHERE_SURE`).
+    const judge: Judge = {
+      name: "fake",
+      ask: async (request): Promise<Record<string, JudgeAnswer>> => {
+        seen.push(request);
+        return request.kind === "steer_triage"
+          ? { handling: { choice: "elsewhere", probabilities: { elsewhere: STEER_SURE + 0.05 } } }
+          : {};
+      },
+    };
+    const body = "sofia faz uma capa nova pro relatório de vendas";
+    const { sent } = await send(threadId, body, judge);
+    const asked = seen.find((r) => r.kind === "steer_triage");
+    // Its colleague by name, never the agent at work nor the writer.
+    expect(asked?.state.message_names).toBe("Sofia (AI agent)");
+    expect(String(asked?.state.others_in_channel)).toContain("Sofia (AI agent)");
+    expect(String(asked?.state.others_in_channel)).not.toContain(f.agent.name);
+    expect((await runById(run.id))?.pendingMessageIds).not.toContain(sent.id);
+    const [job] = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, ROUTE_RELEASED_JOB));
+    expect(job?.payload).toEqual({ messageId: sent.id, agentId: f.agent.id });
   });
 
   test("a line for the agent, or one the judge isn't sure of, stays in the task as before", async () => {

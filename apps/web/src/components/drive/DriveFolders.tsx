@@ -7,7 +7,7 @@ import {
   parseDriveDrag,
 } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { relativeTime } from "@agenteschat/client/lib/format";
+import { keepWhole, newName, relativeTime } from "@agenteschat/client/lib/format";
 import {
   Button,
   Checkbox,
@@ -20,7 +20,7 @@ import {
   Icon,
   Input,
   Locked,
-  Menu,
+  MoreMenu,
   OptionList,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,7 +28,7 @@ import type { TFunction } from "i18next";
 import { type DragEvent, type MouseEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
-import { useAuthorName } from "@/components/artifacts/ArtifactViewer";
+import { useAuthorName } from "@/components/artifacts/viewer-context";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { useOrg } from "@/components/org-context";
 import type { MenuEntry } from "@/lib/context-menu";
@@ -108,17 +108,16 @@ function NameDialog({
   useEffect(() => {
     if (open) setName(initial);
   }, [open, initial]);
-  const empty = !name.trim();
+  const next = newName(name, initial);
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={title} closeLabel={t("common.close")} width={420}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={title} closeLabel={t("common.close")} size="sm">
       <form
         style={{ display: "contents" }}
         onSubmit={(e) => {
           e.preventDefault();
-          if (empty || busy) return;
-          if (name.trim() === initial.trim()) return onClose();
+          if (!next || busy) return;
           setBusy(true);
-          void onSubmit(name.trim()).finally(() => setBusy(false));
+          void onSubmit(next).finally(() => setBusy(false));
         }}
       >
         <Locked when={busy}>
@@ -139,7 +138,7 @@ function NameDialog({
           <Button onClick={onClose} disabled={busy}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" variant="primary" disabled={empty} loading={busy}>
+          <Button type="submit" variant="primary" disabled={!next} loading={busy}>
             {submitLabel}
           </Button>
         </DialogFooter>
@@ -148,7 +147,7 @@ function NameDialog({
   );
 }
 
-/** "Mover para…": the folders as a tree, the top level first; never into a folder being moved or one inside it. */
+/** "Mover para": the folders as a tree, the top level first; never into a folder being moved or one inside it. */
 function MoveDialog({
   drag,
   from,
@@ -189,7 +188,7 @@ function MoveDialog({
       onOpenChange={(o) => !o && onClose()}
       title={t("drive.moveTitle", { count })}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -279,8 +278,8 @@ export function useFolderActions() {
       const count = drag.files.length + folderMoves.length;
       if (count > 0) toast.show(t("drive.moved", { count, name: nameOf(target) }));
       return true;
-    } catch (e) {
-      failed(e);
+    } catch {
+      // Only mutations above: a refusal puts things back and says so once, from the app's own handler.
       return false;
     }
   };
@@ -290,18 +289,27 @@ export function useFolderActions() {
   /** Folders with what's inside (as the server decides), then files to the trash; one toast for all. */
   const remove = async () => {
     if (!deleting) return;
-    setRemoving(true);
+    const target = deleting;
+    // Folders leave their lists at once (`useDriveArrange`): with only folders the dialog closes now and the toast
+    // comes with the server's count. Files go to the trash one call at a time, so the dialog waits for those.
+    const atOnce = target.files.length === 0;
+    if (atOnce) {
+      target.done?.();
+      setDeleting(null);
+    } else setRemoving(true);
     let trashed = 0;
     let kept = 0;
     let gone = 0;
+    let stage: "folders" | "files" = "folders";
     try {
-      for (const f of deleting.folders) {
+      for (const f of target.folders) {
         const r = await arrange.deleteFolder.mutateAsync(f.id);
         trashed += r.trashed;
         kept += r.kept;
         gone += 1;
       }
-      for (const a of deleting.files) {
+      stage = "files";
+      for (const a of target.files) {
         await api.artifacts.remove(org.id, a.id);
         gone += 1;
       }
@@ -314,13 +322,16 @@ export function useFolderActions() {
               ? t("drive.folderDeleted", { count: trashed })
               : t("drive.folderDeletedEmpty"),
       );
-      deleting.done?.();
-      setDeleting(null);
+      if (!atOnce) {
+        target.done?.();
+        setDeleting(null);
+      }
     } catch (e) {
-      failed(e);
+      // A folder's refusal was said by the app's own handler (a mutation); a file's is said here.
+      if (stage === "files") failed(e);
     } finally {
       setRemoving(false);
-      if (deleting.files.length > 0) void qc.invalidateQueries({ queryKey: keys.artifacts(org.id) });
+      if (target.files.length > 0) void qc.invalidateQueries({ queryKey: keys.artifacts(org.id) });
     }
   };
 
@@ -340,13 +351,23 @@ export function useFolderActions() {
       maxLength={naming.kind === "file" ? 200 : NAME_MAX}
       onClose={() => setNaming(null)}
       onSubmit={async (name) => {
-        try {
-          if (naming.kind === "new") await arrange.createFolder.mutateAsync({ name, parentId: naming.parentId });
-          else if (naming.kind === "folder") await arrange.updateFolder.mutateAsync({ id: naming.folder.id, name });
-          else await arrange.rename.mutateAsync({ id: naming.file.id, title: name });
+        // A rename shows at once (`useDriveArrange`), so the dialog closes with it; a refusal puts the name back and
+        // says so once, from the app's own handler. A new folder waits for the server, which makes its id.
+        if (naming.kind === "folder") {
           setNaming(null);
-        } catch (e) {
-          failed(e);
+          void arrange.updateFolder.mutateAsync({ id: naming.folder.id, name }).catch(() => undefined);
+          return;
+        }
+        if (naming.kind === "file") {
+          setNaming(null);
+          void arrange.rename.mutateAsync({ id: naming.file.id, title: name }).catch(() => undefined);
+          return;
+        }
+        try {
+          await arrange.createFolder.mutateAsync({ name, parentId: naming.parentId });
+          setNaming(null);
+        } catch {
+          // The app's own handler said why; the dialog stays with what was typed.
         }
       }}
     />
@@ -360,8 +381,12 @@ export function useFolderActions() {
         from={moving?.from}
         folders={all}
         onClose={() => setMoving(null)}
+        // Moves show at once (`useDriveArrange`): the dialog closes with them, and the toast says where they went.
         onMove={async (target) => {
-          if (moving && (await move(moving.drag, target))) setMoving(null);
+          if (!moving) return;
+          const drag = moving.drag;
+          setMoving(null);
+          await move(drag, target);
         }}
       />
       <Dialog
@@ -372,7 +397,7 @@ export function useFolderActions() {
         }
         description={t(one ? "drive.deleteFolderBody" : "drive.deleteItemsBody")}
         closeLabel={t("common.close")}
-        width={460}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setDeleting(null)} disabled={removing}>
@@ -488,15 +513,9 @@ function FolderMore({ folder, actions, may, onOpen }: Pick<FolderItemProps, "fol
   const { t } = useTranslation();
   const label = t("drive.folderMore", { name: folder.name });
   return (
-    <Menu
-      align="end"
-      label={label}
-      trigger={
-        <Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} title={t("artifacts.moreShort")} />
-      }
-    >
+    <MoreMenu label={label} title={t("artifacts.moreShort")}>
       <MenuEntries entries={folderEntries(t, folder, actions, () => onOpen(folder.id), may)} />
-    </Menu>
+    </MoreMenu>
   );
 }
 
@@ -554,8 +573,8 @@ export function FolderRow(props: FolderItemProps) {
           </button>
           <span className="drive-row__sub">
             <span className="drive-row__subtext">
-              {t("drive.folder")}
-              <span className="drive-row__mobile">{` · ${name} · ${when}`}</span>
+              {keepWhole(t("drive.folder"))}
+              <span className="drive-row__mobile">{[name, when].map((fact) => ` · ${keepWhole(fact)}`).join("")}</span>
             </span>
           </span>
         </span>
