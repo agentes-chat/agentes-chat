@@ -885,14 +885,12 @@ async function stopPid(pid: number) {
   }
 }
 
-/** A Chrome the runner started for one agent. */
-
 /** `agent-browser upload` answers this when the element isn't a file input. */
 const UPLOAD_CHOOSER_FAILURE = /not an? (file )?input|file input element/i;
 
 type CdpMessage = { id?: number; method?: string; params?: unknown; error?: unknown; result?: unknown };
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** A Chrome the runner started for one agent. */
 export interface OwnChrome {
   pid: number;
   /** Its debugging port (`agent-browser --cdp`). */
@@ -3162,17 +3160,16 @@ export class BrowserManager {
     timeoutMs: number,
     signal?: AbortSignal,
   ): Promise<BrowserAnswer | null> {
-    const [selector, ...files] = args;
+    const [selector, ...rest] = args;
+    const files = rest.filter((a) => !a.startsWith("-"));
     const chrome = session.chrome;
     if (!selector || selector.startsWith("-") || files.length === 0 || !chrome) return null;
     const quick = { timeoutMs: Math.min(timeoutMs, 20_000), ...(signal ? { signal } : {}) };
-    const at = await this.run(session, ["eval", "location.href"], quick);
-    const raw = (at.data as { result?: unknown } | null)?.result;
-    const href = typeof raw === "string" ? raw : "";
-    const wsUrl = await this.chooserTarget(chrome.port, href);
-    if (!wsUrl) return null;
-
-    const ws = new WebSocket(wsUrl);
+    const targetId = await this.activeTab(session, chrome, signal);
+    if (!targetId) return null;
+    const ws = (this.opts.connectPage ?? ((url) => new WebSocket(url) as unknown as StreamSocket))(
+      `ws://127.0.0.1:${chrome.port}/devtools/page/${targetId}`,
+    );
     let id = 0;
     const pending = new Map<number, (m: CdpMessage) => void>();
     let resolveChooser: ((node: number) => void) | null = null;
@@ -3184,12 +3181,15 @@ export class BrowserManager {
       };
     });
     const send = (method: string, params: Record<string, unknown> = {}) =>
-      new Promise<CdpMessage>((resolve) => {
-        const n = ++id;
-        pending.set(n, resolve);
-        ws.send(JSON.stringify({ id: n, method, params }));
-      });
-    ws.onmessage = (event: MessageEvent) => {
+      Promise.race([
+        new Promise<CdpMessage>((resolve) => {
+          const n = ++id;
+          pending.set(n, resolve);
+          ws.send(JSON.stringify({ id: n, method, params }));
+        }),
+        Bun.sleep(QUICK_TIMEOUT_MS).then((): CdpMessage => ({ error: "no answer" })),
+      ]);
+    ws.onmessage = (event) => {
       const m = JSON.parse(String(event.data)) as CdpMessage;
       if (typeof m.id === "number" && pending.has(m.id)) {
         pending.get(m.id)?.(m);
@@ -3210,22 +3210,22 @@ export class BrowserManager {
     };
 
     try {
-      await Promise.race([new Promise<void>((resolve) => (ws.onopen = () => resolve())), sleep(2_000)]);
+      await Promise.race([new Promise<void>((resolve) => (ws.onopen = () => resolve())), Bun.sleep(2_000)]);
       await send("Page.enable");
       await send("DOM.enable");
-      await send("Page.setInterceptFileChooserDialog", { enabled: true });
+      if ((await send("Page.setInterceptFileChooserDialog", { enabled: true })).error) return null;
 
-      const box = await this.run(session, ["get", "box", selector], quick);
-      const b = (box.data as { result?: { x?: number; y?: number; width?: number; height?: number } } | null)?.result;
-      const hasBox = b && typeof b.x === "number" && typeof b.y === "number" && Boolean(b.width) && Boolean(b.height);
-      if (hasBox) {
-        const x = Math.round((b as { x: number }).x + ((b as { width: number }).width ?? 0) / 2);
-        const y = Math.round((b as { y: number }).y + ((b as { height: number }).height ?? 0) / 2);
+      const seen = batchResults(
+        await this.run(session, ["batch", "--bail"], { ...quick, stdin: JSON.stringify([["get", "box", selector]]) }),
+      );
+      const box = isRecord(seen?.[0]) && isRecord(seen[0].result) ? seen[0].result : {};
+      const { x, y, width, height } = box;
+      if (typeof x === "number" && typeof y === "number" && typeof width === "number" && typeof height === "number") {
+        const at = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
         for (const type of ["mousePressed", "mouseReleased"]) {
-          await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+          await send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
         }
       } else {
-        // A ref that no longer resolves (a stale snapshot): the plain click still opens the picker.
         // A ref that no longer resolves (a stale snapshot): the plain click still opens the picker.
         await this.run(session, ["click", selector], {
           timeoutMs: Math.min(timeoutMs, 20_000),
@@ -3250,20 +3250,6 @@ export class BrowserManager {
       } catch {
         // already closed
       }
-    }
-  }
-
-  /** The DevTools endpoint of the page whose URL matches the tab the agent is on. */
-  private async chooserTarget(port: number, href: string): Promise<string | null> {
-    try {
-      const resp = await fetch(`http://127.0.0.1:${port}/json/list`);
-      if (!resp.ok) return null;
-      const list = (await resp.json()) as Array<{ type?: string; url?: string; webSocketDebuggerUrl?: string }>;
-      const pages = list.filter((t) => t.type === "page" && /^https?:/i.test(t.url ?? "") && t.webSocketDebuggerUrl);
-      const same = pages.find((t) => href && (t.url ?? "").startsWith(href.slice(0, 120)));
-      return (same ?? pages[0])?.webSocketDebuggerUrl ?? null;
-    } catch {
-      return null;
     }
   }
 
