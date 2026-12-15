@@ -1043,6 +1043,28 @@ describe("ask_agent", () => {
     ).toBe(true);
     expect(results.some((t) => t.includes("plan_not_shared"))).toBe(false);
 
+    // A plan of someone else's answers only @infra's owner too, but the words name no one as its owner.
+    await f.db
+      .update(schema.machineAccounts)
+      .set({ createdBy: f.owner.id })
+      .where(eq(schema.machineAccounts.id, accountId));
+    const before = f.provider.calls.length;
+    await post("@dev how do we deploy to staging?");
+    await drainOutbox(f.db, f.handlers);
+    expect(await consultations()).toHaveLength(0);
+    const again = f.provider.calls
+      .slice(before)
+      .map((c) => lastText(c.request))
+      .filter((t) => t.includes("tool_result"));
+    expect(
+      again.some((t) =>
+        t.includes(
+          "@infra thinks with an AI plan that doesn't answer the person you are helping. Calling @infra directly won't work either. The plan's owner or an admin can change whom it answers.",
+        ),
+      ),
+    ).toBe(true);
+    expect(again.some((t) => t.includes("Nora"))).toBe(false);
+
     // Asked for its own owner, the same plan answers.
     await f.db.update(schema.agents).set({ ownerUserId: f.owner.id }).where(eq(schema.agents.id, infra.id));
     await post("@dev how do we deploy to staging?");
@@ -2093,7 +2115,7 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     const [closed] = await consultations();
     expect(closed?.status).toBe("failed");
     expect(closed?.answer).toContain(
-      `@infra thinks with ${f.owner.name}'s AI plan, which answers only ${f.owner.name}. Calling @infra directly won't work either.`,
+      "@infra thinks with an AI plan that doesn't answer the person you are helping. Calling @infra directly won't work either.",
     );
     expect(closed?.answer).not.toContain("plan_not_shared");
   });

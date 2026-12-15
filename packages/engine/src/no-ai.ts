@@ -1,5 +1,6 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { planOnlyOwnerNameSql } from "./ai-accounts/reply";
 import { aiConnectIntent, type ConnectIntent } from "./ai-intent";
 import { type AgentAi, type AiStatusDeps, agentAiState, NO_AI_REASONS, orgHasAi } from "./ai-status";
 import { audienceError, canTalkTo, type Speaker, speakerFor } from "./audience";
@@ -95,7 +96,7 @@ export interface NoAiCard extends ConnectIntent {
   why?: string;
   /**
    * With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). With `plan_not_shared`:
-   * whom the plan answers, the agent's owner.
+   * whom the plan answers alone (`planOnlyOwnerNameSql`); absent where that names no one.
    */
   owner?: string;
   plan?: string;
@@ -112,11 +113,10 @@ export const noAiCardOf = (m: Pick<Message, "authorType" | "meta">): NoAiCard | 
 
 async function agentOwnerName(db: Executor, run: Pick<AgentRun, "orgId" | "agentId">) {
   const [row] = await db
-    .select({ name: schema.users.name })
+    .select({ name: planOnlyOwnerNameSql("agents") })
     .from(agents)
-    .innerJoin(schema.users, eq(schema.users.id, agents.ownerUserId))
     .where(and(eq(agents.orgId, run.orgId), eq(agents.id, run.agentId)));
-  return row?.name;
+  return row?.name ?? undefined;
 }
 
 async function agentComputerName(db: Executor, run: Pick<AgentRun, "orgId" | "agentId">) {
