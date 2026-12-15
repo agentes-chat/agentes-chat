@@ -18,6 +18,7 @@ import {
   mayMakeTasks,
   offersCall,
   previewLang,
+  rippleModeOf,
   type RoomMember,
   ringEventOf,
   ringsHere,
@@ -98,6 +99,30 @@ describe("tiles", () => {
       ["a:rex", null],
     ]);
     expect(tiles[0]?.me).toBe(true);
+  });
+
+  test("an agent's tile sky: rings while it speaks, motes while it thinks, the field alone while it joins", () => {
+    const view = call([
+      { kind: "agent", id: "ada", state: "in", voice: "on" },
+      { kind: "agent", id: "atlas", state: "joining", voice: null },
+      { kind: "agent", id: "rex", state: "in", voice: "on" },
+      { kind: "agent", id: "lia", state: "in", voice: "on" },
+    ]);
+    const tiles = tilesOf(
+      view,
+      [
+        member("a:ada", { attributes: { state: "thinking", voice: "on" } }),
+        member("a:rex", { speaking: true, attributes: { state: "listening" } }),
+        member("a:lia", { attributes: { state: "listening" } }),
+      ],
+      "me",
+    );
+    expect(tiles.map((t) => [t.identity, rippleModeOf(t)])).toEqual([
+      ["a:ada", "thinking"],
+      ["a:atlas", "quiet"],
+      ["a:rex", "speaking"],
+      ["a:lia", "listening"],
+    ]);
   });
 
   test("an agent at the month's voice cap carries the muted mark, from the room or the server", () => {
