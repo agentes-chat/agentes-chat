@@ -346,14 +346,10 @@ export function SettingsTab({
               );
             })}
             {personalAgent && !agent.external && (ownPersonal || admin) && (
-              <button
-                type="button"
-                className="agp-subnav__item"
-                onClick={() => document.getElementById("agp-sec-sharing")?.scrollIntoView({ block: "start" })}
-              >
+              <a href="#agp-sec-sharing" className="agp-subnav__item">
                 <Icon name="lock" size={14} />
                 {t("dataSharing.title")}
-              </button>
+              </a>
             )}
           </nav>
         )}
