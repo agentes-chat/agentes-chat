@@ -8,6 +8,8 @@ import {
   messageHistory,
   messageReceiptSetting,
   messageView,
+  requestReset,
+  resetWorkspace,
   reviseMessage,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -131,4 +133,22 @@ test("a running native turn gets the correction once, no fresh invocations or re
   const runs = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, m.id));
   expect(runs).toHaveLength(1);
   expect(runs[0]?.pendingMessageIds).toEqual([]);
+});
+
+test("workspace reset erases revisions and receipts but preserves the administrator's opt-out", async () => {
+  const { orgId, channelId, reader, ack, m, edit } = await seed();
+  await acknowledgeMessages(f, reader.id, orgId, channelId, [ack]);
+  await reviseMessage(f, f.owner.id, orgId, m.id, edit);
+  await messageReceiptSetting(f.db, f.owner.id, orgId, false);
+  const versions = () => f.db.select().from(schema.messageVersions).where(eq(schema.messageVersions.messageId, m.id));
+  const receipts = () => f.db.select().from(schema.messageReceipts).where(eq(schema.messageReceipts.messageId, m.id));
+  expect(await versions()).toHaveLength(2);
+  expect(await receipts()).toHaveLength(1);
+  await requestReset(f.db, f.owner.id, orgId);
+  expect(
+    await resetWorkspace({ db: f.db, pubsub: f.pubsub, artifacts: f.artifactDeps, blobs: f.artifactDeps.blobs }, orgId),
+  ).toBe(true);
+  expect(await versions()).toHaveLength(0);
+  expect(await receipts()).toHaveLength(0);
+  expect(await messageReceiptSetting(f.db, f.owner.id, orgId)).toEqual({ enabled: false });
 });
