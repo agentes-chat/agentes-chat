@@ -56,7 +56,7 @@ export function BrakesSection({ agent }: { agent: Agent }) {
       cancel: t("common.cancel"),
       onConfirm: () => save({ go: [], never: [] }),
     });
-  const others = [...dir.agentById.values()].filter((a) => !a.former && a.id !== agent.id);
+  const others = dir.agents.filter((a) => !a.former && a.id !== agent.id);
   // The picker's taps reach the latest `save` (the brakes as they are then).
   const latest = useRef(save);
   useLayoutEffect(() => {
@@ -78,7 +78,9 @@ export function BrakesSection({ agent }: { agent: Agent }) {
   const callees = b.callAgentIds.flatMap((id) => dir.agentById.get(id)?.name ?? []);
   return (
     <>
-      <GroupedHeader>{t("brakes.title")}</GroupedHeader>
+      <GroupedHeader hint={{ name: t("common.about", { label: t("brakes.title") }), text: t("brakes.peopleNote") }}>
+        {t("brakes.title")}
+      </GroupedHeader>
       <GroupedList>
         <GroupedRow
           icon="shield"
@@ -167,7 +169,6 @@ export function BrakesSection({ agent }: { agent: Agent }) {
           />
         ) : null}
       </GroupedList>
-      <GroupedFooter>{t("brakes.peopleNote")}</GroupedFooter>
     </>
   );
 }

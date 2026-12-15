@@ -7,7 +7,8 @@ import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { appHeaders, lastCookie } from "@/lib/auth";
 import { useOrg } from "@/providers/org";
-import { Button, SCREEN_X, Text, useTheme } from "@/ui";
+import { Button, SCREEN_X, Text, TOOL_H, textLineOf, useTheme } from "@/ui";
+import { useFontScale } from "@/ui/text-scale";
 import { openFile } from "../../files/open";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useErrorToast, useOrgId } from "../../shared/hooks";
@@ -43,7 +44,7 @@ export function SheetPage({ detail }: { detail: ArtifactDetail }) {
   if (!table && (preview.isError || (preview.data && preview.data.kind !== "workbook")))
     return <Failed onRetry={() => void preview.refetch()} />;
   if (!workbook) return <GridBones />;
-  return <WorkbookView workbook={workbook} footer={table ? null : <EditAs detail={detail} view="sheet" />} />;
+  return <WorkbookView workbook={workbook} footer={<EditAs detail={detail} view="sheet" />} />;
 }
 
 /** An uploaded deck (`pptx`), its slides one under the other at the screen's width, read-only. */
@@ -111,11 +112,13 @@ export function deckSketches(deck: DeckData): SketchSlide[] {
 }
 
 /**
- * Under an upload: what it is ("Arquivo do Excel") and the way to work on it here ("Editar como planilha"), which makes
- * a copy beside it and opens that; the upload stays as it is. Only for whoever may add files.
+ * Under an upload or an old table: what it is ("Arquivo do Excel", "Tabela") and the way to work on it here ("Editar
+ * como planilha"), which makes a copy beside it and opens that; the original stays as it is. Only for whoever may add
+ * files.
  */
 export function EditAs({ detail, view }: { detail: ArtifactDetail; view: OfficeView }) {
   const { t } = useTranslation();
+  const fontScale = useFontScale();
   const { colors: c } = useTheme();
   const orgId = useOrgId();
   const { org } = useOrg();
@@ -132,17 +135,20 @@ export function EditAs({ detail, view }: { detail: ArtifactDetail; view: OfficeV
   return (
     <View style={[styles.bar, { backgroundColor: c.bg, borderTopColor: c.line2 }]}>
       <Text variant="footnote" tone="faint" numberOfLines={2} style={styles.what}>
-        {t(`live.office.kind.${kind}`)}
+        {detail.content.kind === "table" ? t("artifacts.kind.table") : t(`live.office.kind.${kind}`)}
       </Text>
       {can(org, "upload_files") && detail.inDrive !== false ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          label={t(`live.office.editAs.${editAs}`)}
-          hint={t("live.office.editAsHint")}
-          loading={openAs.isPending}
-          onPress={make}
-        />
+        // On the words' first line, centred on its middle, when they wrap to two.
+        <View style={{ marginTop: textLineOf("footnote", fontScale).middle - TOOL_H / 2 }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t(`live.office.editAs.${editAs}`)}
+            hint={t("live.office.editAsHint")}
+            loading={openAs.isPending}
+            onPress={make}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -179,7 +185,7 @@ const styles = StyleSheet.create({
   slideBone: { borderRadius: 8 },
   bar: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
     minHeight: 52,
     paddingHorizontal: 16,
