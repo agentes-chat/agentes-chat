@@ -2032,10 +2032,12 @@ html:not([data-pointer]) .wlp__ground:focus-visible {
   font-size-adjust: none;
   font-variant-ligatures: none;
 }
+/* Doto's dots are sparse at a label's size: its sample a step larger and at its heaviest, so it never reads as off. */
 .wlp__voice[data-voice="dots"] {
   font-family: var(--font-dot, var(--font-mono));
+  font-size: var(--text-lg);
   font-size-adjust: none;
-  font-weight: 800;
+  font-weight: 900;
   font-variation-settings: "ROND" 100;
 }
 @media (max-width: 640px) {
