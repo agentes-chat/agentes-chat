@@ -1,7 +1,7 @@
 import { nearBottom } from "@agenteschat/client/lib/chat";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { playSound } from "@agenteschat/client/lib/sounds";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -202,6 +202,11 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const captions = session.captions ? session.captionLines : [];
   const captionBox = useRef<ScrollViewInstance>(null);
   const captionsPinned = useRef(true);
+  const captionsShown = captions.length > 0;
+  // A caption box that just appeared (captions turned back on) opens on the newest line, whatever was scrolled before.
+  useLayoutEffect(() => {
+    if (captionsShown) captionsPinned.current = true;
+  }, [captionsShown]);
   // The clock in the bar.
   const [, tick] = useState(0);
   useEffect(() => {

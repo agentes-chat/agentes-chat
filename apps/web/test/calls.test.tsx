@@ -83,6 +83,36 @@ describe("calls in a conversation", () => {
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
   });
 
+  test("captions turned off and back on open on the newest line", async () => {
+    const lines = Array.from({ length: 12 }, (_, i) => ({
+      id: `k${i}`,
+      speaker: `a:${ADA_ID}`,
+      text: `Linha ${i}`,
+      final: true,
+      lang: "pt",
+    }));
+    const tall = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("call-captions") ? 600 : 0;
+      },
+    });
+    try {
+      await open(withCall(seedState(), { captions: lines }));
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      const toggle = within(stage()).getByRole("button", { name: "Legendas" });
+      await click(toggle);
+      expect(within(stage()).queryByRole("region", { name: "Legendas" })).toBeNull();
+      await click(toggle);
+      const box = within(stage()).getByRole("region", { name: "Legendas" });
+      expect(box.scrollTop).toBe(600);
+    } finally {
+      if (tall) Object.defineProperty(HTMLElement.prototype, "scrollHeight", tall);
+      else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+    }
+  });
+
   test("at the month's voice cap: the muted mark tells why and when voice comes back", async () => {
     await open(withCall(seedState(), { capped: true }));
     await click(screen().getByRole("button", { name: "Entrar" }));
@@ -136,6 +166,18 @@ describe("calls in a conversation", () => {
     expect(bar.querySelector(".ac-btn__label")).toBeNull();
     await click(within(bar).getByRole("button", { name: "Abrir a chamada" }));
     expect(stage().textContent).toContain("Ada");
+  });
+
+  test("while the call connects, the bar says Connecting alone, never 0 in the call", async () => {
+    const state = seedState();
+    state.voiceCalls = fakeVoiceCalls({ room: { hang: true } });
+    await open(state);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    const bar = document.querySelector<HTMLElement>(".call-strip[data-channel]");
+    if (!bar) throw new Error("no call bar");
+    expect(bar.textContent).toContain("Conectando");
+    expect(bar.textContent).not.toContain("0 na chamada");
+    expect(bar.querySelector(".call-strip__who b")).toBeNull();
   });
 
   test("away from its conversation: the small window keeps the controls and Back in one row", async () => {

@@ -60,12 +60,17 @@ export function CallCaptions() {
   const me = useOrg().me.user.id;
   const box = useRef<HTMLElement>(null);
   const pinned = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follows each new or growing line
+  const shown = on && captions.length > 0;
+  // A box that just appeared (captions turned back on) opens on the newest line, whatever was scrolled before.
+  useLayoutEffect(() => {
+    if (shown) pinned.current = true;
+  }, [shown]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows each new or growing line, and the box appearing
   useLayoutEffect(() => {
     const el = box.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
-  }, [captions]);
-  if (!on || captions.length === 0) return null;
+  }, [captions, shown]);
+  if (!shown) return null;
   return (
     <ScrollArea
       as="section"
