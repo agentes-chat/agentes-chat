@@ -36,8 +36,8 @@ export const BUDGET = {
    * their contents folded on a phone, each number in a column of its own, and a server's missing page with its way back).
    */
   chunk: 248,
-  /** One shipped language's words, loaded alongside the app. Spanish rounds to 327 KiB gzip with the agent directory and bulk role editor. Mobile-only labels live in the phone catalog. */
-  locale: 327,
+  /** One shipped language's words, loaded alongside the app. Spanish rounds to 328 KiB gzip with the agent directory, bulk role editor and sharing policies. Mobile-only labels live in the phone catalog. */
+  locale: 328,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

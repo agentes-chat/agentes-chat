@@ -83,10 +83,10 @@ async function create(mode: "private" | "trusted" | "anywhere" | "ask", failed =
       await lockAudience(tx, orgId);
       return deliverSharing(tx, run, trigger.id, "my answer");
     });
-  return { db, orgId, agentId, owner: owner.id, reader: reader.id, send, channelId };
+  return { db, orgId, agentId, runId: run.id, owner: owner.id, reader: reader.id, send, channelId };
 }
 test("defaults to a DM with a neutral notice", async () => {
-  const { db, send, channelId } = await create("private");
+  const { db, send, channelId, runId, reader } = await create("private");
   const notice = await send();
   expect((await send())?.id).toBe(notice?.id);
   expect(notice?.channelId).toBe(channelId);
@@ -95,6 +95,11 @@ test("defaults to a DM with a neutral notice", async () => {
   expect(replies).toHaveLength(2);
   const dm = replies.find((r) => r.channelId !== channelId);
   if (!dm) throw new Error();
+  expect(dm.meta.producerRunIds).toEqual([runId]);
+  expect(replies.find((r) => r.channelId === channelId)?.meta.producerRunIds).toBeUndefined();
+  expect(JSON.stringify(await listMessages(db, reader, f.org.id, channelId, { includeReplies: true }))).not.toContain(
+    "my answer",
+  );
   expect(JSON.stringify(await listMessages(db, f.owner.id, f.org.id, dm.channelId))).toContain("my answer");
 });
 test("asks the owner only and delivers once", async () => {
@@ -112,10 +117,13 @@ test("asks the owner only and delivers once", async () => {
   expect(await db.select().from(schema.messages).where(eq(schema.messages.authorAgentId, f.agent.id))).toHaveLength(2);
 });
 test.each(["trusted", "anywhere"] as const)("shares on %s", async (mode) => {
-  const { send, channelId } = await create(mode);
+  const { send, channelId, reader, runId } = await create(mode);
   const reply = await send();
   expect(reply?.channelId).toBe(channelId);
-  expect(JSON.stringify(await listMessages(f.db, f.owner.id, f.org.id, channelId, { includeReplies: true }))).toContain(
+  if (!reply) throw new Error("Missing shared response");
+  const [stored] = await f.db.select().from(schema.messages).where(eq(schema.messages.id, reply.id));
+  expect(stored?.meta.producerRunIds).toEqual([runId]);
+  expect(JSON.stringify(await listMessages(f.db, reader, f.org.id, channelId, { includeReplies: true }))).toContain(
     "my answer",
   );
 });
