@@ -11453,6 +11453,35 @@ html:not([data-pointer]) .agp-subnav__item:focus-visible {
   list-style: none;
   color: var(--ink2);
 }
+/* Archiving an agent: what depends on it, a group a row, then what stays. */
+.agp-archive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* A group's choice beside its words only while its title and the line under it each fit on one line there: else the
+   choice takes its own line under them (the kit's lone select then fills it), at any width. */
+.agp-archive .ac-setrow > .ac-setrow__text {
+  flex: 9999 1 content;
+}
+/* A group's few words of what happens to it go under its words from their start edge, as a choice does. */
+.agp-archive .ac-setrow__end {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+.agp-archive__count {
+  font-weight: 400;
+  color: var(--muted);
+}
+.agp-archive__outcome {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.agp-archive__kept {
+  margin: 0;
+  color: var(--ink2);
+}
 /* The save bar and its list of changes */
 .agp-savebar {
   position: sticky;
