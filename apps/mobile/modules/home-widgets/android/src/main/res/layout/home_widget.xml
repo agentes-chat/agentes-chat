@@ -202,8 +202,9 @@
       android:maxLines="1"
       android:ellipsize="end" />
   </LinearLayout>
-  <!-- A custom widget's main button, at the card's foot. -->
-  <View
+  <!-- A custom widget's main button, at the card's foot. The room above it is an empty FrameLayout: a Home Screen
+       widget inflates only the classes RemoteViews allows, and a plain View fails the whole card. -->
+  <FrameLayout
     android:id="@+id/home_widget_push"
     android:layout_width="match_parent"
     android:layout_height="0dp"
