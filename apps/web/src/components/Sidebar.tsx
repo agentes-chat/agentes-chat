@@ -176,7 +176,6 @@ import { AgentAvatar } from "./AgentAvatar";
 import { AgentWorkLine } from "./AgentWorkLine";
 import { AgoraButton } from "./Agora";
 import { ArchivedChannelsDialog } from "./ArchivedChannelsDialog";
-import { AppStoreLink } from "./app-store-context";
 import { FeedbackMark } from "./arrival/FeedbackDialog";
 import { MenuEntries } from "./DesktopMenus";
 import { useAgentMenu, useChannelMenu, usePersonMenu } from "./entity-menus";
@@ -194,7 +193,7 @@ import { openPalette } from "./palette";
 import { SidebarGrip } from "./SidebarGrip";
 import { ListLines, RowLabel, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
-import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
+import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolLink, ToolList } from "./SidebarSetup";
 import { MenuHorizon, SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
 import { SupportChatRow, useSupportChat } from "./SupportChat";
@@ -359,10 +358,9 @@ export const Sidebar = memo(function Sidebar() {
     ) : null;
   // The name is on the row (the rail, which hides it, says it in its tip as any cut name): only what it adds.
   const toolRow = (id: SidebarItem) => (
-    <Link
+    <ToolLink
       key={id}
-      to={SIDEBAR_TOOLS[id].to}
-      params={{ orgId }}
+      id={id}
       className="sidebar__item"
       title={id === "threads" && unreadThreads > 0 ? t("shell.unreadThreads", { count: unreadThreads }) : undefined}
       data-unread={
@@ -374,7 +372,7 @@ export const Sidebar = memo(function Sidebar() {
       <Icon name={SIDEBAR_TOOLS[id].icon} />
       <RowLabel>{t(`shell.${id}`)}</RowLabel>
       {countOf(id)}
-    </Link>
+    </ToolLink>
   );
   // A tile of the column: its name in the tip, and on its corner how many wait, as the list counts them: red for what
   // is for me (a mention, something waiting on me), neutral for what is only unread. Said in its label.
@@ -390,10 +388,9 @@ export const Sidebar = memo(function Sidebar() {
     const mark = markOf(id);
     const name = t(`shell.${id}`);
     return (
-      <Link
+      <ToolLink
         key={id}
-        to={SIDEBAR_TOOLS[id].to}
-        params={{ orgId }}
+        id={id}
         className="sidebar__tile"
         aria-label={
           mark
@@ -415,7 +412,7 @@ export const Sidebar = memo(function Sidebar() {
               {badgeCount(mark.count)}
             </CountChip>
           ))}
-      </Link>
+      </ToolLink>
     );
   };
   // Agents waiting for an offline computer: "esperando" instead of anything "working".
@@ -676,17 +673,11 @@ export const Sidebar = memo(function Sidebar() {
   // The rail lays its tools out alone, as rows without their words.
   const toolsMode: SidebarToolsMode = rail ? "list" : toolsModeOf(view);
   const customize = () => setCustomizing(true);
-  // A team's panel holds Início and More with its tools; a personal workspace keeps them at its end (ADR 0159).
+  // Início and the app store are tools like the rest (first and last by default), placed by Personalizar. A team's panel
+  // holds More with its tools; a personal workspace keeps it at its end (ADR 0159).
   const toolRows = (
     <>
-      {!personal && (
-        <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__item">
-          <Icon name="home" />
-          <RowLabel>{t("shell.home")}</RowLabel>
-        </Link>
-      )}
       {listed.length > 0 && <ToolList items={listed} row={toolRow} />}
-      <AppStoreRow />
       {!personal && <MoreTools items={inMore} row={toolRow} countOf={countOf} onCustomize={customize} />}
     </>
   );
@@ -704,13 +695,7 @@ export const Sidebar = memo(function Sidebar() {
         aria-label={t("sidebarColumn.label")}
         onKeyDown={toolbarKeys}
       >
-        {!personal && (
-          <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.home")}>
-            <Icon name="home" />
-          </Link>
-        )}
         <ToolList items={listed} row={toolTile} />
-        <AppStoreTile />
         {!personal && <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={customize} tile />}
       </div>
     ) : toolsMode === "section" ? (
@@ -733,7 +718,7 @@ export const Sidebar = memo(function Sidebar() {
     return { top, rest: sortAgents(rest, view.agentSort, me.user.id, busy) };
   })();
   const personalBlocks: Record<SectionKey, ReactNode> = {
-    // The tools in sight, the app store's row after them (with the inbox alone, right under it), as the person shows them.
+    // The tools in sight (the app store's row last by default), as the person shows them.
     tools: toolsPart,
     channels: channelsPart,
     agents: (dir.loading || rightHand || team.length > 0 || createAgentItem.length > 0) && (
@@ -1085,13 +1070,16 @@ export const Sidebar = memo(function Sidebar() {
           <div className="sidebar__org sidebar__org--person">
             <AccountMenu personal rail={rail} />
             <AgoraButton below={compact} className="sidebar__agora" />
+            <SettingsEntry head />
             <Button {...collapseProps} size="sm" className="sidebar__head-collapse" />
           </div>
         ) : (
-          // A team's panel (ADR 0310): the workspace's menu, then Agora and the collapse; the rail has them at its foot.
+          // A team's panel (ADR 0310): the workspace's menu, then Agora, Settings and the collapse; the rail has them at its
+          // foot.
           <div className={cx("sidebar__org", !rail && "sidebar__org--bar")}>
             <WorkspaceMenu summary={summary} />
             {!rail && <AgoraButton below={compact} className="sidebar__agora" />}
+            {!rail && <SettingsEntry head />}
             {!rail && <Button {...collapseProps} size="sm" className="sidebar__head-collapse" />}
           </div>
         )}
@@ -1129,11 +1117,10 @@ export const Sidebar = memo(function Sidebar() {
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
 
       {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
-          the person's name, which it would leave no room for; the rail has no room for a row's words. */}
-      {/* Settings, a gear at the start of Send feedback's line; on a personal workspace's rail, the person's menu has
-          them, and on a team's, the column's foot. */}
+          the person's name, which it would leave no room for; the rail has no room for a row's words. Settings is on
+          top, beside Agora (on a team's rail, at the column's foot with it). */}
       {!rail && <SupportChatRow />}
-      {!rail && <FeedbackMark lead={<SettingsEntry inline />} />}
+      {!rail && <FeedbackMark />}
       {/* No foot in a personal workspace (ADR 0159): the person, the bell and the collapse are on top. */}
       {!personal && (
         <div className="sidebar__foot">
@@ -1183,11 +1170,7 @@ export const Sidebar = memo(function Sidebar() {
                 <Icon name="search" />
               </button>
               <hr className="sidebar__col-line" />
-              <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.home")}>
-                <Icon name="home" />
-              </Link>
               <ToolList items={listed} row={toolTile} />
-              <AppStoreTile />
               <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={customize} tile />
               {railList}
               <span className="sidebar__col-gap" />
@@ -1204,33 +1187,6 @@ export const Sidebar = memo(function Sidebar() {
     </nav>
   );
 });
-
-/**
- * The app store after the tools in sight (ADR 0016 addendum of 2026-12-13, ADR 0310): a row like a tool's, right above
- * More in a team's panel, a link to the page it is on with the store open over it (`AppStoreLink`).
- */
-function AppStoreRow() {
-  const { t } = useTranslation();
-  return (
-    <AppStoreLink className="sidebar__item sidebar__store">
-      <Icon name="apps" />
-      <RowLabel>{t("shell.appStore")}</RowLabel>
-    </AppStoreLink>
-  );
-}
-
-/**
- * The app store as a tile (ADR 0016 addendum of 2026-12-13): in the rail's column and the compact tools' row, right above
- * More, after the tools in sight, where no choice of tools moves it; its name in the tip, as every tile's.
- */
-function AppStoreTile() {
-  const { t } = useTranslation();
-  return (
-    <AppStoreLink className="sidebar__tile sidebar__store" aria-label={t("shell.appStore")}>
-      <Icon name="apps" />
-    </AppStoreLink>
-  );
-}
 
 /** Create agent as one of the rail's tiles (the full sidebar creates from the Agents header's +). */
 /**
@@ -2043,15 +1999,26 @@ function MoreTools({
   row: (id: SidebarItem) => ReactNode;
   countOf: (id: SidebarItem) => ReactNode;
   onCustomize: () => void;
-  /** At a personal workspace's end (ADR 0159): Início and Go to open its list, and it opens upward. */
+  /**
+   * At a personal workspace's end (ADR 0159): Go to opens its list, after Início while Início is its first tool (its
+   * default there), and it opens upward.
+   */
   home?: boolean;
   /** A tile of a team's tool column (ADR 0260). */
   tile?: boolean;
 }) {
   const { t } = useTranslation();
-  const { org } = useOrg();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  // A line per tool; the app store's opens the store over the page (`ToolLink`), as from the list.
+  const line = (id: SidebarItem) => (
+    <ToolLink key={id} id={id} className="ac-menu__item sidebar__more-item" onClick={() => setOpen(false)}>
+      <Icon name={SIDEBAR_TOOLS[id].icon} />
+      <span className="ac-menu__label">{t(`shell.${id}`)}</span>
+      {countOf(id)}
+    </ToolLink>
+  );
+  const lead = home && items[0] === "home" ? 1 : 0;
   return (
     <>
       <Popover
@@ -2075,17 +2042,9 @@ function MoreTools({
           )
         }
       >
+        {items.slice(0, lead).map(line)}
         {home && (
           <>
-            <Link
-              to="/org/$orgId/home"
-              params={{ orgId: org.id }}
-              className="ac-menu__item sidebar__more-item"
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="home" />
-              <span className="ac-menu__label">{t("shell.home")}</span>
-            </Link>
             <button
               type="button"
               className="ac-menu__item sidebar__more-item"
@@ -2104,19 +2063,7 @@ function MoreTools({
             <div className="ac-menu__separator" aria-hidden="true" />
           </>
         )}
-        {items.map((id) => (
-          <Link
-            key={id}
-            to={SIDEBAR_TOOLS[id].to}
-            params={{ orgId: org.id }}
-            className="ac-menu__item sidebar__more-item"
-            onClick={() => setOpen(false)}
-          >
-            <Icon name={SIDEBAR_TOOLS[id].icon} />
-            <span className="ac-menu__label">{t(`shell.${id}`)}</span>
-            {countOf(id)}
-          </Link>
-        ))}
+        {items.slice(lead).map(line)}
         <div className="ac-menu__separator" aria-hidden="true" />
         <button
           type="button"
@@ -3288,43 +3235,60 @@ function WorkspaceMenuOptions({ onDone }: { onDone: () => void }) {
 }
 
 /**
- * Settings at the tool column's foot, under Agora, and in a personal workspace its gear at the start of Send feedback's
- * line (ADR 0260, ADR 0159, ADR 0265 §6). In the desktop app a menu, as More's: the workspace's settings, and this computer's in the
+ * Settings on top of the panel, between Agora and the collapse (`head`, a team's and a personal workspace's alike, and
+ * a personal workspace's rail), and at a team's collapsed column's foot, under Agora (ADR 0310, ADR 0159, ADR 0265 §6).
+ * Never at the bottom of the list, where it stood alone over the conversations when the server takes no feedback. In
+ * the desktop app a menu, as More's: the workspace's settings, and this computer's in the
  * app's own dialog, named "This server" where the page is the server the app runs on this computer, "This Mac"
  * elsewhere. In a browser there is no computer of the app's to set, so it opens the workspace's settings straight away.
  */
-function SettingsEntry({ inline = false }: { inline?: boolean }) {
+function SettingsEntry({ head = false }: { head?: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const personal = isPersonal(org);
   const serverHere = useLocalServerHere();
   const [open, setOpen] = useState(false);
   const label = t("sidebarColumn.settings");
-  // A tile either way, its name in its tip: in the column under Agora, or beside Send feedback (`inline`).
-  const look = {
-    className: inline ? "sidebar__tile sidebar__gear" : "sidebar__tile sidebar__settings",
-    "aria-label": label,
-    title: label,
-  };
+  // Its name in its tip either way: on top, a button like Agora's and the collapse's beside it (`head`, ADR 0310), or a
+  // tile in a team's collapsed column, under Agora.
+  const named = { "aria-label": label, title: label };
   const face = <Icon name="cog" />;
-  if (!desktopHasSettingsLayer())
-    return (
-      <Link to="/org/$orgId/settings" params={{ orgId: org.id }} {...look}>
+  const headLook = { variant: "ghost", size: "sm", iconOnly: true, className: "sidebar__head-settings" } as const;
+  if (!desktopHasSettingsLayer()) {
+    const link = (
+      <Link
+        to="/org/$orgId/settings"
+        params={{ orgId: org.id }}
+        className={head ? undefined : "sidebar__tile sidebar__settings"}
+        {...named}
+      >
         {face}
       </Link>
     );
+    return head ? (
+      <Button asChild {...headLook}>
+        {link}
+      </Button>
+    ) : (
+      link
+    );
+  }
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
       label={label}
-      side={inline ? "top" : "right"}
-      align={inline ? "start" : "end"}
+      side={head ? "bottom" : "right"}
+      align="end"
       className="sidebar__more-menu"
       trigger={
-        <button type="button" {...look}>
-          {face}
-        </button>
+        head ? (
+          <Button {...headLook} icon="cog" {...named} />
+        ) : (
+          <button type="button" className="sidebar__tile sidebar__settings" {...named}>
+            {face}
+          </button>
+        )
       }
     >
       <Link

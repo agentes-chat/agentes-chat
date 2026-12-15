@@ -10,8 +10,8 @@ import { renderApp, screen, settle } from "./render";
 type DesktopWindow = { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
 const win = () => window as unknown as DesktopWindow;
 const nav = () => document.getElementById("app-nav") as HTMLElement;
-/** The open panel's gear, at the start of Send feedback's line (ADR 0310); collapsed, the strip's, under Agora. */
-const gear = () => nav().querySelector<HTMLElement>(".sidebar__feedback .sidebar__gear");
+/** The open panel's gear, on top between Agora and the collapse (ADR 0310); collapsed, the strip's, under Agora. */
+const gear = () => nav().querySelector<HTMLElement>(".sidebar__org .sidebar__head-settings");
 const stripGear = () => nav().querySelector<HTMLElement>(".sidebar__col .sidebar__settings");
 
 afterEach(async () => {
@@ -23,14 +23,26 @@ afterEach(async () => {
 });
 
 describe("Settings in a team's panel (ADR 0310, ADR 0265 §6)", () => {
-  test("in a browser: a gear at the start of Send feedback's line; collapsed, a tile under Agora", async () => {
-    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+  test("in a browser: a gear on top, between Agora and the collapse and drawn as they are; collapsed, a tile under Agora", async () => {
+    const state = seedState();
+    // Even where the server takes no feedback: nothing is left alone at the bottom of the list.
+    state.authConfig = { ...state.authConfig, feedback: false };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(8);
-    const tile = gear();
-    expect(tile?.tagName).toBe("A");
-    expect(tile?.getAttribute("aria-label")).toBe("Configurações");
-    expect(tile?.getAttribute("href")).toBe(`/org/${ORG_ID}/settings`);
-    expect(tile?.parentElement?.firstElementChild).toBe(tile);
+    const button = gear();
+    expect(button?.tagName).toBe("A");
+    expect(button?.getAttribute("aria-label")).toBe("Configurações");
+    expect(button?.getAttribute("title")).toBe("Configurações");
+    expect(button?.getAttribute("href")).toBe(`/org/${ORG_ID}/settings`);
+    expect(button?.previousElementSibling?.getAttribute("aria-label")).toBe("Agora");
+    expect(button?.nextElementSibling?.getAttribute("aria-label")).toBe("Minimizar barra lateral");
+    // The collapse's look: the kit's small ghost icon button.
+    for (const c of ["ac-btn", "ac-btn--ghost", "ac-btn--sm", "ac-btn--icon"])
+      expect(button?.classList.contains(c)).toBe(true);
+    // Reached by Tab, as a link is.
+    expect(button?.getAttribute("tabindex")).toBeNull();
+    expect(nav().querySelector(".sidebar__feedback")).toBeNull();
+    expect(nav().querySelectorAll('a[href$="/settings"]')).toHaveLength(1);
     await act(async () => fireEvent.click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" })));
     await settle(3);
     expect(gear()).toBeNull();
@@ -112,29 +124,31 @@ describe("A personal workspace's search and settings (ADR 0159)", () => {
     expect(opened).toBe(1);
   });
 
-  test("Settings is a gear at the start of Send feedback's line, named in its tip; in a browser it opens the settings", async () => {
+  test("Settings is a gear on top, between the bell and the collapse, named in its tip; Send feedback keeps its row", async () => {
     await open();
-    const line = nav().querySelector<HTMLElement>(".sidebar__feedback");
-    const gear = line?.firstElementChild as HTMLElement | null;
+    const gear = nav().querySelector<HTMLElement>(".sidebar__org--person .sidebar__head-settings");
     expect(gear?.tagName).toBe("A");
     expect(gear?.getAttribute("aria-label")).toBe("Configurações");
     expect(gear?.getAttribute("title")).toBe("Configurações");
     expect(gear?.textContent).toBe("");
     expect(gear?.getAttribute("href")).toBe(`/org/${ORG_ID}/settings`);
-    // Send feedback fills the rest of the line, under More: no row of its own for Settings.
-    expect(gear?.nextElementSibling?.getAttribute("aria-label")).toBe("Enviar feedback");
+    expect(gear?.previousElementSibling?.getAttribute("aria-label")).toBe("Agora");
+    expect(gear?.nextElementSibling?.getAttribute("aria-label")).toBe("Minimizar barra lateral");
+    // Send feedback is a row of its own under More, no gear in it.
+    const line = nav().querySelector<HTMLElement>(".sidebar__feedback");
+    expect(line?.children).toHaveLength(1);
+    expect(line?.firstElementChild?.getAttribute("aria-label")).toBe("Enviar feedback");
     expect(line?.previousElementSibling?.classList.contains("sidebar__end")).toBe(true);
     expect(within(nav()).queryByText("Configurações")).toBeNull();
   });
 
-  test("where this server takes no feedback, the gear keeps the line at the bottom alone", async () => {
+  test("where this server takes no feedback, nothing stays at the bottom", async () => {
     const state = personal();
     state.authConfig = { ...state.authConfig, feedback: false };
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(8);
-    const line = nav().querySelector<HTMLElement>(".sidebar__feedback");
-    expect(line?.children).toHaveLength(1);
-    expect(line?.firstElementChild?.getAttribute("aria-label")).toBe("Configurações");
+    expect(nav().querySelector(".sidebar__feedback")).toBeNull();
+    expect(nav().querySelector(".sidebar__org--person .sidebar__head-settings")).not.toBeNull();
   });
 
   test("in the desktop app the gear's menu has the settings, with the person's words, and this Mac's", async () => {
@@ -149,7 +163,7 @@ describe("A personal workspace's search and settings (ADR 0159)", () => {
       },
     };
     await open();
-    const gear = nav().querySelector<HTMLElement>(".sidebar__feedback > .sidebar__gear");
+    const gear = nav().querySelector<HTMLElement>(".sidebar__org--person .sidebar__head-settings");
     expect(gear?.tagName).toBe("BUTTON");
     await act(async () => fireEvent.click(gear as HTMLElement));
     await settle(4);

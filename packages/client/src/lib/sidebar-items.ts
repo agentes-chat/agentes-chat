@@ -2,6 +2,7 @@ import type { SidebarItem, SidebarItems, SidebarPlace, SidebarSection } from "..
 
 /** The tools at the top of the sidebar, in their order (mirrors `SIDEBAR_ITEMS`, packages/engine/src/sidebar-items.ts). */
 export const SIDEBAR_ITEMS: readonly SidebarItem[] = [
+  "home",
   "waiting",
   "agents",
   "threads",
@@ -15,10 +16,13 @@ export const SIDEBAR_ITEMS: readonly SidebarItem[] = [
   "dashboards",
   "code",
   "taskManager",
+  "appStore",
 ];
 
 /** Where each tool goes for someone who never moved it. */
 export const SIDEBAR_DEFAULTS: Record<SidebarItem, SidebarPlace> = {
+  // Início (`/home`, ADR 0108): in sight and first, where its fixed row sat before it became a tool.
+  home: "always",
   // The inbox is always in sight: the one place for what waits on the person and what is new.
   waiting: "always",
   // The agents' directory (`/agents`): in sight right after the inbox, where it sat before it became a tool.
@@ -35,6 +39,8 @@ export const SIDEBAR_DEFAULTS: Record<SidebarItem, SidebarPlace> = {
   taskManager: "more",
   // Code sessions (ADR 0215): in More, and only where it has anything (`offersCode`).
   code: "more",
+  // The app store (ADR 0016 addendum of 2026-12-13): in sight, after the other tools in sight, where its fixed row sat.
+  appStore: "always",
 };
 
 /**
@@ -45,10 +51,12 @@ export const SIDEBAR_DEFAULTS: Record<SidebarItem, SidebarPlace> = {
 export const PERSONAL_SIDEBAR_DEFAULTS = {
   // Every tool in More (Code too, and only where it has anything: `offersCode`, ADR 0215)…
   ...(Object.fromEntries(SIDEBAR_ITEMS.map((id) => [id, "more"])) as Record<SidebarItem, SidebarPlace>),
-  // …but the inbox, always in sight (the one place for what waits on the person and what is new), and the agents'
-  // directory right after it, as in a team's.
+  // …but the inbox, always in sight (the one place for what waits on the person and what is new), the agents'
+  // directory right after it, as in a team's, and the app store's row under them, where it sat before it was a tool.
+  // Início stays in More, which it headed.
   waiting: "always",
   agents: "always",
+  appStore: "always",
 } satisfies Record<SidebarItem, SidebarPlace> as Record<SidebarItem, SidebarPlace>;
 
 /** Where each tool goes by default in a workspace of this mode (`personal`: ADR 0159). */
@@ -56,10 +64,11 @@ export const sidebarDefaults = (personal = false) => (personal ? PERSONAL_SIDEBA
 
 /**
  * The tools' default order in a personal workspace (mirrors `PERSONAL_SIDEBAR_ITEMS`, packages/engine/src/
- * sidebar-items.ts): what waits for the person first, as in a team's, then the agents' directory, Routines and Drive,
- * the ones they use most.
+ * sidebar-items.ts): Início first (heading More), what waits for the person, as in a team's, then the agents' directory,
+ * Routines and Drive, the ones they use most, and the app store last, its row under the tools in sight.
  */
 export const PERSONAL_SIDEBAR_ITEMS: readonly SidebarItem[] = [
+  "home",
   "waiting",
   "agents",
   "routines",
@@ -73,6 +82,7 @@ export const PERSONAL_SIDEBAR_ITEMS: readonly SidebarItem[] = [
   "dashboards",
   "code",
   "taskManager",
+  "appStore",
 ];
 
 /** The tools' default order in a workspace of this mode: the list's and More's. */

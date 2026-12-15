@@ -15,7 +15,8 @@ import { lazyDialog } from "@/lib/lazy-dialog";
 
 /*
  * The app store ("Loja de apps", ADR 0016 addendum of 2026-12-13) as the workspace's shell holds it: one dialog over
- * whatever page is open, from the sidebar (a team's tile over More, a personal workspace's row under the inbox),
+ * whatever page is open, from the sidebar (one of its tools, ADR 0310 addendum of 2026-12-15: a row, a tile or a line
+ * in More, `ToolLink`),
  * Settings › Apps and every "Add an app". The dialog itself (`AppStore.tsx`, with every connect flow) comes when it
  * opens.
  */

@@ -13059,13 +13059,16 @@ html:not([data-pointer]) .sidebar__grip:focus-visible {
   font-weight: 650;
 }
 /* A personal workspace's top row (ADR 0159): the person's menu where a team's workspace header is (its face as big as
-   the workspace's mark), then the bell and the collapse, bare icons on the same sky. No foot under the list. */
+   the workspace's mark), then the bell, Settings and the collapse, bare icons on the same sky. No foot under the list. */
 .sidebar__org--person {
   gap: 2px;
   overflow: visible;
 }
-/* Its two buttons stand 8 apart, as buttons side by side do. */
-.sidebar:not([data-rail="true"]) .sidebar__org--person .sidebar__agora + .sidebar__head-collapse {
+/* Its buttons stand 8 apart, as buttons side by side do. */
+.sidebar:not([data-rail="true"])
+  .sidebar__org--person
+  :is(.sidebar__agora, .sidebar__head-settings)
+  + :is(.sidebar__head-settings, .sidebar__head-collapse) {
   margin-left: 6px;
 }
 .sidebar__org--person .sidebar__org-button > .ac-avatar {
@@ -13073,11 +13076,11 @@ html:not([data-pointer]) .sidebar__grip:focus-visible {
   height: 28px;
   font-size: 12px;
 }
-/* The rail: the face, then the bell and the collapse as its 40px tiles, one column. */
+/* The rail: the face, then the bell, Settings and the collapse as its 40px tiles, one column. */
 .sidebar[data-rail="true"] .sidebar__org--person {
   gap: 2px;
 }
-.sidebar[data-rail="true"] :is(.sidebar__head-collapse, .sidebar__agora).ac-btn {
+.sidebar[data-rail="true"] :is(.sidebar__head-collapse, .sidebar__head-settings, .sidebar__agora).ac-btn {
   width: var(--control-h-md);
   height: var(--control-h-md);
   border-radius: var(--control-r-md);
@@ -13294,7 +13297,7 @@ html:not([data-pointer]) .sidebar__find:focus-visible {
   .sidebar:not([data-rail="true"]) :is(.sidebar__collapse, .sidebar__agora).ac-btn {
     width: var(--control-h-md);
   }
-  .sidebar:not([data-rail="true"]) .sidebar__head-collapse.ac-btn {
+  .sidebar:not([data-rail="true"]) :is(.sidebar__head-collapse, .sidebar__head-settings).ac-btn {
     width: var(--control-h-md);
     height: var(--control-h-md);
     border-radius: var(--control-r-md);
@@ -15422,8 +15425,8 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 .sidebar[data-layout="column"][data-rail="true"] .sidebar__main {
   display: none;
 }
-/* The panel's top row (ADR 0310): the workspace's menu, then Agora and the collapse, bare icons 8 apart as a personal
-   workspace's are. Not clipped, so their focus rings show. */
+/* The panel's top row (ADR 0310): the workspace's menu, then Agora, Settings and the collapse, bare icons 8 apart as a
+   personal workspace's are. Not clipped, so their focus rings show. */
 .sidebar__org--bar {
   overflow: visible;
 }

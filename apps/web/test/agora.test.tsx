@@ -184,11 +184,12 @@ async function go(state: FakeState) {
 }
 
 describe("the button", () => {
-  test("beside the workspace on top, before the collapse (ADR 0310): a line of activity at rest, its tip says nobody works", async () => {
+  test("beside the workspace on top, before Settings and the collapse (ADR 0310): a line of activity at rest, its tip says nobody works", async () => {
     await go(seedState());
     const top = nav().querySelector(".sidebar__org") as HTMLElement;
-    expect([...top.children].slice(-2).map((c) => c.getAttribute("aria-label"))).toEqual([
+    expect([...top.children].slice(-3).map((c) => c.getAttribute("aria-label"))).toEqual([
       "Agora",
+      "Configurações",
       "Minimizar barra lateral",
     ]);
     expect(agora().dataset.mark).toBe("idle");

@@ -21,12 +21,17 @@ describe("the sidebar's defaults by the workspace's mode (ADR 0159)", () => {
   test("a team's: the default when no mode is given, the inbox always in sight (ADR 0218)", () => {
     expect(sidebarSections()).toEqual(SIDEBAR_SECTIONS);
     expect(sidebarItemOrder()).toEqual(SIDEBAR_ITEMS);
-    expect(inSight(false)).toEqual(["waiting", "agents", "threads", "issues", "drive", "team"]);
+    // Início first and the app store after the other tools in sight, where their fixed rows sat before they were tools.
+    expect(inSight(false)).toEqual(["home", "waiting", "agents", "threads", "issues", "drive", "team", "appStore"]);
     expect(sidebarPlace(undefined, "issues")).toBe("always");
   });
 
-  test("personal: every tool in More but the inbox and the agents, in sight with or without something waiting (ADR 0218)", () => {
-    expect(inSight(true)).toEqual(["waiting", "agents"]);
+  test("personal: every tool in More but the inbox, the agents and the app store, in sight with or without something waiting (ADR 0218)", () => {
+    // The app store's row stays under the tools in sight; Início stays in More, which it headed.
+    expect(inSight(true)).toEqual(["waiting", "agents", "appStore"]);
+    expect(sidebarPlace({}, "home", true)).toBe("more");
+    expect(sidebarItemOrder(true)[0]).toBe("home");
+    expect(sidebarItemOrder(true).at(-1)).toBe("appStore");
     expect(sidebarDefaults(true).waiting).toBe("always");
     expect(inSidebarList(sidebarPlace({}, "waiting", true), 2)).toBe(true);
     // Both histories belong to the inbox.
@@ -75,7 +80,23 @@ describe("the sidebar's defaults by the workspace's mode (ADR 0159)", () => {
     expect(knownToolOrder([], true)).toEqual([...PERSONAL_SIDEBAR_ITEMS]);
     expect(knownToolOrder([])).toEqual([...SIDEBAR_ITEMS]);
     // A tool the saved order lacks goes back in its default place: right after the one it follows in the mode's order.
-    expect(knownToolOrder(["wiki"], true).slice(0, 3)).toEqual(["waiting", "agents", "routines"]);
+    expect(knownToolOrder(["wiki"], true).slice(0, 4)).toEqual(["home", "waiting", "agents", "routines"]);
     expect(knownToolOrder(["wiki"], true).indexOf("wiki")).toBe(PERSONAL_SIDEBAR_ITEMS.indexOf("wiki"));
+  });
+
+  test("an order saved before Início and the app store were tools shows them where their fixed rows were", () => {
+    // A team's order from before: Drive moved up. Início goes first (it follows none), the app store after the task
+    // manager, the tool it follows by default, so after every tool in sight.
+    const before = ["drive", "waiting", "agents", "threads", "issues", "wiki", "routines", "calendar", "team"] as const;
+    const saved = [...before, "skills", "dashboards", "code", "taskManager"] as const;
+    expect(knownToolOrder([...saved])).toEqual(["home", ...saved, "appStore"]);
+    // A personal one: the same, in its own order.
+    const personal = PERSONAL_SIDEBAR_ITEMS.filter((id) => id !== "home" && id !== "appStore");
+    expect(knownToolOrder(personal, true)).toEqual([...PERSONAL_SIDEBAR_ITEMS]);
+    // Both are places like the others: Em Mais takes them out of sight, and back on their default is no choice.
+    expect(inSidebarList(sidebarPlace({ home: "more" }, "home"), 0)).toBe(false);
+    expect(inSidebarList(sidebarPlace({ appStore: "more" }, "appStore"), 0)).toBe(false);
+    expect(withSidebarPlace({ home: "more" }, "home", "always")).toEqual({});
+    expect(withSidebarPlace({}, "home", "always", true)).toEqual({ home: "always" });
   });
 });

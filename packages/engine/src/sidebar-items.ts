@@ -14,6 +14,8 @@ const { organizationMembers } = schema;
  * defaults for every tool nobody moved.
  */
 export const SIDEBAR_ITEMS = [
+  // Início (`/home`, ADR 0108): first, where its fixed row sat before it became a tool.
+  "home",
   "waiting",
   "agents",
   "threads",
@@ -27,13 +29,19 @@ export const SIDEBAR_ITEMS = [
   "dashboards",
   "code",
   "taskManager",
+  // The app store (ADR 0016 addendum of 2026-12-13): last, so right after the tools in sight, where its fixed row sat.
+  // It opens the store over the page, not a page of its own.
+  "appStore",
 ] as const;
 export type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
 /**
- * The tools' default order in a personal workspace (ADR 0159): what waits for the person first, then the agents'
- * directory, Routines and Drive, then what starts in More. Mirrors `PERSONAL_SIDEBAR_ITEMS` in packages/client/src/lib/sidebar-items.ts.
+ * The tools' default order in a personal workspace (ADR 0159): Início first (in More, where its fixed line headed it),
+ * what waits for the person, then the agents' directory, Routines and Drive, then what starts in More, and the app store
+ * last, so its row stays under the tools in sight as before it was a tool. Mirrors `PERSONAL_SIDEBAR_ITEMS` in
+ * packages/client/src/lib/sidebar-items.ts.
  */
 export const PERSONAL_SIDEBAR_ITEMS: readonly SidebarItem[] = [
+  "home",
   "waiting",
   "agents",
   "routines",
@@ -47,6 +55,7 @@ export const PERSONAL_SIDEBAR_ITEMS: readonly SidebarItem[] = [
   "dashboards",
   "code",
   "taskManager",
+  "appStore",
 ];
 export const SIDEBAR_PLACES = ["always", "more", "auto"] as const;
 export type SidebarPlace = (typeof SIDEBAR_PLACES)[number];

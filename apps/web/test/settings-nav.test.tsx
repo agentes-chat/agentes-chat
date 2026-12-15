@@ -93,10 +93,10 @@ describe("finding the settings", () => {
     await go("issues");
     const foot = document.querySelector(".sidebar__foot") as HTMLElement;
     expect(within(foot).queryByRole("link", { name: "Configurações" })).toBeNull();
-    // The one gear in the open panel is at the start of Send feedback's line (ADR 0310).
+    // The one gear in the open panel is on top, beside Agora and the collapse (ADR 0310).
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
     const gears = within(nav).getAllByRole("link", { name: "Configurações" });
-    expect(gears.map((g) => g.closest(".sidebar__feedback") !== null)).toEqual([true]);
+    expect(gears.map((g) => g.closest(".sidebar__org") !== null)).toEqual([true]);
   });
 
   test("every section has its own URL, with the sub-nav marking it", async () => {

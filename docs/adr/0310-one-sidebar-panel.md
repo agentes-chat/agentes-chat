@@ -28,3 +28,14 @@ ADR 0260 §1 gave a team's sidebar two navigations side by side: a 64px column o
 - The inbox can leave a team's sight if the person puts it in More; its count still shows on the tab title and, at phone width, on the menu button.
 - The desktop app's sky over the sidebar no longer reaches 64px left of the list (`desktop.css`).
 - New strings in English, Portuguese and Spanish (the shipped languages); the others fall back to English.
+
+## Addendum (2026-12-15): Início and the app store are tools, Settings on top
+
+Início and the app store were rows apart: Início first and the app store right above More in a team's panel and strip, the app store under the tools in sight and Início heading More in a personal workspace. Personalizar could not place them, as Agentes before §2. And Settings, at the start of Send feedback's line, stood alone at the panel's foot over the conversations where the server takes no feedback.
+
+1. **Início and the app store are tools** (`home` and `appStore` in `SIDEBAR_ITEMS`): Personalizar offers each Sempre or Em Mais (no count, so no "Quando tiver algo"), moves them with the arrows, dragging and Alt+Shift+↑/↓, and Restaurar o padrão puts them back. By default nothing moves: in a team's panel both are in sight, Início first and the app store last of the tools (right above More); in a personal workspace Início is the first line of More and the app store in sight, last. A saved order without them gets them in that place (`withMissingTools`): Início first, the app store after the task manager.
+2. **The app store opens over the page** from wherever it shows (a row, a tile, a line in More): it has no page of its own (`ToolLink` draws it as `AppStoreLink`). Início keeps its page.
+3. **What is still not a tool**, fixed in its place: the search (Ir para, ⌘K: it opens the palette, which finds every tool and conversation), More itself (where the tools not in sight are, with Personalizar, so it can't leave sight), Agora, Settings and the collapse (the panel's own controls), and in a personal workspace's More, Go to.
+4. **Settings is on top**, between Agora and the collapse, drawn as they are (a small ghost icon button, its name in its tip and label), in a team's panel and a personal workspace's alike, collapsed too in a personal workspace's rail. A team's strip keeps its tile at its foot with Agora and the expand. Send feedback keeps its own row, and the panel's foot holds nothing more.
+
+Code: engine and client `sidebar-items.ts` (`home`, `appStore`, their defaults and places in both orders); web `SidebarSetup.tsx` (`SIDEBAR_TOOLS`, `ToolLink`), `Sidebar.tsx` (`MoreTools`, `SettingsEntry` `head`), `arrival/FeedbackDialog.tsx` (`FeedbackMark`), `layout.css` (`.sidebar__head-settings`).
