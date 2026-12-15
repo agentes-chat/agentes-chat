@@ -24,6 +24,7 @@ import {
   agentPlan,
   aiStateOf,
   allAgents,
+  CATCH_UP_MS,
   connectsPlanFor,
   defaultChoice,
   defaultTarget,
@@ -46,13 +47,12 @@ import { planOf } from "@agenteschat/client/lib/plans";
 import { keyThinks, providerGuess, providerLabel } from "@agenteschat/client/lib/providers";
 import {
   isRightHand,
+  keyResult,
   rightHandOf,
   rightHandOnKey,
   type SavedKey,
-  savedKeyLine,
   sceneTeam,
   settleSavedKey,
-  thinksWithLine,
 } from "@agenteschat/client/lib/right-hand";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -64,9 +64,7 @@ import {
   DialogBody,
   DialogFooter,
   Icon,
-  type IconName,
   ProviderLogo,
-  SettingNote,
   Spinner,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -94,12 +92,14 @@ import {
   useGatesWithoutAgent,
   usePlanGates,
 } from "@/components/ai/ConnectAiSteps";
+import { ConnectResult, RefusedKey } from "@/components/ai/ConnectResult";
 import { EndpointForm } from "@/components/ai/EndpointForm";
 import { PlanHold, usePlanHold } from "@/components/ai/plan-hold";
 import { AudienceCard } from "@/components/arrival/AudienceCard";
 import { ConnectChoices } from "@/components/arrival/ConnectChoices";
 import { bestHave, ConnectHave, haveId } from "@/components/arrival/ConnectHave";
 import { ConnectScene, isScenePlan, TeamScene, useDawn } from "@/components/arrival/TeamScene";
+import { FootNote } from "@/components/FootNote";
 import { NEW_AGENT_EVENT } from "@/components/new-agent/events";
 import type { NewAgentRequest } from "@/components/new-agent/new-agent-context";
 import { useOrg } from "@/components/org-context";
@@ -146,14 +146,6 @@ const panelTitle = (t: TFunction, choice: AiChoice, stage: PlanStage | null, age
     : t("connectAi.which.titleAll", { brand });
 };
 
-/** A footer's note: its icon on the words' first line, the footer's buttons outside it, centred with the line. */
-const footNote = (icon: IconName, text: string) => (
-  <span className="ac-iconline">
-    <Icon name={icon} />
-    <span>{text}</span>
-  </span>
-);
-
 /** How many names a line of who stayed without an AI says before "and N more". */
 const NAMES_TEAM = 3;
 
@@ -173,7 +165,8 @@ export function ConnectAiDialog(props: ConnectAiDialogProps) {
   if (!request.account) return <ConnectAiFlow {...props} />;
   return (
     <AddAccountDialog
-      {...(request.start && request.start !== "key" ? { start: request.start } : {})}
+      {...(request.start ? { start: request.start } : {})}
+      {...(request.provider ? { provider: request.provider } : {})}
       poll={props.poll}
       onClose={props.onClose}
       {...(props.settingUp ? {} : { onPairComputer: props.onPairComputer })}
@@ -396,18 +389,33 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   // Where a plain plan panel is (its list of the person's accounts, or another sign-in): the title asks it.
   const [planStage, setPlanStage] = useState<PlanStage | null>(null);
   const [picked, setPicked] = useState<AiChoice | null>(request.start ?? null);
-  const choice =
-    picked ??
-    request.plan ??
-    defaultChoice({
-      intent: request.intent,
-      // With no agent in the workspace, a plan helps as much as a key: Claude first, as everywhere.
-      ownsAgents: agents.length > 0 || dir.agents.length === 0 || request.forNewAgent === true,
-      mayAddKey,
-      claudeGate: gateOf("claude"),
-      // Signing in on Claude's panel would move a Codex agent onto Claude Code: one agent opens on its own plan.
-      plan: agentPlan(one),
-    });
+  // Signing in on Claude's panel would move a Codex agent onto Claude Code: one agent opens on its own plan.
+  const ownPlan = agentPlan(one);
+  const opening = defaultChoice({
+    intent: request.intent,
+    // With no agent in the workspace, a plan helps as much as a key: Claude first, as everywhere.
+    ownsAgents: agents.length > 0 || dir.agents.length === 0 || request.forNewAgent === true,
+    mayAddKey,
+    claudeGate: gateOf("claude"),
+    plan: ownPlan,
+  });
+  // Claude's gate decides what it opens on (no computer for Claude opens on the key): the dialog waits for its first
+  // reads before it shows, so neither its tab nor a phone's sheet flips or grows once they come. A gate still loading
+  // once they are in (no edition said yet), or reads still out after `CATCH_UP_MS`, opens on the plan, which says why.
+  // Once shown it stays: reads that start again later (another agent picked) never take the dialog away.
+  const [shown, setShown] = useState(false);
+  const deciding =
+    !shown &&
+    picked === null &&
+    request.plan === undefined &&
+    opening === null &&
+    ((agents.length > 0 && gates.reading) || (bare && bareGates.reading));
+  useEffect(() => {
+    if (!deciding) return setShown(true);
+    const timer = setTimeout(() => setShown(true), CATCH_UP_MS);
+    return () => clearTimeout(timer);
+  }, [deciding]);
+  const choice = picked ?? request.plan ?? opening ?? ownPlan ?? "claude";
   const all = setOf(choice).map((a) => ({ ...a, done: aiOf(a.id) === choice }));
   const target = defaultTarget({ ...aimed, set: all });
   const [draft, setDraft] = useState<KeyDraft>(() => ({
@@ -439,8 +447,9 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   const [footAt, setFootAt] = useState<HTMLElement | null>(null);
   const day = useDawn((stage || band || team) && connected);
   const [keySaved, setKeySaved] = useState(false);
-  const [keyNote, setKeyNote] = useState<string>();
   const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
+  // A key its provider refused: a screen of its own, the night and a broken trail, and a way to try again.
+  const failed = choice === "key" ? refused : null;
   // `connectedNow`: what was connected, when it isn't the choice on screen (an account the person already had).
   const done = (connectedNow: AiChoice = choice) => {
     setConnected(true);
@@ -459,7 +468,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       })[0];
   // The one agent the dialog is for, the right hand aside: a key saved here goes on it. Else it is for every agent.
   const keyAgent = one && !hand ? one : undefined;
-  const [savedKey, setSavedKey] = useState<{ key: Credential; outcome: SavedKey }>();
+  // What the save came to (`settleSavedKey`); null where moving onto it failed, which said why.
+  const [savedKey, setSavedKey] = useState<{ key: Credential; outcome: SavedKey | null }>();
   const [makingDefault, setMakingDefault] = useState(false);
   const settleKey = async (key: Credential) => {
     try {
@@ -472,6 +482,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       }
       if (outcome.kind === "made") void qc.invalidateQueries({ queryKey: keys.settings(org.id) });
     } catch (error) {
+      setSavedKey({ key, outcome: null });
       toast.show(errorText(t, error), "error");
     }
   };
@@ -488,31 +499,10 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       setMakingDefault(false);
     }
   };
-  const savedLine = savedKey ? (
-    keyThinks(savedKey.key) ? (
-      <SettingNote
-        icon="check"
-        live
-        action={
-          savedKey.outcome.kind === "other" && (
-            <Button loading={makingDefault} disabled={makingDefault} onClick={() => void keyForAll(savedKey.key)}>
-              {t("connectAi.key.useForAll")}
-            </Button>
-          )
-        }
-      >
-        {savedKey.key.reused && `${t("settings.keyResaved")} `}
-        {keyNote ?? savedKeyLine(t, savedKey.outcome, savedKey.key)}
-      </SettingNote>
-    ) : (
-      <KeyUntested cred={savedKey.key} onTested={(key) => setSavedKey({ ...savedKey, key })} />
-    )
-  ) : (
-    keyNote && (
-      <SettingNote icon="check" live>
-        {keyNote}
-      </SettingNote>
-    )
+  // A workspace endpoint none of whose models passed a test yet stays on its panel, which tests them. A key that thinks
+  // has a screen of its own (`thought`).
+  const savedLine = savedKey && !keyThinks(savedKey.key) && (
+    <KeyUntested cred={savedKey.key} onTested={(key) => setSavedKey({ ...savedKey, key })} />
   );
   const saveKey = () => {
     if (draft.provider === CUSTOM_PROVIDER) return;
@@ -528,9 +518,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
         onSuccess: async (key) => {
           // The right hand asked for a key ("Usar uma chave de API"): the workspace's AI from now on, and the person's
           // own DM goes back to it.
-          let moved = false;
           if (hand) {
-            moved = await rightHandOnKey(api, org.id, hand, key, models.data?.models ?? []).then(
+            const moved = await rightHandOnKey(api, org.id, hand, key, models.data?.models ?? []).then(
               () => true,
               (error) => {
                 toast.show(errorText(t, error), "error");
@@ -539,22 +528,48 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             );
             void qc.invalidateQueries({ queryKey: keys.agents(org.id) });
             void qc.invalidateQueries({ queryKey: keys.agentBrain(org.id, hand.id) });
-          }
-          const note =
-            key.check === "unchecked"
-              ? t("connectAi.key.savedUnchecked", { provider })
-              : moved && hand
-                ? thinksWithLine(t, "workspace", hand.name, key.label)
-                : undefined;
-          // With no saved key's own line (the right hand's), the note says the key was already there.
-          setKeyNote(hand && key.reused ? [t("settings.keyResaved"), note].filter(Boolean).join(" ") : note);
-          if (!hand) await settleKey(key);
+            setSavedKey({ key, outcome: moved ? { kind: "agent", agent: hand.name } : null });
+          } else await settleKey(key);
           setKeySaved(true);
           done();
         },
       },
     );
   };
+  // What saving a key came to, as a screen of its own (ADR 0160, addendum of 2026-12-13): a key that thinks says who
+  // thinks with it now, under the day; a refused one says why under the night (`failed`), and tries again with an
+  // empty field. `titled`: where the dialog's title stays the step's, the result says its own.
+  const thought = choice === "key" && savedKey && keyThinks(savedKey.key) ? savedKey : undefined;
+  const result = thought && keyResult(t, thought.outcome, thought.key);
+  const retry = () => {
+    setRefused(null);
+    setDraft((d) => ({ ...d, apiKey: "" }));
+  };
+  const keyEnd = (titled: boolean) =>
+    thought && result ? (
+      <ConnectResult title={titled ? result.title : undefined} lines={result.lines}>
+        {thought.outcome?.kind === "other" && (
+          <Button loading={makingDefault} disabled={makingDefault} onClick={() => void keyForAll(thought.key)}>
+            {t("connectAi.key.useForAll")}
+          </Button>
+        )}
+      </ConnectResult>
+    ) : failed ? (
+      <RefusedKey refusal={failed} title={titled ? t("connectAi.result.refused") : undefined}>
+        {titled && (
+          <Button variant="primary" size="sm" onClick={retry}>
+            {t("common.retry")}
+          </Button>
+        )}
+      </RefusedKey>
+    ) : null;
+  const retryFooter = (
+    <DialogFooter>
+      <Button variant="primary" onClick={retry}>
+        {t("common.retry")}
+      </Button>
+    </DialogFooter>
+  );
 
   // Someone else's agent they don't manage, or no agent of theirs among those: who connects a plan instead.
   const locked =
@@ -566,14 +581,18 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   // Over a draft a Settings page opens in a new tab: the draft behind this dialog stays.
   const toSettings = (section: "usage") => {
     if (request.forNewAgent || request.overDraft) {
-      window.open(`/org/${org.id}/settings/${section}`, "_blank", "noopener");
+      window.open(`/org/${org.id}/settings/${section}?tab=accounts`, "_blank", "noopener");
       return;
     }
     onClose();
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section } });
+    void navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: org.id, section },
+      search: { tab: "accounts" },
+    });
   };
   const toComputers = settingUp ? undefined : onPairComputer;
-  const keySelect = mayAddKey && !keySaved && (
+  const keySelect = mayAddKey && !keySaved && !failed && (
     <ProviderKeySelect
       value={draft.provider}
       disabled={add.isPending}
@@ -588,8 +607,6 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
         locked={!mayAddKey}
         saved={keySaved}
         savedNote={savedLine || undefined}
-        {...(keyAgent ? { forLine: t("connectAi.key.forAgent", { agent: keyAgent.name }) } : {})}
-        refused={refused}
         saving={add.isPending}
         onSave={saveKey}
         endpoint={
@@ -633,6 +650,9 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           setPickedTarget(target);
           setHeldReader(reader);
         }}
+        // AI status can turn ready before the directory reports the plan. Keep each successful sign-in
+        // in the group while the remaining agents finish or retry.
+        onAssigned={(id) => setLinked((l) => ({ ...l, [id]: choice }))}
         locked={locked}
         {...(login?.choice === choice ? { login } : {})}
         {...(use && planOfAccount(use) === choice ? { use } : {})}
@@ -752,8 +772,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     // Done with a plan: who woke, who didn't and why, and whom they answer; or nobody, every agent passed over. A key's
     // own panel says it is saved.
     const finished = choice !== "key" && (nobody || (connected && woke.length > 0));
-    // On a plan's steps: an end (nobody woke too) has no way back to them, and no trail still walking.
-    const stepping = chosen && !connected && !finished;
+    // On a plan's steps: an end (nobody woke too, a refused key) has no way back to them, and no trail still walking.
+    const stepping = chosen && !connected && !finished && !failed;
     // A personal workspace has no team (ADR 0159): its agents, in its own words.
     const personal = isPersonal(org);
     // What they think with: the account signed in, else the plan's name.
@@ -763,15 +783,17 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       ? "loading"
       : choosing
         ? "agents"
-        : finished
+        : finished || thought
           ? "done"
-          : chosen
-            ? "steps"
-            : listing
-              ? "all"
-              : adding && rows.length > 0
-                ? "other"
-                : "pick";
+          : failed
+            ? "failed"
+            : chosen
+              ? "steps"
+              : listing
+                ? "all"
+                : adding && rows.length > 0
+                  ? "other"
+                  : "pick";
     const title =
       screen === "agents"
         ? t("connectAi.team.pickTitle")
@@ -781,13 +803,17 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             : stayed.length === 0 && everyone.length > 1
               ? t(personal ? "connectAi.team.wokeAllPersonal" : "connectAi.team.wokeAll")
               : t("connectAi.team.woke", { count: woke.length })
-          : chosen
-            ? panelTitle(t, choice, planStage)
-            : listing
-              ? t("connectAi.chat.allTitle")
-              : adding && rows.length > 0
-                ? t("connectAi.chat.other")
-                : t(personal ? "connectAi.team.titlePersonal" : "connectAi.team.title");
+          : result
+            ? result.title
+            : failed
+              ? t("connectAi.result.refused")
+              : chosen
+                ? panelTitle(t, choice, planStage)
+                : listing
+                  ? t("connectAi.chat.allTitle")
+                  : adding && rows.length > 0
+                    ? t("connectAi.chat.other")
+                    : t(personal ? "connectAi.team.titlePersonal" : "connectAi.team.title");
     const back = choosing || stepping || listing || (adding && rows.length > 0 && !chosen);
     // The sky shows whom it is for: the list as it is being ticked, then those who woke.
     const cast = rowsOf(
@@ -827,12 +853,6 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       setHeldReader(undefined);
       setRound((n) => n + 1);
     };
-    const note = (text: string) => (
-      <span className="ac-iconline">
-        <Icon name="info" />
-        <span>{text}</span>
-      </span>
-    );
     const shown = rowsOf(forTeam);
     return (
       <BandDialog
@@ -860,12 +880,14 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           day,
           more: cast.length - drawn.length,
           mark,
-          trail: connected ? "done" : stepping ? "walk" : undefined,
+          trail: failed ? "failed" : connected ? "done" : stepping ? "walk" : undefined,
         }}
         actsRef={stepping ? setFootAt : undefined}
         footer={
           choosing ? (
-            <DialogFooter note={note(t("connectAi.team.marked", { n: pickDraft.length, total: teamIds.length }))}>
+            <DialogFooter
+              note={<FootNote>{t("connectAi.team.marked", { n: pickDraft.length, total: teamIds.length })}</FootNote>}
+            >
               <Button variant="primary" disabled={pickDraft.length === 0} onClick={applyPick}>
                 {t("connectAi.team.useThese", { count: pickDraft.length })}
               </Button>
@@ -884,6 +906,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
                 {t("connectAi.done")}
               </Button>
             </DialogFooter>
+          ) : failed ? (
+            retryFooter
           ) : connected ? (
             <DialogFooter>
               <Button variant="primary" onClick={onClose}>
@@ -898,7 +922,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             </DialogFooter>
           ) : (
             !chosen && (
-              <DialogFooter note={note(t("arrival.connect.without"))}>
+              <DialogFooter>
                 <Button onClick={onClose}>{t("arrival.connect.later")}</Button>
               </DialogFooter>
             )
@@ -973,6 +997,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
               coding={planOf(choice)}
             />
           </div>
+        ) : thought || failed ? (
+          keyEnd(false)
         ) : chosen ? (
           <div className="arrival-main__steps">
             {choice === "key" && keySelect}
@@ -1038,7 +1064,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
   }
   if (band && asked) {
     const ready = loaded;
-    const stepping = chosen && !connected;
+    const stepping = chosen && !connected && !failed;
     const dims = (c: PlanChoice) => (agents.length > 0 || bare) && gateDims(gateOf(c));
     // For every agent, only what thinks for all of its owner's agents there; for this one, everything it may use.
     const rows = (have.rows ?? []).filter(
@@ -1075,30 +1101,38 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       setChosen(true);
     };
     const listing = picking && allOpen;
-    const title = chosen
-      ? panelTitle(t, choice, planStage, wide ? undefined : asked.name)
-      : listing
-        ? t("connectAi.chat.allTitle")
-        : adding && rows.length > 0
-          ? t("connectAi.chat.other")
-          : wide
-            ? t("arrival.connect.title")
-            : t("connectAi.titleFor", agentGrammar(asked.name));
+    const title = result
+      ? result.title
+      : failed
+        ? t("connectAi.result.refused")
+        : chosen
+          ? panelTitle(t, choice, planStage, wide ? undefined : asked.name)
+          : listing
+            ? t("connectAi.chat.allTitle")
+            : adding && rows.length > 0
+              ? t("connectAi.chat.other")
+              : wide
+                ? t("arrival.connect.title")
+                : t("connectAi.titleFor", agentGrammar(asked.name));
     const mark = chosen ? choice : account ? planOfAccount(account) : selected?.kind === "key" ? "key" : undefined;
     // Someone else's plan: its owner hears of it and may take it back.
     const lends = account !== undefined && !account.mine && account.ownerId !== asked.ownerUserId;
     const back = stepping || listing || (adding && rows.length > 0 && !chosen && !used);
     const screen = !ready
       ? "loading"
-      : used && !chosen
-        ? "used"
-        : chosen
-          ? "steps"
-          : listing
-            ? "all"
-            : adding && rows.length > 0
-              ? "other"
-              : "pick";
+      : thought
+        ? "done"
+        : failed
+          ? "failed"
+          : used && !chosen
+            ? "used"
+            : chosen
+              ? "steps"
+              : listing
+                ? "all"
+                : adding && rows.length > 0
+                  ? "other"
+                  : "pick";
     return (
       <BandDialog
         title={title}
@@ -1128,19 +1162,23 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           awake: connected,
           day,
           mark,
-          trail: connected ? "done" : chosen ? "walk" : undefined,
+          trail: failed ? "failed" : connected ? "done" : chosen ? "walk" : undefined,
         }}
         // A plan's own actions, when it has any: the footer shows only while it holds them.
         actsRef={stepping ? setFootAt : undefined}
         footer={
-          connected || (chosen && freeDone) ? (
+          failed ? (
+            retryFooter
+          ) : connected || (chosen && freeDone) ? (
             doneFooter
           ) : picking && selected ? (
             <DialogFooter
               note={
-                lends
-                  ? footNote("mail", t("connectAi.chat.told", { name: account?.ownerName?.split(" ")[0] ?? "" }))
-                  : undefined
+                lends ? (
+                  <FootNote icon="mail">
+                    {t("connectAi.chat.told", { name: account?.ownerName?.split(" ")[0] ?? "" })}
+                  </FootNote>
+                ) : undefined
               }
             >
               <Button variant="primary" loading={have.busy} disabled={have.busy} onClick={confirm}>
@@ -1151,7 +1189,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             </DialogFooter>
           ) : (
             !chosen && (
-              <DialogFooter note={footNote("info", t("arrival.connect.without"))}>
+              <DialogFooter>
                 <Button onClick={onClose}>{t("arrival.connect.later")}</Button>
               </DialogFooter>
             )
@@ -1160,6 +1198,8 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       >
         {!ready ? (
           <Spinner />
+        ) : thought || failed ? (
+          keyEnd(false)
         ) : used && !chosen ? (
           <ExistingThinks agent={askedAgent} used={used} />
         ) : chosen ? (
@@ -1248,12 +1288,6 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
     const ready = !(dir.loading || status.isPending);
     const lead = rightHandOf(dir.agents);
     const stepping = chosen && !connected;
-    const without = (
-      <span className="ac-iconline">
-        <Icon name="info" />
-        <span>{t("arrival.connect.without")}</span>
-      </span>
-    );
     return (
       <Dialog
         open
@@ -1276,12 +1310,12 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           >
             {chosen && (
               <>
-                <span className="team-scene__trail" data-state={connected ? "done" : "walk"}>
+                <span className="team-scene__trail" data-state={failed ? "failed" : connected ? "done" : "walk"}>
                   {[0, 1, 2, 3, 4].map((n) => (
                     <i key={n} style={{ "--n": n } as CSSProperties} />
                   ))}
                 </span>
-                <span className="team-scene__mark">
+                <span className="team-scene__mark" data-state={failed ? "failed" : undefined}>
                   {choice === "key" ? <Icon name="key" /> : <ProviderLogo id={planMark(choice)} size="tile" />}
                 </span>
               </>
@@ -1319,10 +1353,11 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
               <CloseButton onClick={onClose} />
             </span>
           </div>
-          {!chosen && <p className="ac-dialog__desc">{t("arrival.connect.text")}</p>}
           <DialogBody>
             {!ready ? (
               <Spinner />
+            ) : thought || failed ? (
+              keyEnd(true)
             ) : chosen ? (
               <div className="arrival-main__steps">
                 {choice === "key" && keySelect}
@@ -1345,7 +1380,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
           {connected || (chosen && freeDone)
             ? doneFooter
             : !chosen && (
-                <DialogFooter note={without}>
+                <DialogFooter>
                   <Button onClick={onClose}>{t("arrival.connect.later")}</Button>
                 </DialogFooter>
               )}
@@ -1353,6 +1388,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
       </Dialog>
     );
   }
+  if (deciding) return null;
   return (
     <Dialog
       open
@@ -1368,6 +1404,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
         <ConnectScene
           agents={dir.agents}
           connected={connected}
+          failed={failed !== null}
           waiting={Boolean(hold)}
           lit={isScenePlan(picked) ? picked : null}
         />
@@ -1420,7 +1457,7 @@ function ConnectAiFlow({ request, poll, settingUp, onClose, onConnected, onPairC
             offSystem={offSystem}
             busy={add.isPending}
             keySelect={keySelect}
-            panel={panel}
+            panel={thought || failed ? keyEnd(true) : panel}
           />
         )}
       </DialogBody>

@@ -1,7 +1,7 @@
 import type { Approval } from "@agenteschat/client";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, HoldButton, IconButton } from "@/ui";
+import { Button, DecisionRow, HoldButton, IconButton } from "@/ui";
 import type { ButtonSize } from "@/ui/Button";
 import { showActionSheet } from "../shared/PickerSheet";
 import { approveAlwaysHint, approveAlwaysLabel, approveAlwaysOffered } from "./logic";
@@ -44,10 +44,12 @@ export function useApprovalEntries(
 }
 
 /**
- * A request's decision, the same on every surface of the phone: Recusar, then Aprovar (held for a second when the risk
+ * A request's decision, the same on every surface of the phone: Refuse, then Approve (held for a second when the risk
  * is high), then the ⋯ with the rest when there is any (`useApprovalEntries`). Side by side each is as wide as its words
- * and they share what is left; when they don't fit (a narrow phone, a long translation, a larger text) Aprovar and its
- * ⋯ go under Recusar, each line full width, so no label is ever cut.
+ * and they share what is left; when they don't fit (a narrow phone, a long translation, a larger text) Approve and its
+ * ⋯ go under Refuse, each line full width, so no label is ever cut.
+ *
+ * On a request card in the conversation (`request`) it is the request cards' decision (`RequestDecision`).
  */
 export function ApprovalDecision({
   high,
@@ -60,9 +62,10 @@ export function ApprovalDecision({
   size = "card",
   more = [],
   moreTitle = "",
+  request = false,
 }: {
   high: boolean;
-  /** Aprovar's words ("Segure para aprovar" when held). */
+  /** Approve's words ("Hold to approve" when held). */
   label: string;
   refuseLabel: string;
   onApprove: () => void;
@@ -73,8 +76,22 @@ export function ApprovalDecision({
   more?: DecisionEntry[];
   /** The ⋯ sheet's title: what the request does. */
   moreTitle?: string;
+  /** On a request card in the conversation: the request cards' decision, its halves (`RequestDecision`). */
+  request?: boolean;
 }) {
   const { t } = useTranslation();
+  if (request)
+    return (
+      <RequestDecision
+        high={high}
+        label={label}
+        refuseLabel={refuseLabel}
+        onApprove={onApprove}
+        onRefuse={onRefuse}
+        disabled={disabled}
+        loading={loading}
+      />
+    );
   return (
     <View style={styles.row}>
       <View style={styles.cell}>
@@ -108,6 +125,51 @@ export function ApprovalDecision({
         ) : null}
       </View>
     </View>
+  );
+}
+
+/**
+ * The decision on a request card in the conversation (`ApprovalDecision`'s `request`), the kit's `DecisionRow` as
+ * every request's (ADR 0273, addendum of 2026-12-14, the second round): Refuse, a key of the card, then Approve at the
+ * end, the kit's ink and the card's one strong button (held when the risk is high), as halves of the card's width.
+ * What the ⋯ of a request holds is in its details (the request's sheet).
+ */
+function RequestDecision({
+  high,
+  label,
+  refuseLabel,
+  onApprove,
+  onRefuse,
+  disabled,
+  loading,
+}: {
+  high: boolean;
+  label: string;
+  refuseLabel: string;
+  onApprove: () => void;
+  onRefuse: () => void;
+  disabled: boolean;
+  loading: boolean;
+}) {
+  return (
+    <DecisionRow
+      main={
+        high ? (
+          <HoldButton size="ask" label={label} disabled={disabled} onConfirm={onApprove} />
+        ) : (
+          <Button
+            variant="primary"
+            size="ask"
+            label={label}
+            // Working on it: the spinner says so, without the dimmed look.
+            disabled={disabled && !loading}
+            loading={loading}
+            onPress={onApprove}
+          />
+        )
+      }
+      other={<Button variant="secondary" size="ask" label={refuseLabel} disabled={disabled} onPress={onRefuse} />}
+    />
   );
 }
 

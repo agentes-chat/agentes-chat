@@ -1,3 +1,4 @@
+import type { AnalyticsStep } from "@agenteschat/analytics";
 import {
   ApiError,
   type FirstAgentRest,
@@ -73,6 +74,7 @@ import { ImageCropDialog, OrgMark } from "@/components/ProfilePhoto";
 import { BootSplash } from "@/components/Sky";
 import { ZonePicker } from "@/components/ZoneSelect";
 import { useSignOut } from "@/hooks/useSignOut";
+import { analytics } from "@/lib/analytics";
 import { ARRIVAL_BETA_ONLY, ARRIVAL_PARAM } from "@/lib/arrival";
 import type { ConnectReturn } from "@/lib/connect-return";
 import { sendNewLink } from "@/lib/email-confirmation";
@@ -89,13 +91,25 @@ import { AreaStep } from "./onboarding/AreaStep";
 import { TeamWelcome } from "./onboarding/CelebrateStep";
 import { HireTeam } from "./onboarding/HireStep";
 import { JevStep } from "./onboarding/JevStep";
-import { Box, BoxNote, Pass, PickRows, type ShellFace, World } from "./onboarding/Shell";
+import { Box, Pass, PickRows, type ShellFace, World } from "./onboarding/Shell";
+import { UsageNote } from "./onboarding/UsageNote";
 import "./onboarding.css";
 
 /** Back from paying, `/me` is asked again this often until the hold lifts (as the hold's banner does). */
 const PAID_POLL_MS = 5000;
 /** On the step that connects an AI, its status is read this often: a connection made in another tab moves it on. */
 const AI_POLL_MS = 10_000;
+
+/** Each view as a step of product analytics (its own view, the route being one for all): the funnel, in order. */
+const ANALYTICS_PAGES = {
+  who: "/onboarding/purpose",
+  name: "/onboarding/name",
+  area: "/onboarding/area",
+  agent: "/onboarding/agent",
+  plan: "/onboarding/plan",
+  ai: "/onboarding/ai",
+  celebrate: "/onboarding/celebrate",
+} as const satisfies Record<RailStep | "who" | "name", AnalyticsStep>;
 
 /** The other agent apps' import, over the work step: loaded only when asked for. */
 const ImportAgentsDialog = lazy(() =>
@@ -372,6 +386,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     mutationFn: async (how: "done" | "skipped") => {
       if (!target) return;
       leaving.current = true;
+      analytics.track("onboarding_finished", { how, ai: thinks === true });
       const done = await finishOnboarding(api, target.orgId);
       sessionStore.remove(STORAGE_KEYS.confirmationSent);
       // The answer that finished it says who the person is now: it opens without asking the server again.
@@ -457,14 +472,6 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     },
   });
 
-  // The workspace's name and time zone, changed from the work step's footer.
-  const savePlace = async (next: { name: string; timezone: string }) => {
-    if (!orgId) return;
-    const saved = await api.orgs.updateSettings(orgId, { name: next.name, timezone: next.timezone });
-    qc.setQueryData(keys.settings(orgId), saved);
-    await qc.invalidateQueries({ queryKey: keys.me });
-  };
-
   // The first agent: made from a work (replacing one made a moment ago from another), from "Other", or from the top
   // option the person's AI proposed (the task it found repeated most).
   const start = useStartFirstAgent(orgId ?? "");
@@ -494,10 +501,12 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     if (!orgId) return;
     // The same work again (back from its agent): the agent made for it stays.
     if (row?.area === a && firstAgent?.id === row.agentId) return setPicked(null);
+    analytics.track("onboarding_area_picked", { area: a });
     start.mutate(
       { ...areaAgentInput(t, a, name), replace: replaced },
       {
         onSuccess: async (made) => {
+          analytics.track("onboarding_agent_created", { from: "area", area: a });
           // Work that starts with no app starts with its routine; its first run is the first delivery.
           const routine = openAreaRoutine(t, a, {
             agentId: made.agentId,
@@ -520,6 +529,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
     meta: { silent: true },
     onSuccess: async () => {
       if (!orgId) return;
+      analytics.track("onboarding_agent_created", { from: "import" });
       await Promise.all([
         qc.invalidateQueries({ queryKey: keys.firstDelivery(orgId) }),
         qc.invalidateQueries({ queryKey: keys.agents(orgId) }),
@@ -553,6 +563,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
         task: draft.does.slice(0, 500),
         replace: replaced,
       });
+      analytics.track("onboarding_agent_created", { from: "custom" });
       await qc.invalidateQueries({ queryKey: keys.firstDelivery(orgId) });
       setPicked(null);
       return { id: made.agentId, name: draft.name, role: "", look: normalizeAppearance(CUSTOM_LOOK) };
@@ -566,6 +577,17 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   // heading, which is read out, and where Enter still reaches the step's action.
   // "Other" and the agent it makes share one view: a Connect that makes the agent keeps its flow open.
   const shownView = asking ? (naming ? "name" : "who") : step === "area" && custom ? "agent" : step;
+  // The view on screen as a step of product analytics, and the onboarding's start once (a resumed one isn't one).
+  const analyticsStep: AnalyticsStep = shownView === "ai" && jevShown ? "/onboarding/jev" : ANALYTICS_PAGES[shownView];
+  const startSaid = useRef(false);
+  useEffect(() => {
+    if (!known || !me.data) return;
+    analytics.view(analyticsStep);
+    if (!startSaid.current) {
+      startSaid.current = true;
+      if (asking) analytics.track("onboarding_started");
+    }
+  }, [known, me.data, asking, analyticsStep]);
   const shown = useRef<string | null>(null);
   useEffect(() => {
     if (!known || shown.current === shownView) return;
@@ -704,7 +726,6 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
           <Box
             eyebrow={stepLine}
             title={t("onboarding.workspace.title")}
-            lead={t("onboarding.workspace.lead")}
             onBack={() => setNaming(false)}
             busy={busy}
             acts={
@@ -731,7 +752,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                     onClick={() => setLogoOpen(true)}
                   >
                     {shownLogo ? (
-                      <OrgMark logo={shownLogo} size={48} />
+                      <OrgMark logo={shownLogo} size={40} />
                     ) : typed.trim() ? (
                       <span className="onb__logo-letter">{typed.trim().charAt(0).toUpperCase()}</span>
                     ) : (
@@ -739,7 +760,6 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                     )}
                   </button>
                   <Input
-                    className="onb__big"
                     aria-label={t("onboarding.workspace.name")}
                     value={typed}
                     onChange={(e) => setOrgName(e.target.value)}
@@ -803,8 +823,6 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
           <Box
             eyebrow={stepLine}
             title={t("onboarding.purpose.title")}
-            // Where the person hesitates, beside Continue: the choice isn't final.
-            note={<BoxNote icon="swap">{t("onboarding.flow.switchNote")}</BoxNote>}
             acts={
               <Button
                 variant="primary"
@@ -838,6 +856,8 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                     { value: "team", title: t("onboarding.purpose.team"), text: t("onboarding.purpose.teamLine") },
                   ]}
                 />
+                {/* Product analytics is on from here: said once, with the way to turn it off. */}
+                <UsageNote />
                 {notes}
               </div>
             </Locked>
@@ -857,16 +877,19 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             variant={personalNow ? "personal" : "team"}
             eyebrow={stepLine}
             busy={busy}
-            place={{ name, zone: zoneNow, onSave: savePlace }}
             onArea={startArea}
-            onCustom={() => setCustom(true)}
-            onProposal={(p) =>
+            onCustom={() => {
+              analytics.track("onboarding_area_picked", { area: "custom" });
+              setCustom(true);
+            }}
+            onProposal={(p, app) =>
               pick.mutate(
                 // As an area's agent: the first agent made a moment ago (an area's, or one asked of the AI before)
                 // gives its place to this one, so there is one first agent.
                 { proposalId: p.id, index: 0, replace: replaced },
                 {
                   onSuccess: async () => {
+                    analytics.track("onboarding_agent_created", { from: "ai", ...(app ? { ai: app.id } : {}) });
                     await qc.invalidateQueries({ queryKey: keys.firstDelivery(orgId) });
                     setPicked(null);
                   },
@@ -874,7 +897,10 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
                 },
               )
             }
-            onImport={(card) => setImporting({ card, before: team.map((a) => a.id) })}
+            onImport={(card) => {
+              analytics.track("onboarding_area_picked", { area: "import", ...(card ? { app: card } : {}) });
+              setImporting({ card, before: team.map((a) => a.id) });
+            }}
           />
         ),
       };
@@ -933,6 +959,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             skipping={open.isPending}
             // "Not now", once its question is answered: the photo, then the workspace, the plan waiting there.
             onSkip={() => {
+              analytics.track("onboarding_plan_skipped");
               setPlanLater(true);
               setPicked(null);
               planSkipped.mutate(orgId);
@@ -998,9 +1025,8 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             ) : undefined
           }
           title={t("onboarding.flow.ai.title")}
-          lead={t("onboarding.flow.ai.lead", agentGrammar(agentFace?.name ?? lodiName))}
-          // Agents that already think (a server's own key) go on with Continue; else connecting later asks first.
-          note={thinks === true ? undefined : <BoxNote>{t("arrival.connect.without")}</BoxNote>}
+          // Agents that already think (a server's own key) go on with Continue; else connecting later asks first,
+          // and that question says what waits without an AI.
           acts={
             thinks === true ? (
               <Button
@@ -1028,6 +1054,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             orgId={orgId}
             agents={crew}
             onConnected={(choice) => {
+              analytics.track("onboarding_ai_connected", { ai: choice });
               setAiPick(choice);
               setAiConnected(true);
             }}
@@ -1045,7 +1072,10 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
               <Button
                 loading={aiAnswered.isPending || open.isPending}
                 disabled={aiAnswered.isPending || open.isPending}
-                onClick={finishAi}
+                onClick={() => {
+                  analytics.track("onboarding_ai_skipped");
+                  finishAi();
+                }}
               >
                 {t("onboarding.flow.ai.skipGo")}
               </Button>

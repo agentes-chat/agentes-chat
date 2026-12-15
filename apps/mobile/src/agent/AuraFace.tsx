@@ -1,4 +1,4 @@
-import { WORK_AURA, workAuraColors, workAuraStops, workAuraWidth } from "@agenteschat/ui/agent/aura";
+import { WORK_AURA, workAuraColors, workAuraStops } from "@agenteschat/ui/agent/aura";
 import {
   Canvas,
   createPicture,
@@ -19,7 +19,8 @@ import {
   useSharedValue,
 } from "react-native-reanimated";
 import { useReducedMotion, useTheme } from "@/ui/theme";
-import { livingStill, useLivePaused } from "./live";
+import { auraLayout } from "./aura-layout";
+import { useLivePaused, workStill } from "./live";
 
 /**
  * The aura's steps a second. Its light moves under a point a step at this rate on a face's size, so the display's own
@@ -89,8 +90,9 @@ function drawAura(canvas: SkCanvas, a: Aura, phase: number, still: boolean, ms: 
 
 /**
  * The aura's time in ms on the UI thread, in steps of `AURA_FPS`, that runs only while `moving`: a still aura has no
- * frame callback at all. While living things hold still (`livingStill`: a list moving, a screen sliding in, the app in
- * the background) it stays where it is, read on the UI thread itself, and carries on from there, never jumping.
+ * frame callback at all. While an agent at work holds still (`workStill`: a screen sliding in, the app in the
+ * background) it stays where it is, read on the UI thread itself, and carries on from there, never jumping. A list
+ * moving never holds it: the aura is the sign of work, and it costs the JS thread nothing.
  */
 function useAuraClock(moving: boolean): SharedValue<number> {
   const clock = useSharedValue(0);
@@ -98,7 +100,7 @@ function useAuraClock(moving: boolean): SharedValue<number> {
   const tick = useCallback(
     (frame: FrameInfo) => {
       "worklet";
-      if (livingStill.value) return;
+      if (workStill.value) return;
       exact.value += Math.min(frame.timeSincePreviousFrame ?? 0, MAX_STEP_MS);
       const next = Math.floor(exact.value / AURA_STEP_MS) * AURA_STEP_MS;
       // Written only when it moves: every write draws the aura again.
@@ -117,7 +119,7 @@ function useAuraClock(moving: boolean): SharedValue<number> {
  * An agent at work (the web's `AgentAura`, `WORK_AURA`): its face in its aura, a fine line in its own tones right
  * outside the tile's edge, following its corners, that breathes, with a brighter light running round it. With Reduce
  * Motion only the line stays, stronger. Drawn by Skia on the UI thread, under the face, from a clock that runs only
- * while it moves: still on a screen or a part of one that isn't showing (`LivePause`), held while a list moves. Each
+ * while it moves: still on a screen or a part of one that isn't showing (`LivePause`), moving while a list does. Each
  * face starts at its own point of the lap. The aura takes no room: it sits right outside the face. `side`: the side it
  * is drawn for, the face's own unless something around it asks for another. `round`: the face's tile is a circle (its
  * corner half its side, at the end of a pill: the conversation's), and the aura is one too, so it keeps one distance
@@ -128,7 +130,8 @@ function useAuraClock(moving: boolean): SharedValue<number> {
 export function AuraFace({
   color,
   size,
-  side = size,
+  side: tileSide = size,
+  body,
   round = false,
   on = true,
   children,
@@ -136,6 +139,8 @@ export function AuraFace({
   color: string;
   size: number;
   side?: number | undefined;
+  /** For a transparent portrait, trace the body underneath its accessories. */
+  body?: { x: number; y: number; inner: number };
   round?: boolean | undefined;
   on?: boolean | undefined;
   children: ReactNode;
@@ -145,9 +150,7 @@ export function AuraFace({
   const dark = useTheme().scheme === "dark";
   const [phase] = useState(() => Math.random() * WORK_AURA.lap);
   const clock = useAuraClock(on && !reduced && !paused);
-  const width = workAuraWidth(side);
-  // A point past the line on each side for its smoothed edge.
-  const box = Math.ceil(side + width * 2) + 2;
+  const { side, width, box, left, top } = auraLayout(size, tileSide, body);
   const aura = useMemo((): Aura => {
     const tones = workAuraColors(color, dark);
     const stops = workAuraStops(tones);
@@ -192,10 +195,7 @@ export function AuraFace({
       importantForAccessibility={on ? "no-hide-descendants" : "auto"}
     >
       {on ? (
-        <Canvas
-          pointerEvents="none"
-          style={[styles.aura, { width: box, height: box, left: (size - box) / 2, top: (size - box) / 2 }]}
-        >
+        <Canvas pointerEvents="none" style={[styles.aura, { width: box, height: box, left, top }]}>
           <Picture picture={picture} />
         </Canvas>
       ) : null}

@@ -1,9 +1,9 @@
 import { type ThreadInfo, useApi, useMarkAllThreadsRead, useThreadList, useThreadMutation } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { stopThreadWork, threadTitle } from "@agenteschat/client/lib/threads";
-import { useCallback, useMemo, useState } from "react";
+import { stopThreadWork } from "@agenteschat/client/lib/threads";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { STORED } from "@/lib/storage";
 import { Button, type HeaderAction, RefreshControl, SkeletonList, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -15,6 +15,7 @@ import { TeamSkyEmpty } from "../shared/TeamSkyEmpty";
 import { ConversationItem } from "./ConversationRowView";
 import { CollapsibleSection, useCollapsedSections } from "./HomeSection";
 import { type ConversationRow, THREAD_SECTIONS, threadRows, threadSections, unreadThreadCount } from "./logic";
+import { askThreadWork } from "./thread-work";
 import { useConversationRows, useRowFacts } from "./useRows";
 
 /** Rows whose agent moves (a long list stays light). */
@@ -123,7 +124,7 @@ export function ThreadsScreen() {
         </>
       ) : list.failed && rows.length === 0 ? (
         // Nothing kept to read: the list's error, with the way to ask again.
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed onRetry={() => void list.refetch()} size="page" />
       ) : rows.length === 0 ? (
         <TeamSkyEmpty
           title={t("mobile.empty.threads.title")}
@@ -164,24 +165,30 @@ export function ThreadsScreen() {
             </View>
           ) : null}
           {sections.map((s) => {
-            const off = collapsed.includes(s.key);
-            return (
+            // One kind alone needs no heading: "Threads" under the title "Threads" said it twice, and a heading
+            // folded away would hide the whole list.
+            const alone = sections.length === 1;
+            const off = !alone && collapsed.includes(s.key);
+            const items = s.rows.map((r, i) => (
+              <ConversationItem
+                key={r.key}
+                row={r}
+                facts={factsOf(r)}
+                divider={i > 0}
+                live={!off && live++ < LIVE_ROWS}
+                {...(picked ? { onPick, picked: picked.has(r.threadId) } : {})}
+              />
+            ));
+            return alone ? (
+              <Fragment key={s.key}>{items}</Fragment>
+            ) : (
               <CollapsibleSection
                 key={s.key}
                 title={t(`mobile.threads.section.${s.key}`)}
                 collapsed={off}
                 onToggle={() => toggle(s.key)}
               >
-                {s.rows.map((r, i) => (
-                  <ConversationItem
-                    key={r.key}
-                    row={r}
-                    facts={factsOf(r)}
-                    divider={i > 0}
-                    live={!off && live++ < LIVE_ROWS}
-                    {...(picked ? { onPick, picked: picked.has(r.threadId) } : {})}
-                  />
-                ))}
+                {items}
               </CollapsibleSection>
             );
           })}
@@ -191,10 +198,7 @@ export function ThreadsScreen() {
   );
 }
 
-/**
- * Closes the picked threads, all at once. Work still running in one asks first, as the web does: stop it and close, or
- * let it finish and close now (its reply lands in the closed thread without reopening it).
- */
+/** Closes the picked threads, all at once. Work still on in one asks first (`askThreadWork`). */
 function useBulkClose() {
   const { t } = useTranslation();
   const toast = useToast();
@@ -217,20 +221,7 @@ function useBulkClose() {
       if (count > 0) toast({ title: t("threads.toast.closeMany", { count }), icon: "check" });
       if (count < threads.length) toast({ title: t("mobile.app.failed"), icon: "x" });
     };
-    const working = threads.filter((x) => x.working);
-    const [one] = working;
-    if (!one) return void close(false);
-    Alert.alert(
-      working.length === 1
-        ? t("threads.work.titleOne", { title: threadTitle(one) })
-        : t("threads.work.titleMany", { count: working.length }),
-      t("threads.work.text.close"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t("threads.work.stop.close"), style: "destructive", onPress: () => void close(true) },
-        { text: t("threads.work.later.close"), onPress: () => void close(false) },
-      ],
-    );
+    askThreadWork(t, threads, "close", (stop) => void close(stop));
   };
 }
 

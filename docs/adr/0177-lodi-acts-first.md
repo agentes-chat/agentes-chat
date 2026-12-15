@@ -398,3 +398,45 @@ person whose messages went unanswered.
   cap, or read as needing no agent), with an "Abrir" card on the channel or the agent's page. Once per person, channel
   and reason, and one such line a person a day. It follows "Cuidar da equipe" like the watch's other causes. The sweep
   queues a look when such a decision is under 20 minutes old.
+
+## Addendum (2026-12-05): rules for every agent, and instructions that disagree
+
+People give one agent a rule that holds for the whole team ("never publish without the editor's review"), and agents'
+instructions drift apart on the same matter (one says discounts up to 10%, another up to 15%). The right hand now offers
+to settle both, under "Cuidar da equipe" (`right-hand-rules.ts`, a lane sharing the `teamWatch` switch, listed once).
+Nothing is applied before a person picks: both are proposals (`offerTextChange`, never queued for the agents' review of
+ADR 0219) on one card, `meta.actionCard` `rule_choice`, whose buttons accept a choice's rows and refuse the others.
+Applied rows keep their Desfazer.
+
+- A rule a person gave one agent (`context/rules.ts`) queues one look 15 minutes after it is stored
+  (`right_hand.rule_spread`, from `insertContextItem`). The judge (`rule_spread`, one yes/no) reads whether it names
+  nothing only that agent does. Yes, and its giver may change the workspace context: a card in their DM with the right
+  hand, "Você pediu a @leo: "…". Vale para todos os 9 agentes?" (`chat.body.rule_spread`, the count from the server),
+  with "Aplicar a todos" (the rule goes to the workspace context every agent reads, and leaves the agent's own rules
+  while applied) and "Só @leo" (refused, never offered again).
+- Once a week (`right_hand.instruction_conflicts`, only when an agent's instructions changed since the last look) the
+  summary model reads the agents' instructions for lines that disagree. A card is made only from the agents' own
+  words: each version's line found once in each of its agents' instructions, each button's words inside that line, so
+  no number on it is the model's. Picking a version writes its line in place of the others'. It goes to the first of
+  the agents' keepers, then of who configures the workspace, who may decide every row: agents kept by different people
+  get no card. A version refused once is not offered again.
+- The web (`RuleChoiceCardView`) and the phone (`SettingsCard.tsx`) draw the same card. No push, no inbox row: it waits
+  in the DM.
+
+## Addendum (2026-12-05): each agent's week against its own usual
+
+The right hand watches how each agent works and speaks only of an outlier, never of counts.
+
+- Once a week (the UTC Monday), with no model call, `agent-quality.ts` measures each agent that worked: runs done and
+  failed, the median time of a run, approvals asked and refused, bad outcomes besides refused approvals (a task
+  reopened, a merge reverted, CI failed), people asking it to redo its work in the same conversation (a word list in
+  the app's languages, compared only with the agent's own usual), and cost per task it closed. Kept in
+  `agent_quality_weeks`, one row per agent and week.
+- Each measure is compared with its average over the four weeks before (two of them with work at least). One past its
+  threshold (at least twice its usual, with a floor per measure) is the week's flag: at most one per agent.
+- The flag is one row (`quality`, in `moreRows`) on the next card of the agent's owner (an agent with no owner: its
+  administrators'), once. Applying it sends the right hand, as the person, the numbers and a request to propose a change
+  to its instructions (redo asks, refusals, setbacks) or its settings (failures, slowness, cost): the change itself is
+  the usual `propose_instruction_change` or `propose_settings_change` card. Dismiss puts it away.
+- The agent's page (Atividade on the web, the profile on the phone) shows the same numbers as "Desempenho", to its
+  owner and who manages it (as its runs). Cost only to who may see usage.

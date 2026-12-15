@@ -3,7 +3,7 @@
 - Status: Accepted (built)
 - Date: 2026-11-02
 - Extends: ADR 0008 (runs), 0015 (tool gateway: `tool_call` steps), 0032 ("Calm waits": the computer's line), 0053 (routines' background runs), 0084 (agent status), 0121 (long work)
-- Code: engine `packages/engine/src/task-manager.ts` (`taskManager`, `agentActivity`, `taskSteps`), `run-stopped.ts` (`tellAgentStopped`, `setStopReason`, `stoppedText`), `cancel.ts` (`cancelRun` takes `reason` and `tell`), `notices.ts` (`run_stopped`), `notification-producers.ts`; server `routes/app/management.ts` (`GET …/task-manager`, `GET …/task-manager/{id}/steps`, `POST …/runs/{id}/stop-reason`, `reason` on `POST …/runs/{id}/cancel`); client `lib/task-manager.ts`, `lib/notices.ts` (`stoppedNoticeOf`), `api/queries.ts` (`useTaskManager`, `useStopTasks`, `useStopReason`); web and phone screens and the chat's strip
+- Code: engine `packages/engine/src/task-manager.ts` (`taskManager`, `agentActivity`, `taskSteps`), `run-stopped.ts` (`tellAgentStopped`, `stoppedText`), `cancel.ts` (`cancelRun` takes `reason` and `tell`), `notices.ts` (`run_stopped`), `notification-producers.ts`; server `routes/app/management.ts` (`GET …/task-manager`, `GET …/task-manager/{id}/steps`, `reason` on `POST …/runs/{id}/cancel`); client `lib/task-manager.ts`, `lib/notices.ts` (`stoppedNoticeOf`), `api/queries.ts` (`useTaskManager`, `useStopTasks`); web and phone screens and the chat's strip
 
 ## Context
 
@@ -44,7 +44,7 @@ There is no per-task CPU: computers report only their own load, sampled every fe
 
 Two stops tell nothing: "stop and send" (the message sent with it says what to do, `stopMessageId` or `tell: false` in `steering.ts`) and an agent stopping its own background work on a person's word (`work-tools.ts`).
 
-The reason can come with the stop (the "stop all" confirmation) or after it: `setStopReason` (`POST …/runs/{id}/stop-reason`) lets whoever stopped it add one, once; the notice's text changes and the agent reads it on its next turn.
+The reason comes with the stop (the stop confirmation's optional field, or the right hand's stop tool); amended 2026-12-11: adding one after the stop ("Add a reason" on the stop line and the task panel, `POST …/runs/{id}/stop-reason`) was removed, a second way to say what the stop already asks for, on every stop line. A reason given with the stop still shows on the line.
 
 ### 4. The computer's line
 
@@ -120,3 +120,19 @@ menu from the button (`BarMenu`), the conversation's options after them. While t
 that count in Material 3's badge, amber. Material's menu rows are one line: the words iOS's rows say under their names
 (what waits on you, how the computer stands) are not shown there; the amber count on "⋮" still says what waits. A
 person's DM and a thread keep "⋮" as the app's sheet, and a pane's bar keeps its buttons.
+
+## Addendum (2026-12-05): Agora's glyph counts who works
+
+At the tool column's foot, two faces in their auras read as one more agent's row, and the amber square stood out more
+than what it meant. The glyph is now always a line of activity (`activity`, its own icon), a sibling of the gear under
+it:
+
+- **At rest** it is quiet, in the place's own colour.
+- **While agents work** it takes the ink. At the column's foot how many work shows under it in the tile's own 40px; a
+  new count draws the line once, left to right (not with reduced motion). In a row's 32px (beside the bell in a
+  personal workspace, a phone's drawer) a number under the icon crowds the row, so there the colour alone says it.
+- **While something waits on you** the icon takes the wait tone; the count of who works stays. What waits on you still
+  has no count here: the bell and "Esperando você" count.
+- **Its tip names who**, one line each in the agents' list's words ("Atlas · Trabalhando · 30 min"): who waits on you
+  first, then who works, longest at it first, then how many things wait on you when some are not an agent's. Screen
+  readers keep the counts. Faces stay in its list.
