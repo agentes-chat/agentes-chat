@@ -3,6 +3,7 @@ import {
   type AiAccounts,
   type ApiClient,
   ApiError,
+  type AppNotification,
   type Approval,
   type BrowserProfile,
   type CodeSession,
@@ -47,6 +48,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
+import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto, bubbleWork } from "./bubbles";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -55,6 +57,8 @@ import { notification } from "../../web/test/fakes/notifications";
  */
 export type World = {
   signedIn: boolean;
+  /** Offline gallery images for this screenshot, keyed by fixed attachment id. */
+  gallery?: { pictures: Record<string, string>; note?: { id: string; name: string; text: string } };
   /** The fake's own sample files, wiki pages, skills and routines; off: none. */
   samples?: boolean;
   /** Changes the seeded (English) state; its return value replaces it. */
@@ -63,6 +67,8 @@ export type World = {
   prepare?: (api: ApiClient) => void;
   /** Frames pushed on the first socket once it is open (an agent at work: `agent.run`). */
   live?: (socket: FakeSocket) => void;
+  /** A notice that arrives while reading a different conversation. */
+  notice?: AppNotification;
   /**
    * What the world adds through the fake's own api before any screen reads it, and fixed ids for what the fake names
    * as it seeds (`mockId`: a name that changes with the order screens first read things): each key stands for the id
@@ -886,6 +892,7 @@ function workApi(api: ApiClient, phone = true) {
     ],
   } as unknown as NonNullable<ApiClient["browserProfiles"]>;
   const boards = fakeDashboardsOf.get(api);
+  if (boards) boards.defaultDashboardId = BOARD_ID;
   boards?.addBoard({
     id: BOARD_ID,
     title: "Acme today",
@@ -1621,6 +1628,38 @@ const dayGreetingWorld: World = {
 };
 
 export const WORLDS: Record<string, World> = {
+  "bubble-requests": bubbleRequests,
+  "bubble-work": bubbleWork,
+  "bubble-files": bubbleFiles,
+  "bubble-album": bubbleAlbum,
+  "bubble-tall-photo": bubbleTallPhoto,
+  notice: {
+    signedIn: true,
+    notice: notification({
+      id: "n-mention",
+      kind: "mention",
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-1" },
+      latest: { text: "The report is ready. Can you check the numbers before I share it with the team?" },
+      updatedAt: ago(1),
+    }),
+  },
+  "notice-question": {
+    signedIn: true,
+    locale: "pt-BR",
+    notice: notification({
+      id: QUESTION_ID,
+      kind: "agent_question",
+      waiting: true,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-report", questionId: "q-report" },
+      latest: {
+        text: "Quando devo enviar o relatório?",
+        suggestions: ["Enviar agora", "Esperar a equipe conferir os números amanhã de manhã"],
+      },
+      updatedAt: ago(1),
+    }),
+  },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
   "agent-status": statusWorld,
