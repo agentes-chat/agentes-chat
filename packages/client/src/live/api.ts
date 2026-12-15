@@ -1,11 +1,10 @@
-import { fromBase64 } from "@agenteschat/live";
+// The codec alone: the package's root brings every live kind with Yjs, which a phone's launch has no use for.
+import { fromBase64 } from "@agenteschat/live/base64";
 import type { LiveMode } from "@agenteschat/live/protocol";
 import { enc, type Requester } from "../api/http";
 import type { Artifact } from "../api/types";
 import { withoutTrailingSlashes } from "../lib/server";
 import {
-  type AskAgentInput,
-  type AskAgentResult,
   type CreateLiveFileInput,
   type ImageModelOption,
   type ImageRequestResult,
@@ -13,11 +12,13 @@ import {
   isLiveFileKind,
   type LiveAsset,
   type LiveAssetSource,
+  type LiveFileFont,
   type LiveFileState,
   type LiveKind,
   type LiveVersionSaved,
   type OfficePreview,
   type PresenceSummary,
+  type ResolvedMark,
 } from "./types";
 
 /**
@@ -47,10 +48,17 @@ export interface LiveApi {
   uploadAsset(orgId: string, fileId: string, file: File): Promise<LiveAsset>;
   /** A picture copied in: from a Drive file the person reads, or from another live file. */
   copyAsset(orgId: string, fileId: string, from: LiveAssetSource): Promise<LiveAsset>;
-  /** The address of a picture of the file (same origin on the web; the server's on the phone). */
+  /** The file's own fonts (brought from the Drive, ADR 0220 §2), regular faces first. */
+  fileFonts(orgId: string, fileId: string): Promise<LiveFileFont[]>;
+  /** The address of a picture or a font of the file (same origin on the web; the server's on the phone). */
   assetUrl(orgId: string, fileId: string, assetId: string): string;
-  /** "Perguntar a um agente": the message to the agent, carrying the file and what is selected. */
-  ask(orgId: string, fileId: string, input: AskAgentInput): Promise<AskAgentResult>;
+  /**
+   * The app's picture of the place a comment points at in a picture, a video or a PDF (ADR 0208): a small PNG or
+   * JPEG, named in the message's `liveRef.selection` (`crop`, `frame`) and served by `assetUrl`.
+   */
+  uploadMark(orgId: string, fileId: string, picture: Blob): Promise<LiveAsset>;
+  /** "Resolve" on a comment with a pin (or opening it again): who resolved it and when, or null when open. */
+  resolveComment(orgId: string, messageId: string, resolved: boolean): Promise<{ resolved: ResolvedMark | null }>;
   /** An uploaded Office file as the apps draw it (ADR 0198), at a version (default: the latest). */
   officePreview(orgId: string, fileId: string, version?: number): Promise<OfficePreview>;
   /** The address of a picture inside an uploaded deck, by the name its preview gives it. */
@@ -127,8 +135,18 @@ export function createLiveApi(request: Requester, options: { upload?: LiveUpload
       return upload<LiveAsset>(`${file(orgId, fileId)}/assets`, form);
     },
     copyAsset: (orgId, fileId, from) => request<LiveAsset>(`${file(orgId, fileId)}/assets/copy`, { json: from }),
+    fileFonts: async (orgId, fileId) =>
+      (await request<{ fonts: LiveFileFont[] }>(`${file(orgId, fileId)}/fonts`)).fonts,
     assetUrl: (orgId, fileId, assetId) => `${base}${file(orgId, fileId)}/assets/${enc(assetId)}`,
-    ask: (orgId, fileId, input) => request<AskAgentResult>(`${file(orgId, fileId)}/live/ask`, { json: input }),
+    uploadMark: (orgId, fileId, picture) => {
+      const form = new FormData();
+      form.append("file", picture, picture.type === "image/png" ? "mark.png" : "mark.jpg");
+      return upload<LiveAsset>(`${file(orgId, fileId)}/marks`, form);
+    },
+    resolveComment: (orgId, messageId, resolved) =>
+      request<{ resolved: ResolvedMark | null }>(`${org(orgId)}/messages/${enc(messageId)}/resolve`, {
+        json: { resolved },
+      }),
     officePreview: async (orgId, fileId, version) =>
       officePreviewOf(await request<unknown>(`${file(orgId, fileId)}/preview`, { query: { version } }), base),
     previewMediaUrl: (orgId, fileId, name, version) =>

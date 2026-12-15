@@ -1,7 +1,17 @@
-import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, expect, jest, setDefaultTimeout, test } from "bun:test";
 import { schema } from "@agenteschat/db";
 import { type ModelRequest, systemText, textOf } from "@agenteschat/providers";
-import { createLlmJudge, drainOutbox, postPersonMessage, type ToolSource } from "../src";
+import {
+  createLlmJudge,
+  drainOutbox,
+  type Judge,
+  JudgeBudgetError,
+  postPersonMessage,
+  type ToolSource,
+  TURN_END_CHECK_BUDGET_MS,
+  withJudgeBudget,
+} from "../src";
+import { continuationVerdict } from "../src/continuation";
 import { type Fixture, setup } from "./fixtures";
 
 /**
@@ -100,6 +110,12 @@ test("a request done in one step: two model round trips and one turn-end judgmen
   expect(report.judgments.filter((k) => k === "follow_through")).toHaveLength(1);
   // The turn's end waits for its one judgment alone.
   expect(report.stages.some((s) => s.startsWith("turn_end#2"))).toBe(true);
+  // The call it ran is a stage of its own between the two turns, never in the next turn's model time.
+  expect(report.stages.map((s) => s.split(" ")[0]).filter((s) => /^(model|tools)#/.test(s ?? ""))).toEqual([
+    "model#1",
+    "tools#1",
+    "model#2",
+  ]);
 });
 
 test("told to go on, a turn that only re-runs the same call earns no second nudge", async () => {
@@ -162,5 +178,118 @@ test("the small model judging without Jev: the questions lead as a cached prefix
   const user = textOf(followThrough?.messages[0]?.content ?? "");
   expect(JSON.parse(user)).toEqual({ state: expect.any(Object) });
   const steps = await f.db.select().from(schema.agentRunSteps);
+  // A small model that fails is no platform cap: the turn ends as done, with no self-check turn.
   expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "judge_error")).toBe(true);
+  expect(steps.filter((s) => s.data.nudged === "unchecked")).toHaveLength(0);
+  expect(posted.filter((m) => m.body === "Pronto: está salvo.")).toHaveLength(1);
+});
+
+test("a turn end's checks share one wait: a checker that never answers holds the reply TURN_END_CHECK_BUDGET_MS, not its own timeout", async () => {
+  f = await setup({ reply: () => ({ chunks: ["Pronto: está salvo."] }) });
+  const base = f.context.judge;
+  if (!base) throw new Error("the fixture has a judge");
+  f.context.judge = {
+    name: base.name,
+    ask: (request) => (request.kind === "follow_through" ? new Promise(() => {}) : base.ask(request)),
+  };
+  const started = performance.now();
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+    body: "@dev salva isso",
+  });
+  await drainOutbox(f.db, f.handlers);
+  const elapsed = performance.now() - started;
+
+  const [run] = await f.db.select().from(schema.agentRuns);
+  expect(run?.status).toBe("done");
+  const posted = (await f.db.select().from(schema.messages)).filter((m) => m.authorType === "agent");
+  expect(posted.map((m) => m.body)).toContain("Pronto: está salvo.");
+  expect(elapsed).toBeGreaterThanOrEqual(TURN_END_CHECK_BUDGET_MS - 50);
+  expect(elapsed).toBeLessThan(TURN_END_CHECK_BUDGET_MS + 3_000);
+  const steps = await f.db.select().from(schema.agentRunSteps);
+  expect(steps.some((s) => (s.data.continuation as { rule?: string } | undefined)?.rule === "judge_error")).toBe(true);
+});
+
+test("withJudgeBudget: one wait for all of a turn end's checks; after a timeout the run's later checks fail at once", async () => {
+  // On a fake clock: the wait is the code's arithmetic, never how fast the machine ran it.
+  jest.useFakeTimers();
+  try {
+    const asked: string[] = [];
+    const judge: Judge = {
+      name: "fake",
+      ask: (request) => {
+        asked.push(request.kind);
+        return new Promise((resolve) =>
+          setTimeout(
+            () => resolve({ verdict: { choice: "done", probabilities: { done: 1 } } }),
+            request.kind === "slow" ? 1_000 : 40,
+          ),
+        );
+      },
+    };
+    const ask = (j: Judge, kind: string) => j.ask({ orgId: "o", kind, state: {}, questions: {} });
+    const slow = { timedOut: false };
+
+    // In the wait: answered as the judge answers.
+    const quick = ask(withJudgeBudget(judge, 500, slow), "quick");
+    jest.advanceTimersByTime(40);
+    expect(await quick).toEqual({ verdict: { choice: "done", probabilities: { done: 1 } } });
+    expect(slow.timedOut).toBe(false);
+
+    // Two checks of one turn end share its wait: the second gets only what the first left (100 - 40 ms).
+    const turnEnd = withJudgeBudget(judge, 100, slow);
+    const first = ask(turnEnd, "quick");
+    jest.advanceTimersByTime(40);
+    await first;
+    let failed: unknown = null;
+    const second = ask(turnEnd, "slow").catch((e: unknown) => {
+      failed = e;
+    });
+    jest.advanceTimersByTime(59);
+    await Promise.resolve();
+    expect(failed).toBeNull();
+    jest.advanceTimersByTime(1);
+    await second;
+    expect(failed).toBeInstanceOf(JudgeBudgetError);
+    expect(slow.timedOut).toBe(true);
+
+    // The run's next turn end doesn't wait again, nor asks.
+    asked.length = 0;
+    await expect(ask(withJudgeBudget(judge, 500, slow), "quick")).rejects.toBeInstanceOf(JudgeBudgetError);
+    expect(asked).toEqual([]);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("continuationVerdict: past the turn end's wait it neither asks again without the learn question nor reports it", async () => {
+  let asks = 0;
+  const slow = { timedOut: true };
+  const judge = withJudgeBudget(
+    {
+      name: "fake",
+      ask: async () => {
+        asks++;
+        return {};
+      },
+    },
+    1_000,
+    slow,
+  );
+  const failed: unknown[] = [];
+  await expect(
+    continuationVerdict(judge, {
+      orgId: "o",
+      agentId: "a",
+      runId: "r",
+      request: "salva isso",
+      reply: "Pronto.",
+      means: [],
+      tried: [],
+      runKind: "conversation",
+      onLearn: () => {},
+      onLearnFailed: (error) => failed.push(error),
+    }),
+  ).rejects.toBeInstanceOf(JudgeBudgetError);
+  expect(asks).toBe(0);
+  expect(failed).toEqual([]);
 });

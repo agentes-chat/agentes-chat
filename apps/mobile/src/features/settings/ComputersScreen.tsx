@@ -11,8 +11,10 @@ import {
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { type NoComputer, setupView } from "@agenteschat/client/lib/computer";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { computerState, machineTitle } from "@agenteschat/client/lib/machines";
+import { upperFirst } from "@agenteschat/client/lib/format";
+import { computerStateText, machineTitle } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
+import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { helpUrl } from "@agenteschat/client/lib/server";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import type { TFunction } from "i18next";
@@ -20,13 +22,24 @@ import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, Text, useToast } from "@/ui";
+import {
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  rowFace,
+  SkeletonList,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { computerIcon } from "../outages/logic";
+import { openRightHandSettings } from "../right-hand/SettingsScreen";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useMeId } from "../shared/hooks";
+import { useMeId, useMyRoleIds } from "../shared/hooks";
 import { FocusLive, goBack, successHaptic } from "../shared/parts";
 import { type AgentComputerPick, agentComputerPick, NO_COMPUTER, noComputerKey } from "./logic";
 import { Gap, SettingsPage } from "./parts";
@@ -125,6 +138,7 @@ export function AgentComputers() {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const meId = useMeId();
+  const myRoleIds = useMyRoleIds();
   const agents = useAgents(orgId);
   const machines = useMachines(orgId);
   const setupQ = useComputerSetup(orgId);
@@ -145,22 +159,28 @@ export function AgentComputers() {
             const pick = agentComputerPick({
               agent: a,
               meId,
+              myRoleIds,
               admin: managesAgent(a),
               machines: machines.data ?? [],
               setup,
             });
+            // Each person picks where their own right hand works on its settings (ADR 0175): its row opens them.
+            const rightHand = isRightHand(a);
             return (
               <GroupedRow
                 key={a.id}
-                leading={<AgentFace agentId={a.id} size={30} live={false} />}
+                leading={<AgentFace agentId={a.id} size={rowFace(30)} live={false} />}
                 label={a.name}
                 value={choiceName(t, org ?? null, pick, pick.value)}
-                chevron={pick.canPick}
-                {...(pick.canPick
-                  ? {
-                      onPress: () => router.push({ pathname: "/settings/computers/agent", params: { agentId: a.id } }),
-                    }
-                  : {})}
+                chevron={pick.canPick || rightHand}
+                {...(rightHand
+                  ? { sub: t("computers.agents.rightHandHint"), subLines: 0, onPress: openRightHandSettings }
+                  : pick.canPick
+                    ? {
+                        onPress: () =>
+                          router.push({ pathname: "/settings/computers/agent", params: { agentId: a.id } }),
+                      }
+                    : {})}
               />
             );
           })}
@@ -176,10 +196,11 @@ export function AgentComputers() {
  * back with a toast.
  */
 export function AgentComputerScreen({ agentId }: { agentId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const { orgId, org } = useOrg();
   const meId = useMeId();
+  const myRoleIds = useMyRoleIds();
   const agents = useAgents(orgId);
   const machines = useMachines(orgId);
   const setupQ = useComputerSetup(orgId);
@@ -199,7 +220,14 @@ export function AgentComputerScreen({ agentId }: { agentId: string }) {
       </SettingsPage>
     );
   }
-  const pick = agentComputerPick({ agent, meId, admin: managesAgent(agent), machines: machines.data ?? [], setup });
+  const pick = agentComputerPick({
+    agent,
+    meId,
+    myRoleIds,
+    admin: managesAgent(agent),
+    machines: machines.data ?? [],
+    setup,
+  });
   const choose = (id: string) => {
     if (id === pick.value) {
       goBack();
@@ -239,7 +267,8 @@ export function AgentComputerScreen({ agentId }: { agentId: string }) {
             key={m.id}
             icon={computerIcon(m.os)}
             label={machineTitle(m, t("machines.host.label"))}
-            sub={t(`computers.agents.state.${computerState(m)}`)}
+            // A row's own line starts with a capital (the web's word sits mid-line, "Studio Mac · online").
+            sub={upperFirst(computerStateText(t, m), i18n.language)}
             checked={pick.value === m.id}
             disabled={setTarget.isPending}
             onPress={() => choose(m.id)}
