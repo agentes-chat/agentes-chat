@@ -74,6 +74,37 @@ export function useSetAccountPermissions(orgId: string) {
   });
 }
 
+/**
+ * "Usar créditos do ChatGPT" on a ChatGPT plan (`accountId`) or a computer's own sign-in (`machineId`): its owner's
+ * switch, off by default. The meters' "Usando os créditos" rides on the usage views, so those refetch too.
+ */
+export function useSetPlanCredits(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ target, on }: { target: { accountId: string } | { machineId: string }; on: boolean }) =>
+      api.machines.setPlanCredits(orgId, target, on),
+    onSuccess: ({ on }, { target }) => {
+      if ("accountId" in target)
+        qc.setQueryData<AiAccounts>(keys.aiAccounts(orgId), (old) =>
+          old?.hub
+            ? {
+                ...old,
+                hub: {
+                  ...old.hub,
+                  accounts: old.hub.accounts.map((a) =>
+                    a.id === target.accountId || a.sameAs === target.accountId ? { ...a, creditsOn: on } : a,
+                  ),
+                },
+              }
+            : old,
+        );
+      for (const key of [keys.aiAccounts(orgId), keys.planUsage(orgId), keys.agents(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 /** "Continuar com a chave de API quando todos os planos estiverem no limite" (admins). */
 export function useSetKeyFallback(orgId: string) {
   const api = useApi();
@@ -241,7 +272,7 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
     current,
     selected: rows.find((r) => r.selected) ?? null,
     models: (row, t) => aiChoiceModels(t, row, { current, options: optionsFor(row), models: catalog }),
-    efforts: (row, model) => aiChoiceEfforts(row, model, optionsFor(row)),
+    efforts: (row, model) => aiChoiceEfforts(row, model, optionsFor(row), catalog),
     choose: (row) => aiChoiceOf(row, current),
     save: (choice, options) => mutation.mutateAsync({ choice, ...(options?.preview ? { preview: true } : {}) }),
     saving: mutation.isPending,
