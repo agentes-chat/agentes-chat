@@ -1697,7 +1697,6 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
-  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
   // On the stage, held while it reconnects: the room's members stay, and the header shows no clock that ticks.
   "call-stage": {
     ...callsWorld,
@@ -1764,6 +1763,7 @@ export const WORLDS: Record<string, World> = {
       });
     },
   },
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
   "calls-free": {
     ...callsWorld,
     state: (state) => {
