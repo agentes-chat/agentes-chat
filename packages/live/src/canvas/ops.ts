@@ -2,6 +2,16 @@ import * as Y from "yjs";
 import type { PeerUser } from "../awareness";
 import { LiveEditError } from "../errors";
 import { isOrderKey, keyBetween, restack, type StackMove } from "../fractional";
+import {
+  type CanvasScreen,
+  cleanGroupName,
+  cleanScreen,
+  groupAndInner,
+  groupMembersOf,
+  type LiveGroup,
+  outermostGroup,
+  usedGroups,
+} from "../groups";
 import { newId } from "../ids";
 import { LIVE_LIMITS } from "../limits";
 import { isLiveOrigin } from "../origins";
@@ -12,9 +22,11 @@ import { arrowPath, type Box, center, type Point, pointsBounds, union } from "./
 import { placeBoxes } from "./place";
 import {
   COMMON_PROPS,
+  canvasGroupsMapOf,
   canvasMapOf,
   cleanProp,
   descendantsOf,
+  readCanvasGroups,
   readShapeById,
   readShapes,
   shapeBounds,
@@ -47,6 +59,88 @@ const limits = LIVE_LIMITS.canvas;
 
 /** Reads for placement and geometry leave the rich text out. */
 const GEOMETRY = { text: false } as const;
+
+// ── Screens (ADR 0276 §5) ───────────────────────────────────────────────────────────────────────────────────────
+
+/** The canvas's screens: each screen group's id and the shapes it holds (its inner groups' included). */
+function screenMembers(doc: Y.Doc, shapes: readonly ShapeView[]): Map<string, Set<string>> {
+  const groups = readCanvasGroups(doc);
+  const out = new Map<string, Set<string>>();
+  for (const g of groups) if (g.screen) out.set(g.id, new Set(groupMembersOf(shapes, groups, g.id)));
+  return out;
+}
+
+/**
+ * The screens a change to `touched` shapes ends: every screen it reaches, except one it takes whole when `whole`
+ * (moving or deleting a whole screen keeps it, or lets it go with its group).
+ */
+function screensEnded(
+  doc: Y.Doc,
+  shapes: readonly ShapeView[],
+  touched: ReadonlySet<string>,
+  whole: boolean,
+): string[] {
+  const out: string[] = [];
+  for (const [id, members] of screenMembers(doc, shapes)) {
+    let any = false;
+    let all = true;
+    for (const m of members) {
+      if (touched.has(m)) any = true;
+      else all = false;
+    }
+    if (any && !(whole && all)) out.push(id);
+  }
+  return out;
+}
+
+/** The screen a group sits in (itself included), or null. */
+function screenHolding(doc: Y.Doc, groupId: string): string | null {
+  const groups = readCanvasGroups(doc);
+  for (const g of groups) if (g.screen && groupAndInner(groups, g.id).has(groupId)) return g.id;
+  return null;
+}
+
+/** Ends screens inside the caller's transaction: their groups stay, as plain groups. */
+function endScreens(doc: Y.Doc, ids: readonly string[]): void {
+  const map = canvasGroupsMapOf(doc);
+  for (const id of ids) {
+    const value = map.get(id);
+    if (!value || typeof value !== "object" || !("screen" in value)) continue;
+    const { screen: _ended, ...rest } = value as Record<string, unknown>;
+    map.set(id, rest);
+  }
+}
+
+/**
+ * What a person or an agent may change on a screen's piece and still keep the screen: what its markup takes back
+ * (its text, fill, border color and text color, ADR 0276 §5), its stacking, its lock. A text style changing anything
+ * but its color ends it.
+ */
+const SCREEN_KEEPS = new Set(["fill", "stroke", "z", "locked", "by", "text"]);
+
+function sameButColor(a: unknown, b: unknown): boolean {
+  const strip = (v: unknown) => {
+    if (!v || typeof v !== "object") return {};
+    const { color: _c, ...rest } = v as Record<string, unknown>;
+    return rest;
+  };
+  const x = strip(a);
+  const y = strip(b);
+  const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+  for (const key of keys) if (JSON.stringify(x[key]) !== JSON.stringify(y[key])) return false;
+  return true;
+}
+
+/** Makes a group a screen, or a plain group again (`null`). */
+export function setScreen(doc: Y.Doc, groupId: string, screen: CanvasScreen | null, origin: unknown): void {
+  const map = canvasGroupsMapOf(doc);
+  const value = map.get(groupId);
+  if (!value || typeof value !== "object") throw new LiveEditError("not_found", `No group ${groupId}`);
+  const clean = screen ? cleanScreen(screen) : undefined;
+  if (screen && !clean) throw invalid("Bad screen");
+  const { screen: _old, ...rest } = value as Record<string, unknown>;
+  doc.transact(() => map.set(groupId, clean ? { ...rest, screen: clean } : rest), origin);
+}
 
 /** Where an arrow's end is now: its shape's box (null when that shape is gone) or the free point. */
 function endOf(doc: Y.Doc, end: ArrowEnd | undefined): Box | Point | null {
@@ -248,7 +342,11 @@ export function addShape(doc: Y.Doc, shape: NewShape, origin: unknown): string {
   const { values, text } = checkedShape(doc, shape, origin);
   const { box, grow } = boxFor(doc, shape, values);
   const id = newId();
+  const into = values.get("group");
+  // A piece added into a screen is one its markup doesn't hold (ADR 0276 §5).
+  const ended = typeof into === "string" ? screenHolding(doc, into) : null;
   doc.transact(() => {
+    if (ended) endScreens(doc, [ended]);
     if (grow) {
       const frame = shapeMapOf(doc, grow.id);
       frame?.set("w", grow.box.w);
@@ -306,6 +404,15 @@ export function updateShape(doc: Y.Doc, id: string, patch: ShapePatch, origin: u
   }
   const parent = sets.find(([key]) => key === "parent")?.[1];
   if (typeof parent === "string") checkParent(doc, [id], parent);
+  // A screen's piece keeps its screen only through changes its markup takes back (ADR 0276 §5).
+  const changes = [...sets.map(([key]) => key), ...deletes];
+  const keeps = changes.every(
+    (key) => SCREEN_KEEPS.has(key) || (key === "style" && sameButColor(view.style, sets.find(([k]) => k === key)?.[1])),
+  );
+  const ended = keeps ? [] : screensEnded(doc, readShapes(doc, GEOMETRY), new Set([id]), false);
+  const joins = sets.find(([key]) => key === "group")?.[1];
+  const joined = typeof joins === "string" ? screenHolding(doc, joins) : null;
+  if (joined && !ended.includes(joined)) ended.push(joined);
   const points = sets.find(([key]) => key === "points")?.[1] as number[] | undefined;
   if (points) {
     // New points are from the box's corner (where it is after this change): the box takes their extent.
@@ -340,6 +447,7 @@ export function updateShape(doc: Y.Doc, id: string, patch: ShapePatch, origin: u
   }
   if (!sets.length && !deletes.length && text === undefined) return;
   doc.transact(() => {
+    endScreens(doc, ended);
     for (const [key, value] of sets) map.set(key, value);
     for (const key of deletes) if (map.has(key)) map.delete(key);
     if (text !== undefined) {
@@ -364,7 +472,9 @@ export function deleteShapes(doc: Y.Doc, ids: readonly string[], origin: unknown
   const gone = new Set(ids.filter((id) => byId.has(id)));
   for (const id of descendantsOf(gone, shapes)) gone.add(id);
   if (!gone.size) return;
+  const ended = screensEnded(doc, shapes, gone, true);
   doc.transact(() => {
+    endScreens(doc, ended);
     const map = shapesMapOf(doc);
     for (const arrow of shapes) {
       if (arrow.type !== "arrow" || gone.has(arrow.id)) continue;
@@ -387,7 +497,22 @@ export function deleteShapes(doc: Y.Doc, ids: readonly string[], origin: unknown
       }
     }
     for (const id of gone) map.delete(id);
+    pruneCanvasGroups(doc);
   }, origin);
+}
+
+/** Drops the groups that hold nothing any more, inside the caller's transaction (ADR 0220 §3). */
+function pruneCanvasGroups(doc: Y.Doc): void {
+  const map = canvasGroupsMapOf(doc);
+  if (map.size === 0) return;
+  const named: string[] = [];
+  shapesMapOf(doc).forEach((shape) => {
+    const group = shape instanceof Y.Map ? shape.get("group") : undefined;
+    if (typeof group === "string") named.push(group);
+  });
+  const groups = readCanvasGroups(doc);
+  const used = usedGroups(groups, named);
+  for (const g of groups) if (!used.has(g.id)) map.delete(g.id);
 }
 
 /** Moves shapes by (dx, dy); a frame carries what's in it, and an arrow's free ends move with it. */
@@ -399,7 +524,20 @@ export function moveShapes(doc: Y.Doc, ids: readonly string[], dx: number, dy: n
   const moving = new Set(ids.filter((id) => byId.has(id)));
   for (const id of descendantsOf(moving, shapes)) moving.add(id);
   if (!moving.size) return;
+  // A screen moved whole stays one, its corner with it; a piece moved inside it ends it (ADR 0276 §5).
+  const screens = screenMembers(doc, shapes);
+  const ended = screensEnded(doc, shapes, moving, true);
+  const carried = [...screens].filter(
+    ([id, members]) => !ended.includes(id) && [...members].some((m) => moving.has(m)),
+  );
   doc.transact(() => {
+    endScreens(doc, ended);
+    const groups = canvasGroupsMapOf(doc);
+    for (const [id] of carried) {
+      const value = groups.get(id) as { screen?: unknown } | undefined;
+      const screen = cleanScreen(value?.screen);
+      if (screen) groups.set(id, { ...value, screen: { ...screen, x: screen.x + dx, y: screen.y + dy } });
+    }
     for (const id of moving) {
       const shape = byId.get(id);
       const map = shapeMapOf(doc, id);
@@ -428,7 +566,9 @@ export function resizeShape(doc: Y.Doc, id: string, box: Box, origin: unknown): 
   const w = cleanProp("w", box.w) as number | undefined;
   const h = cleanProp("h", box.h) as number | undefined;
   if (x === undefined || y === undefined || w === undefined || h === undefined) throw invalid("Bad box");
+  const ended = screensEnded(doc, readShapes(doc, GEOMETRY), new Set([id]), false);
   doc.transact(() => {
+    endScreens(doc, ended);
     map.set("x", x);
     map.set("y", y);
     map.set("w", w);
@@ -553,4 +693,90 @@ export function arrowEnds(
   const from = endOf(doc, arrow.from);
   const to = endOf(doc, arrow.to);
   return from && to ? { from, to, path: arrowPath(from, to) } : null;
+}
+
+/**
+ * Makes a group of shapes (ADR 0220 §3): they hold together from now on (frames still contain; a group only holds).
+ * Shapes already in a group bring their outermost group along, inside the new one. Returns the group's id.
+ */
+export function groupShapes(
+  doc: Y.Doc,
+  ids: readonly string[],
+  opts: { name?: string; id?: string },
+  origin: unknown,
+): string {
+  const present = ids.filter((id) => shapeMapOf(doc, id));
+  if (!present.length) throw invalid("Name the shapes to group");
+  const groups = readCanvasGroups(doc);
+  if (groups.length >= LIVE_LIMITS.canvas.shapes) throw new LiveEditError("too_many", "Too many groups");
+  const known = new Set(groups.map((g) => g.id));
+  const id = opts.id && /^[A-Za-z0-9_-]{1,64}$/.test(opts.id) ? opts.id : newId();
+  const name = cleanGroupName(opts.name);
+  doc.transact(() => {
+    const map = canvasGroupsMapOf(doc);
+    map.set(id, name ? { name } : {});
+    const moved = new Set<string>();
+    for (const shapeId of present) {
+      const shape = shapeMapOf(doc, shapeId);
+      if (!shape) continue;
+      const current = shape.get("group");
+      const outer = typeof current === "string" && known.has(current) ? outermostGroup(groups, current) : undefined;
+      if (outer && outer !== id) {
+        if (!moved.has(outer)) {
+          const g = map.get(outer);
+          map.set(outer, { ...(g && typeof g === "object" ? (g as object) : {}), parent: id });
+          moved.add(outer);
+        }
+      } else shape.set("group", id);
+    }
+  }, origin);
+  return id;
+}
+
+/** Undoes a group: what it held goes to the group it sat in (or to none). */
+export function ungroupShapes(doc: Y.Doc, groupId: string, origin: unknown): void {
+  const group = readCanvasGroups(doc).find((g) => g.id === groupId);
+  if (!group) throw new LiveEditError("not_found", `No group ${groupId}`);
+  doc.transact(() => {
+    const map = canvasGroupsMapOf(doc);
+    shapesMapOf(doc).forEach((shape) => {
+      if (!(shape instanceof Y.Map) || shape.get("group") !== groupId) return;
+      if (group.parent) shape.set("group", group.parent);
+      else shape.delete("group");
+    });
+    map.forEach((value, id) => {
+      if (!value || typeof value !== "object" || (value as { parent?: unknown }).parent !== groupId) return;
+      const { parent: _gone, ...rest } = value as { parent?: string; name?: string };
+      map.set(id, group.parent ? { ...rest, parent: group.parent } : rest);
+    });
+    map.delete(groupId);
+  }, origin);
+}
+
+/** Names a canvas group ("" or null takes the name away). */
+export function renameShapeGroup(doc: Y.Doc, groupId: string, name: string | null, origin: unknown): void {
+  const map = canvasGroupsMapOf(doc);
+  const value = map.get(groupId);
+  if (!value || typeof value !== "object") throw new LiveEditError("not_found", `No group ${groupId}`);
+  const clean = cleanGroupName(name);
+  const { name: _old, ...rest } = value as { name?: string; parent?: string };
+  doc.transact(() => map.set(groupId, clean ? { ...rest, name: clean } : rest), origin);
+}
+
+/** Writes canvas groups as they are given (ids, names, parents), as `putGroups` does for a slide (ADR 0220 §4). */
+export function putShapeGroups(doc: Y.Doc, groups: readonly LiveGroup[], origin: unknown): void {
+  if (!groups.length) return;
+  const existing = new Set(readCanvasGroups(doc).map((g) => g.id));
+  if (existing.size + groups.length > LIVE_LIMITS.canvas.shapes) throw new LiveEditError("too_many", "Too many groups");
+  const ids = new Set(groups.map((g) => g.id));
+  doc.transact(() => {
+    const map = canvasGroupsMapOf(doc);
+    for (const g of groups) {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(g.id)) throw invalid("Bad group");
+      const name = cleanGroupName(g.name);
+      const parent =
+        g.parent && (ids.has(g.parent) || existing.has(g.parent)) && g.parent !== g.id ? g.parent : undefined;
+      map.set(g.id, { ...(name ? { name } : {}), ...(parent ? { parent } : {}) });
+    }
+  }, origin);
 }

@@ -1,11 +1,11 @@
 import { useArtifact, useLivePeers } from "@agenteschat/client";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import type { Peer } from "@agenteschat/live/awareness";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   Button,
-  EmptyState,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -13,8 +13,11 @@ import {
   SCREEN_X,
   SkeletonList,
   Text,
+  TOOL_H,
+  textLineOf,
   useTheme,
 } from "@/ui";
+import { useFontScale } from "@/ui/text-scale";
 import { Face, OpensAgent } from "../../shared/Face";
 import { PushedLargeTitle } from "../../shared/PushedLargeTitle";
 import { goBack } from "../../shared/parts";
@@ -76,14 +79,8 @@ export function HereScreen({ id }: { id: string }) {
                 </GroupedList>
               </Fragment>
             ))}
-            {alone ? (
-              <EmptyState
-                size="inline"
-                icon="members"
-                title={t("mobile.live.here.alone")}
-                subtitle={t("mobile.live.here.aloneHint")}
-              />
-            ) : null}
+            {/* Alone, the list above says so (only you in it): the line under it says what it is for. */}
+            {alone ? <GroupedFooter>{t("mobile.live.here.aloneHint")}</GroupedFooter> : null}
           </>
         )}
       </View>
@@ -107,14 +104,19 @@ function HereRow({
   onFollow: () => void;
   onStop: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors: c } = useTheme();
   const look = usePeerLook()(peer.user);
   const whereText = useWhereText();
   const agent = peer.user.kind === "agent";
   const editing = peer.state.mode === "editing";
   const name = peer.self ? t("live.shell.presence.you") : look.name;
-  const said = whereText(where);
+  // On a line of its own under the name, a sentence's start ("Viewing", "Editing B4:C10").
+  const said = upperFirst(whereText(where), i18n.language);
+  // What wraps under the name (where they are, two lines) never floats the face or "Seguir": both sit on the name's
+  // line, centred on its middle.
+  const nameLine = textLineOf("body", useFontScale());
+  const onName = (size: number) => ({ marginTop: nameLine.middle - size / 2 });
   const face = (
     <View style={[styles.ring, agent ? styles.tile : styles.round, { borderColor: editing ? look.tint : c.raised }]}>
       <Face
@@ -137,7 +139,7 @@ function HereRow({
       }
       onAccessibilityAction={() => (followed ? onStop() : onFollow())}
     >
-      {agent ? <OpensAgent agentId={peer.user.id}>{face}</OpensAgent> : face}
+      <View style={onName(FACE)}>{agent ? <OpensAgent agentId={peer.user.id}>{face}</OpensAgent> : face}</View>
       <View style={styles.words}>
         <Text variant="body" numberOfLines={1} style={styles.name}>
           {name}
@@ -147,12 +149,14 @@ function HereRow({
         </Text>
       </View>
       {peer.self ? null : (
-        <Button
-          variant="text"
-          size="sm"
-          label={t(followed ? "live.shell.presence.unfollow" : "live.shell.presence.follow")}
-          onPress={followed ? onStop : onFollow}
-        />
+        <View style={onName(TOOL_H)}>
+          <Button
+            variant="text"
+            size="sm"
+            label={t(followed ? "live.shell.presence.unfollow" : "live.shell.presence.follow")}
+            onPress={followed ? onStop : onFollow}
+          />
+        </View>
       )}
     </View>
   );
@@ -162,7 +166,7 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: SCREEN_X, paddingTop: 4 },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
     minHeight: GROUPED_ROW.minHeight + 8,
     paddingHorizontal: GROUPED_ROW.padX,

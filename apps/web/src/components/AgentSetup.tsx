@@ -7,8 +7,11 @@ import {
   useAiStatus,
   useApi,
   useCatalog,
+  useChannels,
+  useCloseSetup,
   useConfirmSetup,
   useCredentials,
+  useDms,
   useModels,
   usePlatformKey,
   useRoles,
@@ -24,6 +27,7 @@ import {
   resourcesOf,
 } from "@agenteschat/client/lib/access-levels";
 import { channelsAfter, sameAudience } from "@agenteschat/client/lib/agent-edit";
+import { ownerPatchOf, ownerValueOf, ownsAgentAs, ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import {
   audienceModeKey,
   audienceModeTextKey,
@@ -34,7 +38,7 @@ import {
 } from "@agenteschat/client/lib/audience";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { formatTime, joinNames } from "@agenteschat/client/lib/format";
+import { formatTime, joinNames, usdSign } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
@@ -61,9 +65,11 @@ import {
   Avatar,
   Button,
   Checkbox,
+  CloseButton,
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   gradientOf,
   Icon,
@@ -75,6 +81,7 @@ import {
   Textarea,
   Token,
   TokenList,
+  useMorph,
 } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -90,17 +97,20 @@ import {
 } from "@/components/AccessLevels";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ModelSelect, modelOptions, NO_OWNER, OwnerSelect } from "@/components/AgentFields";
-import { usePlanHold } from "@/components/ai/ConnectAiSteps";
+import { useOpenAgentPanel } from "@/components/agent-panel-context";
 import { PlanReplies } from "@/components/ai/PlanReplies";
-import { useConnectAi } from "@/components/ConnectAi";
+import { usePlanHold } from "@/components/ai/plan-hold";
+import { useOpenAppStore } from "@/components/app-store-context";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
-import { ConnectorIcon } from "@/components/ConnectorCatalog";
+import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
+import { useFirstAgentRestRow } from "@/components/FirstAgentRest";
 import { SetupBand } from "@/components/new-agent/SetupBand";
 import { PersonalChip } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { useWidenAsk } from "@/components/ReachLines";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useMyRoleIds } from "@/hooks/useMyRoleIds";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useToast } from "@/lib/toast";
 import { useVisibleChannels } from "@/pages/agent/pieces";
@@ -133,6 +143,26 @@ export function useSetupSteps(agent: Agent | undefined): AgentSetupStep[] {
     : [];
   // Alone in a personal workspace there are no group conversations in sight either: no "where" (ADR 0164).
   return solo ? steps.filter((s) => s !== "who" && s !== "where") : steps;
+}
+
+/**
+ * Whether what the checklist reads has come (or failed), read as its agent's DM opens: the DM holds its conversation
+ * until then, so the checklist draws once, done or not, instead of turning over above the messages.
+ */
+export function useSetupSettled(agent: Agent | undefined): boolean {
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const steps = useSetupSteps(agent);
+  const on = agent !== undefined && steps.length > 0;
+  const status = useAiStatus(org.id, on);
+  const detail = useAgentDetail(org.id, agent?.id ?? "", on);
+  const channels = useChannels(org.id);
+  const dms = useDms(org.id);
+  const apps = on && agent !== undefined && managesAgent(agent) && steps.includes("apps");
+  const access = useAgentAccess(org.id, agent?.id ?? "", apps);
+  if (!on) return true;
+  const read = [status, detail, channels, dms, ...(apps ? [access] : [])];
+  return !dir.loading && read.every((q) => !q.isPending);
 }
 
 /**
@@ -207,6 +237,7 @@ export function AgentSetupIntro({ agent }: { agent: Agent }) {
   return (
     <Message
       agent
+      className="dm-intro"
       avatar={<AgentAvatar agentId={agent.id} name={agent.name} />}
       author={agent.name}
       time={<time dateTime={agent.createdAt}>{formatTime(i18n.language, agent.createdAt)}</time>}
@@ -235,14 +266,14 @@ const roleWord = (name: string, locale: string) =>
 
 /**
  * The checklist card. `dm`: under the agent's greeting, in its voice ("Pra eu começar"); `profile`: on its page
- * ("Para o Leo começar"), gone once everything is done.
+ * ("Para o Leo começar"), gone once everything is done or closed with its ×.
  */
 export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "profile" }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const navigate = useNavigate();
   const actions = useChannelActions();
-  const connect = useConnectAi();
+  const openPanel = useOpenAgentPanel();
   const dir = useDirectory(org.id);
   const { steps, done, doneHere, all, ready, held, connectors, granted, inChannels, visible } = useSetupProgress(agent);
   const catalog = useCatalog();
@@ -255,8 +286,11 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
   const said = useDoneSay(ready, doneHere, steps.length, agent.appearance?.color, burstRef, (step) =>
     t(`agentSetup.say.${step}`, agentGrammar(agent.name)),
   );
+  const close = useCloseSetup(org.id, agent.id);
+  // The person's first agent: the other agents its onboarding import left for later (ADR 0264 addendum).
+  const rest = useFirstAgentRestRow(agent);
 
-  if (steps.length === 0 || (place === "profile" && all)) return null;
+  if (steps.length === 0 || (place === "profile" && (all || agent.setup?.closed))) return null;
 
   const names = (list: AccessResource[]) =>
     joinNames(
@@ -276,7 +310,9 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
   const audience = audienceOf(agent);
   const onPlan = Boolean(agent.brain && agent.brain.kind !== "model");
   const owner = agent.ownerUserId ? dir.memberById.get(agent.ownerUserId) : undefined;
-  const ownerIsMe = agent.ownerUserId === me.user.id;
+  const ownerIsMe = ownsAgentMe(agent, me.user.id);
+  // A role that answers for it is named by its name (ADR 0085, addendum of 2026-11-21).
+  const ownerRole = agent.ownerRoleId ? dir.roleName(agent.ownerRoleId) : undefined;
 
   const rowOf = (step: AgentSetupStep) =>
     setupRow(t, step, done.has(step), {
@@ -292,14 +328,23 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
         : null,
       firstChannel: firstChannel ? `#${firstChannel.name}` : null,
       audience: audience.mode,
-      otherOwner: !ownerIsMe && owner ? (owner.name.split(" ")[0] ?? owner.name) : null,
+      otherOwner: ownerRole ?? (!ownerIsMe && owner ? (owner.name.split(" ")[0] ?? owner.name) : null),
       onPlan,
       personal: isPersonal(org),
     });
 
   const act = (step: AgentSetupStep) => {
-    if (step === "ai") connect?.open({ agentId: agent.id, chat: true });
-    else setOpen(step);
+    // Its AI is its "Quem pensa", on the account list ("Adicionar conta" at its foot): in the panel beside the
+    // conversation, else on its page. The one place an AI is added for it, others of the person's waiting or not.
+    if (step === "ai") {
+      if (openPanel) openPanel(agent.id, "settings", "brain:switch");
+      else
+        void navigate({
+          to: "/org/$orgId/agents/$agentId",
+          params: { orgId: org.id, agentId: agent.id },
+          search: { tab: "settings", sec: "brain", brain: "switch" },
+        });
+    } else setOpen(step);
   };
   const confirmed = () => setOpen(null);
 
@@ -322,7 +367,7 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
   const inChat = place === "dm";
   const shown = inChat ? steps.filter((s) => s !== "how") : steps;
   const counted = inChat ? shown.filter((s) => s !== "who") : shown;
-  const allHere = counted.every((s) => done.has(s));
+  const allHere = counted.every((s) => done.has(s)) && !rest.row;
   const title =
     place === "dm" ? (allHere ? t("agentSetup.ready", g) : t("agentSetup.title")) : t("agentSetup.titleProfile", g);
   const planOnly = onPlan && audience.mode === "owner" && ownerIsMe;
@@ -330,8 +375,10 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
     <SetupCardView
       title={title}
       done={counted.filter((s) => done.has(s)).length}
-      total={counted.length}
+      total={counted.length + (rest.row ? 1 : 0)}
       place={place}
+      // On its page it may go before everything is done; in its chat it is the first message and stays.
+      {...(place === "profile" ? { onClose: () => close.mutate() } : {})}
       burstRef={burstRef}
       band={
         inChat && (
@@ -346,7 +393,8 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
           />
         )
       }
-      rows={shown.map((s) => {
+      rows={withRest(shown, rest.row).map((s) => {
+        if (typeof s !== "string") return s;
         const row = rowOf(s);
         const isDone = done.has(s);
         if (inChat && s === "who")
@@ -359,7 +407,6 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
             desc: planOnly ? t("agentSetup.who.todoPlanDesc") : undefined,
             action: { label: row.action, onClick: () => act(s) },
           };
-        const acts = s !== "ai" || Boolean(connect);
         // On a hold it waits for the plan, whose one button is the hold's banner.
         if (s === "ai" && held && !isDone) {
           return {
@@ -379,15 +426,11 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
           title: row.title,
           desc: row.desc,
           saying: said?.step === s ? said.text : null,
-          ...(acts
-            ? {
-                action: {
-                  label: connectFirst ? t("agentSetup.firstRun.apps.connect") : row.action,
-                  primary: s === next,
-                  onClick: () => act(s),
-                },
-              }
-            : {}),
+          action: {
+            label: connectFirst ? t("agentSetup.firstRun.apps.connect") : row.action,
+            primary: s === next,
+            onClick: () => act(s),
+          },
         };
       })}
       foot={
@@ -406,8 +449,16 @@ export function AgentSetupCard({ agent, place }: { agent: Agent; place: "dm" | "
       {open === "where" && <WhereDialog agent={agent} onClose={() => setOpen(null)} onSaved={confirmed} />}
       {open === "who" && <WhoDialog agent={agent} onClose={() => setOpen(null)} onSaved={confirmed} />}
       {open === "how" && <HowDialog agent={agent} onClose={() => setOpen(null)} onSaved={confirmed} />}
+      {rest.dialog}
     </SetupCardView>
   );
+}
+
+/** The steps with the row for the agents left for later after the apps (the first thing it reads, else last). */
+function withRest(steps: AgentSetupStep[], rest: SetupCardRow | null): (AgentSetupStep | SetupCardRow)[] {
+  if (!rest) return steps;
+  const at = steps.indexOf("apps");
+  return at < 0 ? [...steps, rest] : [...steps.slice(0, at + 1), rest, ...steps.slice(at + 1)];
 }
 
 /** One row of a checklist card, as drawn: its button, a second one ("Agora não"), or a link once done. */
@@ -444,6 +495,7 @@ export function SetupCardView({
   rows,
   foot,
   band,
+  onClose,
   burstRef,
   children,
 }: {
@@ -453,19 +505,29 @@ export function SetupCardView({
   place: "dm" | "profile";
   rows: SetupCardRow[];
   foot?: ReactNode;
+  /** Its × after the count: the card goes, whatever is left. */
+  onClose?: () => void;
   /** On top of the card: a new agent's sky in its chat (`SetupBand`, ADR 0164). */
   band?: ReactNode;
   burstRef?: RefObject<HTMLCanvasElement | null>;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  // A row checked or a step added: the card glides to its new height.
+  const box = useRef<HTMLElement>(null);
+  useMorph(box);
   return (
-    <section className="setup-cl" aria-label={title} data-place={place}>
+    <section ref={box} className="setup-cl ac-msgcard" aria-label={title} data-place={place}>
       <canvas ref={burstRef} className="setup-cl__burst" aria-hidden="true" tabIndex={-1} />
       {band}
       <div className="setup-cl__head">
         <b>{title}</b>
         <small>{t("agentSetup.count", { done, total })}</small>
+        {onClose && (
+          <span className="setup-cl__close ac-acts">
+            <CloseButton onClick={onClose} />
+          </span>
+        )}
       </div>
       <div className="setup-cl__meter" aria-hidden="true">
         {rows
@@ -668,7 +730,7 @@ export function StepDialog({
       title={title}
       description={description}
       closeLabel={t("common.close")}
-      width={wide ? 560 : 480}
+      size={wide ? "md" : "sm"}
       className="setup-dlg"
     >
       <DialogBody className="setup-dlg__body">{children}</DialogBody>
@@ -722,7 +784,6 @@ function AppsDialog({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const navigate = useNavigate();
   const items = useConnectedById();
   const setLevels = useSetLevels();
   const g = agentGrammar(agent.name);
@@ -751,8 +812,8 @@ function AppsDialog({
       }
       if (Object.keys(changes).length > 0) await setLevels.mutateAsync({ agentId: agent.id, changes });
     });
-  const toConnectors = () =>
-    void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "connectors" } });
+  // Every other app: the app store, over this dialog.
+  const toConnectors = useOpenAppStore();
   // The card's apps not connected here yet (ADR 0164): each connects right here, then shows above at its level.
   const catalog = useCatalog();
   const [flow, setFlow] = useState<FlowState | null>(null);
@@ -818,7 +879,7 @@ function AppsDialog({
             })}
           </ul>
         )}
-        <Button variant="ghost" size="sm" icon="plus" className="setup-dlg__add" onClick={toConnectors}>
+        <Button variant="ghost" size="sm" icon="plus" className="setup-dlg__add" onClick={() => toConnectors()}>
           {t("agentSetup.apps.connectOther")}
         </Button>
       </StepDialog>
@@ -934,29 +995,34 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
   const brain = useAgentBrain(org.id, agent.id, planKind !== null).data;
   const saved = audienceOf(agent);
   const [audience, setAudience] = useState<AgentAudience>(saved);
-  const [ownerId, setOwnerId] = useState(agent.ownerUserId ?? NO_OWNER);
+  // A person's id, a role's `role:<id>` or `NO_OWNER` (ADR 0085, addendum of 2026-11-21).
+  const [ownerId, setOwnerId] = useState(ownerValueOf(agent, NO_OWNER));
   const [share, setShare] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
-  const owner = ownerId === NO_OWNER ? null : ownerId;
+  const { ownerUserId: owner, ownerRoleId } = ownerPatchOf(ownerId, NO_OWNER);
   const ownerName = owner ? dir.memberById.get(owner)?.name : undefined;
+  const ownerRole = ownerRoleId ? dir.roleName(ownerRoleId) : undefined;
   const pickedPeople = new Set(audience.userIds);
   const pickedRoles = new Set(audience.roleIds ?? []);
   // A personal workspace's family picks people first, and a role only when one is worth it (ADR 0159).
   const personal = isPersonal(org);
   const allRoles = roles.data?.roles ?? [];
   const roleList = rolePicksInSight(org, allRoles, audience.roleIds ?? [])
-    ? sortRoles(allRoles.filter((r) => !isEveryone(r)))
+    ? sortRoles(allRoles.filter((r) => !isEveryone(r) && r.id !== ownerRoleId))
     : [];
   const people = dir.members.filter((m) => m.userId !== owner);
   const modeText = (mode: AudienceMode) =>
     mode === "owner"
-      ? ownerName
-        ? t("audience.modeText.owner", { ...g, owner: owner === me.user.id ? t("agentSetup.who.you") : ownerName })
-        : t("audience.modeText.noOwner")
+      ? ownerRole
+        ? t("audience.modeText.ownerRole", { ...g, role: ownerRole })
+        : ownerName
+          ? t("audience.modeText.owner", { ...g, owner: owner === me.user.id ? t("agentSetup.who.you") : ownerName })
+          : t("audience.modeText.noOwner")
       : t(audienceModeTextKey(org, mode), g);
+  const owned = Boolean(owner || ownerRoleId);
   const valid =
     audience.mode === "everyone" ||
-    (audience.mode === "owner" ? Boolean(owner) : pickedPeople.size > 0 || pickedRoles.size > 0 || Boolean(owner));
+    (audience.mode === "owner" ? owned : pickedPeople.size > 0 || pickedRoles.size > 0 || owned);
   const shareOn = share ?? (brain ? !brain.onlyOwner : false);
   const ownerIsMe = owner === me.user.id;
   const picked = pickedPeople.size > 0 || pickedRoles.size > 0;
@@ -967,13 +1033,17 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
       : t("audience.pickSomeone");
   const planOwner = dir.memberById.get(agent.ownerUserId ?? "")?.name.split(" ")[0];
   // "Você sempre pode, como responsável" under the people picked.
-  const always = ownerName
-    ? t("audience.ownerAlways", { name: ownerIsMe ? t("agentSetup.who.youCap") : ownerName })
-    : undefined;
+  const always = ownerRole
+    ? t("audience.ownerRoleAlways", { role: ownerRole })
+    : ownerName
+      ? t("audience.ownerAlways", { name: ownerIsMe ? t("agentSetup.who.youCap") : ownerName })
+      : undefined;
   const save = async () => {
     setBusy(true);
     try {
-      if (owner !== (agent.ownerUserId ?? null)) await update.mutateAsync({ ownerUserId: owner });
+      // A person or a role (ADR 0085, addendum of 2026-11-21): the server clears the other one.
+      if (owner !== (agent.ownerUserId ?? null) || ownerRoleId !== (agent.ownerRoleId ?? null))
+        await update.mutateAsync(ownerRoleId ? { ownerRoleId } : { ownerUserId: owner });
       if (!sameAudience(audience, saved)) {
         // The one save that asks first when it takes mailboxes away or opens someone else's plan (`useWidenAsk`).
         const next = audiencePatch(audience);
@@ -1107,7 +1177,10 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
       {admin && (
         <Field
           label={t("newAgent.owner")}
-          hint={{ name: t("common.about", { label: t("newAgent.owner") }), text: t("agentSetup.who.ownerHelp", g) }}
+          hint={{
+            name: t("common.about", { label: t("newAgent.owner") }),
+            text: ownerRole ? t("newAgent.ownerRoleHelp", { ...g, role: ownerRole }) : t("agentSetup.who.ownerHelp", g),
+          }}
         >
           <OwnerSelect value={ownerId} onChange={setOwnerId} members={dir.members} meId={me.user.id} />
         </Field>
@@ -1120,6 +1193,7 @@ function WhoDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
 function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => void; onSaved: () => void }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
+  const myRoleIds = useMyRoleIds();
   const update = useUpdateAgent(org.id, agent.id);
   const models = useModels();
   const credentials = useCredentials(org.id, can(org, "manage_credentials"));
@@ -1132,7 +1206,7 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
   // from its owner. A save with a field the person may not change would be refused whole.
   const manages = managesAgent(agent);
   const seesBudget = onApi && manages && agent.monthlyBudgetUsd !== undefined;
-  const picksModel = onApi && (manages || agent.ownerUserId === me.user.id);
+  const picksModel = onApi && (manages || ownsAgentAs(agent, me.user.id, myRoleIds));
   const [instructions, setInstructions] = useState(agent.instructions);
   const [budget, setBudget] = useState(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
   const [model, setModel] = useState(agent.model);
@@ -1182,7 +1256,7 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
           error={budgetOk ? undefined : t("agent.budgetInvalid")}
         >
           <AffixInput
-            prefix="US$"
+            prefix={usdSign(i18n.language)}
             inputMode="decimal"
             className="setup-dlg__budget"
             value={budget}
@@ -1192,11 +1266,7 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
         </Field>
       )}
       {picksModel && (
-        <details className="setup-dlg__more">
-          <summary>
-            <Icon name="chevronDown" size={16} />
-            {t("agentSetup.how.more")}
-          </summary>
+        <Disclosure summary={t("agentSetup.how.more")} className="setup-dlg__more">
           <Field
             label={t("agentSetup.how.model")}
             hint={{ name: t("common.about", { label: t("agentSetup.how.model") }), text: t("brain.auto.hint") }}
@@ -1212,7 +1282,7 @@ function HowDialog({ agent, onClose, onSaved }: { agent: Agent; onClose: () => v
               ]}
             />
           </Field>
-        </details>
+        </Disclosure>
       )}
     </StepDialog>
   );
