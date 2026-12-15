@@ -156,7 +156,7 @@ html:not([data-pointer]) .ap-card:focus-visible {
 .ap-exact__command {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .ap-exact__command > span {
