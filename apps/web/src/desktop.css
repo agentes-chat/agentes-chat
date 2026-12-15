@@ -217,7 +217,7 @@ html[data-window-buttons]:not([data-system-bar], [data-fullscreen], :fullscreen)
 
 /*
  * An app, not a page: the interface's own words don't select (messages, pages and
- * fields still do), buttons keep the Mac's arrow (links keep the hand), nothing of the interface drags out
+ * fields still do), nothing of the interface drags out
  * as a picture of the page, and scrolling past the end doesn't bounce the whole window.
  */
 html[data-desktop],
@@ -228,13 +228,12 @@ html[data-desktop] :is(.sidebar, .titlebar, nav, button, [role="button"], [role=
   -webkit-user-select: none;
   user-select: none;
 }
-/* Link actions retain their own hand. Leave editable and draggable controls to their interaction styles. */
+/* Keep each control's web cursor. Only disabled actions keep the desktop arrow. */
 html[data-desktop]
-:is(button, [role="button"], [role="tab"], [role="menuitem"], summary):not(
-  :where([data-link-action], [draggable="true"], [contenteditable]:not([contenteditable="false"]))
-),
-html[data-desktop] [data-link-action][aria-disabled="true"],
-html[data-desktop] [data-link-action]:disabled {
+:where(button, [role="button"], [role="tab"], [role="menuitem"], summary, [data-link-action]):is(
+  :disabled,
+  [aria-disabled="true"]
+) {
   cursor: default;
 }
 /* The rows that drag to reorder stay out: `draggable` is only a style hint (-webkit-user-drag: element) that this
