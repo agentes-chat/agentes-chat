@@ -696,8 +696,15 @@ jobs:
             depth=$(( ${PR_COMMITS:-0} + 2 ))
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             git fetch --no-tags --depth="$depth" origin "$(git rev-parse HEAD)"
-            if ! git merge-base --is-ancestor "$BASE_SHA" HEAD 2>/dev/null ||
-              [ "$(git rev-list --count "$BASE_SHA..HEAD")" -lt "${PR_COMMITS:-0}" ]; then
+            # A stacked PR can reach the base but also hit a shallow root on another
+            # parent. Git then treats old files as additions. Restore the full graph
+            # whenever the scan range contains a truncated commit.
+            shallow=$(git rev-parse --git-path shallow)
+            if [ -s "$shallow" ] && {
+              ! git merge-base --is-ancestor "$BASE_SHA" HEAD ||
+              [ "$(git rev-list --count "$BASE_SHA..HEAD")" -ne "$(( ${PR_COMMITS:-0} + 1 ))" ] ||
+              git rev-list "$BASE_SHA..HEAD" | grep -Fxf "$shallow" >/dev/null
+            }; then
               git fetch --no-tags --unshallow origin
             fi
             range=(--log-opts="$BASE_SHA..HEAD")
