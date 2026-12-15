@@ -1,3 +1,5 @@
+import { AUTO_MODEL } from "./catalog";
+import { type ModelLimits, readModelLimits } from "./model-limits";
 /**
  * Coding plans that think through Claude Code on a computer with the key their
  * owner pastes ("key accounts", ADR 0059). Pure data, read by the runner (where
@@ -37,7 +39,7 @@ export type PlanModelTag = "cheap" | "fast" | "smart";
  */
 export type PlanModelNeed = "globalRegion" | "paidTraining" | "freeTraining";
 
-export interface PlanModel {
+export interface PlanModel extends Omit<ModelLimits, "reasoningContent"> {
   /** What Claude Code sends (`--model`, or `ANTHROPIC_DEFAULT_SONNET_MODEL` for its alias); `[1m]`: a 1M-token window. */
   id: string;
   label: string;
@@ -354,8 +356,10 @@ export function readPlanModels(plan: CodingPlan, body: unknown): PlanModel[] {
     const needs = known?.needs ?? (maker === "deepseek" ? "globalRegion" : trains);
     const textOnly = known ? known.images === false : maker === "deepseek";
     const name = typeof raw.name === "string" ? raw.name.trim() : "";
+    const { reasoningContent: _chatOnly, ...limits } = readModelLimits(raw);
     listed.set(id, {
       id,
+      ...limits,
       label: name && !/\p{C}/u.test(name) ? name.slice(0, 80) : id,
       maker,
       ...(known?.alias ? { alias: known.alias } : {}),
@@ -509,15 +513,30 @@ export function planModelMaker(id: string): string | undefined {
 export const isPlanModelId = (v: string) => planModelById(v) !== undefined;
 
 /**
+ * A one-word name Claude Code may list before our aliases know it (a new alias): never "auto", "default" (its own
+ * default, never listed as a choice) nor any plan's model, one its live list dropped included.
+ */
+export const isClaudeListedName = (v: string) =>
+  /^[a-z][a-z0-9.-]{0,40}$/.test(v) &&
+  v !== AUTO_MODEL &&
+  v !== "default" &&
+  !isPlanModelId(v) &&
+  !PLAN_IDS.some((p) => CODING_PLANS[p].claudeCode.models.some((m) => m.id === v));
+
+/**
  * The `--model` of a Claude Code turn for a stored value: an alias as is (on a plan, the plan names its model);
- * with a plan, one of its models by id; without one, `fable` or a Claude id. Anything else (another plan's model,
- * none) runs `sonnet`.
+ * with a plan, one of its models by id; without one, `fable`, a Claude id or a one-word name its CLI listed that our
+ * aliases don't know yet, each also with a context variant (`opus[1m]`), kept whole. Anything else (another plan's
+ * model, none) runs `sonnet`.
  */
 export function claudeCodeModel(plan: CodingPlan | undefined, value: unknown): string {
   if (isAlias(value)) return value;
   if (typeof value !== "string") return "sonnet";
   if (plan) return plan.claudeCode.models.some((m) => m.id === value) ? value : "sonnet";
-  return isClaudeOnlyAlias(value) || /^claude-/.test(value) ? value : "sonnet";
+  const name = value.replace(/\[\w+\]$/, "");
+  return isAlias(name) || isClaudeOnlyAlias(name) || /^claude-/.test(name) || isClaudeListedName(name)
+    ? value
+    : "sonnet";
 }
 
 /**

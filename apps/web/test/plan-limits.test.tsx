@@ -160,10 +160,10 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
     const state = onPlans();
     state.credentials = [];
     await go("settings/usage?tab=accounts", state);
-    const accounts = screen().getByRole("region", { name: "Contas" });
+    expect(screen().getByRole("region", { name: "Contas" })).toBeTruthy();
     expect(screen().queryByRole("region", { name: "Chaves de API" })).toBeNull();
     expect(regions()).toEqual([]);
-    await click(within(accounts).getByRole("button", { name: "Adicionar conta" }));
+    await click(screen().getByRole("button", { name: "Adicionar conta" }));
     expect(within(screen().getByRole("dialog")).getByRole("button", { name: "Chave de API" })).toBeTruthy();
   });
 
@@ -206,56 +206,13 @@ describe("IA e uso › Contas with many accounts and long names", () => {
   });
 });
 
-describe("the account menu: a plan near its limit", () => {
-  test("under 80%: no line, the menu as it was", async () => {
-    await go("settings", onPlans(), [{ ...TEAM, usage: used(12, 79) }]);
-    expect(names(await openMenu())).toEqual(["Definir status", "Editar perfil", "Configurações", "Sair"]);
-  });
-
-  test("opening it asks your computers to look your plans' usage up again", async () => {
-    const state = onPlans();
-    await go("settings", state, [{ ...TEAM, usage: used(12, 79) }]);
-    expect(refreshes(state)).toEqual([]);
-    await openMenu();
-    expect(refreshes(state)).toEqual([[ORG_ID]]);
-  });
-
-  test("from 80%: one line under your status, the plan and how it stands, opening Uso", async () => {
-    const { router } = await go("settings", onPlans(), [{ ...TEAM, usage: used(86, 40) }]);
-    const menu = await openMenu();
-    expect(names(menu)).toEqual([
-      "walt@acme.comQuase no limite",
-      "Definir status",
-      "Editar perfil",
-      "Configurações",
-      "Sair",
-    ]);
-    const plan = within(menu).getByRole("menuitem", { name: /^walt@acme\.com/ });
-    expect(plan.querySelector(".ac-menu__leading .ac-brand--xs")).toBeTruthy();
-    expect(plan.querySelector(".ac-menu__hint")?.textContent).toBe("Quase no limite");
-    // Under you, before the menu's first separator.
-    expect(plan.previousElementSibling?.matches(".profile-menu__head, .profile-menu__line")).toBe(true);
-    await click(plan);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/usage`);
-  });
-
-  test("a plan at its limit before a fuller one almost there; when it's back, if known", async () => {
-    const work = {
-      ...TEAM,
-      id: "acct_work",
-      label: "Trabalho",
-      email: "work@acme.com",
-      usedBy: ["Atlas"],
-      // It refused a request before any window was known.
-      usage: { windows: [], limited: true, source: "turn" as const, at: new Date().toISOString() },
-    };
-    await go("settings", onPlans(), [{ ...TEAM, usage: used(95, 40) }, work]);
-    const menu = await openMenu();
-    expect(names(menu)[0]).toBe("TrabalhoNo limite");
-    expect(names(menu).filter((n) => n?.startsWith("walt@acme.com"))).toEqual([]);
-    cleanup();
-    await go("settings", onPlans(), [{ ...TEAM, usage: used(100, 40) }]);
-    expect(names(await openMenu())[0]).toMatch(/^walt@acme\.comNo limite até /);
+describe("the account menu", () => {
+  test("holds no AI account, near its limit or at it: one line each, that plan's state is in Configurações › Uso", async () => {
+    for (const usage of [used(12, 79), used(86, 40), used(100, 40)]) {
+      await go("settings", onPlans(), [{ ...TEAM, usage }]);
+      expect(names(await openMenu())).toEqual(["Definir status", "Editar perfil", "Configurações", "Sair"]);
+      cleanup();
+    }
   });
 });
 
@@ -271,10 +228,12 @@ describe("the account card", () => {
     await go("settings", seedState());
     expect(account().classList.contains("ac-faceline")).toBe(true);
     expect(account().querySelector(".sidebar__user-name")?.classList.contains("ac-captop")).toBe(true);
-    // The name keeps one line, cut where it must: the button says it whole, as its label and its title.
+    // The name keeps one line, cut where it must: the button says it whole as its label, and its tip when cut (no
+    // title repeating the row).
     const name = account().querySelector(".sidebar__user-name")?.textContent ?? "";
     expect(name).not.toBe("");
-    expect(account().getAttribute("title")?.startsWith(`${name} · `)).toBe(true);
+    expect(account().hasAttribute("title")).toBe(false);
+    expect(account().querySelector(".sidebar__user-name")?.hasAttribute("data-tip-whole")).toBe(true);
     expect(account().getAttribute("aria-label")?.startsWith(`Conta: ${name} · `)).toBe(true);
     cleanup();
     // How you appear isn't known yet: no line under the name.

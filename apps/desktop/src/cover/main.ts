@@ -17,7 +17,6 @@ import { drawAgent, idlePose } from "@agenteschat/ui/agent/engine";
 import { bootSky, startSky } from "@agenteschat/ui/sky/engine";
 import { invoke } from "@tauri-apps/api/core";
 import "@fontsource-variable/source-sans-3/index.css";
-import "../fonts.css";
 import "./cover.css";
 import {
   coverHere,
@@ -31,14 +30,14 @@ import {
 import { platformOf } from "../control/platform";
 import { type ServerWorkspaces, serverName, type VersionProblem, versionProblem } from "../control/server";
 import { SITE_URL } from "../control/version";
-import { desktopStrings, systemLocale } from "../i18n";
-import { mountReportPanel } from "../report/panel";
-import { type CoverParts, coverReport, knownServers, type ReportFacts } from "../report/report";
+import { loadDesktopStrings, systemLocale } from "../i18n/strings";
+import type { CoverParts, ReportFacts } from "../report/report";
 import { TAILSCALE_MARK } from "../ui/tailscale-mark";
 import { elapsedClock, fillIn } from "../ui/time";
 import { type NetworkFix, networkFix, networkWords, privateTitle } from "./network";
 import "./private.css";
 import { answeredAs, type CoverState, stuckAction } from "./stuck";
+import { mountTitleBar } from "./title-bar";
 
 // In a plain browser while designing (`bun run dev`, cover.html): answers in place of the app (src/dev/fake-cover.ts).
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) await import("../dev/fake-cover");
@@ -46,7 +45,7 @@ if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) await import("../
 /** How long the cover waits before it asks whether the site can be reached, and how often after. */
 const CHECK_MS = 3000;
 
-const strings = desktopStrings(systemLocale());
+const strings = await loadDesktopStrings(systemLocale());
 const words = strings.cover;
 const platform = platformOf(navigator.userAgent);
 const device = strings.device[platform];
@@ -62,6 +61,8 @@ const tile = document.querySelector<HTMLElement>(".cover__tile");
 /** The wordmark, as cover.html first paints it: the title while nothing needs the person. */
 const wordmark = heading?.querySelector(".cover__word")?.cloneNode(true) ?? null;
 document.documentElement.lang = systemLocale();
+// Windows: the window has no title bar of the system's, and the cover draws it (ADR 0306).
+if (platform === "windows" && root) mountTitleBar(root, { ...strings.windowButtons, close: strings.common.close });
 
 let shownAt = performance.now();
 // An old health check must never reopen the cover after it faded or the next page started loading.
@@ -95,6 +96,18 @@ function sayAside(text: string, ms = 2500) {
   tick();
 }
 
+/** The stack, the link last, and its parts the sky's agents pass behind, with the window's buttons on Windows. */
+const stack = document.querySelector<HTMLElement>(".cover__in");
+const parts = [
+  document.querySelector(".cover__pic"),
+  heading,
+  line,
+  time,
+  acts,
+  moreAct,
+  document.querySelector(".cover__winbtns"),
+];
+
 function startAgent(agent: HTMLCanvasElement) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const size = 72;
@@ -104,18 +117,23 @@ function startAgent(agent: HTMLCanvasElement) {
   const seed = Math.random() * 9;
   // With reduced motion the agent is drawn still (the sky does the same, packages/ui sky engine).
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Cap at ~24 fps (matching packages/ui/src/agent/live.ts) so the cover never competes at 120 Hz during cold boot.
+  let lastDraw = -Infinity;
   const frame = (now: number) => {
-    const s = agent.width;
-    const inner = s * 0.84;
-    ctx.clearRect(0, 0, s, s);
-    // Calm faces only: a cross or a spiral would read as something broken while it waits.
-    const pose = idlePose(now / 1000, seed, { every: 10, expressions: ["happy", "wink"] });
-    drawAgent(ctx, (s - inner) / 2, s - inner + s * 0.04, inner, {
-      color: "sky",
-      eyes: "round",
-      cells: 12,
-      pose: unreachable ? { ...pose, blink: false, expression: "closed" } : pose,
-    });
+    if (still || now - lastDraw >= 42) {
+      lastDraw = now;
+      const s = agent.width;
+      const inner = s * 0.84;
+      ctx.clearRect(0, 0, s, s);
+      // Calm faces only: a cross or a spiral would read as something broken while it waits.
+      const pose = idlePose(now / 1000, seed, { every: 10, expressions: ["happy", "wink"] });
+      drawAgent(ctx, (s - inner) / 2, s - inner + s * 0.04, inner, {
+        color: "sky",
+        eyes: "round",
+        cells: 12,
+        pose: unreachable ? { ...pose, blink: false, expression: "closed" } : pose,
+      });
+    }
     if (!still) raf = requestAnimationFrame(frame);
   };
   let raf = requestAnimationFrame(frame);
@@ -131,7 +149,15 @@ function syncActivity() {
     return;
   }
   if (stop) return;
-  const stopSky = sky && startSky(sky, () => bootSky(performance.now() - shownAt, unreachable));
+  // The site's loading sky (bootSky), deep down to the stack's last line and light only under it: its white words read
+  // at 4.5:1 or more however far the sky has filled, the pointer's light over them included.
+  const stopSky =
+    sky &&
+    startSky(sky, () => ({
+      ...bootSky(performance.now() - shownAt, unreachable),
+      under: () => stack,
+      behind: () => parts,
+    }));
   const stopAgent = agent && startAgent(agent);
   const checks = setInterval(() => void check(), CHECK_MS);
   const clock = setInterval(tick, 1000);
@@ -192,7 +218,7 @@ function buttons(list: Act[], main?: Act, link?: Act) {
 
 /**
  * The wait's time from 10 s, and once it takes longer than expected (30 s starting, 2 minutes updating), that line
- * with Copy details.
+ * with Copy details. Another server is a way out the whole time.
  */
 function tick() {
   const word = aside && performance.now() < aside.until ? aside.text : null;
@@ -208,8 +234,8 @@ function tick() {
   const clock = stepClock(ms, waitSince.state === "migrating" ? UPDATE_SLOW_MS : STEP_SLOW_MS);
   if (time)
     time.textContent = clock.slow ? `${strings.here.slow} · ${elapsedClock(ms)}` : clock.time ? elapsedClock(ms) : "";
-  if (clock.slow) buttons([[words.copy, copyDiagnostics]], undefined, overHere ? report : undefined);
-  else buttons([]);
+  if (clock.slow) buttons([[words.copy, copyDiagnostics], another], undefined, overHere ? report : undefined);
+  else buttons([], undefined, another);
 }
 
 /** Shown again (cover.rs `show`): the sky fills again, nothing is said yet. */
@@ -299,30 +325,22 @@ function sendReport() {
     host.remove();
   };
   void Promise.all([
-    invoke<CoverParts>("problem_report_parts"),
+    import("../report/panel"),
+    import("../report/report"),
+    invoke<CoverParts>("problem_report_parts").catch(() => null),
     // An app whose Rust is older than its page answers nothing: the report goes without this computer.
     invoke<ReportFacts>("problem_report_facts").catch(() => null),
     localStatus(),
     currentServer(),
-  ]).then(
-    ([parts, about, status, server]) => {
-      const known = knownServers([server, status?.url, status?.publicUrl]);
-      unmount = mountReportPanel(host, {
-        words: strings.report,
-        lead: strings.report.coverLead,
-        report: coverReport(parts, about, known, systemLocale()),
-        onClose: close,
-      });
-    },
-    () => {
-      unmount = mountReportPanel(host, {
-        words: strings.report,
-        lead: strings.report.coverLead,
-        report: null,
-        onClose: close,
-      });
-    },
-  );
+  ]).then(([{ mountReportPanel }, { coverReport, knownServers }, parts, about, status, server]) => {
+    if (!host.isConnected) return;
+    const known = knownServers([server, status?.url, status?.publicUrl]);
+    unmount = mountReportPanel(host, {
+      words: strings.report,
+      report: parts ? coverReport(parts, about, known, systemLocale()) : null,
+      onClose: close,
+    });
+  });
 }
 const report: Act = [strings.report.button, sendReport];
 
@@ -367,7 +385,8 @@ function showHere(state: NonNullable<ReturnType<typeof coverHere>>, status: Loca
   } else {
     title(fill(words.failing));
     say("");
-    buttons([[words.copy, copyDiagnostics]], [words.retry, start], report);
+    // Its details go with the report (which copies them too): Try again, and the report as the link.
+    buttons([], [words.retry, start], report);
   }
 }
 
@@ -441,8 +460,8 @@ const another: Act = [words.otherServer, otherWorkspace];
 
 /**
  * Each time a server of the list opens, whether this app still speaks its app API (`GET /api/instance`, as when it was
- * added): if not, the first run's words over its page, which Rust keeps covered (`cover_hold`) until Show it
- * anyway or another server.
+ * added): if not, its name and why over its page, as the popover says it, which Rust keeps covered (`cover_hold`)
+ * until Show it anyway or another server.
  */
 async function checkVersion() {
   // A version mismatch may hold this cover even after the site painted, but never a later opening.
@@ -454,12 +473,10 @@ async function checkVersion() {
   tooOld = problem;
   showing("tooOld");
   void invoke("cover_hold").catch(() => {});
-  const host = serverName(server);
-  const connect = strings.connect;
-  title(fillIn(problem === "app-too-old" ? connect.appTooOld : connect.serverTooOld, { host }));
-  say("");
+  title(serverName(server));
+  say(problem === "app-too-old" ? strings.tray.appTooOldLine : strings.tray.serverTooOldLine);
   const updates: Act = [
-    connect.checkUpdates,
+    strings.connect.checkUpdates,
     () =>
       void invoke("layer_show", { route: { screen: "settings", section: "overview", focus: "updates" } }).catch(
         () => {},
@@ -553,7 +570,7 @@ async function askItself(server: string, signal: AbortSignal): Promise<"app" | "
   if (answer.as === "app") return "app";
   showing("notApp");
   title(fillIn(words.notAppTitle, { host: serverHost(server) }));
-  say(words.notAppLine);
+  say("");
   buttons(
     [another],
     [

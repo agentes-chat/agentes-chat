@@ -1,6 +1,5 @@
 import type { Actor, Issue, IssueActivity, IssuePatch, IssuePriority, WorkView } from "@agenteschat/client";
 import {
-  ApiError,
   keys,
   useChannels,
   useDms,
@@ -21,7 +20,6 @@ import { handedFinished, issueEventText } from "@agenteschat/client/lib/issues";
 import { can } from "@agenteschat/client/lib/permissions";
 import { foldSteps, shownSteps } from "@agenteschat/client/lib/work";
 import {
-  Alert,
   Button,
   Checkbox,
   Chip,
@@ -32,6 +30,7 @@ import {
   DatePicker,
   DetailsDialog,
   DetailsSection,
+  EmptyState,
   Field,
   Icon,
   InlineName,
@@ -70,6 +69,7 @@ import {
   useIssueFileEntries,
   useIssueFilePaste,
 } from "@/components/IssueFiles";
+import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { SidePanel } from "@/components/SidePanel";
 import { TaskConversationButton, TaskConversationPanel, TaskConversationSummary } from "@/components/TaskConversation";
@@ -90,9 +90,11 @@ import {
   useColumnTitle,
   useStageName,
   useStepText,
+  withoutOwnNumber,
 } from "@/lib/issues";
 import { Markdown } from "@/lib/markdown";
 import { useOpenParam } from "@/lib/open-param";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import { useIssueRealtime } from "@/realtime/context";
 import { AssigneeFaces, AssigneesField } from "./IssueAssignees";
@@ -110,7 +112,11 @@ export function IssuePage({ number }: { number: number }) {
   const [focus] = useOpenParam("m");
   const [talk, setTalk] = useState(Boolean(focus));
   // Out of reach since it opened (someone changed who sees it): what's on screen goes.
-  const i = issue.error instanceof ApiError && issue.error.status === 404 ? undefined : issue.data;
+  const status = (issue.error as { status?: number } | null)?.status;
+  const gone = status === 404 || status === 403;
+  const i = gone ? undefined : issue.data;
+  // "#131 Corrigir o login · Tarefas · Acme", as its menus name it.
+  usePageTitle([i && `#${i.number} ${i.title}`, t("issues.title")]);
   const navigate = useNavigate();
   return (
     <IssueDeleteProvider onDeleted={() => void navigate({ to: "/org/$orgId/issues", params: { orgId: org.id } })}>
@@ -128,7 +134,14 @@ export function IssuePage({ number }: { number: number }) {
               </span>
             )}
           </div>
-          {issue.isError && <Alert>{t("issues.notFound")}</Alert>}
+          {gone ? (
+            // The back link above is its way out; a page in the error's red would say something broke.
+            <EmptyState size="page" icon="issues" title={t("issues.notFoundTitle")}>
+              {t("issues.notFound")}
+            </EmptyState>
+          ) : (
+            issue.isError && !i && <ErrorState error={issue.error} onRetry={() => void issue.refetch()} />
+          )}
           {i && <IssueDetails issue={i} variant="page" onConversation={() => setTalk(true)} />}
         </div>
         {talk && i && (
@@ -362,23 +375,26 @@ export function IssueDetails({
           {i.backgroundWork?.how !== "handed" && <IssueWorkBlock issue={i} />}
           {!i.assignees.some((a) => a.type === "agent") && isOpen(i) && <AskAgent issue={i} />}
           <WaitingBox issue={i} />
-          <DetailsSection title={t("issues.description")}>
-            <IssueDescription issue={i} hasFiles={createdFiles.length > 0} onSaved={flashSaved} />
-            {createdFiles.length > 0 && (
-              <div className="artifact-cards issue-description__files">
-                {createdFiles.map((f) => (
-                  <ArtifactCard key={f.id} artifact={{ id: f.id }} />
-                ))}
-              </div>
-            )}
-            {pending.length > 0 && (
-              <div className="issue-files__grid issue-description__pending">
-                {pending.map((f) => (
-                  <PendingTile key={f.key} file={f} onRemove={() => adding.remove(f.key)} />
-                ))}
-              </div>
-            )}
-          </DetailsSection>
+          {/* A closed task with no description and no files: no empty section on a record. */}
+          {(isOpen(i) || i.description || createdFiles.length > 0 || pending.length > 0) && (
+            <DetailsSection title={t("issues.description")}>
+              <IssueDescription issue={i} hasFiles={createdFiles.length > 0} onSaved={flashSaved} />
+              {createdFiles.length > 0 && (
+                <div className="artifact-cards issue-description__files">
+                  {createdFiles.map((f) => (
+                    <ArtifactCard key={f.id} artifact={{ id: f.id }} />
+                  ))}
+                </div>
+              )}
+              {pending.length > 0 && (
+                <div className="issue-files__grid issue-description__pending">
+                  {pending.map((f) => (
+                    <PendingTile key={f.key} file={f} onRemove={() => adding.remove(f.key)} />
+                  ))}
+                </div>
+              )}
+            </DetailsSection>
+          )}
           <IssueCriteria issue={i} onSaved={flashSaved} />
           <IssueSubIssues issue={i} />
           <DetailsSection title={t("issues.conversation.button")}>
@@ -513,6 +529,8 @@ function IssueCriteria({ issue: i, onSaved }: { issue: Issue; onSaved: () => voi
         return { id: c.id ?? `new-${k}`, text: c.text, done: kept?.done ?? false, doneBy: kept?.doneBy ?? null };
       })
     : i.criteria;
+  // A closed task with none: no empty section on a record.
+  if (!isOpen(i) && shown.length === 0) return null;
   const done = shown.filter((c) => c.done).length;
   const saveList = (list: { id?: string; text: string }[]) => {
     sent.send(list);
@@ -678,7 +696,7 @@ function WorkBox({ issue: i }: { issue: Issue }) {
   const stalled = w.state === "stalled";
   const waiting = w.state === "waiting_approval" || w.state === "waiting_input";
   const when = relativeTime(t, i18n.language, w.since);
-  const steps = shownSteps(w.steps);
+  const steps = shownSteps(w.steps).map((s) => withoutOwnNumber(s, i.number));
   const last = steps.at(-1);
   const lines = foldSteps(steps, stepText);
   return (
@@ -828,15 +846,9 @@ function AskAgent({ issue }: { issue: Issue }) {
     );
   };
   const g = agentGrammar(agent.name);
+  // The buttons say it all: no box, no sentence about how an agent works.
   return (
     <section aria-label={t("issues.askSection")} className="issue-ask">
-      <div className="issue-ask__row ac-mediarow ac-mediarow--row">
-        <span className="ac-mediarow__face">{avatar({ type: "agent", id: agent.id }, "sm")}</span>
-        <span className="ac-mediarow__head">
-          <b>{t("issues.askTitle", { context: g.context, name: agent.name })}</b>
-        </span>
-        <span className="ac-mediarow__body small muted">{t("issues.askText", g)}</span>
-      </div>
       <div className="issue-ask__actions">
         <Locked when={action.isPending}>
           <Button variant="agent" icon="agent" size="sm" loading={action.isPending} onClick={() => ask(agent)}>
@@ -845,7 +857,7 @@ function AskAgent({ issue }: { issue: Issue }) {
           {others.slice(0, 3).map((a) => (
             <button key={a.id} type="button" className="issue-ask__other" onClick={() => ask(a)}>
               {avatar({ type: "agent", id: a.id }, "xs")}
-              {a.name}
+              {t("issues.askButton", { context: agentGrammar(a.name).context, name: a.name })}
             </button>
           ))}
         </Locked>
