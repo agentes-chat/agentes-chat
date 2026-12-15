@@ -1,4 +1,5 @@
 import { seededRandom } from "@agenteschat/ui";
+import { SKY_FILL_MS } from "@agenteschat/ui/sky/engine";
 import type { StoryContext, StoryObj } from "@storybook/react-vite";
 import page from "../cover.html?raw";
 import {
@@ -19,8 +20,11 @@ const markup = /<main[\s\S]*<\/main>/.exec(page)?.[0] ?? "";
 /** The cover's script runs once a page: a second cover story in the same page starts it again from a fresh one. */
 let started = false;
 
-/** The main window's default size (main_window.rs): the cover fills it. */
-const MAIN_WINDOW = { width: 1240, height: 800 };
+/**
+ * The main window's default height (main_window.rs). Its width is the picture's: a cover at the window's default 1240 in
+ * a 1280 picture would show a strip of the catalog's page beside it.
+ */
+const MAIN_WINDOW = { width: "100%", height: 800 };
 
 export type CoverOptions = WindowOptions & {
   /**
@@ -89,10 +93,15 @@ export function cover(address: string, options: CoverOptions = {}): StoryObj {
       await import("../src/cover/main");
       window.requestAnimationFrame = real;
       options.start?.();
+      // The last showing began by now: the script's start, or a showing `start` called again.
+      const shown = performance.now();
       if (options.waits !== false) await spoken();
       await options.play?.(context);
       await quiet();
-      // Its sky fills in its first seconds from when it showed: stopped later than that, it is full on every run.
+      // Its sky fills in its first seconds from when it showed: a cover that speaks sooner (a server too old answers at
+      // once) waits until it is full. The clock is never stopped ahead of real time: the sky's frames run on real time
+      // and would draw nothing until it caught up.
+      while (performance.now() < shown + SKY_FILL_MS) await new Promise((ok) => requestAnimationFrame(ok));
       await holdStill(performance.now());
     },
   };
