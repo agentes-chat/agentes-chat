@@ -7,6 +7,38 @@ import type { LocaleStrings } from "./plurals";
  * no exclamation marks, buttons start with a verb, "agentes" in lower case.
  */
 export const ptBR = {
+  dataSharing: {
+    title: "Compartilhamento de dados",
+    description:
+      "Escolha onde enviar respostas que usam seus dados privados. As permissões das ferramentas continuam iguais.",
+    private: "Privado",
+    ask: "Perguntar antes de compartilhar",
+    trusted: "Canais de confiança",
+    anywhere: "Onde eu pedir",
+    inherit: "Herdar",
+    defaultPolicy: "Regra para fontes privadas",
+    sources: "Fontes e ferramentas",
+    channels: "Canais de confiança",
+    limit: "Limite do espaço",
+    noLimit: "Sem limite adicional",
+    save: "Salvar alterações",
+    preview: "Revisar antes de compartilhar",
+    share: "Compartilhar no canal",
+    dm: "Enviar só para mim",
+    cancel: "Cancelar envio",
+    audience: "Quem pode ler",
+    changed: "O público ou as permissões mudaram. Confira a solicitação atualizada.",
+    privateSent: "Enviei minha resposta em particular.",
+    askPending: "Enviei uma solicitação privada para revisar esta resposta.",
+    empty: "Nenhuma ferramenta encontrada",
+    search: "Buscar fontes e ferramentas",
+    code: "Execução de código e arquivos",
+    apps: "Aplicativos conectados",
+    browsers: "Navegador e área de trabalho",
+    devices: "Dispositivos",
+    updated: "Configurações salvas",
+    error: "Não foi possível salvar. Recarregue e tente novamente.",
+  },
   agentHubWeb: {
     mentionOnly: "Só esta mensagem",
     connection: {
@@ -8299,8 +8331,7 @@ export const ptBR = {
       hidden: "Só admins e {{owner}} veem as execuções.",
       errors: {
         budget_exceeded: "O orçamento do mês acabou.",
-        personal_audience_changed:
-          "Alguém entrou onde ele responde enquanto trabalhava, então ele parou. Peça de novo.",
+        personal_audience_changed: "A conversa não corresponde mais aos leitores autorizados. Peça de novo.",
         too_many_tool_calls: "Passou do limite de ferramentas numa execução.",
         stuck: "Parou porque travou.",
         brain_interrupted: "A IA parou antes de terminar.",

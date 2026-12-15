@@ -2,8 +2,8 @@ import { QUIET_LOG_PROTOCOL } from "@agenteschat/adapters";
 import { type Executor, rowsOf, type SQL, sql } from "@agenteschat/db";
 import { toolOriginOf } from "../tools/tool-origins";
 import type { ToolContext, ToolDefinition, ToolOutput } from "../tools/types";
-import { absorb } from "./provenance";
 import { storedAudience } from "./reach";
+import { absorbPrivate, sourceCall } from "./sharing-origin";
 
 /*
  * A personal agent's computer is an owner-private source (ADR 0283 §13, fourteenth round). Its workspace is read by its
@@ -348,7 +348,9 @@ async function personalWorkspaceNamed(db: Executor, orgId: string, name: string)
  * after (`heldReached`). Its own profile still keys on the audience being its owner alone (`computerPrivacyLocks`).
  */
 export async function holdToOwner(db: Executor, orgId: string, runId: string, owner: string): Promise<boolean> {
-  await absorb(db, orgId, runId, { audience: [owner], reached: true });
+  await absorbPrivate(db, orgId, runId, owner);
+  const current = sourceCall.getStore();
+  if (current?.deferFile && current.runId === runId && current.orgId === orgId && current.owner === owner) return true;
   const kept = await storedAudience(db, orgId, runId);
   return !!kept && kept.length > 0 && kept.every((u) => u === owner);
 }

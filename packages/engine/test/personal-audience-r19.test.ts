@@ -116,6 +116,10 @@ const EXPECTED: Record<string, Counts> = {
   },
   "mission-sync.ts": { linked: 1 },
   "no-ai.ts": { run: 2 },
+  "personal-agents/sharing-delivery.ts": {
+    linked: 1,
+    unlinked: ["fixed localized notice of a pending preview or private delivery, without the answer"],
+  },
   "parked-asks.ts": { unlinked: ["fixed text and a name"] },
   "proxy-card.ts": { run: 1, stamped: 1 },
   "recovery.ts": { run: 1 },

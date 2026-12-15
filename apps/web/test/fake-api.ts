@@ -1652,6 +1652,7 @@ type FakedParts =
   | "integrationApps"
   | "externalAgents"
   | "agentHub"
+  | "dataSharing"
   | "wiki"
   | "notifications"
   | "sandbox"
@@ -5733,6 +5734,26 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     integrationApps: integrationApps.client,
     externalAgents: externalAgents.client,
     agentHub: fakeHub(),
+    dataSharing: {
+      get: async () => ({
+        revision: 0,
+        policy: { mode: "private", channelIds: [] },
+        overrides: {},
+        sources: [],
+        channels: [],
+        limit: null,
+        canEdit: true,
+        canLimit: false,
+      }),
+      save: async () => {
+        throw new Error("no agent");
+      },
+      saveLimit: async () => {
+        throw new Error("no agent");
+      },
+      pending: async () => [],
+      decide: async () => ({ status: "cancelled" }),
+    },
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,
     devices: devices.client,

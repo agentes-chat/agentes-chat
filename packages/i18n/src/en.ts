@@ -7,6 +7,37 @@ import type { Widen } from "./widen";
  * no exclamation marks, buttons start with a verb, "agentes" in lower case.
  */
 export const en = {
+  dataSharing: {
+    title: "Data sharing",
+    description: "Choose where replies using your private data can go. Tool permissions stay the same.",
+    private: "Private",
+    ask: "Ask before sharing",
+    trusted: "Trusted channels",
+    anywhere: "Anywhere I ask",
+    inherit: "Inherit",
+    defaultPolicy: "Default for private sources",
+    sources: "Sources and tools",
+    channels: "Trusted channels",
+    limit: "Workspace limit",
+    noLimit: "No additional limit",
+    save: "Save changes",
+    preview: "Review before sharing",
+    share: "Share in channel",
+    dm: "Send to me only",
+    cancel: "Cancel sharing",
+    audience: "Who can read this",
+    changed: "The audience or permissions changed. Review the latest request.",
+    privateSent: "I sent my reply privately.",
+    askPending: "I sent a private request to review this reply.",
+    empty: "No matching tools",
+    search: "Search sources and tools",
+    code: "Code execution and files",
+    apps: "Connected apps",
+    browsers: "Browser and desktop",
+    devices: "Devices",
+    updated: "Sharing settings saved",
+    error: "Could not save. Reload and try again.",
+  },
   agentHubWeb: {
     mentionOnly: "Only this message",
     connection: {
@@ -8610,7 +8641,7 @@ export const en = {
       hidden: "Only admins and {{owner}} see the runs.",
       errors: {
         budget_exceeded: "The monthly budget ran out.",
-        personal_audience_changed: "Someone joined where it answers while it worked, so it stopped. Ask it again.",
+        personal_audience_changed: "The conversation no longer matches the permitted audience. Ask again.",
         too_many_tool_calls: "Went over the tool limit for one run.",
         stuck: "Stopped because it got stuck.",
         brain_interrupted: "The AI stopped before finishing.",

@@ -367,6 +367,8 @@ export * from "./personal-agents/handles";
 export * from "./personal-agents/keys";
 export * from "./personal-agents/manage";
 export * from "./personal-agents/reach";
+export { manageSharing } from "./personal-agents/sharing";
+export { decideSharing, pendingSharing } from "./personal-agents/sharing-delivery";
 export * from "./personal-agents/tool-policy";
 export * from "./pins";
 export { localizePlaces, place, placeName, placesNote, setPlacesUrl } from "./places";

@@ -74,6 +74,7 @@ import { BLANK_LOOK, cleanHandle } from "@/lib/new-agent";
 import { useToast } from "@/lib/toast";
 import { BrakesCard } from "./BrakesCard";
 import { CardHead, useAgentEdit, WasLine } from "./context";
+import { DataSharing } from "./DataSharing";
 import { PersonalReachSlot } from "./PersonalAgent";
 import { ReadOnlyNote, useVisibleChannels } from "./pieces";
 
@@ -344,6 +345,14 @@ export function SettingsTab({
                 </button>
               );
             })}
+            {personalAgent && !agent.external && (ownPersonal || admin) && (
+              <a href="#agp-sec-sharing" className="agp-subnav__item">
+                <span className="ac-iconline">
+                  <Icon name="lock" size={14} />
+                  {t("dataSharing.title")}
+                </span>
+              </a>
+            )}
           </nav>
         )}
         <div className="agp-col agp-col--cfg">
@@ -490,6 +499,9 @@ export function SettingsTab({
           )}
 
           {part !== "basic" && <VoiceCallsCard agent={agent} editable={can("look")} />}
+          {personalAgent && !agent.external && (ownPersonal || admin) && part !== "basic" && (
+            <DataSharing agentId={agent.id} />
+          )}
           {has("computer") && (
             <Section id="computer" title={t("computer.title", g)} fields={["machine"]}>
               {!ownsOrManages(viewer) ? (

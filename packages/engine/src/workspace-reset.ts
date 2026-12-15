@@ -162,6 +162,10 @@ export const RESET_ERASES = [
   "external_agents",
   // A personal external agent's credentials the deploy parked (ADR 0283 §11) go with it.
   "personal_agent_parked_credentials",
+  // Agents survive as tombstones, so their sharing policies need explicit removal.
+  "sharing_decisions",
+  "sharing_sources",
+  "sharing_policies",
   "agent_actions",
   "agent_budget_periods",
   "agent_checkouts",

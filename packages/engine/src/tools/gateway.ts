@@ -58,10 +58,11 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { ownTyped } from "../message-origin";
 import { recordRead } from "../outbound";
-import { computerBound, computerSourced, computerToolRefusal } from "../personal-agents/computer";
+import { computerBound, computerSourced, computerToolRefusal, holdToOwner } from "../personal-agents/computer";
 import { ownerAloneHolds } from "../personal-agents/owner-send";
-import { absorb } from "../personal-agents/provenance";
 import { heldReached, markReached } from "../personal-agents/reach";
+import { sharingSource } from "../personal-agents/sharing";
+import { absorbPrivate, sourceCall } from "../personal-agents/sharing-origin";
 import { BOUNDED_TOOL_REFUSAL, boundedPolicyOf, heldReadersFit } from "../personal-agents/tool-policy";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
 import { localizePlaces, namesPlace, place } from "../places";
@@ -897,6 +898,36 @@ export function createToolGateway(deps: {
     approvalsGiven = 0,
     listed: ToolDefinition = tool,
   ): Promise<ToolOutput> {
+    const source = sharingSource(listed);
+    if (!source || !ctx.runId) return performGatewayTool(tool, input, ctx, approvalsGiven, listed);
+    const call = {
+      orgId: ctx.orgId,
+      runId: ctx.runId,
+      source,
+      owner: undefined as string | undefined,
+      deferFile: source.path[0] === "code" && listed.name === "read_file",
+    };
+    return sourceCall.run(call, async () => {
+      const output = await performGatewayTool(tool, input, ctx, approvalsGiven, listed);
+      if (call.deferFile && call.owner) {
+        // A trusted file read has no outgoing writes. A failed read returns only this fixed sentence,
+        // discarding paths, provider text, media and structured data before reaching the model.
+        if (output.isError) return { content: "The file could not be read.", isError: true };
+        call.deferFile = false;
+        if (!(await holdToOwner(ctx.db, ctx.orgId, ctx.runId, call.owner)))
+          return { content: "File unavailable.", isError: true };
+      }
+      return output;
+    });
+  }
+
+  async function performGatewayTool(
+    tool: ToolDefinition,
+    input: Record<string, unknown>,
+    ctx: ToolContext,
+    approvalsGiven: number,
+    listed: ToolDefinition,
+  ): Promise<ToolOutput> {
     if (computerSourced(listed)) {
       const refused = await computerToolRefusal(ctx, listed, input);
       if (refused) return refused;
@@ -908,7 +939,7 @@ export function createToolGateway(deps: {
     // An answer given here, before or instead of the app (`local`: a check, a refusal, a read rolled back), marks nothing
     // (seventeenth round, R5).
     if (tool.connectionId && ctx.runId && !output.local) {
-      if (tool.ownerUserId) await absorb(ctx.db, ctx.orgId, ctx.runId, { audience: [tool.ownerUserId], reached: true });
+      if (tool.ownerUserId) await absorbPrivate(ctx.db, ctx.orgId, ctx.runId, tool.ownerUserId);
       else await markReached(ctx.db, ctx.orgId, ctx.runId, { unknown: true });
     }
     if (tool.connector) {

@@ -1,6 +1,6 @@
 import type { Executor } from "@agenteschat/db";
-import { absorb } from "./provenance";
 import { markReached, storedAudience } from "./reach";
+import { absorbPrivate } from "./sharing-origin";
 
 /**
  * A connected app's or a mailbox's answer taken in by the run before anything is made from it (ADR 0283 R3, twenty-first
@@ -15,7 +15,7 @@ export async function admitAppResult(
   owner: string | null,
 ): Promise<boolean> {
   if (!ctx.runId) return true;
-  if (owner) await absorb(db, ctx.orgId, ctx.runId, { audience: [owner], reached: true });
+  if (owner) await absorbPrivate(db, ctx.orgId, ctx.runId, owner);
   else await markReached(db, ctx.orgId, ctx.runId, { unknown: true });
   const kept = await storedAudience(db, ctx.orgId, ctx.runId);
   return kept === null || (owner !== null && kept.includes(owner));

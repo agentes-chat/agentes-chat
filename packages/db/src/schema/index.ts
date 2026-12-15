@@ -29,6 +29,7 @@ export * from "./plugins";
 export * from "./push";
 export * from "./runtime";
 export * from "./sandbox";
+export * from "./sharing";
 export * from "./site-icons";
 export * from "./skills";
 export * from "./storage";
