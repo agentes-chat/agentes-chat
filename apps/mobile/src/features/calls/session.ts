@@ -269,8 +269,9 @@ function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
     onData: (topic, from, text) => {
       if (live()) onData(topic, from, text);
     },
+    // While a rejoin runs, a room that failed to connect is that try's failure, not a new drop.
     onStatus: (status) => {
-      if (live()) onRoomStatus(status);
+      if (live() && !rejoiner) onRoomStatus(status);
     },
   });
 }

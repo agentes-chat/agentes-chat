@@ -169,8 +169,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           caption: (caption) => {
             if (current()) store.set((s) => ({ captions: withCaption(s.captions, caption) }));
           },
+          // While a rejoin runs, a room that failed to connect is that try's failure, not a new drop.
           status: (status) => {
-            if (current()) onMediaStatus.current(status);
+            if (current() && !rejoiner.current) onMediaStatus.current(status);
           },
           speaking: () => {
             idle.current = callIdleActivity(idle.current, Date.now());

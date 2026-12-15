@@ -76,8 +76,8 @@ export function startRejoin(o: {
     if (done) return;
     // The last try lands on the limit, never after it.
     const left = o.since + RECONNECT_LIMIT_MS - clock();
-    if (left <= 0) return finish(o.onGiveUp);
-    timer = timers.set(run, Math.min(ms, left));
+    // Past the limit already: it gives up on the next turn, never inside its own start.
+    timer = left <= 0 ? timers.set(() => finish(o.onGiveUp), 0) : timers.set(run, Math.min(ms, left));
   };
   const run = () => {
     timer = null;
