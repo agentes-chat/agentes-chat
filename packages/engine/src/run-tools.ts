@@ -149,6 +149,8 @@ export interface ToolSideEffects {
   tasks?: HandedTask[];
   /** Routine runs it started (`run_routine_now`): each one's card on its reply (`meta.routineRuns`). */
   routineRuns?: StartedRoutineRun[];
+  /** Widgets it made (`create_widget`, ADR 0310 §6): each one drawn on its reply for whoever sees its board. */
+  widgets?: MadeWidget[];
   /** A report it offered about the app (`offer_feedback`, ADR 0160 §12), for its next reply (`meta.feedbackOffer`). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A call refused for a switch off on its computer (`ToolOffError`): its reply's one-click card (`meta.toolOff`). */
@@ -167,6 +169,15 @@ export interface StartedRoutineRun {
   routineId: string;
   runId: string;
 }
+
+/** A widget an agent made in a conversation, as its reply carries it (`meta.widgets`): ids only, read again by the apps. */
+export interface MadeWidget {
+  id: string;
+  dashboardId: string;
+}
+
+/** The most widgets one reply draws. */
+export const REPLY_WIDGETS_MAX = 4;
 
 /** A task handed on, as a reply's chip reads it: the task, its agent and its conversation's root (the thread). */
 export interface HandedTask {
@@ -373,6 +384,11 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
     const ref = { routineId: started.routineId, runId: started.runId };
     t.routineRuns = [...(t.routineRuns ?? []).filter((r) => r.runId !== ref.runId), ref];
   }
+  const made = data.madeWidget as Partial<MadeWidget> | undefined;
+  if (typeof made?.id === "string" && typeof made.dashboardId === "string") {
+    const ref = { id: made.id, dashboardId: made.dashboardId };
+    t.widgets = [...(t.widgets ?? []).filter((w) => w.id !== ref.id), ref].slice(-REPLY_WIDGETS_MAX);
+  }
   const offer = pendingFeedbackOfferOf(data.feedbackOffer);
   if (offer) t.feedbackOffer = offer;
   const off = data.toolOff as { machineId?: unknown; tool?: unknown } | undefined;
@@ -410,6 +426,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
   if (e.phone?.length) t.phone = withTrail(t.phone, e.phone);
   if (e.tasks?.length) t.tasks = [...(t.tasks ?? []), ...e.tasks];
   if (e.routineRuns?.length) t.routineRuns = [...(t.routineRuns ?? []), ...e.routineRuns];
+  if (e.widgets?.length) t.widgets = [...(t.widgets ?? []), ...e.widgets].slice(-REPLY_WIDGETS_MAX);
   if (e.feedbackOffer) t.feedbackOffer = e.feedbackOffer;
   if (e.toolOff) t.toolOff = e.toolOff;
   if (e.saidNow?.length) t.saidNow = [...(t.saidNow ?? []), ...e.saidNow];
@@ -433,6 +450,7 @@ const hasEffects = (e: ToolSideEffects) =>
       e.phone?.length ||
       e.tasks?.length ||
       e.routineRuns?.length ||
+      e.widgets?.length ||
       e.feedbackOffer ||
       e.toolOff ||
       e.saidNow?.length ||
