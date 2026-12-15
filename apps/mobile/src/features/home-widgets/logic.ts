@@ -1,4 +1,5 @@
 import { ApiError, type Widget } from "@agenteschat/client";
+import { safeOpenUrl } from "@agenteschat/ui/widgets/custom";
 import { isSafeId } from "../shared/logic";
 import type { HomeCard } from "./card";
 
@@ -168,6 +169,15 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
         true,
       );
       return ok ? key : null;
+    },
+    /**
+     * Where a press on a card's button on the Home Screen goes (ADR 0310 §7): the address its `open` button opens, for
+     * a choice of this scope only. Null: the widget opens in the app, where a change counts.
+     */
+    pressedAddress(scope: WidgetScope, key: unknown): string | null {
+      if (!isSafeId(key) || !choices.some((c) => c.key === key && inScope(c, scope))) return null;
+      const url = readCards(display).saved.get(key)?.button?.url;
+      return url ? safeOpenUrl(url) : null;
     },
     withdraw(scope: WidgetScope, key: string) {
       if (!inScope(scope, active) || !choices.some((c) => c.key === key && inScope(c, scope))) return false;

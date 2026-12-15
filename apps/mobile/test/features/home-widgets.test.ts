@@ -220,6 +220,25 @@ describe("Home Screen choices on this device", () => {
     }
   });
 
+  test("a card's button on the Home Screen opens only its own safe address, in its own workspace", () => {
+    const { store } = phone();
+    const plan = (key: string): HomeCard => ({
+      ...make(key),
+      button: { label: "Open the plan", url: "https://example.com/plan" },
+    });
+    const key = String(store.choose(here, one, plan));
+    expect(store.pressedAddress(here, key)).toBe("https://example.com/plan");
+    expect(store.pressedAddress(other, key)).toBeNull();
+    expect(store.pressedAddress(here, "../other")).toBeNull();
+    // Any other button opens the widget in the app, where a change counts.
+    const ask = String(store.choose(here, two, (k) => ({ ...make(k), button: { label: "Ask Ada" } })));
+    expect(store.pressedAddress(here, ask)).toBeNull();
+    // A card file from elsewhere still opens no address the app wouldn't.
+    const bad = { ...make(key), button: { label: "Run", url: "javascript:alert(1)" } };
+    store.update(here, [{ key, dashboardId: "board", card: bad }]);
+    expect(store.pressedAddress(here, key)).toBeNull();
+  });
+
   test("withdrawal removes only that card, and re-adding it never reuses the old link", () => {
     const { store, cards } = phone();
     store.choose(here, one, make);
