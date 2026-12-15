@@ -397,8 +397,12 @@ function MorningNote({
                   <Icon name="audiencePeople" size={16} />
                 </span>
               }
-              summary={t("teamWeek.team.title")}
-              end={toLook > 0 ? t("teamWeek.team.more", { count: toLook }) : undefined}
+              summary={
+                <>
+                  <span className="tw__team-t">{t("teamWeek.team.title")}</span>
+                  {toLook > 0 && <span className="tw__team-more">{t("teamWeek.team.more", { count: toLook })}</span>}
+                </>
+              }
             >
               {team(note.team)}
               {apply && <div className="rq__foot ac-tailrow">{apply}</div>}
@@ -419,7 +423,7 @@ function KpiHead({ row }: { row: Extract<TeamWeekRow, { kind: "kpi" }> }) {
       <span className="tw__kpi-name">{row.name}</span>
       <b>{kpiValueText(i18n.language, row)}</b>
       {row.change ? (
-        <span className="tw__kpi-move ac-iconline" data-good={good ? "" : undefined} data-bad={good ? undefined : ""}>
+        <span className="tw__kpi-move" data-good={good ? "" : undefined} data-bad={good ? undefined : ""}>
           <Icon name={row.change > 0 ? "arrowUp" : "arrowDown"} size={14} />
           {Math.abs(row.change)}%
         </span>

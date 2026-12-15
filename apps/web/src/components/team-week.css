@@ -304,7 +304,7 @@ label.tw__mark {
 .tw__kpi {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0 var(--space-1);
   font-size: var(--text-sm);
   color: var(--muted);
@@ -343,22 +343,30 @@ label.tw__mark {
   margin-block: calc((var(--tw-face) - var(--control-h-sm)) / 2) 0;
 }
 /* "Seu time": one closed line under a hairline, the team's rows inside it on the card's edge. Its hover plate reaches
-   a step past the words on each side. */
+   a step past the words on each side; the hairline stays on the items' edges. */
 .tw__team.ac-disclosure--row {
+  --tw-face: var(--space-6);
   container-type: normal;
+  position: relative;
   margin: var(--space-3) calc(-1 * var(--space-2)) 0;
-  border-top: 1px solid var(--line);
   padding-top: var(--space-1);
+}
+.tw__team::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--space-2) auto;
+  border-top: 1px solid var(--line);
 }
 .tw__team > .ac-foldrow__head.ac-mediarow {
   column-gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-sm);
 }
-.tw__team > .ac-foldrow__head .ac-mediarow__head {
+.tw__team-t {
   font-weight: 600;
+  margin-inline-end: var(--space-2);
 }
-.tw__team > .ac-foldrow__head .ac-mediarow__end {
+.tw__team-more {
   color: var(--muted);
   font-size: var(--text-sm);
 }
