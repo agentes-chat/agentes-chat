@@ -24,6 +24,9 @@ import type { ReplyChips } from "./team-proposals";
  *   its key: nobody is greeted late.
  * - `newcomerBlock` is a block of the right hand's prompt in its DM with `ctx.personId`, or "". It is read on every
  *   turn there: one statement.
+ * - Both follow the workspace's `memberCreationSteps` (ADR 0264, addendum of 2026-12-14): off (the default), the
+ *   greeting is a hello with nothing to build (`WELCOME_HELLO_BODY`) and the block helps them find their way around
+ *   what is there, never offering an agent they didn't ask for.
  * - `live` shows the "Dar boas-vindas a quem entra" switch on the right hand's page and adds it to
  *   `update_workspace`. False keeps it off both.
  */
@@ -50,6 +53,25 @@ export const WELCOME_BODY = "welcome_member";
  * on the team, with nothing to build (`chat.body.welcome_member_agent`).
  */
 export const WELCOME_AGENT_BODY = "welcome_member_agent";
+
+/**
+ * The greeting where the workspace doesn't guide people who join to a first agent (`memberCreationSteps` off, ADR 0264
+ * addendum of 2026-12-14): hello, and that the right hand helps them find their way, with nothing to build
+ * (`chat.body.welcome_member_hello`).
+ */
+export const WELCOME_HELLO_BODY = "welcome_member_hello";
+
+/**
+ * Whether the workspace guides people who join to create their first agent (ADR 0264, addendum of 2026-12-14): their
+ * own onboarding, the greeting's question and the right hand's offer. Off without a row.
+ */
+export async function guidesFirstAgent(db: Executor, orgId: string): Promise<boolean> {
+  const [s] = await db
+    .select({ on: organizationSettings.memberCreationSteps })
+    .from(organizationSettings)
+    .where(eq(organizationSettings.orgId, orgId));
+  return s?.on ?? false;
+}
 
 /**
  * Whether this person made their first agent on their own onboarding here (ADR 0264): one picked from what their own
@@ -147,6 +169,8 @@ export async function postWelcome(deps: JobDeps, orgId: string, payload: Record<
   if (!lodi) return;
   // Their first agent came from their own onboarding: the greeting says hello and asks nothing they already answered.
   const picked = await pickedFirstAgent(db, orgId, userId);
+  // Nothing guides them to an agent here: hello, with nothing to build and nothing to tap.
+  const guided = await guidesFirstAgent(db, orgId);
   const locale = await personLocale(db, userId);
   const chips: ReplyChips = {
     choices: AREAS.map((id) => serverText(locale, `onboarding.flow.area.options.${id}`)),
@@ -155,10 +179,10 @@ export async function postWelcome(deps: JobDeps, orgId: string, payload: Record<
     of: 1,
   };
   await postFromLodi(deps, orgId, userId, {
-    bodyCode: picked ? WELCOME_AGENT_BODY : WELCOME_BODY,
+    bodyCode: picked ? WELCOME_AGENT_BODY : guided ? WELCOME_BODY : WELCOME_HELLO_BODY,
     bodyParams: { org: person.org },
     // Someone whose area the onboarding already knows, or who picked their agent there, is not asked to tap it.
-    ...(picked || areaOf(person.workArea) ? {} : { meta: { replyChips: chips } }),
+    ...(picked || !guided || areaOf(person.workArea) ? {} : { meta: { replyChips: chips } }),
     push: true,
     // Anything already in their conversation with it: they wrote first, or it was restored on a rejoin. Not the team
     // card their pick made there (ADR 0264): the hello still goes out after it. The card's kind is `TEAM_PROPOSAL_CARD`,
@@ -186,11 +210,12 @@ export async function postWelcome(deps: JobDeps, orgId: string, payload: Record<
  * What the right hand keeps in mind with someone new: a member who is not an owner (an owner has the first-run
  * checklist), joined in the last `NEWCOMER_DAYS` days, has no agent of their own and made none on their onboarding
  * (ADR 0264: a pick from their own AI's proposal, or any first agent it kept for them). Only this person's own data. ""
- * with the workspace's switch off.
+ * with the workspace's switch off. Where the workspace doesn't guide people who join to a first agent
+ * (`memberCreationSteps` off), it helps them use what is there and proposes an agent only when they ask for one.
  */
 export async function newcomerBlock(db: Database, ctx: LodiPromptContext): Promise<string> {
   const [person] = await db
-    .select({ workArea: users.workArea })
+    .select({ workArea: users.workArea, guided: organizationSettings.memberCreationSteps })
     .from(organizationMembers)
     .innerJoin(users, eq(users.id, organizationMembers.userId))
     .leftJoin(organizationSettings, eq(organizationSettings.orgId, organizationMembers.orgId))
@@ -214,6 +239,13 @@ export async function newcomerBlock(db: Database, ctx: LodiPromptContext): Promi
       ),
     );
   if (!person) return "";
+  if (!person.guided)
+    return [
+      "# Someone new",
+      `This person joined the workspace in the last ${NEWCOMER_DAYS} days.`,
+      "- Help them find their way around what is already here: the team's agents and what each does, the channels to join, how to call an agent, their profile and notifications.",
+      "- Never offer to create an agent or a channel for them. Do it only when they ask for one.",
+    ].join("\n");
   const area = areaOf(person.workArea);
   return [
     "# Someone new",

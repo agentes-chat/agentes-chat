@@ -3270,6 +3270,13 @@
       "when": 1797285808820,
       "tag": "0471_external_agent_working",
       "breakpoints": true
+    },
+    {
+      "idx": 472,
+      "version": "7",
+      "when": 1797292389151,
+      "tag": "0472_member_creation_steps",
+      "breakpoints": true
     }
   ]
 }

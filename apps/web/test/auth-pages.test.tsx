@@ -1134,8 +1134,8 @@ describe("Aceitar convite", () => {
     expect(state.calls.filter((c) => c.method === "orgs.acceptInvitation").map((c) => c.args)).toEqual([
       ["inv", proof],
     ]);
-    // Someone who may create agents there and has none of their own opens their own onboarding first (ADR 0264).
-    expect(router.state.location.pathname).toBe(`/welcome/${ORG_ID}`);
+    // Nothing guides people who join to a first agent by default (ADR 0264, addendum of 2026-12-14): the workspace.
+    expect(router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
   });
 
   test("a new address whose password is the name typed: back on the name, no account", async () => {
@@ -1173,7 +1173,8 @@ describe("Aceitar convite", () => {
     const { state, router } = await openInvite(
       { account: { exists: true, password: true, providers: ["github"] } },
       {
-        seed: { authConfig: { passwordReset: true } },
+        // The workspace guides people who join to a first agent (ADR 0264): their own onboarding first.
+        seed: { authConfig: { passwordReset: true }, memberCreationSteps: true },
         auth: (fake) => {
           const signIn = auth.signIn;
           auth.signIn = async (input, humanCheck) => {
@@ -1243,7 +1244,9 @@ describe("Aceitar convite", () => {
   test("signed in as the invited address: one step; back from a provider's sign-in, accepted by itself", async () => {
     // The fake's Walter is the one invited here.
     const mine = { email: "walter@acme.com.br" };
-    const { state, router } = await openInvite(mine, { seed: { me: seedState().me } });
+    // The workspace guides people who join to a first agent (ADR 0264): their own onboarding first.
+    const guided = { me: seedState().me, memberCreationSteps: true };
+    const { state, router } = await openInvite(mine, { seed: guided });
     expect(heading()).toBe("Ana chamou você para a Acme.");
     expect(lead()).toBe("Você está como walter@acme.com.br.");
     expect(screen().getByRole("button", { name: "Não é você? Sair" })).toBeTruthy();
@@ -1252,7 +1255,7 @@ describe("Aceitar convite", () => {
     expect(router.state.location.pathname).toBe(`/welcome/${ORG_ID}`);
     cleanup();
 
-    const back = await openInvite(mine, { seed: { me: seedState().me }, path: "/invite/inv?join=1" });
+    const back = await openInvite(mine, { seed: guided, path: "/invite/inv?join=1" });
     await settle(10);
     expect(back.state.calls.filter((c) => c.method === "orgs.acceptInvitation")).toHaveLength(1);
     expect(back.router.state.location.pathname).toBe(`/welcome/${ORG_ID}`);
@@ -1260,10 +1263,17 @@ describe("Aceitar convite", () => {
 
   test("joined, their own onboarding only where they may create agents and have none yet, else the workspace (ADR 0264)", async () => {
     const mine = { email: "walter@acme.com.br" };
+    // May create agents and has none, but the workspace doesn't guide people who join to a first agent (its default,
+    // ADR 0264 addendum of 2026-12-14): the workspace.
+    const plain = await openInvite(mine, { seed: { me: seedState().me } });
+    await press("Entrar na Acme", 10);
+    expect(plain.router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
+    cleanup();
+
     // An agent of their own there already: the workspace, as before.
     const owner = seedState();
     for (const a of owner.agents) a.ownerUserId = "u-walter";
-    const owns = await openInvite(mine, { seed: { me: owner.me, agents: owner.agents } });
+    const owns = await openInvite(mine, { seed: { me: owner.me, agents: owner.agents, memberCreationSteps: true } });
     await press("Entrar na Acme", 10);
     expect(owns.router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
     cleanup();
@@ -1271,13 +1281,17 @@ describe("Aceitar convite", () => {
     // No permission to create agents: the workspace too.
     const member = seedState().me;
     if (member) member.organizations = [{ id: ORG_ID, name: "Acme", role: "member", permissions: ["read", "post"] }];
-    const reads = await openInvite(mine, { seed: { me: member } });
+    const reads = await openInvite(mine, { seed: { me: member, memberCreationSteps: true } });
     await press("Entrar na Acme", 10);
     expect(reads.router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
     cleanup();
 
     // A read that fails on the way never holds the joining: the workspace.
-    const state = seedState({ me: seedState().me, previews: { inv: { ...INVITED, ...mine } } });
+    const state = seedState({
+      me: seedState().me,
+      memberCreationSteps: true,
+      previews: { inv: { ...INVITED, ...mine } },
+    });
     const api = createFakeApi(state);
     api.agents.list = async () => {
       throw new ApiError(500, "internal", "Something broke");
@@ -1286,6 +1300,22 @@ describe("Aceitar convite", () => {
     await settle(4);
     await press("Entrar na Acme", 10);
     expect(router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
+    cleanup();
+
+    // Nor a settings read that fails: the workspace.
+    const unread = seedState({
+      me: seedState().me,
+      memberCreationSteps: true,
+      previews: { inv: { ...INVITED, ...mine } },
+    });
+    const broken = createFakeApi(unread);
+    broken.orgs.settings = async () => {
+      throw new ApiError(500, "internal", "Something broke");
+    };
+    const lost = await renderApp("/invite/inv", { api: broken });
+    await settle(4);
+    await press("Entrar na Acme", 10);
+    expect(lost.router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
   });
 
   test("signed in as someone else: whose invitation it is, and signing in as that address happens right here", async () => {

@@ -1,0 +1,1 @@
+ALTER TABLE "organization_settings" ADD COLUMN "member_creation_steps" boolean DEFAULT false NOT NULL;

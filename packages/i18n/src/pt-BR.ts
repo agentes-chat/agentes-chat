@@ -21559,6 +21559,9 @@ export const ptBR = {
       "Antes de mandar e-mail, mensagem ou abrir PR, o agente vê se alguém do time já fez isso com a mesma pessoa ou lugar nos últimos 30 dias, e não repete.",
     actionCheckHelpPersonal:
       "Antes de mandar e-mail ou mensagem, o agente vê se você ou outro agente já fez isso com a mesma pessoa ou lugar nos últimos 30 dias, e não repete.",
+    memberCreationSteps: "Guiar quem entra a criar o primeiro agente",
+    memberCreationStepsHelp:
+      "Ligado, quem entra e pode criar agentes começa pelas próprias boas-vindas e recebe a oferta de montar o primeiro agente. Desligado, entra direto no workspace. Quem tem a permissão continua podendo criar agentes e canais.",
     mode: {
       label: "Modo do workspace",
       team: "Time",
@@ -23183,6 +23186,8 @@ export const ptBR = {
         "Você acabou de entrar na {{org}}. **Do que você cuida por aqui?** Me conta e eu monto seu primeiro agente com você.",
       welcome_member_agent:
         "Você acabou de entrar na {{org}}, e o seu primeiro agente já está no time. Quando precisar de mim, é só chamar.",
+      welcome_member_hello:
+        "Você acabou de entrar na {{org}}. Posso te mostrar como tudo funciona: quem está no time, em quais canais entrar e como chamar um agente. Quando precisar de mim, é só chamar.",
       rule_spread: 'Você pediu a {{agent}}: "{{rule}}". Vale para todos os {{total}} agentes?',
       rule_conflict: "As instruções de {{agents}} dizem coisas diferentes. Qual vale?",
       action_open_page: "Abrir uma tela",

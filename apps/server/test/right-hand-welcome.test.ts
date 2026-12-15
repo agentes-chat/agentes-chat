@@ -35,17 +35,47 @@ test("who joins finds one greeting in their own conversation with the right hand
   const read = await nina(`${org}/channels/${dm?.channelId}/messages`);
   const { messages } = (await read.json()) as { messages: Message[] };
   expect(messages).toHaveLength(1);
+  // By default nothing guides people who join to a first agent (ADR 0264, addendum of 2026-12-14): hello, nothing to
+  // build and nothing to tap.
   expect(messages[0]).toMatchObject({
     author: { type: "agent" },
     // The test browsers sign up reading pt-BR.
-    body: "Você acabou de entrar na Acme. **Do que você cuida por aqui?** Me conta e eu monto seu primeiro agente com você.",
-    meta: { bodyCode: "welcome_member", bodyParams: { org: "Acme" } },
+    body: "Você acabou de entrar na Acme. Posso te mostrar como tudo funciona: quem está no time, em quais canais entrar e como chamar um agente. Quando precisar de mim, é só chamar.",
+    meta: { bodyCode: "welcome_member_hello", bodyParams: { org: "Acme" } },
   });
-  expect(messages[0]?.meta?.replyChips).toMatchObject({ choices: expect.arrayContaining(["Marketing", "Vendas"]) });
+  expect(messages[0]?.meta?.replyChips).toBeUndefined();
   // The owner was told nothing and cannot open that conversation.
   expect(await dmsOf(owner, orgId)).toEqual([]);
   expect((await owner(`${org}/channels/${dm?.channelId}/messages`)).status).not.toBe(200);
   expect(t.provider.calls).toHaveLength(calls);
+});
+
+test("guiding people who join to a first agent is the workspace's switch: off by default, an admin's to turn on", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const org = `/api/app/organizations/${orgId}`;
+  const settings = `${org}/settings`;
+  expect(((await (await owner(settings)).json()) as { memberCreationSteps: boolean }).memberCreationSteps).toBe(false);
+  const nina = await joinByInvitation(t, owner, orgId, "nina@example.com");
+  // A member reads it (their apps decide where they land by it) and can't change it.
+  expect(((await (await nina(settings)).json()) as { memberCreationSteps: boolean }).memberCreationSteps).toBe(false);
+  expect((await nina(settings, { method: "PATCH", json: { memberCreationSteps: true } })).status).toBe(403);
+  const on = await owner(settings, { method: "PATCH", json: { memberCreationSteps: true } });
+  expect(on.status).toBe(200);
+  expect(((await on.json()) as { memberCreationSteps: boolean }).memberCreationSteps).toBe(true);
+  // Turned on, the next person who joins is asked what they look after, with the areas to tap.
+  const bia = await joinByInvitation(t, owner, orgId, "bia@example.com");
+  await t.drain();
+  const [dm] = await dmsOf(bia, orgId);
+  const { messages } = (await (await bia(`${org}/channels/${dm?.channelId}/messages`)).json()) as {
+    messages: Message[];
+  };
+  expect(messages[0]).toMatchObject({
+    body: "Você acabou de entrar na Acme. **Do que você cuida por aqui?** Me conta e eu monto seu primeiro agente com você.",
+    meta: { bodyCode: "welcome_member", bodyParams: { org: "Acme" } },
+  });
+  expect(messages[0]?.meta?.replyChips).toMatchObject({ choices: expect.arrayContaining(["Marketing", "Vendas"]) });
 });
 
 test("only who configures the workspace turns it off, and then nobody is greeted", async () => {

@@ -11,6 +11,11 @@ describe("a switch moves as it is tapped", () => {
     // The hook's own behaviour is tested in the client package (update-settings.test.ts); General reads it as is.
     const general = flat("features/settings/GeneralScreen.tsx");
     expect(general).toContain("toggle={settings.data?.actionCheck ?? true}");
+    // Guiding people who join to a first agent (ADR 0264 addendum of 2026-12-14): off by default, as the web's row.
+    expect(general).toContain("toggle={settings.data?.memberCreationSteps ?? false}");
+    expect(general).toContain(
+      "onPress={() => save({ memberCreationSteps: !(settings.data?.memberCreationSteps ?? false) })}",
+    );
     // The usage report's switch shows the value on its way, and is never turned off while it saves.
     expect(general).toContain(
       "const on = (set.isPending ? set.variables : undefined) ?? (data.enabled && !data.envOff);",

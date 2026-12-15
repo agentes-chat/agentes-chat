@@ -616,6 +616,8 @@ export interface FakeState {
   audit?: AuditRow[];
   /** The workspace switch "Agentes conferem o que o time já fez" (on when unset). */
   actionCheck?: boolean;
+  /** Whether people who join are guided to create their first agent (ADR 0264 addendum of 2026-12-14; off when unset). */
+  memberCreationSteps?: boolean;
   /** Automático's models per provider and tier (Settings › Chaves); none when unset. */
   autoModels?: OrgSettings["autoModels"];
   /**
@@ -2904,6 +2906,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         autoModels: state.autoModels ?? {},
         teamWatch: state.lodiSwitches?.teamWatch ?? true,
         welcomePeople: state.lodiSwitches?.welcomePeople ?? true,
+        memberCreationSteps: state.memberCreationSteps ?? false,
         approvalsLevel: state.approvalsLevel ?? "risky",
         ...mediaSettings(state),
         mode: personalOrg(orgId) ? "personal" : "team",
@@ -2935,6 +2938,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (input.defaultCredentialId !== undefined) state.defaultCredentialId = input.defaultCredentialId;
         if (input.defaultAgentBudgetUsd !== undefined) state.defaultAgentBudgetUsd = input.defaultAgentBudgetUsd;
         if (input.actionCheck !== undefined) state.actionCheck = input.actionCheck;
+        if (input.memberCreationSteps !== undefined) state.memberCreationSteps = input.memberCreationSteps;
         if (input.teamWatch !== undefined || input.welcomePeople !== undefined)
           state.lodiSwitches = {
             ...state.lodiSwitches,
@@ -2968,6 +2972,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           autoModels: state.autoModels ?? {},
           teamWatch: state.lodiSwitches?.teamWatch ?? true,
           welcomePeople: state.lodiSwitches?.welcomePeople ?? true,
+          memberCreationSteps: state.memberCreationSteps ?? false,
           ...mediaSettings(state),
           mode: personalOrg(orgId) ? "personal" : "team",
           // As the server's answer: the same settings a read gives, money included for who sees it.

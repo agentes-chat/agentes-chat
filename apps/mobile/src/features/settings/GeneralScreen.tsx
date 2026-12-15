@@ -331,6 +331,18 @@ export function GeneralScreen() {
         disabled={!editable || !settings.data}
         onPress={() => save({ actionCheck: !(settings.data?.actionCheck ?? true) })}
       />
+      {/* Whether people who join are guided to create their first agent (ADR 0264, addendum of 2026-12-14). */}
+      <GroupedRow
+        label={t("settings.memberCreationSteps")}
+        labelLines={2}
+        hint={{
+          name: t("common.about", { label: t("settings.memberCreationSteps") }),
+          text: t("settings.memberCreationStepsHelp"),
+        }}
+        toggle={settings.data?.memberCreationSteps ?? false}
+        disabled={!editable || !settings.data}
+        onPress={() => save({ memberCreationSteps: !(settings.data?.memberCreationSteps ?? false) })}
+      />
     </GroupedList>
   );
   // The workspace's level reaches private agents too: owners and administrators only (ADR 0085 addendum of 2026-11-17).

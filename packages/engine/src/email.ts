@@ -63,6 +63,7 @@ const {
   users,
   organizations,
   organizationInvitations,
+  organizationSettings,
   agents,
   approvals,
   appGrants,
@@ -123,6 +124,11 @@ export type EmailTemplate =
       channels?: string[];
       /** The agents they start with, by name; pictured first in `crew`. */
       agents?: string[];
+      /**
+       * Whether the workspace guides people who join to create their first agent (ADR 0264, addendum of 2026-12-14):
+       * false leaves out the line that says so (`arrive`). A job queued before it (absent) keeps the line.
+       */
+      firstAgent?: boolean;
       /** A personal workspace's email (ADR 0159), stamped when queued (`modeStamp`); absent: a team's. */
       personal?: true;
     }
@@ -735,8 +741,9 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
           ...(t.note?.trim()
             ? [{ note: c.noteFrom(inertText(t.inviterName), inertText(t.note, INVITE_NOTE_SHOWN)) }]
             : []),
-          // A team's invitation only: a personal one says only whose space it is (ADR 0159).
-          ...(t.personal ? [] : [{ p: c.arrive }]),
+          // A team's invitation only: a personal one says only whose space it is (ADR 0159). Only where joining starts
+          // with their own first agent (ADR 0264, addendum of 2026-12-14).
+          ...(t.personal || t.firstAgent === false ? [] : [{ p: c.arrive }]),
           { button: c.button, url: t.url },
           { small: c.small },
           fallback(t.url),
@@ -2181,6 +2188,11 @@ export async function queueInvitationEmail(
     .select({ name: organizations.name })
     .from(organizations)
     .where(eq(organizations.id, input.orgId));
+  // Whether joining starts with their own first agent (`guidesFirstAgent` in right-hand-welcome.ts): off without a row.
+  const [guided] = await db
+    .select({ on: organizationSettings.memberCreationSteps })
+    .from(organizationSettings)
+    .where(eq(organizationSettings.orgId, input.orgId));
   await queueEmail(db, {
     orgId: input.orgId,
     // One per sending: the link stays the same when sent again (ADR 0090), its expiry doesn't.
@@ -2197,6 +2209,7 @@ export async function queueInvitationEmail(
       url: input.secret ? invitationMailLink(input.secret, input.invitationId, input.url) : input.url,
       role: input.role,
       note: invitation?.note ?? null,
+      firstAgent: guided?.on ?? false,
       ...(invitation ? await invitationGives(db, input.orgId, invitation) : {}),
       ...(await modeStamp(db, input.orgId)),
     },

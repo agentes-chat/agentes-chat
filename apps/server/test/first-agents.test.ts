@@ -280,9 +280,16 @@ describe("before the first plan", () => {
       return ((await res.json()) as { result: { tools: { name: string }[] } }).result.tools.map((x) => x.name);
     };
     expect(await tools(app.access)).toContain("propose_first_agents");
-    // A member who may create agents picks on their own welcome page.
+    // A member who may create agents picks on their own welcome page, where the workspace guides people who join to a
+    // first agent (off by default, ADR 0264 addendum of 2026-12-14).
     const bia = await joinByInvitation(t, owner, orgId, "bia@example.com");
     const hers = await connectApp(t, bia, orgId, { name: "Claude", access: "read" });
+    expect(await tools(hers.access)).not.toContain("propose_first_agents");
+    const guided = await owner(`/api/app/organizations/${orgId}/settings`, {
+      method: "PATCH",
+      json: { memberCreationSteps: true },
+    });
+    expect(guided.status).toBe(200);
     const sent = await callTool(t, hers.access, "propose_first_agents", body());
     expect(sent.structuredContent).toMatchObject({ received: 1, pickIn: `${ORIGIN}/welcome/${orgId}` });
     // My first agent made and its step left (armed): the onboarding is past the work step.
