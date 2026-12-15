@@ -17,9 +17,12 @@ export const surfaceName = (plugin: string) => SURFACE_NAMES[plugin] ?? plugin;
 export const hasDependents = (i: ArchiveImpact) =>
   i.routines.count + i.widgets.count + i.tasks.count + i.channels.count + i.approvals.count + i.surfaces.length > 0;
 
-/** A group's choice before the person picks: the suggested agent, else nobody. */
-export const defaultTakeover = (i: ArchiveImpact) =>
-  i.successors.length > 0 ? (i.suggested ?? ARCHIVE_NOBODY) : ARCHIVE_NOBODY;
+/**
+ * A group's choice before the person picks: the suggested agent, else nobody. `shown`: the agents the dialog lists (the
+ * team as loaded), so one the screen can't show is never sent while its row reads "nobody".
+ */
+export const defaultTakeover = (i: ArchiveImpact, shown: readonly { id: string }[]) =>
+  i.suggested && shown.some((a) => a.id === i.suggested) ? i.suggested : ARCHIVE_NOBODY;
 
 /** What the archive call sends for the choices on screen. */
 export const archiveChoices = (pick: (g: ArchiveGroup) => string): ArchiveChoices => {

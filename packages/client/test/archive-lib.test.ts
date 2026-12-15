@@ -53,9 +53,12 @@ describe("the archive dialog's words and choices, web and phone alike", () => {
   });
 
   test("the suggested agent takes over by default; nobody when there is none to hand to", () => {
-    expect(defaultTakeover({ ...none, successors: ["a", "b"], suggested: "b" })).toBe("b");
-    expect(defaultTakeover({ ...none, successors: ["a"], suggested: null })).toBe(ARCHIVE_NOBODY);
-    expect(defaultTakeover({ ...none, successors: [], suggested: "b" })).toBe(ARCHIVE_NOBODY);
+    const shown = [{ id: "a" }, { id: "b" }];
+    expect(defaultTakeover({ ...none, successors: ["a", "b"], suggested: "b" }, shown)).toBe("b");
+    expect(defaultTakeover({ ...none, successors: ["a"], suggested: null }, shown)).toBe(ARCHIVE_NOBODY);
+    expect(defaultTakeover({ ...none, successors: [], suggested: "b" }, [])).toBe(ARCHIVE_NOBODY);
+    // The team not loaded yet: its row reads "nobody", so nobody is what goes.
+    expect(defaultTakeover({ ...none, successors: ["b"], suggested: "b" }, [])).toBe(ARCHIVE_NOBODY);
     const chosen = { routines: "a", tasks: ARCHIVE_NOBODY, channels: "b" } as const;
     expect(archiveChoices((g) => chosen[g])).toEqual({ routines: "a", tasks: null, channels: "b" });
     expect(hasDependents(none)).toBe(false);

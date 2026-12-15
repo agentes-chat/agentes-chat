@@ -123,7 +123,7 @@ export function ArchiveAgentDialog({
     const a = byId.get(id);
     return a ? [a] : [];
   });
-  const choice = (group: ArchiveGroup) => picked[group] ?? (seen ? defaultTakeover(seen) : ARCHIVE_NOBODY);
+  const choice = (group: ArchiveGroup) => picked[group] ?? (seen ? defaultTakeover(seen, successors) : ARCHIVE_NOBODY);
   const close = () => {
     setPicked({});
     onClose();

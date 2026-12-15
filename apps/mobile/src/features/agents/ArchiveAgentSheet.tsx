@@ -44,22 +44,24 @@ export function ArchiveAgentSheet({ agent, onDone }: { agent: { id: string; name
     const a = dir.agentById.get(id);
     return a ? [a] : [];
   });
-  const choice = (group: ArchiveGroup) => picked[group] ?? (seen ? defaultTakeover(seen) : ARCHIVE_NOBODY);
+  const choice = (group: ArchiveGroup) => picked[group] ?? (seen ? defaultTakeover(seen, successors) : ARCHIVE_NOBODY);
 
   const confirm = () => {
-    archive.mutate(
-      { agentId: agent.id, ...(seen ? { choices: archiveChoices(choice) } : {}) },
-      {
-        onSuccess: (done) => {
-          const said = t("agentPage.archive.done", g);
-          const kept = done ? done.routinesKept : 0;
-          toast({
-            title: kept > 0 ? joinSentences(t, said, t("agentPage.archive.routinesKept", { count: kept })) : said,
-            action: { label: t("agentPage.undo"), onPress: () => unarchive.mutate(agent.id) },
-          });
-        },
-        onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
+    // The call's own promise, not `mutate`'s callbacks: those never run once this sheet closes and unmounts.
+    void archive.mutateAsync({ agentId: agent.id, ...(seen ? { choices: archiveChoices(choice) } : {}) }).then(
+      (done) => {
+        const said = t("agentPage.archive.done", g);
+        const kept = done ? done.routinesKept : 0;
+        toast({
+          title: kept > 0 ? joinSentences(t, said, t("agentPage.archive.routinesKept", { count: kept })) : said,
+          action: {
+            label: t("agentPage.undo"),
+            onPress: () =>
+              void unarchive.mutateAsync(agent.id).catch((e: unknown) => toast({ title: errorText(t, e), icon: "x" })),
+          },
+        });
       },
+      (e: unknown) => toast({ title: errorText(t, e), icon: "x" }),
     );
     onDone();
   };
