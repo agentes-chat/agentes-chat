@@ -1319,6 +1319,7 @@ export async function signupOpen(db: Database, config: Config, users: number) {
 export const workspacePolicy = (config: Config): WorkspacePolicy => ({
   paidMachines: config.MACHINE_PROVISIONING === "external" && isAgentesCloud(config.PUBLIC_URL),
   allowSignup: config.ALLOW_SIGNUP,
+  creationOpen: config.ALLOW_WORKSPACE_CREATION,
 });
 
 /**

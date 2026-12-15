@@ -592,6 +592,13 @@ export interface WorkspacePolicy {
   paidMachines: boolean;
   /** `ALLOW_SIGNUP`. */
   allowSignup: boolean;
+  /** `ALLOW_WORKSPACE_CREATION`: off, only the installation's owner makes a workspace. */
+  creationOpen: boolean;
+}
+
+/** Whether `ALLOW_WORKSPACE_CREATION` is off and `userId` is not the installation's owner, who always may. */
+export async function workspaceCreationClosed(db: Database, userId: string, policy: WorkspacePolicy) {
+  return !policy.creationOpen && userId !== (await pinnedOwner(db));
 }
 
 /**
@@ -605,6 +612,7 @@ export async function needsWorkspaceAllowance(db: Database, userId: string, poli
 }
 
 export async function canCreateWorkspace(db: Database, userId: string, policy: WorkspacePolicy) {
+  if (await workspaceCreationClosed(db, userId, policy)) return false;
   return !(await needsWorkspaceAllowance(db, userId, policy)) || (await hasWorkspaceAllowance(db, userId));
 }
 

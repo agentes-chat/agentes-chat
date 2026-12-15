@@ -31,6 +31,7 @@ import {
   ValidationError,
   waitlistCounts,
   waitlistNext,
+  workspaceCreationClosed,
 } from "../src";
 
 const { earlyAccessInvitations: invitations, waitlistEntries, outbox } = schema;
@@ -43,7 +44,7 @@ beforeEach(async () => {
 afterEach(() => close());
 
 const CLOSED: SignupPolicy = { allowSignup: false, ownerByLink: false };
-const CLOUD = { paidMachines: true, allowSignup: false };
+const CLOUD = { paidMachines: true, allowSignup: false, creationOpen: true };
 const APP = "https://app.test";
 const T0 = new Date("2026-11-02T12:00:00.000Z");
 const MIN = 60_000;
@@ -533,8 +534,8 @@ describe("workspaces while sign-up is by invitation (every workspace with a paid
     expect(await canCreateWorkspace(db, owner, CLOUD)).toBe(true);
     expect(await canCreateWorkspace(db, cleo, CLOUD)).toBe(false);
     for (const policy of [
-      { paidMachines: false, allowSignup: false },
-      { paidMachines: true, allowSignup: true },
+      { paidMachines: false, allowSignup: false, creationOpen: true },
+      { paidMachines: true, allowSignup: true, creationOpen: true },
     ]) {
       for (const who of [bia, cleo]) expect(await canCreateWorkspace(db, who, policy)).toBe(true);
     }
@@ -821,5 +822,24 @@ describe("the list", () => {
     expect(await only({ q: "_" })).toEqual(["used_one@acme.com"]);
     expect(await only({ q: "s", state: "sent" })).toEqual(["s1@acme.com", "s2@acme.com", "s3@acme.com"]);
     await expect(listEarlyAccess(db, { limit: 2, cursor: "nope" })).rejects.toMatchObject({ code: "invalid_cursor" });
+  });
+});
+
+describe("ALLOW_WORKSPACE_CREATION off", () => {
+  const SELF_HOSTED = { paidMachines: false, allowSignup: true, creationOpen: false };
+
+  test("only the installation's owner may make a workspace", async () => {
+    const owner = await account("owner@example.com");
+    const other = await account("other@example.com");
+    expect(await workspaceCreationClosed(db, owner, SELF_HOSTED)).toBe(false);
+    expect(await canCreateWorkspace(db, owner, SELF_HOSTED)).toBe(true);
+    expect(await workspaceCreationClosed(db, other, SELF_HOSTED)).toBe(true);
+    expect(await canCreateWorkspace(db, other, SELF_HOSTED)).toBe(false);
+  });
+
+  test("on, everyone may", async () => {
+    await account("owner@example.com");
+    const other = await account("other@example.com");
+    expect(await canCreateWorkspace(db, other, { ...SELF_HOSTED, creationOpen: true })).toBe(true);
   });
 });

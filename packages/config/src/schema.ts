@@ -307,6 +307,12 @@ export const envVars = {
       "Forces sign-up open: anyone can create an account. When off (default), the **first** account can sign up (it becomes owner of the installation), and after it sign-up is by invitation only until the operator API's sign-up mode is set to open, live, with no restart (ADR 0078). Keep it off on a self-hosted instance reachable from the internet.",
     section: "Sign-in",
   },
+  ALLOW_WORKSPACE_CREATION: {
+    schema: z.stringbool().default(true),
+    description:
+      'Whether accounts may create workspaces. When off, only the installation\'s owner (its first account) can: everyone else joins the workspaces they are invited to, and `POST /api/app/organizations` answers 403 `org.create_disabled` (the apps hide "New workspace"). Unset: on.',
+    section: "Sign-in",
+  },
   SESSION_IDLE_DAYS: {
     schema: z.coerce.number().int().min(0).max(400).optional(),
     description:
