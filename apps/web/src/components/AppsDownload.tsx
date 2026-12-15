@@ -1,5 +1,6 @@
 import { formatBytes } from "@agenteschat/client/lib/files";
-import { Button, Card, ComputerPortrait, type PortraitKind, ProviderLogo } from "@agenteschat/ui";
+import { Button, Card, ComputerPortrait, Disclosure, type PortraitKind, ProviderLogo } from "@agenteschat/ui";
+import { ReleaseNotes } from "@agenteschat/ui/release-notes";
 import { useTranslation } from "react-i18next";
 import { DownloadButtons, useDesktopDownloads } from "@/components/devices/parts";
 import { useDesktopHere } from "@/hooks/useDesktopHere";
@@ -48,6 +49,11 @@ export function AppsDownloadSection() {
               </span>
             )}
           </div>
+        )}
+        {release?.notes?.trim() && (
+          <Disclosure summary={t("appsDownload.highlights.desktopNotes", { version: release.version })}>
+            <ReleaseNotes notes={release.notes} />
+          </Disclosure>
         )}
         {/* In the app: nothing to install here, so no steps beside "already in the app". */}
         {!inApp && (

@@ -67,12 +67,10 @@ export function updateStateOf(current: string, latest: LatestRelease | null): Up
   return { latest, available, required };
 }
 
-/** The notes as list items: one per non-empty line, without a leading "-" or "*". */
-export function noteLines(notes: string | undefined): string[] {
-  return (notes ?? "")
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*[-*•]\s*/, "").trim())
-    .filter((l) => l.length > 0 && !l.startsWith("#"));
+/** The installed version may lag behind the feed. Never send it to the latest release by mistake. */
+export function releaseNotesUrl(releases: string | null, version: string | null) {
+  if (!releases || !version || !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) return null;
+  return `${releases}/tag/educup-v${version}`;
 }
 
 /**

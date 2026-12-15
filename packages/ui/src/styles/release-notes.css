@@ -1,0 +1,30 @@
+.ac-release {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ac-release > * {
+  margin: 0;
+}
+.ac-release > h3 {
+  font-size: var(--text-lg);
+}
+.ac-release > :is(ul, ol) {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
+  margin-inline-start: var(--space-1);
+}
+.ac-release li::marker {
+  color: var(--muted);
+}
+.ac-release a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

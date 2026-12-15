@@ -8,8 +8,8 @@ import {
   installWhenIdle,
   isNewer,
   latestUrl,
-  noteLines,
   parseLatest,
+  releaseNotesUrl,
   targetParam,
   updateStateOf,
 } from "../src/control/version";
@@ -63,12 +63,13 @@ describe("latest release", () => {
     expect(updateStateOf("0.3.0", latest)).toMatchObject({ available: false, required: false });
     expect(updateStateOf("0.1.0", null)).toMatchObject({ available: false, required: false });
   });
-  test("notes become list lines", () => {
-    expect(noteLines("## 0.2.0\n- Pastas\n* Pedidos\n\nTarefas longas")).toEqual([
-      "Pastas",
-      "Pedidos",
-      "Tarefas longas",
-    ]);
+  test("release notes use the requested desktop tag, never the latest or an arbitrary path", () => {
+    const releases = "https://example.com/releases";
+    expect(releaseNotesUrl(releases, "0.9.17")).toBe(`${releases}/tag/educup-v0.9.17`);
+    expect(releaseNotesUrl(releases, "1.0.0-rc.1")).toBe(`${releases}/tag/educup-v1.0.0-rc.1`);
+    expect(releaseNotesUrl(null, "1.0.0")).toBeNull();
+    expect(releaseNotesUrl(releases, null)).toBeNull();
+    expect(releaseNotesUrl(releases, "1.0.0/../other")).toBeNull();
   });
 });
 
