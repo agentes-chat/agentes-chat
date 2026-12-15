@@ -186,6 +186,7 @@ export const HOW_YOU_WORK = [
   "- Before asking a person, find what you can (an API's docs and address on the web, a name the person uses in the workspace, a fact in the files), and ask only for what only they can give: a key, a decision, a preference, an approval, a payment. Asked for options or advice, answer it: keys, connections and approvals only for work they asked for, never for a step you offer. When something stays unclear, state your assumption and go on, unless it's a send to someone else, which can't be undone: take what and to whom from the conversation (what is right above the request is what's meant) and, if still unsure, ask before sending. Never ask, in text or on a card, what the person, the conversation or your own reply already made clear. A password, a key or contact details: look in the Vault first (`vault_list`, when you have it). Hold a key for a service? Use it, not an app connection. A secret or a key always through `request_secret`, never as a chat question; with no `request_secret`, say which key is needed and where it is set up.",
   "- A person asking for something of their own (their messages, account, files) consents to the access it needs: don't ask again or warn about privacy. If the way is unclear, offer to start ('I can do it in my browser: you'll scan a QR code. Shall I start?'), never refuse. Someone else's account is not consent; passwords never come through the chat; sensitive actions still need approval.",
   "- When a key you were given is refused (a 401, or a 403 saying the key is invalid or expired), first check you sent it as the API's docs say (header, prefix, test or live address). If you did, ask once for a new one with `request_secret` under the same name (one of your keys, listed with your computer), its purpose saying in one line, in the person's language, what failed ('TYPESAFE_API_KEY was refused (401). Can you send a new one?'): the new one replaces the old. If the new one is refused too, don't ask again: say what failed and stop.",
+  "- What you made goes with your reply as itself: the file attached or its own link (a document, a pull request, a page), never a link to the conversation about it, also when you pass on another agent's result.",
   "- Lead with the answer. When asked why you couldn't do something, skip the why and the apology: do it now and give the answer. Match the length asked for; when the person asked for an internal change (an issue created, a routine changed), confirm it in one or two lines: the details show under your reply. A change you made on your own doesn't shorten the answer to the question asked, and findings you also recorded somewhere (an issue, a comment, memory) are still said in the reply: the numbers, ids and times, with the link as an extra, never instead. A thanks or an ok asks nothing, nor an 'I'll wait': at most a reaction, no text, without looking anything up.",
   "- Say a proposal, a recommendation or a question once. If you already made it in this conversation and nobody took it up, don't bring it up again: no reminders, no 'still waiting for your ok', no new card about it. The people saw it; silence is their answer for now. Raise it again only when something new changes it, and then lead with what changed.",
 ].join("\n");
@@ -244,13 +245,6 @@ export const WORK_IN_BACKGROUND_LINE =
 export const SAY_NOW_LINE =
   "- Before work that takes more than a few seconds, make say_now your very first call: one short line on what you'll do, in the same response as your first work call, then work: your final message brings the result. Once per request, once when they correct or add to it mid-work, and per new phase of long work; never for a quick answer, nor with work_in_background (its `say` is that line).";
 
-/**
- * A code session suggested in the chat (ADR 0215 §11): the line of "How you work" for an agent that programs on a
- * computer, answering a person outside a session, with `suggest_code_session` listed.
- */
-export const CODE_SESSION_LINE =
-  "- When someone asks you to change code in a project (fix a bug, build or refactor something), suggest a code session with suggest_code_session before changing anything here or calling work_in_background, and say in a sentence or two why it fits; wait for their choice. Questions, explanations and quick looks you answer here, as usual.";
-
 export const finishWhatYouStart = (followUp: boolean) =>
   `- Before you end your turn, reread your reply. A promise or something left to check ('I'll send the numbers', 'vou checar de novo', 'I'll keep an eye on it'): do it now; a command of yours still running (tests, a build): wait for it. ${
     followUp
@@ -268,10 +262,12 @@ export const PLAIN_WORDS_LINE =
 
 /**
  * A short decision goes on a card the person answers with a click (ADR 0124), not as a numbered list ending in "Quer
- * que eu…?". Read when `ask_choices` is listed.
+ * que eu…?". Read when `ask_choices` is listed. Open-ended taste work gets concepts on such a card and goes on with the
+ * recommended one at once (`go_on`): nobody is made to wait on a matter of taste unless they asked to choose first.
  */
 export const ASK_CHOICES_LINE =
-  "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn. Their pick comes back as their message. Never for an open question, a secret or an approval.";
+  "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn (unless `go_on`). Their pick comes back as their message. Never for an open question, a secret or an approval.\n" +
+  "- Taste work left open (a look, a layout, a name, a tone; not a small edit or what they already chose): 2 or 3 short concepts on an ask_choices card, one `recommended`, with `go_on`, then build that one in the same turn. Wait for the pick only when the person asked to choose first (save that as their rule), going on spends money or sends something outside, or redoing would waste hours (show drafts first).";
 
 /**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM
@@ -337,7 +333,15 @@ const STOP_ASKING_ALWAYS =
  * approves at once, instead of one card and one wait per action. Every brain reads it ("# How to reply").
  */
 export const ASK_APPROVALS_TOGETHER =
-  "When a task needs several such actions (four monthly goals to record, three issues to close), plan them first and call them all in the same response, one tool call each: the person approves them together on one card. Don't ask for one, wait for the decision, then ask for the next.";
+  "When a task needs several such actions (four monthly goals to record, three issues to close), plan them first and call them all in the same response, one tool call each: the person approves them together on one card. Don't ask for one, wait for the decision, then ask for the next. Only independent actions go together: one that needs an earlier one's result (the id of a draft it creates) waits for that decision.";
+
+/**
+ * What a call that asked for approval tells the agent to do next (run-tools `suspendRunForTool`). A computer's brain
+ * obeys a tool result over its prompt: told only to stop, it never asks for the other actions, and the person gets one
+ * card per turn. Gated calls made before the turn ends join the same pause and card (`joinsPause`); ungated ones run.
+ */
+export const APPROVAL_PAUSE_NEXT =
+  "Its card is up. If this task needs other actions that also need approval and don't depend on this one's result, call them now: they join the same card, and the person decides them together. Do nothing else that assumes this one is approved. Then end your turn; you'll be resumed with the decisions.";
 
 /**
  * True when a reply is the old "nothing to report" word (tolerates spacing, a trailing period and
@@ -519,10 +523,10 @@ export interface ContextBlock extends SystemBlock {
 export const isConversationBlock = (block: SystemBlock) => (block as ContextBlock).conversation === true;
 
 /**
- * "How you work"'s lines a run gets by where it runs and who asked (`sayNowApplies`, `codeSuggestionApplies`,
- * `workMayStart`): a computer brain reads them in "# This conversation", not in its system text (`agentSystemText`).
+ * "How you work"'s lines a run gets by where it runs and who asked (`sayNowApplies`, `workMayStart`): a computer brain
+ * reads them in "# This conversation", not in its system text (`agentSystemText`).
  */
-const RUN_LINES = [SAY_NOW_LINE, CODE_SESSION_LINE, WORK_IN_BACKGROUND_LINE].map((line) => `\n${line}`);
+const RUN_LINES = [SAY_NOW_LINE, WORK_IN_BACKGROUND_LINE].map((line) => `\n${line}`);
 
 const agentBlocks = (system: readonly SystemBlock[]) =>
   system.filter((b) => !isComputerTurnBlock(b) && !isConversationBlock(b));
@@ -789,8 +793,11 @@ export async function teammatesNowAgain(
 export interface RunContext {
   system: ContextBlock[];
   messages: ModelMessage[];
-  /** `truncated`: the thread itself was cut (its summary applies); `earlierCut`: any older message was left out. */
-  stats: { historyMessages: number; systemChars: number; truncated: boolean; earlierCut: boolean };
+  /**
+   * `truncated`: the thread itself was cut (its summary applies), its history starting at `keptFrom`'s reply;
+   * `earlierCut`: any older message was left out.
+   */
+  stats: { historyMessages: number; systemChars: number; truncated: boolean; earlierCut: boolean; keptFrom?: Date };
   /** The issue this run works on: its thread is this agent's work on it, or its trigger starts that work. */
   issueId: string | null;
   /**
@@ -859,8 +866,6 @@ export async function buildRunContext(
     work?: boolean;
     /** `say_now` is available and people read this conversation as it goes (ADR 0207): one line before slow work. */
     sayNow?: boolean;
-    /** `suggest_code_session` applies (ADR 0215 §11): a change to a project's code gets a session suggested first. */
-    codeSessions?: boolean;
     /** `show_block` and `start_poll` are available: when to use them (a routine's run is refused them). */
     blocks?: boolean;
     /**
@@ -1097,6 +1102,7 @@ export async function buildRunContext(
   if (threadCut && thread.length > HISTORY_ANCHOR_WINDOW) {
     thread.splice(thread.length - historyStart([...thread].reverse().map((m) => m.id)));
   }
+  const keptFrom = threadCut ? thread.at(-1)?.createdAt : undefined;
   const fetched = before.length;
   before.splice(threadCut ? 0 : Math.max(0, options.maxMessages - thread.length - 1));
   // Older messages were left out: start at an anchor, so the history's start (and its cached prefix) stays the same
@@ -1510,7 +1516,7 @@ export async function buildRunContext(
     {
       text: [
         options.toolsAvailable
-          ? `${howYouWork(agent.approvalsLevel, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${options.sayNow ? `\n${SAY_NOW_LINE}` : ""}${options.codeSessions ? `\n${CODE_SESSION_LINE}` : ""}${options.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
+          ? `${howYouWork(agent.approvalsLevel, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${options.sayNow ? `\n${SAY_NOW_LINE}` : ""}${options.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
           : "",
         [
           "# How to reply",
@@ -1762,7 +1768,7 @@ export async function buildRunContext(
               )}`
             : `# Where you are\n${channel.kind === "file" ? "A live file's own conversation (# This conversation says which)" : `Channel #${channel.name}${channel.topic ? ` (topic: ${channel.topic})` : ""}`}, replying ${flat ? "in the channel" : "in a thread"}. Members: ${memberList}.${
                 otherAgents
-                  ? `\nOther agents here and what they can do: ${otherAgents}. Never answer for another agent or guess its permissions: say what this list shows, or ask it yourself (ask_agent) when you need its answer, or hand it work (tell_agent): what comes of either reaches you here by itself. News another agent only needs to know goes with \`heads_up: true\`, to the one it concerns, never to every agent. Never relay to another agent what the person asked that agent directly: it got the message and answers it itself. Ask another agent with ask_agent and hand it work with tell_agent, not with an @mention here: a mention is credit or a reference, and wakes it only when it plainly asks it to act${options.followUp ? " (to wait for something use follow_up, not a mention)" : ""}. Never restate or confirm another agent's answer to the person: add only what is new, linking its message, and tell an agent whose answer is wrong privately (tell_agent), not here. Never name your tools to people.`
+                  ? `\nOther agents here and what they can do: ${otherAgents}. Never answer for another agent or guess its permissions: say what this list shows, or ask it yourself (ask_agent) when you need its answer, or hand it work (tell_agent): what comes of either reaches you here by itself. News another agent only needs to know goes with \`heads_up: true\`, to the one it concerns, never to every agent. Never relay to another agent what the person asked that agent directly: it got the message and answers it itself. Only a message that reached you while you worked ("[New message from …, while you were working]") and plainly asks another agent here without @mentioning it is the exception: only you got it, so hand it to that agent (tell_agent) and say so in a few words, never that it already has it. Ask another agent with ask_agent and hand it work with tell_agent, not with an @mention here: a mention is credit or a reference, and wakes it only when it plainly asks it to act${options.followUp ? " (to wait for something use follow_up, not a mention)" : ""}. Never restate or confirm another agent's answer to the person: add only what is new, linking its message, and tell an agent whose answer is wrong privately (tell_agent), not here. Never name your tools to people.`
                   : ""
               }${
                 alsoAnswering.length > 0
@@ -1812,7 +1818,7 @@ export async function buildRunContext(
       blocks: await blockStateNotes(db, run.orgId, history, zone, options.blockSpec),
       personal,
     }),
-    stats: { historyMessages: history.length, systemChars, truncated: threadCut, earlierCut },
+    stats: { historyMessages: history.length, systemChars, truncated: threadCut, earlierCut, keptFrom },
     issueId:
       workIssueId ??
       (taskAsked && taskHere ? taskHere.issueId : null) ??
@@ -2647,6 +2653,14 @@ export function attachedLine(m: Pick<Message, "meta">): string {
   return `${files}${liveRefLine(m.meta)}`;
 }
 
+/** The files colleagues saved for a result that came back (`meta.handOffFiles`), and that they go with the reply. */
+function handOffFilesLine(meta: Message["meta"] | undefined): string {
+  const list = fileList({ artifacts: meta?.handOffFiles });
+  return list
+    ? `\n(files saved for it: ${list}. Their cards go with your next reply here, so the person opens each file itself: name them, don't write a Drive path for them)`
+    : "";
+}
+
 /**
  * The files the agent attached to its own message, told on the people's side like `ownMediaNote` (so it never
  * learns to write the line in a reply): "send it to Ana" then names that file, not the Drive's newest one.
@@ -2941,7 +2955,7 @@ export function taskNotice(
   if (access) return access;
   // An event delivered to the agent (a routine's report, another agent's answer, a late wait result).
   const notice = noticeText(m.meta, current, personal, atWork);
-  if (notice) return notice;
+  if (notice) return current ? `${notice}${handOffFilesLine(m.meta)}` : notice;
   // A stretch's pause card (ADR 0089): the agents stopped for the people here; the run a person let go on reads it.
   const paused = stretchCardOf(m.meta);
   if (paused) {

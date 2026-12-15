@@ -16,6 +16,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
+import { useAppStore } from "@/components/app-store-context";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { NewChannelDialog } from "@/components/NewChannelDialog";
 import { goToTarget } from "@/components/NotificationOpen";
@@ -49,6 +50,7 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const invite = useInviteDialog();
   const newAgent = useNewAgent();
+  const appStore = useAppStore();
   const theme = useTheme();
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [open, setOpen] = useState(false);
@@ -177,6 +179,48 @@ export function CommandMenu() {
         mark: <Icon name="plus" size={16} />,
         onSelect: () => void navigate({ to: "/org/$orgId/wiki", params: { orgId }, search: { new: "" } }),
       });
+    // Before the agents' options: a section's name an agent's tab shares ("Aplicativos") finds the section first.
+    const settingsGroup = t("palette.settingsGroup");
+    for (const s of SETTINGS_SECTIONS) {
+      if (!s.allowed(org, server)) continue;
+      // Every section, by the name its settings list shows (a personal workspace's About you, ADR 0159), found by its
+      // usual name too, and by what it holds ("time zone", "key").
+      const label = t(settingsSectionNameKey(org, s.id));
+      const usual = t(`settings.section.${s.id}`);
+      list.push({
+        key: `s:${s.id}`,
+        group: settingsGroup,
+        label,
+        keywords: [
+          s.id,
+          label === usual ? "" : usual,
+          t("palette.settingsKeywords"),
+          t(`settings.sectionText.${s.id}`, { defaultValue: "" }),
+          s.id === "usage" ? t("palette.keysKeywords") : "",
+          s.id === "account" ? t("palette.accountKeywords") : "",
+          s.id === "vault" ? t("palette.vaultKeywords") : "",
+        ].join(" "),
+        mark: s.id === "account" ? <MyFace size="xs" /> : <Icon name={s.icon} size={16} />,
+        onSelect: () => void navigate({ to: "/org/$orgId/settings/$section", params: { orgId, section: s.id } }),
+      });
+    }
+    // The theme, changed right here (the one not in use now).
+    const themes: [ThemePreference, string][] = [
+      ["system", t("shell.themeSystem")],
+      ["light", t("shell.themeLight")],
+      ["dark", t("shell.themeDark")],
+    ];
+    for (const [value, name] of themes) {
+      if (value === theme.preference) continue;
+      list.push({
+        key: `th:${value}`,
+        group: settingsGroup,
+        label: t("palette.themeOption", { theme: name }),
+        keywords: [t("palette.themeKeywords"), t("palette.settingsKeywords")].join(" "),
+        mark: <Icon name="bulb" size={16} />,
+        onSelect: () => theme.setPreference(value),
+      });
+    }
     // Each agent's own options, only for a typed query ("ada model", "instructions").
     const agentsGroup = t("palette.agents");
     // A personal workspace's bar has fewer tabs (ADR 0159); "advanced" is where its sections land, not a place to name.
@@ -245,47 +289,6 @@ export function CommandMenu() {
         });
       }
     }
-    const settingsGroup = t("palette.settingsGroup");
-    for (const s of SETTINGS_SECTIONS) {
-      if (!s.allowed(org, server)) continue;
-      // Every section, by the name its settings list shows (a personal workspace's About you, ADR 0159), found by its
-      // usual name too, and by what it holds ("time zone", "key").
-      const label = t(settingsSectionNameKey(org, s.id));
-      const usual = t(`settings.section.${s.id}`);
-      list.push({
-        key: `s:${s.id}`,
-        group: settingsGroup,
-        label,
-        keywords: [
-          s.id,
-          label === usual ? "" : usual,
-          t("palette.settingsKeywords"),
-          t(`settings.sectionText.${s.id}`, { defaultValue: "" }),
-          s.id === "usage" ? t("palette.keysKeywords") : "",
-          s.id === "account" ? t("palette.accountKeywords") : "",
-          s.id === "vault" ? t("palette.vaultKeywords") : "",
-        ].join(" "),
-        mark: s.id === "account" ? <MyFace size="xs" /> : <Icon name={s.icon} size={16} />,
-        onSelect: () => void navigate({ to: "/org/$orgId/settings/$section", params: { orgId, section: s.id } }),
-      });
-    }
-    // The theme, changed right here (the one not in use now).
-    const themes: [ThemePreference, string][] = [
-      ["system", t("shell.themeSystem")],
-      ["light", t("shell.themeLight")],
-      ["dark", t("shell.themeDark")],
-    ];
-    for (const [value, name] of themes) {
-      if (value === theme.preference) continue;
-      list.push({
-        key: `th:${value}`,
-        group: settingsGroup,
-        label: t("palette.themeOption", { theme: name }),
-        keywords: [t("palette.themeKeywords"), t("palette.settingsKeywords")].join(" "),
-        mark: <Icon name="bulb" size={16} />,
-        onSelect: () => theme.setPreference(value),
-      });
-    }
     // Things to make: a channel, an agent.
     if (can(org, "create_channels"))
       list.push({
@@ -306,6 +309,16 @@ export function CommandMenu() {
         // One dialog for every way in (ADR 0164); outside the shell, the full form.
         onSelect: () =>
           newAgent ? newAgent.open() : void navigate({ to: "/org/$orgId/agents/new", params: { orgId } }),
+      });
+    // The app store over the page (ADR 0016 addendum of 2026-12-13): an app to find and connect.
+    if (appStore)
+      list.push({
+        key: "do:apps",
+        group: t("palette.actions"),
+        label: t("appStore.title"),
+        keywords: t("palette.appsKeywords"),
+        mark: <Icon name="apps" size={16} />,
+        onSelect: () => appStore(),
       });
     // Things to do, not places: the workspace's invite dialog (ADR 0090).
     if (invite && can(org, "invite_people"))
@@ -352,6 +365,7 @@ export function CommandMenu() {
     i18n.language,
     invite,
     newAgent,
+    appStore,
     theme,
   ]);
 

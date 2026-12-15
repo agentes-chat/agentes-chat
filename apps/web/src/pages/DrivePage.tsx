@@ -27,6 +27,8 @@ import {
   HintLine,
   Icon,
   Kbd,
+  MenuItem,
+  MoreMenu,
   PageHeader,
   Refreshing,
   SearchField,
@@ -39,7 +41,6 @@ import { type MouseEvent, useDeferredValue, useEffect, useMemo, useRef, useState
 import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useArtifactDownload, useDeleteArtifact } from "@/components/artifacts/ArtifactActions";
-import { ShareDriveDialog } from "@/components/artifacts/PublicLink";
 import { useFileShare } from "@/components/artifacts/ShareDialog";
 import { UploadButton, useDriveUpload, useFilePicker } from "@/components/artifacts/Upload";
 import { artifactLink, useArtifactViewer, useAuthorName } from "@/components/artifacts/viewer-context";
@@ -108,7 +109,6 @@ export function DrivePage({
   const toast = useToast();
   const downloads = useArtifactDownload();
   const share = useFileShare();
-  const [sharingDrive, setSharingDrive] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const phone = useMatchMedia(COMPACT_QUERY);
   const qc = useQueryClient();
@@ -518,9 +518,7 @@ export function DrivePage({
               >
                 {t("artifacts.trashHint")}
               </HintLine>
-            ) : here ? undefined : (
-              t("drive.subtitle")
-            )
+            ) : undefined
           }
           lead={
             trashOpen ? (
@@ -548,29 +546,6 @@ export function DrivePage({
           actions={
             !trashOpen && (
               <>
-                {can(org, "administrator") && (!folder || here) && (
-                  <Button
-                    variant="ghost"
-                    icon="globe"
-                    iconOnly={phone}
-                    aria-label={t("share.button")}
-                    title={t("share.button")}
-                    onClick={() => setSharingDrive(true)}
-                  >
-                    {t("share.button")}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  icon="trash"
-                  className="drive-trashbtn"
-                  onClick={() => {
-                    setTrashOpen(true);
-                    clearSelection();
-                  }}
-                >
-                  {t("artifacts.trash")}
-                </Button>
                 {uploads && !(list.isSuccess && rows.length === 0 && subfolders.length === 0 && !filtered) && (
                   <>
                     {/* A folder or a live file (ADR 0196 §9); Upload stays the one primary. */}
@@ -585,6 +560,17 @@ export function DrivePage({
                     />
                   </>
                 )}
+                <MoreMenu plain>
+                  <MenuItem
+                    icon="trash"
+                    onSelect={() => {
+                      setTrashOpen(true);
+                      clearSelection();
+                    }}
+                  >
+                    {t("artifacts.trash")}
+                  </MenuItem>
+                </MoreMenu>
               </>
             )
           }
@@ -595,9 +581,6 @@ export function DrivePage({
         {trashOpen && <DriveTrash />}
         {remover.dialog}
         {share.dialog}
-        {sharingDrive && (!folder || here) && (
-          <ShareDriveDialog folder={here ?? null} onClose={() => setSharingDrive(false)} />
-        )}
         {arrange.dialogs}
 
         {!trashOpen && (

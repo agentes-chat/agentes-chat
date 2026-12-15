@@ -448,7 +448,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
       {
         id: "permissions",
         heading: "Geheugen geeft geen toestemming",
-        blocks: ["Niets in het geheugen laat een agent meer doen. Wat hij mag, blijft in zijn **Tools en toegang**."],
+        blocks: ["Niets in het geheugen laat een agent meer doen. Wat hij mag, blijft in zijn **Apps**."],
       },
       {
         id: "proposals",
@@ -475,14 +475,14 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Eén keer, of altijd",
         blocks: [
           "Goedkeuren geldt voor één precieze actie, met haar waarden. Verandert de agent iets, dan vraagt hij het opnieuw.",
-          "**Altijd goedkeuren** laat de agent dat soort actie vanaf nu doen, met elke waarde, zonder te vragen. Bij het verzoek van een routine doet **Altijd in deze routine** hetzelfde, alleen voor die routine. **Altijd goedkeuren** staat in het menu **⋯** van het verzoek, niet op de kaart zelf. Het wordt alleen aangeboden zolang de agent op het niveau **Alleen wat riskant is** staat, ook voor mergen en deployen, maar nooit voor verzendingen uit een mailbox (daarover beslist de eigenaar), voor verzoeken die de agent zelf aan iemand wilde stellen, of als iets van buiten de run startte, zoals de webhook van een routine. **Altijd in deze routine** wordt niet aangeboden voor mergen, deployen, terugdraaien en dergelijke. Ongedaan maken doe je in **Tools en toegang** op de pagina van de agent, of in de instellingen van de routine.",
+          "**Altijd goedkeuren** laat de agent dat soort actie vanaf nu doen, met elke waarde, zonder te vragen. Bij het verzoek van een routine doet **Altijd in deze routine** hetzelfde, alleen voor die routine. **Altijd goedkeuren** staat in het menu **⋯** van het verzoek, niet op de kaart zelf. Het wordt alleen aangeboden zolang de agent op het niveau **Alleen wat riskant is** staat, ook voor mergen en deployen, maar nooit voor verzendingen uit een mailbox (daarover beslist de eigenaar), voor verzoeken die de agent zelf aan iemand wilde stellen, of als iets van buiten de run startte, zoals de webhook van een routine. **Altijd in deze routine** wordt niet aangeboden voor mergen, deployen, terugdraaien en dergelijke. Ongedaan maken doe je in **Apps** op de pagina van de agent, of in de instellingen van de routine.",
         ],
       },
       {
         id: "tool-levels",
         heading: "Elke tool van een gekoppelde app",
         blocks: [
-          "Elke tool van een app die via zijn adres is gekoppeld, heeft een eigen niveau, dat je kiest in **Instellingen\u00a0›\u00a0Connectors en MCP's**, bij de tools van die koppeling. Op de pagina van de agent laat **Tools en toegang** zien welke apps en tools hij mag gebruiken.",
+          "Elke tool van een app die via zijn adres is gekoppeld, heeft een eigen niveau, dat je kiest in **Instellingen\u00a0›\u00a0Apps**, bij de tools van die koppeling. Op de pagina van de agent laat **Apps** zien welke apps en tools hij mag gebruiken.",
           {
             list: [
               "**Kijkt alleen**: leest en verandert niets. Vraagt nooit.",
@@ -952,7 +952,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Klik in **Instellingen › Connectors en MCP's › Integraties** op **App verbinden**, geef hem een naam en kies zijn kanalen.",
+              "Klik in **Instellingen › Apps › Integraties** op **App verbinden**, geef hem een naam en kies zijn kanalen.",
               "Voeg desgewenst een webhookadres toe: elk antwoord van een agent in zijn kanalen gaat daarheen, ondertekend met [Standard Webhooks](https://www.standardwebhooks.com).",
               "Kopieer het token en het webhookgeheim. Ze worden één keer getoond.",
               "Post het eerste bericht van elk gesprek van buiten zonder `thread_id`, en de rest met zijn `id` als `thread_id`. Stuur de antwoorden in die thread terug naar de persoon.",
@@ -1092,7 +1092,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Instellingen\u00a0›\u00a0Rollen**: Elke rol voegt rechten, kanalen en agents toe.",
               "**Instellingen\u00a0›\u00a0Vault**: Wachtwoorden, sleutels en contacten van je agents. Wachtwoorden zien ze nooit.",
               "**Instellingen\u00a0›\u00a0Agents en toegang**: Wat elke agent kan gebruiken: één niveau per connector.",
-              "**Instellingen\u00a0›\u00a0Connectors en MCP's**: Diensten en MCP-servers, gekoppeld voor het team of alleen voor jou.",
+              "**Instellingen\u00a0›\u00a0Apps**: Diensten en MCP-servers, gekoppeld voor het team of alleen voor jou.",
               "**Instellingen\u00a0›\u00a0Skills**: Markdown-instructies die agents openen als ze ze nodig hebben.",
               "**Instellingen\u00a0›\u00a0Opslag**: Waar de bestanden van de werkruimte staan.",
               "**Instellingen\u00a0›\u00a0Apparaten**: Computers, servers en telefoons waarop de agents werken.",
@@ -1117,7 +1117,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
             list: [
               "Iemand uitnodigen: **Mensen uitnodigen** in het werkruimtemenu, of **Instellingen\u00a0›\u00a0Uitnodigingen**.",
               "De agents een AI geven: **Instellingen\u00a0›\u00a0AI en gebruik**, met een abonnement dat je al betaalt of een API-sleutel ([AI-abonnementen en -accounts](/help/ai-plans)).",
-              "Een app koppelen zoals e-mail, een agenda of GitHub: **Instellingen\u00a0›\u00a0Connectors en MCP's**, en kies dan in **Instellingen\u00a0›\u00a0Agents en toegang** welke agents hem gebruiken.",
+              "Een app koppelen zoals e-mail, een agenda of GitHub: **Instellingen\u00a0›\u00a0Apps**, en kies dan in **Instellingen\u00a0›\u00a0Agents en toegang** welke agents hem gebruiken.",
               'Iets op vaste tijden laten doen: vraag het een agent ("elke maandag om 9 uur, …") en die maakt een routine. **Routines** toont ze allemaal.',
               "Een agent een computer geven om op te werken: **Instellingen\u00a0›\u00a0Apparaten** ([je computers en telefoons](/help/computers)).",
               "De werkruimte op je computer of telefoon gebruiken: **Instellingen\u00a0›\u00a0Apps van agentes.chat**.",
