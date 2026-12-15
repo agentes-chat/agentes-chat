@@ -1865,6 +1865,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       updateSettings: (orgId, patch) =>
         request<PersonalAgentsSettings>(`${org(orgId)}/personal-agents/settings`, { method: "PATCH", json: patch }),
     },
+    dataSharing: {
+      get: (o, a) => request(`${org(o)}/data-sharing/agents/${enc(a)}`),
+      save: (o, a, json) => request(`${org(o)}/data-sharing/agents/${enc(a)}/policy`, { json }),
+      saveLimit: (o, a, json) => request(`${org(o)}/data-sharing/agents/${enc(a)}/limit`, { json }),
+      pending: (o) => request(`${org(o)}/data-sharing/pending`),
+      decide: (o, id, action) => request(`${org(o)}/data-sharing/pending/${enc(id)}`, { json: { action } }),
+    },
     agentHub: {
       get: (o, a) => request(hubPath(o, a)),
       enroll: (o, a, enabled) => request(`${hubPath(o, a)}/enroll`, { json: { enabled } }),

@@ -7,6 +7,38 @@ import type { LocaleStrings } from "./plurals";
  * no exclamation marks, buttons start with a verb, "agentes" in lower case.
  */
 export const ptBR = {
+  dataSharing: {
+    title: "Compartilhamento de dados",
+    description:
+      "Escolha onde enviar respostas que usam seus dados privados. As permissões das ferramentas continuam iguais.",
+    private: "Privado",
+    ask: "Perguntar antes de compartilhar",
+    trusted: "Canais de confiança",
+    anywhere: "Onde eu pedir",
+    inherit: "Herdar",
+    defaultPolicy: "Regra para fontes privadas",
+    sources: "Fontes e ferramentas",
+    channels: "Canais de confiança",
+    limit: "Limite do espaço",
+    noLimit: "Sem limite adicional",
+    save: "Salvar alterações",
+    preview: "Revisar antes de compartilhar",
+    share: "Compartilhar no canal",
+    dm: "Enviar só para mim",
+    cancel: "Cancelar envio",
+    audience: "Quem pode ler",
+    changed: "O público ou as permissões mudaram. Confira a solicitação atualizada.",
+    privateSent: "Enviei minha resposta em particular.",
+    askPending: "Enviei uma solicitação privada para revisar esta resposta.",
+    empty: "Nenhuma ferramenta encontrada",
+    search: "Buscar fontes e ferramentas",
+    code: "Execução de código e arquivos",
+    apps: "Aplicativos conectados",
+    browsers: "Navegador e área de trabalho",
+    devices: "Dispositivos",
+    updated: "Configurações salvas",
+    error: "Não foi possível salvar. Recarregue e tente novamente.",
+  },
   agentHubWeb: {
     mentionOnly: "Só esta mensagem",
     connection: {
