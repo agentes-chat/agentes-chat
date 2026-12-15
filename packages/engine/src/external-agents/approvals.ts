@@ -7,7 +7,7 @@ import { isChannelMember, requireChannelAccess } from "../channels";
 import { sha256 } from "../crypto";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishMessageCreated } from "../events";
-import { messageView } from "../messages";
+import { messageView, parseMentionHandles } from "../messages";
 import { can } from "../organizations";
 import { enqueue } from "../outbox";
 import { heldMessageSql } from "../personal-agents/admit";
@@ -64,7 +64,7 @@ export async function approvalRequest(db: Database, p: Scope, id: string, roles?
   const actor = source.authorUserId;
   if (!actor || source.authorType !== "person" || source.origin !== "app" || source.meta.readOutside === true)
     throw new ForbiddenError();
-  const { membership, channel } = await requireChannelAccess(db, actor, p.orgId, source.channelId);
+  const { membership, channel } = await requireChannelAccess(db, actor, p.orgId, source.channelId, { fresh: true });
   const privateChannel = channel.kind === "dm" || (channel.kind === "channel" && channel.visibility === "private");
   const [agent] = await db
     .select()
@@ -108,15 +108,33 @@ export async function approvalRequest(db: Database, p: Scope, id: string, roles?
   const mirrored = root.authorType === "app" && root.origin === "integration";
   if ((managed && root.editedAt && !mirrored) || root.threadId || root.channelId !== source.channelId)
     throw new ForbiddenError();
+  // An automatic forum assignment or participation in a thread is not a direct request.
+  let addressed = channel.kind === "dm";
+  if (channel.kind === "channel" && !source.editedAt && source.mentionedAgentIds.includes(p.agentId)) {
+    const handles = parseMentionHandles(source.body);
+    addressed = handles.includes(agent.handle.toLowerCase());
+    const replyId = (source.meta.replyTo as { messageId?: string } | undefined)?.messageId;
+    if (!handles.length && agent.wakeOnReply && replyId) {
+      const target = await readable(db, p, replyId);
+      addressed = target.channelId === channel.id && target.authorType === "agent" && target.authorAgentId === agent.id;
+    }
+  }
   return {
     access: { actor_id: actor, role_ids: membership.roleIds, channel_id: channel.id, private: privateChannel },
+    request: {
+      channel_kind: channel.kind === "channel" ? channel.layout : channel.kind,
+      linked_case:
+        channel.layout === "forum" &&
+        (mirrored || !!(root.meta.forum as { externalId?: string } | undefined)?.externalId),
+      addressed,
+    },
     postId: root.id,
     threadId: source.threadId ?? (channel.kind === "dm" ? null : source.id),
   };
 }
 export async function getRequestAccess(db: Database, p: ExternalAgentPrincipal, id: string) {
   return db.transaction(async (tx) => {
-    const access = (await approvalRequest(tx as Database, p, id)).access;
+    const { access, request } = await approvalRequest(tx as Database, p, id);
     const w = schema.externalAgentWakes;
     const [wake] = await tx
       .select({ cancelled: w.cancelledAt })
@@ -129,7 +147,7 @@ export async function getRequestAccess(db: Database, p: ExternalAgentPrincipal, 
           eq(w.requesterUserId, access.actor_id),
         ),
       );
-    return wake ? { ...access, cancelled: !!wake.cancelled } : access;
+    return { ...access, ...request, ...(wake ? { cancelled: !!wake.cancelled } : {}) };
   });
 }
 

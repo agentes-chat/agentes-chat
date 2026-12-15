@@ -55,6 +55,8 @@ A provider that can stop between steps may opt in on a human request. Check the 
 {"name":"set_working","arguments":{"message_id":"11111111-1111-4111-8111-111111111111","working":true,"cancellable":true}}
 ```
 
+For on-demand agents, require `get_request_access.addressed` before responding in a channel. It distinguishes explicit mentions and enabled direct replies from passive participation. Check `channel_kind` (for example `chat`, `forum`, `alerts` or `dm`) and `linked_case` to route requests. A linked forum post indicates an external integration. Verify the actual case and authorization with its provider before accessing data. Missing context or a denied lookup must never grant access.
+
 Only the requester sees Stop for that work. Call `get_request_access` with the same `message_id` before each step, on resume and before delivery. When `cancelled` is true, discard queued work and stop. If access cannot be verified, pause. The server rejects late direct replies and new managed actions on cancelled requests. Never switch to an unrelated post to bypass cancellation. An in-flight external call can still finish. Cancellation cannot reverse completed actions.
 
 ## 2. Publish a complete catalog

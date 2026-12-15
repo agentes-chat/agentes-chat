@@ -462,7 +462,7 @@ describe("set_working and interim posts (ADR 0281 §6)", () => {
     expect((await work()).isError).toBe(false);
     const access = () => call(made.token, "get_request_access", { message_id });
     const before = (await access()).data;
-    expect(before.cancelled).toBe(false);
+    expect(before).toMatchObject({ cancelled: false, addressed: true, channel_kind: "chat", linked_case: false });
     const other = await joinByInvitation(t, b, orgId, "bia@example.com");
     expect((await other(`/api/app/organizations/${orgId}/runs/${id}/cancel`, { json: {} })).status).toBe(404);
     expect(await activeRuns(b, orgId, channelId)).toContainEqual(
@@ -1186,6 +1186,45 @@ async function approvalFixture() {
   };
 }
 
+test("request context rechecks direct reply opt-in and ignores passive thread messages", async () => {
+  const { b, orgId, channelId, agentId, made, post } = await setup();
+  const root = await post("@grok check");
+  await t.drain();
+  const answer = await call(made.token, "reply_to_message", { message_id: root.id, text: "Ready" });
+  const access = async (message_id: string) => (await call(made.token, "get_request_access", { message_id })).data;
+  const optIn = (wakeOnReply: boolean) =>
+    t.db.update(schema.agents).set({ wakeOnReply }).where(eq(schema.agents.id, agentId));
+  await optIn(true);
+  const passive = await post("A side conversation", root.id);
+  expect((await access(passive.id)).addressed).toBe(false);
+  const response = await b(`/api/app/organizations/${orgId}/channels/${channelId}/messages`, {
+    json: { body: "What changed?", threadId: root.id, replyTo: answer.data.message.id },
+  });
+  expect(response.status).toBe(201);
+  const direct = (await response.json()) as { id: string };
+  expect((await access(direct.id)).addressed).toBe(true);
+  await optIn(false);
+  expect((await access(direct.id)).addressed).toBe(false);
+  expect((await access(root.id)).addressed).toBe(true);
+});
+
+test("request context distinguishes ordinary forum replies from linked posts without sharing external IDs", async () => {
+  const { access, root, channelId, agentId } = await approvalFixture();
+  await t.db.update(schema.channels).set({ layout: "forum" }).where(eq(schema.channels.id, channelId));
+  expect((await access()).data).toMatchObject({ channel_kind: "forum", linked_case: false, addressed: false });
+  await t.db
+    .update(schema.messages)
+    .set({ meta: { forum: { externalId: "external-example" } } })
+    .where(eq(schema.messages.id, root.id));
+  const linked = (await access()).data;
+  expect(linked).toMatchObject({ channel_kind: "forum", linked_case: true, addressed: false });
+  expect(JSON.stringify(linked)).not.toContain("external-example");
+  await t.db
+    .delete(schema.channelMembers)
+    .where(and(eq(schema.channelMembers.channelId, channelId), eq(schema.channelMembers.agentId, agentId)));
+  expect((await access()).isError).toBe(true);
+});
+
 test("only the requester can confirm the exact private preview and the agent claims it once", async () => {
   const { actor, approval, prepare, access, claim, decide, privatize, path, b, orgId, channelId, made, source, root } =
     await approvalFixture();
@@ -1193,7 +1232,15 @@ test("only the requester can confirm the exact private preview and the agent cla
   const key = approval.operation_id;
   const roles = (await access()).data.role_ids;
   expect(roles).toContain(approval.role_ids[0]);
-  expect((await access()).data).toEqual({ actor_id: actor, role_ids: roles, private: false, channel_id: channelId });
+  expect((await access()).data).toEqual({
+    actor_id: actor,
+    role_ids: roles,
+    private: false,
+    channel_id: channelId,
+    channel_kind: "chat",
+    linked_case: false,
+    addressed: false,
+  });
   expect((await prepare()).isError).toBe(true);
   await privatize();
   expect((await prepare({ ...approval, role_ids: [crypto.randomUUID()] })).isError).toBe(true);
