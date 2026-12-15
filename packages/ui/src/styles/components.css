@@ -2337,7 +2337,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
  * by space. What "Show" opens goes under it.
  */
 .ac-eventpill {
-  /* Its frame's line-height, for the rules that place the sentence's line. */
+  /* Its frame's line-height, also read by the rules that place the sentence's line. */
   --pill-line: 18px;
   display: flex;
   flex-direction: column;
@@ -2384,7 +2384,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   max-width: 100%;
   min-height: var(--control-h-sm);
   font-size: 13.5px;
-  line-height: 18px;
+  line-height: var(--pill-line);
   color: var(--ink2);
 }
 /* The mark on the sentence's first line's capitals, however the sentence wraps. */
