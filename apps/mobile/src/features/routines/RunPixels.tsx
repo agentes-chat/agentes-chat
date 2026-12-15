@@ -2,6 +2,7 @@ import { type AgentColorName, gradientOf, mixHex } from "@agenteschat/ui/agent/e
 import { memo, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useFrameTime, useLivePaused } from "@/agent/live";
+import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useReducedMotion, useTheme } from "@/ui/theme";
 import { CellCanvas } from "../browser/TrailPixels";
 import { RUN_SLOTS } from "./logic";
@@ -50,6 +51,7 @@ export const RunStrip = memo(function RunStrip({
   label,
   running = false,
   onPick,
+  slots = RUN_SLOTS,
 }: {
   /** Newest first (`runPixels`). */
   runs: readonly RunPixel[];
@@ -57,18 +59,21 @@ export const RunStrip = memo(function RunStrip({
   label: string;
   running?: boolean;
   onPick?: (index: number) => void;
+  /** How many of the last runs it draws (a list's row, fewer: its words keep the row's width). */
+  slots?: number;
 }) {
   const tones = useRunTones();
   const reduced = useReducedMotion();
-  // A run at work is redrawn about 12 times a second, as on the web.
-  const frame = Math.floor(useFrameTime(running && !reduced, 0) * 12);
+  // A run at work is redrawn about 12 times a second, as on the web: the clock steps at that rate, so the strip
+  // renders only when its frame changes (the epsilon keeps a step's float error from reading as the frame before).
+  const frame = Math.floor(useFrameTime(running && !reduced, 0, 12) * 12 + 1e-6);
   const key = runs.map((r) => `${r.status}:${r.weight ?? 1}`).join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the runs
   const cells = useMemo(
-    () => stripCells(runs, color, tones, { slots: RUN_SLOTS, running, t: frame / 12 }),
-    [key, color, tones, running, frame],
+    () => stripCells(runs, color, tones, { slots, running, t: frame / 12 }),
+    [key, color, tones, running, frame, slots],
   );
-  const w = stripWidth(RUN_SLOTS) * RUN_CELL;
+  const w = stripWidth(slots) * RUN_CELL;
   const h = STRIP_ROWS * RUN_CELL;
   const canvas = <CellCanvas runs={cells} width={w} height={h} cx={RUN_CELL} />;
   if (!onPick || (runs.length === 0 && !running))
@@ -85,7 +90,7 @@ export const RunStrip = memo(function RunStrip({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={(e) => {
-        const i = stripRunAt(e.nativeEvent.locationX, runs.length, RUN_SLOTS, running);
+        const i = stripRunAt(e.nativeEvent.locationX, runs.length, slots, running);
         if (i !== null) onPick(i);
       }}
     >
@@ -166,12 +171,13 @@ function LaneSprite({
 }
 
 /**
- * Seconds, ticking every `ms` while `active` on a screen that is showing: the sprites hop and blink at a few frames
- * a second (the shared clock's 25 would redraw every lane that often for a blink).
+ * Seconds, ticking every `ms` while `active` on a screen that is showing and the app is in front: the sprites hop and
+ * blink at a few frames a second (the shared clock's 25 would redraw every lane that often for a blink).
  */
 function useTicker(active: boolean, ms: number): number {
   const paused = useLivePaused();
-  const on = active && !paused;
+  const inFront = useAppActive(INACTIVE_GRACE_MS);
+  const on = active && !paused && inFront;
   const [t, setT] = useState(() => Date.now() / 1000);
   useEffect(() => {
     if (!on) return;

@@ -155,7 +155,8 @@ describe("slides", () => {
     await act(async () => fireEvent.keyDown(thumbs()[2] as HTMLElement, { key: "Delete" }));
     expect(slideIdsOf(doc())).not.toContain(added);
     expect(thumbs()).toHaveLength(3);
-    expect(await screen().findByText("Slide excluído")).toBeTruthy();
+    // The rail losing it is the answer: no toast says so.
+    expect(screen().queryByText("Slide excluído")).toBeNull();
 
     // Undo brings the slide back, then puts it back where it was.
     await act(async () => tool("Desfazer")?.click());
@@ -177,6 +178,32 @@ describe("slides", () => {
     expect(within(again).getByRole("button", { name: "Duas colunas" }).getAttribute("aria-pressed")).toBe("true");
     await act(async () => within(again).getByRole("button", { name: "Citação" }).click());
     expect(readSlide(doc(), made)?.layout).toBe("quote");
+  });
+
+  test("a chart from the toolbar: its data typed the person's way, held back while a value isn't a number", async () => {
+    const { doc } = await setup();
+    await act(async () => tool("Gráfico")?.click());
+    const dialog = within(await screen().findByRole("dialog", { name: "Novo gráfico" }));
+    const insert = dialog.getByRole("button", { name: "Inserir gráfico" }) as HTMLButtonElement;
+    const cell = dialog.getByRole("textbox", { name: "Item 2, Série" });
+    await act(async () => fireEvent.change(cell, { target: { value: "doze" } }));
+    expect(cell.getAttribute("aria-invalid")).toBe("true");
+    expect(insert.disabled).toBe(true);
+    await act(async () => fireEvent.change(cell, { target: { value: "1.234,5" } }));
+    expect(insert.disabled).toBe(false);
+    await act(async () => dialog.getByRole("button", { name: "Adicionar linha" }).click());
+    await act(async () => dialog.getByRole("button", { name: "Adicionar série" }).click());
+    expect(dialog.getAllByRole("textbox", { name: /^Rótulo \d$/ })).toHaveLength(4);
+    await act(async () => insert.click());
+    const chart = readSlide(doc(), slideIdsOf(doc())[0] as string)?.elements.find((el) => el.type === "chart")?.chart;
+    expect(chart).toMatchObject({
+      type: "bar",
+      labels: ["Item 1", "Item 2", "Item 3", "Item 4"],
+      series: [
+        { name: "Série", values: [3, 1234.5, 2, 0] },
+        { name: "Série 2", values: [0, 0, 0, 0] },
+      ],
+    });
   });
 
   test("text typed through ProseMirror lands in the slide; formatting and undo", async () => {
@@ -219,6 +246,33 @@ describe("slides", () => {
     expect(rich()[0]?.runs[0]?.bold).toBeUndefined();
     await act(async () => tool("Desfazer")?.click());
     expect(titleOf(doc(), first)).toBe("Um");
+  });
+
+  test("the font list and the text style menu change a chosen box whole (ADR 0220 §8)", async () => {
+    const { doc } = await setup();
+    const first = slideIdsOf(doc())[0] as string;
+    const title = () => readSlide(doc(), first)?.elements.find((el) => el.role === "title");
+    const box = document.querySelector<HTMLElement>(`.sl-el[data-el="${title()?.id}"]`);
+    if (!box) throw new Error("no title box");
+    await act(async () => {
+      fireEvent.pointerDown(box, { button: 0 });
+      fireEvent.pointerUp(box, { button: 0 });
+    });
+    const font = await waitFor(() => screen().getByRole("combobox", { name: "Fonte" }));
+    font.focus();
+    await act(async () => fireEvent.keyDown(font, { key: "Enter" }));
+    await act(async () => screen().getByRole("option", { name: "Inter" }).click());
+    expect(title()?.style?.font).toBe("inter");
+
+    const aa = tool("Formatação do texto");
+    if (!aa) throw new Error("no text formatting menu");
+    aa.focus();
+    await act(async () => {
+      fireEvent.keyDown(aa, { key: "Enter" });
+      fireEvent.keyUp(aa, { key: "Enter" });
+    });
+    await act(async () => screen().getByRole("menuitemradio", { name: "Negrito" }).click());
+    expect(title()?.style?.weight).toBe(700);
   });
 
   test("a new text box opens to type in; left empty it goes", async () => {

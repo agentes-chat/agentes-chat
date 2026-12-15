@@ -1,6 +1,7 @@
-import type { Artifact, ArtifactKind, ArtifactSharing, DriveFolder } from "../api/types";
+import type { TFunction } from "i18next";
+import type { Artifact, ArtifactAuthor, ArtifactKind, DriveFolder } from "../api/types";
 import { ARTIFACT_KINDS } from "./artifacts";
-import { daysBetween } from "./format";
+import { daysBetween, joinNames } from "./format";
 import type { OpenTarget } from "./notifications";
 
 /** The Drive's arrangement. */
@@ -13,10 +14,6 @@ export const DRIVE_GROUPS: DriveGroup[] = ["date", "channel", "author", "none"];
 export const DRIVE_SORTS: DriveSort[] = ["recent", "name", "kind"];
 
 export const isDriveView = (v: unknown): v is DriveView => v === "grid" || v === "list";
-
-/** Made by an agent, by a person, or anyone. */
-export const byWho = (a: Pick<Artifact, "createdBy">, who: DriveWho) =>
-  who === "all" || a.createdBy.type === (who === "agents" ? "agent" : "person");
 
 const newest = (a: Artifact, b: Artifact) => b.updatedAt.localeCompare(a.updatedAt);
 
@@ -89,19 +86,31 @@ export const isPrivateArtifact = (a: Pick<Artifact, "audience"> & Partial<Pick<A
 export const onlyItsConversation = (a: Pick<Artifact, "audience" | "sharing">) =>
   isPrivateArtifact(a) && (a.sharing?.mode ?? "conversation") === "conversation";
 
-/** A file's own conversation alone: what a file is shared with by default (ADR 0157). */
-export const CONVERSATION_ONLY: ArtifactSharing = { mode: "conversation", userIds: [], roleIds: [] };
-
-/** The sharing with one person or role added, or taken out if there; a list left empty is the conversation alone. */
-export function toggledSharing(
-  sharing: ArtifactSharing | undefined,
-  who: { kind: "user" | "role"; id: string },
-): ArtifactSharing {
-  const now = sharing?.mode === "people" ? sharing : CONVERSATION_ONLY;
-  const flip = (list: string[]) => (list.includes(who.id) ? list.filter((x) => x !== who.id) : [...list, who.id]);
-  const userIds = who.kind === "user" ? flip(now.userIds) : now.userIds;
-  const roleIds = who.kind === "role" ? flip(now.roleIds) : now.roleIds;
-  return userIds.length + roleIds.length > 0 ? { mode: "people", userIds, roleIds } : CONVERSATION_ONLY;
+/**
+ * Who sees a private file (`isPrivateArtifact`), in the few words its card and its viewer say it with ("Só você e
+ * Ada", "Membros de #vendas", "Só você e administradores"); null for one the whole workspace sees. `nameOf` names a
+ * person or an agent.
+ */
+export function whoSees(
+  t: TFunction,
+  a: Pick<Artifact, "audience" | "sharing" | "createdBy">,
+  nameOf: (who: ArtifactAuthor) => string,
+  meId: string,
+): string | null {
+  if (!isPrivateArtifact(a)) return null;
+  const more = a.sharing?.mode === "people" ? a.sharing.userIds.length + a.sharing.roleIds.length : 0;
+  if (more > 0) return t("drive.audience.shared", { count: more });
+  const aud = a.audience;
+  if (aud.kind === "channel") return t("drive.audience.privateChannel", { name: aud.name });
+  if (aud.kind === "dm") {
+    if (aud.between) return t("drive.audience.dmBetween", { names: joinNames(aud.between.map(nameOf), t) });
+    return aud.with ? t("drive.audience.dm", { name: nameOf(aud.with) }) : t("drive.audience.dmGone");
+  }
+  // A file of the Drive itself lives with its maker and the administrators (ADR 0157, amendment 2026-11-17).
+  const maker = a.createdBy;
+  return maker.type === "person" && maker.id === meId
+    ? t("drive.audience.you")
+    : t("drive.audience.keeper", { name: nameOf(maker) });
 }
 
 /** `groupArtifacts` over the files the team can see, then the private ones in a section of their own, last. */
