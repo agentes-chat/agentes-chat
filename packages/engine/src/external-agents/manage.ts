@@ -11,7 +11,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { assertPublicCallbackUrl, type ResolveHost } from "../net-guard";
 import { type Membership, requireActiveMembership, requireChangePermission } from "../organizations";
 import { closedRefusal } from "../standing";
-import { checkWakeBody, templateById, WEBHOOK_AUTH_MODES, type WebhookAuth } from "./templates";
+import { checkWakeBody, listedTemplates, templateById, WEBHOOK_AUTH_MODES, type WebhookAuth } from "./templates";
 
 const { agents, appGrants, externalAgents, mcpEventSubscriptions } = schema;
 
@@ -801,11 +801,11 @@ export async function externalDelivery(db: Database, orgId: string, ids: string[
     .leftJoin(b, and(eq(b.orgId, orgId), eq(b.agentId, x.agentId)))
     .where(and(eq(x.orgId, orgId), inArray(x.agentId, ids)));
   for (const r of rows) {
-    if (r.state) {
+    if (r.state || r.template === "t3") {
       const status =
         r.expires && r.expires <= now
           ? "expired"
-          : !r.bound
+          : !r.state || !r.bound
             ? "setup"
             : ["offline", "uncertain", "unresolved", "waiting"].includes(r.state)
               ? r.state
@@ -814,7 +814,9 @@ export async function externalDelivery(db: Database, orgId: string, ids: string[
       continue;
     }
     const event = !r.webhook || (r.failed && r.events !== "failed") ? r.events : null;
-    const provider = templateById(r.template)?.name ?? (event ? "events" : r.webhook ? "webhook" : "MCP");
+    const provider =
+      listedTemplates().find((template) => template.id === r.template)?.name ??
+      (event ? "events" : r.webhook ? "webhook" : "MCP");
     const status =
       event ??
       (r.webhook
