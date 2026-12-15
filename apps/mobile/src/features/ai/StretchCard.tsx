@@ -1,5 +1,10 @@
-import { type Message, useApi } from "@agenteschat/client";
-import { mayContinueStretch, stretchCardOf, stretchCardText } from "@agenteschat/client/lib/action-cards";
+import { type AppNotification, type Message, useApi } from "@agenteschat/client";
+import {
+  mayContinueStretch,
+  stretchCardOf,
+  stretchCardText,
+  stretchPauseMessageOf,
+} from "@agenteschat/client/lib/action-cards";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { clockAt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -7,7 +12,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { EventPillAction } from "@/ui";
+import { Button, EventPillAction } from "@/ui";
 import { AskDone, AskWaiting } from "../chat/asks";
 import { useFailed } from "../routines/hooks";
 import { useDirectory, useMeId } from "../shared/hooks";
@@ -90,5 +95,32 @@ export function StretchCard({ message: m }: { message: Message }) {
         ) : null
       }
     />
+  );
+}
+
+/**
+ * The web inbox's Continuar on a row that tells of a pause card: the agents go on without opening the conversation.
+ * The row is done once they do (the server resolves it), so the button leaves with it.
+ */
+export function StretchContinueNotice({ n }: { n: AppNotification }) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const { orgId } = useOrg();
+  const failed = useFailed();
+  const [pending, setPending] = useState(false);
+  const messageId = stretchPauseMessageOf(n);
+  if (!messageId) return null;
+  const go = async () => {
+    setPending(true);
+    try {
+      await api.chat.answerNow(orgId, messageId);
+    } catch (error) {
+      failed(error);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <Button variant="primary" size="sm" label={t("run.continueRun")} loading={pending} onPress={() => void go()} />
   );
 }

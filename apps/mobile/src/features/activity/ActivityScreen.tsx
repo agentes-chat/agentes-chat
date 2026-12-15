@@ -12,6 +12,7 @@ import {
   useProposals,
   useRoutines,
 } from "@agenteschat/client";
+import { stretchPauseMessageOf } from "@agenteschat/client/lib/action-cards";
 import { approvalLines } from "@agenteschat/client/lib/approval-card";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalDoing, approvalTitle } from "@agenteschat/client/lib/approval-words";
@@ -61,6 +62,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { StretchContinueNotice } from "../ai/StretchCard";
 import { ApproveAllByAgent } from "../approvals/parts";
 import { TalkRequestActions } from "../chat/TalkAsks";
 import { latestFirst } from "../chats/logic";
@@ -806,6 +808,12 @@ export const ActivityRow = memo(function ActivityRow({
       {n.kind === "talk_request" && !n.doneAt ? (
         <View style={styles.change}>
           <TalkRequestActions n={n} />
+        </View>
+      ) : null}
+      {/* Agents paused to check with the person: they go on from here. */}
+      {stretchPauseMessageOf(n) ? (
+        <View style={styles.change}>
+          <StretchContinueNotice n={n} />
         </View>
       ) : null}
       {/* A person asks for more (ADR 0141): raised or refused right here. */}
