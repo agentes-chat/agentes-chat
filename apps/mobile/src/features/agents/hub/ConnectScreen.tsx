@@ -7,17 +7,29 @@ import {
 } from "@agenteschat/client";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { handleForName, handleProblemText, takenHandles } from "@agenteschat/client/lib/new-agent";
+import { AGENT_HANDLE, handleForName, handleProblemText, takenHandles } from "@agenteschat/client/lib/new-agent";
 import { can } from "@agenteschat/client/lib/permissions";
+import { integrationMark } from "@agenteschat/tokens/look";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
+import {
+  AgentAvatar,
+  Button,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { CommandBlock, SettingsPage } from "../../settings/parts";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useDirectory, useMeId } from "../../shared/hooks";
+import { copyText } from "../../shared/parts";
 import { ErrorLine, HandleInput } from "../HandleInput";
 import { Field } from "./Fields";
 import { httpsAddress } from "./logic";
@@ -68,6 +80,9 @@ export function ConnectScreen() {
         {providers.map((p) => (
           <GroupedRow
             key={p}
+            leading={
+              <AgentAvatar size={32} agent={{ color: "sky", eyes: "round", mark: integrationMark(p) }} live={false} />
+            }
             label={labels[p]}
             sub={t(`mobile.agentHubMobile.${p}Hint`)}
             subLines={4}
@@ -112,10 +127,39 @@ function Registration({
     [key, setKey] = useState("");
   const [scope, setScope] = useState<"personal" | "workspace" | null>(personal ? "personal" : null);
   const [byUrl, setByUrl] = useState(true);
-  const [made, setMade] = useState<{ id: string; token?: string } | null>(null);
+  const [made, setMade] = useState<{ id: string; token?: string; handle?: string } | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const handle = typed ?? handleForName(name);
+  const toast = useToast();
+  const grokHandle = made?.handle ?? handle;
+  const guide =
+    provider === "grok" ? (
+      <>
+        <GroupedFooter>
+          {made
+            ? t("externalAgents.grokConnect", { handle: grokHandle, url: setup.mcpUrl })
+            : t("externalAgents.grokStart")}
+        </GroupedFooter>
+        <GroupedList>
+          <GroupedRow
+            icon="copy"
+            label={t("externalAgents.grokCopy")}
+            disabled={!AGENT_HANDLE.test(grokHandle)}
+            onPress={() =>
+              void copyText(t("externalAgents.grokPrompt", { handle: grokHandle, url: setup.mcpUrl }), {
+                confirm: () => toast({ title: t("externalAgents.grokCopied") }),
+              }).then((ok) => {
+                if (!ok) toast({ title: t("common.unknownError") });
+              })
+            }
+          />
+        </GroupedList>
+        <GroupedFooter>
+          {made ? t("externalAgents.grokVerify", { handle: grokHandle }) : t("externalAgents.grokFields")}
+        </GroupedFooter>
+      </>
+    ) : null;
   const problem = handleProblemText(
     t,
     handle,
@@ -147,7 +191,7 @@ function Registration({
         });
         setKey("");
         const id = result.externalAgent.agent.id;
-        setMade({ id, token: result.token });
+        setMade({ id, token: result.token, handle: result.externalAgent.agent.handle });
         if (discover) {
           try {
             await api.agentHub.enroll(orgId, id, true);
@@ -167,6 +211,9 @@ function Registration({
   };
   return (
     <SettingsPage title={title} busy={busy} locked={busy} frozen={settingsFrozen(org, "connectors")}>
+      {integrationMark(provider) && (
+        <AgentAvatar size={48} agent={{ color: "sky", eyes: "round", mark: integrationMark(provider) }} live={false} />
+      )}
       {error && <ErrorLine text={error} />}
       {made ? (
         <>
@@ -183,9 +230,21 @@ function Registration({
                   <GroupedFooter>{t("apps.tokens.once")}</GroupedFooter>
                 </>
               )}
-              {template?.steps.map((step) => (
-                <GroupedFooter key={step}>{t(`externalAgents.steps.${step}`)}</GroupedFooter>
-              ))}
+              {guide ??
+                template?.steps.map((step) =>
+                  template.id === "chatgpt" && step === "mention" ? (
+                    <View key={step}>
+                      <GroupedFooter>{t("externalAgents.steps.dotSend")}</GroupedFooter>
+                      <CommandBlock
+                        command={t("externalAgents.steps.dotPrompt")}
+                        copiedTitle={t("externalAgents.steps.dotCopied")}
+                      />
+                      <GroupedFooter>{t("externalAgents.steps.dotTest")}</GroupedFooter>
+                    </View>
+                  ) : (
+                    <GroupedFooter key={step}>{t(`externalAgents.steps.${step}`)}</GroupedFooter>
+                  ),
+                )}
             </>
           )}
           <Button variant="primary" label={t("apps.tokens.done")} onPress={() => router.replace(`/agent/${made.id}`)} />
@@ -211,7 +270,7 @@ function Registration({
           {discover && <Field label={t("mobile.agentHubMobile.url")} value={url} set={setUrl} />}
           {provider === "grok" && (
             <>
-              <GroupedFooter>{t("externalAgents.steps.grokRoutine")}</GroupedFooter>
+              {guide}
               <Field label={t("externalAgents.webhookUrl")} value={url} set={setUrl} />
               <Field label={t("externalAgents.webhookKey")} value={key} set={setKey} secret />
             </>

@@ -1498,6 +1498,7 @@ export interface AgentBrainLine {
 
 /** `appearance` as stored: the UI only draws known values. */
 export interface AgentLookInput {
+  mark?: string;
   color?: string;
   eyes?: string;
   accessory?: string;
@@ -1506,7 +1507,7 @@ export interface AgentLookInput {
 }
 
 /** A look with all three drawn parts, and its image when it has one. */
-export type AgentLookFull = Required<Omit<AgentLookInput, "image">> & Pick<AgentLookInput, "image">;
+export type AgentLookFull = Required<Omit<AgentLookInput, "image" | "mark">> & Pick<AgentLookInput, "image" | "mark">;
 
 export interface AgentInput {
   name: string;
@@ -6357,6 +6358,7 @@ export type ComputerTarget = { kind: "none" } | { kind: "machine"; machineId: st
  * connected. `fallback`: back on the workspace's because the one picked is `gone` or their `role` lost the key.
  */
 export interface RightHandPlace {
+  noComputer?: boolean;
   current: { machineId: string; own: boolean } | null;
   fallback: { reason: "gone" | "role"; name: string | null } | null;
   workspace: { machineId: string; name: string; online: boolean } | null;
