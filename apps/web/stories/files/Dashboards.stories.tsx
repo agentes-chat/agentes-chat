@@ -319,6 +319,7 @@ const RELEASE: CustomWidgetSpec = {
 
 const LOOKS = "dash-looks";
 const LAUNCH_ID = "widget-launch";
+const RELEASE_ID = "widget-release";
 
 /** A board whose widgets have looks of their own, two of them custom, beside one in the standard look. */
 const prepareLooks = (api: ApiClient) => {
@@ -351,6 +352,7 @@ const prepareLooks = (api: ApiClient) => {
     look: { ground: "sea", voice: "sans", texture: "dots" },
   });
   fake.addWidget(LOOKS, {
+    id: RELEASE_ID,
     agentId: ATLAS_ID,
     title: "Release 2.4",
     format: "custom",
@@ -380,7 +382,10 @@ export const WidgetLook: StoryObj = withBoards(`/org/${ORG_ID}/dashboards/${LOOK
   },
 });
 
-/** A widget its agent made in a conversation, in its reply, drawn as it is now (ADR 0310 §6). */
+/**
+ * Widgets their agent made in a conversation, in its reply, drawn as they are now and as high as on their board: a
+ * narrow one and a whole one three rows high, every part of it in sight (ADR 0310 §6).
+ */
 export const ReplyWidget: StoryObj = withBoards(`/org/${ORG_ID}/c/${ENG_ID}`, {
   prepare: prepareLooks,
   state: (s) => {
@@ -388,10 +393,15 @@ export const ReplyWidget: StoryObj = withBoards(`/org/${ORG_ID}/c/${ENG_ID}`, {
       ...inEng(
         "widget-reply",
         { type: "agent", id: ADA_ID },
-        "Done: the launch countdown is on the Launch week board.",
+        "Done: the launch countdown and the release's checklist are on the Launch week board.",
         new Date(NOW.getTime() - 60_000).toISOString(),
       ),
-      meta: { widgets: [{ id: LAUNCH_ID, dashboardId: LOOKS }] },
+      meta: {
+        widgets: [
+          { id: LAUNCH_ID, dashboardId: LOOKS, w: 2, h: 2 },
+          { id: RELEASE_ID, dashboardId: LOOKS, w: 4, h: 3 },
+        ],
+      },
     });
     return s;
   },

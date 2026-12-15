@@ -233,3 +233,7 @@
 .reply-widgets__wait {
   width: 100%;
 }
+/* A narrow widget's placeholder, as wide as its card (`.wg--reply[data-w="2"]`), so two still sit side by side. */
+.reply-widgets__wait--narrow {
+  width: 240px;
+}

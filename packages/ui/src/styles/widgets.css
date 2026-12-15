@@ -1473,13 +1473,20 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
   height: 170px;
 }
 /*
- * A widget in its agent's reply (ADR 0310 §6): two of a board's rows high and cut there under "See more" as on a board,
- * as wide as a message's cards (a narrow one as on the board), so its placeholder holds its room while it loads.
+ * A widget in its agent's reply (ADR 0310 §6): as many of a board's rows high as on its board and cut there under
+ * "See more" as on a board, as wide as a message's cards (a narrow one as on the board), so its placeholder, at the
+ * size it was made at, holds its room while it loads.
  */
 .wg--reply {
   width: 100%;
   height: 252px;
   min-height: 0;
+}
+.wg--reply[data-h="3"] {
+  height: 384px;
+}
+.wg--reply[data-h="4"] {
+  height: 516px;
 }
 .wg--reply[data-w="2"] {
   width: 240px;
