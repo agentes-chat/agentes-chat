@@ -224,7 +224,8 @@ export class Stage {
       this.view.place(a);
       return [a];
     });
-    this.resize();
+    // The first scene sizes the stage; a later one (a page saved, an agent's read) keeps where the person looked.
+    if (this.vw <= 1) this.resize();
     this.dirty = true;
   }
 
