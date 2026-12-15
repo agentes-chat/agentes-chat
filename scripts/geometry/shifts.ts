@@ -50,6 +50,9 @@ export const LIMIT = 0.002;
 /** How long nothing may change (DOM, requests) before a screen counts as settled, and the most a screen gets. */
 const QUIET_MS = 800;
 const SETTLE_MAX_MS = 15_000;
+// On the first navigation, staggered dialog preloads can still be adding scripts to the head after 15 s
+// on a throttled runner. Keep measuring until both the network and the page are quiet.
+const FIRST_LOAD_MAX_MS = 25_000;
 /**
  * The most one step may take (a screen with what opens it), a scroll through the long channel or a rest there
  * (`PHASE_MAX_MS`), and the whole check: inside CI's 12 minutes for it, where a run takes about 6.
@@ -801,7 +804,7 @@ async function screens(
     const film = shots ? join(shots, `${size.name}-${screen}-frames`) : null;
     if (film) await tab.filming(film);
     await act();
-    await tab.settle();
+    await tab.settle(out.length === 0 ? FIRST_LOAD_MAX_MS : SETTLE_MAX_MS);
     if (film) await tab.filming(null);
     const score = scoreOf(await tab.take());
     if (film && score.total <= LIMIT && filmed !== screen) rmSync(film, { recursive: true, force: true });
