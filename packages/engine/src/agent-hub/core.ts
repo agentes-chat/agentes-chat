@@ -35,13 +35,14 @@ export const asTool = ({ orgId: _, agentId: __, config: ___, id, syncedAt, ...re
 });
 export type AuthorizedBinding = ReturnType<typeof asTool> & {
   decision: "allow" | "approve";
+  approverRoleId?: string;
   policyVersion: number;
   roleIds: string[];
   config: Binding["config"];
 };
 const denied = (reason: string) => ({ decision: "deny" as const, reason, roleIds: [] as string[] });
 export function evaluateRules(
-  rows: Pick<Rule, "roleId" | "decision" | "context" | "channelId">[],
+  rows: (Pick<Rule, "roleId" | "decision" | "context" | "channelId"> & { approverRoleId?: string | null })[],
   roles: string[],
   context: { dm: boolean; channelId: string; isCase: boolean },
 ) {
@@ -59,6 +60,14 @@ export function evaluateRules(
       .filter((r) => r.decision === decision)
       .map((r) => r.roleId)
       .sort();
+    if (decision === "approve" && roleIds.length) {
+      const reviewers = new Set(
+        matching.flatMap((r) => (r.decision === "approve" && r.approverRoleId ? [r.approverRoleId] : [])),
+      );
+      if (reviewers.size > 1) return denied("conflicting_approval_roles");
+      const [approverRoleId] = reviewers;
+      if (approverRoleId) return { decision, roleIds, approverRoleId, reason: "role_review" };
+    }
     if (roleIds.length) return { decision, roleIds, reason: `role_${decision}` };
   }
   return denied("no_grant");
@@ -67,7 +76,7 @@ export function evaluateRules(
 async function contextFor(db: Database, p: Scope, q: Request) {
   const { orgId, agentId } = p;
   const { userId, channelId, messageId } = q;
-  const { channel, membership } = await requireChannelAccess(db, userId, orgId, channelId);
+  const { channel, membership } = await requireChannelAccess(db, userId, orgId, channelId, { fresh: true });
   const [agent] = await db
     .select()
     .from(agents)
@@ -130,7 +139,14 @@ async function contextFor(db: Database, p: Scope, q: Request) {
     isCase: channel.layout === "forum" && !!messageId,
     owner: agent.ownerUserId === userId,
     external: agent.external,
+    roleReview:
+      agent.external && agent.scope === "workspace" && channel.kind === "channel" && channel.visibility === "private",
   };
+}
+
+export async function mayReview(db: Database, p: Scope, userId: string, channelId: string, roleId: string) {
+  const context = await contextFor(db, p, { userId, channelId });
+  return context?.roleReview && context.roles.includes(roleId);
 }
 
 export async function decisions(db: Database, p: Scope, q: Request) {
@@ -159,6 +175,8 @@ export async function decisions(db: Database, p: Scope, q: Request) {
           : { ...result, decision: "approve", reason: "provider_approval" };
     }
     if (context.external && result.decision === "approve" && !context.private) result = denied("private_required");
+    if ("approverRoleId" in result && (!context.roleReview || binding.source !== "agent"))
+      result = denied("role_review_unavailable");
     return { binding, result, policyVersion: installation.policyVersion };
   });
 }
@@ -170,6 +188,9 @@ export async function availableBindings(db: Database, p: Scope, q: Request): Pro
         ...asTool(binding),
         config: binding.config,
         decision: result.decision,
+        ...("approverRoleId" in result && typeof result.approverRoleId === "string"
+          ? { approverRoleId: result.approverRoleId }
+          : {}),
         roleIds: result.roleIds,
         policyVersion,
       });

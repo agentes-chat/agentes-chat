@@ -35,6 +35,7 @@ import {
   setAgentHold,
   subscribeEvent,
   subscriptionIdOf,
+  updateAgent,
   updateExternalWebhook,
   wakeExternalInThread,
   webhookKeyOf,
@@ -109,6 +110,69 @@ describe("ids", () => {
     const one = deliveryIdOf(a, "wake-1");
     expect(one).toMatch(/^evt_[A-Za-z0-9_-]{22}$/);
     expect(one).not.toBe(deliveryIdOf(subscriptionIdOf("grant:y", HOOK, "agent.wake", {}), "wake-1"));
+  });
+});
+
+describe("direct reply addressing", () => {
+  test("native agents receive direct replies only where the sender may talk to them", async () => {
+    f = await setup();
+    const { insertMessage } = await import("../src/messages");
+    const target = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+      body: "What should I check?",
+    });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { wakeOnReply: true });
+    const ask = () =>
+      postPersonMessage(traffic(), f.owner.id, f.org.id, f.general.id, {
+        body: "check this",
+        threadId: target.id,
+        replyTo: target.id,
+      });
+    const direct = await ask();
+    expect(direct.mentionedAgentIds).toEqual([f.agent.id]);
+    const runs = () => f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.agentId, f.agent.id));
+    expect(await runs()).toMatchObject([{ trigger: "mention", triggerMessageId: direct.id }]);
+    await f.db
+      .delete(schema.channelMembers)
+      .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.agentId, f.agent.id)));
+    expect((await ask()).mentionedAgentIds).toHaveLength(0);
+    expect(await runs()).toHaveLength(1);
+  });
+
+  test("a channel reply to an opted-in external agent is addressed once and includes the current target", async () => {
+    const { agentId, principal } = await made();
+    const root = await say("case");
+    const target = (await postAsExternalAgent(traffic(), principal, { replyTo: root.id, text: "First suggestion" }))
+      .message;
+    const reply = (body: string) =>
+      postPersonMessage(traffic(), f.owner.id, f.org.id, f.general.id, {
+        body,
+        threadId: root.id,
+        replyTo: target.id,
+      });
+    expect((await reply("before opt in")).mentionedAgentIds).not.toContain(agentId);
+    await updateAgent(f.db, f.owner.id, f.org.id, agentId, { wakeOnReply: true });
+    const direct = await reply("tell me more");
+    expect(direct.mentionedAgentIds).toEqual([agentId]);
+    expect((await say("unrelated comment", root.id)).mentionedAgentIds).not.toContain(agentId);
+    expect((await reply("@dev please check")).mentionedAgentIds).toEqual([f.agent.id]);
+    const explicit = await reply("@grok same question");
+    expect(explicit.mentionedAgentIds).toEqual([agentId]);
+    await drainOutbox(f.db, f.handlers);
+    const inbox = await readInbox(f.db, f.org.id, agentId, {});
+    for (const id of [direct.id, explicit.id]) {
+      expect(inbox.items.filter((w) => w.message_id === id).map((w) => w.reason)).toEqual(["mention"]);
+    }
+    const context = () => readExternalThread(f.db, principal, { messageId: direct.id, limit: 1 });
+    expect((await context()).reply_to).toMatchObject({
+      id: target.id,
+      author: { is_you: true },
+      untrusted_text: "First suggestion",
+    });
+    await f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, target.id));
+    expect((await context()).reply_to).toBeUndefined();
   });
 });
 

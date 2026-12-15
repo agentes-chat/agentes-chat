@@ -1,4 +1,4 @@
-import { ApiError, useThreadInfo, useThreadMission } from "@agenteschat/client";
+import { ApiError, type Message, useThreadInfo, useThreadMission } from "@agenteschat/client";
 import { isOpenMission } from "@agenteschat/client/lib/missions";
 import { Button, EmptyState, OPEN_LAYER } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
@@ -24,6 +24,7 @@ import { ChannelPage, ChannelSkeleton } from "./ChannelPage";
 export function ThreadPage({
   threadId,
   reply,
+  directReply,
   focusMessageId,
   onClose,
   onGone,
@@ -34,6 +35,7 @@ export function ThreadPage({
 }: {
   threadId: string;
   reply?: boolean;
+  directReply?: Message;
   /** Open at this message (a card someone was sent to). */
   focusMessageId?: string;
   onClose?: () => void;
@@ -156,6 +158,7 @@ export function ThreadPage({
             : t("threads.view.composer"),
         composerReplacement: archived ? <ArchivedNote thread={thread} /> : undefined,
         panel: Boolean(onClose),
+        directReply,
         // A person's reply here makes it a "Responder" thread (its replies leave the channel's timeline),
         // except a mission's or a range's, which the channel already shows as their own card or marker.
         openThread: !task && !isFile && !thread.mission && !thread.context,

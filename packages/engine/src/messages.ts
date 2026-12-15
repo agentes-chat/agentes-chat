@@ -1255,6 +1255,23 @@ export async function insertMessageWithRuns(
       ].filter((id): id is string => typeof id === "string" && UUID.test(id)),
     ),
   ];
+  // ADR 0311: only the Reply action counts. A quoted passage or an ordinary post in a thread is not a
+  // direct request. Resolve the original author under the live source lock, never by a displayed handle.
+  const replyId = (input.meta?.replyTo as Partial<ReplyRef> | undefined)?.messageId;
+  const replyAddress =
+    person &&
+    deliver &&
+    replyId &&
+    UUID.test(replyId) &&
+    !mentions.length &&
+    !everyoneWords.length &&
+    !input.forumAgents?.length
+      ? sql`or (a.wake_on_reply and a.id = (
+          select q.author_agent_id from live_sources q join ${channels} ch on ch.id = q.channel_id
+          where q.id = ${replyId}::uuid and q.channel_id = ${input.channelId}::uuid and q.author_type = 'agent'
+            and ch.kind = 'channel' and ch.org_id = ${org}
+        ))`
+      : sql``;
   const sourcesLive = sources.length ? sql`(select count(*) from live_sources) = ${sources.length}` : sql`true`;
   // The runs at work here it may join: only those serving the same principal (ADR 0053 §9, addendum of 2026-12-10).
   const joinable = deliver ? await joinableRuns(tx, input, id) : "{}";
@@ -1274,7 +1291,7 @@ export async function insertMessageWithRuns(
     } ${
       sources.length
         ? sql`live_sources as (
-        select q.id from ${messages} q
+        select q.id, q.channel_id, q.author_agent_id, q.author_type from ${messages} q
         where ${filesLive} and q.org_id = ${org} and q.deleted_at is null
           and q.id in (${sql.join(
             sources.map((id) => sql`${id}::uuid`),
@@ -1332,7 +1349,7 @@ export async function insertMessageWithRuns(
         -- namespace holds; nobody else's, and never from an agent's or an app's text.
         select a.id from ${agents} a
         where a.org_id = ${input.orgId}::uuid and a.archived_at is null
-          and (a.handle = any(${handles}::text[]) or (a.scope = 'workspace' and a.id = any(${`{${(input.forumAgents ?? []).join(",")}}`}::uuid[])))
+          and (a.handle = any(${handles}::text[]) ${replyAddress} or (a.scope = 'workspace' and a.id = any(${`{${(input.forumAgents ?? []).join(",")}}`}::uuid[])))
           and a.id is distinct from ${agentId}::uuid
           and ((a.scope = 'workspace' and (exists (select 1 from ${channelMembers} cm where cm.agent_id = a.id
               and cm.channel_id = ${input.channelId}::uuid)

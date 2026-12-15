@@ -452,6 +452,7 @@ const AgentDetail = z
         "When its last run started, for who sees its details or facts. Another person's personal agent shows a UTC date.",
     }),
     appearance: AgentAppearance.nullable(),
+    wakeOnReply: z.boolean(),
     mediaReplies: z.boolean().openapi({
       description:
         "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows.",
@@ -1817,6 +1818,7 @@ export function managementRoutes(deps: AppDeps) {
           factsOnly,
           appearance: v.appearance,
           mediaReplies: v.mediaReplies,
+          wakeOnReply: v.wakeOnReply,
           voiceId: v.voiceId,
           callLook: v.callLook,
           channels: d.channels,

@@ -2,6 +2,7 @@ import type { Agent, HubDetail, HubRule } from "@agenteschat/client";
 import { useChannels, useDms } from "@agenteschat/client";
 import { useBrowsableChannels } from "@agenteschat/client/lib/browsable-channels";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { reviewer, ruleChoice } from "@agenteschat/client/lib/hub-choice";
 import {
   Alert,
   Button,
@@ -27,7 +28,7 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { ShownOnce } from "../ExternalAgents";
 import { Catalog } from "./Catalog";
-import { changes, copyRules, defaultScope, manifestUrl, matches } from "./policy";
+import { type Choice, changes, copyRules, defaultScope, manifestUrl, matches } from "./policy";
 import "./hub.css";
 
 export function Hub({
@@ -177,6 +178,11 @@ function Editor({
       setUrl("");
     },
   });
+  const choiceLabel = (value: Choice) => {
+    if (value === "approve" || value === "allow" || value === "deny" || value === "none")
+      return t(`agentHubWeb.${value}`);
+    return t("agentHubWeb.approveByRole", { role: reviewer(value, base.roles) });
+  };
   const roles = base.roles.map((r) => ({ value: r.id, label: r.name }));
   const validRole = roles.some((r) => r.value === roleId);
   const changed = new Set([...delta.tools.map((x) => x.bindingId), ...delta.rules.map((x) => x.rule.bindingId)]);
@@ -349,7 +355,11 @@ function Editor({
                   </Button>
                 </div>
               )}
+              {agent.external && agent.scope !== "personal" && scope.context !== "dm" && (
+                <SettingNote icon="lock">{t("agentHubWeb.roleReviewHint")}</SettingNote>
+              )}
               <Catalog
+                roleReview={agent.external && agent.scope !== "personal"}
                 base={base}
                 scope={scope}
                 compare={compare}
@@ -389,7 +399,7 @@ function Editor({
                   : rule.context === "channel" || rule.context === "case"
                     ? t("agentHubWeb.allChannels")
                     : ""}{" "}
-                · {t(`agentHubWeb.${was}`)} → {t(`agentHubWeb.${next}`)}
+                · {choiceLabel(was)} → {choiceLabel(next)}
               </div>
             ))}
             {error}
@@ -497,7 +507,12 @@ function Simulator({ agentId, base }: { agentId: string; base: HubDetail }) {
       {test.isError && <Alert>{errorText(t, test.error)}</Alert>}
       {test.data && (
         <div role="status">
-          <Chip>{t(`agentHubWeb.${test.data.decision}`)}</Chip> {test.data.reason} ·{" "}
+          <Chip>
+            {test.data.approverRoleId
+              ? t("agentHubWeb.approveByRole", { role: reviewer(ruleChoice(test.data), base.roles) })
+              : t(`agentHubWeb.${test.data.decision}`)}
+          </Chip>{" "}
+          {test.data.reason} ·{" "}
           {test.data.roleIds.map((id) => base.roles.find((r) => r.id === id)?.name ?? id).join(", ")}
         </div>
       )}

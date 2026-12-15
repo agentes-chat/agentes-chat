@@ -5,7 +5,7 @@ setupDom();
 
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { ADMIN_ROLE_ID, createFakeApi, ENG_ID, meAsAdmin, ORG_ID, seedState } from "./fake-api";
 import { forumFixture, seedDecision, seedForum } from "./forum-fixture";
 import { renderApp, screen, settle } from "./render";
 
@@ -93,8 +93,9 @@ test("automation configuration requires a name and can add a second action", asy
   expect(screen().queryByRole("dialog")).toBeNull();
 });
 
-async function discussion(patch: Record<string, unknown> = {}) {
+async function discussion(patch: Record<string, unknown> = {}, reviewer = false) {
   const state = seedState();
+  if (reviewer) meAsAdmin(state);
   const approval = seedDecision(state, patch);
   const api = createFakeApi(state);
   forumFixture(api, state);
@@ -308,4 +309,16 @@ test("linked post menu requires confirmation and hides status while a resolution
   const pending = await openPostMenu();
   expect(pending.queryByRole("menuitem", { name: /Situação/ })).toBeNull();
   expect(pending.getByText("Aguardando confirmação da origem")).toBeTruthy();
+});
+
+test("a second member with the requested role can approve", async () => {
+  const { thread, calls } = await discussion({ requester_id: "another", approver_role_id: ADMIN_ROLE_ID }, true);
+  await click(thread.getByRole("button", { name: "Aprovar" }));
+  expect(calls()).toHaveLength(1);
+});
+
+test("the requester cannot approve their own action even with the reviewer role", async () => {
+  const { thread } = await discussion({ approver_role_id: ADMIN_ROLE_ID }, true);
+  expect(thread.queryByRole("button", { name: "Aprovar" })).toBeNull();
+  expect(thread.queryByRole("button", { name: "Cancelar" })).toBeNull();
 });

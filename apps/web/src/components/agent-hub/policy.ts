@@ -1,6 +1,8 @@
 import type { HubDecision, HubDetail, HubRule } from "@agenteschat/client";
 
-export type Choice = HubDecision | "none";
+import { type RuleChoice as Choice, ruleChoice, ruleFields } from "@agenteschat/client/lib/hub-choice";
+
+export type { Choice };
 export type Scope = Pick<HubRule, "roleId" | "context" | "channelId">;
 
 export const matches = (rule: HubRule, scope: Scope) =>
@@ -11,7 +13,7 @@ export const matches = (rule: HubRule, scope: Scope) =>
 export function assign(rules: HubRule[], scope: Scope, ids: string[], choice: Choice) {
   const selected = new Set(ids);
   const next = rules.filter((r) => !(matches(r, scope) && selected.has(r.bindingId)));
-  if (choice !== "none") for (const bindingId of selected) next.push({ ...scope, bindingId, decision: choice });
+  if (choice !== "none") for (const bindingId of selected) next.push({ ...scope, bindingId, ...ruleFields(choice) });
   return next;
 }
 
@@ -31,8 +33,8 @@ export function changes(base: HubDetail, rules: HubRule[], active: Set<string>) 
   return {
     tools: base.tools.filter((x) => x.active !== active.has(x.bindingId)),
     rules: [...new Map([...before, ...after])].flatMap(([key, rule]) => {
-      const was: Choice = before.get(key)?.decision ?? "none";
-      const next: Choice = after.get(key)?.decision ?? "none";
+      const was: Choice = ruleChoice(before.get(key));
+      const next: Choice = ruleChoice(after.get(key));
       return was === next ? [] : [{ key, rule, was, next }];
     }),
   };
@@ -65,7 +67,7 @@ export function withActive(active: Set<string>, ids: Iterable<string>, on: boole
 }
 
 type Tool = HubDetail["tools"][number];
-export type Filter = Choice | "all" | "on" | "off" | "pendingChanges" | "differentRules";
+export type Filter = HubDecision | "none" | "all" | "on" | "off" | "pendingChanges" | "differentRules";
 
 export function groupTools(tools: Tool[]) {
   const groups = new Map<string, { source: Tool["source"]; prefix: string; tools: Tool[] }>();
@@ -111,6 +113,8 @@ export function filterTools(
         return changed.has(id);
       case "differentRules":
         return selected.get(id) !== comparison.get(id);
+      case "approve":
+        return selected.get(id)?.startsWith("approve") ?? false;
       default:
         return (selected.get(id) ?? "none") === filter;
     }

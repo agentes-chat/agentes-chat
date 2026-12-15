@@ -4,6 +4,7 @@ import {
   useAgentGroups,
   useModels,
   useSettings,
+  useUpdateAgent,
   useUsage,
 } from "@agenteschat/client";
 import { groupOf, NO_GROUP } from "@agenteschat/client/lib/agent-groups";
@@ -11,6 +12,7 @@ import { ownerPatchOf, roleOfOwnerValue } from "@agenteschat/client/lib/agent-ow
 import { audienceSummary, editorsSummary } from "@agenteschat/client/lib/audience";
 import { engineOfBrain } from "@agenteschat/client/lib/brain";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { formatMonth, formatPercent, formatTokensShort, formatUsd } from "@agenteschat/client/lib/format";
 import { addsAgentsTo } from "@agenteschat/client/lib/permissions";
 import { isPersonalAgent, ownPersonalAgent, seesWorkOf } from "@agenteschat/client/lib/personal-agents";
@@ -30,6 +32,8 @@ import {
   randomAppearance,
   Select,
   SettingNote,
+  SettingRow,
+  Switch,
   useCentreCurrent,
   useScrollSides,
 } from "@agenteschat/ui";
@@ -67,10 +71,43 @@ import {
 } from "@/lib/agent-edit";
 import { withImageOf } from "@/lib/look";
 import { BLANK_LOOK, cleanHandle } from "@/lib/new-agent";
+import { useToast } from "@/lib/toast";
 import { BrakesCard } from "./BrakesCard";
 import { CardHead, useAgentEdit, WasLine } from "./context";
 import { PersonalReachSlot } from "./PersonalAgent";
 import { ReadOnlyNote, useVisibleChannels } from "./pieces";
+
+function ReplySetting() {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const { agent } = useAgentEdit();
+  const toast = useToast();
+  const update = useUpdateAgent(org.id, agent.id);
+  return (
+    <SettingRow
+      title={t("audience.wakeOnReply")}
+      htmlFor="agent-wake-on-reply"
+      hint={{
+        name: t("common.about", { label: t("audience.wakeOnReply") }),
+        text: t("audience.wakeOnReplyHint"),
+      }}
+    >
+      <Switch
+        id="agent-wake-on-reply"
+        checked={agent.wakeOnReply ?? false}
+        disabled={update.isPending}
+        onCheckedChange={(wakeOnReply) =>
+          update.mutate(
+            { wakeOnReply },
+            {
+              onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
+            },
+          )
+        }
+      />
+    </SettingRow>
+  );
+}
 
 const SECTION_ICON: Record<AgentSection, IconName> = {
   identity: "person",
@@ -377,6 +414,7 @@ export function SettingsTab({
                     personal workspace it is in Advanced, with its owner. */}
                 {part === "all" && <ReportsTo />}
               </div>
+              {ownsOrManages(viewer) && !isRightHand(agent) && <ReplySetting />}
               {can("look") ? (
                 <>
                   <LookRows look={look} onChange={(next) => set("look", next)} />

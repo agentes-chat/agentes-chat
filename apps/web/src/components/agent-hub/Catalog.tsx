@@ -1,4 +1,5 @@
 import type { HubDetail, HubRule, HubTool } from "@agenteschat/client";
+import { reviewChoices, reviewer, ruleChoice } from "@agenteschat/client/lib/hub-choice";
 import {
   BulkBar,
   Button,
@@ -20,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { assign, type Choice, type Filter, filterTools, groupTools, matches, type Scope, withActive } from "./policy";
 
 type CatalogProps = {
+  roleReview?: boolean;
   base: HubDetail;
   scope: Scope;
   compare: string;
@@ -42,7 +44,7 @@ export function Catalog(props: CatalogProps) {
   const filter = state === "differentRules" && !compare ? "all" : state;
   const [limit, setLimit] = useState(pageSize);
   const decisions = (roleId: string) =>
-    new Map(rules.filter((r) => matches(r, { ...scope, roleId })).map((r) => [r.bindingId, r.decision]));
+    new Map(rules.filter((r) => matches(r, { ...scope, roleId })).map((r) => [r.bindingId, ruleChoice(r)]));
   const selected = decisions(scope.roleId);
   const comparison = decisions(compare);
   const shown = filterTools(base.tools, { search, source, effect, filter, selected, comparison, active, changed });
@@ -136,6 +138,7 @@ export function Catalog(props: CatalogProps) {
 }
 
 function ToolRows({
+  roleReview,
   scope,
   base,
   compare,
@@ -160,7 +163,19 @@ function ToolRows({
   const role = base.roles.find((r) => r.id === scope.roleId);
   const other = base.roles.find((r) => r.id === compare);
   const selection = useSelection(shown.map((tool) => tool.bindingId));
-  const ruleOptions = choices.map((value) => ({ value, label: t(`agentHubWeb.${value}`) }));
+  const labelFor = (value: Choice) => {
+    if (value === "approve" || value === "allow" || value === "deny" || value === "none")
+      return t(`agentHubWeb.${value}`);
+    return t("agentHubWeb.approveByRole", { role: reviewer(value, base.roles) });
+  };
+  const basic = choices.map((value) => ({ value, label: labelFor(value) }));
+  const ruleOptions =
+    roleReview && scope.context !== "dm"
+      ? [...basic, ...reviewChoices(base.roles).map((value) => ({ value, label: labelFor(value) }))]
+      : basic;
+  const batchOptions = shown.some((tool) => tool.source === "workspace" && selection.has(tool.bindingId))
+    ? basic
+    : ruleOptions;
   const pickAll = t("agentHubWeb.selectMatches", { total: shown.length });
   const grouped = groupTools(shown);
   const [folded, setFolded] = useState(new Set<string>());
@@ -249,11 +264,11 @@ function ToolRows({
                       <div className="hub-row hub-meta">
                         {other && (
                           <span>
-                            {other.name} · {t(`agentHubWeb.${comparison.get(id) ?? "none"}`)}
+                            {other.name} · {labelFor(comparison.get(id) ?? "none")}
                           </span>
                         )}
                         {changed.has(id) && <span className="hub-edited">{t("agentHubWeb.pendingChanges")}</span>}
-                        {!on && (rule === "allow" || rule === "approve") && (
+                        {!on && (rule === "allow" || rule.startsWith("approve")) && (
                           <span className="hub-edited">{t("agentHubWeb.toolOffWarning")}</span>
                         )}
                       </div>
@@ -263,7 +278,7 @@ function ToolRows({
                         size="sm"
                         aria-label={name}
                         value={rule}
-                        options={ruleOptions}
+                        options={x.source === "agent" ? ruleOptions : basic}
                         disabled={!role}
                         onValueChange={(v) => setRules(assign(rules, scope, [id], v))}
                       />
@@ -292,7 +307,7 @@ function ToolRows({
                 <MenuHeading>
                   {t("agentHubWeb.toolRule", { role: role.name })} · {t(`agentHubWeb.${scope.context}`)}
                 </MenuHeading>
-                {ruleOptions.map(({ value, label }) => (
+                {batchOptions.map(({ value, label }) => (
                   <MenuItem key={value} onSelect={() => batch(value)}>
                     {label}
                   </MenuItem>

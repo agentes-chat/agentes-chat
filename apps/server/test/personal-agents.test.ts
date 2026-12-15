@@ -85,9 +85,16 @@ test("a member makes a personal agent; nobody else learns its settings, and olde
   const dot = (await made.json()) as Row;
   expect(dot).toMatchObject({ scope: "personal", audienceMode: "owner", owns: true, canEdit: true, canManage: false });
 
+  expect(dot).toMatchObject({ wakeOnReply: false });
+  const path = `/agents/${dot.id}`;
+  const enabled = await w.bruno(path, { method: "PATCH", json: { wakeOnReply: true } });
+  expect(enabled.status).toBe(200);
+  expect(await enabled.json()).toMatchObject({ wakeOnReply: true });
+  expect((await w.owner(path, { method: "PATCH", json: { wakeOnReply: false } })).status).toBe(403);
+
   // Its owner lists it in full.
   const mine = (await agentsOf(await w.bruno("/agents"))).find((a) => a.id === dot.id);
-  expect(mine).toMatchObject({ instructions: "Resuma meus canais.", scope: "personal" });
+  expect(mine).toMatchObject({ instructions: "Resuma meus canais.", scope: "personal", wakeOnReply: true });
 
   // Another member: not at all without `personal=1` (an older app), a name-only row with it.
   expect((await agentsOf(await w.carla("/agents"))).map((a) => a.id)).not.toContain(dot.id);
@@ -98,6 +105,7 @@ test("a member makes a personal agent; nobody else learns its settings, and olde
     scope: "personal",
     listed: false,
     canTalk: false,
+    wakeOnReply: false,
     seesDetails: false,
     instructions: "",
     model: "",

@@ -3284,6 +3284,20 @@
       "when": 1797296288506,
       "tag": "0473_member_creation_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 474,
+      "version": "7",
+      "when": 1797307238781,
+      "tag": "0474_wake_on_reply",
+      "breakpoints": true
+    },
+    {
+      "idx": 475,
+      "version": "7",
+      "when": 1797307293529,
+      "tag": "0475_role_approval",
+      "breakpoints": true
     }
   ]
 }

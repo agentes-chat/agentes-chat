@@ -154,6 +154,7 @@ export interface AgentInput {
   monthlyBudgetNanoUsd?: number | null;
   /** It may follow a light reply with a sticker or a GIF (ADR 0091), as often as the workspace allows. */
   mediaReplies?: boolean;
+  wakeOnReply?: boolean;
   /** Its autonomy brakes (ADR 0131), stored as `autonomySettings` reads them. */
   autonomyBrakes?: Partial<AutonomySettings>;
   /** How much it asks before acting (ADR 0173): its own choice; null follows the workspace's. */
@@ -766,7 +767,7 @@ function mayUpdateFields(a: AgentAccessFields, userId: string, membership: Membe
   }
   const allowed = (k: string) =>
     (EDITOR_FIELDS.has(k) && editsAgent(a, userId, membership)) ||
-    (OWNER_MODEL_FIELDS.has(k) && ownsAgent(a, userId, membership.roleIds));
+    ((k === "wakeOnReply" || OWNER_MODEL_FIELDS.has(k)) && ownsAgent(a, userId, membership.roleIds));
   return fields.length > 0 && fields.every(allowed);
 }
 
@@ -1309,6 +1310,7 @@ export const agentView = (a: Agent) => ({
   appearance: (a.appearance ?? null) as AgentAppearance | null,
   /** It may follow a light reply with a sticker or a GIF (ADR 0091). */
   mediaReplies: a.mediaReplies,
+  wakeOnReply: a.wakeOnReply,
   /** A built-in agent the product ships (ADR 0137): `right_hand`, the team's right hand. Null for the others. */
   builtin: a.builtin ?? null,
   /** An external agent (ADR 0281): its brain lives outside agentes.chat and connects through `/mcp`. */

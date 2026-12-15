@@ -20,20 +20,20 @@ export async function lockOperation(db: Database, key: Key) {
 }
 export const unavailable = () => new ConflictError("Operation unavailable", "operation_conflict");
 
-export async function auditOperation(db: Database, row: Operation, person = false) {
+export async function auditOperation(db: Database, row: Operation, person?: string) {
   const policyVersion = Number(row.policyHash.split(":")[0]);
   await db.insert(schema.agentHubActivity).values({
     orgId: row.orgId,
     agentId: row.agentId,
     action: "operation",
-    actorId: row.requesterId,
+    actorId: person ?? row.requesterId,
     bindingId: row.bindingId,
     decision: row.state,
     policyVersion,
   });
   await recordAudit(db, {
     orgId: row.orgId,
-    actor: person ? { type: "person", id: row.requesterId } : { type: "agent", id: row.agentId },
+    actor: person ? { type: "person", id: person } : { type: "agent", id: row.agentId },
     action: "agent_hub.operation",
     target: { type: "agent", id: row.agentId },
     details: {
@@ -56,6 +56,7 @@ export async function changeOperation(
   row: Operation,
   state: string,
   fields?: { claimId?: string; receiptId?: string },
+  decisionUserId?: string,
 ) {
   const [updated] = await db
     .update(operations)
@@ -79,7 +80,7 @@ export async function changeOperation(
     .returning();
   if (!updated) throw unavailable();
   const decision = row.state === "pending_approval";
-  await auditOperation(db, updated, decision && (state === "ready" || state === "cancelled"));
+  await auditOperation(db, updated, decision ? decisionUserId : undefined);
   if (decision)
     await enqueue(db, {
       orgId: row.orgId,

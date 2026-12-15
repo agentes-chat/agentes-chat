@@ -195,6 +195,7 @@ export const PERSONAL_OWNER_FIELDS: ReadonlySet<string> = new Set([
   "model",
   "credentialId",
   "mediaReplies",
+  "wakeOnReply",
 ]);
 
 /** A personal agent's row as the admin actions read it. */
@@ -371,6 +372,7 @@ export function personalAgentStub(
     listed: false,
     appearance: (a.appearance ?? null) as AgentAppearance | null,
     mediaReplies: false,
+    wakeOnReply: false,
     approvalsLevel: "risky" as const,
     builtin: null,
     reportsToAgentId: null,

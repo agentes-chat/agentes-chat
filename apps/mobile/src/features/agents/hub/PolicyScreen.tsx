@@ -1,6 +1,7 @@
 import { type Agent, type HubDetail, type HubRule, type HubTool, useApi, useChannels } from "@agenteschat/client";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { reviewChoices, reviewer, ruleChoice } from "@agenteschat/client/lib/hub-choice";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
@@ -170,15 +171,20 @@ function Editor({ agent, initial, roleId }: { agent: Agent; initial: HubDetail; 
     context,
     channelId: context === "channel" || context === "case" ? channel || null : null,
   };
-  const rules = useMemo(() => new Map(draft.rules.map((r) => [ruleKey(r), r.decision])), [draft]);
+  const rules = useMemo(() => new Map(draft.rules.map((r) => [ruleKey(r), ruleChoice(r)])), [draft]);
   const decisionFor = (bindingId: string) => rules.get(ruleKey({ ...scope, bindingId })) ?? "none";
   const visible = filterCatalog(data.tools, filters, active, changed, decisionFor);
   const selected = picked ? visible.filter((x) => picked.has(x.bindingId)) : [];
   const moreFilters = [filters.source, filters.effect, filters.decision].filter((x) => x !== "all").length;
   const configuring = setup || data.delivery === "pending_verification" || !data.enabled || !data.tools.length;
   const frozen = settingsFrozen(org, "connectors");
-  const decisions = ["none", "allow", "approve", "deny"] as const;
-  const label = (value: string) => t(`mobile.agentHubMobile.${value}`);
+  const roleReview = agent.external && agent.scope !== "personal" && context !== "dm";
+  const basic = ["none", "allow", "approve", "deny"] as const;
+  const decisions = [...basic, ...(roleReview ? reviewChoices(data.roles) : [])] as const;
+  const label = (value: string) => {
+    const role = reviewer(value, data.roles);
+    return role ? t("agentHubWeb.approveByRole", { role }) : t(`mobile.agentHubMobile.${value}`);
+  };
   const showReview = (next: Draft) => {
     setDraft(next);
     setPicked(null);
@@ -193,7 +199,7 @@ function Editor({ agent, initial, roleId }: { agent: Agent; initial: HubDetail; 
       t("mobile.agentHubMobile.mobileSelected", { total: ids.length }),
       [
         ...(chosen
-          ? decisions.map((d) => ({
+          ? (selected.every((entry) => entry.source === "agent") ? decisions : basic).map((d) => ({
               label: `${roleName(role)} · ${label(d)}`,
               onPress: () => showReview(changeRules(draft, targets, d)),
             }))
@@ -448,7 +454,7 @@ function Editor({ agent, initial, roleId }: { agent: Agent; initial: HubDetail; 
                   <GroupedFooter>{label("global")}</GroupedFooter>
                   {chosen && (
                     <GroupedList>
-                      {decisions.map((d) => (
+                      {(tool.source === "agent" ? decisions : basic).map((d) => (
                         <GroupedRow
                           key={d}
                           label={label(d)}
@@ -459,6 +465,9 @@ function Editor({ agent, initial, roleId }: { agent: Agent; initial: HubDetail; 
                     </GroupedList>
                   )}
                   {chosen && <GroupedFooter>{label("policyHint")}</GroupedFooter>}
+                  {chosen && roleReview && tool.source === "agent" && (
+                    <GroupedFooter>{t("agentHubWeb.roleReviewHint")}</GroupedFooter>
+                  )}
                   <Simulator
                     key={`${tool.bindingId}:${data.policyVersion}`}
                     agentId={id}
@@ -511,7 +520,7 @@ function Editor({ agent, initial, roleId }: { agent: Agent; initial: HubDetail; 
                     {advanced && chosen && (
                       <ChoiceRow
                         label={t("mobile.agentHubMobile.mobileRule")}
-                        items={["all", ...decisions].map((id) => ({ id, name: label(id) }))}
+                        items={["all", "none", "allow", "approve", "deny"].map((id) => ({ id, name: label(id) }))}
                         value={filters.decision}
                         set={(decision) => filter({ decision })}
                       />
@@ -630,7 +639,13 @@ function Simulator({
         ...(message.trim() ? { messageId: message.trim() } : {}),
       });
       setResult(
-        [label(r.decision), r.reason, ...r.roleIds.map((id) => roles.find((x) => x.id === id)?.name ?? id)].join(" · "),
+        [
+          r.approverRoleId
+            ? t("agentHubWeb.approveByRole", { role: reviewer(ruleChoice(r), roles) })
+            : label(r.decision),
+          r.reason,
+          ...r.roleIds.map((id) => roles.find((x) => x.id === id)?.name ?? id),
+        ].join(" · "),
       );
     } catch (e) {
       setResult(errorText(t, e));

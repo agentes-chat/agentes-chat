@@ -275,3 +275,4 @@ Short records of decisions that shape the backend. One file per decision, number
 | [0308](0308-alerts-layout.md) | Alerts layout: one row per integration alert, a quiet sidebar block, push and agent rules |
 | [0309](0309-settings-channels.md) | Settings › Channels: every channel with its settings for who manages channels, what is inside a channel only where the reader reads it |
 | [0310](0310-one-sidebar-panel.md) | One sidebar panel: the tools on top as rows, tiles or a block, the blocks in each person's order, an icon strip only when collapsed |
+| [0311](0311-direct-agent-replies.md) | Respond to direct replies in channels and forum threads |

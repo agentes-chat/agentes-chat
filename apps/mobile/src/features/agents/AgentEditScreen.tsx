@@ -98,6 +98,7 @@ export function AgentEditScreen({ id }: { id: string }) {
             instructions: agent.instructions,
             look: fullLook(agent.appearance),
             audience: audienceOf(agent),
+            wakeOnReply: agent.wakeOnReply ?? false,
           }
         : null,
     [agent],
@@ -303,6 +304,22 @@ export function AgentEditScreen({ id }: { id: string }) {
               onPress={() => openSetupStep(id, "who")}
             />
           </GroupedList>
+        </>
+      ) : null}
+
+      {!rightHand && (admin || owner) ? (
+        <>
+          <Gap />
+          <GroupedList>
+            <GroupedRow
+              icon="agent"
+              label={t("audience.wakeOnReply")}
+              labelLines={2}
+              toggle={draft.wakeOnReply ?? false}
+              onPress={() => set("wakeOnReply", !draft.wakeOnReply)}
+            />
+          </GroupedList>
+          <GroupedFooter>{t("audience.wakeOnReplyHint")}</GroupedFooter>
         </>
       ) : null}
 

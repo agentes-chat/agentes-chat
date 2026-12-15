@@ -1,5 +1,7 @@
 {
   "agentHubWeb": {
+    "approveByRole": "Aprobación por {{role}}",
+    "roleReviewHint": "La aprobación por rol requiere a otra persona con el rol seleccionado en el mismo canal privado. No está disponible en mensajes directos.",
     "browse": "Ver agentes",
     "accessLabel": "Quién puede conversar",
     "runsIn": "Se ejecuta en",
@@ -12994,6 +12996,8 @@
     "agentsToo": "Vale también para agentes.",
     "peopleOnly": "Vale solo para personas.",
     "consultable": "Otros agentes pueden consultar a {{name}}",
+    "wakeOnReply": "Responder a respuestas directas",
+    "wakeOnReplyHint": "En los canales, usar Responder en un mensaje del agente equivale a mencionarlo. Se siguen aplicando los permisos de acceso.",
     "consultableHint": "Para las personas que no están en la lista, responde solo al agente que preguntó, nunca a ellas directamente. Las acciones sensibles siguen necesitando la aprobación de las personas a cargo de él.",
     "consultableHint_female": "Para las personas que no están en la lista, responde solo al agente que preguntó, nunca a ellas directamente. Las acciones sensibles siguen necesitando la aprobación de las personas a cargo de ella.",
     "agents": {
