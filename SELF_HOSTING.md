@@ -974,7 +974,7 @@ ones a self-hosted instance usually touches:
 | `PROBLEM_REPORT_URL` | `https://telemetry.agentes.chat/v1/problem-report` | Where **Send a report** sends a report someone chose to send. `off`: it only copies it (Optional services and what they receive). |
 | `FEEDBACK_RELAY` | `true` | The apps' feedback form sends what a person writes to the agentes.chat team. `false`: no form (Optional services and what they receive). |
 | `TYPESAFE_API_KEY` | | Your TypeSafe key for Jev, or an OpenRouter key (`sk-or-…`) to call the same Jev through OpenRouter (AI: plans and keys). Wins over the key added in Settings → AI and usage. |
-| `JEV_PROVIDER`, `JEV_BASE_URL`, `JEV_MODEL` | `typesafe` | Who answers Jev's questions: `cloudflare` (Clef on Workers AI, with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`) or `local` (Clef on your own server, such as Ollama, at `JEV_BASE_URL`, default `http://localhost:11434`). |
+| `JEV_PROVIDER`, `JEV_BASE_URL`, `JEV_MODEL` | unset | Who answers Jev's questions; unset, the owner picks in **Settings → AI and usage** (TypeSafe until then): `cloudflare` (Clef on Workers AI, with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`) or `local` (Clef on your own server, such as Ollama, at `JEV_BASE_URL`, default `http://localhost:11434`). |
 | `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET` | | Your Composio project: Gmail and Outlook mailboxes and the services connected through Composio (below). |
 | `COMPOSIO_AUTH_CONFIGS`, `COMPOSIO_CALLS_PER_MONTH` | `0` for the cap (none) | Auth configs of your own per toolkit (`googledrive=ac_…`), and the Composio calls a workspace may make per month. |
 
@@ -2005,14 +2005,17 @@ tokens read, about US$ 0.0001 per routed message. An OpenRouter key (`sk-or-…`
 Jev, called and billed through OpenRouter at the same price, and the open workspace's OpenRouter key
 can turn it on with one press. Without it, see https://agentes.chat/docs/jev#without.
 
-**Clef instead of Jev.** Cloudflare's Clef answers the same questions (ADR 0310). To keep them on your
+**Clef instead of Jev.** Cloudflare's Clef answers the same questions (ADR 0310). The owner can pick it
+in **Settings → AI and usage**, under Jev: **Clef on Cloudflare** asks for the account ID and an API token,
+**Your own server** for an address and a model, each checked with one call before it is kept. Or set it
+in the environment, which then wins and leaves the card read-only. To keep them on your
 own network, run it with Ollama (`ollama pull clef`, Ollama 0.35.1 or later) and set `JEV_PROVIDER=local`
 and `JEV_BASE_URL=http://host.docker.internal:11434` (the address the agentes container reaches the host
 at; on Linux add `extra_hosts: ["host.docker.internal:host-gateway"]` to its service). Any server that
 answers `POST /v1/systemone` works the same way. No key is sent and nothing is billed; on a computer
 without a GPU raise `JEV_TIMEOUT_MS`, since a slow answer hands the decision to the next step. To run it
 on Workers AI instead, set `JEV_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`
-(Workers AI read and edit); Cloudflare bills your account. Either way Settings shows no TypeSafe key.
+(Workers AI read and edit); Cloudflare bills your account.
 
 **Plans.** An agent can think with a Claude or ChatGPT subscription instead of a key, on a connected
 computer: Claude Code or Codex signs in there with the provider's own flow. Each account is a folder
