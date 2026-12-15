@@ -834,6 +834,7 @@ export async function postAutonomyDigests(deps: { db: Database; pubsub?: PubSub 
   for (const d of due) {
     if (!d.channelId) continue;
     const forUserId = await ownerOfAgent(db, d.orgId, d.agentId);
+    // The line is read as the agent speaking: in its owner's language, never fixed English.
     const locale = await personLocale(db, forUserId);
     const message = await db.transaction(async (tx) => {
       const items = await tx
