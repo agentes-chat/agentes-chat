@@ -41,7 +41,7 @@ const planOf = (ownerId: string | undefined) =>
 const groups = () => [...document.querySelectorAll(".rh-group .ac-grouphead__title")].map((h) => h.textContent);
 const row = (name: RegExp) => screen().getByRole("button", { name });
 
-test("Lodi's old settings address opens Lodi's page: three groups, the face opens the look, the fallback AI is one row that opens", async () => {
+test("Lodi's old settings address opens Lodi's page: How it works then three groups, the face opens the look, the fallback AI is one row that opens", async () => {
   const state = withRightHand(seedState(), { brain: { kind: "claude_code", model: "Sonnet" } });
   const api = createFakeApi(state);
   let onPlan = true;
@@ -72,14 +72,19 @@ test("Lodi's old settings address opens Lodi's page: three groups, the face open
   const { router } = await renderApp(`/org/${ORG_ID}/settings/right_hand`, { api });
   await settle(8);
   expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${LODI_ID}`);
-  expect(groups()).toEqual(["Só para você", "O que o Lodi faz por conta própria", "Para todo o workspace· só admins"]);
+  expect(groups()).toEqual([
+    "Como funciona",
+    "Só para você",
+    "O que o Lodi faz por conta própria",
+    "Para todo o workspace· só admins",
+  ]);
   expect(screen().queryByRole("button", { name: "Mudar visual" })).toBeNull();
   // Each card stops and starts with the switch at its row's end, its selects in a group named after it: no button
   // of words beside them.
   expect(screen().queryByRole("button", { name: "Parar de receber" })).toBeNull();
   for (const name of ["Resumo do dia", "Semana da equipe"]) {
     const selects = screen().getByRole("group", { name });
-    expect(within(selects.closest(".settings-row") as HTMLElement).getByRole("switch", { name })).toBeTruthy();
+    expect(within(selects.closest(".ac-setrow") as HTMLElement).getByRole("switch", { name })).toBeTruthy();
   }
   await act(async () => fireEvent.click(screen().getByRole("button", { name: "Mudar o visual do Lodi" })));
   await settle(4);
@@ -88,11 +93,11 @@ test("Lodi's old settings address opens Lodi's page: three groups, the face open
   await settle(2);
   // The value is under the row's name, the chevron at its end: no button of its own, nothing floating right.
   const ai = row(/^IA de quem não tem plano próprio/);
-  expect(ai.matches(".settings-row--open")).toBe(true);
-  expect(ai.querySelector(".settings-row__status")?.textContent).toBe("Plano Trabalho · Sonnet 5.5");
-  expect(ai.querySelector(".settings-row__status .ac-provider-logo, .settings-row__status svg")).toBeTruthy();
-  expect(ai.querySelector(".settings-row__chevron")).toBeTruthy();
-  expect(ai.querySelector(".settings-row__value")).toBeNull();
+  expect(ai.matches(".ac-setrow--open")).toBe(true);
+  expect(ai.querySelector(".ac-setrow__status")?.textContent).toBe("Plano Trabalho · Sonnet 5.5");
+  expect(ai.querySelector(".ac-setrow__status .ac-provider-logo, .ac-setrow__status svg")).toBeTruthy();
+  expect(ai.querySelector(".ac-setrow__chevron")).toBeTruthy();
+  expect(ai.querySelector(".ac-setrow__value")).toBeNull();
   expect(screen().queryByRole("button", { name: "Usar uma chave de API" })).toBeNull();
   // Who a plan serves is its owner's choice in IA e uso (ADR 0059 §3): no lending switch here.
   expect(screen().queryByRole("switch", { name: /Emprestar/ })).toBeNull();
@@ -119,17 +124,17 @@ test("a member's Lodi page has nothing of the workspace's: Sua IA is one row tha
     });
   await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api });
   await settle(8);
-  expect(groups()).toEqual(["Só para você", "O que o Lodi faz por conta própria"]);
+  expect(groups()).toEqual(["Como funciona", "Só para você", "O que o Lodi faz por conta própria"]);
   expect(screen().queryByText("Nome e visual")).toBeNull();
   expect(screen().queryByText("Quem pode usar")).toBeNull();
   const mine = row(/^Sua IA/);
-  expect(mine.querySelector(".settings-row__status")?.textContent).toBe("Ninguém te responde aqui ainda");
+  expect(mine.querySelector(".ac-setrow__status")?.textContent).toBe("Ninguém te responde aqui ainda");
   expect(screen().queryByRole("button", { name: "Conectar meu plano" })).toBeNull();
   await act(async () => fireEvent.click(mine));
   await settle(4);
   const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
-  // Who it is for: the footer's line.
-  expect(dialog.textContent).toContain("Vale só para a sua conversa com o Lodi.");
+  // Its title says who it is for: no footer line repeating it.
+  expect(dialog.textContent).not.toContain("Vale só para a sua conversa");
   // "Adicionar conta" at the account list's foot: Connect, over which this dialog closes.
   await openSelect(within(dialog).getByRole("combobox", { name: "Conta" }));
   await act(async () => fireEvent.click(screen().getByRole("button", { name: /^Adicionar conta/ })));
@@ -268,15 +273,15 @@ test("Poderes do workspace is one row for everyone that opens what only Lodi doe
   await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api: createFakeApi(state) });
   await settle(8);
   const powers = row(/^Poderes do workspace/);
-  expect(powers.matches(".settings-row--open")).toBe(true);
+  expect(powers.matches(".ac-setrow--open")).toBe(true);
   await act(async () => fireEvent.click(powers));
   await settle(4);
   const dialog = screen().getByRole("dialog", { name: "Poderes do workspace" });
   expect([...dialog.querySelectorAll(".rh-powers li")].map((li) => li.textContent)).toEqual([
-    "Monta e muda o time inteiro por cards que uma pessoa aplica: agentes, pessoas e ajustes do workspace",
-    "Roda e apaga rotinas de qualquer agente que você pode gerenciar",
-    "Na sua conversa, lê o Drive, a wiki e as tarefas que você pode ver",
-    "Responde a um @ em qualquer canal sem ser membro, e a mensagens em que é a melhor escolha",
+    "Monta o time e o workspace por cards que uma pessoa aplica",
+    "Roda e apaga as rotinas que você pode gerenciar",
+    "Na sua conversa, lê o Drive, a wiki e as tarefas que você vê",
+    "Responde a @ em qualquer canal, e às mensagens em que é a melhor escolha",
   ]);
 });
 
@@ -288,7 +293,7 @@ test("Lodi's page has five tabs: its settings, its instructions, what it may use
   expect(tabs().map((tab) => tab.textContent)).toEqual([
     "Configurações",
     "Instruções",
-    "Ferramentas e acesso",
+    "Aplicativos",
     "Skills",
     "Memória",
   ]);
@@ -333,6 +338,31 @@ test("Lodi's page has five tabs: its settings, its instructions, what it may use
   expect(document.getElementById("mem-known")).toBeTruthy();
 });
 
+test("on a phone, Lodi's tabs that don't fit its bar go into More, and the chosen one stays whole", async () => {
+  await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}?tab=memory`, { api: createFakeApi(withRightHand(seedState())) });
+  await settle(8);
+  // The tests' DOM lays nothing out: a 300px bar, tabs 100px wide and More 60.
+  const bar = screen().getByRole("tablist", { name: "Seções do Lodi" });
+  Object.defineProperty(bar, "clientWidth", { value: 300, configurable: true });
+  const more = within(bar).getByRole("button", { name: "Mais" });
+  more.getBoundingClientRect = () => ({ width: 60 }) as DOMRect;
+  for (const tab of within(bar).getAllByRole("tab")) tab.getBoundingClientRect = () => ({ width: 100 }) as DOMRect;
+  await act(async () => fireEvent.mouseDown(within(bar).getByRole("tab", { name: "Skills" }), { button: 0 }));
+  await settle(4);
+  expect(
+    within(bar)
+      .getAllByRole("tab")
+      .filter((tab) => !tab.hasAttribute("data-over"))
+      .map((tab) => tab.textContent),
+  ).toEqual(["Configurações", "Skills"]);
+  await act(async () => fireEvent.pointerDown(more, { button: 0, ctrlKey: false }));
+  await settle(2);
+  const held = within(screen().getByRole("menu", { name: "Mais" })).getAllByRole("menuitem");
+  expect(held.map((row) => row.textContent)).toEqual(["Instruções", "Aplicativos", "Memória"]);
+  // Each with its mark, as in the other agents' More.
+  expect(held.every((row) => row.querySelector(".ac-icon"))).toBe(true);
+});
+
 test("the worst case keeps its shape: a very long account and owner name stay under the row's name, whole", async () => {
   const state = withRightHand(seedState(), { brain: { kind: "claude_code", model: "Sonnet" } });
   const long = "Assinatura corporativa compartilhada do time de operações e atendimento da América Latina";
@@ -352,10 +382,10 @@ test("the worst case keeps its shape: a very long account and owner name stay un
   await renderApp(`/org/${ORG_ID}/agents/${LODI_ID}`, { api });
   await settle(8);
   const ai = row(/^IA de quem não tem plano próprio/);
-  const value = ai.querySelector(".settings-row__status .rh-value") as HTMLElement;
+  const value = ai.querySelector(".ac-setrow__status .rh-value") as HTMLElement;
   expect(value.textContent).toBe(`Plano ${long} · conta de Maximiliana-Bernardette · Sonnet 5.5`);
   // Under the name, in the words' column: never a second column squeezing the name, never cut.
-  expect(value.closest(".settings-row__text")).toBeTruthy();
+  expect(value.closest(".ac-setrow__text")).toBeTruthy();
   const css = await Bun.file(new URL("../src/layout.css", import.meta.url).pathname).text();
   const rule = css.split("\n.rh-value {")[1]?.split("}")[0] ?? "";
   expect(rule).toContain("overflow-wrap: anywhere");

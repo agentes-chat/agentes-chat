@@ -5,9 +5,10 @@ import { appLocale } from "@agenteschat/i18n/locale";
 import { AUTO_MODEL } from "@agenteschat/providers";
 import type { Agent } from "./agents";
 import { accountOrderSql } from "./ai-accounts/chain";
+import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { accountServesSql } from "./ai-accounts/serves";
 import { recordAudit } from "./audit";
-import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthorityById } from "./authority";
+import { accountablePerson, fedByRoutine, fedByWebhook, personOfMessage, runAuthorityById } from "./authority";
 import type { BrainUnavailability, ModelScope } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
 import { ForbiddenError } from "./errors";
@@ -20,6 +21,7 @@ import { runnerUpdateWay } from "./runner-update";
 import { type AgentRun, isCliFailure } from "./runs";
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { scrubSignIns } from "./tool-detail";
+import { outsideFed } from "./tools/run-policy";
 import type { ToolContext } from "./tools/types";
 
 const {
@@ -42,12 +44,16 @@ export const RIGHT_HAND = "right_hand" as const;
 
 export const isRightHand = (a: { builtin?: string | null } | null | undefined) => a?.builtin === RIGHT_HAND;
 
-/** What it starts with. The name is the same in every language; admins may rename it and change its look. */
+/**
+ * What it starts with. The name is the same in every language; admins may rename it and change its look. The look is
+ * the product icon's agent (its blue, the logo's eyes), so the icon and this agent read as one character, wearing the
+ * headset: without it, it is the look of an agent made from scratch or with none of its own.
+ */
 export const RIGHT_HAND_DEFAULTS = {
   name: "Lodi",
   handle: "lodi",
   model: AUTO_MODEL,
-  appearance: { color: "teal", eyes: "happy", accessory: "headset" },
+  appearance: { color: "sky", eyes: "round", accessory: "headset" },
 } as const;
 
 /** What "Automático" reads of it (`chooseAutoModel`): the cheap tier only for a turn that only answers. */
@@ -224,6 +230,8 @@ export const RIGHT_HAND_EDITABLE: ReadonlySet<string> = new Set([
   "credentialId",
   "monthlyBudgetNanoUsd",
   "approvalsLevel",
+  "voiceId",
+  "callLook",
 ]);
 
 /** Whether `agentId` is the workspace's right hand, for a caller that holds only its id. */
@@ -365,9 +373,9 @@ export const RIGHT_HAND_TURN = { mode: "chat" } as const;
 export type TurnLock = "chat" | "files" | null;
 
 /**
- * Whether a computer turn is locked to our tools (`RIGHT_HAND_TURN`): the right hand's; one of a run an integration
- * app's message started (ADR 0252), where the CLI's own shell and files would read the computer, unasked, for someone
- * outside; and a computer-brain agent's whose "Run code" (`sandbox:run`) is off, or on a computer whose Commands switch
+ * Whether a computer turn is locked to our tools (`RIGHT_HAND_TURN`): the right hand's; one of a run text from outside
+ * the team feeds (`outsideFed`: an integration app's message, ADR 0252, or a plain webhook's calls, with every run it
+ * asks or mentions), where the CLI's own shell and files would act on the computer, unasked, for someone outside; and a computer-brain agent's whose "Run code" (`sandbox:run`) is off, or on a computer whose Commands switch
  * is off (ADR 0252 addendum), so either switch means no shell for every brain. A computer-brain agent at "Files only"
  * (`sandbox:files` without `sandbox:run`) is locked to `files`: no shell, its CLI's file tools kept where the brain
  * can be held to them (the caller's to downgrade to `chat` where it can't). Grants are read fresh, never cached.
@@ -379,7 +387,7 @@ export async function turnLock(
   agent: { id: string; builtin?: string | null; brain?: string | null; machineId?: string | null } | null | undefined,
   turn: { orgId: string; runId: string; machineId?: string | null; computer?: boolean },
 ): Promise<TurnLock> {
-  if (isRightHand(agent) || fromApp(await runAuthorityById(db, turn.orgId, turn.runId))) return "chat";
+  if (isRightHand(agent) || outsideFed(await runAuthorityById(db, turn.orgId, turn.runId))) return "chat";
   if (!agent || !(turn.computer ?? isComputerBrain(agent.brain))) return null;
   const machineId = turn.machineId ?? agent.machineId;
   const [grants, [machine]] = await Promise.all([
@@ -479,10 +487,8 @@ export async function servingPlans(
   const rows = await db
     .select({
       id: machineAccounts.id,
-      kind: machineAccounts.kind,
-      label: machineAccounts.label,
+      ...accountNameColumns,
       usage: machineAccounts.usage,
-      ownerId: machineAccounts.createdBy,
       machineId: machineAccounts.machineId,
       online: machines.online,
       lastSeenAt: machines.lastSeenAt,
@@ -519,6 +525,8 @@ export async function servingPlans(
   return rows
     .map((r) => ({
       ...r,
+      // Read in the conversation (the stand-in's line): never by its email.
+      label: accountDisplayName(r),
       online: machineOnline(r, new Date(now)),
       mine: person !== null && r.ownerId === person,
       room: planRoom(r.usage as Parameters<typeof planRoom>[0], now),
@@ -530,6 +538,8 @@ export async function servingPlans(
  * What thinks for the right hand while its own plan can't (ADR 0137 §7, amended 2026-11-15), in this order: another
  * plan that serves the person on a computer online now (`servingPlans`), else the workspace's API key. `via` names
  * what answered and `plan` the plan that couldn't, for the line under the reply (`postStandInLine`); `code` is why.
+ * `viaKind`: another plan or the key (billed by use); `sameMaker`: another plan of the failing plan's own maker, a
+ * failover that costs nothing extra and gets no line.
  * `keyOnly`: mid-turn, where only the key can take over the same transcript. Null: nothing can, and the run fails
  * `no_ai` with its card, whose way out is the workspace's (payment on a hold, else Connect).
  */
@@ -541,6 +551,8 @@ export interface RightHandStandIn {
   via: string;
   plan: string;
   code: string;
+  viaKind: "plan" | "key";
+  sameMaker: boolean;
 }
 
 export async function rightHandStandIn(
@@ -558,12 +570,14 @@ export async function rightHandStandIn(
   const { db } = deps;
   const [failing] = agent.brainAccountId
     ? await db
-        .select({ label: machineAccounts.label })
+        .select(accountNameColumns)
         .from(machineAccounts)
         .where(and(eq(machineAccounts.orgId, agent.orgId), eq(machineAccounts.id, agent.brainAccountId)))
     : [];
   const { planName } = await import("./brains/types");
-  const plan = failing?.label ?? planName((agent.brain ?? "claude_code") as Parameters<typeof planName>[0]);
+  const plan = failing
+    ? accountDisplayName(failing)
+    : planName((agent.brain ?? "claude_code") as Parameters<typeof planName>[0]);
   if (!options.keyOnly) {
     const plans = await servingPlans(db, agent.orgId, person, {
       exclude: agent.brainAccountId,
@@ -586,12 +600,14 @@ export async function rightHandStandIn(
         via: other.label,
         plan,
         code,
+        viaKind: "plan",
+        sameMaker: other.kind === (failing?.kind ?? agent.brain ?? "claude_code"),
       };
   }
   if (!deps.gateway || (agent.brain ?? "model") === "model") return null;
   const { modelReady } = await import("./ai-status");
   if (!(await modelReady({ db, gateway: deps.gateway }, { ...agent, brain: "model" } as never))) return null;
-  return { brain: "model", via: await keyLabel(db, agent), plan, code };
+  return { brain: "model", via: await keyLabel(db, agent), plan, code, viaKind: "key", sameMaker: false };
 }
 
 /** The key the API answers with, by its name ("Acme OpenAI"), else its maker's ("Claude"). */
@@ -816,6 +832,7 @@ export function rightHandNoAiReason(code: string, scope?: ModelScope): NoAiCardR
   if (code === "tools_not_locked") return "plan_tools";
   if (code === "no_computer" || code === "no_session") return "no_computer";
   if (code === "not_logged_in") return "not_signed_in";
+  if (code === "account_on_hold") return "account_on_hold";
   if (code === "cli_missing" || code.endsWith("_missing")) return "cli_missing";
   // Only a failure that may pass is left (a retryable one): its card offers "Responder agora" once it can think. The
   // plan's CLI failing is its own, not its computer's.

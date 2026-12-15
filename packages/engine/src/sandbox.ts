@@ -12,6 +12,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import { getAgent, getAgentCached } from "./agents";
+import { accountDisplayName, accountNameColumns } from "./ai-accounts/name";
 import { managesAgent, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { caches } from "./cache";
@@ -35,6 +36,7 @@ import {
 } from "./machines";
 import { missionOfRun } from "./mission-context";
 import { requirePermission } from "./organizations";
+import { place, placeName } from "./places";
 import { isRightHand } from "./right-hand";
 import { machineScope, NO_HOME_MESSAGE, type RunRef, type ScopeContext, toolMachineId } from "./right-hand-seats";
 import { runnerUpdateWay } from "./runner-update";
@@ -53,6 +55,8 @@ export const SANDBOX_LIMITS = {
   machineMaxTimeoutSeconds: 3600,
   stdoutChars: 20_000,
   stderrChars: 8_000,
+  /** What a computer sends back per stream of a command whose result is cut to the two above (head and tail). */
+  outputBytes: 128 * 1024,
   fileReadChars: 40_000,
   maxFileBytes: 5 * 1024 * 1024,
   codeChars: 100_000,
@@ -77,8 +81,7 @@ export interface SandboxDeps {
 }
 
 /** Told when the agent has no computer. */
-export const NO_COMPUTER_MESSAGE =
-  "You have no computer: no connected computer was chosen for you. Ask an admin or your owner to connect one (Settings › Devices).";
+export const NO_COMPUTER_MESSAGE = `You have no computer: no connected computer was chosen for you. Ask an admin or your owner to connect one (${place("devices")}).`;
 
 /** Told instead while the workspace's own computer is still being prepared (ADR 0056 §10). */
 export const PREPARING_COMPUTER_MESSAGE =
@@ -539,15 +542,20 @@ async function vaultKeysFor(db: Database, orgId: string, agentId: string, viewer
 }
 
 /** The plan the agent thinks with, and whose it is. */
-async function planOf(db: Database, orgId: string, accountId: string | null): Promise<OwnMcp["plan"]> {
+async function planOf(
+  db: Database,
+  orgId: string,
+  accountId: string | null,
+  viewerId: string,
+): Promise<OwnMcp["plan"]> {
   if (!accountId) return null;
   const { machineAccounts, users } = schema;
   const [row] = await db
-    .select({ label: machineAccounts.label, owner: users.name })
+    .select({ ...accountNameColumns, owner: users.name })
     .from(machineAccounts)
     .leftJoin(users, eq(users.id, machineAccounts.createdBy))
     .where(and(eq(machineAccounts.orgId, orgId), eq(machineAccounts.id, accountId)));
-  return row ? { label: row.label, owner: row.owner ?? null } : null;
+  return row ? { label: accountDisplayName(row, viewerId), owner: row.owner ?? null } : null;
 }
 
 /** The setting as `viewerId` (who owns or manages the agent) sees it. */
@@ -569,7 +577,7 @@ async function viewOf(
   const [vaultKeys, ownersKeys, plan] = await Promise.all([
     vaultKeysFor(db, agent.orgId, agent.id, viewerId),
     owner && owner !== viewerId ? vaultKeysFor(db, agent.orgId, agent.id, owner) : null,
-    planOf(db, agent.orgId, agent.brainAccountId),
+    planOf(db, agent.orgId, agent.brainAccountId, viewerId),
   ]);
   const linkable = owner === viewerId ? vaultKeys : ownersKeys;
   return {
@@ -699,7 +707,7 @@ export async function setAgentOwnMcp(
       const unshared = added.find((k) => !keys.includes(k));
       if (unshared) {
         throw new ValidationError(
-          `No Vault key named ${unshared} is shared with this agent. Share it in Settings, Vault, then pick it.`,
+          `No Vault key named ${unshared} is shared with this agent. Share it in ${placeName("vault")}, then pick it.`,
           "machine.own_mcp_vault_key",
         );
       }

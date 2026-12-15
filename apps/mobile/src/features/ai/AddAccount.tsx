@@ -1,11 +1,13 @@
 import type { AccountLoginStart, MachineAccount, MachineAccountKind } from "@agenteschat/client";
 import { keys, useAccountLogin, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { accountInLine, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
-import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
+import { useStalled } from "@agenteschat/client/lib/devices";
+import { errorText, loginStartErrorText } from "@agenteschat/client/lib/errors";
 import {
   beginLogin,
   freeDuplicate,
   geminiNotShared,
+  isEmailVerificationCode,
   isSignInCode,
   isUrlWithoutCode,
   keptSignIn,
@@ -13,6 +15,7 @@ import {
   loginRead,
   loginReadPasses,
   otherThanHint,
+  SIGN_IN_STALL_MS,
 } from "@agenteschat/client/lib/machines";
 import { GEMINI_ENTERPRISE_PROVIDER, planKeyFits, signInKey } from "@agenteschat/client/lib/plans";
 import { accountCodeAad } from "@agenteschat/client/lib/secret-box";
@@ -207,8 +210,7 @@ function AddAccountFlow({
       setLogin(l);
       return l;
     } catch (error) {
-      if (!gone.current)
-        setStartFailed(knownErrorText(t, error) ?? t("agentPage.work.brain.add.startFailed", { computer }));
+      if (!gone.current) setStartFailed(loginStartErrorText(t, error, computer));
       return null;
     } finally {
       if (!gone.current) setStarting(false);
@@ -258,6 +260,10 @@ function AddAccountFlow({
   // The code or the key on its way to the computer, then the computer signing in with it: a line stands in for the
   // field and Enviar until the sign-in ends.
   const busy = (sending || sent) && !ended;
+  const stalled = useStalled(
+    kind === "claude_code" && !plan && login && opened && !busy ? login.loginId : null,
+    SIGN_IN_STALL_MS,
+  );
   const busyText = plan
     ? sent
       ? t("aiAccounts.add.keySent", { computer })
@@ -428,7 +434,7 @@ function AddAccountFlow({
     if (l) openPage(l.url);
   };
   const openAgain = (url: string) => (
-    <OpenPage href={url} label={t("agentPage.work.brain.add.openAgain")} onOpened={() => setOpened(true)} />
+    <OpenPage href={url} label={t("agentPage.work.brain.add.openAgain")} wide onOpened={() => setOpened(true)} />
   );
   // The computer starting the sign-in, or the page still asking about it: the button's own spinner.
   const startButton = (label: string, disabled: boolean) => (
@@ -436,6 +442,7 @@ function AddAccountFlow({
       size="sm"
       variant="primary"
       icon="out"
+      wide
       label={label}
       loading={starting || loading}
       disabled={disabled}
@@ -476,6 +483,7 @@ function AddAccountFlow({
             <OpenPage
               href={plan.site}
               primary={!opened}
+              wide
               label={t("aiAccounts.add.openKeys", { site: site.host })}
               onOpened={() => setOpened(true)}
             />
@@ -489,7 +497,6 @@ function AddAccountFlow({
             ? busyLine
             : pasteRow(t("aiAccounts.add.keyLabel", { plan: plan.label }), plan.placeholder, true, keyOk)}
           {key && !keyOk ? <Note icon="x">{t("aiAccounts.add.keyShape", { plan: plan.label })}</Note> : null}
-          <StepText>{t("aiAccounts.add.keySafe", { computer })}</StepText>
         </Step>
       </>
     );
@@ -632,7 +639,7 @@ function AddAccountFlow({
         <Step
           n={1}
           title={t("connectAi.chatgptCode.title")}
-          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} />}
+          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} wide />}
         >
           <StepText>{t("connectAi.chatgptCode.text")}</StepText>
         </Step>
@@ -666,6 +673,7 @@ function AddAccountFlow({
             n={2}
             divider
             title={t("agentPage.work.brain.add.stepTwo")}
+            hint={t("agentPage.work.brain.add.codeHint")}
             side={read === "reconnecting" ? waiting : undefined}
           >
             {busy
@@ -674,10 +682,24 @@ function AddAccountFlow({
                   t("agentPage.work.brain.add.codeLabel"),
                   t("agentPage.work.brain.add.codeLabel"),
                   false,
-                  key.length > 0,
+                  key.length > 0 && !isEmailVerificationCode(key),
                 )}
             {!busy && key && !isSignInCode(key, login.url) ? (
-              <Note icon="x">{t("agentPage.work.brain.add.notCode")}</Note>
+              <Note icon="x">
+                {t(
+                  isEmailVerificationCode(key)
+                    ? "agentPage.work.brain.add.notCodeEmail"
+                    : "agentPage.work.brain.add.notCode",
+                )}
+              </Note>
+            ) : null}
+            {stalled && !busy && !key ? (
+              <View style={styles.ended}>
+                <Note icon="info" live>
+                  {t("agentPage.work.brain.add.stalled")}
+                </Note>
+                <Button size="sm" variant="secondary" icon="undo" label={t("common.retry")} onPress={onRetry} />
+              </View>
             ) : null}
             {local && !busy ? <StepText>{t("agentPage.work.brain.add.local", { computer })}</StepText> : null}
           </Step>
