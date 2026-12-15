@@ -1660,15 +1660,6 @@ body[data-window="popover"] {
   color: var(--ink2);
   font-size: 13.5px;
 }
-.dk-changes {
-  margin: 0;
-  padding: 0 0 var(--space-1) 18px;
-  color: var(--ink2);
-  font-size: 13px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 /* The activity: one grid for every day, so the times share a column as wide as the widest ("9:11 PM" never wraps)
    and end on one edge; then who did it, what, and the result on the content's right edge. */
 .dk-act {

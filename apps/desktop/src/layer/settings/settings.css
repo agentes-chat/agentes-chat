@@ -116,8 +116,7 @@
   font-size: 14px;
   line-height: 20px;
 }
-.dk-sx .dk-steps-list,
-.dk-sx .dk-changes {
+.dk-sx .dk-steps-list {
   gap: var(--space-1);
   font-size: 13px;
   line-height: 18px;

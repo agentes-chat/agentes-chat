@@ -3,11 +3,12 @@ import { FORK_PRIVACY } from "@agenteschat/client/lib/fork-privacy";
 import { brand } from "@agenteschat/i18n/brand";
 import { DOCS_SITE } from "@agenteschat/i18n/docs";
 import { Button, MenuItem, MoreMenu, Section, SettingRow, Switch } from "@agenteschat/ui";
+import { ReleaseNotes } from "@agenteschat/ui/release-notes";
 import { type ReactNode, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useHost } from "../../app";
 import { EDUCUP_RELEASES } from "../../control/distribution";
-import { AUTO_UPDATE_PREF, autoUpdateOn, noteLines } from "../../control/version";
+import { AUTO_UPDATE_PREF, autoUpdateOn, releaseNotesUrl } from "../../control/version";
 import { readPref, type UpdateCheck, useAppInfo, useLocalServer } from "../../hooks";
 import { hintFor } from "../../ui/settings";
 import { useToast } from "../../ui/Toast";
@@ -36,6 +37,12 @@ export function Updates({ update }: { update: UpdateCheck }) {
   return <UpdateControls update={update} />;
 }
 
+function DesktopNotes({ version }: { version: string | null }) {
+  const { t } = useTranslation();
+  const href = releaseNotesUrl(EDUCUP_RELEASES, version);
+  return href && version ? <Out href={href}>{t("desktop.prefs.updates.whatsNew", { version })}</Out> : null;
+}
+
 function ManualUpdates({ releaseUrl, version }: { releaseUrl: string; version: string | null }) {
   const { t } = useTranslation();
   const host = useHost();
@@ -47,6 +54,7 @@ function ManualUpdates({ releaseUrl, version }: { releaseUrl: string; version: s
             {t("desktop.prefs.updates.checkNow")}
           </Button>
         </SettingRow>
+        <DesktopNotes version={version} />
       </Section>
     </div>
   );
@@ -193,6 +201,8 @@ export function UpdateControls({ update }: { update: UpdateCheck }) {
             </MoreMenu>
           )}
         </SettingRow>
+        <DesktopNotes version={update.version} />
+        {available && latest && !latest.notes?.trim() && <DesktopNotes version={latest.version} />}
         {update.failed && EDUCUP_RELEASES && (
           <Button size="sm" icon="download" onClick={() => EDUCUP_RELEASES && void host.openExternal(EDUCUP_RELEASES)}>
             {t("desktop.prefs.updates.download", { version: brand.name })}
@@ -237,13 +247,9 @@ export function UpdateControls({ update }: { update: UpdateCheck }) {
               </div>
             </Section>
           )}
-          {noteLines(latest.notes).length > 0 && (
+          {latest.notes?.trim() && (
             <Section title={t("desktop.prefs.updates.whatsNew", { version: latest.version })}>
-              <ul className="dk-changes">
-                {noteLines(latest.notes).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
+              <ReleaseNotes notes={latest.notes} open={(url) => void host.openExternal(url).catch(() => {})} />
             </Section>
           )}
         </>

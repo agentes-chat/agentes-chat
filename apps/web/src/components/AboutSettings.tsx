@@ -1,10 +1,11 @@
+import "./about-highlights.css";
 import { instanceQuery } from "@agenteschat/client";
 import { LICENSE_URL } from "@agenteschat/client/lib/about";
 import { dockerUpgrade, nativeUpgrade, type ServerRelease } from "@agenteschat/client/lib/server-release";
 import { shownAddress } from "@agenteschat/client/lib/sites";
 import { brand } from "@agenteschat/i18n/brand";
 import { DOCS_SITE } from "@agenteschat/i18n/docs";
-import { Card, CardHeader, codeAndBold, Icon, SettingRow, SettingRows } from "@agenteschat/ui";
+import { Card, CardHeader, codeAndBold, Disclosure, Icon, SettingRow, SettingRows } from "@agenteschat/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
@@ -37,6 +38,15 @@ export function AboutSection() {
   const server = useServerUpdate();
   return (
     <>
+      <Card>
+        <Disclosure summary={t("appsDownload.notes")}>
+          <ul className="about-highlights">
+            <li>{t("appsDownload.highlights.home")}</li>
+            <li>{t("appsDownload.highlights.inbox")}</li>
+            <li>{t("appsDownload.highlights.sharing")}</li>
+          </ul>
+        </Disclosure>
+      </Card>
       {server.update && <UpdateCard release={server.update} />}
       {server.admin && (
         <Card aria-labelledby="about-compose">
@@ -60,7 +70,7 @@ export function AboutSection() {
         <SettingRows>
           <SettingRow
             id="about-version"
-            title={t("settings.about.version")}
+            title={t("appsDownload.highlights.serverVersion")}
             status={
               server.update ? (
                 <Out href={server.update.url}>{t("settings.about.newer", { version: server.update.version })}</Out>

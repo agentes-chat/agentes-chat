@@ -47,6 +47,7 @@
     "./format": "./src/format.ts",
     "./image-size": "./src/image-size.ts",
     "./markdown": "./src/markdown.ts",
+    "./release-notes": "./src/components/ReleaseNotes.tsx",
     "./media-grid": "./src/media-grid.ts",
     "./names": "./src/names.ts",
     "./org-logo": "./src/org-logo.ts",

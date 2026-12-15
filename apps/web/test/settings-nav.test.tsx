@@ -213,6 +213,8 @@ describe("finding the settings", () => {
     member.instance = { version: "0.1.18" };
     member.serverRelease = release;
     await go("settings/about", member);
+    expect(screen().getByText("Notas da versão")).toBeTruthy();
+    expect(screen().getByText("Versão do servidor")).toBeTruthy();
     expect(screen().getByText("0.1.18")).toBeTruthy();
     expect(screen().queryByRole("heading", { level: 2, name: "Atualize para a 0.1.19" })).toBeNull();
     expect(screen().queryByRole("region", { name: "Com Docker" })).toBeNull();
