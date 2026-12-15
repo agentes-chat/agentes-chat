@@ -1,3 +1,13 @@
+import type { CustomWords } from "@agenteschat/ui/widgets/custom";
+import {
+  WIDGET_GROUNDS,
+  WIDGET_TEXTURES,
+  WIDGET_VOICES,
+  type WidgetGround,
+  type WidgetLookWords,
+  type WidgetTexture,
+  type WidgetVoice,
+} from "@agenteschat/ui/widgets/look";
 import { sizeToLayout } from "@agenteschat/ui/widgets/spec";
 import type { TFunction } from "i18next";
 import type { AiStatus } from "../api/types";
@@ -18,6 +28,7 @@ import type {
   WidgetCostEstimate,
   WidgetFailure,
   WidgetHeight,
+  WidgetPress,
   WidgetSchedule,
   WidgetSize,
   WidgetStatus,
@@ -331,6 +342,45 @@ export function widgetFailureText(t: TFunction, failure: WidgetFailure | null, n
   if (failure.code === "agent_reported" && failure.detail) return failure.detail;
   const key = widgetFailureKey(failure.code === "agent_reported" ? "error" : failure.code, failure.detail);
   return t(key, { name, detail: failure.detail ?? "" });
+}
+
+/** A custom widget's words in the reader's language (ADR 0310 §4): its countdown's time left, its stars, its checks. */
+export function customWidgetWords(t: TFunction): CustomWords {
+  return {
+    left: ({ d, h, m, s }) =>
+      d > 0
+        ? t("widgets.kindWords.leftDays", { d, h })
+        : h > 0
+          ? t("widgets.kindWords.leftHours", { h, m })
+          : m > 0
+            ? t("widgets.kindWords.leftMinutes", { m })
+            : t("widgets.kindWords.leftSeconds", { s }),
+    leftDone: t("widgets.kindWords.leftDone"),
+    stars: (value) => t("widgets.kindWords.stars", { value }),
+    checked: (done, total) => t("widgets.kindWords.checked", { done, total }),
+  };
+}
+
+/** A look's names in the reader's language (ADR 0310 §1), for its picker on the web and the phone. */
+export function widgetLookWords(t: TFunction): WidgetLookWords {
+  const each = <K extends string>(keys: readonly K[], name: (k: K) => string) =>
+    Object.fromEntries(keys.map((k) => [k, name(k)])) as Record<K, string>;
+  return {
+    standard: t("widgets.look.standard"),
+    ground: t("widgets.look.ground"),
+    voice: t("widgets.look.voice"),
+    texture: t("widgets.look.texture"),
+    grounds: each<WidgetGround>(WIDGET_GROUNDS, (g) => t(`widgets.look.grounds.${g}`)),
+    voices: each<WidgetVoice>(WIDGET_VOICES, (v) => t(`widgets.look.voices.${v}`)),
+    textures: each<WidgetTexture>(WIDGET_TEXTURES, (x) => t(`widgets.look.textures.${x}`)),
+  };
+}
+
+/** A person's press in a widget's history (ADR 0310 §5): "Ana pressed “Reset”", "Ana ticked “Tests”". */
+export function widgetPressText(t: TFunction, press: WidgetPress): string {
+  const name = press.by?.name ?? t("widgets.press.someone");
+  if ("button" in press) return t("widgets.press.button", { name, label: press.button });
+  return t(press.done ? "widgets.press.ticked" : "widgets.press.unticked", { name, item: press.check });
 }
 
 /**
