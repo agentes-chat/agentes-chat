@@ -19,6 +19,7 @@ const target = (r: Binding) => ({
 });
 const run = z.object({ runId: z.string().min(1), status: z.string() });
 const item = z.object({
+  position: z.number().int().nonnegative().optional().catch(undefined),
   sourceThreadId: z.string(),
   visibility: z.string(),
   runId: z.string().nullable(),
@@ -157,11 +158,18 @@ async function step(d: Deps, r: Binding, wake: Wake, s: McpSession, personal: bo
   if (final.status !== "completed") return "running";
   const page = await checkThread(s, r, true, personal);
   if (page.blocked) return "waiting";
-  const answer = page.items.find(
-    (i) =>
-      i.runId === final.runId && i.type === "assistant_message" && i.createdBy === "agent" && i.status === "completed",
+  // Progress and the final answer can both be completed. Order by thread position before checking
+  // completeness, so a truncated final can't fall back to progress. A lone legacy item needs no position.
+  const answers = page.items.filter(
+    (i) => i.runId === final.runId && i.type === "assistant_message" && i.createdBy === "agent",
   );
-  if (!answer?.text?.trim() || answer.textTruncated) return "unresolved";
+  if (answers.length > 1) {
+    if (answers.some((i) => i.position === undefined)) return "unresolved";
+    answers.sort((a, b) => (b.position ?? 0) - (a.position ?? 0));
+    if (answers[0]?.position === answers[1]?.position) return "unresolved";
+  }
+  const answer = answers[0];
+  if (answer?.status !== "completed" || !answer.text?.trim() || answer.textTruncated) return "unresolved";
   const source = await current(d.db, r, wake);
   if (!source) return "done";
   await postAsExternalAgent(

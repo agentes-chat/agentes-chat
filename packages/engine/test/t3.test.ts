@@ -174,7 +174,7 @@ async function fixture(scope: "personal" | "workspace") {
     return message;
   };
   const replies = () => db.select().from(schema.messages).where(eq(schema.messages.authorAgentId, agentId));
-  return { config, binding, tick, wake, calls, flags, other, replies, channelId, agentId, finish };
+  return { config, binding, tick, wake, calls, flags, other, replies, channelId, agentId, finish, items };
 }
 test("T3 requires a secure MCP endpoint", () => {
   for (const url of [
@@ -226,6 +226,49 @@ test("personal DM recovers from offline and lost acknowledgement, waits for appr
   });
   expect(await x.replies()).toMatchObject([{ channelId: x.channelId, body: answer.text }]);
 });
+test.each(["ascending", "descending"])("only the final T3 answer is posted once with %s positions", async (order) => {
+  const x = await fixture("personal");
+  await x.wake("Check the status");
+  await x.tick();
+  const page = [
+    { ...answer, position: 8, text: "Checking" },
+    { ...answer, position: 12 },
+    { ...answer, position: 14, text: "Other run", runId: "original" },
+    { ...answer, position: 15, text: "Other thread", sourceThreadId: "other" },
+    { ...answer, position: 16, text: "Inherited", visibility: "inherited" },
+    { ...answer, position: 17, text: "Tool output", type: "tool_call" },
+  ];
+  x.items.splice(0, x.items.length, ...(order === "ascending" ? page : page.reverse()));
+  await x.tick();
+  await x.tick();
+  expect(await x.replies()).toMatchObject([{ body: answer.text }]);
+  expect(x.calls.filter((c) => c.name === "t3_thread_send")).toHaveLength(1);
+});
+
+test("T3 never substitutes progress for an incomplete or ambiguous final answer", async () => {
+  const x = await fixture("workspace");
+  const first = await x.wake("@sample check the status");
+  await x.tick();
+  const progress = { ...answer, position: 8, text: "Checking" };
+  for (const last of [
+    { ...answer, position: 10, textTruncated: true },
+    { ...answer, position: 10, text: "  " },
+    { ...answer, position: 10, status: "running" },
+    { ...answer, position: 8 },
+    answer,
+  ]) {
+    x.items.splice(0, x.items.length, progress, last);
+    await x.tick();
+    expect((await x.binding())?.state).toBe("unresolved");
+    expect(await x.replies()).toHaveLength(0);
+  }
+  x.items.splice(0, x.items.length, progress, { ...answer, position: 10 });
+  await x.tick();
+  await x.tick();
+  expect(await x.replies()).toMatchObject([{ threadId: first.id, body: answer.text }]);
+  expect(x.calls.filter((c) => c.name === "t3_thread_send")).toHaveLength(1);
+});
+
 test("workspace serializes mentions, rechecks access and drops disconnected work", async () => {
   const x = await fixture("workspace");
   await expect(x.config({ action: "disconnect" }, x.other.id)).rejects.toThrow();
