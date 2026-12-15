@@ -2032,13 +2032,20 @@ html:not([data-pointer]) .wlp__ground:focus-visible {
   font-size-adjust: none;
   font-variant-ligatures: none;
 }
-/* Doto's dots are sparse at a label's size: its sample a step larger and at its heaviest, so it never reads as off. */
+/*
+ * Doto's dots are sparse at a label's size: its sample a step larger and at its heaviest, and in ink where the other
+ * names not taken step back to muted, so its dots weigh what their solid strokes do and it never reads as off. A
+ * turned-off choice keeps the muted step of its row.
+ */
 .wlp__voice[data-voice="dots"] {
   font-family: var(--font-dot, var(--font-mono));
   font-size: var(--text-lg);
   font-size-adjust: none;
   font-weight: 900;
   font-variation-settings: "ROND" 100;
+}
+.ac-seg__item:not(:disabled) > .wlp__voice[data-voice="dots"] {
+  color: var(--ink);
 }
 @media (max-width: 640px) {
   .wlp__grounds {
