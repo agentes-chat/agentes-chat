@@ -1799,7 +1799,7 @@ export function createBrowserToolSource(
           target: {
             ...targetProp,
             description:
-              "The file field: its number from the page (`e7`), words (`the Attach file button`), or a CSS selector for a hidden one (`input[type=file]`).",
+              "The file field: its number from the page (`e7`), words (`the Attach file button`), or a CSS selector for a hidden one (`input[type=file]`). A button that opens the system's file chooser works too (`the Upload button`): it is clicked and the file goes to the chooser.",
           },
           path: { type: "string", description: "A file in your folder (`reports/q3.pdf`).", maxLength: 1000 },
         },
