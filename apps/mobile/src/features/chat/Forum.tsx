@@ -43,7 +43,7 @@ import { chooseAction, confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
 import { roleIdsOf } from "../shared/owner";
-import { Choices, ForumControls, Selected } from "./ForumChoices";
+import { Choices, ForumControls } from "./ForumChoices";
 import { addTags } from "./forum-options";
 import { useRowDirectory, useRowRoles } from "./row-data";
 
@@ -243,7 +243,8 @@ function Settings({
               }}
             />
           </View>
-          <Selected
+          <Choices
+            removable
             items={config.tags.map((label) => ({
               label,
               active: true,
@@ -357,6 +358,7 @@ export function PostOptions({ post, f, close }: { post: Post; f: Forum; close: (
   const back = () => setPage("");
   return (
     <Sheet
+      detents={[0.92]}
       open
       onClose={close}
       header={
@@ -609,20 +611,23 @@ export function ForumView({ channel }: { channel: string }) {
         )}
       </ScrollView>
       {selected && <PostOptions key={selected.m.id} post={selected} f={f} close={() => setDetails("")} />}
-      <Sheet
-        open={filters}
-        onClose={() => setFilters(false)}
-        header={
-          <SheetBar
-            title={t("forum.filters")}
-            onClose={() => setFilters(false)}
-            trailing={<Button variant="text" size="sm" label={t("forum.done")} onPress={() => setFilters(false)} />}
-          />
-        }
-      >
-        <Controls items={fields} />
-        <Button variant="text" label={t("forum.clear")} disabled={!chips.length} onPress={clear} />
-      </Sheet>
+      {filters && (
+        <Sheet
+          open
+          detents={[0.9]}
+          onClose={() => setFilters(false)}
+          header={
+            <SheetBar
+              title={t("forum.filters")}
+              onClose={() => setFilters(false)}
+              trailing={<Button variant="text" size="sm" label={t("forum.done")} onPress={() => setFilters(false)} />}
+            />
+          }
+        >
+          <Controls items={fields} />
+          <Button variant="text" label={t("forum.clear")} disabled={!chips.length} onPress={clear} />
+        </Sheet>
+      )}
       {editor && <Editor f={f} settings={editor === "settings"} close={() => setEditor(null)} open={open} />}
     </>
   );

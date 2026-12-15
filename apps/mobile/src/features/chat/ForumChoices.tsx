@@ -19,7 +19,15 @@ export function Selected({ items }: { items: Choice[] }) {
     </View>
   ) : null;
 }
-export function Choices({ items, multi = false }: { items: Choice[]; multi?: boolean }) {
+export function Choices({
+  items,
+  multi = false,
+  removable = false,
+}: {
+  items: Choice[];
+  multi?: boolean;
+  removable?: boolean;
+}) {
   const { t } = useTranslation();
   const [query, search] = useState("");
   const [limit, show] = useState(8);
@@ -38,10 +46,12 @@ export function Choices({ items, multi = false }: { items: Choice[]; multi?: boo
           accessibilityLabel={t("mobile.tabs.search")}
         />
       )}
-      {matches.length ? (
+      {removable && matches.length ? (
+        <Selected items={matches.slice(0, limit)} />
+      ) : matches.length ? (
         <GroupedList>
           {keyChoices(matches.slice(0, limit)).map(({ x, key }) => (
-            <GroupedRow key={key} checked={x.active} label={x.label} onPress={x.run} />
+            <GroupedRow key={key} checked={x.active} many={multi} label={x.label} onPress={x.run} />
           ))}
         </GroupedList>
       ) : (
@@ -77,6 +87,7 @@ export function ForumControls({ items }: { items: Control[] }) {
         {multi ? (
           <GroupedRow
             label={heading?.label ?? ""}
+            figure
             value={String(choices.filter((x) => x.active).length)}
             chevron
             onPress={() => set(page === -1 ? null : -1)}

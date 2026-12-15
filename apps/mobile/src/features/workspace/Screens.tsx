@@ -124,7 +124,11 @@ export function HomeScreen() {
                 {items.slice(0, 3).map((i) => (
                   <GroupedRow key={i.key} label={i.label} {...(i.sub ? { sub: i.sub } : {})} chevron onPress={i.open} />
                 ))}
-                <GroupedRow label={t("mobile.chats.seeAll")} accent onPress={() => go(target)} />
+                <GroupedRow
+                  label={t("home.seeAll")}
+                  accent
+                  onPress={() => (s === "attention" ? router.navigate("/activity?filter=waiting") : go(target))}
+                />
               </GroupedList>
             </Fragment>
           );
