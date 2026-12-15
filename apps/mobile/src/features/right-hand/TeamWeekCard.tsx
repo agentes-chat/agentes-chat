@@ -186,9 +186,7 @@ function WeekCard({ message, card }: { message: Message; card: TeamWeekCard }) {
               ? `/board/${place.dashboardId}`
               : place.to === "agent"
                 ? `/agent/${place.agentId}`
-                : place.to === "memory"
-                  ? `/memory/${place.itemId}`
-                  : chatHref(place.channelId)) as never,
+                : chatHref(place.channelId)) as never,
       );
     else if (row.kind === "approvals") {
       const next = row.approvalIds.find((id) => approvals.data?.find((a) => a.id === id)?.status === "pending");

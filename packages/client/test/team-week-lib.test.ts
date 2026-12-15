@@ -547,7 +547,7 @@ test("the morning note: numbers lead, three items at most with one button each, 
     { id: "approvals:caio", kind: "approvals", agentId: "caio", approvalIds: ["ap1"], since: "2026-11-02T12:00:00Z" },
     { id: "approvals:ada", kind: "approvals", agentId: "ada", approvalIds: ["ap2"], since: "2026-11-02T13:00:00Z" },
     { id: "waiting", kind: "waiting", count: 1, ids: ["w1"], agentId: "ada", since: "2026-11-02T12:00:00Z" },
-    { id: "learned:i1", kind: "learned", agentId: "juno", itemId: "i1", title: "The comparison page sells best" },
+    { id: "learned:i1", kind: "learned", agentId: "juno", channelId: "c1", title: "The comparison page sells best" },
     {
       id: "stuck:nora:c",
       kind: "stuck",
@@ -568,7 +568,7 @@ test("the morning note: numbers lead, three items at most with one button each, 
   expect(note.team.map((r) => r.id)).toEqual(["learned:i1", "stuck:nora:c", "howto:i2"]);
   // Every item opens one place: none is marked and applied with the team's suggestions.
   expect(note.items.every((r) => opensPlace(r) && !appliesInBulk(r))).toBe(true);
-  expect(teamWeekRowPlace(rows[4] as TeamWeekRow)).toEqual({ to: "memory", agentId: "juno", itemId: "i1" });
+  expect(teamWeekRowPlace(rows[4] as TeamWeekRow)).toEqual({ to: "channel", channelId: "c1" });
   // A card with nothing for the team draws no team row.
   expect(morningNote({ rows: rows.slice(0, 2) }).team).toEqual([]);
 });

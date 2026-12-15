@@ -286,9 +286,10 @@ export type TeamWeekMoreRow =
   | ({ id: string; kind: "kpi" } & KpiReading)
   /**
    * A fact about the business an agent saved for the whole workspace inside the day's window, where the reader reads:
-   * the day's card shows it and "Open" goes to it in that agent's memory. It never posts a card alone.
+   * the day's card shows it and "Open" goes to the conversation it was learned in. A workspace fact is no agent's own
+   * (`agent_id` is null), so no agent's memory page lists it. It never posts a card alone.
    */
-  | { id: string; kind: "learned"; agentId: string; itemId: string; title: string };
+  | { id: string; kind: "learned"; agentId: string; channelId: string; title: string };
 
 export type TeamWeekHighlight =
   | { kind: "runs"; agentId: string; channelId: string; count: number }
@@ -1218,15 +1219,16 @@ async function provenHowTos(db: Database, w: Window): Promise<TeamWeekRow[]> {
  */
 async function learnedFact(db: Database, w: Window): Promise<TeamWeekMoreRow[]> {
   const visible = await userVisibleChannels(db, w.orgId, w.userId);
-  const [fact] = rowsOf<{ id: string; agent_id: string; title: string; content: string }>(
-    await db.execute(sql`select i.id, a.id as agent_id, i.title, i.content from context_items i
+  const [fact] = rowsOf<{ id: string; agent_id: string; channel_id: string; title: string; content: string }>(
+    await db.execute(sql`select i.id, a.id as agent_id, i.channel_ids[1] as channel_id, i.title, i.content
+      from context_items i
       join agents a on a.org_id = i.org_id and a.id::text = i.created_by_id and a.deleted_at is null
         and a.archived_at is null
       where i.org_id = ${w.orgId} and i.kind = 'fact' and i.scope_type = 'org' and i.created_by_kind = 'agent'
         and i.status = 'active' and i.superseded_by is null and not i.disputed and i.trust = 'high'
         and i.subject_key not like 'access %'
         and i.created_at >= ${w.start.toISOString()}::timestamptz and i.created_at < ${w.end.toISOString()}::timestamptz
-        and i.channel_ids <@ ${`{${visible.join(",")}}`}::uuid[]
+        and cardinality(i.channel_ids) > 0 and i.channel_ids <@ ${`{${visible.join(",")}}`}::uuid[]
       order by i.created_at desc limit 1`),
   );
   return fact
@@ -1235,7 +1237,7 @@ async function learnedFact(db: Database, w: Window): Promise<TeamWeekMoreRow[]> 
           id: `learned:${fact.id}`,
           kind: "learned",
           agentId: fact.agent_id,
-          itemId: fact.id,
+          channelId: fact.channel_id,
           title: cutText(fact.title || fact.content, 160),
         },
       ]

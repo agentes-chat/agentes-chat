@@ -132,15 +132,9 @@ export function TeamWeekCardView({ message, card }: { message: Message; card: Te
             })
           : place.to === "agent"
             ? navigate({ to: "/org/$orgId/agents/$agentId", params: { ...params, agentId: place.agentId } })
-            : place.to === "memory"
-              ? navigate({
-                  to: "/org/$orgId/agents/$agentId/memory",
-                  params: { ...params, agentId: place.agentId },
-                  search: { item: place.itemId },
-                })
-              : place.to === "dm"
-                ? navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { ...params, agentId: place.agentId } })
-                : navigate({ to: "/org/$orgId/c/$channelId", params: { ...params, channelId: place.channelId } });
+            : place.to === "dm"
+              ? navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { ...params, agentId: place.agentId } })
+              : navigate({ to: "/org/$orgId/c/$channelId", params: { ...params, channelId: place.channelId } });
   const apply = (row: TeamWeekRow) =>
     act.mutateAsync({
       messageId: message.id,

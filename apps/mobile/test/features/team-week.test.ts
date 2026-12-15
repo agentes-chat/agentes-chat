@@ -404,8 +404,8 @@ test("the day's card on the phone is a morning note: one button per item, three 
   // No number named and no billing or analytics app: one line and one way to connect one.
   expect(card).toContain('card.business === "none"');
   expect(card).toContain('router.push("/connectors/store" as never)');
-  // What an agent learned opens that memory.
-  expect(card).toContain("? `/memory/");
+  // What an agent learned opens the conversation it was learned in: a workspace fact is in no agent's memory list.
+  expect(card).not.toContain("/memory/");
 
   const day = teamWeekCardOf({
     actionCard: {
@@ -419,7 +419,7 @@ test("the day's card on the phone is a morning note: one button per item, three 
       rows: [{ id: "howto:1", kind: "howto", agentId: "dev", itemId: "i1", title: "Weekly sales report", uses: 19 }],
       moreRows: [
         { id: "waiting", kind: "waiting", count: 2, ids: ["n1", "n2"], agentId: null, since: "2026-11-06T14:13:00Z" },
-        { id: "learned:i9", kind: "learned", agentId: "dev", itemId: "i9", title: "Annual plans renew in March" },
+        { id: "learned:i9", kind: "learned", agentId: "dev", channelId: "c9", title: "Annual plans renew in March" },
       ],
     },
   });

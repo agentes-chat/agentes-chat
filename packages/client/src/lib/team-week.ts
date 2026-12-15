@@ -88,8 +88,8 @@ export type TeamWeekRow =
       higherIsBetter: boolean;
       place: KpiPlace | null;
     }
-  /** A fact about the business an agent saved for the workspace in the day's window: "Open" shows it in its memory. */
-  | { id: string; kind: "learned"; agentId: string; itemId: string; title: string };
+  /** A fact about the business an agent saved for the workspace in the day's window: "Open" goes to where it was learned. */
+  | { id: string; kind: "learned"; agentId: string; channelId: string; title: string };
 
 /** Where a number's row opens: its widget's board, its routine's report, or the agent whose query reads it. */
 export type KpiPlace =
@@ -284,15 +284,11 @@ export function teamWeekGroups(rows: readonly TeamWeekRow[]): TeamWeekGroup[] {
 }
 
 /** Where a row's button goes when it opens a screen in place of applying a fix. Null: it applies. */
-export type TeamWeekPlace =
-  | { to: "waiting" }
-  | { to: "task"; number: number }
-  | { to: "memory"; agentId: string; itemId: string }
-  | KpiPlace;
+export type TeamWeekPlace = { to: "waiting" } | { to: "task"; number: number } | KpiPlace;
 
 export function teamWeekRowPlace(row: TeamWeekRow): TeamWeekPlace | null {
   if (row.kind === "waiting") return { to: "waiting" };
-  if (row.kind === "learned") return { to: "memory", agentId: row.agentId, itemId: row.itemId };
+  if (row.kind === "learned") return { to: "channel", channelId: row.channelId };
   if (row.kind === "kpi") return row.place;
   if (row.kind !== "stuck") return null;
   if (row.issueNumber != null) return { to: "task", number: row.issueNumber };

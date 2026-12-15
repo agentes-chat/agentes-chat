@@ -304,10 +304,16 @@ test("the morning note: the first number in the head, one sentence on how they m
         id: "learned:i1",
         kind: "learned",
         agentId: ATLAS_ID,
-        itemId: "i1",
+        channelId: GENERAL_ID,
         title: "A página de comparação vende mais",
       },
-      { id: "learned:i2", kind: "learned", agentId: ADA_ID, itemId: "i2", title: "Planos anuais renovam em março" },
+      {
+        id: "learned:i2",
+        kind: "learned",
+        agentId: ADA_ID,
+        channelId: GENERAL_ID,
+        title: "Planos anuais renovam em março",
+      },
     ],
   } as TeamWeekCard);
   s.notifications = [
@@ -340,8 +346,8 @@ test("the morning note: the first number in the head, one sentence on how they m
   expect(team.textContent).toContain("Planos anuais renovam em março");
   expect(within(team).getByRole("button", { name: "Aplicar as 2" })).toBeTruthy();
   await click(within(items[2] as HTMLElement).getByRole("button"));
-  expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${ATLAS_ID}/memory`);
-  expect(router.state.location.search).toEqual({ item: "i1" });
+  // A workspace fact is in no agent's memory list: it opens the conversation it was learned in.
+  expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${GENERAL_ID}`);
 });
 
 test("with no number named and no billing or analytics app, the note offers to connect one in a single line", async () => {

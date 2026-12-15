@@ -38,7 +38,7 @@ export function dailySummary(state: FakeState, over: Partial<TeamWeekCard> = {})
         id: "learned:i-compare",
         kind: "learned",
         agentId: ATLAS_ID,
-        itemId: "i-compare",
+        channelId: GENERAL_ID,
         title: "The comparison page starts twice the trials the home page does",
       },
       {

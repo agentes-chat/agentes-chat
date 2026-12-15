@@ -965,7 +965,8 @@ describe("Resumo do dia", () => {
     f = await setup({ rightHand: true });
     await inZone(f);
     const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const fact = (title: string, at: Date, scopeType = "org", scopeId = f.org.id) =>
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const fact = (title: string, at: Date, scopeType = "org", scopeId = f.org.id, channelIds = [f.general.id]) =>
       f.db
         .insert(schema.contextItems)
         .values({
@@ -977,6 +978,7 @@ describe("Resumo do dia", () => {
           content: title,
           createdByKind: "agent",
           createdById: f.agent.id,
+          channelIds,
           createdAt: at,
         })
         .returning();
@@ -984,6 +986,13 @@ describe("Resumo do dia", () => {
     // About a person, or from before the card's day: not what the business learned today.
     await fact("Bia reads her mail in the morning", new Date(NINE.getTime() - HOUR), "person", bia.id);
     await fact("Annual plans renew in March", new Date(NINE.getTime() - 3 * DAY));
+    // Learned where Bia doesn't read, or kept with no conversation to open: neither is hers to see on the card.
+    const [secret] = await f.db
+      .insert(schema.channels)
+      .values({ orgId: f.org.id, name: "board-only", visibility: "private" })
+      .returning();
+    await fact("Board approved the raise", new Date(NINE.getTime() - HOUR), "org", f.org.id, [secret?.id ?? ""]);
+    await fact("Prices go up in May", new Date(NINE.getTime() - HOUR), "org", f.org.id, []);
     await waits(f, bia.id, "question:1");
 
     const { card } = await cardOf(f, (await post(f, bia.id, NINE)) as string);
@@ -993,7 +1002,7 @@ describe("Resumo do dia", () => {
         id: `learned:${learned?.id}`,
         kind: "learned",
         agentId: f.agent.id,
-        itemId: learned?.id ?? "",
+        channelId: f.general.id,
         title: "The comparison page sells best",
       },
     ]);
