@@ -1,6 +1,6 @@
 # 0260. The sidebar: a tool column, the familiar list, each person's own sections
 
-- Status: Accepted
+- Status: Accepted, §1 and the 2026-11-28 addendum §1 amended by ADR 0310 (one panel; the column only collapsed)
 - Date: 2026-11-27
 - Amends: ADR 0240 §6 to §9 (sectors leave the sidebar; a channel's sector stays, on Equipe › Setores and in the
   sector pickers), ADR 0080 §1 and §6 (channel sections come back, each person's own), ADR 0083 §5 and §7 and their
