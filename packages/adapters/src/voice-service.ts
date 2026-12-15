@@ -31,7 +31,8 @@ export type VoiceAgentJoin = {
 /** `joining`: no slot free yet, the agent joins on its own when one frees. `capped`: no voice left this month. */
 export type VoiceAgentAnswer = { state: "joined" | "joining"; voice: "on" | "capped"; voiceId: string };
 
-export type VoiceWord = { id: string; word: string };
+/** `also`: other voice ids that sound as this one does for the workspace, listed under it. */
+export type VoiceWord = { id: string; word: string; also?: string[] };
 
 export class VoiceServiceError extends Error {
   constructor(

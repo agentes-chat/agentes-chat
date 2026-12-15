@@ -47,7 +47,8 @@ name is picked again on the next join; one a person chose in the agent's setting
 service ignores both fields and answers the voice the agent has.
 The voice list and a voice's sample are asked for the workspace (`X-Agentes-Org` on `GET /v1/voices` and its
 `/preview`): a service may speak for some workspaces with another engine, and lists and plays that engine's voices for
-them.
+them. When several of its voices sound the same there, it lists the first and names the others in `also`, and the
+pickers (web and phone) show an agent with one of those under the listed voice.
 
 **Talking.** When an agent is addressed, the service asks the server for its answer (`POST /api/voice/v1/reply`),
 which goes through the Model Gateway on the workspace's small model, streamed back as NDJSON and recorded as usage
