@@ -12,7 +12,7 @@ const meta = {
   args: { look: null, color: "sky", words: LOOK_WORDS, onChange: fn() },
   decorators: [
     (Story) => (
-      <div style={{ width: 400 }}>
+      <div style={{ width: 400, maxWidth: "100%" }}>
         <Story />
       </div>
     ),

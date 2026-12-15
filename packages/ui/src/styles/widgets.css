@@ -1549,6 +1549,7 @@ html:not([data-pointer]) .wg__toggle:focus-visible {
 .wg[data-voice="mono"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word) {
   font-family: var(--font-mono);
   font-size-adjust: none;
+  font-variant-ligatures: none;
   letter-spacing: -0.05em;
 }
 .wg[data-voice="dots"] :is(.wk-num, .wk-num small, .wk-stat__v, .wc-word) {
@@ -2020,6 +2021,7 @@ html:not([data-pointer]) .wlp__ground:focus-visible {
 .wlp__voice[data-voice="mono"] {
   font-family: var(--font-mono);
   font-size-adjust: none;
+  font-variant-ligatures: none;
 }
 .wlp__voice[data-voice="dots"] {
   font-family: var(--font-dot, var(--font-mono));

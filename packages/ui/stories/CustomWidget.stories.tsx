@@ -70,7 +70,7 @@ export const Charts: Story = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 480 }}>
+      <div style={{ width: 480, maxWidth: "100%" }}>
         <Story />
       </div>
     ),
