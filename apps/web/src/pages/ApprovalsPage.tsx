@@ -9,21 +9,25 @@ import {
   useDecideApproval,
   useDecideApprovals,
   usePostMessage,
+  useRoutineZone,
   useRun,
+  useRunApprovalNow,
 } from "@agenteschat/client";
 import {
   APPROVAL_REASON_MAX,
   approvalLines,
+  approvalPhase,
+  approveAllByAgent,
   approveAllScope,
-  byAsked,
   type LinePlace,
-  RUNNING_FOR_MS,
+  PHASE_STATUS,
 } from "@agenteschat/client/lib/approval-card";
-import { aheadPhase, approveAlwaysOffered } from "@agenteschat/client/lib/approval-kind";
+import { aheadPhase, approvalEndedAt } from "@agenteschat/client/lib/approval-kind";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import {
   type ApprovalEffect,
   type ApprovalUndo,
+  approvalCommand,
   approvalEffects,
   approvalTarget,
   approvalText,
@@ -34,12 +38,14 @@ import {
   approvalDoing,
   approvalOwnerOf,
   approvalWaitsFor,
+  ownRequestWords,
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
 import { fromServer, itemName } from "@agenteschat/client/lib/connected";
-import { daysBetween, formatTime, nextLabel, relativeTime, timeLeft } from "@agenteschat/client/lib/format";
+import { daysBetween, formatTime, nextLabel, relativeTime, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { connectorName } from "@agenteschat/client/lib/scopes";
+import { sentText } from "@agenteschat/client/lib/text";
 import { formatDuration, type ToolItem, toolItemsSaved, toolPhrase, workFromSteps } from "@agenteschat/client/lib/work";
 import {
   Button,
@@ -49,12 +55,10 @@ import {
   cx,
   DetailsDialog,
   Disclosure,
-  ExpiryFuse,
   type Fact,
   FactStrip,
   Icon,
   type IconName,
-  Kbd,
   LimitLine,
   Locked,
   limitShown,
@@ -62,7 +66,6 @@ import {
   StepTrack,
   type StepTrackStep,
   Tip,
-  WorkSweep,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
@@ -82,7 +85,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import {
   AheadLine,
-  ApproveAlways,
+  ApprovalMore,
   approvalAction,
   approvalReadsOnly,
   approvalRisk,
@@ -91,8 +94,8 @@ import {
   CancelAhead,
   decisionLabel,
 } from "@/components/ApprovalItem";
-import { WhenAsksLink } from "@/components/ApprovalsLevelDialog";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
+import { DetailsLink } from "@/components/details-link";
 import { EmailLetter } from "@/components/EmailLetter";
 import { useOrg } from "@/components/org-context";
 import { colorOf, prepareBurst } from "@/components/Sky";
@@ -105,44 +108,14 @@ import { inlineWords, Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
 import "./approvals.css";
 
-const TTL_MS = 24 * 3_600_000;
-const URGENT_MS = 3_600_000;
-
-/**
- * Where an approval goes on this screen. `queued`: approved, its turn not come yet (a request the agent asked before
- * it on its card still waits or runs); `notRun`: approved, but one asked before it was refused or expired after that.
- */
-export type ApprovalPhase =
-  | "waiting"
-  | "queued"
-  | "running"
-  | "scheduled"
-  | "done"
-  | "failed"
-  | "notRun"
-  | "refused"
-  | "expired"
-  | "canceled";
-
-/** `place`: where it stands on its card (`approvalLine`); without it, an approved one runs from its decision. */
-export function approvalPhase(a: Approval, now = Date.now(), place?: LinePlace): ApprovalPhase {
-  if (a.status === "pending") return "waiting";
-  if (a.status === "approved") {
-    if (a.result?.notRunAfter) return "notRun";
-    if (a.result) return a.result.ok ? "done" : "failed";
-    if (a.executedAt) return "done";
-    // Approved ahead: it waits for its time, when its routine's run does it.
-    if (aheadPhase(a) === "scheduled") return "scheduled";
-    if (place?.waitsOn) return "queued";
-    const since = place?.freeSince ?? a.decidedAt;
-    return now - (since ? new Date(since).getTime() : 0) < RUNNING_FOR_MS ? "running" : "done";
-  }
-  return a.status;
-}
-
 /** Each request's place on its card (`approvalLine`), for the rows and the review under them. */
 const LinesContext = createContext<ReadonlyMap<string, LinePlace>>(new Map());
 const useLinePlace = (a: Approval) => useContext(LinesContext).get(a.id);
+/** Where each of `list`'s requests stands (`approvalLines`), for the rows and reviews under it. */
+export function ApprovalLinesProvider({ list, children }: { list: readonly Approval[]; children: ReactNode }) {
+  const lines = useMemo(() => approvalLines([...list]), [list]);
+  return <LinesContext.Provider value={lines}>{children}</LinesContext.Provider>;
+}
 /** A request with its place on its card ("Criar issue (1 de 2)"): two requests of one kind tell apart by it. */
 const titleOnCard = (t: TFunction, b: Approval, place: Pick<LinePlace, "position" | "count"> | undefined) =>
   place && place.count > 1
@@ -150,15 +123,11 @@ const titleOnCard = (t: TFunction, b: Approval, place: Pick<LinePlace, "position
     : approvalTitle(t, b);
 const usePhase = (a: Approval) => approvalPhase(a, Date.now(), useLinePlace(a));
 
-/** In the order the agents asked (each card's requests together at its first, `approvalCards`). */
-export function sortOpen(list: Approval[]) {
-  return [...list].sort(byAsked);
-}
-
-const decidedAt = (a: Approval) => a.decidedAt ?? (a.status === "expired" ? a.expiresAt : a.createdAt);
+/** When it ended, the instant its row says: its order and its day's heading follow it. */
+const decidedAt = (a: Approval) => approvalEndedAt(a) ?? a.createdAt;
 
 /** A GitHub PR the action points at, when its values say so. */
-function prLink(a: Approval) {
+export function prLink(a: Approval) {
   if (a.connector !== "github") return null;
   const p = a.params ?? {};
   const pr = p.pullNumber ?? p.pull_number ?? p.pr ?? p.number;
@@ -193,26 +162,39 @@ type ApprovalVia = {
 };
 
 /** What an approval goes through: a mailbox, a server connected by address, a catalog connector, or the app itself. */
-function useApprovalVia(approval: Approval): ApprovalVia {
+export function useApprovalVia(approval: Approval): ApprovalVia {
+  return useApprovalVias([approval])(approval);
+}
+
+/**
+ * What each request goes through, as `useApprovalVia` says it, for a list read at once (a digest's rows): the servers
+ * connected by address are asked for only when one of the requests goes through one.
+ */
+export function useApprovalVias(list: readonly Pick<Approval, "connector">[]): (approval: Approval) => ApprovalVia {
   const { t } = useTranslation();
   const { org } = useOrg();
   const catalog = useCatalog();
-  // A server connected by address (`custom:{connectionId}`): its own name, and the preset's icon when it came from one.
-  const customId = approval.connector?.startsWith("custom:") ? approval.connector.slice("custom:".length) : null;
-  const servers = useCustomServers(org.id, customId !== null);
-  // An email goes through a mailbox, not a catalog connector ("email" has no entry): the box and its provider.
-  if (approval.email)
-    return { kind: "mail", name: approval.email.mailbox, account: approval.email.provider, def: null };
-  if (!approval.connector) return { kind: "own", name: t("approvals.panel.builtIn"), account: null, def: null };
-  const server = customId ? servers.data?.find((s) => s.id === customId) : undefined;
-  const custom = server ? fromServer(server, catalog.data?.connectors ?? []) : null;
-  const def = custom ? custom.def : (catalog.data?.connectors.find((c) => c.id === approval.connector) ?? null);
-  const name = custom
-    ? itemName(t, custom)
-    : customId
-      ? t("approvals.panel.orgConnector")
-      : connectorName(t, def ?? { id: approval.connector, label: approval.connector });
-  return { kind: "connector", name, account: approval.connectorAccount ?? null, def, image: custom?.image };
+  const servers = useCustomServers(
+    org.id,
+    list.some((a) => a.connector?.startsWith("custom:")),
+  );
+  return (approval) => {
+    // An email goes through a mailbox, not a catalog connector ("email" has no entry): the box and its provider.
+    if (approval.email)
+      return { kind: "mail", name: approval.email.mailbox, account: approval.email.provider, def: null };
+    if (!approval.connector) return { kind: "own", name: t("approvals.panel.builtIn"), account: null, def: null };
+    // A server connected by address (`custom:{connectionId}`): its own name, and its preset's icon when it has one.
+    const customId = approval.connector.startsWith("custom:") ? approval.connector.slice("custom:".length) : null;
+    const server = customId ? servers.data?.find((s) => s.id === customId) : undefined;
+    const custom = server ? fromServer(server, catalog.data?.connectors ?? []) : null;
+    const def = custom ? custom.def : (catalog.data?.connectors.find((c) => c.id === approval.connector) ?? null);
+    const name = custom
+      ? itemName(t, custom)
+      : customId
+        ? t("approvals.panel.orgConnector")
+        : connectorName(t, def ?? { id: approval.connector, label: approval.connector });
+    return { kind: "connector", name, account: approval.connectorAccount ?? null, def, image: custom?.image };
+  };
 }
 
 function ViaGlyph({ via }: { via: ApprovalVia }) {
@@ -259,7 +241,8 @@ export function ConnectorMark({ approval }: { approval: Approval }) {
 /**
  * The exact action, in words (AprovacaoConector B): the connector and "Só lê" on one line, then its values
  * with labels; a list shows a few as chips, the details every one, and the tool's own name and values
- * behind "Detalhes técnicos". An email shows as the email itself.
+ * behind "Detalhes técnicos". An email shows as the email itself. An agent's own request (`request_approval`, ADR 0126)
+ * is no tool's action: only its words, as a paragraph, with no tool, no labels and no technical details.
  */
 /** A value longer than this (a message, a command with its flags) takes a row of its own in the details, whole. */
 const LONG_VALUE = 80;
@@ -268,32 +251,59 @@ export function ExactAction({
   approval,
   max,
   bare,
+  without,
+  why,
 }: {
   approval: Approval;
   max?: number;
+  /** The agent's why, said above it: an own request's words that only repeat it aren't said again. */
+  why?: string | null;
+  /** Values shown on their own above (the text a request writes): left out of the rows, kept in the technical details. */
+  without?: string | (string | undefined)[];
   /** Without the connector line and "Só lê" (the review's facts say both). */
   bare?: boolean;
 }) {
   const { t } = useTranslation();
   // An email shows as the email itself (folded in lists, whole in the details).
   if (approval.email) return <EmailLetter email={approval.email} full={!max} />;
+  if (approval.tool === "request_approval") {
+    const words = ownRequestWords(approval);
+    const said = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+    return words && said(words) !== said(why) ? <p className="ap-exact__words">{words}</p> : null;
+  }
   const full = max === undefined;
-  const values = approvalValues(approval, full ? { long: true } : { max });
+  // A command reads as one block of code in the details; a list keeps its values short.
+  const command = full ? approvalCommand(approval) : null;
+  const skip = new Set([without, command?.keys].flat());
+  const params = Object.fromEntries(Object.entries(approval.params ?? {}).filter(([key]) => !skip.has(key)));
+  const values = approvalValues({ ...approval, params }, full ? { long: true } : { max });
+  const reads = approvalReadsOnly(approval);
   return (
     <div className="ap-exact">
-      {!bare && (
+      {/* Where it goes through; the app's own tool says nothing there unless it only reads (its id: technical). */}
+      {!bare && (approval.connector || reads) && (
         <div className="ap-exact__via">
           <ConnectorLine approval={approval} />
-          {approvalReadsOnly(approval) && <Chip icon="eye">{t("approvals.readsOnly")}</Chip>}
+          {reads && <Chip icon="eye">{t("approvals.readsOnly")}</Chip>}
+        </div>
+      )}
+      {command && (
+        <div className="ap-exact__command">
+          <span>
+            {command.language ? t("approval.commandIn", { language: command.language }) : t("approval.command")}
+          </span>
+          <pre>{sentText(command.code)}</pre>
         </div>
       )}
       {values.length > 0 &&
         (full ? (
           <dl className="ap-exact__rows">
-            {values.map(([label, value]) => (
-              <div key={label} data-long={value.length > LONG_VALUE || undefined}>
+            {values.map(([label, value], i) => (
+              // Two values may share a label ("to", "To"). As sent, never formatted: a link's words may name another.
+              // biome-ignore lint/suspicious/noArrayIndexKey: a request's values never change
+              <div key={i} data-long={value.length > LONG_VALUE || value.includes("\n") || undefined}>
                 <dt>{label}</dt>
-                <dd>{inlineWords(value)}</dd>
+                <dd>{value || t("agentPage.empty")}</dd>
               </div>
             ))}
           </dl>
@@ -307,22 +317,12 @@ export function ExactAction({
           </div>
         ))}
       {full && (
-        <details className="ap-exact__tech">
-          <summary>{t("approvals.technical")}</summary>
-          <pre>{`${approval.tool}\n${JSON.stringify(approval.params ?? {}, null, 2)}`}</pre>
-        </details>
+        <Disclosure summary={t("approvals.technical")} className="ap-exact__tech">
+          <pre>{sentText(`${approval.tool}\n${JSON.stringify(approval.params ?? {}, null, 2)}`)}</pre>
+        </Disclosure>
       )}
     </div>
   );
-}
-
-/** The time a decision has left ("23 h para decidir", "expira em 12 min"): an approval's, or any request's. */
-export function expiryText(t: TFunction, a: Pick<Approval, "expiresAt">) {
-  const left = timeLeft(t, a.expiresAt);
-  if (!left) return t("approval.expired");
-  return new Date(a.expiresAt).getTime() - Date.now() <= URGENT_MS
-    ? t("approvals.leftUrgent", { time: left })
-    : t("approvals.left", { time: left });
 }
 
 /** Approve: one click, or a hold for high risk (let go early and nothing happens). */
@@ -469,7 +469,17 @@ export function HoldToApprove({
  * may decide (one joining during the click is never approved unseen). Held when any of them is high risk.
  * Nothing when fewer than two are theirs: each item's own buttons do. `children` sit between the two ("Aprovar sempre").
  */
-export function ApproveAll({ items, label, children }: { items: Approval[]; label?: string; children?: ReactNode }) {
+export function ApproveAll({
+  items,
+  label,
+  refuseLabel,
+  children,
+}: {
+  items: Approval[];
+  label?: string;
+  refuseLabel?: string;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const decide = useDecideApprovals(org.id);
@@ -495,9 +505,96 @@ export function ApproveAll({ items, label, children }: { items: Approval[]; labe
         loading={decide.isPending && decide.variables?.decision === "refuse"}
         onClick={() => decide.mutate({ ids, decision: "refuse" })}
       >
-        {t("approval.all.refuse")}
+        {refuseLabel ?? t("approval.all.refuse")}
       </Button>
     </>
+  );
+}
+
+/**
+ * An approved request still waiting for one asked before it (`approvalLine`): that request by name, which opens in
+ * place, and what moves it: deciding that one where this person may, or "Rodar este agora" when it is another run's
+ * (`canRunNow`).
+ */
+export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn: Approval }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const decide = useDecideApproval(org.id);
+  const runNow = useRunApprovalNow(org.id);
+  const busy = useApprovalsDeciding(org.id, [a.id, waitsOn.id]);
+  // Its own run's request is decided where it stands, beside it: only another run's gets buttons here.
+  const other = waitsOn.runId !== a.runId;
+  const decidable = other && waitsOn.status === "pending" && waitsOn.canDecide === true;
+  const freeable = other && a.canRunNow === true;
+  return (
+    <span className="ap-held">
+      <span className="ap-held__text">
+        <Trans
+          i18nKey="approval.held.waiting"
+          components={{
+            link: (
+              <DetailsLink item={{ kind: "approval", id: waitsOn.id }} className="ac-link">
+                {approvalTitle(t, waitsOn)}
+              </DetailsLink>
+            ),
+          }}
+        />
+      </span>
+      {(decidable || freeable) && (
+        <span className="ac-acts ap-held__acts">
+          {decidable && <ApproveButton approval={waitsOn} />}
+          {decidable && (
+            <Button
+              size="sm"
+              disabled={busy}
+              loading={decide.isPending}
+              onClick={() => decide.mutate({ id: waitsOn.id, decision: "refuse" })}
+            >
+              {t("approval.refuse")}
+            </Button>
+          )}
+          {freeable && (
+            <Button size="sm" disabled={busy} loading={runNow.isPending} onClick={() => runNow.mutate({ id: a.id })}>
+              {t("approval.held.runNow")}
+            </Button>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * "Aprovar todos" / "Recusar todos" per agent, over all of its cards: one line for each agent with two or more
+ * requests this person may decide (`approveAllByAgent`), deciding exactly those, as each card's "Aprovar tudo" does.
+ */
+export function ApproveAllByAgent({ list }: { list: readonly Approval[] }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const dir = useDirectory(org.id);
+  const groups = approveAllByAgent(list);
+  if (groups.length === 0) return null;
+  return (
+    <ul className="ap-agents" aria-label={t("approval.byAgent.approve")}>
+      {groups.map((g) => {
+        const name = dir.agentById.get(g.agentId)?.name ?? t("channel.unknownAgent");
+        return (
+          <li key={g.agentId} className="ap-agents__row ac-tailrow">
+            <span className="ap-agents__who ac-who">
+              <AgentAvatar agentId={g.agentId} name={name} size="xs" />
+              {t("approval.byAgent.head", { count: g.ids.length, name })}
+            </span>
+            <span className="ac-acts">
+              <ApproveAll
+                items={g.items}
+                label={t("approval.byAgent.approve")}
+                refuseLabel={t("approval.byAgent.refuse")}
+              />
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -582,8 +679,22 @@ export function RefuseBox({ approval, agent, onCancel }: { approval: Approval; a
   );
 }
 
-/** Where a list row of a request goes: its agent, what it wants in one line, where and when, its time left. */
-function ReqRow({ approval: a, selected, onOpen }: { approval: Approval; selected: boolean; onOpen: () => void }) {
+/**
+ * Where a list row of a request goes: its agent, what it wants in one line, where and when it was asked, and who it
+ * waits for when that isn't the viewer. Nothing counts down on it (ADR 0273).
+ */
+/** `clock`: under a day's heading ("Ontem"), a decided one says its time alone. */
+function ReqRow({
+  approval: a,
+  selected,
+  onOpen,
+  clock = false,
+}: {
+  approval: Approval;
+  selected: boolean;
+  onOpen: () => void;
+  clock?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
@@ -592,7 +703,6 @@ function ReqRow({ approval: a, selected, onOpen }: { approval: Approval; selecte
   const p = usePhase(a);
   const place = useLinePlace(a);
   const via = useApprovalVia(a);
-  const leftMs = new Date(a.expiresAt).getTime() - Date.now();
   // Its owner by name, a person's or a role's (ADR 0085, addendum of 2026-11-21): "Waiting for Engineering".
   const waits = approvalWaitsFor(a, dir.ownerName(approvalOwnerOf(a, agent)));
   const where = approvalTarget(a) ?? via.name;
@@ -600,13 +710,11 @@ function ReqRow({ approval: a, selected, onOpen }: { approval: Approval; selecte
   const live = p === "waiting" || p === "queued" || p === "running";
   const end =
     p === "waiting" ? (
-      <span className={cx("ap-li__left", leftMs <= URGENT_MS && "is-urgent")}>
-        {a.canDecide
-          ? (timeLeft(t, a.expiresAt) ?? t("approval.expired"))
-          : waits
-            ? t("approval.waitingFor", { name: waits })
-            : t("approval.waitingAdmin")}
-      </span>
+      a.canDecide ? null : (
+        <span className="ap-li__left">
+          {waits ? t("approval.waitingFor", { name: waits }) : t("approval.waitingAdmin")}
+        </span>
+      )
     ) : (
       <PhaseMark approval={a} />
     );
@@ -653,11 +761,10 @@ function ReqRow({ approval: a, selected, onOpen }: { approval: Approval; selecte
             {place && place.count > 1 && `${t("approvals.position", { n: place.position, total: place.count })} · `}
             {live
               ? relativeTime(t, i18n.language, a.createdAt)
-              : decisionLabel(t, i18n.language, a, me.user.id, dir.memberById)}
+              : decisionLabel(t, i18n.language, a, me.user.id, dir.memberById, { clock })}
           </span>
         </span>
       </span>
-      {p === "waiting" && <ExpiryFuse left={Math.max(0, leftMs) / TTL_MS} color={colorOf(agent)} />}
     </button>
   );
 }
@@ -703,13 +810,11 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
   const textBox = useRef<HTMLDivElement>(null);
   const reveal = useReveal(textBox, unfold);
   const [steps, setSteps] = useState(false);
-  const [tech, setTech] = useState(false);
   const { effect } = approvalEffects(a);
   const target = approvalTarget(a);
   const text = approvalText(a);
   const why = approvalWords(a);
   const pr = prLink(a);
-  const leftMs = new Date(a.expiresAt).getTime() - Date.now();
   const owner = approvalOwnerOf(a, agent);
   const waits = approvalWaitsFor(a, dir.ownerName(owner));
   // A role answers for it (ADR 0085, addendum of 2026-11-21): who can decide reads that anyone holding it may, and the
@@ -739,12 +844,12 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
           key: "when",
           icon: a.canDecide ? "clock" : "person",
           label: a.canDecide ? t("approvals.review.deadline") : t("approvals.review.decides"),
+          // Until when it is valid, never the time left (ADR 0273).
           value: a.canDecide
-            ? (timeLeft(t, a.expiresAt) ?? t("approval.expired"))
+            ? whenAt(t, i18n.language, a.expiresAt)
             : waits
               ? t("approval.waitingFor", { name: waits })
               : t("approval.waitingAdmin"),
-          tone: a.canDecide && leftMs <= URGENT_MS ? "waiting" : undefined,
         }
       : {
           key: "when",
@@ -886,9 +991,9 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
               </button>
             )}
           </div>
-        ) : (
-          <ExactAction approval={a} bare />
-        )}
+        ) : null}
+        {/* Every other value it runs with, under the text it writes. */}
+        {!a.email && <ExactAction approval={a} bare without={text?.key} />}
         {pr && (
           <a className="ap-link" href={pr} target="_blank" rel="noreferrer">
             {t("approvals.panel.openPr")}
@@ -922,21 +1027,11 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
             color={colorOf(agent)}
           />
         )}
-        {tech && text && (
-          <pre className="ap-code ap-review__tech">
-            <code>{`${a.tool}\n${JSON.stringify(a.params ?? {}, null, 2)}`}</code>
-          </pre>
-        )}
-        {(channel || text || lines.length + afterLines.length > 0) && (
+        {(channel || lines.length + afterLines.length > 0) && (
           <p className="ap-review__foot">
             {lines.length + afterLines.length > 0 && (
               <button type="button" className="ap-link" aria-expanded={steps} onClick={() => setSteps((o) => !o)}>
                 {steps ? t("approvals.review.hideSteps") : t("approvals.review.showSteps")}
-              </button>
-            )}
-            {text && (
-              <button type="button" className="ap-link" aria-expanded={tech} onClick={() => setTech((o) => !o)}>
-                {t("approvals.technical")}
               </button>
             )}
             {channel && (
@@ -955,22 +1050,6 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
     </div>
   );
 }
-
-/** The `approvals.status.*` word of each phase. */
-const PHASE_STATUS: Record<
-  Exclude<ApprovalPhase, "waiting">,
-  "approved" | "failed" | "refused" | "expired" | "running" | "canceled" | "scheduled" | "queued" | "notRun"
-> = {
-  queued: "queued",
-  notRun: "notRun",
-  running: "running",
-  scheduled: "scheduled",
-  done: "approved",
-  failed: "failed",
-  refused: "refused",
-  expired: "expired",
-  canceled: "canceled",
-};
 
 /**
  * The decision, in one bar of buttons: Refuse and Approve ("Aprovar sempre" before them where its kind offers it), what
@@ -994,6 +1073,7 @@ function DecisionBar({
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  const zone = useRoutineZone(org.id, a.routineId);
   const dir = useDirectory(org.id);
   const agent = dir.agentById.get(a.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
@@ -1007,13 +1087,7 @@ function DecisionBar({
     return (
       <div className={cx("ap-bar", floating && "ap-bar--float")}>
         <p className="ap-bar__text">
-          {t("approvals.queuedLine", {
-            title: titleOnCard(
-              t,
-              waitsOn,
-              place?.waitsOnAt ? { position: place.waitsOnAt, count: place.count } : undefined,
-            ),
-          })}
+          <HeldLine approval={a} waitsOn={waitsOn} />
         </p>
       </div>
     );
@@ -1021,7 +1095,6 @@ function DecisionBar({
     return (
       <div className={cx("ap-bar", floating && "ap-bar--float")}>
         <p className="ap-bar__text ap-card__running">{t("approvals.running", { context: g.context, name })}</p>
-        <WorkSweep color={colorOf(agent)} />
       </div>
     );
   if (p !== "waiting" || !a.canDecide) {
@@ -1042,17 +1115,15 @@ function DecisionBar({
     approvalRisk(a) === "high"
       ? t("approvals.holdNote")
       : a.runAt
-        ? t("approvals.clickNoteAhead", { when: nextLabel(i18n.language, a.runAt) })
+        ? t("approvals.clickNoteAhead", { when: nextLabel(i18n.language, a.runAt, zone) })
         : t("approvals.review.grants", { name, doing: approvalDoing(t, a, i18n.language) });
   return (
     <div className={cx("ap-bar ap-bar--acts ac-tailrow", floating && "ap-bar--float")}>
-      <WhenAsksLink approval={a} agent={agent} className="ap-bar__when" />
       <div className="ap-bar__acts ac-tail">
         <Locked when={deciding}>
-          {approveAlwaysOffered(a) && <ApproveAlways approval={a} agent={agent} also={also} />}
-          <Button size="sm" onClick={onRefuse}>
+          <ApprovalMore approval={a} agent={agent} also={also} />
+          <Button size="sm" kbd={["R"]} onClick={onRefuse}>
             {t("approval.refuse")}
-            <Kbd>R</Kbd>
           </Button>
           <ApproveButton approval={a} tip={note} />
         </Locked>
@@ -1220,6 +1291,7 @@ function ApprovalDetails({
 function Outcome({ approval: a, agent }: { approval: Approval; agent: Agent | undefined }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
+  const zone = useRoutineZone(org.id, a.routineId);
   const dir = useDirectory(org.id);
   const [returned, setReturned] = useState(false);
   const name = agent?.name ?? t("channel.unknownAgent");
@@ -1261,7 +1333,7 @@ function Outcome({ approval: a, agent }: { approval: Approval; agent: Agent | un
                 : p === "scheduled"
                   ? [
                       "calendar",
-                      a.runAt ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, a.runAt) }) : "",
+                      a.runAt ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, a.runAt, zone) }) : "",
                       approvedBy,
                     ]
                   : p === "expired"
@@ -1299,7 +1371,6 @@ function Outcome({ approval: a, agent }: { approval: Approval; agent: Agent | un
           </button>
         </p>
       )}
-      {p === "running" && <WorkSweep color={colorOf(agent)} />}
     </Card>
   );
 }

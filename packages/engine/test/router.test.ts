@@ -19,6 +19,7 @@ import {
   ROUTER_QUIET_MS,
   ROUTER_SLICE,
   RouterOutputError,
+  RouterSkip,
   type RouterStrategy,
   type RoutingCandidate,
   type RoutingInput,
@@ -28,8 +29,9 @@ import {
   SPOKEN_TO,
   scoresOf,
   selectAgents,
+  WHY_LEAD_CALLED,
+  WHY_YOU_WERE_CALLED,
 } from "../src";
-import { TYPING_GRACE_MS, typingLogFor } from "../src/burst";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -410,11 +412,10 @@ describe("routeMessage", () => {
       { model: "claude-sonnet-5-5" },
     );
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: ops.id });
-    const question = await post("our timezone is Sao Paulo, note it");
+    await post("our timezone is Sao Paulo, note it");
     await insertMessage(f.db, {
       orgId: f.org.id,
       channelId: f.general.id,
-      threadId: question.id,
       author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
       body: "Noted. I also moved the hourly reviews routine to Sao Paulo time.",
     });
@@ -444,7 +445,53 @@ describe("routeMessage", () => {
     expect(toOps.selected).toEqual([]);
   });
 
-  test("a quote reply to an agent goes to that agent, who the router saw answer under the earlier message", async () => {
+  for (const status of ["no progress", "progress", "a no-reply receipt"]) {
+    test(`an answer in another thread can't suppress a new request with ${status} in the main timeline`, async () => {
+      f = await setup();
+      const ops = await createAgent(
+        f.db,
+        f.owner.id,
+        f.org.id,
+        { name: "ops", handle: "ops" },
+        { model: "claude-sonnet-5-5" },
+      );
+      await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: ops.id });
+      const root = await post("what time do the reviews run?");
+      if (status !== "no progress")
+        await insertMessage(f.db, {
+          orgId: f.org.id,
+          channelId: f.general.id,
+          author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+          body: status === "progress" ? "I'm checking the schedule." : "The AI ended its turn without writing a reply.",
+          meta: status === "progress" ? { sayNow: { runId: Bun.randomUUIDv7() } } : { bodyCode: "no_reply" },
+        });
+      const hidden = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        threadId: root.id,
+        author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+        body: "The reviews run hourly.",
+      });
+      const inputs: RoutingInput[] = [];
+      const strategy: RouterStrategy = {
+        name: "fixed",
+        async decide(input) {
+          inputs.push(input);
+          return { agents: [{ agentId: ops.id, score: 1 }], needsAgent: 1, alreadyAnswered: 1 };
+        },
+      };
+      const again = await post("Can someone check the schedule and tell me the exact interval of these reviews?");
+      const result = await routeMessage(
+        { db: f.db, strategy, policy, quietMs: 0 },
+        { orgId: f.org.id, messageId: again.id },
+      );
+      expect(result.selected).toEqual([ops.id]);
+      if (status === "no progress") expect(inputs[0]?.continuityHandle).toBeNull();
+      expect(inputs[0]?.thread.map((line) => line.body)).not.toContain(hidden.body);
+    });
+  }
+
+  test("quoting a thread reply keeps the agent and the quoted words in the main timeline", async () => {
     f = await setup();
     const ops = await createAgent(
       f.db,
@@ -477,7 +524,8 @@ describe("routeMessage", () => {
     });
     const result = await routeMessage({ db: f.db, strategy, policy }, { orgId: f.org.id, messageId: why.id });
     expect(result.selected).toEqual([f.agent.id]);
-    expect(inputs[0]?.thread).toContain("I couldn't read the code: the clone of the repo hung.");
+    expect(inputs[0]?.thread).not.toContain(answer.body);
+    expect(inputs[0]?.body).toContain(answer.body);
     expect(inputs[0]?.body).toStartWith("(replying to Dev:");
   });
 
@@ -581,6 +629,38 @@ describe("routeMessage", () => {
       await ask(20, root.id);
       const yes = await post("pode sim", root.id);
       expect(await route(yes.id)).toEqual([f.agent.id]);
+    });
+
+    test("a question that names nobody, on the run this person started, goes to that agent 50 minutes later", async () => {
+      const { route } = await room();
+      const request = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "person", userId: f.owner.id },
+        body: "@dev draft the ticket for the login bug",
+        createdAt: new Date(Date.now() - 52 * 60_000),
+      });
+      const [run] = await f.db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: f.org.id,
+          agentId: f.agent.id,
+          channelId: f.general.id,
+          threadRootId: request.id,
+          triggerMessageId: request.id,
+          trigger: "mention",
+          hop: 1,
+        })
+        .returning();
+      const question = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        author: { type: "agent", agentId: f.agent.id, runId: run?.id ?? null, hop: 1, stretchId: null },
+        body: "The ticket draft is ready. Can I file it?",
+        createdAt: new Date(Date.now() - 50 * 60_000),
+      });
+      expect(question.mentionedUserIds).toEqual([]);
+      expect(await route((await post("pode")).id)).toEqual([f.agent.id]);
     });
 
     test("not once someone else spoke since", async () => {
@@ -1041,28 +1121,62 @@ describe("what the router reads, and a person's messages in a row", () => {
     expect(thread.reduce((n, l) => n + l.body.length, 0)).toBeLessThanOrEqual(ROUTER_SLICE.chars);
   });
 
-  test("two messages within 2 s get one decision, on both, once the person stops", async () => {
-    f = await setup();
-    const { strategy, inputs } = judge();
+  test("'o build quebrou' then 'de novo' a moment later: decided at once, one run and one answer that read both", async () => {
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let called = () => {};
+    const firstCall = new Promise<void>((resolve) => {
+      called = resolve;
+    });
+    const requests: string[] = [];
+    f = await setup({
+      reply: (req, call) => {
+        requests.push(JSON.stringify(req.messages));
+        if (call > 1) return { chunks: ["Rodei de novo: o build passou."] };
+        called();
+        return { chunks: ["Oi! Em que posso ajudar?"], hold: released };
+      },
+    });
+    const inputs: RoutingInput[] = [];
+    const strategy: RouterStrategy = {
+      name: "sure",
+      async decide(input) {
+        inputs.push(input);
+        return { agents: [{ agentId: f.agent.id, score: 0.95 }], needsAgent: 0.95 };
+      },
+    };
     const handlers = createJobHandlers({
       ...f.jobDeps,
-      router: { enabled: true, model: "claude-haiku-5-5", strategy, quietMs: 600 },
+      router: { enabled: true, model: "claude-haiku-5-5", strategy, quietMs: ROUTER_QUIET_MS },
     });
     const events = f.listen(f.general.id);
-    await post("o build quebrou");
+    const first = await post("o build quebrou");
     const draining = drainOutbox(f.db, handlers);
-    await Bun.sleep(150);
+    // Routed and thinking before the person's next message: nothing waited for it.
+    const late = Bun.sleep(1000).then(() => Promise.reject(new Error("the first model call waited")));
+    await Promise.race([firstCall, late]);
     const second = await post("de novo");
+    release();
     await draining;
     await drainOutbox(f.db, handlers);
-    expect(inputs.map((i) => i.message.body)).toEqual(["o build quebrou\nde novo"]);
-    // Ana is alone here with Dev: what she writes to the room is for it.
-    expect(inputs[0]?.aloneWith).toBe("dev");
+    expect(inputs.map((i) => i.message.body)).toEqual(["o build quebrou"]);
     const decisions = await f.db.select().from(schema.routingDecisions);
-    expect(decisions.map((d) => d.messageId)).toEqual([second.id]);
-    // The receipt is under the last message only.
-    const routed = events.filter((e) => e.type === "message.routed") as unknown as { messageId: string }[];
-    expect(routed.map((e) => e.messageId)).toEqual([second.id]);
+    expect(decisions.map((d) => d.messageId)).toEqual([first.id]);
+    // The follow-up joined the run (the floor), which read it before answering once.
+    const runs = await f.db.select().from(schema.agentRuns);
+    expect(runs.map((r) => [r.agentId, r.trigger, r.triggerMessageId, r.status])).toEqual([
+      [f.agent.id, "router", first.id, "done"],
+    ]);
+    expect(runs[0]?.pendingMessageIds).toEqual([]);
+    expect(requests.at(-1)).toContain("de novo");
+    const read = events.filter((e) => e.type === "agent.run.read") as unknown as { messageIds: string[] }[];
+    expect(read.flatMap((e) => e.messageIds)).toContain(second.id);
+    const said = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter(
+      (m) => m.author.type === "agent",
+    );
+    expect(said.map((m) => m.body)).toEqual(["Rodei de novo: o build passou."]);
   });
 
   test("long messages, then a question right after them: every step reads the question", async () => {
@@ -1095,6 +1209,11 @@ describe("what the router reads, and a person's messages in a row", () => {
       replyTo: report.id,
     });
     const more = await post("deu erro 500");
+    // Within the quiet window whatever the runner's speed: a slow insert must not split the pair.
+    await f.db
+      .update(schema.messages)
+      .set({ createdAt: new Date(new Date(quoted.createdAt).getTime() + 100) })
+      .where(eq(schema.messages.id, more.id));
     const failing: RouterStrategy = { name: "boom", decide: async () => Promise.reject(new Error("down")) };
     const quick = { db: f.db, strategy: failing, policy: { ...DEFAULT_ROUTER_POLICY, maxHops: 3 }, quietMs: 300 };
     expect((await routeMessage(quick, { orgId: f.org.id, messageId: quoted.id })).skipped).toBe("continued");
@@ -1146,8 +1265,8 @@ describe("a person alone with the team (R2, ADR 0137)", () => {
       .from(schema.routingDecisions)
       .where(eq(schema.routingDecisions.messageId, asked.id));
     expect(decision).toMatchObject({ strategy: "rule:default", reason: "default; best; fixed: no clear fit" });
-    // A decision the team's coordinator stored before ADR 0137 still reads.
-    expect(decidedByOf("rule:coordinator", null)).toEqual({ step: "rule", rule: "coordinator" });
+    // A decision the team's coordinator stored before ADR 0137 reads as the default it was.
+    expect(decidedByOf("rule:coordinator", null)).toEqual({ step: "rule", rule: "default" });
   });
 
   const ALONE = { step: "rule", rule: "alone" } as const;
@@ -1348,13 +1467,16 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     return ada;
   }
 
-  test("naming exactly one agent, with no typing since, skips the quiet wait; anything else waits it", async () => {
+  test("a person's message is decided at once, typing or not; their next message already here decides for both", async () => {
     f = await setup();
-    await withAda();
-    const log = typingLogFor(f.pubsub);
-    expect(log).toBeDefined();
-    const timed = async (body: string, typing = false) => {
-      const m = await say(body);
+    const ada = await withAda();
+    const sure = quiet({ agents: [{ agentId: ada.id, score: 0.95 }], needsAgent: 0.95 }).strategy;
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      router: { enabled: true, model: "claude-haiku-5-5", strategy: sure, quietMs: ROUTER_QUIET_MS },
+    });
+    const decided = async (body: string, typing = false) => {
+      const m = await post(body);
       if (typing)
         await f.pubsub.publish(typingTopic, {
           type: "user.typing",
@@ -1363,26 +1485,25 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
           userId: f.owner.id,
           ttlMs: 6000,
         });
-      await route(quiet().strategy, m.id, { quietMs: ROUTER_QUIET_MS, quietByTyping: true, pubsub: f.pubsub });
-      // From the message's own time, which the router's wait counts from: on a slow machine the insert before the
-      // call takes tens of milliseconds, which a clock started after it would take off the wait.
-      return Date.now() - m.createdAt.getTime();
+      await drainOutbox(f.db, handlers, { skipKinds: ["agent_run.execute"] });
+      // Its run done, the next message is the router's again (not the floor's).
+      await f.db.update(schema.agentRuns).set({ status: "done" });
+      return Date.now() - new Date(m.createdAt).getTime();
     };
-    expect(await timed("ada, como vai a campanha")).toBeLessThan(TYPING_GRACE_MS - 200);
-    expect(await timed("alguém viu a campanha")).toBeGreaterThanOrEqual(TYPING_GRACE_MS - 50);
-    expect(await timed("ada e dev, a campanha")).toBeGreaterThanOrEqual(TYPING_GRACE_MS - 50);
-    // Still typing after it: more is on its way, so the whole window.
-    expect(await timed("ada, olha isso", true)).toBeGreaterThanOrEqual(ROUTER_QUIET_MS - 300);
+    // From the message's own time: what the router took, the insert's jobs and its own reads included. A wait would be
+    // the quiet window at least (or the typing's 6 s): under it is at once, however busy the machine (a fixed 400 ms
+    // failed on a loaded CI runner at 573).
+    expect(await decided("alguém viu a campanha")).toBeLessThan(ROUTER_QUIET_MS);
+    expect(await decided("ada, olha isso", true)).toBeLessThan(ROUTER_QUIET_MS);
+    const execute = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "agent_run.execute"));
+    expect(execute).toHaveLength(2);
+    for (const job of execute) expect(Number(job.payload.routerMs)).toBeLessThan(ROUTER_QUIET_MS);
     // Not waited for, the person's next message already here still decides for both.
     const first = await say("ada, olha isso", 1);
     await say("o relatório de ontem");
-    const res = await route(quiet().strategy, first.id, {
-      quietMs: ROUTER_QUIET_MS,
-      quietByTyping: true,
-      pubsub: f.pubsub,
-    });
+    const res = await route(quiet().strategy, first.id, { quietMs: ROUTER_QUIET_MS });
     expect(res.skipped).toBe("continued");
-  }, 20_000);
+  });
 
   test("a message naming several agents and no person goes to each of them, unless it speaks to one", async () => {
     f = await setup();
@@ -1415,6 +1536,297 @@ describe("named agents, a lone agent's follow-ups and system lines", () => {
     expect((await route(scored.strategy, asks.id)).selected).toEqual([ada.id]);
     const listed = await say("ada and dev, are you there?");
     expect(new Set((await route(quiet().strategy, listed.id)).selected)).toEqual(new Set([ada.id, f.agent.id]));
+  });
+
+  /** The channel's responsible agent (ADR 0095). */
+  const leadIs = (agentId: string) =>
+    f.db.update(schema.channels).set({ leadAgentId: agentId }).where(eq(schema.channels.id, f.general.id));
+  const reasonOf = async (messageId: string) =>
+    (
+      await f.db
+        .select({ reason: schema.routingDecisions.reason })
+        .from(schema.routingDecisions)
+        .where(eq(schema.routingDecisions.messageId, messageId))
+    )[0]?.reason;
+  /** A step that hears the message as said to every agent, each with its own answer (best first). */
+  const toEveryone = (ids: string[]) =>
+    quiet({
+      agents: ids.map((agentId, i) => ({ agentId, score: 0.9 - i * 0.2 })),
+      needsAgent: 0.9,
+      forEveryone: 0.9,
+    });
+
+  test("what is said to the room goes to the channel's responsible agent alone, told it answers for the team", async () => {
+    f = await setup();
+    const ada = await withAda();
+    // No responsible agent: each answers.
+    const before = await say("gente, alguém já fechou as notas fiscais de março?");
+    expect(new Set((await route(toEveryone([f.agent.id, ada.id]).strategy, before.id)).selected)).toEqual(
+      new Set([ada.id, f.agent.id]),
+    );
+    // They answered: what comes next starts runs of its own.
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    await leadIs(ada.id);
+    const room = await say("e as de abril, alguém já fechou?");
+    expect((await route(toEveryone([f.agent.id, ada.id]).strategy, room.id)).selected).toEqual([ada.id]);
+    expect(await reasonOf(room.id)).toBe("lead");
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, room.id));
+    if (!run) throw new Error("no run");
+    const text = systemText((await buildRunContext(f.db, run, ada, { maxMessages: 10, mayPass: true })).system);
+    expect(text).toContain(WHY_LEAD_CALLED);
+    expect(text).not.toContain(WHY_YOU_WERE_CALLED);
+    // Listed by name, each of them answers.
+    const listed = await say("ada e dev, vocês estão aí?");
+    expect(new Set((await route(quiet().strategy, listed.id)).selected)).toEqual(new Set([ada.id, f.agent.id]));
+  });
+
+  test("the step's own pick of the lead for a room question is its turn as the lead; said to it, an ordinary one", async () => {
+    f = await setup();
+    const ada = await withAda();
+    await leadIs(ada.id);
+    const fits = (addressee?: string) =>
+      quiet({
+        agents: [
+          { agentId: ada.id, score: 0.9 },
+          { agentId: f.agent.id, score: 0.2 },
+        ],
+        needsAgent: 0.9,
+        ...(addressee ? { addressee } : {}),
+      });
+    const room = await say("pessoal, o que acharam do resumo de março?");
+    expect((await route(fits().strategy, room.id)).selected).toEqual([ada.id]);
+    expect(await reasonOf(room.id)).toBe("lead");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    const toHer = await say("ada, o que achou do resumo de abril?", 0);
+    expect((await route(fits(ada.id).strategy, toHer.id)).selected).toEqual([ada.id]);
+    expect((await reasonOf(toHer.id)) ?? "").not.toStartWith("lead");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    // Right after a talk with the lead, a question to the room is still the lead's to answer for the team.
+    await byAgent(ada.id, "Achei bom, só faltam os números de abril.", 0);
+    const again = await say("pessoal, alguém sabe quem vai fechar os números de abril e quando?", 0);
+    expect((await route(fits().strategy, again.id)).selected).toEqual([ada.id]);
+    expect(await reasonOf(again.id)).toBe("lead");
+  });
+
+  test("the responsible agent's own message brings no colleague in: it answers for the team", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const asks = await byAgent(ada.id, "dev, você consegue revisar os números de março?", 0);
+    const step = quiet({ agents: [{ agentId: f.agent.id, score: 0.9 }], needsAgent: 0.9 });
+    // Not the lead: its question to a colleague may bring that colleague in.
+    expect((await route(step.strategy, asks.id)).skipped).toBeUndefined();
+    await leadIs(ada.id);
+    const again = await byAgent(ada.id, "dev, e os de abril, você revisa?", 0);
+    expect((await route(step.strategy, again.id)).skipped).toBe("lead_spoke");
+  });
+
+  test("with no step to read the room (AI plans only), what is said to it goes to the responsible agent, else the oldest", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    const before = await say("alguém sabe quando vence o certificado do site?", 50);
+    expect((await route(none, before.id)).selected).toEqual([f.agent.id]);
+    expect(await reasonOf(before.id)).toBe("default; best");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    await leadIs(ada.id);
+    const room = await say("e o domínio, alguém sabe quando vence?", 40);
+    expect((await route(none, room.id)).selected).toEqual([ada.id]);
+    expect(await reasonOf(room.id)).toBe("lead; default");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    // An ok, or what names another agent, still needs an @.
+    const thanks = await say("valeu", 30);
+    expect(await route(none, thanks.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    const toDev = await say("dev, quando foi o último deploy?", 20);
+    expect(await route(none, toDev.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+  });
+
+  test("with no step to read it, a person answering an agent keeps talking with it, not in another person's thread", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    // Ada spoke first: no earlier message of the person's makes it a follow-up of their own.
+    await byAgent(ada.id, "Bom dia! O certificado do site vence dia 20. Quer que eu renove?", 40);
+    const next = await say("quero, e o domínio vence quando?", 30);
+    expect((await route(none, next.id)).selected).toEqual([ada.id]);
+    const [decision] = await f.db
+      .select()
+      .from(schema.routingDecisions)
+      .where(eq(schema.routingDecisions.messageId, next.id));
+    expect(decision?.strategy).toBe("rule:follow_up");
+    // An ok still needs an @.
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    const thanks = await say("valeu", 20);
+    expect(await route(none, thanks.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    // In Bia's thread, where Ada spoke hours ago, the person's message wakes nobody.
+    const at = (secondsAgo: number) => new Date(Date.now() - secondsAgo * 1000);
+    const root = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId: bia.id },
+      body: "lista de compras do escritório",
+      createdAt: at(4 * 3600),
+    });
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: root.id,
+      author: { type: "agent", agentId: ada.id, runId: null, hop: 1, stretchId: null },
+      body: "Anotei café e papel.",
+      createdAt: at(3 * 3600),
+    });
+    const inThread = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: root.id,
+      author: { type: "person", userId: f.owner.id },
+      body: "e o açúcar, alguém anotou também?",
+      createdAt: at(10),
+    });
+    expect(await route(none, inThread.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+  });
+
+  test("with no step to read it, an agent that just spoke in a thread doesn't take what is said to the room", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    const root = await say("lista de compras do escritório", 4 * 3600);
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      threadId: root.id,
+      author: { type: "agent", agentId: ada.id, runId: null, hop: 1, stretchId: null },
+      body: "Anotei café e papel.",
+      createdAt: ago(30),
+    });
+    const room = await say("alguém sabe o horário da reunião de hoje?", 10);
+    expect((await route(none, room.id)).selected).toEqual([f.agent.id]);
+    expect(await reasonOf(room.id)).toBe("default; best");
+  });
+
+  test("with no step to read the room, the responsible agent's picks stop at the hour's cap, and the decision says so", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: bia.id });
+    const none: RouterStrategy = {
+      name: "none",
+      decide: async () => {
+        throw new RouterSkip();
+      },
+    };
+    await leadIs(ada.id);
+    for (let i = 0; i < DEFAULT_PICKS_PER_HOUR; i++) {
+      const asked = await say(`alguém pode ver o item ${i} da lista?`, 60 - i);
+      expect((await route(none, asked.id)).selected).toEqual([ada.id]);
+    }
+    const capped = await say("e o último item, alguém pode ver?", 0);
+    expect(await route(none, capped.id)).toMatchObject({ selected: [], reason: "mention_needed" });
+    expect(await reasonOf(capped.id)).toBe("default cap");
+  });
+
+  test("a default pick goes to the responsible agent, but not while it is at work here", async () => {
+    f = await setup();
+    const ada = await withAda();
+    await leadIs(ada.id);
+    const anyone = await say("alguém aí?");
+    expect((await route(quiet().strategy, anyone.id)).selected).toEqual([ada.id]);
+    expect(await reasonOf(anyone.id)).toBe("lead; alone");
+    // Its turn working in the channel: what is said to the room keeps the step's picks instead of waiting for it.
+    await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.agentId, ada.id));
+    const busy = await say("e as notas de abril, vocês já fecharam?");
+    expect(new Set((await route(toEveryone([f.agent.id, ada.id]).strategy, busy.id)).selected)).toEqual(
+      new Set([ada.id, f.agent.id]),
+    );
+  });
+
+  test("what speaks to another agent, replies to it or clearly fits it keeps its pick", async () => {
+    f = await setup();
+    const ada = await withAda();
+    await leadIs(ada.id);
+    const settle = () =>
+      f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.status, "queued"));
+    // The step's clear choice of another agent for a default pick.
+    const fits = await say("o certificado do site vence quando?");
+    const clear = quiet({ best: { agentId: f.agent.id, confidence: 0.95 }, needsAgent: 0.6 });
+    expect((await route(clear.strategy, fits.id)).selected).toEqual([f.agent.id]);
+    expect(await reasonOf(fits.id)).toBe("default; best");
+    await settle();
+    // Said to one agent.
+    const one = await say("dev, qual foi o último deploy?");
+    const spoken = quiet({
+      agents: [
+        { agentId: f.agent.id, score: 0.9 },
+        { agentId: ada.id, score: 0.2 },
+      ],
+      needsAgent: 0.9,
+      addressee: f.agent.id,
+    });
+    expect((await route(spoken.strategy, one.id)).selected).toEqual([f.agent.id]);
+    await settle();
+    // A greeting to one agent, alone with the agents.
+    const hello = await say("bom dia dev", 0);
+    const greeting = quiet({ addressee: f.agent.id, social: { react: true, emoji: "☀️" } });
+    expect((await route(greeting.strategy, hello.id)).selected).toEqual([f.agent.id]);
+  });
+
+  test("a quote reply to one agent heard as said to everyone keeps the step's picks", async () => {
+    f = await setup();
+    const ada = await withAda();
+    const bia = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Bia", handle: "bia", role: "Finance", credentialId: f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: bia.id });
+    await leadIs(ada.id);
+    const report = await byAgent(f.agent.id, "Fechei as notas fiscais de março.", 30);
+    const quote = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "ficou ótimo! vocês concordam com os valores?",
+      replyTo: report.id,
+    });
+    const everyone = quiet({
+      agents: [
+        { agentId: f.agent.id, score: 0.9 },
+        { agentId: bia.id, score: 0.7 },
+        { agentId: ada.id, score: 0.2 },
+      ],
+      needsAgent: 0.9,
+      forEveryone: 0.9,
+    });
+    expect(new Set((await route(everyone.strategy, quote.id)).selected)).toEqual(new Set([f.agent.id, bia.id]));
+  });
+
+  test("a notice only the responsible agent reads never makes it the agent people were talking to", async () => {
+    f = await setup();
+    const ada = await withAda();
+    await leadIs(ada.id);
+    await byAgent(f.agent.id, "Fechei as notas fiscais de março.", 60);
+    await byAgent(ada.id, "Work another agent ended here, for the channel's responsible agent.", 30, {
+      notice: { kind: "channel_work", text: "Fechei as notas fiscais de março.", from: "@dev" },
+    });
+    const next = await say("e as de abril?");
+    expect((await route(quiet().strategy, next.id)).selected).toEqual([f.agent.id]);
   });
 
   test("the channel's one agent gets a short follow-up within 10 minutes of speaking, whatever the need score", async () => {

@@ -13,6 +13,7 @@ import { recordAudit } from "../audit";
 import { UUID } from "../authority";
 import { sniffImage, sniffModelImage } from "../avatars";
 import { NotFoundError, ValidationError } from "../errors";
+import { FontError, fontMediaType, readFont, sniffFont } from "../fonts/sfnt";
 import { imageSize } from "../image-size";
 import { looksLikeSvg, SVG_TYPE, sanitizeSvg } from "./svg";
 
@@ -30,7 +31,15 @@ const { liveAssets } = schema;
  * `drawn`: an SVG an agent wrote; `web`: downloaded from a public address (`origin` says which); `mark`: the app's
  * picture of the place a comment points at in a picture, a video or a PDF (ADR 0208).
  */
-export type AssetSource = "upload" | "generated" | "copied" | "imported" | "drawn" | "web" | "mark";
+export type AssetSource = "upload" | "generated" | "copied" | "imported" | "drawn" | "web" | "mark" | "screen";
+
+/**
+ * A screen's markup (ADR 0276 §2): kept with the file's pictures, never served (the asset route serves pictures and
+ * fonts only) and never listed among them; read back only by the tools.
+ */
+export const SCREEN_SOURCE_TYPE = "text/html; charset=utf-8";
+/** The largest screen markup kept, in bytes. */
+export const SCREEN_SOURCE_BYTES = 2 * 1024 * 1024;
 
 /** Where a picture from the web came from: its address, and the credit an agent gave it (author, license, site). */
 export interface LiveAssetOrigin {
@@ -39,6 +48,15 @@ export interface LiveAssetOrigin {
 }
 
 /** A picture as the apps and tools see it. */
+/** A font of the file (ADR 0220 §2), as its own file says. */
+export interface LiveAssetFont {
+  family: string;
+  style: string;
+  weight: number;
+  italic: boolean;
+  embedding: "installable" | "editable" | "preview" | "restricted";
+}
+
 export interface LiveAsset {
   id: string;
   contentType: string;
@@ -47,6 +65,8 @@ export interface LiveAsset {
   height: number | null;
   /** A picture from the web: where it came from. */
   origin?: LiveAssetOrigin | null;
+  /** A font: what it is (null for a picture). */
+  font?: LiveAssetFont | null;
 }
 
 /** The largest picture a live file takes. */
@@ -62,6 +82,7 @@ const viewOf = (row: typeof liveAssets.$inferSelect): LiveAsset => ({
   width: row.width,
   height: row.height,
   origin: row.origin ?? null,
+  font: (row.font as LiveAssetFont | null) ?? null,
 });
 
 const actorRef = (actor: ArtifactActor) =>
@@ -88,6 +109,80 @@ export async function putAsset(
 ): Promise<LiveAsset> {
   await requireLiveFile(deps, actor, orgId, fileId, { write: true });
   return storeAsset(deps, actor, orgId, fileId, input);
+}
+
+/**
+ * Keeps a screen's markup as an asset of a live file the actor may change (ADR 0276 §2). The same markup is that
+ * asset again, stored once. Returns its id.
+ */
+export async function putScreenSource(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  fileId: string,
+  html: string,
+): Promise<string> {
+  await requireLiveFile(deps, actor, orgId, fileId, { write: true });
+  const bytes = new TextEncoder().encode(html);
+  if (bytes.byteLength > SCREEN_SOURCE_BYTES) {
+    throw new ValidationError("The screen's markup is too large: split it", "live.html_too_large");
+  }
+  const sha256 = sha256Hex(bytes);
+  const [same] = await deps.db
+    .select({ id: liveAssets.id, contentType: liveAssets.contentType })
+    .from(liveAssets)
+    .where(
+      and(eq(liveAssets.artifactId, fileId), eq(liveAssets.sha256, sha256), eq(liveAssets.size, bytes.byteLength)),
+    );
+  if (same?.contentType === SCREEN_SOURCE_TYPE) return same.id;
+  const id = Bun.randomUUIDv7();
+  const blob = await writeLiveAssetBlob(deps, orgId, fileId, id, bytes, SCREEN_SOURCE_TYPE);
+  const by = actorRef(actor);
+  const runId = by.type === "agent" && by.runId && UUID.test(by.runId) ? by.runId : null;
+  try {
+    await deps.db.transaction(async (tx) => {
+      await tx.insert(liveAssets).values({
+        id,
+        orgId,
+        artifactId: fileId,
+        storageConfigId: blob.storageConfigId,
+        blobKey: blob.key,
+        contentType: SCREEN_SOURCE_TYPE,
+        size: bytes.byteLength,
+        sha256,
+        source: "screen",
+        createdByType: by.type,
+        createdById: by.id,
+        runId,
+      });
+      await recordAudit(tx, {
+        orgId,
+        actor: { type: by.type, id: by.id },
+        action: "artifact.asset_added",
+        target: { type: "artifact", id: fileId },
+        details: { asset: id, source: "screen", contentType: SCREEN_SOURCE_TYPE, size: bytes.byteLength },
+        runId,
+      });
+    });
+    return id;
+  } catch (error) {
+    const store = await deps.blobs.forConfig(orgId, blob.storageConfigId).catch(() => null);
+    await store?.delete(blob.key).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** A screen's markup, for whoever reads the file; null when it is gone or isn't a screen's. */
+export async function readScreenSource(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  fileId: string,
+  assetId: string,
+): Promise<string | null> {
+  const asset = await readAsset(deps, actor, orgId, fileId, assetId);
+  if (!asset || asset.row.contentType !== SCREEN_SOURCE_TYPE) return null;
+  return new TextDecoder().decode(asset.bytes);
 }
 
 /** The largest picture of a comment's place: the app sends a small JPEG or PNG. */
@@ -139,8 +234,32 @@ async function storeAsset(
     contentType = SVG_TYPE;
     size = { width: clean.width, height: clean.height };
   }
+  // A font (ADR 0220 §2): read by the safe reader, which refuses what isn't one; what it is stays with it.
+  let font: LiveAssetFont | null = null;
+  const fontFormat = contentType ? null : sniffFont(bytes);
+  if (fontFormat) {
+    try {
+      const info = readFont(bytes);
+      font = {
+        family: info.family,
+        style: info.style,
+        weight: info.weight,
+        italic: info.italic,
+        embedding: info.embedding,
+      };
+      contentType = fontMediaType(fontFormat);
+    } catch (error) {
+      throw new ValidationError(
+        `This font can't be used: ${error instanceof FontError ? error.message : "it couldn't be read"}`,
+        "live.font_invalid",
+      );
+    }
+  }
   if (!contentType) {
-    throw new ValidationError("Only pictures go in a live file: PNG, JPEG, WebP, GIF or SVG", "live.asset_type");
+    throw new ValidationError(
+      "Only pictures and fonts go in a live file: PNG, JPEG, WebP, GIF, SVG, or a TTF, OTF or WOFF font",
+      "live.asset_type",
+    );
   }
   const sha256 = sha256Hex(bytes);
   const [same] = await deps.db
@@ -173,6 +292,7 @@ async function storeAsset(
           height: size?.height ?? null,
           source: input.source,
           origin,
+          font,
           createdByType: by.type,
           createdById: by.id,
           runId,
@@ -273,8 +393,14 @@ export async function readPictureFile(
   return { bytes: object.body, contentType, width: size?.width ?? null, height: size?.height ?? null };
 }
 
-/** A picture's row and bytes, for whoever reads its file (null otherwise, as for none). */
-async function readAsset(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, fileId: string, assetId: string) {
+/** One of a live file's assets with its bytes, under the reader's check (null when it can't be read). */
+export async function readAsset(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  fileId: string,
+  assetId: string,
+) {
   if (!UUID.test(assetId)) return null;
   if (!(await liveFileAccess(deps, actor, orgId, fileId))) return null;
   const [row] = await deps.db
@@ -329,5 +455,9 @@ export async function listAssets(deps: ArtifactDeps, actor: ArtifactActor, orgId
     .select()
     .from(liveAssets)
     .where(and(eq(liveAssets.artifactId, fileId), eq(liveAssets.orgId, orgId)));
-  return rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map(viewOf);
+  // A screen's markup is no picture (ADR 0276 §2).
+  return rows
+    .filter((row) => row.contentType !== SCREEN_SOURCE_TYPE)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map(viewOf);
 }

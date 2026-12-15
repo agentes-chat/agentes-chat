@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, type Database, type Executor, eq, gt, gte, inArray, like, lte, ne, or, schema } from "@agenteschat/db";
+import { enqueueAccountContact } from "./account-contacts";
 import { revokeUserApps } from "./apps/revoke";
 import { caches } from "./cache";
 import { sha256 } from "./crypto";
@@ -149,6 +150,7 @@ export async function finishEmailChange(
     const from = asked?.from;
     if (!row || !from || from === lower(user.email)) return false;
     await tx.delete(verifications).where(eq(verifications.identifier, askedId(user.id)));
+    await enqueueAccountContact(tx, user.id, from);
     if (asked?.proven !== true) return false;
     const token = randomBytes(32).toString("base64url");
     const until = new Date(now.getTime() + EMAIL_UNDO_DAYS * DAY_MS);
@@ -202,6 +204,7 @@ export async function undoEmailChange(db: Database, token: string, now = new Dat
       .where(eq(users.id, undo.userId))
       .returning({ id: users.id });
     if (back.length === 0) throw new NotFoundError("This link expired or was already used", "email.undo_gone");
+    await enqueueAccountContact(tx, undo.userId, undo.to);
     // ponytail: every live undo of the server read to find this account's; a userId in the identifier if they pile up.
     const newer = (await tx.select().from(verifications).where(like(verifications.identifier, "email-undo:%"))).filter(
       (r) => r.createdAt >= row.createdAt && parsed<Undo>(r.value, ["userId", "from", "to"])?.userId === undo.userId,
@@ -275,7 +278,7 @@ export async function undoneSince(db: Executor, userId: string, startedAt: numbe
   return row !== undefined;
 }
 
-/** Changes asked, holds and undos past their end: their rows go (the hourly `deletions` tick). */
+/** Changes asked, holds and undos past their end, a GitHub link's undo too: their rows go (the hourly `deletions` tick). */
 export async function pruneEmailChanges(db: Database, now = new Date()) {
   await db
     .delete(verifications)
@@ -286,6 +289,7 @@ export async function pruneEmailChanges(db: Database, now = new Date()) {
           like(verifications.identifier, "email-held:%"),
           like(verifications.identifier, "email-undo:%"),
           like(verifications.identifier, "email-undone:%"),
+          like(verifications.identifier, "github-undo:%"),
         ),
         lte(verifications.expiresAt, now),
       ),

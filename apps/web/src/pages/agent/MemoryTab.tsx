@@ -1,31 +1,50 @@
-import type { LearnedSkill, Memory, Proposal } from "@agenteschat/client";
-import { useLearnedSkills, useMemory, useMemoryAction, useProposals, useSkillAction } from "@agenteschat/client";
+import type { Memory, NotebookPage, Proposal } from "@agenteschat/client";
+import {
+  useForgetRightHandLearned,
+  useLearnedSkills,
+  useMemory,
+  useMemoryAction,
+  useNotebook,
+  useProposals,
+  useSaveNotebook,
+  useSetTeamWeekPrefs,
+  useSettings,
+  useTeamWeekPrefs,
+  useUpdateSettings,
+} from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { formatShortDate } from "@agenteschat/client/lib/format";
+import { notebookPages } from "@agenteschat/client/lib/notebook";
 import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine, pendingOnAgent, proposalTitle, proposalWhy } from "@agenteschat/client/lib/proposals";
-import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { isRightHand, memoryAudienceGroups } from "@agenteschat/client/lib/right-hand";
 import {
   Button,
   Card,
   CardHeader,
+  Dialog,
+  DialogFooter,
   Diff,
+  Disclosure,
   diffLines,
   EmptyState,
   Field,
   GroupHeading,
   Icon,
-  type IconName,
   InfoHint,
   Locked,
   overLimit,
   SearchField,
   Segmented,
+  SettingRow,
+  SettingRows,
+  Switch,
   Textarea,
   Toolbar,
 } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
-import { type ReactNode, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { HelpLink } from "@/components/HelpLink";
@@ -34,7 +53,7 @@ import { useOrg } from "@/components/org-context";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { useLandOn } from "@/lib/land-on";
 import { lookOf } from "@/lib/look";
-import { inlineWords } from "@/lib/markdown";
+import { inlineWords, Markdown } from "@/lib/markdown";
 import { useToast } from "@/lib/toast";
 import {
   filterMemories,
@@ -42,6 +61,8 @@ import {
   memorySource,
   memoryTabOf,
   NoMemories,
+  MemoryState as State,
+  MemoryTrust as Trust,
   usageLabel,
 } from "@/pages/MemoryPage";
 import { CardHead, useAgentEdit } from "./context";
@@ -75,28 +96,6 @@ function ProposalCard({ proposal }: { proposal: Proposal }) {
   );
 }
 
-/** A state in a memory's quiet line: its mark and its word, no pill. */
-function State({ icon, waiting, children }: { icon: IconName; waiting?: boolean; children: ReactNode }) {
-  return (
-    <span className="agp-mem__state" data-tone={waiting ? "waiting" : undefined}>
-      <Icon name={icon} size={14} />
-      {children}
-    </span>
-  );
-}
-
-/** A memory's trust, only where it is a state: from outside, or verified (a person or an outcome). */
-function Trust({ m }: { m: Memory }) {
-  const { t } = useTranslation();
-  if (m.lowTrust)
-    return (
-      <State icon="alert" waiting>
-        {t("memory.lowTrust")}
-      </State>
-    );
-  return m.verified ? <State icon="check">{t("memory.verified")}</State> : null;
-}
-
 /**
  * One thing it learned (Aprendizados): its plain summary first, the technical detail folded under it; where, how
  * sure, how used; Editar (a person's version) or Esquecer.
@@ -128,10 +127,9 @@ function LearnedRow({ m }: { m: Memory }) {
         m.summary ? (
           <>
             <span>{inlineWords(m.summary)}</span>
-            <details className="agp-mem__details">
-              <summary className="small muted">{t("agentPage.memory.details")}</summary>
+            <Disclosure summary={t("agentPage.memory.details")} className="agp-mem__details">
               <p className="small">{memoryLine(t, m)}</p>
-            </details>
+            </Disclosure>
           </>
         ) : (
           <span>{memoryLine(t, m)}</span>
@@ -213,71 +211,140 @@ function LearnedRow({ m }: { m: Memory }) {
   );
 }
 
-/** A skill it made from its how-tos: Ver, Desfazer última mudança, Travar, Dar a outros agentes (Skills), Restaurar. */
-function LearnedSkillRow({ s }: { s: LearnedSkill }) {
-  const { t } = useTranslation();
+/**
+ * One page of the notebook: its text as the agent reads it, who wrote the version shown and when, and Editar in place.
+ * A version the agent wrote after reading outside content says so: the agent reads it as data.
+ */
+function NotebookPageView({
+  which,
+  page,
+  heading,
+}: {
+  which: "shared" | "mine";
+  page: NotebookPage;
+  heading?: string;
+}) {
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  const { agent, g } = useAgentEdit();
   const toast = useToast();
-  const act = useSkillAction(org.id);
-  const [open, setOpen] = useState(false);
+  const save = useSaveNotebook(org.id, agent.id);
+  const [draft, setDraft] = useState<string | null>(null);
+  const limit = useTextLimit(FIELD_LIMITS.notebook);
+  const tooLong = draft !== null && overLimit(draft, limit);
+  const date = page.updatedAt ? formatShortDate(i18n.language, page.updatedAt) : "";
   return (
-    <li className="agp-mem" data-item-id={s.id}>
-      <span>
-        <b>{s.name}</b> · {s.description}
-      </span>
-      <span className="agp-mem__meta">
-        {s.locked && <State icon="lock">{t("agentPage.memory.locked")}</State>}
-        {s.archived && <State icon="close">{t("agentPage.memory.archivedSkill")}</State>}
-        <span>
-          {t("agentPage.memory.howTo")} · {t("agentPage.memory.skillUses", { count: s.useCount ?? 0 })}
+    <div className="agp-stack">
+      {heading && <GroupHeading level={3} title={heading} />}
+      {draft !== null ? (
+        <Locked when={save.isPending}>
+          <Textarea
+            className="newag__textarea"
+            rows={10}
+            limit={limit}
+            autoFocus
+            aria-label={heading ?? t("agentPage.memory.notebook.title")}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </Locked>
+      ) : page.content ? (
+        <Markdown source={page.content} variant="message" className="agp-prose" />
+      ) : (
+        <p className="muted">{t("agentPage.memory.notebook.empty")}</p>
+      )}
+      {/* Who wrote it and from where, only when there is something to say: an empty line took a gap of its own. */}
+      {draft === null && (page.fromOutside || page.by) && (
+        <span className="agp-mem__meta">
+          {page.fromOutside && (
+            <State icon="alert" waiting>
+              {t("agentPage.memory.notebook.fromOutside")}
+            </State>
+          )}
+          {page.by && (
+            <span>
+              {page.by.kind === "person"
+                ? t("agentPage.memory.notebook.byPerson", { name: page.by.name, date })
+                : t("agentPage.memory.notebook.byAgent", { ...g, date })}
+            </span>
+          )}
         </span>
-      </span>
-      {open && <pre className="agp-skill-body">{s.body}</pre>}
+      )}
       <span className="agp-row">
-        <Button variant="link" onClick={() => setOpen((v) => !v)}>
-          {open ? t("agentPage.memory.hide") : t("agentPage.memory.view")}
-        </Button>
-        {!s.canChange ? null : s.archived ? (
-          <Button variant="link" disabled={act.isPending} onClick={() => act.mutate({ type: "restore", id: s.id })}>
-            {t("agentPage.memory.restore")}
+        {draft === null ? (
+          <Button variant="link" onClick={() => setDraft(page.content)}>
+            {t("agentPage.memory.edit")}
           </Button>
         ) : (
           <>
-            {s.canRevert && (
-              <Button
-                variant="link"
-                disabled={act.isPending}
-                onClick={() =>
-                  act.mutate(
-                    { type: "revert", id: s.id },
-                    { onSuccess: () => toast.show(t("agentPage.memory.undone")) },
-                  )
-                }
-              >
-                {t("agentPage.memory.undoChange")}
-              </Button>
-            )}
             <Button
-              variant="link"
-              onClick={() => act.mutate({ type: "update", id: s.id, patch: { locked: !s.locked } })}
+              size="sm"
+              variant="primary"
+              disabled={tooLong || draft.trim() === page.content.trim()}
+              loading={save.isPending}
+              onClick={() =>
+                save.mutate(
+                  { page: which, content: draft },
+                  {
+                    onSuccess: () => {
+                      setDraft(null);
+                      toast.show(t("agentPage.memory.notebook.saved"));
+                    },
+                    onError: (e) => toast.show(errorText(t, e), "error"),
+                  },
+                )
+              }
             >
-              {s.locked ? t("agentPage.memory.unlock") : t("agentPage.memory.lock")}
+              {t("agentPage.memory.save")}
             </Button>
-            {/* Skills is for who manages agents: an owner without it turns the skill on in each agent's own page. */}
-            {can(org, "manage_agents") && (
-              <Link
-                className="agp-more"
-                to="/org/$orgId/settings/$section"
-                params={{ orgId: org.id, section: "skills" }}
-                search={{ skill: s.id }}
-              >
-                {t("agentPage.memory.share")}
-              </Link>
-            )}
+            <Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => setDraft(null)}>
+              {t("agentPage.memory.cancel")}
+            </Button>
           </>
         )}
       </span>
-    </li>
+    </div>
+  );
+}
+
+/**
+ * Caderno (ADR 0167, addendum of 2026-12-02): the page every conversation of the agent reads, for who edits it, and
+ * what it noted in the viewer's own DM, which only they see. Nothing to show: no card.
+ */
+function NotebookCard() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { agent, g } = useAgentEdit();
+  const notebook = useNotebook(org.id, agent.id);
+  const title = t("agentPage.memory.notebook.title");
+  if (notebook.isError && !notebook.data)
+    return (
+      <Card as="section" className="agp-card" aria-labelledby="mem-notebook">
+        <CardHead id="mem-notebook" icon="note" title={title} />
+        <ErrorState error={notebook.error} onRetry={() => void notebook.refetch()} />
+      </Card>
+    );
+  const pages = notebookPages(notebook.data);
+  if (pages.length === 0) return null;
+  return (
+    <Card as="section" className="agp-card" aria-labelledby="mem-notebook">
+      <CardHead
+        id="mem-notebook"
+        icon="note"
+        title={title}
+        hint={{ name: t("common.about", { label: title }), text: t("agentPage.memory.notebook.hint", g) }}
+      />
+      <div className="ac-groups">
+        {pages.map(({ which, page }) => (
+          <NotebookPageView
+            key={which}
+            which={which}
+            page={page}
+            heading={which === "mine" ? t("agentPage.memory.notebook.fromYourDm") : undefined}
+          />
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -332,6 +399,129 @@ function RulesCard({ rules }: { rules: Memory[] }) {
 }
 
 /**
+ * The right hand's learning, on top of its Memory tab: the person's own switch, Forget all (only their own), and for
+ * who configures the workspace, the workspace's switch. Nobody reads anyone else's memories, admins included.
+ */
+function RightHandLearningCard() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { agent } = useAgentEdit();
+  const toast = useToast();
+  const prefs = useTeamWeekPrefs(org.id).data;
+  const setPrefs = useSetTeamWeekPrefs(org.id);
+  const settings = useSettings(org.id).data;
+  const setSettings = useUpdateSettings(org.id);
+  const forget = useForgetRightHandLearned(org.id, agent.id);
+  const [asking, setAsking] = useState(false);
+  const failed = (e: unknown) => toast.show(errorText(t, e), "error");
+  const workspaceOn = settings?.rightHandLearns !== false;
+  return (
+    <Card as="section" className="agp-card" aria-labelledby="mem-learning">
+      <CardHead id="mem-learning" icon="bulb" title={t("agentPage.memory.learning.title")} />
+      <SettingRows>
+        <SettingRow
+          id="mem-learn-mine"
+          title={t("agentPage.memory.learning.fromYou")}
+          hint={t("agentPage.memory.learning.fromYouHint")}
+          status={!workspaceOn ? t("agentPage.memory.learning.workspaceOff") : undefined}
+        >
+          <Switch
+            aria-label={t("agentPage.memory.learning.fromYou")}
+            checked={workspaceOn && !prefs?.learnOff}
+            disabled={!prefs || !workspaceOn}
+            onCheckedChange={(on) => setPrefs.mutate({ learnOff: !on }, { onError: failed })}
+          />
+        </SettingRow>
+        <SettingRow
+          id="mem-learn-forget"
+          title={t("agentPage.memory.learning.forgetAll")}
+          hint={t("agentPage.memory.learning.forgetAllHint")}
+        >
+          {/* A plain button: the red is its confirmation's, where forgetting happens. */}
+          <Button size="sm" onClick={() => setAsking(true)}>
+            {t("agentPage.memory.forget")}
+          </Button>
+        </SettingRow>
+        {can(org, "configure") && settings && (
+          <SettingRow
+            id="mem-learn-workspace"
+            title={t("agentPage.memory.learning.workspace")}
+            hint={t("agentPage.memory.learning.workspaceHint")}
+            value={t("rightHand.settings.groupWorkspace")}
+          >
+            <Switch
+              aria-label={t("agentPage.memory.learning.workspace")}
+              checked={workspaceOn}
+              disabled={setSettings.isPending}
+              onCheckedChange={(on) => setSettings.mutate({ rightHandLearns: on }, { onError: failed })}
+            />
+          </SettingRow>
+        )}
+      </SettingRows>
+      <Dialog
+        open={asking}
+        onOpenChange={(o) => !o && setAsking(false)}
+        title={t("agentPage.memory.learning.forgetTitle")}
+        description={t("agentPage.memory.learning.forgetText")}
+        closeLabel={t("common.close")}
+        size="sm"
+      >
+        <DialogFooter>
+          <Button disabled={forget.isPending} onClick={() => setAsking(false)}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            variant="danger"
+            loading={forget.isPending}
+            disabled={forget.isPending}
+            onClick={() =>
+              forget.mutate(undefined, {
+                onSuccess: () => {
+                  toast.show(t("agentPage.memory.learning.forgotten"));
+                  setAsking(false);
+                },
+                onError: failed,
+              })
+            }
+          >
+            {t("agentPage.memory.learning.forgetAll")}
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </Card>
+  );
+}
+
+/**
+ * The right hand's list in its groups ("Only you", "Everyone in #eng"); any other agent's as one list.
+ */
+function AudienceGroups({ list, row }: { list: Memory[]; row: (m: Memory) => ReactNode }) {
+  const { t } = useTranslation();
+  const { agent } = useAgentEdit();
+  if (!isRightHand(agent)) return <ul className="agp-list agp-mems">{list.map(row)}</ul>;
+  return (
+    <div className="ac-groups">
+      {memoryAudienceGroups(list).map((group) => {
+        const title =
+          group.key === "you"
+            ? t("agentPage.memory.learning.onlyYou")
+            : group.channel
+              ? t("agentPage.memory.learning.everyoneIn", { channel: group.channel })
+              : t("agentPage.memory.learning.everyone");
+        return (
+          <div key={group.key}>
+            <GroupHeading level={3} title={title} />
+            <ul className="agp-list agp-mems" aria-label={title}>
+              {group.items.map(row)}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * What the agent learned on its own, newest first: what matters to people (preferences, facts, decisions), then how
  * it works (its playbook: how-tos, lessons and notes it keeps for itself, none of them in the chat) and the skills it
  * made.
@@ -357,13 +547,7 @@ function LearnedList({ list }: { list: Memory[] }) {
   const how = t("agentPage.memory.playbook", g);
   return (
     <div className="ac-groups">
-      {people.length > 0 && (
-        <ul className="agp-list agp-mems">
-          {people.map((m) => (
-            <LearnedRow key={m.id} m={m} />
-          ))}
-        </ul>
-      )}
+      {people.length > 0 && <AudienceGroups list={people} row={(m) => <LearnedRow key={m.id} m={m} />} />}
       {playbook.length > 0 && (
         <div>
           <GroupHeading
@@ -383,14 +567,18 @@ function LearnedList({ list }: { list: Memory[] }) {
         </div>
       )}
       {skills.length > 0 && (
-        <div>
-          <GroupHeading level={3} title={t("agentPage.memory.skills")} />
-          <ul className="agp-list agp-mems">
-            {skills.map((s) => (
-              <LearnedSkillRow key={s.id} s={s} />
-            ))}
-          </ul>
-        </div>
+        // The skills it made are on its Skills tab, with the rest of what it knows.
+        <p className="small muted">
+          {t("skills.agentTab.madeMoved", { count: skills.length, ...g })}{" "}
+          <Link
+            className="ac-link"
+            to="/org/$orgId/agents/$agentId"
+            params={{ orgId: org.id, agentId: agent.id }}
+            search={{ tab: "skills" }}
+          >
+            {t("skills.agentTab.seeSkills")}
+          </Link>
+        </p>
       )}
     </div>
   );
@@ -417,7 +605,12 @@ export function MemoryTab({ item }: { item?: string }) {
   const linkedKind = linked?.learned && !linked.archived ? "learned" : linked ? memoryTabOf(linked) : null;
   const kind = picked ?? linkedKind ?? (linkedSkill ? "learned" : "known");
   const cols = useRef<HTMLDivElement>(null);
-  useLandOn(cols, item, Boolean(linked) || linkedSkill);
+  useLandOn(cols, item, Boolean(linked));
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (linkedSkill && item)
+      void navigate({ to: "/org/$orgId/skills/$skillId", params: { orgId: org.id, skillId: item }, replace: true });
+  }, [linkedSkill, item, navigate, org.id]);
   const pending = pendingOnAgent(proposals.data ?? [], agent.id);
   // What the agents (or people) applied to it (ADR 0219), in Agent improvements.
   const applied = (proposals.data ?? []).filter((p) => p.agentId === agent.id && p.status === "accepted" && !p.stale);
@@ -467,6 +660,8 @@ export function MemoryTab({ item }: { item?: string }) {
           {pending.map((p) => (
             <ProposalCard key={p.id} proposal={p} />
           ))}
+          <NotebookCard />
+          {isRightHand(agent) && <RightHandLearningCard />}
           {rules.length > 0 && <RulesCard rules={rules} />}
           <Card as="section" className="agp-card" aria-labelledby="mem-known">
             <CardHead
@@ -526,8 +721,9 @@ export function MemoryTab({ item }: { item?: string }) {
             ) : shown.length === 0 ? (
               <NoMemories agent={agent} q={q} none={list.length === 0} onClear={() => setQ("")} />
             ) : (
-              <ul className="agp-list agp-mems">
-                {shown.map((m) => (
+              <AudienceGroups
+                list={shown}
+                row={(m) => (
                   <li key={m.id} className="agp-mem" data-item-id={m.id}>
                     <span>{memoryLine(t, m)}</span>
                     <span className="agp-mem__meta">
@@ -539,8 +735,8 @@ export function MemoryTab({ item }: { item?: string }) {
                       </span>
                     </span>
                   </li>
-                ))}
-              </ul>
+                )}
+              />
             )}
           </Card>
           <p className="page__note">
