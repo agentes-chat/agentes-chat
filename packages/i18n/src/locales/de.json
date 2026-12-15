@@ -23207,6 +23207,7 @@
     "stopOnHome": "Von Start entfernen",
     "onHome": "Auf Start",
     "onHomeDone": "Start zeigt jetzt dieses Dashboard",
+    "updateAll": "Alle aktualisieren",
     "groups": {
       "workspace": "Workspace",
       "roles": "Deine Rollen",
