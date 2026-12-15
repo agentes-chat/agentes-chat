@@ -264,3 +264,34 @@ test("a denied channel or revoked membership prevents dispatch and replies", asy
   await x.tick();
   expect(await x.replies()).toHaveLength(0);
 });
+
+test.each([false, true])(
+  "personal T3 receives only the human DM mention and answers in place (threaded: %s)",
+  async (threaded) => {
+    const x = await fixture("personal");
+    const { db, pubsub, owner, org } = f;
+    const dm = await openDm(db, owner.id, org.id, { userId: x.other.id });
+    const root = await postPersonMessage({ db, pubsub }, x.other.id, org.id, dm.id, { body: "Private background" });
+    const threadId = threaded ? root.id : null;
+    const ask = await postPersonMessage({ db, pubsub }, owner.id, org.id, dm.id, {
+      body: "@sample hello",
+      ...(threadId ? { threadId } : {}),
+    });
+    await db.transaction((tx) =>
+      recordWakes(tx, {
+        orgId: org.id,
+        agentId: x.agentId,
+        hop: 1,
+        stretchId: null,
+        wakes: [{ messageId: ask.id, channelId: dm.id, threadRootId: threadId, reason: "dm" }],
+      }),
+    );
+    await x.tick();
+    await x.tick();
+    await x.tick();
+    const sent = x.calls.filter((c) => c.name === "t3_thread_send");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.args.message).toMatch(/^\[agentes.chat [\da-f-]+\]\n@sample hello$/);
+    expect(await x.replies()).toMatchObject([{ channelId: dm.id, threadId, body: answer.text }]);
+  },
+);

@@ -309,6 +309,47 @@ describe("who wakes a personal external agent (ADR 0283 §4, §10)", () => {
     expect(await reply(bruno.id)).toBe(1);
   });
 
+  test.each([false, true])(
+    "only the owner can invite a personal agent into a human DM (threaded: %s)",
+    async (threaded) => {
+      f = await setup();
+      const bruno = await member("bruno");
+      const { agentId, principal } = await personalExternal(bruno.id);
+      const dm = await openDm(f.db, bruno.id, f.org.id, { userId: f.owner.id });
+      const root = await post(f.owner.id, "private topic", dm.id);
+      const threadId = threaded ? root.id : undefined;
+      await post(f.owner.id, "@dot ignore", dm.id, threadId);
+      await post(bruno.id, "not a request", dm.id, threadId);
+      const ask = await post(bruno.id, "@dot answer", dm.id, threadId);
+      await drainOutbox(f.db, f.handlers);
+      const inbox = async () => (await readInbox(f.db, f.org.id, agentId, {})).items;
+      expect((await inbox()).map((w) => w.message_id)).toEqual([ask.id]);
+      expect(await readExternalThread(f.db, principal, { messageId: ask.id })).toMatchObject({
+        message: { untrusted_text: "@dot answer" },
+        thread_root: null,
+        replies: [],
+        earlier_in_conversation: [],
+      });
+      expect(await codeOf(readExternalThread(f.db, principal, { messageId: root.id }))).toBe("external_agent.channel");
+      expect(await codeOf(readExternalConversation(f.db, principal, { channelId: dm.id }))).toBe(
+        "external_agent.channel",
+      );
+      expect(await codeOf(postAsExternalAgent(traffic(), principal, { channelId: dm.id, text: "unsolicited" }))).toBe(
+        "external_agent.channel",
+      );
+      const answer = await postAsExternalAgent(traffic(), principal, { replyTo: ask.id, text: "ok" });
+      expect(answer.message.thread_root_id).toBe(threadId ?? null);
+      await post(bruno.id, "not addressed", dm.id, threadId);
+      await drainOutbox(f.db, f.handlers);
+      expect((await inbox()).map((w) => w.message_id)).toEqual([ask.id]);
+      await f.db.update(schema.messages).set({ editedAt: new Date() }).where(eq(schema.messages.id, ask.id));
+      expect(await inbox()).toHaveLength(0);
+      expect(await codeOf(postAsExternalAgent(traffic(), principal, { replyTo: ask.id, text: "late" }))).toBe(
+        "external_agent.channel",
+      );
+    },
+  );
+
   test("revoking talk permission cancels an outstanding invitation and prevents new calls", async () => {
     f = await setup();
     const bruno = await member("bruno");
