@@ -24,6 +24,7 @@ import type {
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { checksOf, customHeadline, pressCustom } from "@agenteschat/ui/widgets/custom";
+import { widgetLookOf } from "@agenteschat/ui/widgets/look";
 import {
   chartBlockToWidgetSpec,
   defaultSize,
@@ -424,8 +425,10 @@ export function createFakeDashboards(
       updateWidget: async (orgId, widgetId, patch) => {
         log("dashboards.updateWidget", orgId, widgetId, patch);
         const { d, w } = find(widgetId);
-        const { size, dashboardId, ...rest } = patch;
+        const { size, dashboardId, look, ...rest } = patch;
         Object.assign(w, rest, { updatedAt: at() });
+        // A look as the server keeps it (ADR 0310 §1): its voice and texture filled in, `null` the standard one.
+        if (look !== undefined) w.look = widgetLookOf(look);
         if (size) w.layout = { ...w.layout, ...sizeToLayout(size) };
         if (dashboardId && dashboardId !== d.id) {
           const to = board(dashboardId);
