@@ -155,7 +155,8 @@ Code: web `components/RequestCard.tsx`, `request-card.css`, `over-pages.css`, `c
    nothing is said twice; the values never repeat the why either (`approvalSaidKeys`).
 4. **A command is one block of code** under "Command in bash", never "Language" and "Code" rows in body text; the
    tool's id stays in the technical details. The app's own tools draw no "agentes.chat tool" line over their values.
-5. **Inbox and Activity rows** carry the agent's why under what it wants, never the server's English title.
+5. **Inbox and Activity rows** carry the agent's why under what it wants; the server's title only stands in for one
+   that gave no why.
 6. **"I didn't repeat" lines** (ADR 0064) start where the message's words start, and one where the agent only found
    its own earlier action is not shown to people.
 
