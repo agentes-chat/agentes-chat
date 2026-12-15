@@ -1688,6 +1688,11 @@ export const WORLDS: Record<string, World> = {
   // On the stage, held while it reconnects: the room's members stay, and the header shows no clock that ticks.
   "call-stage": {
     ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      if (!s.agents.some((a) => a.id === LODI_ID)) withRightHand(s);
+      return s;
+    },
     prepare: (api) => {
       callsWorld.prepare?.(api);
       const participants = [
