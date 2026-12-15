@@ -160,7 +160,7 @@ html:not([data-pointer]) .ap-card:focus-visible {
   min-width: 0;
 }
 .ap-exact__command > span {
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 16px;
   color: var(--faint);
 }

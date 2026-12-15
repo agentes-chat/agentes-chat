@@ -54,7 +54,7 @@ function TeamCheckRow({ check }: { check: TeamCheck }) {
   const sentence = <Trans i18nKey={key as "teamChecks.teammate"} values={values} components={{ b: <b /> }} />;
   return (
     <EventPill
-      className="cn-pill cn-pill--part"
+      className="cn-pill cn-pill--part ac-eventpill--start"
       mark={<Icon name={ICONS[targetKind(target)]} size={14} />}
       actions={
         match.channelId ? (

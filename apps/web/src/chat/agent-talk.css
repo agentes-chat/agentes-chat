@@ -71,11 +71,3 @@ html:not([data-pointer]) .talk-line__open:focus-visible::after {
   display: flex;
   flex-direction: column;
 }
-/* Each starts where the message's words start, as a line inside a message does: never centred and indented. */
-.ag-lines > .ac-eventpill {
-  align-items: flex-start;
-}
-.ag-lines > .ac-eventpill > .ac-eventpill__frame,
-.ag-lines > .ac-eventpill .ac-eventpill__actions {
-  justify-content: flex-start;
-}
