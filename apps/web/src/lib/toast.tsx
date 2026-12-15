@@ -6,7 +6,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -141,12 +143,31 @@ export function ToastProvider({
   );
   // Stable: a toast appearing must not re-render everything that can show one.
   const value = useMemo(() => ({ show }), [show]);
+  const stack = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other toasts are other boxes to lift
+  useLayoutEffect(() => {
+    const el = stack.current;
+    if (!el) return;
+    const shown = [...el.children] as HTMLElement[];
+    const lift = () => {
+      const lifts = toastLifts(shown.map((t) => t.offsetHeight));
+      for (const [i, t] of shown.entries()) {
+        t.style.setProperty("--toast-y", `${lifts[i]?.y ?? 0}px`);
+        t.style.setProperty("--toast-n", String(lifts[i]?.n ?? 0));
+      }
+    };
+    lift();
+    // A toast whose words wrap anew (a phone turned) lifts the older ones with it.
+    const ro = new ResizeObserver(lift);
+    for (const t of shown) ro.observe(t);
+    return () => ro.disconnect();
+  }, [toasts]);
   return (
     <ToastContext.Provider value={value}>
       {children}
       {/* In <body>, beside any side panel (also there): everything else goes inert under one, and a Desfazer must not. */}
       {createPortal(
-        <div className="ac-toasts" aria-live="polite">
+        <div ref={stack} className="ac-toasts" aria-live="polite">
           {toasts.map((toast) => (
             <div
               key={toast.id}
@@ -207,6 +228,13 @@ export function ToastProvider({
 export const useToast = () => useContext(ToastContext);
 
 /**
+ * Each toast's lift off the stack's foot (`.ac-toasts`), oldest first: the heights of the toasts newer than it, which
+ * stand under it, and how many they are (a gap each).
+ */
+export const toastLifts = (heights: readonly number[]) =>
+  heights.map((_, i) => ({ y: heights.slice(i + 1).reduce((sum, h) => sum + h, 0), n: heights.length - 1 - i }));
+
+/**
  * A toast's words, a command or a setting in them as code; the agent it names with its face before the name
  * (`.ac-who`), as in the conversation.
  */
@@ -230,14 +258,14 @@ function ToastWords({ toast }: { toast: Toast }) {
  * A word said in a toast's place, for as long as a toast would stay: a window that fills the page says it in a line
  * of its own, where a toast would land on its corner. `at` makes the same words said again new.
  */
-export function useSaid() {
-  const [said, setSaid] = useState<{ text: string; error: boolean; at: number } | null>(null);
+export function useSaid<T extends string = string>() {
+  const [said, setSaid] = useState<{ text: T; error: boolean; at: number } | null>(null);
   useEffect(() => {
     if (!said) return;
     const id = setTimeout(() => setSaid(null), TOAST_MS);
     return () => clearTimeout(id);
   }, [said]);
-  const say = useCallback((text: string, error = false) => setSaid({ text, error, at: Date.now() }), []);
+  const say = useCallback((text: T, error = false) => setSaid({ text, error, at: Date.now() }), []);
   const unsay = useCallback(() => setSaid(null), []);
   return { said, say, unsay };
 }

@@ -217,8 +217,15 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
       return short(i.title);
     case "update_artifact":
       return short(i.title);
+    case "move_files":
+    case "organize_folder":
+      return short(i.folder);
+    case "delete_files":
+      return Array.isArray(i.folders) ? short(i.folders.filter((f) => typeof f === "string").join(", ")) : undefined;
     case "run_code":
       return short(i.language);
+    case "search_files":
+      return short(i.pattern);
     case "write_file":
     case "read_file":
     case "review_media":
@@ -234,8 +241,21 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
     case "browser_open":
     case "browser_tabs":
       return siteOf(i.url);
+    // Where a file went: the host alone, since an upload address carries its signature.
+    case "send_file_to_url":
+      return siteOf(i.url)?.split("/")[0];
     case PERMISSION_TOOL:
       return promptLabel(i);
+    // The phone tools (ADR 0215 §18): the phone's name as the agent gave it, none when it left it out for a code
+    // session's only phone. By name: a connected app's tool can start with `phone_` too.
+    case "phone_install":
+    case "phone_launch":
+    case "phone_flow":
+    case "phone_record":
+    case "phone_screenshot":
+    case "phone_repair":
+    case "phone_logs":
+      return short(i.phone);
     default:
       return undefined;
   }
@@ -256,6 +276,7 @@ const FILE_FIELD: Readonly<Record<string, string>> = {
   read_document: "file",
   edit_document: "file",
   generate_image: "canvas",
+  generate_video: "start_image",
 };
 
 /** Drive tools by id: the file's title, only when it belongs to this same channel (so no title leaks elsewhere). */

@@ -60,6 +60,7 @@ export function Face({
   dir,
   className,
   size = "md",
+  framed,
   state,
   name: given,
 }: {
@@ -67,6 +68,7 @@ export function Face({
   dir: Dir;
   className?: string;
   size?: "sm" | "md";
+  framed?: boolean;
   state?: "idle" | "waiting" | "writing";
   /** The name when the directory may not have it yet (`joinerOf`). */
   name?: string;
@@ -75,7 +77,17 @@ export function Face({
   if (!actor) return null;
   const name = given ?? nameOf(t, dir, actor);
   if (actor.type === "agent")
-    return <AgentAvatar agentId={actor.id} name={name} size={size} state={state} className={className} labelled />;
+    return (
+      <AgentAvatar
+        agentId={actor.id}
+        name={name}
+        size={size}
+        framed={framed}
+        state={state}
+        className={className}
+        labelled
+      />
+    );
   return (
     <ActorAvatar actor={{ type: "person", id: actor.id }} name={name} size={size} className={className} labelled />
   );
@@ -172,6 +184,8 @@ type WhatKey =
   | "answered"
   | "answeredIn"
   | "dm"
+  | "callIncoming"
+  | "callMissed"
   | "question"
   | "issueAssigned"
   | "issueComment"
@@ -235,6 +249,7 @@ type WhatKey =
   | "adminAskWebhook"
   | "adminAskVoice"
   | "adminAskConnector"
+  | "talkRequest"
   | "reaction";
 
 /** The line on top of a row: who did what, where. */
@@ -299,6 +314,10 @@ export function Headline({
       return label ? k("replied", { names, label, count }) : k("repliedThread", { names, count });
     case "dm":
       return k("dm", { name });
+    case "call_incoming":
+      return k("callIncoming", { name });
+    case "call_missed":
+      return k("callMissed", { name });
     case "agent_reply":
       return label ? k("answeredIn", { name, label }) : k("answered", { name });
     case "agent_question":
@@ -446,6 +465,12 @@ export function Headline({
             : n.latest.reason === "connector"
               ? k("adminAskConnector", { name, service: n.latest.title ?? "" })
               : k("adminAskCreate", { name });
+    case "talk_request":
+      return k("talkRequest", {
+        name,
+        agent:
+          (n.source.agentId && dir.anyAgent(n.source.agentId)?.name) || n.source.label || t("channel.unknownAgent"),
+      });
     case "approval_cover":
       return k(
         n.latest.statusTo === "declined"

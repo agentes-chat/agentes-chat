@@ -27,8 +27,23 @@ const OwnMcp = z
           name: z.string(),
           type: z.enum(["stdio", "http", "sse"]),
           needs: z.array(z.string()).optional(),
+          optional: z.array(z.string()).optional().openapi({
+            description:
+              "Variables it names only with a default value (`VAR:-default`): nothing is missing, a Vault key only replaces the default.",
+          }),
+          tools: z.array(z.string()).optional().openapi({
+            description:
+              "Its tools, as a turn that loaded it last listed them (runner protocol 103); absent until one did.",
+          }),
           on: z.boolean(),
-          keys: z.array(z.string()),
+          keys: z.array(z.string()).openapi({ description: "Vault keys picked for it by hand." }),
+          auto: z.array(z.string()).openapi({
+            description: "Variables it waits for that a Vault key of the same name fills by itself.",
+          }),
+          missing: z.array(z.string()).openapi({
+            description: "Variables it waits for that no Vault key fills yet.",
+          }),
+          hidden: z.array(z.string()).openapi({ description: "Its tools this agent doesn't get." }),
         }),
       )
       .optional()
@@ -38,7 +53,7 @@ const OwnMcp = z
       }),
     canAdd: z.boolean().openapi({
       description:
-        "The viewer connected the computer: only they add a server or a key; anyone who manages the agent removes.",
+        "The computer is the viewer's (they connected it, or are the recorded pairer of the server's own computer): only they add a server or a key; anyone who manages the agent removes.",
     }),
     vaultKeys: z.array(z.string()).nullable().openapi({
       description: "Vault keys shared with the agent the viewer may pick; null when the agent may not see the Vault.",
@@ -57,7 +72,7 @@ const Computer = z
     }),
     ownMcp: OwnMcp.nullable().openapi({
       description:
-        "Claude Code also loads MCP servers of whoever connected its computer (ADR 0032). For whoever owns or manages the agent on a connected computer; null elsewhere.",
+        "Claude Code also loads MCP servers of the person whose computer it uses (ADR 0032). For whoever owns or manages the agent on one they connected, or on the server's own computer in single mode (its recorded pairer's); null elsewhere.",
     }),
   })
   .openapi("AgentComputer");
@@ -90,6 +105,10 @@ const AgentBrowser = z
       .uuid()
       .nullable()
       .openapi({ description: "Its default browser: a shared browser profile it may use (ADR 0110); null = its own." }),
+    chromeMissing: z.boolean().openapi({
+      description:
+        "On, but its computer has no Google Chrome (nor the runner's own Chrome for Testing): every command fails until one is installed (ADR 0133).",
+    }),
   })
   .openapi("AgentBrowser");
 
@@ -145,6 +164,7 @@ export function sandboxRoutes(deps: AppDeps) {
                   z.object({
                     name: z.string().min(1).max(64),
                     keys: z.array(z.string().min(1).max(64)).max(10).optional(),
+                    hidden: z.array(z.string().min(1).max(128)).max(200).optional(),
                   }),
                 )
                 .max(40),
