@@ -47,11 +47,22 @@ test("a personal workspace's defaults (ADR 0159): the engine and the apps agree,
   expect(sidebarToolOrderOf(undefined, PERSONAL_SIDEBAR_ITEMS)).toEqual([...PERSONAL_SIDEBAR_ITEMS]);
 });
 
-test("a stored tools' order is never trusted as is: unknown tools dropped, repeats once, new tools at the end", () => {
+test("a stored tools' order is never trusted as is: unknown tools dropped, repeats once, new tools in their default place", () => {
+  // Each tool the order lacks goes right after the one it follows by default (`withMissingTools`).
   expect(sidebarToolOrderOf(["calendar", "nope", "calendar", "drive"])).toEqual([
+    "waiting",
+    "agents",
+    "threads",
+    "issues",
+    "wiki",
     "calendar",
+    "team",
+    "skills",
+    "dashboards",
+    "code",
+    "taskManager",
     "drive",
-    ...SIDEBAR_ITEMS.filter((i) => i !== "calendar" && i !== "drive"),
+    "routines",
   ]);
   expect(sidebarToolOrderOf("drive")).toEqual([...SIDEBAR_ITEMS]);
 });
@@ -63,14 +74,18 @@ test("a saved layout holding a removed tool and an unknown one reads as the tool
     wiki: "always",
   });
   expect(sidebarToolOrderOf(["approvals", "drive", "proposals", "from_a_newer_server"])).toEqual([
+    ...SIDEBAR_ITEMS.filter((i) => i !== "drive" && i !== "routines" && i !== "calendar" && i !== "team").slice(0, 5),
     "drive",
-    ...SIDEBAR_ITEMS.filter((i) => i !== "drive"),
+    "routines",
+    "calendar",
+    "team",
+    ...SIDEBAR_ITEMS.slice(SIDEBAR_ITEMS.indexOf("team") + 1),
   ]);
   expect(sidebarOrderOf(["approvals", "tools", "channels", "agents", "people"])).toEqual([...SIDEBAR_SECTIONS]);
 });
 
 test("a stored sidebar view is never trusted as is: known orders only, each pin once, five at most, no old keys", () => {
-  const none = { favorites: null, sections: null, dms: "all" as const };
+  const none = { favorites: null, sections: null, dms: "all" as const, toolsMode: "list" as const, blocks: null };
   expect(sidebarViewOf(undefined)).toEqual({ agentSort: "workspace", pins: null, ...none });
   expect(
     sidebarViewOf({
@@ -246,6 +261,7 @@ test("the tools' order: each person's own, per workspace, every tool once, besid
   const driveFirst = [
     "drive",
     "waiting",
+    "agents",
     "threads",
     "issues",
     "wiki",
@@ -273,13 +289,11 @@ test("the tools' order: each person's own, per workspace, every tool once, besid
     "agents",
   ]);
 
-  // A tab left open across a deploy: a tool it never knew drops, one it lacks goes to the end, a repeat counts once.
-  const forgotten = [...driveFirst.slice(1), "drive"];
-  for (const stale of [
-    driveFirst.slice(1),
-    ["settings", "proposals", ...driveFirst.slice(1)],
-    [...forgotten, "drive"],
-  ]) {
+  // A tab left open across a deploy: a tool it never knew drops, one it lacks goes back to its default place (Drive
+  // after Wiki), a repeat counts once.
+  const rest = driveFirst.slice(1);
+  const forgotten = [...rest.slice(0, rest.indexOf("wiki") + 1), "drive", ...rest.slice(rest.indexOf("wiki") + 1)];
+  for (const stale of [rest, ["settings", "proposals", ...rest], [...rest, "wiki"]]) {
     const res = await put({ order: stale });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ order: forgotten });
@@ -307,7 +321,7 @@ test("the sidebar view: each person's own, per workspace, beside the tools' plac
   const put = (json: unknown, b = owner) => b(`${sidebar}/view`, { method: "PUT", json });
 
   // Never saved: no pins yet, so the apps pin the person's own agents.
-  const none = { favorites: null, sections: null, dms: "all" as const };
+  const none = { favorites: null, sections: null, dms: "all" as const, toolsMode: "list" as const, blocks: null };
   expect(await view()).toEqual({ agentSort: "workspace", pins: null, ...none });
   await owner(sidebar, { method: "PATCH", json: { item: "wiki", place: "always" } });
   const mine = {

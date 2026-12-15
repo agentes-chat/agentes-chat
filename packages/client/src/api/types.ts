@@ -9156,6 +9156,7 @@ export interface NoticePrefs {
 /** A tool at the top of the sidebar (`SIDEBAR_ITEMS` in packages/engine/src/sidebar-items.ts). */
 export type SidebarItem =
   | "waiting"
+  | "agents"
   | "threads"
   | "issues"
   | "wiki"
@@ -9189,6 +9190,10 @@ export interface SidebarChannelSection {
 }
 /** What Mensagens diretas lists: everyone in the workspace, or only who I talked to. */
 export type SidebarDmShow = "all" | "recent";
+/** How the tools show on top of the sidebar panel (`SIDEBAR_TOOLS_MODES`, packages/engine/src/sidebar-items.ts). */
+export type SidebarToolsMode = "list" | "compact" | "section";
+/** A block of a team's sidebar panel (`SIDEBAR_BLOCKS`, packages/engine/src/sidebar-items.ts). */
+export type SidebarBlock = "tools" | "favorites" | "channels" | "alerts" | "dms" | "others";
 /** How my sidebar shows the agents, my Favoritos and my channel sections, in one workspace (`GET …/me/sidebar/view`). */
 export interface SidebarView {
   agentSort: AgentSort;
@@ -9200,6 +9205,10 @@ export interface SidebarView {
   sections?: SidebarChannelSection[] | null;
   /** Absent: `all`. */
   dms?: SidebarDmShow;
+  /** How the tools show (ADR 0310). Absent: `list`. */
+  toolsMode?: SidebarToolsMode;
+  /** The order of a team's blocks (ADR 0310). Null or absent: the default (`blocksOf`). */
+  blocks?: SidebarBlock[] | null;
 }
 
 /**

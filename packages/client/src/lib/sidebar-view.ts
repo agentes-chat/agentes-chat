@@ -1,4 +1,12 @@
-import type { Agent, AgentGroup, SidebarChannelSection, SidebarPins, SidebarView } from "../api/types";
+import type {
+  Agent,
+  AgentGroup,
+  SidebarBlock,
+  SidebarChannelSection,
+  SidebarPins,
+  SidebarToolsMode,
+  SidebarView,
+} from "../api/types";
 import { groupOf } from "./agent-groups";
 
 /** At most this many pinned rows on top of each section (`SIDEBAR_PIN_LIMIT`, packages/engine/src/sidebar-items.ts). */
@@ -247,4 +255,49 @@ export function moveChannelBy(sections: readonly SidebarChannelSection[], channe
   return sections.map((s) =>
     s.channelIds.includes(channelId) ? { ...s, channelIds: moveBy(s.channelIds, channelId, delta) } : s,
   );
+}
+
+// ── One sidebar panel (ADR 0310): how the tools show and the order of a team's blocks ──
+
+/** The tools' ways to show, the default first (mirrors `SIDEBAR_TOOLS_MODES`, packages/engine/src/sidebar-items.ts). */
+export const SIDEBAR_TOOLS_MODES = ["list", "compact", "section"] as const satisfies readonly SidebarToolsMode[];
+/** A team's blocks in their default order (mirrors `SIDEBAR_BLOCKS`, packages/engine/src/sidebar-items.ts). */
+export const SIDEBAR_BLOCKS = [
+  "tools",
+  "favorites",
+  "channels",
+  "alerts",
+  "dms",
+  "others",
+] as const satisfies readonly SidebarBlock[];
+
+/** How the tools show: the saved choice, else (never saved, an older server, an unknown word) a row each. */
+export const toolsModeOf = (view: Pick<SidebarView, "toolsMode">): SidebarToolsMode =>
+  (SIDEBAR_TOOLS_MODES as readonly unknown[]).includes(view.toolsMode) ? (view.toolsMode as SidebarToolsMode) : "list";
+
+/**
+ * A team's blocks in the person's order: the saved ones this build knows, each once, with any the order lacks in its
+ * default place (right after the block it follows by default), as the server's `sidebarBlocksOf` stores them. Never
+ * saved: the default order.
+ */
+export function blocksOf(view: Pick<SidebarView, "blocks">): SidebarBlock[] {
+  const saved = (view.blocks ?? []).filter((b): b is SidebarBlock => (SIDEBAR_BLOCKS as readonly string[]).includes(b));
+  const out = [...new Set(saved)];
+  let after = -1;
+  for (const id of SIDEBAR_BLOCKS) {
+    const at = out.indexOf(id);
+    if (at < 0) out.splice(++after, 0, id);
+    else after = at;
+  }
+  return out;
+}
+
+/** The blocks with `block` one step up (-1) or down (1); saved as null when that is the default order. */
+export function moveBlock(
+  view: Pick<SidebarView, "blocks">,
+  block: SidebarBlock,
+  delta: -1 | 1,
+): SidebarBlock[] | null {
+  const next = moveBy(blocksOf(view), block, delta);
+  return next.join() === SIDEBAR_BLOCKS.join() ? null : next;
 }
