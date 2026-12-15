@@ -76,6 +76,8 @@ export interface WidgetBoardProps {
   onOpen: (widgetId: string) => void;
   /** "Change when it updates" (else it opens the widget, whose panel changes it). */
   onChangeSchedule?: (widgetId: string) => void;
+  /** The widget whose panel is open: it keeps its look on while the board rests (ADR 0310 §3). */
+  openId?: string | null;
 }
 
 /**
@@ -87,7 +89,16 @@ export interface WidgetBoardProps {
  * way, a pixel well marks where it lands), the grip's keys, the size menu, remove. Every change is saved at once
  * (`useSaveLayout`, optimistic) and the cells slide to their new places; a remove asks first (`RemoveWidgetDialog`).
  */
-export function WidgetBoard({ orgId, board, arranging, tiles, homeTiles, onOpen, onChangeSchedule }: WidgetBoardProps) {
+export function WidgetBoard({
+  orgId,
+  board,
+  arranging,
+  tiles,
+  homeTiles,
+  onOpen,
+  onChangeSchedule,
+  openId = null,
+}: WidgetBoardProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const save = useSaveLayout(orgId);
@@ -218,6 +229,7 @@ export function WidgetBoard({ orgId, board, arranging, tiles, homeTiles, onOpen,
               organizing={organizing}
               grip={organizing ? gripOf(item) : undefined}
               isNew={fresh.has(item.id)}
+              open={openId === item.id}
               now={now}
               onOpen={() => onOpen(item.id)}
               onChangeSchedule={() => (onChangeSchedule ?? onOpen)(item.id)}
@@ -250,6 +262,7 @@ function BoardWidget({
   organizing,
   grip,
   isNew,
+  open,
   now,
   onOpen,
   onChangeSchedule,
@@ -263,6 +276,8 @@ function BoardWidget({
   organizing: boolean;
   grip?: GripProps;
   isNew: boolean;
+  /** Its panel is open. */
+  open: boolean;
   now: number;
   onOpen: () => void;
   onChangeSchedule: () => void;
@@ -296,6 +311,8 @@ function BoardWidget({
       size={{ w: widget.layout.w, h: widget.layout.h }}
       locale={i18n.language}
       {...parts}
+      calm
+      on={open}
       onOpen={onOpen}
       board={board}
       actions={

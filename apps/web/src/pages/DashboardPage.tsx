@@ -228,6 +228,7 @@ function Board({
           arranging={arranging}
           onOpen={(id) => onWidget(id)}
           onChangeSchedule={(id) => onWidget(id)}
+          openId={widgetId}
         />
       )}
       <WidgetPanel orgId={org.id} widgetId={widgetId} onClose={() => onWidget(null)} />
