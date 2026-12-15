@@ -4836,12 +4836,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
 }
 
 /* Settings › About's update: each way to update (Docker, without it), its name 4 above its command, 16 between. */
-.about-highlights {
-  display: grid;
-  gap: var(--space-2);
-  padding-inline-start: var(--space-4);
-  margin: 0;
-}
 .about-update {
   display: flex;
   flex-direction: column;

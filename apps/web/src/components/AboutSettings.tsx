@@ -1,3 +1,4 @@
+import "./about-highlights.css";
 import { instanceQuery } from "@agenteschat/client";
 import { LICENSE_URL } from "@agenteschat/client/lib/about";
 import { dockerUpgrade, nativeUpgrade, type ServerRelease } from "@agenteschat/client/lib/server-release";

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { INLINE, parseMarkdown } from "../markdown";
+import "../styles/release-notes.css";
 
 function external(raw: string, label: string, key: number, open?: (url: string) => void) {
   let url: URL;
