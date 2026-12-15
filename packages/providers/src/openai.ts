@@ -36,6 +36,13 @@ import {
 } from "./types";
 
 /**
+ * The catalog id of a model an endpoint serves under its own name: Amazon Bedrock names OpenAI's `openai.gpt-6.3-astra`
+ * (on `bedrock-mantle`) and `us.openai.gpt-6.3-astra` / `global.openai.gpt-6.3-astra` (on `bedrock-runtime`, which
+ * takes only a cross-Region profile), so its reasoning is asked for as the catalog's row does.
+ */
+const servedAs = (model: string) => model.replace(/^(?:[a-z]{2,6}\.)?openai\./, "");
+
+/**
  * OpenAI over the Responses API, streaming. A client per call with the
  * org's key (and optional organization/project headers).
  *
@@ -83,7 +90,7 @@ export function createOpenAIProvider(
         outputTokens: null,
         outputChars: 0,
       };
-      const info = MODEL_CATALOG[request.model];
+      const info = MODEL_CATALOG[servedAs(request.model)];
       const effort = request.effort === "none" && info?.leastThinking !== "off" ? "low" : effortWithin(request.effort);
       const call = async (summary: boolean) => {
         const stream = client(apiKey, organization, project).responses.stream(

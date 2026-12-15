@@ -261,6 +261,30 @@ describe("OpenAI adapter (Responses API, scripted transport)", () => {
     expect(await effortOf("gpt-6.1-sol")).toEqual({ effort: "low", summary: "auto" });
   });
 
+  test("a model Amazon Bedrock serves under its own id reasons as its catalog row does", async () => {
+    const reasoningOf = async (model: string) => {
+      const { fetcher, requests } = scripted(
+        sse([
+          { type: "response.created", response: baseResponse({ status: "in_progress", output: [] }) },
+          { type: "response.completed", response: baseResponse({ output: [] }) },
+        ]),
+      );
+      const provider = createOpenAIProvider({ fetch: fetcher, maxRetries: 0 });
+      await provider.stream(
+        { model, system: "s", messages: [{ role: "user", content: "hi" }], maxTokens: 10, effort: "none" },
+        { apiKey: "k", onDelta: () => {} },
+      );
+      return requests[0]?.body.reasoning;
+    };
+    const asked = { effort: "low", summary: "auto" };
+    expect(await reasoningOf("gpt-6.3-astra")).toEqual(asked);
+    expect(await reasoningOf("openai.gpt-6.3-astra")).toEqual(asked);
+    expect(await reasoningOf("us.openai.gpt-6.3-astra")).toEqual(asked);
+    expect(await reasoningOf("global.openai.gpt-6.3-astra")).toEqual(asked);
+    // Another maker's model of a likeness is no OpenAI row.
+    expect(await reasoningOf("acme.gpt-6.3-astra")).toBeUndefined();
+  });
+
   test("reasoning summaries: asked for, told as notes; an organization refused them gets the call without", async () => {
     const thought = {
       type: "reasoning",
