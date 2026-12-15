@@ -17,7 +17,7 @@ import { cx } from "../cx";
 import { DarkSurface, useDarkTheme } from "../hooks/useDarkTheme";
 import { Icon } from "../icons/Icon";
 import { DitherLine } from "./ChartPieces";
-import type { CustomHandlers } from "./CustomBody";
+import { CustomButtons, type CustomHandlers, hasTape } from "./CustomBody";
 import { formatWidgetNumber, seriesTip } from "./format";
 import { useGroundDither } from "./ground";
 import { type GroundTones, groundTones, isDarkGround, restTone, type WidgetLook } from "./look";
@@ -58,11 +58,14 @@ export type WidgetCardProps = {
   locale: string;
   /**
    * Who looks after it: its face in its tile (an `AgentAvatar` 16 high, `xs` and framed, wearing its aura while it
-   * works on the widget), in the balloon of what it says or, with nothing to say, beside its name at the card's foot.
-   * `peek`: the agent alone, with no tile, as it peeks over the card's top edge.
+   * works on the widget), in the balloon of what it says or, with nothing to say, beside its name at the card's foot;
+   * with a look, in the card's top corner. `peek`: the agent alone, with no tile, as it peeks over the card's top edge.
    */
   agent: { face: ReactNode; peek?: ReactNode; name: string };
-  /** When its data was read ("54 min ago"), in the head's corner; the head's buttons take its place under the pointer. */
+  /**
+   * When its data was read ("54 min ago"), in the head's corner; the head's buttons take its place under the pointer.
+   * Not with a look: its agent's face has the corner (the panel says when).
+   */
   when?: string | undefined;
   /** While it builds or updates: what its agent is doing now ("reading GitHub"), after its name in the foot. */
   step?: string | undefined;
@@ -120,8 +123,10 @@ const FLASH_MS = 1200;
  * aura; the last data stays readable. New data flashes once in the agent's tone and a number counts up to it. Under the
  * pointer the card stays put and its agent, on its own with no tile, peeks over the top edge. A failure greys the last
  * data out and the agent says why in its balloon, the way out (Resolve, Connect) beside it. With a look (ADR 0310) the
- * card takes its ground, voice and texture; on a board (`calm`) it rests in the standard card and its ground dithers in
- * under the pointer, on the keyboard's focus and while it is open (`on`), its ink turning halfway.
+ * card takes its ground, voice and texture, its agent's face sits in its top corner (no name at its foot, no time, no
+ * peek), what the agent says is a quiet caption and its numbers grow; on a board (`calm`) it rests in the standard
+ * card's surface and ink and its ground dithers in under the pointer, on the keyboard's focus and while it is open
+ * (`on`), its ink turning halfway. A custom widget's buttons close it, under its body and what its agent says.
  */
 export function WidgetCard({
   title,
@@ -159,7 +164,8 @@ export function WidgetCard({
   // A calm card shows its look while the pointer is on it (a finger pressing it too) or the keyboard is in it.
   const [near, setNear] = useState(false);
   const [keyed, setKeyed] = useState(false);
-  const resting = Boolean(look) && calm;
+  const looked = Boolean(look);
+  const resting = looked && calm;
   const lit = useGroundDither(ground, Boolean(look), Boolean(look) && (!calm || near || keyed || on));
   const shade = look ? lookShade(look, lit, dark) : null;
   const chart = shade?.chart;
@@ -209,7 +215,7 @@ export function WidgetCard({
       aria-busy={busy || undefined}
       style={{ ...widgetTileVars(tone, shade?.dark ?? dark), ...(shade ? lookVars(shade.tones) : null), ...style }}
       onPointerEnter={(e) => {
-        if (peek === "none" && !organize && e.pointerType === "mouse") setPeek("mounted");
+        if (peek === "none" && !organize && !looked && e.pointerType === "mouse") setPeek("mounted");
         if (resting) setNear(true);
         onPointerEnter?.(e);
       }}
@@ -228,6 +234,8 @@ export function WidgetCard({
       {...rest}
     >
       {look && <span ref={ground} className="wg__ground" aria-hidden="true" />}
+      {/* A custom widget's warning tape, along the card's own foot (under the content, over its ground). */}
+      {status !== "building" && hasTape(spec) && <span className="wc-tape" aria-hidden="true" />}
       <DarkSurface.Provider value={shade?.dark ?? null}>
         {peek !== "none" && !organize && (
           <span className="wg__peek" aria-hidden="true">
@@ -242,7 +250,13 @@ export function WidgetCard({
           ) : (
             <span className="wg__title">{title}</span>
           )}
-          {when && status === "ok" && !organize && <span className="wg__time">{when}</span>}
+          {when && status === "ok" && !organize && !looked && <span className="wg__time">{when}</span>}
+          {looked && !organize && (
+            <span className="wg__by">
+              <span aria-hidden="true">{agent.face}</span>
+              <span className="ac-visually-hidden">{agent.name}</span>
+            </span>
+          )}
           {organize ? (
             <span className="wg__arr">
               <Menu
@@ -305,6 +319,7 @@ export function WidgetCard({
             withNote={false}
             words={words}
             custom={custom}
+            customApart
           />
           {board && cut.cut && onOpen && (
             <CardMore
@@ -325,6 +340,10 @@ export function WidgetCard({
             {failed?.action ? <span className="wg__sayact">{failed.action}</span> : null}
           </div>
         ) : null}
+        {/* A custom widget's buttons close it: a cut card fades its parts, never its buttons. */}
+        {spec?.kind === "custom" && status !== "building" && (
+          <CustomButtons spec={spec} locale={locale} handlers={custom} />
+        )}
         <WidgetBleed
           spec={status === "building" ? null : spec}
           color={tone}
@@ -334,7 +353,7 @@ export function WidgetCard({
         />
         {footer ? (
           <div className="wg__foot wg__foot--note">{footer}</div>
-        ) : line ? null : (
+        ) : line || looked ? null : (
           <div className="wg__foot wg__rest">
             <span className="wg__sayface">{agent.face}</span>
             <b className="wg__name">{agent.name}</b>

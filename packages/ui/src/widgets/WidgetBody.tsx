@@ -6,6 +6,7 @@ import { bayerAt, parseColor } from "../sky/math";
 import { ChartTip, type ChartTipAt, DitherLine, useChartCursor, useElementWidth } from "./ChartPieces";
 import { CustomBody, type CustomHandlers } from "./CustomBody";
 import type { CustomWords } from "./custom";
+import { Figure } from "./Figure";
 import { formatWidgetNumber, formatWithUnit, isMarkUnit, seriesTip, useCountUp, widgetDigits } from "./format";
 import type {
   BarsWidgetSpec,
@@ -25,7 +26,7 @@ import type {
   WidgetStatus,
 } from "./spec";
 import { kpiText } from "./spec";
-import { ditherTile, WIDGET_CELL, type WidgetColor, widgetTones } from "./tiles";
+import { ditherTile, goalFill, WIDGET_CELL, type WidgetColor, widgetTones } from "./tiles";
 
 /** The words a few kinds draw with, in the reader's language (the apps pass them from `widgets.kindWords.*`). */
 export interface WidgetWords {
@@ -61,6 +62,8 @@ export interface WidgetBodyProps {
   words?: WidgetWords;
   /** A custom widget's buttons and ticks (ADR 0310 §5): without them, they wait. */
   custom?: CustomHandlers | undefined;
+  /** On a card, which draws a custom widget's buttons and tape itself (`CustomButtons`, `hasTape`). */
+  customApart?: boolean;
 }
 
 /**
@@ -82,6 +85,7 @@ export function WidgetBody({
   withNote = true,
   words,
   custom,
+  customApart = false,
 }: WidgetBodyProps) {
   if (status === "building" || !spec) {
     return (
@@ -170,7 +174,14 @@ export function WidgetBody({
     case "custom":
       return (
         <>
-          <CustomBody spec={spec} color={color} locale={locale} words={words?.custom} handlers={custom} />
+          <CustomBody
+            spec={spec}
+            color={color}
+            locale={locale}
+            words={words?.custom}
+            handlers={custom}
+            apart={customApart}
+          />
           {note}
         </>
       );
@@ -204,7 +215,9 @@ function KpiBody({
         {spec.prefix && (
           <small className={isMarkUnit(spec.prefix) ? "wk-num__pre wk-num__mark" : "wk-num__pre"}>{spec.prefix}</small>
         )}
-        <span>{formatWidgetNumber(shown, locale, widgetDigits(spec.value))}</span>
+        <span>
+          <Figure text={formatWidgetNumber(shown, locale, widgetDigits(spec.value))} />
+        </span>
         {spec.suffix && (
           <small className={isMarkUnit(spec.suffix) ? "wk-num__suf wk-num__mark" : "wk-num__suf"}>{spec.suffix}</small>
         )}
@@ -240,11 +253,17 @@ function GoalBody({ spec, locale }: { spec: GoalWidgetSpec; locale: string }) {
         <small className="wk-num__pct">%</small>
       </div>
       <div className="wk-goal__track">
-        <div className="wk-goal__fill" style={{ width: `${pct}%` }} />
+        <GoalFill pct={pct} />
       </div>
       <div className="wk-sub">{spec.line}</div>
     </>
   );
+}
+
+/** A goal's fill (`goalFill`): on a look, whole cells, the last one dithered when reached in part. */
+export function GoalFill({ pct }: { pct: number }) {
+  const fill = goalFill(pct);
+  return <div className="wk-goal__fill" style={fill.style} data-part={fill.part || undefined} />;
 }
 
 function BarsBody({ spec, size, locale }: { spec: BarsWidgetSpec; size: { w: number; h: number }; locale: string }) {
@@ -395,7 +414,7 @@ function StatsBody({ spec, color, locale }: { spec: StatsWidgetSpec; color: Widg
           <span className="wk-stat__l">{it.label}</span>
           <span className="wk-stat__v">
             {it.prefix && <small className="wk-stat__pre">{it.prefix}</small>}
-            {formatWidgetNumber(it.value, locale)}
+            <Figure text={formatWidgetNumber(it.value, locale)} />
             {it.suffix && <small className="wk-stat__suf">{it.suffix}</small>}
           </span>
           {it.delta && (

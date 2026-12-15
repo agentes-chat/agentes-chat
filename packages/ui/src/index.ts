@@ -642,7 +642,7 @@ export {
   useElementSize,
   useElementWidth,
 } from "./widgets/ChartPieces";
-export { CustomBody, type CustomHandlers } from "./widgets/CustomBody";
+export { CustomBody, CustomButtons, type CustomHandlers } from "./widgets/CustomBody";
 export { formatWidgetNumber, formatWithUnit, seriesTip, useCountUp, widgetDigits } from "./widgets/format";
 export { GROUND_STEP_MS, GROUND_STEPS, groundMask, useGroundDither } from "./widgets/ground";
 export { WidgetLookPicker } from "./widgets/LookPicker";

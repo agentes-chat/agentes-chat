@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useId, useState } from "react";
 import { Checkbox } from "../components/Checkbox";
 import { useDarkTheme } from "../hooks/useDarkTheme";
 import { Icon, type IconName } from "../icons/Icon";
@@ -19,10 +19,14 @@ import {
   namesOf,
   numberOf,
   primaryIndex,
+  type TimeLeft,
   textOf,
+  timeLeft,
 } from "./custom";
+import { Figure } from "./Figure";
 import { formatWidgetNumber, isMarkUnit, useCountUp, widgetDigits } from "./format";
-import { ditherTile, type WidgetColor, widgetTones } from "./tiles";
+import type { WidgetSpec } from "./spec";
+import { ditherTile, goalFill, type WidgetColor, widgetTones } from "./tiles";
 
 /** What a custom widget's buttons and ticks do (ADR 0310 §5): the app's to carry out. */
 export interface CustomHandlers {
@@ -35,6 +39,8 @@ export interface CustomHandlers {
   go?: (action: CustomAction, button: CustomButton) => void;
   /** Whether this person can carry it out here (the agent is one they talk to, the channel one they see): else no button. */
   can?: (action: CustomAction) => boolean;
+  /** The face of the agent a button asks or opens, drawn in place of its icon: null for any other button. */
+  face?: (action: CustomAction) => ReactNode;
   /** A change on its way: the buttons and ticks wait for it. */
   pending?: boolean;
 }
@@ -47,8 +53,9 @@ const ACTION_ICONS: Record<ReturnType<typeof customActionKind>, IconName | null>
 };
 
 /**
- * A custom widget (ADR 0310 §4): its parts top to bottom, then its buttons. Its large numbers and words speak in the
- * widget's voice (the card's `data-voice`); its charts take `color` as every kind's do.
+ * A custom widget (ADR 0310 §4): its parts top to bottom, then its buttons. On a card (`apart`) the card draws its
+ * buttons under its body (`CustomButtons`) and its tape along its own foot, so a cut never hides them. Its large
+ * numbers and words speak in the widget's voice (the card's `data-voice`); its charts take `color` as every kind's do.
  */
 export function CustomBody({
   spec,
@@ -56,50 +63,83 @@ export function CustomBody({
   locale,
   words,
   handlers,
+  apart = false,
 }: {
   spec: CustomWidgetSpec;
   color: WidgetColor;
   locale: string;
   words?: CustomWords | undefined;
   handlers?: CustomHandlers | undefined;
+  apart?: boolean;
 }) {
-  const format = (n: number) => formatWidgetNumber(n, locale);
-  const buttons = (spec.buttons ?? []).map((button, index) => ({ button, index }));
-  const primary = primaryIndex(spec.buttons ?? []);
-  // A button this person can't carry out here isn't drawn, as Ask isn't for who can't talk to its agent.
-  const shown = buttons.filter(({ button }) => handlers?.can?.(button.action) !== false);
   return (
     <div className="wc">
-      {spec.parts.map((part, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the parts, in order
-        <Part key={i} part={part} data={spec.data} color={color} locale={locale} words={words} handlers={handlers} />
-      ))}
-      {shown.length > 0 && (
-        <div className="wc-acts">
-          {shown.map(({ button, index }) => {
-            const kind = customActionKind(button.action);
-            const icon = "pick" in button.action ? "shuffle" : ACTION_ICONS[kind];
-            const does = kind === "change" ? handlers?.press : handlers?.go;
-            return (
-              <button
-                key={index}
-                type="button"
-                className="wc-btn"
-                data-primary={index === primary || undefined}
-                disabled={!does || (kind === "change" && handlers?.pending)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (kind === "change") handlers?.press?.({ button: index });
-                  else handlers?.go?.(filledAction(button.action, spec.data, format), button);
-                }}
-              >
-                {icon && <Icon name={icon} size={16} />}
-                <span>{fillText(button.label, spec.data, format)}</span>
-              </button>
-            );
-          })}
-        </div>
+      {spec.parts.map((part, i) =>
+        apart && part.type === "tape" ? null : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the parts, in order
+          <Part key={i} part={part} data={spec.data} color={color} locale={locale} words={words} handlers={handlers} />
+        ),
       )}
+      {!apart && <CustomButtons spec={spec} locale={locale} handlers={handlers} />}
+    </div>
+  );
+}
+
+/** Whether a custom widget draws a striped tape along its foot. */
+export const hasTape = (spec: WidgetSpec | null): boolean =>
+  spec?.kind === "custom" && spec.parts.some((part) => part.type === "tape");
+
+/**
+ * A custom widget's buttons (ADR 0310 §5), the main one filled. One this person can't carry out here isn't drawn, as
+ * Ask isn't for who can't talk to its agent; without handlers (a preview) they show and wait, and a change waits for
+ * the one on its way.
+ */
+export function CustomButtons({
+  spec,
+  locale,
+  handlers,
+}: {
+  spec: CustomWidgetSpec;
+  locale: string;
+  handlers?: CustomHandlers | undefined;
+}) {
+  const format = (n: number) => formatWidgetNumber(n, locale);
+  const primary = primaryIndex(spec.buttons ?? []);
+  const shown = (spec.buttons ?? [])
+    .map((button, index) => ({ button, index }))
+    .filter(({ button }) => handlers?.can?.(button.action) !== false);
+  if (shown.length === 0) return null;
+  return (
+    <div className="wc-acts">
+      {shown.map(({ button, index }) => {
+        const kind = customActionKind(button.action);
+        const icon = "pick" in button.action ? "shuffle" : ACTION_ICONS[kind];
+        const does = kind === "change" ? handlers?.press : handlers?.go;
+        const face = kind === "change" ? null : handlers?.face?.(button.action);
+        return (
+          <button
+            key={index}
+            type="button"
+            className="wc-btn"
+            data-primary={index === primary || undefined}
+            disabled={!does || (kind === "change" && handlers?.pending)}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (kind === "change") handlers?.press?.({ button: index });
+              else handlers?.go?.(filledAction(button.action, spec.data, format), button);
+            }}
+          >
+            {face ? (
+              <span className="wc-btn__face" aria-hidden="true">
+                {face}
+              </span>
+            ) : (
+              icon && <Icon name={icon} size={16} />
+            )}
+            <span>{fillText(button.label, spec.data, format)}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -148,6 +188,7 @@ function Part({
       const n = numberOf(part, data) ?? 0;
       const max = part.max && part.max > 0 ? part.max : 100;
       const pct = Math.max(0, Math.min(100, (n / max) * 100));
+      const fill = goalFill(pct);
       return (
         <div
           className="wk-goal__track wc-prog"
@@ -156,7 +197,7 @@ function Part({
           aria-valuemax={max}
           aria-valuenow={n}
         >
-          <div className="wk-goal__fill" style={{ width: `${pct}%` }} />
+          <div className="wk-goal__fill" style={fill.style} data-part={fill.part || undefined} />
         </div>
       );
     }
@@ -245,28 +286,81 @@ function CustomNumber({
   return (
     <div className="wk-num wc-num" data-value={value} style={fit}>
       {prefix && <small className={isMarkUnit(prefix) ? "wk-num__pre wk-num__mark" : "wk-num__pre"}>{prefix}</small>}
-      <span>{formatWidgetNumber(shown, locale, digits)}</span>
+      <span>
+        <Figure text={formatWidgetNumber(shown, locale, digits)} />
+      </span>
       {unit && <small className={isMarkUnit(unit) ? "wk-num__suf wk-num__mark" : "wk-num__suf"}>{unit}</small>}
     </div>
   );
 }
 
-/** A countdown to a time, ticking each second while it is under a minute away, each 10 seconds before. */
+/**
+ * A countdown to a time. A day or more away it says the time left in words ("3 d 4 h"); under a day it is a clock
+ * ("4:12:09", "25:40" under an hour) whose colons blink, ticking each second, its words for a screen reader.
+ */
 function Countdown({ to, done, words }: { to: string; done?: string | undefined; words: CustomWords | undefined }) {
   const at = Date.parse(to);
   const [now, setNow] = useState(() => Date.now());
   const left = Number.isNaN(at) ? 0 : at - now;
   useEffect(() => {
     if (Number.isNaN(at) || left <= 0) return;
-    const timer = setTimeout(() => setNow(Date.now()), left < 61_000 ? 1000 : Math.min(10_000, left - 60_000));
+    const timer = setTimeout(() => setNow(Date.now()), left < DAY_MS + 1000 ? 1000 : Math.min(10_000, left - DAY_MS));
     return () => clearTimeout(timer);
   }, [at, left]);
   const text = countdownText(left, done, words);
-  return text ? (
-    <p className="wc-count" data-done={left <= 0 || undefined}>
-      <time dateTime={Number.isNaN(at) ? undefined : new Date(at).toISOString()}>{text}</time>
+  if (!text) return null;
+  const clock = left > 0 && left < DAY_MS ? clockOf(timeLeft(left)) : null;
+  // How wide it reads, in digits: a clock's colon and a unit's letter take less than a digit.
+  const chars = clock
+    ? clock.join("").length + (clock.length - 1) * 0.3
+    : /\d/.test(text)
+      ? [...text].reduce((n, c) => n + (/\d/.test(c) ? 1 : 0.4), 0)
+      : text.length;
+  return (
+    <p
+      className="wc-count"
+      data-done={left <= 0 || undefined}
+      data-clock={clock ? "" : undefined}
+      style={{ "--wc-chars": chars } as CSSProperties}
+    >
+      <time dateTime={Number.isNaN(at) ? undefined : new Date(at).toISOString()}>
+        {clock ? (
+          <>
+            <span className="ac-visually-hidden">{text}</span>
+            <span aria-hidden="true">
+              {clock.map((group, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the clock's groups, in order
+                <span key={i}>
+                  {i > 0 && (
+                    <span className="wc-colon">
+                      <i />
+                      <i />
+                    </span>
+                  )}
+                  {group}
+                </span>
+              ))}
+            </span>
+          </>
+        ) : (
+          // Its numbers large, its units ("d", "h") small beside them.
+          text
+            .split(/(\d+)/)
+            .filter(Boolean)
+            // biome-ignore lint/suspicious/noArrayIndexKey: the words' pieces, in order
+            .map((piece, i) => (/^\d+$/.test(piece) ? <span key={i}>{piece}</span> : <small key={i}>{piece}</small>))
+        )}
+      </time>
     </p>
-  ) : null;
+  );
+}
+
+const DAY_MS = 86_400_000;
+
+/** A clock's groups under a day: hours, minutes and seconds, or minutes and seconds under an hour. */
+function clockOf(t: TimeLeft): string[] {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return t.h > 0 ? [String(t.h), two(t.m), two(t.s)] : [two(t.m), two(t.s)];
 }
 
 /** Bars of their own: dithered in the widget's tone, the highest one solid, the labels under them. */

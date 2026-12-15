@@ -55,3 +55,15 @@ export function widgetTileVars(color: WidgetColor, dark: boolean): CSSProperties
     "--wg-tile": ditherTile(fill),
   } as CSSProperties;
 }
+
+/**
+ * A goal's or a progress part's fill: its share (`--wk-pct`) and, for a look's ten cells, how many it reaches
+ * (`--wk-cells`, the last one dithered when it is reached only in part: `part`).
+ */
+export function goalFill(pct: number): { style: CSSProperties; part: boolean } {
+  const cells = Math.ceil(pct / 10);
+  return {
+    style: { "--wk-pct": `${pct}%`, "--wk-cells": cells } as CSSProperties,
+    part: cells > 0 && cells * 10 - pct > 0.5,
+  };
+}
