@@ -15152,6 +15152,10 @@ export const en = {
     failed: "Your pick didn't go through. Try again.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Shorten the answer.",
+    /** Before an option's own line: the one the agent recommends. */
+    recommended: "Recommended",
+    /** Before an option's own line: the one the agent already went on with; picking another makes it redo the work. */
+    goingWith: "Going with this",
   },
   drive: {
     title: "Drive",
@@ -17244,6 +17248,9 @@ export const en = {
       share_dashboard: "Share dashboard",
       create_widget: "Create widget",
       update_widget: "Change widget",
+      read_widget: "Read widget",
+      edit_widget: "Change widget",
+      refresh_widget: "Update widget",
       load_skill: "Open skill",
       read_skill_file: "Read skill file",
       update_skill: "Change skill",
@@ -17422,6 +17429,8 @@ export const en = {
       done: "Done",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "{{name}}'s access",
+      /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
+      all: "Select all",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",
@@ -23038,7 +23047,7 @@ export const en = {
     list_issue_columns: { label: "List board columns", description: "Shows each column, its order and its stage." },
     request_public_link: {
       label: "Request a public link",
-      description: "Asks you to confirm a public link for a Drive file, a folder or the shared Drive.",
+      description: "Asks you to confirm a public link to a single Drive file.",
     },
     list_issues: {
       label: "View tasks",
@@ -25406,15 +25415,9 @@ export const en = {
     never: "No expiration",
     day: "24 hours",
     file: "Anyone with the link can view and download this version without signing in.",
-    files:
-      "Anyone with this link can view and download the saved versions without signing in. Private files, conversations and future uploads stay out.",
-    countLabel: "Files to share · {{total}}",
-    empty: "There are no workspace-wide files here to share.",
-    tooMany: "Choose a folder with up to {{limit}} files to share by link.",
     loading: "Checking the link",
     failed: "Couldn’t check this link. Try again.",
-    review: "The selection changed. Review the files before creating a new link.",
-    shared: "Shared Drive",
+    review: "The file or its link changed. Review it before creating a new link.",
     unavailable: "This link is unavailable",
     unavailableText: "It may have expired or been revoked. Ask for a new link.",
     noPreview: "Download the file to open it on your device.",

@@ -14933,6 +14933,8 @@ export const ptBR = {
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
+    recommended: "Recomendada",
+    goingWith: "Seguindo com esta",
   },
   drive: {
     title: "Drive",
@@ -16985,6 +16987,9 @@ export const ptBR = {
       share_dashboard: "Compartilhar painel",
       create_widget: "Criar widget",
       update_widget: "Alterar widget",
+      read_widget: "Ler widget",
+      edit_widget: "Alterar widget",
+      refresh_widget: "Atualizar widget",
       load_skill: "Abrir skill",
       read_skill_file: "Ler arquivo da skill",
       update_skill: "Alterar skill",
@@ -17162,6 +17167,8 @@ export const ptBR = {
       done: "Pronto",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "Acesso de {{name}}",
+      /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
+      all: "Selecionar todos",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -22492,7 +22499,7 @@ export const ptBR = {
     list_issue_columns: { label: "Listar colunas do quadro", description: "Mostra a ordem e a etapa de cada coluna." },
     request_public_link: {
       label: "Solicitar link público",
-      description: "Pede sua confirmação para criar um link público de arquivo, pasta ou Drive compartilhado.",
+      description: "Pede sua confirmação para criar um link público de um único arquivo do Drive.",
     },
     list_issues: {
       label: "Ver tarefas",
@@ -24887,15 +24894,9 @@ export const ptBR = {
     never: "Sem expiração",
     day: "24 horas",
     file: "Quem tiver o link poderá ver e baixar esta versão sem entrar na conta.",
-    files:
-      "Quem tiver o link poderá ver e baixar as versões salvas sem entrar na conta. Arquivos privados, conversas e novos envios ficam de fora.",
-    countLabel: "Arquivos para compartilhar · {{total}}",
-    empty: "Aqui não há arquivos compartilhados com todo o espaço.",
-    tooMany: "Para compartilhar por link, escolha uma pasta com até {{limit}} arquivos.",
     loading: "Verificando o link",
     failed: "Não foi possível verificar o link. Tente de novo.",
-    review: "A seleção mudou. Confira os arquivos antes de criar um novo link.",
-    shared: "Drive compartilhado",
+    review: "O arquivo ou o link mudou. Confira antes de criar um novo link.",
     unavailable: "Este link está indisponível",
     unavailableText: "Ele pode ter expirado ou sido revogado. Peça um novo link.",
     noPreview: "Baixe o arquivo para abrir no seu dispositivo.",

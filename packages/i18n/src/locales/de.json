@@ -14019,7 +14019,9 @@
     "reopen": "Wieder anzeigen",
     "answeredBy": "{{name}} hat gewählt",
     "failed": "Deine Auswahl wurde nicht gesendet. Versuch es noch einmal.",
-    "tooLongFix": "Kürze die Antwort."
+    "tooLongFix": "Kürze die Antwort.",
+    "recommended": "Empfohlen",
+    "goingWith": "Damit geht es weiter"
   },
   "drive": {
     "title": "Drive",
@@ -16246,6 +16248,9 @@
       "share_dashboard": "Dashboard teilen",
       "create_widget": "Widget erstellen",
       "update_widget": "Widget ändern",
+      "read_widget": "Widget lesen",
+      "edit_widget": "Widget ändern",
+      "refresh_widget": "Widget aktualisieren",
       "load_skill": "Skill öffnen",
       "read_skill_file": "Skill-Datei lesen",
       "update_skill": "Skill ändern",
@@ -16430,7 +16435,8 @@
       "picked_one": "{{count}} Agent ausgewählt",
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
-      "levelOf": "Zugriff von {{name}}"
+      "levelOf": "Zugriff von {{name}}",
+      "all": "Alle auswählen"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
@@ -21443,7 +21449,7 @@
     },
     "request_public_link": {
       "label": "Öffentlichen Link anfordern",
-      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer Drive-Datei, einem Ordner oder der gemeinsamen Ablage."
+      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer einzelnen Drive-Datei."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",
@@ -23582,14 +23588,9 @@
     "never": "Ohne Ablaufdatum",
     "day": "24 Stunden",
     "file": "Alle mit dem Link können diese Version ohne Anmeldung ansehen und herunterladen.",
-    "files": "Alle mit dem Link können die gespeicherten Versionen ohne Anmeldung ansehen und herunterladen. Private Dateien, Gespräche und spätere Uploads bleiben ausgeschlossen.",
-    "countLabel": "Zu teilende Dateien · {{total}}",
-    "empty": "Hier gibt es keine mit dem ganzen Arbeitsbereich geteilten Dateien.",
-    "tooMany": "Wähle zum Teilen per Link einen Ordner mit höchstens {{limit}} Dateien.",
     "loading": "Link wird geprüft",
     "failed": "Der Link konnte nicht geprüft werden. Versuche es erneut.",
-    "review": "Die Auswahl hat sich geändert. Prüfe die Dateien, bevor du einen neuen Link erstellst.",
-    "shared": "Gemeinsamer Drive",
+    "review": "Die Datei oder ihr Link hat sich geändert. Prüfe beides, bevor du einen neuen Link erstellst.",
     "unavailable": "Dieser Link ist nicht verfügbar",
     "unavailableText": "Der Link ist möglicherweise abgelaufen oder wurde widerrufen. Bitte um einen neuen Link.",
     "noPreview": "Lade die Datei herunter, um sie auf deinem Gerät zu öffnen.",
