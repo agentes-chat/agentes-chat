@@ -738,7 +738,11 @@ export function createDashboardToolSource(deps: DashboardDeps): ToolSource {
       );
     }
     const id = str(input.widget_id).trim();
-    const missing = refusal(`No widget ${id} that ${person.name} sees: use list_dashboards for the ids.`);
+    // One answer for a widget removed since and one on a board the person doesn't see, so the agent learns neither,
+    // and no story of why: an agent told only "not seen" once said its earlier board had gone invisible.
+    const missing = refusal(
+      `No widget ${id} that ${person.name} sees: it may have been removed since. Don't guess why; use list_dashboards for the ids.`,
+    );
     if (!UUID_RE.test(id)) return missing;
     try {
       const widget = await getWidget(depsOf(ctx), person.userId, ctx.orgId, id);
