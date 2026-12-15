@@ -1662,6 +1662,15 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
+  "calls-free": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+      return s;
+    },
+  },
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },

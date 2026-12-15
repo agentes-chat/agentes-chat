@@ -906,7 +906,7 @@ const CALLS: Shot[] = [
   C("Chat", "Channel members", "In a call", main("channel-members.tsx"), `/channel-members?channelId=${ENG_ID}`),
   C("Agents", "Agent profile", "In a call", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
   C("Chat", "Chats", "In a call", main("(tabs)/(chats)/index.tsx"), "/"),
-  C("Agents", "Agents", "In a call", main("(tabs)/agents/index.tsx"), "/agents"),
+  inWorld("calls-free")("Agents", "Agents", "In a call", main("(tabs)/agents/index.tsx"), "/agents"),
 ];
 
 export const SHOTS: Shot[] = [
