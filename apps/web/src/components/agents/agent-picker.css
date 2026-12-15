@@ -49,14 +49,10 @@ html:not([data-pointer]) .apk-row:focus-visible {
   font-size: var(--text-md);
   line-height: 20px;
 }
-/* With its connectors under its name, two lines: the name's capitals start at the face's top (`captop`), the check on
-   the name's line (half their 20px line is the rise's 10px). A name alone stays centred on the face. */
+/* With its connectors under its name, two lines: the name's capitals start at the face's top (the name and the check
+   take `.ac-captop`). A name alone stays centred on the face. */
 .apk-row:has(> .apk-row__text > .apk-row__conns) {
   align-items: start;
-}
-.apk-row:has(> .apk-row__text > .apk-row__conns) > .apk-row__text > .apk-row__name,
-.apk-row:has(> .apk-row__text > .apk-row__conns) > .apk-row__check {
-  margin-block-start: calc(var(--cap-top) - 10px);
 }
 .apk-row__name b {
   flex: none;
