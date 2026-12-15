@@ -418,9 +418,7 @@ export async function markReached(db: Executor, orgId: string, runId: string | n
   const elsewhere = places.filter((p) => !ownPlace(reader, { channelId: p.c, threadRootId: p.t }));
   if (!unknown && refs.length === 0 && questions.length === 0 && elsewhere.length === 0) return;
   if (unknown)
-    await db.execute(
-      sql`update sharing_sources set readers=ARRAY[]::text[] where org_id=${orgId}::uuid and run_id=${runId}::uuid`,
-    );
+    await db.execute(sql`update sharing_sources set revision=-1 where org_id=${orgId}::uuid and run_id=${runId}::uuid`);
   const readPlaces = [...elsewhere, ...questions.map((q) => ({ q }))];
   await db.execute(sql`select run_reach(${runId}::uuid, ${JSON.stringify(readPlaces)}::jsonb,
     ${`{${refs.join(",")}}`}::uuid[], ${unknown})`);

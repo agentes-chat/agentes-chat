@@ -899,7 +899,7 @@ export function createToolGateway(deps: {
     listed: ToolDefinition = tool,
   ): Promise<ToolOutput> {
     const source = sharingSource(listed);
-    if (!source || !ctx.runId) return perform(tool, input, ctx, approvalsGiven, listed);
+    if (!source || !ctx.runId) return performGatewayTool(tool, input, ctx, approvalsGiven, listed);
     const call = {
       orgId: ctx.orgId,
       runId: ctx.runId,
@@ -908,7 +908,7 @@ export function createToolGateway(deps: {
       deferFile: source.path[0] === "code" && listed.name === "read_file",
     };
     return sourceCall.run(call, async () => {
-      const output = await perform(tool, input, ctx, approvalsGiven, listed);
+      const output = await performGatewayTool(tool, input, ctx, approvalsGiven, listed);
       if (call.deferFile && call.owner) {
         // A trusted file read has no outgoing writes. A failed read returns only this fixed sentence,
         // discarding paths, provider text, media and structured data before reaching the model.
@@ -921,7 +921,7 @@ export function createToolGateway(deps: {
     });
   }
 
-  async function perform(
+  async function performGatewayTool(
     tool: ToolDefinition,
     input: Record<string, unknown>,
     ctx: ToolContext,

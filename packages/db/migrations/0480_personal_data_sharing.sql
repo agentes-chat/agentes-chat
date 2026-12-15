@@ -65,7 +65,7 @@ BEGIN
   END IF;
   PERFORM run_absorb_private(p_run,p);
   IF NOT (p ? 'sharingSource') AND (p ? 'origins' OR coalesce((p->>'reached')::boolean,false)) THEN
-    UPDATE sharing_sources SET readers=ARRAY[]::text[] WHERE run_id=p_run;
+    UPDATE sharing_sources SET revision=-1 WHERE run_id=p_run;
   ELSIF NOT (p ? 'sharingSource') AND p ? 'audience' AND jsonb_typeof(p->'audience')='array' THEN
     UPDATE sharing_sources SET readers=personal_audience_both(readers,ARRAY(SELECT jsonb_array_elements_text(p->'audience')))
       WHERE run_id=p_run;

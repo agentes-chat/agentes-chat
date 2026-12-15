@@ -44,7 +44,7 @@ background-delivery	join_request.file	not-personal-reachable	source:307265a13841
 background-delivery	live-activity.refresh	personal-safe	guard:readableChannelIds	readableChannelIds is called on this path.
 background-delivery	live.checkpoint	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 background-delivery	live.compact	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
-background-delivery	live.image	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
+background-delivery	live.image	personal-safe	guard:heldFileWriteRefusal	Image asset writes must stay within the run audience under the audience lock.
 background-delivery	lodi.weekly_check_stopped	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 background-delivery	machine.access_decided	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
 background-delivery	machine.back_notice	personal-safe	test:computer-notices	The recovery notice keeps personal work with its owner and omits the private counts from diagnostics.
@@ -890,6 +890,7 @@ event-publisher	packages/engine/src/parked-asks.ts#closeParked/publishQueueChang
 event-publisher	packages/engine/src/parked-asks.ts#postClosedNote/publishMessageCreated(dynamic):1	personal-safe	guard:channelActivityForViewers	channelActivityForViewers projects replies, cards and routing receipts per recipient
 event-publisher	packages/engine/src/person-usage.ts#moveLimitCards/publishMessageCreated(dynamic):1	personal-safe	guard:channelActivityForViewers	channelActivityForViewers projects replies, cards and routing receipts per recipient
 event-publisher	packages/engine/src/personal-agents/manage.ts#setPersonalAgentHold/publishAgentsChanged(dynamic):1	personal-safe	test:agent-directory-socket	Executed owner and other-recipient outputs are checked at this boundary.
+event-publisher	packages/engine/src/personal-agents/sharing-delivery.ts#refreshSharingDestinations/publishChannelEvent(message.created):1	personal-safe	test:live-work-details	Channel fanout signals a committed destination message by id only.
 event-publisher	packages/engine/src/pins.ts#pinMessage/publishChannelEvent(message.pinned):1	personal-safe	guard:channelActivityForViewers	channelActivityForViewers checks ownership and projects shared replies; private cards stay on the owner's view
 event-publisher	packages/engine/src/pins.ts#unpinMessage/publishChannelEvent(message.unpinned):1	personal-safe	guard:channelActivityForViewers	channelActivityForViewers checks ownership and projects shared replies; private cards stay on the owner's view
 event-publisher	packages/engine/src/plugins/installs.ts#dropVaultItems/publishVaultChanged(dynamic):1	personal-safe	guard:publishVaultChanged	Uses the named recipient or typed state notification publisher.
@@ -1479,7 +1480,7 @@ model	packages/engine/src/limits.ts#ask/ask:1	personal-safe	guard:platformCapRea
 model	packages/engine/src/live/assets.ts#stream/stream:1	not-personal-reachable	source:7d21e6a8b3da	Reads a stored file stream for a file viewer.
 model	packages/engine/src/live/comment-tools.ts#answers/ask:1	personal-safe	guard:standingJudge	standingJudge requires agent and run provenance for the image payload
 model	packages/engine/src/live/images.ts#generateInChat/generateImages:1	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
-model	packages/engine/src/live/images.ts#runImageRequest/generateImages:1	personal-safe	guard:channelActivityForViewers	Channel fanout projects shared replies and keeps run internals and private cards on the owner view.
+model	packages/engine/src/live/images.ts#runImageRequest/generateImages:1	personal-safe	guard:heldFileWriteRefusal	Image asset writes must stay within the run audience under the audience lock.
 model	packages/engine/src/live/tools.ts#tools/generateImage:1	not-personal-reachable	source:05a31e105df3	Constructs a tool definition; its runtime model dispatch is inventoried separately.
 model	packages/engine/src/messages.ts#judged/everyoneShape:1	personal-safe	guard:refuseSealedThread	refuseSealedThread is called on this path.
 model	packages/engine/src/messages.ts#judged/personMentionAddressees:1	personal-safe	guard:refuseSealedThread	refuseSealedThread is called on this path.
@@ -1831,6 +1832,10 @@ route	GET /api/app/organizations/{orgId}/credentials/platform	not-personal-reach
 route	GET /api/app/organizations/{orgId}/dashboards	personal-safe	guard:getMembership	getMembership is called on this path.
 route	GET /api/app/organizations/{orgId}/dashboards/{dashboardId}	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
 route	GET /api/app/organizations/{orgId}/dashboards/home	personal-safe	guard:canTalkTo	canTalkTo is called on this path.
+route	GET /api/app/organizations/{orgId}/data-sharing/agents/{agentId}	personal-safe	guard:manageSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	GET /api/app/organizations/{orgId}/data-sharing/agents/{agentId}/{action}	personal-safe	guard:manageSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	GET /api/app/organizations/{orgId}/data-sharing/pending	personal-safe	guard:pendingSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	GET /api/app/organizations/{orgId}/data-sharing/pending/{id}	personal-safe	guard:decideSharing	A session is required and policy sources and pending replies stay private to their owner.
 route	GET /api/app/organizations/{orgId}/databases	not-personal-reachable	source:7f6fc89995b6	databases serves its own account, integration or system resource under its route permissions
 route	GET /api/app/organizations/{orgId}/databases/{connectionId}/databases	not-personal-reachable	source:f8fb264494fe	databases serves its own account, integration or system resource under its route permissions
 route	GET /api/app/organizations/{orgId}/databases/{connectionId}/tables	not-personal-reachable	source:9e7674b7a7c0	databases serves its own account, integration or system resource under its route permissions
@@ -2058,6 +2063,10 @@ route	POST /api/app/organizations/{orgId}/agent-hub/{agentId}	personal-safe	guar
 route	POST /api/app/organizations/{orgId}/agent-hub/{agentId}/{action}	personal-safe	guard:manageHub	Management requires access to this agent in the current workspace.
 route	POST /api/app/organizations/{orgId}/channels/{channelId}/forum/posts	personal-safe	guard:requireChannelAccess	Normal channel membership, message visibility and posting permissions apply.
 route	POST /api/app/organizations/{orgId}/channels/{channelId}/messages/{messageId}/approval	personal-safe	guard:decideExternalApproval	The authenticated requester must still belong to the private channel and hold a required role.
+route	POST /api/app/organizations/{orgId}/data-sharing/agents/{agentId}	personal-safe	guard:manageSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	POST /api/app/organizations/{orgId}/data-sharing/agents/{agentId}/{action}	personal-safe	guard:manageSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	POST /api/app/organizations/{orgId}/data-sharing/pending	personal-safe	guard:pendingSharing	A session is required and policy sources and pending replies stay private to their owner.
+route	POST /api/app/organizations/{orgId}/data-sharing/pending/{id}	personal-safe	guard:decideSharing	A session is required and policy sources and pending replies stay private to their owner.
 route	POST /api/app/organizations/{orgId}/personal-keys	personal-safe	guard:requireKeyHolder	The new key belongs to the authenticated member.
 route	POST /api/app/organizations/{orgId}/personal-keys/{credentialId}/check	personal-safe	guard:checkPersonalKey	Tests a key after checking that the current person owns it.
 route	POST /api/external-agents/v1/me/manifest	personal-safe	guard:authenticate	The credential identifies the external agent and workspace.

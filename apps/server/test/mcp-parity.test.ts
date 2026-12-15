@@ -425,6 +425,11 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  "POST /data-sharing/agents/:agentId": "Only the signed-in person may manage sharing or decide an exact preview.",
+  "POST /data-sharing/agents/:agentId/:action":
+    "Only the signed-in person may manage sharing or decide an exact preview.",
+  "POST /data-sharing/pending": "Only the signed-in person may manage sharing or decide an exact preview.",
+  "POST /data-sharing/pending/:id": "Only the signed-in person may manage sharing or decide an exact preview.",
   "POST /agent-hub/:agentId": APPS_AND_TOKENS,
   "POST /agent-hub/:agentId/:action": APPS_AND_TOKENS,
   "POST /channels/:channelId/messages/:messageId/approval":

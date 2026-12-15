@@ -21,8 +21,8 @@ const { sharingDecisions: decisions, sharingSources: sources, agentRuns: runs } 
 type Run = Pick<typeof runs.$inferSelect, "id" | "orgId" | "agentId" | "channelId" | "hop" | "threadRootId">;
 type Request = typeof decisions.$inferSelect;
 const digest = (body: string) => createHash("sha256").update(body).digest("hex");
-const same = (a: string[], b: string[]) => a.length === b.length && !audienceWidened(a, b);
-const active = (orgId: string, owner: string) =>
+const sameReaders = (a: string[], b: string[]) => a.length === b.length && !audienceWidened(a, b);
+const activePreviews = (orgId: string, owner: string) =>
   and(
     eq(decisions.orgId, orgId),
     eq(decisions.ownerId, owner),
@@ -32,8 +32,10 @@ const active = (orgId: string, owner: string) =>
 
 // Lock order for replies and decisions: workspace audience, run, request. No client-provided
 // recipient, source, message body, channel or run enters this decision.
-async function check(tx: Executor, run: Run, threadId: string | null) {
+async function checkSharingDelivery(tx: Executor, run: Run, threadId: string | null) {
   const { orgId, agentId, channelId } = run;
+  // Source attribution also locks this row. Read its ledger only after acquiring the same lock.
+  await tx.execute(sql`select id from agent_runs where org_id=${orgId}::uuid and id=${run.id}::uuid for update`);
   const [record] = await tx
     .select()
     .from(sources)
@@ -55,7 +57,7 @@ async function check(tx: Executor, run: Run, threadId: string | null) {
   if (
     !invocation ||
     (threadId !== null && threadId !== run.threadRootId) ||
-    (!threadId && run.threadRootId !== (await triggerId(tx, run))) ||
+    (!threadId && run.threadRootId !== (await sharingTriggerId(tx, run))) ||
     (await threadIsConfidential(tx, orgId, run.threadRootId))
   )
     throw new ForbiddenError();
@@ -90,14 +92,14 @@ async function check(tx: Executor, run: Run, threadId: string | null) {
     widened || record.revision !== rules.revision ? "private" : sharingDestination(rules, paths, channelId);
   return { owner, name, readers, destination, revision: rules.revision, widened };
 }
-async function triggerId(tx: Executor, run: Run) {
+async function sharingTriggerId(tx: Executor, run: Run) {
   const [r] = await tx
     .select({ id: runs.triggerMessageId })
     .from(runs)
     .where(and(eq(runs.orgId, run.orgId), eq(runs.id, run.id)));
   return r?.id;
 }
-async function send(
+async function sendSharedText(
   tx: Executor,
   run: Run,
   threadId: string | null,
@@ -115,7 +117,7 @@ async function send(
     exactText: true,
   });
 }
-async function dm(tx: Executor, run: Run, owner: string, content: string) {
+async function sendPrivateText(tx: Executor, run: Run, owner: string, content: string) {
   const place = await heldAnswerPlace(tx, run.orgId, run.agentId, [owner]);
   if (
     !place ||
@@ -123,9 +125,9 @@ async function dm(tx: Executor, run: Run, owner: string, content: string) {
     (await personalPostRefusal(tx, { orgId: run.orgId, agentId: run.agentId, channelId: place.channelId }))
   )
     throw new ForbiddenError();
-  return send(tx, run, null, content, [owner], place.channelId);
+  return sendSharedText(tx, run, null, content, [owner], place.channelId);
 }
-async function notice(
+async function sendSharingNotice(
   tx: Executor,
   run: Run,
   threadId: string | null,
@@ -136,9 +138,15 @@ async function notice(
   const load = loadStrings[await personLocale(tx, owner)] ?? loadStrings.en;
   if (!load) throw new ForbiddenError();
   const strings = (await load()).dataSharing as Record<string, string>;
-  return send(tx, run, threadId, (pending ? strings.askPending : strings.privateSent) ?? "Private reply", readers);
+  return sendSharedText(
+    tx,
+    run,
+    threadId,
+    (pending ? strings.askPending : strings.privateSent) ?? "Private reply",
+    readers,
+  );
 }
-async function audit(tx: Executor, r: Request, status: string, person = false) {
+async function auditSharing(tx: Executor, r: Request, status: string, person = false) {
   await recordAudit(tx, {
     orgId: r.orgId,
     actor: person ? { type: "person", id: r.ownerId } : { type: "agent", id: r.agentId },
@@ -157,7 +165,7 @@ export async function deliverSharing(
   body: string,
   sideEffects?: PostedMessage[],
 ) {
-  const state = await check(tx, run, threadId);
+  const state = await checkSharingDelivery(tx, run, threadId);
   if (!state) return null;
   const { owner, readers, revision, destination } = state;
   const content = scrubSignIns(redactCredentials(body.trim()), "••••").text;
@@ -213,19 +221,20 @@ export async function deliverSharing(
   const message = pending
     ? null
     : destination === "channel"
-      ? await send(tx, run, threadId, content, readers)
-      : await dm(tx, run, owner, content);
-  const posted = destination === "channel" ? message : await notice(tx, run, threadId, owner, readers, pending);
+      ? await sendSharedText(tx, run, threadId, content, readers)
+      : await sendPrivateText(tx, run, owner, content);
+  const posted =
+    destination === "channel" ? message : await sendSharingNotice(tx, run, threadId, owner, readers, pending);
   if (!posted) throw new ForbiddenError();
   if (message && destination === "private") sideEffects?.push(message);
   await tx
     .update(decisions)
     .set({ messageId: posted.id })
     .where(and(eq(decisions.orgId, row.orgId), eq(decisions.id, row.id)));
-  await audit(tx, row, row.status);
+  await auditSharing(tx, row, row.status);
   return posted;
 }
-async function runOf(tx: Executor, r: Request) {
+async function sharingRun(tx: Executor, r: Request) {
   const [run] = await tx
     .select({
       id: runs.id,
@@ -242,7 +251,7 @@ async function runOf(tx: Executor, r: Request) {
   if (!run) throw new NotFoundError();
   return run;
 }
-export async function publishSharing(pubsub: PubSub | undefined, messages: PostedMessage[]) {
+export async function refreshSharingDestinations(pubsub: PubSub | undefined, messages: PostedMessage[]) {
   for (const message of messages)
     for (const part of [...(message.before ?? []), message]) {
       await publishChannelEvent(pubsub, {
@@ -257,15 +266,26 @@ export async function publishSharing(pubsub: PubSub | undefined, messages: Poste
 }
 export async function pendingSharing(db: Database, orgId: string, actor: string) {
   await requireActiveMembership(db, actor, orgId);
-  const [pending] = await db.select({ id: decisions.id }).from(decisions).where(active(orgId, actor)).limit(1);
+  await db
+    .update(decisions)
+    .set({ status: "cancelled", content: null, decidedAt: new Date() })
+    .where(
+      and(
+        eq(decisions.orgId, orgId),
+        eq(decisions.ownerId, actor),
+        eq(decisions.status, "pending"),
+        sql`${decisions.expiresAt} <= now()`,
+      ),
+    );
+  const [pending] = await db.select({ id: decisions.id }).from(decisions).where(activePreviews(orgId, actor)).limit(1);
   if (!pending) return [];
   return db.transaction(async (tx) => {
     await lockAudience(tx, orgId);
-    const rows = await tx.select().from(decisions).where(active(orgId, actor)).orderBy(decisions.createdAt);
+    const rows = await tx.select().from(decisions).where(activePreviews(orgId, actor)).orderBy(decisions.createdAt);
     const items = [];
     for (const r of rows) {
       if (!r.content || digest(r.content) !== r.digest) continue;
-      const state = await check(tx, await runOf(tx, r), r.threadId).catch((e) => {
+      const state = await checkSharingDelivery(tx, await sharingRun(tx, r), r.threadId).catch((e) => {
         if (e instanceof ForbiddenError || e instanceof NotFoundError) return null;
         throw e;
       });
@@ -308,39 +328,39 @@ export async function decideSharing(
       .for("update");
     if (!r) throw new NotFoundError();
     if (r.status !== "pending") return { status: r.status };
-    const finish = async (status: string, messageId: string | null = null) => {
+    const finishSharing = async (status: string, messageId: string | null = null) => {
       await tx
         .update(decisions)
         .set({ status, messageId, content: null, decidedAt: new Date() })
         .where(and(eq(decisions.orgId, orgId), eq(decisions.id, id)));
-      await audit(tx, r, status, true);
+      await auditSharing(tx, r, status, true);
       return { status };
     };
-    if (action === "cancel" || r.expiresAt <= new Date()) return finish("cancelled");
-    if (!r.content || digest(r.content) !== r.digest) return finish("changed");
-    const run = await runOf(tx, r);
-    const state = await check(tx, run, r.threadId);
+    if (action === "cancel" || r.expiresAt <= new Date()) return finishSharing("cancelled");
+    if (!r.content || digest(r.content) !== r.digest) return finishSharing("changed");
+    const run = await sharingRun(tx, r);
+    const state = await checkSharingDelivery(tx, run, r.threadId);
     if (!state || state.owner !== actor) throw new ForbiddenError();
     if (
       action === "share" &&
       state.destination !== "private" &&
-      (!same(r.readers, state.readers) || r.revision !== state.revision)
+      (!sameReaders(r.readers, state.readers) || r.revision !== state.revision)
     ) {
-      await finish("changed");
+      await finishSharing("changed");
       await tx
         .insert(decisions)
         .values({ ...r, id: crypto.randomUUID(), readers: state.readers, revision: state.revision });
       return { status: "changed" };
     }
     if (action === "share" && state.destination !== "private") {
-      const posted = await send(tx, run, r.threadId, r.content, state.readers);
+      const posted = await sendSharedText(tx, run, r.threadId, r.content, state.readers);
       sideEffects.push(posted);
-      return finish("shared", posted.id);
+      return finishSharing("shared", posted.id);
     }
-    const message = await dm(tx, run, actor, r.content);
-    sideEffects.push(message, await notice(tx, run, r.threadId, actor, state.readers, false));
-    return finish("dm", message.id);
+    const message = await sendPrivateText(tx, run, actor, r.content);
+    sideEffects.push(message, await sendSharingNotice(tx, run, r.threadId, actor, state.readers, false));
+    return finishSharing("dm", message.id);
   });
-  await publishSharing(pubsub, sideEffects);
+  await refreshSharingDestinations(pubsub, sideEffects);
   return result;
 }

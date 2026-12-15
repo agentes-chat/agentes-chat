@@ -7938,7 +7938,7 @@
       "hidden": "Solo los admins y {{owner}} ven las ejecuciones.",
       "errors": {
         "budget_exceeded": "Se agotó el presupuesto mensual.",
-        "personal_audience_changed": "Alguien se unió donde responde mientras trabajaba, así que se detuvo. Pídeselo de nuevo.",
+        "personal_audience_changed": "La conversación ya no coincide con los lectores autorizados. Vuelve a pedirlo.",
         "too_many_tool_calls": "Superó el límite de herramientas de una ejecución.",
         "stuck": "Se detuvo porque se trabó.",
         "brain_interrupted": "La IA se detuvo antes de terminar.",

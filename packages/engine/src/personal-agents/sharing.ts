@@ -63,9 +63,9 @@ export function sharingDestination(settings: RuleSet, paths: string[][], channel
 }
 type Scope = { orgId: string; agentId: string };
 const { sharingPolicies: settings } = schema;
-const where = ({ orgId, agentId }: Scope) => and(eq(settings.orgId, orgId), eq(settings.agentId, agentId));
+const whereSharing = ({ orgId, agentId }: Scope) => and(eq(settings.orgId, orgId), eq(settings.agentId, agentId));
 export async function sharingRules(db: Executor, s: Scope) {
-  const [row] = await db.select().from(settings).where(where(s));
+  const [row] = await db.select().from(settings).where(whereSharing(s));
   return {
     revision: row?.revision ?? 0,
     policy: policy.parse(row?.policy ?? privatePolicy),
@@ -73,7 +73,7 @@ export async function sharingRules(db: Executor, s: Scope) {
     limit: row?.limit ? policy.parse(row.limit) : null,
   };
 }
-async function catalog(db: Database, tools: ToolGateway | undefined, s: Scope, owner: string) {
+async function sharingCatalog(db: Database, tools: ToolGateway | undefined, s: Scope, owner: string) {
   const index = new Map<string, { id: string; title: string; parentId: string | null }>();
   if (!tools) return [];
   const keys = await freshGrantedKeys(db, s.orgId, s.agentId);
@@ -113,7 +113,7 @@ export async function manageSharing(
     canLimit = can(actor, "administrator");
   if ((!canEdit && !canLimit) || (action === "policy" && !canEdit) || (action === "limit" && !canLimit))
     throw new ForbiddenError();
-  const sources = canEdit ? await catalog(db, tools, s, actorId) : [];
+  const sources = canEdit ? await sharingCatalog(db, tools, s, actorId) : [];
   const channels = rowsOf<{ id: string; name: string }>(
     await db.execute(
       sql`select c.id,c.name from channels c where c.org_id=${s.orgId}::uuid and c.kind='channel' and c.archived_at is null and ${ownerReadsSql("c", sql`${actorId}`)} order by c.name`,
@@ -152,7 +152,7 @@ export async function manageSharing(
       Object.assign(current, patch);
     }
     // Private tool names and other people's private channels are never exposed to admins or to owners.
-    const visible = (p: Policy) => ({
+    const visibleSharing = (p: Policy) => ({
       ...p,
       channelIds: p.channelIds.filter((id) => channels.some((c) => c.id === id)),
     });
@@ -162,15 +162,15 @@ export async function manageSharing(
       canLimit,
       sources,
       channels,
-      policy: canEdit ? visible(current.policy) : privatePolicy,
+      policy: canEdit ? visibleSharing(current.policy) : privatePolicy,
       overrides: canEdit
         ? Object.fromEntries(
             Object.entries(current.overrides)
               .filter(([key]) => ids.has(key))
-              .map(([key, rule]) => [key, visible(rule)]),
+              .map(([key, rule]) => [key, visibleSharing(rule)]),
           )
         : {},
-      limit: current.limit ? visible(current.limit) : null,
+      limit: current.limit ? visibleSharing(current.limit) : null,
     };
   });
 }

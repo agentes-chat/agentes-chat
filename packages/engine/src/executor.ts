@@ -2974,7 +2974,8 @@ async function executeRunInner(
       if (await deliveryHeld(tx, run)) await lockAudience(tx, run.orgId);
       return fn(tx);
     }, config);
-    if (notices.length) await (await import("./personal-agents/sharing-delivery")).publishSharing(deps.pubsub, notices);
+    if (notices.length)
+      await (await import("./personal-agents/sharing-delivery")).refreshSharingDestinations(deps.pubsub, notices);
     return result;
   };
   const post = async (

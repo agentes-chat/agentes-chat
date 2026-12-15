@@ -8641,7 +8641,7 @@ export const en = {
       hidden: "Only admins and {{owner}} see the runs.",
       errors: {
         budget_exceeded: "The monthly budget ran out.",
-        personal_audience_changed: "Someone joined where it answers while it worked, so it stopped. Ask it again.",
+        personal_audience_changed: "The conversation no longer matches the permitted audience. Ask again.",
         too_many_tool_calls: "Went over the tool limit for one run.",
         stuck: "Stopped because it got stuck.",
         brain_interrupted: "The AI stopped before finishing.",
