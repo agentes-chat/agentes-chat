@@ -113,6 +113,21 @@ describe("Configurações do workspace", () => {
     expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ actionCheck: false });
   });
 
+  test("guiding people who join to a first agent (ADR 0264 addendum of 2026-12-14): off by default, one switch turns it on", async () => {
+    const { state } = await go();
+    const name = "Guiar quem entra a criar o primeiro agente";
+    const toggle = screen().getByRole("switch", { name });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    const hint = hintOf(name);
+    expect(describedBy(toggle)).toEqual([hint.text]);
+    expect(hint.text).toContain("Quem tem a permissão continua podendo criar agentes e canais.");
+    await click(toggle);
+    await settle(4);
+    expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({
+      memberCreationSteps: true,
+    });
+  });
+
   test("usage statistics: the installation's owner gets the switch and sees exactly what is sent", async () => {
     const { state } = await go(
       seedState({ telemetry: { enabled: true, envOff: false, report: { report: 1, people: { total: 3 } } } }),

@@ -25,7 +25,7 @@ import {
 import { cutMarked } from "./format";
 import { handleFromName } from "./imports";
 import { can, getMembership, requireActiveMembership, updateOrganization } from "./organizations";
-import { settleWelcome } from "./right-hand-welcome";
+import { guidesFirstAgent, settleWelcome } from "./right-hand-welcome";
 import { SETUP_APPS_MAX } from "./setup-checklist";
 import { workRefusalBeforePlan } from "./standing";
 import {
@@ -920,8 +920,9 @@ async function adoptFirstAgentNow(
 /**
  * Whether the person may still pick a first agent their own AI proposes (ADR 0264, `propose_first_agents`): an owner
  * while the workspace's onboarding is open, anyone else who may create agents on their own welcome page, and in both
- * only until their first agent's delivery is armed or gone (the onboarding has moved past the work step then). Where
- * they pick, when they may: the onboarding, or the welcome page.
+ * only until their first agent's delivery is armed or gone (the onboarding has moved past the work step then). A member
+ * only where the workspace guides people who join to a first agent (`guidesFirstAgent`). Where they pick, when they
+ * may: the onboarding, or the welcome page.
  */
 export async function firstAgentsOpen(
   db: Database,
@@ -937,6 +938,10 @@ export async function firstAgentsOpen(
       .from(organizations)
       .where(eq(organizations.id, orgId));
     if (!org || org.onboardedAt !== null) return { open: false };
+  } else if (!(await guidesFirstAgent(db, orgId))) {
+    // A workspace that doesn't guide people who join to a first agent has no welcome page to pick one on (ADR 0264,
+    // addendum of 2026-12-14). They still create agents as anyone does.
+    return { open: false };
   }
   const kept = await keptFirstAgent(db, orgId, userId);
   if (kept && (kept.armedAt || kept.firedAt)) return { open: false };

@@ -27,6 +27,7 @@ import {
   RIGHT_HAND_DEFAULTS,
   renderEmail,
   sendQueuedEmail,
+  updateOrgSettings,
 } from "../src";
 import { BREAK } from "../src/email/inert";
 import { ASSISTANT_LOOK } from "../src/email/layout";
@@ -1163,6 +1164,33 @@ describe("a first agent from the person's own AI (ADR 0264)", () => {
     );
     const personal = renderEmail({ ...sample("invitation.en"), personal: true } as EmailTemplate, art).text;
     expect(personal).not.toContain("When you join");
+    // Nor a team that doesn't guide people who join to a first agent (ADR 0264, addendum of 2026-12-14).
+    const plain = renderEmail({ ...sample("invitation.en"), firstAgent: false } as EmailTemplate, art).text;
+    expect(plain).not.toContain("When you join");
+    expect(plain).toContain("Accept invitation");
+  });
+
+  test("the invitation's job says whether the workspace guides people who join to a first agent: off by default", async () => {
+    f = await setup();
+    const queue = async () => {
+      await queueInvitationEmail(f.db, {
+        orgId: f.org.id,
+        invitationId: crypto.randomUUID(),
+        email: `new-${crypto.randomUUID().slice(0, 8)}@example.com`,
+        role: "member",
+        url: `https://x/invite/${crypto.randomUUID()}`,
+        inviterId: f.owner.id,
+      });
+      const jobs = (await f.db.select().from(schema.outbox)).filter((j) => j.kind === "email.send");
+      const payload = jobs.at(-1)?.payload as { template: EmailTemplate & { firstAgent?: boolean } } | undefined;
+      if (!payload) throw new Error("no invitation email queued");
+      return payload.template;
+    };
+    const off = await queue();
+    expect(off.firstAgent).toBe(false);
+    expect(renderEmail(off, art).text).not.toContain("your AI finds the task");
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { memberCreationSteps: true });
+    expect((await queue()).firstAgent).toBe(true);
   });
 
   test("the plan-waiting emails speak of the agent it proposed: ready first, then its first day's deliveries", () => {

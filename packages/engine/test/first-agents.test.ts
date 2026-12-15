@@ -509,6 +509,8 @@ describe("picking one", () => {
 describe("a member's own onboarding", () => {
   test("their pick settles the right hand's greeting, and its new-member prompt goes for good", async () => {
     f = await setup({ rightHand: true });
+    // The workspace guides people who join to a first agent (off by default, ADR 0264 addendum of 2026-12-14).
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { memberCreationSteps: true });
     const lodi = await lodiOf(f);
     const bia = await join(f, "bia");
     await postWelcome(f.jobDeps, f.org.id, { userId: bia.id });
@@ -697,6 +699,12 @@ describe("before the first plan", () => {
     await onboarding(f);
     expect(await pickIn(f.owner.id)).toBe("https://agentes.test/onboarding");
     const bia = await join(f, "bia");
+    // A workspace that doesn't guide people who join to a first agent (its default, ADR 0264 addendum of 2026-12-14)
+    // has no welcome page to pick on: not offered to a member.
+    const plain = await serve(f, (await tokenOf(f, bia.id)).secret);
+    expect(await plain.list()).not.toContain("propose_first_agents");
+    await plain.close();
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { memberCreationSteps: true });
     expect(await pickIn(bia.id)).toBe(`https://agentes.test/welcome/${f.org.id}`);
     // Called once the owner's onboarding ended meanwhile: nothing kept, nothing to pick.
     const app = await serve(f, (await tokenOf(f, f.owner.id)).secret);

@@ -560,6 +560,13 @@ export const organizationSettings = pgTable("organization_settings", {
   /** "Dar boas-vindas a quem entra": the right hand greets each person who joins, once. On without a row too. */
   welcomePeople: boolean().notNull().default(true),
   /**
+   * The guided first agent for people who join (ADR 0264, addendum of 2026-12-14): on, a member who may create agents
+   * and has none lands on their own onboarding (`/welcome/$orgId`) and the right hand's greeting asks what they look
+   * after to build one; off, they land in the workspace and nothing guides them to create an agent. Permissions don't
+   * change either way. Off without a row.
+   */
+  memberCreationSteps: boolean().notNull().default(false),
+  /**
    * The right hand learns from conversations on its own, as every other agent does (each person can also turn it off
    * for themselves, `organization_members.right_hand_learns`). Off: only what people ask it to remember. On without a row.
    */

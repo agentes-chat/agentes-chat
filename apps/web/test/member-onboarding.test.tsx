@@ -66,10 +66,12 @@ const proposal = (): FirstAgents => ({
 
 /**
  * Walter just joined Acme as a member: its right hand, Ada and Atlas (João's), and the permission to create agents
- * unless `makes` is false.
+ * unless `makes` is false. The workspace guides people who join to a first agent (`memberCreationSteps`, off by
+ * default since ADR 0264's addendum of 2026-12-14) unless `guided` is false.
  */
-const joined = (opts: { makes?: boolean; personal?: boolean } = {}) => {
+const joined = (opts: { makes?: boolean; personal?: boolean; guided?: boolean } = {}) => {
   const state = withRightHand(seedState({ connections: [] }));
+  state.memberCreationSteps = opts.guided ?? true;
   if (state.me)
     state.me.organizations = [
       {
@@ -391,6 +393,24 @@ describe("a member's onboarding (ADR 0264)", () => {
     expect(calls(state, "firstAgents.delivery")).toEqual([]);
     await click(button(/^Entrar no workspace/), 16);
     expect(r.router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
+  });
+
+  test("a workspace that doesn't guide people who join (its default): no first agent, the workspace on its wizard", async () => {
+    for (const makes of [true, false]) {
+      const state = joined({ makes, guided: false });
+      const r = await welcome(state);
+      // Nothing of the work step, the agent or the AI: straight into the workspace, with the welcome wizard alone.
+      expect(heading()).toBeUndefined();
+      expect(r.router.state.location.pathname.startsWith(`/org/${ORG_ID}`)).toBe(true);
+      await settle(12);
+      expect(screen().getByRole("dialog", { name: WIZARD })).toBeTruthy();
+      // No proposal waited for and no agent made (the workspace's wizard reads the first delivery as for anyone).
+      expect(calls(state, "firstAgents.latest")).toEqual([]);
+      expect(calls(state, "firstAgents.start")).toEqual([]);
+      cleanup();
+      // The wizard shows once per person and workspace.
+      localStorage.clear();
+    }
   });
 
   test("only for a member: someone who isn't one gets the workspace's answer; an owner setting it up, the onboarding", async () => {

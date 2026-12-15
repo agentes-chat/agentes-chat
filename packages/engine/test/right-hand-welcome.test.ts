@@ -47,6 +47,12 @@ const join = async (fx: Fixture, name: string, role: MemberRole = "member") => {
   return user;
 };
 
+/**
+ * The workspace guides people who join to a first agent (`memberCreationSteps`, off by default since ADR 0264's
+ * addendum of 2026-12-14): the greeting asks what they look after and the prompt offers one agent.
+ */
+const guide = (fx: Fixture) => updateOrgSettings(fx.db, fx.owner.id, fx.org.id, { memberCreationSteps: true });
+
 const welcomeJobs = (fx: Fixture) => fx.db.select().from(schema.outbox).where(eq(schema.outbox.kind, WELCOME_JOB));
 
 const greet = (fx: Fixture, userId: string) => postWelcome(fx.jobDeps, fx.org.id, { userId });
@@ -70,6 +76,7 @@ const joinedAgo = (fx: Fixture, userId: string, days: number) =>
 describe("who is greeted", () => {
   test("a person who joins gets one message in their own DM, in their language, with the areas to tap", async () => {
     f = await setup({ rightHand: true });
+    await guide(f);
     const lodi = await lodiOf(f);
     const bia = await join(f, "bia");
     const jobs = await welcomeJobs(f);
@@ -114,6 +121,7 @@ describe("who is greeted", () => {
 
   test("an accepted invitation queues it, and an English reader reads English", async () => {
     f = await setup({ rightHand: true });
+    await guide(f);
     const { token } = await createInvitation(f.db, f.owner.id, f.org.id, { email: "caio@example.com", secret: SECRET });
     const caio = { id: (await addUser(f.db, "caio")).id, email: "caio@example.com" };
     await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, caio.id));
@@ -131,6 +139,7 @@ describe("who is greeted", () => {
 
   test("an approved request to join queues it once and gives one message", async () => {
     f = await setup({ rightHand: true });
+    await guide(f);
     const deps = { db: f.db, pubsub: f.pubsub, rateLimiter: createMemoryRateLimiter() };
     const { token } = await inviteLink(f.db, SECRET, f.owner.id, f.org.id);
     const dora = await addUser(f.db, "dora");
@@ -153,6 +162,7 @@ describe("who is greeted", () => {
 
   test("someone whose area the onboarding knows is not asked to tap it again", async () => {
     f = await setup({ rightHand: true });
+    await guide(f);
     const bia = await join(f, "bia");
     await f.db.update(schema.users).set({ workArea: "sales" }).where(eq(schema.users.id, bia.id));
     await greet(f, bia.id);
@@ -167,6 +177,28 @@ describe("who is greeted", () => {
 });
 
 describe("silence", () => {
+  test("by default nothing guides them to an agent: hello and help finding their way, nothing to tap or build", async () => {
+    f = await setup({ rightHand: true });
+    const lodi = await lodiOf(f);
+    const bia = await join(f, "bia");
+    await greet(f, bia.id);
+    const dm = await openPersonAgentDm(f.db, f.org.id, bia.id, lodi.id);
+    const all = await said(f);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({
+      channelId: dm.id,
+      body: "Você acabou de entrar na Acme. Posso te mostrar como tudo funciona: quem está no time, em quais canais entrar e como chamar um agente. Quando precisar de mim, é só chamar.",
+    });
+    expect(all[0]?.meta).toEqual({ bodyCode: "welcome_member_hello", bodyParams: { org: "Acme" }, forUserId: bia.id });
+    expect(f.provider.calls).toHaveLength(0);
+    // Turned on, the next person who joins is asked what they look after, with the areas to tap.
+    await guide(f);
+    const caio = await join(f, "caio");
+    await greet(f, caio.id);
+    const theirs = (await said(f)).find((m) => (m.meta as { forUserId?: string }).forUserId === caio.id);
+    expect(theirs?.meta).toMatchObject({ bodyCode: "welcome_member", replyChips: expect.any(Object) });
+  });
+
   test("once per person and workspace: not on a second run of the job, not on a rejoin", async () => {
     f = await setup({ rightHand: true });
     const bia = await join(f, "bia");
@@ -262,6 +294,7 @@ describe("while they are new", () => {
 
   test("its prompt says so in their DM: one agent, their own area, nobody else's data", async () => {
     f = await setup({ rightHand: true });
+    await guide(f);
     const lodi = await lodiOf(f);
     const bia = await join(f, "bia");
     const caio = await join(f, "caio");
@@ -278,6 +311,18 @@ describe("while they are new", () => {
     expect(await prompt(true)).toContain("# Someone new");
     expect(await prompt(false)).not.toContain("# Someone new");
     expect(f.provider.calls).toHaveLength(0);
+  });
+
+  test("by default it helps them use what is there and never offers an agent or a channel they didn't ask for", async () => {
+    f = await setup({ rightHand: true });
+    const bia = await join(f, "bia");
+    const text = await block(f, bia.id);
+    expect(text).toContain("# Someone new");
+    expect(text).toContain("Never offer to create an agent or a channel for them");
+    expect(text).not.toContain("propose_agent");
+    expect(text).not.toContain("offer_connect_ai");
+    await guide(f);
+    expect(await block(f, bia.id)).toContain("propose_agent");
   });
 
   test("gone once they have an agent, after 30 days, for an owner and with the switch off", async () => {

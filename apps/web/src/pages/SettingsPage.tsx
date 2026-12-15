@@ -600,7 +600,19 @@ function GeneralSection() {
         disabled={!editable || !settings.data}
       />
     </SettingRow>
-  ); // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
+  );
+  // Whether people who join are guided to create their first agent (ADR 0264, addendum of 2026-12-14): off by default.
+  const memberStepsRow = (
+    <SettingRow title={t("settings.memberCreationSteps")} hint={t("settings.memberCreationStepsHelp")}>
+      <Switch
+        id="set-member-creation-steps"
+        checked={settings.data?.memberCreationSteps ?? false}
+        onCheckedChange={(on) => save({ memberCreationSteps: on })}
+        disabled={!editable || !settings.data}
+      />
+    </SettingRow>
+  );
+  // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
   const modeRow = (
     <SettingRow
       title={t("settings.mode.label")}
@@ -622,6 +634,7 @@ function GeneralSection() {
         {nameRow}
         {!personal && zoneRow}
         {checkRow}
+        {memberStepsRow}
         <WorkspaceApprovalsRow />
         {modeRow}
       </SettingRows>

@@ -3277,6 +3277,13 @@
       "when": 1797293373922,
       "tag": "0472_integration_reimports_not_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 473,
+      "version": "7",
+      "when": 1797296288506,
+      "tag": "0473_member_creation_steps",
+      "breakpoints": true
     }
   ]
 }

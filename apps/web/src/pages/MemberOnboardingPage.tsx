@@ -8,6 +8,7 @@ import {
   useFirstDeliveryRow,
   useMe,
   usePickFirstAgent,
+  useSettings,
   useStartFirstAgent,
 } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -67,6 +68,8 @@ const AI_POLL_MS = 10_000;
  * when the workspace has none that answers for it. There is no plan: the workspace's is in force, so the first delivery
  * fires at once when there is an AI too. Every way out lands in the person's DM with their agent, with the welcome
  * wizard over it (ADR 0160). Someone who may not create agents there reads so, and its one button opens the workspace.
+ * A workspace that doesn't guide people who join to a first agent (`guidesFirstAgent`, ADR 0264 addendum of
+ * 2026-12-14) has nothing here: the page opens the workspace, as joining does.
  */
 export function MemberOnboardingPage({ orgId, returned = null }: { orgId: string; returned?: ConnectReturn | null }) {
   const { t } = useTranslation();
@@ -78,9 +81,18 @@ export function MemberOnboardingPage({ orgId, returned = null }: { orgId: string
   const me = useMe().data;
   const org = me?.organizations.find((o) => o.id === orgId);
   const agents = useAgents(orgId);
+  const settings = useSettings(orgId);
+  // Whether this page has anything to show (`guidesFirstAgent`, written out so the page doesn't share a chunk with the
+  // invitation's): a failed read opens the workspace, as `joinedLanding` does.
+  const guided = settings.isSuccess
+    ? settings.data.memberCreationSteps !== false
+    : settings.isError
+      ? false
+      : undefined;
   const makes = makesAgents(org);
-  const delivery = useFirstDeliveryRow(orgId, makes);
-  const firstAgents = useFirstAgents(makes ? orgId : "");
+  // Read only where the page has something to guide.
+  const delivery = useFirstDeliveryRow(orgId, makes && guided === true);
+  const firstAgents = useFirstAgents(makes && guided === true ? orgId : "");
   const [view, setView] = useState<View | null>(null);
   const list = agents.data ?? [];
   const row = delivery.data ?? null;
@@ -106,7 +118,10 @@ export function MemberOnboardingPage({ orgId, returned = null }: { orgId: string
     (status.data.agents.find((a) => a.agentId === doneAgent)?.state ?? "no_ai") !== "no_ai";
   const away = doneAgent !== undefined && (Boolean(row?.firedAt) || answered);
   const ready =
-    Boolean(me && org) && !agents.isPending && (!makes || (!delivery.isPending && !(done && status.isPending)));
+    guided === true &&
+    Boolean(me && org) &&
+    !agents.isPending &&
+    (!makes || (!delivery.isPending && !(done && status.isPending)));
   // A reload after the agent was made comes back to it.
   const shown: View = view ?? (done ? "ai" : agent ? "agent" : "area");
 
@@ -119,6 +134,16 @@ export function MemberOnboardingPage({ orgId, returned = null }: { orgId: string
       replace: true,
     });
   }, [away, doneAgent, navigate, orgId]);
+  // Nothing to guide here: into the workspace with the welcome wizard, as joining lands.
+  useEffect(() => {
+    if (guided !== false) return;
+    void navigate({
+      to: "/org/$orgId",
+      params: { orgId },
+      search: { [ARRIVAL_PARAM]: ARRIVAL_BETA_ONLY } as never,
+      replace: true,
+    });
+  }, [guided, navigate, orgId]);
 
   // A new view replaces the pressed button under the focus: the focus goes to its heading, which is read out.
   const was = useRef<string | null>(null);

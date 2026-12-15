@@ -21270,6 +21270,8 @@
     "actionCheckPersonal": "Los agentes revisan lo que ya se hizo",
     "actionCheckHelp": "Antes de enviar un correo, un mensaje o un pull request, el agente revisa si alguien del equipo ya lo hizo con la misma persona o en el mismo lugar en los últimos 30 días, y no lo repite.",
     "actionCheckHelpPersonal": "Antes de un correo o un mensaje, el agente revisa si tú u otro agente ya lo hicieron con la misma persona o lugar en los últimos 30 días, y no lo repite.",
+    "memberCreationSteps": "Guiar a quien se une a crear su primer agente",
+    "memberCreationStepsHelp": "Activado, quien se une y puede crear agentes empieza por su propia bienvenida y se le ofrece crear su primer agente. Desactivado, entra directo al espacio de trabajo. Quien tenga el permiso sigue pudiendo crear agentes y canales.",
     "mode": {
       "label": "Modo del espacio de trabajo",
       "team": "Equipo",
@@ -22735,6 +22737,7 @@
       "action_approvals": "Aprobaciones esperándote",
       "welcome_member": "Acabas de entrar en {{org}}. **¿De qué te encargas aquí?** Cuéntame y creo tu primer agente contigo.",
       "welcome_member_agent": "Acabas de entrar a {{org}}, y tu primer agente ya está en el equipo. Cuando me necesites, solo llámame.",
+      "welcome_member_hello": "Acabas de entrar en {{org}}. Puedo mostrarte cómo funciona todo: quién está en el equipo, a qué canales unirte y cómo llamar a un agente. Cuando me necesites, solo llámame.",
       "rule_spread": "Le dijiste a {{agent}}: \"{{rule}}\". ¿Vale para los {{total}} agentes?",
       "rule_conflict": "Las instrucciones de {{agents}} dicen cosas distintas. ¿Cuál vale?",
       "action_open_page": "Abrir una pantalla",

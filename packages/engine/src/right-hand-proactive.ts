@@ -128,6 +128,7 @@ const AUTO_POSTS: Record<string, string> = {
     "an automatic notice that they connected it on the private page you sent. Go on with what needed it, and never ask for what they typed there",
   welcome_member: "your welcome when they joined",
   welcome_member_agent: "your welcome when they joined",
+  welcome_member_hello: "your welcome when they joined",
 };
 
 /**

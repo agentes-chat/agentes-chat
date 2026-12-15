@@ -199,6 +199,7 @@ export const ADMIN_FIELDS = z
         mode: z.enum(WORKSPACE_MODES),
         teamWatch: z.boolean(),
         welcomePeople: z.boolean(),
+        memberCreationSteps: z.boolean(),
         rightHandLearns: z.boolean(),
       })
       .partial()

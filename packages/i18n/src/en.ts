@@ -22148,6 +22148,13 @@ export const en = {
       "Before an email, a message or a pull request, the agent checks whether anyone on the team already did it to the same person or place in the last 30 days, and doesn't repeat it.",
     actionCheckHelpPersonal:
       "Before an email or a message, the agent checks whether you or another agent already did it to the same person or place in the last 30 days, and doesn't repeat it.",
+    /**
+     * Whether people who join are guided to create their first agent (ADR 0264, addendum of 2026-12-14): a switch of
+     * General, off by default. Permissions don't change with it.
+     */
+    memberCreationSteps: "Guide people who join to create their first agent",
+    memberCreationStepsHelp:
+      "On, someone who joins and may create agents starts on their own onboarding and is offered to build their first agent. Off, they land straight in the workspace. Anyone with the permission can still create agents and channels.",
     /** Who the workspace is for (ADR 0159): a row of General and About you, with the button that switches it. */
     mode: {
       label: "Workspace mode",
@@ -23811,6 +23818,12 @@ export const en = {
       /** That greeting for someone who already picked their first agent on their own onboarding: nothing to build. */
       welcome_member_agent:
         "You just joined {{org}}, and your first agent is already on the team. Whenever you need me, just call.",
+      /**
+       * That greeting where the workspace doesn't guide people who join to a first agent (ADR 0264, addendum of
+       * 2026-12-14): hello and help finding their way, nothing to build.
+       */
+      welcome_member_hello:
+        "You just joined {{org}}. I can show you around: who is on the team, which channels to join and how to call an agent. Whenever you need me, just call.",
       /** The right hand's card of a rule a person gave one agent, when it reads as one for every agent. */
       rule_spread: 'You told {{agent}}: "{{rule}}". Should that hold for all {{total}} agents?',
       /** The right hand's card of agents whose instructions say different things on the same matter. */
