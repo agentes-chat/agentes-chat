@@ -3,7 +3,7 @@ import { ptBR } from "@agenteschat/i18n";
 import i18next from "i18next";
 import { applyChannelEvent, emptyStreams } from "../src/index";
 import { cliLineOf, cliMetaWords } from "../src/lib/cli-tools";
-import { replySteps, savedOneLine, toolItemsLive, waitStep, workFromSteps } from "../src/lib/work";
+import { barStep, replySteps, savedOneLine, stepNumber, toolItemsLive, waitStep, workFromSteps } from "../src/lib/work";
 
 /**
  * A computer brain's own tool calls in a code session (ADR 0215): one line each, live and saved, as its terminal shows
@@ -163,4 +163,45 @@ test("a line from the server is checked", () => {
     verb: "run",
     meta: { passed: 2 },
   });
+});
+
+test("a code session's call at work names its command over the words before it, with the step it is on", () => {
+  const atWork = live([
+    step("t1", "Read", read, { said: "Vou ler o roteador" }),
+    step("t1", "Read", read, { ended: true }),
+    step("t2", "Bash", { verb: "run", target: "bun test" }, { said: "Agora rodo os testes" }),
+  ]);
+  const at = 1_000_000;
+  const run = { ...atWork, status: "thinking", startedAt: at, workingSince: at } as NonNullable<typeof atWork>;
+  // Long into the turn its words would say the step; the command running is what it does now.
+  const line = barStep(t, run, "pt-BR", at + 60_000);
+  expect(line).toContain("bun test…");
+  expect(line).not.toContain("Agora rodo os testes");
+  expect(line.endsWith("· passo 2")).toBe(true);
+  // Between calls its words come back, the count stays.
+  const between = live([
+    step("t1", "Read", read, { said: "Vou ler o roteador" }),
+    step("t1", "Read", read, { ended: true }),
+  ]);
+  const rest = { ...between, status: "thinking", startedAt: at, workingSince: at } as NonNullable<typeof between>;
+  expect(barStep(t, rest, "pt-BR", at + 60_000)).toBe("“Vou ler o roteador” · passo 1");
+  expect(stepNumber(rest.work)).toBe(1);
+});
+
+test("outside a code session the bar counts no steps", () => {
+  expect(
+    stepNumber([
+      {
+        kind: "call",
+        id: "a",
+        tool: "browser_open",
+        connector: null,
+        detail: null,
+        code: null,
+        output: [],
+        running: true,
+      },
+    ]),
+  ).toBeNull();
+  expect(stepNumber(undefined)).toBeNull();
 });
