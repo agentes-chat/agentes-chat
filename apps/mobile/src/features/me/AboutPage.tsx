@@ -8,8 +8,9 @@ import { DOCS_SITE } from "@agenteschat/i18n/docs";
 import { useQuery } from "@tanstack/react-query";
 import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { appVersionText } from "@/lib/error-reports";
 import { useOrgMaybe } from "@/providers/org";
-import { GroupedFooter, GroupedList, GroupedRow, Text } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Text } from "@/ui";
 import { openPage } from "../ai/parts";
 import { Page } from "./parts";
 
@@ -33,10 +34,17 @@ export function AboutPage() {
   const update = admin ? serverUpdate(instance.data?.version, release.data) : null;
   return (
     <Page title={t("settings.section.about")}>
+      <GroupedHeader>{`${t("appsDownload.notes")} · ${appVersionText()}`}</GroupedHeader>
+      <GroupedList>
+        <GroupedRow label={t("appsDownload.highlights.home")} labelLines={0} />
+        <GroupedRow label={t("appsDownload.highlights.inbox")} labelLines={0} />
+        <GroupedRow label={t("appsDownload.highlights.forum")} labelLines={0} />
+        <GroupedRow label={t("appsDownload.highlights.sharing")} labelLines={0} />
+      </GroupedList>
       <View style={styles.gap} />
       <GroupedList>
         <GroupedRow
-          label={t("settings.about.version")}
+          label={t("appsDownload.highlights.serverVersion")}
           value={instance.data?.version ?? "…"}
           {...(update
             ? {

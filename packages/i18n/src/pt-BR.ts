@@ -3094,6 +3094,15 @@ export const ptBR = {
     pendingApple: "Abra o convite do TestFlight no dispositivo, se tiver um. Você também pode usar a versão web.",
     scan: "Leia para abrir o guia no celular",
     notes: "Notas da versão",
+    highlights: {
+      home: "Organize o Início para ver suas tarefas, próximos eventos e widgets fixados em um só lugar.",
+      inbox:
+        "Encontre solicitações na caixa de entrada. As aprovações continuam pendentes após a leitura até você decidir.",
+      forum: "Busque etiquetas ao criar uma publicação e filtre o fórum por prioridade ou responsável.",
+      sharing: "Escolha onde um agente pessoal pode compartilhar os resultados de cada ferramenta.",
+      serverVersion: "Versão do servidor",
+      desktopNotes: "Notas do aplicativo para computador · {{version}}",
+    },
     testFlight: "TestFlight",
     googlePlay: "Google Play",
   },

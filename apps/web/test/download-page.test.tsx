@@ -11,7 +11,7 @@ import { renderApp, screen, settle } from "./render";
 afterEach(() => cleanup());
 
 /** `/download` signed out, with the newest build on the fake server for every system. */
-async function open(path: string) {
+async function open(path: string, notes?: string) {
   const api = createFakeApi(seedState({ me: null }));
   fakeMachinesOf.get(api)?.setRelease({
     version: "1.8.0",
@@ -19,6 +19,7 @@ async function open(path: string) {
     sha256: "0".repeat(64),
     publishedAt: "2026-11-01T12:00:00.000Z",
     size: 98_765_432,
+    notes,
   });
   await renderApp(path, { api });
   await settle(6);
@@ -40,7 +41,8 @@ test("why the computer asks to confirm is said for the system picked, and not at
 
 test("Android and iOS guides do not offer desktop builds or unrelated store links", async () => {
   for (const system of ["android", "ios"]) {
-    await open(`/download?system=${system}`);
+    await open(`/download?system=${system}`, "Desktop only");
+    expect(document.body.textContent).not.toContain("Desktop only");
     expect(document.querySelector('meta[name="robots"][content="noindex"]')).toBeTruthy();
     expect(document.querySelector("a[download]")).toBeNull();
     expect(document.body.textContent).toContain(system === "android" ? "Android" : "iOS");
@@ -73,4 +75,32 @@ test("configured mobile links use the selected track and prefer the unlisted sto
     delete distribution.testFlight;
     delete distribution.unlisted;
   }
+});
+
+test("GitHub notes retain structure with compact links and inert untrusted content", async () => {
+  await open(
+    "/download?system=mac",
+    [
+      "## What's Changed",
+      "* fix(mobile): render alert timestamps on hermes by @sam in https://github.com/example/app/pull/113",
+      "* fix(agents): clarify desktop links by @sam in https://github.com/example/app/pull/109",
+      "",
+      "**Full Changelog**: https://github.com/example/app/compare/v1.7.0...v1.8.0",
+      "",
+      "[Details](https://example.com/news) [bad](javascript:alert) <img src=x> `code`",
+    ].join("\r\n"),
+  );
+  const notes = document.querySelector(".ac-release");
+  expect(notes?.querySelector("h3")?.textContent).toBe("What's Changed");
+  expect(notes?.querySelectorAll("li")).toHaveLength(2);
+  expect(notes?.querySelector("code")?.textContent).toBe("code");
+  expect(notes?.querySelector("img")).toBeNull();
+  expect(
+    [...document.querySelectorAll<HTMLAnchorElement>(".ac-release a")].map((a) => [a.textContent, a.href]),
+  ).toEqual([
+    ["#113", "https://github.com/example/app/pull/113"],
+    ["#109", "https://github.com/example/app/pull/109"],
+    ["Full Changelog", "https://github.com/example/app/compare/v1.7.0...v1.8.0"],
+    ["Details", "https://example.com/news"],
+  ]);
 });
