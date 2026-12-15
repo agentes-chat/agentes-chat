@@ -18,6 +18,7 @@ afterEach(() => {
   steerStore.reset();
 });
 
+const readDelivery = { readCount: 1, deliveredAt: NOW.toISOString(), readAt: NOW.toISOString() };
 const DM_ID = "00000000-0000-4000-8000-0000000000d1";
 /** A person's message, `minutes` before now. */
 const said = (id: string, body: string, minutes: number, over: Partial<Message> = {}) =>
@@ -123,6 +124,29 @@ describe("a receipt never changes a message's height", () => {
     expect(row("k1").querySelector(".ac-msg__foot")?.childNodes.length).toBe(0);
   });
 
+  test("marking a DM read cannot substitute for a receipt on the current revision", async () => {
+    const state = comfortable(seedState());
+    state.dms = [{ channelId: DM_ID, with: { type: "person", id: "u-joao", name: "João", handle: null } }];
+    state.channelMembers[DM_ID] = [
+      { type: "person", id: "u-walter" },
+      { type: "person", id: "u-joao" },
+    ];
+    state.messages = [
+      said("edited", "Updated", 3, {
+        channelId: DM_ID,
+        editedAt: new Date(NOW.getTime() - 60_000).toISOString(),
+        delivery: { readCount: 0, deliveredAt: NOW.toISOString(), readAt: null },
+      }),
+    ];
+    const api = createFakeApi(state);
+    api.dms.reads = async () => [{ userId: "u-joao", lastReadAt: NOW.toISOString() }];
+    await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
+    await settle(8);
+    const slot = row("edited").querySelector(".ac-msg__own-foot .ac-receipt__seen");
+    expect(slot).not.toBeNull();
+    expect(slot?.querySelector(".ac-avatar")).toBeNull();
+  });
+
   test("in a DM between people, who read my latest message is their face where its check goes, in a slot each turn's time line keeps", async () => {
     const state = comfortable(seedState());
     state.dms = [{ channelId: DM_ID, with: { type: "person", id: "u-joao", name: "João", handle: null } }];
@@ -134,10 +158,9 @@ describe("a receipt never changes a message's height", () => {
       said("j1", "Me manda o relatório?", 4, { channelId: DM_ID, author: { type: "person", id: "u-joao" } }),
       said("d1", "Oi, João.", 3, { channelId: DM_ID }),
       said("d2", "Viu o relatório?", 2.5, { channelId: DM_ID }),
-      said("d3", "Está no Drive.", 2, { channelId: DM_ID }),
+      said("d3", "Está no Drive.", 2, { channelId: DM_ID, delivery: readDelivery }),
     ];
     const api = createFakeApi(state);
-    api.dms.reads = async () => [{ userId: "u-joao", lastReadAt: NOW.toISOString() }];
     await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
     await settle(8);
     const seen = row("d3").querySelector(".ac-msg__own-foot .ac-receipt__seen");
@@ -153,7 +176,7 @@ describe("a receipt never changes a message's height", () => {
     expect(parts("d3").filter((part) => part !== "ac-msg__own-foot")).toEqual(parts("d2"));
     expect(screen().queryByText("Visto")).toBeNull();
     expect(document.querySelector(".channel__seen")).toBeNull();
-    // I write again: the face leaves until João reads it, and a message still sending has its sending state in the
+    // A pending send keeps the previous message's own receipt and has its sending state in the
     // time line's place (the same box, so the row keeps its size when the time comes), and no face's slot yet.
     let release = () => {};
     state.holdPosts = new Promise<void>((r) => {
@@ -163,7 +186,7 @@ describe("a receipt never changes a message's height", () => {
     await act(async () => fireEvent.change(composer, { target: { value: "Mais uma coisa." } }));
     await act(async () => fireEvent.keyDown(composer, { key: "Enter" }));
     await settle(2);
-    expect(row("d3").querySelector(".ac-receipt__seen .ac-avatar")).toBeNull();
+    expect(row("d3").querySelector(".ac-receipt__seen .ac-avatar")).not.toBeNull();
     const sending = screen()
       .getAllByRole("article")
       .find((a) => a.textContent?.includes("Mais uma coisa.")) as HTMLElement;
@@ -317,9 +340,8 @@ describe("its words stay reachable", () => {
       { type: "person", id: "u-walter" },
       { type: "person", id: "u-joao" },
     ];
-    state.messages = [said("d1", "Viu o relatório?", 2, { channelId: DM_ID })];
+    state.messages = [said("d1", "Viu o relatório?", 2, { channelId: DM_ID, delivery: readDelivery })];
     const api = createFakeApi(state);
-    api.dms.reads = async () => [{ userId: "u-joao", lastReadAt: NOW.toISOString() }];
     await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
     await settle(8);
     // The slot is a polite live region that is there before the face, so the face coming in is said.
