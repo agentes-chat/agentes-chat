@@ -100,7 +100,13 @@ export function CallDrop({ inline = false }: { inline?: boolean }) {
   return (
     <div className="call-drop" role={trying ? "status" : "alert"}>
       <p className="call-drop__words ac-iconline">
-        {trying ? <PixelSpinner size={16} /> : <Icon name="alert" size={16} />}
+        {trying ? (
+          <PixelSpinner size={16} />
+        ) : (
+          <span className="call-drop__mark">
+            <Icon name="alert" size={16} />
+          </span>
+        )}
         <span>
           <b>{trying ? t("call.drop.title") : t("call.drop.lost")}</b> {clock}{" "}
           <span className="call-drop__why">{trying ? t("call.drop.body") : t("call.drop.lostBody")}</span>

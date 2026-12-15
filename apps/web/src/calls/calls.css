@@ -36,7 +36,8 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.call-drop__words > .ac-icon {
+.call-drop__mark {
+  display: inline-grid;
   color: var(--warn);
 }
 .call-drop .call-clock {
