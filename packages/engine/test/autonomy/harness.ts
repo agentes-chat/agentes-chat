@@ -4,6 +4,7 @@ import type { FakeReply } from "@agenteschat/providers/testing";
 import {
   type Agent,
   addChannelMember,
+  CHANNEL_JOINED_JOB,
   createAgent,
   createChannel,
   createJobHandlers,
@@ -76,6 +77,8 @@ export interface JudgeTable {
   mention?: Record<string, { handoff: number; needsNothing: number } | "fail">;
   /** `stuck_run`: probability the run goes in circles. */
   stuck?: number;
+  /** `return_pause`: probability the returns a turn ended with only pause work it could do now (default 0: a wait). */
+  returnPause?: (state: Record<string, unknown>) => number;
   /** `note_reply`: whether a note's reply matters to its sender (default 0.9). */
   noteReply?: number;
   /**
@@ -103,6 +106,7 @@ const INCIDENTAL = new Set([
   "tool_groups",
   "steer_triage",
   "agent_status",
+  "ask_kind",
   "context_budget",
   "ai_intent",
   "status_fits",
@@ -201,6 +205,8 @@ export async function world(options: WorldOptions) {
       }
       case "stuck_run":
         return table.stuck ?? 0;
+      case "return_pause":
+        return table.returnPause?.(state) ?? 0;
       case "ask_check": {
         const v = table.ask?.(state) ?? "person";
         if (v === "fail") throw new Error("judge unavailable");
@@ -265,6 +271,8 @@ export async function world(options: WorldOptions) {
       await addChannelMember(f.db, f.owner.id, f.org.id, channelId, { agentId: agent.id });
     for (const [name, p] of Object.entries(people))
       if (name !== "ana") await addChannelMember(f.db, f.owner.id, f.org.id, channelId, { userId: p.id });
+    // The scenario starts with everyone in the room: their joins aren't news.
+    await f.db.delete(schema.outbox).where(eq(schema.outbox.kind, CHANNEL_JOINED_JOB));
   }
 
   // The router's step, from the scenario's table (by body; a burst of messages is one body per line).

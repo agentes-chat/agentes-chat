@@ -13,9 +13,12 @@
 // change of that file), "RATE" (the plan's windows moved:
 // `account/rateLimits/updated`), "LEAK" (quotes $FAKE_SECRET in two deltas apart), "FAST_REFUSED" (a turn with
 // `serviceTier: "fast"` fails as the provider's refusal comes back); anything else answers "pong".
-// `account/rateLimits/read` answers the 5 hours at 12% and the week at 55%. `-c windows.sandbox="<mode>" sandbox …
-// echo <MARK>` (Codex's check of a Windows sandbox) prints the mark when $FAKE_CODEX_SANDBOXES lists the mode, else
-// fails as Codex does without it; "old" refuses the check's command line, as a Codex older than the check does.
+// `account/rateLimits/read` answers the 5 hours at 12% and the week at 55%. `account/read` answers a ChatGPT Plus
+// sign-in, or as $FAKE_CODEX_ACCOUNT says: `apiKey`, `provider` (no account, none needed) or `none` (signed out).
+// `model/list` answers only with $FAKE_CODEX_MODELS set (codex-cli 0.169's shape: a hidden one, one by `id` alone).
+// `-c windows.sandbox="<mode>" sandbox … echo <MARK>` (Codex's check of a Windows sandbox) prints the mark when
+// $FAKE_CODEX_SANDBOXES lists the mode, else fails as Codex does without it; "old" refuses the check's command line,
+// as a Codex older than the check does.
 import { appendFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
@@ -164,6 +167,24 @@ function appServer() {
             primary: { usedPercent: 12, windowDurationMins: 300, resetsAt: 1900000000 },
             secondary: { usedPercent: 55, windowDurationMins: 10080, resetsAt: 1900500000 },
           },
+        });
+      case "account/read": {
+        const kind = process.env.FAKE_CODEX_ACCOUNT ?? "chatgpt";
+        if (kind === "apiKey") return ok({ account: { type: "apiKey" }, requiresOpenaiAuth: true });
+        if (kind === "provider") return ok({ account: null, requiresOpenaiAuth: false });
+        if (kind === "none") return ok({ account: null, requiresOpenaiAuth: true });
+        return ok({ account: { type: "chatgpt", email: null, planType: "plus" }, requiresOpenaiAuth: true });
+      }
+      case "model/list":
+        if (!process.env.FAKE_CODEX_MODELS)
+          return send({ id, error: { code: -32601, message: `unknown method ${method}` } });
+        return ok({
+          data: [
+            { id: "gpt-9-nova", model: "gpt-9-nova", displayName: "GPT-9 Nova", hidden: false, isDefault: true },
+            { id: "gpt-9-hidden", model: "gpt-9-hidden", displayName: "Hidden", hidden: true },
+            { id: "gpt-9-nova-mini", displayName: "GPT-9 Nova Mini" },
+          ],
+          nextCursor: null,
         });
       case "thread/start":
         total.input = 0;
@@ -325,6 +346,19 @@ function appServer() {
             durationMs: null,
           };
           item("item/started", cmd);
+          // What it prints as it runs, in two pieces: the second ends the line.
+          note("item/commandExecution/outputDelta", {
+            threadId: THREAD,
+            turnId: active.id,
+            itemId: "c-1",
+            delta: "2 pa",
+          });
+          note("item/commandExecution/outputDelta", {
+            threadId: THREAD,
+            turnId: active.id,
+            itemId: "c-1",
+            delta: "ssed\n",
+          });
           item("item/completed", {
             ...cmd,
             status: "completed",

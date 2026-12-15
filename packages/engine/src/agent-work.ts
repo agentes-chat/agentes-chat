@@ -1,5 +1,5 @@
 import { type Executor, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
-import { decidableBySql } from "./approvals";
+import { askedOfSql } from "./approvals";
 import { managesAgentSql, ownsAgentSql } from "./audience";
 import { caches } from "./cache";
 import { replyThreadOf } from "./runs";
@@ -46,6 +46,8 @@ export interface AgentWork {
   count: number;
   /** With `later`: when it comes back to that conversation. */
   at?: string;
+  /** Its conversation is one the viewer doesn't read (someone else's DM, a private channel): no place to open. */
+  private?: true;
 }
 
 const OPEN = sql.raw("('queued', 'running', 'waiting_approval', 'waiting_input')");
@@ -109,8 +111,9 @@ export const waitSinceIn = (r: string) =>
     ${r}.updated_at)`);
 
 /**
- * Whether a run waits on `viewerId`, over the run alias `r`: an approval they may decide (`decidableBySql`), or the
- * question or secret asked of them. An agent's line and the task manager's rows read the same rule.
+ * Whether a run waits on `viewerId`, over the run alias `r`: an approval asked of them (`askedOfSql`, whom its inbox
+ * item went to: an admin who may decide any is asked only when nobody answers for the agent), or the question or
+ * secret asked of them. An agent's line and the task manager's rows read the same rule.
  */
 export const waitsOnViewerIn = (r: string, viewerId: string) => {
   const run = sql.raw(r);
@@ -118,7 +121,7 @@ export const waitsOnViewerIn = (r: string, viewerId: string) => {
   return sql`case ${run}.status
     when 'waiting_approval' then exists (select 1 from ${approvals}
       where ${approvals.orgId} = ${run}.org_id and ${approvals.runId} = ${run}.id and ${approvals.status} = 'pending'
-        and ${decidableBySql(viewerId)})
+        and ${askedOfSql(viewerId)})
     when 'waiting_input' then exists (select 1 from agent_questions q
         where q.org_id = ${run}.org_id and q.run_id = ${run}.id and q.status = 'open' and q.expires_at > now()
           and q.requested_for_user_id = ${viewer})
@@ -235,7 +238,7 @@ const RANK: Record<AgentWorkState, number> = {
 /**
  * Each agent's work for `viewerId`, by agent id: its most important run (`RANK`, then the oldest) and how many it has
  * on. One statement whatever the number of agents: the open runs, their anchors, whether the viewer reads each anchor
- * (`channelReaderSql`) and whether the run waits on them (`decidableBySql` for an approval, the question or secret
+ * (`channelReaderSql`) and whether the run waits on them (`askedOfSql` for an approval, the question or secret
  * asked of them). The right hand is each person's own (ADR 0137): its runs where the viewer doesn't read are someone
  * else's talk with it, never counted.
  */
@@ -287,6 +290,7 @@ export async function agentWorkFor(
       forAgentId: placed && truthy(r.anchored) ? r.for_agent : null,
       routine,
       count: 1,
+      ...(truthy(r.placeable) && !readable && !routine ? { private: true as const } : {}),
       rank: RANK[state],
     };
     const best = out.get(r.agent_id);
@@ -325,7 +329,7 @@ const orgWork = (db: Executor, orgId: string) =>
   ) as Promise<Row[]>;
 
 /** The work without where it is: what an agent hidden from the viewer, or a place they don't read, shows. */
-export const bareWork = (w: AgentWork): AgentWork => ({
+export const bareWork = ({ private: _private, ...w }: AgentWork): AgentWork => ({
   ...w,
   channelId: null,
   channelKind: null,

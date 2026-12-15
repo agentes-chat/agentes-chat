@@ -1,11 +1,11 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { AGENT_STATUS_ICONS, type AgentStatusIcon } from "@agenteschat/ui/presence/status-icons";
 import { type AgentWork, agentWorkFor, bareWork } from "./agent-work";
 import { caches, forgetOrgReads } from "./cache";
 import { publishOrgEvent } from "./events";
 import { type PendingReturn, pendingReturns } from "./follow-through";
-import { cutText } from "./format";
-import type { Judge, JudgeGroup } from "./judge";
+import { type Judge, type JudgeGroup, startJudgmentState } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
 import { requirePermission } from "./organizations";
 import { type OutOfOffice, outOfOffice } from "./out-of-office";
@@ -69,7 +69,10 @@ export interface AgentStatusLine {
   text: string | null;
   kind: AgentStatusKind | null;
   subject: string | null;
+  /** Older apps read it: always null now (ADR 0084, addendum of 2026-12-13). */
   emoji: string | null;
+  /** The agent's own line's icon, one of `AGENT_STATUS_ICONS`; the apps draw a kind's icon themselves. */
+  icon?: string | null;
   until: string | null;
   /** Since when (a work's start). */
   since?: string;
@@ -217,6 +220,7 @@ export async function loadAgentStatuses(
         brain: agents.brain,
         brainAccountId: agents.brainAccountId,
         brainAccountPinned: agents.brainAccountPinned,
+        brainAccountLentBy: agents.brainAccountLentBy,
         ownerUserId: agents.ownerUserId,
         machineId: agents.machineId,
         monthlyBudgetNanoUsd: agents.monthlyBudgetNanoUsd,
@@ -458,7 +462,8 @@ function storedLine(a: StoredStatus, aliveRuns: Map<string, unknown>, now: Date)
           text: a.statusText,
           kind: null,
           subject: null,
-          emoji: a.statusEmoji,
+          emoji: null,
+          icon: statusIconOf(a.statusEmoji),
           until: a.statusUntil?.toISOString() ?? null,
         };
   return { line, busy: a.statusBusy };
@@ -514,7 +519,7 @@ export function lineInEnglish(line: AgentStatusLine): string | null {
     queued_computer: "in line for its computer",
     waiting_plan: "waiting for its plan to reset",
     waiting_budget: "waiting for its budget to renew",
-    provider_down: "waiting for its AI provider to come back (it retries by itself)",
+    provider_down: "waiting for its AI to answer again (it retries by itself)",
     out_of_plan: `out of office: its AI plan hit its limit${line.until ? `, back at ${line.until}` : ""}; what you send waits until then${line.count ? ` (${line.count} conversation${line.count === 1 ? "" : "s"} already waiting)` : ""}`,
     out_of_budget: `out of office: its monthly budget is spent${line.until ? `, back at ${line.until}` : ""}; what you send waits until then`,
     work:
@@ -699,6 +704,16 @@ export interface StatusPick {
 }
 
 /**
+ * A run whose only line says what its work is for (a task, a mission) shows it at once, as it would without Jev:
+ * asking first held it back by a model round trip. Any other sole line (where it answers, what a tool could do) still
+ * waits for Jev, who keeps a quick reply from saying anything (§8). Not weighed, so it doesn't make the agent busy.
+ */
+export const soleStatusPick = (candidates: StatusCandidate[]): StatusPick | null => {
+  const [only] = candidates;
+  return candidates.length === 1 && only && STICKY.has(only.kind) ? { line: only.key, heavy: 0, worth: 1 } : null;
+};
+
+/**
  * The run's line and whether it is busy, as it starts (§8–9): Jev's pick when it rated it worth showing, else no
  * line; without Jev, only what the work is for (task, mission, routine). Never replaces the agent's own words while
  * they hold.
@@ -749,11 +764,7 @@ export async function askRunStatus(
     kind: "agent_status",
     calibrated: true,
     ...(input.group ? { group: input.group } : {}),
-    state: {
-      agent: { name: input.agent.name, role: input.agent.role, instructions: cutText(input.agent.instructions, 1500) },
-      message: cutText(input.message, 2000),
-      recent: input.recent.map((m) => cutText(m, 400)).join("\n"),
-    },
+    state: startJudgmentState(input),
     questions: statusQuestions(input.candidates),
   });
   const line = answers.status_line?.choice;
@@ -908,6 +919,11 @@ async function stillFits(
 
 export const SET_STATUS_TOOL = "set_status";
 
+const STATUS_ICONS: ReadonlySet<string> = new Set(AGENT_STATUS_ICONS);
+/** One of our icons by name, else none (a line written before the icons holds an emoji). */
+const statusIconOf = (name: string | null): AgentStatusIcon | null =>
+  name && STATUS_ICONS.has(name) ? (name as AgentStatusIcon) : null;
+
 /**
  * The built-in `set_status`: the agent says what it is doing ("Revisando o PR #12"), shown next to its
  * name everywhere, and may ask not to be interrupted (`busy`). It clears when the run ends, or at
@@ -924,7 +940,11 @@ export function createSetStatusToolSource(deps: { pubsub?: PubSub } = {}): ToolS
       type: "object",
       properties: {
         text: { type: "string", maxLength: AGENT_STATUS_TEXT_MAX },
-        emoji: { type: "string", maxLength: 16, description: "One emoji, optional." },
+        icon: {
+          type: "string",
+          enum: [...AGENT_STATUS_ICONS],
+          description: "Optional: the icon shown before the line, by name (issue, code, globe, mail, chart, pen…).",
+        },
         busy: { type: "boolean", description: "Heavy work: people see you as busy." },
         minutes: {
           type: "integer",
@@ -942,7 +962,7 @@ export function createSetStatusToolSource(deps: { pubsub?: PubSub } = {}): ToolS
         .trim()
         .replace(/\s+/g, " ")
         .slice(0, AGENT_STATUS_TEXT_MAX);
-      const emoji = typeof input.emoji === "string" && input.emoji.trim() ? input.emoji.trim().slice(0, 16) : null;
+      const icon = statusIconOf(typeof input.icon === "string" ? input.icon : null);
       const minutes = typeof input.minutes === "number" ? Math.min(input.minutes, AGENT_STATUS_MAX_MS / 60_000) : null;
       const now = new Date();
       await ctx.db
@@ -952,7 +972,8 @@ export function createSetStatusToolSource(deps: { pubsub?: PubSub } = {}): ToolS
             ? {
                 statusSource: "self",
                 statusText: text,
-                statusEmoji: emoji,
+                // The column predates the icons: it holds the icon's name (ADR 0084, addendum of 2026-12-13).
+                statusEmoji: icon,
                 statusBusy: input.busy === true,
                 statusRunId: ctx.runId || null,
                 statusUntil: minutes ? new Date(now.getTime() + minutes * 60_000) : null,

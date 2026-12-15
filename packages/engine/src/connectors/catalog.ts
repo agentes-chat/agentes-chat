@@ -30,7 +30,7 @@ export interface ConnectorTool {
   /**
    * Where the agent's own words go on GitHub (ADR 0156): a `body` gets the agent's signature line when given
    * (`always`: an empty one too), a commit message (`message`, a merge's `commit_message`) the agent's own
-   * `Co-authored-by` and the person's credit when given.
+   * `Co-Authored-By` and the person's credit when given.
    */
   sign?: { field: "body" | "message" | "commit_message"; always?: true };
   /** A sensitive tool of ours that asks every time: no "Aprovar sempre" (it spends money or lets people in). */
@@ -578,6 +578,24 @@ export const CONNECTOR_CATALOG: Record<string, ConnectorDefinition> = {
         askAlways: true,
         title: "Create an invite link to Telegram chat {chat_id}",
       },
+    },
+  },
+  clarity: {
+    id: "clarity",
+    category: "data",
+    label: "Microsoft Clarity",
+    description: "A Clarity project's traffic, engagement and frustration signals for the last 3 days.",
+    serverUrl: "https://www.clarity.ms/export-data/api/v1",
+    auth: ["api_key"],
+    native: true,
+    scopes: {
+      "insights.read": s(
+        "Read the dashboard",
+        "Read the project's figures for the last 1 to 3 days, by browser, device, country, source, campaign or page. Clarity allows 10 reads a day per project.",
+      ),
+    },
+    tools: {
+      live_insights: { scope: "insights.read", ours: true },
     },
   },
 };

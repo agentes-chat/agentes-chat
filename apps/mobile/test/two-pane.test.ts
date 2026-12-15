@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { activeFold, foldInside, LIST_MAX, LIST_MIN, LIST_SHARE, paneFrames, WIDE_MIN } from "../src/ui/two-pane";
 
@@ -80,12 +80,11 @@ describe("two panes on a wide window (ADR 0212)", () => {
 });
 
 describe("the native module (ADR 0212)", () => {
-  test("a local Expo module for iOS alone, one view sending one event; Android has none", () => {
+  test("a local Expo module for iOS alone, one view sending one event", () => {
     expect(JSON.parse(src(`${MODULE}/expo-module.config.json`))).toEqual({
       platforms: ["apple"],
       apple: { modules: ["DuoLayoutModule"] },
     });
-    expect(existsSync(join(ROOT, MODULE, "android"))).toBe(false);
     const podspec = src(`${MODULE}/ios/DuoLayout.podspec`);
     expect(podspec).toContain("s.name           = 'DuoLayout'");
     expect(podspec).toContain("s.license        = 'AGPL-3.0-only'");
@@ -193,5 +192,21 @@ describe("the panes in the app (ADR 0212)", () => {
     expect(src("src/ui/index.ts")).toContain(
       'export { DuoProvider, TwoPane, useFoldRoom, useWide, useWindowFold } from "./TwoPane";',
     );
+  });
+});
+
+describe("the readable column on a large screen", () => {
+  test("content stays at most READABLE_MAX wide, centred; nothing changes on a phone or a narrow pane", async () => {
+    const { READABLE_MAX, readableSide } = await import("../src/ui/readable");
+    expect(readableSide(430)).toBe(0);
+    expect(readableSide(READABLE_MAX)).toBe(0);
+    expect(readableSide(1024)).toBe(152);
+    expect(readableSide(1366)).toBe(323);
+    // The page components keep their content in it; covers stay edge to edge.
+    const read = (f: string) => readFileSync(join(import.meta.dir, "../src", f), "utf8");
+    expect(read("features/shared/PushedLargeTitle.tsx")).toContain("<ReadableColumn>{children}</ReadableColumn>");
+    expect(read("ui/LargeTitleScreen.tsx")).toContain("<ReadableColumn>{children}</ReadableColumn>");
+    expect(read("features/settings/parts.tsx")).toContain("paddingHorizontal: BODY_SIDE + side");
+    expect(read("features/agents/AgentProfileScreen.tsx")).toContain("<View style={[styles.prof, sides]}>");
   });
 });

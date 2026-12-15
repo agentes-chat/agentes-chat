@@ -5,6 +5,7 @@ import { runBrainOf } from "./brains/select";
 import { canceledBy, mayStopRun, runRequester } from "./cancel";
 import { catchUpText } from "./catch-up";
 import { ANSWER_ANYWAY_MS, type ClosedNote } from "./catch-up-triage";
+import { settleHandedWorkTrace } from "./consultations";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { publishChannelEvent } from "./events";
 import { continuedTranscript, type Transcript } from "./executor";
@@ -17,7 +18,7 @@ import { ACTIVE_RUN_STATUSES, takeInbox } from "./run-inbox";
 import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
 import { continuableEnd, replyThreadOf } from "./runs";
-import { announceWork, reopenWork, updatesThreadOf } from "./works";
+import { announceWork, progressNoteText, reopenWork, updatesThreadOf } from "./works";
 
 const { agentRuns, agents, messages, channels, users } = schema;
 
@@ -119,7 +120,9 @@ export async function continueRun(
   const carried = stopped.transcript as unknown as Transcript;
   const line = skipped
     ? await answerAnywayText(db, stopped, carried, ended.closed, person?.name ?? "A person")
-    : `[${person?.name ?? "A person"} asked you to continue from where you stopped.]`;
+    : `[${person?.name ?? "A person"} asked you to continue from where you stopped.]${
+        work?.progressNote ? `\n\n${progressNoteText(work.progressNote)}` : ""
+      }`;
   const transcript = continuedTranscript(carried, line);
   const request = carried.request ?? row.request;
   if (request) transcript.request = request;
@@ -207,6 +210,7 @@ export async function continueRun(
   if (!created) throw notContinuable();
   if (work) {
     if (work.issueId) await setWorkIssueState(deps, work, {}).catch(() => null);
+    await settleHandedWorkTrace(deps, work).catch(() => {});
     await announceWork(deps.pubsub, db, orgId, work.id).catch(() => {});
   }
 

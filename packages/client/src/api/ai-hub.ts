@@ -67,7 +67,40 @@ export function useSetAccountPermissions(orgId: string) {
           : old,
       );
       void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
+      // Whom its agents answer (`brain.planOwnerOnly`) rides on the agents list.
+      void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
       if (saved.agentIds.length > 0) void qc.invalidateQueries({ queryKey: keys.agentPages(orgId) });
+    },
+  });
+}
+
+/**
+ * "Usar créditos do ChatGPT" on a ChatGPT plan (`accountId`) or a computer's own sign-in (`machineId`): its owner's
+ * switch, off by default. The meters' "Usando os créditos" rides on the usage views, so those refetch too.
+ */
+export function useSetPlanCredits(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ target, on }: { target: { accountId: string } | { machineId: string }; on: boolean }) =>
+      api.machines.setPlanCredits(orgId, target, on),
+    onSuccess: ({ on }, { target }) => {
+      if ("accountId" in target)
+        qc.setQueryData<AiAccounts>(keys.aiAccounts(orgId), (old) =>
+          old?.hub
+            ? {
+                ...old,
+                hub: {
+                  ...old.hub,
+                  accounts: old.hub.accounts.map((a) =>
+                    a.id === target.accountId || a.sameAs === target.accountId ? { ...a, creditsOn: on } : a,
+                  ),
+                },
+              }
+            : old,
+        );
+      for (const key of [keys.aiAccounts(orgId), keys.planUsage(orgId), keys.agents(orgId)])
+        void qc.invalidateQueries({ queryKey: key });
     },
   });
 }
@@ -91,6 +124,7 @@ export function useSetKeyFallback(orgId: string) {
 
 /** What `useAiChoice` gives a picker. */
 export interface AiChoiceState {
+  target: AiChoiceTarget;
   /** The "Conta" select's options, grouped (`AiChoiceRow.group`) and in order; dimmed ones say why. */
   rows: AiChoiceRow[];
   /** What the target thinks with now; null: nothing yet (a new agent, several agents). */
@@ -99,8 +133,8 @@ export interface AiChoiceState {
   selected: AiChoiceRow | null;
   /** The "Modelo" select for a row, worded with the app's `t`. */
   models: (row: AiChoiceRow, t: TFunction) => ModelRow[];
-  /** The "Esforço" select for a row. */
-  efforts: (row: AiChoiceRow) => readonly EffortLevel[];
+  /** The "Esforço" select for a row on `model` (as the choice stores it). */
+  efforts: (row: AiChoiceRow, model: string | null | undefined) => readonly EffortLevel[];
   /** The choice a row makes (its model and effort kept while the brain stays). */
   choose: (row: AiChoiceRow) => AiChoice;
   /**
@@ -233,11 +267,12 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
   });
 
   return {
+    target,
     rows,
     current,
     selected: rows.find((r) => r.selected) ?? null,
     models: (row, t) => aiChoiceModels(t, row, { current, options: optionsFor(row), models: catalog }),
-    efforts: aiChoiceEfforts,
+    efforts: (row, model) => aiChoiceEfforts(row, model, optionsFor(row), catalog),
     choose: (row) => aiChoiceOf(row, current),
     save: (choice, options) => mutation.mutateAsync({ choice, ...(options?.preview ? { preview: true } : {}) }),
     saving: mutation.isPending,
@@ -263,6 +298,7 @@ export function currentOf(
       model: string | null;
       effort: AiChoice["effort"];
       computer: { machineId: string } | null;
+      keyId?: string | null;
     };
     newSetup?: {
       brain: AiChoice["brain"];
@@ -287,6 +323,7 @@ export function currentOf(
         machineId: b.computer?.machineId ?? null,
         model: b.model,
         effort: b.effort,
+        ...(b.brain === "model" && b.keyId ? { usesKey: b.keyId } : {}),
       };
     }
     case "newAgent": {
