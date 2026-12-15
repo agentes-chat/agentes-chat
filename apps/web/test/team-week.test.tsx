@@ -173,7 +173,18 @@ test("applied rows read how they ended, and a card can be put away", async () =>
   expect(s.calls.find((c) => c.method === "orgs.actOnTeamWeek")?.args).toEqual([ORG_ID, "m-week", { dismiss: true }]);
 });
 
-test("the day's card: what is stuck opens where it is from a row with a chevron; what was answered says so", async () => {
+/** The morning note's "Seu time": closed at first, opened as a person does. */
+const openTeam = async (group: HTMLElement) => {
+  const team = group.querySelector("details.tw__team") as HTMLDetailsElement;
+  expect(team.open).toBe(false);
+  await act(async () => {
+    team.open = true;
+    team.dispatchEvent(new Event("toggle"));
+  });
+  return team;
+};
+
+test("the morning note: what was answered says so; what is stuck waits under Seu time, closed, and opens where it is", async () => {
   const s = lodiWeek(
     card({
       period: "day",
@@ -198,31 +209,29 @@ test("the day's card: what is stuck opens where it is from a row with a chevron;
   await settle(8);
   const group = screen.getByRole("group", { name: "Resumo do dia" });
   expect(group.matches(".ac-msg__body > .ac-msgcard:not(.ac-msgcard--bubble)")).toBe(true);
-  expect(group.textContent).toContain("Precisa de você");
-  expect(group.textContent).toContain("O plano chegou ao limite.");
-  // Nothing here is a suggestion to mark: no check, no count of them, no "Apply", and no money on a day's card.
+  // No count of work, no money, nothing to mark on the card's face.
+  expect(group.textContent).not.toContain("Precisa de você");
   expect(within(group).queryAllByRole("checkbox")).toHaveLength(0);
   expect(group.textContent).not.toContain("sugest");
-  expect(within(group).queryByRole("button", { name: /Aplicar/ })).toBeNull();
   expect(group.textContent).not.toContain("no mês");
-  // What waited is answered by now (the inbox holds nothing): the ok check and the done line, nothing left to open.
-  expect(within(group).queryByRole("button", { name: /pendência/ })).toBeNull();
-  const answered = group.querySelector(".tw__go[data-ended]") as HTMLElement;
+  // What waited is answered by now (the inbox holds nothing): the ok check and the done line, and no button.
+  const answered = group.querySelector(".tw__note > .tw__go[data-ended]") as HTMLElement;
   expect(answered.textContent).toContain("1 pendência");
-  expect(answered.querySelector(".tw__line[data-ok] svg")).toBeTruthy();
   expect(answered.querySelector(".tw__line[data-ok]")?.textContent).toBe("Nada mais esperando");
-  expect(answered.querySelector(".tw__chev")).toBeNull();
-  // What is stuck is one button over the whole row, the agent's face, its words and a chevron: no button beside them.
+  expect(within(answered).queryAllByRole("button")).toHaveLength(0);
+  // What is stuck is the team's upkeep: under "Seu time", closed, which says how much it holds.
+  const summary = group.querySelector("details.tw__team > summary") as HTMLElement;
+  expect(summary.textContent).toContain("Seu time");
+  expect(summary.textContent).toContain("1 coisa para ver");
+  await openTeam(group);
+  expect(group.textContent).toContain("O plano chegou ao limite.");
   const stuck = within(group).getByRole("button", { name: /parou e espera para continuar/ });
-  expect(stuck.querySelector(".ac-avatar")).toBeTruthy();
-  expect(stuck.querySelector(".tw__chev")).toBeTruthy();
-  expect(within(group).queryByRole("button", { name: "Abrir conversa" })).toBeNull();
   await click(stuck);
   expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${GENERAL_ID}`);
   expect(s.calls.some((c) => c.method === "orgs.actOnTeamWeek")).toBe(false);
 });
 
-test("what still waits on the person is a row with the agent's face and a chevron that opens what waits", async () => {
+test("what still waits on the person is an item with the agent's face and exactly one button, which opens what waits", async () => {
   const s = lodiWeek(
     card({
       period: "day",
@@ -246,18 +255,114 @@ test("what still waits on the person is a row with the agent's face and a chevro
   const group = screen.getByRole("group", { name: "Resumo do dia" });
   expect(group.matches(".ac-msg__body > .ac-msg__text + .rq.ac-msgcard.ac-msgcard--bubble")).toBe(true);
   expect(group.previousElementSibling?.textContent).toContain("Como foi o dia do time");
-  expect(group.textContent).not.toContain("Precisa de você");
   expect(group.textContent).not.toContain("Quando envio o relatório?");
-  expect(within(group).getByRole("button", { name: "Menos disso" })).toBeTruthy();
-  expect(group.textContent).toContain("Todo dia às 9:00");
-  const waits = within(group).getByRole("button", { name: /Ada espera uma resposta/ });
-  expect(waits.querySelector(".ac-avatar")).toBeTruthy();
-  expect(waits.querySelector(".tw__chev")).toBeTruthy();
-  expect(waits.hasAttribute("aria-expanded")).toBe(false);
-  await click(waits);
+  // Nothing for the team: no "Seu time" row.
+  expect(group.querySelector(".tw__team")).toBeNull();
+  const item = group.querySelector(".tw__note > .tw__go") as HTMLElement;
+  expect(item.textContent).toContain("Ada espera uma resposta");
+  expect(item.querySelector(".ac-avatar")).toBeTruthy();
+  const buttons = within(item).getAllByRole("button");
+  expect(buttons.map((b) => b.textContent)).toEqual(["Abrir"]);
+  await click(buttons[0] as HTMLElement);
   // The inbox, on what waits (ADR 0218).
   expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/notifications`);
   expect(router.state.location.search).toEqual({ filter: "waiting" });
+});
+
+test("the morning note: the first number in the head, one sentence on how they moved, three items at most", async () => {
+  const kpi = (name: string, value: number, before: number, change: number) => ({
+    id: `kpi:${name}`,
+    kind: "kpi",
+    kpiId: name,
+    name,
+    value,
+    prefix: "R$",
+    before,
+    change,
+    higherIsBetter: true,
+    place: null,
+  });
+  const s = lodiWeek({
+    ...card({
+      period: "day",
+      rows: [
+        {
+          id: `approvals:${ADA_ID}`,
+          kind: "approvals",
+          agentId: ADA_ID,
+          approvalIds: ["ap-merge"],
+          since: "2026-11-05T12:41:00Z",
+        },
+        ...card().rows,
+      ],
+    }),
+    moreRows: [
+      kpi("Vendas", 18400, 16000, 15),
+      kpi("Reembolsos", 300, 400, -25),
+      { id: "waiting", kind: "waiting", count: 2, ids: ["n-1", "n-2"], agentId: null, since: "2026-11-05T12:41:00Z" },
+      {
+        id: "learned:i1",
+        kind: "learned",
+        agentId: ATLAS_ID,
+        itemId: "i1",
+        title: "A página de comparação vende mais",
+      },
+      { id: "learned:i2", kind: "learned", agentId: ADA_ID, itemId: "i2", title: "Planos anuais renovam em março" },
+    ],
+  } as TeamWeekCard);
+  s.notifications = [
+    notification({ id: "n-1", kind: "agent_question", actors: [{ type: "agent", id: ADA_ID }], waiting: true }),
+  ];
+  const { router } = await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Resumo do dia" });
+  const head = group.querySelector(".rq__head .tw__kpi") as HTMLElement;
+  expect(head.textContent).toContain("Vendas");
+  expect(head.textContent).toMatch(/R\$\s18\.400/);
+  expect(head.textContent).toContain("15%");
+  expect(group.querySelector(".tw__lead")?.textContent).toBe(
+    "Em relação à semana passada: Vendas subiu 15% e Reembolsos caiu 25%.",
+  );
+  expect(group.textContent).not.toContain("Ainda não vejo sua receita");
+  // Three items, each with one button: the approval, what waits and the first thing an agent learned.
+  const items = [...group.querySelectorAll(".tw__note > .tw__go")] as HTMLElement[];
+  expect(items).toHaveLength(3);
+  expect(
+    items.map((i) =>
+      within(i)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ),
+  ).toEqual([["Decidir"], ["Abrir"], ["Abrir"]]);
+  expect(items[2]?.textContent).toContain("A página de comparação vende mais");
+  // The fourth waits with the team's suggestions, closed.
+  const team = await openTeam(group);
+  expect(team.textContent).toContain("Planos anuais renovam em março");
+  expect(within(team).getByRole("button", { name: "Aplicar as 2" })).toBeTruthy();
+  await click(within(items[2] as HTMLElement).getByRole("button"));
+  expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/agents/${ATLAS_ID}/memory`);
+  expect(router.state.location.search).toEqual({ item: "i1" });
+});
+
+test("with no number named and no billing or analytics app, the note offers to connect one in a single line", async () => {
+  const s = lodiWeek(
+    card({
+      period: "day",
+      business: "none",
+      rows: [
+        { id: "waiting", kind: "waiting", count: 1, ids: ["n-1"], agentId: ADA_ID, since: "2026-11-05T12:41:00Z" },
+      ],
+    }),
+  );
+  await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
+  await settle(8);
+  const group = screen.getByRole("group", { name: "Resumo do dia" });
+  const leads = [...group.querySelectorAll(".tw__lead")].map((p) => p.textContent);
+  expect(leads).toEqual([
+    "Ainda não vejo sua receita nem seus cadastros. Conecte cobrança ou analytics e eu conto aqui como o negócio andou.",
+  ]);
+  expect(group.querySelector(".tw__kpi")).toBeNull();
+  expect(within(group).getByRole("button", { name: "Conectar um app" })).toBeTruthy();
 });
 
 test("approvals are a row that opens them under it, as the conversation draws them, and closes them again", async () => {
@@ -509,14 +614,17 @@ test("a suggestion applied from the card: the ok check, how it ended, and Undo w
   expect(s.calls.some((c) => c.method === "actions.undo" && c.args[1] === "act-1")).toBe(true);
 });
 
-test("the day's card shows no counts and no list of what finished; every row has Menos disso, and the week's lead leads", async () => {
+test("the day's card shows no counts and no list of what finished; the team's rows have Menos disso, and the week's lead leads", async () => {
   const s = lodiWeek(card({ period: "day" }));
   await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api: createFakeApi(s) });
   await settle(8);
   const group = screen.getByRole("group", { name: "Resumo do dia" });
   expect(group.querySelector(".tw__stats")).toBeNull();
   expect(group.textContent).not.toContain("Funcionou");
-  const less = within(group).getAllByRole("button", { name: "Menos disso" });
+  // Suggestions alone: nothing on the note's face, every one under "Seu time".
+  expect(group.querySelector(".tw__note")).toBeNull();
+  const team = await openTeam(group);
+  const less = within(team).getAllByRole("button", { name: "Menos disso" });
   expect(less).toHaveLength(2);
   await click(less[0] as HTMLElement);
   expect(s.calls.filter((c) => c.method === "orgs.actOnTeamWeek").map((c) => c.args[2])).toEqual([

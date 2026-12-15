@@ -87,7 +87,9 @@ export type TeamWeekRow =
       change: number | null;
       higherIsBetter: boolean;
       place: KpiPlace | null;
-    };
+    }
+  /** A fact about the business an agent saved for the workspace in the day's window: "Open" shows it in its memory. */
+  | { id: string; kind: "learned"; agentId: string; itemId: string; title: string };
 
 /** Where a number's row opens: its widget's board, its routine's report, or the agent whose query reads it. */
 export type KpiPlace =
@@ -123,6 +125,8 @@ export interface TeamWeekCard {
   less?: Record<string, { byUserId: string; at: string }>;
   /** The week's card: a few sentences on top, from the server's facts alone. */
   lead?: string;
+  /** The day's card: no number the reader named and no billing or analytics app, so it offers to connect one. */
+  business?: "none";
   dismissedAt: string | null;
 }
 
@@ -147,10 +151,11 @@ const ROW_KINDS: readonly TeamWeekRow["kind"][] = [
   "model",
   "quality",
   "kpi",
+  "learned",
 ];
 
 /** The reader's own numbers, then what waits on them and what is stuck, lead the card, whichever list they came in. */
-const LEADS: readonly TeamWeekRow["kind"][] = ["kpi", "approvals", "waiting", "stuck"];
+const LEADS: readonly TeamWeekRow["kind"][] = ["kpi", "approvals", "waiting", "learned", "stuck"];
 const rank = (r: TeamWeekRow) => (LEADS.includes(r.kind) ? LEADS.indexOf(r.kind) : LEADS.length);
 
 const knownRows = (rows: unknown): TeamWeekRow[] =>
@@ -279,10 +284,15 @@ export function teamWeekGroups(rows: readonly TeamWeekRow[]): TeamWeekGroup[] {
 }
 
 /** Where a row's button goes when it opens a screen in place of applying a fix. Null: it applies. */
-export type TeamWeekPlace = { to: "waiting" } | { to: "task"; number: number } | KpiPlace;
+export type TeamWeekPlace =
+  | { to: "waiting" }
+  | { to: "task"; number: number }
+  | { to: "memory"; agentId: string; itemId: string }
+  | KpiPlace;
 
 export function teamWeekRowPlace(row: TeamWeekRow): TeamWeekPlace | null {
   if (row.kind === "waiting") return { to: "waiting" };
+  if (row.kind === "learned") return { to: "memory", agentId: row.agentId, itemId: row.itemId };
   if (row.kind === "kpi") return row.place;
   if (row.kind !== "stuck") return null;
   if (row.issueNumber != null) return { to: "task", number: row.issueNumber };
@@ -331,6 +341,56 @@ function kpiMoveText(say: Say, locale: string, row: Extract<TeamWeekRow, { kind:
     return say("teamWeek.kpi.from", { before: kpiValueText(locale, { ...row, value: row.before }) });
   return say(row.change > 0 ? "teamWeek.kpi.up" : "teamWeek.kpi.down", { change: Math.abs(row.change) });
 }
+
+/** The morning note's items at most: past three, the rest wait in "Seu time". */
+export const NOTE_ITEMS = 3;
+/** What the morning note lists as its own items: a decision waiting on the reader, or what an agent learned. */
+const NOTE_ITEM_KINDS: readonly TeamWeekRow["kind"][] = ["approvals", "waiting", "learned"];
+
+/**
+ * The day's card as the morning note draws it: the reader's numbers (the first is the head), at most `NOTE_ITEMS`
+ * items each with one button, and everything else under "Seu time", closed at first.
+ */
+export function morningNote(card: Pick<TeamWeekCard, "rows">) {
+  const kpis = card.rows.filter((r): r is Extract<TeamWeekRow, { kind: "kpi" }> => r.kind === "kpi");
+  const items = card.rows.filter((r) => NOTE_ITEM_KINDS.includes(r.kind)).slice(0, NOTE_ITEMS);
+  const team = card.rows.filter((r) => r.kind !== "kpi" && !items.includes(r));
+  return { kpis, items, team };
+}
+
+/**
+ * The note's one sentence on how the business moved, from the numbers the reader named (each against last week).
+ * Null with none named: the card then offers to connect an app, or says nothing of the business.
+ */
+export function noteSentence(
+  t: TFunction,
+  locale: string,
+  kpis: readonly Extract<TeamWeekRow, { kind: "kpi" }>[],
+  join: (parts: string[]) => string,
+): string | null {
+  if (kpis.length === 0) return null;
+  const say = t as unknown as Say;
+  const moves = kpis.flatMap((k) => {
+    if (k.before === null) return [];
+    if (k.value === k.before) return [say("teamWeek.note.same", { name: k.name })];
+    if (!k.change)
+      return [
+        say("teamWeek.note.from", {
+          name: k.name,
+          before: kpiValueText(locale, { ...k, value: k.before }),
+          value: kpiValueText(locale, k),
+        }),
+      ];
+    return [
+      say(k.change > 0 ? "teamWeek.note.up" : "teamWeek.note.down", { name: k.name, change: Math.abs(k.change) }),
+    ];
+  });
+  return moves.length ? say("teamWeek.note.moved", { moves: join(moves) }) : say("teamWeek.kpi.first");
+}
+
+/** Whether a number's move on last week is good news: up when higher is better, down when lower is. */
+export const kpiGood = (k: Pick<Extract<TeamWeekRow, { kind: "kpi" }>, "change" | "higherIsBetter">) =>
+  !k.change ? null : k.change > 0 === k.higherIsBetter;
 
 /** The card's title key: "Resumo do dia" or "Semana da equipe". */
 export const teamWeekTitleKey = (card: Pick<TeamWeekCard, "period">) =>
@@ -414,6 +474,12 @@ export function teamWeekRowText(
   const say = t as unknown as Say;
   const named = (id: string | null) => agentGrammar(n.agent(id));
   switch (row.kind) {
+    case "learned":
+      return {
+        title: row.title,
+        line: say("teamWeek.learned.line", { name: n.agent(row.agentId) }),
+        action: say("teamWeek.learned.action"),
+      };
     case "kpi":
       return {
         title: say("teamWeek.kpi.title", { name: row.name, value: kpiValueText(locale, row) }),

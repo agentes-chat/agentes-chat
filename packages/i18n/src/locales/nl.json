@@ -3612,7 +3612,8 @@
       "title_one": "{{count}} verzoek van {{name}} wacht op jou",
       "title_other": "{{count}} verzoeken van {{name}} wachten op jou",
       "line": "Wacht sinds {{since}}.",
-      "action": "Bekijken en goedkeuren"
+      "action": "Bekijken en goedkeuren",
+      "decide": "Beslissen"
     },
     "budget": {
       "title": "Budget van {{name}}: {{from}} → {{to}}",
@@ -3731,6 +3732,24 @@
       "stop": "Niet meer volgen",
       "stopped": "Wordt niet meer gevolgd. Vraag me om het weer te volgen.",
       "helpPick": "Help me kiezen"
+    },
+    "learned": {
+      "line": "Geleerd door {{name}}",
+      "action": "Openen"
+    },
+    "note": {
+      "moved": "Ten opzichte van vorige week: {{moves}}.",
+      "up": "{{name}} {{change}}% omhoog",
+      "down": "{{name}} {{change}}% omlaag",
+      "same": "{{name}} gelijk",
+      "from": "{{name}} van {{before}} naar {{value}}",
+      "none": "Ik zie je omzet en aanmeldingen nog niet. Koppel facturatie of analytics en ik vertel je hier hoe het bedrijf ervoor staat.",
+      "connect": "Een app koppelen"
+    },
+    "team": {
+      "title": "Je team",
+      "more_one": "{{count}} ding om te bekijken",
+      "more_other": "{{count}} dingen om te bekijken"
     },
     "why": {
       "idle": "Al 4 weken geen werk, geen routine en geen open taak.",

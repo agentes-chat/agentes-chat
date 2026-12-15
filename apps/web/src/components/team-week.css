@@ -287,12 +287,86 @@ label.tw__mark {
   .tw__go .tw__line {
     grid-column: 1 / -1;
   }
-  .tw__go > .tw__chev {
+  .tw__go > :is(.tw__chev, .tw__act) {
     grid-area: 1 / 3;
   }
   .tw__place > .tw__ends {
     margin-inline-start: 0;
   }
+}
+/* The morning note's head: the first number the reader named, then its "…", at the line's end. */
+.tw__head-end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+.tw__kpi {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.tw__kpi > b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tw__kpi-move {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+}
+.tw__kpi-move[data-good] {
+  color: var(--ok);
+}
+.tw__kpi-move[data-bad] {
+  color: var(--danger);
+}
+/* The note's offer to connect an app: its button under the sentence. */
+.tw__connect {
+  margin-top: var(--space-3);
+}
+/* The note's items, a step under the sentence; each one's button on its title's line. */
+.tw__lead + .tw__note,
+.tw__connect + .tw__note {
+  margin-top: var(--space-4);
+}
+.tw__head + .tw__note,
+.rq__head + .tw__note {
+  margin-top: var(--space-3);
+}
+.tw__act {
+  flex: none;
+  margin-block: calc((var(--tw-face) - var(--control-h-sm)) / 2) 0;
+}
+/* "Seu time": one closed line under a hairline, the team's rows inside it on the card's edge. Its hover plate reaches
+   a step past the words on each side. */
+.tw__team.ac-disclosure--row {
+  container-type: normal;
+  margin: var(--space-3) calc(-1 * var(--space-2)) 0;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-1);
+}
+.tw__team > .ac-foldrow__head.ac-mediarow {
+  column-gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+.tw__team > .ac-foldrow__head .ac-mediarow__head {
+  font-weight: 600;
+}
+.tw__team > .ac-foldrow__head .ac-mediarow__end {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.tw__team > .ac-disclosure__body {
+  padding: var(--space-2) var(--space-2) 0;
+}
+.tw__team > .ac-disclosure__body > .rq__foot {
+  margin-top: var(--space-3);
 }
 /* Settings › Lodi: the card's day and hour beside its name, before the row's switch. */
 .rh-set__week {

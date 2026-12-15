@@ -3467,7 +3467,8 @@
     "approvals": {
       "title_other": "{{count}} permintaan dari {{name}} menunggumu",
       "line": "Menunggu sejak {{since}}.",
-      "action": "Lihat dan setujui"
+      "action": "Lihat dan setujui",
+      "decide": "Putuskan"
     },
     "budget": {
       "title": "Anggaran {{name}}: {{from}} → {{to}}",
@@ -3575,6 +3576,23 @@
       "stop": "Berhenti memantau",
       "stopped": "Tidak dipantau lagi. Minta saya untuk memantaunya lagi.",
       "helpPick": "Bantu saya memilih"
+    },
+    "learned": {
+      "line": "Dipelajari oleh {{name}}",
+      "action": "Buka"
+    },
+    "note": {
+      "moved": "Dibanding minggu lalu: {{moves}}.",
+      "up": "{{name}} naik {{change}}%",
+      "down": "{{name}} turun {{change}}%",
+      "same": "{{name}} sama",
+      "from": "{{name}} dari {{before}} ke {{value}}",
+      "none": "Saya belum bisa melihat pendapatan atau pendaftaran Anda. Hubungkan penagihan atau analitik, dan saya akan menyampaikan di sini bagaimana bisnis bergerak.",
+      "connect": "Hubungkan aplikasi"
+    },
+    "team": {
+      "title": "Tim Anda",
+      "more_other": "{{count}} hal untuk dilihat"
     },
     "why": {
       "idle": "Tidak ada pekerjaan selama 4 minggu, tanpa rutinitas dan tanpa tugas terbuka.",

@@ -202,6 +202,8 @@ export const TeamMap: StoryObj = screen(DM, {
 });
 
 export const DailySummary: StoryObj = { ...screen(DM, { state: dailySummary }), tags: ["long-text"] };
+/** The morning note with no number named and no billing or analytics app: one line offers to connect one. */
+export const DailySummaryNoSource: StoryObj = screen(DM, { state: (s) => dailySummary(s, { business: "none" }) });
 
 /** Lodi's weekly card with two suggestions for the same agent. */
 export const TeamWeek: StoryObj = screen(DM, { state: week });

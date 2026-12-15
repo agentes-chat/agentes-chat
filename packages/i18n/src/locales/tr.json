@@ -3608,7 +3608,8 @@
       "title_one": "{{name}} için {{count}} istek seni bekliyor",
       "title_other": "{{name}} için {{count}} istek seni bekliyor",
       "line": "{{since}} tarihinden beri bekliyor.",
-      "action": "Gör ve onayla"
+      "action": "Gör ve onayla",
+      "decide": "Karar ver"
     },
     "budget": {
       "title": "{{name}} bütçesi: {{from}} → {{to}}",
@@ -3727,6 +3728,24 @@
       "stop": "Takibi bırak",
       "stopped": "Artık takip edilmiyor. Tekrar takip etmemi isteyebilirsiniz.",
       "helpPick": "Seçmeme yardım et"
+    },
+    "learned": {
+      "line": "{{name}} öğrendi",
+      "action": "Aç"
+    },
+    "note": {
+      "moved": "Geçen haftaya göre: {{moves}}.",
+      "up": "{{name}} %{{change}} arttı",
+      "down": "{{name}} %{{change}} azaldı",
+      "same": "{{name}} aynı",
+      "from": "{{name}} {{before}} değerinden {{value}} değerine",
+      "none": "Gelirini ve kayıtlarını henüz göremiyorum. Faturalama ya da analitik bağla, işin nasıl gittiğini burada söyleyeyim.",
+      "connect": "Uygulama bağla"
+    },
+    "team": {
+      "title": "Ekibin",
+      "more_one": "Bakılacak {{count}} şey",
+      "more_other": "Bakılacak {{count}} şey"
     },
     "why": {
       "idle": "4 haftadır iş yok, rutin yok, açık görev yok.",

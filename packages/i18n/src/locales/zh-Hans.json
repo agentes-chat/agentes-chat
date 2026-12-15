@@ -3466,7 +3466,8 @@
     "approvals": {
       "title_other": "{{name}} 的 {{count}} 个请求在等你",
       "line": "从 {{since}} 起在等。",
-      "action": "查看并批准"
+      "action": "查看并批准",
+      "decide": "做决定"
     },
     "budget": {
       "title": "{{name}} 的预算：{{from}} → {{to}}",
@@ -3574,6 +3575,23 @@
       "stop": "停止跟踪",
       "stopped": "已不再跟踪。想重新跟踪时告诉我。",
       "helpPick": "帮我选"
+    },
+    "learned": {
+      "line": "{{name}} 学到的",
+      "action": "打开"
+    },
+    "note": {
+      "moved": "与上周相比：{{moves}}。",
+      "up": "{{name}} 上升 {{change}}%",
+      "down": "{{name}} 下降 {{change}}%",
+      "same": "{{name}} 持平",
+      "from": "{{name}} 从 {{before}} 到 {{value}}",
+      "none": "我还看不到你的收入和注册数据。连接计费或分析应用后，我会在这里告诉你业务的变化。",
+      "connect": "连接应用"
+    },
+    "team": {
+      "title": "你的团队",
+      "more_other": "{{count}} 项待查看"
     },
     "why": {
       "idle": "4 周没有工作，没有例行任务，也没有未完成的任务。",
