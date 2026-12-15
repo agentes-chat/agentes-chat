@@ -1945,3 +1945,10 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
 .wiki-scene[data-phone] .wiki-scene__note {
   display: none;
 }
+/* A phone's header and the page's title stand taller over it: the box still ends inside the screen. */
+@media (max-width: 760px) {
+  .wiki-scene {
+    height: calc(100dvh - 260px);
+    min-height: 360px;
+  }
+}
