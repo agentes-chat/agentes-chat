@@ -281,12 +281,13 @@ test("a line first under the name (a stopped reply with no words) puts its sente
   );
   expect(rule((s) => s.includes(`>.ac-msg__bubble-head+.ac-tools--away`) && s.includes(away))).toBe(byline);
   // The sentence's line is the frame's, its room over it the main's padding: the 32px frame is for the actions' plates.
-  expect(last(".ac-eventpill__frame", "line-height")).toBe("var(--pill-line)");
-  expect(last(".ac-eventpill__frame", "min-height")).toBe("var(--control-h-sm)");
   const pillLine = px(last(".ac-eventpill", "--pill-line"));
   const room = px(last(".ac-eventpill__main", "padding-block"));
   const small = px(last(":root", "--control-h-sm"));
-  expect(room).toBe((small - pillLine) / 2);
+  const frame = (property: string) =>
+    calc(last(".ac-eventpill__frame", property), { "--pill-line": pillLine, "--control-h-sm": small });
+  expect(frame("line-height")).toBe(pillLine);
+  expect(room).toBe((frame("min-height") - pillLine) / 2);
   // Comfortable and Left, at every text size: its line centred where the words' first line is, 2px under the name.
   for (const line of [20, 22, 24, 27, 31]) {
     const tokens = { "--msg-line": line, "--control-h-sm": small, "--pill-line": pillLine };
