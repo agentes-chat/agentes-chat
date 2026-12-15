@@ -443,6 +443,11 @@ describe("where the trace goes, and what it carries", () => {
     expect(read).toContain("Formato de tabela.");
     expect(read).toContain("it is yours to do");
     expect(read).toContain(`don't ask @${f.agent.handle} for its status`);
+    // Done, it isn't told to do it again.
+    const notice = meta?.notice as { refs: Record<string, unknown> };
+    const done = noticeText({ ...meta, notice: { ...notice, refs: { ...notice.refs, status: "answered" } } }) ?? "";
+    expect(done).toContain("Formato de tabela.");
+    expect(done).not.toContain("it is yours to do");
   });
 });
 
