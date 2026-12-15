@@ -106,14 +106,32 @@ test("out of sight, endless loops end their round; behind another window or mere
   expect(css).not.toContain("html[data-sight] *");
 });
 
-test("desktop keeps the hand for See all and link actions without overriding interaction cursors", () => {
+test("desktop leaves enabled controls to their web cursors, including Agents and See all", () => {
   const source = (file: string) => readFileSync(path.join(import.meta.dir, "../src", file), "utf8");
   const css = source("desktop.css");
   expect(source("pages/HomePage.tsx")).toMatch(/<button[^>]*data-link-action[^>]*home-sec__more/);
   expect(source("pages/home.css")).toMatch(/\.home-sec__more\s*\{[^}]*cursor: pointer/);
-  expect(css).toMatch(
-    /html\[data-desktop\]\s+:is\(button,[^)]*summary\):not\(\s*:where\(\[data-link-action\], \[draggable="true"\], \[contenteditable\]/,
-  );
-  expect(css).toContain('[aria-disabled="true"]');
-  expect(css).toMatch(/\[data-link-action\]:disabled\s*\{\s*cursor: default/);
+  const kit = source("../../../packages/ui/src/styles/components.css");
+  expect(kit).toMatch(/^\.ac-btn\s*\{[^}]*cursor: pointer/m);
+  expect(kit).toMatch(/^\.ac-seg__item\s*\{[^}]*cursor: pointer/m);
+  // A blanket override here would also mask grab and text cursors.
+  const doc = document.implementation.createHTMLDocument();
+  doc.body.innerHTML = `
+    <button class="ac-btn ac-btn--primary">New agent</button>
+    <button class="ac-seg__item" role="radio">All</button>
+    <button class="ac-seg__item" role="radio" data-on>Workspace</button>
+    <button data-link-action class="home-sec__more">See all</button>
+    <div role="tab"></div><div role="menuitem"></div><details><summary>More</summary></details>
+    <button draggable="true"></button><div role="button" contenteditable="true"></div>
+    <button id="off" disabled></button><button id="locked" aria-disabled="true"></button>`;
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{[^{}]*\bcursor\s*:/g)];
+  const selectors = rules
+    .map((match) => match[1])
+    .join(",")
+    .replace(/\s+/g, " ");
+  for (const platform of ["linux", "mac", "windows"]) {
+    doc.documentElement.dataset.desktop = platform;
+    const affected = doc.querySelectorAll(selectors);
+    expect(Array.from(affected, (el) => el.id)).toEqual(["off", "locked"]);
+  }
 });
