@@ -2,7 +2,21 @@ import { type Widget, type WidgetSpec, widgetWaiting } from "@agenteschat/client
 import { dark, light, type ThemeColors } from "@agenteschat/tokens";
 import { contrastOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { curvePieces } from "@agenteschat/ui/sky/chart";
-import { type CustomWidgetSpec, fillText, numberOf, textOf } from "@agenteschat/ui/widgets/custom";
+import {
+  type CustomWidgetSpec,
+  fillText,
+  numberOf,
+  primaryIndex,
+  safeOpenUrl,
+  textOf,
+} from "@agenteschat/ui/widgets/custom";
+import {
+  type GroundTones,
+  groundTones,
+  type WidgetLook,
+  type WidgetTexture,
+  type WidgetVoice,
+} from "@agenteschat/ui/widgets/look";
 import { clipText, kpiText } from "@agenteschat/ui/widgets/spec";
 import { parseDay, shareParts } from "../dashboards/kinds";
 import { formatWidgetNumber, formatWithUnit, goalShare, shownWidgetTitle, widgetTones } from "../dashboards/logic";
@@ -25,7 +39,29 @@ export interface HomeCard {
   face?: string;
   delta?: { text: string; up: boolean };
   chart?: Chart;
+  /**
+   * Its look (ADR 0310 §7): its ground's colours in each theme, the voice of its reading and its texture. On the Home
+   * Screen a widget is alone, so it always shows it. Absent: the standard card.
+   */
+  look?: { voice: WidgetVoice; texture: WidgetTexture; light: HomeTones; dark: HomeTones };
+  /**
+   * A custom widget's countdown, when it is the card's reading (ADR 0310 §7): the time it counts to, run by the
+   * system's clock, and its words once there. `value` says that time, so the card stays the same as time passes
+   * (the store reloads the system's widgets only for a changed card) and is right wherever the countdown isn't drawn.
+   */
+  countdown?: { to: string; done: string };
+  /**
+   * A custom widget's main button (ADR 0310 §7): its words, and the address an `open` one opens. Any other opens the
+   * widget in the app, where a change counts.
+   */
+  button?: { label: string; url?: string };
 }
+
+/** A ground's colours in one theme (ADR 0310 §7): what the native views paint and write with. */
+export type HomeTones = Pick<
+  GroundTones,
+  "ground" | "ink" | "muted" | "accent" | "ring" | "go" | "goInk" | "line" | "good" | "bad"
+>;
 
 export type CardLook = Pick<HomeCard, "agent" | "face" | "light" | "dark">;
 
@@ -45,6 +81,8 @@ interface Chart {
 }
 
 const line = (s: string) => clipText(previewOf(s), 128);
+const when = (at: Date, locale: string) =>
+  at.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const pair = (a: string, b?: string) => [a, b].filter(Boolean).join(" · ");
 
 // Both native views also use the chart stroke for highlighted text. Check the lightest card surface in each
@@ -70,10 +108,16 @@ function series(style: "line" | "bars", values?: number[]): Chart | undefined {
   return { style, points, ...(style === "bars" && low < 0 ? { zero: -low / (high - low) } : {}) };
 }
 
-type Content = Pick<HomeCard, "value" | "lines" | "chart" | "delta">;
+type Content = Pick<HomeCard, "value" | "lines" | "chart" | "delta" | "countdown" | "button">;
+
+/** How a custom widget's countdown reads as the card is written: the time then, and the reader's "Now". */
+interface Clock {
+  now: number;
+  done: string;
+}
 
 /** A single reading with its context, or the first few rows for a list. The whole card opens on tap. */
-function content(spec: WidgetSpec, locale: string): Content {
+function content(spec: WidgetSpec, locale: string, clock: Clock): Content {
   const number = (v: number) => formatWidgetNumber(v, locale);
   const rows = (lines: string[]): Content => ({ value: "", lines: lines.slice(0, 4) });
   switch (spec.kind) {
@@ -150,14 +194,24 @@ function content(spec: WidgetSpec, locale: string): Content {
       };
     }
     case "custom":
-      return customContent(spec, number);
+      return customContent(spec, number, (at) => when(at, locale), clock);
   }
 }
 
-/** A custom widget (ADR 0310 §7): its first number or word, with its captions, or else its first list's rows. */
-function customContent(spec: CustomWidgetSpec, number: (v: number) => string): Content {
+/**
+ * A custom widget (ADR 0310 §7): its first number, word or countdown, with its captions, or else its first list's
+ * rows; and its main button.
+ */
+function customContent(
+  spec: CustomWidgetSpec,
+  number: (v: number) => string,
+  time: (at: Date) => string,
+  clock: Clock,
+): Content {
   let value = "";
+  let countdown: HomeCard["countdown"];
   const lines: string[] = [];
+  const button = mainButton(spec, number);
   for (const part of spec.parts) {
     if (part.type === "number" && !value) {
       const n = numberOf(part, spec.data);
@@ -165,23 +219,66 @@ function customContent(spec: CustomWidgetSpec, number: (v: number) => string): C
     } else if (part.type === "word" && !value) {
       const t = textOf(part, spec.data);
       if (t) value = fillText(t, spec.data, number);
+    } else if (part.type === "countdown" && !value) {
+      const at = Date.parse(textOf(part, spec.data) ?? "");
+      if (Number.isNaN(at)) continue;
+      const done = clipText(line(part.done || clock.done), 64);
+      value = at <= clock.now ? done : time(new Date(at));
+      countdown = { to: new Date(at).toISOString(), done };
     } else if (part.type === "caption") {
       lines.push(fillText(part.text, spec.data, number));
     } else if (part.type === "list" && !value && lines.length === 0) {
-      return { value: "", lines: part.rows.slice(0, 4).map((r) => pair(r.text, r.meta)) };
+      return {
+        value: "",
+        lines: part.rows.slice(0, 4).map((r) => pair(r.text, r.meta)),
+        ...(button ? { button } : {}),
+      };
     }
   }
-  return { value, lines: lines.slice(0, 2) };
+  return { value, lines: lines.slice(0, 2), ...(countdown ? { countdown } : {}), ...(button ? { button } : {}) };
 }
 
-export type CardSource = Pick<Widget, "kind" | "title" | "spec" | "refreshedAt" | "status" | "wait">;
+/** A custom widget's main button: its words, and its address when it opens one that is safe to open. */
+function mainButton(spec: CustomWidgetSpec, number: (v: number) => string): HomeCard["button"] {
+  const buttons = spec.buttons ?? [];
+  const main = buttons[primaryIndex(buttons)];
+  if (!main) return undefined;
+  const label = clipText(line(fillText(main.label, spec.data, number)), 32);
+  if (!label) return undefined;
+  const url = "open" in main.action ? safeOpenUrl(main.action.open) : null;
+  return url ? { label, url } : { label };
+}
 
+/** A look's colours in each theme, as the native views read them (no more than they draw with). */
+function lookOf(look: WidgetLook): NonNullable<HomeCard["look"]> {
+  const tones = (dark: boolean): HomeTones => {
+    const t = groundTones(look.ground, dark);
+    return {
+      ground: t.ground,
+      ink: t.ink,
+      muted: t.muted,
+      accent: t.accent,
+      ring: t.ring,
+      go: t.go,
+      goInk: t.goInk,
+      line: t.line,
+      good: t.good,
+      bad: t.bad,
+    };
+  };
+  return { voice: look.voice, texture: look.texture, light: tones(false), dark: tones(true) };
+}
+
+export type CardSource = Pick<Widget, "kind" | "title" | "spec" | "refreshedAt" | "status" | "wait" | "look">;
+
+/** The card a Home Screen widget shows, written at `now`. */
 export function homeCard(
   key: string,
   w: CardSource,
   color: AgentColor | CardLook,
   locale: string,
   say: (key: string) => string,
+  now = Date.now(),
 ): HomeCard {
   const status = widgetWaiting(w)
     ? say("agora.sections.waiting")
@@ -190,7 +287,8 @@ export function homeCard(
       : w.status === "ok" && w.spec
         ? ""
         : say(w.status === "updating" ? "widgets.doing.updating" : "widgets.doing.building");
-  const data: Content = w.spec ? content(w.spec, locale) : { value: "", lines: [] };
+  const clock = { now, done: say("widgets.kindWords.leftDone") };
+  const data: Content = w.spec ? content(w.spec, locale, clock) : { value: "", lines: [] };
   // An absolute date and time stay accurate while the phone is offline or the app is asleep.
   const at = w.refreshedAt && new Date(w.refreshedAt);
   return {
@@ -198,10 +296,7 @@ export function homeCard(
     title: line(shownWidgetTitle(w.title, w.kind, say)),
     value: clipText(data.value, 64),
     lines: data.lines.map(line).filter(Boolean),
-    stamp:
-      at && Number.isFinite(at.getTime())
-        ? at.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
-        : "",
+    stamp: at && Number.isFinite(at.getTime()) ? when(at, locale) : "",
     status,
     light: readableInk(typeof color === "string" ? widgetTones(color, false).stroke : color.light, light),
     dark: readableInk(typeof color === "string" ? widgetTones(color, true).stroke : color.dark, dark),
@@ -209,5 +304,8 @@ export function homeCard(
     ...(typeof color !== "string" && color.face ? { face: color.face } : {}),
     ...(data.delta ? { delta: data.delta } : {}),
     ...(data.chart ? { chart: data.chart } : {}),
+    ...(w.look ? { look: lookOf(w.look) } : {}),
+    ...(data.countdown ? { countdown: data.countdown } : {}),
+    ...(data.button ? { button: data.button } : {}),
   };
 }
