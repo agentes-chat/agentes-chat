@@ -52,3 +52,15 @@ test("local definitions and exact object constraints are enforced", () => {
     parseManifest({ ...manifest, tools: Array.from({ length: 501 }, (_, i) => ({ ...tool, name: `read_${i}` })) }),
   ).toThrow();
 });
+
+test("role approval takes precedence over requester approval and ambiguous roles fail closed", () => {
+  const rule = { roleId: "reader", context: "any", channelId: null, decision: "approve" } as const;
+  const one = { ...rule, approverRoleId: "first" };
+  const two = { ...rule, approverRoleId: "second" };
+  const context = { dm: false, isCase: false, channelId: "a" };
+  expect(evaluateRules([rule, one], ["reader"], context)).toMatchObject({
+    decision: "approve",
+    approverRoleId: "first",
+  });
+  expect(evaluateRules([two, one], ["reader"], context).decision).toBe("deny");
+});

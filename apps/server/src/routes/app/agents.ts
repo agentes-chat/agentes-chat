@@ -239,6 +239,9 @@ const AgentFields = z.object({
     description:
       "Its drawn look (fixed allow-list). The agent's owner or admins can change it; null = the default. Its `image` is ignored here and kept: `PUT …/agents/{agentId}/image` sets it.",
   }),
+  wakeOnReply: z.boolean().optional().openapi({
+    description: "Treat a person's direct reply in a channel as an explicit mention. Off by default.",
+  }),
   mediaReplies: z.boolean().optional().openapi({
     description:
       "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows; off: never. Like the other fields, editing it needs `manage_agents`. Default on.",

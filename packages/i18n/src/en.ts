@@ -8,6 +8,9 @@ import type { Widen } from "./widen";
  */
 export const en = {
   agentHubWeb: {
+    approveByRole: "Approval by {{role}}",
+    roleReviewHint:
+      "Role approval requires another member of the selected role in the same private channel. It is unavailable in direct messages.",
     browse: "View agents",
     accessLabel: "Who can chat",
     runsIn: "Runs in",
@@ -13592,6 +13595,9 @@ export const en = {
     agentsToo: "This covers agents too.",
     peopleOnly: "This covers people only.",
     consultable: "Other agents can consult {{name}}",
+    wakeOnReply: "Respond to direct replies",
+    wakeOnReplyHint:
+      "In channels, using Reply on this agent’s message works like mentioning it. Access rules still apply.",
     consultableHint:
       "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",
     consultableHint_female:

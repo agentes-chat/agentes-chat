@@ -16,6 +16,7 @@ const { agents, orgRoles } = schema;
 const rule = z.strictObject({
   bindingId: z.uuid(),
   roleId: z.uuid(),
+  approverRoleId: z.uuid().toLowerCase().nullish(),
   decision: z.enum(["allow", "approve", "deny"]),
   context: z.enum(["any", "dm", "channel", "case"]),
   channelId: z.uuid().nullish(),
@@ -85,25 +86,43 @@ async function detail(db: Database, p: Scope) {
     activity: history.map((item) => ({ ...item, at: item.at.toISOString() })),
   };
 }
-async function writePolicy(db: Database, p: Scope, actorId: string, input: z.output<typeof save>) {
+async function writePolicy(
+  db: Database,
+  p: Scope,
+  actorId: string,
+  input: z.output<typeof save>,
+  sharedExternal: boolean,
+) {
   const row = await current(db, p);
   if (row.policyVersion !== input.policyVersion) throw stale();
   const roles = new Set((await rolesFor(db, p.orgId)).map((r) => r.id));
   const catalog = await db.select().from(bindings).where(within(bindings, p));
   const known = new Set(catalog.map((b) => b.id));
+  const agentTools = new Set(catalog.filter((b) => b.source === "agent").map((b) => b.id));
   const active = new Set(input.activeBindingIds);
   if (active.size !== input.activeBindingIds.length || input.activeBindingIds.some((id) => !known.has(id)))
     throw stale();
   const pairs = new Set<string>();
-  const checked = new Set<string>();
+  const checked = new Map<string, boolean>();
   for (const r of input.rules) {
     const key = JSON.stringify([r.bindingId, r.roleId, r.context, r.channelId ?? null]);
     if (!roles.has(r.roleId) || !known.has(r.bindingId) || pairs.has(key)) throw stale();
+    if (
+      r.approverRoleId &&
+      (!sharedExternal ||
+        !agentTools.has(r.bindingId) ||
+        r.context === "dm" ||
+        r.decision !== "approve" ||
+        !roles.has(r.approverRoleId))
+    )
+      throw new ValidationError("Choose a workspace role for approval in a private channel.");
     pairs.add(key);
     if (r.channelId && !checked.has(r.channelId)) {
-      await requireChannelAccess(db, actorId, p.orgId, r.channelId);
-      checked.add(r.channelId);
+      const { channel } = await requireChannelAccess(db, actorId, p.orgId, r.channelId, { fresh: true });
+      checked.set(r.channelId, channel.kind === "channel" && channel.visibility === "private");
     }
+    if (r.channelId && r.approverRoleId && !checked.get(r.channelId))
+      throw new ValidationError("Role approval needs a private channel.");
   }
   await db.delete(rules).where(within(rules, p));
   if (input.rules.length) await db.insert(rules).values(input.rules.map((r) => ({ ...scopeOf(p), ...r })));
@@ -166,7 +185,7 @@ export async function manageHub(
   }
   const endpoint = verified;
   return db.transaction(async (tx) => {
-    await manager(tx, p, actorId, true);
+    const currentAgent = await manager(tx, p, actorId, true);
     if (action === "enroll") {
       const { enabled } = z.strictObject({ enabled: z.boolean() }).parse(body);
       await tx
@@ -209,7 +228,8 @@ export async function manageHub(
         )
       )
         await tx.update(installs).set({ policyVersion }).where(within(installs, p));
-    } else if (action === "save") await writePolicy(tx, p, actorId, save.parse(body));
+    } else if (action === "save")
+      await writePolicy(tx, p, actorId, save.parse(body), currentAgent.external && currentAgent.scope === "workspace");
     else throw new NotFoundError();
     if (!manifest) {
       const [row] = await tx.select().from(installs).where(within(installs, p));

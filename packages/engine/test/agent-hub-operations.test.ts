@@ -15,7 +15,7 @@ import { APPROVAL_DECISION } from "../src/agent-hub/operation-store";
 import { expireOperation, handleOperation } from "../src/agent-hub/operations";
 import { claimApproval, finishApproval } from "../src/external-agents/approvals";
 import { importForum } from "../src/integrations/forum";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
@@ -122,6 +122,7 @@ test("private approval binds the requester, exact text and destination, with one
   const [message] = await db.select().from(schema.messages).where(eq(schema.messages.id, approval.messageId));
   if (!message) throw new Error("Missing card message");
   expect(JSON.parse((message.meta.approval as { preview: string }).preview)).toEqual({
+    operation_id: input.operation_id,
     thread: input.message_id,
     source: "agent",
     arguments: input.arguments,
@@ -139,6 +140,7 @@ test("private approval binds the requester, exact text and destination, with one
   const claims = await Promise.allSettled([run("claim"), run("claim")]);
   const won = claims.filter((x) => x.status === "fulfilled");
   expect(won).toHaveLength(1);
+  expect(won[0]?.value.body.approved_by).toBe(f.owner.id);
   const claim_id = won[0]?.value.body.claim_id;
   expect(claim_id).toBeString();
   expect((await run("get")).body).toEqual({ operation_id: key.operationId, state: "claimed" });
@@ -317,4 +319,42 @@ test("migration 0472 clears re-import edits on integration forum roots only", as
   expect(edited(input.message_id)).not.toBeNull();
   expect(edited(reply.id)).not.toBeNull();
   expect(rows.find((r) => r.id === root)?.body).toBe("The customer still cannot sign in");
+});
+
+async function reviewedOperation() {
+  const ctx = await fixture();
+  const { db, roleId, channelId, key, create, card, decide } = ctx;
+  const orgId = key.orgId;
+  const reviewer = await addMember(db, orgId, "member", "Reviewer");
+  const member = { orgId, userId: reviewer.id };
+  await db.update(schema.agentHubRules).set({ approverRoleId: roleId }).where(eq(schema.agentHubRules.orgId, orgId));
+  expect((await create()).body.state).toBe("pending_approval");
+  expect((await card()).approverRoleId).toBe(roleId);
+  await expect(decide()).rejects.toThrow();
+  await db.insert(schema.channelMembers).values({ ...member, channelId });
+  await expect(decide("approve", reviewer.id)).rejects.toThrow();
+  await db.insert(schema.organizationMemberRoles).values({ ...member, roleId });
+  await decide("approve", reviewer.id);
+  expect((await card()).decidedBy).toBe(reviewer.id);
+  return { ...ctx, reviewer };
+}
+test("role approval requires a different member and records the actual reviewer", async () => {
+  const { run, reviewer, decide } = await reviewedOperation();
+  await expect(decide("approve", reviewer.id)).rejects.toThrow();
+  expect((await run("claim")).body.approved_by).toBe(reviewer.id);
+});
+test("claim rechecks reviewer role independently of the requester", async () => {
+  const { db, run, reviewer } = await reviewedOperation();
+  await db.delete(schema.organizationMemberRoles).where(eq(schema.organizationMemberRoles.userId, reviewer.id));
+  await expect(run("claim")).rejects.toThrow();
+});
+
+test("a role reviewer cannot substitute for a workspace connector owner", async () => {
+  const { db, create, roleId } = await fixture();
+  await db
+    .update(schema.agentHubBindings)
+    .set({ source: "workspace", effect: "write", config: { requiresApproval: true } });
+  await db.update(schema.agentHubRules).set({ approverRoleId: roleId });
+  expect((await create()).body.state).toBe("denied");
+  expect(await db.select().from(schema.externalApprovals)).toHaveLength(0);
 });

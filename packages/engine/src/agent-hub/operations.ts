@@ -158,6 +158,7 @@ async function authorize(db: Database, p: Pick<Operation, "orgId" | "agentId">, 
     sha256(
       canonical({
         approval,
+        ...(binding.approverRoleId ? { approverRoleId: binding.approverRoleId } : {}),
         roleIds,
         requesterId,
         channelId,
@@ -169,9 +170,15 @@ async function authorize(db: Database, p: Pick<Operation, "orgId" | "agentId">, 
     );
   return { binding, requesterId, channelId, threadId, postId, approval, roleIds, policyHash };
 }
-export async function revalidateDecision(db: Database, row: Operation) {
+export async function revalidateDecision(db: Database, row: Operation, approverRoleId: string | null) {
   const auth = await authorize(db, row, fromRow(row));
-  if (!auth.binding || !auth.approval || auth.policyHash !== row.policyHash || auth.requesterId !== row.requesterId)
+  if (
+    !auth.binding ||
+    (auth.binding.approverRoleId ?? null) !== approverRoleId ||
+    !auth.approval ||
+    auth.policyHash !== row.policyHash ||
+    auth.requesterId !== row.requesterId
+  )
     throw unavailable();
 }
 
@@ -179,7 +186,11 @@ function cardInput(input: Proposal, postId: string, roleIds: string[], source: s
   const parsed = approvalSchema.safeParse({
     operation_id: input.operation_id,
     title: input.tool,
-    preview: JSON.stringify({ source, thread: postId, arguments: input.arguments }, null, 2),
+    preview: JSON.stringify(
+      { operation_id: input.operation_id, source, thread: postId, arguments: input.arguments },
+      null,
+      2,
+    ),
     role_ids: roleIds,
   });
   if (!parsed.success) throw invalid();
@@ -229,6 +240,7 @@ async function create(
       auth.threadId,
       cardInput(input, auth.postId, auth.roleIds, binding.source),
       expiresAt,
+      binding.approverRoleId,
     );
     if (!card.save || card.meta?.requester_id !== requesterId) throw unavailable();
     const posted = await insertMessage(db, {
@@ -284,7 +296,14 @@ const workspaceConfig = z.object({
   revisionHash: z.string().min(1),
 });
 type Work = Parameters<typeof executeWorkspace>[2];
-type Result = { row: Operation; message?: MessageView | null; work?: Work; claimed?: boolean; error?: Error };
+type Result = {
+  row: Operation;
+  message?: MessageView | null;
+  work?: Work;
+  claimed?: boolean;
+  approvedBy?: string;
+  error?: Error;
+};
 async function claim(db: Database, p: ExternalAgentPrincipal, row: Operation, action: Action): Promise<Result> {
   if (row.state !== "ready" || row.source !== (action === "execute" ? "workspace" : "agent")) throw unavailable();
   const input = fromRow(row);
@@ -303,7 +322,9 @@ async function claim(db: Database, p: ExternalAgentPrincipal, row: Operation, ac
     if (
       !card?.managed ||
       card.status !== "approved" ||
-      card.decidedBy !== row.requesterId ||
+      !card.decidedBy ||
+      card.requesterId !== row.requesterId ||
+      (auth.binding.approverRoleId ?? null) !== card.approverRoleId ||
       card.sourceMessageId !== row.messageId
     )
       throw unavailable();
@@ -330,6 +351,7 @@ async function claim(db: Database, p: ExternalAgentPrincipal, row: Operation, ac
     message,
     work,
     claimed: true,
+    approvedBy: card?.decidedBy ?? undefined,
   };
 }
 
@@ -388,7 +410,15 @@ export async function handleOperation(
   );
   if (!work) {
     if (remaining < 1) throw unavailable();
-    return { status: 200, body: { ...response(row).body, claim_id: row.claimId, start_within: remaining } };
+    return {
+      status: 200,
+      body: {
+        ...response(row).body,
+        claim_id: row.claimId,
+        start_within: remaining,
+        ...(result.approvedBy ? { approved_by: result.approvedBy } : {}),
+      },
+    };
   }
   const claimId = row.claimId;
   let outcome: Receipt;

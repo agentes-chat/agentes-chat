@@ -133,3 +133,10 @@ test("large catalogs render progressively, clear stale selection on search and s
   ]);
   expect(result.slice(0, 3)).toEqual(base.rules);
 }, 15000);
+
+test("a designated reviewer survives edits, and requester approval clears that role", () => {
+  const typed = assign(base.rules, scope, ["0"], "approve:reviewer");
+  expect(typed.at(-1)).toEqual({ ...rule, decision: "approve", approverRoleId: "reviewer" });
+  expect(changes(base, typed, active).rules[0]?.next).toBe("approve:reviewer");
+  expect(assign(typed, scope, ["0"], "approve").at(-1)).toEqual({ ...rule, decision: "approve" });
+});

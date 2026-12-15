@@ -551,6 +551,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "approved_by": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Chat user ID of the person who approved this operation. Returned on a successful claim after approval."
+          },
           "start_within": {
             "type": "integer",
             "minimum": 1

@@ -3,6 +3,7 @@ export type HubRule = {
   bindingId: string;
   roleId: string;
   decision: HubDecision;
+  approverRoleId?: string | null;
   context: "any" | "dm" | "channel" | "case";
   channelId?: string | null;
 };
@@ -44,5 +45,5 @@ export interface AgentHubApi {
     orgId: string,
     agentId: string,
     input: { bindingId: string; userId: string; channelId: string; messageId?: string },
-  ): Promise<{ decision: HubDecision; reason: string; roleIds: string[] }>;
+  ): Promise<{ decision: HubDecision; approverRoleId?: string; reason: string; roleIds: string[] }>;
 }

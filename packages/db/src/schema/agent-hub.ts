@@ -71,6 +71,7 @@ export const agentHubRules = pgTable(
     ...scope(),
     bindingId: uuid().notNull(),
     roleId: uuid().notNull(),
+    approverRoleId: uuid(),
     decision: text().$type<"allow" | "deny" | "approve">().notNull(),
     context: text().$type<"any" | "dm" | "channel" | "case">().notNull(),
     channelId: uuid(),

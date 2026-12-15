@@ -628,6 +628,7 @@ export interface ChannelChrome {
   panel?: boolean;
   /** A thread view where a person's reply makes it a "Responder" thread (`openThread` on the post). */
   openThread?: boolean;
+  directReply?: MessageType;
   /**
    * A task's conversation (ADR 0145): "@" offers the whole workspace as one list (an agent that sees the task joins
    * it when mentioned), and the root, which stands for the task, isn't drawn.
@@ -1120,7 +1121,13 @@ function ChannelView({
   // The thread open in the panel beside the channel ("Responder", a thread's line); `reply`: to its composer.
   const [panel, setPanel] = useThreadPanel(!thread);
   // "Responder" in a thread view: the next message from here answers this one (`meta.replyTo`).
+  const [panelTarget, setPanelTarget] = useState<MessageType | null>(null);
   const [quote, setQuote] = useState<MessageType | null>(null);
+  // Reply from the timeline opens a panel. Carry the exact target once, including inline thread replies.
+  // A shared panel URL or opening the thread itself never implies addressing an agent.
+  useEffect(() => {
+    if (chrome?.directReply) setQuote(chrome.directReply);
+  }, [chrome?.directReply]);
   // Before the panel's Esc, whose close the bar holds back (`data-esc-layer`), and before the composer's, which stops
   // an agent: spent here, they see it taken.
   useEffect(() => {
@@ -3121,6 +3128,8 @@ function ChannelView({
       : (message) => {
           if (profileKeeps()) return;
           setSearchOpen(false);
+          const target = message.author.type === "agent" && dir.agentById.get(message.author.id ?? "")?.wakeOnReply;
+          setPanelTarget(target ? { ...message } : null);
           setPanel({ id: message.threadId ?? message.id, reply: true });
         },
     openThread: (id, focus) => {
@@ -3898,8 +3907,14 @@ function ChannelView({
                           key={`${panel.id}:${panel.focus ?? ""}`}
                           threadId={panel.id}
                           reply={panel.reply}
+                          directReply={
+                            panel.reply && panelTarget && (panelTarget.threadId ?? panelTarget.id) === panel.id
+                              ? panelTarget
+                              : undefined
+                          }
                           focusMessageId={panel.focus}
                           onClose={() => {
+                            setPanelTarget(null);
                             setPanel(null);
                             setSearchOpen(false);
                           }}
@@ -5869,7 +5884,14 @@ export const TimelineMessage = memo(function TimelineMessage({
               )}
               {choiceReply && <ChoiceReply body={body} meta={m.meta} />}
               {m.meta?.approval !== undefined ? (
-                <AgentDecision key={m.id} message={m} org={org.id} viewer={readOnly ? null : me.user.id} />
+                <AgentDecision
+                  key={m.id}
+                  message={m}
+                  org={org.id}
+                  roleIds={dir.rolesOf(me.user.id)}
+                  roleName={dir.roleName}
+                  viewer={readOnly ? null : me.user.id}
+                />
               ) : m.meta?.actions ? (
                 <ActionLinks message={m} />
               ) : null}

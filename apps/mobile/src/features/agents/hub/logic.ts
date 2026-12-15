@@ -1,4 +1,5 @@
 import type { Agent, HubDetail, HubRule } from "@agenteschat/client";
+import { type RuleChoice, ruleChoice, ruleFields } from "@agenteschat/client/lib/hub-choice";
 import { ownPersonalAgent } from "@agenteschat/client/lib/personal-agents";
 
 export function matchesScope(agent: Agent, scope: string, me: string | null) {
@@ -30,12 +31,12 @@ export const policy = (data: HubDetail): Draft => ({
   activeBindingIds: data.tools.filter((tool) => tool.active).map((tool) => tool.bindingId),
 });
 
-export type Target = Omit<HubRule, "decision">;
+export type Target = Omit<HubRule, "decision" | "approverRoleId">;
 export const ruleKey = (r: Target) => JSON.stringify([r.bindingId, r.roleId, r.context, r.channelId || null]);
-export function changeRules(draft: Draft, targets: Target[], decision: HubRule["decision"] | "none"): Draft {
+export function changeRules(draft: Draft, targets: Target[], decision: RuleChoice): Draft {
   const selected = new Set(targets.map(ruleKey));
   const rules = draft.rules.filter((r) => !selected.has(ruleKey(r)));
-  if (decision !== "none") for (const target of targets) rules.push({ ...target, decision });
+  if (decision !== "none") for (const target of targets) rules.push({ ...target, ...ruleFields(decision) });
   return { ...draft, rules };
 }
 
@@ -51,9 +52,7 @@ export function differences(before: Draft, after: Draft) {
     const a = old.get(key),
       b = next.get(key);
     const rule = b ?? a;
-    return rule && a?.decision !== b?.decision
-      ? [{ key, rule, from: a?.decision ?? "none", to: b?.decision ?? "none" }]
-      : [];
+    return rule && ruleChoice(a) !== ruleChoice(b) ? [{ key, rule, from: ruleChoice(a), to: ruleChoice(b) }] : [];
   });
   const active = new Set(after.activeBindingIds);
   const saved = new Set(before.activeBindingIds);
@@ -93,7 +92,7 @@ export function filterCatalog(
   return tools.filter((x) => {
     if (filters.source !== "all" && x.source !== filters.source) return false;
     if (filters.effect !== "all" && x.effect !== filters.effect) return false;
-    if (filters.decision !== "all" && rule(x.bindingId) !== filters.decision) return false;
+    if (filters.decision !== "all" && rule(x.bindingId).split(":")[0] !== filters.decision) return false;
     if (filters.status === "changed" && !changed.has(x.bindingId)) return false;
     if (filters.status === "active" && !active.has(x.bindingId)) return false;
     if (filters.status === "inactive" && active.has(x.bindingId)) return false;

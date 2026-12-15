@@ -119,6 +119,7 @@ export async function prepareApproval(
   threadId: string | null,
   input: Proposal,
   managedUntil?: Date,
+  approverRoleId?: string,
 ) {
   await live(db, p);
   const { access, postId, threadId: expected } = await approvalRequest(db, p, sourceMessageId, input.role_ids);
@@ -148,6 +149,7 @@ export async function prepareApproval(
       title,
       preview,
       requester_id: access.actor_id,
+      ...(approverRoleId ? { approver_role_id: approverRoleId } : {}),
       expires_at: expiresAt.toISOString(),
       status: "pending",
     },
@@ -161,6 +163,7 @@ export async function prepareApproval(
         messageId,
         requesterId: access.actor_id,
         roleIds: role_ids,
+        approverRoleId,
         digest: hash,
         operationId: operation_id,
         managed: !!managedUntil,
@@ -170,6 +173,20 @@ export async function prepareApproval(
         await enqueue(db, { orgId: p.orgId, kind: EXPIRE_EXTERNAL_APPROVAL, payload: { messageId }, runAt: expiresAt });
     },
   } as const;
+}
+
+async function requireReviewer(db: Database, row: Row, userId: string) {
+  if (!row.approverRoleId) {
+    if (userId !== row.requesterId) throw new NotFoundError();
+    return;
+  }
+  const { mayReview } = await import("../agent-hub/core");
+  if (
+    !row.managed ||
+    row.requesterId === userId ||
+    !(await mayReview(db, row, userId, row.channelId, row.approverRoleId))
+  )
+    throw new ForbiddenError();
 }
 
 export async function validateApproval(db: Database, row: Row) {
@@ -186,6 +203,7 @@ export async function validateApproval(db: Database, row: Row) {
     reply.editedAt ||
     card?.operation_id !== row.operationId ||
     card.requester_id !== row.requesterId ||
+    (card.approver_role_id ?? null) !== row.approverRoleId ||
     card.status !== row.status ||
     card.expires_at !== row.expiresAt.toISOString() ||
     typeof card.title !== "string" ||
@@ -193,6 +211,10 @@ export async function validateApproval(db: Database, row: Row) {
     digest(card.title, card.preview) !== row.digest
   )
     throw new ForbiddenError();
+  if (row.status === "approved") {
+    if (!row.decidedBy) throw new ForbiddenError();
+    await requireReviewer(db, row, row.decidedBy);
+  }
   return { role_ids: access.role_ids, title: card.title, preview: card.preview };
 }
 
@@ -201,6 +223,7 @@ export async function transitionApproval(
   db: Database,
   row: Row,
   status: "expired" | "approved" | "rejected" | "claimed" | "completed" | "failed" | "unknown",
+  decisionUserId?: string,
 ) {
   const [changed] = await db
     .update(approvals)
@@ -211,7 +234,7 @@ export async function transitionApproval(
         : status === "claimed"
           ? { claimedAt: new Date() }
           : row.status === "pending"
-            ? { decidedBy: row.requesterId, decidedAt: new Date() }
+            ? { decidedBy: decisionUserId, decidedAt: new Date() }
             : { finishedAt: new Date() }),
     })
     .where(
@@ -279,14 +302,14 @@ export async function decideExternalApproval(
     const [target] = await tx
       .select()
       .from(approvals)
-      .where(
-        and(
-          eq(approvals.orgId, input.orgId),
-          eq(approvals.messageId, input.messageId),
-          eq(approvals.requesterId, input.userId),
-        ),
-      );
-    if (!target) throw new NotFoundError();
+      .where(and(eq(approvals.orgId, input.orgId), eq(approvals.messageId, input.messageId)));
+    if (
+      !target ||
+      target.channelId !== input.channelId ||
+      target.operationId !== input.operation_id ||
+      (!target.approverRoleId && target.requesterId !== input.userId)
+    )
+      throw new NotFoundError();
     if (target.managed) {
       const installs = schema.agentHubInstallations;
       await tx
@@ -305,23 +328,27 @@ export async function decideExternalApproval(
           eq(approvals.channelId, input.channelId),
           eq(approvals.messageId, input.messageId),
           eq(approvals.operationId, input.operation_id),
-          eq(approvals.requesterId, input.userId),
         ),
       )
       .for("update");
     if (!row) throw new NotFoundError();
+    await requireReviewer(tx as Database, row, input.userId);
     if (row.status !== "pending") throw conflict();
     await validateApproval(tx as Database, row);
     if (row.managed) {
-      if (op?.state !== "pending_approval" || op.requesterId !== input.userId || op.messageId !== row.sourceMessageId)
+      if (
+        op?.state !== "pending_approval" ||
+        op.requesterId !== row.requesterId ||
+        op.messageId !== row.sourceMessageId
+      )
         throw conflict();
       if (status === "approved") {
         const { revalidateDecision } = await import("../agent-hub/operations");
-        await revalidateDecision(tx as Database, op);
+        await revalidateDecision(tx as Database, op, row.approverRoleId);
       }
-      await changeOperation(tx as Database, op, status === "approved" ? "ready" : "cancelled");
+      await changeOperation(tx as Database, op, status === "approved" ? "ready" : "cancelled", undefined, input.userId);
     }
-    return transitionApproval(tx as Database, row, status);
+    return transitionApproval(tx as Database, row, status, input.userId);
   });
   await publish(deps, message);
   return { status };

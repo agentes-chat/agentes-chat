@@ -16,7 +16,10 @@ export function messageApproval(message: Message) {
   const raw = message.meta?.approval;
   if (raw === undefined || message.deletedAt || message.local || message.author.type !== "agent" || !message.author.id)
     return null;
-  const { operation_id, title, preview, requester_id, expires_at, status } = (raw ?? {}) as Record<string, unknown>;
+  const { operation_id, title, preview, requester_id, approver_role_id, expires_at, status } = (raw ?? {}) as Record<
+    string,
+    unknown
+  >;
   if (
     typeof operation_id !== "string" ||
     !/^[A-Za-z0-9_-]{16,128}$/.test(operation_id) ||
@@ -25,7 +28,8 @@ export function messageApproval(message: Message) {
     title.includes("\0") ||
     title.length > 120 ||
     typeof preview !== "string" ||
-    !preview.trim() ||
+    (!preview.trim() && (status === "pending" || status === "approved")) ||
+    (approver_role_id !== undefined && (typeof approver_role_id !== "string" || !approver_role_id)) ||
     preview.includes("\0") ||
     preview.length > 5000 ||
     typeof requester_id !== "string" ||
@@ -36,13 +40,30 @@ export function messageApproval(message: Message) {
     !validStatus(status)
   )
     return { status: "invalid" as const };
-  return { operation_id, title, preview, requester_id, expires: Date.parse(expires_at), status };
+  return { operation_id, title, preview, requester_id, approver_role_id, expires: Date.parse(expires_at), status };
 }
 
-export function useMessageApproval(org: string, message: Message, viewer: string | null) {
+export function mayDecide(
+  approval: ReturnType<typeof messageApproval>,
+  viewer: string | null,
+  roleIds: readonly string[],
+) {
+  if (!viewer || approval?.status !== "pending") return false;
+  return approval.approver_role_id
+    ? viewer !== approval.requester_id && roleIds.includes(approval.approver_role_id)
+    : viewer === approval.requester_id;
+}
+
+export function useMessageApproval(
+  org: string,
+  message: Message,
+  viewer: string | null,
+  roleIds: readonly string[] = [],
+) {
   const api = useApi();
   const qc = useQueryClient();
   const approval = messageApproval(message);
+  const allowed = mayDecide(approval, viewer, roleIds);
   const expires = approval?.status === "pending" ? approval.expires : undefined;
   const [expiredAt, setExpiredAt] = useState<number>();
   useEffect(() => {
@@ -58,8 +79,7 @@ export function useMessageApproval(org: string, message: Message, viewer: string
     retry: false,
     networkMode: "always",
     mutationFn: async (decision: Decision) => {
-      if (approval?.status !== "pending" || viewer !== approval.requester_id || Date.now() >= approval.expires)
-        return "expired" as const;
+      if (approval?.status !== "pending" || !allowed || Date.now() >= approval.expires) return "expired" as const;
       const result = await api.chat.decideApproval(org, message.channelId, message.id, {
         decision,
         operation_id: approval.operation_id,
@@ -99,12 +119,13 @@ export function useMessageApproval(org: string, message: Message, viewer: string
             : "pending"));
   return {
     title: approval.title,
+    approverRoleId: approval.approver_role_id,
     preview: approval.preview,
     status,
     error: approval.status === "pending" ? save.error : null,
     pending: save.isPending ? save.variables : null,
     decide:
-      status === "pending" && viewer && viewer === approval.requester_id
+      status === "pending" && allowed
         ? (decision: Decision) => {
             if (busy.current) return;
             busy.current = true;

@@ -234,6 +234,8 @@ export const agents = pgTable(
      * asked, never that person. A plan only answering its owner (ADR 0059 §5) still keeps them out.
      */
     consultable: boolean().notNull().default(true),
+    /** A direct human reply to this agent also addresses it without an explicit mention. */
+    wakeOnReply: boolean().notNull().default(false),
     /**
      * "Quem pode editar" (ADR 0085, addendum of 2026-11-17): besides its owner and who manages it, the people named
      * and whoever holds one of `editor_role_ids` at the time edit how it works (instructions, role, skills and

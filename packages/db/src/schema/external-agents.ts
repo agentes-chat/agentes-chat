@@ -275,6 +275,7 @@ export const externalApprovals = pgTable(
     messageId: uuid().notNull(),
     requesterId: text().notNull(),
     roleIds: uuid().array().notNull(),
+    approverRoleId: uuid(),
     digest: text().notNull(),
     status: text().notNull().default("pending"),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

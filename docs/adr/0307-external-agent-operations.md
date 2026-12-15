@@ -23,3 +23,9 @@ A single permission on an execution proxy would hide the real operation. Require
 ## Addendum 2026-12-14: progress is messaging, not an operation
 
 `set_working` and interim posts ([0281 §6](0281-external-agents.md)) stay on the MCP messaging side. They say only that the agent is answering a message that woke it: no tool, case or provider is named, nothing is authorized, and no operation, approval or receipt of this profile is created or changed. An agent that runs an operation while it answers still claims, executes and finishes it here. The state reaches the people who can see the agent through the channel's projection, carries ids only, ends on the answer, on `working: false` or after 120 seconds, and counts against the same `/mcp` limits as any other call.
+
+## Addendum 2026-12-14: independent review
+
+An optional reviewer role on an approval rule lets a second person decide on a shared external agent’s own tool in a private channel. Store that role on the approval and bind it to the policy hash. Keep missing or deleted reviewer roles ineligible. Conflicting required reviewer roles deny the operation. Workspace connector approvals retain their owner requirement. Legacy approval cards and rules without a reviewer retain requester approval.
+
+Only a different channel member who currently holds the required role and can talk to the agent may decide. Recheck both people before a claim. Record the reviewer in the audit trail and return their ID as `approved_by` with a successful claim. The external service still enforces its own resource limits.

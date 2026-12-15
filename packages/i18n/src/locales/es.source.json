@@ -1,4 +1,10 @@
 {
+  "agentHubWeb.approveByRole": {
+    "value": "Approval by {{role}}"
+  },
+  "agentHubWeb.roleReviewHint": {
+    "value": "Role approval requires another member of the selected role in the same private channel. It is unavailable in direct messages."
+  },
   "agentHubWeb.browse": {
     "value": "View agents"
   },
@@ -30535,6 +30541,12 @@
   },
   "audience.consultable": {
     "value": "Other agents can consult {{name}}"
+  },
+  "audience.wakeOnReply": {
+    "value": "Respond to direct replies"
+  },
+  "audience.wakeOnReplyHint": {
+    "value": "In channels, using Reply on this agent’s message works like mentioning it. Access rules still apply."
   },
   "audience.consultableHint": {
     "value": "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",

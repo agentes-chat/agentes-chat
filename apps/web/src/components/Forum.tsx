@@ -73,13 +73,28 @@ export function LayoutSetting({ org, channel }: { org: string; channel: Channel 
     </Locked>
   );
 }
-export function AgentDecision({ org, message, viewer }: { org: string; message: Message; viewer: string | null }) {
+export function AgentDecision({
+  org,
+  message,
+  viewer,
+  roleIds,
+  roleName,
+}: {
+  org: string;
+  message: Message;
+  viewer: string | null;
+  roleIds: readonly string[];
+  roleName: (id: string) => string | undefined;
+}) {
   const { t } = useTranslation();
-  const card = useMessageApproval(org, message, viewer);
+  const card = useMessageApproval(org, message, viewer, roleIds);
   if (!card) return null;
   return (
     <div className="forum-stack forum-card">
       {card.title && <strong>{card.title}</strong>}
+      {card.approverRoleId && (
+        <span>{t("agentHubWeb.approveByRole", { role: roleName(card.approverRoleId) ?? card.approverRoleId })}</span>
+      )}
       {card.preview && (
         <pre className="forum-approval-preview" dir="auto" translate="no">
           {card.preview}

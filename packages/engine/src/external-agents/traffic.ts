@@ -244,9 +244,27 @@ export async function readExternalThread(
           .limit(10)
       ).reverse();
   const [read] = await toRead(db, p, [message]);
+  // Read the target under the same current visibility and audience checks as the thread. Never forward
+  // a stored excerpt: it may since have been edited, removed or become inaccessible to the agent.
+  const replyId = (message.meta.replyTo as { messageId?: string } | undefined)?.messageId;
+  const [replyTo] =
+    replyId && UUID.test(replyId)
+      ? await db
+          .select()
+          .from(messages)
+          .where(
+            and(
+              eq(messages.orgId, p.orgId),
+              eq(messages.channelId, channel.id),
+              eq(messages.id, replyId),
+              externalReadable(p.agentId),
+            ),
+          )
+      : [];
   return {
     conversation: { id: channel.id, kind: channel.kind, name: channel.kind === "dm" ? null : channel.name },
     message: read,
+    ...(replyTo ? { reply_to: (await toRead(db, p, [replyTo]))[0] } : {}),
     thread_root: root ? (await toRead(db, p, [root]))[0] : null,
     replies: await toRead(db, p, replies),
     earlier_in_conversation: await toRead(db, p, before),

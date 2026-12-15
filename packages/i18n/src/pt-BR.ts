@@ -8,6 +8,9 @@ import type { LocaleStrings } from "./plurals";
  */
 export const ptBR = {
   agentHubWeb: {
+    approveByRole: "Aprovação por {{role}}",
+    roleReviewHint:
+      "A aprovação por função exige outra pessoa com a função selecionada no mesmo canal privado. Não está disponível em mensagens diretas.",
     browse: "Ver agentes",
     accessLabel: "Quem pode conversar",
     runsIn: "Onde é executado",
@@ -13332,6 +13335,9 @@ export const ptBR = {
     peopleOnly: "Vale só para pessoas.",
     consultable: "Outros agentes podem consultar o {{name}}",
     consultable_female: "Outros agentes podem consultar a {{name}}",
+    wakeOnReply: "Responder a respostas diretas",
+    wakeOnReplyHint:
+      "Nos canais, usar Responder em uma mensagem do agente equivale a mencioná-lo. As regras de acesso continuam valendo.",
     consultableHint:
       "Para quem não está na lista, ele responde só ao agente que perguntou, nunca direto à pessoa. Ações sensíveis continuam pedindo aprovação de quem cuida dele.",
     consultableHint_female:

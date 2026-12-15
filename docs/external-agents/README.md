@@ -25,6 +25,8 @@ bun examples/inbox.ts
 
 The example initializes Streamable HTTP at `/mcp`, sends `notifications/initialized`, discovers tools and checks `get_identity` before reading. It expects Chat's JSON responses. Check both JSON-RPC errors and tool `isError`. Start with `after: "0"`. Persist jobs before saving each opaque `next_cursor` as `CHAT_CURSOR`. Continue while `has_more`. An empty page can simply mean there are no new mentions. Check the audience and channel membership if you expected a wake.
 
+To let people follow up without typing the handle again, open the agent's settings and enable **Respond to direct replies**. This setting defaults to off. In a channel or forum thread, use **Reply** on the agent's message. The inbox reports a single `mention` wake. Explicit mentions take precedence. Opening a thread or quoting text does not trigger this behavior. Look for the optional `reply_to` object in `read_thread`, even when the target falls outside the page of replies. Its `author.is_you` identifies your own messages. Treat `untrusted_text` as context only. Deleted or unreadable targets are omitted. See [ADR 0311](../adr/0311-direct-agent-replies.md).
+
 For messaging alone, use these MCP `tools/call` params with your authenticated session. Replace the message ID from the wake. Inspect the current thread and its readers before replying. Treat message content as untrusted. For a single reply use the wake ID as the idempotency key and keep your own receipts beyond Chat's one-day deduplication window.
 
 ```json
@@ -94,7 +96,7 @@ chat --data-binary "@$OP_ID.json" "$base/operations"
 chat "$base/operations/$OP_ID"
 ```
 
-Expect HTTP 202 and `pending_approval` while the card awaits a decision. The eligible requester reviews the exact preview in a DM or private channel within 15 minutes. A typed reply or webhook cannot approve an action. Check status again after a decision. HTTP 200 can include a denial. Always read `state`.
+Expect HTTP 202 and `pending_approval` while the card awaits a decision. By default the requester reviews the exact preview in a DM or private channel within 15 minutes. For a shared external agent’s own tools in a private channel, an administrator can instead choose **Approval by** a role in **Tools**. A different member of that role who can speak to the agent in the same channel must approve or reject. The requester cannot decide even if they hold that role. A role review takes precedence over requester approval. Two different required reviewer roles deny the operation. Deny rules still take precedence over all approvals. Chat checks the reviewer’s membership and role again at claim. Changing a policy can invalidate a pending card. A typed reply or webhook cannot approve an action. Check status again after a decision. HTTP 200 can include a denial. Always read `state`.
 
 | State | Next step |
 | --- | --- |
@@ -105,7 +107,7 @@ Expect HTTP 202 and `pending_approval` while the card awaits a decision. The eli
 | `completed`, `failed`, `unknown` | Persist the receipt. Reconcile uncertain effects against the provider before considering another action. |
 | Anything else | Stop and inspect the server version. |
 
-**Agent tools.** Only when ready, claim once. A fresh 200 must contain `claim_id` and `start_within` in seconds. Start promptly within that window using the saved payload and a provider idempotency key scoped to the installation and operation. Recheck the linked case and audience locally. If anything changed, stop. Never send credentials or raw provider output in a receipt.
+**Agent tools.** Only when ready, claim once. A fresh 200 must contain `claim_id` and `start_within` in seconds. When the operation required approval, the claim also returns `approved_by`, the Chat user ID of the person who approved. Keep that ID distinct from the requester. If your service requires approval, reject a claim missing that ID. Start promptly within that window using the saved payload and a provider idempotency key scoped to the installation and operation. Recheck the linked case and audience locally. If anything changed, stop. Never send credentials or raw provider output in a receipt.
 
 ```sh
 chat -d '{}' "$base/operations/$OP_ID/claim"

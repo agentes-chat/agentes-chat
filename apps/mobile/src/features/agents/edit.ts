@@ -83,6 +83,7 @@ export interface AgentDraft {
   role: string;
   instructions: string;
   look: FullLook;
+  wakeOnReply?: boolean;
   /** Who talks to it; here only its `consultable` switch changes (ADR 0085 addendum). */
   audience: AgentAudience;
 }
@@ -100,6 +101,8 @@ export function agentChanges(
   if (fields.has("name") && draft.handle !== saved.handle) out.handle = draft.handle;
   if (fields.has("role") && draft.role.trim() !== saved.role.trim()) out.role = draft.role.trim();
   if (fields.has("instructions") && draft.instructions !== saved.instructions) out.instructions = draft.instructions;
+  // Owners and managers can change both the look and direct reply behavior.
+  if (fields.has("look") && draft.wakeOnReply !== saved.wakeOnReply) out.wakeOnReply = draft.wakeOnReply;
   if (fields.has("look") && !sameLook(draft.look, saved.look)) out.appearance = { ...draft.look };
   if (fields.has("consultable") && draft.audience.consultable !== saved.audience.consultable)
     out.audience = draft.audience;

@@ -43,6 +43,8 @@ import { chatHref } from "../links/logic";
 import { chooseAction, confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
+import { roleIdsOf } from "../shared/owner";
+import { useRowDirectory, useRowRoles } from "./row-data";
 
 export function LayoutChoice({ value, change }: { value: string; change: (v: "chat" | "forum" | "alerts") => void }) {
   const { t } = useTranslation();
@@ -74,11 +76,19 @@ function External({ label, url }: { label: string; url: string }) {
 export function AgentDecision({ message, viewer }: { message: Message; viewer: string | null }) {
   const { t } = useTranslation();
   const c = useColors();
-  const card = useMessageApproval(useOrgId(), message, viewer);
+  const roles = useRowRoles();
+  const card = useMessageApproval(useOrgId(), message, viewer, roleIdsOf(useRowDirectory().memberById, viewer));
   if (!card) return null;
   return (
     <View style={[styles.card, { backgroundColor: c.sunken }]}>
       {card.title && <Text variant="cardTitle">{card.title}</Text>}
+      {card.approverRoleId && (
+        <Text>
+          {t("agentHubWeb.approveByRole", {
+            role: roles?.find((r) => r.id === card.approverRoleId)?.name ?? card.approverRoleId,
+          })}
+        </Text>
+      )}
       {card.preview && <Text selectable>{card.preview}</Text>}
       <Text accessibilityLiveRegion="polite">{t(`messageApproval.${card.status}`)}</Text>
       {card.error && <Text tone="danger">{errorText(t, card.error)}</Text>}

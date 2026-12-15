@@ -167,6 +167,18 @@ describe("editing an agent", () => {
     expect(agentChanges(saved, { ...saved, name: "  " }, all)).toBeNull();
   });
 
+  test("only owners and managers can opt in and out of direct replies", () => {
+    const off = { ...saved, wakeOnReply: false };
+    const on = { ...saved, wakeOnReply: true };
+    const owner = editableFields({ admin: false, owner: true });
+    const manager = editableFields({ admin: true, owner: false });
+    const editor = editableFields({ admin: false, editor: true, owner: false });
+    expect(agentChanges(off, on, owner)).toEqual({ wakeOnReply: true });
+    expect(agentChanges(on, off, manager)).toEqual({ wakeOnReply: false });
+    expect(agentChanges(off, on, editor)).toBeNull();
+    expect(agentChanges(off, off, owner)).toBeNull();
+  });
+
   test("other agents can consult it (ADR 0085 addendum): its person or an admin switches it, sent with its audience", () => {
     const off = { ...saved, audience: { ...saved.audience, consultable: false } };
     const sent = { audience: { mode: "people", userIds: ["u-bia"], roleIds: [], consultable: false } };
