@@ -16,14 +16,19 @@ import { useToast } from "@/lib/toast";
 import { useLive, useLiveStore } from "@/realtime/context";
 
 /**
- * Still working (thinking, writing or running a tool), not stopped yet. An external agent's "is answering" is no run of
- * ours (ADR 0281 §6): nothing to stop.
+ * External providers opt into cooperative cancellation by naming the requester.
  */
 export const isStoppable = (r: LiveRun) =>
-  !r.provisional && !r.external && (r.status === "thinking" || r.status === "queued" || r.status === "running");
+  !r.provisional &&
+  (!r.external || !!r.requesterUserId) &&
+  (r.status === "thinking" || r.status === "queued" || r.status === "running");
 
 /** What decides who may stop (or continue) a run: its agent and the message that started it. */
-type RunOwner = Pick<LiveRun, "agentId" | "channelId" | "threadId"> & { triggerMessageId?: string | null };
+type RunOwner = Pick<LiveRun, "agentId" | "channelId" | "threadId"> & {
+  triggerMessageId?: string | null;
+  external?: boolean;
+  requesterUserId?: string;
+};
 
 /**
  * "Parar" for a run: who may press it (the person whose message started it,
@@ -56,6 +61,7 @@ export function useStopRun() {
     return root?.author.type === "person" && root.author.id === me.user.id;
   };
   const canStop = (r: RunOwner) => {
+    if (r.external) return r.requesterUserId === me.user.id;
     const agent = dir.agentById.get(r.agentId);
     // Its owner, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
     return (

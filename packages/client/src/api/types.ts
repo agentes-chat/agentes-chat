@@ -2438,8 +2438,9 @@ export interface ActiveRun {
    * asked. `threadId` is its conversation's root either way. Absent on a server from before it.
    */
   replyInThread?: boolean;
-  /** An external agent saying it is answering (`set_working`, ADR 0281 §6): `runId` is its wake's id, nothing to stop. */
+  /** An external agent saying it is answering (`set_working`, ADR 0281 §6): `runId` is its wake's id, only the named requester may stop it. */
   external?: true;
+  requesterUserId?: string;
 }
 
 /** Real-time channel events (packages/engine/src/events.ts, docs/adr/0010-realtime.md). */
@@ -2617,10 +2618,11 @@ export type ChannelEvent =
       /** A routine's background run: never the conversation's working indicator. */
       background?: boolean;
       /**
-       * An external agent said it is answering (`set_working`, ADR 0281 §6): `runId` is its wake's id, nothing to stop,
+       * An external agent said it is answering (`set_working`, ADR 0281 §6): `runId` is its wake's id, only the named requester may stop it,
        * and the row reads "is answering…" until `agent.idle` names that id.
        */
       external?: true;
+      requesterUserId?: string;
     }
   /**
    * An agent asked another agent (`ask_agent`) and waits for it: "Dev está perguntando ao Infra…". `note`: it

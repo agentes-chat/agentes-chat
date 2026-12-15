@@ -88,6 +88,15 @@ export async function approvalRequest(db: Database, p: Scope, id: string, roles?
     (await standingRefusal(db, p.orgId, p.agentId, { fresh: true }))
   )
     throw new ForbiddenError();
+  if (managed || roles) {
+    const w = schema.externalAgentWakes;
+    const [wake] = await db
+      .select({ cancelled: w.cancelledAt })
+      .from(w)
+      .where(and(eq(w.orgId, p.orgId), eq(w.agentId, p.agentId), eq(w.messageId, id)))
+      .for("share");
+    if (wake?.cancelled) throw new ForbiddenError();
+  }
   if (managed && source.editedAt) throw new ForbiddenError();
   if (roles && (!privateChannel || !roles.some((id) => membership.roleIds.includes(id)) || source.editedAt))
     throw new ForbiddenError();
@@ -106,7 +115,22 @@ export async function approvalRequest(db: Database, p: Scope, id: string, roles?
   };
 }
 export async function getRequestAccess(db: Database, p: ExternalAgentPrincipal, id: string) {
-  return db.transaction(async (tx) => (await approvalRequest(tx as Database, p, id)).access);
+  return db.transaction(async (tx) => {
+    const access = (await approvalRequest(tx as Database, p, id)).access;
+    const w = schema.externalAgentWakes;
+    const [wake] = await tx
+      .select({ cancelled: w.cancelledAt })
+      .from(w)
+      .where(
+        and(
+          eq(w.orgId, p.orgId),
+          eq(w.agentId, p.agentId),
+          eq(w.messageId, id),
+          eq(w.requesterUserId, access.actor_id),
+        ),
+      );
+    return wake ? { ...access, cancelled: !!wake.cancelled } : access;
+  });
 }
 
 // Keep the preview on the message alone so deleting it erases the words.

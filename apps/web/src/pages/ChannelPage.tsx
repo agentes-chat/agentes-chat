@@ -1088,7 +1088,7 @@ function ChannelView({
   /** The most recent run at work here (anyone writing chooses "Juntar" or "Parar e mandar" for it). */
   const busyTarget = stoppableKey
     ? scopedRuns(live.get().streams)
-        .filter((r) => isStoppable(r) && !r.stopping)
+        .filter((r) => !r.external && isStoppable(r) && !r.stopping)
         .at(-1)
     : undefined;
   /** The most recent run here that I may stop. */

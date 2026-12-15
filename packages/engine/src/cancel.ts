@@ -285,6 +285,8 @@ export async function cancelRun(
     .leftJoin(messages, and(eq(messages.id, agentRuns.triggerMessageId), eq(messages.orgId, agentRuns.orgId)))
     .leftJoin(channels, eq(channels.id, agentRuns.channelId))
     .where(and(eq(agentRuns.id, runId), eq(agentRuns.orgId, orgId)));
+  if (!row && !options.byAgentId && !options.stopMessageId && !options.sendMessageId)
+    return (await import("./external-agents/working")).stopExternalWork(deps, orgId, userId, runId);
   if (!row || (row.agent.scope === "personal" && row.ownerUserId !== userId)) throw new NotFoundError("Run not found");
   if (!(await mayStopRun(db, userId, membership, row)))
     throw new ForbiddenError("Only who asked, the agent's owner or an admin can stop it", "run.cancel_forbidden");
