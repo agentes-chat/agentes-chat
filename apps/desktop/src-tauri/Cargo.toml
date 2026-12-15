@@ -1,6 +1,6 @@
 [package]
 name = "agentes-desktop"
-version = "0.9.18"
+version = "0.9.19"
 description = "agentes.chat for macOS, Windows and Linux: the Cloud, your own server, and agents on this computer"
 license = "AGPL-3.0-only"
 edition = "2021"
@@ -52,6 +52,7 @@ libc = "0.2"
 # more, so it doesn't build against it (0.21.2 is yanked). Drop the pin once the plugin sets all four.
 rust-ini = "=0.21.1"
 # The site's web view itself (main_window.rs, graphics.rs): the copy Tauri already builds with, at its features.
+gtk = "0.19"
 webkit2gtk = { version = "3", features = ["v2_40"] }
 # Whether a tray shows the app's icon (background.rs `tray_watched`): the copy the notification plugin already builds
 # with (notify-rust), at its features.
