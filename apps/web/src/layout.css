@@ -13674,6 +13674,11 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
     max-width: 100%;
   }
 }
+/* Another server's fields (ADR 0310) take the step's width: `Locked` has no box, so on a phone, where the step's words
+   have none either, the form is the step's own row. */
+.jev-server {
+  flex-basis: 100%;
+}
 /* The workspace's OpenRouter key on offer for Jev: the key's name and line, then the button that turns Jev on. */
 .jev-ready {
   display: flex;

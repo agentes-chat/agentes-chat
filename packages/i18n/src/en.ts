@@ -12634,13 +12634,17 @@ export const en = {
       on: "On",
       invalid: "Key not accepted",
       no_credit: "Out of credit",
+      unreachable: "Not answering",
     },
     line: {
       no_credit: "Add credit at TypeSafe. Jev resumes by itself.",
       env: "Set in this server's settings (`TYPESAFE_API_KEY`).",
       envInvalid: "TypeSafe didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`).",
+      envServer: "Set in this server's settings (`JEV_PROVIDER`).",
     },
     checkAgain: "Check again",
+    change: "Change",
+    model: "Model {{model}}",
     /** Where Jev is called and paid (ADR 0073 §9): the rows under the reasons once "Set up Jev" is pressed. */
     via: {
       label: "Where you pay for Jev",
@@ -12649,6 +12653,39 @@ export const en = {
       openrouter: "OpenRouter",
       openrouterText: "Same price.",
       connected: "Key already connected",
+      cloudflare: "Clef on Cloudflare",
+      cloudflareText: "Cloudflare's model, billed to your account.",
+      local: "Your own server",
+      localText: "Ollama or any server that speaks Jev's API.",
+    },
+    /** Clef on Workers AI in Jev's place (ADR 0310): its steps and its lines once saved. */
+    cloudflare: {
+      token: "Create a Cloudflare API token",
+      tokenHint: "With the **Workers AI** permission. Clef is billed by Cloudflare, on your account.",
+      open: "Open Cloudflare",
+      paste: "Paste your account ID and the token",
+      account: "Account ID",
+      apiToken: "API token",
+      accountShape: "An account ID is 32 letters and numbers. Copy it from Cloudflare's dashboard.",
+      refused: "Cloudflare didn't accept this token. Check that it can use Workers AI.",
+      invalid: "Cloudflare didn't accept this token. Change it to turn Clef back on.",
+      envInvalid: "Cloudflare didn't accept this token. Change it in this server's settings (`CLOUDFLARE_API_TOKEN`).",
+    },
+    /** A server of the owner's own in Jev's place (ADR 0310): any that speaks Jev's API, Ollama with Clef for one. */
+    local: {
+      run: "Run a server that speaks Jev's API",
+      runHint: "With Ollama, `ollama pull clef` on a computer this server can reach.",
+      point: "Say where it answers",
+      address: "Address",
+      model: "Model",
+      addressShape: "The address starts with http:// or https://.",
+      invalid: "The server isn't answering. Check that it's running.",
+      envInvalid: "The server isn't answering. Check `JEV_BASE_URL` in this server's settings.",
+    },
+    /** A server choice the server couldn't take, or that didn't answer. */
+    server: {
+      invalid: "Check the fields and try again.",
+      unreachable: "The server didn't answer at this address. Check that it's running and this server can reach it.",
     },
     /** Jev through OpenRouter: its steps, the workspace's own key, and the key's lines once saved. */
     openRouter: {

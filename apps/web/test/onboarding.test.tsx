@@ -1517,7 +1517,16 @@ describe("the AI step, shown once even where the agents already think", () => {
 
 describe("Jev's key, for the server's owner with none (ADR 0073 §10)", () => {
   const JEV = "Ajude os agentes a trabalhar em equipe";
-  const noKey = { source: null, via: null, hint: null, state: "off", month: { decisions: 0, costUsd: 0 } } as const;
+  const noKey = {
+    source: null,
+    provider: "typesafe",
+    via: null,
+    hint: null,
+    server: null,
+    model: "jev-latest",
+    state: "off",
+    month: { decisions: 0, costUsd: 0 },
+  } as const;
   const atAi = async (jev: FakeState["jev"]) => {
     const state = settingUp({ step: "agents", area: "support" });
     state.jev = jev;

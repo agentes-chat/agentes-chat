@@ -1,4 +1,4 @@
-import type { AiRouting, Credential, JevKey } from "@agenteschat/client";
+import type { AiRouting, Credential, JevKey, JevKeyInput } from "@agenteschat/client";
 import {
   instanceQuery,
   useAiStatus,
@@ -23,6 +23,8 @@ import {
   codeAndBold,
   Dialog,
   DialogFooter,
+  Field,
+  FormStack,
   Icon,
   type IconName,
   InfoHint,
@@ -45,7 +47,8 @@ import { OpenPage, Step, StepTitle } from "./AddAccountFlow";
 /*
  * Who picks the agents for a message nobody mentioned (ADR 0074), and Jev on a self-hosted server (ADR 0073):
  * Settings › AI accounts says who picks now, and the installation's owner sets up Jev's key under it, paid at
- * TypeSafe or through OpenRouter (§9). The setup asks for the same key once, with the same steps.
+ * TypeSafe or through OpenRouter (§9), or in its place Clef on Cloudflare or a server of the owner's own (ADR 0310).
+ * The setup asks for the same key once, with the same steps.
  */
 
 /** TypeSafe's console: where an account is made and credit is added, and where its keys are made. */
@@ -54,9 +57,16 @@ const TYPESAFE_KEYS = `${TYPESAFE_CONSOLE}/keys`;
 /** OpenRouter's pages for Jev through it: where its keys are made, and where credit is added. */
 const OPENROUTER_KEYS = "https://openrouter.ai/keys";
 const OPENROUTER_CREDITS = "https://openrouter.ai/settings/credits";
+/** Cloudflare's page for API tokens, where one with Workers AI is made for Clef. */
+const CLOUDFLARE_TOKENS = "https://dash.cloudflare.com/profile/api-tokens";
+/** Where a server of one's own usually listens: Ollama's address on the same computer. */
+const LOCAL_ADDRESS = "http://localhost:11434";
+const LOCAL_MODEL = "clef";
 
 /** Where Jev is called and paid: TypeSafe itself, or OpenRouter with an OpenRouter key. */
 type JevVia = NonNullable<JevKey["via"]>;
+/** Every row of the chooser: Jev where it is paid, or another server that answers its questions (ADR 0310). */
+type JevChoice = JevVia | "cloudflare" | "local";
 /** What Jev costs (US$): per million tokens it reads, and about one pick of who answers. */
 const JEV_PRICE = 0.042;
 const JEV_CALL = 0.0001;
@@ -222,6 +232,163 @@ export function JevSteps({
 }
 
 /**
+ * Another server in Jev's place (ADR 0310): Clef on a Cloudflare account (its account ID and a token), or a server of
+ * the owner's own that speaks Jev's API (its address and model). The shapes are checked here, the server checks the
+ * rest with one tiny call before it keeps anything.
+ */
+function ServerSteps({
+  provider,
+  error,
+  onEdit,
+  onSave,
+  saving,
+  onCancel,
+  focus,
+}: {
+  provider: "cloudflare" | "local";
+  error?: string | null;
+  onEdit: () => void;
+  onSave: (choice: JevKeyInput) => void;
+  saving?: boolean;
+  onCancel: () => void;
+  focus?: boolean;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [accountId, setAccountId] = useState("");
+  const [apiToken, setApiToken] = useState("");
+  const [baseURL, setBaseURL] = useState(LOCAL_ADDRESS);
+  const [model, setModel] = useState(LOCAL_MODEL);
+  const [shape, setShape] = useState<null | "account" | "address">(null);
+  const cloudflare = provider === "cloudflare";
+  const filled = cloudflare ? accountId.trim() !== "" && apiToken.trim().length >= JEV_KEY_MIN : baseURL.trim() !== "";
+  const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => {
+    set(e.target.value);
+    setShape(null);
+    onEdit();
+  };
+  const submit = () => {
+    if (!filled || saving) return;
+    if (cloudflare) {
+      const account = accountId.trim().toLowerCase();
+      if (!/^[0-9a-f]{32}$/.test(account)) return setShape("account");
+      onSave({ provider: "cloudflare", accountId: account, apiToken: apiToken.trim() });
+      return;
+    }
+    const address = baseURL.trim();
+    if (!/^https?:\/\/\S+$/i.test(address)) return setShape("address");
+    onSave({ provider: "local", baseURL: address, model: model.trim() || undefined });
+  };
+  const enter = (e: { key: string; preventDefault: () => void }) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    submit();
+  };
+  return (
+    <div className="agp-addacct jev-steps">
+      <Step
+        n={1}
+        side={
+          cloudflare ? (
+            <OpenPage href={CLOUDFLARE_TOKENS} primary={!filled}>
+              {t("jev.cloudflare.open")}
+            </OpenPage>
+          ) : undefined
+        }
+      >
+        <StepTitle
+          title={t(cloudflare ? "jev.cloudflare.token" : "jev.local.run")}
+          hint={codeAndBold(t(cloudflare ? "jev.cloudflare.tokenHint" : "jev.local.runHint"))}
+        />
+      </Step>
+      <Step n={2}>
+        <StepTitle title={t(cloudflare ? "jev.cloudflare.paste" : "jev.local.point")} />
+        <Locked when={Boolean(saving)}>
+          <FormStack className="jev-server">
+            {cloudflare ? (
+              <>
+                <Field
+                  id={`${id}-account`}
+                  label={t("jev.cloudflare.account")}
+                  error={shape === "account" ? t("jev.cloudflare.accountShape") : undefined}
+                >
+                  <Input
+                    value={accountId}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoFocus={focus}
+                    onChange={edit(setAccountId)}
+                    onKeyDown={enter}
+                  />
+                </Field>
+                <Field id={`${id}-token`} label={t("jev.cloudflare.apiToken")}>
+                  <Input
+                    type="password"
+                    value={apiToken}
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={edit(setApiToken)}
+                    onKeyDown={enter}
+                  />
+                </Field>
+              </>
+            ) : (
+              <>
+                <Field
+                  id={`${id}-address`}
+                  label={t("jev.local.address")}
+                  error={shape === "address" ? t("jev.local.addressShape") : undefined}
+                >
+                  <Input
+                    type="url"
+                    value={baseURL}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoFocus={focus}
+                    onChange={edit(setBaseURL)}
+                    onKeyDown={enter}
+                  />
+                </Field>
+                <Field id={`${id}-model`} label={t("jev.local.model")}>
+                  <Input
+                    value={model}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={LOCAL_MODEL}
+                    onChange={edit(setModel)}
+                    onKeyDown={enter}
+                  />
+                </Field>
+              </>
+            )}
+          </FormStack>
+        </Locked>
+        {error && (
+          <p className="jev-steps__below ac-field__error" role="alert">
+            {error}
+          </p>
+        )}
+        <span className="ac-acts">
+          <Button size="sm" variant="primary" disabled={!filled} loading={saving} onClick={submit}>
+            {t("common.save")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onCancel}>
+            {t("common.cancel")}
+          </Button>
+        </span>
+      </Step>
+    </div>
+  );
+}
+
+/** The mark at the head of Jev's card: whoever answers its questions now. */
+const MARK: Record<JevKey["provider"], "typesafe" | "cloudflare" | "custom"> = {
+  typesafe: "typesafe",
+  cloudflare: "cloudflare",
+  local: "custom",
+};
+
+/**
  * Settings › AI accounts, after Provider keys: who picks the agents for a message nobody mentioned, for admins, and
  * under it Jev's key for the installation's owner on a self-hosted server (the API answers null to everyone else).
  */
@@ -284,7 +451,7 @@ function JevCard() {
     ? credentials.data?.find((c) => c.provider === "openrouter" && !c.revokedAt && !c.endpoint)
     : undefined;
   const [steps, setSteps] = useState<null | "set" | "replace">(null);
-  const [via, setVia] = useState<JevVia>("typesafe");
+  const [via, setVia] = useState<JevChoice>("typesafe");
   // With the workspace's OpenRouter key on offer: another one pasted instead.
   const [paste, setPaste] = useState(false);
   // What opened last takes the focus (its field, or Turn on Jev); moving between the rows with the arrows keeps it there.
@@ -313,11 +480,12 @@ function JevCard() {
   const env = view.source === "env";
   const chip = CHIP[view.state];
   const openRouter = view.via === "openrouter";
+  const server = view.provider === "typesafe" ? null : view.provider;
   // The workspace's key is offered unless it is the one being replaced (one refused, say).
   const offered = steps === "replace" && workspaceKey?.keyHint === view.hint ? undefined : workspaceKey;
   const open = (kind: "set" | "replace") => {
     // Replacing keeps where it is paid; a first key starts where a key is ready.
-    setVia(kind === "replace" ? (view.via ?? "typesafe") : workspaceKey ? "openrouter" : "typesafe");
+    setVia(kind === "replace" ? (server ?? view.via ?? "typesafe") : workspaceKey ? "openrouter" : "typesafe");
     setPaste(false);
     setError(null);
     setFocusIn(true);
@@ -330,19 +498,35 @@ function JevCard() {
     setPaste(false);
     refocus.current = true;
   };
-  // A refused key in the words of whoever refused it: an OpenRouter key goes to OpenRouter, whichever row it was in.
-  const failed = (openRouterKey: boolean) => (e: unknown) =>
-    setError(errorCode(e) === "jev_key_invalid" && openRouterKey ? t("jev.openRouter.invalid") : errorText(t, e));
+  // A refused key in the words of whoever refused it: an OpenRouter key goes to OpenRouter, whichever row it was in,
+  // a Cloudflare token to Cloudflare.
+  const failed = (refuser?: "openrouter" | "cloudflare") => (e: unknown) =>
+    setError(
+      errorCode(e) === "jev_key_invalid" && refuser
+        ? t(refuser === "openrouter" ? "jev.openRouter.invalid" : "jev.cloudflare.refused")
+        : errorText(t, e),
+    );
   const submit = () => {
     const key = draft.trim();
     if (via === "openrouter" && !keyLooksValid("openrouter", key)) {
       setError(t("jev.openRouter.shape"));
       return;
     }
-    save.mutate(key, { onSuccess: close, onError: failed(key.startsWith("sk-or-")) });
+    save.mutate(key, { onSuccess: close, onError: failed(key.startsWith("sk-or-") ? "openrouter" : undefined) });
   };
   const turnOn = (credential: Credential) =>
-    save.mutate({ orgId: org.id, credentialId: credential.id }, { onSuccess: close, onError: failed(true) });
+    save.mutate({ orgId: org.id, credentialId: credential.id }, { onSuccess: close, onError: failed("openrouter") });
+  const serverSteps = (provider: "cloudflare" | "local") => (
+    <ServerSteps
+      provider={provider}
+      error={error}
+      onEdit={() => setError(null)}
+      onSave={(choice) => save.mutate(choice, { onSuccess: close, onError: failed("cloudflare") })}
+      saving={save.isPending}
+      onCancel={close}
+      focus={focusIn}
+    />
+  );
   const stepsOf = (replace: boolean, shown: JevVia) => (
     <JevSteps
       via={shown}
@@ -432,11 +616,29 @@ function JevCard() {
           description: t("jev.via.openrouterText"),
           children: offered && !paste ? ready(offered) : stepsOf(replace, "openrouter"),
         },
+        {
+          value: "cloudflare",
+          leading: <ProviderLogo id="cloudflare" size="sm" />,
+          title: t("jev.via.cloudflare"),
+          description: t("jev.via.cloudflareText"),
+          children: serverSteps("cloudflare"),
+        },
+        {
+          value: "local",
+          leading: <ProviderLogo id="custom" size="sm" />,
+          title: t("jev.via.local"),
+          description: t("jev.via.localText"),
+          children: serverSteps("local"),
+        },
       ]}
     />
   );
   const site =
-    view.state === "invalid" ? (
+    server === "local" ? null : server === "cloudflare" ? (
+      view.state === "invalid" ? (
+        <OpenPage href={CLOUDFLARE_TOKENS}>{t("jev.cloudflare.open")}</OpenPage>
+      ) : null
+    ) : view.state === "invalid" ? (
       <OpenPage href={openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}>
         {t(openRouter ? "jev.openRouter.open" : "jev.steps.openKeys")}
       </OpenPage>
@@ -473,19 +675,30 @@ function JevCard() {
     </>
   ) : (
     <>
-      {ghost(t("settings.rotate"), () => open("replace"), { ref: opener })}
+      {server === "local" &&
+        view.state === "invalid" &&
+        ghost(t("jev.checkAgain"), () => check.mutate(), { loading: check.isPending })}
+      {ghost(t(server ? "jev.change" : "settings.rotate"), () => open("replace"), { ref: opener })}
       {ghost(t("settings.remove"), () => setRemoving(true), { danger: true })}
     </>
   );
-  const note = env
+  const note = server
     ? view.state === "invalid"
-      ? t(openRouter ? "jev.openRouter.line.envInvalid" : "jev.line.envInvalid")
-      : t("jev.line.env")
-    : view.state === "no_credit"
-      ? t(openRouter ? "jev.openRouter.line.no_credit" : "jev.line.no_credit")
-      : null;
+      ? t(env ? `jev.${server}.envInvalid` : `jev.${server}.invalid`)
+      : env
+        ? t("jev.line.envServer")
+        : null
+    : env
+      ? view.state === "invalid"
+        ? t(openRouter ? "jev.openRouter.line.envInvalid" : "jev.line.envInvalid")
+        : t("jev.line.env")
+      : view.state === "no_credit"
+        ? t(openRouter ? "jev.openRouter.line.no_credit" : "jev.line.no_credit")
+        : null;
   const facts = [
     view.hint && t("settings.keyEndsIn", { hint: view.hint }),
+    server === "local" && view.server,
+    server && t("jev.model", { model: view.model }),
     view.month.decisions > 0 &&
       t("jev.month", { count: view.month.decisions, cost: formatUsd(i18n.language, view.month.costUsd) }),
   ].filter(Boolean);
@@ -495,7 +708,7 @@ function JevCard() {
       <List>
         <div className="ac-list__row jev__head ac-mediarow ac-mediarow--row">
           <span className="ac-mediarow__face">
-            <ProviderLogo id="typesafe" size="sm" />
+            <ProviderLogo id={MARK[view.provider]} size="sm" />
           </span>
           <span className="ac-mediarow__head">
             <span className="ac-hintline">
@@ -507,7 +720,7 @@ function JevCard() {
           </span>
           <span className="ac-mediarow__end">
             <Chip icon={chip.icon} tone={chip.tone}>
-              {t(`jev.state.${chip.word}`)}
+              {t(`jev.state.${server === "local" && chip.word === "invalid" ? "unreachable" : chip.word}`)}
             </Chip>
           </span>
         </div>
@@ -525,7 +738,9 @@ function JevCard() {
           <>
             <div className="ac-list__row jev__key">
               <span className="list-col">
-                <span className="ai-accounts__name">{t(openRouter ? "jev.openRouter.keyName" : "jev.keyName")}</span>
+                <span className="ai-accounts__name">
+                  {t(server ? `jev.via.${server}` : openRouter ? "jev.openRouter.keyName" : "jev.keyName")}
+                </span>
                 <span className="small muted">
                   {facts.map((fact, i) => (
                     <Fragment key={String(fact)}>

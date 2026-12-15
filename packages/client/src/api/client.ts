@@ -497,8 +497,9 @@ export interface ApiClient {
     /** `null` unless I am the installation's owner on a self-hosted server. */
     jev(): Promise<JevKey | null>;
     /**
-     * A pasted key (TypeSafe's, or OpenRouter's), or the workspace's own OpenRouter key. Checked first:
-     * `jev_key_invalid` (422) when it is refused, `jev_key_env` (409) with an env key.
+     * A pasted key (TypeSafe's, or OpenRouter's), the workspace's own OpenRouter key, Cloudflare's Clef or a server
+     * of one's own. Checked first: `jev_key_invalid` (422) when it is refused, `jev_server_unreachable` (422) when the
+     * server doesn't answer, `jev_key_env` (409) when the server's settings decide.
      */
     saveJev(input: JevKeyInput): Promise<JevKey>;
     checkJev(): Promise<JevKey>;

@@ -2067,6 +2067,33 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       saveJev: async (input) => {
         log("system.saveJev", input);
         if (!state.jev) throw new ApiError(404, "not_found", "Not found");
+        // Another server in Jev's place (ADR 0310): a Cloudflare token's verdict by the token, a server of one's own
+        // that answers unless its address is in the verdicts.
+        if (typeof input !== "string" && "provider" in input) {
+          const cloudflare = input.provider === "cloudflare";
+          const verdict = state.jevVerdicts?.[cloudflare ? input.apiToken : input.baseURL];
+          if (verdict === "invalid" && cloudflare) {
+            throw new ApiError(422, "jev_key_invalid", "Cloudflare didn't accept this token.");
+          }
+          if (verdict === "invalid") {
+            throw new ApiError(
+              422,
+              "jev_server_unreachable",
+              "The server didn't answer Jev's questions at this address.",
+            );
+          }
+          state.jev = {
+            ...state.jev,
+            source: "settings",
+            provider: input.provider,
+            via: null,
+            hint: cloudflare ? input.apiToken.slice(-4) : null,
+            server: cloudflare ? input.accountId : input.baseURL,
+            model: input.model ?? (cloudflare ? "clef-flash" : "clef"),
+            state: "ok",
+          };
+          return state.jev;
+        }
         // The workspace's own OpenRouter key: a key ending like that credential's.
         const apiKey =
           typeof input === "string"
@@ -2081,6 +2108,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.jev = {
           ...state.jev,
           source: "settings",
+          provider: "typesafe",
+          server: null,
+          model: "jev-latest",
           via: apiKey.startsWith("sk-or-") ? "openrouter" : "typesafe",
           hint: apiKey.slice(-4),
           state: verdict ?? "ok",
@@ -2095,7 +2125,15 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       removeJev: async () => {
         log("system.removeJev");
         if (!state.jev) throw new ApiError(404, "not_found", "Not found");
-        state.jev = { ...state.jev, source: null, via: null, hint: null, state: "off" };
+        state.jev = {
+          ...state.jev,
+          source: null,
+          provider: "typesafe",
+          via: null,
+          hint: null,
+          server: null,
+          state: "off",
+        };
         return state.jev;
       },
       gifKey: async () => state.gifKey ?? null,

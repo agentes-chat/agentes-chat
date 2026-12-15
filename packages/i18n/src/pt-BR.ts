@@ -12407,13 +12407,17 @@ export const ptBR = {
       on: "Ligado",
       invalid: "Chave recusada",
       no_credit: "Sem crédito",
+      unreachable: "Sem resposta",
     },
     line: {
       no_credit: "Adicione crédito na TypeSafe. O Jev volta sozinho.",
       env: "Definida nas configurações deste servidor (`TYPESAFE_API_KEY`).",
       envInvalid: "A TypeSafe não aceitou esta chave. Troque nas configurações deste servidor (`TYPESAFE_API_KEY`).",
+      envServer: "Definido nas configurações deste servidor (`JEV_PROVIDER`).",
     },
     checkAgain: "Verificar de novo",
+    change: "Trocar",
+    model: "Modelo {{model}}",
     /** Where Jev is called and paid (ADR 0073 §9): the rows under the reasons once "Set up Jev" is pressed. */
     via: {
       label: "Onde você paga o Jev",
@@ -12422,6 +12426,37 @@ export const ptBR = {
       openrouter: "OpenRouter",
       openrouterText: "Mesmo preço.",
       connected: "Chave já conectada",
+      cloudflare: "Clef na Cloudflare",
+      cloudflareText: "O modelo da Cloudflare, cobrado na sua conta.",
+      local: "Seu próprio servidor",
+      localText: "Ollama ou qualquer servidor que fale a API do Jev.",
+    },
+    cloudflare: {
+      token: "Crie um token de API na Cloudflare",
+      tokenHint: "Com a permissão **Workers AI**. O Clef é cobrado pela Cloudflare, na sua conta.",
+      open: "Abrir a Cloudflare",
+      paste: "Cole o ID da conta e o token",
+      account: "ID da conta",
+      apiToken: "Token de API",
+      accountShape: "O ID da conta tem 32 letras e números. Copie do painel da Cloudflare.",
+      refused: "A Cloudflare não aceitou este token. Veja se ele pode usar o Workers AI.",
+      invalid: "A Cloudflare não aceitou este token. Troque para ligar o Clef de novo.",
+      envInvalid:
+        "A Cloudflare não aceitou este token. Troque nas configurações deste servidor (`CLOUDFLARE_API_TOKEN`).",
+    },
+    local: {
+      run: "Rode um servidor que fale a API do Jev",
+      runHint: "Com o Ollama, `ollama pull clef` num computador que este servidor alcance.",
+      point: "Diga onde ele responde",
+      address: "Endereço",
+      model: "Modelo",
+      addressShape: "O endereço começa com http:// ou https://.",
+      invalid: "O servidor não está respondendo. Veja se ele está rodando.",
+      envInvalid: "O servidor não está respondendo. Confira o `JEV_BASE_URL` nas configurações deste servidor.",
+    },
+    server: {
+      invalid: "Confira os campos e tente de novo.",
+      unreachable: "O servidor não respondeu neste endereço. Veja se ele está rodando e se este servidor o alcança.",
     },
     /** Jev through OpenRouter: its steps, the workspace's own key, and the key's lines once saved. */
     openRouter: {

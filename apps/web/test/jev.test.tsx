@@ -10,10 +10,22 @@ import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
 
-const OFF: JevKey = { source: null, via: null, hint: null, state: "off", month: { decisions: 0, costUsd: 0 } };
+const OFF: JevKey = {
+  source: null,
+  provider: "typesafe",
+  via: null,
+  hint: null,
+  server: null,
+  model: "jev-latest",
+  state: "off",
+  month: { decisions: 0, costUsd: 0 },
+};
 const ON: JevKey = {
   source: "settings",
+  provider: "typesafe",
   via: "typesafe",
+  server: null,
+  model: "jev-latest",
   hint: "9f2c",
   state: "ok",
   month: { decisions: 1240, costUsd: 0.13 },
@@ -498,5 +510,95 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     );
     await click(radio("TypeSafe"));
     expect(within(card()).getByRole("link", { name: "Abrir a TypeSafe" })).toBeTruthy();
+  });
+});
+
+describe("another server in Jev's place (ADR 0310)", () => {
+  const ACCOUNT = "0123456789abcdef0123456789abcdef";
+  const radio = (name: string) => within(card()).getByRole("radio", { name: new RegExp(`^${name}`) });
+  const input = (label: string) => within(card()).getByLabelText(label) as HTMLInputElement;
+  const save = () => within(card()).getByRole("button", { name: "Salvar" });
+  const errorOf = (el: HTMLInputElement) =>
+    document.getElementById(el.getAttribute("aria-describedby") ?? "")?.textContent;
+
+  test("Clef on Cloudflare: an account ID's shape is said under it, a refused token in Cloudflare's words, then saved", async () => {
+    const { state } = await open({ jev: OFF, jevVerdicts: { cf_refused_token: "invalid" } });
+    await click(within(card()).getByRole("button", { name: "Configurar o Jev" }));
+    await click(radio("Clef na Cloudflare"));
+    expect(within(card()).getByRole("link", { name: "Abrir a Cloudflare" }).getAttribute("href")).toBe(
+      "https://dash.cloudflare.com/profile/api-tokens",
+    );
+    expect(save().hasAttribute("disabled")).toBe(true);
+
+    await type(input("ID da conta"), "not-an-account");
+    await type(input("Token de API"), "cf_refused_token");
+    await click(save(), 6);
+    expect(errorOf(input("ID da conta"))).toBe("O ID da conta tem 32 letras e números. Copie do painel da Cloudflare.");
+    expect(calls(state, "system.saveJev")).toEqual([]);
+
+    await type(input("ID da conta"), ACCOUNT.toUpperCase());
+    await click(save(), 6);
+    expect(card().textContent).toContain("A Cloudflare não aceitou este token. Veja se ele pode usar o Workers AI.");
+
+    await type(input("Token de API"), "cf_good_token_wxyz");
+    await click(save(), 6);
+    expect(calls(state, "system.saveJev").at(-1)).toEqual([
+      { provider: "cloudflare", accountId: ACCOUNT, apiToken: "cf_good_token_wxyz" },
+    ]);
+    expect(card().querySelector(".ac-chip")?.textContent).toBe("Ligado");
+    expect(card().textContent).toContain("Clef na Cloudflare");
+    expect(card().textContent).toContain("Termina em wxyz · Modelo clef-flash");
+    expect(within(card()).getByRole("button", { name: "Trocar" })).toBeTruthy();
+  });
+
+  test("your own server: any address and model; one that doesn't answer is said, and its card offers Check again", async () => {
+    const { state } = await open({ jev: OFF, jevVerdicts: { "http://down.example.com:11434": "invalid" } });
+    await click(within(card()).getByRole("button", { name: "Configurar o Jev" }));
+    await click(radio("Seu próprio servidor"));
+    expect(input("Endereço").value).toBe("http://localhost:11434");
+    expect(input("Modelo").value).toBe("clef");
+
+    await type(input("Endereço"), "ollama.example.com");
+    await click(save(), 6);
+    expect(errorOf(input("Endereço"))).toBe("O endereço começa com http:// ou https://.");
+
+    await type(input("Endereço"), "http://down.example.com:11434");
+    await click(save(), 6);
+    expect(card().textContent).toContain("O servidor não respondeu neste endereço.");
+
+    await type(input("Endereço"), "http://jev.example.com:8080");
+    await type(input("Modelo"), "my-decider");
+    await click(save(), 6);
+    expect(calls(state, "system.saveJev").at(-1)).toEqual([
+      { provider: "local", baseURL: "http://jev.example.com:8080", model: "my-decider" },
+    ]);
+    expect(card().textContent).toContain("Seu próprio servidor");
+    expect(card().textContent).toContain("http://jev.example.com:8080 · Modelo my-decider");
+
+    cleanup();
+    await open({
+      jev: {
+        ...ON,
+        provider: "local",
+        via: null,
+        hint: null,
+        server: "http://jev.example.com:8080",
+        model: "clef",
+        state: "invalid",
+      },
+    });
+    expect(card().querySelector(".ac-chip")?.textContent).toBe("Sem resposta");
+    expect(card().textContent).toContain("O servidor não está respondendo. Veja se ele está rodando.");
+    expect(within(card()).getByRole("button", { name: "Verificar de novo" })).toBeTruthy();
+    // Changing it opens its own row again.
+    await click(within(card()).getByRole("button", { name: "Trocar" }));
+    expect(radio("Seu próprio servidor").getAttribute("aria-checked")).toBe("true");
+  });
+
+  test("set in the server's settings: where it's set, no Change or Delete", async () => {
+    await open({ jev: { ...ON, source: "env", provider: "cloudflare", via: null, server: ACCOUNT, model: "clef" } });
+    expect(card().textContent).toContain("Definido nas configurações deste servidor (JEV_PROVIDER).");
+    expect(within(card()).queryByRole("button", { name: "Trocar" })).toBeNull();
+    expect(within(card()).queryByRole("button", { name: "Apagar" })).toBeNull();
   });
 });
