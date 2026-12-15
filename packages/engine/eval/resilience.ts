@@ -11,7 +11,7 @@
  *
  * API-brain cases run the real engine path (`behavior-run.ts`) with the fake web of `behavior-fakes.ts` and the real
  * turn-end judge. A case with `"brain": "claude_code"` runs this computer's own `claude` headless with the agents'
- * prompt rules and our `web_search` / `web_fetch` over MCP on the same fake web (its own WebSearch and WebFetch off),
+ * prompt rules and our `web_search` / `web_fetch` over MCP on the same fake web (its own WebSearch and WebFetch off, unlike a real brain turn, so only the fake web answers),
  * on this computer's Claude plan. Needs `ANTHROPIC_API_KEY` (in `.env`); the report goes to `eval/out/`.
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
