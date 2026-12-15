@@ -333,7 +333,7 @@ export async function expireExternalWorking(deps: { db: Database; pubsub?: PubSu
 
 /**
  * External agents "answering" in a conversation (`set_working`), as active runs for the apps' working rows: the wake's
- * id stands for the run (there is none: the run handed off at once), `external` so nobody offers to stop it. Only
+ * id stands for the run (there is none: the run handed off at once), `requesterUserId` for opt-in Stop. Only
  * agents the viewer may see (a personal one: its owner), as `activeRunsIn` lists runs.
  */
 export async function externalWorkingIn(db: Database, orgId: string, channelId: string, viewerId: string | null) {
