@@ -1,11 +1,8 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { type ColorValue, StyleSheet, View, type ViewStyle } from "react-native";
+import { facePileFace } from "./face-pile";
 import { SPACE } from "./rhythm";
 import { Text } from "./Text";
-
-/** How far each face goes over the one before it, and its ring: the web's `.ac-avatar-stack` (4 at xs, else 6; 2). */
-const facePileOverlap = (size: number) => (size <= 20 ? 4 : 6);
-const facePileRing = (size: number) => (size <= 20 ? 1.5 : 2);
 
 /**
  * A group of faces (each a `Face` or an avatar of `size`), each over the one before it and cut out of it by a thin ring
@@ -27,14 +24,10 @@ export function FacePile({
 }) {
   const faces = Children.toArray(children).filter(isValidElement);
   if (faces.length === 0) return null;
-  const ring = facePileRing(size);
-  const over = facePileOverlap(size);
-  // The ring is drawn outside the face (`margin: -ring`), so the pile takes the faces' room alone.
-  const each = { borderWidth: ring, borderColor: ground, borderRadius: size * 0.3 + ring, margin: -ring };
   return (
     <View style={[styles.pile, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {faces.map((face, i) => (
-        <View key={face.key ?? i} style={[each, i > 0 && { marginLeft: -(over + ring) }]}>
+        <View key={face.key ?? i} style={facePileFace(size, ground, i)}>
           {face}
         </View>
       ))}
