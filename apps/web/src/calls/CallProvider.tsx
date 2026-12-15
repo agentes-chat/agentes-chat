@@ -18,6 +18,7 @@ import {
   callIdleStage,
   callIdleStart,
 } from "@agenteschat/client/lib/call-idle";
+import { callMediaReporter } from "@agenteschat/client/lib/call-roster";
 import {
   callSoundsBetween,
   RING_BACK_FIRST_MS,
@@ -233,6 +234,19 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     },
     [store],
   );
+
+  // My microphone, camera and screen go to the server too: the sidebar shows them to people outside the call.
+  useEffect(() => {
+    const reporter = callMediaReporter((id, m) => api.calls.media(store.get().orgId ?? orgId, id, m));
+    const sync = () => {
+      const s = store.get();
+      if (s.status === "connected" && s.callId)
+        reporter.report(s.callId, { micOn: s.micOn, cameraOn: s.cameraOn, screenOn: s.screenOn });
+      else if (s.status === "idle" || s.status === "ended") reporter.reset();
+    };
+    sync();
+    return store.subscribe(sync);
+  }, [api, orgId, store]);
 
   // Idle auto-end: alone and quiet, "Still here?" at 4 minutes, leaving at 5.
   const stage = useCallSnapshot(store, (s) => s.idle);

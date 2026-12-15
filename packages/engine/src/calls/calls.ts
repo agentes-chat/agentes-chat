@@ -12,7 +12,15 @@ import { enqueue } from "../outbox";
 import { personLocale } from "../requester";
 import { isRightHand } from "../right-hand";
 import { closedRefusal, standingRefusal } from "../standing";
-import type { CallEndReason, CallJoin, CallKind, CallParticipantView, CallPresence, CallView } from "./types";
+import type {
+  CallEndReason,
+  CallJoin,
+  CallKind,
+  CallMediaView,
+  CallParticipantView,
+  CallPresence,
+  CallView,
+} from "./types";
 
 const { calls, callParticipants, channels, agents, users } = schema;
 
@@ -106,6 +114,9 @@ export async function callView(db: Executor, call: CallRow, channelKind?: string
         id: (p.kind === "person" ? p.userId : p.agentId) ?? "",
         state: p.state,
         voice: p.kind === "agent" ? (p.voice ?? "on") : null,
+        micOn: p.micOn,
+        cameraOn: p.cameraOn,
+        screenOn: p.screenOn,
       }),
     ),
   };
@@ -361,7 +372,7 @@ export async function leaveCall(deps: CallsDeps, userId: string, orgId: string, 
 export async function personLeft(deps: CallsDeps, call: CallRow, userId: string) {
   await deps.db
     .update(callParticipants)
-    .set({ state: "left", leftAt: nowOf(deps), updatedAt: nowOf(deps) })
+    .set({ state: "left", leftAt: nowOf(deps), updatedAt: nowOf(deps), ...NO_MEDIA })
     .where(
       and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId), eq(callParticipants.state, "in")),
     );
@@ -434,6 +445,37 @@ async function notifyMissed(deps: CallsDeps, call: CallRow, userId: string, from
 }
 
 /** Someone spoke or said they are still there: the idle end starts over. */
+const NO_MEDIA: CallMediaView = { micOn: null, cameraOn: null, screenOn: null };
+
+/**
+ * Someone in the call says what their microphone, camera and screen are doing now; true when it changed. Only while
+ * they are in it: leaving clears it.
+ */
+export async function setCallMedia(
+  db: Executor,
+  callId: string,
+  who: { kind: "person" | "agent"; id: string },
+  media: CallMediaView,
+): Promise<boolean> {
+  const same = and(
+    eq(callParticipants.callId, callId),
+    who.kind === "person" ? eq(callParticipants.userId, who.id) : eq(callParticipants.agentId, who.id),
+    inArray(callParticipants.state, ["joining", "in"]),
+    sql`(${callParticipants.micOn}, ${callParticipants.cameraOn}, ${callParticipants.screenOn}) is distinct from (${media.micOn}::boolean, ${media.cameraOn}::boolean, ${media.screenOn}::boolean)`,
+  );
+  const changed = await db.update(callParticipants).set(media).where(same).returning({ id: callParticipants.id });
+  return changed.length > 0;
+}
+
+/** My microphone, camera and screen in a live call, as my device says them. */
+export async function callMedia(deps: CallsDeps, userId: string, orgId: string, callId: string, media: CallMediaView) {
+  const { call } = await callFor(deps, userId, orgId, callId);
+  if (call.state !== "live") return;
+  if (await setCallMedia(deps.db, call.id, { kind: "person", id: userId }, media)) {
+    await publishCall(deps, call, "call.updated");
+  }
+}
+
 export async function callActivity(deps: CallsDeps, userId: string, orgId: string, callId: string) {
   const { call } = await callFor(deps, userId, orgId, callId);
   if (call.state !== "live") return;
@@ -595,7 +637,7 @@ export async function removeAgent(deps: CallsDeps, userId: string, orgId: string
 export async function agentLeft(db: Executor, callId: string, agentId: string, now: Date) {
   await db
     .update(callParticipants)
-    .set({ state: "left", leftAt: now, updatedAt: now })
+    .set({ state: "left", leftAt: now, updatedAt: now, ...NO_MEDIA })
     .where(
       and(
         eq(callParticipants.callId, callId),

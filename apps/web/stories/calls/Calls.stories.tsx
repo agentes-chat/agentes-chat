@@ -171,6 +171,13 @@ export const VoiceRosterMarks: StoryObj = screen(ENG, {
   play: async () => press("Join"),
 });
 
+/** Not in the call: the tree still shows what João's device told the server (microphone off, screen shared, camera on). */
+export const VoiceRosterOutside: StoryObj = screen(ENG, {
+  state: standup({}, [
+    { kind: "person", id: "u-joao", state: "in", voice: null, micOn: false, cameraOn: true, screenOn: true },
+  ]),
+});
+
 /** Twelve in the call: the tree runs down every row, a long name wraps with its branch on its first line. */
 export const VoiceRosterCrowded: StoryObj = screen(ENG, {
   state: (s) => {

@@ -20,9 +20,10 @@ const MARK_ICON: Record<RosterMark | RosterVoiceMark, IconName> = {
 };
 
 /**
- * Under a voice channel in the sidebar, a tree from its speaker icon: who is in its call now. While this tab is in it,
- * each row also shows who speaks (a ring on the face, the branch in full colour) and small marks at its end, like
- * Discord's: a raised hand, a shared screen, a camera on, muted for me, the microphone off.
+ * Under a voice channel in the sidebar, a tree from its speaker icon: who is in its call now, with small marks at each
+ * row's end, like Discord's: a shared screen, a camera on, the microphone off (what each device told the server, so
+ * people outside the call see them too). While this tab is in the call, the room's own state goes first, adding who
+ * speaks (a ring on the face, the branch in full colour) and a raised hand.
  */
 export function VoiceRoster({ channelId }: { channelId: string }) {
   const { t } = useTranslation();
@@ -64,7 +65,7 @@ export function VoiceRoster({ channelId }: { channelId: string }) {
               <ActorAvatar actor={{ type: p.kind, id: p.id }} name={who} size="xs" speaking={speaking} />
             </span>
             <span className="voice-roster__name">{who}</span>
-            {(live || voice) && (
+            {(live || p.micOn != null || voice) && (
               <span className="voice-roster__marks">
                 {marks.map(mark)}
                 {/* Kept while empty: a microphone going on and off never moves the name. */}
