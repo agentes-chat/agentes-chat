@@ -33,6 +33,9 @@ export interface WidgetLook {
   texture: WidgetTexture;
 }
 
+/** A look as a person or an agent gives it: the voice and the texture may be left to their defaults. */
+export type WidgetLookInput = Pick<WidgetLook, "ground"> & Partial<Pick<WidgetLook, "voice" | "texture">>;
+
 export const isWidgetGround = (v: unknown): v is WidgetGround =>
   typeof v === "string" && (WIDGET_GROUNDS as readonly string[]).includes(v);
 export const isWidgetVoice = (v: unknown): v is WidgetVoice =>
