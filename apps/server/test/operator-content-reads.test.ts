@@ -1039,7 +1039,14 @@ privacy("operator job pages and summaries exclude personal work even after paylo
   const withoutPrivate = (await (await operatorGet(`/jobs?orgId=${w.orgId}&summary=true`)).json()) as {
     counts: unknown;
   };
-  expect(after.counts).toEqual(withoutPrivate.counts);
+  // The counts of every kind stay; due times are compared for the kinds the private rows had, since a worker may take
+  // another kind's job (a `channel.joined`) between the two snapshots, which changes its due time and is no content.
+  expect(tally(withoutPrivate)).toEqual(tally(after));
+  const privateKinds = new Set(rows.filter((row) => row.operatorPrivate).map((row) => row.kind));
+  const dueOf = (summary: unknown) =>
+    ((summary as { counts: { kind: string }[] }).counts ?? []).filter((c) => privateKinds.has(c.kind));
+  expect(privateKinds.size).toBeGreaterThan(0);
+  expect(dueOf(withoutPrivate)).toEqual(dueOf(after));
   const filtered = await operatorGet(`/jobs?runId=${run.id}`);
   expect(await filtered.json()).toEqual({ jobs: [], next: null });
 });
