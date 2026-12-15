@@ -1460,14 +1460,26 @@ export const CALL_LIVE_ID = "call-live";
 export const CALL_STAGE_ID = "call-stage";
 
 /**
- * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, a recap Lodi posted in #eng after
- * a standup with its action items, and the voices an agent may take. The made-up workspace's server has no calls, so
+ * Calls on (ADR 0297): Atlas calling Walter, a call on in Ada's DM with João in it, the voice time used up and a recap
+ * in #eng after a long-named standup with its action items (both posted with no sender), and the voices an agent may
+ * take. The made-up workspace's server has no calls, so
  * the world hands the app the calls' answers itself.
  */
 const callsWorld: World = {
   signedIn: true,
   state: (state) => {
     team(state);
+    state.messages.push({
+      id: "m-capped",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: LODI_ID },
+      body: "Voice time for this month is used up.",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: ago(9),
+      meta: { bodyCode: "call_voice_capped", bodyParams: { date: "2027-01-01" } },
+    });
     state.messages.push({
       id: "m-recap",
       channelId: ENG_ID,
@@ -1483,7 +1495,7 @@ const callsWorld: World = {
         callRecap: {
           v: 1,
           callId: "call-standup",
-          title: "Standup",
+          title: "Standup with the infrastructure and mobile teams",
           startedAt: ago(17),
           endedAt: ago(3),
           durationMs: 14 * 60_000,
@@ -1491,6 +1503,7 @@ const callsWorld: World = {
             { kind: "person", id: "u-walter", name: "Walter" },
             { kind: "agent", id: ADA_ID, name: "Ada" },
             { kind: "agent", id: ATLAS_ID, name: "Atlas" },
+            { kind: "person", id: "u-joao", name: "João" },
           ],
           actionItems: [
             {
@@ -1502,10 +1515,10 @@ const callsWorld: World = {
             },
             {
               id: "i2",
-              text: "Retry the deploy after the fix",
+              text: "Retry the deploy after the fix and post what the migration step logged",
               owner: { kind: "agent", id: ATLAS_ID },
-              due: null,
-              taskNumber: null,
+              due: "Friday",
+              taskNumber: 129,
             },
             {
               id: "i3",
