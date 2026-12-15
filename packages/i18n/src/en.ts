@@ -4116,19 +4116,6 @@ export const en = {
     dayTitle: "Daily summary",
     suggestions_one: "{{count}} suggestion",
     suggestions_other: "{{count}} suggestions",
-    stat: {
-      /** Runs of the team's agents that finished: never tasks. */
-      done: "runs finished",
-      stuck: "got stuck",
-      waiting: "wait for you",
-      /** Under the money spent this month: the team's monthly budgets added up. */
-      budget: "of {{budget}} this month",
-    },
-    worked: "Worked",
-    workedRuns_one: "{{name}} did {{count}} job in #{{channel}}",
-    workedRuns_other: "{{name}} did {{count}} jobs in #{{channel}}",
-    workedTasks_one: "{{name}} closed {{count}} task",
-    workedTasks_other: "{{name}} closed {{count}} tasks",
     improve: "To improve",
     /** The same heading on the day's card, over what waits on the reader and what is stuck. */
     needsYou: "Needs you",
@@ -23064,7 +23051,7 @@ export const en = {
     list_issue_columns: { label: "List board columns", description: "Shows each column, its order and its stage." },
     request_public_link: {
       label: "Request a public link",
-      description: "Asks you to confirm a public link for a Drive file, a folder or the shared Drive.",
+      description: "Asks you to confirm a public link to a single Drive file.",
     },
     list_issues: {
       label: "View tasks",
@@ -25432,15 +25419,9 @@ export const en = {
     never: "No expiration",
     day: "24 hours",
     file: "Anyone with the link can view and download this version without signing in.",
-    files:
-      "Anyone with this link can view and download the saved versions without signing in. Private files, conversations and future uploads stay out.",
-    countLabel: "Files to share · {{total}}",
-    empty: "There are no workspace-wide files here to share.",
-    tooMany: "Choose a folder with up to {{limit}} files to share by link.",
     loading: "Checking the link",
     failed: "Couldn’t check this link. Try again.",
-    review: "The selection changed. Review the files before creating a new link.",
-    shared: "Shared Drive",
+    review: "The file or its link changed. Review it before creating a new link.",
     unavailable: "This link is unavailable",
     unavailableText: "It may have expired or been revoked. Ask for a new link.",
     noPreview: "Download the file to open it on your device.",

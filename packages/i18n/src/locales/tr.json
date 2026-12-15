@@ -3602,17 +3602,6 @@
     "dayTitle": "Günün özeti",
     "suggestions_one": "{{count}} öneri",
     "suggestions_other": "{{count}} öneri",
-    "stat": {
-      "done": "tamamlanan çalıştırma",
-      "stuck": "takıldı",
-      "waiting": "seni bekliyor",
-      "budget": "bu ay {{budget}} bütçenin"
-    },
-    "worked": "İşe yarayanlar",
-    "workedRuns_one": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
-    "workedRuns_other": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
-    "workedTasks_one": "{{name}} {{count}} görevi kapattı",
-    "workedTasks_other": "{{name}} {{count}} görevi kapattı",
     "improve": "İyileştirilecekler",
     "needsYou": "Sana ihtiyaç var",
     "approvals": {
@@ -21382,7 +21371,7 @@
     },
     "request_public_link": {
       "label": "Herkese açık bağlantı iste",
-      "description": "Drive’daki bir dosya, klasör veya ortak Drive için herkese açık bağlantıyı onaylamanızı ister."
+      "description": "Drive’daki tek bir dosya için herkese açık bağlantı oluşturmayı onaylamanızı ister."
     },
     "list_issues": {
       "label": "Görevleri gör",
@@ -23521,14 +23510,9 @@
     "never": "Süresiz",
     "day": "24 saat",
     "file": "Bağlantıya sahip herkes oturum açmadan bu sürümü görüntüleyebilir ve indirebilir.",
-    "files": "Bağlantıya sahip herkes oturum açmadan kayıtlı sürümleri görüntüleyebilir ve indirebilir. Özel dosyalar, konuşmalar ve sonraki yüklemeler dahil edilmez.",
-    "countLabel": "Paylaşılacak dosyalar · {{total}}",
-    "empty": "Burada tüm çalışma alanıyla paylaşılan dosya yok.",
-    "tooMany": "Bağlantıyla paylaşmak için en fazla {{limit}} dosya içeren bir klasör seçin.",
     "loading": "Bağlantı kontrol ediliyor",
     "failed": "Bağlantı kontrol edilemedi. Tekrar deneyin.",
-    "review": "Seçim değişti. Yeni bir bağlantı oluşturmadan önce dosyaları kontrol edin.",
-    "shared": "Ortak Drive",
+    "review": "Dosya veya bağlantısı değişti. Yeni bir bağlantı oluşturmadan önce kontrol edin.",
     "unavailable": "Bu bağlantı kullanılamıyor",
     "unavailableText": "Süresi dolmuş veya iptal edilmiş olabilir. Yeni bir bağlantı isteyin.",
     "noPreview": "Cihazınızda açmak için dosyayı indirin.",

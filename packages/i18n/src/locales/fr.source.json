@@ -8940,33 +8940,6 @@
       "other": "{{count}} suggestions"
     }
   },
-  "teamWeek.stat.done": {
-    "value": "runs finished"
-  },
-  "teamWeek.stat.stuck": {
-    "value": "got stuck"
-  },
-  "teamWeek.stat.waiting": {
-    "value": "wait for you"
-  },
-  "teamWeek.stat.budget": {
-    "value": "of {{budget}} this month"
-  },
-  "teamWeek.worked": {
-    "value": "Worked"
-  },
-  "teamWeek.workedRuns": {
-    "value": {
-      "one": "{{name}} did {{count}} job in #{{channel}}",
-      "other": "{{name}} did {{count}} jobs in #{{channel}}"
-    }
-  },
-  "teamWeek.workedTasks": {
-    "value": {
-      "one": "{{name}} closed {{count}} task",
-      "other": "{{name}} closed {{count}} tasks"
-    }
-  },
   "teamWeek.improve": {
     "value": "To improve"
   },
@@ -52520,7 +52493,7 @@
     "value": "Request a public link"
   },
   "builtinTools.request_public_link.description": {
-    "value": "Asks you to confirm a public link for a Drive file, a folder or the shared Drive."
+    "value": "Asks you to confirm a public link to a single Drive file."
   },
   "builtinTools.list_issues.label": {
     "value": "View tasks"
@@ -57462,18 +57435,6 @@
   "publicLink.file": {
     "value": "Anyone with the link can view and download this version without signing in."
   },
-  "publicLink.files": {
-    "value": "Anyone with this link can view and download the saved versions without signing in. Private files, conversations and future uploads stay out."
-  },
-  "publicLink.countLabel": {
-    "value": "Files to share · {{total}}"
-  },
-  "publicLink.empty": {
-    "value": "There are no workspace-wide files here to share."
-  },
-  "publicLink.tooMany": {
-    "value": "Choose a folder with up to {{limit}} files to share by link."
-  },
   "publicLink.loading": {
     "value": "Checking the link"
   },
@@ -57481,10 +57442,7 @@
     "value": "Couldn’t check this link. Try again."
   },
   "publicLink.review": {
-    "value": "The selection changed. Review the files before creating a new link."
-  },
-  "publicLink.shared": {
-    "value": "Shared Drive"
+    "value": "The file or its link changed. Review it before creating a new link."
   },
   "publicLink.unavailable": {
     "value": "This link is unavailable"
