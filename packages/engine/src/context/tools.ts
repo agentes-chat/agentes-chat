@@ -386,7 +386,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             minLength: 3,
             maxLength: 120,
             description:
-              "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids, e.g. 'Listar os modelos da API da Acme'. The technical detail goes in how.",
+              "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids, e.g. 'List the Acme API's models'. The technical detail goes in how.",
           },
           key: {
             type: "string",
@@ -1580,7 +1580,7 @@ async function saveForTeam(
  * from any conversation, lands on the same key and replaces or strengthens the old one.
  */
 const PLAIN_TITLE =
-  "One plain line a person who doesn't code understands, in the language of the conversation, no paths, code or ids (shown first; content holds the detail).";
+  "One plain line a person who doesn't code understands, in the language the people in this conversation write (never the language of notes already in memory), no paths, code or ids (shown first; content holds the detail).";
 /** Link, don't copy: what lives in an issue, a doc, a ticket or a Drive file is kept as the fact plus where it lives. */
 const LINK_DESCRIPTION =
   "Link, don't copy: for what lives in an issue, doc, ticket or Drive file, content keeps the one fact and this its URL or id.";
