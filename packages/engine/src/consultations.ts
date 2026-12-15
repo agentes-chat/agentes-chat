@@ -21,6 +21,7 @@ import {
 } from "@agenteschat/db";
 import { agentsOnlyIn, waitSinceIn } from "./agent-work";
 import { currentHandles } from "./agents";
+import { replyAllowsSql } from "./ai-accounts/reply";
 import { type AiStatusDeps, agentAiState } from "./ai-status";
 import { canTalkTo, isPrivateAgent, knowsPrivateAgent, speakerFor, viaAgent } from "./audience";
 import { messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
@@ -59,6 +60,7 @@ import {
   NO_AI,
   noAiWhySql,
   outageParkedSql,
+  PLAN_NOT_SHARED,
   type RunStatus,
   replyThreadOf,
   runErrorDetail,
@@ -149,6 +151,32 @@ export type ConsultationCloseReason =
 
 const refuse = (content: string): ToolOutput => ({ content, isError: true });
 
+/** An agent whose plan answers only its owner ("Answers other people" off), in words the asking agent passes on. */
+const planNotSharedText = (handle: string, owner: string | null) =>
+  `@${handle} thinks with ${owner ? `${owner}'s` : "its owner's"} AI plan, which answers only ${owner ?? "its owner"}. Calling @${handle} directly won't work either. ${owner ?? "Its owner"} or an admin can turn on "Answers other people" on @${handle}'s page.`;
+
+/**
+ * A consulted run's error the asking agent reads as a sentence, never as its code. A function: an import cycle
+ * leaves `PLAN_NOT_SHARED` unset while this module loads.
+ */
+const runErrorWhy = (): Record<string, (handle: string, owner: string | null) => string> => ({
+  [PLAN_NOT_SHARED]: planNotSharedText,
+});
+
+/** An agent's handle, its owner's name, and whether its plan answers `person` (`replyAllowsSql`). */
+async function handleAndOwner(db: Executor, orgId: string, agentId: string, person?: string) {
+  const [row] = await db
+    .select({
+      handle: agents.handle,
+      owner: users.name,
+      answers: person ? replyAllowsSql("agents", sql`${person}::text`) : sql<boolean>`true`,
+    })
+    .from(agents)
+    .leftJoin(users, eq(users.id, agents.ownerUserId))
+    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+  return row ?? null;
+}
+
 /** No one pauses on this consultation: its answer comes as a notice. */
 export const isAsyncConsultation = (c: Pick<AgentConsultationRow, "waitId">) => c.waitId.startsWith(ASYNC_WAIT);
 
@@ -212,6 +240,11 @@ async function reachableAgent(ctx: ToolContext, input: unknown, ai?: AiCheck, pu
         data: { reach: { agentId: target.id, reason: "routine_creator_reach" } },
       },
     };
+  }
+  // Its plan's "Answers other people" off for the person behind this: its run would fail at once (`replyRefusal`).
+  if (behind && behind !== target.ownerUserId) {
+    const plan = await handleAndOwner(db, ctx.orgId, target.id, behind);
+    if (plan && !plan.answers) return { refused: refuse(planNotSharedText(handle, plan.owner)) };
   }
   if (ai && (await agentAiState({ ...ai, db }, target)).state === "no_ai") {
     return {
@@ -1634,6 +1667,10 @@ async function endedWhy(
   const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, runId));
   const why = error ?? run?.error ?? undefined;
   const by = canceledBy(why);
+  const errorWhy = runErrorWhy();
+  const said = why && Object.hasOwn(errorWhy, why) ? errorWhy[why] : undefined;
+  const agent = said && run ? await handleAndOwner(db, run.orgId, run.agentId) : null;
+  if (said && agent) return { why: said(agent.handle, agent.owner), reason: "run_failed" };
   if (!by) return { why: why?.slice(0, 500) ?? status, reason: "run_failed" };
   const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, by));
   // Stopped to read a message the person sent it: no stop on purpose, it goes on from that message.

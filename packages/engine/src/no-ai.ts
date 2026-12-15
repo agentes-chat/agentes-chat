@@ -63,6 +63,9 @@ const REASON_TEXT: Partial<Record<NoAiCardReason, string>> = {
   account_on_hold: "I can't answer yet: Claude put the account I think with on hold.",
   plan_hold: "I kept your message. I'll answer here once the workspace has an agentes.chat plan and an AI connected.",
 };
+/** `plan_not_shared` naming whom the plan answers (`NoAiCard.owner`). */
+const planNotSharedText = (owner: string) =>
+  `I think with ${owner}'s plan, which answers only ${owner}. ${owner} or an admin can turn on "Answers other people" on my page, or connect your own plan and I'll answer.`;
 /** `cli_failed` with what the plan's CLI said (`NoAiCard.why`). */
 const cliFailedText = (why: string) => `I can't answer now: my plan's AI stopped with an error (${why}).`;
 
@@ -90,7 +93,10 @@ export interface NoAiCard extends ConnectIntent {
   model?: string;
   /** With `cli_failed`: what the plan's CLI said (`cliWords`), the cause the line names. */
   why?: string;
-  /** With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). */
+  /**
+   * With `plans_not_yours`: whose the workspace's plans are, and what they are ("Claude"). With `plan_not_shared`:
+   * whom the plan answers, the agent's owner.
+   */
   owner?: string;
   plan?: string;
   /** The run that couldn't think (deleted when "Responder agora" starts it again). */
@@ -103,6 +109,15 @@ export const noAiCardOf = (m: Pick<Message, "authorType" | "meta">): NoAiCard | 
   const card = m.meta.noAi as Partial<NoAiCard> | undefined;
   return m.authorType === "agent" && card && typeof card.agentId === "string" ? (card as NoAiCard) : null;
 };
+
+async function agentOwnerName(db: Executor, run: Pick<AgentRun, "orgId" | "agentId">) {
+  const [row] = await db
+    .select({ name: schema.users.name })
+    .from(agents)
+    .innerJoin(schema.users, eq(schema.users.id, agents.ownerUserId))
+    .where(and(eq(agents.orgId, run.orgId), eq(agents.id, run.agentId)));
+  return row?.name;
+}
 
 async function agentComputerName(db: Executor, run: Pick<AgentRun, "orgId" | "agentId">) {
   const { agents, machines } = schema;
@@ -192,6 +207,7 @@ export async function postNoAiCard(
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`no-ai-card:${run.channelId}:${threadId ?? ""}`}))`);
     if (!everyTime && repeated(await cardsPosted(tx, run, threadId))) return null;
     const computer = own ? await agentComputerName(tx, run) : undefined;
+    const planOwner = reason === "plan_not_shared" ? await agentOwnerName(tx, run) : undefined;
     const noAi: NoAiCard = {
       agentId: run.agentId,
       forUserId,
@@ -201,6 +217,7 @@ export async function postNoAiCard(
       ...(model ? { model } : {}),
       ...(why && reason === "cli_failed" ? { why } : {}),
       ...(reason === "plans_not_yours" && notYours?.owner ? { owner: notYours.owner, plan: notYours.plan } : {}),
+      ...(planOwner ? { owner: planOwner } : {}),
       ...intent,
       runId: run.id,
       ...(brief ? { routineId: brief.routineId } : {}),
@@ -214,7 +231,9 @@ export async function postNoAiCard(
         ? noAiNotSignedInText(own, computer)
         : noAi.why
           ? cliFailedText(noAi.why)
-          : (REASON_TEXT[reason] ?? (reason === "not_signed_in" ? NO_AI_SIGNED_OUT_TEXT : NO_AI_TEXT)),
+          : planOwner
+            ? planNotSharedText(planOwner)
+            : (REASON_TEXT[reason] ?? (reason === "not_signed_in" ? NO_AI_SIGNED_OUT_TEXT : NO_AI_TEXT)),
       meta: { ...bodyCode(NO_AI), noAi },
     });
   });
