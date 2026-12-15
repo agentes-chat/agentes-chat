@@ -72,7 +72,7 @@ export function CallTile({
       {video ? <div className="ac-call-tile__video">{video}</div> : <div className="ac-call-tile__face">{face}</div>}
       {dropped && (
         <span className="ac-call-tile__dropped" role="img" aria-label={dropped.words} title={dropped.words}>
-          {dropped.trying ? <PixelSpinner size={24} /> : <Icon name="alert" size={24} />}
+          {dropped.trying ? <PixelSpinner size={24} /> : <Icon name="alert" size={20} />}
         </span>
       )}
       <div className="ac-call-tile__foot">

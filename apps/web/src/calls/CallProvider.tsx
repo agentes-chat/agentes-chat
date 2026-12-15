@@ -19,12 +19,7 @@ import {
   callIdleStage,
   callIdleStart,
 } from "@agenteschat/client/lib/call-idle";
-import {
-  type Rejoiner,
-  rejoinIsOver,
-  startReconnectSounds,
-  startRejoin,
-} from "@agenteschat/client/lib/call-reconnect";
+import { type Rejoiner, rejoinIsOver, startReconnectSounds, startRejoin } from "@agenteschat/client/lib/call-reconnect";
 import {
   callSoundsBetween,
   RING_BACK_FIRST_MS,
@@ -273,7 +268,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           if (store.get().callId !== callId) return handle.disconnect();
           media.current = handle;
           const was = store.get();
-          if (was.micOn) await handle.setMic(true).catch((error) => store.set({ micOn: false, problem: problemOf(error) }));
+          if (was.micOn)
+            await handle.setMic(true).catch((error) => store.set({ micOn: false, problem: problemOf(error) }));
           if (was.cameraOn) await handle.setCamera(true).catch(() => store.set({ cameraOn: false }));
           // A shared screen needs the person's own press again: browsers ask for it each time.
           if (was.screenOn) store.set({ screenOn: false });

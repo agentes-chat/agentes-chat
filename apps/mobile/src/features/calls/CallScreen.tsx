@@ -33,7 +33,17 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { useCallPlace, useJoinCall } from "./entry";
-import { agentsIn, callClock, callDropOf, callerOf, columnsFor, identityOf, ringsHere, tilesOf, voiceBackOn } from "./logic";
+import {
+  agentsIn,
+  callClock,
+  callDropOf,
+  callerOf,
+  columnsFor,
+  identityOf,
+  ringsHere,
+  tilesOf,
+  voiceBackOn,
+} from "./logic";
 import { CallTile, RoundControl } from "./parts";
 import { useCall, useCalls } from "./queries";
 import {
@@ -353,11 +363,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
             </Text>
           </Notice>
         ) : session.status === "lost" ? (
-          <Notice
-            tone="danger"
-            icon="wifi"
-            action={{ label: t("call.problem.tryAgain"), onPress: reconnectCall }}
-          >
+          <Notice tone="danger" icon="wifi" action={{ label: t("call.problem.tryAgain"), onPress: reconnectCall }}>
             <Text variant="small" tone="ink2">
               <Text variant="small" style={styles.dropTitle}>
                 {t("call.drop.lost")}

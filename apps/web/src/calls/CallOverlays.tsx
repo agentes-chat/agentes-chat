@@ -35,7 +35,11 @@ function MiniCall() {
         start={
           <span className="call-mini__who">
             <b>{place}</b>
-            {s.status === "reconnecting" || s.status === "lost" ? <CallDrop inline /> : <CallClock since={s.startedAt} />}
+            {s.status === "reconnecting" || s.status === "lost" ? (
+              <CallDrop inline />
+            ) : (
+              <CallClock since={s.startedAt} />
+            )}
           </span>
         }
         end={

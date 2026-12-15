@@ -40,7 +40,10 @@ export function CallLine({ session, inline = false }: { session: CallSession; in
   // A dropped call says so in place of its clock: the line never looks like a call going on as usual.
   const drop = callDropWords(session.status);
   const clock = drop ? t(drop) : callClock(Date.now() - session.startedAt);
-  const line = who && session.status === "connected" ? t("mobile.phoneCall.speaking", { name: dir.nameOf({ type: who.kind, id: who.id }) }) : clock;
+  const line =
+    who && session.status === "connected"
+      ? t("mobile.phoneCall.speaking", { name: dir.nameOf({ type: who.kind, id: who.id }) })
+      : clock;
   return (
     <Pressable
       onPress={() => router.push(`/call/${session.callId}`)}

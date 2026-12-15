@@ -104,11 +104,7 @@ export function CallTile({
   return (
     <View
       accessible
-      accessibilityLabel={[
-        name,
-        chip,
-        dropped && t(dropped === "trying" ? "call.reconnecting" : "call.drop.lost"),
-      ]
+      accessibilityLabel={[name, chip, dropped && t(dropped === "trying" ? "call.reconnecting" : "call.drop.lost")]
         .filter(Boolean)
         .join(", ")}
       style={[styles.tile, { width, minHeight: width, borderColor: ring, backgroundColor: colors.raised }]}
