@@ -378,14 +378,14 @@ describe("push delivery", () => {
     expect(sent(TOKEN_BIA)).toEqual([
       [
         "Lodi",
-        "Você acabou de entrar na Acme. Do que você cuida por aqui? Me conta e eu monto seu primeiro agente com você.",
+        "Você acabou de entrar na Acme. Posso te mostrar como tudo funciona: quem está no time, em quais canais entrar e como chamar um agente. Quando precisar de mim, é só chamar.",
         "dm",
       ],
     ]);
     expect(sent(TOKEN_BIA_EN)).toEqual([
       [
         "Lodi",
-        "You just joined Acme. What do you look after here? Tell me and I set up your first agent with you.",
+        "You just joined Acme. I can show you around: who is on the team, which channels to join and how to call an agent. Whenever you need me, just call.",
         "dm",
       ],
     ]);

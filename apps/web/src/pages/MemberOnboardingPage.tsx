@@ -39,7 +39,6 @@ import { analytics } from "@/lib/analytics";
 import { ARRIVAL_BETA_ONLY, ARRIVAL_PARAM } from "@/lib/arrival";
 import type { ConnectReturn } from "@/lib/connect-return";
 import { lookOf } from "@/lib/look";
-import { guidesFirstAgent } from "@/lib/member-welcome";
 import { useToast } from "@/lib/toast";
 import { AgentStep, type AgentStepAgent } from "./onboarding/AgentStep";
 import { AiHost, AiStep } from "./onboarding/AiStep";
@@ -83,8 +82,13 @@ export function MemberOnboardingPage({ orgId, returned = null }: { orgId: string
   const org = me?.organizations.find((o) => o.id === orgId);
   const agents = useAgents(orgId);
   const settings = useSettings(orgId);
-  // Whether this page has anything to show: a failed read opens the workspace, as `joinedLanding` does.
-  const guided = settings.isSuccess ? guidesFirstAgent(settings.data) : settings.isError ? false : undefined;
+  // Whether this page has anything to show (`guidesFirstAgent`, written out so the page doesn't share a chunk with the
+  // invitation's): a failed read opens the workspace, as `joinedLanding` does.
+  const guided = settings.isSuccess
+    ? settings.data.memberCreationSteps !== false
+    : settings.isError
+      ? false
+      : undefined;
   const makes = makesAgents(org);
   // Read only where the page has something to guide.
   const delivery = useFirstDeliveryRow(orgId, makes && guided === true);
