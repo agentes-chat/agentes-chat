@@ -120,28 +120,104 @@ export function jevStateOf(status: number, body?: unknown, via: JevVia = "typesa
   return null;
 }
 
+/**
+ * Who answers Jev's questions (`JEV_PROVIDER`, ADR 0310): TypeSafe's Jev (directly or through OpenRouter, by the
+ * key), or Cloudflare's Clef, which speaks the same API (state, typed questions, calibrated answers), on Workers AI or
+ * on a server of the installation's own (Ollama, or any server with `POST /v1/systemone`).
+ */
+export type JevProvider = "typesafe" | "cloudflare" | "local";
+
+export interface JevEndpoint {
+  /** Recorded as the usage rows' provider. */
+  provider: JevProvider;
+  /** For text questions, and for images and Box questions. */
+  model: string;
+  visionModel: string;
+  /** Where a request for `model` goes (TypeSafe's own API; an OpenRouter key goes to OpenRouter instead). */
+  url(model: string): string;
+  /** No key to send: a server of one's own. */
+  keyless: boolean;
+  /** Nano-USD per input token when the answer reports no cost (output is free on both services; a server of one's own is free). */
+  nanoUsdPerInputToken: number;
+}
+
+/**
+ * Jev price: $0.042 per million input tokens ($42 per billion); output tokens are free
+ * (docs.typesafe.ai/models, 2026-10). In nano-USD per token like the catalog (USD per million × 1000): 42.
+ */
+export const JEV_NANO_USD_PER_INPUT_TOKEN = 42;
+// ponytail: Clef on Workers AI at $0.24 per million input tokens as reported in 2026-12, one price for
+// both sizes. Read it from Cloudflare's answer if it ever reports cost.
+const CLEF_NANO_USD_PER_INPUT_TOKEN = 240;
+
+/** Ollama's address on the same machine: it serves Clef's decisions at `/v1/systemone`. */
+export const LOCAL_JEV_URL = "http://localhost:11434";
+
+/** The endpoint `JEV_PROVIDER` names. `baseURL`: the local server, or another address for TypeSafe's API. */
+export function jevEndpoint(o: {
+  provider?: JevProvider;
+  baseURL?: string;
+  accountId?: string;
+  model?: string;
+  visionModel?: string;
+}): JevEndpoint {
+  const provider = o.provider ?? "typesafe";
+  const base = (o.baseURL ?? (provider === "local" ? LOCAL_JEV_URL : "https://api.typesafe.ai")).replace(/\/+$/, "");
+  const model = o.model ?? (provider === "typesafe" ? "jev-latest" : provider === "cloudflare" ? "clef-flash" : "clef");
+  // Clef reads images with the same model; Jev's images are a preview release of their own.
+  const visionModel = o.visionModel ?? (provider === "typesafe" ? "jev-preview" : model);
+  if (provider === "cloudflare") {
+    const account = o.accountId ?? "";
+    return {
+      provider,
+      model,
+      visionModel,
+      keyless: false,
+      nanoUsdPerInputToken: CLEF_NANO_USD_PER_INPUT_TOKEN,
+      url: (m) => `https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/@cf/cloudflare/${m}`,
+    };
+  }
+  return {
+    provider,
+    model,
+    visionModel,
+    keyless: provider === "local",
+    nanoUsdPerInputToken: provider === "local" ? 0 : JEV_NANO_USD_PER_INPUT_TOKEN,
+    url: () => `${base}/v1/systemone`,
+  };
+}
+
+/** TypeSafe's Jev, as before `JEV_PROVIDER`: evals and tests. */
+export const TYPESAFE_JEV = jevEndpoint({});
+
 export interface JevCall {
-  /** TypeSafe's request: `model` is TypeSafe's name (`jev-latest`), renamed for OpenRouter. */
+  /** Jev's request: `model` is the endpoint's name (`jev-latest`, `clef-flash`), renamed for OpenRouter. */
   body: { model: string } & Record<string, unknown>;
   timeoutMs: number;
   /** TypeSafe's own headers (`TypeSafe-Danger-Zone-Images`): OpenRouter sets what Jev needs itself. */
   headers?: Record<string, string>;
   fetch?: typeof fetch;
-  baseURL?: string;
+  /** Who answers: TypeSafe's Jev by default. */
+  endpoint?: JevEndpoint;
 }
 
+/** Workers AI wraps every answer (`{ result, success, errors }`); the others answer bare. */
+const unwrap = (body: unknown) => {
+  const b = body as { result?: unknown; success?: unknown } | null;
+  return b && typeof b === "object" && "success" in b && b.result && typeof b.result === "object" ? b.result : body;
+};
+
 /**
- * One `POST /v1/systemone` to TypeSafe, or `POST /api/alpha/decisions` to OpenRouter with an OpenRouter key: the
- * same request and the same answer (`answers`, `usage`), with OpenRouter's model name. `state` is null when our own
- * deadline passed or the answer is the request's fault.
+ * One decision request: `POST /v1/systemone` to TypeSafe, `POST /api/alpha/decisions` to OpenRouter with an
+ * OpenRouter key, or Clef's endpoint (Workers AI, a local server): the same request and the same answer (`answers`,
+ * `usage`). `state` is null when our own deadline passed or the answer is the request's fault.
  */
 async function systemOne(apiKey: string, call: JevCall) {
+  const endpoint = call.endpoint ?? TYPESAFE_JEV;
   const via = jevViaOf(apiKey);
-  const openRouter = via === "openrouter";
-  const url = openRouter
-    ? `${OPENROUTER_URL}/api/alpha/decisions`
-    : `${(call.baseURL ?? "https://api.typesafe.ai").replace(/\/$/, "")}/v1/systemone`;
-  const auth = { authorization: `Bearer ${apiKey}`, "content-type": "application/json" };
+  const openRouter = endpoint.provider === "typesafe" && via === "openrouter";
+  const url = openRouter ? `${OPENROUTER_URL}/api/alpha/decisions` : endpoint.url(call.body.model);
+  const auth = { ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}), "content-type": "application/json" };
   let res: Response;
   try {
     res = await (call.fetch ?? fetch)(url, {
@@ -155,13 +231,13 @@ async function systemOne(apiKey: string, call: JevCall) {
     const late = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
     return { state: late ? null : ("down" as const), status: 0, body: null };
   }
-  const body: unknown = await res.json().catch(() => null);
+  const body: unknown = unwrap(await res.json().catch(() => null));
   // Usage rows keep TypeSafe's name for the release that answered (`jev-1.14-…`), never OpenRouter's slash id.
   const named = body as { model?: unknown } | null;
   if (openRouter && typeof named?.model === "string") named.model = named.model.replace(/^~?typesafe\//, "");
   const seconds = Number(res.headers.get("retry-after"));
   return {
-    state: jevStateOf(res.status, body, via),
+    state: jevStateOf(res.status, body, openRouter ? "openrouter" : "typesafe"),
     status: res.status,
     body,
     retryAfterMs: seconds > 0 ? seconds * 1000 : undefined,
@@ -172,11 +248,19 @@ async function systemOne(apiKey: string, call: JevCall) {
 export async function callJev<T>(source: JevKeySource, call: JevCall): Promise<T> {
   const jev = typeof source === "string" ? { key: async () => source, report: () => {} } : source;
   const apiKey = await jev.key();
-  if (!apiKey) throw new JevOffError();
+  if (apiKey === null) throw new JevOffError();
   const r = await systemOne(apiKey, call);
   if (r.state) jev.report(r.state, r.retryAfterMs, apiKey);
   if (r.state !== "ok" || r.body === null) {
-    const who = jevViaOf(apiKey) === "openrouter" ? "OpenRouter" : "TypeSafe";
+    const provider = (call.endpoint ?? TYPESAFE_JEV).provider;
+    const who =
+      provider === "cloudflare"
+        ? "Cloudflare"
+        : provider === "local"
+          ? "The local Jev server"
+          : jevViaOf(apiKey) === "openrouter"
+            ? "OpenRouter"
+            : "TypeSafe";
     throw new Error(r.status ? `${who} answered ${r.status}` : `${who} didn't answer`);
   }
   return r.body as T;
@@ -185,7 +269,7 @@ export async function callJev<T>(source: JevKeySource, call: JevCall): Promise<T
 /** A tiny real call (about 50 tokens): only a real call can say that a key has no credit. */
 export async function checkJevKey(
   apiKey: string,
-  o: { fetch?: typeof fetch; baseURL?: string } = {},
+  o: { fetch?: typeof fetch; endpoint?: JevEndpoint } = {},
 ): Promise<JevState> {
   const question = {
     type: "noul",
@@ -195,18 +279,18 @@ export async function checkJevKey(
   const r = await systemOne(apiKey, {
     ...o,
     timeoutMs: CHECK_TIMEOUT_MS,
-    body: { model: "jev-latest", state: "ok", questions: { ok: question } },
+    body: { model: (o.endpoint ?? TYPESAFE_JEV).model, state: "ok", questions: { ok: question } },
   });
   return r.state ?? "unchecked";
 }
 
 /** Jev's calls this month (UTC), every workspace together: what the key's account pays for. */
-export async function jevMonth(db: Database, now = new Date()) {
+export async function jevMonth(db: Database, provider: JevProvider = "typesafe", now = new Date()) {
   // ponytail: scans the month's usage rows. Only a self-hosted server's owner asks (404 on the Cloud).
   const [row] = await db
     .select({ decisions: sql<number>`count(*)::int`, cost: sql<string>`coalesce(sum(${usageRecords.costNanoUsd}), 0)` })
     .from(usageRecords)
-    .where(and(eq(usageRecords.provider, "typesafe"), gte(usageRecords.createdAt, monthStartUtc(now))));
+    .where(and(eq(usageRecords.provider, provider), gte(usageRecords.createdAt, monthStartUtc(now))));
   return { decisions: row?.decisions ?? 0, costNanoUsd: Number(row?.cost ?? 0) };
 }
 
@@ -219,8 +303,7 @@ export async function deleteJevKey(tx: Executor, actor: AuditEntry["actor"]) {
   if (gone) await auditEveryOrg(tx, NAME, actor, "jev.key_removed", { hint: gone.hint });
 }
 
-const envError = () =>
-  new ConflictError("The Jev key is set in this server's settings (TYPESAFE_API_KEY).", "jev_key_env");
+const envError = () => new ConflictError("The Jev key is set in this server's settings.", "jev_key_env");
 const invalidError = (key: string) =>
   new ValidationError(
     `${jevViaOf(key) === "openrouter" ? "OpenRouter" : "TypeSafe"} didn't accept this key.`,
@@ -237,19 +320,22 @@ export function createJevKey(deps: {
   keyWrappers: KeyWrapper[];
   envKey?: string;
   fetch?: typeof fetch;
-  baseURL?: string;
+  /** TypeSafe's by default. Clef's key (or none, on a server of one's own) is only in the server's settings. */
+  endpoint?: JevEndpoint;
   now?: () => number;
 }): JevKey {
   const now = deps.now ?? Date.now;
-  const env = deps.envKey?.trim() || null;
+  // Another service's key is its own env var: the saved row is TypeSafe's (or OpenRouter's) alone.
+  const fixed = deps.endpoint !== undefined && deps.endpoint.provider !== "typesafe";
+  const env = deps.endpoint?.keyless ? "" : deps.envKey?.trim() || (fixed ? "" : null);
   // An env key that can't be sent reads as not accepted, and nothing calls with it.
-  const envKey = env && KEY_SHAPE.test(env) ? env : null;
-  const tsa = { fetch: deps.fetch, baseURL: deps.baseURL };
+  const envKey = env !== null && (deps.endpoint?.keyless || KEY_SHAPE.test(env)) ? env : null;
+  const tsa = { fetch: deps.fetch, endpoint: deps.endpoint };
   /** The saved row as last read. `key` is null when it doesn't open (another `AGENTES_SECRET`). */
   let saved: { key: string | null; hint: string; at: number } | null = null;
   let readAt = Number.NEGATIVE_INFINITY;
   let reading: Promise<void> | null = null;
-  let state: JevState = env ? (envKey ? "unchecked" : "invalid") : "off";
+  let state: JevState = env !== null ? (envKey !== null ? "unchecked" : "invalid") : "off";
   let skipUntil = 0;
   let downs = 0;
 
@@ -258,7 +344,7 @@ export function createJevKey(deps: {
     skipUntil = 0;
     downs = 0;
   };
-  const current = () => (env ? envKey : (saved?.key ?? null));
+  const current = () => (env !== null ? envKey : (saved?.key ?? null));
 
   async function read() {
     const [row] = await deps.db.select().from(instanceSecrets).where(eq(instanceSecrets.name, NAME));
@@ -275,7 +361,7 @@ export function createJevKey(deps: {
     restart(key ? "unchecked" : "invalid");
   }
   const refresh = () => {
-    if (env || now() - readAt < REREAD_MS) return Promise.resolve();
+    if (env !== null || now() - readAt < REREAD_MS) return Promise.resolve();
     reading ??= read().finally(() => {
       reading = null;
     });
@@ -286,10 +372,10 @@ export function createJevKey(deps: {
   initial.catch(() => {});
 
   const snapshot = (): JevKeyView => ({
-    source: env ? "env" : saved ? "settings" : null,
-    via: env ? jevViaOf(env) : saved?.key ? jevViaOf(saved.key) : null,
-    hint: env ? env.slice(-4) : (saved?.hint ?? null),
-    state: !env && !saved ? "off" : state === "invalid" || state === "no_credit" ? state : "ok",
+    source: env !== null ? "env" : saved ? "settings" : null,
+    via: fixed ? null : env ? jevViaOf(env) : saved?.key ? jevViaOf(saved.key) : null,
+    hint: env === null ? (saved?.hint ?? null) : env.slice(-4) || null,
+    state: env === null && !saved ? "off" : state === "invalid" || state === "no_credit" ? state : "ok",
   });
 
   function report(s: JevState, retryAfterMs?: number, key?: string) {
@@ -317,7 +403,7 @@ export function createJevKey(deps: {
       return snapshot();
     },
     async save(apiKey, userId, from) {
-      if (env) throw envError();
+      if (env !== null) throw envError();
       const key = apiKey.trim();
       if (!KEY_SHAPE.test(key)) throw invalidError(key);
       const checked = await checkJevKey(key, tsa);
@@ -346,7 +432,7 @@ export function createJevKey(deps: {
       return snapshot();
     },
     async remove(userId) {
-      if (env) throw envError();
+      if (env !== null) throw envError();
       await deps.db.transaction((tx) => deleteJevKey(tx, { type: "person", id: userId }));
       saved = null;
       readAt = now();
@@ -356,7 +442,7 @@ export function createJevKey(deps: {
     async check() {
       await refresh();
       const key = current();
-      if (key) {
+      if (key !== null) {
         const checked = await checkJevKey(key, tsa);
         if (checked === "ok" || checked === "invalid" || checked === "no_credit") report(checked, undefined, key);
       }

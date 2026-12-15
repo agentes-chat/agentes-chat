@@ -4,7 +4,7 @@ import { isConfidentialRun } from "./confidential";
 import { sha256 } from "./crypto";
 import { cutText } from "./format";
 import type { ModelGateway } from "./gateway";
-import { callJev, type JevKeySource } from "./jev-key";
+import { callJev, type JevEndpoint, type JevKeySource, TYPESAFE_JEV } from "./jev-key";
 import { firstWord, fold, namesIn } from "./names-in";
 import { jevCostOf } from "./router-jev";
 
@@ -143,17 +143,19 @@ export function createJevJudge(options: {
   /** Read on every call (`jev-key.ts`): without one it throws `JevOffError`. */
   key: JevKeySource;
   gateway: Pick<ModelGateway, "recordExternalUsage">;
-  baseURL?: string;
+  /** Who answers (TypeSafe's Jev by default, ADR 0310), and its models. */
+  endpoint?: JevEndpoint;
   model?: string;
   timeoutMs?: number;
-  /** For images and `box` (`jev-preview` by default: images are a preview feature there). */
+  /** For images and `box` (the endpoint's: `jev-preview` on TypeSafe, where images are a preview feature). */
   visionModel?: string;
   /** Images make a request bigger and slower: its own timeout (default 6 s). */
   visionTimeoutMs?: number;
   fetch?: typeof fetch;
 }): Judge {
   const call = async (request: JudgeRequest, vision: boolean): Promise<Record<string, JudgeAnswer>> => {
-    const model = vision ? (options.visionModel ?? "jev-preview") : (options.model ?? "jev-latest");
+    const endpoint = options.endpoint ?? TYPESAFE_JEV;
+    const model = vision ? (options.visionModel ?? endpoint.visionModel) : (options.model ?? endpoint.model);
     const assets = Object.fromEntries(
       Object.entries(request.images ?? {}).map(([key, image]) => [
         key,
@@ -166,9 +168,9 @@ export function createJevJudge(options: {
       usage?: { input_tokens?: number; output_tokens?: number; cost?: number };
     }>(options.key, {
       fetch: options.fetch,
-      baseURL: options.baseURL,
-      // Images and Box questions are off unless asked for on each request.
-      headers: vision ? { "TypeSafe-Danger-Zone-Images": "true" } : undefined,
+      endpoint,
+      // TypeSafe's images and Box questions are off unless asked for on each request.
+      headers: vision && endpoint.provider === "typesafe" ? { "TypeSafe-Danger-Zone-Images": "true" } : undefined,
       body: {
         state: request.state,
         model,
@@ -179,7 +181,7 @@ export function createJevJudge(options: {
         ? (options.visionTimeoutMs ?? Math.max(6000, options.timeoutMs ?? 0))
         : (request.timeoutMs ?? options.timeoutMs ?? 2000),
     }).catch((error: unknown) => {
-      throw withJudgeCall(error, model, "typesafe");
+      throw withJudgeCall(error, model, endpoint.provider);
     });
     const inputTokens = body.usage?.input_tokens ?? 0;
     request.onUsage?.({ inputTokens, outputTokens: body.usage?.output_tokens ?? 0 });
@@ -189,12 +191,12 @@ export function createJevJudge(options: {
         agentId: request.agentId,
         runId: request.runId,
         kind: "router",
-        provider: "typesafe",
+        provider: endpoint.provider,
         model: body.model ?? model,
         requestedModel: request.kind,
         inputTokens,
         outputTokens: body.usage?.output_tokens ?? 0,
-        costNanoUsd: jevCostOf(body.usage),
+        costNanoUsd: jevCostOf(body.usage, endpoint),
       })
       .catch(() => {});
     const out: Record<string, JudgeAnswer> = {};
@@ -221,7 +223,7 @@ export function createJevJudge(options: {
   };
   const textCall = (request: JudgeRequest) =>
     caches.jevAnswers.getOrLoad(
-      `${request.orgId}:${sha256(JSON.stringify([options.model ?? "", request.state, request.questions]))}`,
+      `${request.orgId}:${sha256(JSON.stringify([options.model ?? options.endpoint?.model ?? "", request.state, request.questions]))}`,
       () => call(request, false),
     ) as Promise<Record<string, JudgeAnswer>>;
   return {

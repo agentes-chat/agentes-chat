@@ -3,11 +3,13 @@ import { eq, schema } from "@agenteschat/db";
 import {
   callJev,
   checkJevKey,
+  createJevJudge,
   createJevKey,
   createLocalKeyWrapper,
   createOrganization,
   type JevKey,
   type JevState,
+  jevEndpoint,
   jevStateOf,
   jevViaOf,
   openRouterJevModel,
@@ -64,6 +66,17 @@ const live = (key: JevKey, fetch: typeof globalThis.fetch) =>
   );
 
 describe("what an answer says about the key", () => {
+  test("TypeSafe stays the default", () => {
+    const ts = jevEndpoint({});
+    expect([ts.provider, ts.model, ts.visionModel, ts.url(ts.model), ts.keyless]).toEqual([
+      "typesafe",
+      "jev-latest",
+      "jev-preview",
+      "https://api.typesafe.ai/v1/systemone",
+      false,
+    ]);
+  });
+
   test("first match wins, and the request's own errors say nothing", () => {
     const credit = { detail: { error_type: "billing_error", message: "Insufficient credits" } };
     const table: [number, unknown, JevState | null][] = [
@@ -338,7 +351,7 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     callJev(key, {
       body: { model: "jev-preview", state: "a3f1-shot", questions: {}, assets: { "a3f1-shot": { format: "png" } } },
       headers: { "TypeSafe-Danger-Zone-Images": "true" },
-      baseURL: "https://typesafe.test",
+      endpoint: jevEndpoint({ baseURL: "https://typesafe.test" }),
       timeoutMs: 2000,
       fetch,
     });
@@ -433,5 +446,90 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     expect(await key.view()).toEqual({ source: "env", via: "openrouter", hint: "beef", state: "ok" });
     expect(await live(key, or.fetch)).toBe("answered");
     expect(or.calls[0]?.url).toBe("https://openrouter.ai/api/alpha/decisions");
+  });
+});
+
+describe("Clef behind Jev's questions (ADR 0310)", () => {
+  const noul = {
+    type: "noul" as const,
+    instructions: "Is it ok?",
+    criteria: { true: "It is.", false: "It isn't." },
+  };
+  /** Records every request; answers with `body`. */
+  function server(body: unknown) {
+    const seen: { url: string; auth: string | null; headers: Headers; body: Record<string, unknown> }[] = [];
+    const fetch = (async (url: string, init: RequestInit) => {
+      const headers = new Headers(init.headers);
+      seen.push({ url, auth: headers.get("authorization"), headers, body: JSON.parse(String(init.body)) });
+      return Response.json(body);
+    }) as unknown as typeof globalThis.fetch;
+    return { fetch, seen };
+  }
+  const usage: { provider: string; model: string; costNanoUsd: number }[] = [];
+  const gateway = {
+    recordExternalUsage: async (u: { provider: string; model: string; costNanoUsd: number }) => {
+      usage.push(u);
+      return null;
+    },
+  } as never;
+
+  test("Workers AI: the account's model URL, the token, and its wrapped answer", async () => {
+    f = await setup();
+    usage.length = 0;
+    const endpoint = jevEndpoint({ provider: "cloudflare", accountId: "a".repeat(32) });
+    const cf = server({ result: { answers: { ok: { noul: 0.9 } }, usage: { input_tokens: 1000 } }, success: true });
+    const key = createJevKey({
+      db: f.db,
+      keyWrapper: f.keyWrapper,
+      keyWrappers: [f.keyWrapper],
+      envKey: "cf_token_abcd",
+      endpoint,
+      fetch: cf.fetch,
+    });
+    const judge = createJevJudge({ key, gateway, endpoint, fetch: cf.fetch });
+    const answers = await judge.ask({ orgId: f.org.id, kind: "test", state: { x: 1 }, questions: { ok: noul } });
+    expect(answers.ok?.noul).toBe(0.9);
+    expect(cf.seen[0]?.url).toBe(
+      `https://api.cloudflare.com/client/v4/accounts/${"a".repeat(32)}/ai/run/@cf/cloudflare/clef-flash`,
+    );
+    expect(cf.seen[0]?.auth).toBe("Bearer cf_token_abcd");
+    expect(cf.seen[0]?.body).toMatchObject({ model: "clef-flash", state: { x: 1 } });
+    expect(usage).toEqual([
+      expect.objectContaining({ provider: "cloudflare", model: "clef-flash", costNanoUsd: 240_000 }),
+    ]);
+    expect(await key.view()).toEqual({ source: "env", via: null, hint: "abcd", state: "ok" });
+  });
+
+  test("a local server: no key sent, free, images on the same model without TypeSafe's header", async () => {
+    f = await setup();
+    usage.length = 0;
+    const endpoint = jevEndpoint({ provider: "local", baseURL: "http://ollama:11434/" });
+    const local = server({
+      answers: { ok: { noul: 0.2 }, where: { box: { top: 0.1, bottom: 0.2, left: 0.3, right: 0.4 } } },
+    });
+    const key = createJevKey({ db: f.db, keyWrapper: f.keyWrapper, keyWrappers: [f.keyWrapper], endpoint });
+    await key.ready();
+    expect(key.usable()).toBe(true);
+    expect(await key.view()).toEqual({ source: "env", via: null, hint: null, state: "ok" });
+    const judge = createJevJudge({ key, gateway, endpoint, fetch: local.fetch });
+    await judge.ask({ orgId: f.org.id, kind: "test", state: { x: 1 }, questions: { ok: noul } });
+    await judge.ask({
+      orgId: f.org.id,
+      kind: "test",
+      state: { shot: "<img>" },
+      images: { "<img>": { data: "AAAA", format: "png" } },
+      questions: { where: { type: "box", instructions: "The Save button" } },
+    });
+    expect(local.seen.map((r) => [r.url, r.auth, r.body.model])).toEqual([
+      ["http://ollama:11434/v1/systemone", null, "clef"],
+      ["http://ollama:11434/v1/systemone", null, "clef"],
+    ]);
+    expect(local.seen[1]?.headers.get("TypeSafe-Danger-Zone-Images")).toBeNull();
+    expect(usage.map((u) => [u.provider, u.costNanoUsd])).toEqual([
+      ["local", 0],
+      ["local", 0],
+    ]);
+    // Nothing to save: the server's settings say who answers.
+    await expect(key.save("ts_live_secret_9f2c", f.owner.id)).rejects.toThrow("server's settings");
   });
 });
