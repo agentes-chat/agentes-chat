@@ -6,6 +6,7 @@ import {
   CALL_LIVE_ID,
   CALL_RINGING_ID,
   CONSULTATION_ID,
+  CUSTOM_WIDGET_ID,
   DESIGN_ID,
   DM_ADA_ID,
   DM_LODI_ID,
@@ -22,6 +23,8 @@ import {
   INVITED_BENTO,
   ISSUE_NUMBER,
   LIVE,
+  LOOK_WIDGET_ID,
+  LOOKS_BOARD_ID,
   MACHINE_ID,
   NOT_FOUND_PATH,
   OFFER_THREADS,
@@ -849,6 +852,18 @@ const STATUS: Shot[] = [
   AS("Agents", "Agent profile", "Ada's line", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
 ];
 
+/**
+ * A widget's look (ADR 0310): a board of looks at rest, a number on its own screen in its look with the picker under it,
+ * the custom kind's countdown and checklist, and Ada's reply that made it.
+ */
+const LK = inWorld("looks");
+const LOOKS: Shot[] = [
+  LK("Files", "Board", "Looks at rest", main("board/[id].tsx"), `/board/${LOOKS_BOARD_ID}`),
+  LK("Files", "Widget", "Night look", main("widget/[id].tsx"), `/widget/${LOOK_WIDGET_ID}`),
+  LK("Files", "Widget", "A launch's countdown", main("widget/[id].tsx"), `/widget/${CUSTOM_WIDGET_ID}`),
+  LK("Chat", "Conversation", "A widget in Ada's reply", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
+];
+
 /** The first channel of a new day greets on the composer: what Ada and Atlas left overnight and what waits. */
 const DAY_GREETING: Shot[] = [
   DG("Chat", "Conversation", "The day's greeting", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
@@ -1438,6 +1453,7 @@ export const SHOTS: Shot[] = [
   ...CALLS,
   ...STATUS,
   ...DAY_GREETING,
+  ...LOOKS,
   inWorld("gallery")("Chat", "Conversation", "Image mosaic", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
   inWorld("gallery")(
     "Files",
