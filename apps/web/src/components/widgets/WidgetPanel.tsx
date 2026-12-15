@@ -209,7 +209,7 @@ function PanelBody({ orgId, widget }: { orgId: string; widget: WidgetDetail }) {
         spec={widget.spec}
         status={status}
         color={color}
-        size={{ w: 2, h: 2 }}
+        size={{ w: 4, h: 4 }}
         locale={i18n.language}
         {...parts}
       />
@@ -259,7 +259,7 @@ function HowItUpdates({
           title={t(`widgets.schedules.${widget.schedule}`)}
           sub={
             widget.schedule === "manual"
-              ? t("widgets.panel.askAnytime")
+              ? null
               : next
                 ? t("widgets.panel.next", { name, when: next })
                 : t("widgets.panel.noRoutine")
