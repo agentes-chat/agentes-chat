@@ -1,4 +1,5 @@
 import {
+  type ComputerDevice,
   type ComputerQueue,
   type QueueWaiting,
   type QueueWorking,
@@ -23,11 +24,12 @@ import {
   queueView,
   queueWhereText,
 } from "@agenteschat/client/lib/computer-queue";
+import { SPILL_USES, type SpillUse, spillOfUse, spillUseOf } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { devicePlanName } from "@agenteschat/client/lib/no-ai";
 import { type ReactNode, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import {
   Button,
@@ -37,6 +39,7 @@ import {
   GroupedList,
   GroupedRow,
   Icon,
+  IconButton,
   type IconName,
   PressScale,
   SHEET_X,
@@ -45,17 +48,19 @@ import {
   useReducedMotion,
   useToast,
 } from "@/ui";
+import { BadgedBarButton } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { useComputerSays, useWatchableComputer } from "../chat/DmComputerButton";
 import { openComputer } from "../computer/AgentComputerRow";
 import { StatusLine } from "../devices/parts";
 import { useDeviceMutation, useDevices } from "../devices/queries";
+import { chooseAction } from "../settings/parts";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
-import { useStopper } from "../task-manager/hooks";
+import { askToStop, useStopper } from "../task-manager/hooks";
 import { StopButton } from "../task-manager/parts";
 import { machineOfAgents, queuePlace } from "./logic";
 
@@ -80,7 +85,8 @@ export function useOpenQueue() {
 
 /**
  * The conversation bar's way into the line while turns wait for the computer: the waiting icon with how many wait.
- * The bar sits outside the screen's sheet host, so the screen opens the sheet (`onPress`).
+ * The bar sits outside the screen's sheet host, so the screen opens the sheet (`onPress`). On Android it is one of the
+ * bar's icon buttons with the count in Material 3's badge on its icon (`BadgedBarButton`).
  */
 export function QueueButton({
   queue,
@@ -96,12 +102,19 @@ export function QueueButton({
 }) {
   const { t } = useTranslation();
   const c = useColors();
+  const label = says ? `${queueButtonText(t, queue)}, ${says}` : queueButtonText(t, queue);
+  if (Platform.OS === "android")
+    return (
+      <BadgedBarButton count={queue.waiting.length} max={99}>
+        <IconButton icon={icon} label={label} onPress={onPress} />
+      </BadgedBarButton>
+    );
   return (
     <PressScale
       to={0.9}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={says ? `${queueButtonText(t, queue)}, ${says}` : queueButtonText(t, queue)}
+      accessibilityLabel={label}
       hitSlop={4}
       style={styles.button}
     >
@@ -137,7 +150,13 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const sheet = useSheet();
   const act: RowActions = {
     stopping,
-    stop: (runId) => stop([runId], undefined, true),
+    // Asked first, in the task's own alert (what it is and whose): the work it ends can't be taken back.
+    stop: (runId) => {
+      const view = q.data ? queueView(q.data, meId ?? "") : null;
+      const row = view ? [...view.working, ...view.waiting].find((w) => w.runId === runId) : undefined;
+      if (!row) return;
+      askToStop(t, { runId }, queuePurposeText(t, row.purpose, words.names), words.agentName(row.agentId), stop);
+    },
     open: (runId) => {
       sheet.close();
       router.push(`/task-manager/${runId}` as const);
@@ -208,8 +227,9 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
 }
 
 /**
- * "Your computers": my other computers, each with its switch to help while this one is full or away (`spill.own`).
- * Nothing when I have none, or while an admin turned devices' help off for the workspace.
+ * "Your computers": my other computers, each with how it helps (`spillUseOf`): not at all, while this one is full or
+ * away (`spill.own`), or first for my agents' work (`spill.first`). Nothing when I have none, or while an admin turned
+ * devices' help off for the workspace.
  */
 function SpillHere({ machineId }: { machineId: string }) {
   const { t } = useTranslation();
@@ -218,9 +238,22 @@ function SpillHere({ machineId }: { machineId: string }) {
   const toast = useToast();
   const devices = useDevices();
   const accounts = useAiAccounts(useOrgId()).data;
-  const spill = useDeviceMutation((api, orgId, input: { id: string; own: boolean }) =>
-    api.devices.updateComputer(orgId, input.id, { spill: { own: input.own } }),
+  const spill = useDeviceMutation((api, orgId, input: { id: string; use: SpillUse }) =>
+    api.devices.updateComputer(orgId, input.id, { spill: spillOfUse(input.use) }),
   );
+  const choose = (d: ComputerDevice) =>
+    chooseAction(
+      t("queue.spill.use.label", { name: d.name }),
+      SPILL_USES.map((use) => ({
+        label: t(`queue.spill.use.${use}`),
+        checked: use === spillUseOf(d),
+        onPress: () => {
+          if (use !== spillUseOf(d))
+            spill.mutate({ id: d.id, use }, { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) });
+        },
+      })),
+      t("common.cancel"),
+    );
   const mine = (devices.data?.devices ?? []).filter(
     (d) => d.id !== machineId && d.ownerUserId === meId && d.machineKind === "connected" && !d.systemMode,
   );
@@ -237,14 +270,10 @@ function SpillHere({ machineId }: { machineId: string }) {
             label={d.name}
             below={<StatusLine status={d.status} />}
             belowText={plan(devicePlanName(t, accounts, d.id))}
-            toggle={d.spill.own}
+            value={t(`queue.spill.use.${spillUseOf(d)}`)}
+            menu
             disabled={spill.isPending}
-            onPress={() =>
-              spill.mutate(
-                { id: d.id, own: !d.spill.own },
-                { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) },
-              )
-            }
+            onPress={() => choose(d)}
           />
         ))}
       </GroupedList>
@@ -380,6 +409,7 @@ function WorkingRow({
     <ActiveLine row={w} act={act}>
       <QueueLine
         agentId={w.agentId}
+        working
         position={null}
         name={words.agentName(w.agentId)}
         line={`${words.line(w)} · ${elapsed}`}
@@ -422,9 +452,11 @@ function WaitingRow({
 /**
  * One turn, two lines: the agent's face and name, its place in line ("1º") and the time, then what for and where
  * (wrapping). `mine` highlights my own request; `first` (waiting, a person waits on it) also says "You go first".
+ * `working`: the turn the computer runs now, its face in its aura (ADR 0084 §26).
  */
 export function QueueLine({
   agentId,
+  working = false,
   position,
   name,
   line,
@@ -434,6 +466,7 @@ export function QueueLine({
   onOpen,
 }: {
   agentId: string;
+  working?: boolean;
   position: number | null;
   name: string;
   line: string;
@@ -449,7 +482,7 @@ export function QueueLine({
   return (
     <View style={[styles.row, mine && { backgroundColor: c.sunken }]}>
       <OpensAgent agentId={agentId}>
-        <AgentFace agentId={agentId} size={20} live={false} />
+        <AgentFace agentId={agentId} size={20} live={false} mode={working ? "run" : "idle"} />
       </OpensAgent>
       <Pressable
         style={styles.text}

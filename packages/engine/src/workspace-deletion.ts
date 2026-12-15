@@ -14,8 +14,9 @@ import {
   ne,
   schema,
   sql,
+  untimedTransaction,
 } from "@agenteschat/db";
-import { enqueueAccountContact } from "./account-contacts";
+import { enqueueAccountContact, enqueueMemberContacts } from "./account-contacts";
 import { recordAudit } from "./audit";
 import { orgMessageCount } from "./billing-link";
 import { caches } from "./cache";
@@ -539,7 +540,8 @@ export async function purgeWorkspace(deps: PurgeDeps, orgId: string, options: { 
     deps.log?.warn("workspace deletion went on with grants not revoked", { orgId, ids: left });
   }
 
-  const gone = await db.transaction(async (tx) => {
+  // Untimed: the cascading delete takes every row the workspace has.
+  const gone = await untimedTransaction(db, async (tx) => {
     await lockOrgMembers(tx, orgId);
     const [row] = await tx
       .select({
@@ -577,6 +579,7 @@ export async function purgeWorkspace(deps: PurgeDeps, orgId: string, options: { 
       .select({ id: githubAppInstallations.installationId })
       .from(githubAppInstallations)
       .where(eq(githubAppInstallations.orgId, orgId));
+    await enqueueMemberContacts(tx, orgId);
     // ponytail: one cascading delete; batch it by table if a workspace's delete ever outlives the job's renewed lease.
     await tx.delete(organizations).where(eq(organizations.id, orgId));
     return { computers, installs, requestedBy: row.requestedBy, via };

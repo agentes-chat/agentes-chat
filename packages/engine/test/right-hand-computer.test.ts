@@ -21,6 +21,7 @@ import {
   seatPlace,
   seatState,
   type ToolContext,
+  updateComputerDevice,
   viewerScope,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -43,8 +44,11 @@ const ACCESS = {
   tools: { claude: true, codex: true, commands: true, browser: true, desktop: true, terminal: true },
 };
 
-/** The workspace's own computer with its runner connected; `system`: each agent is its own OS user there. */
-async function home(system = true) {
+/**
+ * The workspace's own computer with its runner connected; `system`: each agent is its own OS user there. `kind`
+ * `connected`: one a person paired, the workspace's own only once marked so.
+ */
+async function home(system = true, kind: "host" | "connected" = "host") {
   f = await setup({ machines: true, reply: () => ({ chunks: ["ok"] }) });
   const hub = f.machineHub as MachineHub;
   await ensureRightHand(f.db, f.org.id);
@@ -61,7 +65,7 @@ async function home(system = true) {
   };
   await f.db
     .update(schema.machines)
-    .set({ kind: "host", executors, access: ACCESS as never })
+    .set({ kind, executors, access: ACCESS as never })
     .where(eq(schema.machines.id, paired.machineId));
   const ran: { command: string; agent: string | undefined }[] = [];
   const runner = fakeRunner(hub, {
@@ -190,6 +194,8 @@ test("a background task runs in the asker's seat, and what follows it names that
   for (let i = 0; i < 200 && !requests().some((r) => r.op === "task.start"); i++) await Bun.sleep(5);
   const start = requests().find((r) => r.op === "task.start");
   expect(start?.agent?.id).toBe(seat);
+  // Each seat is its own OS user here: its folder is its own home's, never the agent's.
+  expect(start?.agent).not.toHaveProperty("folder");
   const taskId = (start as { taskId?: string } | undefined)?.taskId as string;
   await runner.frame({
     type: "result",
@@ -210,7 +216,7 @@ test("a background task runs in the asker's seat, and what follows it names that
   for (const r of requests().slice(before)) expect(r.agent?.id).not.toBe(lodi.id);
 });
 
-test("a channel mention and a routine in its creator's own DM both work in the shared seat", async () => {
+test("a channel mention works in the shared seat, a routine in its creator's own DM in theirs", async () => {
   const { lodi, ran } = await home();
   const channel = await lodiRun(lodi.id, f.owner.id, { channelId: f.general.id });
   expect((await runCode(channel)).isError).toBeFalsy();
@@ -220,12 +226,11 @@ test("a channel mention and a routine in its creator's own DM both work in the s
   const shared = await seatId(SHARED_SEAT);
   expect(ran.map((r) => r.agent)).toEqual([shared]);
 
-  // A routine's run may carry what it read from outside: it works in the shared seat, never its creator's.
+  // A routine that reports in its creator's own DM is that person's: it works where their own requests do.
   const routine = await lodiRun(lodi.id, f.owner.id, { routine: true });
   expect((await runCode(routine)).isError).toBeFalsy();
-  expect(await seatState(f.db, { ...routine, id: routine.runId })).toBe("shared");
-  expect(await seatOf(f.db, f.org.id, f.owner.id, false)).toBeNull();
-  expect(ran.map((r) => r.agent)).toEqual([shared, shared]);
+  expect(await seatState(f.db, { ...routine, id: routine.runId })).toBe("seat");
+  expect(ran.map((r) => r.agent)).toEqual([shared, await seatId(f.owner.id)]);
 });
 
 test("a computer that runs every agent as one user gives each person a place there, driven only by who connected it", async () => {
@@ -267,6 +272,82 @@ test("a computer that runs every agent as one user gives each person a place the
   expect(await stream(f.owner.id, terminal)).toMatchObject({ machineId, agent: { id: await seatId(f.owner.id) } });
   expect((await computerDriving(f.db, bia.id, f.org.id, lodi.id)).refusal).toBe("pairer");
   expect((await computerDriving(f.db, f.owner.id, f.org.id, lodi.id)).refusal).toBeNull();
+});
+
+test("on a one-user computer every run of the workspace's only person works in the agent's own folder, never another's", async () => {
+  const { lodi, requests } = await home(false);
+  const execs = () => requests().filter((r) => r.op === "exec");
+  const channel = () => lodiRun(lodi.id, f.owner.id, { channelId: f.general.id });
+
+  // The shared seat keeps its own folder, before and after: it is the workspace's, there for whoever joins.
+  expect((await runCode(await channel())).isError).toBeFalsy();
+  expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
+  const shared = await seatId(SHARED_SEAT);
+
+  // Their DM and their routine: one folder, the agent's own. The request that takes it also moves the shared seat's
+  // notes in, once; every one of theirs names their own seats' folders to merge.
+  for (const run of [await lodiRun(lodi.id, f.owner.id), await lodiRun(lodi.id, f.owner.id, { routine: true })]) {
+    expect((await runCode(run)).isError).toBeFalsy();
+  }
+  const mine = await seatId(f.owner.id);
+  const [took, ...after] = requests().filter((r) => r.agent?.id === mine);
+  expect(took?.agent).toMatchObject({ folder: lodi.id, mergeFolders: [mine], mergeNotes: [shared] });
+  expect(after.length).toBe(3);
+  for (const r of after) {
+    expect(r.agent).toMatchObject({ folder: lodi.id, mergeFolders: [mine] });
+    expect(r.agent).not.toHaveProperty("mergeNotes");
+  }
+  expect((await runCode(await channel())).isError).toBeFalsy();
+  expect(execs().at(-1)?.agent).toMatchObject({ id: shared });
+  expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
+
+  // Another person joins: their runs keep a folder of their own, the first person keeps the agent's; nobody's merge
+  // names another person's seat.
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  expect((await runCode(await lodiRun(lodi.id, bia.id))).isError).toBeFalsy();
+  const hers = await seatId(bia.id);
+  expect(execs().at(-1)?.agent).toMatchObject({ id: hers });
+  expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
+  expect((await runCode(await lodiRun(lodi.id, f.owner.id))).isError).toBeFalsy();
+  expect(execs().at(-1)?.agent).toMatchObject({ id: mine, folder: lodi.id, mergeFolders: [mine] });
+
+  // The first person leaves: the one left alone never gets the agent's folder, which holds the other's notes.
+  await f.db
+    .delete(schema.organizationMembers)
+    .where(and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, f.owner.id)));
+  expect((await runCode(await lodiRun(lodi.id, bia.id))).isError).toBeFalsy();
+  expect(execs().at(-1)?.agent).toMatchObject({ id: hers });
+  expect(execs().at(-1)?.agent).not.toHaveProperty("folder");
+  const holders = await f.db.select().from(schema.rightHandSeats).where(eq(schema.rightHandSeats.agentFolder, true));
+  expect(holders.map((s) => s.id)).toEqual([mine]);
+});
+
+test("a connected computer marked the workspace's and open to everyone is the right hand's computer", async () => {
+  const { hub, lodi, machineId, ran, runner } = await home(false, "connected");
+  // A member who didn't connect it: its own pairer's right hand may take it as their own place (ADR 0175, amendment
+  // of 2026-12-02), never anyone else's.
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  const mine = await lodiRun(lodi.id, bia.id);
+  const noHome = "this workspace has no computer of its own connected";
+  expect(JSON.stringify((await runCode(mine)).content)).toContain(noHome);
+
+  const update = (input: Parameters<typeof updateComputerDevice>[4]) =>
+    updateComputerDevice({ db: f.db, pubsub: f.pubsub, hub }, f.owner.id, f.org.id, machineId, input);
+  // The workspace's, but kept to the person who connected it: a seat there would open it to every member.
+  await update({ belongsToWorkspace: true });
+  expect(JSON.stringify((await runCode(mine)).content)).toContain(noHome);
+
+  const framesBefore = runner.sent.length;
+  await update({ audience: { mode: "everyone", userIds: [], roleIds: [] } });
+  // Its runner hears whom it serves now.
+  expect(runner.sent.slice(framesBefore).some((frame) => frame.type === "agents")).toBe(true);
+  expect((await runCode(mine)).isError).toBeFalsy();
+  expect(ran.map((r) => r.agent)).toEqual([await seatId(bia.id)]);
+
+  // Connected by a member who is no admin: whoever runs it would read every member's right hand there.
+  const member = await addMember(f.db, f.org.id, "member", "Pat Example");
+  await f.db.update(schema.machines).set({ pairedByUserId: member.id }).where(eq(schema.machines.id, machineId));
+  expect(JSON.stringify((await runCode(mine)).content)).toContain(noHome);
 });
 
 test("the hub refuses the agent's own id for anything but its locked chat turn", async () => {

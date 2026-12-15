@@ -42,11 +42,12 @@ import {
   taskModeOf,
   taskScope,
   taskSeconds,
+  waitsInQueue,
 } from "./machine-tasks";
 import { MachineOfflineError, type MachineRow, shownOnline } from "./machines";
 import { insertMessage, type Message, messageView } from "./messages";
 import { missionAllowRules, pendingCommandCounts, pendingCommandsSql } from "./mission-command-rules";
-import { MISSION_LIMITS } from "./mission-limits";
+import { MISSION_LIMITS, OPEN_MISSION_STATUSES as OPEN_STATUSES } from "./mission-limits";
 import { MISSION_RULES } from "./mission-rules";
 import {
   closeMissionWorktree,
@@ -209,8 +210,7 @@ export const MISSION_STUCK = { failures: 3, idleWakeups: 5 } as const;
 
 /** The mission's branches start with this (the runner lets its executor push only these). */
 export const missionBranchPrefix = (missionId: string) => `agentes/${missionId.replace(/-/g, "").slice(-8)}/`;
-/** Open: work may still happen (`awaiting_close` waits for its owner to conclude it). */
-export const OPEN_MISSION_STATUSES: MissionStatus[] = ["proposed", "active", "paused", "awaiting_close"];
+export const OPEN_MISSION_STATUSES: MissionStatus[] = [...OPEN_STATUSES];
 const OPEN = OPEN_MISSION_STATUSES;
 
 export interface MissionDeps {
@@ -1236,6 +1236,8 @@ export async function createMission(
         authorType: "person",
         authorUserId: userId,
         body: goal,
+        // Typed on the mission's form in our apps (the only caller is its route).
+        origin: "app",
         meta: { missionStart: { title } },
       })
       .returning();
@@ -1671,7 +1673,7 @@ const missionUpdateRefusal = (
   what: string,
 ) =>
   new ConflictError(
-    `The runner on ${computer.name} ${what}. ${runnerUpdateWay(computer)}`,
+    `The agentes.chat program on ${computer.name} ${what}. ${runnerUpdateWay(computer)}`,
     computer.kind === "managed" ? "machine.updates_itself" : "mission.runner_outdated",
     { computer: computer.name },
   );
@@ -1778,7 +1780,7 @@ async function cancelMissionTasks(deps: MissionDeps, mission: MissionRow, actorI
     try {
       // Waiting in our queue: the runner never had it.
       reply =
-        deps.hub && !row.startRequest
+        deps.hub && !waitsInQueue(row)
           ? await deps.hub.call<"task.cancel">(row.machineId, {
               agent: { id: mission.agentId, handle: agent?.handle ?? "agent" },
               op: "task.cancel",
@@ -2524,6 +2526,7 @@ export const MISSION_TOOL_NAMES = [
   "read_file",
   "write_file",
   "list_files",
+  "search_files",
   "list_tasks",
   "task_status",
   "cancel_task",
