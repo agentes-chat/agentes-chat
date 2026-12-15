@@ -3739,7 +3739,6 @@ export const featureKeysEn = {
     ringing: "Calling you",
     ringingIn: "A call in {{place}}",
     decline: "Decline",
-    reply: "Message",
     answer: "Answer",
     endedTitle: "Call ended",
     endedIdle: "The call ended after a quiet while.",
