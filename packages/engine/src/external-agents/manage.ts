@@ -769,3 +769,66 @@ export async function externalAgentIds(db: Database, orgId: string, ids: string[
     .where(and(eq(agents.orgId, orgId), inArray(agents.id, ids), eq(agents.external, true)));
   return new Set(rows.map((r) => r.id));
 }
+
+/** Directory-safe delivery facts. Never return endpoints, credentials, private thread ids or provider errors. */
+export async function externalDelivery(db: Database, orgId: string, ids: string[]) {
+  const result = new Map<string, { provider: string; status: string }>();
+  if (!ids.length) return result;
+  const { t3Bindings: b } = schema;
+  const x = externalAgents;
+  const s = mcpEventSubscriptions;
+  const now = new Date();
+  const rows = await db
+    .select({
+      id: x.agentId,
+      template: x.template,
+      state: b.state,
+      expires: b.expires,
+      bound: sql<boolean>`${b.threadId} is not null and ${b.credential} is not null`,
+      webhook: sql<boolean>`${x.webhookUrl} is not null`,
+      failed: sql<boolean>`${x.webhookLastError} is not null`,
+      delivered: x.webhookLastAt,
+      seen: x.lastSeenAt,
+      access: sql<boolean>`${x.tokenHash} is not null or exists (select 1 from ${appGrants}
+      where ${appGrants.orgId} = ${orgId} and ${appGrants.agentId} = ${x.agentId} and ${appGrants.revokedAt} is null)`,
+      events: sql<string | null>`(select case
+        when bool_or(${s.lastError} is null and ${s.lastDeliveryAt} is not null) then 'delivered'
+        when bool_or(${s.lastError} is null) then 'configured'
+        when count(*) > 0 then 'failed' end
+      from ${s} where ${s.orgId} = ${orgId} and ${s.agentId} = ${x.agentId} and ${s.active} and ${s.verifiedAt} is not null and ${s.expiresAt} > now())`,
+    })
+    .from(x)
+    .leftJoin(b, and(eq(b.orgId, orgId), eq(b.agentId, x.agentId)))
+    .where(and(eq(x.orgId, orgId), inArray(x.agentId, ids)));
+  for (const r of rows) {
+    if (r.state) {
+      const status =
+        r.expires && r.expires <= now
+          ? "expired"
+          : !r.bound
+            ? "setup"
+            : ["offline", "uncertain", "unresolved", "waiting"].includes(r.state)
+              ? r.state
+              : "linked";
+      result.set(r.id, { provider: "T3 Code", status });
+      continue;
+    }
+    const event = !r.webhook || (r.failed && r.events !== "failed") ? r.events : null;
+    const provider = templateById(r.template)?.name ?? (event ? "events" : r.webhook ? "webhook" : "MCP");
+    const status =
+      event ??
+      (r.webhook
+        ? r.failed
+          ? "failed"
+          : r.delivered
+            ? "delivered"
+            : "configured"
+        : !r.access
+          ? "disconnected"
+          : r.seen
+            ? "seen"
+            : "configured");
+    result.set(r.id, { provider, status });
+  }
+  return result;
+}

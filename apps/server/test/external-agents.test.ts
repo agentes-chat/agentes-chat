@@ -142,6 +142,9 @@ describe("Settings › External agents", () => {
       agents: { id: string; external?: boolean }[];
     };
     expect(agents.agents.find((a) => a.id === agentId)?.external).toBe(true);
+    expect(agents.agents.find((a) => a.id === agentId)).toMatchObject({
+      externalDelivery: { provider: "MCP", status: "configured" },
+    });
   });
 
   test("a member who doesn't manage agents can't make or see one", async () => {

@@ -107,3 +107,24 @@ export function externalAgentFacts(t: TFunction, locale: string, x: ExternalAgen
 /** Settings › External agents on the web, where one is made and its webhook set (the phone links there). */
 export const externalAgentsSettingsUrl = (serverUrl: string, orgId: string) =>
   webSettingsUrl(serverUrl, orgId, "external");
+
+/** Only claim what the last recorded delivery proves, never infer availability from a token. */
+export function deliveryLabel(
+  t: TFunction,
+  agent?: Pick<import("../api/types").Agent, "external" | "externalDelivery">,
+) {
+  if (!agent?.external) return null;
+  const d = agent.externalDelivery;
+  if (!d) return t("agentHubWeb.external");
+  const provider =
+    d.provider === "events"
+      ? t("agentHubWeb.mcp_events")
+      : d.provider === "webhook"
+        ? t("agentHubWeb.webhook")
+        : d.provider;
+  const state =
+    d.status === "disconnected"
+      ? t("externalAgents.facts.notConnected")
+      : t(`agentHubWeb.connection.${d.status}`, { defaultValue: t("agentHubWeb.external") });
+  return [provider, state].join(" · ");
+}

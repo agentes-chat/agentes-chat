@@ -1,14 +1,13 @@
-import { useAllAgents, useExternalAgents } from "@agenteschat/client";
+import { useAllAgents } from "@agenteschat/client";
 import { hidesAgentPage } from "@agenteschat/client/lib/agent-facts";
 import { audienceSummary, managesAgent, seesDetails } from "@agenteschat/client/lib/audience";
-import { externalReach } from "@agenteschat/client/lib/external-agents";
+import { deliveryLabel } from "@agenteschat/client/lib/external-agents";
 import { isPersonalAgent } from "@agenteschat/client/lib/personal-agents";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { brand } from "@agenteschat/i18n/brand";
 import {
   Button,
   Card,
-  Chip,
   Dialog,
   DialogBody,
   EmptyState,
@@ -36,8 +35,6 @@ export function Directory() {
   const { t } = useTranslation();
   const dir = useDirectory(org.id);
   const all = useAllAgents(org.id);
-  const list = useExternalAgents(org.id);
-  const connections = new Map(list.data?.externalAgents.map((x) => [x.agent.id, x]));
   const start = useNewAgent();
   const [q, query] = useState("");
   const [filter, set] = useState("all");
@@ -114,25 +111,12 @@ export function Directory() {
       ) : (
         <List aria-label={t("shell.agents")}>
           {shown.map((a) => {
-            const x = connections.get(a.id);
-            const problem =
-              x && (externalReach(x) === "failing" || x.subscriptions.some((s) => s.lastError) || x.webhook?.lastError);
             const owner = dir.ownerName(a);
             const personal = isPersonalAgent(a);
             const audience = personal
               ? t("agentHubWeb.onlyYou")
               : audienceSummary(t, a, (id) => dir.memberById.get(id)?.name, dir.roleName);
             const params = { orgId: org.id, agentId: a.id };
-            const delivery =
-              x && !x.tokenHint && !x.connections.length && !x.webhook && !x.subscriptions.length
-                ? t("externalAgents.facts.notConnected")
-                : x?.webhook
-                  ? t("agentHubWeb.webhook")
-                  : x?.subscriptions.some((s) => s.active && s.verified)
-                    ? t("agentHubWeb.mcp_events")
-                    : x
-                      ? t("agentHubWeb.poll")
-                      : null;
             return (
               <div key={a.id} className="ac-list__row">
                 <div className="agent-directory__entry">
@@ -166,16 +150,9 @@ export function Directory() {
                       <Icon name={a.external ? "plug" : "agent"} size={14} />
                       <span>
                         <span className="ac-visually-hidden">{t("agentHubWeb.runsIn")} </span>
-                        {a.external ? t("agentHubWeb.external") : brand.name}
+                        {deliveryLabel(t, a) ?? brand.name}
                       </span>
                     </span>
-                    {problem ? (
-                      <Chip tone="waiting" icon="alert">
-                        {t("agentHubWeb.attention")}
-                      </Chip>
-                    ) : (
-                      delivery && <span className="muted">{delivery}</span>
-                    )}
                   </div>
                   <div className="agent-directory__actions">
                     {!isRightHand(a) && seesDetails(a) && (personal || managesAgent(a)) && (

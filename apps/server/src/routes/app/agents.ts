@@ -41,6 +41,7 @@ import {
   type EndpointNet,
   editAgent,
   editorsOf,
+  externalDelivery,
   formerPersonalStubs,
   getAgent,
   getAgentBrain,
@@ -841,12 +842,24 @@ export function agentRoutes(deps: AppDeps) {
       const inFull = (a: AgentRow) => seesPersonalAgentInFull(a, actor, viewer);
       const list = all.filter((a) => inFull(a) && (a.scope !== "personal" || a.ownerUserId === actor || withPersonal));
       const others = withPersonal ? all.filter((a) => !inFull(a)) : [];
-      const [seesCost, budgets, brains, old, owners] = await Promise.all([
+      const [seesCost, budgets, brains, old, owners, delivery] = await Promise.all([
         canViewCost(db, actor, orgId),
         agentBudgetsThisMonth(db, orgId),
         agentBrainLines(db, actor, orgId, list),
         oldHandlesByAgent(db, orgId),
         personalOwnerNames(db, all),
+        externalDelivery(
+          db,
+          orgId,
+          list
+            .filter(
+              (a) =>
+                a.external &&
+                seesAgentActivity(a, actor) &&
+                (seesAgentDetails(a, actor, viewer) || canTalkTo(a, actor, speakerOf(viewer))),
+            )
+            .map((a) => a.id),
+        ),
       ]);
       const percent = (id: string) => {
         const b = budgets.get(id);
@@ -860,6 +873,7 @@ export function agentRoutes(deps: AppDeps) {
           agents: [
             ...list.map((a) => ({
               ...toAgent(a, actor, seesCost, percent(a.id), brains.get(a.id), viewer),
+              ...(delivery.has(a.id) ? { externalDelivery: delivery.get(a.id) } : {}),
               previousHandles: previousOf(a),
               ...(a.scope === "personal" ? { ownerName: ownerName(a), cededHandles: a.cededHandles } : {}),
             })),

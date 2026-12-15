@@ -29,6 +29,7 @@ import {
 } from "@agenteschat/client/lib/audience";
 import { brainLine, engineOfBrain } from "@agenteschat/client/lib/brain";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { deliveryLabel } from "@agenteschat/client/lib/external-agents";
 import { clockHour, formatMonthYear, formatPercent, relativeTime, shortModel } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -621,12 +622,13 @@ function AgentCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) 
       },
       i18n.language,
     );
-  const toComputer = opensComputer
-    ? () => {
-        onDone();
-        openComputer(agent.id);
-      }
-    : undefined;
+  const toComputer =
+    !agent.external && opensComputer
+      ? () => {
+          onDone();
+          openComputer(agent.id);
+        }
+      : undefined;
   return (
     <CardShell
       agent
@@ -753,7 +755,8 @@ function AgentCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) 
         <dt>{t("profile.owner")}</dt>
         <dd>{owner ?? t("profile.noOwner")}</dd>
       </dl>
-      {details && (
+      {agent.external && <span className="small muted">{deliveryLabel(t, agent)}</span>}
+      {details && !agent.external && (
         <Disclosure summary={t("common.details")} className="profile-card__more">
           <dl className="profile-card__facts">
             <dt>{t("profile.model")}</dt>

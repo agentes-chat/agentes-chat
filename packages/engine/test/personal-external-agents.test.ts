@@ -56,6 +56,7 @@ import {
   rotateExternalToken,
   sendNote,
   sendTestWake,
+  setChannelOverride,
   setPersonalAgentHold,
   subscribeEvent,
   type Transcript,
@@ -308,20 +309,78 @@ describe("who wakes a personal external agent (ADR 0283 §4, §10)", () => {
     expect(await reply(bruno.id)).toBe(1);
   });
 
-  test("a wake in a conversation it doesn't read (no membership yet: phase 2 brings its reach) is neither shown nor sent", async () => {
+  test("revoking talk permission cancels an outstanding invitation and prevents new calls", async () => {
     f = await setup();
     const bruno = await member("bruno");
-    const { agentId } = await personalExternal(bruno.id);
-    await post(bruno.id, "@dot summarize this channel");
+    const { agentId, principal } = await personalExternal(bruno.id);
+    const said = await post(bruno.id, "@dot answer");
     await drainOutbox(f.db, f.handlers);
-    expect(await runsOf(agentId)).toHaveLength(1);
+    expect((await readInbox(f.db, f.org.id, agentId, {})).items).toHaveLength(1);
+    await setChannelOverride(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      f.general.id,
+      { target: { type: "person", id: bruno.id }, allow: [], deny: ["talk_to_agents"] },
+      { pubsub: f.pubsub },
+    );
+    expect(await codeOf(postAsExternalAgent(traffic(), principal, { replyTo: said.id, text: "late" }))).toBe(
+      "external_agent.channel",
+    );
+    await post(bruno.id, "@dot again");
+    await drainOutbox(f.db, f.handlers);
     expect((await readInbox(f.db, f.org.id, agentId, {})).items).toHaveLength(0);
-    const deliveries = await f.db
-      .select()
-      .from(schema.outbox)
-      .where(sql`${schema.outbox.kind} in ('mcp_event.deliver', 'external_agent.webhook')`);
-    expect(deliveries).toHaveLength(0);
+    expect(await runsOf(agentId)).toHaveLength(1);
   });
+
+  for (const privateChannel of [false, true]) {
+    test(`owner invitation only grants the exact mention and reply (private: ${privateChannel})`, async () => {
+      f = await setup();
+      const bruno = await member("bruno");
+      const { agentId, principal } = await personalExternal(bruno.id);
+      if (privateChannel)
+        await f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, f.general.id));
+      const prior = await post(f.owner.id, "prior message");
+      const said = await post(bruno.id, "@dot hello", f.general.id, privateChannel ? prior.id : undefined);
+      await drainOutbox(f.db, f.handlers);
+      const inbox = () => readInbox(f.db, f.org.id, agentId, {});
+      expect((await inbox()).items.map((i) => i.message_id)).toEqual([said.id]);
+      const read = (messageId: string) => readExternalThread(f.db, principal, { messageId });
+      expect(await read(said.id)).toMatchObject({
+        message: { untrusted_text: "@dot hello" },
+        thread_root: null,
+        replies: [],
+        earlier_in_conversation: [],
+      });
+      expect(await codeOf(read(prior.id))).toBe("external_agent.channel");
+      expect(await codeOf(readExternalConversation(f.db, principal, { channelId: f.general.id }))).toBe(
+        "external_agent.channel",
+      );
+      expect(
+        await codeOf(postAsExternalAgent(traffic(), principal, { channelId: f.general.id, text: "unsolicited" })),
+      ).toBe("external_agent.channel");
+      const reply = () =>
+        postAsExternalAgent(traffic(), principal, { replyTo: said.id, text: "hello", idempotencyKey: "one" });
+      const first = await reply();
+      expect(first.message.thread_root_id).toBe(privateChannel ? prior.id : said.id);
+      expect((await reply()).message.id).toBe(first.message.id);
+      await post(bruno.id, "unaddressed", f.general.id, first.message.thread_root_id as string);
+      await drainOutbox(f.db, f.handlers);
+      expect((await inbox()).items.map((i) => i.message_id)).toEqual([said.id]);
+      expect(await runsOf(agentId)).toHaveLength(1);
+      if (privateChannel)
+        await f.db.transaction((tx) =>
+          markThreadConfidential(tx, { orgId: f.org.id, channelId: f.general.id, rootId: prior.id }),
+        );
+      else
+        await f.db
+          .delete(schema.channelMembers)
+          .where(and(eq(schema.channelMembers.channelId, f.general.id), eq(schema.channelMembers.userId, bruno.id)));
+      expect((await inbox()).items).toHaveLength(0);
+      expect(await codeOf(reply())).toBeTruthy();
+      expect(await codeOf(read(said.id))).toBeTruthy();
+    });
+  }
 
   test("another member's agent run never consults someone's personal external agent", async () => {
     f = await setup({ askAgent: true, reply: devAsks });

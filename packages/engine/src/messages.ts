@@ -64,7 +64,7 @@ import { type MessageMemory, memoriesFor } from "./message-memories";
 import { OFFLINE_WAIT_WORDS, offlineWaitMeta, readableBody, voiceOf } from "./message-preview";
 import { agentOnlyNoticeSql, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
-import { maySql } from "./permissions";
+import { channelMaySql, maySql } from "./permissions";
 import {
   personalAgentOwners,
   personalInternalCard,
@@ -1266,7 +1266,9 @@ export async function insertMessageWithRuns(
     !mentions.length &&
     !everyoneWords.length &&
     !input.forumAgents?.length
-      ? sql`or (a.wake_on_reply and a.id = (
+      ? sql`or (a.wake_on_reply and (not a.external or a.scope = 'workspace' or exists (
+          select 1 from ${channelMembers} rm where rm.agent_id = a.id and rm.channel_id = ${input.channelId}::uuid
+        )) and a.id = (
           select q.author_agent_id from live_sources q join ${channels} ch on ch.id = q.channel_id
           where q.id = ${replyId}::uuid and q.channel_id = ${input.channelId}::uuid and q.author_type = 'agent'
             and ch.kind = 'channel' and ch.org_id = ${org}
@@ -1451,6 +1453,8 @@ export async function insertMessageWithRuns(
         -- With no other addressee, the owner can reply to their agent after its previous run has ended.
         select pa.id from ${agents} pa
         where pa.org_id = ${org} and pa.scope = 'personal' and ${admitsPersonal("pa")}
+          and (not pa.external or exists (select 1 from ${channelMembers} pm
+            where pm.agent_id = pa.id and pm.channel_id = ${input.channelId}::uuid))
           and ${threadId}::uuid is not null and not ${forAnother(sql`pa.id`)}
           and not exists (select 1 from mentioned_people) and not exists (select 1 from task_readers_named)
           and pa.id = coalesce(${quotedAgentId}::uuid, (
@@ -1472,7 +1476,8 @@ export async function insertMessageWithRuns(
               and cm.channel_id = ${input.channelId}::uuid)
             or ${rightHandReaches(sql`a`, sql`${input.channelId}::uuid`)}
             -- A personal agent its owner named (ADR 0283 §4): reached wherever they write, as the right hand is.
-            or (a.scope = 'personal' and (a.id in (select id from named) or a.id in (select id from personal_reply))))
+            or (a.scope = 'personal' and (a.id in (select id from named) or a.id in (select id from personal_reply))
+              and (not a.external or ${channelMaySql(org, sql`${input.channelId}::uuid`, sql`${userId}::text`, "talk_to_agents")})))
           and a.id not in (select agent_id from answered)
           and a.id <> all(${referenced}::uuid[])
           and (a.id in (select id from mentioned) or a.id in (select id from personal_reply) or a.id in (select agent_id from work_thread)

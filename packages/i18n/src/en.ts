@@ -8,6 +8,20 @@ import type { Widen } from "./widen";
  */
 export const en = {
   agentHubWeb: {
+    mentionOnly: "Only this message",
+    connection: {
+      linked: "Thread linked",
+      setup: "Finish setup",
+      expired: "Connection expired",
+      offline: "Offline",
+      waiting: "Waiting for input",
+      uncertain: "Delivery uncertain",
+      unresolved: "Reply unavailable",
+      configured: "Configured",
+      delivered: "Last delivery succeeded",
+      failed: "Last delivery failed",
+      seen: "Inbox accessed",
+    },
     approveByRole: "Approval by {{role}}",
     roleReviewHint:
       "Role approval requires another member of the selected role in the same private channel. It is unavailable in direct messages.",

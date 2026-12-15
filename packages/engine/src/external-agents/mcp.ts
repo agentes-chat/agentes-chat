@@ -290,7 +290,7 @@ export function buildExternalAgentMcpServer(deps: ExternalMcpDeps, p: ExternalAg
     {
       title: "Read a message and its thread",
       description:
-        "Returns a message with its thread (the first message and the latest replies) and, for a message in the main timeline, the messages just before it.",
+        "Returns a message with its thread (the first message and the latest replies) and, for a message in the main timeline, the messages just before it. An owner mention outside channel membership returns only that message. Reply using its message_id.",
       input: threadInput,
       readOnly: true,
     },

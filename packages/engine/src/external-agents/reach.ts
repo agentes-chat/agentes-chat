@@ -1,22 +1,13 @@
 import { and, type SQL, schema, sql } from "@agenteschat/db";
 import { confidentialThreadSql } from "../confidential";
 
+import { channelMaySql } from "../permissions";
 import { visibleMessageSql } from "../personal-agents/activity";
+import { personalReachSql } from "../personal-agents/reach";
 
 const { messages, channelMembers } = schema;
 
-/**
- * The one rule for which conversations an external agent reads and posts in (ADR 0281 §2, §4; ADR 0283 §5): its wakes
- * (`readableWakes`), `/mcp`'s reads and posts (`memberChannel`, `externalChannels`, a key's duplicate) and the thread
- * wake all ask it, in the same statement as the content they read.
- *
- * Today it is membership (`channel_members.agent_id`) for every external agent, a personal one included: its DM with
- * its owner and the agents' DMs of consultations made for its owner (`openAgentDm`) are memberships. The seam for
- * ADR 0283 phase 2: for `scope = 'personal'` this becomes `personalReachSql(agent, channel)` (its owner's reach,
- * narrowed by its settings, confidential threads out), and every caller follows without change.
- *
- * `agentId` and `channelId` are SQL expressions (a column or a typed parameter).
- */
+/** Standing access only. A one-message invitation must never grant timeline or channel access. */
 export const externalReadsSql = (agentId: SQL, channelId: SQL): SQL<boolean> =>
   sql<boolean>`exists (select 1 from ${channelMembers} xr
     where xr.channel_id = ${channelId} and xr.agent_id = ${agentId})`;
@@ -88,3 +79,25 @@ export const externalReadable = (agentId: string, requester: string | null = nul
       meta: sql`${messages.meta}`,
     }),
   ) as SQL;
+
+/** A retained, explicit mention by the current owner grants only this original message.
+ * Re-evaluate on delivery, read and reply. Neither a reply in the same thread nor a moved message qualifies.
+ * The called channel follows the same reach rule as a native personal run, without expanding to its history.
+ */
+export const personalInvocationSql = (agentId: SQL) => sql<boolean>`exists (
+  select 1 from ${schema.externalAgentWakes} iw
+  join ${schema.agents} ia on ia.id = iw.agent_id and ia.org_id = iw.org_id
+  join ${schema.channels} ic on ic.id = iw.channel_id and ic.org_id = iw.org_id
+  join ${channelMembers} im on im.channel_id = ic.id and im.org_id = ic.org_id and im.user_id = ia.owner_user_id
+  where iw.org_id = ${messages.orgId} and iw.agent_id = ${agentId}
+    and iw.message_id = ${messages.id} and iw.channel_id = ${messages.channelId}
+    and iw.thread_root_id is not distinct from ${messages.threadId}
+    and iw.reason = 'mention' and ic.kind = 'channel' and ic.archived_at is null
+    and ia.external and ia.deleted_at is null and ia.admin_hold_at is null and ia.operator_hold_at is null
+    and ${messages.authorType} = 'person' and ${messages.authorUserId} = ia.owner_user_id
+    and ia.id = any(${messages.mentionedAgentIds}) and ${messages.editedAt} is null
+    and ${messages.audience} is null and ${readableAlways(null)}
+    and ${personalReachSql("ia", "ic", sql`array[ic.id]`)}
+    and ${channelMaySql(sql`ic.org_id`, sql`ic.id`, sql`ia.owner_user_id`, "talk_to_agents")}
+    and ${channelMaySql(sql`ic.org_id`, sql`ic.id`, sql`ia.owner_user_id`, "post")}
+)`;

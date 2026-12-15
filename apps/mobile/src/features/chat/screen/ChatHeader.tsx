@@ -7,6 +7,7 @@ import {
   useArtifact,
   useCodeSession,
 } from "@agenteschat/client";
+import { deliveryLabel } from "@agenteschat/client/lib/external-agents";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { issueWorkOf, taskConversationOf } from "@agenteschat/client/lib/issues";
@@ -26,7 +27,7 @@ import { threadTitle } from "../../chats/logic";
 import { sessionBranch, sessionCodeHref, sessionStateKey } from "../../coding/logic";
 import { useSessionMenu } from "../../coding/menu";
 import { DmQueueButton, QueueButton, useAgentsQueue, useOpenQueue } from "../../queue/QueueSheet";
-import { type Directory, useOrgId } from "../../shared/hooks";
+import { type Directory, useDirectory, useOrgId } from "../../shared/hooks";
 import { previewOf } from "../../shared/logic";
 import { PushedHeader } from "../../shared/parts";
 import { AgentTasksButton, useDmAgentTasks } from "../../task-manager/AgentTasksButton";
@@ -175,7 +176,7 @@ export function useChatTitle({
         ? // Its presence leads the line on the phone's bar: "acts with your permissions" after it was cut mid-word,
           // and the greeting atop the DM says it.
           t("rightHand.label")
-        : dir.agentById.get(dmAgentId)?.role || undefined
+        : deliveryLabel(t, dir.agentById.get(dmAgentId)) || dir.agentById.get(dmAgentId)?.role || undefined
       : channel && roster.data
         ? // People and agents counted apart: "1 pessoa · 3 agentes", never "4 membros · 3 agentes".
           `${t("mobile.chat.people", { count: roster.data.length - agentsHere })} · ${t("mobile.chat.agentsHere", { count: agentsHere })}`
@@ -316,7 +317,9 @@ export function ChatHeader({
   const tasksInBar = Boolean(dmAgentId && agentTasks);
   const [leadWidth, setLeadWidth] = useState(0);
   const leadRoom = queueInBar || tasksInBar ? leadWidth : 0;
-  const computerInBar = Boolean(dmAgentId && !isThread && computerWords && !queueInBar);
+  const directory = useDirectory();
+  const nativeDm = dmAgentId && !directory.agentById.get(dmAgentId)?.external;
+  const computerInBar = Boolean(nativeDm && !isThread && computerWords && !queueInBar);
   const dmExtra = computerInBar ? 1 : 0;
   const channelExtra = searchPlace ? 1 : 0;
   const codeComputer = codeSession && codeComputerWords ? codeSession.agentId : null;
@@ -330,7 +333,7 @@ export function ChatHeader({
     working: agentTasks?.working ?? 0,
     you: agentTasks?.you ?? 0,
     queue: queueInBar && barQueue ? barQueue.waiting.length : 0,
-    computer: Boolean((dmAgentId && !isThread && computerWords) || codeComputer),
+    computer: Boolean((nativeDm && !isThread && computerWords) || codeComputer),
     search: Boolean(searchPlace && !dm),
   });
   const sides = centred ? (layout.sides ?? undefined) : undefined;
@@ -520,7 +523,7 @@ export function ChatHeader({
   // An agent's DM also opens its tasks (ADR 0128), pushed like a thread (a button while it has some in a pane; a row of
   // "…"'s menu whatever their count everywhere else), and its computer (as the web's DM header) for whoever may
   // watch it: one entry, the line while turns wait for the computer (the way on to it inside), else the computer.
-  const dmComputer = dmAgentId && !isThread ? { agentId: dmAgentId, onOpen: leavePlace } : undefined;
+  const dmComputer = nativeDm && dmAgentId && !isThread ? { agentId: dmAgentId, onOpen: leavePlace } : undefined;
   const openTasks = () => {
     if (!dmAgentId) return;
     leavePlace();
