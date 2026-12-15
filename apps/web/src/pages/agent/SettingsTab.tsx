@@ -347,8 +347,10 @@ export function SettingsTab({
             })}
             {personalAgent && !agent.external && (ownPersonal || admin) && (
               <a href="#agp-sec-sharing" className="agp-subnav__item">
-                <Icon name="lock" size={14} />
-                {t("dataSharing.title")}
+                <span className="ac-iconline">
+                  <Icon name="lock" size={14} />
+                  {t("dataSharing.title")}
+                </span>
               </a>
             )}
           </nav>
