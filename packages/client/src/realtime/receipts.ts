@@ -82,13 +82,6 @@ export interface MessageReceipt {
 
 const MENTION_NEEDED = "mention_needed";
 
-/**
- * An external agent's post (`meta.external`, ADR 0281 §6): an interim one or its answer. Neither settles a receipt by
- * itself: the server's `message.handled` names the messages an answer answers.
- */
-export const isExternalPost = (meta: Record<string, unknown> | undefined) =>
-  typeof meta?.external === "object" && meta.external !== null;
-
 export type ReceiptsState = Record<string, MessageReceipt>;
 
 const phaseOf = (
@@ -462,7 +455,7 @@ export function applyReceiptEvent(
         m?.author?.type === "agent" &&
         m.author.id &&
         m.threadId &&
-        !isExternalPost(m.meta) &&
+        !m.meta?.external &&
         !m.meta?.approvalId &&
         !m.meta?.brainUnavailable &&
         !m.meta?.usageWait &&
